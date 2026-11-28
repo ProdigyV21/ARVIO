@@ -3106,7 +3106,7 @@ private fun DetailsEpisodeRatingsRail(
 private fun DetailsRecomposeScope(content: @Composable () -> Unit) = content()
 
 @Composable
-private fun DetailsTvBackdrop(backdrop: String?, image: String?) {
+private fun DetailsTvBackdrop(backdrop: String?, image: String) {
     Box(
         modifier = Modifier
             .fillMaxSize()
