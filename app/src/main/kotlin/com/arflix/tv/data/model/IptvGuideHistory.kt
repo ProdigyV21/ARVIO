@@ -27,7 +27,7 @@ internal object IptvGuideHistory {
     }
 
     fun mergePrograms(existing: List<IptvProgram>, fresh: List<IptvProgram>): List<IptvProgram> {
-        val merged = LinkedHashMap<String, IptvProgram>(existing.size + fresh.size)
+        val merged = LinkedHashMap<ProgramKey, IptvProgram>(existing.size + fresh.size)
         for (program in existing.asSequence() + fresh.asSequence()) {
             if (program.title.isBlank() || program.endUtcMillis <= program.startUtcMillis) continue
             val key = programKey(program)
@@ -36,7 +36,11 @@ internal object IptvGuideHistory {
         return merged.values.sortedBy { it.startUtcMillis }
     }
 
-    private fun programKey(program: IptvProgram) = "${program.startUtcMillis}|${program.endUtcMillis}|${program.title}"
+    // A value key, not a concatenated string: building "start|end|title" for every programme
+    // of every merged row was ~6% of the main thread while scrolling the guide on a TV.
+    private data class ProgramKey(val start: Long, val end: Long, val title: String)
+
+    private fun programKey(program: IptvProgram) = ProgramKey(program.startUtcMillis, program.endUtcMillis, program.title)
 
     fun canReplay(channel: IptvChannel?, program: IptvProgram, nowMs: Long): Boolean {
         if (channel?.catchupType == "none") return false

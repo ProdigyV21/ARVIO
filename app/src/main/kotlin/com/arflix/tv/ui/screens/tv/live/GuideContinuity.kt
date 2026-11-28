@@ -19,13 +19,58 @@ internal fun resolveFullscreenGuide(
 internal fun mergeGuideSlices(primary: IptvNowNext?, secondary: IptvNowNext?, nowMs: Long): IptvNowNext? {
     if (primary == null) return secondary?.atTime(nowMs)
     if (secondary == null) return primary.atTime(nowMs)
+    GuideSliceMergeCache.get(primary, secondary, nowMs)?.let { return it }
     // Merge before rebasing: an old snapshot's "now" must not hide the index's
     // newer live programme just because both occupy the same field.
     val programs = IptvGuideHistory.mergePrograms(
         secondary.recent + listOfNotNull(secondary.now, secondary.next, secondary.later) + secondary.upcoming,
         primary.recent + listOfNotNull(primary.now, primary.next, primary.later) + primary.upcoming,
     )
-    return IptvNowNext(recent = programs).atTime(nowMs)
+    // mergePrograms already returns distinct programmes sorted by start.
+    return sortedProgramsAt(programs, nowMs).also { GuideSliceMergeCache.put(primary, secondary, nowMs, it) }
+}
+
+/**
+ * The guide merges the same two slices for a row again and again: when the row composes, on
+ * every up/down step that lands on it, and in the fullscreen guide. On a 50k-channel TV that
+ * repeated merge was ~11% of the main thread while scrolling. Slices are immutable snapshots,
+ * so a hit is matched by identity (and clock), never by deep comparison.
+ */
+private object GuideSliceMergeCache {
+    private const val SIZE = 128
+    private val primaries = arrayOfNulls<IptvNowNext>(SIZE)
+    private val secondaries = arrayOfNulls<IptvNowNext>(SIZE)
+    private val clocks = LongArray(SIZE)
+    private val results = arrayOfNulls<IptvNowNext>(SIZE)
+    private var next = 0
+
+    @Synchronized
+    fun get(primary: IptvNowNext, secondary: IptvNowNext, nowMs: Long): IptvNowNext? {
+        for (i in 0 until SIZE) {
+            if (primaries[i] === primary && secondaries[i] === secondary && clocks[i] == nowMs) return results[i]
+        }
+        return null
+    }
+
+    @Synchronized
+    fun put(primary: IptvNowNext, secondary: IptvNowNext, nowMs: Long, result: IptvNowNext) {
+        primaries[next] = primary
+        secondaries[next] = secondary
+        clocks[next] = nowMs
+        results[next] = result
+        next = (next + 1) % SIZE
+    }
+}
+
+private fun sortedProgramsAt(programs: List<com.arflix.tv.data.model.IptvProgram>, nowMs: Long): IptvNowNext {
+    val future = programs.filter { it.startUtcMillis > nowMs }
+    return IptvNowNext(
+        now = programs.lastOrNull { it.isLive(nowMs) },
+        next = future.getOrNull(0),
+        later = future.getOrNull(1),
+        upcoming = future,
+        recent = programs.filter { it.endUtcMillis <= nowMs },
+    )
 }
 
 /** Rebase cached schedules on the clock, without fetching or discarding archive data. */
