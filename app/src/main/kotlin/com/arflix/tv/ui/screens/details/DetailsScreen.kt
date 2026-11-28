@@ -120,6 +120,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -2048,86 +2049,7 @@ internal fun DetailsContent(
     // ===================== END MOBILE LAYOUT =====================
 
     Box(modifier = Modifier.fillMaxSize()) {
-        // Full-screen hero background, sized like the Home hero so both share one file.
-        val heroConfiguration = LocalConfiguration.current
-        val heroDensity = LocalDensity.current
-        val heroBackdropUrl = remember(item.backdrop, item.image, heroConfiguration, heroDensity) {
-            TmdbImageSizing.forSlot(
-                item.backdrop ?: item.image,
-                with(heroDensity) { heroConfiguration.screenWidthDp.dp.roundToPx() },
-                with(heroDensity) { heroConfiguration.screenHeightDp.dp.roundToPx() },
-                TmdbImageSizing.Kind.BACKDROP
-            )
-        }
-        AsyncImage(
-            model = heroBackdropUrl,
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize()
-        )
-
-        // === PREMIUM MULTI-LAYER SCRIM SYSTEM ===
-
-        // Layer 1: Strong left gradient for hero text area (Netflix-style)
-        // Uses colorStops with percentages to work on any resolution.
-        // It darkens the start edge, where the hero text is: the right one in right-to-left languages.
-        // The overview runs to about 70% of the width (up to 820dp, 66% of the screen, plus the
-        // start padding), so the scrim stays dark well past it and only clears after ~80%.
-        val isRtlScrim = androidx.compose.ui.platform.LocalLayoutDirection.current ==
-            androidx.compose.ui.unit.LayoutDirection.Rtl
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    brush = Brush.horizontalGradient(
-                        colorStops = arrayOf(
-                            0.0f to Color.Black.copy(alpha = 0.88f),
-                            0.20f to Color.Black.copy(alpha = 0.80f),
-                            0.40f to Color.Black.copy(alpha = 0.66f),
-                            0.55f to Color.Black.copy(alpha = 0.50f),
-                            0.68f to Color.Black.copy(alpha = 0.30f),
-                            0.80f to Color.Transparent,
-                            1.0f to Color.Transparent
-                        ),
-                        startX = if (isRtlScrim) Float.POSITIVE_INFINITY else 0f,
-                        endX = if (isRtlScrim) 0f else Float.POSITIVE_INFINITY
-                    )
-                )
-        )
-
-        // Layer 2: Top vignette for clock/status area
-        // Uses colorStops with percentages to work on any resolution
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    brush = Brush.verticalGradient(
-                        colorStops = arrayOf(
-                            0.0f to Color.Black.copy(alpha = 0.5f),
-                            0.05f to Color.Black.copy(alpha = 0.25f),
-                            0.12f to Color.Transparent,
-                            1.0f to Color.Transparent
-                        )
-                    )
-                )
-        )
-
-        // Layer 3: Bottom floor-fade (starts low, darker at bottom)
-        // Uses colorStops with percentages to work on any resolution
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    brush = Brush.verticalGradient(
-                        colorStops = arrayOf(
-                            0.0f to Color.Transparent,
-                            0.85f to Color.Transparent,
-                            0.92f to Color.Black.copy(alpha = 0.5f),
-                            1.0f to Color.Black.copy(alpha = 0.85f)
-                        )
-                    )
-                )
-        )
+        DetailsTvBackdrop(backdrop = item.backdrop, image = item.image)
 
         // Layer 4 removed for performance - radial gradients are expensive on TV
 
@@ -2187,6 +2109,9 @@ internal fun DetailsContent(
                         end = heroEndPadding
                     )
             ) {
+                // Own recompose scope: logo, metadata and overview depend only on the title, so a
+                // D-pad step (button or episode focus) skips them instead of re-running ~250 lines.
+                DetailsRecomposeScope {
                 val showInCinema = remember(item.releaseDate, item.mediaType) {
                     isInCinema(item)
                 }
@@ -2438,6 +2363,7 @@ internal fun DetailsContent(
                         maxLines = if (compactEpisodeHero) 3 else 4,
                         overflow = TextOverflow.Ellipsis
                     )
+                }
                 }
 
                 // Space before action buttons (flexible slot for future in-between items)
@@ -3167,6 +3093,105 @@ private fun DetailsEpisodeRatingsRail(
                 }
             }
         }
+    }
+}
+
+/**
+ * Full-screen backdrop and its three scrims, drawn into one offscreen layer. On a TV GPU these
+ * four full-screen layers were blended again on every frame of every D-pad step (RenderThread
+ * ~50% on Details); as one cached texture they cost a single quad until the artwork changes.
+ * A separate composable so episode/button focus changes skip it entirely.
+ */
+@Composable
+private fun DetailsRecomposeScope(content: @Composable () -> Unit) = content()
+
+@Composable
+private fun DetailsTvBackdrop(backdrop: String?, image: String) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+    ) {
+        // Full-screen hero background, sized like the Home hero so both share one file.
+        val heroConfiguration = LocalConfiguration.current
+        val heroDensity = LocalDensity.current
+        val heroBackdropUrl = remember(backdrop, image, heroConfiguration, heroDensity) {
+            TmdbImageSizing.forSlot(
+                backdrop ?: image,
+                with(heroDensity) { heroConfiguration.screenWidthDp.dp.roundToPx() },
+                with(heroDensity) { heroConfiguration.screenHeightDp.dp.roundToPx() },
+                TmdbImageSizing.Kind.BACKDROP
+            )
+        }
+        AsyncImage(
+            model = heroBackdropUrl,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize()
+        )
+
+        // === PREMIUM MULTI-LAYER SCRIM SYSTEM ===
+
+        // Layer 1: Strong left gradient for hero text area (Netflix-style)
+        // Uses colorStops with percentages to work on any resolution.
+        // It darkens the start edge, where the hero text is: the right one in right-to-left languages.
+        // The overview runs to about 70% of the width (up to 820dp, 66% of the screen, plus the
+        // start padding), so the scrim stays dark well past it and only clears after ~80%.
+        val isRtlScrim = androidx.compose.ui.platform.LocalLayoutDirection.current ==
+            androidx.compose.ui.unit.LayoutDirection.Rtl
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    brush = Brush.horizontalGradient(
+                        colorStops = arrayOf(
+                            0.0f to Color.Black.copy(alpha = 0.88f),
+                            0.20f to Color.Black.copy(alpha = 0.80f),
+                            0.40f to Color.Black.copy(alpha = 0.66f),
+                            0.55f to Color.Black.copy(alpha = 0.50f),
+                            0.68f to Color.Black.copy(alpha = 0.30f),
+                            0.80f to Color.Transparent,
+                            1.0f to Color.Transparent
+                        ),
+                        startX = if (isRtlScrim) Float.POSITIVE_INFINITY else 0f,
+                        endX = if (isRtlScrim) 0f else Float.POSITIVE_INFINITY
+                    )
+                )
+        )
+
+        // Layer 2: Top vignette for clock/status area
+        // Uses colorStops with percentages to work on any resolution
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    brush = Brush.verticalGradient(
+                        colorStops = arrayOf(
+                            0.0f to Color.Black.copy(alpha = 0.5f),
+                            0.05f to Color.Black.copy(alpha = 0.25f),
+                            0.12f to Color.Transparent,
+                            1.0f to Color.Transparent
+                        )
+                    )
+                )
+        )
+
+        // Layer 3: Bottom floor-fade (starts low, darker at bottom)
+        // Uses colorStops with percentages to work on any resolution
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    brush = Brush.verticalGradient(
+                        colorStops = arrayOf(
+                            0.0f to Color.Transparent,
+                            0.85f to Color.Transparent,
+                            0.92f to Color.Black.copy(alpha = 0.5f),
+                            1.0f to Color.Black.copy(alpha = 0.85f)
+                        )
+                    )
+                )
+        )
     }
 }
 
