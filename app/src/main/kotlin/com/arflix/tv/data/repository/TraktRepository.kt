@@ -1560,17 +1560,20 @@ class TraktRepository @Inject constructor(
         isMdbListActive() || isSimklActive() || (weTrakrProvider.isConnected() &&
             com.arflix.tv.data.repository.sync.SyncProvider.WETRAKR in syncProviderStore.readProviders(com.arflix.tv.data.repository.sync.TrackingFeature.CONTINUE_WATCHING))
 
+    // Runs on Default: callers are view models on Main, and the history/progress joins,
+    // watched-episode keys and cache JSON here took ~15% of the main thread on a TV while
+    // the user scrolled Home and Settings.
     suspend fun getContinueWatching(
         forceRefresh: Boolean = false,
         requireFreshTrakt: Boolean = false
-    ): List<ContinueWatchingItem> = coroutineScope {
+    ): List<ContinueWatchingItem> = withContext(Dispatchers.Default) {
         ensureProfileCacheScope()
         val requestProfileId = currentProfileId()
 
         // MDBList profiles source Continue Watching from MDBList paused sessions
         // (cross-device), reusing the same dismissal/hydration/cache pipeline.
         if (isMdbListActive()) {
-            return@coroutineScope getMdbListContinueWatching(requestProfileId, forceRefresh)
+            return@withContext getMdbListContinueWatching(requestProfileId, forceRefresh)
         }
 
         val auth = getAuthHeader()
@@ -1590,12 +1593,12 @@ class TraktRepository @Inject constructor(
                 cachedContinueWatching = cached
                 cachedContinueWatchingProfileId = requestProfileId
                 check(cached.isNotEmpty()) { "Trakt Continue Watching is temporarily unavailable" }
-                return@coroutineScope cached
+                return@withContext cached
             }
             val localItems = loadLocalContinueWatching()
             cachedContinueWatching = localItems
             cachedContinueWatchingProfileId = requestProfileId
-            return@coroutineScope localItems
+            return@withContext localItems
         }
 
         // Return cached data if still fresh (unless forced)
@@ -1606,7 +1609,7 @@ class TraktRepository @Inject constructor(
             cachedContinueWatching.isNotEmpty() &&
             now - lastContinueWatchingFetch < CONTINUE_WATCHING_CACHE_MS
         ) {
-            return@coroutineScope cachedContinueWatching
+            return@withContext cachedContinueWatching
         }
 
         // Trakt is refusing us: serve what we have and do not spend a request
@@ -1624,14 +1627,14 @@ class TraktRepository @Inject constructor(
             cachedContinueWatching = held
             cachedContinueWatchingProfileId = requestProfileId
             check(held.isNotEmpty()) { "Trakt Continue Watching is cooling down" }
-            return@coroutineScope filterDismissedContinueWatchingItems(held)
+            return@withContext filterDismissedContinueWatchingItems(held)
         }
 
         // Prevent duplicate fetches
         if (continueWatchingFetching && continueWatchingFetchingProfileId == requestProfileId) {
             while (continueWatchingFetching && continueWatchingFetchingProfileId == requestProfileId) { delay(50) }
             if (!requireFreshTrakt && cachedContinueWatchingProfileId == requestProfileId && cachedContinueWatching.isNotEmpty()) {
-                return@coroutineScope cachedContinueWatching
+                return@withContext cachedContinueWatching
             }
         }
         continueWatchingFetching = true
@@ -2032,7 +2035,7 @@ class TraktRepository @Inject constructor(
             // saved rows only for the failed reads, never a completed/hidden show or
             // an old pause that a successful playback read has already removed.
             if (!snapshotComplete) {
-                if (currentProfileId() != requestProfileId) return@coroutineScope emptyList()
+                if (currentProfileId() != requestProfileId) return@withContext emptyList()
                 lastContinueWatchingFetch = 0L
                 val saved = if (cachedContinueWatchingProfileId == requestProfileId && cachedContinueWatching.isNotEmpty()) {
                     cachedContinueWatching
@@ -2098,20 +2101,20 @@ class TraktRepository @Inject constructor(
                 severity = if (topCandidates.isEmpty() && (playbackFetched || watchedProgressFetched)) "warning" else "info"
             )
             if (topCandidates.isEmpty()) {
-                if (currentProfileId() != requestProfileId) return@coroutineScope emptyList()
+                if (currentProfileId() != requestProfileId) return@withContext emptyList()
                 // No successful answer and no saved row is an outage, not proof
                 // that Home should clear its independently restored cloud row.
                 check(playbackFetched && watchedProgressFetched) {
                     "Trakt Continue Watching is temporarily unavailable"
                 }
                 if (continueWatchingUpdates.revision != localUpdateRevision) {
-                    return@coroutineScope cachedContinueWatching
+                    return@withContext cachedContinueWatching
                 }
                 cachedContinueWatching = emptyList()
                 cachedContinueWatchingProfileId = requestProfileId
                 if (snapshotComplete) lastContinueWatchingFetch = System.currentTimeMillis()
                 persistContinueWatchingCache(emptyList())
-                return@coroutineScope emptyList()
+                return@withContext emptyList()
             }
 
             // 3. Hydrate with TMDB Details (Parallel)
@@ -2131,20 +2134,20 @@ class TraktRepository @Inject constructor(
                 // Filter out items with null season/episode (already validated at candidate creation)
                 val fallbackItems = topCandidates.map { it.item }
                     .filter { it.mediaType != MediaType.TV || (it.season != null && it.episode != null) }
-                if (currentProfileId() != requestProfileId) return@coroutineScope emptyList()
+                if (currentProfileId() != requestProfileId) return@withContext emptyList()
                 if (continueWatchingUpdates.revision != localUpdateRevision) {
-                    return@coroutineScope cachedContinueWatching
+                    return@withContext cachedContinueWatching
                 }
                 cachedContinueWatching = fallbackItems
                 cachedContinueWatchingProfileId = requestProfileId
                 if (snapshotComplete) lastContinueWatchingFetch = System.currentTimeMillis()
                 persistContinueWatchingCache(fallbackItems)
-                return@coroutineScope fallbackItems
+                return@withContext fallbackItems
             }
 
-        if (currentProfileId() != requestProfileId) return@coroutineScope emptyList()
+        if (currentProfileId() != requestProfileId) return@withContext emptyList()
         if (continueWatchingUpdates.revision != localUpdateRevision) {
-            return@coroutineScope cachedContinueWatching
+            return@withContext cachedContinueWatching
         }
         val resolvedItems = if (hydratedItems.isNotEmpty()) {
             cachedContinueWatching = hydratedItems
@@ -2163,7 +2166,7 @@ class TraktRepository @Inject constructor(
             }
             cached
         }
-        return@coroutineScope resolvedItems
+        return@withContext resolvedItems
         } finally {
             continueWatchingFetching = false
             continueWatchingFetchingProfileId = null

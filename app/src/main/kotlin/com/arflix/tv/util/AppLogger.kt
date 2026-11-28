@@ -179,10 +179,10 @@ object AppLogger {
     internal fun sanitize(message: String): String {
         var result = message
 
-        result = URL_PATTERN.replace(result, "[URL]")
-        result = MAGNET_PATTERN.replace(result, "[MAGNET]")
-        result = JWT_PATTERN.replace(result, "[TOKEN]")
-        result = IPV4_PATTERN.replace(result, "[IP]")
+        result = result.replaceLiteral(URL_PATTERN, "[URL]")
+        result = result.replaceLiteral(MAGNET_PATTERN, "[MAGNET]")
+        result = result.replaceLiteral(JWT_PATTERN, "[TOKEN]")
+        result = result.replaceLiteral(IPV4_PATTERN, "[IP]")
 
         // Mask emails: user@example.com -> u***@***.com
         result = EMAIL_PATTERN.replace(result) { match ->
@@ -215,7 +215,7 @@ object AppLogger {
 
     private fun safeTag(tag: String): String {
         return tag
-            .replace(SAFE_TAG_PATTERN, "_")
+            .replaceLiteral(SAFE_TAG_PATTERN, "_")
             .take(40)
             .ifBlank { "app" }
     }
