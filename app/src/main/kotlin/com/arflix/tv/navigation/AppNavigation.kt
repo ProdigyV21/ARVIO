@@ -132,6 +132,10 @@ sealed class Screen(val route: String) {
         }
     }
     data object TelegramSettings : Screen("telegram_settings")
+    data object TelegramGroup : Screen("telegram_group/{chatId}?title={title}") {
+        fun createRoute(chatId: Long, title: String): String =
+            "telegram_group/$chatId?title=${android.net.Uri.encode(title)}"
+    }
     data object ProfileSelection : Screen("profile_selection")
 
     data object Details : Screen("details/{mediaType}/{mediaId}?initialSeason={initialSeason}&initialEpisode={initialEpisode}&autoPlay={autoPlay}") {
@@ -415,7 +419,10 @@ fun AppNavigation(
                         onSwitchProfile()
                         navController.navigateToProfileSelection()
                     },
-                    onExitApp = onExitApp
+                    onExitApp = onExitApp,
+                    onNavigateToTelegramGroup = { chatId, title ->
+                        navController.navigate(Screen.TelegramGroup.createRoute(chatId, title))
+                    }
                 )
               }
             }
@@ -620,6 +627,22 @@ fun AppNavigation(
         // Telegram settings screen
         composable(Screen.TelegramSettings.route) {
             TelegramSettingsScreen(onBack = { navController.popBackStack() })
+        }
+
+        composable(
+            route = Screen.TelegramGroup.route,
+            arguments = listOf(
+                navArgument("chatId") { type = NavType.StringType },
+                navArgument("title") {
+                    type = NavType.StringType
+                    defaultValue = ""
+                }
+            )
+        ) { backStackEntry ->
+            com.arflix.tv.ui.screens.telegram.TelegramGroupScreen(
+                title = backStackEntry.arguments?.getString("title").orEmpty(),
+                onBack = { navController.popBackStack() }
+            )
         }
 
         // Profile selection screen

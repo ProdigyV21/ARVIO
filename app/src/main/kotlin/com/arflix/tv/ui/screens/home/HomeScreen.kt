@@ -145,6 +145,11 @@ import com.arflix.tv.ui.components.ImdbSvgRatingBadge
 import coil.request.ImageRequest
 import coil.size.Precision
 import com.arflix.tv.data.model.Category
+import com.arflix.tv.data.telegram.TELEGRAM_GROUPS_ROW_ID
+import com.arflix.tv.data.telegram.isTelegramGroupStatus
+import com.arflix.tv.data.telegram.telegramGroupChatId
+import com.arflix.tv.data.telegram.withTelegramGroupsRow
+import com.arflix.tv.ui.screens.telegram.TelegramHomeRowViewModel
 import com.arflix.tv.data.model.CatalogConfig
 import com.arflix.tv.data.model.CollectionTileShape
 import com.arflix.tv.data.model.MediaItem
@@ -408,6 +413,7 @@ internal fun localizedCategoryTitle(category: Category): String = when (category
     "top10_shows_today"        -> stringResource(R.string.home_top10_shows_today)
     "favorite_tv"              -> stringResource(R.string.home_favorite_tv)
     "sports"                   -> stringResource(R.string.home_sports)
+    TELEGRAM_GROUPS_ROW_ID     -> stringResource(R.string.telegram_home_row)
     "popular_live_tv"          -> stringResource(R.string.home_popular_live_sports)
     "just_added"               -> stringResource(R.string.home_just_added)
     "top_movies_week"          -> stringResource(R.string.home_top_movies_week)
@@ -524,7 +530,8 @@ internal fun homeRowSupportsViewAll(category: Category, hasMore: Boolean): Boole
         val status = item.status
         status?.startsWith("iptv:") == true ||
             status?.startsWith("collection:") == true ||
-            SportsAddonCapabilities.isSportsHomeStatus(status)
+            SportsAddonCapabilities.isSportsHomeStatus(status) ||
+            isTelegramGroupStatus(status)
     }
     if (hasNonTitleItems) return false
     return hasMore || realItems.size >= HOME_VIEW_ALL_MIN_ITEMS
@@ -793,6 +800,7 @@ private fun HomeBackdropCrossfade(
 @Composable
 fun HomeScreen(
     viewModel: HomeViewModel = hiltViewModel(),
+    telegramRowViewModel: TelegramHomeRowViewModel = hiltViewModel(),
     preloadedCategories: List<Category> = emptyList(),
     preloadedHeroItem: MediaItem? = null,
     preloadedHeroLogoUrl: String? = null,
@@ -808,6 +816,7 @@ fun HomeScreen(
     onNavigateToSettings: () -> Unit = {},
     onSwitchProfile: () -> Unit = {},
     onExitApp: () -> Unit = {},
+    onNavigateToTelegramGroup: (chatId: Long, title: String) -> Unit = { _, _ -> },
     upcomingItems: List<MediaItem> = emptyList()
 ) {
     val isMobile = LocalDeviceType.current.isTouchDevice()
@@ -921,9 +930,12 @@ fun HomeScreen(
     val rawDisplayCategories = remember(rawDisplayCategoriesBase, sportsHomeRows) {
         viewModel.withSportsHomeRows(rawDisplayCategoriesBase, sportsHomeRows)
     }
-    val displayCategories = remember(rawDisplayCategories, homeWatchlistItems, upcomingItems, kidsFilterState) {
+    val telegramGroupsRow by telegramRowViewModel.row.collectAsStateWithLifecycle()
+    val displayCategories = remember(rawDisplayCategories, homeWatchlistItems, upcomingItems, kidsFilterState, telegramGroupsRow) {
         val rows = withHomeWatchlistRow(deduplicateHomeCategories(rawDisplayCategories), homeWatchlistItems, enabled = true)
-        withHomeComingUpRow(rows, viewModel.filterForKids(upcomingItems, kidsFilterState))
+        val withComingUp = withHomeComingUpRow(rows, viewModel.filterForKids(upcomingItems, kidsFilterState))
+        // A chat's videos carry no age rating: a kids profile does not get the row.
+        withTelegramGroupsRow(withComingUp, telegramGroupsRow.takeUnless { kidsFilterState.isActive })
     }
     val displayHeroItem = uiState.heroItem ?: preloadedHeroItem?.takeIf { !kidsFilterState.isActive }
         ?: if (uiState.categories.isEmpty()) {
@@ -942,12 +954,18 @@ fun HomeScreen(
     val latestDisplayHeroItem by rememberUpdatedState(displayHeroItem)
 
     val context = LocalContext.current
+    // Telegram group cards share the Sports cards' path (see HomeViewModel.isSportsHomeItem).
     val openSportsHomeItem: (MediaItem) -> Unit = { item ->
-        viewModel.openSportsHomeItem(
-            item = item,
-            onNavigateToSettings = onNavigateToSettings,
-            onNavigateToPlayer = onNavigateToPlayer
-        )
+        val telegramChatId = telegramGroupChatId(item)
+        if (telegramChatId != null) {
+            onNavigateToTelegramGroup(telegramChatId, item.title)
+        } else {
+            viewModel.openSportsHomeItem(
+                item = item,
+                onNavigateToSettings = onNavigateToSettings,
+                onNavigateToPlayer = onNavigateToPlayer
+            )
+        }
     }
     val density = LocalDensity.current
     val configuration = LocalConfiguration.current

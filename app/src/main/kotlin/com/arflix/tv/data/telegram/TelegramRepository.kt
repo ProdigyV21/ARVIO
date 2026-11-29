@@ -10,6 +10,9 @@ import com.arflix.tv.data.repository.CloudSyncScope
 import com.arflix.tv.util.settingsDataStore
 import com.arflix.tv.util.telegramDataStore
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -48,6 +51,8 @@ class TelegramRepository @Inject constructor(
         private const val TAG = "TelegramRepository"
         private const val SEARCH_REQUEST_TIMEOUT_MS = 20_000L
         private val KEY_EXCLUDED_CHATS = stringPreferencesKey("excluded_chat_ids")
+        private val KEY_HOME_GROUPS = stringPreferencesKey("home_groups")
+        private val VIDEO_EXTENSIONS = listOf(".mp4", ".mkv", ".mov", ".avi", ".webm", ".m4v", ".ts")
         /**
          * In the main settings store, not [telegramDataStore]: it is cloud-synced across devices
          * (CloudSyncRepository "telegramSearchOnClickOnly"), and cloud sync only reads that store.
@@ -92,7 +97,171 @@ class TelegramRepository @Inject constructor(
     fun disconnect() {
         client.reset()
         wipeTdlibFiles(context)
+        // Chat ids belong to the account: another account's groups would show as dead cards.
+        CoroutineScope(Dispatchers.IO).launch {
+            context.telegramDataStore.edit { prefs -> prefs.remove(KEY_HOME_GROUPS) }
+        }
     }
+
+    // ── Home groups: chats the user picked to browse from a Home row ──────────────────────
+
+    /** Device-local, like the excluded chats: chat ids only mean something to this account. */
+    val homeGroups: Flow<List<TelegramHomeGroup>> =
+        context.telegramDataStore.data.map { prefs -> decodeTelegramHomeGroups(prefs[KEY_HOME_GROUPS]) }
+
+    suspend fun setHomeGroupSelected(chat: TelegramPickableChat, selected: Boolean) {
+        context.telegramDataStore.edit { prefs ->
+            val current = decodeTelegramHomeGroups(prefs[KEY_HOME_GROUPS])
+            val updated = if (selected) {
+                if (current.any { it.id == chat.id }) current else current + TelegramHomeGroup(chat.id, chat.title)
+            } else {
+                current.filterNot { it.id == chat.id }
+            }
+            prefs[KEY_HOME_GROUPS] = encodeTelegramHomeGroups(updated)
+        }
+    }
+
+    private fun ownUserId(): Long = (client.authState.value as? TelegramAuthState.Ready)?.userId ?: 0L
+
+    /** Groups and channels the account is in, with Saved Messages first. */
+    suspend fun getPickableChats(): List<TelegramPickableChat> {
+        val out = mutableListOf<TelegramPickableChat>()
+        val userId = ownUserId()
+        if (userId != 0L) {
+            val saved = runCatching {
+                client.sendRequest(TdApi.CreatePrivateChat(userId, false)) as? TdApi.Chat
+            }.getOrNull()
+            if (saved != null) {
+                out.add(TelegramPickableChat(saved.id, context.getString(com.arflix.tv.R.string.telegram_saved_messages), TelegramPickableChat.Kind.SAVED_MESSAGES))
+            }
+        }
+        val chats = runCatching { getChats() }.getOrElse {
+            Log.w(TAG, "getPickableChats: loading chats failed: ${it.message}")
+            emptyList()
+        }
+        chats.forEach { chat ->
+            out.add(
+                TelegramPickableChat(
+                    id = chat.id,
+                    title = chat.title,
+                    kind = if (chat.isChannel) TelegramPickableChat.Kind.CHANNEL else TelegramPickableChat.Kind.GROUP
+                )
+            )
+        }
+        return out.distinctBy { it.id }
+    }
+
+    /**
+     * TDLib keeps no chat database here (useMessageDatabase = false), so after a restart a chat is
+     * unknown until the chat list is loaded again; GetChat fails with "Chat not found" until then.
+     */
+    private suspend fun getChatLoadingIfNeeded(chatId: Long): TdApi.Chat? {
+        runCatching { client.sendRequest(TdApi.GetChat(chatId)) as? TdApi.Chat }.getOrNull()?.let { return it }
+        if (chatId == ownUserId()) {
+            runCatching { client.sendRequest(TdApi.CreatePrivateChat(chatId, false)) as? TdApi.Chat }
+                .getOrNull()?.let { return it }
+        }
+        runCatching { client.sendRequest(TdApi.GetChats().also { it.limit = 200 }) }
+        runCatching {
+            client.sendRequest(TdApi.GetChats().also { it.chatList = TdApi.ChatListArchive(); it.limit = 100 })
+        }
+        return runCatching { client.sendRequest(TdApi.GetChat(chatId)) as? TdApi.Chat }.getOrNull()
+    }
+
+    /** Local path of the chat's picture, downloading it first; null when the chat has none. */
+    suspend fun getChatPhotoPath(chatId: Long): String? {
+        val chat = getChatLoadingIfNeeded(chatId) ?: return null
+        val file = chat.photo?.big ?: chat.photo?.small ?: return null
+        return downloadSmallFile(file)
+    }
+
+    /** Local path of a small file (thumbnail, chat photo), downloaded in one go. */
+    suspend fun downloadSmallFile(fileId: Int): String? {
+        val file = runCatching {
+            client.sendRequest(TdApi.DownloadFile(fileId, 1, 0, 0, true), timeoutMs = 20_000L) as? TdApi.File
+        }.getOrNull() ?: return null
+        return file.local?.takeIf { it.isDownloadingCompleted && it.path.isNotBlank() }?.path
+    }
+
+    private suspend fun downloadSmallFile(file: TdApi.File): String? {
+        file.local?.takeIf { it.isDownloadingCompleted && it.path.isNotBlank() }?.let { return it.path }
+        return downloadSmallFile(file.id)
+    }
+
+    /**
+     * One page of a chat's videos for one filter: [video] = sent as video, otherwise sent as a
+     * file (only video files kept). Searching one chat is not the rate-limited global search.
+     */
+    suspend fun getChatVideoPage(
+        chatId: Long,
+        video: Boolean,
+        fromMessageId: Long,
+        limit: Int = 50
+    ): TelegramChatVideoPage {
+        if (fromMessageId == 0L) getChatLoadingIfNeeded(chatId)
+        val result = try {
+            client.sendRequest(TdApi.SearchChatMessages().also { req ->
+                req.chatId = chatId
+                req.query = ""
+                req.fromMessageId = fromMessageId
+                req.offset = 0
+                req.limit = limit
+                req.filter = if (video) TdApi.SearchMessagesFilterVideo() else TdApi.SearchMessagesFilterDocument()
+            }, timeoutMs = SEARCH_REQUEST_TIMEOUT_MS)
+        } catch (e: TelegramApiException) {
+            Log.w(TAG, "getChatVideoPage chat=$chatId video=$video failed: ${e.message}")
+            null
+        }
+        val found = result as? TdApi.FoundChatMessages
+            ?: return TelegramChatVideoPage(emptyList(), nextFromMessageId = fromMessageId, answered = false)
+        val videos = found.messages.mapNotNull { it.toGroupVideo() }
+        return TelegramChatVideoPage(videos, nextFromMessageId = found.nextFromMessageId, answered = true)
+    }
+
+    private fun TdApi.Message.toGroupVideo(): TelegramGroupVideo? {
+        val (file, name, mime, duration, thumb, mini, caption) = when (val c = content) {
+            is TdApi.MessageVideo -> VideoParts(
+                c.video.video, c.video.fileName, c.video.mimeType, c.video.duration,
+                c.video.thumbnail?.file?.id, c.video.minithumbnail?.data, c.caption?.text
+            )
+            is TdApi.MessageDocument -> {
+                val mime = c.document.mimeType.orEmpty()
+                val name = c.document.fileName.orEmpty()
+                if (!mime.startsWith("video/") && mime != "application/x-matroska" &&
+                    !VIDEO_EXTENSIONS.any { name.endsWith(it, ignoreCase = true) }
+                ) return null
+                VideoParts(
+                    c.document.document, name, mime, 0,
+                    c.document.thumbnail?.file?.id, c.document.minithumbnail?.data, c.caption?.text
+                )
+            }
+            else -> return null
+        }
+        return TelegramGroupVideo(
+            messageId = id,
+            chatId = chatId,
+            title = caption?.lineSequence()?.map { it.trim() }?.firstOrNull { it.isNotEmpty() }?.take(120)
+                ?: name.substringBeforeLast('.').ifBlank { "" },
+            fileName = name,
+            fileId = file.id,
+            fileSize = file.size.takeIf { it > 0 } ?: file.expectedSize,
+            durationSeconds = duration,
+            date = date,
+            mimeType = mime,
+            thumbnailFileId = thumb,
+            minithumbnail = mini
+        )
+    }
+
+    private data class VideoParts(
+        val file: TdApi.File,
+        val name: String,
+        val mime: String,
+        val duration: Int,
+        val thumb: Int?,
+        val mini: ByteArray?,
+        val caption: String?
+    )
 
     fun getCacheSize(): Long {
         val dir = File(context.filesDir, "tdlib_files")
