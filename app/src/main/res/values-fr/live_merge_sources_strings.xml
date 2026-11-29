@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_iptv_merge_sources">Fusionner les chaînes de toutes les sources</string>
+    <string name="settings_iptv_merge_sources_desc">Une chaîne présente dans plusieurs playlists n\'apparaît qu\'une fois dans Toutes les chaînes. Choisir la source permet de passer d\'une copie à l\'autre</string>
+</resources>

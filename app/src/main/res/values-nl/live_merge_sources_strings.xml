@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_iptv_merge_sources">Zenders uit alle bronnen samenvoegen</string>
+    <string name="settings_iptv_merge_sources_desc">Een zender die in meerdere playlists staat, zie je één keer in Alle zenders. Met Bron kiezen wissel je tussen de kopieën</string>
+</resources>

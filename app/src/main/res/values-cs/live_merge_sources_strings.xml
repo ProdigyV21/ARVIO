@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_iptv_merge_sources">Sloučit kanály ze všech zdrojů</string>
+    <string name="settings_iptv_merge_sources_desc">Kanál, který je ve více playlistech, se ve Všech kanálech zobrazí jen jednou. Vybrat zdroj přepíná mezi kopiemi</string>
+</resources>

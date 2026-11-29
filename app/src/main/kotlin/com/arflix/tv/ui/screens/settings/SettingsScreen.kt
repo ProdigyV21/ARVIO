@@ -401,7 +401,9 @@ internal fun tvGeneralRowsForSection(section: String): List<Int> {
             (if (BuildConfig.AUDIO_SYNC_AVAILABLE) listOf(48) else emptyList()) +
             listOf(39, 9, 45)
         "ai_subtitles" -> listOf(28, 29, 30, 31, 32, 33) + LIVE_AI_SUBS_ROWS
-        "playback" -> listOf(10, 11, AUTO_SOURCE_FAILOVER_ROW, EXTERNAL_PLAYER_ROW, 12, 43, 44, 55, SEEK_THUMBNAILS_ROW, 13, 14, 34, 37, 16, 15, 40, 27, 53, 54, 60)
+        "playback" -> listOf(10, 11, AUTO_SOURCE_FAILOVER_ROW, EXTERNAL_PLAYER_ROW, 12, 43, 44, 55) +
+            (if (com.arflix.tv.ui.screens.player.preview.SEEK_THUMBNAILS_AVAILABLE) listOf(SEEK_THUMBNAILS_ROW) else emptyList()) +
+            listOf(13, 14, 34, 37, 16, 15, 40, 27, 53, 54, 60)
         "appearance" -> listOf(17, 49, 50, 18, 20, 21, 24, 23, 22, 41, 46, 36, 47, 56, 57) +
             (if (com.arflix.tv.ui.components.KidsNavigation.hideLiveTv) emptyList() else listOf(58)) + 59 +
             (if (com.arflix.tv.ui.components.KidsNavigation.hideLiveTv) emptyList() else listOf(MUSIC_TAB_ROW))
@@ -882,7 +884,8 @@ fun SettingsScreen(
             } else {
                 // Add-Playlist + M3U rows + Stalker rows + order + VOD search
                 // + EPG actions + favorites-on-home + refresh + clear + fallback logos + start in last channel
-                8 + uiState.iptvPlaylists.size + uiState.iptvStalkerPortals.size
+                // + merge channels from several sources
+                9 + uiState.iptvPlaylists.size + uiState.iptvStalkerPortals.size
             }
             "stream_integrations" -> uiState.streamProviderItems.size
             "home_server" -> uiState.homeServerConnections.size + 3
@@ -1810,6 +1813,9 @@ fun SettingsScreen(
                                                     contentFocusIndex == m3uCount + stalkerCount + 8 -> {
                                                         viewModel.setIptvStartLastChannel(!uiState.iptvStartLastChannel)
                                                     }
+                                                    contentFocusIndex == m3uCount + stalkerCount + 9 -> {
+                                                        viewModel.setIptvMergeSourceChannels(!uiState.iptvMergeSourceChannels)
+                                                    }
                                                 }
                                             }
                                         }
@@ -2530,6 +2536,8 @@ fun SettingsScreen(
                             fallbackChannelLogosEnabled = uiState.fallbackChannelLogosEnabled,
                             onFallbackChannelLogosToggle = viewModel::setFallbackChannelLogosEnabled,
                             startLastChannelEnabled = uiState.iptvStartLastChannel,
+                            mergeSourceChannelsEnabled = uiState.iptvMergeSourceChannels,
+                            onMergeSourceChannelsToggle = viewModel::setIptvMergeSourceChannels,
                             onStartLastChannelToggle = viewModel::setIptvStartLastChannel,
                             favoritesOnHomeEnabled = uiState.iptvFavoritesOnHome,
                             onFavoritesOnHomeToggle = viewModel::setIptvFavoritesOnHome,
@@ -2598,6 +2606,8 @@ fun SettingsScreen(
                             fallbackChannelLogosEnabled = uiState.fallbackChannelLogosEnabled,
                             onFallbackChannelLogosToggle = viewModel::setFallbackChannelLogosEnabled,
                             startLastChannelEnabled = uiState.iptvStartLastChannel,
+                            mergeSourceChannelsEnabled = uiState.iptvMergeSourceChannels,
+                            onMergeSourceChannelsToggle = viewModel::setIptvMergeSourceChannels,
                             onStartLastChannelToggle = viewModel::setIptvStartLastChannel,
                             favoritesOnHomeEnabled = uiState.iptvFavoritesOnHome,
                             onFavoritesOnHomeToggle = viewModel::setIptvFavoritesOnHome,
@@ -2944,11 +2954,16 @@ fun SettingsScreen(
                     initialXtreamUser = sourceInfo.xtreamUser,
                     initialXtreamPass = sourceInfo.xtreamPass,
                     initialEpg = resolvedEpg,
+                    initialBackupUrls = com.arflix.tv.data.repository.IptvSourceFailover.toFormInput(
+                        editingPlaylist?.backupUrls,
+                        sourceInfo.xtreamUser,
+                        sourceInfo.xtreamPass,
+                    ),
                     initialMacAddress = resolvedMac,
                     initialImportLiveTv = resolvedImportLiveTv,
                     initialImportVod = resolvedImportVod,
                     initialImportSeries = resolvedImportSeries,
-                    onSaveIptv = { name, url, xtreamUser, xtreamPass, epg, importLiveTv, importVod, importSeries ->
+                    onSaveIptv = { name, url, xtreamUser, xtreamPass, epg, importLiveTv, importVod, importSeries, backupUrls ->
                         val hasXtream = xtreamUser.isNotBlank() && xtreamPass.isNotBlank()
                         val finalM3uUrl = if (hasXtream) {
                             "${url.trim()} ${xtreamUser.trim()} ${xtreamPass.trim()}"
@@ -2971,7 +2986,15 @@ fun SettingsScreen(
                             epgUrls = finalEpgUrls,
                             importLiveTv = importLiveTv,
                             importVod = importVod,
-                            importSeries = importSeries
+                            importSeries = importSeries,
+                            // Settings this form does not show stay as they were.
+                            epgEnabled = editingPlaylist?.epgEnabled ?: true,
+                            catchupEnabled = editingPlaylist?.catchupEnabled ?: true,
+                            backupUrls = com.arflix.tv.data.repository.IptvSourceFailover.fromFormInput(
+                                backupUrls,
+                                if (hasXtream) xtreamUser else "",
+                                if (hasXtream) xtreamPass else "",
+                            ).ifEmpty { null }
                         )
                         if (editingPlaylist != null && editingIptvIndex in updated.indices) {
                             updated[editingIptvIndex] = entry
@@ -5566,7 +5589,7 @@ private fun MobileSettingsSubPage(
                         isFocused = false,
                         onClick = { viewModel.setExternalPlayer(!uiState.externalPlayer) }
                     )
-                    MobileSettingsRow(
+                    if (com.arflix.tv.ui.screens.player.preview.SEEK_THUMBNAILS_AVAILABLE) MobileSettingsRow(
                         icon = Icons.Default.Image,
                         title = stringResource(R.string.seek_thumbnails),
                         subtitle = stringResource(R.string.seek_thumbnails_desc),
@@ -6228,6 +6251,8 @@ private fun MobileSettingsSubPage(
                     fallbackChannelLogosEnabled = uiState.fallbackChannelLogosEnabled,
                     onFallbackChannelLogosToggle = viewModel::setFallbackChannelLogosEnabled,
                     startLastChannelEnabled = uiState.iptvStartLastChannel,
+                    mergeSourceChannelsEnabled = uiState.iptvMergeSourceChannels,
+                    onMergeSourceChannelsToggle = viewModel::setIptvMergeSourceChannels,
                     onStartLastChannelToggle = viewModel::setIptvStartLastChannel,
                     favoritesOnHomeEnabled = uiState.iptvFavoritesOnHome,
                     onFavoritesOnHomeToggle = viewModel::setIptvFavoritesOnHome,
@@ -8717,6 +8742,8 @@ internal fun IptvSettings(
     onFallbackChannelLogosToggle: (Boolean) -> Unit = {},
     startLastChannelEnabled: Boolean = false,
     onStartLastChannelToggle: (Boolean) -> Unit = {},
+    mergeSourceChannelsEnabled: Boolean = true,
+    onMergeSourceChannelsToggle: (Boolean) -> Unit = {},
     favoritesOnHomeEnabled: Boolean = true,
     onFavoritesOnHomeToggle: (Boolean) -> Unit = {},
     // Touch only: a row dragged by its handle moves several places in one go.
@@ -8971,6 +8998,14 @@ internal fun IptvSettings(
                     isFocused = false,
                     onClick = { onStartLastChannelToggle(!startLastChannelEnabled) },
                 )
+                MobileSettingsRow(
+                    icon = Icons.Default.LiveTv,
+                    title = stringResource(R.string.settings_iptv_merge_sources),
+                    subtitle = stringResource(R.string.settings_iptv_merge_sources_desc),
+                    value = stringResource(if (mergeSourceChannelsEnabled) R.string.on else R.string.off),
+                    isFocused = false,
+                    onClick = { onMergeSourceChannelsToggle(!mergeSourceChannelsEnabled) },
+                )
             }
             MobileSettingsCategory(title = stringResource(R.string.settings_section_actions)) {
                 val refreshSubtitle = when { isLoading -> stringResource(R.string.settings_refreshing_channels_epg); error != null -> error; playlists.none { it.epgUrl.isNotBlank() || it.epgUrls.orEmpty().isNotEmpty() } -> stringResource(R.string.settings_reload_playlists_now); else -> stringResource(R.string.settings_reload_playlist_epg_now) }
@@ -9167,6 +9202,15 @@ internal fun IptvSettings(
                 isFocused = focusedIndex == trailingBase + 7,
                 onToggle = onStartLastChannelToggle,
                 modifier = Modifier.settingsFocusSlot(trailingBase + 7),
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+            SettingsToggleRow(
+                title = stringResource(R.string.settings_iptv_merge_sources),
+                subtitle = stringResource(R.string.settings_iptv_merge_sources_desc),
+                isEnabled = mergeSourceChannelsEnabled,
+                isFocused = focusedIndex == trailingBase + 8,
+                onToggle = onMergeSourceChannelsToggle,
+                modifier = Modifier.settingsFocusSlot(trailingBase + 8),
             )
             if (isLoading && !progressText.isNullOrBlank()) {
                 Spacer(modifier = Modifier.height(12.dp))

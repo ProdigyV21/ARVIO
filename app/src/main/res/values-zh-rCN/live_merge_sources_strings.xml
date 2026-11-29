@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_iptv_merge_sources">合并所有来源的频道</string>
+    <string name="settings_iptv_merge_sources_desc">多个播放列表中都有的频道在“全部频道”中只显示一次。可通过“选择来源”在副本之间切换</string>
+</resources>

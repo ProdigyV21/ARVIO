@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_iptv_merge_sources">Combine channels from all sources</string>
+    <string name="settings_iptv_merge_sources_desc">A channel that several playlists carry shows once in All channels. Choose source switches between the copies</string>
+</resources>

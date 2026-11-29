@@ -129,7 +129,8 @@ class IptvPlaylistModalDeviceTest {
         show(DeviceType.TV)
         keys(listOf(Key.DirectionDown, Key.DirectionDown, Key.DirectionDown, Key.DirectionDown))
         compose.onNodeWithTag("iptv_input_5").assertIsDisplayed()
-        keys(listOf(Key.DirectionDown))
+        // Past the Backup URLs row to Cancel/Save.
+        keys(listOf(Key.DirectionDown, Key.DirectionDown))
         compose.onNodeWithText(compose.activity.getString(R.string.settings_save_playlist)).assertIsDisplayed()
         captureDialog("tv")
         keys(listOf(Key.DirectionRight, Key.DirectionCenter))
@@ -142,7 +143,7 @@ class IptvPlaylistModalDeviceTest {
         keys(listOf(Key.DirectionDown, Key.DirectionDown, Key.DirectionDown, Key.DirectionDown, Key.DirectionCenter))
         Espresso.onView(withHint(EPG_HINT)).perform(replaceText(GUIDES), pressImeActionButton())
         compose.waitForIdle()
-        keys(listOf(Key.DirectionDown, Key.DirectionRight, Key.DirectionCenter))
+        keys(listOf(Key.DirectionDown, Key.DirectionDown, Key.DirectionRight, Key.DirectionCenter))
         assertEquals(SavedPlaylist(HOST, "user", "password", GUIDES), saved)
     }
 
@@ -151,7 +152,7 @@ class IptvPlaylistModalDeviceTest {
         show(DeviceType.TV)
         keys(listOf(Key.DirectionLeft, Key.DirectionLeft, Key.DirectionLeft, Key.DirectionCenter))
         keys(listOf(Key.DirectionRight, Key.DirectionRight, Key.DirectionRight))
-        keys(listOf(Key.DirectionDown, Key.DirectionDown, Key.DirectionDown, Key.DirectionRight, Key.DirectionCenter))
+        keys(List(4) { Key.DirectionDown } + listOf(Key.DirectionRight, Key.DirectionCenter))
         assertEquals(SavedPlaylist(HOST, "", "", GUIDES), saved)
     }
 
@@ -278,7 +279,7 @@ class IptvPlaylistModalDeviceTest {
                     isEditing = true, initialSourceType = source, initialName = "Test", initialUrl = HOST,
                     initialXtreamUser = "user", initialXtreamPass = "password", initialEpg = GUIDES,
                     initialMacAddress = "00:1A:79:12:34:56",
-                    onSaveIptv = { _, url, user, password, epg, _, _, _ ->
+                    onSaveIptv = { _, url, user, password, epg, _, _, _, _ ->
                         saved = SavedPlaylist(url, user, password, epg)
                     },
                     onSaveStalker = { name, url, mac, importLiveTv, importVod, importSeries ->

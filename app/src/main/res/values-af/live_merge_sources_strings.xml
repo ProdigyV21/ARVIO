@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_iptv_merge_sources">Kombineer kanale van alle bronne</string>
+    <string name="settings_iptv_merge_sources_desc">\'n Kanaal wat in verskeie snitlyste is, verskyn net een keer in Alle kanale. Kies bron wissel tussen die kopieë</string>
+</resources>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_iptv_merge_sources">Sujungti kanalus iš visų šaltinių</string>
+    <string name="settings_iptv_merge_sources_desc">Keliuose grojaraščiuose esantis kanalas skiltyje Visi kanalai rodomas vieną kartą. Pasirinkti šaltinį perjungia kopijas</string>
+</resources>

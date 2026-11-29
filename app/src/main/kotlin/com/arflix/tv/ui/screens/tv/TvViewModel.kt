@@ -2206,11 +2206,13 @@ class TvViewModel @Inject constructor(
         catchupAttempt: Int = 0,
         probeKnownUrl: Boolean = false,
     ): IptvPlaybackTarget {
-        val rawUrl = if (program != null) {
+        val sourceUrl = if (program != null) {
             iptvRepository.resolvePlayableCatchupUrl(channel, program, catchupAttempt)
         } else {
             channel.streamUrl
         }
+        // On the backup server when the source's main URL failed.
+        val rawUrl = iptvRepository.applySourceFailover(channel, sourceUrl)
         val resolvedUrl = resolveStalkerStreamIfNeeded(
             rawUrl = rawUrl,
             channel = channel,

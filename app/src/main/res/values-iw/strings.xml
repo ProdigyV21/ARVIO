@@ -2194,4 +2194,6 @@
     <string name="news_no_topic_sources_desc">בחרו נושאים נוספים או מקורות אחרים בהגדרות, חדשות.</string>
     <string name="seek_thumbnails">תמונות ממוזערות בדילוג</string>
     <string name="seek_thumbnails_desc">מציג תמונות קטנות מהסרטון בזמן דילוג. הן נוצרות במכשיר הזה ברקע במהלך הניגון ומושהות כשהניגון צריך רשת או זיכרון.</string>
+    <string name="settings_label_backup_urls">כתובות גיבוי (אופציונלי, אחת בכל שורה)</string>
+    <string name="live_diag_switching_server">עובר לשרת הגיבוי</string>
 </resources>

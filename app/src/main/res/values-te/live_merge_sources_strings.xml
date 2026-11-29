@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_iptv_merge_sources">అన్ని మూలాల ఛానెల్‌లను కలపండి</string>
+    <string name="settings_iptv_merge_sources_desc">పలు ప్లేలిస్ట్‌లలో ఉన్న ఛానెల్ అన్ని ఛానెల్‌లలో ఒకసారి మాత్రమే కనిపిస్తుంది. మూలాన్ని ఎంచుకోండి ద్వారా కాపీల మధ్య మారవచ్చు</string>
+</resources>

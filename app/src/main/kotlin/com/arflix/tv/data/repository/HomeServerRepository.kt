@@ -2095,6 +2095,16 @@ class HomeServerRepository @Inject constructor(
         episode: Int
     ): List<HomeServerItem> {
         if (connection.serverKind == HomeServerKind.PLEX) {
+            fun List<HomeServerItem>.matching() =
+                filter { it.parentIndexNumber == season && it.indexNumber == episode }.distinctBy { it.id }
+            // Read only the wanted season. allLeaves returns every episode of the show in one
+            // response, which for a daily soap with thousands of episodes timed out or ran out of
+            // memory, so its episodes never showed as available on the server.
+            val seasonEpisodes = runCatching { findPlexSeasonEpisodes(connection, seriesId, season) }
+                .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
+                .getOrNull()
+                ?.matching()
+            if (!seasonEpisodes.isNullOrEmpty()) return seasonEpisodes
             val leaves = getJson(
                 buildUrl(
                     connection.serverUrl,
@@ -2103,9 +2113,7 @@ class HomeServerRepository @Inject constructor(
                 ),
                 connection
             ).metadataItems(connection.serverKind)
-            return leaves
-                .filter { it.parentIndexNumber == season && it.indexNumber == episode }
-                .distinctBy { it.id }
+            return leaves.matching()
         }
 
         val byShowEndpoint = getJson(
@@ -2136,6 +2144,25 @@ class HomeServerRepository @Inject constructor(
                 )
             .filter { it.parentIndexNumber == season && it.indexNumber == episode }
             .distinctBy { it.id }
+    }
+
+    /** The episodes of one season of a Plex show, or null when the show has no such season. */
+    private fun findPlexSeasonEpisodes(
+        connection: HomeServerConnection,
+        seriesId: String,
+        season: Int
+    ): List<HomeServerItem>? {
+        val seasons = getJson(
+            buildUrl(connection.serverUrl, "/library/metadata/$seriesId/children", mapOf("includeGuids" to "1")),
+            connection
+        ).metadataItems(connection.serverKind)
+        // A show set to hide seasons lists its episodes here directly.
+        if (seasons.any { it.type.equals("episode", ignoreCase = true) }) return seasons
+        val seasonId = seasons.firstOrNull { it.indexNumber == season }?.id ?: return null
+        return getJson(
+            buildUrl(connection.serverUrl, "/library/metadata/$seasonId/children", mapOf("includeGuids" to "1")),
+            connection
+        ).metadataItems(connection.serverKind)
     }
 
     private fun findEpisodeBySearch(

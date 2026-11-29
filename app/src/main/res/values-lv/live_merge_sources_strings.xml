@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_iptv_merge_sources">Apvienot kanālus no visiem avotiem</string>
+    <string name="settings_iptv_merge_sources_desc">Kanāls, kas ir vairākos atskaņošanas sarakstos, sadaļā Visi kanāli tiek rādīts vienreiz. Izvēlēties avotu pārslēdz starp kopijām</string>
+</resources>

@@ -381,6 +381,8 @@ export interface IptvPlaylistEntry {
   importLiveTv?: boolean;
   importVod?: boolean;
   importSeries?: boolean;
+  /** Android/TV: backup server URLs tried when m3uUrl fails. Never replaces m3uUrl. */
+  backupUrls?: string[];
   /** Managed IPTV options. Undefined preserves the provider's default behavior. */
   enableEpg?: boolean;
   enableCatchup?: boolean;
