@@ -228,6 +228,32 @@ h1 {
   gap: 12px;
 }
 
+.hero-proof {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 18px 0 0;
+  color: #c9cece;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.hero-proof strong {
+  color: var(--text);
+  font-weight: 760;
+  font-variant-numeric: tabular-nums;
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+.hero-proof-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
 .hero-price-note {
   margin: 14px 0 0;
   max-width: 640px;
