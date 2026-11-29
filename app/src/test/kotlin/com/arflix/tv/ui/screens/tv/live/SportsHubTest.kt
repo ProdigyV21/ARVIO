@@ -287,7 +287,7 @@ class SportsHubTest {
             val grow = (SPORTS_CARD_FOCUS_SCALE - 1f) / 2f
             assertTrue(padding.horizontal >= cardWidth * grow + androidx.compose.ui.unit.Dp(2f))
             assertTrue(padding.vertical >= (artHeight + androidx.compose.ui.unit.Dp(34f)) * grow + androidx.compose.ui.unit.Dp(2f))
-            assertEquals(SportsCardRowInset.value, maxOf(SportsCardRowInset, padding.outer + padding.horizontal).value, 0.01f)
+            assertTrue(padding.outer + padding.horizontal >= SportsCardRowInset)
         }
     }
 }
