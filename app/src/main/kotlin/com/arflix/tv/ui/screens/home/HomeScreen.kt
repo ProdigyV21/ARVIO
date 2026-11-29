@@ -3787,6 +3787,7 @@ private fun MobileHomeRowsLayer(
                                         logoImageUrl = cardLogoUrl,
                                         showProgress = false,
                                         showTitle = !item.collectionHideTitle,
+                                        showSubtitle = category.id != TELEGRAM_GROUPS_ROW_ID,
                                         isFocusedOverride = false,
                                         enableSystemFocus = false,
                                         onFocused = {},
@@ -3804,6 +3805,7 @@ private fun MobileHomeRowsLayer(
                                     logoImageUrl = cardLogoUrl,
                                     showProgress = isContinueWatching,
                                     showTitle = !item.collectionHideTitle,
+                                    showSubtitle = category.id != TELEGRAM_GROUPS_ROW_ID,
                                     isFocusedOverride = false,
                                     enableSystemFocus = false,
                                     onFocused = {},
@@ -4298,6 +4300,8 @@ internal fun ContentRow(
     onItemFocused: (MediaItem, Int) -> Unit
 ) {
     val isCollectionRow = category.id.startsWith("collection_row_")
+    // Group cards are chat pictures, not titles with a logo: they need their name under them.
+    val isTelegramRow = category.id == TELEGRAM_GROUPS_ROW_ID
     val effectiveCategoryHasMore = !isCollectionRow && categoryHasMore
     val rowState = rememberLazyListState()
     val density = LocalDensity.current
@@ -4581,7 +4585,8 @@ internal fun ContentRow(
                                 showLogoImage = true,
                                 raiseOnFocus = !isFastScrolling,
                                 showProgress = false,
-                                showTitle = isCollectionRow && !item.collectionHideTitle,
+                                showTitle = (isCollectionRow && !item.collectionHideTitle) || isTelegramRow,
+                                showSubtitle = !isTelegramRow,
                                 isFocusedOverride = itemIsFocused && !railFocusOverlayActive,
                                 focusedScale = 1f,
                                 enableFocusedImageSwap = !isCollectionRow && !isFastScrolling,
@@ -4634,7 +4639,8 @@ internal fun ContentRow(
                             showLogoImage = true,
                             raiseOnFocus = !isFastScrolling,
                             showProgress = isContinueWatching,
-                            showTitle = isCollectionRow && !item.collectionHideTitle,
+                            showTitle = (isCollectionRow && !item.collectionHideTitle) || isTelegramRow,
+                            showSubtitle = !isTelegramRow,
                             isFocusedOverride = itemIsFocused && !railFocusOverlayActive,
                             focusedScale = 1f,
                             enableFocusedImageSwap = !isCollectionRow && !isFastScrolling,
