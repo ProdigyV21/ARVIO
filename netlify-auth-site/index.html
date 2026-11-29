@@ -371,6 +371,30 @@
     .premium-note { color: var(--muted); font-size: 11px; line-height: 1.5; }
     .discord-link { margin: 12px 0 0; text-align: center; }
 
+    /* Visitors who picked a Premium plan on arvio.tv: account first, then Ko-fi. */
+    .checkout-steps {
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      margin: 14px 0 0;
+      padding: 0;
+      list-style: none;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .checkout-steps li { display: inline-flex; align-items: center; gap: 6px; }
+    .checkout-steps li + li::before { content: "›"; margin-right: 2px; opacity: .6; }
+    .checkout-steps b {
+      display: inline-grid; place-items: center;
+      width: 18px; height: 18px; border-radius: 50%;
+      border: 1px solid var(--line-strong); font-size: 11px; font-weight: 700;
+    }
+    .checkout-steps li[aria-current="step"] { color: var(--text); font-weight: 600; }
+    .checkout-steps li[aria-current="step"] b { background: var(--accent-1); border-color: transparent; color: #1a1510; }
+    .checkout-switch { margin: 14px 0 0; text-align: center; color: var(--muted); font-size: 13px; }
+    .checkout-switch button { background: none; border: 0; padding: 4px; color: var(--text); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
+    body.checkout-mode .premium-banner, body.checkout-mode #tvHelp { display: none; }
+
     @media (max-width: 480px) {
       .premium-banner { padding: 18px 22px 20px; }
       .head { padding: 24px 22px 18px; }
@@ -396,6 +420,7 @@
       </div>
       <h1 class="title">Account Access</h1>
       <p class="subtitle" id="subtitle">Sign in to your account.</p>
+      <ol class="checkout-steps" id="checkoutSteps" hidden></ol>
     </header>
 
     <section class="body">
@@ -421,6 +446,7 @@
           <button class="btn" id="savepass" style="display:none;">Save New Password</button>
         </div>
 
+        <p class="checkout-switch" id="checkoutSwitch" hidden><span id="checkoutSwitchText"></span> <button type="button" id="checkoutSwitchBtn"></button></p>
         <p class="privacy-notice" id="signupNotice">Creating an account stores your email and the cloud data you choose to sync. Read the <a href="https://arvio.tv/privacy" target="_blank" rel="noopener">Privacy Policy</a> before continuing.</p>
       </div>
 
@@ -808,6 +834,71 @@
       pairCodeEl.textContent = pairCode;
     }
     if (isRecoveryMode || isPasswordSetupMode) applyRecoveryModeUi();
+
+    // Came from a Premium plan button on arvio.tv (the web app passes the plan
+    // in redirect_uri). Most of these buyers are new: lead with Create Account
+    // and say what happens next, instead of a generic sign-in page.
+    function checkoutPlanFrom(uri) {
+      if (!isValidRedirectUri(uri)) return "";
+      try {
+        const plan = new URL(uri).searchParams.get("premium_plan");
+        return plan === "monthly" || plan === "yearly" ? plan : "";
+      } catch { return ""; }
+    }
+    const checkoutPlan = !pairCode && !isRecoveryMode && !isPasswordSetupMode ? checkoutPlanFrom(redirectUri) : "";
+    const CHECKOUT_TEXT = {
+      en: { signinTitle: "Sign in to continue", title: "Create your ARVIO account", monthly: "Step 1 of 2. Then pay $2.99 a month on Ko-fi with this same email.", yearly: "Step 1 of 2. Then buy the 12-month pass on Ko-fi with this same email.", steps: ["Account", "Pay on Ko-fi", "Watch"], create: "Create account and continue", have: "Already have an ARVIO account?", signin: "Sign in", isNew: "New to ARVIO?", signup: "Create an account", signinPrimary: "Sign in and continue", pass: "Choose a password (min 6 characters)" },
+      es: { signinTitle: "Inicia sesión para continuar", title: "Crea tu cuenta de ARVIO", monthly: "Paso 1 de 2. Después paga $2.99 al mes en Ko-fi con este mismo correo.", yearly: "Paso 1 de 2. Después compra el pase de 12 meses en Ko-fi con este mismo correo.", steps: ["Cuenta", "Pagar en Ko-fi", "Ver"], create: "Crear cuenta y continuar", have: "¿Ya tienes una cuenta de ARVIO?", signin: "Inicia sesión", isNew: "¿Nuevo en ARVIO?", signup: "Crea una cuenta", signinPrimary: "Iniciar sesión y continuar", pass: "Elige una contraseña (mín. 6 caracteres)" },
+      pt: { signinTitle: "Entre para continuar", title: "Crie sua conta ARVIO", monthly: "Passo 1 de 2. Depois pague US$ 2,99 por mês no Ko-fi com este mesmo e-mail.", yearly: "Passo 1 de 2. Depois compre o passe de 12 meses no Ko-fi com este mesmo e-mail.", steps: ["Conta", "Pagar no Ko-fi", "Assistir"], create: "Criar conta e continuar", have: "Já tem uma conta ARVIO?", signin: "Entrar", isNew: "Novo no ARVIO?", signup: "Crie uma conta", signinPrimary: "Entrar e continuar", pass: "Escolha uma senha (mín. 6 caracteres)" },
+      fr: { signinTitle: "Connectez-vous pour continuer", title: "Créez votre compte ARVIO", monthly: "Étape 1 sur 2. Ensuite, payez 2,99 $ par mois sur Ko-fi avec cette même adresse e-mail.", yearly: "Étape 1 sur 2. Ensuite, achetez le pass 12 mois sur Ko-fi avec cette même adresse e-mail.", steps: ["Compte", "Payer sur Ko-fi", "Regarder"], create: "Créer le compte et continuer", have: "Vous avez déjà un compte ARVIO ?", signin: "Se connecter", isNew: "Nouveau sur ARVIO ?", signup: "Créer un compte", signinPrimary: "Se connecter et continuer", pass: "Choisissez un mot de passe (6 caractères min.)" },
+      de: { signinTitle: "Melde dich an, um fortzufahren", title: "Erstelle dein ARVIO-Konto", monthly: "Schritt 1 von 2. Danach zahlst du 2,99 $ im Monat auf Ko-fi mit derselben E-Mail.", yearly: "Schritt 1 von 2. Danach kaufst du den 12-Monats-Pass auf Ko-fi mit derselben E-Mail.", steps: ["Konto", "Auf Ko-fi zahlen", "Schauen"], create: "Konto erstellen und weiter", have: "Schon ein ARVIO-Konto?", signin: "Anmelden", isNew: "Neu bei ARVIO?", signup: "Konto erstellen", signinPrimary: "Anmelden und weiter", pass: "Passwort wählen (mind. 6 Zeichen)" },
+      nl: { signinTitle: "Log in om door te gaan", title: "Maak je ARVIO-account", monthly: "Stap 1 van 2. Daarna betaal je $2,99 per maand op Ko-fi met hetzelfde e-mailadres.", yearly: "Stap 1 van 2. Daarna koop je de 12-maandenpas op Ko-fi met hetzelfde e-mailadres.", steps: ["Account", "Betalen op Ko-fi", "Kijken"], create: "Account maken en doorgaan", have: "Heb je al een ARVIO-account?", signin: "Inloggen", isNew: "Nieuw bij ARVIO?", signup: "Maak een account", signinPrimary: "Inloggen en doorgaan", pass: "Kies een wachtwoord (min. 6 tekens)" },
+      it: { signinTitle: "Accedi per continuare", title: "Crea il tuo account ARVIO", monthly: "Passo 1 di 2. Poi paga 2,99 $ al mese su Ko-fi con la stessa email.", yearly: "Passo 1 di 2. Poi acquista il pass di 12 mesi su Ko-fi con la stessa email.", steps: ["Account", "Paga su Ko-fi", "Guarda"], create: "Crea account e continua", have: "Hai già un account ARVIO?", signin: "Accedi", isNew: "Nuovo su ARVIO?", signup: "Crea un account", signinPrimary: "Accedi e continua", pass: "Scegli una password (min. 6 caratteri)" }
+    };
+    function applyCheckoutModeUi(plan) {
+      const lang = String(navigator.language || "en").slice(0, 2).toLowerCase();
+      const t = CHECKOUT_TEXT[lang] || CHECKOUT_TEXT.en;
+      const title = document.querySelector(".title");
+      const steps = document.getElementById("checkoutSteps");
+      const switchRow = document.getElementById("checkoutSwitch");
+      const switchText = document.getElementById("checkoutSwitchText");
+      const switchBtn = document.getElementById("checkoutSwitchBtn");
+      const actions = signInBtn.parentElement;
+      const signInLabel = signInBtn.textContent;
+      const signUpLabel = signUpBtn.textContent;
+      document.body.classList.add("checkout-mode");
+      steps.replaceChildren(...t.steps.map((label, index) => {
+        const item = document.createElement("li");
+        const number = document.createElement("b");
+        number.textContent = String(index + 1);
+        item.append(number, label);
+        if (index === 0) item.setAttribute("aria-current", "step");
+        return item;
+      }));
+      steps.hidden = false;
+      switchRow.hidden = false;
+      let creating = true;
+      const render = () => {
+        title.textContent = creating ? t.title : t.signinTitle;
+        subtitleEl.textContent = t[plan];
+        signUpBtn.hidden = !creating;
+        signInBtn.hidden = creating;
+        signUpBtn.classList.toggle("primary", creating);
+        signInBtn.classList.toggle("primary", !creating);
+        signUpBtn.textContent = creating ? t.create : signUpLabel;
+        signInBtn.textContent = creating ? signInLabel : t.signinPrimary;
+        forgotBtn.hidden = creating;
+        passEl.autocomplete = creating ? "new-password" : "current-password";
+        passEl.placeholder = creating ? t.pass : "Your password";
+        switchText.textContent = creating ? t.have : t.isNew;
+        switchBtn.textContent = creating ? t.signin : t.signup;
+        document.getElementById("signupNotice").hidden = !creating;
+      };
+      actions.prepend(signUpBtn);
+      switchBtn.onclick = () => { creating = !creating; setStatus(""); render(); (emailEl.value ? passEl : emailEl).focus(); };
+      render();
+    }
+    if (checkoutPlan) applyCheckoutModeUi(checkoutPlan);
     if (standaloneAccount && !isDiscordMode) document.getElementById("discordEntry").hidden = false;
     if (isDiscordMode) {
       document.querySelector("h1").textContent = "Premium Discord badge";
@@ -1079,7 +1170,13 @@
         if (lower.includes("email") && lower.includes("confirm")) {
           setStatus("Account created. Check your email, then sign in.", "ok");
         } else if (lower.includes("already exists")) {
-          setStatus("An account with this email already exists — use Sign In instead.", "error");
+          if (checkoutPlan && !signUpBtn.hidden) {
+            // Keep the typed email and password: one tap signs in instead.
+            document.getElementById("checkoutSwitchBtn").click();
+            setStatus("You already have an ARVIO account with this email. Sign in to continue.", "error");
+          } else {
+            setStatus("An account with this email already exists — use Sign In instead.", "error");
+          }
         } else if (lower.includes("real email")) {
           setStatus("Please use a real, personal email address (temporary/placeholder addresses aren't allowed).", "error");
         } else if (lower.includes("valid email")) {
