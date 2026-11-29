@@ -59,4 +59,18 @@
     <string name="sports_all_sources">All sources</string>
     <string name="sports_your_teams_empty">No games for the teams you follow right now. Open any game and choose Follow.</string>
     <string name="sports_live_status">Live now</string>
+    <string name="sports_team_pages">Team pages</string>
+    <string name="sports_team_upcoming">Upcoming</string>
+    <string name="sports_team_results">Recent results</string>
+    <string name="sports_team_standings">Standings</string>
+    <string name="sports_team_played">P</string>
+    <string name="sports_team_diff">GD</string>
+    <string name="sports_team_points">Pts</string>
+    <string name="sports_team_loading">Loading team…</string>
+    <string name="sports_team_notfound">No details found for this team yet.</string>
+    <string name="sports_team_none">Follow a team from any game to see its table and upcoming games here.</string>
+    <string name="sports_team_home">Home</string>
+    <string name="sports_team_away">Away</string>
+    <string name="sports_team_nogames">No upcoming games listed</string>
+    <string name="sports_team_position">Position</string>
 </resources>

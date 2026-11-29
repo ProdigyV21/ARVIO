@@ -59,4 +59,18 @@
     <string name="sports_all_sources">Alle Quellen</string>
     <string name="sports_your_teams_empty">Gerade keine Spiele deiner Teams. Öffne ein Spiel und wähle Folgen.</string>
     <string name="sports_live_status">Jetzt live</string>
+    <string name="sports_team_pages">Teamseiten</string>
+    <string name="sports_team_upcoming">Nächste Spiele</string>
+    <string name="sports_team_results">Letzte Ergebnisse</string>
+    <string name="sports_team_standings">Tabelle</string>
+    <string name="sports_team_played">Sp</string>
+    <string name="sports_team_diff">TD</string>
+    <string name="sports_team_points">Pkt</string>
+    <string name="sports_team_loading">Team wird geladen…</string>
+    <string name="sports_team_notfound">Für dieses Team gibt es noch keine Details.</string>
+    <string name="sports_team_none">Folge einem Team aus einem Spiel, um hier Tabelle und nächste Spiele zu sehen.</string>
+    <string name="sports_team_home">Heim</string>
+    <string name="sports_team_away">Auswärts</string>
+    <string name="sports_team_nogames">Keine kommenden Spiele bekannt</string>
+    <string name="sports_team_position">Platz</string>
 </resources>

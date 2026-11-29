@@ -238,6 +238,7 @@ internal fun SportsGuidePane(
     // null = the overview; otherwise days from today (-7..7).
     // Kept in the process too: watching a game leaves this screen, and coming back must
     // show the same filter and day.
+    var teamPagesOpen by remember { mutableStateOf(false) }
     var dayOffset by rememberSaveable { mutableStateOf(SportsPaneMemory.dayOffset) }
     var sportsFilter by rememberSaveable { mutableStateOf(SportsPaneMemory.filter) }
     SideEffect { SportsPaneMemory.dayOffset = dayOffset; SportsPaneMemory.filter = sportsFilter }
@@ -678,6 +679,7 @@ internal fun SportsGuidePane(
         tools = buildList {
             add(SportsRailEntry("day", sportsDayLabel(dayOffset, todayDate), icon = SportsRailDayIcon, chevron = true,
                 selected = dayOffset != null, focus = dayChipsFocus))
+            add(SportsRailEntry("tool-teams", stringResource(R.string.sports_team_pages), icon = SportsTeamPagesIcon))
             if (onOpenSearch != null) add(SportsRailEntry("tool-search", stringResource(R.string.search), icon = Icons.Default.Search))
             if (onOpenMultiview != null) add(SportsRailEntry("tool-multiview", stringResource(R.string.multiview_title), icon = Icons.Default.GridView))
             if (onOpenRecordings != null) add(SportsRailEntry("tool-recordings", stringResource(R.string.recordings_title), icon = Icons.Default.VideoLibrary))
@@ -687,6 +689,7 @@ internal fun SportsGuidePane(
         onPick = { key ->
             when (key) {
                 "day" -> picker = SportsPicker.Day
+                "tool-teams" -> { teamPagesOpen = true }
                 "tool-search" -> onOpenSearch?.invoke()
                 "tool-multiview" -> onOpenMultiview?.invoke()
                 "tool-recordings" -> onOpenRecordings?.invoke()
@@ -840,6 +843,8 @@ internal fun SportsGuidePane(
                     onRecordings = onOpenRecordings,
                     multiviewLabel = stringResource(R.string.multiview_title),
                     recordingsLabel = stringResource(R.string.recordings_title),
+                    onTeamPages = if (follows.any { it.kind == SportsFollow.KIND_TEAM }) ({ teamPagesOpen = true }) else null,
+                    teamPagesLabel = stringResource(R.string.sports_team_pages),
                 )
             } else SportsToolbar(
                 dayLabel = sportsDayLabel(dayOffset, todayDate),
@@ -1030,6 +1035,7 @@ internal fun SportsGuidePane(
     }
     }
     }
+    if (teamPagesOpen) SportsTeamPagesDialog(follows, onDismiss = { teamPagesOpen = false })
     when (picker) {
         SportsPicker.Day -> SportsPickerDialog(
             title = stringResource(R.string.sports_pick_day),

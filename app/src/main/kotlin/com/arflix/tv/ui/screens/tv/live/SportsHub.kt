@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material.icons.filled.SportsSoccer
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Leaderboard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -325,6 +326,35 @@ private fun Color.readableText(): Color = if (luminance() > 0.5f) Color(0xFF0B0B
 internal fun SportsGuideEvent.matchupTeams(): Pair<String, String>? =
     teamNames().takeIf { it.size == 2 }?.let { it[0] to it[1] }
 
+/** What stands for a team on a card: its club badge, its country flag, or neither (then its name). */
+@androidx.compose.runtime.Immutable
+internal sealed interface SportsTeamMark {
+    data class Badge(val url: String) : SportsTeamMark
+    data class Flag(val emoji: String) : SportsTeamMark
+    data object None : SportsTeamMark
+}
+
+/**
+ * The team's mark: the schedule's badge, else a national team's flag, else a badge
+ * looked up by name (remembered on disk), else none.
+ */
+@Composable
+internal fun rememberSportsTeamMark(name: String, badge: String?, sport: GuideSport?): State<SportsTeamMark> {
+    val initial = remember(name, badge) {
+        badge?.let { SportsTeamMark.Badge(it) }
+            ?: sportsCountryFlag(name)?.let { SportsTeamMark.Flag(it) }
+            ?: com.arflix.tv.data.repository.SportsTeamBadges.cached(name)?.let { SportsTeamMark.Badge(it) }
+    }
+    val mark = remember(name, badge) { mutableStateOf(initial ?: SportsTeamMark.None) }
+    if (initial == null) LaunchedEffect(name, sport) {
+        val found = try {
+            com.arflix.tv.data.repository.SportsTeamBadges.resolve(name, sport?.name)
+        } catch (e: CancellationException) { throw e } catch (_: Exception) { null }
+        if (found != null) mark.value = SportsTeamMark.Badge(found)
+    }
+    return mark
+}
+
 @Composable
 internal fun SportsSplitArt(
     home: String,
@@ -334,75 +364,110 @@ internal fun SportsSplitArt(
     modifier: Modifier = Modifier,
     large: Boolean = false,
     score: SportsScoreLine? = null,
+    sport: GuideSport? = null,
 ) {
-    val homeColor = rememberSportsTeamColor(home, homeBadge)
+    val homeMark by rememberSportsTeamMark(home, homeBadge, sport)
+    val awayMark by rememberSportsTeamMark(away, awayBadge, sport)
+    val homeColor = rememberSportsTeamColor(home, (homeMark as? SportsTeamMark.Badge)?.url)
     val awayFallbackAvoid = remember(home) { sportsTeamFallbackColor(home) }
-    val awayColor = rememberSportsTeamColor(away, awayBadge, avoid = awayFallbackAvoid)
-    Box(modifier.testTag("sports-split-art").drawWithCache {
+    val awayColor = rememberSportsTeamColor(away, (awayMark as? SportsTeamMark.Badge)?.url, avoid = awayFallbackAvoid)
+    BoxWithConstraints(modifier.testTag("sports-split-art").drawWithCache {
         val w = size.width
         val h = size.height
         val slant = w * 0.07f
         val mid = w * 0.5f
         val left = Path().apply { moveTo(0f, 0f); lineTo(mid + slant, 0f); lineTo(mid - slant, h); lineTo(0f, h); close() }
         val right = Path().apply { moveTo(mid + slant, 0f); lineTo(w, 0f); lineTo(w, h); lineTo(mid - slant, h); close() }
-        val shade = Brush.verticalGradient(0f to Color.White.copy(alpha = .10f), .42f to Color.Transparent, 1f to Color.Black.copy(alpha = .58f))
-        val sheen = Brush.horizontalGradient(0f to Color.Black.copy(alpha = .18f), .5f to Color.Transparent, 1f to Color.Black.copy(alpha = .18f))
+        // Light from above, a deep floor, darker outer edges: the panels read as lit kit
+        // fabric rather than flat colour.
+        val shade = Brush.verticalGradient(0f to Color.White.copy(alpha = .16f), .38f to Color.Transparent, 1f to Color.Black.copy(alpha = .62f))
+        val edges = Brush.horizontalGradient(0f to Color.Black.copy(alpha = .30f), .22f to Color.Transparent, .78f to Color.Transparent, 1f to Color.Black.copy(alpha = .30f))
+        val sweep = Brush.linearGradient(0f to Color.Transparent, .46f to Color.White.copy(alpha = .07f), .54f to Color.White.copy(alpha = .07f),
+            1f to Color.Transparent, start = Offset(w * .15f, 0f), end = Offset(w * .55f, h))
+        val homeGlow = Brush.radialGradient(listOf(Color.White.copy(alpha = .20f), Color.Transparent), center = Offset(w * .25f, h * .42f), radius = h * .52f)
+        val awayGlow = Brush.radialGradient(listOf(Color.White.copy(alpha = .20f), Color.Transparent), center = Offset(w * .75f, h * .42f), radius = h * .52f)
         val seam = 1.5.dp.toPx()
+        val hairline = 1.dp.toPx()
         onDrawBehind {
             drawPath(left, homeColor.value)
             drawPath(right, awayColor.value)
-            drawRect(sheen)
+            drawRect(homeGlow)
+            drawRect(awayGlow)
+            drawRect(sweep)
+            drawRect(edges)
             drawRect(shade)
-            drawLine(Color.White.copy(alpha = .45f), Offset(mid + slant, 0f), Offset(mid - slant, h), strokeWidth = seam)
+            drawLine(Color.White.copy(alpha = .55f), Offset(mid + slant, 0f), Offset(mid - slant, h), strokeWidth = seam)
+            // A thin highlight on the top edge, like light catching a glass card.
+            drawLine(Color.White.copy(alpha = .22f), Offset(0f, hairline / 2), Offset(w, hairline / 2), strokeWidth = hairline)
         }
     }) {
-        val pad = if (large) 16.dp else 8.dp
-        SportsTeamTag(home, homeBadge, homeColor.value.readableText(), large, start = true,
-            modifier = Modifier.align(Alignment.TopStart).padding(start = pad, top = pad).fillMaxWidth(.46f))
-        SportsTeamTag(away, awayBadge, awayColor.value.readableText(), large, start = false,
-            modifier = Modifier.align(Alignment.TopEnd).padding(end = pad, top = pad).fillMaxWidth(.46f))
-        // Centre mark: the score when there is one, otherwise a small "v".
-        val mark = score?.text() ?: "v"
-        Text(mark, color = Color.White, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1,
-            fontSize = if (score != null) (if (large) 22.sp else 13.sp) else (if (large) 14.sp else 10.sp),
-            lineHeight = if (large) 26.sp else 14.sp,
-            modifier = Modifier.align(Alignment.TopCenter).padding(top = if (large) 22.dp else 12.dp)
-                .clip(RoundedCornerShape(if (large) 8.dp else 5.dp)).background(Color.Black.copy(alpha = .62f))
-                .padding(horizontal = if (large) 10.dp else 6.dp, vertical = if (large) 4.dp else 2.dp)
-                .testTag(if (score != null) "sports-split-score" else "sports-split-versus"))
+        val h = maxHeight
+        val w = maxWidth
+        // Marks sit a little above centre so the status and channel pills below never cover them.
+        val markSize = minOf(h * (if (large) .46f else .50f), w * .27f)
+        val bottomRoom = h * (if (large) .12f else .17f)
+        Row(Modifier.fillMaxSize().padding(bottom = bottomRoom, top = h * .03f), verticalAlignment = Alignment.CenterVertically) {
+            SportsTeamSide(home, homeMark, homeColor.value.readableText(), markSize, large, Modifier.weight(1f))
+            Spacer(Modifier.width(w * .10f))
+            SportsTeamSide(away, awayMark, awayColor.value.readableText(), markSize, large, Modifier.weight(1f))
+        }
+        // Centre: the score when there is one, otherwise a small "VS" medallion on the seam.
+        val centre = Modifier.align(Alignment.Center).padding(bottom = bottomRoom - h * .03f)
+        if (score != null) Text(score.text(), color = Color.White, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1,
+            fontSize = if (large) 24.sp else 15.sp, lineHeight = if (large) 28.sp else 18.sp, letterSpacing = .5.sp,
+            modifier = centre.clip(RoundedCornerShape(if (large) 10.dp else 7.dp))
+                .background(Brush.verticalGradient(listOf(Color(0xE6202024), Color(0xF00B0B0D))))
+                .border(1.dp, Color.White.copy(alpha = .18f), RoundedCornerShape(if (large) 10.dp else 7.dp))
+                .padding(horizontal = if (large) 12.dp else 8.dp, vertical = if (large) 4.dp else 2.dp)
+                .testTag("sports-split-score"))
+        else Box(centre.size(if (large) 30.dp else 20.dp).clip(CircleShape)
+            .background(Color(0xCC0B0B0D)).border(1.dp, Color.White.copy(alpha = .28f), CircleShape)
+            .testTag("sports-split-versus"), contentAlignment = Alignment.Center) {
+            Text("VS", color = Color.White.copy(alpha = .92f), fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false,
+                fontSize = if (large) 10.sp else 7.sp, lineHeight = if (large) 12.sp else 8.sp, letterSpacing = .4.sp)
+        }
+    }
+}
+
+/**
+ * One side of the match art. A badge or flag stands alone, large, on a soft glow:
+ * the logo says who it is. Without one, the team's short code and name.
+ */
+@Composable
+private fun SportsTeamSide(name: String, mark: SportsTeamMark, textColor: Color, markSize: Dp, large: Boolean, modifier: Modifier) {
+    Box(modifier, contentAlignment = Alignment.Center) {
+        androidx.compose.animation.Crossfade(mark, animationSpec = tween(220), label = "sports-team-mark") { shown ->
+            when (shown) {
+                is SportsTeamMark.Badge -> Box(Modifier.size(markSize).drawWithCache {
+                    // A soft shadow under the badge lifts it off the team colour.
+                    val shadow = Brush.radialGradient(listOf(Color.Black.copy(alpha = .38f), Color.Transparent),
+                        center = Offset(size.width / 2, size.height * .62f), radius = size.minDimension * .58f)
+                    onDrawBehind { drawRect(shadow) }
+                }.testTag("sports-team-badge"), contentAlignment = Alignment.Center) {
+                    SportsTeamBadge(name, shown.url, markSize * .92f, if (large) 192 else 128)
+                }
+                is SportsTeamMark.Flag -> Box(Modifier.size(markSize).testTag("sports-team-flag"), contentAlignment = Alignment.Center) {
+                    val density = androidx.compose.ui.platform.LocalDensity.current
+                    val flagSize = with(density) { (markSize * .78f).toSp() }
+                    Text(shown.emoji, fontSize = flagSize, lineHeight = flagSize, maxLines = 1, softWrap = false)
+                }
+                SportsTeamMark.None -> SportsTeamName(name, textColor, large)
+            }
+        }
     }
 }
 
 @Composable
-private fun SportsTeamTag(name: String, badge: String?, color: Color, large: Boolean, start: Boolean, modifier: Modifier) {
+private fun SportsTeamName(name: String, color: Color, large: Boolean) {
     val code = remember(name) { sportsTeamCode(name) }
-    // Club badge when the schedule has one; a national team gets its flag.
-    val flag = remember(name, badge) { if (badge == null) sportsCountryFlag(name) else null }
-    val markSize = if (large) 26.dp else 18.dp
-    @Composable fun mark() {
-        if (badge != null) SportsTeamBadge(name, badge, markSize, if (large) 96 else 64)
-        else if (flag != null) Text(flag, fontSize = if (large) 22.sp else 15.sp, lineHeight = if (large) 26.sp else 18.sp, maxLines = 1)
-    }
-    val hasMark = badge != null || flag != null
-    Column(modifier, horizontalAlignment = if (start) Alignment.Start else Alignment.End) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            if (hasMark && start) {
-                mark()
-                Spacer(Modifier.width(if (large) 6.dp else 4.dp))
-            }
-            Text(code, color = color, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, letterSpacing = (-0.5).sp,
-                fontSize = if (large) 30.sp else 21.sp, lineHeight = if (large) 34.sp else 24.sp)
-            if (hasMark && !start) {
-                Spacer(Modifier.width(if (large) 6.dp else 4.dp))
-                mark()
-            }
-        }
+    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(horizontal = 4.dp)) {
+        Text(code, color = color, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, letterSpacing = (-0.5).sp,
+            fontSize = if (large) 30.sp else 21.sp, lineHeight = if (large) 34.sp else 24.sp)
         // A short underline in the text colour, like a kit stripe.
         Box(Modifier.padding(top = if (large) 4.dp else 2.dp).width(if (large) 26.dp else 14.dp).height(if (large) 3.dp else 2.dp)
             .background(color.copy(alpha = .85f), RoundedCornerShape(2.dp)))
         Text(name, color = color.copy(alpha = .92f), fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            textAlign = if (start) TextAlign.Start else TextAlign.End,
-            fontSize = if (large) 14.sp else 10.sp, lineHeight = if (large) 17.sp else 12.sp,
+            textAlign = TextAlign.Center, fontSize = if (large) 14.sp else 10.sp, lineHeight = if (large) 17.sp else 12.sp,
             modifier = Modifier.padding(top = if (large) 4.dp else 2.dp))
     }
 }
@@ -783,7 +848,7 @@ internal fun SportsEventVisual(
 ) {
     val teams = remember(event.id, event.title, event.teamArtwork) { if (event.channelOnly || event.isNetwork) null else event.matchupTeams() }
     if (teams != null) SportsSplitArt(teams.first, teams.second, event.teamArtwork?.homeBadge, event.teamArtwork?.awayBadge,
-        modifier, large = large, score = score)
+        modifier, large = large, score = score, sport = event.sport)
     else EventArtwork(event, modifier, knownSize = knownSize, large = large, score = score)
 }
 
@@ -828,6 +893,7 @@ internal fun SportsSportIcon(sport: GuideSport?, size: Dp) {
 
 internal val SportsRailDayIcon = Icons.Default.CalendarToday
 internal val SportsRailTeamsIcon = Icons.Default.Star
+internal val SportsTeamPagesIcon = Icons.Default.Leaderboard
 
 // ---------------------------------------------------------------------------------------
 // Phone
@@ -846,6 +912,8 @@ internal fun SportsPhoneFilters(
     multiviewLabel: String,
     recordingsLabel: String,
     modifier: Modifier = Modifier,
+    onTeamPages: (() -> Unit)? = null,
+    teamPagesLabel: String = "",
 ) {
     Row(modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 8.dp)
         .testTag("sports-toolbar"), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -865,6 +933,9 @@ internal fun SportsPhoneFilters(
                 leading = lead,
                 modifier = Modifier.testTag("sports-filter-${entry.key}"),
             ) { onPick(entry.key) }
+            // Team pages sit right after "Your teams".
+            if (entry.key == SPORTS_FILTER_MINE && onTeamPages != null) SportsPill(teamPagesLabel, SportsTeamPagesIcon, touch = true,
+                modifier = Modifier.testTag("sports-tool-teams"), onClick = onTeamPages)
         }
         if (onMultiview != null) SportsPill(multiviewLabel, Icons.Default.GridView, iconOnly = true, touch = true,
             modifier = Modifier.testTag("sports-tool-multiview"), onClick = onMultiview)

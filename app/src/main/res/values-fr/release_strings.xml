@@ -1337,4 +1337,18 @@
     <string name="auto_source_failover">Changer de source automatiquement</string>
     <string name="auto_source_failover_desc">Lorsqu\'une source ne démarre pas ou s\'arrête, essaie la suivante. Désactivé : reste sur la source et affiche l\'erreur, pour que vous puissiez réessayer ou en choisir une autre.</string>
     <string name="subtitle_track_number">Piste %1$d</string>
+    <string name="sports_team_pages">Pages d\'équipe</string>
+    <string name="sports_team_upcoming">Prochains matchs</string>
+    <string name="sports_team_results">Derniers résultats</string>
+    <string name="sports_team_standings">Classement</string>
+    <string name="sports_team_played">J</string>
+    <string name="sports_team_diff">Diff</string>
+    <string name="sports_team_points">Pts</string>
+    <string name="sports_team_loading">Chargement de l\'équipe…</string>
+    <string name="sports_team_notfound">Aucun détail pour cette équipe pour l\'instant.</string>
+    <string name="sports_team_none">Suivez une équipe depuis un match pour voir ici son classement et ses prochains matchs.</string>
+    <string name="sports_team_home">Domicile</string>
+    <string name="sports_team_away">Extérieur</string>
+    <string name="sports_team_nogames">Aucun match à venir</string>
+    <string name="sports_team_position">Position</string>
 </resources>
