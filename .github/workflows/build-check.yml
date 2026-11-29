@@ -5,6 +5,11 @@ on:
     branches:
       - main
   workflow_dispatch:
+    inputs:
+      play_bundle:
+        description: "Also build the signed Google Play bundle (AAB)"
+        type: boolean
+        default: false
 
 concurrency:
   group: build-check-${{ github.ref }}
@@ -192,5 +197,18 @@ jobs:
         with:
           name: arvio-sideload-release-${{ github.run_id }}
           path: app/build/outputs/apk/sideload/release/*.apk
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Build Play bundle
+        if: github.event_name == 'workflow_dispatch' && inputs.play_bundle
+        run: ./gradlew bundlePlayRelease uploadCrashlyticsSymbolFilePlayRelease --no-daemon
+
+      - name: Upload Play bundle
+        if: github.event_name == 'workflow_dispatch' && inputs.play_bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: arvio-play-release-${{ github.run_id }}
+          path: app/build/outputs/bundle/playRelease/*.aab
           if-no-files-found: error
           retention-days: 7
