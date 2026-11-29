@@ -401,7 +401,9 @@ internal fun tvGeneralRowsForSection(section: String): List<Int> {
             (if (BuildConfig.AUDIO_SYNC_AVAILABLE) listOf(48) else emptyList()) +
             listOf(39, 9, 45)
         "ai_subtitles" -> listOf(28, 29, 30, 31, 32, 33) + LIVE_AI_SUBS_ROWS
-        "playback" -> listOf(10, 11, AUTO_SOURCE_FAILOVER_ROW, EXTERNAL_PLAYER_ROW, 12, 43, 44, 55, SEEK_THUMBNAILS_ROW, 13, 14, 34, 37, 16, 15, 40, 27, 53, 54, 60)
+        "playback" -> listOf(10, 11, AUTO_SOURCE_FAILOVER_ROW, EXTERNAL_PLAYER_ROW, 12, 43, 44, 55, SEEK_THUMBNAILS_ROW, 13, 14, 34) +
+            (if (com.arflix.tv.ui.screens.home.TRAILER_IN_CARDS_AVAILABLE) listOf(37) else emptyList()) +
+            listOf(16, 15, 40, 27, 53, 54, 60)
         "appearance" -> listOf(17, 49, 50, 18, 20, 21, 24, 23, 22, 41, 46, 36, 47, 56, 57) +
             (if (com.arflix.tv.ui.components.KidsNavigation.hideLiveTv) emptyList() else listOf(58)) + 59 +
             (if (com.arflix.tv.ui.components.KidsNavigation.hideLiveTv) emptyList() else listOf(MUSIC_TAB_ROW))
@@ -5627,7 +5629,7 @@ private fun MobileSettingsSubPage(
                         isFocused = false,
                         onClick = { viewModel.cycleTrailerDelay() }
                     )
-                    MobileSettingsRow(
+                    if (com.arflix.tv.ui.screens.home.TRAILER_IN_CARDS_AVAILABLE) MobileSettingsRow(
                         icon = Icons.Default.Movie,
                         title = stringResource(R.string.trailer_in_cards),
                         value = stringResource(if (uiState.trailerInCards) R.string.on else R.string.off),

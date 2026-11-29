@@ -13,6 +13,13 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 /** Per-profile toggle for the Netflix-style TV Home (billboard + expanding row cards). */
 internal const val NETFLIX_HOME_STYLE_KEY = "netflix_home_style"
 
+/**
+ * Trailer previews inside the focused row card are switched off for now: not reliable enough.
+ * The stored per-profile value is kept but ignored; trailers fall back to the hero/billboard.
+ * Flip to true to bring the in-card preview (and its settings rows) back.
+ */
+internal const val TRAILER_IN_CARDS_AVAILABLE = false
+
 internal data class HomeProfilePreferences(
     val trailerAutoPlay: Boolean,
     val trailerSoundEnabled: Boolean,
@@ -38,7 +45,8 @@ internal fun readHomeProfilePreferences(
         trailerSoundEnabled = preferences[booleanPreferencesKey("${prefix}trailer_sound_enabled")] ?: false,
         trailerDelaySeconds = preferences[stringPreferencesKey("${prefix}trailer_delay_seconds")]
             ?.toIntOrNull() ?: 1,
-        trailerInCards = preferences[booleanPreferencesKey("${prefix}trailer_in_cards")] ?: true,
+        trailerInCards = TRAILER_IN_CARDS_AVAILABLE &&
+            (preferences[booleanPreferencesKey("${prefix}trailer_in_cards")] ?: true),
         netflixHomeStyle = preferences[booleanPreferencesKey("$prefix$NETFLIX_HOME_STYLE_KEY")] ?: true,
         showBudget = preferences[booleanPreferencesKey("${prefix}show_budget_on_home")] ?: true,
         iptvFavoritesOnHome = preferences[
