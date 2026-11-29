@@ -1,5 +1,6 @@
 package com.arflix.tv.ui.screens.player
 
+import com.arflix.tv.ui.screens.player.preview.SEEK_THUMBNAILS_AVAILABLE
 import com.arflix.tv.ui.screens.player.preview.SEEK_THUMBNAILS_PREF
 import android.content.Context
 import android.util.Log
@@ -252,7 +253,7 @@ data class PlayerUiState(
     // and so the post-episode overlay can show a Continue/Cancel prompt.
     val autoPlayNext: Boolean = true,
     // Seek-bar thumbnail previews (profile setting "seek_thumbnails", synced to the cloud).
-    val seekThumbnailsEnabled: Boolean = true,
+    val seekThumbnailsEnabled: Boolean = SEEK_THUMBNAILS_AVAILABLE,
     // Volume boost in decibels. 0 = disabled, up to 15 dB. The player observes this
     // and attaches a LoudnessEnhancer to the ExoPlayer audio session. Issue #88.
     val volumeBoostDb: Int = 0,
@@ -930,7 +931,7 @@ class PlayerViewModel @Inject constructor(
             val removeHi = prefs[profileManager.profileBooleanKey("subtitle_remove_hearing_impaired")] ?: false
             translationManager.removeSubtitleHearingImpaired = removeHi
             val autoPlayNext = prefs[autoPlayNextKey()] ?: true
-            val seekThumbnailsEnabled = prefs[seekThumbnailsKey()] ?: true
+            val seekThumbnailsEnabled = SEEK_THUMBNAILS_AVAILABLE && (prefs[seekThumbnailsKey()] ?: true)
             val autoSourceFailover = prefs[profileManager.profileBooleanKey(AUTO_SOURCE_FAILOVER_PREF)] ?: true
             val externalPlayer = prefs[profileManager.profileBooleanKey(EXTERNAL_PLAYER_PREF)] ?: false
             val secondaryAudioLanguage = resolveSecondaryAudioLanguage(prefs[profileManager.profileStringKey(SECONDARY_AUDIO_LANGUAGE_PREF)])

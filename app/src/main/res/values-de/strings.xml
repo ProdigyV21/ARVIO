@@ -1961,4 +1961,8 @@
     <string name="playback_buffer_auto">Automatisch</string>
     <string name="playback_buffer_large">Groß</string>
     <string name="playback_buffer_maximum">Maximal</string>
+    <string name="iptv_source_unreachable_one">%1$s ist nicht erreichbar. Die Sender fehlen, bis die Quelle wieder antwortet.</string>
+    <string name="iptv_source_unreachable_many">Diese Quellen sind nicht erreichbar: %1$s. Ihre Sender fehlen, bis sie wieder antworten.</string>
+    <string name="settings_label_backup_urls">Backup-URLs (optional, eine pro Zeile)</string>
+    <string name="live_diag_switching_server">Wechsel zum Backup-Server</string>
 </resources>

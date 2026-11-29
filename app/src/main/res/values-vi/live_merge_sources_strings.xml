@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_iptv_merge_sources">Gộp kênh từ mọi nguồn</string>
+    <string name="settings_iptv_merge_sources_desc">Kênh có trong nhiều danh sách chỉ hiện một lần trong Tất cả kênh. Chọn nguồn để chuyển giữa các bản sao</string>
+</resources>

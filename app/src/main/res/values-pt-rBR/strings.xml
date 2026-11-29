@@ -1586,4 +1586,6 @@
     <string name="phone_input_page_expired">Este código expirou — escaneie o QR code na TV de novo.</string>
     <string name="seek_thumbnails">Miniaturas ao avançar</string>
     <string name="seek_thumbnails_desc">Mostra pequenas imagens do vídeo enquanto você avança ou volta. Elas são criadas neste dispositivo em segundo plano durante a reprodução e pausam quando a reprodução precisa de rede ou memória.</string>
+    <string name="settings_label_backup_urls">URLs de backup (opcional, uma por linha)</string>
+    <string name="live_diag_switching_server">Mudando para o servidor de backup</string>
 </resources>

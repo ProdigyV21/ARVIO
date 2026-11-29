@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_iptv_merge_sources">Combinar canales de todas las fuentes</string>
+    <string name="settings_iptv_merge_sources_desc">Un canal que está en varias listas aparece una sola vez en Todos los canales. Elegir fuente cambia entre las copias</string>
+</resources>

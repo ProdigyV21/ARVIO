@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_iptv_merge_sources">Tüm kaynaklardaki kanalları birleştir</string>
+    <string name="settings_iptv_merge_sources_desc">Birden fazla listede bulunan bir kanal Tüm kanallar\'da bir kez görünür. Kaynak seç kopyalar arasında geçiş yapar</string>
+</resources>

@@ -267,6 +267,7 @@ data class SettingsUiState(
     val iptvFavoritesOnHome: Boolean = true,
     /** Open the app straight into the last watched channel (synced with the profile's Live TV settings). */
     val iptvStartLastChannel: Boolean = false,
+    val iptvMergeSourceChannels: Boolean = true,
     // Volume boost in decibels (0 = off, up to 15 dB). Applied via system LoudnessEnhancer
     // attached to the ExoPlayer audio session. Issue #88.
     val volumeBoostDb: Int = 0,
@@ -822,6 +823,11 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             iptvRepository.observeStartLastChannel().collect { enabled ->
                 _uiState.value = _uiState.value.copy(iptvStartLastChannel = enabled)
+            }
+        }
+        viewModelScope.launch {
+            iptvRepository.observeMergeSourceChannels().collect { enabled ->
+                _uiState.value = _uiState.value.copy(iptvMergeSourceChannels = enabled)
             }
         }
         viewModelScope.launch {
@@ -4324,6 +4330,13 @@ class SettingsViewModel @Inject constructor(
             // Survives leaving Settings right after the tap (viewModelScope is cancelled then).
             kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) { iptvRepository.setStartLastChannel(enabled) }
             syncLocalStateToCloud(silent = true)
+        }
+    }
+
+    fun setIptvMergeSourceChannels(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(iptvMergeSourceChannels = enabled)
+        viewModelScope.launch {
+            kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) { iptvRepository.setMergeSourceChannels(enabled) }
         }
     }
 

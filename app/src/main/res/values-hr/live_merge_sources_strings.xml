@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_iptv_merge_sources">Spoji kanale iz svih izvora</string>
+    <string name="settings_iptv_merge_sources_desc">Kanal koji je na više popisa prikazuje se samo jednom u Svim kanalima. Odaberi izvor prebacuje između kopija</string>
+</resources>

@@ -62,6 +62,43 @@ class IptvStoreRegressionTest {
     }
 
     @Test
+    fun allChannelsShowsAChannelFromSeveralSourcesOnce() {
+        fun ch(id: String, group: String, epg: String?) =
+            IptvChannel(id = id, name = id, group = group, streamUrl = "https://example.invalid/$id", epgId = epg)
+        channels.replaceAll(key, listOf(
+            ch("a:npo1", "NL", "NPO1.nl"),
+            ch("a:npo1sd", "NL", "npo1.nl"),
+            ch("a:rtl4", "NL", "RTL4.nl"),
+            ch("b:npo1", "Netherlands", "NPO1.nl"),
+            ch("b:sbs6", "Netherlands", "SBS6.nl"),
+            ch("stalker:c:9", "NL", "RTL4.nl"),
+            ch("b:none", "Netherlands", null),
+        ), now)
+
+        assertEquals(2, channels.mergedCopyCount(key))
+        assertEquals(
+            listOf("a:npo1", "a:npo1sd", "a:rtl4", "b:sbs6", "b:none"),
+            channels.windowForPlaylistGroup(key, null, null, 0, 100, hideMergedCopies = true).map { it.id },
+        )
+        // A source's own list and its groups keep every row.
+        assertEquals(
+            listOf("b:npo1", "b:sbs6", "b:none"),
+            channels.windowForPlaylistGroup(key, "b", null, 0, 100).map { it.id },
+        )
+        // With the first source's group hidden, the other source's copy shows instead.
+        assertEquals(
+            listOf("b:npo1", "b:sbs6", "stalker:c:9", "b:none"),
+            channels.windowForPlaylistGroup(key, null, null, 0, 100, excludedGroups = setOf("a|NL"), hideMergedCopies = true).map { it.id },
+        )
+        // The source picker still reaches every copy.
+        assertEquals(listOf("a:npo1", "a:npo1sd", "b:npo1"), channels.findChannelVariants(key, "npo1.nl").map { it.id })
+
+        // A refresh without the first source brings the other copies back.
+        channels.replaceAll(key, listOf(ch("b:npo1", "Netherlands", "NPO1.nl"), ch("stalker:c:9", "NL", "RTL4.nl")), now + 1)
+        assertEquals(0, channels.mergedCopyCount(key))
+    }
+
+    @Test
     fun partialUpdatesNeverPretendToBeACompletedFullGuideRefresh() {
         val guide = mapOf("channel" to IptvNowNext(now = IptvProgram("Live",
             startUtcMillis = now, endUtcMillis = now + quarterHour)))

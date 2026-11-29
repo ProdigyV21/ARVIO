@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_iptv_merge_sources">Slå sammen kanaler fra alle kilder</string>
+    <string name="settings_iptv_merge_sources_desc">En kanal som finnes i flere spillelister vises bare én gang i Alle kanaler. Velg kilde bytter mellom kopiene</string>
+</resources>
