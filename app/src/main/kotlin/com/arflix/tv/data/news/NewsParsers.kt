@@ -13,9 +13,12 @@ object NewsParsers {
     private const val MAX_ARTICLES = 60
     private const val MAX_PARAGRAPHS = 80
     private const val FUTURE_DATE_TOLERANCE_MS = 60 * 60_000L
+    private const val MIN_FULL_CONTENT_CHARS = 1_200
+    private const val MAX_CONTENT_CHARS = 200_000
 
     fun parseFeed(xml: String, provider: NewsProvider, now: Long = System.currentTimeMillis()): List<NewsArticle> {
         val doc = Jsoup.parse(xml, provider.url, Parser.xmlParser())
+        // RSS 2.0 and RDF use <item>, Atom uses <entry>.
         val items = doc.select("item").ifEmpty { doc.select("entry") }
         return items.asSequence().mapNotNull { parseItem(it, provider, now) }
             .distinctBy { it.link }.take(MAX_ARTICLES).toList()
@@ -23,7 +26,9 @@ object NewsParsers {
 
     private fun parseItem(item: Element, provider: NewsProvider, now: Long): NewsArticle? {
         val title = plainText(item.childText("title"))
-        val link = item.children().firstOrNull { it.tagName() == "link" }?.let { linkElement ->
+        val links = item.children().filter { it.tagName() == "link" }
+        // Atom lists several links (enclosures, replies); the story is the alternate one.
+        val link = (links.firstOrNull { it.attr("rel").let { rel -> rel.isBlank() || rel == "alternate" } } ?: links.firstOrNull())?.let { linkElement ->
             linkElement.attr("href").ifBlank { linkElement.text() }
         }?.trim().orEmpty().ifBlank { item.childText("guid").trim() }
         if (title.isBlank() || !link.startsWith("http")) return null
@@ -56,6 +61,15 @@ object NewsParsers {
             // Fox pins a promoted story dated days ahead: it has no real publish time to show.
             ?.takeIf { it - now <= FUTURE_DATE_TOLERANCE_MS }?.coerceAtMost(now)
 
+        val categories = item.children().filter { it.tagName() == "category" || it.tagName() == "dc:subject" }
+            .map { it.attr("term").ifBlank { it.text() }.let(::plainText).lowercase() }
+            .filter { it.isNotBlank() && it.length <= 60 }.distinct().take(12)
+        val author = (item.children().firstOrNull { it.tagName() == "dc:creator" }?.text()
+            ?: item.children().firstOrNull { it.tagName() == "author" }?.let { a -> a.children().firstOrNull { it.tagName() == "name" }?.text() ?: a.text() })
+            ?.let(::plainText)?.takeIf { it.isNotBlank() && it.length <= 80 && !it.contains('@') }
+        // Kept only when it is a real story, not a teaser: the reader then needs no page fetch.
+        val fullContent = contentHtml.takeIf { it.length in MIN_FULL_CONTENT_CHARS..MAX_CONTENT_CHARS }
+
         return NewsArticle(
             link = link,
             title = title,
@@ -63,6 +77,9 @@ object NewsParsers {
             imageUrl = image?.let(::upgradeYnetImage),
             publishedAt = date,
             providerId = provider.id,
+            categories = categories,
+            contentHtml = fullContent,
+            author = author,
         )
     }
 
