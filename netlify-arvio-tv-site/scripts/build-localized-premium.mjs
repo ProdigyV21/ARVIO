@@ -21,7 +21,13 @@ export const premiumLocales = [
   { code: "no-NO", dir: "no", hreflang: "nb" },
   { code: "fi-FI", dir: "fi", hreflang: "fi" },
   { code: "hi-IN", dir: "hi", hreflang: "hi" },
-  { code: "he-IL", dir: "he", hreflang: "he", rtl: true }
+  { code: "he-IL", dir: "he", hreflang: "he", rtl: true },
+  { code: "zh-CN", dir: "zh", hreflang: "zh-CN" },
+  { code: "ar-SA", dir: "ar", hreflang: "ar", rtl: true },
+  { code: "bn-BD", dir: "bn", hreflang: "bn" },
+  { code: "ru-RU", dir: "ru", hreflang: "ru" },
+  { code: "id-ID", dir: "id", hreflang: "id" },
+  { code: "ur-PK", dir: "ur", hreflang: "ur", rtl: true }
 ];
 
 const template = fs.readFileSync(path.join(siteRoot, "premium/index.html"), "utf8");

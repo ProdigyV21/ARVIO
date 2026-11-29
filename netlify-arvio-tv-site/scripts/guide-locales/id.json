@@ -1,0 +1,154 @@
+{
+  "locale": {
+    "htmlLang": "id",
+    "hreflang": "id",
+    "home": "Beranda",
+    "guides": "Panduan",
+    "skip": "Langsung ke konten",
+    "mainNav": "Navigasi utama",
+    "breadcrumb": "Remah roti",
+    "footerNav": "Navigasi footer",
+    "install": "Pasang ARVIO",
+    "play": "Google Play",
+    "source": "Lihat kode sumber",
+    "browser": "Jelajahi ARVIO Web",
+    "priceNote": "Jelajahi ARVIO Web secara gratis. Pemutaran butuh Premium: $2,99 per bulan, atau $20 untuk 12 bulan.",
+    "socialProofCount": "50.000+",
+    "socialProofLabel": "orang sudah memakai ARVIO",
+    "questions": "Pertanyaan umum",
+    "related": "Panduan terkait",
+    "softwareBoundaryTitle": "Perangkat lunak, bukan konten",
+    "softwareBoundary": "ARVIO tidak meng-host, menyediakan, menjual, menyertakan, atau mendistribusikan ulang film, serial, saluran, playlist, atau siaran. Anda hanya menghubungkan server, layanan, file, dan integrasi yang boleh Anda gunakan.",
+    "footerDescription": "Pengelola media open-source untuk Android TV, Google TV, dan Android.",
+    "footerBoundary": "ARVIO menyediakan perangkat lunak, bukan media.",
+    "languageLabel": "Bahasa",
+    "languageLink": "English",
+    "languageHref": "/"
+  },
+  "directoryLabels": {
+    "hub": [
+      "Mulai di sini · Bahasa Inggris",
+      "Pusat media untuk semua perangkat",
+      "Profil, server, pelacakan, TV langsung, subtitle, dan pemutaran di Android dan browser."
+    ],
+    "jellyfin": [
+      "Server rumah · Bahasa Inggris",
+      "Jellyfin di TV dan browser",
+      "Jelajahi pustaka Jellyfin tanpa mengganti server Anda."
+    ],
+    "servers": [
+      "Server rumah · Bahasa Inggris",
+      "Plex, Emby, dan Jellyfin bersama",
+      "Satukan beberapa server yang boleh Anda akses dalam satu pustaka."
+    ],
+    "sources": [
+      "Sumber dan pemutaran · Bahasa Inggris",
+      "Sumber Debrid dan Usenet",
+      "Kualitas, ukuran, bahasa, dan asal sumber selalu terlihat."
+    ],
+    "tracking": [
+      "Pelacakan · Bahasa Inggris",
+      "Sinkronisasi Trakt dan Simkl",
+      "Sinkronkan daftar, progres, riwayat tontonan, dan scrobbling."
+    ],
+    "live": [
+      "TV langsung · Bahasa Inggris",
+      "TV langsung dan EPG",
+      "Gunakan penyedia resmi Anda dengan panduan acara, favorit, dan catch-up yang didukung."
+    ],
+    "subtitles": [
+      "Aksesibilitas · Bahasa Inggris",
+      "Subtitle AI",
+      "Cari, sesuaikan, dan terjemahkan subtitle dengan alat opsional."
+    ],
+    "firetv": [
+      "Perangkat · Bahasa Inggris",
+      "ARVIO di Fire TV",
+      "Pasang APK resmi di perangkat Fire TV yang kompatibel."
+    ],
+    "web": [
+      "Pilih hosting · Bahasa Inggris",
+      "ARVIO Web: gratis atau terkelola",
+      "Bandingkan self-hosting gratis, Premium opsional, profil, dan dukungan browser."
+    ]
+  },
+  "entryCopy": {
+    "title": "ARVIO dalam Bahasa Indonesia - pusat media gratis untuk Android TV",
+    "description": "ARVIO adalah pusat media gratis dan open-source untuk Android TV dengan Jellyfin, Plex, Emby, TV langsung, Trakt, Simkl, dan subtitle.",
+    "eyebrow": "ARVIO dalam Bahasa Indonesia",
+    "h1": "Semua tontonan Anda, dalam satu tampilan yang rapi.",
+    "lead": "ARVIO menyatukan server, layanan, dan alat pemutaran yang sudah Anda pakai dalam satu pengalaman cepat di Android TV, Google TV, dan Android. ARVIO Web opsional memperluas akses ke iPhone, iPad, Windows, Mac, dan browser lain yang didukung.",
+    "sectionTitle": "Kenali fitur utamanya.",
+    "sectionCopy": "Mulai dari ringkasan, atau buka panduan untuk server, pelacak, penyedia, atau perangkat Anda.",
+    "guidesButton": "Lihat semua panduan",
+    "freeTitle": "Gratis dan open source di Android.",
+    "freeCopy": "Premium adalah tambahan opsional untuk browser; aplikasi Android tetap gratis."
+  },
+  "guideCopy": {
+    "title": "Panduan ARVIO - Android TV, server, pelacakan, TV langsung",
+    "description": "Panduan ARVIO untuk Android TV, Jellyfin, Plex, Emby, Trakt, Simkl, TV langsung, subtitle, Debrid, Usenet, dan browser.",
+    "eyebrow": "Panduan produk",
+    "h1": "Bangun pusat media Anda sendiri.",
+    "lead": "Mulai dengan aplikasi Android gratis, host ARVIO Web di server sendiri, atau pilih hosting terkelola. Panduan ini membantu Anda menghubungkan sumber dan mengujinya di perangkat yang Anda pakai.",
+    "noteTitle": "Perangkat lunak, bukan konten",
+    "ctaTitle": "Gratis dan open source di Android.",
+    "ctaCopy": "Pasang dari Google Play atau lihat proyek lengkapnya di GitHub."
+  },
+  "slugs": {
+    "home": "/id/",
+    "guides": "/id/panduan/"
+  },
+  "standaloneLabels": {
+    "/how-arvio-works/": [
+      "Mulai di sini · Bahasa Inggris",
+      "Cara kerja ARVIO",
+      "Apa itu ARVIO dan apa yang bukan, bagaimana katalog, sumber, dan akun bekerja sama, serta 10 menit pertama Anda."
+    ],
+    "/music-guide/": [
+      "Musik · Bahasa Inggris",
+      "Musik di ARVIO",
+      "Hubungkan Navidrome, Jellyfin, atau addon musik, buat playlist, dan impor daftar Spotify Anda."
+    ],
+    "/live-sports/": [
+      "Olahraga · Bahasa Inggris",
+      "Olahraga langsung di saluran Anda",
+      "Lihat pertandingan mana yang tayang di saluran Anda, dengan skor tanpa spoiler."
+    ],
+    "/profiles-sync-personalize/": [
+      "Profil · Bahasa Inggris",
+      "Profil, mode anak, sinkronisasi, dan warna",
+      "Profil dengan PIN, profil anak, ARVIO Cloud, dan warna aksen."
+    ],
+    "/arvio-iphone-ipad/": [
+      "iPhone dan iPad · Bahasa Inggris",
+      "ARVIO di iPhone dan iPad",
+      "Buka ARVIO Web di Safari, masuk dengan akun ARVIO, tambahkan ke Layar Utama, dan coba sebelum membayar."
+    ],
+    "/stremio-addons-android-tv/": [
+      "Pengaturan addon · Bahasa Inggris",
+      "Addon yang kompatibel dengan Stremio",
+      "Pasang URL manifest, atur dari ponsel, dan pahami batas kompatibilitas di Android TV."
+    ],
+    "/collections-catalogs/": [
+      "Personalisasi · Bahasa Inggris",
+      "Membuat koleksi dan menambah katalog",
+      "Templat JSON, hosting gratis, dan impor lewat URL untuk menyesuaikan beranda Anda."
+    ],
+    "/collection-studio/": [
+      "Membuat koleksi · Bahasa Inggris",
+      "Collection Studio",
+      "Buat baris beranda hingga delapan folder, salin JSON ke ARVIO, dan bagikan pratinjau publik."
+    ],
+    "/self-host-arvio-web/": [
+      "Gratis di browser · Bahasa Inggris",
+      "Self-host dengan Docker atau Node.js",
+      "Perintah instalasi, kunci API sendiri, profil lokal, akses jaringan, dan pembaruan."
+    ],
+    "/browser-playback-guide/": [
+      "Pemutaran di browser · Bahasa Inggris",
+      "Uji sumber pertama Anda",
+      "Telusuri masalah akses dan format, lalu uji TV langsung atau server di perangkat Anda."
+    ]
+  },
+  "ogLocale": "id_ID"
+}
