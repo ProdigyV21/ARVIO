@@ -8,7 +8,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
-import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,14 +26,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.Newspaper
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
@@ -44,7 +40,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -58,10 +53,8 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
-import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -84,7 +77,6 @@ import com.arflix.tv.ui.components.AppTopBar
 import com.arflix.tv.ui.components.AppTopBarContentTopInset
 import com.arflix.tv.ui.components.CompactLoadingIndicator
 import com.arflix.tv.ui.components.LocalBottomBarInset
-import com.arflix.tv.ui.components.QrCodeImage
 import com.arflix.tv.ui.components.ReconcileTopBarFocus
 import com.arflix.tv.ui.components.SidebarItem
 import com.arflix.tv.ui.components.topBarFocusedItem
@@ -97,10 +89,9 @@ import com.arflix.tv.ui.skin.resolveAccentColor
 import com.arflix.tv.ui.theme.BackgroundElevated
 import com.arflix.tv.util.LocalDeviceType
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 /** Hebrew and Arabic headlines lay out right-to-left whatever the app language is. */
-private val ContentDirection = TextStyle(textDirection = TextDirection.Content)
+internal val ContentDirection = TextStyle(textDirection = TextDirection.Content)
 
 @Composable
 fun NewsScreen(
@@ -195,18 +186,20 @@ fun NewsScreen(
                     modifier = if (state.providers.isEmpty()) chipFocus else Modifier, compact = compact,
                     onClick = { viewModel.refresh() })
             }
-            Text(stringResource(R.string.news_change_providers_hint),
-                color = Color.White.copy(alpha = 0.5f), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(bottom = 4.dp).testTag("news-providers-hint"))
-            if (state.selection.topics.isNotEmpty()) {
-                val topicNames = state.selection.topics.map { topicLabel(it) }.joinToString(" · ")
-                val uncovered = state.selection.uncoveredProviders
-                Text(stringResource(R.string.news_topics_active, topicNames) +
-                    if (uncovered.isEmpty()) "" else "   —   " +
-                        stringResource(R.string.news_topics_uncovered, uncovered.joinToString(", ") { it.name }),
-                    color = Color.White.copy(alpha = 0.6f), fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(bottom = 6.dp).testTag("news-topics-line"))
+            // Topic chips: top stories, then the profile's interests (every topic when it has none).
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).heightIn(min = 44.dp)
+                .padding(bottom = 6.dp).testTag("news-topic-row"), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OledControl(stringResource(R.string.news_top_stories), selected = state.activeTopic == null,
+                    compact = true, modifier = Modifier.testTag("news-topic-chip-top"), onClick = { viewModel.selectTopic(null) })
+                state.topicChips.forEach { topic ->
+                    OledControl(topicLabel(topic), selected = state.activeTopic == topic, compact = true,
+                        modifier = Modifier.testTag("news-topic-chip-${topic.id}"), onClick = { viewModel.selectTopic(topic) })
+                }
             }
+            Text(stringResource(R.string.news_change_providers_hint),
+                color = Color.White.copy(alpha = 0.45f), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(bottom = 4.dp).testTag("news-providers-hint"))
             if (state.failedProviders.isNotEmpty() && !state.isLoading) {
                 Text(stringResource(R.string.news_load_failed, state.failedProviders.joinToString(", ")),
                     color = Color(0xFFFF8A80), fontSize = 13.sp, modifier = Modifier.padding(bottom = 6.dp))
@@ -255,8 +248,8 @@ fun NewsScreen(
             }
         }
 
-        state.openArticle?.let { article ->
-            NewsReader(article, state.provider(article.providerId), touch, onClose = viewModel::closeArticle)
+        state.reader?.let { reader ->
+            NewsReader(reader, state.provider(reader.article.providerId), touch, onClose = viewModel::closeArticle)
         }
     }
 }
@@ -275,7 +268,7 @@ private fun NewsEmptyState(title: String, body: String?) {
 }
 
 @Composable
-private fun articleMeta(article: NewsArticle, provider: NewsProvider?): String {
+internal fun articleMeta(article: NewsArticle, provider: NewsProvider?): String {
     val name = provider?.name.orEmpty()
     val time = article.publishedAt?.let { at ->
         DateUtils.getRelativeTimeSpanString(at, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS,
@@ -374,101 +367,6 @@ private fun NewsTouchCard(article: NewsArticle, provider: NewsProvider?, wide: B
                 Spacer(Modifier.height(8.dp))
             }
             content()
-        }
-    }
-}
-
-@Composable
-private fun NewsReader(
-    article: NewsArticle,
-    provider: NewsProvider?,
-    touch: Boolean,
-    onClose: () -> Unit,
-) {
-    BackHandler(onBack = onClose)
-    val list = rememberLazyListState()
-    val scope = rememberCoroutineScope()
-    val focus = remember { FocusRequester() }
-    val step = with(LocalDensity.current) { 260.dp.toPx() }
-    LaunchedEffect(article.link) {
-        list.scrollToItem(0)
-        if (!touch) runCatching { focus.requestFocus() }
-    }
-    // Only the feed's own summary. The full story stays on the publisher's site: it opens in the browser
-    // (or by QR code on a TV), and the article page is never fetched or extracted here.
-    val image = article.imageUrl
-    val paragraphs = listOf(article.summary).filter { it.isNotBlank() }
-    BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black).testTag("news-reader")
-        .focusRequester(focus)
-        .onPreviewKeyEvent { event ->
-            if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-            val delta = when (event.key) {
-                Key.DirectionDown, Key.PageDown, Key.ChannelDown -> step
-                Key.DirectionUp, Key.PageUp, Key.ChannelUp -> -step
-                else -> return@onPreviewKeyEvent event.key == Key.DirectionLeft || event.key == Key.DirectionRight
-            }
-            scope.launch { list.animateScrollBy(delta) }
-            true
-        }
-        .focusable(),
-        contentAlignment = Alignment.TopCenter) {
-        // The picture takes at most about a third of the screen, so the opening paragraphs show without scrolling.
-        val columnWidth = minOf(maxWidth, 860.dp) - 48.dp
-        val imageHeight = minOf(columnWidth * 9f / 16f, maxHeight * 0.36f)
-        LazyColumn(state = list, modifier = Modifier.fillMaxHeight().widthIn(max = 860.dp).fillMaxWidth()
-            .then(if (touch) Modifier.statusBarsPadding() else Modifier),
-            contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = if (touch) 56.dp else 28.dp, bottom = 60.dp)) {
-            if (image != null) item("image") {
-                AsyncImage(model = image, contentDescription = null, contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxWidth().height(imageHeight).clip(RoundedCornerShape(12.dp)).background(BackgroundElevated))
-                Spacer(Modifier.height(14.dp))
-            }
-            item("meta") {
-                Text(articleMeta(article, provider), color = Color.White.copy(alpha = 0.6f), fontSize = 14.sp)
-                Spacer(Modifier.height(6.dp))
-                Text(article.title, color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold, lineHeight = 33.sp,
-                    style = ContentDirection, modifier = Modifier.fillMaxWidth())
-                Spacer(Modifier.height(14.dp))
-            }
-            itemsIndexed(paragraphs) { _, paragraph ->
-                Text(paragraph, color = Color.White.copy(alpha = 0.88f), fontSize = 19.sp, lineHeight = 30.sp,
-                    style = ContentDirection, modifier = Modifier.fillMaxWidth().padding(bottom = 14.dp))
-            }
-            item("source") { NewsOpenArticle(article.link, touch) }
-        }
-        if (touch) {
-            Box(Modifier.align(Alignment.TopStart).statusBarsPadding().padding(8.dp).size(44.dp)
-                .clip(RoundedCornerShape(22.dp)).background(Color.Black.copy(alpha = 0.6f)).clickable(onClick = onClose),
-                contentAlignment = Alignment.Center) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = Color.White)
-            }
-        }
-    }
-}
-
-/** The way to the full story on the publisher's own site: a browser on phones, a QR code on TVs. */
-@Composable
-private fun NewsOpenArticle(link: String, touch: Boolean) {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    Column(Modifier.fillMaxWidth().padding(top = 10.dp).testTag("news-open-article")) {
-        if (touch) {
-            OledControl(stringResource(R.string.news_open_article), selected = true, onClick = {
-                runCatching {
-                    context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(link))
-                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
-                }
-            })
-        } else {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                Box(Modifier.size(132.dp).clip(RoundedCornerShape(10.dp)).background(Color.White).padding(8.dp)) {
-                    QrCodeImage(data = link, sizePx = 400, modifier = Modifier.fillMaxSize())
-                }
-                Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.news_scan_to_read), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                    Spacer(Modifier.height(6.dp))
-                    Text(link, color = Color.White.copy(alpha = 0.45f), fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                }
-            }
         }
     }
 }

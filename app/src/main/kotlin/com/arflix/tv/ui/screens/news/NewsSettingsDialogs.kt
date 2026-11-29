@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -112,6 +114,9 @@ fun newsSourcesSummary(selection: NewsSourceSelection): String =
 @Composable
 internal fun topicLabel(topic: NewsTopic): String = stringResource(when (topic) {
     NewsTopic.WORLD -> R.string.news_topic_world
+    NewsTopic.NATIONAL -> R.string.news_topic_national
+    NewsTopic.CLIMATE -> R.string.news_topic_climate
+    NewsTopic.GAMING -> R.string.news_topic_gaming
     NewsTopic.POLITICS -> R.string.news_topic_politics
     NewsTopic.BUSINESS -> R.string.news_topic_business
     NewsTopic.TECH -> R.string.news_topic_tech
@@ -160,6 +165,23 @@ private fun NewsTopicsDialog(topics: List<NewsTopic>, onToggleTopic: (NewsTopic?
     }
 }
 
+/** Filter of the sources picker: the followed ones, every preset, or one country's. */
+private sealed interface SourceFilter {
+    data object Selected : SourceFilter
+    data object All : SourceFilter
+    data class Country(val code: String) : SourceFilter
+}
+
+/** Flag and name of a preset's country; international outlets get a globe. */
+@Composable
+internal fun countryLabel(code: String): String {
+    if (code == NewsProviders.INTERNATIONAL) return "\uD83C\uDF10 " + stringResource(R.string.news_country_international)
+    val flag = code.uppercase().takeIf { it.length == 2 && it.all { c -> c in 'A'..'Z' } }
+        ?.map { c -> String(Character.toChars(0x1F1E6 + (c - 'A'))) }?.joinToString("")
+    val name = java.util.Locale("", code).displayCountry.ifBlank { code }
+    return listOfNotNull(flag, name).joinToString(" ")
+}
+
 @Composable
 private fun NewsSourcesDialog(
     selection: NewsSourceSelection,
@@ -170,21 +192,66 @@ private fun NewsSourcesDialog(
     onAddFeed: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val firstRow = remember { FocusRequester() }
-    LaunchedEffect(Unit) { delay(80); runCatching { firstRow.requestFocus() } }
+    val firstChip = remember { FocusRequester() }
+    LaunchedEffect(Unit) { delay(80); runCatching { firstChip.requestFocus() } }
+    val deviceCountry = remember { java.util.Locale.getDefault().country.uppercase() }
+    // The device's own country first, then international outlets, then the rest by name.
+    val countries = remember(deviceCountry) {
+        val all = NewsProviders.countries
+        val rest = all.filter { it != deviceCountry && it != NewsProviders.INTERNATIONAL }
+            .sortedBy { java.util.Locale("", it).displayCountry }
+        listOfNotNull(deviceCountry.takeIf { it in all }, NewsProviders.INTERNATIONAL) + rest
+    }
+    var filter by remember {
+        mutableStateOf<SourceFilter>(if (deviceCountry in NewsProviders.countries) SourceFilter.Country(deviceCountry) else SourceFilter.All)
+    }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         NewsDialogFrame(stringResource(R.string.news_sources_section), stringResource(R.string.news_sources_desc),
             "news-sources-dialog", fillHeight = true) {
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OledControl(stringResource(R.string.news_sources_selected, selection.selectedIds.size), compact = true,
+                    selected = filter == SourceFilter.Selected,
+                    modifier = Modifier.focusRequester(firstChip).testTag("news-sources-filter-selected"),
+                    onClick = { filter = SourceFilter.Selected })
+                OledControl(stringResource(R.string.news_sources_all_countries), compact = true, selected = filter == SourceFilter.All,
+                    modifier = Modifier.testTag("news-sources-filter-all"), onClick = { filter = SourceFilter.All })
+                countries.forEach { code ->
+                    OledControl(countryLabel(code), compact = true, selected = filter == SourceFilter.Country(code),
+                        modifier = Modifier.testTag("news-sources-filter-$code"), onClick = { filter = SourceFilter.Country(code) })
+                }
+            }
+            val rows: List<Any> = when (val f = filter) {
+                SourceFilter.Selected -> selection.providers
+                is SourceFilter.Country -> NewsProviders.presets.filter { it.country == f.code }
+                SourceFilter.All -> buildList {
+                    countries.forEach { code ->
+                        add(code)
+                        addAll(NewsProviders.presets.filter { it.country == code })
+                    }
+                    if (selection.customProviders.isNotEmpty()) {
+                        add(CUSTOM_HEADER)
+                        addAll(selection.customProviders)
+                    }
+                }
+            }
             LazyColumn(Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                val all = NewsProviders.presets + selection.customProviders
-                itemsIndexed(all, key = { _, p -> p.id }) { index, provider ->
-                    val position = selection.selectedIds.indexOf(provider.id).takeIf { it >= 0 }?.plus(1)
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        NewsSourceRow(provider, position,
-                            Modifier.weight(1f).then(if (index == 0) Modifier.focusRequester(firstRow) else Modifier)) {
-                            onToggle(provider.id)
+                if (rows.isEmpty()) item("empty") {
+                    Text(stringResource(R.string.news_no_sources), color = Color.White.copy(alpha = 0.6f), fontSize = 14.sp,
+                        modifier = Modifier.padding(12.dp))
+                }
+                itemsIndexed(rows, key = { _, row -> if (row is NewsProvider) row.id else "header-$row" }) { _, row ->
+                    when (row) {
+                        is NewsProvider -> {
+                            val position = selection.selectedIds.indexOf(row.id).takeIf { it >= 0 }?.plus(1)
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                NewsSourceRow(row, position, Modifier.weight(1f)) { onToggle(row.id) }
+                                if (row.isCustom) OledControl(stringResource(R.string.news_remove), onClick = { onRemove(row.id) })
+                            }
                         }
-                        if (provider.isCustom) OledControl(stringResource(R.string.news_remove), onClick = { onRemove(provider.id) })
+                        is String -> Text(if (row == CUSTOM_HEADER) stringResource(R.string.news_custom_feed) else countryLabel(row),
+                            color = Color.White.copy(alpha = 0.7f), fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(start = 6.dp, top = 10.dp, bottom = 2.dp))
                     }
                 }
             }
@@ -201,6 +268,8 @@ private fun NewsSourcesDialog(
         }
     }
 }
+
+private const val CUSTOM_HEADER = "custom"
 
 @Composable
 private fun NewsSourceRow(provider: NewsProvider, position: Int?, modifier: Modifier, onClick: () -> Unit) {
@@ -219,7 +288,9 @@ private fun NewsSourceRow(provider: NewsProvider, position: Int?, modifier: Modi
         Column(Modifier.weight(1f)) {
             Text(provider.name, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
             Text(if (provider.isCustom) stringResource(R.string.news_custom_feed) + " · " + provider.url
-                else java.util.Locale.forLanguageTag(provider.language).displayLanguage,
+                else listOf(countryLabel(provider.country), java.util.Locale.forLanguageTag(provider.language).displayLanguage)
+                    .plus(provider.topics.keys.sortedBy { it.ordinal }.take(4).map { topicLabel(it) })
+                    .joinToString(" · "),
                 color = Color.White.copy(alpha = 0.5f), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (position != null) Text("#$position", color = Color.White.copy(alpha = 0.6f), fontSize = 13.sp)

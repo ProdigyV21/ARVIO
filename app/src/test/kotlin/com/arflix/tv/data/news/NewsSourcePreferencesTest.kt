@@ -7,9 +7,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class NewsSourcePreferencesTest {
-    @Test fun unsetOrMalformedValuesFallBackToFoxSkyAndBbc() {
+    @Test fun unsetOrMalformedValuesFallBackToTheCountryDefaults() {
         for (json in listOf(null, "", "broken", "[]", "42")) {
-            assertEquals(listOf("fox", "sky", "bbc"), NewsSourcePreferences.decode(json).selectedIds)
+            assertEquals(NewsProviders.defaultSelection, NewsSourcePreferences.decode(json).selectedIds)
         }
         // A saved empty choice is the user's, not a reason to bring the defaults back.
         assertTrue(NewsSourcePreferences.decode("""{"selected":[]}""").selectedIds.isEmpty())
@@ -93,5 +93,28 @@ class NewsSourcePreferencesTest {
         selection = NewsSourcePreferences.removeCustom(selection, custom.id)
         assertEquals(listOf("bbc"), selection.selectedIds)
         assertTrue(selection.customProviders.isEmpty())
+    }
+
+    @Test fun defaultsFollowTheDeviceCountryWithInternationalOutlets() {
+        assertEquals(listOf("nos", "nunl", "bbc", "aljazeera"), NewsProviders.defaultsFor("NL"))
+        assertEquals(listOf("bbc", "sky", "guardian", "aljazeera"), NewsProviders.defaultsFor("gb"))
+        assertEquals(listOf("fox", "sky", "bbc"), NewsProviders.defaultsFor(null))
+        assertEquals(listOf("fox", "sky", "bbc"), NewsProviders.defaultsFor("AQ"))
+        (NewsProviders.countries + listOf("US", "XX")).forEach { country ->
+            val defaults = NewsProviders.defaultsFor(country)
+            assertTrue(country, defaults.isNotEmpty() && defaults.all(NewsProviders::isPreset))
+        }
+    }
+
+    @Test fun presetIdsAreUniqueAndEveryProviderCoversTopicsUnlessItIsATicker() {
+        val ids = NewsProviders.presets.map { it.id }
+        assertEquals(ids.size, ids.toSet().size)
+        assertTrue(NewsProviders.presets.size >= 120)
+        assertTrue(NewsProviders.countries.size >= 40)
+        val flash = NewsProviders.presets.first { it.id == "ynet_flash" }
+        assertNull(flash.sourceFor(NewsTopic.SPORTS))
+        val nos = NewsProviders.presets.first { it.id == "nos" }
+        assertEquals("https://feeds.nos.nl/nossportalgemeen", nos.sourceFor(NewsTopic.SPORTS)?.feedUrl)
+        assertTrue(nos.sourceFor(NewsTopic.CLIMATE)!!.classify)
     }
 }

@@ -23,12 +23,12 @@ data class NewsSourceSelection(
 
     /** A feed the user added is always shown: it may well be the topic feed they wanted. */
     fun covers(provider: NewsProvider): Boolean =
-        topics.isEmpty() || provider.isCustom || topics.any { it in provider.topics }
+        topics.isEmpty() || provider.isCustom || topics.any { provider.sourceFor(it) != null }
 
     /** Followed providers that have something for the chosen topics. */
     val shownProviders: List<NewsProvider> get() = providers.filter(::covers)
 
-    /** Followed providers with no feed for any chosen topic. */
+    /** Followed providers that cannot serve any chosen topic (breaking-news tickers). */
     val uncoveredProviders: List<NewsProvider> get() = providers.filterNot(::covers)
 }
 
