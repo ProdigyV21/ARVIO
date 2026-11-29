@@ -44,3 +44,18 @@ test('malformed TV history is normalized rather than crashing the guide', () => 
   assert.deepEqual(plain(session.normalizeTvSession('{bad').recentChannelIds), []);
   assert.deepEqual(plain(session.normalizeTvSession({recentChannelIds:[null,3,'a','a','']})).recentChannelIds, ['a']);
 });
+
+test('identity scan ignores movie lines, stops once live channels are matched and rejects HTML', async () => {
+  const live = id => `#EXTINF:-1 tvg-id="c${id}",C${id}\nhttp://h/live/u/p/${id}.ts`;
+  const movies = Array.from({ length: 50000 }, (_, i) => `#EXTINF:-1,Movie\nhttp://h/movie/u/p/${i + 1}.mkv`).join('\n');
+  const channels = [{ id: 'l:xtream:1' }, { id: 'l:xtream:2' }];
+  const enriched = await iptv.attachM3uChannelIdentities(channels, `#EXTM3U\n${live(1)}\n${live(2)}\n${movies}`, 'l');
+  const url = 'http://h/live/u/p/1.ts';
+  assert.equal(enriched[0].cloudId, m3uId(url, 'c1').replace('list_1:', 'l:'));
+  assert.equal(enriched[0].syncAliases[0], enriched[0].cloudId);
+  assert.ok(enriched[1].cloudId);
+  // A movie with the same numeric id never becomes a live channel's identity.
+  const onlyMovie = await iptv.attachM3uChannelIdentities([{ id: 'l:xtream:7' }], `#EXTM3U\n#EXTINF:-1,M\nhttp://h/movie/u/p/7.mkv`, 'l');
+  assert.equal(onlyMovie[0].cloudId, undefined);
+  await assert.rejects(iptv.attachM3uChannelIdentities(channels, '<!doctype html><html><head></head><body>' + 'x'.repeat(5000), 'l'));
+});

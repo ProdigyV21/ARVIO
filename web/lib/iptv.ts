@@ -1,6 +1,6 @@
 import { repairIptvPlaylistIds } from "./iptvPlaylistIdentity";
 import { loadStalkerChannels, loadStalkerGuide } from "./stalker";
-import { proxiedUrl, textRequest } from "./http";
+import { proxiedUrl, streamTextRequest, textRequest } from "./http";
 import { loadStored, saveStored } from "./storage";
 import { channelPlaylistId, legacyStalkerPortal } from "./stalkerPortals";
 import type { IptvChannel, IptvNowNext, IptvPlaylistEntry, IptvProgram, IptvSnapshot, StalkerPortalEntry } from "./types";
@@ -72,6 +72,24 @@ async function providerTextRequest(
   requestUrl: string,
   options: { deferAuthCooldown?: boolean } = {}
 ): Promise<string> {
+  return providerRequest(providerUrl, options, () => textRequest(requestUrl, { cache: "no-store" }));
+}
+
+/** Like providerTextRequest, but hands the body over in pieces (see streamTextRequest). */
+async function providerStreamRequest(
+  providerUrl: string,
+  requestUrl: string,
+  onText: (chunk: string) => boolean | void,
+  options: { deferAuthCooldown?: boolean } = {}
+): Promise<void> {
+  return providerRequest(providerUrl, options, () => streamTextRequest(requestUrl, { cache: "no-store" }, onText));
+}
+
+async function providerRequest<T>(
+  providerUrl: string,
+  options: { deferAuthCooldown?: boolean },
+  run: () => Promise<T>
+): Promise<T> {
   const budget = providerBudgetFor(providerUrl);
   const queuedAt = Date.now();
   while (true) {
@@ -90,7 +108,7 @@ async function providerTextRequest(
   budget.starts.push(Date.now());
   budget.nextStart = Date.now() + 500;
   budget.active++;
-  try { return await textRequest(requestUrl, { cache: "no-store" }); }
+  try { return await run(); }
   catch (error) {
     const status = Number((error as { status?: number })?.status);
     const skipAuthCooldown = Boolean(options.deferAuthCooldown && [401, 403].includes(status));
@@ -1169,6 +1187,13 @@ function cachedXmltvPrograms(url: string) {
 function parseXmltv(xml: string) {
   const results: Array<{ channel: string; program: IptvProgram }> = [];
   const programRe = /<programme\b([^>]*)>([\s\S]*?)<\/programme>/gi;
+  // The guide only shows 48 h back and ahead (loadNowNext); a provider EPG
+  // often holds 7-14 days, and keeping every programme of it (with its
+  // description) is what pushed iOS Safari over its memory limit. The margin
+  // covers the parsed guide being reused for EPG_TTL_MS.
+  const now = Date.now();
+  const oldestEnd = now - 49 * 3600_000;
+  const latestStart = now + 48 * 3600_000 + EPG_TTL_MS;
   let match: RegExpExecArray | null;
   while ((match = programRe.exec(xml))) {
     const attrs = match[1];
@@ -1177,6 +1202,7 @@ function parseXmltv(xml: string) {
     const start = parseXmltvTime(attr(attrs, "start"));
     const stop = parseXmltvTime(attr(attrs, "stop"));
     if (!channel || !start || !stop) continue;
+    if (stop < oldestEnd || start > latestStart) continue;
     results.push({
       channel,
       program: {
@@ -1209,8 +1235,7 @@ export async function loadIptvChannelIdentities(playlists: IptvPlaylistEntry[], 
     const key = `${playlist.id}:${url}`;
     let cached = identityLoads.get(key);
     if (!cached || cached.expires < Date.now()) {
-      const task = fetchPlaylistText(url.toString(), options)
-        .then(text => attachM3uChannelIdentities(scoped, text, playlist.id));
+      const task = loadXtreamIdentities(url.toString(), scoped, playlist.id, options);
       cached = { expires: Date.now() + PLAYLIST_TTL_MS, task };
       identityLoads.set(key, cached);
       // A provider failure must not become a render/retry loop.
@@ -1227,29 +1252,118 @@ export async function loadIptvChannelIdentities(playlists: IptvPlaylistEntry[], 
 }
 
 export async function attachM3uChannelIdentities(channels: IptvChannel[], text: string, playlistId: string) {
+  const scanner = m3uIdentityScanner(channels, playlistId);
+  const step = 256 * 1024;
+  for (let offset = 0; offset < text.length; offset += step) {
+    if (offset) await new Promise(resolve => setTimeout(resolve, 0));
+    if (scanner.push(text.slice(offset, offset + step))) break;
+  }
+  return scanner.finish();
+}
+
+/**
+ * Matches an Xtream panel's M3U lines to the API channels, line by line, so
+ * the playlist never has to exist as one string. An m3u_plus list also holds
+ * every movie and episode (often 100-400 MB); it lists live channels first, so
+ * push() returns true as soon as every channel is matched and VOD starts.
+ */
+function m3uIdentityScanner(channels: IptvChannel[], playlistId: string) {
   const byId = new Map(channels.map(c => [c.id, c]));
   const replacements = new Map<string, IptvChannel>();
   let epgId: string | undefined;
-  const lines = text.split(/\r?\n/);
-  for (let i = 0; i < lines.length; i++) {
-    if (i > 0 && i % 500 === 0) await new Promise(resolve => setTimeout(resolve, 0));
-    const line = lines[i].trim();
-    if (line.startsWith("#EXTINF:")) { epgId = attr(line, "tvg-id"); continue; }
-    if (!line || line.startsWith("#")) continue;
-    const path = parseUrl(line)?.pathname;
-    const streamId = path?.match(/\/(\d+)(?:\.[a-z0-9]+)?$/i)?.[1];
+  let rest = "";
+  let checked = false;
+  let head = "";
+  const line = (raw: string): boolean => {
+    const value = raw.trim();
+    if (value.startsWith("#EXTINF:")) { epgId = attr(value, "tvg-id"); return false; }
+    if (!value || value.startsWith("#")) return false;
+    const path = value.split(/[?#]/, 1)[0];
+    if (/\/(?:movie|series)\//i.test(path)) {
+      epgId = undefined;
+      return replacements.size >= byId.size;
+    }
+    const streamId = path.match(/\/(\d+)(?:\.[a-z0-9]+)?$/i)?.[1];
     const id = `${playlistId}:xtream:${streamId}`;
-    const channel = byId.get(id);
+    const channel = streamId ? byId.get(id) : undefined;
     if (channel) {
-      const cloudId = `${playlistId}:${buildChannelId(line, epgId)}`;
-      const hlsAlias = `${playlistId}:${buildChannelId(line.replace(/\.ts(?=\?|$)/i, ".m3u8"), epgId)}`;
+      const cloudId = `${playlistId}:${buildChannelId(value, epgId)}`;
+      const hlsAlias = `${playlistId}:${buildChannelId(value.replace(/\.ts(?=\?|$)/i, ".m3u8"), epgId)}`;
       const previous = replacements.get(id);
       replacements.set(id, { ...channel, cloudId: previous?.cloudId ?? cloudId,
         syncAliases: [...new Set([...(previous?.syncAliases ?? []), cloudId, hlsAlias])] });
     }
     epgId = undefined;
-  }
-  return channels.map(channel => replacements.get(channel.id) ?? channel);
+    return false;
+  };
+  return {
+    /** Feeds the next piece of text; true when the rest is not needed. */
+    push(chunk: string): boolean {
+      if (!checked) {
+        head += chunk;
+        if (head.length < 4096 && !isPlaylistText(head)) { rest += chunk; return false; }
+        checked = true;
+        assertPlaylistText(head.slice(0, 64 * 1024));
+        head = "";
+      }
+      const text = rest + chunk;
+      let start = 0;
+      for (let end = text.indexOf("\n"); end >= 0; end = text.indexOf("\n", start)) {
+        if (line(text.slice(start, end))) { rest = ""; return true; }
+        start = end + 1;
+      }
+      rest = text.slice(start);
+      return false;
+    },
+    finish(): IptvChannel[] {
+      if (!checked) assertPlaylistText(head);
+      if (rest) line(rest);
+      rest = "";
+      return channels.map(channel => replacements.get(channel.id) ?? channel);
+    }
+  };
+}
+
+/**
+ * Android identities for an Xtream playlist's API channels. Streams the M3U
+ * (direct, then the proxy) and caches only the small id map, never the text.
+ */
+async function loadXtreamIdentities(url: string, channels: IptvChannel[], playlistId: string, options: IptvLoadOptions): Promise<IptvChannel[]> {
+  // The previous version kept the whole M3U in the Cache API; free that space.
+  void dropCachedText(`playlist:${url}`);
+  const cacheKey = `identities:${url}`;
+  const apply = (map: Record<string, string[]>) => channels.map(channel => {
+    const aliases = map[channel.id];
+    // syncAliases always starts with the cloudId (see m3uIdentityScanner).
+    return aliases?.length ? { ...channel, cloudId: aliases[0], syncAliases: aliases } : channel;
+  });
+  const text = await cachedRemoteText(cacheKey, PLAYLIST_TTL_MS, async () => {
+    const headers = playlistProxyHeaders(options.userAgent);
+    const preferenceKey = proxyPreferenceKey(url, headers);
+    const preferProxy = Date.now() < (proxyPreferences.get(preferenceKey) ?? 0);
+    const candidates: Array<{ label: string; isDirect?: boolean; requestUrl: string; deferAuthCooldown?: boolean }> = [
+      ...(preferProxy ? [] : [{ label: "direct", isDirect: true, requestUrl: url, deferAuthCooldown: true }]),
+      { label: "proxy", requestUrl: playlistTextUrl(url), deferAuthCooldown: true },
+      { label: "proxy with media headers", requestUrl: playlistTextUrl(url, headers) }
+    ];
+    const errors: string[] = [];
+    for (const candidate of candidates) {
+      const scanner = m3uIdentityScanner(channels, playlistId);
+      try {
+        await providerStreamRequest(url, candidate.requestUrl, (chunk) => scanner.push(chunk), { deferAuthCooldown: candidate.deferAuthCooldown });
+        const matched = scanner.finish();
+        if (!candidate.isDirect && !preferProxy) rememberProxyPreference(preferenceKey);
+        const map: Record<string, string[]> = {};
+        for (const channel of matched) if (channel.cloudId) map[channel.id] = channel.syncAliases?.length ? channel.syncAliases : [channel.cloudId];
+        return JSON.stringify(map);
+      } catch (error) {
+        errors.push(`${candidate.label}: ${error instanceof Error ? error.message : "failed"}`);
+        if (shouldStopFallback(error)) break;
+      }
+    }
+    throw new Error(errors.join("; "));
+  }, (value) => value.startsWith("{"));
+  return apply(JSON.parse(text) as Record<string, string[]>);
 }
 
 function parseXmltvTime(value: string) {
@@ -1338,6 +1452,20 @@ async function writeCachedText(cacheKey: string, text: string) {
     saveStored(IPTV_TEXT_CACHE_META, Object.fromEntries(entries));
   } catch {
     // Cache API quota varies by browser; failing to cache should never block TV.
+  }
+}
+
+async function dropCachedText(key: string) {
+  if (typeof caches === "undefined" || typeof localStorage === "undefined") return;
+  try {
+    const cacheKey = `https://arvio.local/iptv-cache/${sha1Hex(key)}`;
+    const meta = loadStored<Record<string, number>>(IPTV_TEXT_CACHE_META, {});
+    if (!(cacheKey in meta)) return;
+    delete meta[cacheKey];
+    saveStored(IPTV_TEXT_CACHE_META, meta);
+    await (await caches.open(IPTV_TEXT_CACHE)).delete(cacheKey);
+  } catch {
+    // Best effort only.
   }
 }
 
