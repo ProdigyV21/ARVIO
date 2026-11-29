@@ -1368,14 +1368,7 @@ fun LiveTvScreen(
     }
     val baseVisibleChannelsById = visibleEnrichedState.value.index.byId
     val visibleChannelsById = remember(baseVisibleChannelsById, filteredChannels) {
-        if (filteredChannels.all { it.id in baseVisibleChannelsById }) {
-            baseVisibleChannelsById
-        } else {
-            LinkedHashMap<String, EnrichedChannel>(baseVisibleChannelsById.size + filteredChannels.size).apply {
-                putAll(baseVisibleChannelsById)
-                filteredChannels.forEach { channel -> put(channel.id, channel) }
-            }
-        }
+        liveVisibleChannelsById(baseVisibleChannelsById, filteredChannels)
     }
     // Playing channel — default to the one we were navigated to, else the first
     // channel of the first non-empty category.
@@ -1707,16 +1700,7 @@ fun LiveTvScreen(
             putAll(effectiveGuideNowNext)
         }
     }
-    val guideIdentityKeysByChannelId = remember(enrichedState.value.all) {
-        enrichedState.value.all.associate { channel ->
-            channel.id to guideIdentityKeys(
-                channel.source.epgId,
-                channel.source.tvgName,
-                channel.source.rawTitle,
-                channel.name,
-            )
-        }
-    }
+    val guideIdentityKeysByChannelId = remember(enrichedState.value.all) { liveGuideIdentityKeys(enrichedState.value.all) }
     val currentActionGuideNowNext by rememberUpdatedState(actionGuideNowNext)
     val currentGuideIdentityKeysByChannelId by rememberUpdatedState(guideIdentityKeysByChannelId)
     fun currentProgramForAction(channel: EnrichedChannel): IptvProgram? = guideProgramForAction(
@@ -6860,4 +6844,21 @@ internal fun liveGuideWindow(filteredChannels: List<EnrichedChannel>, shouldWind
     val start = windowStart.coerceIn(0, total)
     val end = windowEnd.coerceIn(start, total)
     return if (start >= end) emptyList() else filteredChannels.subList(start, end).toList()
+}
+
+internal fun liveVisibleChannelsById(base: Map<String, EnrichedChannel>, filteredChannels: List<EnrichedChannel>): Map<String, EnrichedChannel> {
+    if (filteredChannels.all { it.id in base }) return base
+    return LinkedHashMap<String, EnrichedChannel>(base.size + filteredChannels.size).apply {
+        putAll(base)
+        filteredChannels.forEach { channel -> put(channel.id, channel) }
+    }
+}
+
+internal fun liveGuideIdentityKeys(channels: List<EnrichedChannel>) = channels.associate { channel ->
+    channel.id to guideIdentityKeys(
+        channel.source.epgId,
+        channel.source.tvgName,
+        channel.source.rawTitle,
+        channel.name,
+    )
 }
