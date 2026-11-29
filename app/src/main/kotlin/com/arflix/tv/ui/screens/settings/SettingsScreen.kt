@@ -339,7 +339,7 @@ private fun isRepeatedSettingsSelect(event: androidx.compose.ui.input.key.KeyEve
  * (categories / hide / sort / bulk toggle) without a separate code path.
  */
 
-internal const val BILINGUAL_SUBTITLES_ROW = 70
+internal const val BILINGUAL_SUBTITLES_ROW = 72
 
 private val tvGeneralSectionIds = setOf(
     "language",
