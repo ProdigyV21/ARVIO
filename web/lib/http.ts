@@ -71,6 +71,42 @@ export async function textRequest(url: string, init: RequestInit = {}): Promise<
   });
 }
 
+/**
+ * Reads a text body piece by piece instead of as one string. `onText` returns
+ * true once it has what it needs; the rest of the download is then cancelled.
+ * Keeps a multi-hundred-megabyte playlist out of memory (iOS Safari kills the
+ * tab well before that).
+ */
+export async function streamTextRequest(url: string, init: RequestInit, onText: (chunk: string) => boolean | void): Promise<void> {
+  return timedRequest(url, init, async (response) => {
+    if (!response.ok) {
+      const message = await response.text().catch(() => "");
+      throw new HttpError(response.status, cleanErrorMessage(response.status, message), response.headers.get("retry-after"));
+    }
+    if (!response.body) {
+      onText(await response.text());
+      return;
+    }
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (onText(decoder.decode(value, { stream: true }))) {
+          await reader.cancel().catch(() => undefined);
+          return;
+        }
+      }
+    } catch (error) {
+      await reader.cancel().catch(() => undefined);
+      throw error;
+    }
+    const tail = decoder.decode();
+    if (tail) onText(tail);
+  });
+}
+
 export function proxiedUrl(url: string, headers?: Record<string, string>) {
   const target = new URL("/api/proxy", window.location.origin);
   target.searchParams.set("url", url);
