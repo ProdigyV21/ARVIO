@@ -11,6 +11,13 @@ import kotlinx.coroutines.withTimeoutOrNull
 /** Profile preference (boolean, default on) for seek-bar thumbnails; synced to the cloud. */
 const val SEEK_THUMBNAILS_PREF = "seek_thumbnails"
 
+/**
+ * Seek-bar thumbnails are switched off for now: not reliable enough. The player ignores the
+ * stored per-profile value and the settings rows are hidden; the pipeline stays in place.
+ * Flip to true to bring them (and their settings rows) back.
+ */
+const val SEEK_THUMBNAILS_AVAILABLE = false
+
 internal fun allowSecondarySeekPreviewExtraction(memoryClassMb: Int, addonId: String?): Boolean =
     memoryClassMb >= 192 && !IptvVodSourceIds.isIptvVodAddonId(addonId)
 

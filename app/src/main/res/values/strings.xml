@@ -2252,4 +2252,6 @@
     <string name="auto_source_failover_desc">When a source fails to start or stops, try the next one. Off: stay on the source and show the error, so you can retry or pick another.</string>
     <string name="iptv_source_unreachable_one">%1$s could not be reached. Its channels are missing until it answers again.</string>
     <string name="iptv_source_unreachable_many">These sources could not be reached: %1$s. Their channels are missing until they answer again.</string>
+    <string name="settings_label_backup_urls">Backup URLs (optional, one per line)</string>
+    <string name="live_diag_switching_server">Switching to backup server</string>
 </resources>

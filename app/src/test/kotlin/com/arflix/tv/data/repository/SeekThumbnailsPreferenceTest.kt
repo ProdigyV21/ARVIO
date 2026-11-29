@@ -11,7 +11,11 @@ class SeekThumbnailsPreferenceTest {
 
     @Test fun `seek thumbnails are on by default`() {
         assertTrue(SettingsUiState().seekThumbnailsEnabled)
-        assertTrue(PlayerUiState().seekThumbnailsEnabled)
+        // The player stays off until SEEK_THUMBNAILS_AVAILABLE is flipped back on.
+        assertEquals(
+            com.arflix.tv.ui.screens.player.preview.SEEK_THUMBNAILS_AVAILABLE,
+            PlayerUiState().seekThumbnailsEnabled
+        )
     }
 
     @Test fun `older cloud payloads preserve the local choice`() {

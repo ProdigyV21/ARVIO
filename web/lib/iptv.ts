@@ -664,7 +664,8 @@ export function normalizeIptvPlaylist(playlist: IptvPlaylistEntry, index = 0): I
     ...(playlist.importVod !== undefined ? { importVod: playlist.importVod } : {}),
     ...(playlist.importSeries !== undefined ? { importSeries: playlist.importSeries } : {}),
     ...(playlist.enableEpg !== undefined ? { enableEpg: playlist.enableEpg } : {}),
-    ...(playlist.enableCatchup !== undefined ? { enableCatchup: playlist.enableCatchup } : {})
+    ...(playlist.enableCatchup !== undefined ? { enableCatchup: playlist.enableCatchup } : {}),
+    ...(playlist.backupUrls?.length ? { backupUrls: playlist.backupUrls } : {})
   };
 }
 
