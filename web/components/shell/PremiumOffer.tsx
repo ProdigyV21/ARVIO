@@ -3,7 +3,7 @@ import "@/app/premium.css";
 import { useRegionalYearly } from "@/lib/regionalPricing";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { ExternalLink, Loader2, RefreshCw, X } from "lucide-react";
+import { Cast, Download, ExternalLink, Loader2, Music, RefreshCw, Server, Trophy, Tv, Users, X } from "lucide-react";
 import { useTranslation } from "@/lib/i18n";
 import { authClient, useAppPick } from "@/lib/store";
 import { EXIT_REASONS, fetchEntitlement, kofiYearlyUrl, submitExitSurvey, type EntitlementState, type ExitReason } from "@/lib/entitlement";
@@ -149,6 +149,16 @@ export function PremiumOffer({ intent, state, status, account, onClose, onRetry,
       {artwork && <div className="premium-offer-artwork" aria-hidden="true"><img src={artwork} alt="" /></div>}
       <h2 id={`${id}-title`}>{heading}</h2>
       <p className="premium-offer-lead">{lapsed ? translateUi("Welcome back. Everything you set up is still here.") : translateUi("Everything you set up stays. Premium unlocks playback, Live TV and downloads in ARVIO Web on every browser you sign in to.")}</p>
+      {/* What the membership unlocks, from strings every locale already has. */}
+      <ul className="premium-offer-features" aria-label={translateUi("All ARVIO Web features")}>
+        <li><Tv size={16} aria-hidden />{translateUi("Live TV")}</li>
+        <li><Trophy size={16} aria-hidden />{translateUi("Sports")}</li>
+        <li><Music size={16} aria-hidden />{translateUi("Music")}</li>
+        <li><Download size={16} aria-hidden />{translateUi("Downloads")}</li>
+        <li><Cast size={16} aria-hidden />Chromecast</li>
+        <li><Server size={16} aria-hidden />Plex · Jellyfin · Emby</li>
+        <li className="wide"><Users size={16} aria-hidden />{translateUi("Same profiles, libraries and watch progress")}</li>
+      </ul>
       {tv && <PayOnPhone email={auth?.email} />}
       <PremiumPlans action={(plan) => plan === "yearly"
         ? <MembershipCheckout className="paywall-primary" entry={`explore_${intent}_yearly`} href={yearly} onEntitled={onEntitled} showEmailHint>
