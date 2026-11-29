@@ -400,7 +400,16 @@ internal fun SportsGuidePane(
             suspend fun reveal(state: LazyListState, index: Int) {
                 val layout = state.layoutInfo
                 val item = layout.visibleItemsInfo.firstOrNull { it.index == index }
-                if (item == null) state.scrollToItem(index)
+                val first = layout.visibleItemsInfo.firstOrNull()
+                val last = layout.visibleItemsInfo.lastOrNull()
+                if (item == null && first != null && last != null && index in (first.index - 2)..(last.index + 2)) {
+                    // The next card just past the edge: glide by a card instead of jumping a
+                    // whole screen, as for a card that is partly in view.
+                    val step = last.size + layout.mainAxisItemSpacing
+                    val delta = if (index > last.index) last.offset + (index - last.index) * step + last.size - layout.viewportEndOffset
+                    else first.offset - (first.index - index) * step - layout.viewportStartOffset
+                    state.animateScrollBy(delta.toFloat(), tween(100))
+                } else if (item == null) state.scrollToItem(index)
                 else {
                     val delta = when {
                         item.offset < layout.viewportStartOffset -> item.offset - layout.viewportStartOffset
@@ -480,6 +489,15 @@ internal fun SportsGuidePane(
     }
     LaunchedEffect(selected) {
         if (!touch && selected == null) returnFocus?.let { runCatching { it.requestFocus() } }
+    }
+    // Rows arrive in steps (Live now and Starting soon land above the rows already shown).
+    // A lazy list keeps its first visible row in place when rows are added above it, so the
+    // page opened scrolled down a few rows and snapped back to the top on the first key
+    // press. Until a card has been focused, stay at the top as rows come in.
+    val pinnedRows = remember { arrayOfNulls<Any>(1) }
+    if (!touch && lastCard[0] < 0 && pinnedRows[0] !== rows) {
+        pinnedRows[0] = rows
+        if (rows.isNotEmpty()) listState.requestScrollToItem(0)
     }
     LaunchedEffect(rows) {
         if (scrollTopPending) {
