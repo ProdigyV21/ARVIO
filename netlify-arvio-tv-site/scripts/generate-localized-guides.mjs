@@ -823,19 +823,22 @@ for (const file of fs.existsSync(localeDir) ? fs.readdirSync(localeDir).filter((
 // slugs.guides, no pageData); their guide cards open the English guides.
 const hasPage = (pageKey, localeKey) => Boolean(pageMap[pageKey][localeKey]);
 const localeKeys = ["pt", "es", ...extraLocaleKeys];
+const homepageLocaleDir = path.join(siteRoot, "scripts/homepage-locales");
+const fullHomepageKeys = new Set(["pt", "es", ...(fs.existsSync(homepageLocaleDir) ? fs.readdirSync(homepageLocaleDir).filter((name) => name.endsWith(".json")).map((name) => name.replace(/\.json$/, "")) : [])]);
 const premiumRoutesFile = path.join(siteRoot, "premium/localized-routes.json");
 const premiumRoutes = fs.existsSync(premiumRoutesFile) ? JSON.parse(fs.readFileSync(premiumRoutesFile, "utf8")) : [];
 
 const privacyLabels = { pt: "Privacidade", es: "Privacidad", de: "Datenschutz", fr: "Confidentialité", nl: "Privacy", it: "Privacy", sv: "Integritet", da: "Privatliv", nb: "Personvern", fi: "Tietosuoja", hi: "गोपनीयता", he: "פרטיות", zh: "隐私", ar: "الخصوصية", bn: "গোপনীয়তা", ru: "Конфиденциальность", id: "Privasi", ur: "رازداری" };
 const languageNames = { pt: "Português (Brasil)", es: "Español", de: "Deutsch", fr: "Français", nl: "Nederlands", it: "Italiano", sv: "Svenska", da: "Dansk", nb: "Norsk", fi: "Suomi", hi: "हिन्दी", he: "עברית", zh: "简体中文", ar: "العربية", bn: "বাংলা", ru: "Русский", id: "Bahasa Indonesia", ur: "اردو" };
 
-// Language suggestion. arvio.tv/ always shows the full English homepage (no
-// automatic redirect: the other languages have simpler pages). When the browser
-// prefers one of the site languages, a small link to that homepage appears in
-// the bottom corner; closing it is remembered in localStorage.
+// Automatic language choice. arvio.tv/ sends a first-time visitor whose browser
+// prefers one of the site languages to the same homepage in that language (only
+// languages with the full homepage translation, never a simpler page). A
+// language picked on the site (a homepage reached by a link from arvio.tv, or
+// ?lang=en) is remembered and wins from then on.
 function languageRedirectScript() {
-  const homes = Object.fromEntries(localeKeys.map((key) => [pageMap.home[key].replaceAll("/", ""), [pageMap.home[key], languageNames[key], locales[key].htmlLang]]));
-  return `<!-- lang-redirect:start --><script>(function(){try{if(location.pathname!=="/")return;var ls=window.localStorage;if(ls.getItem("arvio-lang-hint")==="off")return;var m=${JSON.stringify(homes).replaceAll("<", "\\u003c")},L=navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||""],s="";for(var i=0;i<L.length&&!s;i++){var l=String(L[i]).toLowerCase(),b=l.split("-")[0];if(b==="en")break;if(m[l])s=l;else if(b==="pt")s="pt-br";else if(b==="nb"||b==="nn")s="no";else if(b==="zh"){if(!/-(tw|hk|mo|hant)/.test(l))s="zh"}else if(m[b])s=b}if(!s)return;var t=m[s];function show(){var d=document.createElement("div");d.setAttribute("style","position:fixed;left:16px;bottom:16px;z-index:9999;display:flex;align-items:center;gap:4px;background:#14161a;color:#fff;border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:6px 6px 6px 14px;font:500 14px/1.2 system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.4)");var a=document.createElement("a");a.href=t[0];a.lang=t[2];a.hreflang=t[2];a.textContent="\\uD83C\\uDF10 "+t[1]+" \\u2192";a.setAttribute("style","color:inherit;text-decoration:none");var x=document.createElement("button");x.type="button";x.setAttribute("aria-label","Close");x.textContent="\\u00D7";x.setAttribute("style","background:none;border:0;color:inherit;font-size:20px;line-height:1;padding:2px 8px;cursor:pointer");x.onclick=function(){try{ls.setItem("arvio-lang-hint","off")}catch(e){}d.remove()};a.onclick=function(){try{ls.setItem("arvio-lang-hint","off")}catch(e){}};d.appendChild(a);d.appendChild(x);document.body.appendChild(d)}if(document.body)show();else document.addEventListener("DOMContentLoaded",show)}catch(e){}})();</script><!-- lang-redirect:end -->`;
+  const homes = Object.fromEntries(localeKeys.filter((key) => fullHomepageKeys.has(key)).map((key) => [pageMap.home[key].replaceAll("/", ""), pageMap.home[key]]));
+  return `<!-- lang-redirect:start --><script>(function(){try{var m=${JSON.stringify(homes)},ls=window.localStorage,p=location.pathname,seg=p.split("/")[1],cur=m[seg]?seg:"en",r=document.referrer;if(/[?&]lang=en\\b/.test(location.search)){ls.setItem("arvio-lang","en");return}if(r&&r.indexOf(location.origin+"/")===0){if(p===m[seg]||p==="/")ls.setItem("arvio-lang",cur);return}if(p!=="/")return;var s=ls.getItem("arvio-lang");if(!s){var L=navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||""];for(var i=0;i<L.length&&!s;i++){var l=String(L[i]).toLowerCase(),b=l.split("-")[0];if(b==="en")s="en";else if(m[l])s=l;else if(b==="pt")s="pt-br";else if(b==="nb"||b==="nn")s="no";else if(b==="zh"){if(!/-(tw|hk|mo|hant)/.test(l))s="zh"}else if(m[b])s=b}}if(s&&s!=="en"&&m[s])location.replace(m[s]+location.search+location.hash)}catch(e){}})();</script><!-- lang-redirect:end -->`;
 }
 
 function addLanguageRedirect(file) {
@@ -1079,8 +1082,9 @@ for (const localeKey of localeKeys) {
   for (const key of Object.keys(locales[localeKey].pageData ?? {})) {
     writeRoute(pageMap[key][localeKey], renderFeaturePage(localeKey, key));
   }
-  // pt and es have full homepages (generate-localized-homepages.mjs); the others get the directory homepage.
-  if (extraLocaleKeys.includes(localeKey)) writeRoute(pageMap.home[localeKey], renderDirectory(localeKey, true));
+  // pt, es and every language in scripts/homepage-locales/ get the full homepage
+  // (generate-localized-homepages.mjs); the others get the directory homepage.
+  if (extraLocaleKeys.includes(localeKey) && !fullHomepageKeys.has(localeKey)) writeRoute(pageMap.home[localeKey], renderDirectory(localeKey, true));
 }
 
 if (!directoriesOnly) for (const key of Object.keys(pageMap)) addEnglishHreflang(key);
