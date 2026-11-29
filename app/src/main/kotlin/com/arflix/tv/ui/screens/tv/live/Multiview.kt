@@ -14,7 +14,28 @@ internal data class MultiviewTile(
     val title: String,
     val channel: IptvChannel,
     val alternates: List<IptvChannel> = emptyList(),
+    /** A second line for the picker, such as the show on now. */
+    val subtitle: String? = null,
 )
+
+/** A plain Live TV channel as a tile; [copies] are its other versions (HD/SD, other playlists) for failover. */
+internal fun channelMultiviewTile(channel: IptvChannel, copies: List<IptvChannel> = emptyList(), subtitle: String? = null) =
+    MultiviewTile(
+        key = "channel:${channel.id}",
+        title = channel.name,
+        channel = channel,
+        alternates = copies.filter { it.id != channel.id }.distinctBy { it.id }.take(4),
+        subtitle = subtitle?.takeIf { it.isNotBlank() },
+    )
+
+/**
+ * Adding a channel from the guide. When multiview is still empty, the channel that was playing
+ * goes in first, so the first add already shows both side by side instead of one lone tile.
+ */
+internal fun List<MultiviewTile>.addingChannel(tile: MultiviewTile, playing: MultiviewTile?, capacity: Int): MultiviewAddResult {
+    val seeded = if (isEmpty() && playing != null && playing.channel.id != tile.channel.id && capacity >= 2) listOf(playing) else this
+    return seeded.adding(tile, capacity)
+}
 
 internal sealed class MultiviewAddResult {
     data class Added(val tiles: List<MultiviewTile>) : MultiviewAddResult()
@@ -31,18 +52,14 @@ internal fun List<MultiviewTile>.adding(tile: MultiviewTile, capacity: Int): Mul
 }
 
 /**
- * How many tiles this device can run. Every tile holds its own hardware video decoder and its
- * own buffer, so the count follows the decoder's instance limit and the app's heap: a low-RAM
- * stick that would stutter on four streams gets two.
+ * How many tiles this device can run. Every tile holds its own hardware video decoder, so a
+ * decoder that reports fewer instances caps it; only a low-RAM stick (Android's own flag, about
+ * 1 GB or less) is held to two. Anything else gets the full four: the Live TV player is suspended
+ * while multiview is open, so it does not count against the decoder.
  */
-internal fun multiviewCapacity(decoderInstances: Int?, isLowRamDevice: Boolean, memoryClassMb: Int): Int {
-    val byMemory = when {
-        isLowRamDevice || memoryClassMb < 192 -> 2
-        memoryClassMb < 256 -> 3
-        else -> MULTIVIEW_MAX_TILES
-    }
-    // A reported limit counts every app's decoders; one stays free for whatever else is running.
-    val byDecoder = decoderInstances?.takeIf { it > 0 }?.let { (it - 1).coerceAtLeast(1) } ?: MULTIVIEW_MAX_TILES
+internal fun multiviewCapacity(decoderInstances: Int?, isLowRamDevice: Boolean): Int {
+    val byMemory = if (isLowRamDevice) 2 else MULTIVIEW_MAX_TILES
+    val byDecoder = decoderInstances?.takeIf { it > 0 } ?: MULTIVIEW_MAX_TILES
     return minOf(byMemory, byDecoder, MULTIVIEW_MAX_TILES).coerceAtLeast(1)
 }
 

@@ -10,7 +10,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -22,8 +21,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
@@ -62,7 +59,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
@@ -98,7 +94,6 @@ internal fun deviceMultiviewCapacity(context: Context): Int {
     return multiviewCapacity(
         decoderInstances = hardwareAvcDecoderInstances(),
         isLowRamDevice = activityManager?.isLowRamDevice == true,
-        memoryClassMb = activityManager?.memoryClass ?: 256,
     )
 }
 
@@ -123,7 +118,7 @@ private sealed class TileStatus {
 }
 
 /**
- * Up to four live games at once. The highlighted tile has the sound and the sharpest picture;
+ * Up to four live games (or Live TV channels, with [channelCatalog]) at once. The highlighted tile has the sound and the sharpest picture;
  * the others play muted at a lower rendition. D-pad moves between tiles, OK opens the tile's
  * actions (full screen, swap, remove), Back closes. Each tile holds one IPTV connection and
  * never takes one away from somebody else: a tile that finds the subscription full says so.
@@ -141,7 +136,11 @@ internal fun MultiviewOverlay(
     onRemove: (Int) -> Unit,
     onFullscreen: (MultiviewTile) -> Unit,
     onClose: () -> Unit,
+    /** Set for Live TV channels: the picker then offers search, favourites, this group and all groups. */
+    channelCatalog: MultiviewChannelCatalog? = null,
 ) {
+    val channelMode = channelCatalog != null
+    val addLabel = stringResource(if (channelMode) R.string.multiview_add_channel else R.string.multiview_add_game)
     val canAdd = tiles.size < capacity
     val cellCount = (tiles.size + if (canAdd) 1 else 0).coerceIn(1, MULTIVIEW_MAX_TILES)
     var focusIndex by remember { mutableIntStateOf(0) }
@@ -250,14 +249,22 @@ internal fun MultiviewOverlay(
                 } else {
                     Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
                         Icon(Icons.Default.Add, null, tint = if (focused) Color.White else LiveColors.FgDim, modifier = Modifier.size(40.dp))
-                        Text(stringResource(R.string.multiview_add_game), color = if (focused) Color.White else LiveColors.FgDim, fontSize = 14.sp)
+                        Text(addLabel, color = if (focused) Color.White else LiveColors.FgDim, fontSize = 14.sp)
                     }
                 }
             }
             }
         }
         if (tiles.size <= 1 && focusIndex == 0) Text(
-            stringResource(if (touchOnly) R.string.multiview_hint_touch else R.string.multiview_hint, capacity),
+            stringResource(
+                when {
+                    channelMode && touchOnly -> R.string.multiview_channel_hint_touch
+                    channelMode -> R.string.multiview_channel_hint
+                    touchOnly -> R.string.multiview_hint_touch
+                    else -> R.string.multiview_hint
+                },
+                capacity,
+            ),
             color = LiveColors.FgDim, fontSize = 12.sp,
             modifier = Modifier.align(Alignment.BottomCenter).padding(10.dp)
                 .background(Color.Black.copy(alpha = .6f), RoundedCornerShape(4.dp)).padding(horizontal = 10.dp, vertical = 5.dp),
@@ -272,6 +279,8 @@ internal fun MultiviewOverlay(
             MultiviewMenu(
                 title = tile.title,
                 canAdd = canAdd,
+                addLabel = addLabel,
+                swapLabel = stringResource(if (channelMode) R.string.multiview_swap_channel else R.string.multiview_swap_game),
                 onDismiss = { menuFor = null; runCatching { rootFocus.requestFocus() } },
                 onFullscreen = { menuFor = null; onFullscreen(tile) },
                 onSwap = { menuFor = null; pickerFor = index },
@@ -289,7 +298,11 @@ internal fun MultiviewOverlay(
     pickerFor?.let { slot ->
         val present = tiles.mapTo(hashSetOf()) { it.key }
         MultiviewPicker(
+            title = stringResource(if (channelMode) R.string.multiview_pick_channel_title else R.string.multiview_pick_title),
+            emptyText = stringResource(if (channelMode) R.string.multiview_no_channel_candidates else R.string.multiview_no_candidates),
             candidates = candidates.filter { it.key !in present },
+            catalog = channelCatalog,
+            present = present,
             onDismiss = { pickerFor = null; runCatching { rootFocus.requestFocus() } },
             onPick = { picked ->
                 pickerFor = null
@@ -461,6 +474,8 @@ private fun TileMessage(text: String, modifier: Modifier) {
 private fun MultiviewMenu(
     title: String,
     canAdd: Boolean,
+    addLabel: String,
+    swapLabel: String,
     onDismiss: () -> Unit,
     onFullscreen: () -> Unit,
     onSwap: () -> Unit,
@@ -475,17 +490,17 @@ private fun MultiviewMenu(
             .border(1.dp, LiveColors.DividerStrong, RoundedCornerShape(8.dp)).padding(12.dp)) {
             Text(title, color = LiveColors.Fg, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 2,
                 overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 6.dp, bottom = 8.dp))
-            MenuRow(stringResource(R.string.multiview_fullscreen), Icons.Default.Fullscreen, Modifier.focusRequester(first), onFullscreen)
-            MenuRow(stringResource(R.string.multiview_swap_game), Icons.Default.SwapHoriz, Modifier, onSwap)
-            if (canAdd) MenuRow(stringResource(R.string.multiview_add_game), Icons.Default.Add, Modifier, onAdd)
-            MenuRow(stringResource(R.string.multiview_remove_tile), Icons.Default.Close, Modifier, onRemove)
-            MenuRow(stringResource(R.string.multiview_exit), Icons.Default.Close, Modifier, onClose)
+            MultiviewMenuRow(stringResource(R.string.multiview_fullscreen), Icons.Default.Fullscreen, Modifier.focusRequester(first), onFullscreen)
+            MultiviewMenuRow(swapLabel, Icons.Default.SwapHoriz, Modifier, onSwap)
+            if (canAdd) MultiviewMenuRow(addLabel, Icons.Default.Add, Modifier, onAdd)
+            MultiviewMenuRow(stringResource(R.string.multiview_remove_tile), Icons.Default.Close, Modifier, onRemove)
+            MultiviewMenuRow(stringResource(R.string.multiview_exit), Icons.Default.Close, Modifier, onClose)
         }
     }
 }
 
 @Composable
-private fun MenuRow(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, modifier: Modifier, onClick: () -> Unit) {
+internal fun MultiviewMenuRow(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, modifier: Modifier, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     Row(modifier.fillMaxWidth().heightIn(min = 44.dp).clip(RoundedCornerShape(6.dp))
         .background(if (focused) LiveColors.FocusBg else Color.Transparent)
@@ -495,44 +510,6 @@ private fun MenuRow(label: String, icon: androidx.compose.ui.graphics.vector.Ima
         verticalAlignment = Alignment.CenterVertically) {
         Icon(icon, null, tint = LiveColors.Fg, modifier = Modifier.size(18.dp))
         Text(label, color = LiveColors.Fg, fontSize = 14.sp, modifier = Modifier.padding(start = 10.dp))
-    }
-}
-
-@Composable
-private fun MultiviewPicker(
-    candidates: List<MultiviewTile>,
-    onDismiss: () -> Unit,
-    onPick: (MultiviewTile) -> Unit,
-) {
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        val first = remember { FocusRequester() }
-        LaunchedEffect(candidates.isEmpty()) { runCatching { first.requestFocus() } }
-        Column(Modifier.widthIn(max = 520.dp).fillMaxWidth().padding(24.dp).clip(RoundedCornerShape(8.dp))
-            .background(LiveColors.Panel).border(1.dp, LiveColors.DividerStrong, RoundedCornerShape(8.dp)).padding(14.dp)) {
-            Text(stringResource(R.string.multiview_pick_title), color = LiveColors.Fg, fontSize = 16.sp,
-                fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(bottom = 8.dp))
-            if (candidates.isEmpty()) {
-                Text(stringResource(R.string.multiview_no_candidates), color = LiveColors.FgDim, fontSize = 13.sp,
-                    modifier = Modifier.padding(vertical = 12.dp))
-                MenuRow(stringResource(R.string.close), Icons.Default.Close, Modifier.focusRequester(first), onDismiss)
-            } else {
-                LazyColumn(Modifier.heightIn(max = 420.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    itemsIndexed(candidates, key = { _, tile -> tile.key }) { index, tile ->
-                        var focused by remember { mutableStateOf(false) }
-                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp))
-                            .then(if (index == 0) Modifier.focusRequester(first) else Modifier)
-                            .background(if (focused) LiveColors.FocusBg else Color.Transparent)
-                            .border(1.dp, if (focused) Color.White else Color.Transparent, RoundedCornerShape(6.dp))
-                            .onFocusChanged { focused = it.isFocused }
-                            .clickable { onPick(tile) }
-                            .padding(horizontal = 10.dp, vertical = 8.dp)) {
-                            Text(tile.title, color = LiveColors.Fg, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(tile.channel.name, color = LiveColors.FgDim, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                    }
-                }
-            }
-        }
     }
 }
 

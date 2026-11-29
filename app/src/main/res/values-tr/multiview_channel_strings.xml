@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="multiview_add_channel">Kanal ekle</string>
+    <string name="multiview_swap_channel">Kanalı değiştir</string>
+    <string name="multiview_channel_hint">En fazla %1$d kanal ekleyin. Oklar duyduğunuz kanalı seçer, seçenekler için OK.</string>
+    <string name="multiview_channel_hint_touch">En fazla %1$d kanal ekleyin. Duymak için bir kanala dokunun, seçenekler için tekrar dokunun.</string>
+    <string name="multiview_pick_channel_title">Kanal ekle</string>
+    <string name="multiview_no_channel_candidates">Burada henüz kanal yok.</string>
+    <string name="multiview_full_channels">Çoklu izleme dolu: bu cihaz aynı anda %1$d kanal gösterebilir.</string>
+    <string name="multiview_search_channels">Tüm kanallarda ara</string>
+    <string name="multiview_search_games">Maç ara</string>
+    <string name="multiview_filter_favorites">Favoriler (%1$d)</string>
+    <string name="multiview_filter_group">Bu grup</string>
+    <string name="multiview_filter_groups">Tüm gruplar (%1$d)</string>
+    <string name="multiview_no_results">“%1$s” için sonuç yok.</string>
+    <string name="multiview_group_count">%1$d kanal</string>
+    <string name="multiview_all_groups_back">Tüm gruplara dön</string>
+</resources>

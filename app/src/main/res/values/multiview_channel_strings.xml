@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="multiview_add_channel">Add channel</string>
+    <string name="multiview_swap_channel">Swap channel</string>
+    <string name="multiview_channel_hint">Add up to %1$d channels. Arrows pick the channel you hear, OK for options.</string>
+    <string name="multiview_channel_hint_touch">Add up to %1$d channels. Tap a channel to hear it, tap it again for options.</string>
+    <string name="multiview_pick_channel_title">Add a channel</string>
+    <string name="multiview_no_channel_candidates">No channels here yet.</string>
+    <string name="multiview_full_channels">Multiview is full: this device can show %1$d channels at once.</string>
+    <string name="multiview_search_channels">Search all channels</string>
+    <string name="multiview_search_games">Search games</string>
+    <string name="multiview_filter_favorites">Favorites (%1$d)</string>
+    <string name="multiview_filter_group">This group</string>
+    <string name="multiview_filter_groups">All groups (%1$d)</string>
+    <string name="multiview_no_results">Nothing found for “%1$s”.</string>
+    <string name="multiview_group_count">%1$d channels</string>
+    <string name="multiview_all_groups_back">Back to all groups</string>
+</resources>

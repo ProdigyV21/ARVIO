@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="multiview_add_channel">Añadir canal</string>
+    <string name="multiview_swap_channel">Cambiar canal</string>
+    <string name="multiview_channel_hint">Añade hasta %1$d canales. Las flechas eligen el canal que oyes, OK para opciones.</string>
+    <string name="multiview_channel_hint_touch">Añade hasta %1$d canales. Toca un canal para oírlo, tócalo otra vez para ver opciones.</string>
+    <string name="multiview_pick_channel_title">Añadir un canal</string>
+    <string name="multiview_no_channel_candidates">Aún no hay canales aquí.</string>
+    <string name="multiview_full_channels">Multivista llena: este dispositivo muestra %1$d canales a la vez.</string>
+    <string name="multiview_search_channels">Buscar en todos los canales</string>
+    <string name="multiview_search_games">Buscar partidos</string>
+    <string name="multiview_filter_favorites">Favoritos (%1$d)</string>
+    <string name="multiview_filter_group">Este grupo</string>
+    <string name="multiview_filter_groups">Todos los grupos (%1$d)</string>
+    <string name="multiview_no_results">No hay resultados para «%1$s».</string>
+    <string name="multiview_group_count">%1$d canales</string>
+    <string name="multiview_all_groups_back">Volver a todos los grupos</string>
+</resources>

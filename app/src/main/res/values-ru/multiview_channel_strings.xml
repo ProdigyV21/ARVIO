@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="multiview_add_channel">Добавить канал</string>
+    <string name="multiview_swap_channel">Сменить канал</string>
+    <string name="multiview_channel_hint">Добавьте до %1$d каналов. Стрелками выберите, какой канал слышно, OK — параметры.</string>
+    <string name="multiview_channel_hint_touch">Добавьте до %1$d каналов. Нажмите на канал, чтобы слышать его, нажмите ещё раз для параметров.</string>
+    <string name="multiview_pick_channel_title">Добавить канал</string>
+    <string name="multiview_no_channel_candidates">Здесь пока нет каналов.</string>
+    <string name="multiview_full_channels">Мультипросмотр заполнен: это устройство показывает %1$d канала одновременно.</string>
+    <string name="multiview_search_channels">Поиск по всем каналам</string>
+    <string name="multiview_search_games">Поиск матчей</string>
+    <string name="multiview_filter_favorites">Избранное (%1$d)</string>
+    <string name="multiview_filter_group">Эта группа</string>
+    <string name="multiview_filter_groups">Все группы (%1$d)</string>
+    <string name="multiview_no_results">Ничего не найдено по запросу «%1$s».</string>
+    <string name="multiview_group_count">Каналов: %1$d</string>
+    <string name="multiview_all_groups_back">Назад ко всем группам</string>
+</resources>

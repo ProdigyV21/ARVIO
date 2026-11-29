@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="multiview_add_channel">הוספת ערוץ</string>
+    <string name="multiview_swap_channel">החלפת ערוץ</string>
+    <string name="multiview_channel_hint">אפשר להוסיף עד %1$d ערוצים. החצים בוחרים איזה ערוץ נשמע, OK לאפשרויות.</string>
+    <string name="multiview_channel_hint_touch">אפשר להוסיף עד %1$d ערוצים. הקישו על ערוץ כדי לשמוע אותו, הקישו שוב לאפשרויות.</string>
+    <string name="multiview_pick_channel_title">הוספת ערוץ</string>
+    <string name="multiview_no_channel_candidates">אין כאן ערוצים עדיין.</string>
+    <string name="multiview_full_channels">המולטי־ויו מלא: המכשיר מציג %1$d ערוצים בו־זמנית.</string>
+    <string name="multiview_search_channels">חיפוש בכל הערוצים</string>
+    <string name="multiview_search_games">חיפוש משחקים</string>
+    <string name="multiview_filter_favorites">מועדפים (%1$d)</string>
+    <string name="multiview_filter_group">הקבוצה הזו</string>
+    <string name="multiview_filter_groups">כל הקבוצות (%1$d)</string>
+    <string name="multiview_no_results">לא נמצא דבר עבור „%1$s”.</string>
+    <string name="multiview_group_count">%1$d ערוצים</string>
+    <string name="multiview_all_groups_back">חזרה לכל הקבוצות</string>
+</resources>

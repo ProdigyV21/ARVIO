@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="multiview_add_channel">Adicionar canal</string>
+    <string name="multiview_swap_channel">Trocar canal</string>
+    <string name="multiview_channel_hint">Adicione até %1$d canais. As setas escolhem o canal que você ouve, OK para opções.</string>
+    <string name="multiview_channel_hint_touch">Adicione até %1$d canais. Toque em um canal para ouvi-lo, toque de novo para opções.</string>
+    <string name="multiview_pick_channel_title">Adicionar um canal</string>
+    <string name="multiview_no_channel_candidates">Ainda não há canais aqui.</string>
+    <string name="multiview_full_channels">Multiview cheio: este aparelho mostra %1$d canais ao mesmo tempo.</string>
+    <string name="multiview_search_channels">Buscar em todos os canais</string>
+    <string name="multiview_search_games">Buscar jogos</string>
+    <string name="multiview_filter_favorites">Favoritos (%1$d)</string>
+    <string name="multiview_filter_group">Este grupo</string>
+    <string name="multiview_filter_groups">Todos os grupos (%1$d)</string>
+    <string name="multiview_no_results">Nada encontrado para “%1$s”.</string>
+    <string name="multiview_group_count">%1$d canais</string>
+    <string name="multiview_all_groups_back">Voltar a todos os grupos</string>
+</resources>
