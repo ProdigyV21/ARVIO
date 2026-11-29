@@ -513,6 +513,13 @@ class IptvRepository @Inject constructor(
     private val epgIndex by lazy { IptvEpgIndex(context) }
     private val channelStore by lazy { IptvChannelStore(context) }
     private val maxSeriesEpisodeCacheEntries = 8
+    private val unreachableSourceNames = kotlinx.coroutines.flow.MutableStateFlow<List<String>>(emptyList())
+
+    /**
+     * Names of the playlists and portals whose channel list could not be downloaded in the last
+     * full load, while other sources still loaded. Empty once every source answers again.
+     */
+    val unreachableSources: kotlinx.coroutines.flow.StateFlow<List<String>> = unreachableSourceNames
 
     @Volatile
     private var cachedChannels: List<IptvChannel> = emptyList()
@@ -3315,6 +3322,7 @@ class IptvRepository @Inject constructor(
                     cachedChannels
                 }
             } else {
+                var failedPlaylistNames = emptyList<String>()
                 coroutineScope {
                     val playlistResults = Array<MutableList<IptvChannel>?>(activePlaylists.size) { null }
                     val playlistErrors = arrayOfNulls<Throwable>(activePlaylists.size)
@@ -3361,8 +3369,11 @@ class IptvRepository @Inject constructor(
                         }
                     }.awaitAll()
                     synchronized(playlistResultsLock) {
+                        failedPlaylistNames = activePlaylists.filterIndexed { index, _ -> playlistErrors[index] != null }
+                            .map { it.name.ifBlank { it.id } }
                         val merged = playlistResults.flatMap { it.orEmpty() }
                         if (merged.isEmpty()) {
+                            unreachableSourceNames.value = emptyList()
                             playlistErrors.firstOrNull { it != null }?.let { throw it }
                         }
                         merged
@@ -3374,6 +3385,10 @@ class IptvRepository @Inject constructor(
                     if (stalkerApis.isNotEmpty()) {
                         cachedStalkerApis = stalkerApis
                     }
+                    // A portal that answered has a session; one without did not answer.
+                    val failedPortalNames = stalkerPortals.filter { it.id !in stalkerApis.keys }
+                        .map { it.name.ifBlank { it.portalUrl } }
+                    unreachableSourceNames.value = failedPlaylistNames + failedPortalNames
                     val merged = playlistChannels + stalkerChannels
                     cachedChannels = merged
                     cachedGroupedChannels = buildGroupedChannels(merged)

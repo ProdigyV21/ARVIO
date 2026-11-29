@@ -34,6 +34,7 @@ import androidx.compose.material.icons.filled.SettingsInputAntenna
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -556,6 +557,29 @@ fun PlaybackDiagnosticBanner(
 }
 
 @OptIn(ExperimentalTvMaterial3Api::class)
+/**
+ * The guide warning, or else which of the user's sources did not answer in the last load, so a
+ * dead playlist or portal is named instead of its channels just missing. It shows again whenever
+ * the set of unreachable sources changes, and goes once they all answer.
+ */
+@Composable
+internal fun LiveSourceWarningBanner(
+    epgWarning: String?,
+    unreachableSources: kotlinx.coroutines.flow.StateFlow<List<String>>,
+    modifier: Modifier = Modifier,
+) {
+    val unreachable by unreachableSources.collectAsState()
+    val sourcesWarning = when (unreachable.size) {
+        0 -> null
+        1 -> androidx.compose.ui.res.stringResource(com.arflix.tv.R.string.iptv_source_unreachable_one, unreachable.first())
+        else -> androidx.compose.ui.res.stringResource(
+            com.arflix.tv.R.string.iptv_source_unreachable_many,
+            unreachable.joinToString(", "),
+        )
+    }
+    EpgWarningBanner(warning = epgWarning ?: sourcesWarning, modifier = modifier)
+}
+
 @Composable
 fun EpgWarningBanner(
     warning: String?,

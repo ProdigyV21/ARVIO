@@ -65,6 +65,8 @@
     <string name="ends_at">Eindigt om</string>
     <string name="watchlist_on_home">Watchlist op startscherm</string>
     <string name="watchlist_on_home_desc">Toon je watchlist onder Verder kijken.</string>
+    <string name="iptv_source_unreachable_one">%1$s is niet bereikbaar. De zenders ervan ontbreken tot de bron weer antwoordt.</string>
+    <string name="iptv_source_unreachable_many">Deze bronnen zijn niet bereikbaar: %1$s. Hun zenders ontbreken tot ze weer antwoorden.</string>
     <string name="settings_label_backup_urls">Back-up-URL\'s (optioneel, één per regel)</string>
     <string name="live_diag_switching_server">Overschakelen naar back-upserver</string>
 </resources>

@@ -6154,8 +6154,9 @@ fun LiveTvScreen(
                 .padding(bottom = if (isFullScreen) 72.dp else 24.dp),
         )
 
-        EpgWarningBanner(
-            warning = currentUiState.epgWarning,
+        LiveSourceWarningBanner(
+            epgWarning = currentUiState.epgWarning,
+            unreachableSources = viewModel.iptvRepository.unreachableSources,
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .padding(top = contentTopPadding + 12.dp),
