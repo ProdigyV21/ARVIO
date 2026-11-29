@@ -153,7 +153,9 @@ export function normalizeAddon(addon: unknown): InstalledAddon | null {
     name: typeof raw.name === "string" && raw.name ? raw.name : "Unnamed addon",
     version: typeof raw.version === "string" && raw.version ? raw.version : "1.0.0",
     manifestUrl,
-    description: raw.description ?? null,
+    // A string, never null: the Android app reads it as a non-null field, and a
+    // null here made its whole addon sync step fail.
+    description: typeof raw.description === "string" ? raw.description : "",
     catalogs: normalizeCatalogs(pick(raw.catalogs, manifest?.catalogs)),
     resources: normalizeResources(pick(raw.resources, manifest?.resources)),
     types: stringList(pick(raw.types, manifest?.types)),
@@ -162,7 +164,12 @@ export function normalizeAddon(addon: unknown): InstalledAddon | null {
     background: raw.background ?? null,
     enabled,
     // Mirror the Android flag so a web-side enable/disable round-trips.
-    isEnabled: enabled
+    isEnabled: enabled,
+    // Android-app fields for entries that never went through buildAddonFromManifest
+    // (older installs): without them the app treats the addon as not installed.
+    isInstalled: (raw as { isInstalled?: unknown }).isInstalled ?? true,
+    type: (raw as { type?: unknown }).type ?? "COMMUNITY",
+    url: typeof raw.url === "string" && raw.url ? raw.url : manifestUrl
   } as InstalledAddon;
 }
 

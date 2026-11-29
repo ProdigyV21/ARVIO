@@ -194,9 +194,7 @@ class CloudSyncRepository @Inject constructor(
         for (rawKey in obj.keys()) {
             val entryObj = obj.optJSONObject(rawKey) ?: continue
             val manifestObj = entryObj.optJSONObject("manifest") ?: continue
-            val manifest = runCatching {
-                gson.fromJson(manifestObj.toString(), com.arflix.tv.data.model.AddonManifest::class.java)
-            }.getOrNull() ?: continue
+            val manifest = parseAddonManifestJson(gson, manifestObj.toString()) ?: continue
             val updatedAt = entryObj.optLong("metadataUpdatedAt", entryObj.optLong("updatedAt", 0L))
             val key = normalizeAddonUrlKey(rawKey).ifBlank { rawKey }
             if (key.isNotBlank()) result[key] = AddonManifestCacheEntry(manifest, updatedAt)
@@ -2107,13 +2105,11 @@ class CloudSyncRepository @Inject constructor(
             if (cloudMetadataMap.isNotEmpty()) {
                 streamRepository.mergeAddonMetadataCache(cloudMetadataMap)
             }
+            // Parsed entry by entry and null-safe (see AddonPayloadParsing.kt): web-written
+            // entries can lack Android-only fields, and one bad entry used to drop them all.
             root.optJSONObject("addonsByProfile")?.toString()?.takeIf { it.isNotBlank() }?.let { json ->
-                val type = TypeToken.getParameterized(Map::class.java, String::class.java, TypeToken.getParameterized(List::class.java, Addon::class.java).type).type
-                val map: Map<String, List<Addon>> = gson.fromJson(json, type) ?: emptyMap()
-                val addonType = object : TypeToken<List<Addon>>() {}.type
-                val rootAddons: List<Addon> = root.optJSONArray("addons")?.let {
-                    gson.fromJson(it.toString(), addonType)
-                } ?: emptyList()
+                val map = parseAddonsByProfileJson(gson, json)
+                val rootAddons = parseAddonListJson(gson, root.optJSONArray("addons")?.toString()).orEmpty()
                 val sharedAddons = enrichAddonsFromCloudMetadata(
                     mergeAddonsForSharedRestore(map.values + listOf(rootAddons)),
                     cloudMetadataMap
@@ -2122,8 +2118,7 @@ class CloudSyncRepository @Inject constructor(
             }
             root.optJSONArray("addons")?.toString()?.takeIf { it.isNotBlank() }?.let { json ->
                 if (!root.has("addonsByProfile")) {
-                    val type = TypeToken.getParameterized(List::class.java, Addon::class.java).type
-                    val addons: List<Addon> = gson.fromJson(json, type) ?: emptyList()
+                    val addons = parseAddonListJson(gson, json).orEmpty()
                     streamRepository.applyAddonCloudState(
                         enrichAddonsFromCloudMetadata(addons, cloudMetadataMap),
                         cloudAddonsTs,
