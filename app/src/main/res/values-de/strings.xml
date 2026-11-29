@@ -1954,4 +1954,11 @@
     <string name="phone_input_page_expired">Dieser Code ist abgelaufen — scanne den QR-Code auf dem Fernseher erneut.</string>
     <string name="seek_thumbnails">Vorschaubilder beim Spulen</string>
     <string name="seek_thumbnails_desc">Zeigt beim Spulen kleine Bilder aus dem Video. Sie werden während der Wiedergabe im Hintergrund auf diesem Gerät erstellt und pausieren, wenn die Wiedergabe Netzwerk oder Speicher braucht.</string>
+    <string name="playback_buffer_vod">Videopuffer</string>
+    <string name="playback_buffer_vod_desc">Wie weit Filme und Folgen vorausladen, auch während der Pause. Groß oder Maximal hilft bei großen Remux-Dateien und langsamen Quellen wie Usenet, braucht aber mehr Speicher. Gilt ab dem nächsten Titel.</string>
+    <string name="playback_buffer_live">Live-TV-Puffer</string>
+    <string name="playback_buffer_live_desc">Groß hält bis zu einer Minute eines Senders geladen, was bei ruckelnden Streams hilft. Sender brauchen dann etwas länger zum Starten. Gilt beim nächsten Öffnen von Live-TV.</string>
+    <string name="playback_buffer_auto">Automatisch</string>
+    <string name="playback_buffer_large">Groß</string>
+    <string name="playback_buffer_maximum">Maximal</string>
 </resources>

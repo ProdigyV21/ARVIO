@@ -111,6 +111,7 @@ import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.LiveTv
+import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Newspaper
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material.icons.filled.Visibility
@@ -374,6 +375,19 @@ internal const val MUSIC_PHONE_TAB_ROW = 69
 internal const val MUSIC_SOURCES_ROW = 70
 internal const val MUSIC_CACHE_ROW = 71
 
+/** Settings > Playback: how far ahead films and episodes, and Live TV, read. */
+internal const val VOD_BUFFER_ROW = 72
+internal const val LIVE_BUFFER_ROW = 73
+
+@Composable
+internal fun playbackBufferLabel(size: com.arflix.tv.ui.screens.player.PlaybackBufferSize): String = stringResource(
+    when (size) {
+        com.arflix.tv.ui.screens.player.PlaybackBufferSize.Auto -> R.string.playback_buffer_auto
+        com.arflix.tv.ui.screens.player.PlaybackBufferSize.Large -> R.string.playback_buffer_large
+        com.arflix.tv.ui.screens.player.PlaybackBufferSize.Maximum -> R.string.playback_buffer_maximum
+    }
+)
+
 /**
  * Gives [content] its own recompose scope, so state it reads (the selected section)
  * restarts only this block instead of the whole SettingsScreen body.
@@ -401,7 +415,7 @@ internal fun tvGeneralRowsForSection(section: String): List<Int> {
             (if (BuildConfig.AUDIO_SYNC_AVAILABLE) listOf(48) else emptyList()) +
             listOf(39, 9, 45)
         "ai_subtitles" -> listOf(28, 29, 30, 31, 32, 33) + LIVE_AI_SUBS_ROWS
-        "playback" -> listOf(10, 11, AUTO_SOURCE_FAILOVER_ROW, EXTERNAL_PLAYER_ROW, 12, 43, 44, 55, SEEK_THUMBNAILS_ROW, 13, 14, 34, 37, 16, 15, 40, 27, 53, 54, 60)
+        "playback" -> listOf(10, 11, AUTO_SOURCE_FAILOVER_ROW, EXTERNAL_PLAYER_ROW, 12, 43, 44, 55, SEEK_THUMBNAILS_ROW, 13, 14, 34, 37, 16, 15, 40, 27, VOD_BUFFER_ROW, LIVE_BUFFER_ROW, 53, 54, 60)
         "appearance" -> listOf(17, 49, 50, 18, 20, 21, 24, 23, 22, 41, 46, 36, 47, 56, 57) +
             (if (com.arflix.tv.ui.components.KidsNavigation.hideLiveTv) emptyList() else listOf(58)) + 59 +
             (if (com.arflix.tv.ui.components.KidsNavigation.hideLiveTv) emptyList() else listOf(MUSIC_TAB_ROW))
@@ -1633,6 +1647,8 @@ fun SettingsScreen(
                                                 50 -> viewModel.setWatchlistOnHome(!uiState.watchlistOnHome)
                                                 59 -> viewModel.setComingUpOnHome(!uiState.comingUpOnHome)
                                                 53 -> viewModel.cyclePlaybackCacheSize()
+                                                VOD_BUFFER_ROW -> com.arflix.tv.ui.screens.player.PlaybackBufferPrefs.cycleVod(context)
+                                                LIVE_BUFFER_ROW -> com.arflix.tv.ui.screens.player.PlaybackBufferPrefs.cycleLive(context)
                                                 54 -> viewModel.clearPlaybackCache()
                                                 60 -> showPlaybackCompatibility = true
                                                 55 -> viewModel.setShowAddonStreamDetails(!uiState.showAddonStreamDetails)
@@ -5661,6 +5677,25 @@ private fun MobileSettingsSubPage(
                     )
                 }
                 MobileSettingsCategory(title = stringResource(R.string.settings_section_playback_cache)) {
+                    val bufferContext = LocalContext.current
+                    val vodBuffer by remember(bufferContext) { com.arflix.tv.ui.screens.player.PlaybackBufferPrefs.vod(bufferContext) }.collectAsState()
+                    val liveBuffer by remember(bufferContext) { com.arflix.tv.ui.screens.player.PlaybackBufferPrefs.live(bufferContext) }.collectAsState()
+                    MobileSettingsRow(
+                        icon = Icons.Default.Speed,
+                        title = stringResource(R.string.playback_buffer_vod),
+                        subtitle = stringResource(R.string.playback_buffer_vod_desc),
+                        value = playbackBufferLabel(vodBuffer),
+                        isFocused = false,
+                        onClick = { com.arflix.tv.ui.screens.player.PlaybackBufferPrefs.cycleVod(bufferContext) }
+                    )
+                    MobileSettingsRow(
+                        icon = Icons.Default.LiveTv,
+                        title = stringResource(R.string.playback_buffer_live),
+                        subtitle = stringResource(R.string.playback_buffer_live_desc),
+                        value = playbackBufferLabel(liveBuffer),
+                        isFocused = false,
+                        onClick = { com.arflix.tv.ui.screens.player.PlaybackBufferPrefs.cycleLive(bufferContext) }
+                    )
                     MobileSettingsRow(
                         icon = Icons.Default.Storage,
                         title = stringResource(R.string.playback_cache_size),
@@ -7139,6 +7174,8 @@ private fun tvSettingsFocusedHelp(section: String, focusedIndex: Int): TvSetting
             EXTERNAL_PLAYER_ROW -> TvSettingsHelp(stringResource(R.string.external_player), stringResource(R.string.external_player_desc))
             27 -> TvSettingsHelp(stringResource(R.string.volume_boost), stringResource(R.string.settings_help_volume_boost_desc))
             53, 54 -> TvSettingsHelp(stringResource(R.string.playback_cache_size), stringResource(R.string.settings_help_playback_cache_desc))
+            VOD_BUFFER_ROW -> TvSettingsHelp(stringResource(R.string.playback_buffer_vod), stringResource(R.string.playback_buffer_vod_desc))
+            LIVE_BUFFER_ROW -> TvSettingsHelp(stringResource(R.string.playback_buffer_live), stringResource(R.string.playback_buffer_live_desc))
             else -> TvSettingsHelp(stringResource(R.string.playback), stringResource(R.string.settings_help_playback_desc))
         }
         "appearance" -> TvSettingsHelp(stringResource(R.string.interface_label), stringResource(R.string.settings_help_interface_desc))
@@ -7556,6 +7593,32 @@ private fun TvGeneralSettingsRows(
                     onClick = onPlaybackCacheSizeClick,
                     modifier = Modifier.settingsFocusSlot(localIndex)
                 )
+                VOD_BUFFER_ROW -> {
+                    val bufferContext = LocalContext.current
+                    val size by remember(bufferContext) { com.arflix.tv.ui.screens.player.PlaybackBufferPrefs.vod(bufferContext) }.collectAsState()
+                    SettingsRow(
+                        icon = Icons.Default.Speed,
+                        title = stringResource(R.string.playback_buffer_vod),
+                        subtitle = stringResource(R.string.playback_buffer_vod_desc),
+                        value = playbackBufferLabel(size),
+                        isFocused = focusedIndex == localIndex,
+                        onClick = { com.arflix.tv.ui.screens.player.PlaybackBufferPrefs.cycleVod(bufferContext) },
+                        modifier = Modifier.settingsFocusSlot(localIndex)
+                    )
+                }
+                LIVE_BUFFER_ROW -> {
+                    val bufferContext = LocalContext.current
+                    val size by remember(bufferContext) { com.arflix.tv.ui.screens.player.PlaybackBufferPrefs.live(bufferContext) }.collectAsState()
+                    SettingsRow(
+                        icon = Icons.Default.LiveTv,
+                        title = stringResource(R.string.playback_buffer_live),
+                        subtitle = stringResource(R.string.playback_buffer_live_desc),
+                        value = playbackBufferLabel(size),
+                        isFocused = focusedIndex == localIndex,
+                        onClick = { com.arflix.tv.ui.screens.player.PlaybackBufferPrefs.cycleLive(bufferContext) },
+                        modifier = Modifier.settingsFocusSlot(localIndex)
+                    )
+                }
                 54 -> SettingsRow(
                     icon = Icons.Default.Delete,
                     title = stringResource(R.string.clear_playback_cache),

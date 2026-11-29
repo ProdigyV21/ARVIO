@@ -449,12 +449,15 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
             (isLowRamPlaybackDevice || playbackMemoryClassMb <= 384)
     }
     val playbackMemoryBudget = remember(context) { com.arflix.tv.util.playbackMemoryBudget(context) }
-    val playbackBufferProfile = remember(isLowRamPlaybackDevice, playbackMemoryClassMb, deviceType, playbackMemoryBudget) {
+    // Read once per player: changing it rebuilds the player, so a change applies to the next title.
+    val playbackBufferSize = remember(context) { PlaybackBufferPrefs.vod(context).value }
+    val playbackBufferProfile = remember(isLowRamPlaybackDevice, playbackMemoryClassMb, deviceType, playbackMemoryBudget, playbackBufferSize) {
         buildPlaybackBufferProfile(
             memoryClassMb = playbackMemoryClassMb,
             isLowRamDevice = isLowRamPlaybackDevice,
             isTvDevice = deviceType == com.arflix.tv.util.DeviceType.TV
         ).let { it.copy(targetBufferBytes = minOf(it.targetBufferBytes, playbackMemoryBudget.maxPlaybackBytes)) }
+            .withSize(playbackBufferSize, runtimeHeapMb())
     }
     // No device-name decoder guessing — hardware-first for video and
     // never branches on Build.MODEL/HARDWARE. The old (amlogic/sei/"Box R") heuristic force-fed
