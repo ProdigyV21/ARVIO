@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="multiview_add_channel">Zender toevoegen</string>
+    <string name="multiview_swap_channel">Andere zender</string>
+    <string name="multiview_channel_hint">Voeg tot %1$d zenders toe. Met de pijlen kies je welke je hoort, OK voor opties.</string>
+    <string name="multiview_channel_hint_touch">Voeg tot %1$d zenders toe. Tik op een zender om hem te horen, tik nog eens voor opties.</string>
+    <string name="multiview_pick_channel_title">Zender toevoegen</string>
+    <string name="multiview_no_channel_candidates">Hier staan nog geen zenders.</string>
+    <string name="multiview_full_channels">Multiview is vol: dit apparaat toont %1$d zenders tegelijk.</string>
+    <string name="multiview_search_channels">Zoek in alle zenders</string>
+    <string name="multiview_search_games">Zoek wedstrijden</string>
+    <string name="multiview_filter_favorites">Favorieten (%1$d)</string>
+    <string name="multiview_filter_group">Deze groep</string>
+    <string name="multiview_filter_groups">Alle groepen (%1$d)</string>
+    <string name="multiview_no_results">Niets gevonden voor “%1$s”.</string>
+    <string name="multiview_group_count">%1$d zenders</string>
+    <string name="multiview_all_groups_back">Terug naar alle groepen</string>
+</resources>

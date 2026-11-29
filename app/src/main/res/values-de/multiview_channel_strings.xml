@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="multiview_add_channel">Sender hinzufügen</string>
+    <string name="multiview_swap_channel">Sender wechseln</string>
+    <string name="multiview_channel_hint">Bis zu %1$d Sender hinzufügen. Mit den Pfeilen wählst du, welchen du hörst, OK für Optionen.</string>
+    <string name="multiview_channel_hint_touch">Bis zu %1$d Sender hinzufügen. Tippe auf einen Sender, um ihn zu hören, erneut tippen für Optionen.</string>
+    <string name="multiview_pick_channel_title">Sender hinzufügen</string>
+    <string name="multiview_no_channel_candidates">Hier sind noch keine Sender.</string>
+    <string name="multiview_full_channels">Multiview ist voll: Dieses Gerät zeigt %1$d Sender gleichzeitig.</string>
+    <string name="multiview_search_channels">Alle Sender durchsuchen</string>
+    <string name="multiview_search_games">Spiele suchen</string>
+    <string name="multiview_filter_favorites">Favoriten (%1$d)</string>
+    <string name="multiview_filter_group">Diese Gruppe</string>
+    <string name="multiview_filter_groups">Alle Gruppen (%1$d)</string>
+    <string name="multiview_no_results">Nichts gefunden für „%1$s“.</string>
+    <string name="multiview_group_count">%1$d Sender</string>
+    <string name="multiview_all_groups_back">Zurück zu allen Gruppen</string>
+</resources>

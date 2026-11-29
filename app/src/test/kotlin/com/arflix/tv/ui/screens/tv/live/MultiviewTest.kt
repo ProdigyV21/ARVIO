@@ -23,13 +23,31 @@ class MultiviewTest {
         assertEquals(MultiviewAddResult.Full, four.adding(tile("e"), 9))
     }
 
+    @Test fun channelAddSeedsThePlayingChannelFirst() {
+        val playing = channelMultiviewTile(channel("p"))
+        val added = channelMultiviewTile(channel("x"), copies = listOf(channel("x"), channel("x-hd")))
+        assertEquals(listOf("x-hd"), added.alternates.map { it.id })
+        val first = (emptyList<MultiviewTile>().addingChannel(added, playing, 4) as MultiviewAddResult.Added).tiles
+        assertEquals(listOf("channel:p", "channel:x"), first.map { it.key })
+        // Adding the channel that is playing does not put it in twice.
+        val same = (emptyList<MultiviewTile>().addingChannel(playing, playing, 4) as MultiviewAddResult.Added).tiles
+        assertEquals(listOf("channel:p"), same.map { it.key })
+        // Once multiview has tiles, the playing channel is left alone.
+        val next = (first.addingChannel(channelMultiviewTile(channel("y")), channelMultiviewTile(channel("z")), 4) as MultiviewAddResult.Added).tiles
+        assertEquals(listOf("channel:p", "channel:x", "channel:y"), next.map { it.key })
+        // A device that runs one stream only gets the picked channel.
+        val single = (emptyList<MultiviewTile>().addingChannel(added, playing, 1) as MultiviewAddResult.Added).tiles
+        assertEquals(listOf("channel:x"), single.map { it.key })
+    }
+
     @Test fun capacityFollowsDecodersAndMemory() {
-        assertEquals(4, multiviewCapacity(decoderInstances = 16, isLowRamDevice = false, memoryClassMb = 512))
-        assertEquals(2, multiviewCapacity(decoderInstances = 16, isLowRamDevice = true, memoryClassMb = 512))
-        assertEquals(3, multiviewCapacity(decoderInstances = null, isLowRamDevice = false, memoryClassMb = 200))
-        assertEquals(2, multiviewCapacity(decoderInstances = 3, isLowRamDevice = false, memoryClassMb = 512))
-        assertEquals(1, multiviewCapacity(decoderInstances = 1, isLowRamDevice = false, memoryClassMb = 512))
-        assertEquals(4, multiviewCapacity(decoderInstances = 0, isLowRamDevice = false, memoryClassMb = 512))
+        assertEquals(4, multiviewCapacity(decoderInstances = 16, isLowRamDevice = false))
+        assertEquals(2, multiviewCapacity(decoderInstances = 16, isLowRamDevice = true))
+        // No decoder limit reported and not a low-RAM stick: all four screens.
+        assertEquals(4, multiviewCapacity(decoderInstances = null, isLowRamDevice = false))
+        assertEquals(3, multiviewCapacity(decoderInstances = 3, isLowRamDevice = false))
+        assertEquals(1, multiviewCapacity(decoderInstances = 1, isLowRamDevice = false))
+        assertEquals(4, multiviewCapacity(decoderInstances = 0, isLowRamDevice = false))
     }
 
     @Test fun cellsCoverTheAreaWithoutOverlap() {

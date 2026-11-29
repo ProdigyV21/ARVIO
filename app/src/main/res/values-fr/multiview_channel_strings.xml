@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="multiview_add_channel">Ajouter une chaîne</string>
+    <string name="multiview_swap_channel">Changer de chaîne</string>
+    <string name="multiview_channel_hint">Ajoutez jusqu’à %1$d chaînes. Les flèches choisissent la chaîne entendue, OK pour les options.</string>
+    <string name="multiview_channel_hint_touch">Ajoutez jusqu’à %1$d chaînes. Touchez une chaîne pour l’entendre, touchez-la encore pour les options.</string>
+    <string name="multiview_pick_channel_title">Ajouter une chaîne</string>
+    <string name="multiview_no_channel_candidates">Aucune chaîne ici pour l’instant.</string>
+    <string name="multiview_full_channels">La multivue est pleine : cet appareil affiche %1$d chaînes à la fois.</string>
+    <string name="multiview_search_channels">Rechercher dans toutes les chaînes</string>
+    <string name="multiview_search_games">Rechercher des matchs</string>
+    <string name="multiview_filter_favorites">Favoris (%1$d)</string>
+    <string name="multiview_filter_group">Ce groupe</string>
+    <string name="multiview_filter_groups">Tous les groupes (%1$d)</string>
+    <string name="multiview_no_results">Aucun résultat pour « %1$s ».</string>
+    <string name="multiview_group_count">%1$d chaînes</string>
+    <string name="multiview_all_groups_back">Retour à tous les groupes</string>
+</resources>

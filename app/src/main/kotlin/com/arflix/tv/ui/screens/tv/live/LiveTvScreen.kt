@@ -3201,9 +3201,10 @@ fun LiveTvScreen(
         playLiveFullscreen(channel.enrich(0))
     }
 
-    // -- Multiview and recordings (Sports) ------------------------------------------------------
-    // Multiview runs on the Sports page, where the Live TV player is already suspended, so its
-    // tiles get the connections the player gave back. Recordings run in their own service.
+    // -- Multiview and recordings ---------------------------------------------------------------
+    // Multiview runs on the Sports page or over the guide (a channel's menu). Either way the Live
+    // TV player is suspended while it is open, so its tiles get the connections the player gave
+    // back. Recordings run in their own service.
     val multiviewCapacity = remember(context) { deviceMultiviewCapacity(context) }
     var multiviewTiles by remember { mutableStateOf<List<MultiviewTile>>(emptyList()) }
     var multiviewOpen by remember { mutableStateOf(false) }
@@ -3239,6 +3240,21 @@ fun LiveTvScreen(
             is MultiviewAddResult.AlreadyThere -> Unit
             MultiviewAddResult.Full -> android.widget.Toast.makeText(
                 context, context.getString(R.string.multiview_full, multiviewCapacity), android.widget.Toast.LENGTH_LONG,
+            ).show()
+        }
+        multiviewOpen = true
+    }
+
+    /** A channel's menu, "Watch in multiview": the playing channel joins too, so the first add already splits. */
+    fun addChannelToMultiview(channelId: String) {
+        val channel = visibleEnrichedState.value.index.byId[channelId]
+            ?: allDisplayChannels.firstOrNull { it.id == channelId } ?: return
+        val playing = playingChannel?.takeIf { playingCatchupProgram == null }?.let { channelMultiviewTile(it.source) }
+        when (val result = multiviewTiles.addingChannel(channelMultiviewTile(channel.source), playing, multiviewCapacity)) {
+            is MultiviewAddResult.Added -> multiviewTiles = result.tiles
+            is MultiviewAddResult.AlreadyThere -> Unit
+            MultiviewAddResult.Full -> android.widget.Toast.makeText(
+                context, context.getString(R.string.multiview_full_channels, multiviewCapacity), android.widget.Toast.LENGTH_LONG,
             ).show()
         }
         multiviewOpen = true
@@ -3754,15 +3770,16 @@ fun LiveTvScreen(
             playbackConnections.cancelAllAsync(iptvHttpClient)
         }
     }
-    val sportsHiddenPlayback by rememberUpdatedState(sportsSelected && !isFullScreen)
+    // Sports and multiview both take the screen, and multiview also takes the connections.
+    val sportsHiddenPlayback by rememberUpdatedState((sportsSelected || multiviewOpen) && !isFullScreen)
     var resumeAfterSports by remember(exoPlayer) { mutableStateOf(false) }
-    LaunchedEffect(sportsSelected, isFullScreen, exoPlayer, playbackForeground) {
+    LaunchedEffect(sportsSelected, multiviewOpen, isFullScreen, exoPlayer, playbackForeground) {
         if (!playbackForeground) return@LaunchedEffect
         if (playbackSession.resume(isLive = playingCatchupProgram == null, allowed = !sportsHiddenPlayback, retainedSourceUsable = liveStreamGate.retainedSourceUsable)) {
             if (!playbackSession.resumesPlaying) liveRetunePausedFor = playingChannelId
             liveRetuneSignal++
         }
-        if (sportsSelected && !isFullScreen) {
+        if ((sportsSelected || multiviewOpen) && !isFullScreen) {
             resumeAfterSports = resumeAfterSports || exoPlayer.playWhenReady
             playbackSession.suspend()
         } else if (resumeAfterSports) {
@@ -4505,6 +4522,10 @@ fun LiveTvScreen(
                 val next = effectiveGuideNowNext[menu.channelId]?.atTime(System.currentTimeMillis())?.next
                 if (channel != null && next != null) programmeInfo = ProgramActionData(channel, next)
             },
+            onAddToMultiview = {
+                channelMenu = null
+                addChannelToMultiview(menu.channelId)
+            },
             onFixGuide = {
                 channelMenu = null
                 guideFixChannel = visibleEnrichedState.value.index.byId[menu.channelId]
@@ -4591,7 +4612,7 @@ fun LiveTvScreen(
                         // node and swallow everything — including KeyUp — while it is open,
                         // otherwise the row underneath navigates or opens the channel.
                         // Multiview owns every key while it is on screen.
-                        if (multiviewOpen && sportsSelected && !isFullScreen) return@onPreviewKeyEvent false
+                        if (multiviewOpen && !isFullScreen) return@onPreviewKeyEvent false
                         val isSelectKey = event.key == Key.DirectionCenter || event.key == Key.Enter
                         if (isSelectKey) {
                             if (selectKeyGuard.consume(
@@ -6003,12 +6024,18 @@ fun LiveTvScreen(
         LaunchedEffect(isFullScreen) {
             if (!isFullScreen && multiviewReturnPending) {
                 multiviewReturnPending = false
-                if (sportsSelected && multiviewTiles.isNotEmpty()) multiviewOpen = true
+                if (multiviewTiles.isNotEmpty()) multiviewOpen = true
             }
         }
-        if (multiviewOpen && sportsSelected && !isFullScreen) {
-            val multiviewCandidates = remember(sportsDisplayEvents, sportsChannelMemory, guideClockMillis) {
-                sportsDisplayEvents.filter { it.isOnAir(guideClockMillis) }.mapNotNull { event ->
+        if (multiviewOpen && !isFullScreen) {
+            val multiviewGuide = rememberUpdatedState(effectiveGuideNowNext)
+            val multiviewCatalog = if (sportsSelected) null else remember(state.snapshot.favoriteChannels, allDisplayChannels, filteredChannels) {
+                MultiviewChannelCatalog(allDisplayChannels, state.snapshot.favoriteChannels, filteredChannels,
+                    nowTitle = { id -> multiviewGuide.value[id]?.atTime(System.currentTimeMillis())?.now?.title })
+            }
+            val multiviewCandidates = remember(sportsSelected, sportsDisplayEvents, sportsChannelMemory, guideClockMillis) {
+                if (!sportsSelected) emptyList()
+                else sportsDisplayEvents.filter { it.isOnAir(guideClockMillis) }.mapNotNull { event ->
                     val channels = (event.availableChannels(guideClockMillis) + event.possibleChannels)
                         .distinctBy { it.id }.withRememberedFirst(sportsChannelMemory, event.channelMemoryKeys())
                     multiviewTileFor(event, channels)
@@ -6034,6 +6061,7 @@ fun LiveTvScreen(
                     playLiveFullscreen(tile.channel.enrich(0))
                 },
                 onClose = { multiviewOpen = false },
+                channelCatalog = multiviewCatalog,
             )
         }
         if (recordingsOpen) RecordingsDialog(onDismiss = { recordingsOpen = false })

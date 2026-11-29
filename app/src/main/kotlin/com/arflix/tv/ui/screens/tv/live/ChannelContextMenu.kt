@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Star
@@ -84,6 +85,7 @@ internal fun buildChannelMenuActions(
     canHideGroup: Boolean = false,
     onHideGroup: () -> Unit = {},
     onFixGuide: (() -> Unit)? = null,
+    onAddToMultiview: (() -> Unit)? = null,
 ): List<ChannelMenuAction> = buildList {
     if (canRestart) {
         add(ChannelMenuAction(R.string.live_menu_watch_from_start, Icons.Filled.Replay, onRestart))
@@ -97,6 +99,9 @@ internal fun buildChannelMenuActions(
         add(ChannelMenuAction(R.string.live_menu_favorite_remove, Icons.Filled.StarBorder, onToggleFavorite))
     } else {
         add(ChannelMenuAction(R.string.live_menu_favorite_add, Icons.Filled.Star, onToggleFavorite))
+    }
+    if (onAddToMultiview != null) {
+        add(ChannelMenuAction(R.string.multiview_add_to, Icons.Filled.GridView, onAddToMultiview))
     }
     if (hasVariants) {
         add(ChannelMenuAction(R.string.live_menu_channel_variants, Icons.Filled.Tune, onOpenVariants))
