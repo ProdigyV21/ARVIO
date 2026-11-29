@@ -156,8 +156,10 @@ internal enum class GuideSport(val title: String, val asset: String, val terms: 
     BASKETBALL("Basketball", "basketball", Regex("\\b(basketball|nba|wnba|euroleague|ncaab|ncaam|ncaaw|college basketball|march madness)\\b")),
     F1("Formula 1", "motor_sports", Regex("\\b(f1|formula 1|formula one)\\b")),
     TENNIS("Tennis", "tennis", Regex("\\b(tennis|atp|wta|wimbledon)\\b")),
-    MMA("MMA", "fight", Regex("\\b(mma|ufc|bellator|pfl|kick ?boxing|muay thai|k-1)\\b")),
+    MMA("MMA", "fight", Regex("\\b(mma|ufc|bellator|pfl|cage warriors|ksw)\\b")),
     BOXING("Boxing", "fight", Regex("(?<!kick )\\b(boxing|boxen)\\b")),
+    KICKBOXING("Kickboxing", "fight", Regex("\\b(kick ?boxing|muay thai|k-1|glory \\d+)\\b")),
+    WRESTLING("Wrestling", "fight", Regex("\\b(wrestling|wwe|aew|smackdown|njpw|wrestlemania|royal rumble|summerslam)\\b")),
     AMERICAN_FOOTBALL("American football", "american_football", Regex("\\b(american football|nfl|ncaa football|ncaaf|college football|cfb)\\b")),
     CRICKET("Cricket", "cricket", Regex("\\b(cricket|t20|t20i|odi|ipl|big bash|bbl|rcb|csk|kkr|srh|pbks|lsg)\\b")),
     BASEBALL("Baseball", "baseball", Regex("\\b(baseball|mlb)\\b")),
@@ -172,11 +174,22 @@ internal enum class GuideSport(val title: String, val asset: String, val terms: 
     ATHLETICS("Athletics", "other", Regex("\\b(athletics|track and field|diamond league)\\b")),
     VOLLEYBALL("Volleyball", "other", Regex("\\b(volleyball)\\b")),
     HANDBALL("Handball", "other", Regex("\\b(handball)\\b")),
+    TABLE_TENNIS("Table tennis", "other", Regex("\\b(table tennis|ping pong|ittf|wtt)\\b")),
+    BADMINTON("Badminton", "other", Regex("\\b(badminton|bwf)\\b")),
     OTHER("Other sports", "other", Regex("$^"));
 
     companion object {
-        private val priority = listOf(AMERICAN_FOOTBALL, AUSTRALIAN_FOOTBALL, BASKETBALL, F1, MOTORSPORT, TENNIS, MMA, BOXING,
-            CRICKET, BASEBALL, HOCKEY, RUGBY, GOLF, SNOOKER, DARTS, CYCLING, ATHLETICS, VOLLEYBALL, HANDBALL, FOOTBALL)
+        // Table tennis before tennis, kickboxing before boxing and MMA.
+        private val priority = listOf(AMERICAN_FOOTBALL, AUSTRALIAN_FOOTBALL, BASKETBALL, F1, MOTORSPORT, TABLE_TENNIS, TENNIS,
+            KICKBOXING, MMA, BOXING, WRESTLING, CRICKET, BASEBALL, HOCKEY, RUGBY, GOLF, SNOOKER, DARTS, CYCLING, ATHLETICS,
+            VOLLEYBALL, HANDBALL, BADMINTON, FOOTBALL)
+
+        /**
+         * The rail always lists these, most watched first, even on a day without games,
+         * so a sport never seems to be missing. Others show up only when they have games.
+         */
+        val railOrder = listOf(FOOTBALL, CRICKET, BASKETBALL, AMERICAN_FOOTBALL, BASEBALL, TENNIS, F1, HOCKEY, MMA, BOXING,
+            WRESTLING, KICKBOXING, GOLF, RUGBY, MOTORSPORT, VOLLEYBALL, TABLE_TENNIS, BADMINTON, CYCLING, DARTS)
         private val anySport by lazy { Regex(priority.joinToString("|") { it.terms.pattern }) }
         fun fromText(text: String): GuideSport? {
             val value = text.lowercase(Locale.ROOT)

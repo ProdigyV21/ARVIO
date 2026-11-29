@@ -597,7 +597,7 @@ internal fun SportsGuidePane(
         add(SportsRailEntry(SPORTS_FILTER_ALL, labelAllSports, detail = gamesDetail(railCounts[null]), liveDetail = liveDetail(railCounts[null]),
             icon = Icons.Default.SportsSoccer, selected = sportsFilter == SPORTS_FILTER_ALL,
             count = if (railLayout) null else railCounts[null]?.games))
-        filterSports.forEach { sport ->
+        sportsRailOptions(filterSports).forEach { sport ->
             val count = railCounts[sport]
             add(SportsRailEntry(sport.name, sport.title, detail = gamesDetail(count) ?: sportCounts[sport]?.let { context.getString(R.string.sports_games_count, it) },
                 liveDetail = liveDetail(count), sport = sport, selected = sportsFilter == sport.name,

@@ -75,6 +75,10 @@ internal fun sportsFilterOptions(events: List<SportsGuideEvent>): List<GuideSpor
     return GuideSport.entries.filter { it in present }
 }
 
+/** The rail's sports: the most watched ones always, then any other sport that has games. */
+internal fun sportsRailOptions(present: List<GuideSport>): List<GuideSport> =
+    GuideSport.railOrder + present.filter { it !in GuideSport.railOrder }
+
 // ── Day tabs ───────────────────────────────────────────────────────────────
 
 /** A week back and a week ahead of today. */
