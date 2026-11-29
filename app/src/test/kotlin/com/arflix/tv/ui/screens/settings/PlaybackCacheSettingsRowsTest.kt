@@ -23,8 +23,12 @@ class PlaybackCacheSettingsRowsTest {
     }
 
     @Test
-    fun `seek thumbnails toggle has one playback slot`() {
+    fun `seek thumbnails toggle has one playback slot while available`() {
         val playback = tvGeneralRowsForSection("playback")
+        if (!com.arflix.tv.ui.screens.player.preview.SEEK_THUMBNAILS_AVAILABLE) {
+            assertEquals(0, playback.count { it == SEEK_THUMBNAILS_ROW })
+            return
+        }
         assertEquals(1, playback.count { it == SEEK_THUMBNAILS_ROW })
         assertTrue(playback.indexOf(SEEK_THUMBNAILS_ROW) > playback.indexOf(55))
     }
