@@ -364,6 +364,26 @@ const attributes = [
   ["ARVIO 4K HDR player", "Player 4K HDR do ARVIO", "Reproductor 4K HDR de ARVIO"],
 ];
 
+// More languages, one JSON file each (scripts/homepage-locales/<key>.json):
+// { meta: { directory, lang, locale, dir?, title, description, releaseLabel },
+//   strings: { "<English text>": "<translation>" } }. Missing strings stay English.
+const extraHomepages = {};
+const homepageLocaleDir = path.join(siteRoot, "scripts/homepage-locales");
+const guideLocaleDir = path.join(siteRoot, "scripts/guide-locales");
+for (const file of fs.existsSync(homepageLocaleDir) ? fs.readdirSync(homepageLocaleDir).filter((name) => name.endsWith(".json")).sort() : []) {
+  const key = file.replace(/\.json$/u, "");
+  const data = JSON.parse(fs.readFileSync(path.join(homepageLocaleDir, file), "utf8"));
+  const guideFile = path.join(guideLocaleDir, `${key}.json`);
+  const slugs = fs.existsSync(guideFile) ? JSON.parse(fs.readFileSync(guideFile, "utf8")).slugs : {};
+  extraHomepages[key] = data;
+  locales[key] = {
+    ...data.meta,
+    canonical: `https://arvio.tv/${data.meta.directory}/`,
+    guides: slugs.guides ?? "/guides/",
+    slugs
+  };
+}
+
 function replaceTextNodes(html, translations) {
   const protectedBlocks = [];
   html = html.replace(/<(style|script)\b[\s\S]*?<\/\1>/giu, (block) => {
@@ -386,13 +406,15 @@ function replaceTextNodes(html, translations) {
 
 function render(localeKey) {
   const locale = locales[localeKey];
+  const extra = extraHomepages[localeKey];
   const valueIndex = localeKey === "pt" ? 1 : 2;
-  const translations = new Map([...copy, ...newCopy].map((entry) => [entry[0], entry[valueIndex]]));
-  const attributeTranslations = new Map([...attributes, ...newCopy].map((entry) => [entry[0], entry[valueIndex]]));
+  const translations = extra ? new Map(Object.entries(extra.strings)) : new Map([...copy, ...newCopy].map((entry) => [entry[0], entry[valueIndex]]));
+  const attributeTranslations = extra ? translations : new Map([...attributes, ...newCopy].map((entry) => [entry[0], entry[valueIndex]]));
   let html = replaceTextNodes(source, translations);
-  html = html.replace('data-release-label="LATEST RELEASE"', `data-release-label="${localeKey === 'pt' ? 'ÚLTIMA VERSÃO' : 'ÚLTIMA VERSIÓN'}"`);
+  const releaseLabel = extra ? extra.meta.releaseLabel : localeKey === "pt" ? "ÚLTIMA VERSÃO" : "ÚLTIMA VERSIÓN";
+  html = html.replace('data-release-label="LATEST RELEASE"', `data-release-label="${releaseLabel}"`);
 
-  html = html.replace('<html lang="en">', `<html lang="${locale.lang}">`);
+  html = html.replace('<html lang="en">', `<html lang="${locale.lang}"${locale.dir ? ` dir="${locale.dir}"` : ""}>`);
   html = html.replace(/<title>[^<]+<\/title>/u, `<title>${locale.title}</title>`);
   html = html.replace(/<meta name="description" content="[^"]+">/u, `<meta name="description" content="${locale.description}">`);
   html = html.replace('<link rel="canonical" href="https://arvio.tv/">', `<link rel="canonical" href="${locale.canonical}">`);
@@ -412,7 +434,7 @@ function render(localeKey) {
     }
     return start + JSON.stringify(data).replaceAll("<", "\\u003c") + end;
   });
-  html = html.replace('https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png', locale.playBadge);
+  if (locale.playBadge) html = html.replace('https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png', locale.playBadge);
   html = html.replaceAll('href="/guides/"', `href="${locale.guides}"`);
   const serviceRoutes = {
     "/jellyfin-android-tv/": { pt: "/pt-br/jellyfin-android-tv/", es: "/es/jellyfin-android-tv/" },
@@ -420,8 +442,10 @@ function render(localeKey) {
     "/trakt-simkl-sync/": { pt: "/pt-br/sincronizacao-trakt-simkl/", es: "/es/sincronizacion-trakt-simkl/" },
     "/live-tv-epg/": { pt: "/pt-br/tv-ao-vivo-epg/", es: "/es/tv-en-vivo-epg/" }
   };
+  const guideKeys = { "/jellyfin-android-tv/": "jellyfin", "/plex-emby-jellyfin/": "servers", "/trakt-simkl-sync/": "tracking", "/live-tv-epg/": "live" };
   for (const [route, localized] of Object.entries(serviceRoutes)) {
-    html = html.replaceAll(`href="${route}"`, `href="${localized[localeKey]}"`);
+    const target = extra ? locale.slugs[guideKeys[route]] : localized[localeKey];
+    if (target) html = html.replaceAll(`href="${route}"`, `href="${target}"`);
   }
   html = html.replaceAll('src="assets/', 'src="/assets/');
   html = html.replaceAll('url("assets/', 'url("/assets/');
