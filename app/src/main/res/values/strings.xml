@@ -2250,4 +2250,6 @@
     <string name="external_player_missing">No video app found to open this stream. Playing it here.</string>
     <string name="auto_source_failover">Switch source automatically</string>
     <string name="auto_source_failover_desc">When a source fails to start or stops, try the next one. Off: stay on the source and show the error, so you can retry or pick another.</string>
+    <string name="iptv_source_unreachable_one">%1$s could not be reached. Its channels are missing until it answers again.</string>
+    <string name="iptv_source_unreachable_many">These sources could not be reached: %1$s. Their channels are missing until they answer again.</string>
 </resources>

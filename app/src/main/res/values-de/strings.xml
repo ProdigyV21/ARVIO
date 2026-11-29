@@ -1954,4 +1954,6 @@
     <string name="phone_input_page_expired">Dieser Code ist abgelaufen — scanne den QR-Code auf dem Fernseher erneut.</string>
     <string name="seek_thumbnails">Vorschaubilder beim Spulen</string>
     <string name="seek_thumbnails_desc">Zeigt beim Spulen kleine Bilder aus dem Video. Sie werden während der Wiedergabe im Hintergrund auf diesem Gerät erstellt und pausieren, wenn die Wiedergabe Netzwerk oder Speicher braucht.</string>
+    <string name="iptv_source_unreachable_one">%1$s ist nicht erreichbar. Die Sender fehlen, bis die Quelle wieder antwortet.</string>
+    <string name="iptv_source_unreachable_many">Diese Quellen sind nicht erreichbar: %1$s. Ihre Sender fehlen, bis sie wieder antworten.</string>
 </resources>
