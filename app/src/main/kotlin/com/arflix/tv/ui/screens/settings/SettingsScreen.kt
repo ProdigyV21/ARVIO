@@ -2944,11 +2944,16 @@ fun SettingsScreen(
                     initialXtreamUser = sourceInfo.xtreamUser,
                     initialXtreamPass = sourceInfo.xtreamPass,
                     initialEpg = resolvedEpg,
+                    initialBackupUrls = com.arflix.tv.data.repository.IptvSourceFailover.toFormInput(
+                        editingPlaylist?.backupUrls,
+                        sourceInfo.xtreamUser,
+                        sourceInfo.xtreamPass,
+                    ),
                     initialMacAddress = resolvedMac,
                     initialImportLiveTv = resolvedImportLiveTv,
                     initialImportVod = resolvedImportVod,
                     initialImportSeries = resolvedImportSeries,
-                    onSaveIptv = { name, url, xtreamUser, xtreamPass, epg, importLiveTv, importVod, importSeries ->
+                    onSaveIptv = { name, url, xtreamUser, xtreamPass, epg, importLiveTv, importVod, importSeries, backupUrls ->
                         val hasXtream = xtreamUser.isNotBlank() && xtreamPass.isNotBlank()
                         val finalM3uUrl = if (hasXtream) {
                             "${url.trim()} ${xtreamUser.trim()} ${xtreamPass.trim()}"
@@ -2971,7 +2976,15 @@ fun SettingsScreen(
                             epgUrls = finalEpgUrls,
                             importLiveTv = importLiveTv,
                             importVod = importVod,
-                            importSeries = importSeries
+                            importSeries = importSeries,
+                            // Settings this form does not show stay as they were.
+                            epgEnabled = editingPlaylist?.epgEnabled ?: true,
+                            catchupEnabled = editingPlaylist?.catchupEnabled ?: true,
+                            backupUrls = com.arflix.tv.data.repository.IptvSourceFailover.fromFormInput(
+                                backupUrls,
+                                if (hasXtream) xtreamUser else "",
+                                if (hasXtream) xtreamPass else "",
+                            ).ifEmpty { null }
                         )
                         if (editingPlaylist != null && editingIptvIndex in updated.indices) {
                             updated[editingIptvIndex] = entry

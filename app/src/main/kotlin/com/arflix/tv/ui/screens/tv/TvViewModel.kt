@@ -2210,7 +2210,7 @@ class TvViewModel @Inject constructor(
             iptvRepository.resolvePlayableCatchupUrl(channel, program, catchupAttempt)
         } else {
             channel.streamUrl
-        }
+        }.let { url -> iptvRepository.applySourceFailover(channel, url) }
         val resolvedUrl = resolveStalkerStreamIfNeeded(
             rawUrl = rawUrl,
             channel = channel,

@@ -4213,6 +4213,7 @@ fun LiveTvScreen(
         }
     }
 
+    val sourceFailover = remember { LiveSourceFailover() }
     DisposableEffect(
         exoPlayer,
         lastPreparedStreamUrl,
@@ -4236,6 +4237,7 @@ fun LiveTvScreen(
                     playbackDiagnostic = null
                     playerIsBuffering = false
                     pendingCatchupSeekReopenMs = null
+                    sourceFailover.onPlaying()
                     if (liveReadySinceMs == null) liveReadySinceMs = android.os.SystemClock.elapsedRealtime()
                 }
                 if (isLiveDropEnd(playbackState, exoPlayer.duration, playingCatchupProgram != null, liveStreamGate.isLimited,
@@ -4349,17 +4351,60 @@ fun LiveTvScreen(
                     isIptvProviderRequestPaused(error) ||
                     iptvProviderCooldownMs(httpCode ?: 0, null, 0L) > 0L ||
                     (cleanEof && !liveEofRestartAllowed(liveEofRestarts))) {
-                    playbackDiagnostic = PlaybackDiagnostic(
-                        title = context.getString(R.string.live_diag_playback_failed),
-                        detail = "${error.errorCodeName}: ${classifyPlaybackError(error)}",
-                        severity = PlaybackDiagnosticSeverity.Error,
-                    )
-                    System.err.println(
-                        "[IPTV] Live playback failed after retries code=${error.errorCode} " +
-                            "name=${error.errorCodeName} status=${httpResponseCode(error) ?: "-"} " +
-                            "attempts=$maxRetryCount candidates=$catchupCandidateCount " +
-                            "url=${redactPlaybackUrl(prepared)}"
-                    )
+                    val showFailure = {
+                        playbackDiagnostic = PlaybackDiagnostic(
+                            title = context.getString(R.string.live_diag_playback_failed),
+                            detail = "${error.errorCodeName}: ${classifyPlaybackError(error)}",
+                            severity = PlaybackDiagnosticSeverity.Error,
+                        )
+                        System.err.println(
+                            "[IPTV] Live playback failed after retries code=${error.errorCode} " +
+                                "name=${error.errorCodeName} status=${httpResponseCode(error) ?: "-"} " +
+                                "attempts=$maxRetryCount candidates=$catchupCandidateCount " +
+                                "url=${redactPlaybackUrl(prepared)}"
+                        )
+                    }
+                    if (retryChannel == null) {
+                        showFailure()
+                        return
+                    }
+                    // Every retry on this server failed: move the source to its next backup URL.
+                    retryJob?.cancel()
+                    retryJob = coroutineScope.launch {
+                        val failedChannelId = playingChannelId
+                        if (!sourceFailover.switchAfterFailure(viewModel.iptvRepository, retryChannel)) {
+                            showFailure()
+                            return@launch
+                        }
+                        if (!playbackForeground || sportsHiddenPlayback || playingChannelId != failedChannelId) return@launch
+                        val backupTarget = runCatching {
+                            viewModel.resolvePlayableStreamUrl(
+                                channel = retryChannel,
+                                program = retryStreamProgram ?: retryProgram,
+                                forceRefresh = true,
+                            )
+                        }.getOrElse { resolveError ->
+                            if (resolveError is kotlinx.coroutines.CancellationException) throw resolveError
+                            showFailure()
+                            return@launch
+                        }
+                        System.err.println("[IPTV] Switching to backup server url=${redactPlaybackUrl(backupTarget.url)}")
+                        playbackDiagnostic = PlaybackDiagnostic(
+                            title = context.getString(R.string.live_diag_switching_server),
+                            detail = classifyPlaybackError(error),
+                            severity = PlaybackDiagnosticSeverity.Warning,
+                        )
+                        prepareStream(
+                            stream = backupTarget.url,
+                            isHls = backupTarget.isHls,
+                            headers = retryChannel.requestHeaders,
+                            resetRetry = true,
+                            initialPositionMs = if (retryProgram != null) (playerPositionMs - catchupUrlAnchorOffsetMs).coerceAtLeast(0L) else 0L,
+                            drmInfo = retryChannel.drmInfo,
+                            forcePrepare = true,
+                            resolvedMimeType = backupTarget.mimeType,
+                        )
+                    }.also { liveStreamGate.track(it) }
                     return
                 }
                 val retryHeaders = retryChannel?.requestHeaders ?: lastPreparedHeaders

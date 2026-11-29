@@ -109,6 +109,8 @@ fun IptvPlaylistModal(
     initialXtreamUser: String = "",
     initialXtreamPass: String = "",
     initialEpg: String = "",
+    /** Backup server URLs, one per line. */
+    initialBackupUrls: String = "",
     initialMacAddress: String = "",
     initialImportLiveTv: Boolean = true,
     initialImportVod: Boolean = true,
@@ -121,7 +123,8 @@ fun IptvPlaylistModal(
         epg: String,
         importLiveTv: Boolean,
         importVod: Boolean,
-        importSeries: Boolean
+        importSeries: Boolean,
+        backupUrls: String
     ) -> Unit,
     onSaveStalker: (
         name: String,
@@ -184,6 +187,7 @@ fun IptvPlaylistModal(
     var xtreamUser by remember(initialXtreamUser) { mutableStateOf(initialXtreamUser) }
     var xtreamPass by remember(initialXtreamPass) { mutableStateOf(initialXtreamPass) }
     var epgSources by remember(initialEpg) { mutableStateOf(initialEpg) }
+    var backupUrls by remember(initialBackupUrls) { mutableStateOf(initialBackupUrls) }
     var phoneRevealed by remember(sourceType) { mutableStateOf(false) }
 
     var stalkerName by remember(initialName, isEditing, initialSourceType) {
@@ -244,10 +248,15 @@ fun IptvPlaylistModal(
     fun revealsLeftRow(index: Int?): Boolean =
         activePane == ActivePane.LEFT && leftFocusedIndex == index && !leftPaneEndFocused
 
-    // 0: Name, 1: URL/Host, 2: EPG/User/MAC, 3: Pass, 4: EPG (Xtream)
-    val editTextRefs = remember { MutableList<EditText?>(5) { null } }
+    // 0: Name, 1: URL/Host, 2: EPG/User/MAC, 3: Pass or Backup URLs (M3U), 4: EPG (Xtream), 5: Backup URLs (Xtream)
+    val editTextRefs = remember { MutableList<EditText?>(6) { null } }
 
-    fun actionsRow(): Int = if (sourceType == IptvSourceType.XTREAM) 5 else 3
+    // M3U and Xtream end with a Backup URLs row; Stalker has none.
+    fun actionsRow(): Int = when (sourceType) {
+        IptvSourceType.XTREAM -> 6
+        IptvSourceType.M3U -> 4
+        IptvSourceType.STALKER -> 3
+    }
     fun hasPasteButton(row: Int): Boolean = row in 1 until actionsRow()
 
     fun anyEditTextFocused(): Boolean = editTextRefs.any { it?.hasFocus() == true }
@@ -296,7 +305,8 @@ fun IptvPlaylistModal(
                 epgSources,
                 importLiveTv,
                 importVod,
-                importSeries
+                importSeries,
+                backupUrls
             )
         }
     }
@@ -320,6 +330,11 @@ fun IptvPlaylistModal(
                         epgSources = text
                         editTextRefs[2]?.setText(text)
                         editTextRefs[2]?.setSelection(text.length)
+                    }
+                    3 -> {
+                        backupUrls = text
+                        editTextRefs[3]?.setText(text)
+                        editTextRefs[3]?.setSelection(text.length)
                     }
                 }
             }
@@ -349,6 +364,11 @@ fun IptvPlaylistModal(
                         epgSources = text
                         editTextRefs[4]?.setText(text)
                         editTextRefs[4]?.setSelection(text.length)
+                    }
+                    5 -> {
+                        backupUrls = text
+                        editTextRefs[5]?.setText(text)
+                        editTextRefs[5]?.setSelection(text.length)
                     }
                 }
             }
@@ -767,11 +787,13 @@ fun IptvPlaylistModal(
                             // On a TV, on demand: fill the form from the phone. An empty phone field leaves the TV's as it is.
                             Spacer(modifier = Modifier.height(16.dp))
                             val epgLabel = stringResource(R.string.settings_label_epg_sources)
+                            val backupLabel = stringResource(R.string.settings_label_backup_urls)
                             val phoneFields = when (sourceType) {
                                 IptvSourceType.M3U -> listOf(
                                     PhoneInputServer.Field(stringResource(R.string.settings_label_playlist_name), playlistName),
                                     PhoneInputServer.Field(stringResource(R.string.settings_label_m3u_url), playlistUrl),
                                     PhoneInputServer.Field(epgLabel, epgSources, multiline = true),
+                                    PhoneInputServer.Field(backupLabel, backupUrls, multiline = true),
                                 )
                                 IptvSourceType.XTREAM -> listOf(
                                     PhoneInputServer.Field(stringResource(R.string.settings_label_playlist_name), playlistName),
@@ -779,6 +801,7 @@ fun IptvPlaylistModal(
                                     PhoneInputServer.Field(stringResource(R.string.settings_label_username), xtreamUser),
                                     PhoneInputServer.Field(stringResource(R.string.settings_label_password), xtreamPass, secret = true),
                                     PhoneInputServer.Field(epgLabel, epgSources, multiline = true),
+                                    PhoneInputServer.Field(backupLabel, backupUrls, multiline = true),
                                 )
                                 IptvSourceType.STALKER -> listOf(
                                     PhoneInputServer.Field(stringResource(R.string.settings_stalker_portal_name_label), stalkerName),
@@ -806,10 +829,12 @@ fun IptvPlaylistModal(
                                         when (sourceType) {
                                             IptvSourceType.M3U -> {
                                                 v(0)?.let { playlistName = it }; v(1)?.let { playlistUrl = it }; v(2)?.let { epgSources = it }
+                                                v(3)?.let { backupUrls = it }
                                             }
                                             IptvSourceType.XTREAM -> {
                                                 v(0)?.let { playlistName = it }; v(1)?.let { playlistUrl = it }
                                                 v(2)?.let { xtreamUser = it }; v(3)?.let { xtreamPass = it }; v(4)?.let { epgSources = it }
+                                                v(5)?.let { backupUrls = it }
                                             }
                                             IptvSourceType.STALKER -> {
                                                 v(0)?.let { stalkerName = it }; v(1)?.let { stalkerPortalUrl = it }; v(2)?.let { stalkerMac = it }
@@ -929,6 +954,47 @@ fun IptvPlaylistModal(
                                             rightFocusedRow = 2
                                             rightFocusedColumn = 1
                                             pasteClipboardIntoRow(2)
+                                        }
+                                    )
+
+                                    Spacer(modifier = Modifier.height(14.dp))
+
+                                    // Row 3: Backup URLs, tried in order when the main URL fails
+                                    InputFieldWithPaste(
+                                        stepNumber = 4,
+                                        label = stringResource(R.string.settings_label_backup_urls),
+                                        placeholder = "https://backup.example.com/playlist.m3u",
+                                        value = backupUrls,
+                                        singleLine = false,
+                                        isInputFocused = activePane == ActivePane.RIGHT && rightFocusedRow == 3 && rightFocusedColumn == 0,
+                                        isPasteFocused = activePane == ActivePane.RIGHT && rightFocusedRow == 3 && rightFocusedColumn == 1,
+                                        onValueChange = { backupUrls = it },
+                                        onRegisterEditText = { editTextRefs[3] = it },
+                                        onKeyboardClosed = returnFocusToDialog,
+                                        onGainNativeFocus = {
+                                            activePane = ActivePane.RIGHT
+                                            rightFocusedRow = 3
+                                            rightFocusedColumn = 0
+                                        },
+                                        onDpadUp = {
+                                            rightFocusedRow = 2
+                                            rightFocusedColumn = 0
+                                            modalFocusRequester.requestFocus()
+                                        },
+                                        onDpadDown = {
+                                            rightFocusedRow = 4
+                                            rightFocusedColumn = 0
+                                            modalFocusRequester.requestFocus()
+                                        },
+                                        onDpadRight = {
+                                            rightFocusedColumn = 1
+                                            modalFocusRequester.requestFocus()
+                                        },
+                                        onPasteClick = {
+                                            activePane = ActivePane.RIGHT
+                                            rightFocusedRow = 3
+                                            rightFocusedColumn = 1
+                                            pasteClipboardIntoRow(3)
                                         }
                                     )
                                 }
@@ -1116,6 +1182,47 @@ fun IptvPlaylistModal(
                                             pasteClipboardIntoRow(4)
                                         }
                                     )
+
+                                    Spacer(modifier = Modifier.height(14.dp))
+
+                                    // Row 5: Backup URLs, tried in order when the main URL fails
+                                    InputFieldWithPaste(
+                                        stepNumber = 6,
+                                        label = stringResource(R.string.settings_label_backup_urls),
+                                        placeholder = "http://backup.host:port",
+                                        value = backupUrls,
+                                        singleLine = false,
+                                        isInputFocused = activePane == ActivePane.RIGHT && rightFocusedRow == 5 && rightFocusedColumn == 0,
+                                        isPasteFocused = activePane == ActivePane.RIGHT && rightFocusedRow == 5 && rightFocusedColumn == 1,
+                                        onValueChange = { backupUrls = it },
+                                        onRegisterEditText = { editTextRefs[5] = it },
+                                        onKeyboardClosed = returnFocusToDialog,
+                                        onGainNativeFocus = {
+                                            activePane = ActivePane.RIGHT
+                                            rightFocusedRow = 5
+                                            rightFocusedColumn = 0
+                                        },
+                                        onDpadUp = {
+                                            rightFocusedRow = 4
+                                            rightFocusedColumn = 0
+                                            modalFocusRequester.requestFocus()
+                                        },
+                                        onDpadDown = {
+                                            rightFocusedRow = 6
+                                            rightFocusedColumn = 0
+                                            modalFocusRequester.requestFocus()
+                                        },
+                                        onDpadRight = {
+                                            rightFocusedColumn = 1
+                                            modalFocusRequester.requestFocus()
+                                        },
+                                        onPasteClick = {
+                                            activePane = ActivePane.RIGHT
+                                            rightFocusedRow = 5
+                                            rightFocusedColumn = 1
+                                            pasteClipboardIntoRow(5)
+                                        }
+                                    )
                                 }
 
                                 IptvSourceType.STALKER -> {
@@ -1296,7 +1403,11 @@ fun IptvPlaylistModal(
                     var mobileFocusedIndex by remember(sourceType) { mutableIntStateOf(1) }
 
                     fun mobilePasteTargetIndex(): Int {
-                        val maxField = if (sourceType == IptvSourceType.XTREAM) 4 else 2
+                        val maxField = when (sourceType) {
+                            IptvSourceType.XTREAM -> 5
+                            IptvSourceType.M3U -> 3
+                            IptvSourceType.STALKER -> 2
+                        }
                         return mobileFocusedIndex.coerceIn(0, maxField)
                     }
 
@@ -1304,6 +1415,7 @@ fun IptvPlaylistModal(
                         IptvSourceType.M3U -> when (mobilePasteTargetIndex()) {
                             0 -> stringResource(R.string.settings_label_playlist_name)
                             2 -> stringResource(R.string.settings_label_epg_sources)
+                            3 -> stringResource(R.string.settings_label_backup_urls)
                             else -> stringResource(R.string.settings_label_m3u_url)
                         }
                         IptvSourceType.XTREAM -> when (mobilePasteTargetIndex()) {
@@ -1311,6 +1423,7 @@ fun IptvPlaylistModal(
                             2 -> stringResource(R.string.settings_label_username)
                             3 -> stringResource(R.string.settings_label_password)
                             4 -> stringResource(R.string.settings_label_epg_sources)
+                            5 -> stringResource(R.string.settings_label_backup_urls)
                             else -> stringResource(R.string.settings_label_server_url)
                         }
                         IptvSourceType.STALKER -> when (mobilePasteTargetIndex()) {
@@ -1424,6 +1537,18 @@ fun IptvPlaylistModal(
                                         onRegisterEditText = { editTextRefs[2] = it },
                                         onGainNativeFocus = { mobileFocusedIndex = 2 }
                                     )
+                                    Spacer(modifier = Modifier.height(12.dp))
+                                    InputFieldBlock(
+                                        stepNumber = 4,
+                                        label = stringResource(R.string.settings_label_backup_urls),
+                                        placeholder = "https://backup.example.com/playlist.m3u",
+                                        value = backupUrls,
+                                        singleLine = false,
+                                        isFocused = mobileFocusedIndex == 3,
+                                        onValueChange = { backupUrls = it },
+                                        onRegisterEditText = { editTextRefs[3] = it },
+                                        onGainNativeFocus = { mobileFocusedIndex = 3 }
+                                    )
                                 }
                                 IptvSourceType.XTREAM -> {
                                     InputFieldBlock(
@@ -1481,6 +1606,18 @@ fun IptvPlaylistModal(
                                         onValueChange = { epgSources = it },
                                         onRegisterEditText = { editTextRefs[4] = it },
                                         onGainNativeFocus = { mobileFocusedIndex = 4 }
+                                    )
+                                    Spacer(modifier = Modifier.height(12.dp))
+                                    InputFieldBlock(
+                                        stepNumber = 6,
+                                        label = stringResource(R.string.settings_label_backup_urls),
+                                        placeholder = "http://backup.host:port",
+                                        value = backupUrls,
+                                        singleLine = false,
+                                        isFocused = mobileFocusedIndex == 5,
+                                        onValueChange = { backupUrls = it },
+                                        onRegisterEditText = { editTextRefs[5] = it },
+                                        onGainNativeFocus = { mobileFocusedIndex = 5 }
                                     )
                                 }
                                 IptvSourceType.STALKER -> {
