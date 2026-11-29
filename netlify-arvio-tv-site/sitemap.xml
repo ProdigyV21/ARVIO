@@ -19,6 +19,18 @@
     <priority>0.9</priority>
   </url>
   <url>
+    <loc>https://arvio.tv/ar/</loc>
+    <lastmod>2026-08-22</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://arvio.tv/bn/</loc>
+    <lastmod>2026-08-22</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
     <loc>https://arvio.tv/da/</loc>
     <lastmod>2026-08-22</lastmod>
     <changefreq>weekly</changefreq>
@@ -55,6 +67,12 @@
     <priority>0.9</priority>
   </url>
   <url>
+    <loc>https://arvio.tv/id/</loc>
+    <lastmod>2026-08-22</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
     <loc>https://arvio.tv/it/</loc>
     <lastmod>2026-08-22</lastmod>
     <changefreq>weekly</changefreq>
@@ -73,7 +91,25 @@
     <priority>0.9</priority>
   </url>
   <url>
+    <loc>https://arvio.tv/ru/</loc>
+    <lastmod>2026-08-22</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
     <loc>https://arvio.tv/sv/</loc>
+    <lastmod>2026-08-22</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://arvio.tv/ur/</loc>
+    <lastmod>2026-08-22</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://arvio.tv/zh/</loc>
     <lastmod>2026-08-22</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
@@ -93,6 +129,18 @@
   <url>
     <loc>https://arvio.tv/es/guias/</loc>
     <lastmod>2026-10-05</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://arvio.tv/ar/guides/</loc>
+    <lastmod>2026-10-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://arvio.tv/bn/guides/</loc>
+    <lastmod>2026-10-02</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -133,6 +181,12 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://arvio.tv/id/panduan/</loc>
+    <lastmod>2026-10-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://arvio.tv/it/guide/</loc>
     <lastmod>2026-10-02</lastmod>
     <changefreq>monthly</changefreq>
@@ -151,7 +205,25 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://arvio.tv/ru/guides/</loc>
+    <lastmod>2026-10-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://arvio.tv/sv/guider/</loc>
+    <lastmod>2026-10-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://arvio.tv/ur/guides/</loc>
+    <lastmod>2026-10-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://arvio.tv/zh/guides/</loc>
     <lastmod>2026-10-02</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
@@ -873,6 +945,12 @@
   <url><loc>https://arvio.tv/fi/premium/</loc></url>
   <url><loc>https://arvio.tv/hi/premium/</loc></url>
   <url><loc>https://arvio.tv/he/premium/</loc></url>
+  <url><loc>https://arvio.tv/zh/premium/</loc></url>
+  <url><loc>https://arvio.tv/ar/premium/</loc></url>
+  <url><loc>https://arvio.tv/bn/premium/</loc></url>
+  <url><loc>https://arvio.tv/ru/premium/</loc></url>
+  <url><loc>https://arvio.tv/id/premium/</loc></url>
+  <url><loc>https://arvio.tv/ur/premium/</loc></url>
   <url><loc>https://arvio.tv/how-arvio-works/</loc><lastmod>2026-11-26</lastmod><changefreq>monthly</changefreq></url>
   <url><loc>https://arvio.tv/music-guide/</loc><lastmod>2026-11-26</lastmod><changefreq>monthly</changefreq></url>
   <url><loc>https://arvio.tv/live-sports/</loc><lastmod>2026-11-26</lastmod><changefreq>monthly</changefreq></url>

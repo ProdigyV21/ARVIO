@@ -63,8 +63,10 @@ for (const file of pages) {
 
 const sitemap = fs.readFileSync(path.join(siteRoot, "sitemap.xml"), "utf8");
 const sitemapUrls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/gu)].map((match) => match[1]);
-// 11 pages × (English + pt + es + extra languages) + /premium/ /media-kit/ /sponsors/ + standalone guides + Premium per language.
-const expectedSitemapCount = 11 * (3 + extraLocales.length) + 3 + standaloneGuideRoutes.length + localizedPremium.length;
+// 11 pages × (English + pt + es + full languages) + 2 pages (home, guides) per lite language
+// + /premium/ /media-kit/ /sponsors/ + standalone guides + Premium per language.
+const liteLocales = extraLocales.filter((data) => !data.locale.pageData);
+const expectedSitemapCount = 11 * (3 + extraLocales.length - liteLocales.length) + 2 * liteLocales.length + 3 + standaloneGuideRoutes.length + localizedPremium.length;
 if (sitemapUrls.length !== expectedSitemapCount) errors.push(`sitemap: expected ${expectedSitemapCount} URLs, got ${sitemapUrls.length}`);
 if (new Set(sitemapUrls).size !== sitemapUrls.length) errors.push("sitemap: duplicate URLs");
 for (const { route } of standaloneGuideRoutes) {

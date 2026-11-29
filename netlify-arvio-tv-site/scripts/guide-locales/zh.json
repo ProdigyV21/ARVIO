@@ -1,0 +1,154 @@
+{
+  "locale": {
+    "htmlLang": "zh-CN",
+    "hreflang": "zh-CN",
+    "home": "首页",
+    "guides": "使用指南",
+    "skip": "跳到正文",
+    "mainNav": "主导航",
+    "breadcrumb": "面包屑导航",
+    "footerNav": "页脚导航",
+    "install": "安装 ARVIO",
+    "play": "Google Play",
+    "source": "查看源代码",
+    "browser": "了解 ARVIO Web",
+    "priceNote": "可免费浏览 ARVIO Web，播放需要 Premium。每月 $2.99，或 12 个月 $20。",
+    "socialProofCount": "50,000+",
+    "socialProofLabel": "人已在使用 ARVIO",
+    "questions": "常见问题",
+    "related": "相关指南",
+    "softwareBoundaryTitle": "只提供软件，不提供内容",
+    "softwareBoundary": "ARVIO 不托管、提供、出售、捆绑或分发任何电影、剧集、频道、播放列表或流媒体。你只连接自己有权使用的服务器、服务、文件和集成。",
+    "footerDescription": "适用于 Android TV、Google TV 和 Android 的开源媒体管理工具。",
+    "footerBoundary": "ARVIO 提供软件，不提供媒体内容。",
+    "languageLabel": "语言",
+    "languageLink": "English",
+    "languageHref": "/"
+  },
+  "directoryLabels": {
+    "hub": [
+      "从这里开始 · 英文",
+      "跨设备的媒体中心",
+      "在 Android 和浏览器中使用个人资料、服务器、观看追踪、直播电视、字幕和播放。"
+    ],
+    "jellyfin": [
+      "家庭服务器 · 英文",
+      "在电视和浏览器上使用 Jellyfin",
+      "无需更换服务器即可浏览 Jellyfin 媒体库。"
+    ],
+    "servers": [
+      "家庭服务器 · 英文",
+      "Plex、Emby 和 Jellyfin 合而为一",
+      "把多个你有权访问的服务器整合到同一个媒体库中。"
+    ],
+    "sources": [
+      "媒体源与播放 · 英文",
+      "Debrid 和 Usenet 来源",
+      "清楚显示画质、大小、语言和来源。"
+    ],
+    "tracking": [
+      "观看追踪 · 英文",
+      "Trakt 和 Simkl 同步",
+      "同步片单、进度、观看历史和 scrobbling。"
+    ],
+    "live": [
+      "直播电视 · 英文",
+      "直播电视和节目指南",
+      "使用你自己的合法直播源，支持节目指南、收藏和回看。"
+    ],
+    "subtitles": [
+      "无障碍 · 英文",
+      "AI 字幕",
+      "用可选工具搜索、调整和翻译字幕。"
+    ],
+    "firetv": [
+      "设备 · 英文",
+      "在 Fire TV 上使用 ARVIO",
+      "在兼容的 Fire TV 设备上安装官方 APK。"
+    ],
+    "web": [
+      "选择托管方式 · 英文",
+      "ARVIO Web：免费自托管或托管服务",
+      "比较免费自托管、可选的 Premium、个人资料和浏览器支持。"
+    ]
+  },
+  "entryCopy": {
+    "title": "ARVIO 中文版 - 免费的 Android TV 媒体中心",
+    "description": "ARVIO 是一款免费开源的 Android TV 媒体中心，支持 Jellyfin、Plex、Emby、直播电视、Trakt、Simkl 和字幕。",
+    "eyebrow": "ARVIO 中文版",
+    "h1": "你看的一切，汇聚在一个清爽的界面里。",
+    "lead": "ARVIO 把你已经在用的服务器、服务和播放工具整合成一个流畅的体验，适用于 Android TV、Google TV 和 Android。可选的 ARVIO Web 还能让你在 iPhone、iPad、Windows、Mac 和其他受支持的浏览器上使用。",
+    "sectionTitle": "了解主要功能。",
+    "sectionCopy": "先看总览，或打开适合你的服务器、追踪服务、直播源或设备的指南。",
+    "guidesButton": "查看全部指南",
+    "freeTitle": "在 Android 上免费且开源。",
+    "freeCopy": "Premium 是可选的浏览器版附加服务，Android 应用始终免费。"
+  },
+  "guideCopy": {
+    "title": "ARVIO 使用指南 - Android TV、服务器、追踪、直播电视",
+    "description": "ARVIO 指南：Android TV、Jellyfin、Plex、Emby、Trakt、Simkl、直播电视、字幕、Debrid、Usenet 和浏览器。",
+    "eyebrow": "产品指南",
+    "h1": "打造属于你自己的媒体中心。",
+    "lead": "从免费的 Android 应用开始，在自己的服务器上托管 ARVIO Web，或选择托管服务。这些指南帮你连接媒体源，并在你使用的设备上进行测试。",
+    "noteTitle": "只提供软件，不提供内容",
+    "ctaTitle": "在 Android 上免费且开源。",
+    "ctaCopy": "通过 Google Play 安装，或在 GitHub 上查看完整项目。"
+  },
+  "slugs": {
+    "home": "/zh/",
+    "guides": "/zh/guides/"
+  },
+  "standaloneLabels": {
+    "/how-arvio-works/": [
+      "从这里开始 · 英文",
+      "ARVIO 如何运作",
+      "ARVIO 是什么、不是什么，目录、来源和账号如何配合，以及你的前 10 分钟。"
+    ],
+    "/music-guide/": [
+      "音乐 · 英文",
+      "ARVIO 中的音乐",
+      "连接 Navidrome、Jellyfin 或音乐插件，创建播放列表并导入你的 Spotify 歌单。"
+    ],
+    "/live-sports/": [
+      "体育 · 英文",
+      "在你自己的频道上看体育直播",
+      "查看哪些比赛在你的频道上播出，比分不剧透。"
+    ],
+    "/profiles-sync-personalize/": [
+      "个人资料 · 英文",
+      "个人资料、儿童模式、同步和颜色",
+      "带 PIN 码的个人资料、儿童资料、ARVIO Cloud 和强调色。"
+    ],
+    "/arvio-iphone-ipad/": [
+      "iPhone 和 iPad · 英文",
+      "在 iPhone 和 iPad 上使用 ARVIO",
+      "在 Safari 中打开 ARVIO Web，登录 ARVIO 账号，添加到主屏幕，付费前先体验。"
+    ],
+    "/stremio-addons-android-tv/": [
+      "插件设置 · 英文",
+      "ARVIO 中兼容 Stremio 的插件",
+      "安装清单 URL，用手机完成设置，并了解在 Android TV 上的兼容限制。"
+    ],
+    "/collections-catalogs/": [
+      "个性化 · 英文",
+      "创建合集并添加目录",
+      "用 JSON 模板、免费托管和 URL 导入来定制你的首页。"
+    ],
+    "/collection-studio/": [
+      "创建合集 · 英文",
+      "Collection Studio",
+      "创建最多八个文件夹的首页行，把 JSON 复制到 ARVIO，并分享公开预览。"
+    ],
+    "/self-host-arvio-web/": [
+      "浏览器中免费使用 · 英文",
+      "用 Docker 或 Node.js 自托管",
+      "安装命令、你自己的 API 密钥、本地个人资料、网络访问和更新。"
+    ],
+    "/browser-playback-guide/": [
+      "浏览器播放 · 英文",
+      "测试你的第一个来源",
+      "排查访问和格式问题，并在你的设备上测试直播电视或服务器。"
+    ]
+  },
+  "ogLocale": "zh_CN"
+}

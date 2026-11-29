@@ -45,7 +45,7 @@
   };
   // Explicit published routes generated from scripts/guide-locales/*.json.
   const localizedGuides = {
-    guides: ["/da/guides/","/de/anleitungen/","/fi/oppaat/","/fr/guides/","/he/guides/","/hi/guides/","/it/guide/","/no/guider/","/nl/handleidingen/","/sv/guider/"],
+    guides: ["/da/guides/","/de/anleitungen/","/fi/oppaat/","/fr/guides/","/he/guides/","/hi/guides/","/it/guide/","/no/guider/","/nl/handleidingen/","/sv/guider/","/zh/guides/","/ar/guides/","/bn/guides/","/ru/guides/","/id/panduan/","/ur/guides/"],
     android: ["/da/mediecenter-android-tv/","/de/media-hub-android-tv/","/fi/mediakeskus-android-tv/","/fr/centre-multimedia-android-tv/","/he/media-hub-android-tv/","/hi/android-tv-media-hub/","/it/media-center-android-tv/","/no/mediesenter-android-tv/","/nl/mediacentrum-android-tv/","/sv/mediacenter-android-tv/"],
     jellyfin: ["/da/jellyfin-android-tv/","/de/jellyfin-android-tv/","/fi/jellyfin-android-tv/","/fr/jellyfin-android-tv/","/he/jellyfin-android-tv/","/hi/jellyfin-android-tv/","/it/jellyfin-android-tv/","/no/jellyfin-android-tv/","/nl/jellyfin-android-tv/","/sv/jellyfin-android-tv/"],
     servers: ["/da/plex-emby-jellyfin/","/de/plex-emby-jellyfin/","/fi/plex-emby-jellyfin/","/fr/plex-emby-jellyfin/","/he/plex-emby-jellyfin/","/hi/plex-emby-jellyfin/","/it/plex-emby-jellyfin/","/no/plex-emby-jellyfin/","/nl/plex-emby-jellyfin/","/sv/plex-emby-jellyfin/"],
@@ -59,7 +59,7 @@
   for (const [label, routes] of Object.entries(localizedGuides)) for (const route of routes) guides[route] = label;
   // First landing survives internal navigation even if the anonymous beacon is
   // blocked. Only editorial labels travel in links, never a visitor's raw path.
-  const homes = new Set(['/', '/pt-br/', '/es/', '/da/', '/de/', '/fi/', '/fr/', '/he/', '/hi/', '/it/', '/no/', '/nl/', '/sv/']);
+  const homes = new Set(['/', '/pt-br/', '/es/', '/da/', '/de/', '/fi/', '/fr/', '/he/', '/hi/', '/it/', '/no/', '/nl/', '/sv/', '/zh/', '/ar/', '/bn/', '/ru/', '/id/', '/ur/']);
   const premiumPages = new Set([...homes].map(route => route + 'premium/'));
   const page = premiumPages.has(here.pathname.replace(/\/?$/, '/')) ? 'premium' : guides[here.pathname] || (homes.has(here.pathname) ? 'home' : '');
   const landingPages = new Set(['home', 'premium', 'handoff', 'web', ...Object.values(guides)]);
