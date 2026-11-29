@@ -1954,4 +1954,6 @@
     <string name="phone_input_page_expired">Dieser Code ist abgelaufen — scanne den QR-Code auf dem Fernseher erneut.</string>
     <string name="seek_thumbnails">Vorschaubilder beim Spulen</string>
     <string name="seek_thumbnails_desc">Zeigt beim Spulen kleine Bilder aus dem Video. Sie werden während der Wiedergabe im Hintergrund auf diesem Gerät erstellt und pausieren, wenn die Wiedergabe Netzwerk oder Speicher braucht.</string>
+    <string name="settings_label_backup_urls">Backup-URLs (optional, eine pro Zeile)</string>
+    <string name="live_diag_switching_server">Wechsel zum Backup-Server</string>
 </resources>

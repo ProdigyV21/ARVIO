@@ -65,4 +65,6 @@
     <string name="ends_at">Eindigt om</string>
     <string name="watchlist_on_home">Watchlist op startscherm</string>
     <string name="watchlist_on_home_desc">Toon je watchlist onder Verder kijken.</string>
+    <string name="settings_label_backup_urls">Back-up-URL\'s (optioneel, één per regel)</string>
+    <string name="live_diag_switching_server">Overschakelen naar back-upserver</string>
 </resources>

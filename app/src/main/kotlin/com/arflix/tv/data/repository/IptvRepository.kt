@@ -374,7 +374,13 @@ data class IptvPlaylistEntry(
     val importVod: Boolean? = true,
     val importSeries: Boolean? = true,
     val epgEnabled: Boolean? = true,
-    val catchupEnabled: Boolean? = true
+    val catchupEnabled: Boolean? = true,
+    /**
+     * Other server addresses for the same service, tried in order when [m3uUrl] fails to
+     * load or play ([IptvSourceFailover]). Never saved over [m3uUrl]. Nullable because
+     * entries saved before this field existed come back from Gson as null.
+     */
+    val backupUrls: List<String>? = null
 )
 
 /**
@@ -2193,7 +2199,11 @@ class IptvRepository @Inject constructor(
             importVod = playlist.importVod ?: true,
             importSeries = playlist.importSeries ?: true,
             epgEnabled = playlist.epgEnabled ?: true,
-            catchupEnabled = playlist.catchupEnabled ?: true
+            catchupEnabled = playlist.catchupEnabled ?: true,
+            backupUrls = IptvSourceFailover.candidates(
+                m3uUrl,
+                runCatching { playlist.backupUrls }.getOrNull().orEmpty().map(::normalizeStoredIptvUrl),
+            ).drop(1).ifEmpty { null }
         )
     }
 
@@ -5496,7 +5506,102 @@ class IptvRepository @Inject constructor(
         return if (completedAt > 0L) (System.currentTimeMillis() - completedAt).coerceAtLeast(0L) else Long.MAX_VALUE
     }
 
+    /**
+     * Loads [playlist] from its main URL and, when that fails or returns nothing, from
+     * each backup URL in turn. Channels from a backup are stored with main-server URLs
+     * (so ids, favorites and the cache stay the same) and playback is moved onto the
+     * backup through [activeSourceUrls].
+     */
     private suspend fun fetchChannelsForPlaylistWithRetries(
+        playlist: IptvPlaylistEntry,
+        onProgress: (IptvLoadProgress) -> Unit
+    ): List<IptvChannel> {
+        if (playlist.importLiveTv == false) return emptyList()
+        val candidates = IptvSourceFailover.candidates(playlist.m3uUrl, playlist.backupUrls)
+        if (candidates.size < 2) return fetchChannelsFromSource(playlist, onProgress)
+        var firstError: Throwable? = null
+        candidates.forEachIndexed { index, url ->
+            val source = if (index == 0) playlist else IptvSourceFailover.playlistOn(playlist, url)
+            val result = runCatching { fetchChannelsFromSource(source, onProgress) }
+            result.exceptionOrNull()?.let { error ->
+                if (error is kotlinx.coroutines.CancellationException) throw error
+                if (firstError == null) firstError = error
+            }
+            val channels = result.getOrNull().orEmpty()
+            if (channels.isNotEmpty()) {
+                if (index == 0) {
+                    activeSourceUrls.remove(playlist.id)
+                    return channels
+                }
+                System.err.println("IptvRepository: playlist ${playlist.id} loaded from backup server ${index}")
+                activeSourceUrls[playlist.id] = url
+                return channels.map { channel -> channelOnMainServer(channel, candidates) }
+            }
+            if (index < candidates.lastIndex) {
+                System.err.println("IptvRepository: playlist ${playlist.id} server ${index} failed; trying the next one")
+            }
+        }
+        firstError?.let { throw it }
+        return emptyList()
+    }
+
+    /** [channel] from a backup server, moved back onto the main server with the id that gives. */
+    private fun channelOnMainServer(channel: IptvChannel, candidates: List<String>): IptvChannel {
+        val mainUrl = IptvSourceFailover.rewrite(channel.streamUrl, candidates, candidates.first())
+        if (mainUrl == null || mainUrl == channel.streamUrl) return channel
+        val id = if (channel.id.startsWith("m3u:")) buildChannelId(mainUrl, channel.epgId) else channel.id
+        return channel.copy(id = id, streamUrl = mainUrl)
+    }
+
+    /**
+     * Playlist id -> the backup server this session plays from. Memory only: the main
+     * URL is tried again on the next app start and on every successful main-server load.
+     */
+    private val activeSourceUrls = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+    private fun playlistForChannel(config: IptvConfig, channelId: String): IptvPlaylistEntry? {
+        if (channelId.startsWith("stalker:")) return null
+        val playlistId = channelId.substringBefore(':', missingDelimiterValue = "")
+        if (playlistId.isBlank()) return null
+        return config.playlists.firstOrNull { it.id == playlistId }
+    }
+
+    /** [url] moved onto the server [channel]'s source currently plays from (main unless it failed). */
+    suspend fun applySourceFailover(channel: IptvChannel, url: String): String {
+        if (activeSourceUrls.isEmpty()) return url
+        val playlist = playlistForChannel(observeConfig().first(), channel.id) ?: return url
+        val target = activeSourceUrls[playlist.id] ?: return url
+        val candidates = IptvSourceFailover.candidates(playlist.m3uUrl, playlist.backupUrls)
+        if (target !in candidates) {
+            activeSourceUrls.remove(playlist.id)
+            return url
+        }
+        return IptvSourceFailover.rewrite(url, candidates, target) ?: url
+    }
+
+    /** Servers [channel]'s source can play from; 0 or 1 means there is nothing to switch to. */
+    suspend fun sourceServerCount(channel: IptvChannel): Int {
+        val playlist = playlistForChannel(observeConfig().first(), channel.id) ?: return 0
+        return IptvSourceFailover.candidates(playlist.m3uUrl, playlist.backupUrls).size
+    }
+
+    /**
+     * After playback failed on every retry: moves [channel]'s source to its next server
+     * (wrapping back to the main URL). False when the source has no backup URLs.
+     */
+    suspend fun switchToNextSourceServer(channel: IptvChannel): Boolean {
+        val playlist = playlistForChannel(observeConfig().first(), channel.id) ?: return false
+        val candidates = IptvSourceFailover.candidates(playlist.m3uUrl, playlist.backupUrls)
+        // A stream on a host the source does not list (a CDN) cannot be moved.
+        if (IptvSourceFailover.rewrite(channel.streamUrl, candidates, candidates.first()) == null) return false
+        val next = IptvSourceFailover.next(candidates, activeSourceUrls[playlist.id] ?: candidates.firstOrNull())
+            ?: return false
+        if (next == candidates.first()) activeSourceUrls.remove(playlist.id) else activeSourceUrls[playlist.id] = next
+        System.err.println("IptvRepository: playback for ${playlist.id} moved to server ${candidates.indexOf(next)}")
+        return true
+    }
+
+    private suspend fun fetchChannelsFromSource(
     playlist: IptvPlaylistEntry,
     onProgress: (IptvLoadProgress) -> Unit
 ): List<IptvChannel> {

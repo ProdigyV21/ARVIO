@@ -261,6 +261,9 @@ function normalizeIptvPlaylist(value: unknown, fallbackId: string): IptvPlaylist
   for (const flag of ["importLiveTv", "importVod", "importSeries"] as const) {
     if (typeof raw[flag] === "boolean") normalized[flag] = raw[flag] as boolean;
   }
+  // Android's backup server URLs for this source, kept so a web edit does not drop them.
+  const backupUrls = stringArray(raw.backupUrls);
+  if (backupUrls.length) normalized.backupUrls = backupUrls;
   return normalized;
 }
 
