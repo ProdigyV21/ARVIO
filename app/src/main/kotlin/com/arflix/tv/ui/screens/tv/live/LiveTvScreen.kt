@@ -138,6 +138,7 @@ import com.arflix.tv.ui.screens.tv.live.aisubs.LiveSubtitleSession
 import com.arflix.tv.ui.screens.tv.live.aisubs.LiveSubtitleStyle
 import com.arflix.tv.ui.screens.tv.live.aisubs.autoLiveAiSubsDelayMs
 import com.arflix.tv.ui.screens.tv.live.aisubs.SubtitleLookaheadLoadControl
+import com.arflix.tv.ui.screens.player.withSize
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.hls.HlsMediaSource
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
@@ -6757,6 +6758,9 @@ private fun liveBufferProfileFor(context: Context) = run {
     buildLiveTvBufferProfile(
         memoryClassMb = activityManager?.memoryClass ?: 384,
         isLowRamDevice = activityManager?.isLowRamDevice == true
+    ).withSize(
+        com.arflix.tv.ui.screens.player.PlaybackBufferPrefs.live(context).value,
+        com.arflix.tv.ui.screens.player.runtimeHeapMb(),
     )
 }
 
@@ -6792,6 +6796,8 @@ private fun buildLiveExoPlayer(
     // A live stream whose buffer stops moving while buffering raises an error after
     // this long, which the retry below recovers, instead of a spinner for ten minutes.
     .setStuckBufferingDetectionTimeoutMs(LIVE_STUCK_BUFFERING_TIMEOUT_MS)
+    // Same recovery when the picture and sound freeze while the player still says it plays.
+    .setStuckPlayingDetectionTimeoutMs(LIVE_STUCK_PLAYING_TIMEOUT_MS)
     .build().apply {
         playWhenReady = true
         videoScalingMode = C.VIDEO_SCALING_MODE_SCALE_TO_FIT

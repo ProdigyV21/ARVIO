@@ -61,6 +61,13 @@ class LiveTvRetryPolicyTest {
         assertTrue(RuntimeException("playback failed", stuck).isStuckBuffering())
     }
 
+    @Test fun frozenPlaybackIsRecognisedAsAStall() {
+        val frozen = androidx.media3.common.util.StuckPlayerException(
+            androidx.media3.common.util.StuckPlayerException.STUCK_PLAYING_NO_PROGRESS, LIVE_STUCK_PLAYING_TIMEOUT_MS,
+        )
+        assertTrue(RuntimeException("playback failed", frozen).isStuckBuffering())
+    }
+
     @Test fun loadErrorsAndOtherStuckKindsAreNotStalls() {
         assertFalse(RuntimeException("HTTP 500").isStuckBuffering())
         val stuckPlaying = androidx.media3.common.util.StuckPlayerException(

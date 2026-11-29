@@ -2250,6 +2250,13 @@
     <string name="external_player_missing">No video app found to open this stream. Playing it here.</string>
     <string name="auto_source_failover">Switch source automatically</string>
     <string name="auto_source_failover_desc">When a source fails to start or stops, try the next one. Off: stay on the source and show the error, so you can retry or pick another.</string>
+    <string name="playback_buffer_vod">Video buffer</string>
+    <string name="playback_buffer_vod_desc">How far ahead films and episodes load, also while paused. Large or Maximum helps big remux files and slow sources such as Usenet, but uses more memory. Applies from the next title you play.</string>
+    <string name="playback_buffer_live">Live TV buffer</string>
+    <string name="playback_buffer_live_desc">Large keeps up to a minute of a channel loaded, which helps when a stream stutters. Channels can take a moment longer to start. Applies the next time you open Live TV.</string>
+    <string name="playback_buffer_auto">Auto</string>
+    <string name="playback_buffer_large">Large</string>
+    <string name="playback_buffer_maximum">Maximum</string>
     <string name="iptv_source_unreachable_one">%1$s could not be reached. Its channels are missing until it answers again.</string>
     <string name="iptv_source_unreachable_many">These sources could not be reached: %1$s. Their channels are missing until they answer again.</string>
     <string name="settings_label_backup_urls">Backup URLs (optional, one per line)</string>

@@ -65,6 +65,13 @@
     <string name="ends_at">Eindigt om</string>
     <string name="watchlist_on_home">Watchlist op startscherm</string>
     <string name="watchlist_on_home_desc">Toon je watchlist onder Verder kijken.</string>
+    <string name="playback_buffer_vod">Videobuffer</string>
+    <string name="playback_buffer_vod_desc">Hoe ver films en afleveringen vooruit laden, ook tijdens pauze. Groot of Maximaal helpt bij grote remux-bestanden en trage bronnen zoals Usenet, maar gebruikt meer geheugen. Geldt vanaf de volgende titel.</string>
+    <string name="playback_buffer_live">Live tv-buffer</string>
+    <string name="playback_buffer_live_desc">Groot houdt tot een minuut van een zender geladen, wat helpt als een stream hapert. Zenders kunnen iets langer nodig hebben om te starten. Geldt de volgende keer dat je Live tv opent.</string>
+    <string name="playback_buffer_auto">Automatisch</string>
+    <string name="playback_buffer_large">Groot</string>
+    <string name="playback_buffer_maximum">Maximaal</string>
     <string name="iptv_source_unreachable_one">%1$s is niet bereikbaar. De zenders ervan ontbreken tot de bron weer antwoordt.</string>
     <string name="iptv_source_unreachable_many">Deze bronnen zijn niet bereikbaar: %1$s. Hun zenders ontbreken tot ze weer antwoorden.</string>
     <string name="settings_label_backup_urls">Back-up-URL\'s (optioneel, één per regel)</string>

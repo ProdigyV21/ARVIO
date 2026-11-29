@@ -18,13 +18,24 @@ import okhttp3.internal.http2.StreamResetException
 /** How long a live stream may buffer without its buffer moving before it counts as stalled. */
 internal const val LIVE_STUCK_BUFFERING_TIMEOUT_MS = 12_000
 
-/** True when the player gave up because buffering stopped making progress, not on a load error. */
+/**
+ * How long a live stream may claim to play while its position stands still before it counts as
+ * frozen. Picture and sound stop together, the player never reports an error, and only a zap
+ * away and back used to bring it back.
+ */
+internal const val LIVE_STUCK_PLAYING_TIMEOUT_MS = 8_000
+
+/**
+ * True when the player gave up because the stream stopped making progress, not on a load error:
+ * buffering that never moves, or playback that froze while still "playing".
+ */
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 internal fun Throwable.isStuckBuffering(): Boolean =
     generateSequence(this) { it.cause }.any { cause ->
         cause is StuckPlayerException && (
             cause.stuckType == StuckPlayerException.STUCK_BUFFERING_NO_PROGRESS ||
-                cause.stuckType == StuckPlayerException.STUCK_BUFFERING_NOT_LOADING
+                cause.stuckType == StuckPlayerException.STUCK_BUFFERING_NOT_LOADING ||
+                cause.stuckType == StuckPlayerException.STUCK_PLAYING_NO_PROGRESS
             )
     }
 
