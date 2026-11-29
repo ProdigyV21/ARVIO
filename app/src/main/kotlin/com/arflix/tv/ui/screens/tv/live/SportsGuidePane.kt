@@ -911,10 +911,11 @@ internal fun SportsGuidePane(
                     rowStates[row.id] = rowState
                     onDispose { rowStates.remove(row.id) }
                 }
-                // Rows fade in and glide to their new place when the schedule refreshes,
-                // instead of jumping.
+                // Rows fade in when the schedule refreshes. On a phone they also glide to their
+                // new place. On a TV the glide made the focused row dip and spring back on
+                // Left/Right (D-pad scrolling re-places it), so rows there move without it.
                 Column(Modifier.animateItem(fadeInSpec = tween(220), fadeOutSpec = null,
-                    placementSpec = androidx.compose.animation.core.spring(dampingRatio = .9f, stiffness = 380f,
+                    placementSpec = if (!touch) null else androidx.compose.animation.core.spring(dampingRatio = .9f, stiffness = 380f,
                         visibilityThreshold = androidx.compose.ui.unit.IntOffset(1, 1)))) {
                     SportsRowTitle(row.title, row.total, touch)
                     val eventKeys = keysByRow.getValue(row.id)
