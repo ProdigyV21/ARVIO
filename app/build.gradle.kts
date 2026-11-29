@@ -73,7 +73,7 @@ android {
         // Fire TV devices can be as low as Android 7.1 (API 25) or lower depending on model/OS.
         minSdk = 23
         targetSdk = 36
-        versionCode = 325
+        versionCode = 326
         versionName = "2.5"
         buildConfigField("String", "GITHUB_OWNER", "\"ProdigyV21\"")
         buildConfigField("String", "GITHUB_REPO", "\"ARVIO\"")
@@ -150,6 +150,8 @@ android {
             buildConfigField("Boolean", "AUDIO_SYNC_AVAILABLE", "false")
             // Searching YouTube from Search is a sideload-only feature (YouTube API policies).
             buildConfigField("Boolean", "YOUTUBE_SEARCH_AVAILABLE", "false")
+            // No data-sync foreground service on Play (needs a Play Console declaration).
+            buildConfigField("Boolean", "RECORDING_FOREGROUND_SERVICE", "false")
         }
         create("sideload") {
             dimension = "distribution"
@@ -157,6 +159,7 @@ android {
             buildConfigField("Boolean", "FEATURE_PLUGINS_ENABLED", "true")
             buildConfigField("Boolean", "AUDIO_SYNC_AVAILABLE", "true")
             buildConfigField("Boolean", "YOUTUBE_SEARCH_AVAILABLE", "true")
+            buildConfigField("Boolean", "RECORDING_FOREGROUND_SERVICE", "true")
         }
     }
 

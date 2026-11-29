@@ -85,7 +85,11 @@ object LiveRecordingScheduler {
         LiveRecordingService.ensureChannel(context)
         val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         val intent = LiveRecordingService.startIntent(context)
-        val tap = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) PendingIntent.getForegroundService(context, 1, intent, flags)
+        val tap = if (!com.arflix.tv.BuildConfig.RECORDING_FOREGROUND_SERVICE) {
+            // Play build: no foreground service, so the tap opens the app, which resumes recording.
+            val launch = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return
+            PendingIntent.getActivity(context, 1, launch, flags)
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) PendingIntent.getForegroundService(context, 1, intent, flags)
         else PendingIntent.getService(context, 1, intent, flags)
         val notification = NotificationCompat.Builder(context, LiveRecordingService.CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_launcher_monochrome)

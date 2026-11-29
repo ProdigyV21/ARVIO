@@ -6,6 +6,9 @@
         android:name="android.permission.REQUEST_INSTALL_PACKAGES"
         tools:node="remove" />
     <uses-permission
+        android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC"
+        tools:node="remove" />
+    <uses-permission
         android:name="com.google.android.gms.permission.AD_ID"
         tools:node="remove" />
     <uses-permission
@@ -27,6 +30,10 @@
         <receiver
             android:name=".updater.ApkInstallReceiver"
             tools:node="remove" />
+
+        <service
+            android:name=".recording.LiveRecordingService"
+            tools:remove="android:foregroundServiceType" />
     </application>
 
 </manifest>
