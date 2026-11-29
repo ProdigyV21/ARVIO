@@ -1097,62 +1097,7 @@ fun LiveTvScreen(
         state.snapshot.groupOrder,
         selectedProviderId,
     ) {
-        val rawGroups = if (playlistCategorySections.isNotEmpty()) {
-            if (selectedProviderId != "all") {
-                val targetId = selectedProviderId.removePrefix("source:")
-                playlistCategorySections
-                    .filter { it.id == selectedProviderId || it.id == targetId || it.id == "source:$selectedProviderId" }
-                    .flatMap { it.categories }
-            } else {
-                playlistCategorySections.flatMap { it.categories }
-            }
-        } else {
-            val base = if (selectedProviderId != "all") {
-                val targetId = selectedProviderId.removePrefix("source:")
-                visibleEnrichedState.value.tree.global.categories.filter {
-                    it.playlistId == selectedProviderId || it.playlistId == targetId
-                }
-            } else {
-                visibleEnrichedState.value.tree.global.categories.ifEmpty {
-                    visibleEnrichedState.value.tree.countries.categories
-                }
-            }
-            base
-        }
-
-        val hiddenCategoryIds = visibleEnrichedState.value.tree.hidden.categories.mapTo(HashSet()) { it.id }
-
-        val filtered = visibleMobileGroups(rawGroups, hiddenCategoryIds, hiddenGroupSet)
-
-        if (state.snapshot.groupOrder.isEmpty()) {
-            filtered
-        } else {
-            val orderMap = state.snapshot.groupOrder.asSequence()
-                .flatMap { rawOrder ->
-                    val trimmed = rawOrder.trim()
-                    val gName = com.arflix.tv.data.model.PlaylistGroupKey(trimmed).groupName
-                    sequenceOf(trimmed, playlistGroupLabel(gName))
-                }
-                .distinct()
-                .withIndex()
-                .associate { (index, key) -> key to index }
-
-            filtered.sortedWith(
-                compareBy<LiveCategory> { category ->
-                    val groupName = category.playlistGroupName ?: category.label
-                    val playlistId = category.playlistId.orEmpty()
-                    val compositeKey = if (playlistId.isNotBlank()) {
-                        com.arflix.tv.data.model.PlaylistGroupKey.build(playlistId, groupName)
-                    } else null
-
-                    val label = playlistGroupLabel(groupName)
-                    (compositeKey?.let { orderMap[it] })
-                        ?: orderMap[label]
-                        ?: orderMap[category.label]
-                        ?: Int.MAX_VALUE
-                }
-            )
-        }
+        liveMobileGroupList(visibleEnrichedState.value.tree, playlistCategorySections, hiddenGroupSet, state.snapshot.groupOrder, selectedProviderId)
     }
     // Selected category (persist across nav). Defaults to "all".
     val hasProfile = currentProfile != null
@@ -1400,21 +1345,8 @@ fun LiveTvScreen(
         providerFilters,
         mergedCopyCount,
     ) {
-        when {
-            selectedCategoryId == "fav" || selectedCategoryId == "recent" -> filteredChannels.size
-            selectedCategoryId == "all" -> {
-                val provCount = if (selectedProviderId != "all") {
-                    providerFilters.firstOrNull { it.id == selectedProviderId || it.id == selectedProviderId.removePrefix("source:") }?.count
-                } else null
-                provCount ?: (lastKnownPagedTotal.takeIf { it > 0 }
-                    ?: visibleEnrichedState.value.tree.countForCategory("all"))
-                        ?.let { (it - mergedCopyCount).coerceAtLeast(filteredChannels.size) }
-                    ?: filteredChannels.size
-            }
-            else -> visibleEnrichedState.value.tree.countForCategory(selectedCategoryId)
-                ?.takeIf { it > 0 }
-                ?: filteredChannels.size
-        }
+        liveSelectedCategoryTotalCount(visibleEnrichedState.value.tree, selectedCategoryId, filteredChannels.size,
+            lastKnownPagedTotal, selectedProviderId, providerFilters, mergedCopyCount)
     }
     val shouldWindowGuide = selectedCategoryTotalCount > CategoryFullGuideThreshold &&
         filteredChannels.size > CategoryFullGuideThreshold
@@ -1677,18 +1609,7 @@ fun LiveTvScreen(
             .coerceIn(normalizedGuideStart, filteredChannels.size)
     }
     val guideChannels = remember(filteredChannels, shouldWindowGuide, normalizedGuideStart, normalizedGuideEnd) {
-        if (!shouldWindowGuide) {
-            filteredChannels
-        } else {
-            val total = filteredChannels.size
-            val start = normalizedGuideStart.coerceIn(0, total)
-            val end = normalizedGuideEnd.coerceIn(start, total)
-            if (start >= end) {
-                emptyList()
-            } else {
-                filteredChannels.subList(start, end).toList()
-            }
-        }
+        liveGuideWindow(filteredChannels, shouldWindowGuide, normalizedGuideStart, normalizedGuideEnd)
     }
     val guideChannelIds = remember(guideChannels) {
         guideChannels.asSequence()
@@ -1825,84 +1746,8 @@ fun LiveTvScreen(
         favSet,
         filteredChannels,
     ) {
-        val maxPrefetch = if (selectedCategoryId == "all") 96 else 180
-        val visibleFirstRows = if (selectedCategoryId == "all") GuideVisibleFirstRowsAllChannels else GuideVisibleFirstRows
-        val selectedSeedChannelId = epgAnchorChannelId ?: selectedDisplayChannelId ?: focusedChannelId ?: playingChannelId
-        val anchorAbsoluteIndex = selectedSeedChannelId?.let(filteredChannelIndexById::get)
-            ?: normalizedGuideStart
-        val anchorWindowIndex = if (!shouldWindowGuide) {
-            anchorAbsoluteIndex.takeIf { it in guideChannels.indices } ?: 0
-        } else {
-            (anchorAbsoluteIndex - normalizedGuideStart)
-                .takeIf { it in guideChannels.indices }
-                ?: 0
-        }
-        buildList<String> {
-            fun addChannel(channel: EnrichedChannel?) {
-                val id = channel?.id ?: return
-                if (!contains(id)) add(id)
-            }
-            fun addGuideFirst(index: Int) {
-                val channel = guideChannels.getOrNull(index) ?: return
-                if (channel.hasGuideIdentity()) addChannel(channel)
-            }
-
-            // Favorites are the user's explicit fast-start set. They should get
-            // guide priority even when the current category is "All" or a large
-            // provider group where favorites were prepended into the first window.
-            filteredChannels
-                .asSequence()
-                .filter { it.id in favSet }
-                .filter { it.id in visibleChannelsById }
-                .take(24)
-                .forEach(::addChannel)
-
-            // First paint must target the selected/focused row plus the rows visible
-            // below it. These may lack tvg-id but still have an Xtream stream
-            // id that can return direct short/full EPG data.
-            addChannel(selectedSeedChannelId?.let(visibleChannelsById::get))
-            addChannel(guideChannels.getOrNull(anchorWindowIndex))
-            var nearIndex = anchorWindowIndex + 1
-            var nearCount = 0
-            while (nearIndex < guideChannels.size && nearCount < visibleFirstRows && size < maxPrefetch) {
-                addChannel(guideChannels[nearIndex])
-                nearIndex++
-                nearCount++
-            }
-            var nearBackIndex = anchorWindowIndex - 1
-            var nearBackCount = 0
-            while (nearBackIndex >= 0 && nearBackCount < 8 && size < maxPrefetch) {
-                addChannel(guideChannels[nearBackIndex])
-                nearBackIndex--
-                nearBackCount++
-            }
-
-            var index = anchorWindowIndex + 1
-            while (index < guideChannels.size && size < maxPrefetch) {
-                addGuideFirst(index)
-                index++
-            }
-            var backIndex = anchorWindowIndex - 1
-            var backCount = 0
-            while (backIndex >= 0 && backCount < 24 && size < maxPrefetch) {
-                addGuideFirst(backIndex)
-                backIndex--
-                backCount++
-            }
-            index = 0
-            while (index < guideChannels.size && size < maxPrefetch) {
-                addGuideFirst(index)
-                index++
-            }
-            index = 0
-            while (index < guideChannels.size && size < maxPrefetch) {
-                val channel = guideChannels[index]
-                if (!channel.hasGuideIdentity()) {
-                    addChannel(channel)
-                }
-                index++
-            }
-        }
+        liveEpgPrefetchIds(guideChannels, selectedCategoryId, epgAnchorChannelId, selectedDisplayChannelId, playingChannelId,
+            focusedChannelId, favSet, filteredChannels, filteredChannelIndexById, visibleChannelsById, normalizedGuideStart, shouldWindowGuide)
     }
     val isLargePagedGuide = lastKnownPagedTotal > 10_000 || state.snapshot.channels.size > 10_000
     val indexedVisibleGuideReady = remember(isLargePagedGuide, indexedGuideLoadedIds, guideChannelIds) {
@@ -4596,7 +4441,8 @@ fun LiveTvScreen(
     }
 
     BackHandler(enabled = searchOpen) { searchOpen = false }
-    val channelMenuActions = channelMenu?.let { menu ->
+    // A local function compiles to its own method; inline here it pushed LiveTvScreen past the JVM limit.
+    fun channelMenuActionsFor(menu: ChannelMenuState): List<ChannelMenuAction> =
         buildChannelMenuActions(
             isFavorite = menu.isFavorite,
             hasVariants = menu.hasVariants,
@@ -4651,8 +4497,7 @@ fun LiveTvScreen(
                 }
             },
         )
-    }.orEmpty()
-
+    val channelMenuActions = channelMenu?.let(::channelMenuActionsFor).orEmpty()
     BackHandler(enabled = channelMenu != null) { channelMenu = null }
     val dismissAccountBusy: () -> Unit = {
         liveAccountBusy = null
@@ -6821,4 +6666,198 @@ private fun LiveTvPerfMarks(channelCount: Int, hasEpg: Boolean, playingChannelId
         LiveTvPerf.epgPainted()
     }
     LaunchedEffect(playingChannelId) { if (playingChannelId != null) LiveTvPerf.zapStarted(playingChannelId) }
+}
+
+/** The phone's group list: the chosen provider's groups, hidden ones removed, in the user's order. */
+internal fun liveMobileGroupList(
+    tree: LiveCategoryTree,
+    playlistCategorySections: List<PlaylistCategorySection>,
+    hiddenGroupSet: Set<String>,
+    groupOrder: List<String>,
+    selectedProviderId: String,
+): List<LiveCategory> {
+    val rawGroups = if (playlistCategorySections.isNotEmpty()) {
+        if (selectedProviderId != "all") {
+            val targetId = selectedProviderId.removePrefix("source:")
+            playlistCategorySections
+                .filter { it.id == selectedProviderId || it.id == targetId || it.id == "source:$selectedProviderId" }
+                .flatMap { it.categories }
+        } else {
+            playlistCategorySections.flatMap { it.categories }
+        }
+    } else {
+        val base = if (selectedProviderId != "all") {
+            val targetId = selectedProviderId.removePrefix("source:")
+            tree.global.categories.filter {
+                it.playlistId == selectedProviderId || it.playlistId == targetId
+            }
+        } else {
+            tree.global.categories.ifEmpty {
+                tree.countries.categories
+            }
+        }
+        base
+    }
+
+    val hiddenCategoryIds = tree.hidden.categories.mapTo(HashSet()) { it.id }
+
+    val filtered = visibleMobileGroups(rawGroups, hiddenCategoryIds, hiddenGroupSet)
+
+    return if (groupOrder.isEmpty()) {
+        filtered
+    } else {
+        val orderMap = groupOrder.asSequence()
+            .flatMap { rawOrder ->
+                val trimmed = rawOrder.trim()
+                val gName = com.arflix.tv.data.model.PlaylistGroupKey(trimmed).groupName
+                sequenceOf(trimmed, playlistGroupLabel(gName))
+            }
+            .distinct()
+            .withIndex()
+            .associate { (index, key) -> key to index }
+
+        filtered.sortedWith(
+            compareBy<LiveCategory> { category ->
+                val groupName = category.playlistGroupName ?: category.label
+                val playlistId = category.playlistId.orEmpty()
+                val compositeKey = if (playlistId.isNotBlank()) {
+                    com.arflix.tv.data.model.PlaylistGroupKey.build(playlistId, groupName)
+                } else null
+
+                val label = playlistGroupLabel(groupName)
+                (compositeKey?.let { orderMap[it] })
+                    ?: orderMap[label]
+                    ?: orderMap[category.label]
+                    ?: Int.MAX_VALUE
+            }
+        )
+    }
+}
+
+internal fun liveSelectedCategoryTotalCount(
+    tree: LiveCategoryTree,
+    selectedCategoryId: String,
+    filteredCount: Int,
+    lastKnownPagedTotal: Int,
+    selectedProviderId: String,
+    providerFilters: List<TvProviderFilter>,
+    mergedCopyCount: Int,
+): Int = when {
+    selectedCategoryId == "fav" || selectedCategoryId == "recent" -> filteredCount
+    selectedCategoryId == "all" -> {
+        val provCount = if (selectedProviderId != "all") {
+            providerFilters.firstOrNull { it.id == selectedProviderId || it.id == selectedProviderId.removePrefix("source:") }?.count
+        } else null
+        provCount ?: (lastKnownPagedTotal.takeIf { it > 0 }
+            ?: tree.countForCategory("all"))
+                ?.let { (it - mergedCopyCount).coerceAtLeast(filteredCount) }
+            ?: filteredCount
+    }
+    else -> tree.countForCategory(selectedCategoryId)
+        ?.takeIf { it > 0 }
+        ?: filteredCount
+}
+
+/** Which channels' guide to fetch first: favourites, then the rows around the selected one. */
+internal fun liveEpgPrefetchIds(
+    guideChannels: List<EnrichedChannel>,
+    selectedCategoryId: String,
+    epgAnchorChannelId: String?,
+    selectedDisplayChannelId: String?,
+    playingChannelId: String?,
+    focusedChannelId: String?,
+    favSet: Set<String>,
+    filteredChannels: List<EnrichedChannel>,
+    filteredChannelIndexById: Map<String, Int>,
+    visibleChannelsById: Map<String, EnrichedChannel>,
+    normalizedGuideStart: Int,
+    shouldWindowGuide: Boolean,
+): List<String> {
+    val maxPrefetch = if (selectedCategoryId == "all") 96 else 180
+    val visibleFirstRows = if (selectedCategoryId == "all") GuideVisibleFirstRowsAllChannels else GuideVisibleFirstRows
+    val selectedSeedChannelId = epgAnchorChannelId ?: selectedDisplayChannelId ?: focusedChannelId ?: playingChannelId
+    val anchorAbsoluteIndex = selectedSeedChannelId?.let(filteredChannelIndexById::get)
+        ?: normalizedGuideStart
+    val anchorWindowIndex = if (!shouldWindowGuide) {
+        anchorAbsoluteIndex.takeIf { it in guideChannels.indices } ?: 0
+    } else {
+        (anchorAbsoluteIndex - normalizedGuideStart)
+            .takeIf { it in guideChannels.indices }
+            ?: 0
+    }
+    return buildList<String> {
+        fun addChannel(channel: EnrichedChannel?) {
+            val id = channel?.id ?: return
+            if (!contains(id)) add(id)
+        }
+        fun addGuideFirst(index: Int) {
+            val channel = guideChannels.getOrNull(index) ?: return
+            if (channel.hasGuideIdentity()) addChannel(channel)
+        }
+
+        // Favorites are the user's explicit fast-start set. They should get
+        // guide priority even when the current category is "All" or a large
+        // provider group where favorites were prepended into the first window.
+        filteredChannels
+            .asSequence()
+            .filter { it.id in favSet }
+            .filter { it.id in visibleChannelsById }
+            .take(24)
+            .forEach(::addChannel)
+
+        // First paint must target the selected/focused row plus the rows visible
+        // below it. These may lack tvg-id but still have an Xtream stream
+        // id that can return direct short/full EPG data.
+        addChannel(selectedSeedChannelId?.let(visibleChannelsById::get))
+        addChannel(guideChannels.getOrNull(anchorWindowIndex))
+        var nearIndex = anchorWindowIndex + 1
+        var nearCount = 0
+        while (nearIndex < guideChannels.size && nearCount < visibleFirstRows && size < maxPrefetch) {
+            addChannel(guideChannels[nearIndex])
+            nearIndex++
+            nearCount++
+        }
+        var nearBackIndex = anchorWindowIndex - 1
+        var nearBackCount = 0
+        while (nearBackIndex >= 0 && nearBackCount < 8 && size < maxPrefetch) {
+            addChannel(guideChannels[nearBackIndex])
+            nearBackIndex--
+            nearBackCount++
+        }
+
+        var index = anchorWindowIndex + 1
+        while (index < guideChannels.size && size < maxPrefetch) {
+            addGuideFirst(index)
+            index++
+        }
+        var backIndex = anchorWindowIndex - 1
+        var backCount = 0
+        while (backIndex >= 0 && backCount < 24 && size < maxPrefetch) {
+            addGuideFirst(backIndex)
+            backIndex--
+            backCount++
+        }
+        index = 0
+        while (index < guideChannels.size && size < maxPrefetch) {
+            addGuideFirst(index)
+            index++
+        }
+        index = 0
+        while (index < guideChannels.size && size < maxPrefetch) {
+            val channel = guideChannels[index]
+            if (!channel.hasGuideIdentity()) {
+                addChannel(channel)
+            }
+            index++
+        }
+    }
+}
+
+/** The rows the guide composes: all of them, or the window around the selection in a big group. */
+internal fun liveGuideWindow(filteredChannels: List<EnrichedChannel>, shouldWindowGuide: Boolean, windowStart: Int, windowEnd: Int): List<EnrichedChannel> {
+    if (!shouldWindowGuide) return filteredChannels
+    val total = filteredChannels.size
+    val start = windowStart.coerceIn(0, total)
+    val end = windowEnd.coerceIn(start, total)
+    return if (start >= end) emptyList() else filteredChannels.subList(start, end).toList()
 }
