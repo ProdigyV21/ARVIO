@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_iptv_merge_sources">Combină canalele din toate sursele</string>
+    <string name="settings_iptv_merge_sources_desc">Un canal prezent în mai multe liste apare o singură dată în Toate canalele. Alege sursa comută între copii</string>
+</resources>

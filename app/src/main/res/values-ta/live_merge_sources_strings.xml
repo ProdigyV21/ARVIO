@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_iptv_merge_sources">எல்லா மூலங்களின் சேனல்களையும் இணை</string>
+    <string name="settings_iptv_merge_sources_desc">பல பட்டியல்களில் உள்ள சேனல் அனைத்து சேனல்களில் ஒருமுறை மட்டும் தோன்றும். மூலத்தைத் தேர்ந்தெடு மூலம் நகல்களுக்கு இடையே மாறலாம்</string>
+</resources>

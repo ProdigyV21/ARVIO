@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_iptv_merge_sources">Iturri guztietako kanalak batu</string>
+    <string name="settings_iptv_merge_sources_desc">Hainbat zerrendatan dagoen kanal bat behin bakarrik agertzen da Kanal guztiak atalean. Aukeratu iturria erabiliz kopien artean aldatzen da</string>
+</resources>

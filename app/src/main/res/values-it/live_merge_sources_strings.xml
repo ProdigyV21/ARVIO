@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_iptv_merge_sources">Unisci i canali di tutte le fonti</string>
+    <string name="settings_iptv_merge_sources_desc">Un canale presente in più playlist appare una sola volta in Tutti i canali. Scegli fonte passa da una copia all\'altra</string>
+</resources>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_iptv_merge_sources">Csatornák összevonása minden forrásból</string>
+    <string name="settings_iptv_merge_sources_desc">A több lejátszási listában szereplő csatorna csak egyszer jelenik meg az Összes csatornában. A Forrás választása vált a másolatok között</string>
+</resources>

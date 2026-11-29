@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_iptv_merge_sources">Łącz kanały ze wszystkich źródeł</string>
+    <string name="settings_iptv_merge_sources_desc">Kanał obecny na kilku listach pojawia się raz we Wszystkich kanałach. Wybierz źródło przełącza między kopiami</string>
+</resources>

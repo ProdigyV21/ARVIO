@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_iptv_merge_sources">Yhdistä kanavat kaikista lähteistä</string>
+    <string name="settings_iptv_merge_sources_desc">Useassa soittolistassa oleva kanava näkyy Kaikki kanavat -listassa vain kerran. Valitse lähde vaihtaa kopioiden välillä</string>
+</resources>

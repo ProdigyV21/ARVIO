@@ -757,3 +757,22 @@ private fun VariantRow(
         )
     }
 }
+
+/**
+ * Ids of channels that an earlier source already carries (see IptvChannelMerge), for
+ * lists held in memory. Channels in hidden or locked groups take no part, so a copy
+ * stays visible when the row it would merge into is hidden.
+ */
+fun mergedSourceCopyIds(channels: List<EnrichedChannel>, excludedGroups: Set<String>): Set<String> {
+    val candidates = if (excludedGroups.isEmpty()) channels else channels.filterNot { isRestrictedPlaylistGroup(it, excludedGroups) }
+    val primaries = com.arflix.tv.data.repository.IptvChannelMerge.primaryIndices(
+        candidates,
+        sourceOf = { channelPlaylistId(it.id) },
+        keyOf = { com.arflix.tv.data.repository.IptvChannelMerge.key(it.source.epgId, it.source.tvgName) },
+    )
+    var copies: HashSet<String>? = null
+    primaries.forEachIndexed { index, primary ->
+        if (primary >= 0) (copies ?: HashSet<String>().also { copies = it }).add(candidates[index].id)
+    }
+    return copies ?: emptySet()
+}

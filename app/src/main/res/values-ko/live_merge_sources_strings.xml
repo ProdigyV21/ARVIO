@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_iptv_merge_sources">모든 소스의 채널 합치기</string>
+    <string name="settings_iptv_merge_sources_desc">여러 재생목록에 있는 채널을 전체 채널에 한 번만 표시합니다. 소스 선택으로 사본 간에 전환합니다</string>
+</resources>

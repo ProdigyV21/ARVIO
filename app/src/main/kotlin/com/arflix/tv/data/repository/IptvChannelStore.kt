@@ -65,6 +65,8 @@ internal class IptvChannelStore(context: Context) : SQLiteOpenHelper(
                 variant_key TEXT,
                 drm_json TEXT,
                 stalker_direct_stream INTEGER NOT NULL DEFAULT 0,
+                merged_into TEXT,
+                merged_group TEXT,
                 PRIMARY KEY(source_key, ord)
             )
             """.trimIndent()
@@ -77,14 +79,16 @@ internal class IptvChannelStore(context: Context) : SQLiteOpenHelper(
                 source_key TEXT PRIMARY KEY NOT NULL,
                 updated_ms INTEGER NOT NULL,
                 channel_count INTEGER NOT NULL,
-                group_summary_json TEXT
+                group_summary_json TEXT,
+                merged_count INTEGER NOT NULL DEFAULT 0,
+                merged_ver INTEGER NOT NULL DEFAULT 0
             )
             """.trimIndent()
         )
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        if (oldVersion in 3..6) {
+        if (oldVersion in 3..7) {
             if (oldVersion < 4 && newVersion >= 4) {
                 db.execSQL("ALTER TABLE channel_sources ADD COLUMN group_summary_json TEXT")
             }
@@ -98,9 +102,17 @@ internal class IptvChannelStore(context: Context) : SQLiteOpenHelper(
             if (oldVersion < 7 && newVersion >= 7) {
                 db.execSQL("ALTER TABLE channels ADD COLUMN stalker_direct_stream INTEGER NOT NULL DEFAULT 0")
             }
+            if (oldVersion < 8 && newVersion >= 8) {
+                // Filled lazily by mergedCopyCount() (merged_ver = 0), so opening the
+                // database never blocks on a 50k-row pass.
+                db.execSQL("ALTER TABLE channels ADD COLUMN merged_into TEXT")
+                db.execSQL("ALTER TABLE channels ADD COLUMN merged_group TEXT")
+                db.execSQL("ALTER TABLE channel_sources ADD COLUMN merged_count INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE channel_sources ADD COLUMN merged_ver INTEGER NOT NULL DEFAULT 0")
+            }
             return
         }
-        if (oldVersion !in 3..6) {
+        if (oldVersion !in 3..7) {
             db.execSQL("DROP TABLE IF EXISTS channels")
             db.execSQL("DROP TABLE IF EXISTS channel_sources")
             onCreate(db)
@@ -178,6 +190,7 @@ internal class IptvChannelStore(context: Context) : SQLiteOpenHelper(
                 meta.bindString(4, groupSummaryJson)
                 meta.executeInsert()
             }
+            markMergedCopies(db, sourceKey)
             db.setTransactionSuccessful()
         } finally {
             db.endTransaction()
@@ -253,8 +266,19 @@ internal class IptvChannelStore(context: Context) : SQLiteOpenHelper(
         offset: Int,
         limit: Int,
         excludedGroups: Set<String> = emptySet(),
+        hideMergedCopies: Boolean = false,
     ): List<IptvChannel> {
         if (sourceKey.isBlank()) return emptyList()
+        // A copy stays visible when the row it merges into sits in a hidden group.
+        // Capped so the argument count stays far below SQLite's limit on old devices.
+        val mergedExceptions = if (hideMergedCopies && excludedGroups.size <= MAX_MERGE_EXCEPTIONS) {
+            excludedGroups.map { rawKey ->
+                val key = PlaylistGroupKey(rawKey)
+                PlaylistGroupKey.build(key.playlistId, key.groupName.trim())
+            }
+        } else {
+            emptyList()
+        }
         fun query(normalizedGroup: Boolean): List<IptvChannel> {
             val byGroup = !groupTitle.isNullOrEmpty()
             val byPlaylist = !playlistId.isNullOrBlank()
@@ -268,6 +292,15 @@ internal class IptvChannelStore(context: Context) : SQLiteOpenHelper(
                 }
                 excludedGroups.forEach { _ ->
                     append(" AND NOT (trim(group_title) = ? AND (id LIKE ? OR id LIKE ?))")
+                }
+                if (hideMergedCopies) {
+                    append(" AND (merged_into IS NULL")
+                    if (mergedExceptions.isNotEmpty()) {
+                        append(" OR merged_group IN (")
+                        append(mergedExceptions.joinToString(",") { "?" })
+                        append(")")
+                    }
+                    append(")")
                 }
                 append(" ORDER BY ord")
                 if (limit >= 0) append(" LIMIT ").append(limit).append(" OFFSET ").append(offset.coerceAtLeast(0))
@@ -285,6 +318,7 @@ internal class IptvChannelStore(context: Context) : SQLiteOpenHelper(
                     add("${key.playlistId}:%")
                     add("stalker:${key.playlistId}:%")
                 }
+                if (hideMergedCopies) addAll(mergedExceptions)
             }.toTypedArray()
             return readableDatabase.rawQuery(sql, args).use { cursor ->
                 val out = ArrayList<IptvChannel>(if (limit in 1..100_000) limit else cursor.count)
@@ -511,6 +545,71 @@ internal class IptvChannelStore(context: Context) : SQLiteOpenHelper(
         return computed
     }
 
+    /**
+     * How many rows are copies of a channel an earlier source already carries. Snapshots
+     * written before merging existed are marked here once, in the background.
+     */
+    fun mergedCopyCount(sourceKey: String): Int {
+        if (sourceKey.isBlank()) return 0
+        val (count, version) = readableDatabase.rawQuery(
+            "SELECT merged_count, merged_ver FROM channel_sources WHERE source_key = ?",
+            arrayOf(sourceKey)
+        ).use { cursor -> if (cursor.moveToFirst()) cursor.getInt(0) to cursor.getInt(1) else return 0 }
+        if (version >= MERGE_VERSION) return count
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val marked = markMergedCopies(db, sourceKey)
+            db.setTransactionSuccessful()
+            return marked
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    /** Writes merged_into/merged_group for [sourceKey]. Runs inside the caller's transaction. */
+    private fun markMergedCopies(db: SQLiteDatabase, sourceKey: String): Int {
+        class Row(val ord: Long, val id: String, val source: String, val group: String, val key: String?)
+        val rows = db.rawQuery(
+            "SELECT ord, id, group_title, epg_id, tvg_name FROM channels WHERE source_key = ? ORDER BY ord",
+            arrayOf(sourceKey)
+        ).use { cursor ->
+            val out = ArrayList<Row>(cursor.count)
+            while (cursor.moveToNext()) {
+                val key = IptvChannelMerge.key(
+                    if (cursor.isNull(3)) null else cursor.getString(3),
+                    if (cursor.isNull(4)) null else cursor.getString(4),
+                )
+                val id = cursor.getString(1).orEmpty()
+                // Rows without an identity can never merge; skip their strings entirely.
+                out.add(Row(cursor.getLong(0), if (key == null) "" else id, playlistIdFromChannelId(id), if (key == null) "" else cursor.getString(2).orEmpty(), key))
+            }
+            out
+        }
+        val primaries = IptvChannelMerge.primaryIndices(rows, sourceOf = { it.source }, keyOf = { it.key })
+        var merged = 0
+        // Clear marks from an earlier pass, then mark the copies.
+        db.execSQL("UPDATE channels SET merged_into = NULL, merged_group = NULL WHERE source_key = ? AND merged_into IS NOT NULL", arrayOf(sourceKey))
+        db.compileStatement("UPDATE channels SET merged_into = ?, merged_group = ? WHERE source_key = ? AND ord = ?").use { update ->
+            primaries.forEachIndexed { index, primaryIndex ->
+                if (primaryIndex < 0) return@forEachIndexed
+                val primary = rows[primaryIndex]
+                update.clearBindings()
+                update.bindString(1, primary.id)
+                update.bindString(2, PlaylistGroupKey.build(primary.source, primary.group.trim().ifBlank { "Ungrouped" }))
+                update.bindString(3, sourceKey)
+                update.bindLong(4, rows[index].ord)
+                update.executeUpdateDelete()
+                merged++
+            }
+        }
+        db.execSQL(
+            "UPDATE channel_sources SET merged_count = ?, merged_ver = ? WHERE source_key = ?",
+            arrayOf<Any>(merged, MERGE_VERSION, sourceKey)
+        )
+        return merged
+    }
+
     fun deleteSource(sourceKey: String) {
         if (sourceKey.isBlank()) return
         try {
@@ -675,7 +774,10 @@ internal class IptvChannelStore(context: Context) : SQLiteOpenHelper(
         // v5 indexes channel ids so focus/EPG actions never scan a 50k-row table.
         // v6 keeps provider order in the group index for instant deep-category reads.
         // v7 preserves the portal's direct-live decision; old snapshots still resolve links.
-        const val DATABASE_VERSION = 7
+        // v8 marks channels another source already carries (merged_into), see IptvChannelMerge.
+        const val DATABASE_VERSION = 8
+        const val MERGE_VERSION = 1
+        const val MAX_MERGE_EXCEPTIONS = 200
         const val MAX_SQL_ARGS = 900
         const val CHANNEL_BINDINGS_PER_ROW = 22
         const val MAX_CHANNEL_INSERT_ROWS = MAX_SQL_ARGS / CHANNEL_BINDINGS_PER_ROW
