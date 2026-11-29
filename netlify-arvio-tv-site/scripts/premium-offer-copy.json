@@ -30,7 +30,16 @@
     "regionalBadge": "Regional price · save 72%",
     "regionalSaving": "50% off the regular $20 pass. Save 72% compared with 12 monthly payments ($35.88).",
     "regionalFromPrice": "$2.99/month, or $10 for 12 months in your region.",
-    "viewPlans": "See Premium plans"
+    "viewPlans": "See Premium plans",
+    "startTitle": "After you pay: start watching in three steps",
+    "startIntro": "ARVIO Web plays the sources you connect. No media is included.",
+    "startStep1Title": "Sign in",
+    "startStep1": "Open web.arvio.tv and sign in with the ARVIO account you paid with.",
+    "startStep2Title": "Connect a source",
+    "startStep2": "Add your own Plex, Jellyfin or Emby server, an IPTV playlist from your provider, or add-ons you're authorized to use.",
+    "startStep3Title": "Press Play",
+    "startStep3": "Pick a film, episode or channel and press Play. Your progress syncs across your devices.",
+    "startSync": "Already use ARVIO on Android or TV? Sign in with the same account and your profiles and sources come along automatically."
   },
   "es": {
     "headline": "ARVIO en tu iPhone, iPad y portátil.",
@@ -63,7 +72,16 @@
     "regionalBadge": "Precio regional · ahorra un 72 %",
     "regionalSaving": "50 % de descuento sobre el pase habitual de 20 $. Ahorra un 72 % frente a 12 pagos mensuales (35,88 $).",
     "regionalFromPrice": "2,99 $/mes o 10 $ por 12 meses en tu región.",
-    "viewPlans": "Ver planes Premium"
+    "viewPlans": "Ver planes Premium",
+    "startTitle": "Después de pagar: empieza a ver en tres pasos",
+    "startIntro": "ARVIO Web reproduce las fuentes que conectas. No incluye contenido.",
+    "startStep1Title": "Inicia sesión",
+    "startStep1": "Abre web.arvio.tv e inicia sesión con la cuenta de ARVIO con la que pagaste.",
+    "startStep2Title": "Conecta una fuente",
+    "startStep2": "Añade tu propio servidor Plex, Jellyfin o Emby, una lista IPTV de tu proveedor o complementos que tengas permiso para usar.",
+    "startStep3Title": "Pulsa Reproducir",
+    "startStep3": "Elige una película, un episodio o un canal y pulsa Reproducir. Tu progreso se sincroniza en todos tus dispositivos.",
+    "startSync": "¿Ya usas ARVIO en Android o TV? Inicia sesión con la misma cuenta y tus perfiles y fuentes se añaden automáticamente."
   },
   "pt-BR": {
     "headline": "O ARVIO no seu iPhone, iPad e notebook.",
@@ -96,7 +114,16 @@
     "regionalBadge": "Preço regional · economize 72%",
     "regionalSaving": "50% de desconto sobre o passe normal de US$ 20. Economize 72% em relação a 12 pagamentos mensais (US$ 35,88).",
     "regionalFromPrice": "US$ 2,99/mês ou US$ 10 por 12 meses na sua região.",
-    "viewPlans": "Ver planos Premium"
+    "viewPlans": "Ver planos Premium",
+    "startTitle": "Depois de pagar: comece a assistir em três passos",
+    "startIntro": "O ARVIO Web reproduz as fontes que você conecta. Nenhum conteúdo está incluído.",
+    "startStep1Title": "Entre",
+    "startStep1": "Abra web.arvio.tv e entre com a conta ARVIO usada no pagamento.",
+    "startStep2Title": "Conecte uma fonte",
+    "startStep2": "Adicione seu próprio servidor Plex, Jellyfin ou Emby, uma lista IPTV do seu provedor ou complementos que você tem permissão para usar.",
+    "startStep3Title": "Aperte Play",
+    "startStep3": "Escolha um filme, episódio ou canal e aperte Play. Seu progresso é sincronizado em todos os seus dispositivos.",
+    "startSync": "Já usa o ARVIO no Android ou na TV? Entre com a mesma conta e seus perfis e fontes vêm junto automaticamente."
   },
   "pt-PT": {
     "headline": "O ARVIO no teu iPhone, iPad e portátil.",
@@ -129,7 +156,16 @@
     "regionalBadge": "Preço regional · poupa 72%",
     "regionalSaving": "50% de desconto sobre o passe normal de 20 $. Poupa 72% em comparação com 12 pagamentos mensais (35,88 $).",
     "regionalFromPrice": "2,99 $/mês ou 10 $ por 12 meses na tua região.",
-    "viewPlans": "Ver planos Premium"
+    "viewPlans": "Ver planos Premium",
+    "startTitle": "Depois de pagar: comece a ver em três passos",
+    "startIntro": "O ARVIO Web reproduz as fontes que liga. Não inclui conteúdos.",
+    "startStep1Title": "Inicie sessão",
+    "startStep1": "Abra web.arvio.tv e inicie sessão com a conta ARVIO com que pagou.",
+    "startStep2Title": "Ligue uma fonte",
+    "startStep2": "Adicione o seu próprio servidor Plex, Jellyfin ou Emby, uma lista IPTV do seu fornecedor ou extras que está autorizado a usar.",
+    "startStep3Title": "Carregue em Reproduzir",
+    "startStep3": "Escolha um filme, episódio ou canal e carregue em Reproduzir. O seu progresso é sincronizado em todos os dispositivos.",
+    "startSync": "Já usa o ARVIO no Android ou na TV? Inicie sessão com a mesma conta e os seus perfis e fontes acompanham-no automaticamente."
   },
   "nl": {
     "headline": "ARVIO op je iPhone, iPad en laptop.",
@@ -162,7 +198,16 @@
     "regionalBadge": "Regionale prijs · bespaar 72%",
     "regionalSaving": "50% korting op de reguliere pas van $20. Bespaar 72% vergeleken met 12 maandbetalingen ($35,88).",
     "regionalFromPrice": "$2,99 per maand, of $10 voor 12 maanden in jouw regio.",
-    "viewPlans": "Bekijk Premium-abonnementen"
+    "viewPlans": "Bekijk Premium-abonnementen",
+    "startTitle": "Na betalen: in drie stappen kijken",
+    "startIntro": "ARVIO Web speelt de bronnen af die je koppelt. Er zit geen media bij.",
+    "startStep1Title": "Inloggen",
+    "startStep1": "Open web.arvio.tv en log in met het ARVIO-account waarmee je hebt betaald.",
+    "startStep2Title": "Koppel een bron",
+    "startStep2": "Voeg je eigen Plex-, Jellyfin- of Emby-server toe, een IPTV-playlist van je aanbieder, of add-ons die je mag gebruiken.",
+    "startStep3Title": "Druk op Afspelen",
+    "startStep3": "Kies een film, aflevering of zender en druk op Afspelen. Je voortgang synchroniseert met al je apparaten.",
+    "startSync": "Gebruik je ARVIO al op Android of tv? Log in met hetzelfde account en je profielen en bronnen komen automatisch mee."
   },
   "de": {
     "headline": "ARVIO auf iPhone, iPad und Laptop.",
@@ -195,7 +240,16 @@
     "regionalBadge": "Regionaler Preis · 72% sparen",
     "regionalSaving": "50% Rabatt auf den regulären Pass für 20 $. Spare 72% gegenüber 12 monatlichen Zahlungen (35,88 $).",
     "regionalFromPrice": "2,99 $ pro Monat oder 10 $ für 12 Monate in deiner Region.",
-    "viewPlans": "Premium-Tarife ansehen"
+    "viewPlans": "Premium-Tarife ansehen",
+    "startTitle": "Nach dem Bezahlen: in drei Schritten loslegen",
+    "startIntro": "ARVIO Web spielt die Quellen ab, die du verbindest. Medien sind nicht enthalten.",
+    "startStep1Title": "Anmelden",
+    "startStep1": "Öffne web.arvio.tv und melde dich mit dem ARVIO-Konto an, mit dem du bezahlt hast.",
+    "startStep2Title": "Quelle verbinden",
+    "startStep2": "Füge deinen eigenen Plex-, Jellyfin- oder Emby-Server hinzu, eine IPTV-Playlist deines Anbieters oder Add-ons, die du nutzen darfst.",
+    "startStep3Title": "Auf Play drücken",
+    "startStep3": "Wähle einen Film, eine Folge oder einen Sender und drücke auf Play. Dein Fortschritt wird auf allen Geräten synchronisiert.",
+    "startSync": "Du nutzt ARVIO schon auf Android oder TV? Melde dich mit demselben Konto an, und deine Profile und Quellen kommen automatisch mit."
   },
   "fr": {
     "headline": "ARVIO sur votre iPhone, iPad et ordinateur portable.",
@@ -228,7 +282,16 @@
     "regionalBadge": "Tarif régional · économisez 72 %",
     "regionalSaving": "50 % de réduction sur le pass habituel à 20 $. Économisez 72 % par rapport à 12 paiements mensuels (35,88 $).",
     "regionalFromPrice": "2,99 $ par mois, ou 10 $ pour 12 mois dans votre région.",
-    "viewPlans": "Voir les forfaits Premium"
+    "viewPlans": "Voir les forfaits Premium",
+    "startTitle": "Après le paiement : regardez en trois étapes",
+    "startIntro": "ARVIO Web lit les sources que vous connectez. Aucun contenu n'est inclus.",
+    "startStep1Title": "Connectez-vous",
+    "startStep1": "Ouvrez web.arvio.tv et connectez-vous avec le compte ARVIO utilisé pour payer.",
+    "startStep2Title": "Connectez une source",
+    "startStep2": "Ajoutez votre propre serveur Plex, Jellyfin ou Emby, une playlist IPTV de votre fournisseur ou des add-ons que vous êtes autorisé à utiliser.",
+    "startStep3Title": "Appuyez sur Lecture",
+    "startStep3": "Choisissez un film, un épisode ou une chaîne et appuyez sur Lecture. Votre progression se synchronise sur tous vos appareils.",
+    "startSync": "Vous utilisez déjà ARVIO sur Android ou TV ? Connectez-vous avec le même compte : vos profils et vos sources suivent automatiquement."
   },
   "it": {
     "headline": "ARVIO su iPhone, iPad e portatile.",
@@ -261,7 +324,16 @@
     "regionalBadge": "Prezzo regionale · risparmia il 72%",
     "regionalSaving": "50% di sconto sul pass standard da 20 $. Risparmia il 72% rispetto a 12 pagamenti mensili (35,88 $).",
     "regionalFromPrice": "2,99 $ al mese oppure 10 $ per 12 mesi nella tua regione.",
-    "viewPlans": "Vedi i piani Premium"
+    "viewPlans": "Vedi i piani Premium",
+    "startTitle": "Dopo il pagamento: inizia a guardare in tre passi",
+    "startIntro": "ARVIO Web riproduce le fonti che colleghi. Nessun contenuto è incluso.",
+    "startStep1Title": "Accedi",
+    "startStep1": "Apri web.arvio.tv e accedi con l'account ARVIO con cui hai pagato.",
+    "startStep2Title": "Collega una fonte",
+    "startStep2": "Aggiungi il tuo server Plex, Jellyfin o Emby, una playlist IPTV del tuo fornitore o add-on che sei autorizzato a usare.",
+    "startStep3Title": "Premi Play",
+    "startStep3": "Scegli un film, un episodio o un canale e premi Play. I tuoi progressi si sincronizzano su tutti i dispositivi.",
+    "startSync": "Usi già ARVIO su Android o TV? Accedi con lo stesso account e profili e fonti arrivano automaticamente."
   },
   "pl": {
     "headline": "ARVIO na iPhonie, iPadzie i laptopie.",
@@ -294,7 +366,16 @@
     "regionalBadge": "Cena regionalna · oszczędzasz 72%",
     "regionalSaving": "50% zniżki od standardowej ceny karnetu wynoszącej 20 $. Oszczędzasz 72% w porównaniu z 12 płatnościami miesięcznymi (35,88 $).",
     "regionalFromPrice": "2,99 $ miesięcznie lub 10 $ za 12 miesięcy w Twoim regionie.",
-    "viewPlans": "Zobacz plany Premium"
+    "viewPlans": "Zobacz plany Premium",
+    "startTitle": "Po płatności: zacznij oglądać w trzech krokach",
+    "startIntro": "ARVIO Web odtwarza źródła, które podłączysz. Nie zawiera żadnych treści.",
+    "startStep1Title": "Zaloguj się",
+    "startStep1": "Otwórz web.arvio.tv i zaloguj się kontem ARVIO, którym zapłaciłeś.",
+    "startStep2Title": "Podłącz źródło",
+    "startStep2": "Dodaj własny serwer Plex, Jellyfin lub Emby, playlistę IPTV od swojego dostawcy albo dodatki, z których masz prawo korzystać.",
+    "startStep3Title": "Naciśnij Odtwórz",
+    "startStep3": "Wybierz film, odcinek lub kanał i naciśnij Odtwórz. Postęp synchronizuje się na wszystkich urządzeniach.",
+    "startSync": "Używasz już ARVIO na Androidzie lub TV? Zaloguj się tym samym kontem, a profile i źródła pojawią się automatycznie."
   },
   "tr": {
     "headline": "ARVIO iPhone, iPad ve dizüstü bilgisayarınızda.",
@@ -327,7 +408,16 @@
     "regionalBadge": "Bölgesel fiyat · %72 tasarruf",
     "regionalSaving": "Normal fiyatı 20 $ olan 12 aylık pakette %50 indirim. 12 aylık ödemeye (35,88 $) kıyasla %72 tasarruf edin.",
     "regionalFromPrice": "Bölgenizde aylık 2,99 $ veya 12 ay için 10 $.",
-    "viewPlans": "Premium planlarını gör"
+    "viewPlans": "Premium planlarını gör",
+    "startTitle": "Ödemeden sonra: üç adımda izlemeye başlayın",
+    "startIntro": "ARVIO Web bağladığınız kaynakları oynatır. İçerik dahil değildir.",
+    "startStep1Title": "Giriş yapın",
+    "startStep1": "web.arvio.tv adresini açın ve ödeme yaptığınız ARVIO hesabıyla giriş yapın.",
+    "startStep2Title": "Bir kaynak bağlayın",
+    "startStep2": "Kendi Plex, Jellyfin veya Emby sunucunuzu, sağlayıcınızdan bir IPTV listesini ya da kullanma izniniz olan eklentileri ekleyin.",
+    "startStep3Title": "Oynat'a basın",
+    "startStep3": "Bir film, bölüm veya kanal seçip Oynat'a basın. İlerlemeniz tüm cihazlarınızda senkronize olur.",
+    "startSync": "ARVIO'yu zaten Android'de veya TV'de mi kullanıyorsunuz? Aynı hesapla giriş yapın; profilleriniz ve kaynaklarınız otomatik olarak gelir."
   },
   "ru": {
     "headline": "ARVIO на iPhone, iPad и ноутбуке.",
@@ -360,7 +450,16 @@
     "regionalBadge": "Региональная цена · экономия 72%",
     "regionalSaving": "Скидка 50% от обычной цены абонемента 20 $. Экономия 72% по сравнению с 12 ежемесячными платежами (35,88 $).",
     "regionalFromPrice": "2,99 $ в месяц или 10 $ за 12 месяцев в вашем регионе.",
-    "viewPlans": "Посмотреть тарифы Premium"
+    "viewPlans": "Посмотреть тарифы Premium",
+    "startTitle": "После оплаты: начните смотреть за три шага",
+    "startIntro": "ARVIO Web воспроизводит подключённые вами источники. Контент не входит в подписку.",
+    "startStep1Title": "Войдите",
+    "startStep1": "Откройте web.arvio.tv и войдите в аккаунт ARVIO, с которого оплачивали.",
+    "startStep2Title": "Подключите источник",
+    "startStep2": "Добавьте свой сервер Plex, Jellyfin или Emby, IPTV-плейлист от вашего провайдера или дополнения, которые вам разрешено использовать.",
+    "startStep3Title": "Нажмите «Смотреть»",
+    "startStep3": "Выберите фильм, серию или канал и нажмите «Смотреть». Прогресс синхронизируется на всех устройствах.",
+    "startSync": "Уже пользуетесь ARVIO на Android или ТВ? Войдите в тот же аккаунт — профили и источники подтянутся автоматически."
   },
   "uk": {
     "headline": "ARVIO на iPhone, iPad і ноутбуці.",
@@ -393,7 +492,16 @@
     "regionalBadge": "Регіональна ціна · економія 72%",
     "regionalSaving": "Знижка 50% від звичайної ціни абонемента 20 $. Заощаджуйте 72% порівняно з 12 щомісячними платежами (35,88 $).",
     "regionalFromPrice": "2,99 $ на місяць або 10 $ за 12 місяців у вашому регіоні.",
-    "viewPlans": "Переглянути плани Premium"
+    "viewPlans": "Переглянути плани Premium",
+    "startTitle": "Після оплати: почніть дивитися за три кроки",
+    "startIntro": "ARVIO Web відтворює джерела, які ви підключите. Контент не входить до підписки.",
+    "startStep1Title": "Увійдіть",
+    "startStep1": "Відкрийте web.arvio.tv і увійдіть в обліковий запис ARVIO, з якого ви оплатили.",
+    "startStep2Title": "Підключіть джерело",
+    "startStep2": "Додайте власний сервер Plex, Jellyfin або Emby, IPTV-плейлист від вашого провайдера чи доповнення, якими ви маєте право користуватися.",
+    "startStep3Title": "Натисніть «Відтворити»",
+    "startStep3": "Виберіть фільм, серію чи канал і натисніть «Відтворити». Прогрес синхронізується на всіх пристроях.",
+    "startSync": "Уже користуєтеся ARVIO на Android чи ТБ? Увійдіть у той самий обліковий запис — профілі та джерела з’являться автоматично."
   },
   "ja": {
     "headline": "iPhone、iPad、ノートPCでARVIOを。",
@@ -426,7 +534,16 @@
     "regionalBadge": "地域別価格 · 72%お得",
     "regionalSaving": "通常$20のパスが50%割引。月額料金を12回支払う場合（$35.88）と比べて72%お得です。",
     "regionalFromPrice": "お住まいの地域では月額$2.99、または12か月$10。",
-    "viewPlans": "Premiumプランを見る"
+    "viewPlans": "Premiumプランを見る",
+    "startTitle": "お支払い後：3ステップで視聴開始",
+    "startIntro": "ARVIO Web は接続したソースを再生します。メディアは含まれません。",
+    "startStep1Title": "サインイン",
+    "startStep1": "web.arvio.tv を開き、お支払いに使った ARVIO アカウントでサインインします。",
+    "startStep2Title": "ソースを接続",
+    "startStep2": "ご自身の Plex・Jellyfin・Emby サーバー、プロバイダーの IPTV プレイリスト、または利用が許可されたアドオンを追加します。",
+    "startStep3Title": "再生を押す",
+    "startStep3": "映画・エピソード・チャンネルを選んで再生を押します。視聴の進行状況はすべてのデバイスで同期されます。",
+    "startSync": "Android や TV で ARVIO をお使いですか？同じアカウントでサインインすれば、プロフィールとソースが自動で引き継がれます。"
   },
   "ko": {
     "headline": "iPhone, iPad, 노트북에서 ARVIO를.",
@@ -459,7 +576,16 @@
     "regionalBadge": "지역별 가격 · 72% 절약",
     "regionalSaving": "정가 $20인 이용권에서 50% 할인됩니다. 월간 요금을 12회 결제하는 금액($35.88)보다 72% 저렴합니다.",
     "regionalFromPrice": "해당 지역에서는 월 $2.99 또는 12개월 $10입니다.",
-    "viewPlans": "Premium 요금제 보기"
+    "viewPlans": "Premium 요금제 보기",
+    "startTitle": "결제 후: 세 단계로 시청 시작",
+    "startIntro": "ARVIO Web은 연결한 소스를 재생합니다. 미디어는 포함되어 있지 않습니다.",
+    "startStep1Title": "로그인",
+    "startStep1": "web.arvio.tv를 열고 결제에 사용한 ARVIO 계정으로 로그인하세요.",
+    "startStep2Title": "소스 연결",
+    "startStep2": "직접 운영하는 Plex, Jellyfin 또는 Emby 서버, 제공업체의 IPTV 재생목록, 또는 사용 권한이 있는 애드온을 추가하세요.",
+    "startStep3Title": "재생 누르기",
+    "startStep3": "영화, 에피소드 또는 채널을 고르고 재생을 누르세요. 시청 기록은 모든 기기에서 동기화됩니다.",
+    "startSync": "이미 Android나 TV에서 ARVIO를 쓰고 있나요? 같은 계정으로 로그인하면 프로필과 소스가 자동으로 따라옵니다."
   },
   "zh-CN": {
     "headline": "在 iPhone、iPad 和笔记本电脑上使用 ARVIO。",
@@ -492,7 +618,16 @@
     "regionalBadge": "地区优惠价 · 节省 72%",
     "regionalSaving": "原价 $20 的通行证享五折优惠。与支付 12 次月费（$35.88）相比节省 72%。",
     "regionalFromPrice": "您所在地区每月 $2.99，或 12 个月 $10。",
-    "viewPlans": "查看 Premium 方案"
+    "viewPlans": "查看 Premium 方案",
+    "startTitle": "付款后：三步开始观看",
+    "startIntro": "ARVIO Web 播放你连接的来源，不包含任何媒体内容。",
+    "startStep1Title": "登录",
+    "startStep1": "打开 web.arvio.tv，使用付款时的 ARVIO 账户登录。",
+    "startStep2Title": "连接来源",
+    "startStep2": "添加你自己的 Plex、Jellyfin 或 Emby 服务器、服务商提供的 IPTV 播放列表，或你有权使用的插件。",
+    "startStep3Title": "点击播放",
+    "startStep3": "选择一部电影、一集或一个频道，然后点击播放。观看进度会在所有设备间同步。",
+    "startSync": "已经在 Android 或电视上使用 ARVIO？用同一账户登录，你的个人资料和来源会自动同步过来。"
   },
   "zh-TW": {
     "headline": "在 iPhone、iPad 和筆電上使用 ARVIO。",
@@ -525,7 +660,16 @@
     "regionalBadge": "地區優惠價 · 節省 72%",
     "regionalSaving": "原價 $20 的通行證享五折優惠。與支付 12 次月費（$35.88）相比節省 72%。",
     "regionalFromPrice": "您所在地區每月 $2.99，或 12 個月 $10。",
-    "viewPlans": "查看 Premium 方案"
+    "viewPlans": "查看 Premium 方案",
+    "startTitle": "付款後：三步開始觀看",
+    "startIntro": "ARVIO Web 播放你連接的來源，不包含任何媒體內容。",
+    "startStep1Title": "登入",
+    "startStep1": "開啟 web.arvio.tv，使用付款時的 ARVIO 帳戶登入。",
+    "startStep2Title": "連接來源",
+    "startStep2": "新增你自己的 Plex、Jellyfin 或 Emby 伺服器、業者提供的 IPTV 播放清單，或你有權使用的外掛。",
+    "startStep3Title": "按下播放",
+    "startStep3": "選擇一部電影、一集或一個頻道，然後按下播放。觀看進度會在所有裝置間同步。",
+    "startSync": "已經在 Android 或電視上使用 ARVIO？用同一帳戶登入，你的個人檔案和來源會自動帶過來。"
   },
   "id": {
     "headline": "ARVIO di iPhone, iPad, dan laptop Anda.",
@@ -558,7 +702,16 @@
     "regionalBadge": "Harga regional · hemat 72%",
     "regionalSaving": "Diskon 50% dari harga normal paket 12 bulan sebesar $20. Hemat 72% dibandingkan dengan 12 pembayaran bulanan ($35,88).",
     "regionalFromPrice": "$2,99/bulan, atau $10 untuk 12 bulan di wilayah Anda.",
-    "viewPlans": "Lihat paket Premium"
+    "viewPlans": "Lihat paket Premium",
+    "startTitle": "Setelah membayar: mulai menonton dalam tiga langkah",
+    "startIntro": "ARVIO Web memutar sumber yang Anda hubungkan. Tidak ada media yang disertakan.",
+    "startStep1Title": "Masuk",
+    "startStep1": "Buka web.arvio.tv dan masuk dengan akun ARVIO yang Anda pakai untuk membayar.",
+    "startStep2Title": "Hubungkan sumber",
+    "startStep2": "Tambahkan server Plex, Jellyfin, atau Emby milik Anda, playlist IPTV dari penyedia Anda, atau add-on yang boleh Anda gunakan.",
+    "startStep3Title": "Tekan Putar",
+    "startStep3": "Pilih film, episode, atau saluran lalu tekan Putar. Progres Anda tersinkron di semua perangkat.",
+    "startSync": "Sudah memakai ARVIO di Android atau TV? Masuk dengan akun yang sama, dan profil serta sumber Anda ikut otomatis."
   },
   "sv": {
     "headline": "ARVIO på din iPhone, iPad och laptop.",
@@ -591,7 +744,16 @@
     "regionalBadge": "Regionalt pris · spara 72%",
     "regionalSaving": "50% rabatt på det ordinarie passet för 20 $. Spara 72% jämfört med 12 månadsbetalningar (35,88 $).",
     "regionalFromPrice": "2,99 $/månad eller 10 $ för 12 månader i din region.",
-    "viewPlans": "Se Premium-alternativ"
+    "viewPlans": "Se Premium-alternativ",
+    "startTitle": "Efter betalningen: börja titta i tre steg",
+    "startIntro": "ARVIO Web spelar upp källorna du ansluter. Inget innehåll ingår.",
+    "startStep1Title": "Logga in",
+    "startStep1": "Öppna web.arvio.tv och logga in med ARVIO-kontot du betalade med.",
+    "startStep2Title": "Anslut en källa",
+    "startStep2": "Lägg till din egen Plex-, Jellyfin- eller Emby-server, en IPTV-spellista från din leverantör eller tillägg som du har rätt att använda.",
+    "startStep3Title": "Tryck på Spela",
+    "startStep3": "Välj en film, ett avsnitt eller en kanal och tryck på Spela. Dina framsteg synkas mellan dina enheter.",
+    "startSync": "Använder du redan ARVIO på Android eller tv? Logga in med samma konto så följer dina profiler och källor med automatiskt."
   },
   "da": {
     "headline": "ARVIO på din iPhone, iPad og bærbare.",
@@ -624,7 +786,16 @@
     "regionalBadge": "Regional pris · spar 72%",
     "regionalSaving": "50% rabat på det almindelige pas til 20 $. Spar 72% sammenlignet med 12 månedlige betalinger (35,88 $).",
     "regionalFromPrice": "2,99 $/måned eller 10 $ for 12 måneder i din region.",
-    "viewPlans": "Se Premium-muligheder"
+    "viewPlans": "Se Premium-muligheder",
+    "startTitle": "Efter betaling: kom i gang på tre trin",
+    "startIntro": "ARVIO Web afspiller de kilder, du forbinder. Der følger intet indhold med.",
+    "startStep1Title": "Log ind",
+    "startStep1": "Åbn web.arvio.tv og log ind med den ARVIO-konto, du betalte med.",
+    "startStep2Title": "Forbind en kilde",
+    "startStep2": "Tilføj din egen Plex-, Jellyfin- eller Emby-server, en IPTV-playliste fra din udbyder eller tilføjelser, du har ret til at bruge.",
+    "startStep3Title": "Tryk på Afspil",
+    "startStep3": "Vælg en film, et afsnit eller en kanal, og tryk på Afspil. Dine fremskridt synkroniseres på tværs af dine enheder.",
+    "startSync": "Bruger du allerede ARVIO på Android eller tv? Log ind med den samme konto, så følger dine profiler og kilder automatisk med."
   },
   "nb": {
     "headline": "ARVIO på iPhone, iPad og bærbar PC.",
@@ -657,7 +828,16 @@
     "regionalBadge": "Regional pris · spar 72%",
     "regionalSaving": "50% rabatt på det vanlige passet til 20 $. Spar 72% sammenlignet med 12 månedlige betalinger (35,88 $).",
     "regionalFromPrice": "2,99 $/måned eller 10 $ for 12 måneder i din region.",
-    "viewPlans": "Se Premium-alternativer"
+    "viewPlans": "Se Premium-alternativer",
+    "startTitle": "Etter betaling: kom i gang i tre steg",
+    "startIntro": "ARVIO Web spiller av kildene du kobler til. Ingen innhold er inkludert.",
+    "startStep1Title": "Logg inn",
+    "startStep1": "Åpne web.arvio.tv og logg inn med ARVIO-kontoen du betalte med.",
+    "startStep2Title": "Koble til en kilde",
+    "startStep2": "Legg til din egen Plex-, Jellyfin- eller Emby-server, en IPTV-spilleliste fra leverandøren din eller tillegg du har lov til å bruke.",
+    "startStep3Title": "Trykk på Spill av",
+    "startStep3": "Velg en film, en episode eller en kanal og trykk på Spill av. Fremdriften synkroniseres på alle enhetene dine.",
+    "startSync": "Bruker du allerede ARVIO på Android eller TV? Logg inn med samme konto, så blir profilene og kildene dine med automatisk."
   },
   "fi": {
     "headline": "ARVIO iPhonessa, iPadissa ja kannettavassa.",
@@ -690,7 +870,16 @@
     "regionalBadge": "Alueellinen hinta · säästä 72%",
     "regionalSaving": "50% alennus normaalihintaisesta 20 $:n passista. Säästä 72% verrattuna 12 kuukausimaksuun (35,88 $).",
     "regionalFromPrice": "Alueellasi 2,99 $/kk tai 10 $ 12 kuukaudelta.",
-    "viewPlans": "Katso Premium-vaihtoehdot"
+    "viewPlans": "Katso Premium-vaihtoehdot",
+    "startTitle": "Maksun jälkeen: aloita katselu kolmessa vaiheessa",
+    "startIntro": "ARVIO Web toistaa yhdistämäsi lähteet. Mediaa ei sisälly.",
+    "startStep1Title": "Kirjaudu sisään",
+    "startStep1": "Avaa web.arvio.tv ja kirjaudu sillä ARVIO-tilillä, jolla maksoit.",
+    "startStep2Title": "Yhdistä lähde",
+    "startStep2": "Lisää oma Plex-, Jellyfin- tai Emby-palvelimesi, palveluntarjoajasi IPTV-soittolista tai lisäosia, joiden käyttöön sinulla on oikeus.",
+    "startStep3Title": "Paina Toista",
+    "startStep3": "Valitse elokuva, jakso tai kanava ja paina Toista. Katseluedistyminen synkronoituu kaikille laitteillesi.",
+    "startSync": "Käytätkö ARVIOta jo Androidilla tai televisiolla? Kirjaudu samalla tilillä, niin profiilisi ja lähteesi siirtyvät automaattisesti."
   },
   "cs": {
     "headline": "ARVIO na iPhonu, iPadu i notebooku.",
@@ -723,7 +912,16 @@
     "regionalBadge": "Regionální cena · ušetříte 72%",
     "regionalSaving": "50% sleva z běžné ceny 20 $ za předplatné na 12 měsíců. Ušetříte 72% oproti 12 měsíčním platbám (35,88 $).",
     "regionalFromPrice": "Ve vašem regionu 2,99 $ měsíčně nebo 10 $ na 12 měsíců.",
-    "viewPlans": "Zobrazit nabídku Premium"
+    "viewPlans": "Zobrazit nabídku Premium",
+    "startTitle": "Po zaplacení: začněte sledovat ve třech krocích",
+    "startIntro": "ARVIO Web přehrává zdroje, které připojíte. Neobsahuje žádný obsah.",
+    "startStep1Title": "Přihlaste se",
+    "startStep1": "Otevřete web.arvio.tv a přihlaste se účtem ARVIO, kterým jste platili.",
+    "startStep2Title": "Připojte zdroj",
+    "startStep2": "Přidejte vlastní server Plex, Jellyfin nebo Emby, IPTV playlist od svého poskytovatele nebo doplňky, které smíte používat.",
+    "startStep3Title": "Stiskněte Přehrát",
+    "startStep3": "Vyberte film, epizodu nebo kanál a stiskněte Přehrát. Průběh sledování se synchronizuje mezi všemi zařízeními.",
+    "startSync": "Už používáte ARVIO na Androidu nebo TV? Přihlaste se stejným účtem a profily i zdroje se přenesou automaticky."
   },
   "ro": {
     "headline": "ARVIO pe iPhone, iPad și laptop.",
@@ -756,7 +954,16 @@
     "regionalBadge": "Preț regional · economisești 72%",
     "regionalSaving": "Reducere de 50% față de prețul standard de 20 $ al permisului. Economisești 72% față de 12 plăți lunare (35,88 $).",
     "regionalFromPrice": "2,99 $/lună sau 10 $ pentru 12 luni în regiunea ta.",
-    "viewPlans": "Vezi opțiunile Premium"
+    "viewPlans": "Vezi opțiunile Premium",
+    "startTitle": "După plată: începe să vizionezi în trei pași",
+    "startIntro": "ARVIO Web redă sursele pe care le conectezi. Nu include conținut media.",
+    "startStep1Title": "Conectează-te",
+    "startStep1": "Deschide web.arvio.tv și conectează-te cu contul ARVIO cu care ai plătit.",
+    "startStep2Title": "Conectează o sursă",
+    "startStep2": "Adaugă propriul server Plex, Jellyfin sau Emby, o listă IPTV de la furnizorul tău sau add-on-uri pe care ai dreptul să le folosești.",
+    "startStep3Title": "Apasă Redare",
+    "startStep3": "Alege un film, un episod sau un canal și apasă Redare. Progresul se sincronizează pe toate dispozitivele tale.",
+    "startSync": "Folosești deja ARVIO pe Android sau TV? Conectează-te cu același cont, iar profilurile și sursele vin automat."
   },
   "hu": {
     "headline": "ARVIO iPhone-on, iPaden és laptopon.",
@@ -789,7 +996,16 @@
     "regionalBadge": "Regionális ár · 72% megtakarítás",
     "regionalSaving": "50% kedvezmény a bérlet szokásos 20 $-os árából. 72%-ot takarítasz meg 12 havi befizetéshez (35,88 $) képest.",
     "regionalFromPrice": "A régiódban havi 2,99 $, vagy 10 $ 12 hónapra.",
-    "viewPlans": "A Premium-lehetőségek megtekintése"
+    "viewPlans": "A Premium-lehetőségek megtekintése",
+    "startTitle": "Fizetés után: három lépésben kezdhetsz nézni",
+    "startIntro": "Az ARVIO Web az általad csatlakoztatott forrásokat játssza le. Médiatartalmat nem tartalmaz.",
+    "startStep1Title": "Jelentkezz be",
+    "startStep1": "Nyisd meg a web.arvio.tv oldalt, és jelentkezz be azzal az ARVIO-fiókkal, amellyel fizettél.",
+    "startStep2Title": "Csatlakoztass egy forrást",
+    "startStep2": "Add hozzá saját Plex-, Jellyfin- vagy Emby-szerveredet, a szolgáltatód IPTV-lejátszási listáját vagy olyan bővítményeket, amelyek használatára jogosult vagy.",
+    "startStep3Title": "Nyomd meg a Lejátszást",
+    "startStep3": "Válassz egy filmet, epizódot vagy csatornát, és nyomd meg a Lejátszás gombot. A haladásod minden eszközön szinkronizálódik.",
+    "startSync": "Már használod az ARVIO-t Androidon vagy tévén? Jelentkezz be ugyanazzal a fiókkal, és a profiljaid és forrásaid automatikusan átkerülnek."
   },
   "el": {
     "headline": "Το ARVIO στο iPhone, το iPad και το laptop σας.",
@@ -822,7 +1038,16 @@
     "regionalBadge": "Τοπική τιμή · εξοικονομήστε 72%",
     "regionalSaving": "Έκπτωση 50% από την κανονική τιμή των 20 $ για το πάσο. Εξοικονομήστε 72% σε σύγκριση με 12 μηνιαίες πληρωμές (35,88 $).",
     "regionalFromPrice": "2,99 $/μήνα ή 10 $ για 12 μήνες στην περιοχή σας.",
-    "viewPlans": "Δείτε τις επιλογές Premium"
+    "viewPlans": "Δείτε τις επιλογές Premium",
+    "startTitle": "Μετά την πληρωμή: ξεκινήστε σε τρία βήματα",
+    "startIntro": "Το ARVIO Web αναπαράγει τις πηγές που συνδέετε. Δεν περιλαμβάνεται περιεχόμενο.",
+    "startStep1Title": "Συνδεθείτε",
+    "startStep1": "Ανοίξτε το web.arvio.tv και συνδεθείτε με τον λογαριασμό ARVIO με τον οποίο πληρώσατε.",
+    "startStep2Title": "Συνδέστε μια πηγή",
+    "startStep2": "Προσθέστε τον δικό σας διακομιστή Plex, Jellyfin ή Emby, μια λίστα IPTV από τον πάροχό σας ή πρόσθετα που έχετε δικαίωμα να χρησιμοποιείτε.",
+    "startStep3Title": "Πατήστε Αναπαραγωγή",
+    "startStep3": "Επιλέξτε ταινία, επεισόδιο ή κανάλι και πατήστε Αναπαραγωγή. Η πρόοδός σας συγχρονίζεται σε όλες τις συσκευές σας.",
+    "startSync": "Χρησιμοποιείτε ήδη το ARVIO σε Android ή τηλεόραση; Συνδεθείτε με τον ίδιο λογαριασμό και τα προφίλ και οι πηγές σας έρχονται αυτόματα."
   },
   "ar": {
     "headline": "ARVIO على iPhone وiPad والكمبيوتر المحمول.",
@@ -855,7 +1080,16 @@
     "regionalBadge": "سعر إقليمي · وفّر 72%",
     "regionalSaving": "خصم 50% على السعر المعتاد للبطاقة البالغ 20 $. وفّر 72% مقارنةً بـ 12 دفعة شهرية (35.88 $).",
     "regionalFromPrice": "2.99 $ شهريًا، أو 10 $ لمدة 12 شهرًا في منطقتك.",
-    "viewPlans": "عرض خطط Premium"
+    "viewPlans": "عرض خطط Premium",
+    "startTitle": "بعد الدفع: ابدأ المشاهدة في ثلاث خطوات",
+    "startIntro": "يشغّل ARVIO Web المصادر التي تربطها. لا يتضمن أي محتوى.",
+    "startStep1Title": "سجّل الدخول",
+    "startStep1": "افتح web.arvio.tv وسجّل الدخول بحساب ARVIO الذي دفعت به.",
+    "startStep2Title": "اربط مصدرًا",
+    "startStep2": "أضف خادم Plex أو Jellyfin أو Emby الخاص بك، أو قائمة IPTV من مزوّدك، أو إضافات مسموح لك باستخدامها.",
+    "startStep3Title": "اضغط تشغيل",
+    "startStep3": "اختر فيلمًا أو حلقة أو قناة واضغط تشغيل. يُزامَن تقدّمك على جميع أجهزتك.",
+    "startSync": "هل تستخدم ARVIO على Android أو التلفاز؟ سجّل الدخول بالحساب نفسه وستنتقل ملفاتك الشخصية ومصادرك تلقائيًا."
   },
   "he": {
     "headline": "ARVIO ב-iPhone, ב-iPad ובמחשב הנייד.",
@@ -888,7 +1122,16 @@
     "regionalBadge": "מחיר אזורי · חיסכון של 72%",
     "regionalSaving": "50% הנחה מהמחיר הרגיל של המנוי ל-12 חודשים, ‎$20. חיסכון של 72% לעומת 12 תשלומים חודשיים (‎$35.88).",
     "regionalFromPrice": "‎$2.99 לחודש, או ‎$10 ל-12 חודשים באזור שלכם.",
-    "viewPlans": "צפייה באפשרויות Premium"
+    "viewPlans": "צפייה באפשרויות Premium",
+    "startTitle": "אחרי התשלום: מתחילים לצפות בשלושה צעדים",
+    "startIntro": "ARVIO Web מנגן את המקורות שאתם מחברים. לא כלול בו תוכן.",
+    "startStep1Title": "התחברו",
+    "startStep1": "פתחו את web.arvio.tv והתחברו עם חשבון ה-ARVIO ששילמתם איתו.",
+    "startStep2Title": "חברו מקור",
+    "startStep2": "הוסיפו שרת Plex, Jellyfin או Emby משלכם, רשימת IPTV מהספק שלכם או תוספים שמותר לכם להשתמש בהם.",
+    "startStep3Title": "לחצו על הפעלה",
+    "startStep3": "בחרו סרט, פרק או ערוץ ולחצו על הפעלה. ההתקדמות שלכם מסונכרנת בכל המכשירים.",
+    "startSync": "כבר משתמשים ב-ARVIO באנדרואיד או בטלוויזיה? התחברו עם אותו חשבון והפרופילים והמקורות שלכם יגיעו אוטומטית."
   },
   "hi": {
     "headline": "आपके iPhone, iPad और लैपटॉप पर ARVIO।",
@@ -921,7 +1164,16 @@
     "regionalBadge": "क्षेत्रीय कीमत · 72% बचत",
     "regionalSaving": "सामान्य $20 पास पर 50% छूट। 12 मासिक भुगतानों ($35.88) की तुलना में 72% बचाएँ।",
     "regionalFromPrice": "आपके क्षेत्र में $2.99/माह, या 12 महीनों के लिए $10।",
-    "viewPlans": "Premium प्लान देखें"
+    "viewPlans": "Premium प्लान देखें",
+    "startTitle": "भुगतान के बाद: तीन चरणों में देखना शुरू करें",
+    "startIntro": "ARVIO Web आपके जोड़े गए स्रोत चलाता है। इसमें कोई मीडिया शामिल नहीं है।",
+    "startStep1Title": "साइन इन करें",
+    "startStep1": "web.arvio.tv खोलें और उसी ARVIO खाते से साइन इन करें जिससे आपने भुगतान किया।",
+    "startStep2Title": "स्रोत जोड़ें",
+    "startStep2": "अपना Plex, Jellyfin या Emby सर्वर, अपने प्रदाता की IPTV प्लेलिस्ट, या वे ऐड-ऑन जोड़ें जिन्हें इस्तेमाल करने की आपको अनुमति है।",
+    "startStep3Title": "प्ले दबाएँ",
+    "startStep3": "कोई फ़िल्म, एपिसोड या चैनल चुनें और प्ले दबाएँ। आपकी प्रगति सभी डिवाइस पर सिंक होती है।",
+    "startSync": "Android या TV पर पहले से ARVIO इस्तेमाल करते हैं? उसी खाते से साइन इन करें, आपकी प्रोफ़ाइल और स्रोत अपने आप आ जाएँगे।"
   },
   "vi": {
     "headline": "ARVIO trên iPhone, iPad và laptop của bạn.",
@@ -954,7 +1206,16 @@
     "regionalBadge": "Giá theo khu vực · tiết kiệm 72%",
     "regionalSaving": "Giảm 50% so với giá vé thông thường $20. Tiết kiệm 72% so với 12 lần thanh toán hàng tháng ($35,88).",
     "regionalFromPrice": "$2,99/tháng hoặc $10 cho 12 tháng tại khu vực của bạn.",
-    "viewPlans": "Xem các gói Premium"
+    "viewPlans": "Xem các gói Premium",
+    "startTitle": "Sau khi thanh toán: bắt đầu xem trong ba bước",
+    "startIntro": "ARVIO Web phát các nguồn bạn kết nối. Không bao gồm nội dung.",
+    "startStep1Title": "Đăng nhập",
+    "startStep1": "Mở web.arvio.tv và đăng nhập bằng tài khoản ARVIO bạn đã dùng để thanh toán.",
+    "startStep2Title": "Kết nối nguồn",
+    "startStep2": "Thêm máy chủ Plex, Jellyfin hoặc Emby của bạn, danh sách IPTV từ nhà cung cấp, hoặc tiện ích bổ sung bạn được phép sử dụng.",
+    "startStep3Title": "Nhấn Phát",
+    "startStep3": "Chọn phim, tập hoặc kênh rồi nhấn Phát. Tiến trình xem được đồng bộ trên mọi thiết bị.",
+    "startSync": "Đã dùng ARVIO trên Android hoặc TV? Đăng nhập cùng tài khoản, hồ sơ và nguồn của bạn sẽ tự động có sẵn."
   },
   "th": {
     "headline": "ใช้ ARVIO บน iPhone, iPad และแล็ปท็อป",
@@ -987,7 +1248,16 @@
     "regionalBadge": "ราคาสำหรับภูมิภาค · ประหยัด 72%",
     "regionalSaving": "ลด 50% จากราคาพาสปกติ $20 ประหยัด 72% เมื่อเทียบกับการชำระรายเดือน 12 ครั้ง ($35.88)",
     "regionalFromPrice": "ในภูมิภาคของคุณ $2.99/เดือน หรือ $10 สำหรับ 12 เดือน",
-    "viewPlans": "ดูแพ็กเกจ Premium"
+    "viewPlans": "ดูแพ็กเกจ Premium",
+    "startTitle": "หลังชำระเงิน: เริ่มดูได้ใน 3 ขั้นตอน",
+    "startIntro": "ARVIO Web เล่นแหล่งที่คุณเชื่อมต่อ ไม่มีสื่อรวมอยู่",
+    "startStep1Title": "ลงชื่อเข้าใช้",
+    "startStep1": "เปิด web.arvio.tv แล้วลงชื่อเข้าใช้ด้วยบัญชี ARVIO ที่ใช้ชำระเงิน",
+    "startStep2Title": "เชื่อมต่อแหล่ง",
+    "startStep2": "เพิ่มเซิร์ฟเวอร์ Plex, Jellyfin หรือ Emby ของคุณ เพลย์ลิสต์ IPTV จากผู้ให้บริการ หรือส่วนเสริมที่คุณได้รับอนุญาตให้ใช้",
+    "startStep3Title": "กดเล่น",
+    "startStep3": "เลือกภาพยนตร์ ตอน หรือช่อง แล้วกดเล่น ความคืบหน้าจะซิงค์ในทุกอุปกรณ์",
+    "startSync": "ใช้ ARVIO บน Android หรือทีวีอยู่แล้ว? ลงชื่อเข้าใช้ด้วยบัญชีเดิม โปรไฟล์และแหล่งของคุณจะตามมาโดยอัตโนมัติ"
   },
   "bn": {
     "headline": "আপনার iPhone, iPad ও ল্যাপটপে ARVIO।",
@@ -1020,7 +1290,16 @@
     "regionalBadge": "আঞ্চলিক দাম · 72% বাঁচান",
     "regionalSaving": "সাধারণ $20 পাসে 50% ছাড়। 12টি মাসিক পেমেন্টের ($35.88) তুলনায় 72% বাঁচান।",
     "regionalFromPrice": "মাসে $2.99, অথবা আপনার অঞ্চলে 12 মাসে $10।",
-    "viewPlans": "Premium প্ল্যান দেখুন"
+    "viewPlans": "Premium প্ল্যান দেখুন",
+    "startTitle": "পেমেন্টের পর: তিন ধাপে দেখা শুরু করুন",
+    "startIntro": "ARVIO Web আপনার যুক্ত করা উৎসগুলো চালায়। কোনো মিডিয়া অন্তর্ভুক্ত নেই।",
+    "startStep1Title": "সাইন ইন করুন",
+    "startStep1": "web.arvio.tv খুলুন এবং যে ARVIO অ্যাকাউন্ট দিয়ে পেমেন্ট করেছেন সেটি দিয়ে সাইন ইন করুন।",
+    "startStep2Title": "একটি উৎস যুক্ত করুন",
+    "startStep2": "আপনার নিজের Plex, Jellyfin বা Emby সার্ভার, আপনার প্রদানকারীর IPTV প্লেলিস্ট, অথবা যে অ্যাড-অন ব্যবহারের অনুমতি আপনার আছে সেগুলো যোগ করুন।",
+    "startStep3Title": "প্লে চাপুন",
+    "startStep3": "একটি সিনেমা, পর্ব বা চ্যানেল বেছে নিয়ে প্লে চাপুন। আপনার অগ্রগতি সব ডিভাইসে সিঙ্ক হয়।",
+    "startSync": "Android বা TV-তে আগে থেকেই ARVIO ব্যবহার করেন? একই অ্যাকাউন্টে সাইন ইন করুন, আপনার প্রোফাইল ও উৎস স্বয়ংক্রিয়ভাবে চলে আসবে।"
   },
   "ur": {
     "headline": "آپ کے iPhone، iPad اور لیپ ٹاپ پر ARVIO۔",
@@ -1053,6 +1332,15 @@
     "regionalBadge": "علاقائی قیمت · 72% بچت",
     "regionalSaving": "عام ‎$20 پاس پر 50% رعایت۔ 12 ماہانہ ادائیگیوں (‎$35.88) کے مقابلے میں 72% بچت۔",
     "regionalFromPrice": "‎$2.99 ماہانہ، یا آپ کے علاقے میں 12 مہینوں کے لیے ‎$10۔",
-    "viewPlans": "Premium پلانز دیکھیں"
+    "viewPlans": "Premium پلانز دیکھیں",
+    "startTitle": "ادائیگی کے بعد: تین مراحل میں دیکھنا شروع کریں",
+    "startIntro": "ARVIO Web وہ ذرائع چلاتا ہے جو آپ جوڑتے ہیں۔ اس میں کوئی میڈیا شامل نہیں۔",
+    "startStep1Title": "سائن ان کریں",
+    "startStep1": "web.arvio.tv کھولیں اور اسی ARVIO اکاؤنٹ سے سائن ان کریں جس سے آپ نے ادائیگی کی۔",
+    "startStep2Title": "ذریعہ جوڑیں",
+    "startStep2": "اپنا Plex، Jellyfin یا Emby سرور، اپنے فراہم کنندہ کی IPTV پلے لسٹ، یا وہ ایڈ آنز شامل کریں جنہیں استعمال کرنے کی آپ کو اجازت ہے۔",
+    "startStep3Title": "پلے دبائیں",
+    "startStep3": "کوئی فلم، قسط یا چینل چنیں اور پلے دبائیں۔ آپ کی پیش رفت تمام آلات پر ہم آہنگ ہوتی ہے۔",
+    "startSync": "پہلے سے Android یا TV پر ARVIO استعمال کرتے ہیں؟ اسی اکاؤنٹ سے سائن ان کریں، آپ کی پروفائلز اور ذرائع خود بخود آ جائیں گے۔"
   }
 }

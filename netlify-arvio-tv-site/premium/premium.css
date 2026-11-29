@@ -64,3 +64,15 @@ h1 .headline{display:block;color:#f7f7f7}h1 .headline-accent{display:block;margi
   .language { flex: 0 1 150px; min-width: 0; overflow-wrap: anywhere; }
   .language select { width: 100%; min-width: 0; }
 }
+
+/* After payment: how to start watching. */
+.start-section{padding:8px 0 64px;text-align:center;scroll-margin-top:24px}
+.start-section h2{margin:0 0 14px;font-size:clamp(28px,3vw,40px);letter-spacing:-1px;line-height:1.15}
+.start-intro{max-width:640px;margin:0 auto 32px;color:#b9c4bd;font-size:15px;line-height:1.6}
+.start-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;max-width:1080px;margin:0 auto;padding:0;list-style:none;text-align:start}
+.start-steps li{padding:26px;border:1px solid #25332f;border-radius:20px;background:linear-gradient(145deg,#101b17,#090c0b)}
+.start-num{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#b8f5d9;color:#0a2116;font-weight:800;font-size:16px}
+.start-steps h3{margin:16px 0 8px;font-size:19px;line-height:1.3}
+.start-steps p{margin:0;color:#aebbb5;font-size:15px;line-height:1.6}
+.start-sync{max-width:680px;margin:24px auto 0;color:#b8f5d9;font-size:14px;line-height:1.6}
+@media(max-width:800px){.start-steps{grid-template-columns:1fr;gap:12px}.start-steps li{display:grid;grid-template-columns:36px 1fr;column-gap:16px;padding:20px}.start-num{grid-row:span 2}.start-steps h3{margin:6px 0 6px}}
