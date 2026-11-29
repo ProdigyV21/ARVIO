@@ -1278,13 +1278,17 @@ class MediaRepository @Inject constructor(
         }
 
         val semaphore = Semaphore(4)
+        // A title TMDB cannot match (daily soaps, home videos, foreign or unreleased films) or a
+        // failed lookup still shows, with the server's own artwork, instead of vanishing from
+        // the row.
         val orderedItems = page.items.map { serverItem ->
             async {
                 semaphore.withPermit {
                     runCatching { resolveHomeServerCatalogItem(serverItem) }.getOrNull()
+                        ?: nativeHomeServerMediaItem(serverItem)
                 }
             }
-        }.mapNotNull { it.await() }
+        }.map { it.await() }
 
         if (orderedItems.isNotEmpty()) {
             cacheItems(orderedItems)
@@ -1319,30 +1323,33 @@ class MediaRepository @Inject constructor(
             searchQuery = searchQuery,
             propagateErrors = true
         )
-        val items = page.items.map { serverItem ->
-            val tmdbId = serverItem.providerIds["tmdb"]?.toIntOrNull()?.takeIf { it > 0 }
-            val stableNativeId = HomeServerLibraryIdentity.stableNativeId(serverItem.sourceRef, serverItem.id)
-            MediaItem(
-                id = tmdbId ?: stableNativeId,
-                title = serverItem.title,
-                subtitle = serverItem.providerName,
-                overview = serverItem.overview,
-                year = serverItem.year?.toString().orEmpty(),
-                rating = serverItem.rating?.let { String.format(Locale.US, "%.1f", it) }.orEmpty(),
-                tmdbRating = serverItem.rating?.let { String.format(Locale.US, "%.1f", it) }.orEmpty(),
-                mediaType = serverItem.mediaType,
-                image = serverItem.imageUrl,
-                backdrop = serverItem.backdropUrl,
-                addedAt = serverItem.addedAt,
-                isHomeServer = true,
-                homeServerItemId = serverItem.id,
-                homeServerSourceRef = serverItem.sourceRef,
-                homeServerProvider = serverItem.providerName,
-                homeServerImdbId = serverItem.providerIds["imdb"]
-            )
-        }
+        val items = page.items.map(::nativeHomeServerMediaItem)
         cacheItems(items)
         return CategoryPageResult(items = items, hasMore = page.hasMore, nextOffset = page.nextOffset, totalCount = page.totalCount)
+    }
+
+    /** A server title as ARVIO shows it without TMDB: the server's own artwork and text. */
+    private fun nativeHomeServerMediaItem(serverItem: HomeServerCatalogItem): MediaItem {
+        val tmdbId = serverItem.providerIds["tmdb"]?.toIntOrNull()?.takeIf { it > 0 }
+        val stableNativeId = HomeServerLibraryIdentity.stableNativeId(serverItem.sourceRef, serverItem.id)
+        return MediaItem(
+            id = tmdbId ?: stableNativeId,
+            title = serverItem.title,
+            subtitle = serverItem.providerName,
+            overview = serverItem.overview,
+            year = serverItem.year?.toString().orEmpty(),
+            rating = serverItem.rating?.let { String.format(Locale.US, "%.1f", it) }.orEmpty(),
+            tmdbRating = serverItem.rating?.let { String.format(Locale.US, "%.1f", it) }.orEmpty(),
+            mediaType = serverItem.mediaType,
+            image = serverItem.imageUrl,
+            backdrop = serverItem.backdropUrl,
+            addedAt = serverItem.addedAt,
+            isHomeServer = true,
+            homeServerItemId = serverItem.id,
+            homeServerSourceRef = serverItem.sourceRef,
+            homeServerProvider = serverItem.providerName,
+            homeServerImdbId = serverItem.providerIds["imdb"]
+        )
     }
 
     private suspend fun resolveHomeServerCatalogItem(item: HomeServerCatalogItem): MediaItem? {
