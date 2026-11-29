@@ -79,6 +79,12 @@
 -keep class com.arflix.tv.data.model.** { *; }
 -keep class com.arflix.tv.data.api.** { *; }
 
+# Addon entries from storage and account sync are parsed through these (AddonPayloadParsing.kt).
+-keep class com.arflix.tv.data.repository.StoredAddonPayload { *; }
+-keep class com.arflix.tv.data.repository.ManifestPayload { *; }
+-keep class com.arflix.tv.data.repository.CatalogPayload { *; }
+-keep class com.arflix.tv.data.repository.ExtraPayload { *; }
+
 # Calendar's persisted schedule is read through Gson, including after app updates.
 -keep class com.arflix.tv.data.repository.CalendarTvSchedule { *; }
 

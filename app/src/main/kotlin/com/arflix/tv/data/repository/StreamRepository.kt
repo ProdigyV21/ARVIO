@@ -1518,49 +1518,7 @@ class StreamRepository @Inject constructor(
         // Deprecated path: addons are synced via account_sync_state payload per profile.
     }
 
-    private fun parseAddons(json: String?): List<Addon>? {
-        if (json.isNullOrBlank()) return null
-        return try {
-            val type = TypeToken.getParameterized(List::class.java, StoredAddonPayload::class.java).type
-            val parsed: List<StoredAddonPayload> = gson.fromJson(json, type)
-            parsed.mapNotNull { payload ->
-                val id = payload.id?.trim().orEmpty()
-                val name = payload.name?.trim().orEmpty()
-                val version = payload.version?.trim().orEmpty()
-                if (id.isBlank() || name.isBlank() || version.isBlank()) return@mapNotNull null
-                if (payload.url.isNullOrBlank() &&
-                    payload.transportUrl.isNullOrBlank() &&
-                    payload.manifest == null &&
-                    id != "opensubtitles"
-                ) return@mapNotNull null
-                Addon(
-                    id = id,
-                    name = name,
-                    version = version,
-                    description = payload.description.orEmpty(),
-                    isInstalled = payload.isInstalled ?: true,
-                    isEnabled = payload.isEnabled ?: true,
-                    type = payload.type ?: AddonType.CUSTOM,
-                    runtimeKind = payload.runtimeKind ?: RuntimeKind.STREMIO,
-                    installSource = payload.installSource ?: AddonInstallSource.DIRECT_URL,
-                    url = payload.url,
-                    logo = payload.logo,
-                    manifest = payload.manifest,
-                    transportUrl = payload.transportUrl,
-                    configureUrl = payload.configureUrl,
-                    setupUpdatedAt = payload.setupUpdatedAt ?: 0L,
-                    metadataUpdatedAt = payload.metadataUpdatedAt ?: 0L
-                )
-            }.fold(LinkedHashMap<String, Addon>()) { acc, addon ->
-                acc[addon.id] = addon
-                acc
-            }.values.toList()
-        } catch (e: Exception) {
-            if (e is kotlinx.coroutines.CancellationException) throw e
-
-            null
-        }
-    }
+    private fun parseAddons(json: String?): List<Addon>? = parseAddonListJson(gson, json)
 
     private fun mergeAddonLists(primary: List<Addon>, secondary: List<Addon>): List<Addon> {
         val merged = LinkedHashMap<String, Addon>()
@@ -5419,25 +5377,6 @@ data class AddonConfig(
     val baseUrl: String,
     val type: AddonType,
     val isEnabled: Boolean = true
-)
-
-private data class StoredAddonPayload(
-    val id: String? = null,
-    val name: String? = null,
-    val version: String? = null,
-    val description: String? = null,
-    val isInstalled: Boolean? = null,
-    val isEnabled: Boolean? = null,
-    val type: AddonType? = null,
-    val runtimeKind: RuntimeKind? = null,
-    val installSource: AddonInstallSource? = null,
-    val url: String? = null,
-    val logo: String? = null,
-    val manifest: AddonManifest? = null,
-    val transportUrl: String? = null,
-    val configureUrl: String? = null,
-    val setupUpdatedAt: Long? = null,
-    val metadataUpdatedAt: Long? = null
 )
 
 /**
