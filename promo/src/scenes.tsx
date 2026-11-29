@@ -157,8 +157,8 @@ export const BigScreen: React.FC = () => {
             rotate: `x ${tilt}deg`,
           }}
         >
-          <TV width={1380} stand={false}>
-            <Screen src={SCREENS.tvClipHome} trimBefore={144} />
+          <TV width={1560} stand={false}>
+            <Screen src={SCREENS.tvClipHero} trimBefore={15} />
           </TV>
         </div>
       </AbsoluteFill>
@@ -272,12 +272,12 @@ export const Subtitles: React.FC = () => {
           opacity: enter,
         }}
       >
-        <div style={{ position: "relative", height: 1220 * (304 / 826) }}>
+        <div style={{ position: "relative", height: 1220 * (304 / 826), overflow: "hidden" }}>
           <Screen
-            src={SCREENS.subtitlesPlayer}
-            zoom={[1.2, 1.25]}
+            src={SCREENS.tvClipSubtitles}
+            trimBefore={30}
+            zoom={[1.45, 1.5]}
             position="center"
-            style={{ transformOrigin: "100% 100%" }}
           />
           <div
             style={{
@@ -554,7 +554,7 @@ export const Everywhere: React.FC = () => {
           }}
         >
           <Phone width={200}>
-            <Screen src={SCREENS.phoneDetails} />
+            <Screen src={SCREENS.phoneClipDetails} trimBefore={60} />
           </Phone>
         </div>
       </AbsoluteFill>

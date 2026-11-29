@@ -4,10 +4,8 @@ import { AbsoluteFill, interpolate, staticFile } from "remotion";
 import { linearTiming, TransitionSeries } from "@remotion/transitions";
 import { fade } from "@remotion/transitions/fade";
 import { slide } from "@remotion/transitions/slide";
-import { wipe } from "@remotion/transitions/wipe";
 import {
   BigScreen,
-  Details,
   Everywhere,
   Intro,
   Outro,
@@ -21,27 +19,31 @@ import {
   OwnSources,
   Sports,
 } from "./scenes2";
+import { CalendarFull, DetailsFull, PlayerFull, SeriesFull } from "./scenes3";
 import { loadBrandFonts } from "./theme";
 import { easeInOut } from "./primitives";
 
 loadBrandFonts();
 
-export const T = 12;
+export const T = 15;
 const timing = linearTiming({ durationInFrames: T, easing: easeInOut });
 
 export const SCENES = [
-  { id: "Intro", C: Intro, d: 45 },
+  { id: "Intro", C: Intro, d: 42 },
   { id: "BigScreen", C: BigScreen, d: 105 },
-  { id: "Details", C: Details, d: 85 },
-  { id: "LiveTv", C: LiveTv, d: 130 },
-  { id: "Sports", C: Sports, d: 125 },
-  { id: "Music", C: MusicEverywhere, d: 125 },
-  { id: "Subtitles", C: Subtitles, d: 135 },
-  { id: "News", C: News, d: 100 },
-  { id: "HomeServers", C: HomeServers, d: 110 },
-  { id: "OwnSources", C: OwnSources, d: 115 },
-  { id: "Everywhere", C: Everywhere, d: 110 },
-  { id: "Outro", C: Outro, d: 135 },
+  { id: "DetailsFull", C: DetailsFull, d: 105 },
+  { id: "SeriesFull", C: SeriesFull, d: 75 },
+  { id: "LiveTv", C: LiveTv, d: 115 },
+  { id: "PlayerFull", C: PlayerFull, d: 75 },
+  { id: "Subtitles", C: Subtitles, d: 125 },
+  { id: "Sports", C: Sports, d: 110 },
+  { id: "Music", C: MusicEverywhere, d: 115 },
+  { id: "CalendarFull", C: CalendarFull, d: 75 },
+  { id: "News", C: News, d: 80 },
+  { id: "HomeServers", C: HomeServers, d: 90 },
+  { id: "OwnSources", C: OwnSources, d: 95 },
+  { id: "Everywhere", C: Everywhere, d: 100 },
+  { id: "Outro", C: Outro, d: 120 },
 ] as const;
 
 export const PROMO_DURATION =
@@ -50,14 +52,17 @@ export const PROMO_DURATION =
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const transitions: any[] = [
   fade(),
-  slide({ direction: "from-bottom" }),
-  wipe({ direction: "from-left" }),
-  slide({ direction: "from-right" }),
   fade(),
-  wipe({ direction: "from-left" }),
-  slide({ direction: "from-bottom" }),
   fade(),
   slide({ direction: "from-right" }),
+  fade(),
+  fade(),
+  slide({ direction: "from-bottom" }),
+  fade(),
+  fade(),
+  slide({ direction: "from-right" }),
+  fade(),
+  fade(),
   fade(),
   fade(),
 ];
