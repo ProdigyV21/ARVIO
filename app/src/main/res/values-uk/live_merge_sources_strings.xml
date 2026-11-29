@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_iptv_merge_sources">Об\'єднувати канали з усіх джерел</string>
+    <string name="settings_iptv_merge_sources_desc">Канал, що є в кількох плейлистах, показується у Всіх каналах один раз. Вибір джерела перемикає між копіями</string>
+</resources>

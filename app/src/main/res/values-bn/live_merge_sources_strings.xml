@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_iptv_merge_sources">সব উৎসের চ্যানেল একত্র করুন</string>
+    <string name="settings_iptv_merge_sources_desc">একাধিক প্লেলিস্টে থাকা চ্যানেল সব চ্যানেলে একবারই দেখায়। উৎস বেছে নিন দিয়ে কপিগুলোর মধ্যে বদলান</string>
+</resources>

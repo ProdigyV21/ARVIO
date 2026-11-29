@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_iptv_merge_sources">Unganisha chaneli kutoka vyanzo vyote</string>
+    <string name="settings_iptv_merge_sources_desc">Chaneli iliyo kwenye orodha kadhaa huonekana mara moja tu katika Chaneli zote. Chagua chanzo hubadilisha kati ya nakala</string>
+</resources>

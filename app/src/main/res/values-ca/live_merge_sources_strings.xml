@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_iptv_merge_sources">Combina els canals de totes les fonts</string>
+    <string name="settings_iptv_merge_sources_desc">Un canal present a diverses llistes apareix només un cop a Tots els canals. Tria la font canvia entre les còpies</string>
+</resources>

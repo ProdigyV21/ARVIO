@@ -1741,6 +1741,18 @@ class IptvRepository @Inject constructor(
         invalidationBus.markDirty(CloudSyncScope.IPTV, profileManager.getProfileIdSync(), "start last channel")
     }
 
+    /** Show a channel that several sources carry once in "All channels" (on unless turned off). */
+    fun observeMergeSourceChannels(): Flow<Boolean> =
+        profileManager.activeProfileId.combine(context.settingsDataStore.data) { _, prefs ->
+            prefs[mergeSourceChannelsKey()] != "false"
+        }.distinctUntilChanged()
+
+    suspend fun setMergeSourceChannels(enabled: Boolean) {
+        editLocalIptvSettings { prefs ->
+            if (enabled) prefs.remove(mergeSourceChannelsKey()) else prefs[mergeSourceChannelsKey()] = "false"
+        }
+    }
+
     /** The channel to open the app in, when the user turned that on and has watched one. */
     suspend fun startupChannelId(): String? {
         val prefs = context.settingsDataStore.data.first()
@@ -4157,8 +4169,21 @@ class IptvRepository @Inject constructor(
     fun pagedChannelCount(playlistId: String?, groupTitle: String?): Int =
         runCatching { channelStore.countForPlaylistGroup(currentEpgIndexKey, playlistId, groupTitle) }.getOrDefault(0)
 
-    fun pagedChannelWindow(playlistId: String?, groupTitle: String?, offset: Int, limit: Int, excludedGroups: Set<String> = emptySet()): List<IptvChannel> =
-        runCatching { channelStore.windowForPlaylistGroup(currentEpgIndexKey, playlistId, groupTitle, offset, limit, excludedGroups) }.getOrDefault(emptyList())
+    fun pagedChannelWindow(
+        playlistId: String?,
+        groupTitle: String?,
+        offset: Int,
+        limit: Int,
+        excludedGroups: Set<String> = emptySet(),
+        hideMergedCopies: Boolean = false,
+    ): List<IptvChannel> =
+        runCatching {
+            channelStore.windowForPlaylistGroup(currentEpgIndexKey, playlistId, groupTitle, offset, limit, excludedGroups, hideMergedCopies)
+        }.getOrDefault(emptyList())
+
+    /** Rows hidden in the merged "All channels" list because an earlier source has the channel. */
+    fun pagedMergedCopyCount(): Int =
+        runCatching { channelStore.mergedCopyCount(currentEpgIndexKey) }.getOrDefault(0)
 
     /**
      * Number of channels in the paged store.
@@ -5091,6 +5116,7 @@ class IptvRepository @Inject constructor(
     private fun guideOffsetsKeyFor(profileId: String): Preferences.Key<String> =
         profileManager.profileStringKeyFor(profileId, "iptv_guide_offsets")
     private fun startLastChannelKey(): Preferences.Key<String> = profileManager.profileStringKey("iptv_start_last_channel")
+    private fun mergeSourceChannelsKey(): Preferences.Key<String> = profileManager.profileStringKey("iptv_merge_source_channels")
     private fun startLastChannelKeyFor(profileId: String): Preferences.Key<String> =
         profileManager.profileStringKeyFor(profileId, "iptv_start_last_channel")
 

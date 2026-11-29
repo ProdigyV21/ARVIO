@@ -884,7 +884,8 @@ fun SettingsScreen(
             } else {
                 // Add-Playlist + M3U rows + Stalker rows + order + VOD search
                 // + EPG actions + favorites-on-home + refresh + clear + fallback logos + start in last channel
-                8 + uiState.iptvPlaylists.size + uiState.iptvStalkerPortals.size
+                // + merge channels from several sources
+                9 + uiState.iptvPlaylists.size + uiState.iptvStalkerPortals.size
             }
             "stream_integrations" -> uiState.streamProviderItems.size
             "home_server" -> uiState.homeServerConnections.size + 3
@@ -1812,6 +1813,9 @@ fun SettingsScreen(
                                                     contentFocusIndex == m3uCount + stalkerCount + 8 -> {
                                                         viewModel.setIptvStartLastChannel(!uiState.iptvStartLastChannel)
                                                     }
+                                                    contentFocusIndex == m3uCount + stalkerCount + 9 -> {
+                                                        viewModel.setIptvMergeSourceChannels(!uiState.iptvMergeSourceChannels)
+                                                    }
                                                 }
                                             }
                                         }
@@ -2532,6 +2536,8 @@ fun SettingsScreen(
                             fallbackChannelLogosEnabled = uiState.fallbackChannelLogosEnabled,
                             onFallbackChannelLogosToggle = viewModel::setFallbackChannelLogosEnabled,
                             startLastChannelEnabled = uiState.iptvStartLastChannel,
+                            mergeSourceChannelsEnabled = uiState.iptvMergeSourceChannels,
+                            onMergeSourceChannelsToggle = viewModel::setIptvMergeSourceChannels,
                             onStartLastChannelToggle = viewModel::setIptvStartLastChannel,
                             favoritesOnHomeEnabled = uiState.iptvFavoritesOnHome,
                             onFavoritesOnHomeToggle = viewModel::setIptvFavoritesOnHome,
@@ -2600,6 +2606,8 @@ fun SettingsScreen(
                             fallbackChannelLogosEnabled = uiState.fallbackChannelLogosEnabled,
                             onFallbackChannelLogosToggle = viewModel::setFallbackChannelLogosEnabled,
                             startLastChannelEnabled = uiState.iptvStartLastChannel,
+                            mergeSourceChannelsEnabled = uiState.iptvMergeSourceChannels,
+                            onMergeSourceChannelsToggle = viewModel::setIptvMergeSourceChannels,
                             onStartLastChannelToggle = viewModel::setIptvStartLastChannel,
                             favoritesOnHomeEnabled = uiState.iptvFavoritesOnHome,
                             onFavoritesOnHomeToggle = viewModel::setIptvFavoritesOnHome,
@@ -6243,6 +6251,8 @@ private fun MobileSettingsSubPage(
                     fallbackChannelLogosEnabled = uiState.fallbackChannelLogosEnabled,
                     onFallbackChannelLogosToggle = viewModel::setFallbackChannelLogosEnabled,
                     startLastChannelEnabled = uiState.iptvStartLastChannel,
+                    mergeSourceChannelsEnabled = uiState.iptvMergeSourceChannels,
+                    onMergeSourceChannelsToggle = viewModel::setIptvMergeSourceChannels,
                     onStartLastChannelToggle = viewModel::setIptvStartLastChannel,
                     favoritesOnHomeEnabled = uiState.iptvFavoritesOnHome,
                     onFavoritesOnHomeToggle = viewModel::setIptvFavoritesOnHome,
@@ -8732,6 +8742,8 @@ internal fun IptvSettings(
     onFallbackChannelLogosToggle: (Boolean) -> Unit = {},
     startLastChannelEnabled: Boolean = false,
     onStartLastChannelToggle: (Boolean) -> Unit = {},
+    mergeSourceChannelsEnabled: Boolean = true,
+    onMergeSourceChannelsToggle: (Boolean) -> Unit = {},
     favoritesOnHomeEnabled: Boolean = true,
     onFavoritesOnHomeToggle: (Boolean) -> Unit = {},
     // Touch only: a row dragged by its handle moves several places in one go.
@@ -8986,6 +8998,14 @@ internal fun IptvSettings(
                     isFocused = false,
                     onClick = { onStartLastChannelToggle(!startLastChannelEnabled) },
                 )
+                MobileSettingsRow(
+                    icon = Icons.Default.LiveTv,
+                    title = stringResource(R.string.settings_iptv_merge_sources),
+                    subtitle = stringResource(R.string.settings_iptv_merge_sources_desc),
+                    value = stringResource(if (mergeSourceChannelsEnabled) R.string.on else R.string.off),
+                    isFocused = false,
+                    onClick = { onMergeSourceChannelsToggle(!mergeSourceChannelsEnabled) },
+                )
             }
             MobileSettingsCategory(title = stringResource(R.string.settings_section_actions)) {
                 val refreshSubtitle = when { isLoading -> stringResource(R.string.settings_refreshing_channels_epg); error != null -> error; playlists.none { it.epgUrl.isNotBlank() || it.epgUrls.orEmpty().isNotEmpty() } -> stringResource(R.string.settings_reload_playlists_now); else -> stringResource(R.string.settings_reload_playlist_epg_now) }
@@ -9182,6 +9202,15 @@ internal fun IptvSettings(
                 isFocused = focusedIndex == trailingBase + 7,
                 onToggle = onStartLastChannelToggle,
                 modifier = Modifier.settingsFocusSlot(trailingBase + 7),
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+            SettingsToggleRow(
+                title = stringResource(R.string.settings_iptv_merge_sources),
+                subtitle = stringResource(R.string.settings_iptv_merge_sources_desc),
+                isEnabled = mergeSourceChannelsEnabled,
+                isFocused = focusedIndex == trailingBase + 8,
+                onToggle = onMergeSourceChannelsToggle,
+                modifier = Modifier.settingsFocusSlot(trailingBase + 8),
             )
             if (isLoading && !progressText.isNullOrBlank()) {
                 Spacer(modifier = Modifier.height(12.dp))

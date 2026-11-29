@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_iptv_merge_sources">ادغام کانال‌ها از همه منابع</string>
+    <string name="settings_iptv_merge_sources_desc">کانالی که در چند لیست هست فقط یک بار در همه کانال‌ها نشان داده می‌شود. انتخاب منبع بین نسخه‌ها جابه‌جا می‌کند</string>
+</resources>

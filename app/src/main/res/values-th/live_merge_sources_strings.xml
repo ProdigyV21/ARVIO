@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_iptv_merge_sources">รวมช่องจากทุกแหล่ง</string>
+    <string name="settings_iptv_merge_sources_desc">ช่องที่อยู่ในหลายเพลย์ลิสต์จะแสดงครั้งเดียวในช่องทั้งหมด เลือกแหล่งเพื่อสลับระหว่างสำเนา</string>
+</resources>

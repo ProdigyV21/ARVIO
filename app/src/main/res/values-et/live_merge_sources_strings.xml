@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_iptv_merge_sources">Ühenda kanalid kõigist allikatest</string>
+    <string name="settings_iptv_merge_sources_desc">Mitmes esitusloendis olev kanal kuvatakse jaotises Kõik kanalid ainult korra. Vali allikas vahetab koopiate vahel</string>
+</resources>

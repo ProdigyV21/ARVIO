@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_iptv_merge_sources">Συγχώνευση καναλιών από όλες τις πηγές</string>
+    <string name="settings_iptv_merge_sources_desc">Ένα κανάλι που υπάρχει σε πολλές λίστες εμφανίζεται μία φορά στα Όλα τα κανάλια. Η Επιλογή πηγής εναλλάσσει τα αντίγραφα</string>
+</resources>

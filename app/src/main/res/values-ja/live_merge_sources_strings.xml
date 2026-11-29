@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_iptv_merge_sources">すべてのソースのチャンネルをまとめる</string>
+    <string name="settings_iptv_merge_sources_desc">複数のプレイリストにあるチャンネルを「すべてのチャンネル」に1回だけ表示します。「ソースを選択」でコピーを切り替えます</string>
+</resources>

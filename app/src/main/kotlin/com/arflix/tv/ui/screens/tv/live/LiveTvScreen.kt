@@ -313,6 +313,8 @@ internal fun loadPagedChannelWindow(
     recents: List<String>,
     excludedGroups: Set<String> = emptySet(),
     providerId: String? = null,
+    /** "All channels" across every source: show a channel several sources carry once. */
+    hideMergedCopies: Boolean = false,
 ): List<IptvChannel> {
     val favoriteChannels = if (categoryId == "fav") {
         val favoriteRank = favorites.withIndex().associate { (index, id) -> id to index }
@@ -362,14 +364,18 @@ internal fun loadPagedChannelWindow(
 
     val providerWindow = when (categoryId) {
         "fav", "recent" -> emptyList()
-        "all" -> repository.pagedChannelWindow(
-            providerId?.removePrefix("source:")?.takeIf { it != "all" },
-            null,
-            // Pagination grows a prefix. An anchored SQL offset permanently hides earlier rows.
-            0,
-            pageLimit,
-            excludedGroups,
-        )
+        "all" -> {
+            val playlistId = providerId?.removePrefix("source:")?.takeIf { it != "all" }
+            repository.pagedChannelWindow(
+                playlistId,
+                null,
+                // Pagination grows a prefix. An anchored SQL offset permanently hides earlier rows.
+                0,
+                pageLimit,
+                excludedGroups,
+                hideMergedCopies = hideMergedCopies && playlistId == null,
+            )
+        }
         else -> {
             val resolvedGroup = resolvePagedGroup(categoryId, groupCounts, tree)
                 ?: return emptyList()
@@ -402,6 +408,37 @@ internal fun loadPagedChannelWindow(
         recentChannels = recentChannels,
         limit = pageLimit,
     )
+}
+
+/** Channels hidden from "All channels" because an earlier source carries them (issue #1058). */
+internal class MergedSourceCopies(val count: Int, val memoryIds: Set<String>)
+
+/**
+ * Large lists are paged from the channel store, which marks copies itself, so only their
+ * number is needed. Lists held in memory are checked here, off the main thread.
+ */
+@Composable
+internal fun rememberMergedSourceCopies(
+    repository: IptvRepository,
+    enabled: Boolean,
+    pagedTotal: Int,
+    snapshotLoadedAt: Any?,
+    channels: List<EnrichedChannel>,
+    excludedGroups: Set<String>,
+): MergedSourceCopies {
+    val pagedCount by produceState(0, enabled, pagedTotal, snapshotLoadedAt) {
+        value = if (enabled && pagedTotal > 0) withContext(Dispatchers.IO) { repository.pagedMergedCopyCount() } else 0
+    }
+    val memoryIds by produceState(emptySet<String>(), enabled, pagedTotal, channels, excludedGroups) {
+        value = if (enabled && pagedTotal == 0) {
+            withContext(Dispatchers.Default) { mergedSourceCopyIds(channels, excludedGroups) }
+        } else {
+            emptySet()
+        }
+    }
+    return remember(pagedCount, memoryIds, pagedTotal) {
+        MergedSourceCopies(if (pagedTotal > 0) pagedCount else memoryIds.size, memoryIds)
+    }
 }
 
 /**
@@ -1145,6 +1182,21 @@ fun LiveTvScreen(
     // per-playlist time offsets. Applied where the guide is read, never to stored data.
     val guideFixes by remember(viewModel) { viewModel.iptvRepository.observeGuideFixes() }
         .collectAsStateWithLifecycle(initialValue = com.arflix.tv.data.repository.IptvGuideFixes())
+    // Issue #1058: a channel that several sources carry shows once in "All channels";
+    // the source picker and the automatic failover reach the other copies.
+    val mergeSourceChannelsSetting by remember(viewModel) { viewModel.iptvRepository.observeMergeSourceChannels() }
+        .collectAsStateWithLifecycle(initialValue = true)
+    val mergeSourceChannels = mergeSourceChannelsSetting && selectedProviderId == "all" && providerFilters.size > 2
+    val mergedCopies = rememberMergedSourceCopies(
+        repository = viewModel.iptvRepository,
+        enabled = mergeSourceChannels,
+        pagedTotal = lastKnownPagedTotal,
+        snapshotLoadedAt = state.snapshot.loadedAt,
+        channels = visibleEnrichedState.value.all,
+        excludedGroups = remember(hiddenGroupSet, restrictedGroupSet) { hiddenGroupSet + restrictedGroupSet },
+    )
+    val mergedCopyCount = mergedCopies.count
+    val memoryMergedCopyIds = mergedCopies.memoryIds
     var filteredChannelsCategoryKey by remember { mutableStateOf<String?>(null) }
     var filteredChannelsScopeKey by remember { mutableStateOf(categoryScope) }
     val recentsFilterKey = if (selectedCategoryId == "recent") recents.value else Unit
@@ -1165,6 +1217,9 @@ fun LiveTvScreen(
         lastKnownPagedTotal,
         lastKnownPlaylistGroupCounts,
         manualChannelOrder,
+        mergeSourceChannels,
+        mergedCopyCount,
+        memoryMergedCopyIds,
     ) {
         val tree = visibleEnrichedState.value.tree
         val categoryCount = when (selectedCategoryId) {
@@ -1172,9 +1227,9 @@ fun LiveTvScreen(
                 val provCount = if (selectedProviderId != "all") {
                     providerFilters.firstOrNull { it.id == selectedProviderId || it.id == selectedProviderId.removePrefix("source:") }?.count
                 } else null
-                provCount ?: lastKnownPagedTotal.takeIf { it > 0 }
+                provCount ?: ((lastKnownPagedTotal.takeIf { it > 0 }
                     ?: tree.countForCategory("all")
-                    ?: 0
+                    ?: 0) - mergedCopyCount).coerceAtLeast(0)
             }
             else -> tree.countForCategory(selectedCategoryId) ?: 0
         }
@@ -1185,11 +1240,17 @@ fun LiveTvScreen(
             return@LaunchedEffect
         }
         var result = withContext(Dispatchers.Default) {
-            visibleEnrichedState.value.index.channelsFor(
+            val channels = visibleEnrichedState.value.index.channelsFor(
                 categoryId = selectedCategoryId,
                 favorites = state.snapshot.favoriteChannels,
                 recents = recents.value,
             )
+            // Categories that span sources ("All", countries); a playlist's own group stays whole.
+            if (!selectedCategoryId.startsWith("grp:") && memoryMergedCopyIds.isNotEmpty()) {
+                channels.filterNot { it.id in memoryMergedCopyIds }
+            } else {
+                channels
+            }
         }
         val targetPageLimit = if (categoryCount > ChannelInitialLoadedRows && isTouchDevice) {
             maxOf(pagedLoadedLimit, 300)
@@ -1230,6 +1291,7 @@ fun LiveTvScreen(
                     recents = recents.value.toList().asReversed(),
                     excludedGroups = hiddenGroupSet + restrictedGroupSet,
                     providerId = selectedProviderId,
+                    hideMergedCopies = mergeSourceChannels,
                 )
             }
             if (directChannels.isNotEmpty()) {
@@ -1335,6 +1397,7 @@ fun LiveTvScreen(
         lastKnownPagedTotal,
         selectedProviderId,
         providerFilters,
+        mergedCopyCount,
     ) {
         when {
             selectedCategoryId == "fav" || selectedCategoryId == "recent" -> filteredChannels.size
@@ -1342,8 +1405,9 @@ fun LiveTvScreen(
                 val provCount = if (selectedProviderId != "all") {
                     providerFilters.firstOrNull { it.id == selectedProviderId || it.id == selectedProviderId.removePrefix("source:") }?.count
                 } else null
-                provCount ?: lastKnownPagedTotal.takeIf { it > 0 }
-                    ?: visibleEnrichedState.value.tree.countForCategory("all")
+                provCount ?: (lastKnownPagedTotal.takeIf { it > 0 }
+                    ?: visibleEnrichedState.value.tree.countForCategory("all"))
+                        ?.let { (it - mergedCopyCount).coerceAtLeast(filteredChannels.size) }
                     ?: filteredChannels.size
             }
             else -> visibleEnrichedState.value.tree.countForCategory(selectedCategoryId)
@@ -2562,8 +2626,8 @@ fun LiveTvScreen(
         sourcesVariants = emptyList()
         try {
             sourcesVariants = withContext(Dispatchers.IO) {
-                val targetId = channel.source.epgId?.takeIf { it.isNotBlank() }
-                    ?: channel.source.tvgName?.takeIf { it.isNotBlank() }
+                // Same identity as the merged "All channels" list, so every hidden copy shows up.
+                val targetId = com.arflix.tv.data.repository.IptvChannelMerge.key(channel.source.epgId, channel.source.tvgName)
                 val candidates = viewModel.iptvRepository.pagedChannelVariants(targetId)
                     .mapIndexed { index, source -> source.enrichForFastStartup(index + 1) }
                     .filterNot { isRestrictedPlaylistGroup(it, hiddenGroupSet + restrictedGroupSet) }
@@ -3824,8 +3888,7 @@ fun LiveTvScreen(
                 val channel = playingChannel?.takeIf { it.id == failedId } ?: return@LaunchedEffect
                 val copies = withContext(Dispatchers.IO) {
                     runCatching {
-                        val key = channel.source.epgId?.takeIf { it.isNotBlank() }
-                            ?: channel.source.tvgName?.takeIf { it.isNotBlank() }
+                        val key = com.arflix.tv.data.repository.IptvChannelMerge.key(channel.source.epgId, channel.source.tvgName)
                         viewModel.iptvRepository.pagedChannelVariants(key)
                             .filterNot { isRestrictedPlaylistGroup(it, hiddenGroupSet + restrictedGroupSet) }
                     }.getOrDefault(emptyList())
@@ -5940,6 +6003,7 @@ fun LiveTvScreen(
                     failed = sourcesFailed,
                     currentChannel = sourcesChannel,
                     variants = sourcesVariants,
+                    sourceNames = if (providerFilters.size > 2) providerFilters.associate { it.id to it.label } else emptyMap(),
                     onPick = { variant ->
                         sourcesChannel = null
                         if (variant.id != playingChannelId) {
@@ -6447,7 +6511,9 @@ fun FullscreenSourcesOverlay(
     currentChannel: EnrichedChannel?,
     variants: List<EnrichedChannel>,
     onPick: (EnrichedChannel) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    /** Source (playlist/portal) id to name, when there is more than one source. */
+    sourceNames: Map<String, String> = emptyMap(),
 ) {
     val transition = remember { MutableTransitionState(false) }
     transition.targetState = visible
@@ -6595,8 +6661,11 @@ fun FullscreenSourcesOverlay(
 
                                         val groupName = variant.source.group.takeIf { it.isNotBlank() }
                                             ?: stringResource(R.string.live_cat_ungrouped)
+                                        // Which source this copy comes from, so the user can see
+                                        // and pick the provider (issue #1058).
+                                        val sourceName = sourceNames[channelPlaylistId(variant.id)]?.takeIf { it.isNotBlank() }
                                         androidx.tv.material3.Text(
-                                            text = groupName,
+                                            text = if (sourceName != null) "$sourceName · $groupName" else groupName,
                                             color = if (isFocused) Color(0xFF616161) else Color(0xFF9E9E9E),
                                             fontSize = 12.sp,
                                             maxLines = 1,
