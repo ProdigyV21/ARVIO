@@ -5,7 +5,6 @@ import { linearTiming, TransitionSeries } from "@remotion/transitions";
 import { fade } from "@remotion/transitions/fade";
 import { slide } from "@remotion/transitions/slide";
 import {
-  BigScreen,
   Everywhere,
   Intro,
   Outro,
@@ -19,7 +18,13 @@ import {
   OwnSources,
   Sports,
 } from "./scenes2";
-import { CalendarFull, DetailsFull, PlayerFull, SeriesFull } from "./scenes3";
+import {
+  CalendarFull,
+  DetailsBoth,
+  HomeOpen,
+  PlayerFull,
+  SeriesFull,
+} from "./scenes3";
 import { loadBrandFonts } from "./theme";
 import { easeInOut } from "./primitives";
 
@@ -30,8 +35,8 @@ const timing = linearTiming({ durationInFrames: T, easing: easeInOut });
 
 export const SCENES = [
   { id: "Intro", C: Intro, d: 42 },
-  { id: "BigScreen", C: BigScreen, d: 105 },
-  { id: "DetailsFull", C: DetailsFull, d: 105 },
+  { id: "HomeOpen", C: HomeOpen, d: 125 },
+  { id: "Details", C: DetailsBoth, d: 98 },
   { id: "SeriesFull", C: SeriesFull, d: 75 },
   { id: "LiveTv", C: LiveTv, d: 115 },
   { id: "PlayerFull", C: PlayerFull, d: 75 },

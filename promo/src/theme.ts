@@ -60,6 +60,7 @@ export const SCREENS = {
   tvClipCalendar: "screens/tv/clip-calendar.mp4",
   tvClipLiveTvPlayer: "screens/tv/clip-livetv-player.mp4",
   tvClipSubtitles: "screens/tv/clip-subtitles.mp4",
+  phoneClipHome: "screens/phone/clip-home.mp4",
   phoneClipDetails: "screens/phone/clip-details.mp4",
   tvClipMusic: "screens/tv/clip-music.mp4",
   tvClipLiveTv: "screens/tv/clip-livetv.mp4",

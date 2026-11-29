@@ -1,6 +1,13 @@
 import React from "react";
-import { AbsoluteFill, interpolate, useCurrentFrame, useVideoConfig } from "remotion";
-import { Kicker, Screen, clamp, ease, easeInOut } from "./primitives";
+import {
+  AbsoluteFill,
+  interpolate,
+  spring,
+  useCurrentFrame,
+  useVideoConfig,
+} from "remotion";
+import { Phone } from "./devices";
+import { Backdrop, Headline, Kicker, Screen, clamp, ease, easeInOut } from "./primitives";
 import { C, DISPLAY, SCREENS } from "./theme";
 
 /**
@@ -15,7 +22,8 @@ const FullBleed: React.FC<{
   accent: string;
   zoom?: [number, number];
   top?: boolean;
-}> = ({ src, trimBefore, kicker, title, accent, zoom = [1.0, 1.06], top = false }) => {
+  shade?: boolean;
+}> = ({ src, trimBefore, kicker, title, accent, zoom = [1.0, 1.06], top = false, shade = false }) => {
   const frame = useCurrentFrame();
   const { durationInFrames } = useVideoConfig();
   const scale = interpolate(frame, [0, durationInFrames], zoom, {
@@ -28,6 +36,14 @@ const FullBleed: React.FC<{
       <AbsoluteFill style={{ scale: String(scale) }}>
         <Screen src={src} trimBefore={trimBefore} />
       </AbsoluteFill>
+      {shade && (
+        <AbsoluteFill
+          style={{
+            background:
+              "linear-gradient(0deg, rgba(5,7,7,1) 0%, rgba(5,7,7,0.97) 24%, rgba(5,7,7,0) 38%)",
+          }}
+        />
+      )}
       <div
         style={{
           position: "absolute",
@@ -65,16 +81,6 @@ const FullBleed: React.FC<{
   );
 };
 
-export const DetailsFull: React.FC = () => (
-  <FullBleed
-    src={SCREENS.tvClipDetails}
-    trimBefore={30}
-    kicker="Discover"
-    title="Every title,"
-    accent="beautifully told."
-  />
-);
-
 export const SeriesFull: React.FC = () => (
   <FullBleed
     src={SCREENS.tvClipDetailsSeries}
@@ -108,3 +114,84 @@ export const PlayerFull: React.FC = () => (
   />
 );
 
+
+/* Opening: the TV home fills the screen, then pulls back into a TV with the phone beside it. */
+export const HomeOpen: React.FC = () => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const pull = interpolate(frame, [18, 52], [0, 1], { ...clamp, easing: easeInOut });
+  const scale = 1 - 0.3 * pull;
+  const ty = 70 * pull;
+  const tx = -150 * pull;
+  const radius = 28 * pull;
+  const phone = spring({ frame: frame - 40, fps, config: { damping: 18, stiffness: 90 } });
+  const drift = interpolate(frame, [52, 130], [0, -12], clamp);
+  return (
+    <AbsoluteFill style={{ background: C.bg }}>
+      <Backdrop intensity={pull} />
+      <AbsoluteFill style={{ alignItems: "center", paddingTop: 50, opacity: pull }}>
+        <Kicker delay={44}>Android TV · Google TV · Fire TV · Phone</Kicker>
+        <div style={{ height: 18 }} />
+        <Headline text="Everything you watch. *One home.*" align="center" size={76} delay={46} />
+      </AbsoluteFill>
+      <AbsoluteFill
+        style={{
+          scale: String(scale),
+          translate: `${tx}px ${ty + drift}px`,
+          borderRadius: radius,
+          overflow: "hidden",
+          boxShadow: `0 ${60 * pull}px ${140 * pull}px rgba(0,0,0,${0.6 * pull}), 0 0 0 ${10 * pull}px #0b0d0d, 0 0 0 ${11 * pull}px rgba(255,255,255,0.08)`,
+        }}
+      >
+        <Screen src={SCREENS.tvClipHero} trimBefore={10} />
+      </AbsoluteFill>
+      <div
+        style={{
+          position: "absolute",
+          right: 90,
+          top: 250,
+          translate: `${(1 - phone) * 700}px ${-drift}px`,
+          rotate: `${4 * phone}deg`,
+        }}
+      >
+        <Phone width={360} aspect={2400 / 1080}>
+          <Screen src={SCREENS.phoneClipHome} trimBefore={30} />
+        </Phone>
+      </div>
+    </AbsoluteFill>
+  );
+};
+
+/* Details: TV details page scrolling, with the phone details page beside it. */
+export const DetailsBoth: React.FC = () => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const phone = spring({ frame: frame - 8, fps, config: { damping: 18, stiffness: 90 } });
+  const drift = interpolate(frame, [0, 110], [10, -14], clamp);
+  return (
+    <AbsoluteFill>
+      <FullBleed
+        src={SCREENS.tvClipDetails}
+        trimBefore={140}
+        shade
+        zoom={[1.06, 1.0]}
+        kicker="Discover"
+        title="Every title,"
+        accent="beautifully told."
+      />
+      <div
+        style={{
+          position: "absolute",
+          right: 90,
+          top: 110,
+          translate: `${(1 - phone) * 700}px ${drift}px`,
+          rotate: `${3 * phone}deg`,
+        }}
+      >
+        <Phone width={330} aspect={2400 / 1080}>
+          <Screen src={SCREENS.phoneClipDetails} trimBefore={150} />
+        </Phone>
+      </div>
+    </AbsoluteFill>
+  );
+};
