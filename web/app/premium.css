@@ -252,6 +252,10 @@
 .premium-offer-artwork::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, #11141600 35%, #111416 100%); }
 .premium-offer-lead { margin: 0 0 16px; color: #aab0b6; font-size: 14px; line-height: 1.6; }
 .premium-offer-video { display: block; width: 100%; aspect-ratio: 16 / 9; border: 1px solid #2e3337; border-radius: 10px; background: #000; object-fit: cover; }
+.premium-offer-features { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 18px; padding: 0; list-style: none; }
+.premium-offer-features li { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 9px 11px; border: 1px solid #2a3034; border-radius: 10px; background: #171b1e; color: #e6e9eb; font-size: 13px; font-weight: 600; line-height: 1.3; }
+.premium-offer-features li svg { flex: none; color: var(--accent, #00d588); }
+.premium-offer-features li.wide { grid-column: 1 / -1; font-weight: 500; color: #c3c9ce; }
 .premium-offer-plans { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .premium-offer-plans.single { grid-template-columns: minmax(0, 1fr); }
 .premium-offer-plan { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 16px; border: 1px solid #33383c; border-radius: 12px; background: #15191b; }
@@ -277,7 +281,8 @@
 @media (max-width: 560px) {
   .premium-offer { padding: 20px 16px; }
   .premium-offer-artwork { height: 140px; margin: -20px -16px 14px; }
-  .premium-offer-plans { grid-template-columns: minmax(0, 1fr); } }
+  .premium-offer-plans { grid-template-columns: minmax(0, 1fr); }
+  .premium-offer-features { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* Member notices: grace banner, first-days checklist, what's new. */
 .member-grace { border-color: #6b5a2c; background: #221d10f2; color: #f3e6c2; }
