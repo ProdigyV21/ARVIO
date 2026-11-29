@@ -126,7 +126,18 @@ class SportsGuideTest {
         assertEquals(GuideSport.FOOTBALL, GuideSport.fromText("UEFA Champions League"))
         assertEquals(GuideSport.BOXING, GuideSport.fromText("Boxing"))
         assertEquals(GuideSport.MMA, GuideSport.fromText("UFC 310"))
+        assertEquals(GuideSport.WRESTLING, GuideSport.fromText("WWE SmackDown"))
+        assertEquals(GuideSport.TABLE_TENNIS, GuideSport.fromText("WTT Champions: table tennis"))
+        assertEquals(GuideSport.TENNIS, GuideSport.fromText("ATP Finals"))
+        assertEquals(GuideSport.BASEBALL, GuideSport.fromText("MLB: Yankees vs Red Sox"))
         assertNull(GuideSport.fromText("Generic event"))
+    }
+    @Test fun railListsTheMostWatchedSportsEvenWithoutGames() {
+        val rail = sportsRailOptions(listOf(GuideSport.SNOOKER))
+        assertEquals(GuideSport.railOrder, rail.take(GuideSport.railOrder.size))
+        assertTrue(GuideSport.BASEBALL in rail && GuideSport.WRESTLING in rail)
+        assertEquals(GuideSport.SNOOKER, rail.last())
+        assertEquals(20, GuideSport.railOrder.distinct().size)
     }
     @Test fun midnightWindowUsesDeviceZoneNotUtcAndDoesNotInventLiveStatus() {
         val start = Instant.parse("2026-09-11T01:00:00Z").toEpochMilli()

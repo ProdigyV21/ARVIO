@@ -216,8 +216,8 @@ class SportsHubTest {
 
     @Test
     fun kickboxingAndReplaysStayOutOfBoxing() {
-        assertEquals(GuideSport.MMA, GuideSport.fromText("Eleven Sport Fighting Kick Boxing"))
-        assertEquals(GuideSport.MMA, GuideSport.fromText("Glory Kickboxing 99"))
+        assertEquals(GuideSport.KICKBOXING, GuideSport.fromText("Eleven Sport Fighting Kick Boxing"))
+        assertEquals(GuideSport.KICKBOXING, GuideSport.fromText("Glory Kickboxing 99"))
         assertEquals(GuideSport.BOXING, GuideSport.fromText("Boxing: Usyk vs Fury"))
         assertTrue(nonEvent.containsMatchIn("IT: Eleven Sport Fighting Kick Boxing Live + Replica"))
     }
