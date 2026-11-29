@@ -58,6 +58,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -403,18 +404,23 @@ internal fun SportsGuidePane(
                 val item = layout.visibleItemsInfo.firstOrNull { it.index == index }
                 val first = layout.visibleItemsInfo.firstOrNull()
                 val last = layout.visibleItemsInfo.lastOrNull()
+                // Keep the target inside the content padding, not just inside the viewport:
+                // the padding is the room the focused card's lift and ring need, so a card
+                // parked against the row's clipped edge would lose part of its focus ring.
+                val start = layout.viewportStartOffset + layout.beforeContentPadding
+                val end = layout.viewportEndOffset - layout.afterContentPadding
                 if (item == null && first != null && last != null && index in (first.index - 2)..(last.index + 2)) {
                     // The next card just past the edge: glide by a card instead of jumping a
                     // whole screen, as for a card that is partly in view.
                     val step = last.size + layout.mainAxisItemSpacing
-                    val delta = if (index > last.index) last.offset + (index - last.index) * step + last.size - layout.viewportEndOffset
-                    else first.offset - (first.index - index) * step - layout.viewportStartOffset
+                    val delta = if (index > last.index) last.offset + (index - last.index) * step + last.size - end
+                    else first.offset - (first.index - index) * step - start
                     state.animateScrollBy(delta.toFloat(), tween(100))
                 } else if (item == null) state.scrollToItem(index)
                 else {
                     val delta = when {
-                        item.offset < layout.viewportStartOffset -> item.offset - layout.viewportStartOffset
-                        item.offset + item.size > layout.viewportEndOffset -> item.offset + item.size - layout.viewportEndOffset
+                        item.offset < start -> item.offset - start
+                        item.offset + item.size > end -> item.offset + item.size - end
                         else -> 0
                     }
                     if (delta != 0) state.animateScrollBy(delta.toFloat(), tween(100))
@@ -672,6 +678,11 @@ internal fun SportsGuidePane(
         val width = cardWidth - 4.dp
         androidx.compose.ui.unit.DpSize(width, width * 9f / 16f)
     }
+    // Room around each row for the focused card's lift (scale plus the spring's overshoot)
+    // and its focus ring, so neither is clipped at the row's edges. Wide cards on a large
+    // TV grow by more than a fixed padding. The outer padding gives back what the inner
+    // padding takes, so the first card still lines up with the row title.
+    val cardRowPadding = remember(cardWidth, touch) { sportsCardRowPadding(cardWidth, cardArtSize.height, touch) }
     Row(Modifier.fillMaxSize()) {
     if (showRail) SportsRail(
         title = stringResource(R.string.live_quick_sports),
@@ -921,7 +932,8 @@ internal fun SportsGuidePane(
                     val eventKeys = keysByRow.getValue(row.id)
                     // Inner padding leaves room for the focused card's lift without clipping;
                     // the outer padding shrinks by the same amount so cards stay aligned.
-                    LazyRow(Modifier.padding(horizontal = 8.dp), state = rowState, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                    LazyRow(Modifier.padding(horizontal = cardRowPadding.outer), state = rowState,
+                        contentPadding = PaddingValues(horizontal = cardRowPadding.horizontal, vertical = cardRowPadding.vertical),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         itemsIndexed(row.events, key = { index, _ -> eventKeys[index] }, contentType = { _, _ -> "sports-card" }) { index, event ->
                             val itemRequester = remember { FocusRequester() }
@@ -1632,6 +1644,25 @@ private fun FormBadge(result: String) {
     Box(Modifier.padding(start = 4.dp).size(20.dp).clip(RoundedCornerShape(4.dp)).background(background), contentAlignment = Alignment.Center) {
         Text(result, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
     }
+}
+
+/** Padding around a row of Sports cards: [outer] outside the row's clip, the rest inside it. */
+internal data class SportsCardRowPadding(val outer: Dp, val horizontal: Dp, val vertical: Dp)
+
+/** The row inset that keeps cards aligned with their row title: outer + horizontal. */
+internal val SportsCardRowInset = 18.dp
+
+/**
+ * How much room a row needs so the focused card (scaled by [SPORTS_CARD_FOCUS_SCALE],
+ * plus up to ~2% spring overshoot) and its focus ring stay fully visible.
+ * [artHeight] is the card's picture; its caption and padding add about 34.dp.
+ */
+internal fun sportsCardRowPadding(cardWidth: Dp, artHeight: Dp, touch: Boolean): SportsCardRowPadding {
+    if (touch) return SportsCardRowPadding(outer = 8.dp, horizontal = 10.dp, vertical = 8.dp)
+    val grow = (SPORTS_CARD_FOCUS_SCALE - 1f) / 2f + .01f
+    val horizontal = maxOf(10.dp, cardWidth * grow + 4.dp)
+    val vertical = maxOf(8.dp, (artHeight + 34.dp) * grow + 4.dp)
+    return SportsCardRowPadding(outer = (SportsCardRowInset - horizontal).coerceAtLeast(0.dp), horizontal = horizontal, vertical = vertical)
 }
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)

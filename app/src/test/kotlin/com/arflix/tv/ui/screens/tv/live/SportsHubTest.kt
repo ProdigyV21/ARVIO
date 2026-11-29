@@ -278,4 +278,16 @@ class SportsHubTest {
         val ordinary = IptvProgram("Arsenal vs Chelsea", startUtcMillis = now, endUtcMillis = now + 1)
         assertTrue(ordinary === sportsListingProgramme(ordinary))
     }
+
+    @Test fun focusedCardFitsInsideItsRow() {
+        for (width in listOf(157f, 237f, 400f)) {
+            val cardWidth = androidx.compose.ui.unit.Dp(width)
+            val artHeight = cardWidth * 9f / 16f
+            val padding = sportsCardRowPadding(cardWidth, artHeight, touch = false)
+            val grow = (SPORTS_CARD_FOCUS_SCALE - 1f) / 2f
+            assertTrue(padding.horizontal >= cardWidth * grow + androidx.compose.ui.unit.Dp(2f))
+            assertTrue(padding.vertical >= (artHeight + androidx.compose.ui.unit.Dp(34f)) * grow + androidx.compose.ui.unit.Dp(2f))
+            assertEquals(SportsCardRowInset.value, maxOf(SportsCardRowInset, padding.outer + padding.horizontal).value, 0.01f)
+        }
+    }
 }
