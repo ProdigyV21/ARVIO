@@ -356,9 +356,6 @@ internal fun SportsGuidePane(
     val scope = rememberCoroutineScope()
     var navigationJob by remember { mutableStateOf<Job?>(null) }
     var navigationTarget by remember { mutableStateOf<Pair<Int, Int>?>(null) }
-    // The list row the vertical scroll last went to, and that scroll's job.
-    val verticalRow = remember { intArrayOf(-1) }
-    val verticalJob = remember { arrayOfNulls<Job>(1) }
     var handledFocusSignal by remember { mutableIntStateOf(0) }
     fun leaveCards() {
         navigationJob?.cancel()
@@ -426,23 +423,14 @@ internal fun SportsGuidePane(
             // Scrolling may continue after focus moves; new keys replace this job.
             // On a TV the focused row moves to the top, so no half row (captions without
             // their cards) is left showing under the preview.
-            // The vertical glide runs on its own job, started only when the row changes.
-            // Left/Right used to cancel it half way (each key replaces this job) and then
-            // start it again from there, so the whole row jumped a bit on the first
-            // Left/Right after reaching a new row.
-            val listIndex = rowIndex + listOffset[0]
-            if (verticalRow[0] != listIndex || verticalJob[0]?.isActive != true && touchUi) {
-                verticalRow[0] = listIndex
-                verticalJob[0]?.cancel()
-                verticalJob[0] = scope.launch {
-                    if (touchUi) reveal(listState, listIndex)
-                    else {
-                        // After focus has moved: focus's own bring-into-view scroll would
-                        // otherwise cancel this one and leave a half row on top.
-                        withFrameNanos { }
-                        withFrameNanos { }
-                        listState.animateScrollToItem(listIndex)
-                    }
+            launch {
+                if (touchUi) reveal(listState, rowIndex + listOffset[0])
+                else {
+                    // After focus has moved: focus's own bring-into-view scroll would
+                    // otherwise cancel this one and leave a half row on top.
+                    withFrameNanos { }
+                    withFrameNanos { }
+                    listState.animateScrollToItem(rowIndex + listOffset[0])
                 }
             }
             if (visibleRow == null) withFrameNanos { }
@@ -510,12 +498,11 @@ internal fun SportsGuidePane(
     val pinnedRows = remember { arrayOfNulls<Any>(1) }
     if (!touch && lastCard[0] < 0 && pinnedRows[0] !== rows) {
         pinnedRows[0] = rows
-        if (rows.isNotEmpty()) { listState.requestScrollToItem(0); verticalRow[0] = -1 }
+        if (rows.isNotEmpty()) listState.requestScrollToItem(0)
     }
     LaunchedEffect(rows) {
         if (scrollTopPending) {
             scrollTopPending = false
-            verticalJob[0]?.cancel(); verticalRow[0] = -1
             runCatching { listState.scrollToItem(0) }
             rowStates.values.forEach { runCatching { it.scrollToItem(0) } }
         }
@@ -924,10 +911,11 @@ internal fun SportsGuidePane(
                     rowStates[row.id] = rowState
                     onDispose { rowStates.remove(row.id) }
                 }
-                // Rows fade in and glide to their new place when the schedule refreshes,
-                // instead of jumping.
+                // Rows fade in when the schedule refreshes. On a phone they also glide to their
+                // new place. On a TV the glide made the focused row dip and spring back on
+                // Left/Right (D-pad scrolling re-places it), so rows there move without it.
                 Column(Modifier.animateItem(fadeInSpec = tween(220), fadeOutSpec = null,
-                    placementSpec = androidx.compose.animation.core.spring(dampingRatio = .9f, stiffness = 380f,
+                    placementSpec = if (!touch) null else androidx.compose.animation.core.spring(dampingRatio = .9f, stiffness = 380f,
                         visibilityThreshold = androidx.compose.ui.unit.IntOffset(1, 1)))) {
                     SportsRowTitle(row.title, row.total, touch)
                     val eventKeys = keysByRow.getValue(row.id)
