@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="music_stop_close">Parar e fechar</string>
+    <string name="music_sources_title">Fontes de música</string>
+    <string name="music_sources_desc">Os add-ons e servidores usados para reproduzir músicas</string>
+    <string name="music_sources_none">Nenhuma fonte adicionada</string>
+    <string name="music_remove">Remover</string>
+    <string name="music_cache_clear">Limpar cache de músicas</string>
+    <string name="music_cache_desc">As músicas ficam neste dispositivo à medida que são reproduzidas, para que você possa avançar sem esperar. O limite é de %1$s, e as mais antigas são removidas primeiro.</string>
+    <plurals name="music_track_count">
+        <item quantity="one">%d música</item>
+        <item quantity="other">%d músicas</item>
+    </plurals>
+    <plurals name="music_import_done">
+        <item quantity="one">%1$d playlist importada. Encontramos %2$d de %3$d músicas nas suas fontes.</item>
+        <item quantity="other">%1$d playlists importadas. Encontramos %2$d de %3$d músicas nas suas fontes.</item>
+    </plurals>
+    <string name="music_preparing">Preparando a música…</string>
+    <string name="music_preparing_slow">A música ainda está sendo preparada. Alguns add-ons buscam a música na primeira reprodução, o que pode levar um ou dois minutos.</string>
+    <string name="music_error_addon_timeout">O add-on demorou demais para preparar esta música. Ela pode estar pronta se você tentar de novo em um minuto.</string>
+    <string name="music_error_addon_code">O add-on não conseguiu preparar esta música (erro %1$d). Tente de novo em um minuto.</string>
+    <string name="music_error_addon">O add-on não conseguiu preparar esta música. Tente de novo em um minuto.</string>
+    <string name="music_error_stream">O servidor de música não conseguiu enviar esta faixa. Tente de novo ou escolha outra música.</string>
+    <string name="music_error_offline">Não foi possível acessar a fonte de música. Verifique a conexão com a internet.</string>
+    <string name="music_error_not_found">Nenhuma das suas fontes tem \"%1$s\".</string>
+    <string name="music_error_format">Este dispositivo não consegue reproduzir o formato de áudio desta música.</string>
+    <string name="music_error_other">Não foi possível reproduzir esta música.</string>
+    <string name="music_tv_sources_hint">Os add-ons de música que você adiciona no celular também aparecem nesta TV. Você também pode adicionar uma fonte aqui com o controle remoto.</string>
+    <string name="navigation_show_music_phone">Mostrar Música em celulares e tablets</string>
+    <string name="navigation_show_music_tv">Mostrar Música na TV</string>
+    <string name="settings_desc_music">A aba Música em celulares e tablets, suas fontes e o cache de músicas</string>
+</resources>
