@@ -6,6 +6,7 @@ const MAX_AGE = 24 * 60 * 60_000;
 const LIVE_STALE_MS = 15 * 60_000;
 const { FEEDS, fetchFeed, mergeFixtures } = require('./_sports-supplement');
 const { gameId, fetchGame } = require('./_sports-game');
+const { teamQuery, fetchTeam, getBadges } = require('./_sports-team');
 
 function image(value) {
   if (typeof value !== 'string' || value.length > 2048) return null;
@@ -264,6 +265,11 @@ async function getGameDetails(dependencies, game) {
   return cachedResource(deps, `game-v1:${game.source}:${game.feed || ''}:${game.id}`, refresh, options => fetchGame(options, game));
 }
 
+/** A followed team's page, refreshed hourly and shared by every viewer of that team. */
+async function getTeamPage(dependencies, query) {
+  return cachedResource(dependencies, `team-v1:${query.sport || 'any'}:${query.key}`.slice(0, 200), 3600_000, options => fetchTeam(options, query));
+}
+
 async function getMetadata(dependencies) {
   if (!dependencies.supplemental) return getPrimaryMetadata(dependencies);
   const [primary, extra] = await Promise.all([getPrimaryMetadata(dependencies), supplementalMetadata(dependencies)]);
@@ -313,6 +319,20 @@ function createHandler(dependencies) {
           body: JSON.stringify(details) };
         return { statusCode: 503, headers: { ...headers, 'cache-control': 'no-store', 'retry-after': '60' }, body: '{"error":"Game details are temporarily unavailable"}' };
       }
+      const teamParameter = event.queryStringParameters?.team;
+      if (teamParameter !== undefined) {
+        const query = teamQuery(teamParameter);
+        if (!query) return { statusCode: 400, headers: { ...headers, 'cache-control': 'no-store' }, body: '{"error":"Unsupported team"}' };
+        const page = await getTeamPage(deps, query);
+        if (page) return { statusCode: 200, headers: { ...headers, 'cache-control': 'public, max-age=600, s-maxage=1800' }, body: JSON.stringify(page) };
+        return { statusCode: 503, headers: { ...headers, 'cache-control': 'no-store', 'retry-after': '60' }, body: '{"error":"Team details are temporarily unavailable"}' };
+      }
+      const badgesParameter = event.queryStringParameters?.badges;
+      if (badgesParameter !== undefined) {
+        if (typeof badgesParameter !== 'string' || badgesParameter.length > 2400) return { statusCode: 400, headers: { ...headers, 'cache-control': 'no-store' }, body: '{"error":"Unsupported badges"}' };
+        const payload = await getBadges(deps, badgesParameter.split('|'));
+        return { statusCode: 200, headers: { ...headers, 'cache-control': 'public, max-age=3600, s-maxage=86400' }, body: JSON.stringify(payload) };
+      }
       if (event.queryStringParameters?.scores !== undefined) {
         const payload = await getMetadata(deps);
         if (payload) return { statusCode: 200, headers: { ...headers, 'cache-control': 'public, max-age=30, s-maxage=60' },
@@ -326,4 +346,4 @@ function createHandler(dependencies) {
     return { statusCode: 503, headers: { ...headers, 'cache-control': 'no-store', 'retry-after': '60', 'x-artwork-status': state }, body: '{"error":"Sports artwork is temporarily unavailable"}' };
   };
 }
-module.exports = { normalizeEvent, eventStatus, fetchFixtures, fetchLive, getMetadata, getDayMetadata, getGameDetails, requestedDay, scoresSlice, createHandler };
+module.exports = { normalizeEvent, eventStatus, fetchFixtures, fetchLive, getMetadata, getDayMetadata, getGameDetails, getTeamPage, requestedDay, scoresSlice, createHandler };

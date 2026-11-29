@@ -337,4 +337,18 @@
     <string name="sports_your_teams_empty">Ahora no hay partidos de los equipos que sigues. Abre cualquier partido y elige Seguir.</string>
     <string name="sports_live_status">En directo</string>
     <string name="subtitle_track_number">Pista %1$d</string>
+    <string name="sports_team_pages">Páginas de equipos</string>
+    <string name="sports_team_upcoming">Próximos partidos</string>
+    <string name="sports_team_results">Últimos resultados</string>
+    <string name="sports_team_standings">Clasificación</string>
+    <string name="sports_team_played">PJ</string>
+    <string name="sports_team_diff">DG</string>
+    <string name="sports_team_points">Pts</string>
+    <string name="sports_team_loading">Cargando equipo…</string>
+    <string name="sports_team_notfound">Aún no hay detalles de este equipo.</string>
+    <string name="sports_team_none">Sigue a un equipo desde cualquier partido para ver aquí su clasificación y próximos partidos.</string>
+    <string name="sports_team_home">Local</string>
+    <string name="sports_team_away">Visitante</string>
+    <string name="sports_team_nogames">No hay próximos partidos</string>
+    <string name="sports_team_position">Posición</string>
 </resources>

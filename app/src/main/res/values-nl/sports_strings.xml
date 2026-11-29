@@ -60,4 +60,18 @@
     <string name="sports_all_sources">Alle bronnen</string>
     <string name="sports_your_teams_empty">Nu geen wedstrijden van teams die je volgt. Open een wedstrijd en kies Volgen.</string>
     <string name="sports_live_status">Nu live</string>
+    <string name="sports_team_pages">Teampagina\'s</string>
+    <string name="sports_team_upcoming">Komende wedstrijden</string>
+    <string name="sports_team_results">Laatste uitslagen</string>
+    <string name="sports_team_standings">Stand</string>
+    <string name="sports_team_played">G</string>
+    <string name="sports_team_diff">DS</string>
+    <string name="sports_team_points">Ptn</string>
+    <string name="sports_team_loading">Team laden…</string>
+    <string name="sports_team_notfound">Nog geen gegevens gevonden voor dit team.</string>
+    <string name="sports_team_none">Volg een team vanuit een wedstrijd om hier de stand en komende wedstrijden te zien.</string>
+    <string name="sports_team_home">Thuis</string>
+    <string name="sports_team_away">Uit</string>
+    <string name="sports_team_nogames">Geen komende wedstrijden bekend</string>
+    <string name="sports_team_position">Positie</string>
 </resources>
