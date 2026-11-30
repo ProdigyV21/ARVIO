@@ -1574,5 +1574,6 @@
   "Clear filter": "Počisti filter",
   "No categories match \"{value0}\".": "Nobena kategorija se ne ujema z »{value0}«.",
   "Chromecast": "Chromecast",
-  "This browser can't play some sources, so ARVIO tries the next one.": "Ta brskalnik ne more predvajati nekaterih virov, zato ARVIO poskusi naslednjega."
+  "This browser can't play some sources, so ARVIO tries the next one.": "Ta brskalnik ne more predvajati nekaterih virov, zato ARVIO poskusi naslednjega.",
+  "Already have an account? Sign in": "Že imate račun? Prijavite se"
 }

@@ -1437,5 +1437,6 @@
   "Clear filter": "Limpar filtro",
   "No categories match \"{value0}\".": "Nenhuma categoria corresponde a \"{value0}\".",
   "Chromecast": "Chromecast",
-  "This browser can't play some sources, so ARVIO tries the next one.": "Este navegador não consegue reproduzir algumas fontes, então o ARVIO tenta a próxima."
+  "This browser can't play some sources, so ARVIO tries the next one.": "Este navegador não consegue reproduzir algumas fontes, então o ARVIO tenta a próxima.",
+  "Already have an account? Sign in": "Já tem uma conta? Entrar"
 }
