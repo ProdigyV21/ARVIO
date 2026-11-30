@@ -318,3 +318,5 @@ footer small{grid-column:1/-1;font-size:13px;line-height:1.7}
 .hero-tour-link{font-size:14px;color:var(--soft);text-underline-offset:4px;margin-left:6px}
 .hero-tour-link:hover{color:var(--ink)}
 .community-copy h2{font-size:clamp(38px,4vw,72px)}
+/* Four feature tabs fit as a 2x2 grid on phones instead of running off the screen. */
+@media (max-width:720px){.feature-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;box-sizing:border-box;border-radius:24px}.feature-tabs button{padding:10px 12px}}
