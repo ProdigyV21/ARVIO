@@ -1017,7 +1017,8 @@ function renderDirectory(localeKey, isHome = false) {
   <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${copy.title}"><meta name="twitter:description" content="${copy.description}"><meta name="twitter:image" content="${baseUrl}/assets/arvio-social.webp">
   <script type="application/ld+json">${json}</script>
   ${isHome ? languageRedirectScript() : ""}
-  <script defer src="/assets/premium-journey.js?v=2"></script>${premiumHome ? '\n  <script defer src="/assets/premium-pricing.js?v=1"></script>' : ""}
+  <script defer src="/assets/premium-journey.js?v=2"></script>
+  <script defer src="/assets/support-nudge.js?v=1"></script>${premiumHome ? '\n  <script defer src="/assets/premium-pricing.js?v=1"></script>' : ""}
 </head>
 <body>
   ${header(localeKey, key)}
