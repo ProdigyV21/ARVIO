@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="live_timeshift_behind">%1$s achter live</string>
+    <string name="live_timeshift_setting">Live tv pauzeren</string>
+    <string name="live_timeshift_setting_desc">Bewaart de laatste minuten van de zender die je kijkt op de opslag van dit apparaat, zodat je kunt pauzeren, terugspoelen en weer bijkomen. Werkt op zenders die geen HLS zijn (de meeste .ts-streams). Gebruikt ongeveer 2 GB per uur HD. Geldt vanaf de volgende zender die je kiest.</string>
+    <string name="live_timeshift_off">Uit</string>
+    <string name="live_timeshift_minutes">%1$d min</string>
+</resources>

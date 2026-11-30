@@ -380,6 +380,8 @@ internal const val MUSIC_CACHE_ROW = 71
 /** Settings > Playback: how far ahead films and episodes, and Live TV, read. */
 internal const val VOD_BUFFER_ROW = 72
 internal const val LIVE_BUFFER_ROW = 73
+/** Settings > Playback: Live TV timeshift (pause live TV) length, or off. */
+internal const val LIVE_TIMESHIFT_ROW = 75
 
 @Composable
 internal fun playbackBufferLabel(size: com.arflix.tv.ui.screens.player.PlaybackBufferSize): String = stringResource(
@@ -419,7 +421,7 @@ internal fun tvGeneralRowsForSection(section: String): List<Int> {
         "ai_subtitles" -> listOf(28, 29, 30, 31, 32, 33) + LIVE_AI_SUBS_ROWS
         "playback" -> listOf(10, 11, AUTO_SOURCE_FAILOVER_ROW, EXTERNAL_PLAYER_ROW, 12, 43, 44, 55) +
             (if (com.arflix.tv.ui.screens.player.preview.SEEK_THUMBNAILS_AVAILABLE) listOf(SEEK_THUMBNAILS_ROW) else emptyList()) +
-            listOf(13, 14, 34, 37, 16, 15, 40, 27, VOD_BUFFER_ROW, LIVE_BUFFER_ROW, 53, 54, 60)
+            listOf(13, 14, 34, 37, 16, 15, 40, 27, VOD_BUFFER_ROW, LIVE_BUFFER_ROW, LIVE_TIMESHIFT_ROW, 53, 54, 60)
         "appearance" -> listOf(17, 49, 50, 18, 20, 21, 24, 23, 22, 41, 46, 36, 47, 56, 57) +
             (if (com.arflix.tv.ui.components.KidsNavigation.hideLiveTv) emptyList() else listOf(58)) + 59 +
             (if (com.arflix.tv.ui.components.KidsNavigation.hideLiveTv) emptyList() else listOf(MUSIC_TAB_ROW))
@@ -1657,6 +1659,7 @@ fun SettingsScreen(
                                                 53 -> viewModel.cyclePlaybackCacheSize()
                                                 VOD_BUFFER_ROW -> com.arflix.tv.ui.screens.player.PlaybackBufferPrefs.cycleVod(context)
                                                 LIVE_BUFFER_ROW -> com.arflix.tv.ui.screens.player.PlaybackBufferPrefs.cycleLive(context)
+                                                LIVE_TIMESHIFT_ROW -> com.arflix.tv.ui.screens.tv.live.LiveTimeshiftPrefs.cycle(context)
                                                 54 -> viewModel.clearPlaybackCache()
                                                 60 -> showPlaybackCompatibility = true
                                                 55 -> viewModel.setShowAddonStreamDetails(!uiState.showAddonStreamDetails)
@@ -7216,6 +7219,7 @@ private fun tvSettingsFocusedHelp(section: String, focusedIndex: Int): TvSetting
             53, 54 -> TvSettingsHelp(stringResource(R.string.playback_cache_size), stringResource(R.string.settings_help_playback_cache_desc))
             VOD_BUFFER_ROW -> TvSettingsHelp(stringResource(R.string.playback_buffer_vod), stringResource(R.string.playback_buffer_vod_desc))
             LIVE_BUFFER_ROW -> TvSettingsHelp(stringResource(R.string.playback_buffer_live), stringResource(R.string.playback_buffer_live_desc))
+            LIVE_TIMESHIFT_ROW -> TvSettingsHelp(stringResource(R.string.live_timeshift_setting), stringResource(R.string.live_timeshift_setting_desc))
             else -> TvSettingsHelp(stringResource(R.string.playback), stringResource(R.string.settings_help_playback_desc))
         }
         "appearance" -> TvSettingsHelp(stringResource(R.string.interface_label), stringResource(R.string.settings_help_interface_desc))
@@ -7662,6 +7666,19 @@ private fun TvGeneralSettingsRows(
                         value = playbackBufferLabel(size),
                         isFocused = focusedIndex == localIndex,
                         onClick = { com.arflix.tv.ui.screens.player.PlaybackBufferPrefs.cycleLive(bufferContext) },
+                        modifier = Modifier.settingsFocusSlot(localIndex)
+                    )
+                }
+                LIVE_TIMESHIFT_ROW -> {
+                    val timeshiftContext = LocalContext.current
+                    val minutes by remember(timeshiftContext) { com.arflix.tv.ui.screens.tv.live.LiveTimeshiftPrefs.minutes(timeshiftContext) }.collectAsState()
+                    SettingsRow(
+                        icon = Icons.Default.LiveTv,
+                        title = stringResource(R.string.live_timeshift_setting),
+                        subtitle = stringResource(R.string.live_timeshift_setting_desc),
+                        value = if (minutes <= 0) stringResource(R.string.live_timeshift_off) else stringResource(R.string.live_timeshift_minutes, minutes),
+                        isFocused = focusedIndex == localIndex,
+                        onClick = { com.arflix.tv.ui.screens.tv.live.LiveTimeshiftPrefs.cycle(timeshiftContext) },
                         modifier = Modifier.settingsFocusSlot(localIndex)
                     )
                 }

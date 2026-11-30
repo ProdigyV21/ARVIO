@@ -150,6 +150,8 @@ fun FullscreenHud(
     sleepActive: Boolean = false,
     /** Bumped when a list opened from the controls (subtitles, audio) closes: focus returns to its button. */
     refocusSignal: Int = 0,
+    /** Live timeshift (disk buffer) of the playing channel, when it runs: adds rewind, forward and Back to live. */
+    timeshift: LiveTimeshift? = null,
     modifier: Modifier = Modifier,
 ) {
     var visible by remember { mutableStateOf(true) }
@@ -371,10 +373,18 @@ fun FullscreenHud(
             // Elapsed time passed on current show
             var frozenElapsedMs by remember(channel?.id, now?.startUtcMillis) { mutableStateOf<Long?>(null) }
 
+            // Read with the clock, so the delay behind live counts up once a second while paused.
+            val timeshiftBehindMs = remember(clockMillis, pokeSignal, isPlaying) {
+                if (isCatchupMode) null else timeshift?.behindLiveMs()
+            }
+            val behindLive = (timeshiftBehindMs ?: 0L) > LiveTimeshift.LIVE_THRESHOLD_MS
+            val canSeek = seekable || timeshiftBehindMs != null
+            val canForward = forwardEnabled || behindLive
+
             val currentElapsedShowMs = if (isCatchupMode) {
                 playbackPositionMs
             } else if (now != null && now.startUtcMillis > 0L) {
-                (clockMillis - now.startUtcMillis).coerceAtLeast(0L)
+                (clockMillis - now.startUtcMillis - (timeshiftBehindMs ?: 0L)).coerceAtLeast(0L)
             } else {
                 playbackPositionMs
             }
@@ -452,7 +462,17 @@ fun FullscreenHud(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
                                 // Paused is no longer live, so the badge goes with it.
-                                if (!isCatchupMode && localIsPlaying) PlayerLiveBadge(stringResource(R.string.live_badge_live))
+                                if (!isCatchupMode && localIsPlaying && !behindLive) PlayerLiveBadge(stringResource(R.string.live_badge_live))
+                                if (behindLive) {
+                                    Text(
+                                        text = stringResource(R.string.live_timeshift_behind, formatPlaybackDuration(timeshiftBehindMs ?: 0L)),
+                                        style = LiveType.TimeMono.copy(
+                                            color = Color.White,
+                                            fontSize = 14.sp,
+                                            fontWeight = FontWeight.Bold,
+                                        ),
+                                    )
+                                }
                                 val isMobile = onBackClick != null || LocalConfiguration.current.screenWidthDp < 600
                                 if (!isMobile && channel.number > 0) {
                                     Text(
@@ -568,7 +588,7 @@ fun FullscreenHud(
                         progress = progress,
                         positionMs = elapsedShowMs,
                         durationMs = totalShowMs,
-                        onSeekToPosition = onSeekToPosition?.takeIf { seekable },
+                        onSeekToPosition = onSeekToPosition?.takeIf { canSeek },
                         onOpenQuickZap = onOpenQuickZap,
                         onScrubbingChanged = { scrubbing = it },
                     )
@@ -610,7 +630,7 @@ fun FullscreenHud(
                                     label = stringResource(R.string.live_cd_previous_channel),
                                     onClick = { onPreviousCatchupClick?.invoke() },
                                 )
-                                if (seekable) {
+                                if (canSeek) {
                                     PlayerActionButton(
                                         icon = Icons.Filled.Replay10,
                                         label = stringResource(R.string.live_player_back_10),
@@ -627,7 +647,7 @@ fun FullscreenHud(
                                         onPlayPauseClick?.invoke()
                                     },
                                 )
-                                if (forwardEnabled) {
+                                if (canForward) {
                                     PlayerActionButton(
                                         icon = Icons.Filled.Forward10,
                                         label = stringResource(R.string.live_player_forward_10),
@@ -651,7 +671,7 @@ fun FullscreenHud(
                                 ),
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
-                                if (isCatchupMode) {
+                                if (isCatchupMode || behindLive) {
                                     PlayerChipButton(
                                         modifier = Modifier.align(Alignment.CenterVertically),
                                         icon = Icons.Filled.FiberManualRecord,

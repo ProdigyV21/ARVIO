@@ -130,6 +130,7 @@ import com.arflix.tv.ui.screens.player.subtitles.RTL_LANGUAGES
 import com.arflix.tv.ui.screens.tv.live.aisubs.GeminiCaptionTranslator
 import com.arflix.tv.ui.screens.tv.live.aisubs.GeminiSegmentEngine
 import com.arflix.tv.ui.screens.tv.live.aisubs.LiveTapExtractorsFactory
+import com.arflix.tv.ui.screens.tv.live.aisubs.LiveTapSinks
 import com.arflix.tv.ui.screens.tv.live.aisubs.LiveAiSubsPrefs
 import com.arflix.tv.ui.screens.tv.live.aisubs.LiveAiSubsSettings
 import com.arflix.tv.ui.screens.tv.live.aisubs.LiveAiSubsStatus
@@ -3385,6 +3386,7 @@ fun LiveTvScreen(
     val livePlaybackBufferProfile = remember(context) { liveBufferProfileFor(context) }
     val liveLoadControl = remember(livePlaybackBufferProfile) { buildLiveLoadControl(livePlaybackBufferProfile) }
     val exoPlayer = remember(liveLoadControl) { buildLiveExoPlayer(context, mediaSourceFactory, liveLoadControl) }
+    val liveTimeshift = remember(exoPlayer) { LiveTimeshift(context, exoPlayer) }
 
     val liveNetwork = rememberIptvNetworkWatch()
     val liveStreamGate = remember(exoPlayer) {
@@ -3403,6 +3405,7 @@ fun LiveTvScreen(
     }
     DisposableEffect(exoPlayer, iptvHttpClient) {
         onDispose {
+            liveTimeshift.release()
             exoPlayer.release()
             liveStreamGate.close()
             playbackConnections.cancelAllAsync(iptvHttpClient)
@@ -3787,6 +3790,7 @@ fun LiveTvScreen(
         playerIsBuffering = true
         exoPlayer.stop()
         exoPlayer.clearMediaItems()
+        liveTimeshift.close()
         liveAccountBusy = null
         liveReadySinceMs = null
         val streamSession = liveStreamGate.openSession()
@@ -3841,16 +3845,32 @@ fun LiveTvScreen(
                 .setLoadErrorHandlingPolicy(IptvLoadErrorHandlingPolicy())
                 .createMediaSource(mediaItem)
         } else {
-            DefaultMediaSourceFactory(context, LiveTapExtractorsFactory(iptvExtractorsFactory(), liveTapSinks))
-                .setDataSourceFactory(sourceDataFactory)
-                .setLoadErrorHandlingPolicy(
-                    IptvLoadErrorHandlingPolicy(
-                        liveMidStreamDrop(
-                            mediaItem, streamSession != null, liveStreamGate.panelCheckAllowed, isCatchup = playingCatchupProgram != null,
-                            isStalker = playingChannel?.source?.id?.startsWith("stalker:") == true,
-                        )
-                    )
-                ).createMediaSource(mediaItem)
+            val midStreamDrop = liveMidStreamDrop(
+                mediaItem, streamSession != null, liveStreamGate.panelCheckAllowed, isCatchup = playingCatchupProgram != null,
+                isStalker = playingChannel?.source?.id?.startsWith("stalker:") == true,
+            )
+            val buildProgressive = { dataFactory: androidx.media3.datasource.DataSource.Factory, sinks: LiveTapSinks ->
+                DefaultMediaSourceFactory(context, LiveTapExtractorsFactory(iptvExtractorsFactory(), sinks))
+                    .setDataSourceFactory(dataFactory)
+                    .setLoadErrorHandlingPolicy(IptvLoadErrorHandlingPolicy(midStreamDrop))
+                    .createMediaSource(mediaItem)
+            }
+            // Timeshift (issue #1010): plain live channels play through a disk buffer that keeps recording while paused.
+            val timeshiftSource = if (playingCatchupProgram == null && drmInfo == null) {
+                var firstSinks: LiveTapSinks? = liveTapSinks
+                liveTimeshift.begin(sourceDataFactory, stream, reconnect = streamSession == null) { dataFactory ->
+                    val sinks = firstSinks ?: run {
+                        liveAiSession.onNewSource()
+                        liveAiSession.pipeline.newSinks()
+                    }
+                    firstSinks = null
+                    buildProgressive(dataFactory, sinks)
+                }
+            } else {
+                liveTimeshift.close()
+                null
+            }
+            timeshiftSource ?: buildProgressive(sourceDataFactory, liveTapSinks)
         }
         if (initialPositionMs > 0L) exoPlayer.setMediaSource(source, initialPositionMs)
         else exoPlayer.setMediaSource(source)
@@ -3984,6 +4004,14 @@ fun LiveTvScreen(
                 playerPositionMs
             }
             val boundedTarget = targetMs.coerceIn(0L, currentElapsed)
+            // Inside the timeshift buffer the bar moves around the recording on disk.
+            val timeshiftStart = liveTimeshift.startTimeMs().takeIf { liveTimeshift.isActive }
+            if (timeshiftStart != null && currentNow != null && currentNow.startUtcMillis > 0L &&
+                currentNow.startUtcMillis + boundedTarget >= timeshiftStart) {
+                liveTimeshift.seekToWallTime(currentNow.startUtcMillis + boundedTarget)
+                hudPokeSignal++
+                return
+            }
             if (boundedTarget >= currentElapsed) {
                 hudPokeSignal++
                 return
@@ -5325,6 +5353,12 @@ fun LiveTvScreen(
                                     }
                                 }
                             }
+                            if (firstPress && playingCatchupProgram == null && liveTimeshift.isActive &&
+                                handleTimeshiftKey(ev.nativeKeyEvent.keyCode, exoPlayer, liveTimeshift)) {
+                                playerPlayWhenReady = exoPlayer.playWhenReady
+                                hudPokeSignal++
+                                return@onPreviewKeyEvent true
+                            }
                             if (firstPress) {
                                 digitForTvKeyCode(ev.nativeKeyEvent.keyCode)?.let { digit ->
                                     hudPokeSignal++
@@ -5554,12 +5588,22 @@ fun LiveTvScreen(
                                 hudPokeSignal++
                             }
                         },
-                        onRewindClick = {
+                        onRewindClick = rewind@{
+                            if (playingCatchupProgram == null && liveTimeshift.isActive) {
+                                liveTimeshift.seekBy(-LiveTimeshift.SEEK_STEP_MS)
+                                hudPokeSignal++
+                                return@rewind
+                            }
                             val currentElapsed = programmePlaybackPosition(playingCatchupProgram != null,
                                 playerPositionMs, currentNowNext?.now, System.currentTimeMillis())
                             seekToPosition((currentElapsed - 10_000L).coerceAtLeast(0L))
                         },
-                        onFastForwardClick = {
+                        onFastForwardClick = forward@{
+                            if (playingCatchupProgram == null && liveTimeshift.isActive) {
+                                liveTimeshift.seekBy(LiveTimeshift.SEEK_STEP_MS)
+                                hudPokeSignal++
+                                return@forward
+                            }
                             val currentElapsed = programmePlaybackPosition(playingCatchupProgram != null,
                                 playerPositionMs, currentNowNext?.now, System.currentTimeMillis())
                             seekToPosition(currentElapsed + 10_000L)
@@ -5619,7 +5663,10 @@ fun LiveTvScreen(
                                 hudPokeSignal++
                             }
                         },
-                        onGoLiveClick = { returnCatchupToLive() },
+                        onGoLiveClick = {
+                            if (playingCatchupProgram != null) returnCatchupToLive() else liveTimeshift.goLive()
+                            hudPokeSignal++
+                        },
                         onSeekToPosition = { targetMs ->
                             seekToPosition(targetMs)
                         },
@@ -5633,6 +5680,7 @@ fun LiveTvScreen(
                         },
                         hideSignal = hudHideSignal,
                         refocusSignal = hudRefocusSignal,
+                        timeshift = liveTimeshift.takeIf { playingCatchupProgram == null },
                         // On a remote the controls wait for OK; on a touch device
                         // a tap is the only way to reach them, so they stay part
                         // of what a tap brings up, exactly as before.
