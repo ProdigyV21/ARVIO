@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_team_pages">Schede delle squadre</string>
+    <string name="sports_team_upcoming">Prossime partite</string>
+    <string name="sports_team_results">Ultimi risultati</string>
+    <string name="sports_team_standings">Classifica</string>
+    <string name="sports_team_played">PG</string>
+    <string name="sports_team_diff">DR</string>
+    <string name="sports_team_points">Pt</string>
+    <string name="sports_team_loading">Caricamento squadra…</string>
+    <string name="sports_team_notfound">Non ci sono ancora dettagli per questa squadra.</string>
+    <string name="sports_team_none">Segui una squadra da qualsiasi partita per vedere qui la classifica e le prossime partite.</string>
+    <string name="sports_team_home">In casa</string>
+    <string name="sports_team_away">In trasferta</string>
+    <string name="sports_team_nogames">Nessuna prossima partita in programma</string>
+    <string name="sports_team_position">Posizione</string>
+</resources>
