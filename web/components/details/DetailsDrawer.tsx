@@ -8,6 +8,7 @@ import { createPortal } from "react-dom";
 import { MediaCard } from "@/components/media/MediaCard";
 import { RailScroller } from "@/components/media/RailScroller";
 import { premiumAllows } from "@/lib/premiumGate";
+import { guestBrowsingAvailable } from "@/lib/guestBrowsing";
 import { relaySupportsTraktLink, simklRedirectUrl, traktLinkUrl, traktPageViaSimkl } from "@/lib/externalLinks";
 import { getContinueWatching, saveWatchedState } from "@/lib/cloud";
 import { parseDebridStream } from "@/lib/debrid";
@@ -106,6 +107,9 @@ type AutoplayRequest = { resumeSeconds: number };
 function DetailsView({ item }: { item: MediaItem }) {
   const translateUi = useTranslation();
   const { streams, playStream, selectedEpisode, activeProfile, activeStream, addons: installedAddons, loadEpisodeStreams, openDetails, closeDetails, playTrailer, setToast, settings, watchlist, refreshData, busy, isWatched, markWatchedLocally, toggleWatchlist, mdblistConnected, continueWatching } = useAppPick("streams", "playStream", "selectedEpisode", "activeProfile", "activeStream", "addons", "loadEpisodeStreams", "openDetails", "closeDetails", "playTrailer", "setToast", "settings", "watchlist", "refreshData", "busy", "isWatched", "markWatchedLocally", "toggleWatchlist", "mdblistConnected", "continueWatching");
+  // Guests (no account): no sources, watchlist or watched state to manage. Play asks for an account.
+  const { auth } = useAppPick("auth");
+  const guest = guestBrowsingAvailable(Boolean(auth));
   const [detailsItem, setDetailsItem] = useState<MediaItem>(item);
   const [detailsLoading, setDetailsLoading] = useState(false);
   const [reviews, setReviews] = useState<ReviewInfo[]>([]);
@@ -515,13 +519,13 @@ function DetailsView({ item }: { item: MediaItem }) {
             {appLink ? (
               <a href={appLink} className="secondary text-button detail-app-button"><Smartphone size={18} /> {translateUi("Open in {value0}", { value0: "ARVIO" })}</a>
             ) : null}
-            <button type="button" className="secondary text-button" onClick={openSources}><Folder size={18} /> {translateUi("Sources")}</button>
-            {inWatchlist ? (
+            {!guest && <button type="button" className="secondary text-button" onClick={openSources}><Folder size={18} /> {translateUi("Sources")}</button>}
+            {guest ? null : inWatchlist ? (
               <button type="button" className="secondary text-button" onClick={() => void toggleWatchlist(displayItem)}><Trash2 size={18} /> {translateUi(" Remove")}</button>
             ) : (
               <button type="button" className="secondary text-button" onClick={() => void toggleWatchlist(displayItem)}><Bookmark size={18} /> {translateUi(" Watchlist")}</button>
             )}
-            <button type="button" className={`secondary text-button ${detailWatched ? "is-active" : ""}`} onClick={() => void markWatched()}><BadgeCheck size={18} /> {detailWatched ? translateUi("Watched") : translateUi("Mark Watched")}</button>
+            {!guest && <button type="button" className={`secondary text-button ${detailWatched ? "is-active" : ""}`} onClick={() => void markWatched()}><BadgeCheck size={18} /> {detailWatched ? translateUi("Watched") : translateUi("Mark Watched")}</button>}
             {displayItem.trailerUrl && (
               <button type="button" className="secondary text-button detail-trailer" onClick={() => void playTrailer(displayItem)}>
                 <Play size={18} fill="currentColor" /> {translateUi("Trailer")}</button>
@@ -531,7 +535,7 @@ function DetailsView({ item }: { item: MediaItem }) {
             <a href={simklUrl} target="_blank" rel="noopener noreferrer" className="detail-link">{translateUi("View on Simkl")}</a>
             <a href={traktPage ?? traktLinkUrl(displayItem, relayTraktLink)} target="_blank" rel="noopener noreferrer" className="detail-link">{translateUi("View on Trakt")}</a>
           </div>
-          {!streams.length && !isTv && busy !== "Finding sources" && (
+          {!guest && !streams.length && !isTv && busy !== "Finding sources" && (
             <p className="detail-action-hint">{translateUi("Sources will appear here when an installed addon returns results.")}</p>
           )}
         </section>

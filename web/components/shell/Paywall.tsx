@@ -18,7 +18,7 @@ import { EntitlementContext } from "@/lib/entitlementContext";
 import { ENTITLEMENT_REFRESH_EVENT } from "@/lib/entitlement";
 import { MembershipCheckout } from "./MembershipCheckout";
 import { WebFeaturePreview } from "./WebFeaturePreview";
-import { PremiumOffer } from "./PremiumOffer";
+import { GuestPremiumOffer, PremiumOffer } from "./PremiumOffer";
 import { MemberNotices } from "./MemberNotices";
 import { setPremiumGate, type PremiumIntent } from "@/lib/premiumGate";
 import { clearStreamTicket, refreshStreamTicket } from "@/lib/streamTicket";
@@ -167,6 +167,8 @@ export function EntitlementGate({ children }: { children: React.ReactNode }) {
   return <EntitlementContext.Provider value={access}>
     {children}
     <MemberNotices state={access} account={accountId} />
+    {/* Guests (no account yet): Play asks for an account first, then Premium. */}
+    {offer && !accountId && <GuestPremiumOffer intent={offer.intent} onClose={() => setOffer(null)} />}
     {offer && accountId && <PremiumOffer
       intent={offer.intent}
       state={access}

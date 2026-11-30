@@ -1576,5 +1576,6 @@
   "Clear filter": "Fjern filter",
   "No categories match \"{value0}\".": "Ingen kategorier samsvarer med «{value0}».",
   "Chromecast": "Chromecast",
-  "This browser can't play some sources, so ARVIO tries the next one.": "Denne nettleseren kan ikke spille av enkelte kilder, så ARVIO prøver den neste."
+  "This browser can't play some sources, so ARVIO tries the next one.": "Denne nettleseren kan ikke spille av enkelte kilder, så ARVIO prøver den neste.",
+  "Already have an account? Sign in": "Har du allerede en konto? Logg inn"
 }

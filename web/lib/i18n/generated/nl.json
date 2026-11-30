@@ -1530,5 +1530,6 @@
   "Clear filter": "Filter wissen",
   "No categories match \"{value0}\".": "Geen categorieën gevonden voor \"{value0}\".",
   "Chromecast": "Chromecast",
-  "This browser can't play some sources, so ARVIO tries the next one.": "Deze browser kan sommige bronnen niet afspelen, dus ARVIO probeert de volgende."
+  "This browser can't play some sources, so ARVIO tries the next one.": "Deze browser kan sommige bronnen niet afspelen, dus ARVIO probeert de volgende.",
+  "Already have an account? Sign in": "Heb je al een account? Inloggen"
 }

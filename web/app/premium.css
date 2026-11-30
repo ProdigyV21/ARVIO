@@ -312,3 +312,21 @@
 }
 .paywall-primary:disabled { opacity: .6; cursor: wait; }
 .membership-inline-hint .membership-currency-note { margin-top: 0; color: #8f8f8f; }
+
+/* Guest browsing: the offer's account step and the sign-in link. */
+.premium-offer-guest .premium-offer-steps { margin: 4px 0 12px; }
+.premium-offer-signin { display: block; width: 100%; min-height: 44px; margin: 12px 0 0; padding: 10px; border: 0; border-radius: 10px; background: transparent; color: #9adebf; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.premium-offer-signin:focus-visible { background: #17201c; text-decoration: underline; }
+@media (hover: hover) and (pointer: fine) { .premium-offer-signin:hover { background: #17201c; text-decoration: underline; } }
+.guest-signin { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 16px; border: 0; border-radius: 999px; background: #f4f5f6; color: #0b0d0e; font: inherit; font-size: 14px; font-weight: 650; cursor: pointer; white-space: nowrap; }
+.guest-signin:focus-visible { background: #fff; outline: 2px solid var(--accent, #00d588); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) { .guest-signin:hover { background: #fff; } }
+.guest-brand { display: flex; align-items: center; gap: 10px; }
+.guest-brand .guest-wordmark { height: 20px; width: auto; }
+.guest-banner { position: fixed; z-index: 40; left: 0; right: 0; bottom: max(20px, env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 14px; width: max-content; max-width: calc(100vw - 32px); margin-inline: auto; padding-block: 8px; padding-inline: 18px 8px; border: 1px solid #2b3a33; border-radius: 999px; background: #101614f2; color: #d4eade; font-size: 14px; box-shadow: 0 12px 40px #000a; backdrop-filter: blur(12px); }
+@media (max-width: 680px) { .guest-banner { bottom: calc(76px + env(safe-area-inset-bottom)); font-size: 13px; gap: 10px; padding-inline: 14px 6px; } }
+.guest-banner p { display: flex; align-items: center; gap: 8px; margin: 0; }
+.guest-banner p svg { flex: none; color: var(--accent, #00d588); }
+.guest-banner-signin { display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 14px; border: 1px solid #87bb9f; border-radius: 999px; background: transparent; color: #e7f4ec; font: inherit; font-size: 13px; font-weight: 650; cursor: pointer; white-space: nowrap; }
+.guest-banner-signin:focus-visible { background: #203b2e; }
+@media (hover: hover) and (pointer: fine) { .guest-banner-signin:hover { background: #203b2e; } }

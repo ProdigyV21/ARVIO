@@ -1572,5 +1572,6 @@
   "Clear filter": "پاک کردن فیلتر",
   "No categories match \"{value0}\".": "هیچ دسته‌ای با «{value0}» مطابقت ندارد.",
   "Chromecast": "Chromecast",
-  "This browser can't play some sources, so ARVIO tries the next one.": "این مرورگر نمی‌تواند برخی منابع را پخش کند، بنابراین ARVIO منبع بعدی را امتحان می‌کند."
+  "This browser can't play some sources, so ARVIO tries the next one.": "این مرورگر نمی‌تواند برخی منابع را پخش کند، بنابراین ARVIO منبع بعدی را امتحان می‌کند.",
+  "Already have an account? Sign in": "از قبل حساب دارید؟ وارد شوید"
 }

@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { useAppPick } from "@/lib/store";
 import { kidsLevelOf } from "@/lib/kids";
 import { config } from "@/lib/config";
+import { GUEST_SECTIONS, guestBrowsingAvailable } from "@/lib/guestBrowsing";
 import { ACCENTS } from "@/lib/accents";
 import { useTranslation } from "@/lib/i18n";
 import { focusAfterViewChange, installTvNav } from "@/lib/tvNav";
@@ -28,6 +29,7 @@ import { notifySectionNavigation } from "./UpdateWatcher";
 import { XboxControllerTip } from "./XboxControllerTip";
 import { OfflineNotice } from "./OfflineNotice";
 import { PremiumPurchaseIntent } from "./PremiumPurchaseIntent";
+import { GuestBanner } from "./GuestBanner";
 import { SportsReminderHost } from "./SportsReminderHost";
 import { SportsLiveHost } from "./SportsLiveHost";
 
@@ -138,7 +140,7 @@ const ShellOverlays = memo(function ShellOverlays() {
 });
 
 export function AppShell() {
-  const { auth, goToLogin, signOut, view, section, setSection, settings, selected, activeStream, activeChannel, activeProfile, closePlayer } = useAppPick("auth", "goToLogin", "signOut", "view", "section", "setSection", "settings", "selected", "activeStream", "activeChannel", "activeProfile", "closePlayer");
+  const { auth, goToLogin, signOut, view, section, setSection, settings, selected, activeStream, activeChannel, activeProfile, profiles, selectProfile, closePlayer } = useAppPick("auth", "goToLogin", "signOut", "view", "section", "setSection", "settings", "selected", "activeStream", "activeChannel", "activeProfile", "profiles", "selectProfile", "closePlayer");
   const kidsProfile = Boolean(kidsLevelOf(activeProfile));
   // A kids profile never stays on Live TV, however it got there (a saved section, a link).
   useEffect(() => {
@@ -161,6 +163,21 @@ export function AppShell() {
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  // Guest browsing (hosted, never signed in on this browser): Home, Search and
+  // title pages without an account, on a local profile. Play asks for an
+  // account and Premium (EntitlementGate).
+  const guestProfile = profiles.find((profile) => !profile.isLocked) ?? null;
+  const guest = mounted && !auth && Boolean(guestProfile) && guestBrowsingAvailable(false);
+  const guestEntering = useRef(false);
+  useEffect(() => {
+    if (!guest || view === "app" || !guestProfile || guestEntering.current) return;
+    guestEntering.current = true;
+    void selectProfile(guestProfile).finally(() => { guestEntering.current = false; });
+  }, [guest, view, guestProfile, selectProfile]);
+  useEffect(() => {
+    if (guest && !GUEST_SECTIONS.includes(section)) setSection("home");
+  }, [guest, section, setSection]);
 
   // D-pad / keyboard spatial navigation for TV browsers (Tizen, webOS, Xbox)
   // and desktop keyboards: arrows move focus, Enter activates, TV Back runs
@@ -207,9 +224,10 @@ export function AppShell() {
 
   // Show the product before requesting a login. After signing in, the app
   // opens in explore mode (see EntitlementGate).
-  if (config.paywallEnabled && !auth) {
+  if (config.paywallEnabled && !auth && !guest) {
     return <><PaywallScreen state={null} accountId={null} isSignedIn={false} onEntitled={() => {}} onConnect={goToLogin} onSignOut={signOut} /><ShellOverlays /></>;
   }
+  if (guest && view !== "app") return <ScreenLoading />;
   if (view === "login") return <><ScreenBoundary screen="login"><LoginScreen /></ScreenBoundary><ShellOverlays /></>;
 
   const accent = ACCENTS[settings.accentColor] ?? ACCENTS.arctic;
@@ -226,13 +244,13 @@ export function AppShell() {
       className={`app-shell ${settings.oledBlack ? "oled" : ""} ${settings.spoilerBlur ? "spoiler-blur" : ""}`}
       style={{ ["--accent" as string]: accent }}
     >
-      {(!activeStream || (section === "tv" && activeChannel)) && <TopNav />}
+      {(!activeStream || (section === "tv" && activeChannel)) && <TopNav guest={guest} />}
       <PartnerLinkHandler />
 
       <section className="content">
         {section === "home" && (!selected || collectionOpen) && (
           <div hidden={Boolean(selected)}>
-            <ScreenBoundary screen="home"><NoAddonsPrompt /><HomeScreen onCollectionOpenChange={setCollectionOpen} /></ScreenBoundary>
+            <ScreenBoundary screen="home">{guest ? <GuestBanner onSignIn={goToLogin} /> : <NoAddonsPrompt />}<HomeScreen onCollectionOpenChange={setCollectionOpen} /></ScreenBoundary>
           </div>
         )}
         {selected ? (
@@ -256,12 +274,12 @@ export function AppShell() {
         // Add-to-Home-Screen tip it normally hosts renders on its own.
         <HomeScreenTip playerOpen={false} />
       )}
-      {musicUsed && !kidsProfile && <ScreenBoundary screen="music-player"><MusicHost /></ScreenBoundary>}
+      {musicUsed && !kidsProfile && !guest && <ScreenBoundary screen="music-player"><MusicHost /></ScreenBoundary>}
       <ExternalPlaybackPrompt />
-      {!kidsProfile && <SportsReminderHost />}
-      {!kidsProfile && <SportsLiveHost />}
+      {!kidsProfile && !guest && <SportsReminderHost />}
+      {!kidsProfile && !guest && <SportsLiveHost />}
       <MediaContextMenu />
-      <PremiumUsage />
+      {!guest && <PremiumUsage />}
       <BackHandler />
       <Toast />
     </main>

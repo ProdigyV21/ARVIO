@@ -3,12 +3,13 @@ import "@/app/premium.css";
 import { useRegionalYearly } from "@/lib/regionalPricing";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { Cast, Download, ExternalLink, Loader2, Music, RefreshCw, Server, Trophy, Tv, Users, X } from "lucide-react";
+import { ArrowRight, Cast, Download, ExternalLink, Loader2, Music, RefreshCw, Server, Trophy, Tv, Users, X } from "lucide-react";
 import { useTranslation } from "@/lib/i18n";
 import { authClient, useAppPick } from "@/lib/store";
 import { EXIT_REASONS, fetchEntitlement, kofiYearlyUrl, submitExitSurvey, type EntitlementState, type ExitReason } from "@/lib/entitlement";
 import type { PremiumIntent } from "@/lib/premiumGate";
 import { config } from "@/lib/config";
+import { prepareGuestSignIn } from "@/lib/guestBrowsing";
 import { MembershipCheckout } from "./MembershipCheckout";
 import { AndroidAppNote, isTvClassBrowser, PayOnPhone, PremiumPlans } from "./PremiumPlans";
 
@@ -172,5 +173,66 @@ export function PremiumOffer({ intent, state, status, account, onClose, onRetry,
       {!lapsed && !tv && !artwork && config.promoVideoUrl && <video className="premium-offer-video" src={config.promoVideoUrl} poster={config.promoPosterUrl || undefined} muted playsInline controls preload="none" />}
       <p className="premium-offer-note">{translateUi("The Android and TV app stays free. Membership does not include media or subscriptions to other services.")}</p>
     </>}
+  </dialog>;
+}
+
+/**
+ * Guests (no account) who press Play: the same offer, but every plan first
+ * creates or signs in to an ARVIO account. The chosen plan and the title
+ * survive the auth round trip, so the payment step opens right after sign-in
+ * with this title behind it. Nothing plays without an account and Premium.
+ */
+export function GuestPremiumOffer({ intent, onClose }: { intent: PremiumIntent; onClose: () => void }) {
+  const translateUi = useTranslation();
+  const { selected, goToLogin } = useAppPick("selected", "goToLogin");
+  const dialog = useRef<HTMLDialogElement>(null);
+  const id = useId();
+  useRegionalYearly();
+  const title = intent === "play" ? selected?.title?.trim() || null : null;
+  const artwork = intent === "play" ? selected?.backdrop || selected?.image || null : null;
+  const heading = useHeadline(intent, title);
+  const continueTo = (plan?: "monthly" | "yearly") => {
+    prepareGuestSignIn(selected ?? null, plan);
+    goToLogin();
+  };
+
+  useEffect(() => {
+    const element = dialog.current;
+    if (element && !element.open) element.showModal();
+    return () => element?.close();
+  }, []);
+  useEffect(() => {
+    const focusPrimary = () => dialog.current?.querySelector<HTMLElement>(".premium-offer-plan .paywall-primary")?.focus({ preventScroll: true });
+    focusPrimary();
+    const frame = requestAnimationFrame(focusPrimary);
+    return () => cancelAnimationFrame(frame);
+  }, []);
+
+  return <dialog ref={dialog} className="premium-offer premium-offer-guest" aria-labelledby={`${id}-title`} data-testid="guest-premium-offer"
+    onCancel={(event) => { event.preventDefault(); onClose(); }}
+    onKeyDown={(event) => { if (event.key === "Escape" && !event.defaultPrevented) { event.preventDefault(); onClose(); } }}>
+    <button type="button" className="membership-close" aria-label={translateUi("Close")} onClick={onClose}><X size={20} /></button>
+    {artwork && <div className="premium-offer-artwork" aria-hidden="true"><img src={artwork} alt="" /></div>}
+    <h2 id={`${id}-title`}>{heading}</h2>
+    <ol className="premium-purchase-steps premium-offer-steps" aria-label={translateUi("Membership steps")}>
+      <li aria-current="step"><span>1</span>{translateUi("Account")}</li>
+      <li><span>2</span>{translateUi("Payment")}</li>
+      <li><span>3</span>{translateUi("Ready")}</li>
+    </ol>
+    <p className="premium-offer-lead">{translateUi("Sign in or create your ARVIO account, then complete payment on Ko-fi.")}</p>
+    <ul className="premium-offer-features" aria-label={translateUi("All ARVIO Web features")}>
+      <li><Tv size={16} aria-hidden />{translateUi("Live TV")}</li>
+      <li><Trophy size={16} aria-hidden />{translateUi("Sports")}</li>
+      <li><Music size={16} aria-hidden />{translateUi("Music")}</li>
+      <li><Download size={16} aria-hidden />{translateUi("Downloads")}</li>
+      <li><Cast size={16} aria-hidden />Chromecast</li>
+      <li><Server size={16} aria-hidden />Plex · Jellyfin · Emby</li>
+    </ul>
+    <PremiumPlans action={(plan) => plan === "yearly"
+      ? <button type="button" className="paywall-primary" onClick={() => continueTo("yearly")}>{translateUi("Get the 12-month pass")} <ArrowRight size={15} /></button>
+      : <button type="button" className={kofiYearlyUrl() ? "paywall-trial" : "paywall-primary"} onClick={() => continueTo("monthly")}>{translateUi("Subscribe monthly")} <ArrowRight size={15} /></button>} />
+    <button type="button" className="premium-offer-signin" onClick={() => continueTo()}>{translateUi("Already have an account? Sign in")}</button>
+    <AndroidAppNote />
+    <p className="premium-offer-note">{translateUi("The Android and TV app stays free. Membership does not include media or subscriptions to other services.")}</p>
   </dialog>;
 }

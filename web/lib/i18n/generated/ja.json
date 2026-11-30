@@ -1574,5 +1574,6 @@
   "Clear filter": "フィルターをクリア",
   "No categories match \"{value0}\".": "「{value0}」に一致するカテゴリはありません。",
   "Chromecast": "Chromecast",
-  "This browser can't play some sources, so ARVIO tries the next one.": "このブラウザでは再生できないソースがあるため、ARVIO は次のソースを試しています。"
+  "This browser can't play some sources, so ARVIO tries the next one.": "このブラウザでは再生できないソースがあるため、ARVIO は次のソースを試しています。",
+  "Already have an account? Sign in": "アカウントをお持ちですか？サインイン"
 }
