@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="telegram_home_groups_title">Grupos na tela inicial</string>
+    <string name="telegram_home_groups_desc">Escolha grupos, canais ou Mensagens Salvas para ver os vídeos em uma seção do Telegram na tela inicial.</string>
+    <string name="telegram_home_groups_none">Nenhum</string>
+    <string name="telegram_home_groups_count">Selecionados: %1$d</string>
+    <string name="telegram_home_groups_loading">Carregando suas conversas…</string>
+    <string name="telegram_home_groups_empty">Nenhum grupo ou canal encontrado nesta conta.</string>
+    <string name="telegram_home_groups_done">Concluir</string>
+    <string name="telegram_chat_kind_saved">Suas próprias mensagens</string>
+    <string name="telegram_chat_kind_channel">Canal</string>
+    <string name="telegram_chat_kind_group">Grupo</string>
+    <string name="telegram_home_row">Telegram</string>
+    <string name="telegram_group_loading">Carregando vídeos…</string>
+    <string name="telegram_group_empty">Ainda não há vídeos nesta conversa.</string>
+    <string name="telegram_group_not_connected">O Telegram não está conectado. Conecte-o em Configurações → Telegram.</string>
+    <string name="telegram_group_load_failed">O Telegram não respondeu. Tente novamente em instantes.</string>
+    <string name="telegram_group_video_count">Vídeos: %1$d</string>
+    <string name="telegram_group_video_count_more">%1$d+ vídeos</string>
+    <string name="telegram_saved_messages">Mensagens Salvas</string>
+    <string name="telegram_group_untitled_video">Vídeo de %1$s</string>
+</resources>
