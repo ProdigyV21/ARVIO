@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cast_chooser_title">Transmitir para um dispositivo</string>
+    <string name="cast_chooser_search_again">Buscar novamente</string>
+    <string name="cast_chooser_searching">Procurando TVs nesta rede Wi-Fi…</string>
+    <string name="cast_chooser_none_found">Nenhuma TV encontrada. Confira se o celular e a TV estão na mesma rede Wi-Fi e se a transmissão (DLNA / Chromecast) está ativada na TV.</string>
+    <string name="cast_chooser_cancel">Cancelar</string>
+    <string name="cast_error_local_source">Esta fonte é reproduzida pelo celular e não pode ser transmitida. Escolha uma fonte direta ou debrid.</string>
+    <string name="cast_error_format_refused">A TV recusou este formato de vídeo</string>
+    <string name="cast_error_no_playback">A TV aceitou o vídeo, mas não iniciou a reprodução</string>
+</resources>
