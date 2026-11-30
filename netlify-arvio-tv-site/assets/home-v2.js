@@ -51,7 +51,8 @@ async function swapImage(element, src, alt, isCurrent) {
 const features = {
   library:{title:'Everything you saved.\nRight where it belongs.',copy:'Watchlists, personal lists and home servers. Browse your collections in one place, with layouts that feel at home on TV.',src:'/assets/screenshots-v2/tv/03-library.webp',alt:'ARVIO TV library with watchlists, personal lists and home servers',number:'01'},
   live:{title:'Your channels.\nA guide that feels right.',copy:'Bring your M3U or Xtream playlist. Explore channels, see what’s on next and keep your favorites close, all with your remote.',src:'/assets/screenshots-v2/tv/05-tv.webp',alt:'ARVIO live TV guide with channel listings and programme information',number:'02'},
-  sports:{title:'Stay close\nto the action.',copy:'Browse sports and upcoming highlights in a dedicated view. Connect your own supported live TV sources to watch.',src:'/assets/screenshots-v2/tv/06-sports.webp',alt:'ARVIO sports page with featured channels and upcoming highlights',number:'03'}
+  sports:{title:'Stay close\nto the action.',copy:'Browse sports and upcoming highlights in a dedicated view. Connect your own supported live TV sources to watch.',src:'/assets/screenshots-v2/tv/06-sports.webp',alt:'ARVIO sports page with featured channels and upcoming highlights',number:'03'},
+  music:{title:'Your music.\nNext to everything else.',copy:'Search artists, albums and songs, follow the charts in your country and build your own playlists, with synced lyrics, a queue and a sleep timer. Music plays from your own music server or compatible addons.',src:'/assets/screenshots-v2/feature/music.webp',alt:'ARVIO Music on a phone with an album, music home and the player',number:'04'}
 };
 const featureTabs = [...document.querySelectorAll('[data-feature]')];
 let featureRequest = 0;
