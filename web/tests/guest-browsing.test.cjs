@@ -56,3 +56,20 @@ test('the shell lets guests in, and Play asks for an account before Premium', ()
   assert.ok(!guestOffer.includes('MembershipCheckout'), 'guests never reach payment without an account');
   assert.match(guestOffer, /prepareGuestSignIn\(selected \?\? null, plan\)/);
 });
+
+test('a signed-out browser forgets the previous account before the store reads it, and only then', () => {
+  const make = (entries) => { const map = new Map(Object.entries(entries)); return { map, getItem: (k) => map.has(k) ? map.get(k) : null, removeItem: (k) => map.delete(k) }; };
+  const account = { 'arvio.web.profilesOwner': '"a@example.com"', 'arvio.web.profiles': '[{"name":"Dad"}]', 'arvio.web.settings': '{}',
+    'arvio.web.installed.addons': '[]', 'arvio.web.iptv.playlists': '[]', 'arvio.web.activeProfileId': '"p1"', 'arvio.web.avatarImages': '{}',
+    'arvio.web.settings.outbox': 'pending' };
+  const { mod } = guestModule();
+  const signedOut = make(account);
+  assert.equal(mod.clearSignedOutAccountCache(signedOut), true);
+  assert.deepEqual([...signedOut.map.keys()], ['arvio.web.settings.outbox'], 'only the cached copies go; pending changes stay');
+  const signedIn = make({ ...account, 'arvio.web.supabase.session': '{"userId":"u"}' });
+  assert.equal(mod.clearSignedOutAccountCache(signedIn), false);
+  assert.equal(signedIn.map.size, 9);
+  assert.equal(guestModule({ hash: '#access_token=a&refresh_token=b' }).mod.clearSignedOutAccountCache(make(account)), false, 'returning from sign-in');
+  assert.equal(guestModule({ selfHosted: true }).mod.clearSignedOutAccountCache(make(account)), false, 'self-hosted keeps local profiles');
+  assert.equal(mod.clearSignedOutAccountCache(make({ 'arvio.web.profiles': '[]' })), false, 'never-signed-in guest data is left alone');
+});
