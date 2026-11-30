@@ -187,6 +187,12 @@ private const val LargeListMemoryFavoriteGuideLimit = 256
 internal const val IPTV_GROUP_ORDER_SCHEMA = 3
 internal const val MAX_IPTV_PLAYLISTS = 10
 
+/** Whether a playlist address carries an Xtream login in its query (get.php / player_api.php style). */
+internal fun xtreamQueryLoginPresent(queryNames: Set<String>): Boolean {
+    val names = queryNames.map { it.lowercase(java.util.Locale.US) }.toSet()
+    return names.any { it in setOf("username", "user", "uname") } && names.any { it in setOf("password", "pass", "pwd") }
+}
+
 internal fun normalizeIptvSortOrder(value: String?): String = when (value?.trim()?.lowercase()) {
     "number" -> "number"
     "name" -> "name"
@@ -8578,7 +8584,14 @@ class IptvRepository @Inject constructor(
             val downloadStart = System.currentTimeMillis()
             val url = "${creds.baseUrl}/player_api.php?username=${creds.username}&password=${creds.password}&action=get_vod_streams"
             val vod: List<XtreamVodStream> =
-                requestXtreamList(url, XtreamVodStream::class.java, client = iptvHttpClient) ?: emptyList()
+                requestXtreamList(url, XtreamVodStream::class.java, client = iptvHttpClient)
+                    ?.takeIf { it.isNotEmpty() }
+                    ?: loadXtreamListByCategory(
+                        creds = creds,
+                        action = "get_vod_streams",
+                        categoryIds = loadXtreamVodCategoriesInternal(creds, allowNetwork = true).mapNotNull { it.categoryId },
+                        itemClass = XtreamVodStream::class.java
+                    ).distinctBy { it.streamId ?: it.hashCode() }
             val elapsed = System.currentTimeMillis() - downloadStart
             System.err.println("[VOD-Cache] Downloaded ${vod.size} VOD streams in ${elapsed}ms")
 
@@ -8607,6 +8620,47 @@ class IptvRepository @Inject constructor(
             vod
         }
     }
+
+    /**
+     * Per-category fallback for panels that answer the catalog-wide
+     * get_vod_streams / get_series with an empty list (or time out on it) and
+     * only serve a category at a time - what players that browse by category
+     * ask for, so the same login "works everywhere else". Used only when the
+     * full list came back empty; the result is cached like the full list.
+     */
+    private suspend fun <T> loadXtreamListByCategory(
+        creds: XtreamCredentials,
+        action: String,
+        categoryIds: List<String>,
+        itemClass: Class<T>
+    ): List<T> {
+        val ids = categoryIds.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+        if (ids.isEmpty()) return emptyList()
+        // A panel whose categories really are empty must not be asked once per
+        // category on every title opened.
+        val attemptKey = "$action|${xtreamCacheKey(creds)}"
+        val lastEmpty = xtreamCategoryFallbackEmptyAt[attemptKey]
+        if (lastEmpty != null && System.currentTimeMillis() - lastEmpty < xtreamVodCacheMs) return emptyList()
+        System.err.println("[VOD-Cache] $action returned nothing; loading ${ids.size} categories one by one")
+        val gate = Semaphore(XTREAM_CATEGORY_FALLBACK_CONCURRENCY)
+        val items = coroutineScope {
+            ids.map { categoryId ->
+                async {
+                    gate.withPermit {
+                        val url = "${creds.baseUrl}/player_api.php?username=${creds.username}&password=${creds.password}" +
+                            "&action=$action&category_id=${java.net.URLEncoder.encode(categoryId, "UTF-8")}"
+                        requestXtreamList(url, itemClass, client = iptvHttpClient).orEmpty()
+                    }
+                }
+            }.awaitAll().flatten()
+        }
+        if (items.isEmpty()) xtreamCategoryFallbackEmptyAt[attemptKey] = System.currentTimeMillis()
+        else xtreamCategoryFallbackEmptyAt.remove(attemptKey)
+        System.err.println("[VOD-Cache] $action by category: ${items.size} items")
+        return items
+    }
+
+    private val xtreamCategoryFallbackEmptyAt = java.util.concurrent.ConcurrentHashMap<String, Long>()
 
     private suspend fun getXtreamVodStreams(
         creds: XtreamCredentials,
@@ -8658,7 +8712,14 @@ class IptvRepository @Inject constructor(
             val downloadStart = System.currentTimeMillis()
             val url = "${creds.baseUrl}/player_api.php?username=${creds.username}&password=${creds.password}&action=get_series"
             val series: List<XtreamSeriesItem> =
-                requestXtreamList(url, XtreamSeriesItem::class.java, client = iptvHttpClient) ?: emptyList()
+                requestXtreamList(url, XtreamSeriesItem::class.java, client = iptvHttpClient)
+                    ?.takeIf { it.isNotEmpty() }
+                    ?: loadXtreamListByCategory(
+                        creds = creds,
+                        action = "get_series",
+                        categoryIds = loadXtreamSeriesCategoriesInternal(creds, allowNetwork = true).mapNotNull { it.categoryId },
+                        itemClass = XtreamSeriesItem::class.java
+                    ).distinctBy { it.seriesId ?: it.hashCode() }
             val elapsed = System.currentTimeMillis() - downloadStart
             System.err.println("[VOD-Cache] Downloaded ${series.size} series in ${elapsed}ms")
 
@@ -9173,6 +9234,12 @@ class IptvRepository @Inject constructor(
         }
     }
 
+    private fun hasXtreamQueryLogin(url: String): Boolean {
+        if (url.isBlank()) return false
+        val parsed = normalizeStoredIptvUrl(url).toHttpUrlOrNull() ?: return false
+        return xtreamQueryLoginPresent(parsed.queryParameterNames)
+    }
+
     private fun resolveXtreamCredentials(url: String): XtreamCredentials? {
         if (url.isBlank()) return null
         val parsed = normalizeStoredIptvUrl(url).toHttpUrlOrNull() ?: return null
@@ -9219,6 +9286,14 @@ class IptvRepository @Inject constructor(
     }
 
     private fun resolveXtreamCredentials(playlist: IptvPlaylistEntry): XtreamCredentials? {
+        // The playlist's own login names the panel its streams (and VOD) live on.
+        // A guide URL can sit on another host - a separate EPG domain or a guide
+        // service with its own login - whose player_api has no catalog for this
+        // line; checking it first left movies and series empty while live TV
+        // still loaded through the M3U fallback.
+        if (hasXtreamQueryLogin(playlist.m3uUrl)) {
+            resolveXtreamCredentials(playlist.m3uUrl)?.let { return it }
+        }
         playlist.allEpgUrls().forEach { epgUrl ->
             resolveXtreamCredentials(epgUrl)?.let { return it }
         }
@@ -13650,6 +13725,7 @@ class IptvRepository @Inject constructor(
         const val MAX_IPTV_CACHE_BYTES = 25L * 1024L * 1024L
         val PARTIAL_PAGED_CACHE_REPAIR_COUNTS = setOf(144, 240)
         const val IPTV_USER_AGENT = "VLC/3.0.20 LibVLC/3.0.20"
+        private const val XTREAM_CATEGORY_FALLBACK_CONCURRENCY = 3
         const val BROWSER_USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
 
         // Title-cleanup regexes live in IptvTitleNormalizer so the whole
