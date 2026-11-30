@@ -1,5 +1,6 @@
 "use client";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import { clearSignedOutAccountCache } from "./guestBrowsing";
 import { LanguageProvider } from "./i18n";
 import { iptvPlaylistSignature } from "./iptv";
 import { isCurrentIptvSnapshot } from "./iptvSession";
@@ -51,6 +52,9 @@ export function AppProvider({
   initialView?: AppView;
   cloudLoginRequired?: boolean;
 }) {
+  // Before the store reads storage: a signed-out hosted browser forgets the
+  // previous account's local copies and opens as a guest (lib/guestBrowsing).
+  useState(() => clearSignedOutAccountCache());
   const core = useStoreCore(initialView);
   const {
     view, cloudProfilesHydrated, profiles, activeProfile, activeProfileId, avatarImages, manageMode, setManageMode,
