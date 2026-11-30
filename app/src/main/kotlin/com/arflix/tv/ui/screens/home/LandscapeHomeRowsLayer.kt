@@ -91,7 +91,8 @@ fun LandscapeHomeRowsLayer(
             it.id != "continue_watching" &&
                 !it.id.startsWith("collection_row_") &&
                 it.id != SportsAddonCapabilities.SPORTS_CATEGORY_ROW_ID &&
-                it.id != SportsAddonCapabilities.POPULAR_LIVE_TV_ROW_ID
+                it.id != SportsAddonCapabilities.POPULAR_LIVE_TV_ROW_ID &&
+                it.id != com.arflix.tv.data.telegram.TELEGRAM_GROUPS_ROW_ID
         }
         val firstCat = eligibleRows.getOrNull(0)
             ?.items?.filter { !it.isPlaceholder && it.id > 0 && !SportsAddonCapabilities.isSportsHomeStatus(it.status) && !SportsAddonCapabilities.isSportsLockedStatus(it.status) }?.take(6)
@@ -296,7 +297,7 @@ fun LandscapeHomeRowsLayer(
                                         showLogoImage = true,
                                         showProgress = false,
                                         showTitle = !item.collectionHideTitle,
-                                        showSubtitle = true,
+                                        showSubtitle = category.id != com.arflix.tv.data.telegram.TELEGRAM_GROUPS_ROW_ID,
                                         titleMaxLines = if (compactCatalogCards) 2 else 1,
                                         titleMinLines = if (compactCatalogCards) 2 else 1,
                                         isFocusedOverride = false,
@@ -326,7 +327,7 @@ fun LandscapeHomeRowsLayer(
                                     showLogoImage = true,
                                     showProgress = isContinueWatching,
                                     showTitle = !item.collectionHideTitle,
-                                    showSubtitle = true,
+                                    showSubtitle = category.id != com.arflix.tv.data.telegram.TELEGRAM_GROUPS_ROW_ID,
                                     titleMaxLines = if (compactCatalogCards) 2 else 1,
                                     titleMinLines = if (compactCatalogCards) 2 else 1,
                                     isFocusedOverride = false,

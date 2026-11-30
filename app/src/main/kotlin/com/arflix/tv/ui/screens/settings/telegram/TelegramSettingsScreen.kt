@@ -89,7 +89,9 @@ fun TelegramSettingsScreen(
     val authState by viewModel.authState.collectAsState()
     val cacheSizeBytes by viewModel.cacheSizeBytes.collectAsState()
     val searchOnClickOnly by viewModel.searchOnClickOnly.collectAsState()
+    val homeGroups by viewModel.homeGroups.collectAsState()
     var showDisconnectConfirm by remember { mutableStateOf(false) }
+    var showHomeGroupsPicker by remember { mutableStateOf(false) }
     val isMobile = LocalDeviceType.current.isTouchDevice()
     if (showDisconnectConfirm) {
         BackHandler { showDisconnectConfirm = false }
@@ -160,6 +162,11 @@ fun TelegramSettingsScreen(
                     firstName = state.firstName,
                     cacheSizeBytes = cacheSizeBytes,
                     searchOnClickOnly = searchOnClickOnly,
+                    homeGroupCount = homeGroups.size,
+                    onOpenHomeGroups = {
+                        viewModel.loadPickableChats()
+                        showHomeGroupsPicker = true
+                    },
                     onDisconnect = { showDisconnectConfirm = true },
                     onClearCache = { viewModel.clearCache() },
                     onToggleSearchOnClickOnly = { viewModel.setSearchOnClickOnly(!searchOnClickOnly) }
@@ -171,6 +178,16 @@ fun TelegramSettingsScreen(
             }
         }
         } // inner padded Box
+
+        if (showHomeGroupsPicker && authState is TelegramAuthState.Ready) {
+            val chats by viewModel.pickableChats.collectAsState()
+            TelegramHomeGroupsDialog(
+                chats = chats,
+                selectedIds = homeGroups.map { it.id }.toSet(),
+                onToggle = { chat, selected -> viewModel.setHomeGroupSelected(chat, selected) },
+                onDismiss = { showHomeGroupsPicker = false }
+            )
+        }
 
         if (showDisconnectConfirm) {
             DisconnectConfirmDialog(
@@ -498,6 +515,8 @@ private fun ConnectedContent(
     firstName: String,
     cacheSizeBytes: Long,
     searchOnClickOnly: Boolean,
+    homeGroupCount: Int,
+    onOpenHomeGroups: () -> Unit,
     onDisconnect: () -> Unit,
     onClearCache: () -> Unit,
     onToggleSearchOnClickOnly: () -> Unit
@@ -528,16 +547,26 @@ private fun ConnectedContent(
                     color = TextSecondary
                 )
             }
+            var disconnectFocused by remember { mutableStateOf(false) }
             Box(
                 modifier = Modifier
-                    .background(Color.White.copy(alpha = 0.08f), RoundedCornerShape(8.dp))
+                    .onFocusChanged { disconnectFocused = it.isFocused }
+                    .background(
+                        if (disconnectFocused) Pink.copy(alpha = 0.25f) else Color.White.copy(alpha = 0.08f),
+                        RoundedCornerShape(8.dp)
+                    )
+                    .border(
+                        width = 2.dp,
+                        color = if (disconnectFocused) Pink else Color.Transparent,
+                        shape = RoundedCornerShape(8.dp)
+                    )
                     .clickable { onDisconnect() }
                     .padding(horizontal = 12.dp, vertical = 8.dp)
             ) {
                 Text(
                     text = stringResource(R.string.telegram_disconnect_btn),
                     style = ArflixTypography.label.copy(fontSize = 11.sp),
-                    color = TextSecondary
+                    color = if (disconnectFocused) Pink else TextSecondary
                 )
             }
         }
@@ -548,8 +577,8 @@ private fun ConnectedContent(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable { if (cacheSizeBytes > 0L) onClearCache() }
                 .onFocusChanged { cacheFocused = it.isFocused }
+                .clickable { if (cacheSizeBytes > 0L) onClearCache() }
                 .background(
                     if (cacheFocused) Pink.copy(alpha = 0.18f) else Color.White.copy(alpha = 0.04f),
                     RoundedCornerShape(12.dp)
@@ -590,8 +619,8 @@ private fun ConnectedContent(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable { onToggleSearchOnClickOnly() }
                 .onFocusChanged { searchModeFocused = it.isFocused }
+                .clickable { onToggleSearchOnClickOnly() }
                 .background(
                     if (searchModeFocused) Pink.copy(alpha = 0.18f) else Color.White.copy(alpha = 0.04f),
                     RoundedCornerShape(12.dp)
@@ -624,6 +653,51 @@ private fun ConnectedContent(
                 color = if (searchOnClickOnly) SuccessGreen else TextSecondary
             )
         }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        var homeGroupsFocused by remember { mutableStateOf(false) }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .onFocusChanged { homeGroupsFocused = it.isFocused }
+                .clickable { onOpenHomeGroups() }
+                .background(
+                    if (homeGroupsFocused) Pink.copy(alpha = 0.18f) else Color.White.copy(alpha = 0.04f),
+                    RoundedCornerShape(12.dp)
+                )
+                .border(
+                    width = if (homeGroupsFocused) 2.dp else 1.dp,
+                    color = if (homeGroupsFocused) Pink else Color.White.copy(alpha = 0.08f),
+                    shape = RoundedCornerShape(12.dp)
+                )
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.telegram_home_groups_title),
+                    style = ArflixTypography.cardTitle.copy(fontSize = 14.sp),
+                    color = if (homeGroupsFocused) Pink else TextPrimary
+                )
+                Text(
+                    text = stringResource(R.string.telegram_home_groups_desc),
+                    style = ArflixTypography.caption.copy(fontSize = 13.sp),
+                    color = TextSecondary
+                )
+            }
+            Spacer(modifier = Modifier.width(12.dp))
+            Text(
+                text = if (homeGroupCount > 0) {
+                    stringResource(R.string.telegram_home_groups_count, homeGroupCount)
+                } else {
+                    stringResource(R.string.telegram_home_groups_none)
+                },
+                style = ArflixTypography.label.copy(fontSize = 11.sp),
+                color = if (homeGroupCount > 0) SuccessGreen else TextSecondary
+            )
+        }
     }
 }
 
@@ -648,10 +722,12 @@ private fun ErrorContent(message: String, onRetry: () -> Unit) {
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 private fun ActionButton(label: String, onClick: () -> Unit) {
+    var focused by remember { mutableStateOf(false) }
     Box(
         modifier = Modifier
-            .background(Pink.copy(alpha = 0.15f), CircleShape)
-            .border(1.dp, Pink.copy(alpha = 0.4f), CircleShape)
+            .onFocusChanged { focused = it.isFocused }
+            .background(Pink.copy(alpha = if (focused) 0.35f else 0.15f), CircleShape)
+            .border(if (focused) 2.dp else 1.dp, if (focused) Pink else Pink.copy(alpha = 0.4f), CircleShape)
             .clickable { onClick() }
             .padding(horizontal = 24.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center

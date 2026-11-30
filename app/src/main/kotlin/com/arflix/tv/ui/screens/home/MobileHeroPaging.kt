@@ -11,7 +11,8 @@ internal fun mobileHeroItems(categories: List<Category>): List<MediaItem> {
     val rows = categories.asSequence().filter {
         it.id != "continue_watching" && !it.id.startsWith("collection_row_") &&
             it.id != SportsAddonCapabilities.SPORTS_CATEGORY_ROW_ID &&
-            it.id != SportsAddonCapabilities.POPULAR_LIVE_TV_ROW_ID
+            it.id != SportsAddonCapabilities.POPULAR_LIVE_TV_ROW_ID &&
+            it.id != com.arflix.tv.data.telegram.TELEGRAM_GROUPS_ROW_ID
     }.map { category ->
         category.items.filter {
             !it.isPlaceholder && it.id > 0 && !SportsAddonCapabilities.isSportsHomeStatus(it.status) &&

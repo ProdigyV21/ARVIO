@@ -611,8 +611,14 @@ class HomeViewModel @Inject constructor(
 
     fun isCollectionItem(item: MediaItem): Boolean = item.status?.startsWith("collection:") == true
 
+    /**
+     * Cards that are not titles and open through their own handler: Sports cards and Telegram
+     * group cards (HomeScreen sends those to the group's video list). Neither feeds the hero,
+     * trailers, logos or the context menu.
+     */
     fun isSportsHomeItem(item: MediaItem): Boolean =
-        SportsAddonCapabilities.isSportsHomeStatus(item.status)
+        SportsAddonCapabilities.isSportsHomeStatus(item.status) ||
+            com.arflix.tv.data.telegram.isTelegramGroupStatus(item.status)
 
     fun withSportsHomeRows(
         categories: List<Category>,
