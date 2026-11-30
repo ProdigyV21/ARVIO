@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="live_timeshift_behind">%1$s behind live</string>
+    <string name="live_timeshift_setting">Pause live TV</string>
+    <string name="live_timeshift_setting_desc">Keeps the last minutes of the channel you watch on this device\'s storage, so you can pause, rewind and catch up again. Works on channels that are not HLS (most .ts streams). Uses about 2 GB per hour of HD. Applies from the next channel you tune.</string>
+    <string name="live_timeshift_off">Off</string>
+    <string name="live_timeshift_minutes">%1$d min</string>
+</resources>
