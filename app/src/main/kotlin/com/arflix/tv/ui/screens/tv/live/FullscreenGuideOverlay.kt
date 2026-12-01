@@ -295,7 +295,7 @@ private fun FullscreenGuideContent(
 ) {
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
-    val guideDays = remember(items) { guideDaysOf(items, ZoneId.systemDefault()) }
+    val guideDays = remember(items) { guideDaysOfItems(items, ZoneId.systemDefault()) }
     val showDays = guideDays.size > 1
     val dayFocusRequesters = remember(guideDays.size) { List(guideDays.size) { FocusRequester() } }
     val dayInView by remember(guideDays) {
@@ -847,7 +847,7 @@ internal fun guideDaysOf(starts: List<Long>, zone: ZoneId): List<GuideDay> {
     return days
 }
 
-private fun guideDaysOf(items: List<GuideProgramItem>, zone: ZoneId): List<GuideDay> =
+private fun guideDaysOfItems(items: List<GuideProgramItem>, zone: ZoneId): List<GuideDay> =
     guideDaysOf(items.map { it.program.startUtcMillis }, zone)
 
 private val guideDayWeekdayFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("EEE", Locale.getDefault())
