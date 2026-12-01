@@ -4281,6 +4281,7 @@ class StreamRepository @Inject constructor(
     }
 
     private fun shouldAvoidPlaybackProbe(url: String, stream: StreamSource): Boolean {
+        if (stream.addonId == UsenetRepository.ADDON_ID) return true
         if (isLikelyEphemeralPlaybackUrl(url, stream)) return true
         val host = try {
             java.net.URI(url).host?.lowercase(Locale.US)
@@ -4486,6 +4487,9 @@ class StreamRepository @Inject constructor(
     suspend fun canPrewarmWithoutSideEffects(stream: StreamSource): Boolean {
         val rawUrl = stream.url?.trim().orEmpty()
         if (rawUrl.isBlank()) return false
+        // Opening a Usenet stream downloads its NZB and checks articles at the provider: only
+        // for the release the user actually plays, never for every row in a source list.
+        if (stream.addonId == UsenetRepository.ADDON_ID) return false
         if (rawUrl.startsWith("magnet:", ignoreCase = true)) return false
         if (!rawUrl.startsWith("http://", ignoreCase = true) && !rawUrl.startsWith("https://", ignoreCase = true)) {
             return false

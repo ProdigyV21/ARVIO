@@ -7760,7 +7760,7 @@ private fun playbackErrorMessageFor(
     error: androidx.media3.common.PlaybackException,
     hasPlaybackStarted: Boolean
 ): PlayerMessage {
-    val reason = PlayerMessage.Res(
+    val reason: PlayerMessage = usenetFailureReason(error) ?: PlayerMessage.Res(
         when (error.errorCode) {
             androidx.media3.common.PlaybackException.ERROR_CODE_DECODER_INIT_FAILED,
             androidx.media3.common.PlaybackException.ERROR_CODE_DECODER_QUERY_FAILED,
@@ -7792,6 +7792,26 @@ private fun playbackErrorMessageFor(
         },
         listOf(reason)
     )
+}
+
+/**
+ * The app's own Usenet stream server answers a failed start with the reason as text ("password
+ * protected", "articles are gone from your provider"); show that instead of a generic HTTP error.
+ */
+private fun usenetFailureReason(error: androidx.media3.common.PlaybackException): PlayerMessage? {
+    var cause: Throwable? = error
+    while (cause != null) {
+        if (cause is androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException) {
+            val uri = cause.dataSpec.uri
+            if (uri.host == "127.0.0.1" && uri.path.orEmpty().startsWith("/usenet/")) {
+                val text = cause.responseBody.toString(Charsets.UTF_8).trim().take(200)
+                return if (text.isNotEmpty()) PlayerMessage.Raw("Usenet: $text") else null
+            }
+            return null
+        }
+        cause = cause.cause
+    }
+    return null
 }
 
 /**
