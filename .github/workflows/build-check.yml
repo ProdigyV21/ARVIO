@@ -212,3 +212,85 @@ jobs:
           path: app/build/outputs/bundle/playRelease/*.aab
           if-no-files-found: error
           retention-days: 7
+
+  play-release-smoke:
+    name: Play release smoke test (R8)
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+
+      - name: Prepare runtime configuration
+        env:
+          APP_ANON_KEY: ${{ secrets.APP_ANON_KEY }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+          TRAKT_CLIENT_ID: ${{ secrets.TRAKT_CLIENT_ID }}
+          TRAKT_CLIENT_SECRET: ${{ secrets.TRAKT_CLIENT_SECRET }}
+          MDBLIST_CLIENT_ID: ${{ secrets.MDBLIST_CLIENT_ID }}
+          TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
+          TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
+        run: |
+          printf '%s\n' \
+            "APP_ANON_KEY=$APP_ANON_KEY" \
+            "SUPABASE_URL=$SUPABASE_URL" \
+            "SUPABASE_ANON_KEY=$SUPABASE_ANON_KEY" \
+            "GOOGLE_WEB_CLIENT_ID=$GOOGLE_WEB_CLIENT_ID" \
+            "TMDB_API_KEY=$TMDB_API_KEY" \
+            "TRAKT_CLIENT_ID=$TRAKT_CLIENT_ID" \
+            "TRAKT_CLIENT_SECRET=$TRAKT_CLIENT_SECRET" \
+            "MDBLIST_CLIENT_ID=${MDBLIST_CLIENT_ID:-}" \
+            "TELEGRAM_API_ID=$TELEGRAM_API_ID" \
+            "TELEGRAM_API_HASH=$TELEGRAM_API_HASH" \
+            > secrets.properties
+
+      # Debug-signed (no keystore here) but otherwise the exact Play release R8 configuration.
+      - name: Build Play release APK (x86_64 for the emulator)
+        run: ./gradlew assemblePlayRelease -PincludeX86Abis=true -x uploadCrashlyticsMappingFilePlayRelease --no-daemon
+
+      - name: DEX size
+        run: |
+          apk=$(ls app/build/outputs/apk/play/release/*.apk | head -1)
+          unzip -l "$apk" | grep -E 'classes[0-9]*\.dex' | tee dex-size.txt
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Launch on emulator and check for crashes
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: bash scripts/ci/play-release-smoke.sh
+
+      - name: Upload smoke test output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: arvio-play-smoke-${{ github.run_id }}
+          path: |
+            smoke/
+            dex-size.txt
+            app/build/outputs/mapping/playRelease/mapping.txt
+            app/build/outputs/apk/play/release/*.apk
+          if-no-files-found: warn
+          retention-days: 7
