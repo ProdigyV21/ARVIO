@@ -76,4 +76,7 @@
     <string name="get_started_server_desc">Plex, Jellyfin veya Emby bağla</string>
     <string name="get_started_footer">Bunu daha sonra Ayarlar\'dan her zaman değiştirebilirsin.</string>
     <string name="get_started_later">Sonra</string>
+    <string name="settings_discard_changes_title">Değişiklikler silinsin mi?</string>
+    <string name="settings_keep_editing">Düzenlemeye devam et</string>
+    <string name="settings_discard">Sil</string>
 </resources>

@@ -1980,4 +1980,7 @@
     <string name="get_started_server_desc">Plex, Jellyfin oder Emby verbinden</string>
     <string name="get_started_footer">Du kannst das später jederzeit in den Einstellungen ändern.</string>
     <string name="get_started_later">Später</string>
+    <string name="settings_discard_changes_title">Änderungen verwerfen?</string>
+    <string name="settings_keep_editing">Weiter bearbeiten</string>
+    <string name="settings_discard">Verwerfen</string>
 </resources>

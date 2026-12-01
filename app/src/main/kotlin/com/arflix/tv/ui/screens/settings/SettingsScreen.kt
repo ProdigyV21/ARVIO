@@ -43,6 +43,7 @@ import android.text.InputType
 import android.text.method.PasswordTransformationMethod
 import android.os.SystemClock
 import android.view.inputmethod.InputMethodManager
+import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.alpha
@@ -12263,6 +12264,8 @@ data class InputField(
     val helper: String = "",
     val isSecret: Boolean = false,
     val singleLine: Boolean = true,
+    // Digits-only field (port, connection count): TV keyboard opens as a number pad.
+    val numeric: Boolean = false,
     val onValueChange: (String) -> Unit
 )
 
@@ -12636,19 +12639,78 @@ internal fun InputModal(
             if (edit != null) {
                 imm?.hideSoftInputFromWindow(edit.windowToken, 0)
                 edit.clearFocus()
+                // A closed field may not take focus again on its own: when Android hands focus to
+                // "the first focusable view" after clearFocus(), that used to be another field and
+                // made Up/Down jump around. Only showKeyboardFor() opens a field.
+                edit.isFocusable = false
+                edit.isFocusableInTouchMode = false
                 runCatching { imm?.restartInput(edit) }
             }
         }
-        view.requestFocus()
+        runCatching { modalFocusRequester.requestFocus() }
+    }
+
+    // Snapshot of what the dialog opened with, so Back can tell whether anything would be lost.
+    val initialValues = remember(title) { fields.map { it.value } + toggleFields.map { it.value.toString() } }
+    fun hasUnsavedChanges(): Boolean =
+        (fields.map { it.value } + toggleFields.map { it.value.toString() }) != initialValues
+    var confirmDiscard by remember(title) { mutableStateOf(false) }
+    var discardFocused by remember(title) { mutableStateOf(false) }
+
+    // Back, a click outside or the system dismiss: never throw typed input away silently.
+    fun requestClose() {
+        hideKeyboardAll()
+        if (hasUnsavedChanges()) {
+            discardFocused = false
+            confirmDiscard = true
+        } else {
+            onDismiss()
+        }
+    }
+
+    // A key can reach both the field's own key listener and the dialog's handler; act on it once.
+    val lastNavKey = remember { longArrayOf(Long.MIN_VALUE, 0L) }
+    fun alreadyHandled(eventTime: Long, keyCode: Int): Boolean {
+        if (lastNavKey[0] == eventTime && lastNavKey[1] == keyCode.toLong()) return true
+        lastNavKey[0] = eventTime
+        lastNavKey[1] = keyCode.toLong()
+        return false
     }
 
     fun showKeyboardFor(index: Int) {
         val edit = editTextRefs.getOrNull(index) ?: return
         val imm = context.getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+        edit.isFocusable = true
+        edit.isFocusableInTouchMode = true
         edit.post {
             edit.requestFocus()
+            // Type after what's already there, not in front of it.
+            edit.setSelection(edit.text?.length ?: 0)
             val shown = imm?.showSoftInput(edit, InputMethodManager.SHOW_IMPLICIT) ?: false
             if (!shown) imm?.showSoftInput(edit, InputMethodManager.SHOW_FORCED)
+        }
+    }
+
+    // Keyboard "Next"/Enter in a field: straight into the next field with the keyboard open;
+    // after the last field the keyboard closes and Save is highlighted.
+    fun advanceFrom(index: Int) {
+        phoneSlotFocused = false
+        if (index < fields.size - 1) {
+            hideKeyboardAll()
+            focusedIndex = index + 1
+            showKeyboardFor(index + 1)
+        } else {
+            hideKeyboardAll()
+            focusedIndex = fields.size + toggleFields.size + 2
+        }
+    }
+
+    fun moveFocus(delta: Int) {
+        phoneSlotFocused = false
+        val target = (focusedIndex + delta).coerceIn(0, totalItems - 1)
+        if (target != focusedIndex) {
+            if (anyEditTextFocused()) hideKeyboardAll()
+            focusedIndex = target
         }
     }
 
@@ -12676,10 +12738,7 @@ internal fun InputModal(
     }
 
     androidx.compose.ui.window.Dialog(
-        onDismissRequest = {
-            hideKeyboardAll()
-            onDismiss()
-        },
+        onDismissRequest = { if (confirmDiscard) confirmDiscard = false else requestClose() },
         properties = androidx.compose.ui.window.DialogProperties(
             dismissOnBackPress = true,
             dismissOnClickOutside = true,
@@ -12687,14 +12746,10 @@ internal fun InputModal(
         )
     ) {
         BackHandler {
-            hideKeyboardAll()
-            onDismiss()
+            if (confirmDiscard) confirmDiscard = false else requestClose()
         }
         ModalScrim(
-            onDismiss = {
-                hideKeyboardAll()
-                onDismiss()
-            }
+            onDismiss = { if (confirmDiscard) confirmDiscard = false else requestClose() }
         ) {
             Column(
                 modifier = Modifier
@@ -12711,31 +12766,34 @@ internal fun InputModal(
                     .focusRequester(modalFocusRequester)
                     .focusable()
                     .onPreviewKeyEvent { event ->
-                        if (event.type == KeyEventType.KeyDown) {
+                        if (event.type == KeyEventType.KeyDown && confirmDiscard) {
+                            // "Discard your changes?" is up: Left/Right pick, OK acts, Back keeps editing.
+                            when (event.key) {
+                                Key.DirectionLeft -> discardFocused = false
+                                Key.DirectionRight -> discardFocused = true
+                                Key.Enter, Key.DirectionCenter, Key.NumPadEnter -> {
+                                    confirmDiscard = false
+                                    if (discardFocused) onDismiss()
+                                }
+                                Key.Back, Key.Escape -> confirmDiscard = false
+                                else -> Unit
+                            }
+                            true
+                        } else if (event.type == KeyEventType.KeyDown) {
+                            if (alreadyHandled(event.nativeKeyEvent.eventTime, event.nativeKeyEvent.keyCode)) return@onPreviewKeyEvent true
                             when (event.key) {
                                 Key.Back, Key.Escape -> {
-                                    if (anyEditTextFocused()) {
-                                        hideKeyboardAll()
-                                    } else {
-                                        hideKeyboardAll()
-                                        onDismiss()
-                                    }
+                                    // First Back closes the keyboard / leaves the field, the next one asks
+                                    // before throwing typed input away.
+                                    if (anyEditTextFocused()) hideKeyboardAll() else requestClose()
                                     true
                                 }
                                 Key.DirectionUp -> {
-                                    phoneSlotFocused = false
-                                    if (focusedIndex > 0) {
-                                        if (focusedIndex < fields.size) hideKeyboardAll()
-                                        focusedIndex--
-                                    }
+                                    moveFocus(-1)
                                     true
                                 }
                                 Key.DirectionDown -> {
-                                    phoneSlotFocused = false
-                                    if (focusedIndex < totalItems - 1) {
-                                        if (focusedIndex < fields.size) hideKeyboardAll()
-                                        focusedIndex++
-                                    }
+                                    moveFocus(1)
                                     true
                                 }
                                 Key.DirectionLeft -> {
@@ -12748,10 +12806,13 @@ internal fun InputModal(
                                     if (focusedIndex == fields.size + toggleFields.size + 1) focusedIndex = fields.size + toggleFields.size + 2
                                     true
                                 }
-                                Key.Enter, Key.DirectionCenter -> {
+                                Key.Enter, Key.DirectionCenter, Key.NumPadEnter -> {
                                     when {
                                         focusedIndex in 0 until fields.size -> {
-                                            showKeyboardFor(focusedIndex)
+                                            // Enter while typing in a one-line field moves on; otherwise OK opens the field.
+                                            if (anyEditTextFocused() && event.key != Key.DirectionCenter &&
+                                                fields[focusedIndex].singleLine
+                                            ) advanceFrom(focusedIndex) else showKeyboardFor(focusedIndex)
                                             true
                                         }
                                         focusedIndex in fields.size until (fields.size + toggleFields.size) -> {
@@ -12900,8 +12961,20 @@ internal fun InputModal(
                                             setHorizontallyScrolling(field.singleLine)
                                             minLines = if (field.singleLine) 1 else 3
                                             maxLines = if (field.singleLine) 1 else 5
-                                            isFocusable = true
-                                            isFocusableInTouchMode = true
+                                            // Not focusable until OK opens it (see hideKeyboardAll / showKeyboardFor).
+                                            isFocusable = false
+                                            isFocusableInTouchMode = false
+                                            setOnClickListener {
+                                                focusedIndex = index
+                                                showKeyboardFor(index)
+                                            }
+                                            if (field.singleLine) {
+                                                // The keyboard's action key says "Next" and moves on; the last field says "Done".
+                                                imeOptions = (if (index < fields.size - 1) EditorInfo.IME_ACTION_NEXT else EditorInfo.IME_ACTION_DONE) or
+                                                    EditorInfo.IME_FLAG_NO_EXTRACT_UI
+                                            } else {
+                                                imeOptions = EditorInfo.IME_FLAG_NO_EXTRACT_UI
+                                            }
 
                                             val isPasswordField = field.isSecret || field.label.contains("password", ignoreCase = true)
                                             val isLikelyUrlField =
@@ -12909,7 +12982,9 @@ internal fun InputModal(
                                                     field.label.contains("m3u", ignoreCase = true) ||
                                                     field.label.contains("epg", ignoreCase = true) ||
                                                     field.label.contains("server", ignoreCase = true)
-                                            inputType = if (isPasswordField) {
+                                            inputType = if (field.numeric) {
+                                                InputType.TYPE_CLASS_NUMBER
+                                            } else if (isPasswordField) {
                                                 InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
                                             } else if (isLikelyUrlField) {
                                                 (InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI) or
@@ -12938,32 +13013,28 @@ internal fun InputModal(
                                             }
 
                                             // Forward D-pad events to Compose navigation instead of letting EditText consume them
-                                            setOnKeyListener { v, keyCode, event ->
+                                            setOnKeyListener { _, keyCode, event ->
                                                 if (event.action == android.view.KeyEvent.ACTION_DOWN) {
                                                     when (keyCode) {
-                                                        android.view.KeyEvent.KEYCODE_DPAD_DOWN -> {
-                                                            val imm = ctx.getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as? InputMethodManager
-                                                            imm?.hideSoftInputFromWindow(windowToken, 0)
-                                                            clearFocus()
-                                                            focusedIndex = (index + 1).coerceAtMost(totalItems - 1)
-                                                            modalFocusRequester.requestFocus()
-                                                            true
-                                                        }
+                                                        android.view.KeyEvent.KEYCODE_DPAD_DOWN,
                                                         android.view.KeyEvent.KEYCODE_DPAD_UP -> {
-                                                            if (index > 0) {
-                                                                val imm = ctx.getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as? InputMethodManager
-                                                                imm?.hideSoftInputFromWindow(windowToken, 0)
-                                                                clearFocus()
-                                                                focusedIndex = index - 1
-                                                                modalFocusRequester.requestFocus()
+                                                            if (!alreadyHandled(event.eventTime, keyCode)) {
+                                                                focusedIndex = index
+                                                                moveFocus(if (keyCode == android.view.KeyEvent.KEYCODE_DPAD_DOWN) 1 else -1)
+                                                                hideKeyboardAll()
                                                             }
                                                             true
                                                         }
                                                         android.view.KeyEvent.KEYCODE_BACK -> {
-                                                            val imm = ctx.getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as? InputMethodManager
-                                                            imm?.hideSoftInputFromWindow(windowToken, 0)
-                                                            clearFocus()
-                                                            modalFocusRequester.requestFocus()
+                                                            // Keyboard already closed by the IME's own Back: leave the field, keep the text.
+                                                            alreadyHandled(event.eventTime, keyCode)
+                                                            hideKeyboardAll()
+                                                            true
+                                                        }
+                                                        android.view.KeyEvent.KEYCODE_ENTER,
+                                                        android.view.KeyEvent.KEYCODE_NUMPAD_ENTER -> {
+                                                            if (!field.singleLine) return@setOnKeyListener false
+                                                            if (!alreadyHandled(event.eventTime, keyCode)) advanceFrom(index)
                                                             true
                                                         }
                                                         else -> false
@@ -12972,14 +13043,16 @@ internal fun InputModal(
                                             }
 
                                             setOnEditorActionListener { _, actionId, _ ->
-                                                if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_DONE) {
-                                                    val imm = ctx.getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as? InputMethodManager
-                                                    imm?.hideSoftInputFromWindow(windowToken, 0)
-                                                    clearFocus()
-                                                    // Return focus to Compose so D-pad navigation works
-                                                    modalFocusRequester.requestFocus()
-                                                    true
-                                                } else false
+                                                when (actionId) {
+                                                    EditorInfo.IME_ACTION_NEXT,
+                                                    EditorInfo.IME_ACTION_DONE,
+                                                    EditorInfo.IME_ACTION_GO,
+                                                    EditorInfo.IME_NULL -> {
+                                                        advanceFrom(index)
+                                                        true
+                                                    }
+                                                    else -> false
+                                                }
                                             }
                                         }
                                     },
@@ -13107,7 +13180,14 @@ internal fun InputModal(
 
                 Spacer(modifier = Modifier.height(12.dp))
 
-                Row(
+                if (confirmDiscard) InputModalDiscardPrompt(
+                    discardFocused = discardFocused,
+                    onKeepEditing = { confirmDiscard = false },
+                    onDiscard = {
+                        confirmDiscard = false
+                        onDismiss()
+                    }
+                ) else Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
@@ -13174,6 +13254,43 @@ internal fun InputModal(
                     style = ArflixTypography.caption,
                     color = TextSecondary.copy(alpha = 0.56f)
                     )
+            }
+        }
+    }
+}
+
+/** "Discard your changes?" in place of Cancel/Confirm; the dialog's key handler drives it on a TV. */
+@OptIn(ExperimentalTvMaterial3Api::class)
+@Composable
+private fun InputModalDiscardPrompt(
+    discardFocused: Boolean,
+    onKeepEditing: () -> Unit,
+    onDiscard: () -> Unit
+) {
+    Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            text = stringResource(R.string.settings_discard_changes_title),
+            style = ArflixTypography.button,
+            color = TextPrimary,
+            modifier = Modifier.padding(bottom = 10.dp)
+        )
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            listOf(
+                Triple(stringResource(R.string.settings_keep_editing), !discardFocused, onKeepEditing),
+                Triple(stringResource(R.string.settings_discard), discardFocused, onDiscard)
+            ).forEach { (label, focused, action) ->
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(if (focused) Color.White else Color.Black.copy(alpha = 0.82f), RoundedCornerShape(12.dp))
+                        .border(1.dp, if (focused) Color.White else Color.White.copy(alpha = 0.14f), RoundedCornerShape(12.dp))
+                        .clickable { action() }
+                        .padding(vertical = 12.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(text = label, style = ArflixTypography.button, color = if (focused) Color.Black else Color.White)
+                }
             }
         }
     }

@@ -1603,4 +1603,7 @@
     <string name="get_started_server_desc">Conecte Plex, Jellyfin ou Emby</string>
     <string name="get_started_footer">Você pode mudar isso depois nas Configurações.</string>
     <string name="get_started_later">Mais tarde</string>
+    <string name="settings_discard_changes_title">Descartar as alterações?</string>
+    <string name="settings_keep_editing">Continuar editando</string>
+    <string name="settings_discard">Descartar</string>
 </resources>

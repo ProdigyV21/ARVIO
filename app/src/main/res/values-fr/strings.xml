@@ -1174,4 +1174,7 @@
     <string name="get_started_server_desc">Connectez Plex, Jellyfin ou Emby</string>
     <string name="get_started_footer">Vous pourrez toujours modifier cela dans les Paramètres.</string>
     <string name="get_started_later">Plus tard</string>
+    <string name="settings_discard_changes_title">Abandonner les modifications ?</string>
+    <string name="settings_keep_editing">Continuer</string>
+    <string name="settings_discard">Abandonner</string>
 </resources>
