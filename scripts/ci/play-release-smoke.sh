@@ -5,7 +5,7 @@ set -u
 PKG=com.arvio.tv
 OUT=smoke
 mkdir -p "$OUT"
-APK=$(ls app/build/outputs/apk/play/release/*.apk | head -1)
+APK=$(find app/build/outputs/apk/play/release -name '*.apk' | head -1)
 
 adb install -r "$APK" || exit 1
 adb logcat -c || true
