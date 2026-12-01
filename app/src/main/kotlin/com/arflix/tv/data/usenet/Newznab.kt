@@ -1,0 +1,223 @@
+package com.arflix.tv.data.usenet
+
+import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import org.w3c.dom.Element
+import java.io.ByteArrayInputStream
+import java.io.IOException
+import java.util.Locale
+import javax.xml.parsers.DocumentBuilderFactory
+
+/** A Newznab-compatible indexer (the API nearly every Usenet indexer speaks). */
+data class NewznabIndexer(
+    val id: String,
+    val name: String,
+    val url: String,
+    val apiKey: String,
+    val enabled: Boolean = true
+)
+
+/** One search hit: an NZB to fetch from [nzbUrl]. */
+data class NewznabResult(
+    val title: String,
+    val nzbUrl: String,
+    val sizeBytes: Long,
+    val indexerId: String,
+    val indexerName: String,
+    val grabs: Int? = null,
+    val pubDate: String? = null,
+    val category: String? = null
+)
+
+class NewznabException(message: String) : IOException(message)
+
+class NewznabClient(private val http: OkHttpClient) {
+
+    /** "https://indexer.tld" or ".../api" -> the API endpoint. */
+    fun apiUrl(indexer: NewznabIndexer): HttpUrl {
+        val raw = indexer.url.trim().let { if ("://" in it) it else "https://$it" }
+        val base = raw.toHttpUrlOrNull() ?: throw NewznabException("Invalid indexer URL")
+        val segments = base.pathSegments.filter { it.isNotEmpty() }
+        return if (segments.lastOrNull()?.equals("api", ignoreCase = true) == true) {
+            base.newBuilder().query(null).build()
+        } else {
+            base.newBuilder().query(null).addPathSegment("api").build()
+        }
+    }
+
+    fun searchMovie(indexer: NewznabIndexer, imdbId: String?, title: String, year: Int?): List<NewznabResult> {
+        val imdbDigits = imdbId?.removePrefix("tt")?.takeIf { it.isNotBlank() && it.all(Char::isDigit) }
+        if (imdbDigits != null) {
+            val byId = runCatching { query(indexer, mapOf("t" to "movie", "imdbid" to imdbDigits, "cat" to "2000")) }
+            byId.getOrNull()?.takeIf { it.isNotEmpty() }?.let { return it }
+            byId.exceptionOrNull()?.let { if (it is NewznabException && it.message?.contains("credentials", true) == true) throw it }
+        }
+        if (title.isBlank()) return emptyList()
+        val q = listOfNotNull(title, year?.toString()).joinToString(" ")
+        return query(indexer, mapOf("t" to "search", "q" to q, "cat" to "2000"))
+            .filter { UsenetReleaseMatch.titleMatches(it.title, title, year) }
+    }
+
+    fun searchEpisode(indexer: NewznabIndexer, imdbId: String?, tvdbId: Int?, title: String, season: Int, episode: Int): List<NewznabResult> {
+        val base = mapOf("t" to "tvsearch", "season" to season.toString(), "ep" to episode.toString(), "cat" to "5000")
+        val imdbDigits = imdbId?.removePrefix("tt")?.takeIf { it.isNotBlank() && it.all(Char::isDigit) }
+        val idQueries = buildList {
+            if (imdbDigits != null) add(base + ("imdbid" to imdbDigits))
+            if (tvdbId != null && tvdbId > 0) add(base + ("tvdbid" to tvdbId.toString()))
+        }
+        for (params in idQueries) {
+            val r = runCatching { query(indexer, params) }
+            r.exceptionOrNull()?.let { if (it is NewznabException && it.message?.contains("credentials", true) == true) throw it }
+            val hits = r.getOrNull().orEmpty().filter { UsenetReleaseMatch.episodeMatches(it.title, season, episode) }
+            if (hits.isNotEmpty()) return hits
+        }
+        if (title.isBlank()) return emptyList()
+        return query(indexer, base + ("q" to title))
+            .filter { UsenetReleaseMatch.episodeMatches(it.title, season, episode) && UsenetReleaseMatch.titleMatches(it.title, title, null) }
+    }
+
+    /** A cheap call that proves URL and key work: the capabilities document, then a tiny search. */
+    fun test(indexer: NewznabIndexer): Int {
+        return query(indexer, mapOf("t" to "search", "q" to "", "cat" to "2000", "limit" to "5")).size
+    }
+
+    fun query(indexer: NewznabIndexer, params: Map<String, String>): List<NewznabResult> {
+        val url = apiUrl(indexer).newBuilder().apply {
+            params.forEach { (k, v) -> addQueryParameter(k, v) }
+            if ("limit" !in params) addQueryParameter("limit", "100")
+            addQueryParameter("extended", "1")
+            addQueryParameter("apikey", indexer.apiKey.trim())
+        }.build()
+        val request = Request.Builder().url(url).header("Accept", "application/rss+xml, application/xml, text/xml").build()
+        http.newCall(request).execute().use { resp ->
+            val body = resp.body?.bytes() ?: ByteArray(0)
+            if (!resp.isSuccessful) {
+                parseError(body)?.let { throw NewznabException(it) }
+                throw NewznabException("Indexer answered HTTP ${resp.code}")
+            }
+            return parse(body, indexer)
+        }
+    }
+
+    companion object {
+        fun parse(body: ByteArray, indexer: NewznabIndexer): List<NewznabResult> {
+            parseError(body)?.let { throw NewznabException(it) }
+            val doc = try {
+                xmlFactory().newDocumentBuilder().parse(ByteArrayInputStream(body))
+            } catch (e: Exception) {
+                throw NewznabException("Indexer sent no valid results")
+            }
+            val items = doc.getElementsByTagName("item")
+            val out = ArrayList<NewznabResult>()
+            for (i in 0 until items.length) {
+                val item = items.item(i) as? Element ?: continue
+                val title = item.child("title")?.textContent?.trim().orEmpty()
+                val enclosure = item.child("enclosure")
+                val link = enclosure?.getAttribute("url")?.takeIf { it.isNotBlank() }
+                    ?: item.child("link")?.textContent?.trim().orEmpty()
+                if (title.isEmpty() || link.isEmpty()) continue
+                val attrs = HashMap<String, String>()
+                val nodes = item.childNodes
+                for (k in 0 until nodes.length) {
+                    val n = nodes.item(k) as? Element ?: continue
+                    if (n.tagName.substringAfter(':') == "attr") {
+                        attrs[n.getAttribute("name").lowercase(Locale.US)] = n.getAttribute("value")
+                    }
+                }
+                val size = attrs["size"]?.toLongOrNull()
+                    ?: enclosure?.getAttribute("length")?.toLongOrNull()
+                    ?: item.child("size")?.textContent?.trim()?.toLongOrNull()
+                    ?: 0L
+                if (attrs["password"] == "1" || attrs["password"] == "2") continue
+                out += NewznabResult(
+                    title = title,
+                    nzbUrl = link,
+                    sizeBytes = size,
+                    indexerId = indexer.id,
+                    indexerName = indexer.name,
+                    grabs = attrs["grabs"]?.toIntOrNull(),
+                    pubDate = item.child("pubDate")?.textContent?.trim(),
+                    category = attrs["category"]
+                )
+            }
+            return out
+        }
+
+        /** `<error code="100" description="Incorrect user credentials"/>` -> its description. */
+        fun parseError(body: ByteArray): String? {
+            val head = String(body, 0, minOf(body.size, 2048), Charsets.UTF_8)
+            if (!head.contains("<error", ignoreCase = true)) return null
+            val code = Regex("""code="(\d+)"""").find(head)?.groupValues?.get(1)
+            val desc = Regex("""description="([^"]*)"""").find(head)?.groupValues?.get(1)
+            return when (code) {
+                "100", "101", "102" -> "Indexer refused the API key (incorrect user credentials)"
+                else -> desc?.takeIf { it.isNotBlank() } ?: "Indexer error $code"
+            }
+        }
+
+        private fun xmlFactory() = DocumentBuilderFactory.newInstance().apply {
+            isNamespaceAware = false
+            isExpandEntityReferences = false
+            runCatching { setFeature("http://xml.org/sax/features/external-general-entities", false) }
+            runCatching { setFeature("http://xml.org/sax/features/external-parameter-entities", false) }
+            runCatching { setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", false) }
+        }
+
+        private fun Element.child(name: String): Element? {
+            val nodes = childNodes
+            for (i in 0 until nodes.length) {
+                val n = nodes.item(i)
+                if (n is Element && n.tagName.equals(name, ignoreCase = true)) return n
+            }
+            return null
+        }
+    }
+}
+
+/** Loose checks that a release name is the asked-for title / episode (for text searches). */
+object UsenetReleaseMatch {
+    private fun norm(s: String) = s.lowercase(Locale.US)
+        .replace("&", "and")
+        .replace(Regex("[^a-z0-9]+"), " ")
+        .trim()
+
+    fun titleMatches(release: String, title: String, year: Int?): Boolean {
+        val r = " ${norm(release)} "
+        val t = norm(title)
+        if (t.isEmpty()) return true
+        if (!r.contains(" $t ")) return false
+        if (year != null) {
+            val years = Regex("""\b(19|20)\d{2}\b""").findAll(release).map { it.value.toInt() }.toList()
+            if (years.isNotEmpty() && years.none { kotlin.math.abs(it - year) <= 1 }) return false
+        }
+        return true
+    }
+
+    fun episodeMatches(release: String, season: Int, episode: Int): Boolean {
+        val r = release.lowercase(Locale.US)
+        val sxe = Regex("""s(\d{1,2})[ ._-]?e(\d{1,3})(?:[ ._-]?e?(\d{1,3}))?""")
+        sxe.findAll(r).forEach { m ->
+            val s = m.groupValues[1].toInt()
+            val e1 = m.groupValues[2].toInt()
+            val e2 = m.groupValues[3].toIntOrNull() ?: e1
+            if (s == season && episode in e1..maxOf(e1, e2)) return true
+        }
+        Regex("""\b(\d{1,2})x(\d{2,3})\b""").findAll(r).forEach { m ->
+            if (m.groupValues[1].toInt() == season && m.groupValues[2].toInt() == episode) return true
+        }
+        return false
+    }
+
+    fun quality(name: String): String {
+        val n = name.lowercase(Locale.US)
+        return when {
+            "2160p" in n || Regex("""\b4k\b""").containsMatchIn(n) || "uhd" in n -> "4K"
+            "1080p" in n || "1080i" in n -> "1080p"
+            "720p" in n -> "720p"
+            "576p" in n || "480p" in n || "dvdrip" in n -> "SD"
+            else -> ""
+        }
+    }
+}
