@@ -1970,4 +1970,14 @@
     <string name="settings_value_outline">Kontur</string>
     <string name="settings_value_black">Schwarz</string>
     <string name="settings_value_gray">Grau</string>
+    <string name="get_started_title">Füge eine Quelle hinzu, um loszulegen</string>
+    <string name="get_started_body">ARVIO ist ein Player: Sender, Filme oder Serien sind nicht enthalten. Füge deine eigene Quelle hinzu und alles läuft direkt hier.</string>
+    <string name="get_started_iptv_title">TV-Sender (IPTV)</string>
+    <string name="get_started_iptv_desc">M3U-Playlist, Xtream-Codes-Login oder Stalker-Portal hinzufügen</string>
+    <string name="get_started_addons_title">Add-ons</string>
+    <string name="get_started_addons_desc">Streaming-Add-on über seinen Link installieren</string>
+    <string name="get_started_server_title">Heimserver</string>
+    <string name="get_started_server_desc">Plex, Jellyfin oder Emby verbinden</string>
+    <string name="get_started_footer">Du kannst das später jederzeit in den Einstellungen ändern.</string>
+    <string name="get_started_later">Später</string>
 </resources>

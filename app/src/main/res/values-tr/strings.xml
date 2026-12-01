@@ -66,4 +66,14 @@
     <string name="settings_value_outline">Kenar çizgisi</string>
     <string name="settings_value_black">Siyah</string>
     <string name="settings_value_gray">Gri</string>
+    <string name="get_started_title">İzlemeye başlamak için bir kaynak ekle</string>
+    <string name="get_started_body">ARVIO bir oynatıcıdır: kanal, film veya dizi içermez. Kendi kaynağını ekle, her şey burada oynatılsın.</string>
+    <string name="get_started_iptv_title">TV kanalları (IPTV)</string>
+    <string name="get_started_iptv_desc">M3U listesi, Xtream Codes girişi veya Stalker portalı ekle</string>
+    <string name="get_started_addons_title">Eklentiler</string>
+    <string name="get_started_addons_desc">Bir yayın eklentisini bağlantısıyla yükle</string>
+    <string name="get_started_server_title">Ev sunucusu</string>
+    <string name="get_started_server_desc">Plex, Jellyfin veya Emby bağla</string>
+    <string name="get_started_footer">Bunu daha sonra Ayarlar\'dan her zaman değiştirebilirsin.</string>
+    <string name="get_started_later">Sonra</string>
 </resources>

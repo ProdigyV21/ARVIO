@@ -81,6 +81,10 @@ jobs:
       - name: Compile and test
         run: ./gradlew testSideloadDebugUnitTest --no-daemon -PpartnerManagement=true
 
+      # Separate Gradle run: compiling both flavors in one JVM runs out of heap.
+      - name: Compile Play flavor
+        run: ./gradlew compilePlayDebugKotlin --no-daemon -PpartnerManagement=true
+
   signed-apk:
     name: Build signed test APK
     if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository

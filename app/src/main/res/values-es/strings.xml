@@ -2184,4 +2184,14 @@
     <string name="settings_value_outline">Contorno</string>
     <string name="settings_value_black">Negro</string>
     <string name="settings_value_gray">Gris</string>
+    <string name="get_started_title">Añade una fuente para empezar a ver</string>
+    <string name="get_started_body">ARVIO es un reproductor: no incluye canales, películas ni series. Añade tu propia fuente y todo se reproduce aquí mismo.</string>
+    <string name="get_started_iptv_title">Canales de TV (IPTV)</string>
+    <string name="get_started_iptv_desc">Añade una lista M3U, un acceso Xtream Codes o un portal Stalker</string>
+    <string name="get_started_addons_title">Complementos</string>
+    <string name="get_started_addons_desc">Instala un complemento de streaming desde su enlace</string>
+    <string name="get_started_server_title">Servidor doméstico</string>
+    <string name="get_started_server_desc">Conecta Plex, Jellyfin o Emby</string>
+    <string name="get_started_footer">Puedes cambiarlo cuando quieras en Ajustes.</string>
+    <string name="get_started_later">Más tarde</string>
 </resources>

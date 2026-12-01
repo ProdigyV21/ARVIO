@@ -1164,4 +1164,14 @@
     <string name="settings_value_outline">Contour</string>
     <string name="settings_value_black">Noir</string>
     <string name="settings_value_gray">Gris</string>
+    <string name="get_started_title">Ajoutez une source pour commencer</string>
+    <string name="get_started_body">ARVIO est un lecteur : il ne contient ni chaînes, ni films, ni séries. Ajoutez votre propre source et tout se lit directement ici.</string>
+    <string name="get_started_iptv_title">Chaînes TV (IPTV)</string>
+    <string name="get_started_iptv_desc">Ajoutez une playlist M3U, un accès Xtream Codes ou un portail Stalker</string>
+    <string name="get_started_addons_title">Extensions</string>
+    <string name="get_started_addons_desc">Installez une extension de streaming à partir de son lien</string>
+    <string name="get_started_server_title">Serveur domestique</string>
+    <string name="get_started_server_desc">Connectez Plex, Jellyfin ou Emby</string>
+    <string name="get_started_footer">Vous pourrez toujours modifier cela dans les Paramètres.</string>
+    <string name="get_started_later">Plus tard</string>
 </resources>

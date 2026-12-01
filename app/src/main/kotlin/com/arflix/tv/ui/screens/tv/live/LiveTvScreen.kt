@@ -6700,6 +6700,7 @@ private fun buildLiveExoPlayer(
     .build().apply {
         playWhenReady = true
         videoScalingMode = C.VIDEO_SCALING_MODE_SCALE_TO_FIT
+        com.arflix.tv.util.PlaybackReviewCredit.attach(this, context)
     }
 
 /** Timing marks (logcat LiveTvPerf): opening Live TV until the guide is drawn, and each zap. */

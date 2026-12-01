@@ -1593,4 +1593,14 @@
     <string name="settings_value_outline">Contorno</string>
     <string name="settings_value_black">Preto</string>
     <string name="settings_value_gray">Cinza</string>
+    <string name="get_started_title">Adicione uma fonte para começar</string>
+    <string name="get_started_body">O ARVIO é um player: não vem com canais, filmes nem séries. Adicione sua própria fonte e tudo toca aqui mesmo.</string>
+    <string name="get_started_iptv_title">Canais de TV (IPTV)</string>
+    <string name="get_started_iptv_desc">Adicione uma lista M3U, um login Xtream Codes ou um portal Stalker</string>
+    <string name="get_started_addons_title">Complementos</string>
+    <string name="get_started_addons_desc">Instale um complemento de streaming pelo link</string>
+    <string name="get_started_server_title">Servidor doméstico</string>
+    <string name="get_started_server_desc">Conecte Plex, Jellyfin ou Emby</string>
+    <string name="get_started_footer">Você pode mudar isso depois nas Configurações.</string>
+    <string name="get_started_later">Mais tarde</string>
 </resources>

@@ -493,6 +493,9 @@ ksp {
     implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
     implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
 
+    // Google Play In-App Review (Play build only; the APK build has a no-op InAppReview).
+    add("playImplementation", "com.google.android.play:review:2.0.2")
+
     // WorkManager for background sync
     implementation("androidx.work:work-runtime-ktx:2.9.0")
     // Stable 1.2.0: the 1.4.0-rc01 RC depends on dagger Hilt 2.59 and forces the whole
