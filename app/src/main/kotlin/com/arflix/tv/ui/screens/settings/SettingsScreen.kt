@@ -12264,6 +12264,8 @@ data class InputField(
     val helper: String = "",
     val isSecret: Boolean = false,
     val singleLine: Boolean = true,
+    // Digits-only field (port, connection count): TV keyboard opens as a number pad.
+    val numeric: Boolean = false,
     val onValueChange: (String) -> Unit
 )
 
@@ -12682,6 +12684,8 @@ internal fun InputModal(
         edit.isFocusableInTouchMode = true
         edit.post {
             edit.requestFocus()
+            // Type after what's already there, not in front of it.
+            edit.setSelection(edit.text?.length ?: 0)
             val shown = imm?.showSoftInput(edit, InputMethodManager.SHOW_IMPLICIT) ?: false
             if (!shown) imm?.showSoftInput(edit, InputMethodManager.SHOW_FORCED)
         }
@@ -12805,7 +12809,10 @@ internal fun InputModal(
                                 Key.Enter, Key.DirectionCenter, Key.NumPadEnter -> {
                                     when {
                                         focusedIndex in 0 until fields.size -> {
-                                            showKeyboardFor(focusedIndex)
+                                            // Enter while typing in a one-line field moves on; otherwise OK opens the field.
+                                            if (anyEditTextFocused() && event.key != Key.DirectionCenter &&
+                                                fields[focusedIndex].singleLine
+                                            ) advanceFrom(focusedIndex) else showKeyboardFor(focusedIndex)
                                             true
                                         }
                                         focusedIndex in fields.size until (fields.size + toggleFields.size) -> {
@@ -12975,7 +12982,9 @@ internal fun InputModal(
                                                     field.label.contains("m3u", ignoreCase = true) ||
                                                     field.label.contains("epg", ignoreCase = true) ||
                                                     field.label.contains("server", ignoreCase = true)
-                                            inputType = if (isPasswordField) {
+                                            inputType = if (field.numeric) {
+                                                InputType.TYPE_CLASS_NUMBER
+                                            } else if (isPasswordField) {
                                                 InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
                                             } else if (isLikelyUrlField) {
                                                 (InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI) or

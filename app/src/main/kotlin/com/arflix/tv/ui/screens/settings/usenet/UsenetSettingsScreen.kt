@@ -217,10 +217,10 @@ private fun ServerDialog(initial: UsenetServerConfig?, onSave: (UsenetServerConf
         phoneInput = true,
         fields = listOf(
             InputField(stringResource(R.string.usenet_label_host), host, placeholder = "news.example.com", onValueChange = { host = it }),
-            InputField(stringResource(R.string.usenet_label_port), port, placeholder = "563", onValueChange = { port = it.filter(Char::isDigit) }),
+            InputField(stringResource(R.string.usenet_label_port), port, placeholder = "563", numeric = true, onValueChange = { port = it.filter(Char::isDigit) }),
             InputField(stringResource(R.string.settings_label_username), user, onValueChange = { user = it }),
             InputField(stringResource(R.string.settings_label_password), pass, isSecret = true, onValueChange = { pass = it }),
-            InputField(stringResource(R.string.usenet_label_connections), conns, placeholder = "8", helper = stringResource(R.string.usenet_connections_help), onValueChange = { conns = it.filter(Char::isDigit) })
+            InputField(stringResource(R.string.usenet_label_connections), conns, placeholder = "8", helper = stringResource(R.string.usenet_connections_help), numeric = true, onValueChange = { conns = it.filter(Char::isDigit) })
         ),
         toggleFields = listOf(
             ToggleField(stringResource(R.string.usenet_label_ssl), ssl) { on ->
