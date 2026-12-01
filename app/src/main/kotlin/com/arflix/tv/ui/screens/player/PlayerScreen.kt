@@ -7765,7 +7765,9 @@ private fun playbackErrorMessageFor(
     error: androidx.media3.common.PlaybackException,
     hasPlaybackStarted: Boolean
 ): PlayerMessage {
-    val reason: PlayerMessage = usenetFailureReason(error) ?: PlayerMessage.Res(
+    // The Usenet server's reason is already a full sentence; don't wrap it in "... during startup".
+    usenetFailureReason(error)?.let { return it }
+    val reason: PlayerMessage = PlayerMessage.Res(
         when (error.errorCode) {
             androidx.media3.common.PlaybackException.ERROR_CODE_DECODER_INIT_FAILED,
             androidx.media3.common.PlaybackException.ERROR_CODE_DECODER_QUERY_FAILED,
@@ -7810,7 +7812,9 @@ private fun usenetFailureReason(error: androidx.media3.common.PlaybackException)
             val uri = cause.dataSpec.uri
             if (uri.host == "127.0.0.1" && uri.path.orEmpty().startsWith("/usenet/")) {
                 val text = cause.responseBody.toString(Charsets.UTF_8).trim().take(200)
-                return if (text.isNotEmpty()) PlayerMessage.Raw("Usenet: $text") else null
+                if (text.isEmpty()) return null
+                val sentence = text.trimEnd('.').replaceFirstChar { it.uppercase() }
+                return PlayerMessage.Raw("Usenet: $sentence. Pick another release.")
             }
             return null
         }
