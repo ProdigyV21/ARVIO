@@ -2013,7 +2013,9 @@ class IptvRepository @Inject constructor(
         val config = observeConfig().first()
         val portal = StalkerPortalSupport.portalForChannel(channelId, config.stalkerPortals) ?: return null
         if (portal.portalUrl.isBlank() || portal.macAddress.isBlank()) return null
-        val stalker = getOrCreateStalkerApi(portal)
+        // Playback can be the first portal call after a restart (channels come from
+        // the saved list), so the session has to be activated like a channel load does.
+        val stalker = getOrCreateStalkerApi(portal, initializeProfile = true)
         return stalker?.resolveStreamUrl(command)
     }
 
