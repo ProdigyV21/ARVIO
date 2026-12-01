@@ -80,15 +80,18 @@ fun UsenetSettingsScreen(
     val firstRow = remember { FocusRequester() }
     LaunchedEffect(Unit) { if (!isMobile) runCatching { firstRow.requestFocus() } }
 
-    val rootModifier = if (showHeader) Modifier.fillMaxSize().background(appBackgroundDark()) else Modifier.fillMaxSize()
+    val rootModifier = if (showHeader) Modifier.fillMaxSize().background(appBackgroundDark()) else Modifier.fillMaxWidth()
     val padding = if (isMobile && !showHeader) PaddingValues(horizontal = 20.dp, vertical = 8.dp) else PaddingValues(horizontal = 32.dp, vertical = 24.dp)
 
     Box(modifier = rootModifier) {
+        // Embedded in the phone settings page, the page scrolls already: a second scroller would be
+        // measured with unbounded height and crash.
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState()),
+            modifier = if (showHeader) {
+                Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
+            } else {
+                Modifier.fillMaxWidth().padding(padding)
+            },
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             if (showHeader) {
