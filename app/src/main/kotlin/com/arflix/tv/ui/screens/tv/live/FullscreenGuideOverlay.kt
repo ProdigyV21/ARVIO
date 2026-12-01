@@ -32,9 +32,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -45,6 +48,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -78,6 +84,7 @@ import com.arflix.tv.data.model.IptvGuideHistory
 import com.arflix.tv.data.model.IptvProgram
 import com.arflix.tv.ui.focus.mirrorHorizontalForRtl
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -232,18 +239,6 @@ internal fun FullscreenGuideOverlay(
                                 .padding(top = 24.dp, end = 24.dp, bottom = 24.dp)
                         }
                     )
-                    .onPreviewKeyEvent { ev ->
-                        // Panel sits on the end edge (right in LTR, left in RTL);
-                        // the "toward the video" key opens quick-zap either way.
-                        if (ev.type == KeyEventType.KeyDown &&
-                            ev.key.mirrorHorizontalForRtl(isRtl) == Key.DirectionLeft
-                        ) {
-                            onLeftClick?.invoke()
-                            true
-                        } else {
-                            false
-                        }
-                    }
                     .clip(panelShape)
                     .border(
                         BorderStroke(1.dp, Color.White.copy(alpha = if (isTouchDevice) 0.16f else 0.12f)),
@@ -271,6 +266,8 @@ internal fun FullscreenGuideOverlay(
                     onDismiss = onDismiss,
                     onProgramSelect = onProgramSelect,
                     onProgramInfo = onProgramInfo,
+                    onLeftClick = onLeftClick,
+                    isRtl = isRtl,
                 )
             }
         }
@@ -293,9 +290,52 @@ private fun FullscreenGuideContent(
     onDismiss: () -> Unit,
     onProgramSelect: (IptvProgram?) -> Unit,
     onProgramInfo: (IptvProgram) -> Unit,
+    onLeftClick: (() -> Unit)?,
+    isRtl: Boolean,
 ) {
+    val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    val guideDays = remember(items) { guideDaysOf(items, ZoneId.systemDefault()) }
+    val showDays = guideDays.size > 1
+    val dayFocusRequesters = remember(guideDays.size) { List(guideDays.size) { FocusRequester() } }
+    val dayInView by remember(guideDays) {
+        derivedStateOf { guideDays.indexOfLast { it.firstIndex <= listState.firstVisibleItemIndex }.coerceAtLeast(0) }
+    }
+    var dayRailFocused by remember { mutableStateOf(false) }
+    // Row that takes focus after a day jump from the day rail.
+    var jumpIndex by remember(channel.id) { mutableIntStateOf(-1) }
+    val jumpFocusRequester = remember { FocusRequester() }
+    fun jumpToDay(day: GuideDay, focusList: Boolean) {
+        // Focus arriving on the rail lands on the day in view: keep the list where it is.
+        if (!focusList && guideDays.getOrNull(dayInView) == day) return
+        scope.launch {
+            listState.scrollToItem(day.firstIndex)
+            if (focusList) {
+                jumpIndex = day.firstIndex
+                delay(60)
+                runCatching { jumpFocusRequester.requestFocus() }
+            }
+        }
+    }
     Column(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .onPreviewKeyEvent { ev ->
+                // Panel sits on the end edge (right in LTR, left in RTL). "Toward the video"
+                // goes from the programmes to the day rail, and from the rail to quick-zap.
+                if (ev.type == KeyEventType.KeyDown &&
+                    ev.key.mirrorHorizontalForRtl(isRtl) == Key.DirectionLeft
+                ) {
+                    if (!isTouchDevice && showDays && !dayRailFocused) {
+                        runCatching { dayFocusRequesters[dayInView].requestFocus() }
+                    } else {
+                        onLeftClick?.invoke()
+                    }
+                    true
+                } else {
+                    false
+                }
+            },
         verticalArrangement = Arrangement.spacedBy(if (isTouchDevice) 10.dp else 14.dp),
     ) {
         if (isTouchDevice) {
@@ -356,7 +396,15 @@ private fun FullscreenGuideContent(
             isTouchDevice = isTouchDevice,
         )
 
-        val listState = rememberLazyListState()
+        if (isTouchDevice && showDays) {
+            GuideDayChipsRow(
+                days = guideDays,
+                selected = dayInView,
+                nowMillis = nowMillis,
+                onPick = { jumpToDay(it, focusList = false) },
+            )
+        }
+
         val anchorFocusRequester = remember { FocusRequester() }
         var initialAnchorApplied by remember(channel.id) { mutableStateOf(false) }
         LaunchedEffect(channel.id, items.isNotEmpty()) {
@@ -370,9 +418,25 @@ private fun FullscreenGuideContent(
             }
         }
 
+        Row(
+            modifier = Modifier.weight(1f),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+        if (!isTouchDevice && showDays) {
+            GuideDayRail(
+                days = guideDays,
+                selected = dayInView,
+                nowMillis = nowMillis,
+                focusRequesters = dayFocusRequesters,
+                isRtl = isRtl,
+                onFocusedChange = { dayRailFocused = it },
+                onDayFocused = { jumpToDay(it, focusList = false) },
+                onDayChosen = { jumpToDay(it, focusList = true) },
+            )
+        }
         LazyColumn(
             state = listState,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).fillMaxHeight(),
             verticalArrangement = Arrangement.spacedBy(8.dp),
             contentPadding = PaddingValues(bottom = 8.dp),
         ) {
@@ -395,7 +459,11 @@ private fun FullscreenGuideContent(
                             else -> item.program == selectedProgram
                         },
                         nowMillis = nowMillis,
-                        focusRequester = if (index == anchorIndex) anchorFocusRequester else null,
+                        focusRequester = when (index) {
+                            jumpIndex -> jumpFocusRequester
+                            anchorIndex -> anchorFocusRequester
+                            else -> null
+                        },
                         isTouchDevice = isTouchDevice,
                         onClick = {
                             when (item.state) {
@@ -408,6 +476,7 @@ private fun FullscreenGuideContent(
                     )
                 }
             }
+        }
         }
     }
 }
@@ -763,5 +832,145 @@ private fun startsLabel(program: IptvProgram, nowMillis: Long): String {
         minutes < 60 -> stringResource(R.string.live_label_starts_in_min, minutes.toInt())
         minutes < 24 * 60 -> stringResource(R.string.live_label_starts_in_hm, (minutes / 60).toInt(), (minutes % 60).toInt())
         else -> stringResource(R.string.live_label_starts_later)
+    }
+}
+
+internal data class GuideDay(val date: java.time.LocalDate, val firstIndex: Int)
+
+/** First list index of each calendar day, in list order (the list is sorted by start time). */
+internal fun guideDaysOf(starts: List<Long>, zone: ZoneId): List<GuideDay> {
+    val days = ArrayList<GuideDay>()
+    starts.forEachIndexed { index, start ->
+        val date = Instant.ofEpochMilli(start).atZone(zone).toLocalDate()
+        if (days.lastOrNull()?.date != date) days += GuideDay(date, index)
+    }
+    return days
+}
+
+private fun guideDaysOf(items: List<GuideProgramItem>, zone: ZoneId): List<GuideDay> =
+    guideDaysOf(items.map { it.program.startUtcMillis }, zone)
+
+private val guideDayWeekdayFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("EEE", Locale.getDefault())
+private val guideDayDateFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMM", Locale.getDefault())
+
+@Composable
+private fun guideDayTitle(day: GuideDay, nowMillis: Long): String {
+    val today = Instant.ofEpochMilli(nowMillis).atZone(ZoneId.systemDefault()).toLocalDate()
+    return when (day.date) {
+        today -> stringResource(R.string.live_label_today)
+        today.minusDays(1) -> stringResource(R.string.live_label_yesterday)
+        today.plusDays(1) -> stringResource(R.string.live_label_tomorrow)
+        else -> guideDayWeekdayFormatter.format(day.date)
+    }
+}
+
+/**
+ * Remote: a column of days beside the programmes. Focusing a day scrolls the list to it,
+ * OK or "toward the list" puts focus on that day's first programme.
+ */
+@OptIn(ExperimentalTvMaterial3Api::class)
+@Composable
+private fun GuideDayRail(
+    days: List<GuideDay>,
+    selected: Int,
+    nowMillis: Long,
+    focusRequesters: List<FocusRequester>,
+    isRtl: Boolean,
+    onFocusedChange: (Boolean) -> Unit,
+    onDayFocused: (GuideDay) -> Unit,
+    onDayChosen: (GuideDay) -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .width(84.dp)
+            .fillMaxHeight()
+            .onFocusChanged { onFocusedChange(it.hasFocus) }
+            .verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        days.forEachIndexed { index, day ->
+            var focused by remember { mutableStateOf(false) }
+            val isSelected = index == selected
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(focusRequesters.getOrNull(index)?.let { Modifier.focusRequester(it) } ?: Modifier)
+                    .onFocusChanged {
+                        focused = it.isFocused
+                        if (it.isFocused) onDayFocused(day)
+                    }
+                    .onPreviewKeyEvent { ev ->
+                        if (ev.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                        val key = ev.key.mirrorHorizontalForRtl(isRtl)
+                        if (key == Key.DirectionRight || key == Key.DirectionCenter || key == Key.Enter) {
+                            onDayChosen(day)
+                            true
+                        } else {
+                            false
+                        }
+                    }
+                    .focusable()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(
+                        when {
+                            focused -> Color.White
+                            isSelected -> liveAccent().copy(alpha = 0.22f)
+                            else -> Color.White.copy(alpha = 0.06f)
+                        }
+                    )
+                    .border(
+                        BorderStroke(1.dp, if (isSelected && !focused) liveAccent().copy(alpha = 0.6f) else Color.Transparent),
+                        RoundedCornerShape(12.dp),
+                    )
+                    .padding(horizontal = 6.dp, vertical = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                val fg = if (focused) Color(0xFF111111) else LiveColors.Fg
+                Text(
+                    text = guideDayTitle(day, nowMillis),
+                    style = LiveType.Badge.copy(color = fg, fontSize = 11.sp),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = guideDayDateFormatter.format(day.date),
+                    style = LiveType.TimeMono.copy(color = if (focused) fg else LiveColors.FgDim, fontSize = 10.sp),
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
+/** Touch: the same days as a row of chips above the programmes. */
+@OptIn(ExperimentalTvMaterial3Api::class)
+@Composable
+private fun GuideDayChipsRow(
+    days: List<GuideDay>,
+    selected: Int,
+    nowMillis: Long,
+    onPick: (GuideDay) -> Unit,
+) {
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        itemsIndexed(days, key = { _, day -> day.date.toEpochDay() }) { index, day ->
+            val isSelected = index == selected
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(if (isSelected) Color.White else Color.White.copy(alpha = 0.08f))
+                    .clickable { onPick(day) }
+                    .padding(horizontal = 12.dp, vertical = 7.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+            ) {
+                val fg = if (isSelected) Color(0xFF111111) else LiveColors.Fg
+                Text(guideDayTitle(day, nowMillis), style = LiveType.Badge.copy(color = fg, fontSize = 11.sp), maxLines = 1)
+                Text(
+                    guideDayDateFormatter.format(day.date),
+                    style = LiveType.TimeMono.copy(color = if (isSelected) fg else LiveColors.FgDim, fontSize = 10.sp),
+                    maxLines = 1,
+                )
+            }
+        }
     }
 }

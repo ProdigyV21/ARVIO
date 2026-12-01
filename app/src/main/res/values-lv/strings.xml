@@ -61,4 +61,9 @@
     <string name="add_later">Pievienojiet filmas un pārraides vēlākam</string>
     <string name="sources_available">avoti pieejami</string>
     <string name="ends_at">Beidzas</string>
+    <string name="subtitle_outline_color">Kontūras krāsa</string>
+    <string name="subtitle_outline_color_desc">Kontūras krāsa ap subtitru tekstu</string>
+    <string name="settings_value_outline">Kontūra</string>
+    <string name="settings_value_black">Melna</string>
+    <string name="settings_value_gray">Pelēka</string>
 </resources>

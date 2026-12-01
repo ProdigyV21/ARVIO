@@ -63,4 +63,9 @@
     <string name="ends_at">ينتهي في</string>
     <string name="home_top10_movies_today">أفضل 10 أفلام اليوم</string>
     <string name="home_top10_shows_today">أفضل 10 مسلسلات اليوم</string>
+    <string name="subtitle_outline_color">لون الحدود</string>
+    <string name="subtitle_outline_color_desc">لون الحدود حول نص الترجمة</string>
+    <string name="settings_value_outline">حدود</string>
+    <string name="settings_value_black">أسود</string>
+    <string name="settings_value_gray">رمادي</string>
 </resources>

@@ -243,6 +243,7 @@ data class SettingsUiState(
     val subtitleSize: String = "Medium",
     val subtitleColor: String = "White",
     val subtitleStyle: String = "Bold",
+    val subtitleOutlineColor: String = com.arflix.tv.ui.screens.player.SubtitleEdgeStyle.DEFAULT_OUTLINE_COLOR,
     val subtitleFont: String = SubtitleFontOption.DefaultPreference,
     val subtitleOffset: String = "Bottom",
     val subtitleStylized: Boolean = true,
@@ -634,6 +635,7 @@ class SettingsViewModel @Inject constructor(
     private fun subtitleColorKey() = profileManager.profileStringKey("subtitle_color")
     private fun subtitleOffsetKey() = profileManager.profileStringKey("subtitle_offset")
     private fun subtitleStyleKey() = profileManager.profileStringKey("subtitle_style")
+    private fun subtitleOutlineColorKey() = profileManager.profileStringKey("subtitle_outline_color")
     private fun subtitleFontKey() = profileManager.profileStringKey("subtitle_font")
     private fun subtitleStylizedKey() = profileManager.profileBooleanKey("subtitle_stylized")
     private fun filterSubtitlesByLanguageKey() = profileManager.profileBooleanKey("filter_subtitles_by_lang")
@@ -967,6 +969,8 @@ class SettingsViewModel @Inject constructor(
             val subtitleSize = prefs[subtitleSizeKey()] ?: "Medium"
             val subtitleColor = prefs[subtitleColorKey()] ?: "White"
             val subtitleStyle = prefs[subtitleStyleKey()] ?: "Bold"
+            val subtitleOutlineColor = prefs[subtitleOutlineColorKey()]
+                ?: com.arflix.tv.ui.screens.player.SubtitleEdgeStyle.DEFAULT_OUTLINE_COLOR
             val subtitleFont = SubtitleFontOption.fromPreference(prefs[subtitleFontKey()]).preferenceValue
             val subtitleOffset = prefs[subtitleOffsetKey()] ?: "Bottom"
             val subtitleStylized = prefs[subtitleStylizedKey()] ?: true
@@ -1077,6 +1081,7 @@ class SettingsViewModel @Inject constructor(
                 subtitleSize = subtitleSize,
                 subtitleColor = subtitleColor,
                 subtitleStyle = subtitleStyle,
+                subtitleOutlineColor = subtitleOutlineColor,
                 subtitleFont = subtitleFont,
                 subtitleOffset = subtitleOffset,
                 subtitleStylized = subtitleStylized,
@@ -2378,8 +2383,13 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun cycleSubtitleStyle() {
-        val next = when (_uiState.value.subtitleStyle) { "Bold" -> "Normal"; "Normal" -> "Background"; else -> "Bold" }
+        val next = com.arflix.tv.ui.screens.player.SubtitleEdgeStyle.nextStyle(_uiState.value.subtitleStyle)
         preferenceWriter.save(subtitleStyleKey(), next, { it.subtitleStyle }, { state, value -> state.copy(subtitleStyle = value) })
+    }
+
+    fun cycleSubtitleOutlineColor() {
+        val next = com.arflix.tv.ui.screens.player.SubtitleEdgeStyle.nextOutlineColor(_uiState.value.subtitleOutlineColor)
+        preferenceWriter.save(subtitleOutlineColorKey(), next, { it.subtitleOutlineColor }, { state, value -> state.copy(subtitleOutlineColor = value) })
     }
 
     fun cycleSubtitleFont() {

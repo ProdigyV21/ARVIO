@@ -222,7 +222,6 @@ private const val ChannelInitialLoadedRows = 144
 private const val GuidePagedLoadStepRows = 192
 private const val GuideVisibleFirstRows = 28
 private const val GuideVisibleFirstRowsAllChannels = 18
-private const val CatchupSeekStepMs = 30_000L
 // The EPG index query chunks its own channel-id arguments. Keeping the outer
 // scan batch larger avoids reopening the same SQLite cursors dozens of times
 // for a 50k+ provider while keeping event/channel maps bounded on TV.
@@ -2584,9 +2583,11 @@ fun LiveTvScreen(
         val anchor = guideQueryBucket * 15L * 60_000L
         val fixes = guideFixes
         val guideId = fixes.guideChannelOf(id) ?: return@LaunchedEffect
+        // Back as far as the archive goes, so the day rail reaches every replayable day.
+        val pastMs = maxOf(VisibleGuidePastWindowMs, IptvGuideHistory.days((guideChannel ?: playingChannel)?.source) * IptvGuideHistory.DAY_MS)
         val loaded = withContext(Dispatchers.IO) {
             runCatching {
-                viewModel.iptvRepository.indexedGuideWindow(setOf(guideId), anchor - VisibleGuidePastWindowMs, anchor + ChannelScheduleFutureWindowMs)[guideId]
+                viewModel.iptvRepository.indexedGuideWindow(setOf(guideId), anchor - pastMs, anchor + ChannelScheduleFutureWindowMs)[guideId]
                     ?.let { com.arflix.tv.data.repository.shiftGuide(it, fixes.offsetMsFor(guideId)) }
             }.getOrNull()
         }
@@ -4035,6 +4036,11 @@ fun LiveTvScreen(
         }
     }
 
+    // Catch-up seeking from the remote previews the position and opens the stream there once.
+    val catchupScrubber = rememberCatchupScrubber(playingCatchupProgram) { target ->
+        if (playingCatchupProgram != null) seekToPosition(target)
+    }
+
     fun returnCatchupToLive() {
         if (playingCatchupProgram == null) return
         System.err.println("[IPTV-Catchup] return-live channel=${playingChannelId.orEmpty()}")
@@ -5326,6 +5332,17 @@ fun LiveTvScreen(
                             false
                         } else {
                             val firstPress = ev.nativeKeyEvent.repeatCount == 0
+                            catchupScrubKey(ev.nativeKeyEvent.keyCode, hudEngaged)?.let { direction ->
+                                if (playingCatchupProgram != null) {
+                                    if (direction == 0) {
+                                        if (!catchupScrubber.commitNow()) return@let
+                                    } else {
+                                        catchupScrubber.nudgeProgramme(playingCatchupProgram, direction, playerPositionMs, !firstPress)
+                                    }
+                                    hudPokeSignal++
+                                    return@onPreviewKeyEvent true
+                                }
+                            }
                             if (firstPress && playingCatchupProgram != null) {
                                 when (ev.nativeKeyEvent.keyCode) {
                                     AndroidKeyEvent.KEYCODE_MEDIA_PLAY_PAUSE,
@@ -5341,14 +5358,6 @@ fun LiveTvScreen(
                                     AndroidKeyEvent.KEYCODE_MEDIA_PAUSE -> {
                                         exoPlayer.pause()
                                         hudPokeSignal++
-                                        return@onPreviewKeyEvent true
-                                    }
-                                    AndroidKeyEvent.KEYCODE_MEDIA_REWIND -> {
-                                        seekCatchupBy(-CatchupSeekStepMs)
-                                        return@onPreviewKeyEvent true
-                                    }
-                                    AndroidKeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> {
-                                        seekCatchupBy(CatchupSeekStepMs)
                                         return@onPreviewKeyEvent true
                                     }
                                 }
@@ -5589,6 +5598,10 @@ fun LiveTvScreen(
                             }
                         },
                         onRewindClick = rewind@{
+                            if (catchupScrubber.nudgeProgramme(playingCatchupProgram, -1, playerPositionMs)) {
+                                hudPokeSignal++
+                                return@rewind
+                            }
                             if (playingCatchupProgram == null && liveTimeshift.isActive) {
                                 liveTimeshift.seekBy(-LiveTimeshift.SEEK_STEP_MS)
                                 hudPokeSignal++
@@ -5599,6 +5612,10 @@ fun LiveTvScreen(
                             seekToPosition((currentElapsed - 10_000L).coerceAtLeast(0L))
                         },
                         onFastForwardClick = forward@{
+                            if (catchupScrubber.nudgeProgramme(playingCatchupProgram, 1, playerPositionMs)) {
+                                hudPokeSignal++
+                                return@forward
+                            }
                             if (playingCatchupProgram == null && liveTimeshift.isActive) {
                                 liveTimeshift.seekBy(LiveTimeshift.SEEK_STEP_MS)
                                 hudPokeSignal++
@@ -5670,6 +5687,11 @@ fun LiveTvScreen(
                         onSeekToPosition = { targetMs ->
                             seekToPosition(targetMs)
                         },
+                        onScrub = if (playingCatchupProgram != null) { direction, repeat ->
+                            if (catchupScrubber.nudgeProgramme(playingCatchupProgram, direction, playerPositionMs, repeat)) hudPokeSignal++
+                        } else null,
+                        onScrubCommit = catchupScrubber::commitNow,
+                        scrubPreviewMs = catchupScrubber.targetMs,
                         onOpenQuickZap = {
                             quickZapOpen = true
                             isHudVisible = false
