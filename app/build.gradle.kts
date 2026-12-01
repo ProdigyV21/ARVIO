@@ -160,6 +160,8 @@ android {
             buildConfigField("Boolean", "AUDIO_SYNC_AVAILABLE", "true")
             buildConfigField("Boolean", "YOUTUBE_SEARCH_AVAILABLE", "true")
             buildConfigField("Boolean", "RECORDING_FOREGROUND_SERVICE", "true")
+            // Sideload keeps the original keep-everything R8 rules; Play optimizes app code.
+            proguardFile("proguard-sideload-keep.pro")
         }
     }
 

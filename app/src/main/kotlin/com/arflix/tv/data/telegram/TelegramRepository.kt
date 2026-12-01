@@ -12,6 +12,7 @@ import com.arflix.tv.util.telegramDataStore
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -71,18 +72,25 @@ class TelegramRepository @Inject constructor(
 
     val authState = client.authState
 
+    private val startupScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
     init {
-        proxy.start()
-        val hasValidSession = sessionMarker(context).exists()
-        if (!hasValidSession) {
-            // Wipe any partial database left by a previous crashed session
-            // so TDLib doesn't try to open a corrupted database on next Connect.
-            File(context.filesDir, "tdlib").deleteRecursively()
-            File(context.filesDir, "tdlib_files").deleteRecursively()
-        } else {
-            // Purge leftover video stream files from previous session on launch
-            clearCache()
-            client.initialize()
+        // The streaming proxy starts lazily on first playback (see TelegramStreamingProxy.getUrl).
+        // Disk cleanup runs off the injecting thread: Hilt may build this on the main thread.
+        startupScope.launch {
+            val hasValidSession = sessionMarker(context).exists()
+            if (!hasValidSession) {
+                // Wipe any partial database left by a previous crashed session
+                // so TDLib doesn't try to open a corrupted database on next Connect.
+                File(context.filesDir, "tdlib").deleteRecursively()
+                File(context.filesDir, "tdlib_files").deleteRecursively()
+            } else {
+                // Purge leftover video stream files from previous session on launch
+                clearCache()
+                client.initialize()
+                // Warm the proxy in the background for signed-in users so the first play is instant.
+                runCatching { proxy.start() }.onFailure { Log.w(TAG, "Proxy warm-up failed: ${it.message}") }
+            }
         }
     }
 

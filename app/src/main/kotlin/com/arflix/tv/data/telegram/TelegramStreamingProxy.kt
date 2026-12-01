@@ -95,6 +95,12 @@ class TelegramStreamingProxy @Inject constructor(
     private val requestStateMutex = Mutex()
     private val requestStates = mutableMapOf<Int, StreamRequestState>()
 
+    /**
+     * Starts the local server. Called lazily from [getUrl] (only when a Telegram video is
+     * actually played), never from a constructor: Ktor CIO startup on the injecting thread
+     * caused ANRs when Hilt built this graph on the main thread or inside a WorkManager job.
+     */
+    @Synchronized
     fun start() {
         if (server != null) return
         port = findFreePort()
@@ -161,6 +167,7 @@ class TelegramStreamingProxy @Inject constructor(
         Log.d(TAG, "Streaming proxy started on port $port")
     }
 
+    @Synchronized
     fun stop() {
         lastStreamedFileId?.let { scope.launch { deleteFile(it) } }
         lastStreamedFileId = null
@@ -234,6 +241,7 @@ class TelegramStreamingProxy @Inject constructor(
     }
 
     fun getUrl(fileId: Int): String {
+        start()
         val url = "http://localhost:$port/file/$fileId"
         Log.d(TAG, "Generated stream URL: $url")
         return url
