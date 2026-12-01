@@ -76,4 +76,7 @@
     <string name="get_started_server_desc">Collega Plex, Jellyfin o Emby</string>
     <string name="get_started_footer">Puoi sempre cambiarlo più tardi nelle Impostazioni.</string>
     <string name="get_started_later">Più tardi</string>
+    <string name="settings_discard_changes_title">Annullare le modifiche?</string>
+    <string name="settings_keep_editing">Continua a modificare</string>
+    <string name="settings_discard">Annulla modifiche</string>
 </resources>

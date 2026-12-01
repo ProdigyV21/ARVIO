@@ -114,4 +114,7 @@
     <string name="get_started_server_desc">Koppel Plex, Jellyfin of Emby</string>
     <string name="get_started_footer">Je kunt dit later altijd aanpassen in Instellingen.</string>
     <string name="get_started_later">Later</string>
+    <string name="settings_discard_changes_title">Wijzigingen weggooien?</string>
+    <string name="settings_keep_editing">Verder bewerken</string>
+    <string name="settings_discard">Weggooien</string>
 </resources>
