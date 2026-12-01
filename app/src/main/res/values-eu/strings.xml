@@ -61,4 +61,9 @@
     <string name="add_later">Gehitu filmak eta saioak gero ikusteko</string>
     <string name="sources_available">iturri erabilgarri</string>
     <string name="ends_at">Amaitzen da</string>
+    <string name="subtitle_outline_color">Ingeradaren kolorea</string>
+    <string name="subtitle_outline_color_desc">Azpitituluen testuaren inguruko ingeradaren kolorea</string>
+    <string name="settings_value_outline">Ingerada</string>
+    <string name="settings_value_black">Beltza</string>
+    <string name="settings_value_gray">Grisa</string>
 </resources>

@@ -104,7 +104,7 @@
     <string name="subtitle_desc">Untertitelsprache automatisch wählen</string>
     <string name="subtitle_size_desc">Textgröße der Untertitel</string>
     <string name="subtitle_color_desc">Textfarbe der Untertitel</string>
-    <string name="subtitle_style_desc">Fett, Normal oder Hintergrund-Stil für Untertitel</string>
+    <string name="subtitle_style_desc">Fett, Kontur (normale Schrift mit Kontur), Normal oder Hintergrund</string>
     <string name="subtitle_font_desc">Schriftart während der Wiedergabe. Mitgelieferte Schriftarten überschreiben eingebettete ASS/SSA-Schriften, damit deine Auswahl immer sichtbar bleibt.</string>
     <string name="subtitle_offset_desc">Vertikale Position der Untertitel</string>
     <string name="subtitle_stylized">Stilisierte Untertitel</string>
@@ -1965,6 +1965,11 @@
     <string name="iptv_source_unreachable_many">Diese Quellen sind nicht erreichbar: %1$s. Ihre Sender fehlen, bis sie wieder antworten.</string>
     <string name="settings_label_backup_urls">Backup-URLs (optional, eine pro Zeile)</string>
     <string name="live_diag_switching_server">Wechsel zum Backup-Server</string>
+    <string name="subtitle_outline_color">Konturfarbe</string>
+    <string name="subtitle_outline_color_desc">Farbe der Kontur um den Untertiteltext</string>
+    <string name="settings_value_outline">Kontur</string>
+    <string name="settings_value_black">Schwarz</string>
+    <string name="settings_value_gray">Grau</string>
     <string name="get_started_title">Füge eine Quelle hinzu, um loszulegen</string>
     <string name="get_started_body">ARVIO ist ein Player: Sender, Filme oder Serien sind nicht enthalten. Füge deine eigene Quelle hinzu und alles läuft direkt hier.</string>
     <string name="get_started_iptv_title">TV-Sender (IPTV)</string>

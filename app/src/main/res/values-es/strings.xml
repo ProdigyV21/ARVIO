@@ -2179,6 +2179,11 @@
     <string name="seek_thumbnails_desc">Muestra pequeñas imágenes del vídeo mientras avanzas o retrocedes. Se crean en este dispositivo en segundo plano durante la reproducción y se pausan cuando la reproducción necesita red o memoria.</string>
     <string name="settings_label_backup_urls">URLs de respaldo (opcional, una por línea)</string>
     <string name="live_diag_switching_server">Cambiando al servidor de respaldo</string>
+    <string name="subtitle_outline_color">Color del contorno</string>
+    <string name="subtitle_outline_color_desc">Color del contorno alrededor del texto de los subtítulos</string>
+    <string name="settings_value_outline">Contorno</string>
+    <string name="settings_value_black">Negro</string>
+    <string name="settings_value_gray">Gris</string>
     <string name="get_started_title">Añade una fuente para empezar a ver</string>
     <string name="get_started_body">ARVIO es un reproductor: no incluye canales, películas ni series. Añade tu propia fuente y todo se reproduce aquí mismo.</string>
     <string name="get_started_iptv_title">Canales de TV (IPTV)</string>

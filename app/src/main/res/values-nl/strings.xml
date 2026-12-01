@@ -76,6 +76,11 @@
     <string name="iptv_source_unreachable_many">Deze bronnen zijn niet bereikbaar: %1$s. Hun zenders ontbreken tot ze weer antwoorden.</string>
     <string name="settings_label_backup_urls">Back-up-URL\'s (optioneel, één per regel)</string>
     <string name="live_diag_switching_server">Overschakelen naar back-upserver</string>
+    <string name="subtitle_outline_color">Randkleur</string>
+    <string name="subtitle_outline_color_desc">Kleur van de rand om de ondertitels</string>
+    <string name="settings_value_outline">Rand</string>
+    <string name="settings_value_black">Zwart</string>
+    <string name="settings_value_gray">Grijs</string>
     <string name="get_started_title">Voeg een bron toe om te kijken</string>
     <string name="get_started_body">ARVIO is een speler: er zitten geen zenders, films of series in. Voeg je eigen bron toe en alles speelt meteen hier af.</string>
     <string name="get_started_iptv_title">Tv-zenders (IPTV)</string>

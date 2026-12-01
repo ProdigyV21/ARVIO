@@ -61,6 +61,11 @@
     <string name="add_later">Daha sonra izlemek için film ve dizi ekle</string>
     <string name="sources_available">kaynak mevcut</string>
     <string name="ends_at">Bitiş</string>
+    <string name="subtitle_outline_color">Kenar çizgisi rengi</string>
+    <string name="subtitle_outline_color_desc">Altyazı metninin etrafındaki kenar çizgisinin rengi</string>
+    <string name="settings_value_outline">Kenar çizgisi</string>
+    <string name="settings_value_black">Siyah</string>
+    <string name="settings_value_gray">Gri</string>
     <string name="get_started_title">İzlemeye başlamak için bir kaynak ekle</string>
     <string name="get_started_body">ARVIO bir oynatıcıdır: kanal, film veya dizi içermez. Kendi kaynağını ekle, her şey burada oynatılsın.</string>
     <string name="get_started_iptv_title">TV kanalları (IPTV)</string>

@@ -61,4 +61,9 @@
     <string name="add_later">بعد میں دیکھنے کے لیے فلمیں اور شوز شامل کریں</string>
     <string name="sources_available">ذرائع دستیاب</string>
     <string name="ends_at">ختم ہوگا</string>
+    <string name="subtitle_outline_color">آؤٹ لائن کا رنگ</string>
+    <string name="subtitle_outline_color_desc">سب ٹائٹل متن کے گرد آؤٹ لائن کا رنگ</string>
+    <string name="settings_value_outline">آؤٹ لائن</string>
+    <string name="settings_value_black">سیاہ</string>
+    <string name="settings_value_gray">سرمئی</string>
 </resources>

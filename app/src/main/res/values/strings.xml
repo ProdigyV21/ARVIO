@@ -187,7 +187,7 @@
     <string name="audio_desc">Preferred audio track</string>
     <string name="subtitle_size_desc">Text size for subtitles</string>
     <string name="subtitle_color_desc">Text color for subtitles</string>
-    <string name="subtitle_style_desc">Bold, Normal, or Background style for subtitles</string>
+    <string name="subtitle_style_desc">Bold, Outline (regular text with an outline), Normal, or Background</string>
     <string name="subtitle_font_desc">Typeface used during playback. Bundled fonts override embedded ASS/SSA fonts so your choice is always visible.</string>
     <string name="subtitle_offset_desc">Vertical position for subtitles</string>
     <string name="subtitle_stylized">Stylized Subtitles</string>
@@ -2290,6 +2290,11 @@
     <string name="iptv_source_unreachable_many">These sources could not be reached: %1$s. Their channels are missing until they answer again.</string>
     <string name="settings_label_backup_urls">Backup URLs (optional, one per line)</string>
     <string name="live_diag_switching_server">Switching to backup server</string>
+    <string name="subtitle_outline_color">Outline color</string>
+    <string name="subtitle_outline_color_desc">Color of the outline around subtitle text (Bold and Outline styles)</string>
+    <string name="settings_value_outline">Outline</string>
+    <string name="settings_value_black">Black</string>
+    <string name="settings_value_gray">Gray</string>
     <string name="get_started_title">Add a source to start watching</string>
     <string name="get_started_body">ARVIO is a player: it comes without channels, films or series. Add your own source and everything plays right here.</string>
     <string name="get_started_iptv_title">TV channels (IPTV)</string>

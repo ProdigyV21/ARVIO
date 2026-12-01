@@ -170,6 +170,8 @@ class TvViewModel @Inject constructor(
             ),
             color = prefs[profileManager.profileStringKey("subtitle_color")] ?: "White",
             style = prefs[profileManager.profileStringKey("subtitle_style")] ?: "Bold",
+            outlineColor = prefs[profileManager.profileStringKey("subtitle_outline_color")]
+                ?: com.arflix.tv.ui.screens.player.SubtitleEdgeStyle.DEFAULT_OUTLINE_COLOR,
             font = com.arflix.tv.ui.screens.player.SubtitleFontOption.fromPreference(
                 prefs[profileManager.profileStringKey("subtitle_font")],
             ).preferenceValue,

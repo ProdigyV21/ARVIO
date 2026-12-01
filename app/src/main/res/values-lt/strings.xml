@@ -61,4 +61,9 @@
     <string name="add_later">Pridėkite filmų ir laidų vėlesniam žiūrėjimui</string>
     <string name="sources_available">šaltinių pasiekiama</string>
     <string name="ends_at">Baigiasi</string>
+    <string name="subtitle_outline_color">Kontūro spalva</string>
+    <string name="subtitle_outline_color_desc">Kontūro aplink subtitrų tekstą spalva</string>
+    <string name="settings_value_outline">Kontūras</string>
+    <string name="settings_value_black">Juoda</string>
+    <string name="settings_value_gray">Pilka</string>
 </resources>

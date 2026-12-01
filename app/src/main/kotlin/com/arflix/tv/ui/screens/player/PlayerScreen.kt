@@ -4044,6 +4044,7 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
     val subtitleSizePref = uiState.subtitleSize
     val subtitleColorPref = uiState.subtitleColor
     val subtitleStylePref = uiState.subtitleStyle
+    val subtitleOutlinePref = uiState.subtitleOutlineColor
     val subtitleFontPref = uiState.subtitleFont
     val subtitleStylizedPref = uiState.subtitleStylized
     val subtitleOffsetPref = uiState.subtitleOffset
@@ -4549,6 +4550,7 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                                 fontPreference = subtitleFontPref,
                                 preserveEmbeddedStyles = subtitleStylizedPref,
                                 inPictureInPicture = isInPipMode,
+                                outlineColorPreference = subtitleOutlinePref,
                             )
                         }
                     }
@@ -4569,6 +4571,7 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                             fontPreference = subtitleFontPref,
                             preserveEmbeddedStyles = subtitleStylizedPref,
                             inPictureInPicture = isInPipMode,
+                            outlineColorPreference = subtitleOutlinePref,
                         )
                         // "Find best match" without AI showing selects the built-in reference
                         // track under the hood to read its timing — hide its raw (e.g. English)
@@ -4619,6 +4622,7 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                     style = subtitleStylePref,
                     font = subtitleFontPref,
                     stylized = subtitleStylizedPref,
+                    outlineColor = subtitleOutlinePref,
                 ),
             )
         }
