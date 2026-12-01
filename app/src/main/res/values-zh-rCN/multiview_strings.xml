@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="multiview_title">多屏同看</string>
+    <string name="multiview_add_to">在多屏同看中观看</string>
+    <string name="multiview_add_game">添加赛事</string>
+    <string name="multiview_hint_touch">最多可添加 %1$d 场赛事。点按赛事收听声音，再次点按查看选项。</string>
+    <string name="multiview_hint">最多可添加 %1$d 场赛事。方向键切换收听声道，按确认键查看选项。</string>
+    <string name="multiview_no_connection">没有可用连接数：当前订阅在单台设备上仅支持同时播放 %1$d 路直播流。如套餐支持更多路数，请前往 设置 › 电视 › 你的播放列表 › 编辑 › %2$s 中调高。</string>
+    <string name="multiview_tile_failed">此频道未能启动。</string>
+    <string name="multiview_fullscreen">全屏观看</string>
+    <string name="multiview_swap_game">更换赛事</string>
+    <string name="multiview_remove_tile">从多屏同看中移除</string>
+    <string name="multiview_exit">关闭多屏同看</string>
+    <string name="multiview_pick_title">正在直播的赛事</string>
+    <string name="multiview_no_candidates">当前没有其他可播放的直播赛事。</string>
+    <string name="multiview_full">多屏同看已满：此设备最多同时显示 %1$d 场赛事。</string>
+    <string name="recordings_title">录像</string>
+    <string name="recordings_storage_hint">保存在此设备的应用存储中。录制会占用你的一个订阅连接数。</string>
+    <string name="recordings_empty">暂无录像。打开任意赛事后选择“录制”。</string>
+    <string name="recordings_play">播放</string>
+    <string name="recordings_cancel">取消录制</string>
+    <string name="recordings_delete">删除</string>
+    <string name="recordings_status_scheduled">已预约 · %1$s</string>
+    <string name="recordings_status_recording">录制中… %1$s · %2$s</string>
+    <string name="recordings_status_cancelled">已取消 · %1$s</string>
+    <string name="recordings_status_failed">录制失败：%1$s</string>
+    <string name="recording_record">录制</string>
+    <string name="recording_scheduled_chip">已设置录制</string>
+    <string name="recording_stop">停止录制</string>
+    <string name="recording_waiting_connection">正在等待可用连接…</string>
+    <string name="recording_error_missed">未能录制该赛事（设备关机或应用无法启动）。</string>
+    <string name="recording_error_protected">此频道受保护，无法录制。</string>
+    <string name="recording_error_disk_full">已停止：设备存储空间接近已满。</string>
+    <string name="recording_error_stream">频道流已中断（%1$s）</string>
+    <string name="recording_notification_recording">正在录制：%1$s</string>
+    <string name="recording_notification_scheduled">即将录制：%1$s</string>
+    <string name="recording_notification_idle">录像</string>
+    <string name="recording_notification_tap_to_start">点按开始录制 %1$s</string>
+    <string name="recording_notification_tap_hint">Android 未允许 ARVIO 在后台启动录制。</string>
+    <string name="recording_channel_name">录像</string>
+    <string name="recording_cancelled_toast">录制已取消</string>
+    <string name="recording_started_toast">正在录制 %1$s</string>
+    <string name="recording_scheduled_toast">将自动录制 %1$s</string>
+    <string name="recording_notification_permission">录制需要通知权限，以便你在应用外查看状态并随时停止录制。</string>
+</resources>

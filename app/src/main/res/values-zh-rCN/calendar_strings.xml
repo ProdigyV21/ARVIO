@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_calendar">日历</string>
+    <string name="calendar_all_watchlists">全部片单</string>
+    <string name="calendar_arvio_watchlist">ARVIO 片单</string>
+    <string name="calendar_today">今天</string>
+    <string name="calendar_local_time">本地时间</string>
+    <string name="calendar_time_tba">时间待定</string>
+    <string name="calendar_next_month">下个月</string>
+    <string name="calendar_previous_month">上个月</string>
+    <string name="calendar_release">条上线动态</string>
+    <string name="calendar_releases">条上线动态</string>
+    <string name="calendar_more">更多</string>
+    <string name="calendar_navigate_days">切换日期</string>
+    <string name="calendar_open_day">查看当日</string>
+    <string name="calendar_partial">部分来源不可用</string>
+    <string name="calendar_loading">正在查找上线日期…</string>
+    <string name="calendar_unavailable">日历不可用</string>
+    <string name="calendar_incomplete">上线日程不完整</string>
+    <string name="calendar_empty_watchlist">在日历上查看你的片单</string>
+    <string name="calendar_empty_day">当天暂无上线内容</string>
+    <string name="calendar_add_watchlist">将电影和剧集添加到 ARVIO 片单，无需登录任何追踪账号。</string>
+    <string name="calendar_choose_day">选择其他日期或片单以浏览即将上线的内容。</string>
+    <string name="calendar_cinema">院线</string>
+    <string name="calendar_digital">数字版</string>
+    <string name="calendar_physical">实体碟</string>
+    <string name="calendar_next_release">下次上线</string>
+    <string name="calendar_partial_details">部分发行详情不可用</string>
+    <string name="calendar_refresh">刷新日历</string>
+</resources>

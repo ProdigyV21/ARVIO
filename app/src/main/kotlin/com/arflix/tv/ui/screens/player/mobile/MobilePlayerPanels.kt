@@ -847,7 +847,11 @@ fun MobileSubtitlesSheet(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(
-                                text = fontOption.preferenceValue,
+                                text = if (fontOption == SubtitleFontOption.SYSTEM) {
+                                    stringResource(R.string.settings_group_system)
+                                } else {
+                                    fontOption.preferenceValue
+                                },
                                 color = if (isSelected) MobilePlayerTokens.InkPrimary else MobilePlayerTokens.InkSecondary,
                                 fontSize = 13.5.sp,
                                 fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
@@ -1448,9 +1452,14 @@ private fun SubtitleSettingsContent(
         }
 
         item {
+            val fontLabel = if (SubtitleFontOption.fromPreference(subtitleFont) == SubtitleFontOption.SYSTEM) {
+                stringResource(R.string.settings_group_system)
+            } else {
+                subtitleFont
+            }
             NavRow(
                 label = stringResource(R.string.mplayer_font_family),
-                meta = subtitleFont,
+                meta = fontLabel,
                 onClick = onOpenFonts
             )
         }
