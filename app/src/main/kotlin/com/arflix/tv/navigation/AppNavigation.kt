@@ -132,6 +132,7 @@ sealed class Screen(val route: String) {
         }
     }
     data object TelegramSettings : Screen("telegram_settings")
+    data object UsenetSettings : Screen("usenet_settings")
     data object TelegramGroup : Screen("telegram_group/{chatId}?title={title}") {
         fun createRoute(chatId: Long, title: String): String =
             "telegram_group/$chatId?title=${android.net.Uri.encode(title)}"
@@ -608,6 +609,7 @@ fun AppNavigation(
                     onNavigateToTv = { navigateTopLevel(Screen.Tv.createRoute()) },
                     onNavigateToWatchlist = { navigateTopLevel(Screen.Watchlist.route) },
                     onNavigateToTelegramSettings = { navController.navigate(Screen.TelegramSettings.route) },
+                    onNavigateToUsenetSettings = { navController.navigate(Screen.UsenetSettings.route) },
                     onSwitchProfile = {
                         onSwitchProfile()
                         navController.navigateToProfileSelection()
@@ -627,6 +629,11 @@ fun AppNavigation(
         // Telegram settings screen
         composable(Screen.TelegramSettings.route) {
             TelegramSettingsScreen(onBack = { navController.popBackStack() })
+        }
+
+        // Usenet settings screen (provider + Newznab indexers)
+        composable(Screen.UsenetSettings.route) {
+            com.arflix.tv.ui.screens.settings.usenet.UsenetSettingsScreen(onBack = { navController.popBackStack() })
         }
 
         composable(

@@ -27,6 +27,7 @@ import com.arflix.tv.data.model.RuntimeKind
 import com.arflix.tv.data.model.SportsAddonCapabilities
 import com.arflix.tv.data.model.StreamIntegrationType
 import com.arflix.tv.data.telegram.TelegramSourceResolver
+import com.arflix.tv.data.usenet.UsenetRepository
 import com.arflix.tv.data.model.ProxyHeaders as ModelProxyHeaders
 import com.arflix.tv.data.model.StreamBehaviorHints as ModelStreamBehaviorHints
 import com.arflix.tv.data.model.IptvVodSourceIds
@@ -354,7 +355,8 @@ class StreamRepository @Inject constructor(
     private val telegramSourceResolver: TelegramSourceResolver,
     private val streamIntegrationRepository: StreamIntegrationRepository,
     private val youTubeExtractor: InAppYouTubeExtractor = InAppYouTubeExtractor(),
-    private val partnerDelivery: dagger.Lazy<PartnerDeliveryRepository>? = null
+    private val partnerDelivery: dagger.Lazy<PartnerDeliveryRepository>? = null,
+    private val usenetRepository: dagger.Lazy<UsenetRepository>? = null
 ) {
     private val gson = Gson()
     private val TAG = "StreamRepository"
@@ -2208,6 +2210,10 @@ class StreamRepository @Inject constructor(
         // A native item's own type ("tv" for a live channel): its addon may declare no movie type.
         nativeType: String? = null
     ): List<StreamSource> {
+        if (UsenetRepository.isUsenetAddon(addon)) {
+            val repo = usenetRepository?.get() ?: return emptyList()
+            return repo.resolveMovie(imdbId = imdbId, title = title, year = year)
+        }
         val startedAt = System.currentTimeMillis()
         val addonTimeoutMs = when {
             addonNeedsExtendedStreamTimeout(addon) -> ADDON_EXTENDED_TIMEOUT_MS
@@ -2311,6 +2317,10 @@ class StreamRepository @Inject constructor(
         airDate: String? = null,
         nativeType: String? = null
     ): List<StreamSource> {
+        if (UsenetRepository.isUsenetAddon(addon)) {
+            val repo = usenetRepository?.get() ?: return emptyList()
+            return repo.resolveEpisode(imdbId = imdbId, tvdbId = tvdbId, title = title, season = season, episode = episode)
+        }
         val startedAt = System.currentTimeMillis()
         val nativeAnimeAddonHint = shouldPreferNativeAnimeIds(addon)
         val extendedTimeout = addonNeedsExtendedStreamTimeout(addon)
@@ -2658,8 +2668,11 @@ class StreamRepository @Inject constructor(
     }
 
     private suspend fun prioritizeStreamingAddons(streamAddons: List<Addon>): List<Addon> {
+        // Usenet (Settings > Usenet) rides along as one more source "addon" when it is set up. It
+        // is not a Stremio addon, so the Stremio switch and order don't apply to it.
+        val usenet = usenetSourceAddon()
         val stremioEnabled = streamIntegrationRepository.isIntegrationEnabled(StreamIntegrationType.STREMIO_ADDONS)
-        if (!stremioEnabled) return emptyList()
+        if (!stremioEnabled) return listOfNotNull(usenet)
         val userOrderedIds = streamIntegrationRepository.getUnifiedSourceOrderedIdsSync()
         val enabledIds = streamIntegrationRepository.enabledProviderIds(StreamIntegrationType.STREMIO_ADDONS)
         return streamAddons.filter { "stremio:${it.id}" in enabledIds }.sortedWith(
@@ -2667,7 +2680,17 @@ class StreamRepository @Inject constructor(
                 val pos = userOrderedIds.indexOf(addon.id)
                 if (pos >= 0) pos else Int.MAX_VALUE
             }.thenByDescending { getAddonHealthBias(it.id) }
-        )
+        ) + listOfNotNull(usenet)
+    }
+
+    private suspend fun usenetSourceAddon(): Addon? {
+        val repo = usenetRepository?.get() ?: return null
+        return try {
+            if (repo.isActive()) UsenetRepository.sourceAddon else null
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            null
+        }
     }
 
     /**
@@ -2911,7 +2934,7 @@ class StreamRepository @Inject constructor(
                 for (addon in prioritizedAddons) {
                     val addonStreams = try {
                         withTimeoutOrNull(3_500L) {
-                            fetchMovieStreamsFromAddon(addon, imdbId, nativeType = nativeType)
+                            fetchMovieStreamsFromAddon(addon, imdbId, title = title, year = year, nativeType = nativeType)
                         } ?: emptyList()
                     } catch (e: Exception) {
                         if (e is kotlinx.coroutines.CancellationException) throw e
@@ -2974,7 +2997,7 @@ class StreamRepository @Inject constructor(
                 prioritizedAddons.forEach { addon ->
                     launch {
                         val addonStreams = try {
-                            fetchMovieStreamsFromAddon(addon, imdbId, nativeType = nativeType)
+                            fetchMovieStreamsFromAddon(addon, imdbId, title = title, year = year, nativeType = nativeType)
                         } catch (e: Exception) {
                             if (e is kotlinx.coroutines.CancellationException) throw e
 
@@ -4258,6 +4281,7 @@ class StreamRepository @Inject constructor(
     }
 
     private fun shouldAvoidPlaybackProbe(url: String, stream: StreamSource): Boolean {
+        if (stream.addonId == UsenetRepository.ADDON_ID) return true
         if (isLikelyEphemeralPlaybackUrl(url, stream)) return true
         val host = try {
             java.net.URI(url).host?.lowercase(Locale.US)
@@ -4463,6 +4487,9 @@ class StreamRepository @Inject constructor(
     suspend fun canPrewarmWithoutSideEffects(stream: StreamSource): Boolean {
         val rawUrl = stream.url?.trim().orEmpty()
         if (rawUrl.isBlank()) return false
+        // Opening a Usenet stream downloads its NZB and checks articles at the provider: only
+        // for the release the user actually plays, never for every row in a source list.
+        if (stream.addonId == UsenetRepository.ADDON_ID) return false
         if (rawUrl.startsWith("magnet:", ignoreCase = true)) return false
         if (!rawUrl.startsWith("http://", ignoreCase = true) && !rawUrl.startsWith("https://", ignoreCase = true)) {
             return false
