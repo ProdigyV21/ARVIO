@@ -99,4 +99,9 @@
     <string name="usenet_label_indexer_name">Naam</string>
     <string name="usenet_label_api_key">API-sleutel</string>
     <string name="usenet_note_supported">Speelt losse videobestanden en ongecomprimeerde (stored) RAR-sets af. Archieven met wachtwoord of compressie kunnen niet gestreamd worden en ontbrekende artikelen worden niet gerepareerd; kies een andere release als er een niet werkt.</string>
+    <string name="subtitle_outline_color">Randkleur</string>
+    <string name="subtitle_outline_color_desc">Kleur van de rand om de ondertitels</string>
+    <string name="settings_value_outline">Rand</string>
+    <string name="settings_value_black">Zwart</string>
+    <string name="settings_value_gray">Grijs</string>
 </resources>

@@ -138,6 +138,12 @@ fun FullscreenHud(
     onReplayClick: (() -> Unit)? = null,
     onGoLiveClick: (() -> Unit)? = null,
     onSeekToPosition: ((Long) -> Unit)? = null,
+    /** Catch-up: Left/Right on the seek bar move a preview position (direction, key repeat) instead of seeking. */
+    onScrub: ((Int, Boolean) -> Unit)? = null,
+    /** OK on the seek bar while scrubbing plays the previewed position now; false when nothing was pending. */
+    onScrubCommit: (() -> Boolean)? = null,
+    /** The position being scrubbed to, shown on the bar until it is played. */
+    scrubPreviewMs: Long? = null,
     onOpenQuickZap: (() -> Unit)? = null,
     onVisibilityChanged: ((Boolean) -> Unit)? = null,
     hideSignal: Int = 0,
@@ -172,11 +178,12 @@ fun FullscreenHud(
         }
     }
 
-    LaunchedEffect(pokeSignal, scrubbing, showControls) {
+    val previewing = scrubPreviewMs != null
+    LaunchedEffect(pokeSignal, scrubbing, previewing, showControls) {
         visible = true
         onVisibilityChanged?.invoke(true)
         lastPoke = System.currentTimeMillis()
-        if (scrubbing) return@LaunchedEffect
+        if (scrubbing || previewing) return@LaunchedEffect
         // The info bar alone goes after 5 s; with the controls up the remote user gets longer.
         val hideAfter = if (showControls && !touchControls) HudControlsTimeoutMs else HudInfoTimeoutMs
         delay(hideAfter)
@@ -400,7 +407,9 @@ fun FullscreenHud(
                 }
             }
 
-            val elapsedShowMs = if (isBuffering) {
+            val elapsedShowMs = if (scrubPreviewMs != null) {
+                scrubPreviewMs
+            } else if (isBuffering) {
                 frozenElapsedMs ?: currentElapsedShowMs
             } else {
                 currentElapsedShowMs
@@ -575,6 +584,17 @@ fun FullscreenHud(
                 // Programme progress, always visible so the info bar alone shows how far along it is.
                 if (!showControls) {
                     PlayerProgressLine(progress = progress)
+                    // Scrubbing from the remote without the controls: say where the press lands.
+                    if (scrubPreviewMs != null && totalShowMs > 0L) {
+                        Text(
+                            text = "$positionText / ${formatPlaybackDuration(totalShowMs)}",
+                            style = LiveType.TimeMono.copy(
+                                color = Color.White,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.SemiBold,
+                            ),
+                        )
+                    }
                 }
 
                 // Seek bar and control buttons together are "the controls".
@@ -589,6 +609,8 @@ fun FullscreenHud(
                         positionMs = elapsedShowMs,
                         durationMs = totalShowMs,
                         onSeekToPosition = onSeekToPosition?.takeIf { canSeek },
+                        onScrub = onScrub?.takeIf { canSeek },
+                        onScrubCommit = onScrubCommit,
                         onOpenQuickZap = onOpenQuickZap,
                         onScrubbingChanged = { scrubbing = it },
                     )
@@ -858,6 +880,8 @@ internal fun HudSeekBar(
     onSeekToPosition: ((Long) -> Unit)?,
     onOpenQuickZap: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    onScrub: ((Int, Boolean) -> Unit)? = null,
+    onScrubCommit: (() -> Boolean)? = null,
     onScrubbingChanged: (Boolean) -> Unit = {},
 ) {
     if (LocalDeviceType.current.isTouchDevice()) {
@@ -894,7 +918,15 @@ internal fun HudSeekBar(
             .onKeyEvent { event ->
                 if (event.type == KeyEventType.KeyDown) {
                     val stepMs = 10_000L
-                    when (event.nativeKeyEvent.keyCode) {
+                    val keyCode = event.nativeKeyEvent.keyCode
+                    if (onScrub != null &&
+                        (keyCode == AndroidKeyEvent.KEYCODE_DPAD_LEFT || keyCode == AndroidKeyEvent.KEYCODE_DPAD_RIGHT)
+                    ) {
+                        onScrub(if (keyCode == AndroidKeyEvent.KEYCODE_DPAD_LEFT) -1 else 1, event.nativeKeyEvent.repeatCount > 0)
+                        return@onKeyEvent true
+                    }
+                    when (keyCode) {
+                        AndroidKeyEvent.KEYCODE_DPAD_CENTER, AndroidKeyEvent.KEYCODE_ENTER -> onScrubCommit?.invoke() == true
                         AndroidKeyEvent.KEYCODE_DPAD_LEFT -> {
                             if (onSeekToPosition != null) {
                                 val newPos = (positionMs - stepMs).coerceAtLeast(0L)

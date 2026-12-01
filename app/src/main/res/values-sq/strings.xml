@@ -61,4 +61,9 @@
     <string name="add_later">Shto filma dhe shfaqje për më vonë</string>
     <string name="sources_available">burime të disponueshme</string>
     <string name="ends_at">Përfundon në</string>
+    <string name="subtitle_outline_color">Ngjyra e konturit</string>
+    <string name="subtitle_outline_color_desc">Ngjyra e konturit rreth tekstit të titrave</string>
+    <string name="settings_value_outline">Kontur</string>
+    <string name="settings_value_black">E zezë</string>
+    <string name="settings_value_gray">Gri</string>
 </resources>

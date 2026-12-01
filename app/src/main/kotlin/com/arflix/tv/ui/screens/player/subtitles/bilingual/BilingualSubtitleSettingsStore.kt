@@ -231,6 +231,7 @@ class BilingualSubtitleSettingsStore(
                 style = string("subtitle_style"),
                 font = string("subtitle_font"),
                 stylized = prefs[booleanPreferencesKey(prefix + "subtitle_stylized")],
+                outlineColor = string("subtitle_outline_color"),
             )
         }
 

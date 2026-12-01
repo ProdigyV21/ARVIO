@@ -1588,4 +1588,9 @@
     <string name="seek_thumbnails_desc">Mostra pequenas imagens do vídeo enquanto avança ou recua. São criadas neste dispositivo em segundo plano durante a reprodução e pausam quando a reprodução precisa de rede ou memória.</string>
     <string name="settings_label_backup_urls">URLs de backup (opcional, uma por linha)</string>
     <string name="live_diag_switching_server">Mudando para o servidor de backup</string>
+    <string name="subtitle_outline_color">Cor do contorno</string>
+    <string name="subtitle_outline_color_desc">Cor do contorno à volta do texto das legendas</string>
+    <string name="settings_value_outline">Contorno</string>
+    <string name="settings_value_black">Preto</string>
+    <string name="settings_value_gray">Cinzento</string>
 </resources>

@@ -16,6 +16,7 @@ internal fun SubtitleView.applySubtitleAppearance(
     fontPreference: String,
     preserveEmbeddedStyles: Boolean,
     inPictureInPicture: Boolean,
+    outlineColorPreference: String = SubtitleEdgeStyle.DEFAULT_OUTLINE_COLOR,
 ) {
     val baseSizeSp = 24f
     val foregroundColor = when (colorPreference) {
@@ -24,11 +25,12 @@ internal fun SubtitleView.applySubtitleAppearance(
         "Cyan" -> Color.CYAN
         else -> Color.WHITE
     }
-    val edgeType = when (stylePreference) {
-        "Normal", "Background" -> CaptionStyleCompat.EDGE_TYPE_NONE
-        else -> CaptionStyleCompat.EDGE_TYPE_OUTLINE
+    val edgeType = if (SubtitleEdgeStyle.hasOutline(stylePreference)) {
+        CaptionStyleCompat.EDGE_TYPE_OUTLINE
+    } else {
+        CaptionStyleCompat.EDGE_TYPE_NONE
     }
-    val windowColor = if (stylePreference == "Background") {
+    val windowColor = if (SubtitleEdgeStyle.hasBackground(stylePreference)) {
         Color.argb(180, 0, 0, 0)
     } else {
         Color.TRANSPARENT
@@ -36,7 +38,7 @@ internal fun SubtitleView.applySubtitleAppearance(
     val typeface = resolveSubtitleTypeface(
         context = context,
         preference = fontPreference,
-        bold = stylePreference != "Normal",
+        bold = SubtitleEdgeStyle.isBold(stylePreference),
     )
 
     setStyle(
@@ -45,7 +47,7 @@ internal fun SubtitleView.applySubtitleAppearance(
             Color.TRANSPARENT,
             windowColor,
             edgeType,
-            Color.BLACK,
+            SubtitleEdgeStyle.outlineArgb(outlineColorPreference),
             typeface,
         )
     )
