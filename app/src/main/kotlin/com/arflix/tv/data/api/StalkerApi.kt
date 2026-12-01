@@ -38,6 +38,7 @@ open class StalkerApi(
         .readTimeout(15, TimeUnit.SECONDS)
         .build()
     private val gson = Gson()
+    @Volatile
     private var token: String = ""
     private var serialNumber: String = ""
 
@@ -765,18 +766,39 @@ open class StalkerApi(
 
     /** Resolve a channel's cmd to a playable stream URL */
     suspend fun resolveStreamUrl(cmd: String): String? {
+        requestLiveLink(cmd)?.let { return it }
+        // No usable link usually means the session is not (or no longer) authorized:
+        // the token expired while the app sat idle, or this session was opened for
+        // playback only and never activated with get_profile. Many portals then answer
+        // create_link with "Authorization failed", an empty cmd or a link whose
+        // stream id is blank. Open a fresh session once and ask again.
+        if (!reauthenticate()) return null
+        return requestLiveLink(cmd)
+    }
+
+    private suspend fun requestLiveLink(cmd: String): String? {
         return try {
+            coroutineContext.ensureActive()
             val encodedCmd = java.net.URLEncoder.encode(cmd, "UTF-8")
             val url = "$apiBase/server/load.php?type=itv&action=create_link&cmd=$encodedCmd&forced_storage=undefined&disable_ad=0&JsHttpRequest=1-xml"
             val response = doGet(url)
             val parsed = gson.fromJson(response, StalkerLinkResponse::class.java)
-            StalkerPortalSupport.sanitizePlaybackCommand(parsed?.js?.cmd).takeIf { it.isNotBlank() }
+            StalkerPortalSupport.sanitizePlaybackCommand(parsed?.js?.cmd)
+                .takeIf { StalkerPortalSupport.isUsableTemporaryLink(it) }
         } catch (e: Exception) {
             if (e is kotlinx.coroutines.CancellationException) throw e
 
             System.err.println("[Stalker] Resolve stream failed: ${e.message}")
             null
         }
+    }
+
+    /** Throws the current token away and opens a new, activated session. */
+    suspend fun reauthenticate(): Boolean {
+        token = ""
+        if (!handshake()) return false
+        getProfile()
+        return true
     }
 
     private fun buildRequest(url: String): Request {

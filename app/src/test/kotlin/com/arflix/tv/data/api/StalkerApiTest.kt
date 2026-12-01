@@ -740,7 +740,45 @@ class StalkerApiTest {
         assertNull(api.resolveStreamUrl("ffmpeg http://host/ch/9_"))
     }
 
-    // ── VOD ───────────────────────────────────────────────────────────────
+    @Test
+    fun `resolveStreamUrl opens a fresh session once when the portal refuses the link`() = runTest {
+        val requests = mutableListOf<String>()
+        var authorized = false
+        val api = stubApi(requests = requests) { url ->
+            when {
+                url.contains("action=handshake") -> """{ "js": { "token": "T2" } }"""
+                url.contains("action=get_profile") -> { authorized = true; """{ "js": { "id": "1" } }""" }
+                url.contains("action=create_link") ->
+                    if (authorized) """{ "js": { "cmd": "ffmpeg http://host/play/live.php?mac=x&stream=9&extension=ts" } }"""
+                    else "Authorization failed."
+                else -> null
+            }
+        }
+
+        val resolved = api.resolveStreamUrl("ffmpeg http://localhost/ch/9_")
+
+        assertEquals("http://host/play/live.php?mac=x&stream=9&extension=ts", resolved)
+        assertEquals(2, requests.count { it.contains("action=create_link") })
+    }
+
+    @Test
+    fun `resolveStreamUrl does not hand out a link with an empty stream id`() = runTest {
+        val requests = mutableListOf<String>()
+        val api = stubApi(requests = requests) { url ->
+            when {
+                url.contains("action=handshake") -> """{ "js": { "token": "T2" } }"""
+                url.contains("action=get_profile") -> """{ "js": { "id": "1" } }"""
+                url.contains("action=create_link") ->
+                    """{ "js": { "cmd": "ffmpeg http://host/play/live.php?mac=x&stream=&extension=ts" } }"""
+                else -> null
+            }
+        }
+
+        assertNull(api.resolveStreamUrl("ffmpeg http://localhost/ch/9_"))
+        assertEquals(2, requests.count { it.contains("action=create_link") })
+    }
+
+        // ── VOD ───────────────────────────────────────────────────────────────
 
     @Test
     fun `searchVod asks the portal instead of walking the catalog`() = runTest {
