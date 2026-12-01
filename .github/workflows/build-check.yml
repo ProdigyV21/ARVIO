@@ -79,7 +79,11 @@ jobs:
         run: cp secrets.defaults.properties secrets.properties
 
       - name: Compile and test
-        run: ./gradlew testSideloadDebugUnitTest compilePlayDebugKotlin --no-daemon -PpartnerManagement=true
+        run: ./gradlew testSideloadDebugUnitTest --no-daemon -PpartnerManagement=true
+
+      # Separate Gradle run: compiling both flavors in one JVM runs out of heap.
+      - name: Compile Play flavor
+        run: ./gradlew compilePlayDebugKotlin --no-daemon -PpartnerManagement=true
 
   signed-apk:
     name: Build signed test APK
