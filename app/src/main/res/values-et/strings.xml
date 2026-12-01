@@ -61,4 +61,9 @@
     <string name="add_later">Lisa filme ja saateid hilisemaks</string>
     <string name="sources_available">allikat saadaval</string>
     <string name="ends_at">Lõpeb</string>
+    <string name="subtitle_outline_color">Kontuuri värv</string>
+    <string name="subtitle_outline_color_desc">Subtiitri teksti ümbritseva kontuuri värv</string>
+    <string name="settings_value_outline">Kontuur</string>
+    <string name="settings_value_black">Must</string>
+    <string name="settings_value_gray">Hall</string>
 </resources>

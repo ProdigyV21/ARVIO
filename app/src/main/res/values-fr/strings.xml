@@ -1159,4 +1159,9 @@
     <string name="seek_thumbnails_desc">Affiche de petites images de la vidéo pendant que vous avancez ou reculez. Elles sont créées sur cet appareil en arrière-plan pendant la lecture et se mettent en pause quand la lecture a besoin du réseau ou de la mémoire.</string>
     <string name="settings_label_backup_urls">URL de secours (optionnel, une par ligne)</string>
     <string name="live_diag_switching_server">Passage au serveur de secours</string>
+    <string name="subtitle_outline_color">Couleur du contour</string>
+    <string name="subtitle_outline_color_desc">Couleur du contour autour du texte des sous-titres</string>
+    <string name="settings_value_outline">Contour</string>
+    <string name="settings_value_black">Noir</string>
+    <string name="settings_value_gray">Gris</string>
 </resources>

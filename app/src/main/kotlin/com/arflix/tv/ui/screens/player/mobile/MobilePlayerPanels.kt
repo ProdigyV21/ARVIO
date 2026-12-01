@@ -1192,7 +1192,8 @@ private fun SubtitleSettingsContent(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val isBold = subtitleStyle.equals("Bold", ignoreCase = true)
+    val isBold = com.arflix.tv.ui.screens.player.SubtitleEdgeStyle.isBold(subtitleStyle) &&
+        !subtitleStyle.equals("Background", ignoreCase = true)
     val previewTypeface = remember(context, subtitleFont, isBold) {
         resolveSubtitleTypeface(context, subtitleFont, isBold)
     }
@@ -1416,7 +1417,11 @@ private fun SubtitleSettingsContent(
                         .padding(2.dp),
                     horizontalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    listOf("Bold" to stringResource(R.string.settings_value_bold), "Normal" to stringResource(R.string.settings_value_normal)).forEach { (valKey, label) ->
+                    listOf(
+                        "Bold" to stringResource(R.string.settings_value_bold),
+                        com.arflix.tv.ui.screens.player.SubtitleEdgeStyle.REGULAR_OUTLINE to stringResource(R.string.settings_value_outline),
+                        "Normal" to stringResource(R.string.settings_value_normal),
+                    ).forEach { (valKey, label) ->
                         val isSelected = valKey.equals(subtitleStyle, ignoreCase = true)
                         Box(
                             modifier = Modifier
@@ -2506,7 +2511,7 @@ fun MobileSubtitleRepositionOverlay(
             }
         }
     }
-    val isBold = !subtitleStyle.equals("Normal", ignoreCase = true)
+    val isBold = com.arflix.tv.ui.screens.player.SubtitleEdgeStyle.isBold(subtitleStyle)
     val isBackground = subtitleStyle.equals("Background", ignoreCase = true)
     val typeface = remember(subtitleFont, isBold, context) {
         resolveSubtitleTypeface(context, subtitleFont, isBold)
@@ -2638,7 +2643,7 @@ fun MobileSubtitleRepositionOverlay(
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     // Outline stroke layer (matches CaptionStyleCompat.EDGE_TYPE_OUTLINE)
-                    if (!subtitleStyle.equals("Normal", ignoreCase = true) && !isBackground) {
+                    if (com.arflix.tv.ui.screens.player.SubtitleEdgeStyle.hasOutline(subtitleStyle)) {
                         Text(
                             text = stringResource(R.string.mplayer_sample_subtitle),
                             fontSize = computedSizeSp,

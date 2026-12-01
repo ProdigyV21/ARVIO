@@ -2225,4 +2225,9 @@
     <string name="seek_thumbnails_desc">מציג תמונות קטנות מהסרטון בזמן דילוג. הן נוצרות במכשיר הזה ברקע במהלך הניגון ומושהות כשהניגון צריך רשת או זיכרון.</string>
     <string name="settings_label_backup_urls">כתובות גיבוי (אופציונלי, אחת בכל שורה)</string>
     <string name="live_diag_switching_server">עובר לשרת הגיבוי</string>
+    <string name="subtitle_outline_color">צבע קו מתאר</string>
+    <string name="subtitle_outline_color_desc">צבע קו המתאר סביב טקסט הכתוביות</string>
+    <string name="settings_value_outline">קו מתאר</string>
+    <string name="settings_value_black">שחור</string>
+    <string name="settings_value_gray">אפור</string>
 </resources>

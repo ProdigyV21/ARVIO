@@ -244,6 +244,7 @@ data class PlayerUiState(
     val subtitleSizePct: Int = 100,
     val subtitleColor: String = "White",
     val subtitleStyle: String = "Bold",
+    val subtitleOutlineColor: String = SubtitleEdgeStyle.DEFAULT_OUTLINE_COLOR,
     val subtitleFont: String = SubtitleFontOption.DefaultPreference,
     val subtitleStylized: Boolean = true,
     val subtitleOffset: String = "Bottom",
@@ -1173,6 +1174,8 @@ class PlayerViewModel @Inject constructor(
             val subSizePct = SubtitlePlacementPrefs.resolveSizePct(subSize, prefs[profileManager.profileIntKey("subtitle_size_pct")])
             val subColor = prefs[profileManager.profileStringKey("subtitle_color")] ?: "White"
             val subStyle = prefs[profileManager.profileStringKey("subtitle_style")] ?: "Bold"
+            val subOutlineColor = prefs[profileManager.profileStringKey("subtitle_outline_color")]
+                ?: SubtitleEdgeStyle.DEFAULT_OUTLINE_COLOR
             val subFont = SubtitleFontOption.fromPreference(
                 prefs[profileManager.profileStringKey("subtitle_font")]
             ).preferenceValue
@@ -1257,6 +1260,7 @@ class PlayerViewModel @Inject constructor(
                 subtitleSizePct = subSizePct,
                 subtitleColor = subColor,
                 subtitleStyle = subStyle,
+                subtitleOutlineColor = subOutlineColor,
                 subtitleFont = subFont,
                 subtitleStylized = subStylized,
                 subtitleOffset = subOffset,
