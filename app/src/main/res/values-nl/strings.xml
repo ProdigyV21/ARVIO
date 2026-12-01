@@ -76,4 +76,14 @@
     <string name="iptv_source_unreachable_many">Deze bronnen zijn niet bereikbaar: %1$s. Hun zenders ontbreken tot ze weer antwoorden.</string>
     <string name="settings_label_backup_urls">Back-up-URL\'s (optioneel, één per regel)</string>
     <string name="live_diag_switching_server">Overschakelen naar back-upserver</string>
+    <string name="get_started_title">Voeg een bron toe om te kijken</string>
+    <string name="get_started_body">ARVIO is een speler: er zitten geen zenders, films of series in. Voeg je eigen bron toe en alles speelt meteen hier af.</string>
+    <string name="get_started_iptv_title">Tv-zenders (IPTV)</string>
+    <string name="get_started_iptv_desc">Voeg een M3U-playlist, Xtream Codes-login of Stalker-portal toe</string>
+    <string name="get_started_addons_title">Add-ons</string>
+    <string name="get_started_addons_desc">Installeer een streaming-add-on via de link</string>
+    <string name="get_started_server_title">Thuisserver</string>
+    <string name="get_started_server_desc">Koppel Plex, Jellyfin of Emby</string>
+    <string name="get_started_footer">Je kunt dit later altijd aanpassen in Instellingen.</string>
+    <string name="get_started_later">Later</string>
 </resources>

@@ -304,6 +304,7 @@ fun AppNavigation(
         }
     }
 
+    com.arflix.tv.ui.components.PlayReviewPromptEffect(navController)
     val touchNav = com.arflix.tv.util.LocalDeviceType.current.isTouchDevice()
     Box(Modifier.fillMaxSize()) {
     NavHost(
@@ -426,6 +427,11 @@ fun AppNavigation(
                 )
               }
             }
+            // First start without any source: show where to add one (once).
+            com.arflix.tv.ui.screens.home.HomeGetStartedPrompt(
+                enabled = currentProfile != null && !isKidsProfile,
+                onOpenSettings = { section -> navigateTopLevel(Screen.Settings.createRoute(initialSection = section)) }
+            )
         }
 
         // Search screen

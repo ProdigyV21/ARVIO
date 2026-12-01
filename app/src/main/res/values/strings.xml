@@ -2290,4 +2290,14 @@
     <string name="iptv_source_unreachable_many">These sources could not be reached: %1$s. Their channels are missing until they answer again.</string>
     <string name="settings_label_backup_urls">Backup URLs (optional, one per line)</string>
     <string name="live_diag_switching_server">Switching to backup server</string>
+    <string name="get_started_title">Add a source to start watching</string>
+    <string name="get_started_body">ARVIO is a player: it comes without channels, films or series. Add your own source and everything plays right here.</string>
+    <string name="get_started_iptv_title">TV channels (IPTV)</string>
+    <string name="get_started_iptv_desc">Add an M3U playlist, Xtream Codes login or Stalker portal</string>
+    <string name="get_started_addons_title">Addons</string>
+    <string name="get_started_addons_desc">Install a streaming addon from its link</string>
+    <string name="get_started_server_title">Home server</string>
+    <string name="get_started_server_desc">Connect Plex, Jellyfin or Emby</string>
+    <string name="get_started_footer">You can always change this later in Settings.</string>
+    <string name="get_started_later">Later</string>
 </resources>

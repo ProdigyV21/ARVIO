@@ -1512,6 +1512,7 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
             .build().apply {
                 addAnalyticsListener(compatibility)
                 addListener(compatibility)
+                com.arflix.tv.util.PlaybackReviewCredit.attach(this, context)
                 // Ensure volume is at maximum
                 volume = 1.0f
                 setVideoFrameMetadataListener { presentationTimeUs, _, format, _ ->

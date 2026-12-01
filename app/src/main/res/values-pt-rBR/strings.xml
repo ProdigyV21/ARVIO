@@ -1588,4 +1588,14 @@
     <string name="seek_thumbnails_desc">Mostra pequenas imagens do vídeo enquanto você avança ou volta. Elas são criadas neste dispositivo em segundo plano durante a reprodução e pausam quando a reprodução precisa de rede ou memória.</string>
     <string name="settings_label_backup_urls">URLs de backup (opcional, uma por linha)</string>
     <string name="live_diag_switching_server">Mudando para o servidor de backup</string>
+    <string name="get_started_title">Adicione uma fonte para começar</string>
+    <string name="get_started_body">O ARVIO é um player: não vem com canais, filmes nem séries. Adicione sua própria fonte e tudo toca aqui mesmo.</string>
+    <string name="get_started_iptv_title">Canais de TV (IPTV)</string>
+    <string name="get_started_iptv_desc">Adicione uma lista M3U, um login Xtream Codes ou um portal Stalker</string>
+    <string name="get_started_addons_title">Complementos</string>
+    <string name="get_started_addons_desc">Instale um complemento de streaming pelo link</string>
+    <string name="get_started_server_title">Servidor doméstico</string>
+    <string name="get_started_server_desc">Conecte Plex, Jellyfin ou Emby</string>
+    <string name="get_started_footer">Você pode mudar isso depois nas Configurações.</string>
+    <string name="get_started_later">Mais tarde</string>
 </resources>

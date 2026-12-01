@@ -61,4 +61,14 @@
     <string name="add_later">Aggiungi film e serie da guardare più tardi</string>
     <string name="sources_available">fonti disponibili</string>
     <string name="ends_at">Finisce alle</string>
+    <string name="get_started_title">Aggiungi una fonte per iniziare</string>
+    <string name="get_started_body">ARVIO è un lettore: non include canali, film o serie. Aggiungi la tua fonte e tutto viene riprodotto qui.</string>
+    <string name="get_started_iptv_title">Canali TV (IPTV)</string>
+    <string name="get_started_iptv_desc">Aggiungi una playlist M3U, un accesso Xtream Codes o un portale Stalker</string>
+    <string name="get_started_addons_title">Componenti aggiuntivi</string>
+    <string name="get_started_addons_desc">Installa un componente di streaming dal suo link</string>
+    <string name="get_started_server_title">Server domestico</string>
+    <string name="get_started_server_desc">Collega Plex, Jellyfin o Emby</string>
+    <string name="get_started_footer">Puoi sempre cambiarlo più tardi nelle Impostazioni.</string>
+    <string name="get_started_later">Più tardi</string>
 </resources>
