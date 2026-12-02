@@ -2399,7 +2399,7 @@ class MediaRepository @Inject constructor(
             // owns the ids and serves their details and streams.
             // A torrent id (magnet, btih hash, "prefix:<hash>") never matches TMDB; the addon that
             // listed it owns it, and playback can fall back to the torrent the id carries.
-            val owner = if (catalogAddon != null && (addonServesOwnMeta(catalogAddon, addonType, metaId) || TorrentIds.isTorrentId(metaId))) {
+            val owner = if (catalogAddon != null && (addonServesOwnMeta(catalogAddon, addonType, metaId) || catalogAddonOwnsUnprefixedId(catalogAddon, addonType, metaId) || TorrentIds.isTorrentId(metaId))) {
                 descriptor.addonId
             } else {
                 findAddonServingOwnMeta(installed, addonType, metaId, excludeAddonId = descriptor.addonId)

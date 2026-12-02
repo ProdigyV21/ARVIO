@@ -2393,7 +2393,13 @@ class StreamRepository @Inject constructor(
                             getAddonMeta(addon.id, type, imdbId)?.also { nativeType = type }
                         }
                     }
-                    nativeEpisodeStreamId(meta, season, episode) ?: return@withTimeout emptyList()
+                    // A single-video item (an addon type such as "Porn" with no episode list) is
+                    // shown as S1E1; its stream answers to the bare id under the addon's own type.
+                    if (meta == null || meta.videos.isNullOrEmpty()) {
+                        if (nativeType == null) nativeType = nativeTypes.first()
+                    }
+                    nativeEpisodeStreamId(meta, season, episode, singleVideoId = imdbId)
+                        ?: return@withTimeout emptyList()
                 } else {
                     "$imdbId:$season:$episode"
                 }
