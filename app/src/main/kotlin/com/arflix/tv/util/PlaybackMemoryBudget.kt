@@ -35,3 +35,10 @@ fun playbackMemoryBudget(context: Context): PlaybackMemoryBudget {
 }
 
 private fun Int.mb(): Int = this * 1024 * 1024
+
+/**
+ * Widest TMDB backdrop a full-screen hero should download. Low-RAM devices (2 GB TV boxes such
+ * as the Chromecast with Google TV) take `w1280`; everything else keeps `original`.
+ */
+fun heroBackdropMaxWidthPx(context: Context): Int =
+    if (playbackMemoryBudget(context).lowPhysicalRam) 1280 else Int.MAX_VALUE
