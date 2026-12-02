@@ -2397,7 +2397,9 @@ class MediaRepository @Inject constructor(
             if (metaId.isBlank()) return@forEachIndexed
             // A metadata addon (AIOMetadata) can re-list another addon's catalog; that addon
             // owns the ids and serves their details and streams.
-            val owner = if (catalogAddon != null && addonServesOwnMeta(catalogAddon, addonType, metaId)) {
+            // A torrent id (magnet, btih hash, "prefix:<hash>") never matches TMDB; the addon that
+            // listed it owns it, and playback can fall back to the torrent the id carries.
+            val owner = if (catalogAddon != null && (addonServesOwnMeta(catalogAddon, addonType, metaId) || TorrentIds.isTorrentId(metaId))) {
                 descriptor.addonId
             } else {
                 findAddonServingOwnMeta(installed, addonType, metaId, excludeAddonId = descriptor.addonId)

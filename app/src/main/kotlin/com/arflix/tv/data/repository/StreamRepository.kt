@@ -2708,10 +2708,18 @@ class StreamRepository @Inject constructor(
         YouTubeCollection.videoIdFromMetaId(imdbId)?.let { videoId ->
             return@withContext StreamResult(listOf(YouTubeCollection.stream(videoId)), emptyList())
         }
+        if (TorrentIds.isPureTorrentId(imdbId)) {
+            return@withContext StreamResult(listOfNotNull(TorrentIds.stream(imdbId, title)), emptyList())
+        }
         ensureAddonHealthLoaded()
         val subtitles = mutableListOf<Subtitle>()
         val allAddons = installedAddonsForSourceResolution()
         val streamAddons = getStreamAddons(allAddons, nativeType ?: "movie", imdbId)
+        // An addon-prefixed torrent id ("xxx:<hash>") that no installed addon answers for
+        // still plays: the id carries the torrent itself.
+        if (streamAddons.isEmpty()) {
+            TorrentIds.stream(imdbId, title)?.let { return@withContext StreamResult(listOf(it), emptyList()) }
+        }
         val cacheKey = streamCacheKey(
             profileId = profileManager.getProfileIdSync(),
             type = "movie",
@@ -2781,6 +2789,12 @@ class StreamRepository @Inject constructor(
             awaitClose { }
             return@callbackFlow
         }
+        if (TorrentIds.isPureTorrentId(imdbId)) {
+            trySend(ProgressiveStreamResult(listOfNotNull(TorrentIds.stream(imdbId, title)), emptyList(), 1, 1, true))
+            close()
+            awaitClose { }
+            return@callbackFlow
+        }
         // Retained so cancelling the collector (back-nav, superseded prefetch)
         // also stops the scrape instead of leaking it in repositoryScope.
         val noticeSink = AddonNoticeSink()
@@ -2788,6 +2802,13 @@ class StreamRepository @Inject constructor(
             ensureAddonHealthLoaded()
             val allAddons = installedAddonsForSourceResolution()
             val streamAddons = getStreamAddons(allAddons, nativeType ?: "movie", imdbId)
+            if (streamAddons.isEmpty()) {
+                TorrentIds.stream(imdbId, title)?.let { torrent ->
+                    trySend(ProgressiveStreamResult(listOf(torrent), emptyList(), 1, 1, true))
+                    close()
+                    return@launch
+                }
+            }
             val profileId = profileManager.getProfileIdSync()
             val baseCacheKey = streamCacheKey(
                 profileId = profileId,
@@ -2894,7 +2915,7 @@ class StreamRepository @Inject constructor(
                 val deduped = aggregatedStreams
                     .filter { stream ->
                         val u = stream.url?.trim().orEmpty()
-                        u.isNotBlank() && !u.startsWith("magnet:", ignoreCase = true)
+                        u.isNotBlank() || !stream.infoHash.isNullOrBlank()
                     }
                     .distinctBy(::providerScopedStreamIdentity)
                 val filtered = applyQualityRegexFilters(deduped)
@@ -2944,7 +2965,7 @@ class StreamRepository @Inject constructor(
                     }
                     val valid = addonStreams.filter { stream ->
                         val u = stream.url?.trim().orEmpty()
-                        u.isNotBlank() && !u.startsWith("magnet:", ignoreCase = true)
+                        u.isNotBlank() || !stream.infoHash.isNullOrBlank()
                     }
                     if (valid.isNotEmpty()) {
                         val filtered = applyQualityRegexFilters(valid)
@@ -2978,7 +2999,7 @@ class StreamRepository @Inject constructor(
                     }
                     val valid = telegramStreams.filter { stream ->
                         val u = stream.url?.trim().orEmpty()
-                        u.isNotBlank() && !u.startsWith("magnet:", ignoreCase = true)
+                        u.isNotBlank() || !stream.infoHash.isNullOrBlank()
                     }
                     if (valid.isNotEmpty()) {
                         val filtered = applyQualityRegexFilters(valid)
@@ -3621,7 +3642,7 @@ class StreamRepository @Inject constructor(
                 val deduped = aggregatedStreams
                     .filter { stream ->
                         val u = stream.url?.trim().orEmpty()
-                        u.isNotBlank() && !u.startsWith("magnet:", ignoreCase = true)
+                        u.isNotBlank() || !stream.infoHash.isNullOrBlank()
                     }
                     .distinctBy(::providerScopedStreamIdentity)
                 val filtered = applyQualityRegexFilters(deduped)
@@ -3679,7 +3700,7 @@ class StreamRepository @Inject constructor(
                     }
                     val valid = addonStreams.filter { stream ->
                         val u = stream.url?.trim().orEmpty()
-                        u.isNotBlank() && !u.startsWith("magnet:", ignoreCase = true)
+                        u.isNotBlank() || !stream.infoHash.isNullOrBlank()
                     }
                     if (valid.isNotEmpty()) {
                         val filtered = applyQualityRegexFilters(valid)
@@ -3720,7 +3741,7 @@ class StreamRepository @Inject constructor(
                     }
                     val valid = telegramStreams.filter { stream ->
                         val u = stream.url?.trim().orEmpty()
-                        u.isNotBlank() && !u.startsWith("magnet:", ignoreCase = true)
+                        u.isNotBlank() || !stream.infoHash.isNullOrBlank()
                     }
                     if (valid.isNotEmpty()) {
                         val filtered = applyQualityRegexFilters(valid)
@@ -4126,6 +4147,19 @@ class StreamRepository @Inject constructor(
 
     // Timeout for resolving a single stream URL (redirect chains, debrid resolvers).
     private val STREAM_RESOLUTION_TIMEOUT_MS = 8_000L
+    // TorrServer answers only once it has the torrent's metadata from peers (5-20 s,
+    // longer on a cold DHT), so P2P sources get a much longer budget than HTTP ones.
+    private val TORRENT_RESOLUTION_TIMEOUT_MS = 75_000L
+
+    private fun isTorrentStream(stream: StreamSource): Boolean {
+        val url = stream.url?.trim().orEmpty()
+        if (url.startsWith("magnet:", ignoreCase = true)) return true
+        if (url.isBlank() && !stream.infoHash.isNullOrBlank()) return true
+        val bare = url.removePrefix("urn:btih:").removePrefix("btih:")
+        if (bare.matches(Regex("^([0-9a-fA-F]{40}|[A-Za-z2-7]{32})$"))) return true
+        return (url.startsWith("http://", true) || url.startsWith("https://", true)) &&
+            url.substringBefore('?').endsWith(".torrent", ignoreCase = true)
+    }
     private val STREAM_PREWARM_TTL_MS = 90_000L
     private val STREAM_PREWARM_EPHEMERAL_TTL_MS = 25_000L
     private val STREAM_PREWARM_NETWORK_TIMEOUT_MS = 700L
@@ -4612,7 +4646,7 @@ class StreamRepository @Inject constructor(
             }
         }
         try {
-            withTimeout(STREAM_RESOLUTION_TIMEOUT_MS) {
+            withTimeout(if (isTorrentStream(stream)) TORRENT_RESOLUTION_TIMEOUT_MS else STREAM_RESOLUTION_TIMEOUT_MS) {
                 resolveStreamInternal(stream)?.also { resolved ->
                     resolvedStreamCache[resolvedStreamCacheKey(stream)] = CachedResolvedStream(
                         stream = resolved,
@@ -4690,10 +4724,25 @@ class StreamRepository @Inject constructor(
      */
     private suspend fun resolveStreamInternal(stream: StreamSource): StreamSource? {
         val url = stream.url?.trim().orEmpty()
-        if (url.isBlank()) return null
 
-        // Debrid/direct-only playback path: ignore magnet/infoHash-only P2P streams.
-        if (url.startsWith("magnet:", ignoreCase = true)) return null
+        // P2P: Stremio torrent addons return an infoHash (and no url) or a magnet link.
+        // Hand them to TorrServer (Settings > Addons, or 127.0.0.1:8090 on the device).
+        val isMagnet = url.startsWith("magnet:", ignoreCase = true)
+        // A bare btih hash (40 hex or 32 base32 chars) given as the "url".
+        val bareHash = url.removePrefix("urn:btih:").removePrefix("btih:")
+            .takeIf { it.matches(Regex("^([0-9a-fA-F]{40}|[A-Za-z2-7]{32})$")) }
+        // A direct .torrent file link: TorrServer fetches and plays it.
+        val isTorrentFile = (url.startsWith("http://", true) || url.startsWith("https://", true)) &&
+            url.substringBefore('?').endsWith(".torrent", ignoreCase = true)
+        if (isMagnet || isTorrentFile || bareHash != null || (url.isBlank() && !stream.infoHash.isNullOrBlank())) {
+            val link = when {
+                isMagnet || isTorrentFile -> url
+                bareHash != null -> "magnet:?xt=urn:btih:${bareHash.lowercase()}"
+                else -> buildMagnetForStream(stream) ?: return null
+            }
+            return resolveTorrentViaTorrServer(stream, link)
+        }
+        if (url.isBlank()) return null
 
         // Stalker VOD sources carry a `stalker_vod://` placeholder instead of a
         // URL: the portal only issues a playable link on demand, so it is
@@ -5005,6 +5054,24 @@ class StreamRepository @Inject constructor(
         }
     }
 
+    /** True when a TorrServer answers on the configured URL or 127.0.0.1:8090. */
+    suspend fun isTorrServerReachable(): Boolean = withContext(Dispatchers.IO) {
+        val configured = normalizeTorrServerBaseUrl(context.streamDataStore.data.first()[torrServerBaseUrlKey()].orEmpty())
+        val bases = buildList {
+            if (configured.isNotBlank()) add(configured)
+            add("http://127.0.0.1:8090")
+        }.distinct()
+        val client = okHttpClient.newBuilder()
+            .callTimeout(3, TimeUnit.SECONDS)
+            .connectTimeout(1500, TimeUnit.MILLISECONDS)
+            .build()
+        bases.any { base ->
+            runCatching {
+                client.newCall(Request.Builder().url("$base/echo").get().build()).execute().use { it.code in 200..499 }
+            }.getOrDefault(false)
+        }
+    }
+
     private suspend fun resolveTorrentViaTorrServer(stream: StreamSource, magnet: String): StreamSource? {
         val configured = normalizeTorrServerBaseUrl(context.streamDataStore.data.first()[torrServerBaseUrlKey()].orEmpty())
         val candidates = buildList {
@@ -5023,9 +5090,11 @@ class StreamRepository @Inject constructor(
         )
 
         val client = okHttpClient.newBuilder()
-            .callTimeout(1500, TimeUnit.MILLISECONDS)
-            .connectTimeout(1000, TimeUnit.MILLISECONDS)
-            .readTimeout(1500, TimeUnit.MILLISECONDS)
+            // TorrServer answers /stream?m3u only after it has the torrent's metadata
+            // from peers, which routinely takes 5-20 s for a fresh magnet.
+            .callTimeout(60, TimeUnit.SECONDS)
+            .connectTimeout(1500, TimeUnit.MILLISECONDS)
+            .readTimeout(60, TimeUnit.SECONDS)
             .build()
 
         for (base in candidates) {
@@ -5064,28 +5133,48 @@ class StreamRepository @Inject constructor(
     }
 
     private fun pickBestM3uUrl(base: String, m3u: String, fileIdx: Int?): String? {
-        val entries = m3u.lineSequence()
-            .map { it.trim() }
-            .filter { it.isNotBlank() }
-            .filterNot { it.startsWith("#") }
-            .map { line ->
-                when {
-                    line.startsWith("http://", true) || line.startsWith("https://", true) -> line
-                    line.startsWith("/") -> base + line
-                    else -> "$base/$line"
-                }
+        // TorrServer's m3u is "#EXTINF:0,<file name>" then that file's URL, one pair per file,
+        // in torrent order. Adult/TPB torrents often lead with a .jpg, .txt or sample, so the
+        // first entry is not safe to play: pick a real video file.
+        data class Entry(val url: String, val name: String, val index: Int?)
+        val entries = mutableListOf<Entry>()
+        var pendingName = ""
+        for (raw in m3u.lineSequence()) {
+            val line = raw.trim()
+            if (line.isBlank()) continue
+            if (line.startsWith("#")) {
+                if (line.startsWith("#EXTINF", true)) pendingName = line.substringAfter(',', "").trim()
+                continue
             }
-            .toList()
-
+            val url = when {
+                line.startsWith("http://", true) || line.startsWith("https://", true) -> line
+                line.startsWith("/") -> base + line
+                else -> "$base/$line"
+            }
+            val index = Regex("[?&](?:index|file)=(\\d+)").find(url)?.groupValues?.get(1)?.toIntOrNull()
+            val name = pendingName.ifBlank {
+                runCatching { java.net.URLDecoder.decode(url.substringBefore('?').substringAfterLast('/'), "UTF-8") }
+                    .getOrDefault("")
+            }
+            entries += Entry(url, name, index)
+            pendingName = ""
+        }
         if (entries.isEmpty()) return null
+        if (entries.size == 1) return entries.first().url
 
         if (fileIdx != null) {
-            val match = entries.firstOrNull { it.contains("index=$fileIdx") || it.contains("file=$fileIdx") }
-            if (match != null) return match
+            // Stremio fileIdx is 0-based; TorrServer's index is 1-based.
+            (entries.firstOrNull { it.index == fileIdx + 1 } ?: entries.getOrNull(fileIdx))
+                ?.let { if (isVideoFileName(it.name) || it.name.isBlank()) return it.url }
         }
+        val videos = entries.filter { isVideoFileName(it.name) }
+        val preferred = videos.filterNot { Regex("(?i)\\bsample\\b|trailer|preview").containsMatchIn(it.name) }
+        return (preferred.firstOrNull() ?: videos.firstOrNull() ?: entries.first()).url
+    }
 
-        // Otherwise pick the first entry. TorrServer generally orders best match first.
-        return entries.first()
+    private fun isVideoFileName(name: String): Boolean {
+        val ext = name.substringAfterLast('.', "").lowercase(Locale.US)
+        return ext in setOf("mkv", "mp4", "m4v", "avi", "mov", "wmv", "ts", "m2ts", "webm", "mpg", "mpeg", "flv")
     }
 
     // ========== Helpers ==========
