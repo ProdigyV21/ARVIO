@@ -61,6 +61,7 @@ import com.arflix.tv.util.Constants
 import com.arflix.tv.util.EpisodeAvailability
 import com.arflix.tv.util.ForcedSubtitles
 import com.arflix.tv.util.normalizeLanguageCode
+import com.arflix.tv.util.subtitleLanguageServes
 import com.arflix.tv.util.fallbackAdjacentEpisodeIdentity
 import com.arflix.tv.util.adjacentTmdbEpisodeIdentity
 import com.arflix.tv.data.repository.effectiveSettingsDataStore as settingsDataStore
@@ -2622,7 +2623,7 @@ class PlayerViewModel @Inject constructor(
             val labelConsistent = byToken.filter { sub ->
                 val labelLang = normalizeLanguage(sub.label)
                 val labelMappedToKnown = sub.label.isNotBlank() && labelLang != sub.label.lowercase().trim()
-                !labelMappedToKnown || labelLang == target
+                !labelMappedToKnown || subtitleLanguageServes(labelLang, target)
             }
             val candidates = when {
                 labelConsistent.isNotEmpty() -> labelConsistent
@@ -2849,8 +2850,8 @@ class PlayerViewModel @Inject constructor(
         normalizedPref: String
     ): Boolean {
         if (current == null || !current.isEmbedded || externalMatch.isEmbedded) return false
-        val externalIsPref = normalizeLanguage(externalMatch.lang) == normalizedPref
-        val currentIsPref = normalizeLanguage(current.lang) == normalizedPref
+        val externalIsPref = subtitleLanguageServes(normalizeLanguage(externalMatch.lang), normalizedPref)
+        val currentIsPref = subtitleLanguageServes(normalizeLanguage(current.lang), normalizedPref)
         return !(externalIsPref && !currentIsPref)
     }
 
@@ -2902,7 +2903,7 @@ class PlayerViewModel @Inject constructor(
             "es", "spanish" -> "Spanish"
             "it", "italian" -> "Italian"
             "pt", "portuguese" -> "Portuguese"
-            "pt-br", "pob" -> "Brazilian Portuguese"
+            "pt-br", "pob" -> "Portuguese (Brazil)"
             "nl", "dutch" -> "Dutch"
             "pl", "polish" -> "Polish"
             "tr", "turkish" -> "Turkish"
@@ -4556,7 +4557,7 @@ class PlayerViewModel @Inject constructor(
                 // so nothing could be measured; the subtitle chosen was perfect, and the app
                 // announced that it had found none. Report what happened: it was kept, unverified.
                 val kept = _uiState.value.selectedSubtitle
-                    ?.takeIf { !it.isEmbedded && normalizeLanguage(it.lang) == targetLang }
+                    ?.takeIf { !it.isEmbedded && subtitleLanguageServes(normalizeLanguage(it.lang), targetLang) }
                 showMatchToast(
                     when {
                         kept != null && score == null -> PlayerMessage.Res(
@@ -4619,7 +4620,7 @@ class PlayerViewModel @Inject constructor(
                     val hasEmbedded = current.any { it.isEmbedded && !it.isBitmap && !it.isForced }
                     val hasCandidates = current.any {
                         !it.isEmbedded && !it.isBitmap && it.url.isNotBlank() &&
-                            normalizeLanguage(it.lang) == targetLang
+                            subtitleLanguageServes(normalizeLanguage(it.lang), targetLang)
                     }
                     if (hasCandidates && (hasEmbedded || !requireEmbedded)) break
                     // The only reason to wait for an embedded track is to give the TIMING SCAN a
@@ -4631,7 +4632,7 @@ class PlayerViewModel @Inject constructor(
                         val srcNow = _uiState.value.selectedStream?.source.orEmpty()
                         if (srcNow.isNotBlank() && current.any {
                                 !it.isEmbedded && !it.isBitmap && it.url.isNotBlank() &&
-                                    normalizeLanguage(it.lang) == targetLang &&
+                                    subtitleLanguageServes(normalizeLanguage(it.lang), targetLang) &&
                                     weightedSubtitleScore(srcNow, it.id) >= 100
                             }
                         ) break
@@ -4689,7 +4690,7 @@ class PlayerViewModel @Inject constructor(
                 // rank by what decides the cut (see weightedSubtitleScore's episode-title rule).
                 val ranked = _uiState.value.subtitles.filter {
                     !it.isEmbedded && !it.isBitmap && it.url.isNotBlank() &&
-                        normalizeLanguage(it.lang) == targetLang
+                        subtitleLanguageServes(normalizeLanguage(it.lang), targetLang)
                 }.sortedByDescending { weightedSubtitleScore(earlySrc, it.id) }
                 // The optimistic pick ranks the list as it stands NOW — before the source wait and
                 // possibly before preload finishes — while the scan re-ranks a settled list later.
@@ -4811,7 +4812,7 @@ class PlayerViewModel @Inject constructor(
             val streamSrc = _uiState.value.selectedStream?.source.orEmpty()
             val candidates = subs.filter {
                 !it.isEmbedded && !it.isBitmap && it.url.isNotBlank() &&
-                    normalizeLanguage(it.lang) == targetLang &&
+                    subtitleLanguageServes(normalizeLanguage(it.lang), targetLang) &&
                     // A copy this scan served earlier (rewritten timings) — scored again it would
                     // match its own reference at ~0.96 and could be remembered under an id that
                     // does not exist on the next playback.
@@ -5220,7 +5221,7 @@ class PlayerViewModel @Inject constructor(
                 // unverified addon pick, independent of the auto-select setting.
                 if (tryAiFallbackAfterScan()) return
                 val current = _uiState.value.selectedSubtitle
-                if (current != null && normalizeLanguage(current.lang) == targetLang) return
+                if (current != null && subtitleLanguageServes(normalizeLanguage(current.lang), targetLang)) return
                 // The most-scored candidate (the pool keeps the best-named first).
                 candidates.firstOrNull()?.let {
                     selectServedLocally(it)
@@ -7857,7 +7858,7 @@ class PlayerViewModel @Inject constructor(
     private fun updateMatchCacheForManualPick(subtitle: Subtitle) {
         val target = targetSubtitleLangCode
         val cacheable = target.isNotBlank() && !subtitle.isEmbedded && !subtitle.isBitmap &&
-            subtitle.url.isNotBlank() && normalizeLanguage(subtitle.lang) == target
+            subtitle.url.isNotBlank() && subtitleLanguageServes(normalizeLanguage(subtitle.lang), target)
         if (cacheable) {
             // Same dwell rule as an auto-match: a track the user tries and abandons in ten seconds
             // is not the answer to remember for this file.
@@ -7922,7 +7923,7 @@ class PlayerViewModel @Inject constructor(
             .filter { sub ->
                 !sub.isEmbedded && !sub.isBitmap && sub.url.isNotBlank() &&
                     !sub.url.startsWith("file:") &&
-                    normalizeLanguage(sub.lang) == target &&
+                    subtitleLanguageServes(normalizeLanguage(sub.lang), target) &&
                     "${sub.provider}|${sub.id}|${sub.lang}" !in alreadyPreloaded
             }
             .take(MAX_PRELOAD_SUBS)
