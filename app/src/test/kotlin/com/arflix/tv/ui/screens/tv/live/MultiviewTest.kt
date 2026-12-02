@@ -1,6 +1,11 @@
 package com.arflix.tv.ui.screens.tv.live
 
 import com.arflix.tv.data.model.IptvChannel
+import com.arflix.tv.data.model.IptvProgram
+import com.arflix.tv.data.model.SportsAddonEvent
+import com.arflix.tv.data.repository.SportsAddonStream
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -108,5 +113,48 @@ class MultiviewTest {
         assertTrue(cells.all { it.x == 0f && it.width == 1f })
         assertEquals(1, multiviewNeighbour(0, MultiviewDirection.Down, 3, portrait = true))
         assertEquals(0, multiviewNeighbour(0, MultiviewDirection.Right, 3, portrait = true))
+    }
+
+    private val now = 1_800_000_000_000L
+    private fun addon(id: String, live: Boolean = true) = SportsAddonEvent("inst", "addon", "Sports Addon", "tv", id,
+        "Arsenal vs Chelsea", emptyList(), startsAt = now - 60_000L, live = live, observedAt = now, artwork = null)
+    private fun game(channels: List<IptvChannel>, addons: List<SportsAddonEvent>) = SportsGuideEvent("g1", "Arsenal vs Chelsea",
+        GuideSport.FOOTBALL, IptvProgram("Arsenal vs Chelsea", startUtcMillis = now - 600_000L, endUtcMillis = now + 6_000_000L),
+        channels, addonSources = addons)
+
+    @Test fun addonOnlyGameStillGetsATile() {
+        val t = sportsMultiviewTile(game(emptyList(), listOf(addon("e1"))), emptyList(), now)!!
+        assertEquals("game:g1", t.key)
+        assertTrue(t.channel.isMultiviewAddonPlaceholder)
+        assertEquals("Sports Addon", t.subtitle)
+        assertEquals(1, t.addonSources.size)
+        // Nothing to play until the add-on's streams arrive.
+        assertNull(t.nextChannelAfter("", emptySet()))
+        val streams = listOf(sportsAddonChannel(addon("e1"), SportsAddonStream("HD", "https://s/1.m3u8", emptyMap(), false)))
+        assertEquals("sports-addon:inst|tv|e1", t.nextChannelAfter("", emptySet(), streams)?.id)
+    }
+
+    @Test fun gameWithChannelsTriesAddonStreamsLast() {
+        val t = sportsMultiviewTile(game(listOf(channel("a")), listOf(addon("e1"))), listOf(channel("a"), channel("b")), now)!!
+        assertFalse(t.channel.isMultiviewAddonPlaceholder)
+        assertEquals("a", t.channel.id)
+        val streams = listOf(sportsAddonChannel(addon("e1"), SportsAddonStream("HD", "https://s/1.m3u8", emptyMap(), false)))
+        assertEquals("b", t.nextChannelAfter("a", setOf("a"), streams)?.id)
+        assertEquals("sports-addon:inst|tv|e1", t.nextChannelAfter("b", setOf("a", "b"), streams)?.id)
+    }
+
+    @Test fun gameWithoutChannelsOrAddonsHasNoTile() {
+        assertNull(sportsMultiviewTile(game(emptyList(), emptyList()), emptyList(), now))
+    }
+
+    @Test fun addonChannelsSkipTeasersAndExternalLinks() = runBlocking {
+        val found = multiviewAddonChannels(listOf(addon("e1"), addon("e2"))) { source ->
+            if (source.eventId == "e1") listOf(
+                SportsAddonStream("Open in browser", "https://site/watch", emptyMap(), external = true),
+                SportsAddonStream("HD", "https://s/1.m3u8", mapOf("Referer" to "https://site/"), false),
+            ) else error("add-on down")
+        }
+        assertEquals(listOf("https://s/1.m3u8"), found.map { it.streamUrl })
+        assertEquals(mapOf("Referer" to "https://site/"), found.single().requestHeaders)
     }
 }

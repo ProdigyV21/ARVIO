@@ -3123,14 +3123,8 @@ fun LiveTvScreen(
     // A game opened full screen from multiview comes back to the board on Back.
     var multiviewReturnPending by remember { mutableStateOf(false) }
 
-    fun multiviewTileFor(event: SportsGuideEvent, channels: List<IptvChannel>): MultiviewTile? {
-        val ordered = channels.distinctBy { it.id }
-        val first = ordered.firstOrNull() ?: return null
-        return MultiviewTile(key = "game:${event.id}", title = event.title, channel = first, alternates = ordered.drop(1).take(4))
-    }
-
     fun addToMultiview(event: SportsGuideEvent, channels: List<IptvChannel>) {
-        val tile = multiviewTileFor(event, channels) ?: return
+        val tile = sportsMultiviewTile(event, channels, System.currentTimeMillis()) ?: return
         when (val result = multiviewTiles.adding(tile, multiviewCapacity)) {
             is MultiviewAddResult.Added -> multiviewTiles = result.tiles
             is MultiviewAddResult.AlreadyThere -> Unit
@@ -6047,7 +6041,7 @@ fun LiveTvScreen(
                 else sportsDisplayEvents.filter { it.isOnAir(guideClockMillis) }.mapNotNull { event ->
                     val channels = (event.availableChannels(guideClockMillis) + event.possibleChannels)
                         .distinctBy { it.id }.withRememberedFirst(sportsChannelMemory, event.channelMemoryKeys())
-                    multiviewTileFor(event, channels)
+                    sportsMultiviewTile(event, channels, guideClockMillis)
                 }
             }
             MultiviewOverlay(
@@ -6067,10 +6061,14 @@ fun LiveTvScreen(
                 onFullscreen = { tile ->
                     multiviewOpen = false
                     multiviewReturnPending = true
-                    playLiveFullscreen(tile.channel.enrich(0))
+                    val fullscreen = tile.channel.enrich(0)
+                    // An add-on stream is in no playlist, so the player keeps it as the playing channel.
+                    if (tile.channel.id.startsWith("sports-addon:")) retainedPlayingChannel = fullscreen
+                    playLiveFullscreen(fullscreen)
                 },
                 onClose = { multiviewOpen = false },
                 channelCatalog = multiviewCatalog,
+                resolveAddon = viewModel.sportsAddons::resolve,
             )
         }
         if (recordingsOpen) RecordingsDialog(onDismiss = { recordingsOpen = false })

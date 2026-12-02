@@ -568,7 +568,7 @@ internal fun SportsGuidePane(
                     context.getString(if (on) R.string.sports_following else R.string.sports_follow, option.name),
                     if (on) Icons.Default.Star else Icons.Default.StarBorder, active = on) { onToggleFollow(option) })
             }
-            if (canWatch && onMultiview != null && sources.isNotEmpty()) add(SportsHeroAction("multiview", labelMultiview,
+            if (canWatch && onMultiview != null && (sources.isNotEmpty() || event.addonSources.isNotEmpty())) add(SportsHeroAction("multiview", labelMultiview,
                 Icons.Default.GridView, iconOnly = true) { onMultiview(event, sources) })
         }
         add(SportsHeroAction("sources", labelAllSources, Icons.Default.Tv, iconOnly = true) { openSheet(event, from) })
@@ -1171,12 +1171,13 @@ internal fun SportsGuidePane(
                 scoreAlerts = scoreAlerts,
                 onToggleScoreAlerts = onToggleScoreAlerts,
             )
-            if (!actionEvent.isNetwork && event != null && sourceChannels.isNotEmpty()) SportsWatchActions(
+            if (!actionEvent.isNetwork && event != null && (sourceChannels.isNotEmpty() || event.addonSources.isNotEmpty())) SportsWatchActions(
                 canWatch = canOpenChannel,
-                canRecord = !event.isFinished() && event.programme.endUtcMillis > now,
+                canRecord = sourceChannels.isNotEmpty() && !event.isFinished() && event.programme.endUtcMillis > now,
                 recorded = event.id in recordedEventIds,
                 onMultiview = onMultiview?.let { add -> { dismiss(); add(event, sourceChannels) } },
-                onRecord = onRecord?.let { record -> { record(event, sourceChannels) } },
+                // Recording needs one of the user's own channels; add-on streams are not recorded.
+                onRecord = onRecord?.takeIf { sourceChannels.isNotEmpty() }?.let { record -> { record(event, sourceChannels) } },
             )
             val detailsFixture = if (showDetails && event != null && !event.isNetwork) event.fixture else null
             if (detailsFixture != null && event != null) {

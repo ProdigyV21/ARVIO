@@ -1040,14 +1040,19 @@ private val sportsNotAStreamHosts = setOf("google.com", "www.google.com", "ko-fi
  * Add-ons also list locked teasers, "use an external player" tips, sale banners and
  * configure links as streams; those are skipped so Watch never lands on a dead player.
  */
-internal fun sportsWatchStream(streams: List<com.arflix.tv.data.repository.SportsAddonStream>) = streams.firstOrNull { stream ->
-    if (stream.external) return@firstOrNull false
-    val uri = runCatching { java.net.URI(stream.url.trim()) }.getOrNull() ?: return@firstOrNull false
+internal fun sportsWatchStream(streams: List<com.arflix.tv.data.repository.SportsAddonStream>) = streams.firstOrNull(::isSportsPlayableStream)
+
+/** Every stream the Watch button could play, in the add-on's order. */
+internal fun sportsPlayableStreams(streams: List<com.arflix.tv.data.repository.SportsAddonStream>) = streams.filter(::isSportsPlayableStream)
+
+private fun isSportsPlayableStream(stream: com.arflix.tv.data.repository.SportsAddonStream): Boolean {
+    if (stream.external) return false
+    val uri = runCatching { java.net.URI(stream.url.trim()) }.getOrNull() ?: return false
     val scheme = uri.scheme?.lowercase()
-    if (scheme != "http" && scheme != "https" && scheme != "rtmp" && scheme != "rtsp") return@firstOrNull false
+    if (scheme != "http" && scheme != "https" && scheme != "rtmp" && scheme != "rtsp") return false
     val host = uri.host?.lowercase().orEmpty()
     val path = uri.path?.trimEnd('/')?.lowercase().orEmpty()
-    host.isNotEmpty() && host !in sportsNotAStreamHosts && !path.endsWith("/configure") && path != "/configure" &&
+    return host.isNotEmpty() && host !in sportsNotAStreamHosts && !path.endsWith("/configure") && path != "/configure" &&
         !sportsNotAStream.containsMatchIn("${stream.name} ${stream.description.orEmpty()}")
 }
 
