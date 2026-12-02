@@ -18,12 +18,11 @@ internal fun normalizeLanguageCode(lang: String): String {
         lowerLang == "german" || lowerLang.startsWith("german") || lowerLang == "deutsch" -> "de"
         lowerLang == "italian" || lowerLang.startsWith("italian") -> "it"
         lowerLang == "portuguese" -> "pt"
-        lowerLang == "portuguese (brazil)" ||
+        lowerLang.replace('_', '-') in BRAZILIAN_PORTUGUESE_CODES ||
+            lowerLang.startsWith("portuguese (brazil)") ||
             lowerLang == "portuguese-brazil" ||
-            lowerLang == "brazilian portuguese" ||
-            lowerLang == "brazil portuguese" ||
-            lowerLang == "pt-br" ||
-            lowerLang == "ptbr" -> "pt-br"
+            lowerLang.startsWith("brazilian portuguese") ||
+            lowerLang == "brazil portuguese" -> BRAZILIAN_PORTUGUESE
         lowerLang.startsWith("portuguese") -> "pt"
         lowerLang == "dutch" || lowerLang.startsWith("dutch") -> "nl"
         lowerLang == "russian" || lowerLang.startsWith("russian") -> "ru"
@@ -65,7 +64,6 @@ internal fun normalizeLanguageCode(lang: String): String {
         lowerLang == "deu" || lowerLang == "ger" -> "de"
         lowerLang == "ita" -> "it"
         lowerLang == "por" -> "pt"
-        lowerLang == "pob" || lowerLang == "pobr" -> "pt-br"
         lowerLang == "nld" || lowerLang == "dut" -> "nl"
         lowerLang == "rus" -> "ru"
         lowerLang == "zho" || lowerLang == "chi" -> "zh"
@@ -100,3 +98,21 @@ internal fun normalizeLanguageCode(lang: String): String {
         else -> lowerLang
     }
 }
+
+/** The player's code for Brazilian Portuguese, kept apart from European "pt". */
+internal const val BRAZILIAN_PORTUGUESE = "pt-br"
+
+/**
+ * Codes that mean Brazilian Portuguese: BCP 47 ("pt-BR"), OpenSubtitles' "pob" and its two-letter
+ * "pb", and the spellings some add-ons send. Lower-case, "_" read as "-".
+ */
+internal val BRAZILIAN_PORTUGUESE_CODES = setOf("pt-br", "ptbr", "pob", "pobr", "pb")
+
+/**
+ * Whether a subtitle in [subtitleLang] serves a viewer who wants [target] (both already normalized).
+ * A regional variant serves the plain language — Brazilian subtitles still count for a "pt"
+ * viewer, as they always did — but not the other way round: a "pt-br" viewer gets Brazilian only.
+ */
+internal fun subtitleLanguageServes(subtitleLang: String, target: String): Boolean =
+    subtitleLang == target ||
+        (target.isNotEmpty() && '-' !in target && subtitleLang.substringBefore('-') == target)

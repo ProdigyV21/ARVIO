@@ -37,6 +37,7 @@ import com.arflix.tv.data.model.Subtitle
 import com.arflix.tv.network.OkHttpProvider
 import com.arflix.tv.util.AnimeMapper
 import com.arflix.tv.util.AppLogger
+import com.arflix.tv.util.BRAZILIAN_PORTUGUESE
 import com.arflix.tv.util.Constants
 import com.arflix.tv.util.settingsDataStore
 import com.google.gson.Gson
@@ -5272,6 +5273,7 @@ class StreamRepository @Inject constructor(
 
     private fun languageDisplayName(lang: String?): String {
         val safe = lang?.takeIf { it.isNotBlank() } ?: "und"
+        if (safe == BRAZILIAN_PORTUGUESE) return "Portuguese (Brazil)"
         val locale = Locale.forLanguageTag(safe)
         val display = locale.getDisplayLanguage(Locale.ENGLISH)
         return if (display.isNullOrBlank() || display.equals(safe, ignoreCase = true)) {
@@ -5283,7 +5285,10 @@ class StreamRepository @Inject constructor(
 
     private fun normalizeLanguageCode(lang: String?): String {
         val raw = lang?.trim().orEmpty()
-        // Handle hyphenated codes like "pt-BR", "zh-CN", "en-US" → take the base language
+        // Brazilian Portuguese keeps its region: the player groups, picks and matches it apart
+        // from European Portuguese — "pt-BR", OpenSubtitles' "pob"/"pb", or a name like "Brazilian Portuguese".
+        if (com.arflix.tv.util.normalizeLanguageCode(raw) == BRAZILIAN_PORTUGUESE) return BRAZILIAN_PORTUGUESE
+        // Other hyphenated codes like "zh-CN", "en-US" → take the base language
         val lower = raw.lowercase().split("-", "_").first()
         return when (lower) {
             "eng", "english" -> "en"
@@ -5329,7 +5334,6 @@ class StreamRepository @Inject constructor(
             "tam", "tamil" -> "ta"
             "tel", "telugu" -> "te"
             "urd", "urdu" -> "ur"
-            "pob" -> "pt"  // "Portuguese (BR)" used by OpenSubtitles
             else -> if (lower.length >= 2) lower.take(2) else lower
         }
     }
