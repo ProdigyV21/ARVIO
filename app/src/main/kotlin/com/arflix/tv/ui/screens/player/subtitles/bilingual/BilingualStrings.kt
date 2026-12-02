@@ -134,6 +134,10 @@ object BilingualStrings {
         "%s · %s + AI %s" to Pair("%s · %s + AI %s", "%s · %s + AI %s"),
         "%s · %s only — %s" to Pair("%s · 仅%s — %s", "%s · 僅%s — %s"),
         "Restarting stream for bilingual subtitles…" to Pair("正在重启视频流以启用双语字幕…", "正在重啟影片串流以啟用雙語字幕…"),
+        "No AI is set up for translation. Configure a built-in key or a custom service in Settings → AI Subtitles; until then only the original subtitle can be shown." to Pair(
+            "尚未配置 AI 翻译服务。请在“设置 → AI 字幕”中配置内置密钥或自定义翻译服务；在此之前仅显示原字幕。",
+            "尚未設定 AI 翻譯服務。請在「設定 → AI 字幕」中設定內建金鑰或自訂翻譯服務；在此之前僅顯示原字幕。"
+        ),
     )
 }
 

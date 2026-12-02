@@ -422,7 +422,7 @@ internal fun tvGeneralRowsForSection(section: String): List<Int> {
         "subtitles" -> listOf(4, 5, 6, 7, SUBTITLE_OUTLINE_COLOR_ROW, 42, 8, 38) +
             (if (BuildConfig.AUDIO_SYNC_AVAILABLE) listOf(48) else emptyList()) +
             listOf(39, 9, 45, BILINGUAL_SUBTITLES_ROW)
-        "ai_subtitles" -> listOf(28, 29, 30, 31, 32, 33) + LIVE_AI_SUBS_ROWS
+        "ai_subtitles" -> listOf(28, 29, 30, 31) + LIVE_AI_SUBS_ROWS
         "playback" -> listOf(10, 11, AUTO_SOURCE_FAILOVER_ROW, EXTERNAL_PLAYER_ROW, 12, 43, 44, 55) +
             (if (com.arflix.tv.ui.screens.player.preview.SEEK_THUMBNAILS_AVAILABLE) listOf(SEEK_THUMBNAILS_ROW) else emptyList()) +
             listOf(13, 14, 34, 37, 16, 15, 40, 27, VOD_BUFFER_ROW, LIVE_BUFFER_ROW, LIVE_TIMESHIFT_ROW, 53, 54, 60)
@@ -857,7 +857,17 @@ fun SettingsScreen(
     var editingQualityFilterId by remember { mutableStateOf<String?>(null) }
     var qualityFilterDeviceName by remember { mutableStateOf("") }
     var showAiModelDialog by remember { mutableStateOf(false) }
-    var showAiApiKeyDialog by remember { mutableStateOf(false) }
+    val customAiStore by produceState<CustomAiConfigStore?>(null, context) {
+        value = withContext(Dispatchers.IO) { CustomAiConfigStore.from(context) }
+    }
+    val customProfiles = if (customAiStore != null) {
+        val profiles by customAiStore!!.profiles.collectAsState()
+        profiles
+    } else {
+        CustomAiProfiles()
+    }
+    val activeCustomService = customProfiles.active.takeIf { it.isActive }
+    val activeCustomServiceName = activeCustomService?.displayName
     var showBilingualSettingsDialog by remember { mutableStateOf(false) }
     var showCustomUserAgentDialog by remember { mutableStateOf(false) }
     var qualityFilterRegexPattern by remember { mutableStateOf("") }
@@ -1177,7 +1187,6 @@ fun SettingsScreen(
         showCredits || showPlaybackCompatibility ||
         addonConfigureTarget != null ||
         showAiModelDialog ||
-        showAiApiKeyDialog ||
         showBilingualSettingsDialog ||
         showCustomUserAgentDialog ||
         uiState.aiKeyServerState.isActive ||
@@ -1653,8 +1662,6 @@ fun SettingsScreen(
                                                 39 -> viewModel.setSubtitlePreloadEnabled(!uiState.subtitlePreloadEnabled)
                                                 40 -> viewModel.setDolbyVisionCompatEnabled(!uiState.dolbyVisionCompatEnabled)
                                                 31 -> viewModel.setSubtitleRemoveHearingImpaired(!uiState.subtitleRemoveHearingImpaired)
-                                                32 -> showAiApiKeyDialog = true
-                                                33 -> viewModel.startAiKeyServer()
                                                 51, 52 -> onLiveAiSubsRowClick(context, tvGeneralRowsForSection(currentSection)[contentFocusIndex])
                                                 34 -> viewModel.cycleTrailerDelay()
                                                 47 -> viewModel.cycleGuideRowCount()
@@ -2089,9 +2096,8 @@ fun SettingsScreen(
                 openDnsProviderPicker = openDnsProviderPicker,
                 openUiModeWarningDialog = openUiModeWarningDialog,
                 openQualityFiltersModal = { showQualityFiltersModal = true },
+                activeCustomServiceName = activeCustomServiceName,
                 onSubtitleAiModelClick = { showAiModelDialog = true },
-                onSubtitleAiApiKeyClick = { showAiApiKeyDialog = true },
-                onSubtitleAiQrClick = { viewModel.startAiKeyServer() },
                 onAddIptvClick = { editingIptvIndex = -1; showIptvInput = true },
                 onEditIptvClick = { idx -> editingIptvIndex = idx; showIptvInput = true },
                 onAddStalkerPortal = {
@@ -2369,8 +2375,8 @@ fun SettingsScreen(
                             subtitleHearingSyncLowMemory = uiState.subtitleHearingSyncLowMemory,
                             subtitlePreloadEnabled = uiState.subtitlePreloadEnabled,
                             dolbyVisionCompatEnabled = uiState.dolbyVisionCompatEnabled,
-                            subtitleAiApiKey = uiState.subtitleAiApiKey,
                             subtitleAiModel = uiState.subtitleAiModel,
+                            activeCustomServiceName = activeCustomServiceName,
                             subtitleRemoveHearingImpaired = uiState.subtitleRemoveHearingImpaired,
                             onSubtitleAiEnabledToggle = { viewModel.setSubtitleAiEnabled(it) },
                             onSubtitleAiModelClick = { showAiModelDialog = true },
@@ -2381,8 +2387,6 @@ fun SettingsScreen(
                             onDolbyVisionCompatToggle = { viewModel.setDolbyVisionCompatEnabled(it) },
                             onSubtitleRemoveHearingImpairedToggle = { viewModel.setSubtitleRemoveHearingImpaired(it) },
                             onBilingualSubtitlesClick = { showBilingualSettingsDialog = true },
-                            onSubtitleAiApiKeyClick = { showAiApiKeyDialog = true },
-                            onSubtitleAiQrClick = { viewModel.startAiKeyServer() },
                             customUserAgent = uiState.customUserAgent,
                             onCustomUserAgentClick = { showCustomUserAgentDialog = true },
                             playbackCacheLimitGb = uiState.playbackCacheLimitGb,
@@ -2414,12 +2418,31 @@ fun SettingsScreen(
                             onMusicCacheClear = musicSourcesViewModel::clearCache
                         )
                         if (showAiModelDialog) {
-                            AiModelDialog(
-                                currentModel = uiState.subtitleAiModel,
-                                onModelSelected = { model ->
+                            UnifiedAiModelDialog(
+                                currentBuiltInModel = uiState.subtitleAiModel,
+                                onBuiltInSelected = { model ->
                                     viewModel.setSubtitleAiModel(model)
                                     showAiModelDialog = false
                                 },
+                                builtInApiKey = uiState.subtitleAiApiKey,
+                                onSaveBuiltInApiKey = { model, key ->
+                                    val trimmed = key.trim()
+                                    viewModel.saveSubtitleAiApiKey(trimmed)
+                                    if (trimmed.isNotBlank() &&
+                                        com.arflix.tv.ui.screens.player.subtitles.subtitleAiModelForKey(trimmed) == null
+                                    ) {
+                                        viewModel.setSubtitleAiModel(model)
+                                    }
+                                },
+                                onOpenBuiltInQr = {
+                                    showAiModelDialog = false
+                                    viewModel.startAiKeyServer()
+                                },
+                                customAiStore = customAiStore,
+                                customProfiles = customProfiles,
+                                targetLanguageName = uiState.defaultSubtitle.takeUnless {
+                                    it.equals("Off", ignoreCase = true)
+                                }.orEmpty(),
                                 onDismiss = { showAiModelDialog = false }
                             )
                         }
@@ -2427,17 +2450,6 @@ fun SettingsScreen(
                             com.arflix.tv.ui.screens.player.subtitles.bilingual.BilingualSettingsDialog(
                                 onDismiss = { showBilingualSettingsDialog = false },
                                 inPlayer = false,
-                            )
-                        }
-                        if (showAiApiKeyDialog) {
-                            AiApiKeyDialog(
-                                currentKey = uiState.subtitleAiApiKey,
-                                model = uiState.subtitleAiModel,
-                                onSave = { key ->
-                                    viewModel.saveSubtitleAiApiKey(key)
-                                    showAiApiKeyDialog = false
-                                },
-                                onDismiss = { showAiApiKeyDialog = false }
                             )
                         }
                         if (showCustomUserAgentDialog) {
@@ -3502,25 +3514,32 @@ fun SettingsScreen(
         }
 
         if (isTouchDevice && showAiModelDialog) {
-            AiModelDialog(
-                currentModel = uiState.subtitleAiModel,
-                onModelSelected = { model ->
+            UnifiedAiModelDialog(
+                currentBuiltInModel = uiState.subtitleAiModel,
+                onBuiltInSelected = { model ->
                     viewModel.setSubtitleAiModel(model)
                     showAiModelDialog = false
                 },
-                onDismiss = { showAiModelDialog = false }
-            )
-        }
-
-        if (isTouchDevice && showAiApiKeyDialog) {
-            AiApiKeyDialog(
-                currentKey = uiState.subtitleAiApiKey,
-                model = uiState.subtitleAiModel,
-                onSave = { key ->
-                    viewModel.saveSubtitleAiApiKey(key)
-                    showAiApiKeyDialog = false
+                builtInApiKey = uiState.subtitleAiApiKey,
+                onSaveBuiltInApiKey = { model, key ->
+                    val trimmed = key.trim()
+                    viewModel.saveSubtitleAiApiKey(trimmed)
+                    if (trimmed.isNotBlank() &&
+                        com.arflix.tv.ui.screens.player.subtitles.subtitleAiModelForKey(trimmed) == null
+                    ) {
+                        viewModel.setSubtitleAiModel(model)
+                    }
                 },
-                onDismiss = { showAiApiKeyDialog = false }
+                onOpenBuiltInQr = {
+                    showAiModelDialog = false
+                    viewModel.startAiKeyServer()
+                },
+                customAiStore = customAiStore,
+                customProfiles = customProfiles,
+                targetLanguageName = uiState.defaultSubtitle.takeUnless {
+                    it.equals("Off", ignoreCase = true)
+                }.orEmpty(),
+                onDismiss = { showAiModelDialog = false }
             )
         }
 
@@ -4936,9 +4955,8 @@ private fun MobileSettingsLayout(
     openDnsProviderPicker: () -> Unit,
     openUiModeWarningDialog: () -> Unit,
     openQualityFiltersModal: () -> Unit,
+    activeCustomServiceName: String? = null,
     onSubtitleAiModelClick: () -> Unit,
-    onSubtitleAiApiKeyClick: () -> Unit,
-    onSubtitleAiQrClick: () -> Unit,
     onAddIptvClick: () -> Unit,
     onConfigureStalkerClick: () -> Unit = {},
     onEditIptvClick: (Int) -> Unit,
@@ -5194,9 +5212,8 @@ private fun MobileSettingsLayout(
                     openDnsProviderPicker = openDnsProviderPicker,
                     openUiModeWarningDialog = openUiModeWarningDialog,
                     openQualityFiltersModal = openQualityFiltersModal,
+                    activeCustomServiceName = activeCustomServiceName,
                     onSubtitleAiModelClick = onSubtitleAiModelClick,
-                    onSubtitleAiApiKeyClick = onSubtitleAiApiKeyClick,
-                    onSubtitleAiQrClick = onSubtitleAiQrClick,
                     onAddIptvClick = onAddIptvClick,
                     onConfigureStalkerClick = onConfigureStalkerClick,
                     onEditIptvClick = onEditIptvClick,
@@ -5487,9 +5504,8 @@ private fun MobileSettingsSubPage(
     openDnsProviderPicker: () -> Unit,
     openUiModeWarningDialog: () -> Unit,
     openQualityFiltersModal: () -> Unit,
+    activeCustomServiceName: String? = null,
     onSubtitleAiModelClick: () -> Unit,
-    onSubtitleAiApiKeyClick: () -> Unit,
-    onSubtitleAiQrClick: () -> Unit,
     onAddIptvClick: () -> Unit,
     onConfigureStalkerClick: () -> Unit = {},
     onEditIptvClick: (Int) -> Unit,
@@ -5797,10 +5813,10 @@ private fun MobileSettingsSubPage(
                 }
             }
             "Audio & Subtitles" -> {
-                // Bilingual subtitles: style of the two-language subtitles (separate from the
-                // Secondary Subtitle setting).
-                com.arflix.tv.ui.screens.player.subtitles.bilingual.BilingualSettingsEntry()
                 MobileSettingsCategory(title = stringResource(R.string.settings_section_subtitles)) {
+                    // Bilingual subtitles: style of the two-language subtitles (separate from the
+                    // Secondary Subtitle setting).
+                    com.arflix.tv.ui.screens.player.subtitles.bilingual.BilingualSettingsEntry(showDivider = true)
                     MobileSettingsRow(
                         icon = Icons.Default.Subtitles,
                         title = stringResource(R.string.subtitle_size),
@@ -5914,18 +5930,7 @@ private fun MobileSettingsSubPage(
                     )
                 }
                 MobileSettingsCategory(title = stringResource(R.string.ai_subtitles_section)) {
-                    val context = LocalContext.current
-                    val customAiStore by produceState<CustomAiConfigStore?>(null, context) {
-                        value = withContext(Dispatchers.IO) { CustomAiConfigStore.from(context) }
-                    }
-                    val store = customAiStore
-                    val customProfiles = if (store != null) {
-                        val profiles by store.profiles.collectAsState()
-                        profiles
-                    } else {
-                        CustomAiProfiles()
-                    }
-                    val activeCustomService = customProfiles.active.takeIf { it.isActive }
+                    val builtInLabel = builtInAiModelLabel(uiState.subtitleAiModel, useEnDash = false)
                     MobileSettingsRow(
                         icon = Icons.Default.AutoAwesome,
                         title = stringResource(R.string.ai_subtitle_translation_title),
@@ -5937,16 +5942,10 @@ private fun MobileSettingsSubPage(
                     )
                     MobileSettingsRow(
                         icon = Icons.Default.AutoAwesome,
-                        title = stringResource(
-                            if (activeCustomService == null) R.string.ai_model_title else R.string.custom_ai_builtin_matching
-                        ),
-                        subtitle = if (activeCustomService == null) stringResource(R.string.ai_model_desc)
-                        else stringResource(R.string.custom_ai_using_service, activeCustomService.displayName),
-                        value = when (uiState.subtitleAiModel) {
-                            com.arflix.tv.ui.screens.player.subtitles.SubtitleAiModel.GROQ_LLAMA_70B -> "Groq - GPT-OSS 120B"
-                            com.arflix.tv.ui.screens.player.subtitles.SubtitleAiModel.GEMINI_FLASH_25 -> "Google - Gemini 3.5 Flash Lite"
-                            com.arflix.tv.ui.screens.player.subtitles.SubtitleAiModel.CLAUDE_HAIKU -> "Anthropic - Claude Haiku 5.5"
-                        },
+                        title = stringResource(R.string.ai_model_title),
+                        subtitle = if (activeCustomServiceName == null) stringResource(R.string.ai_model_desc)
+                        else stringResource(R.string.custom_ai_using_service_builtin_note, builtInLabel),
+                        value = activeCustomServiceName ?: builtInLabel,
                         isFocused = false,
                         onClick = onSubtitleAiModelClick
                     )
@@ -5968,34 +5967,8 @@ private fun MobileSettingsSubPage(
                         isFocused = false,
                         onClick = { viewModel.setSubtitleRemoveHearingImpaired(!uiState.subtitleRemoveHearingImpaired) }
                     )
-                    MobileSettingsRow(
-                        icon = Icons.Default.VpnKey,
-                        title = stringResource(R.string.ai_api_key_title),
-                        subtitle = stringResource(R.string.ai_api_key_desc),
-                        value = maskAiApiKey(uiState.subtitleAiApiKey, stringResource(R.string.ai_key_not_set)),
-                        isFocused = false,
-                        onClick = onSubtitleAiApiKeyClick
-                    )
-                    MobileSettingsRow(
-                        icon = Icons.Default.QrCode,
-                        title = stringResource(R.string.ai_scan_qr_title),
-                        subtitle = stringResource(R.string.ai_scan_qr_desc),
-                        value = "",
-                        isFocused = false,
-                        showDivider = false,
-                        onClick = onSubtitleAiQrClick
-                    )
-                    if (store != null) {
-                        CustomAiSection(
-                            store = store,
-                            profiles = customProfiles,
-                            targetLanguageName = uiState.defaultSubtitle.takeUnless {
-                                it.equals("Off", ignoreCase = true)
-                            }.orEmpty(),
-                        )
-                    }
                     LiveAiSubsMobileRows()
-                    if (uiState.subtitleAiEnabled && activeCustomService == null) {
+                    if (uiState.subtitleAiEnabled && activeCustomServiceName == null) {
                         Text(
                             text = when (uiState.subtitleAiModel) {
                                 com.arflix.tv.ui.screens.player.subtitles.SubtitleAiModel.GROQ_LLAMA_70B ->
@@ -7436,8 +7409,8 @@ private fun TvGeneralSettingsRows(
     subtitleHearingSyncLowMemory: Boolean = false,
     subtitlePreloadEnabled: Boolean = false,
     dolbyVisionCompatEnabled: Boolean = true,
-    subtitleAiApiKey: String = "",
     subtitleAiModel: com.arflix.tv.ui.screens.player.subtitles.SubtitleAiModel = com.arflix.tv.ui.screens.player.subtitles.SubtitleAiModel.GROQ_LLAMA_70B,
+    activeCustomServiceName: String? = null,
     subtitleRemoveHearingImpaired: Boolean = true,
     onSubtitleAiEnabledToggle: (Boolean) -> Unit = {},
     onSubtitleAiModelClick: () -> Unit = {},
@@ -7448,8 +7421,6 @@ private fun TvGeneralSettingsRows(
     onDolbyVisionCompatToggle: (Boolean) -> Unit = {},
     onSubtitleRemoveHearingImpairedToggle: (Boolean) -> Unit = {},
     onBilingualSubtitlesClick: () -> Unit = {},
-    onSubtitleAiApiKeyClick: () -> Unit = {},
-    onSubtitleAiQrClick: () -> Unit = {},
     customUserAgent: String = "",
     onCustomUserAgentClick: () -> Unit = {},
     playbackCacheLimitGb: Int = com.arflix.tv.player.cache.PlaybackCache.DEFAULT_LIMIT_GB,
@@ -7641,19 +7612,19 @@ private fun TvGeneralSettingsRows(
                     modifier = Modifier.settingsFocusSlot(localIndex)
                 )
                 28 -> SettingsToggleRow(stringResource(R.string.ai_subtitle_translation_title), stringResource(R.string.ai_subtitle_translation_desc), subtitleAiEnabled, focusedIndex == localIndex, onSubtitleAiEnabledToggle, Modifier.settingsFocusSlot(localIndex))
-                29 -> SettingsRow(
-                    icon = Icons.Default.AutoAwesome,
-                    title = stringResource(R.string.ai_model_title),
-                    subtitle = stringResource(R.string.ai_model_desc),
-                    value = when (subtitleAiModel) {
-                        com.arflix.tv.ui.screens.player.subtitles.SubtitleAiModel.GROQ_LLAMA_70B -> "Groq - GPT-OSS 120B"
-                        com.arflix.tv.ui.screens.player.subtitles.SubtitleAiModel.GEMINI_FLASH_25 -> "Google - Gemini 3.5 Flash Lite"
-                        com.arflix.tv.ui.screens.player.subtitles.SubtitleAiModel.CLAUDE_HAIKU -> "Anthropic - Claude Haiku 5.5"
-                    },
-                    isFocused = focusedIndex == localIndex,
-                    onClick = onSubtitleAiModelClick,
-                    modifier = Modifier.settingsFocusSlot(localIndex).alpha(if (subtitleAiEnabled) 1f else 0.4f)
-                )
+                29 -> {
+                    val builtInLabel = builtInAiModelLabel(subtitleAiModel, useEnDash = false)
+                    SettingsRow(
+                        icon = Icons.Default.AutoAwesome,
+                        title = stringResource(R.string.ai_model_title),
+                        subtitle = if (activeCustomServiceName == null) stringResource(R.string.ai_model_desc)
+                        else stringResource(R.string.custom_ai_using_service_builtin_note, builtInLabel),
+                        value = activeCustomServiceName ?: builtInLabel,
+                        isFocused = focusedIndex == localIndex,
+                        onClick = onSubtitleAiModelClick,
+                        modifier = Modifier.settingsFocusSlot(localIndex).alpha(if (subtitleAiEnabled) 1f else 0.4f)
+                    )
+                }
                 30 -> SettingsToggleRow(stringResource(R.string.ai_auto_select_title), stringResource(R.string.ai_auto_select_desc), subtitleAiAutoSelect, focusedIndex == localIndex, onSubtitleAiAutoSelectToggle, Modifier.settingsFocusSlot(localIndex).alpha(if (subtitleAiEnabled) 1f else 0.4f))
                 // AI-independent: the timing-based match scan needs no API key.
                 38 -> SettingsToggleRow(stringResource(R.string.ai_find_best_match_title), stringResource(R.string.ai_find_best_match_desc), subtitleAiFindBestMatch, focusedIndex == localIndex, onSubtitleAiFindBestMatchToggle, Modifier.settingsFocusSlot(localIndex))
@@ -7661,8 +7632,6 @@ private fun TvGeneralSettingsRows(
                 39 -> SettingsToggleRow(stringResource(R.string.subtitle_preload_title), stringResource(R.string.subtitle_preload_desc), subtitlePreloadEnabled, focusedIndex == localIndex, onSubtitlePreloadToggle, Modifier.settingsFocusSlot(localIndex))
                 40 -> SettingsToggleRow(stringResource(R.string.dv_compat_title), stringResource(R.string.dv_compat_desc), dolbyVisionCompatEnabled, focusedIndex == localIndex, onDolbyVisionCompatToggle, Modifier.settingsFocusSlot(localIndex))
                 31 -> SettingsToggleRow(stringResource(R.string.ai_remove_hi_title), stringResource(R.string.ai_remove_hi_desc), subtitleRemoveHearingImpaired, focusedIndex == localIndex, onSubtitleRemoveHearingImpairedToggle, Modifier.settingsFocusSlot(localIndex).alpha(if (subtitleAiEnabled) 1f else 0.4f))
-                32 -> SettingsRow(Icons.Default.VpnKey, stringResource(R.string.ai_api_key_title), stringResource(R.string.ai_api_key_desc), maskAiApiKey(subtitleAiApiKey, stringResource(R.string.ai_key_not_set)), focusedIndex == localIndex, onSubtitleAiApiKeyClick, Modifier.settingsFocusSlot(localIndex).alpha(if (subtitleAiEnabled) 1f else 0.4f))
-                33 -> SettingsRow(Icons.Default.QrCode, stringResource(R.string.ai_scan_qr_title), stringResource(R.string.ai_scan_qr_desc), "", focusedIndex == localIndex, onSubtitleAiQrClick, Modifier.settingsFocusSlot(localIndex).alpha(if (subtitleAiEnabled) 1f else 0.4f))
                 34 -> SettingsRow(Icons.Default.Schedule, stringResource(R.string.trailer_delay), stringResource(R.string.trailer_delay_desc), "${trailerDelaySeconds}s", focusedIndex == localIndex, onTrailerDelayClick, Modifier.settingsFocusSlot(localIndex))
                 47 -> SettingsRow(Icons.Default.TableRows, stringResource(R.string.guide_rows), stringResource(R.string.guide_rows_desc), if (guideRowCount == 0) stringResource(R.string.auto) else "$guideRowCount", focusedIndex == localIndex, onGuideRowCountClick, Modifier.settingsFocusSlot(localIndex))
                 35 -> SettingsRow(Icons.Default.Language, stringResource(R.string.custom_user_agent), stringResource(R.string.custom_user_agent_desc), formatUserAgentPreview(customUserAgent, 30), focusedIndex == localIndex, onCustomUserAgentClick, Modifier.settingsFocusSlot(localIndex))
@@ -7823,16 +7792,14 @@ private fun GeneralSettings(
     subtitleAiEnabled: Boolean = false,
     subtitleAiAutoSelect: Boolean = false,
     subtitleAiFindBestMatch: Boolean = false,
-    subtitleAiApiKey: String = "",
     subtitleAiModel: com.arflix.tv.ui.screens.player.subtitles.SubtitleAiModel = com.arflix.tv.ui.screens.player.subtitles.SubtitleAiModel.GROQ_LLAMA_70B,
+    activeCustomServiceName: String? = null,
     subtitleRemoveHearingImpaired: Boolean = true,
     onSubtitleAiEnabledToggle: (Boolean) -> Unit = {},
     onSubtitleAiModelClick: () -> Unit = {},
     onSubtitleAiAutoSelectToggle: (Boolean) -> Unit = {},
     onSubtitleAiFindBestMatchToggle: (Boolean) -> Unit = {},
     onSubtitleRemoveHearingImpairedToggle: (Boolean) -> Unit = {},
-    onSubtitleAiApiKeyClick: () -> Unit = {},
-    onSubtitleAiQrClick: () -> Unit = {},
     customUserAgent: String = "",
     onCustomUserAgentClick: () -> Unit = {}
 ) {
@@ -8211,15 +8178,13 @@ private fun GeneralSettings(
             modifier = Modifier.settingsFocusSlot(28)
         )
         Spacer(modifier = Modifier.height(10.dp))
+        val legacyBuiltInLabel = builtInAiModelLabel(subtitleAiModel)
         SettingsRow(
             icon = Icons.Default.AutoAwesome,
             title = stringResource(R.string.ai_model_title),
-            subtitle = stringResource(R.string.ai_model_desc),
-            value = when (subtitleAiModel) {
-                com.arflix.tv.ui.screens.player.subtitles.SubtitleAiModel.GROQ_LLAMA_70B -> "Groq – GPT-OSS 120B"
-                com.arflix.tv.ui.screens.player.subtitles.SubtitleAiModel.GEMINI_FLASH_25 -> "Google – Gemini 3.5 Flash Lite"
-                com.arflix.tv.ui.screens.player.subtitles.SubtitleAiModel.CLAUDE_HAIKU -> "Anthropic – Claude Haiku 5.5"
-            },
+            subtitle = if (activeCustomServiceName == null) stringResource(R.string.ai_model_desc)
+            else stringResource(R.string.custom_ai_using_service_builtin_note, legacyBuiltInLabel),
+            value = activeCustomServiceName ?: legacyBuiltInLabel,
             isFocused = focusedIndex == 29,
             onClick = onSubtitleAiModelClick,
             modifier = Modifier.settingsFocusSlot(29).alpha(if (subtitleAiEnabled) 1f else 0.4f)
@@ -8242,27 +8207,7 @@ private fun GeneralSettings(
             onToggle = onSubtitleRemoveHearingImpairedToggle,
             modifier = Modifier.settingsFocusSlot(31).alpha(if (subtitleAiEnabled) 1f else 0.4f)
         )
-        Spacer(modifier = Modifier.height(10.dp))
-        SettingsRow(
-            icon = Icons.Default.VpnKey,
-            title = stringResource(R.string.ai_api_key_title),
-            subtitle = stringResource(R.string.ai_api_key_desc),
-            value = maskAiApiKey(subtitleAiApiKey, stringResource(R.string.ai_key_not_set)),
-            isFocused = focusedIndex == 32,
-            onClick = onSubtitleAiApiKeyClick,
-            modifier = Modifier.settingsFocusSlot(32).alpha(if (subtitleAiEnabled) 1f else 0.4f)
-        )
-        Spacer(modifier = Modifier.height(10.dp))
-        SettingsRow(
-            icon = Icons.Default.QrCode,
-            title = stringResource(R.string.ai_scan_qr_title),
-            subtitle = stringResource(R.string.ai_scan_qr_desc),
-            value = "",
-            isFocused = focusedIndex == 33,
-            onClick = onSubtitleAiQrClick,
-            modifier = Modifier.settingsFocusSlot(33).alpha(if (subtitleAiEnabled) 1f else 0.4f)
-        )
-        if (subtitleAiEnabled) {
+        if (subtitleAiEnabled && activeCustomServiceName == null) {
             Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = when (subtitleAiModel) {
@@ -8277,206 +8222,6 @@ private fun GeneralSettings(
                 color = TextSecondary.copy(alpha = 0.4f),
                 modifier = Modifier.padding(start = 4.dp, top = 4.dp, bottom = 8.dp)
             )
-        }
-    }
-}
-
-private fun maskAiApiKey(key: String, notSetLabel: String = "Not set"): String {
-    val trimmed = key.trim()
-    if (trimmed.isBlank()) return notSetLabel
-    // Same prefix rules as the model switch, so the label and the model can't disagree.
-    val provider = when (com.arflix.tv.ui.screens.player.subtitles.subtitleAiModelForKey(trimmed)) {
-        com.arflix.tv.ui.screens.player.subtitles.SubtitleAiModel.GROQ_LLAMA_70B -> "Groq · "
-        com.arflix.tv.ui.screens.player.subtitles.SubtitleAiModel.GEMINI_FLASH_25 -> "Gemini · "
-        com.arflix.tv.ui.screens.player.subtitles.SubtitleAiModel.CLAUDE_HAIKU -> "Claude · "
-        null -> ""
-    }
-    val masked = if (trimmed.length <= 4) "••••" else "••••${trimmed.takeLast(4)}"
-    return "$provider$masked"
-}
-
-@Composable
-private fun AiModelDialog(
-    currentModel: com.arflix.tv.ui.screens.player.subtitles.SubtitleAiModel,
-    onModelSelected: (com.arflix.tv.ui.screens.player.subtitles.SubtitleAiModel) -> Unit,
-    onDismiss: () -> Unit
-) {
-    val isMobile = LocalDeviceType.current.isTouchDevice()
-    val options = listOf(
-        Triple(com.arflix.tv.ui.screens.player.subtitles.SubtitleAiModel.GROQ_LLAMA_70B, "Groq – GPT-OSS 120B", stringResource(R.string.ai_groq_model_note)),
-        Triple(com.arflix.tv.ui.screens.player.subtitles.SubtitleAiModel.GEMINI_FLASH_25, "Google – Gemini 3.5 Flash Lite", stringResource(R.string.ai_gemini_model_note)),
-        Triple(com.arflix.tv.ui.screens.player.subtitles.SubtitleAiModel.CLAUDE_HAIKU, "Anthropic – Claude Haiku 5.5", stringResource(R.string.ai_claude_model_note))
-    )
-    BackHandler { onDismiss() }
-    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
-        Box(
-            modifier = Modifier
-                .then(
-                    if (isMobile) Modifier.fillMaxWidth().padding(horizontal = 16.dp)
-                    else Modifier.width(480.dp)
-                )
-                .clip(RoundedCornerShape(16.dp))
-                .background(BackgroundElevated)
-        ) {
-            Column(modifier = Modifier.fillMaxWidth().padding(24.dp)) {
-                Text(
-                    text = stringResource(R.string.ai_model_title),
-                    style = ArflixTypography.sectionTitle,
-                    color = TextPrimary
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = stringResource(R.string.ai_model_dialog_subtitle),
-                    style = ArflixTypography.caption,
-                    color = TextSecondary
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-                options.forEach { (model, label, note) ->
-                    val focusRequester = remember { FocusRequester() }
-                    val isSelected = model == currentModel
-                    Surface(
-                        onClick = { onModelSelected(model) },
-                        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
-                            .focusRequester(focusRequester)
-                            .pointerInput(Unit) {
-                                detectTapGestures(onTap = { onModelSelected(model) })
-                            },
-                        colors = ClickableSurfaceDefaults.colors(
-                            containerColor = if (isSelected) Pink.copy(alpha = 0.15f) else BackgroundElevated,
-                            focusedContainerColor = Pink.copy(alpha = 0.25f)
-                        ),
-                        shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(12.dp))
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(text = label, style = ArflixTypography.cardTitle, color = TextPrimary)
-                                Text(text = note, style = ArflixTypography.caption, color = TextSecondary)
-                            }
-                            if (isSelected) {
-                                Icon(
-                                    imageVector = Icons.Default.Check,
-                                    contentDescription = null,
-                                    tint = Pink,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun AiApiKeyDialog(
-    currentKey: String,
-    onSave: (String) -> Unit,
-    onDismiss: () -> Unit,
-    model: com.arflix.tv.ui.screens.player.subtitles.SubtitleAiModel = com.arflix.tv.ui.screens.player.subtitles.SubtitleAiModel.GROQ_LLAMA_70B
-) {
-    val isMobile = LocalDeviceType.current.isTouchDevice()
-    var value by remember(currentKey) { mutableStateOf(currentKey) }
-    val inputFocusRequester = remember { FocusRequester() }
-    val placeholder = when (model) {
-        com.arflix.tv.ui.screens.player.subtitles.SubtitleAiModel.GROQ_LLAMA_70B -> "gsk_..."
-        com.arflix.tv.ui.screens.player.subtitles.SubtitleAiModel.GEMINI_FLASH_25 -> "AIzaSy..."
-        com.arflix.tv.ui.screens.player.subtitles.SubtitleAiModel.CLAUDE_HAIKU -> "sk-ant-..."
-    }
-    BackHandler { onDismiss() }
-    LaunchedEffect(Unit) {
-        kotlinx.coroutines.delay(100)
-        inputFocusRequester.requestFocus()
-    }
-    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
-        Box(
-            modifier = Modifier
-                .then(
-                    if (isMobile) Modifier.fillMaxWidth().padding(horizontal = 16.dp)
-                    else Modifier.width(520.dp)
-                )
-                .clip(RoundedCornerShape(16.dp))
-                .background(BackgroundElevated)
-        ) {
-            Column(modifier = Modifier.fillMaxWidth().padding(24.dp)) {
-                Text(text = stringResource(R.string.ai_api_key_title), style = ArflixTypography.sectionTitle, color = TextPrimary)
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = stringResource(
-                        when (model) {
-                            com.arflix.tv.ui.screens.player.subtitles.SubtitleAiModel.GROQ_LLAMA_70B -> R.string.ai_api_key_dialog_subtitle_groq
-                            com.arflix.tv.ui.screens.player.subtitles.SubtitleAiModel.GEMINI_FLASH_25 -> R.string.ai_api_key_dialog_subtitle_gemini
-                            com.arflix.tv.ui.screens.player.subtitles.SubtitleAiModel.CLAUDE_HAIKU -> R.string.ai_api_key_dialog_subtitle_claude
-                        }
-                    ),
-                    style = ArflixTypography.caption,
-                    color = TextSecondary
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-                androidx.compose.material3.OutlinedTextField(
-                    value = value,
-                    onValueChange = { value = it },
-                    placeholder = { Text(placeholder, color = TextSecondary.copy(alpha = 0.4f)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth().focusRequester(inputFocusRequester),
-                    colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = TextPrimary,
-                        unfocusedTextColor = TextPrimary,
-                        focusedBorderColor = Pink,
-                        unfocusedBorderColor = TextSecondary.copy(alpha = 0.3f)
-                    )
-                )
-                Spacer(modifier = Modifier.height(20.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    val cancelFocus = remember { FocusRequester() }
-                    val saveFocus = remember { FocusRequester() }
-                    Surface(
-                        onClick = onDismiss,
-                        modifier = Modifier.weight(1f).focusRequester(cancelFocus).pointerInput(Unit) {
-                            detectTapGestures(onTap = { onDismiss() })
-                        },
-                        colors = ClickableSurfaceDefaults.colors(
-                            containerColor = BackgroundElevated,
-                            focusedContainerColor = BackgroundElevated.copy(alpha = 0.8f)
-                        ),
-                        shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(8.dp)),
-                        border = ClickableSurfaceDefaults.border(
-                            border = androidx.tv.material3.Border(
-                                border = androidx.compose.foundation.BorderStroke(1.dp, TextSecondary.copy(alpha = 0.3f))
-                            )
-                        )
-                    ) {
-                        Text(
-                            text = stringResource(R.string.cancel),
-                            modifier = Modifier.padding(vertical = 12.dp).fillMaxWidth(),
-                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                            color = TextSecondary
-                        )
-                    }
-                    Surface(
-                        onClick = { onSave(value) },
-                        modifier = Modifier.weight(1f).focusRequester(saveFocus).pointerInput(Unit) {
-                            detectTapGestures(onTap = { onSave(value) })
-                        },
-                        colors = ClickableSurfaceDefaults.colors(
-                            containerColor = Pink.copy(alpha = 0.15f),
-                            focusedContainerColor = Pink.copy(alpha = 0.3f)
-                        ),
-                        shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(8.dp))
-                    ) {
-                        Text(
-                            text = stringResource(R.string.save),
-                            modifier = Modifier.padding(vertical = 12.dp).fillMaxWidth(),
-                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                            color = Pink
-                        )
-                    }
-                }
-            }
         }
     }
 }
