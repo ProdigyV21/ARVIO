@@ -148,12 +148,12 @@ class MultiviewTest {
     }
 
     @Test fun addonChannelsSkipTeasersAndExternalLinks() = runBlocking {
-        val found = multiviewAddonChannels(listOf(addon("e1"), addon("e2"))) { source ->
+        val found = multiviewAddonChannels(listOf(addon("e1"), addon("e2")), resolve = { source ->
             if (source.eventId == "e1") listOf(
                 SportsAddonStream("Open in browser", "https://site/watch", emptyMap(), external = true),
                 SportsAddonStream("HD", "https://s/1.m3u8", mapOf("Referer" to "https://site/"), false),
             ) else error("add-on down")
-        }
+        })
         assertEquals(listOf("https://s/1.m3u8"), found.map { it.streamUrl })
         assertEquals(mapOf("Referer" to "https://site/"), found.single().requestHeaders)
     }
