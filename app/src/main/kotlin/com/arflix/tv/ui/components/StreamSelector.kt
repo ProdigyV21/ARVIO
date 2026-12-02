@@ -1657,9 +1657,15 @@ private fun presentSource(
         else -> null
     }
 
+    // Seeders as the addon reported them when it indexed the torrent ("👤 125", "Seeders: 125").
+    val seedersLabel = if (transportLabel == "Torrent") {
+        torrentSeeders(stream)?.let { n -> if (n == 1) "1 seeder" else "$n seeders" }
+    } else null
+
     val chips = buildList {
         add(addonLabel)
         transportLabel?.let(::add)
+        seedersLabel?.let(::add)
         multiSourceLabel?.let(::add)
         languageLabel?.let(::add)
         releaseLabel?.let(::add)
@@ -3044,3 +3050,20 @@ internal fun singularSourcesLabel(label: String, count: Int): String =
         "fuentes disponibles" -> "fuente disponible"
         else -> label
     }
+
+
+private val SEEDERS_PATTERNS = listOf(
+    Regex("""👤\s*(\d[\d,]*)"""),            // 👤 125
+    Regex("""🌱\s*(\d[\d,]*)"""),            // 🌱 125
+    Regex("""(?i)\bseed(?:er)?s?\s*[:=]?\s*(\d[\d,]*)""") // Seeders: 125 / Seeds 125
+)
+
+internal fun torrentSeeders(stream: StreamSource): Int? {
+    val texts = listOfNotNull(stream.addonTitle, stream.description, stream.rawLabel, stream.source)
+    for (text in texts) {
+        for (re in SEEDERS_PATTERNS) {
+            re.find(text)?.groupValues?.getOrNull(1)?.replace(",", "")?.toIntOrNull()?.let { return it }
+        }
+    }
+    return null
+}

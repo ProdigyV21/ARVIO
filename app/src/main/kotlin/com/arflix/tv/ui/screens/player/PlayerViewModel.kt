@@ -643,6 +643,11 @@ class PlayerViewModel @Inject constructor(
         return !smartEnabledForVideo || store.settings.value.generationMode.allowsAi
     }
 
+
+    /** Live TorrServer peers/seeders for the stream now playing, or null when it isn't a torrent. */
+    suspend fun torrentPeerStats(playUrl: String?): Pair<Int, Int>? =
+        streamRepository.torrServerPeerStats(playUrl)
+
     fun isAiTranslationConfigured(): Boolean = aiKeyReady
 
     /** Retry any automatic AI selection that was deferred while the bilingual profile policy loaded. */
