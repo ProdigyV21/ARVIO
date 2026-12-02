@@ -138,6 +138,8 @@ internal fun MultiviewOverlay(
     onClose: () -> Unit,
     /** Set for Live TV channels: the picker then offers search, favourites, this group and all groups. */
     channelCatalog: MultiviewChannelCatalog? = null,
+    /** Fetches a sports add-on's streams for a game, for tiles that play from an add-on. */
+    resolveAddon: suspend (com.arflix.tv.data.model.SportsAddonEvent) -> List<com.arflix.tv.data.repository.SportsAddonStream> = { emptyList() },
 ) {
     val channelMode = channelCatalog != null
     val addLabel = stringResource(if (channelMode) R.string.multiview_add_channel else R.string.multiview_add_game)
@@ -149,6 +151,8 @@ internal fun MultiviewOverlay(
     // null = closed; -1 = add a game; otherwise the tile to swap.
     var pickerFor by remember { mutableStateOf<Int?>(null) }
     val rootFocus = remember { FocusRequester() }
+    // What each tile plays now: an add-on game only knows its stream once the tile fetched it.
+    val playingByKey = remember { androidx.compose.runtime.mutableStateMapOf<String, IptvChannel>() }
     LaunchedEffect(tiles.size) {
         focusIndex = focusIndex.coerceIn(0, cellCount - 1)
         audioIndex = audioIndex.coerceIn(0, (tiles.size - 1).coerceAtLeast(0))
@@ -235,6 +239,8 @@ internal fun MultiviewOverlay(
                         client = client,
                         resolve = resolve,
                         policyFor = policyFor,
+                        resolveAddon = resolveAddon,
+                        onChannel = { playingByKey[tile.key] = it },
                     )
                     Row(
                         Modifier.align(Alignment.TopStart).padding(8.dp).clip(RoundedCornerShape(4.dp))
@@ -282,7 +288,11 @@ internal fun MultiviewOverlay(
                 addLabel = addLabel,
                 swapLabel = stringResource(if (channelMode) R.string.multiview_swap_channel else R.string.multiview_swap_game),
                 onDismiss = { menuFor = null; runCatching { rootFocus.requestFocus() } },
-                onFullscreen = { menuFor = null; onFullscreen(tile) },
+                onFullscreen = {
+                    menuFor = null
+                    val current = playingByKey[tile.key]?.let { tile.copy(channel = it) } ?: tile
+                    if (!current.channel.isMultiviewAddonPlaceholder) onFullscreen(current)
+                },
                 onSwap = { menuFor = null; pickerFor = index },
                 onAdd = { menuFor = null; pickerFor = -1 },
                 onRemove = {
@@ -326,6 +336,8 @@ private fun MultiviewTilePlayer(
     client: OkHttpClient,
     resolve: suspend (IptvChannel) -> IptvPlaybackTarget,
     policyFor: suspend (IptvChannel) -> IptvStreamPolicy?,
+    resolveAddon: suspend (com.arflix.tv.data.model.SportsAddonEvent) -> List<com.arflix.tv.data.repository.SportsAddonStream>,
+    onChannel: (IptvChannel) -> Unit,
 ) {
     val context = LocalContext.current
     val player = remember(tile.key) {
@@ -347,6 +359,29 @@ private fun MultiviewTilePlayer(
     var status by remember(tile.key) { mutableStateOf<TileStatus>(TileStatus.Loading) }
     val tried = remember(tile.key) { HashSet<String>() }
     var session by remember(tile.key) { mutableStateOf<IptvStreamSession?>(null) }
+    // Add-on streams: null until fetched. A game only an add-on carries fetches them at once,
+    // any other game only after its IPTV channels have all failed.
+    var addonChannels by remember(tile.key) { mutableStateOf<List<IptvChannel>?>(null) }
+    var needAddons by remember(tile.key) { mutableStateOf(tile.channel.isMultiviewAddonPlaceholder) }
+
+    fun moveOn(failedId: String, reason: String) {
+        tried += failedId
+        val next = tile.nextChannelAfter(failedId, tried, addonChannels.orEmpty())
+        when {
+            next != null -> channel = next
+            addonChannels == null && tile.addonSources.isNotEmpty() -> { status = TileStatus.Loading; needAddons = true }
+            else -> status = TileStatus.Failed(reason)
+        }
+    }
+
+    LaunchedEffect(tile.key, needAddons) {
+        if (!needAddons || addonChannels != null) return@LaunchedEffect
+        status = TileStatus.Loading
+        val found = multiviewAddonChannels(tile.addonSources, resolveAddon)
+        addonChannels = found
+        val next = tile.nextChannelAfter("", tried, found)
+        if (next != null) channel = next else status = TileStatus.Failed("")
+    }
 
     DisposableEffect(player) {
         onDispose {
@@ -368,11 +403,7 @@ private fun MultiviewTilePlayer(
                 if (playbackState == Player.STATE_READY) status = TileStatus.Playing
             }
             override fun onPlayerError(error: PlaybackException) {
-                val failed = channel
-                tried += failed.id
-                val next = tile.nextChannelAfter(failed.id, tried)
-                if (next != null) channel = next
-                else status = TileStatus.Failed(error.errorCodeName)
+                moveOn(channel.id, error.errorCodeName)
             }
         }
         player.addListener(listener)
@@ -383,6 +414,9 @@ private fun MultiviewTilePlayer(
         player.stop()
         session?.close()
         session = null
+        // Still fetching the add-on's streams; the tile starts once one arrives.
+        if (channel.isMultiviewAddonPlaceholder) return@LaunchedEffect
+        onChannel(channel)
         val policy = try { policyFor(channel) } catch (e: Exception) {
             if (e is CancellationException) throw e
             null
@@ -405,9 +439,7 @@ private fun MultiviewTilePlayer(
             if (e is CancellationException) throw e
             opened?.close()
             session = null
-            tried += channel.id
-            val next = tile.nextChannelAfter(channel.id, tried)
-            if (next != null) channel = next else status = TileStatus.Failed(e.message ?: "")
+            moveOn(channel.id, e.message ?: "")
             return@LaunchedEffect
         }
         val headers = (MULTIVIEW_BASE_HEADERS + channel.requestHeaders).safePlaybackHeaders()

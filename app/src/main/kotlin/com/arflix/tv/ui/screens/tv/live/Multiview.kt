@@ -1,6 +1,12 @@
 package com.arflix.tv.ui.screens.tv.live
 
 import com.arflix.tv.data.model.IptvChannel
+import com.arflix.tv.data.model.SportsAddonEvent
+import com.arflix.tv.data.repository.SportsAddonStream
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 
 /** Never more than this many live streams at once, whatever the device can decode. */
 internal const val MULTIVIEW_MAX_TILES = 4
@@ -16,7 +22,69 @@ internal data class MultiviewTile(
     val alternates: List<IptvChannel> = emptyList(),
     /** A second line for the picker, such as the show on now. */
     val subtitle: String? = null,
+    /**
+     * Sports add-on listings of the same game. Their streams are fetched when the tile starts
+     * (a game only an add-on carries) or once every IPTV channel has failed.
+     */
+    val addonSources: List<SportsAddonEvent> = emptyList(),
 )
+
+/** Prefix of the stand-in channel a tile holds until its add-on streams are fetched. */
+private const val MULTIVIEW_ADDON_PENDING = "sports-addon-pending:"
+
+/** True while the tile only knows its game from a sports add-on and has nothing to play yet. */
+internal val IptvChannel.isMultiviewAddonPlaceholder: Boolean get() = streamUrl.isBlank()
+
+/**
+ * A Sports game as a tile: its IPTV channels best first, and the add-ons that list it. A game
+ * that only a sports add-on carries still gets a tile; its stream is fetched when it starts.
+ */
+internal fun sportsMultiviewTile(event: SportsGuideEvent, channels: List<IptvChannel>, now: Long): MultiviewTile? {
+    val ordered = channels.distinctBy { it.id }
+    // The same choice as the Watch button: what is on now, else whatever the add-ons list.
+    val addons = event.addonSources.filter { it.isLive(now) || it.startsAt == null || it.startsAt <= now }
+        .ifEmpty { event.addonSources }
+    val first = ordered.firstOrNull()
+        ?: addons.firstOrNull()?.let { IptvChannel("$MULTIVIEW_ADDON_PENDING${event.id}", event.title, "", it.addonName, logo = it.artwork) }
+        ?: return null
+    return MultiviewTile(
+        key = "game:${event.id}",
+        title = event.title,
+        channel = first,
+        alternates = ordered.drop(1).take(4),
+        // An add-on-only game says where it comes from in the picker.
+        subtitle = if (ordered.isEmpty()) addons.firstOrNull()?.addonName else null,
+        addonSources = addons,
+    )
+}
+
+/** An add-on stream as a playable channel, as the Sports Watch button plays it full screen. */
+internal fun sportsAddonChannel(source: SportsAddonEvent, stream: SportsAddonStream, index: Int = 0): IptvChannel =
+    IptvChannel(
+        id = if (index == 0) "sports-addon:${source.key}" else "sports-addon:${source.key}#$index",
+        name = source.title,
+        streamUrl = stream.url,
+        group = source.addonName,
+        logo = source.artwork,
+        requestHeaders = stream.headers,
+    )
+
+/**
+ * Every stream the add-ons offer for a tile, playable ones only, best first. Add-ons are asked
+ * at the same time so a tile does not wait on them one by one.
+ */
+internal suspend fun multiviewAddonChannels(
+    sources: List<SportsAddonEvent>,
+    resolve: suspend (SportsAddonEvent) -> List<SportsAddonStream>,
+    limit: Int = 6,
+): List<IptvChannel> = coroutineScope {
+    sources.distinctBy { it.key }.take(4).map { source ->
+        async {
+            val streams = try { resolve(source) } catch (e: CancellationException) { throw e } catch (_: Exception) { emptyList() }
+            sportsPlayableStreams(streams).mapIndexed { index, stream -> sportsAddonChannel(source, stream, index) }
+        }
+    }.awaitAll().flatten().distinctBy { it.streamUrl }.take(limit)
+}
 
 /** A plain Live TV channel as a tile; [copies] are its other versions (HD/SD, other playlists) for failover. */
 internal fun channelMultiviewTile(channel: IptvChannel, copies: List<IptvChannel> = emptyList(), subtitle: String? = null) =
@@ -148,7 +216,10 @@ internal fun multiviewAudioAfterRemoval(audioIndex: Int, removed: Int, remaining
     else -> audioIndex
 }.coerceIn(0, (remaining - 1).coerceAtLeast(0))
 
-/** The next channel to try for a failed tile, or null once every alternate has had its turn. */
-internal fun MultiviewTile.nextChannelAfter(failedId: String, tried: Set<String>): IptvChannel? =
-    (listOf(channel) + alternates).distinctBy { it.id }
+/**
+ * The next channel to try for a failed tile, or null once every alternate has had its turn.
+ * [addonChannels] are the add-on streams, tried after the IPTV channels.
+ */
+internal fun MultiviewTile.nextChannelAfter(failedId: String, tried: Set<String>, addonChannels: List<IptvChannel> = emptyList()): IptvChannel? =
+    (listOf(channel) + alternates + addonChannels).filterNot { it.isMultiviewAddonPlaceholder }.distinctBy { it.id }
         .firstOrNull { it.id != failedId && it.id !in tried }
