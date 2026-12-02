@@ -124,7 +124,8 @@ internal object PlaybackCompatibility {
 
     enum class Recovery(val label: String) {
         SOFTWARE("software audio decoder"), SURROUND_TRACK("alternate Dolby Digital 5.1 track"),
-        PCM("decoded PCM"), CONSTRAINED("device-constrained audio"), DISABLED("audio disabled")
+        PCM("decoded PCM"), CONSTRAINED("device-constrained audio"), DISABLED("audio disabled"),
+        TRUEHD_TRACK("Dolby Digital track instead of software TrueHD")
     }
 
     private fun safeMime(value: String?): String =

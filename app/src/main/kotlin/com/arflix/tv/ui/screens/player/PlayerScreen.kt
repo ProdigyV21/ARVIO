@@ -1309,6 +1309,9 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
     // (video keeps playing). Each fires once per URL; cleared on new-source load.
     val safeAudioForcedUrls = remember { mutableSetOf<String>() }
     val surroundFallbackUrls = remember { mutableSetOf<String>() }
+    // Sources moved off software TrueHD (SoftwareTrueHdGuard) — once per URL, so a user who then
+    // picks TrueHD again from the audio menu keeps it.
+    val trueHdAvoidedUrls = remember { mutableSetOf<String>() }
     val audioDisabledForcedUrls = remember { mutableSetOf<String>() }
     fun dvStripEnabledNow(): Boolean =
         latestUiState.dolbyVisionCompatEnabled ||
@@ -1520,6 +1523,57 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                     playbackFrameRate.onFrame(presentationTimeUs, format.frameRate)
                 }
                 addAnalyticsListener(object : androidx.media3.exoplayer.analytics.AnalyticsListener {
+                    // Running audio decoder + its input, to catch FFmpeg decoding TrueHD on 32-bit ARM.
+                    // The two events arrive in either order (first init vs. later re-init).
+                    private var audioDecoderName: String? = null
+                    private var audioInputFormat: androidx.media3.common.Format? = null
+
+                    override fun onAudioDecoderInitialized(
+                        eventTime: androidx.media3.exoplayer.analytics.AnalyticsListener.EventTime,
+                        decoderName: String,
+                        initializedTimestampMs: Long,
+                        initializationDurationMs: Long,
+                    ) {
+                        audioDecoderName = decoderName
+                        avoidSoftwareTrueHd()
+                    }
+
+                    override fun onAudioDecoderReleased(
+                        eventTime: androidx.media3.exoplayer.analytics.AnalyticsListener.EventTime,
+                        decoderName: String,
+                    ) {
+                        if (audioDecoderName == decoderName) audioDecoderName = null
+                    }
+
+                    override fun onAudioInputFormatChanged(
+                        eventTime: androidx.media3.exoplayer.analytics.AnalyticsListener.EventTime,
+                        format: androidx.media3.common.Format,
+                        decoderReuseEvaluation: androidx.media3.exoplayer.DecoderReuseEvaluation?,
+                    ) {
+                        audioInputFormat = format
+                        avoidSoftwareTrueHd()
+                    }
+
+                    private fun avoidSoftwareTrueHd() {
+                        val guard = com.arflix.tv.ui.screens.player.engine.exoplayer.SoftwareTrueHdGuard
+                        val trueHd = audioInputFormat
+                        if (playerReleasedAtomic.get() || trueHd == null ||
+                            !guard.isAtRisk(audioDecoderName, trueHd)
+                        ) return
+                        val source = latestUiState.selectedStreamUrl.orEmpty()
+                        if (source.isBlank() || !trueHdAvoidedUrls.add(source)) return
+                        val player = this@apply
+                        val alternate = guard.dolbyAlternative(trueHd, player.currentTracks)
+                        if (alternate == null) {
+                            playbackStartupDiag("software TrueHD on 32-bit ARM: no Dolby Digital track to switch to")
+                            return
+                        }
+                        compatibility.onRecovery(PlaybackCompatibility.Recovery.TRUEHD_TRACK)
+                        playbackStartupDiag("software TrueHD on 32-bit ARM: switched to Dolby Digital track")
+                        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+                            .setOverrideForType(alternate).build()
+                    }
+
                     override fun onVideoInputFormatChanged(
                         eventTime: androidx.media3.exoplayer.analytics.AnalyticsListener.EventTime,
                         format: androidx.media3.common.Format,
@@ -2963,7 +3017,9 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
 
             val isNewStartupSource = startupUrlLock != url
             if (isNewStartupSource) {
-                val hadSurroundFallback = startupUrlLock?.let(surroundFallbackUrls::contains) == true
+                val hadSurroundFallback = startupUrlLock?.let {
+                    it in surroundFallbackUrls || it in trueHdAvoidedUrls
+                } == true
                 startupUrlLock = url
                 startupRecoverAttempted = false
                 startupHardFailureReported = false
