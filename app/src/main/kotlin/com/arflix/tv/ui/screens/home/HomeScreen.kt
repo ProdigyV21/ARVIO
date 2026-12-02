@@ -694,6 +694,7 @@ private fun HomeBackdropCrossfade(
     var pendingBackdropReady by remember { mutableStateOf(false) }
     val pendingAlpha = remember { Animatable(0f) }
     val (backdropWidthPx, backdropHeightPx) = backdropSize
+    val heroMaxWidthPx = remember(context) { com.arflix.tv.util.heroBackdropMaxWidthPx(context) }
 
     LaunchedEffect(backdropUrl) {
         when {
@@ -741,7 +742,7 @@ private fun HomeBackdropCrossfade(
 
     fun buildBackdropRequest(url: String): ImageRequest {
         val imageUrl = TmdbImageSizing.forSlot(
-            url, backdropWidthPx, backdropHeightPx, TmdbImageSizing.Kind.BACKDROP
+            url, backdropWidthPx, backdropHeightPx, TmdbImageSizing.Kind.BACKDROP, heroMaxWidthPx
         )
         val cacheKey = "$imageUrl|${backdropWidthPx}x$backdropHeightPx"
         return ImageRequest.Builder(context)
