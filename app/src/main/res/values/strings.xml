@@ -1360,6 +1360,7 @@
     <string name="player_error_no_streams_media_servers">No streams found for this content. The configured media servers may not have this title.</string>
     <string name="player_error_no_streams_other_source">No streams found for this content. Try another source or check your configured sources.</string>
     <string name="player_error_resolve_stream_failed">Failed to resolve stream. Try another source.</string>
+    <string name="player_error_p2p_no_peers">TorrServer couldn\'t get this torrent from peers in time. Pick another source.</string>
     <string name="player_error_p2p_needs_torrserver">P2P stream requires TorrServer. Install TorrServer and set its URL in Settings &gt; Addons.</string>
     <string name="player_match_source_builtin">Built-in</string>
     <string name="player_match_source_hearing">Hearing</string>

@@ -1807,7 +1807,7 @@ class PlayerViewModel @Inject constructor(
 
                         val validCandidates = rawCandidates.filter { stream ->
                             val u = stream.url?.trim().orEmpty()
-                            u.isNotBlank() && !u.startsWith("magnet:", ignoreCase = true)
+                            u.isNotBlank() || !stream.infoHash.isNullOrBlank()
                         }
                         val filteredCandidates = streamRepository.applyQualityRegexFilters(validCandidates)
                         if (sequentialCandidates.accept(filteredCandidates)) break
@@ -1948,7 +1948,7 @@ class PlayerViewModel @Inject constructor(
                     val allStreams = progressive.streams
                         .filter { stream ->
                             val u = stream.url?.trim().orEmpty()
-                            u.isNotBlank() && !u.startsWith("magnet:", ignoreCase = true)
+                            u.isNotBlank() || !stream.infoHash.isNullOrBlank()
                         }
                     val existingVod = _uiState.value.streams.filter(::isSupplementalStream)
                     val activeStreamList = listOfNotNull(_uiState.value.selectedStream)
@@ -3586,7 +3586,11 @@ class PlayerViewModel @Inject constructor(
                     streamProgress = null,
                     streamLoadPhase = null,
                     error = if (isP2p) {
-                        PlayerMessage.Res(R.string.player_error_p2p_needs_torrserver)
+                        if (streamRepository.isTorrServerReachable()) {
+                            PlayerMessage.Res(R.string.player_error_p2p_no_peers)
+                        } else {
+                            PlayerMessage.Res(R.string.player_error_p2p_needs_torrserver)
+                        }
                     } else {
                         PlayerMessage.Res(R.string.player_error_resolve_stream_failed)
                     }
@@ -9217,7 +9221,7 @@ class PlayerViewModel @Inject constructor(
             val allStreams = result.streams
                 .filter { stream ->
                     val u = stream.url?.trim().orEmpty()
-                    u.isNotBlank() && !u.startsWith("magnet:", ignoreCase = true)
+                    u.isNotBlank() || !stream.infoHash.isNullOrBlank()
                 }
 
             val existingVod = _uiState.value.streams.filter(::isSupplementalStream)
