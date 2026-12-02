@@ -72,7 +72,7 @@
         android:allowBackup="false"
         android:banner="@drawable/app_banner"
         android:enableOnBackInvokedCallback="true"
-        android:extractNativeLibs="false"
+        android:extractNativeLibs="true"
         android:hardwareAccelerated="true"
         android:largeHeap="true"
         android:icon="@mipmap/ic_launcher"
@@ -87,6 +87,11 @@
         <service
             android:name="com.discord.socialsdk.ForegroundService"
             tools:node="remove" />
+
+        <!-- Runs the built-in TorrServer engine (127.0.0.1:8091) while P2P torrents is on. -->
+        <service
+            android:name=".p2p.TorrServerService"
+            android:exported="false" />
 
         <profileable
             android:shell="true"

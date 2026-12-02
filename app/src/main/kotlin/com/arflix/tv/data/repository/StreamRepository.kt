@@ -2387,9 +2387,12 @@ class StreamRepository @Inject constructor(
                     animeQueryOverride ?: resolveAnimeQuery(animeLookupTimeoutMs)
                 } else null
 
+                // An addon with no id prefixes (live TV / events addons, OnlyPorn) owns the items it
+                // listed too: their streams answer to the bare native id under the addon's own type
+                // ("tv", "events", "channel"), never to "<id>:1:1" as a series episode.
                 val nativeTypes = (listOfNotNull(nativeType) + nativeContainerTypes(addon))
                     .distinctBy { it.lowercase(Locale.US) }
-                    .filter { addonServesOwnMeta(addon, it, imdbId) }
+                    .filter { addonServesOwnMeta(addon, it, imdbId) || catalogAddonOwnsUnprefixedId(addon, it, imdbId) }
                 val isNative = nativeTypes.isNotEmpty()
                 // The type the addon answered /meta with; strict addons route /stream by it too.
                 var nativeType: String? = null
@@ -5067,18 +5070,24 @@ class StreamRepository @Inject constructor(
     }
 
     /**
-     * Live swarm stats for a stream TorrServer is playing: (connected peers, connected seeders).
-     * Null when the URL isn't a TorrServer stream or TorrServer doesn't answer.
+     * Live swarm stats for a torrent TorrServer is playing or still fetching: connected peers,
+     * connected seeders and download speed. Reads the TorrServer named by [playUrl] (its "link="
+     * stream URL); before that URL exists, [infoHash] is looked up on the built-in engine.
+     * Null when it isn't a torrent or no TorrServer answers.
      */
-    suspend fun torrServerPeerStats(playUrl: String?): Pair<Int, Int>? = withContext(Dispatchers.IO) {
-        val uri = runCatching { android.net.Uri.parse(playUrl ?: return@withContext null) }.getOrNull()
-            ?: return@withContext null
-        val link = runCatching { uri.getQueryParameter("link") }.getOrNull()?.trim().orEmpty()
-        if (link.isBlank()) return@withContext null
-        val hash = Regex("(?i)btih:([a-z0-9]{32,40})").find(link)?.groupValues?.get(1)
-            ?: link.takeIf { it.matches(Regex("(?i)[a-f0-9]{40}")) }
-            ?: return@withContext null
-        val base = "${uri.scheme}://${uri.encodedAuthority}"
+    suspend fun torrServerPeerStats(playUrl: String?, infoHash: String? = null): TorrentSwarmStats? = withContext(Dispatchers.IO) {
+        if (!com.arflix.tv.p2p.P2pSettings.isEnabled) return@withContext null
+        val uri = playUrl?.let { runCatching { android.net.Uri.parse(it) }.getOrNull() }
+        val link = uri?.let { runCatching { it.getQueryParameter("link") }.getOrNull() }?.trim().orEmpty()
+        val (base, hash) = if (uri != null && link.isNotBlank()) {
+            val h = Regex("(?i)btih:([a-z0-9]{32,40})").find(link)?.groupValues?.get(1)
+                ?: link.takeIf { it.matches(Regex("(?i)[a-f0-9]{40}")) }
+                ?: return@withContext null
+            "${uri.scheme}://${uri.encodedAuthority}" to h
+        } else {
+            val h = infoHash?.trim()?.takeIf { it.matches(Regex("(?i)[a-f0-9]{40}")) } ?: return@withContext null
+            com.arflix.tv.p2p.TorrServerEngine.BASE_URL to h
+        }
         val client = okHttpClient.newBuilder()
             .callTimeout(4, TimeUnit.SECONDS)
             .connectTimeout(1500, TimeUnit.MILLISECONDS)
@@ -5090,13 +5099,19 @@ class StreamRepository @Inject constructor(
                 if (!resp.isSuccessful) return@use null
                 val json = org.json.JSONObject(resp.body?.string().orEmpty())
                 if (!json.has("active_peers") && !json.has("connected_seeders")) return@use null
-                json.optInt("active_peers", 0) to json.optInt("connected_seeders", 0)
+                TorrentSwarmStats(
+                    peers = json.optInt("active_peers", 0),
+                    seeds = json.optInt("connected_seeders", 0),
+                    downloadBytesPerSec = json.optDouble("download_speed", 0.0).takeUnless { it.isNaN() } ?: 0.0
+                )
             }
         }.getOrNull()
     }
 
-    /** True when a TorrServer answers on the configured URL or 127.0.0.1:8090. */
+    /** True when a TorrServer answers: the built-in engine, the configured URL or 127.0.0.1:8090. */
     suspend fun isTorrServerReachable(): Boolean = withContext(Dispatchers.IO) {
+        if (!com.arflix.tv.p2p.P2pSettings.isEnabled) return@withContext false
+        if (com.arflix.tv.p2p.TorrServerEngine.isRunning()) return@withContext true
         val configured = normalizeTorrServerBaseUrl(context.streamDataStore.data.first()[torrServerBaseUrlKey()].orEmpty())
         val bases = buildList {
             if (configured.isNotBlank()) add(configured)
@@ -5114,8 +5129,16 @@ class StreamRepository @Inject constructor(
     }
 
     private suspend fun resolveTorrentViaTorrServer(stream: StreamSource, magnet: String): StreamSource? {
+        // P2P off means no TorrServer call at all.
+        if (!com.arflix.tv.p2p.P2pSettings.isEnabled) return null
+        // The built-in engine first (started on demand, usually up in 1-3 s), then any
+        // configured TorrServer, then a TorrServe app on the device.
+        val builtInReady = withContext(Dispatchers.IO) {
+            com.arflix.tv.p2p.TorrServerEngine.awaitReady(15_000)
+        }
         val configured = normalizeTorrServerBaseUrl(context.streamDataStore.data.first()[torrServerBaseUrlKey()].orEmpty())
         val candidates = buildList {
+            if (builtInReady) add(com.arflix.tv.p2p.TorrServerEngine.BASE_URL)
             if (configured.isNotBlank()) add(configured)
             // Common defaults on Android TV boxes / Fire TV.
             add("http://127.0.0.1:8090")
@@ -5468,7 +5491,9 @@ class StreamRepository @Inject constructor(
         }
     }
 
-    suspend fun applyQualityRegexFilters(streams: List<StreamSource>): List<StreamSource> {
+    suspend fun applyQualityRegexFilters(input: List<StreamSource>): List<StreamSource> {
+        // With "P2P torrents" off, torrent sources never reach a list or auto-play.
+        val streams = if (com.arflix.tv.p2p.P2pSettings.isEnabled) input else input.filterNot { isTorrentStream(it) }
         if (streams.isEmpty()) return streams
         if (cachedQualityFilters.isEmpty) return streams
 
@@ -5565,4 +5590,17 @@ data class AddonRefreshReport(
 
 private object StreamRepositoryTypeTokens {
     val ADDON_HEALTH_TYPE: java.lang.reflect.Type = com.google.gson.reflect.TypeToken.getParameterized(Map::class.java, String::class.java, StreamRepository.AddonRuntimeHealth::class.java).type
+}
+
+/** Live torrent swarm as TorrServer sees it right now. */
+data class TorrentSwarmStats(val peers: Int, val seeds: Int, val downloadBytesPerSec: Double) {
+    /** "👥 12 peers · 5 seeds · 1.4 MB/s" */
+    fun label(): String {
+        val speed = when {
+            downloadBytesPerSec >= 1024.0 * 1024.0 -> String.format(java.util.Locale.US, "%.1f MB/s", downloadBytesPerSec / (1024.0 * 1024.0))
+            downloadBytesPerSec >= 1024.0 -> String.format(java.util.Locale.US, "%.0f KB/s", downloadBytesPerSec / 1024.0)
+            else -> "0 KB/s"
+        }
+        return "\uD83D\uDC65 $peers peers · $seeds seeds · $speed"
+    }
 }

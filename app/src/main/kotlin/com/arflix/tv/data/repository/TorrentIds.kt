@@ -45,6 +45,8 @@ internal object TorrentIds {
 
     /** One playable source for a torrent id; playback hands the magnet to TorrServer. */
     fun stream(rawId: String?, title: String = ""): StreamSource? {
+        // No torrent sources while "P2P torrents" is off.
+        if (!com.arflix.tv.p2p.P2pSettings.isEnabled) return null
         val magnet = magnetFor(rawId) ?: return null
         val hash = BTIH_IN_MAGNET.find(magnet)?.groupValues?.get(1)?.lowercase()
         val label = title.trim().ifBlank { "Torrent" }

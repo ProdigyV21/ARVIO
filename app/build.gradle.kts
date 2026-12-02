@@ -54,6 +54,57 @@ val downloadSherpaOnnx = tasks.register("downloadSherpaOnnx") {
     }
 }
 
+// The TorrServer MatriX engine ships inside the APK as an executable "native library"
+// (lib/<abi>/libtorrserver.so), so P2P streams play without the separate TorrServe app.
+// The official Android builds (~64 MB each) are downloaded once into the Gradle user home,
+// checked against the release's sha256, and never committed.
+val torrServerVersion = "MatriX.152"
+val torrServerBinaries = mapOf(
+    "armeabi-v7a" to ("TorrServer-android-arm7" to "b0268b7394aa070b9272d94314dddc39d986f20dffb7ce582514a301fe15f486"),
+    "arm64-v8a" to ("TorrServer-android-arm64" to "168045641261c30cef6ce035ad0d14cda74b143f242f844a0733b04680401522"),
+)
+// Same ABIs as ndk.abiFilters (x86 emulator builds simply have no engine and use an external TorrServer).
+val torrServerAbis = torrServerBinaries.keys.toList()
+val torrServerJniDir = File(gradle.gradleUserHomeDir, "arvio-cache/torrserver/$torrServerVersion/jni")
+val downloadTorrServer = tasks.register("downloadTorrServer") {
+    inputs.property("version", torrServerVersion)
+    inputs.property("abis", torrServerAbis.joinToString(","))
+    fun sha256(file: File): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { input ->
+            val buffer = ByteArray(1 shl 16)
+            while (true) {
+                val read = input.read(buffer)
+                if (read < 0) break
+                digest.update(buffer, 0, read)
+            }
+        }
+        return digest.digest().joinToString("") { byte -> "%02x".format(byte) }
+    }
+    doLast {
+        for (abi in torrServerAbis) {
+            val (asset, expected) = torrServerBinaries.getValue(abi)
+            val lib = File(torrServerJniDir, "$abi/libtorrserver.so")
+            if (lib.isFile && sha256(lib) == expected) continue
+            val url = "https://github.com/YouROK/TorrServer/releases/download/$torrServerVersion/$asset"
+            logger.lifecycle("Downloading $url")
+            lib.parentFile.mkdirs()
+            val partial = File(lib.path + ".part")
+            try {
+                URI(url).toURL().openConnection().apply {
+                    connectTimeout = 30_000
+                    readTimeout = 120_000
+                }.getInputStream().use { input -> partial.outputStream().use { output -> input.copyTo(output) } }
+                check(sha256(partial) == expected) { "Checksum mismatch for $url" }
+                Files.move(partial.toPath(), lib.toPath(), StandardCopyOption.REPLACE_EXISTING)
+            } finally {
+                partial.delete()
+            }
+        }
+    }
+}
+tasks.named("preBuild") { dependsOn(downloadTorrServer) }
+
 val discordSdkAar = layout.projectDirectory.file("libs/discord_partner_sdk.aar").asFile
 val hasDiscordSdk = discordSdkAar.isFile
 val includeX86Abis = providers.gradleProperty("includeX86Abis")
@@ -282,6 +333,8 @@ android {
             // (see iptvts/package-info.java for the re-vendoring procedure on media3 bumps).
             java.srcDir("src/main/iptvts-java")
             res.srcDir("src/main/res-player")
+            // Built-in TorrServer engine (see downloadTorrServer).
+            jniLibs.srcDir(torrServerJniDir)
         }
     }
 
@@ -302,7 +355,11 @@ android {
             )
         }
         jniLibs {
-            useLegacyPackaging = false  // Required for 16KB page size support
+            // libtorrserver.so is an executable, so native libs must be extracted to disk
+            // (Android only lets an app exec files from its native library dir).
+            useLegacyPackaging = true
+            // Already stripped by the TorrServer release; leave the Go binary untouched.
+            keepDebugSymbols += "**/libtorrserver.so"
             // sherpa-onnx's JNI library only needs libonnxruntime; its C/C++ API libraries are unused.
             excludes += setOf("lib/*/libsherpa-onnx-c-api.so", "lib/*/libsherpa-onnx-cxx-api.so")
         }
