@@ -2240,6 +2240,10 @@ class StreamRepository @Inject constructor(
                 val (baseUrl, queryParams) = getAddonBaseUrl(addon.url ?: return@withTimeout emptyList())
                 val path = if (nativeType != null) {
                     "${encodePathSegment(nativeType)}/${encodePathSegment(imdbId)}"
+                } else if (imdbId.contains('/') || imdbId.contains('?') || imdbId.contains('#')) {
+                    // Ids that are whole page URLs (OnlyPorn: https://www.eporner.com/video-…/)
+                    // must be one encoded path segment, or the addon 504s on the raw path.
+                    "movie/${encodePathSegment(imdbId)}"
                 } else {
                     "movie/$imdbId"
                 }
