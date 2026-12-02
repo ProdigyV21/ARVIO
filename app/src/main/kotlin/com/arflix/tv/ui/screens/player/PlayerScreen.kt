@@ -727,6 +727,16 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
         )
     }
     var currentAspectRatioMode by remember { mutableStateOf(AspectRatioMode.AUTO) }
+    var torrentPeerStats by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    LaunchedEffect(uiState.selectedStreamUrl) {
+        torrentPeerStats = null
+        val url = uiState.selectedStreamUrl ?: return@LaunchedEffect
+        if (!url.contains("link=")) return@LaunchedEffect
+        while (true) {
+            torrentPeerStats = viewModel.torrentPeerStats(url)
+            kotlinx.coroutines.delay(3_000L)
+        }
+    }
     val playerResizeMode = currentAspectRatioMode.resizeMode
     var subtitleMenuIndex by remember { mutableIntStateOf(0) }
     var subtitleMenuTab by remember { mutableIntStateOf(0) } // 0 = Subtitles, 1 = Audio
@@ -5401,6 +5411,17 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                                     }
                                 },
                                 onDownKey = { trackbarFocusRequester.requestFocus() })
+
+                            // Live torrent swarm: peers and seeders TorrServer is connected to right now.
+                            torrentPeerStats?.let { (peers, seeds) ->
+                                Spacer(modifier = Modifier.width(gap))
+                                Text(
+                                    text = "\uD83D\uDC65 $peers peers · $seeds seeds",
+                                    color = Color.White.copy(alpha = 0.85f),
+                                    fontSize = 14.sp,
+                                    maxLines = 1
+                                )
+                            }
 
                             if (args.mediaType == MediaType.TV) {
                                 Spacer(modifier = Modifier.width(gap))

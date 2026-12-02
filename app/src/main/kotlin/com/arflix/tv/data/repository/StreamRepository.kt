@@ -67,7 +67,9 @@ import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
+import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Request
 import retrofit2.HttpException
 import java.net.URLDecoder
@@ -5062,6 +5064,35 @@ class StreamRepository @Inject constructor(
             trimmed.startsWith("//") -> "http:$trimmed"
             else -> "http://$trimmed"
         }
+    }
+
+    /**
+     * Live swarm stats for a stream TorrServer is playing: (connected peers, connected seeders).
+     * Null when the URL isn't a TorrServer stream or TorrServer doesn't answer.
+     */
+    suspend fun torrServerPeerStats(playUrl: String?): Pair<Int, Int>? = withContext(Dispatchers.IO) {
+        val uri = runCatching { android.net.Uri.parse(playUrl ?: return@withContext null) }.getOrNull()
+            ?: return@withContext null
+        val link = runCatching { uri.getQueryParameter("link") }.getOrNull()?.trim().orEmpty()
+        if (link.isBlank()) return@withContext null
+        val hash = Regex("(?i)btih:([a-z0-9]{32,40})").find(link)?.groupValues?.get(1)
+            ?: link.takeIf { it.matches(Regex("(?i)[a-f0-9]{40}")) }
+            ?: return@withContext null
+        val base = "${uri.scheme}://${uri.encodedAuthority}"
+        val client = okHttpClient.newBuilder()
+            .callTimeout(4, TimeUnit.SECONDS)
+            .connectTimeout(1500, TimeUnit.MILLISECONDS)
+            .build()
+        val body = """{"action":"get","hash":"${hash.lowercase()}"}"""
+            .toRequestBody("application/json".toMediaType())
+        runCatching {
+            client.newCall(Request.Builder().url("$base/torrents").post(body).build()).execute().use { resp ->
+                if (!resp.isSuccessful) return@use null
+                val json = org.json.JSONObject(resp.body?.string().orEmpty())
+                if (!json.has("active_peers") && !json.has("connected_seeders")) return@use null
+                json.optInt("active_peers", 0) to json.optInt("connected_seeders", 0)
+            }
+        }.getOrNull()
     }
 
     /** True when a TorrServer answers on the configured URL or 127.0.0.1:8090. */
