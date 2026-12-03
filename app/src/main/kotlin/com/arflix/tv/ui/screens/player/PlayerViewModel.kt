@@ -645,8 +645,8 @@ class PlayerViewModel @Inject constructor(
 
 
     /** Live TorrServer peers/seeders for the stream now playing, or null when it isn't a torrent. */
-    suspend fun torrentPeerStats(playUrl: String?): Pair<Int, Int>? =
-        streamRepository.torrServerPeerStats(playUrl)
+    suspend fun torrentPeerStats(playUrl: String?, infoHash: String? = null): com.arflix.tv.data.repository.TorrentSwarmStats? =
+        streamRepository.torrServerPeerStats(playUrl, infoHash)
 
     fun isAiTranslationConfigured(): Boolean = aiKeyReady
 

@@ -1657,10 +1657,11 @@ private fun presentSource(
         else -> null
     }
 
-    // Seeders as the addon reported them when it indexed the torrent ("👤 125", "Seeders: 125").
-    val seedersLabel = if (transportLabel == "Torrent") {
-        torrentSeeders(stream)?.let { n -> if (n == 1) "1 seeder" else "$n seeders" }
-    } else null
+    // Seeders and leechers as the addon reported them when it indexed the torrent
+    // ("👤 125", "Seeders: 125", TPB-style "S: 125 L: 9"). Magnet/btih/.torrent URLs count as
+    // torrents even when the addon gives no infoHash field (TPB 4K).
+    val isP2pSource = transportLabel == "Torrent" || isP2pUrl(stream.url)
+    val seedersLabel = if (isP2pSource) torrentSwarmLabel(stream) else null
 
     val chips = buildList {
         add(addonLabel)
@@ -3053,17 +3054,45 @@ internal fun singularSourcesLabel(label: String, count: Int): String =
 
 
 private val SEEDERS_PATTERNS = listOf(
-    Regex("""👤\s*(\d[\d,]*)"""),            // 👤 125
+    Regex("""👤\s*(\d[\d,]*)"""),            // 👤 125 (Torrentio)
     Regex("""🌱\s*(\d[\d,]*)"""),            // 🌱 125
-    Regex("""(?i)\bseed(?:er)?s?\s*[:=]?\s*(\d[\d,]*)""") // Seeders: 125 / Seeds 125
+    Regex("""⬆\uFE0F?\s*(\d[\d,]*)(?![\d.,]*\s*[KMGT]?i?B)"""), // ⬆️ 125
+    Regex("""(?i)\bseed(?:er)?s?\s*[:=]?\s*(\d[\d,]*)"""), // Seeders: 125 / Seeds 125
+    Regex("""(?<![A-Za-z])S\s*[:=]\s*(\d[\d,]*)(?![\d.,]*\s*[KMGT]?i?B)""") // S: 125
 )
 
-internal fun torrentSeeders(stream: StreamSource): Int? {
+private val LEECHERS_PATTERNS = listOf(
+    Regex("""(?i)\bleech(?:er)?s?\s*[:=]?\s*(\d[\d,]*)"""), // Leechers: 9 / Leeches 9
+    Regex("""(?<![A-Za-z])L\s*[:=]\s*(\d[\d,]*)(?![\d.,]*\s*[KMGT]?i?B)"""), // L: 9
+    Regex("""⬇\uFE0F?\s*(\d[\d,]*)(?![\d.,]*\s*[KMGT]?i?B)""") // ⬇️ 9
+)
+
+private fun firstCount(stream: StreamSource, patterns: List<Regex>): Int? {
     val texts = listOfNotNull(stream.addonTitle, stream.description, stream.rawLabel, stream.source)
     for (text in texts) {
-        for (re in SEEDERS_PATTERNS) {
+        for (re in patterns) {
             re.find(text)?.groupValues?.getOrNull(1)?.replace(",", "")?.toIntOrNull()?.let { return it }
         }
     }
     return null
+}
+
+internal fun torrentSeeders(stream: StreamSource): Int? = firstCount(stream, SEEDERS_PATTERNS)
+
+internal fun torrentLeechers(stream: StreamSource): Int? = firstCount(stream, LEECHERS_PATTERNS)
+
+/** "125 seeders · 9 leechers", either half alone, or null when the addon gave neither. */
+internal fun torrentSwarmLabel(stream: StreamSource): String? {
+    val seeders = torrentSeeders(stream)?.let { n -> if (n == 1) "1 seeder" else "$n seeders" }
+    val leechers = torrentLeechers(stream)?.let { n -> if (n == 1) "1 leecher" else "$n leechers" }
+    return listOfNotNull(seeders, leechers).joinToString(" · ").ifBlank { null }
+}
+
+private fun isP2pUrl(raw: String?): Boolean {
+    val url = raw?.trim().orEmpty()
+    if (url.startsWith("magnet:", ignoreCase = true)) return true
+    val bare = url.removePrefix("urn:btih:").removePrefix("btih:")
+    if (bare.matches(Regex("^([0-9a-fA-F]{40}|[A-Za-z2-7]{32})$"))) return true
+    return (url.startsWith("http://", true) || url.startsWith("https://", true)) &&
+        url.substringBefore('?').endsWith(".torrent", ignoreCase = true)
 }
