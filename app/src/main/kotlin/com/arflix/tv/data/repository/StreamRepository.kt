@@ -5059,7 +5059,7 @@ class StreamRepository @Inject constructor(
     /**
      * Live swarm stats for a torrent TorrServer is playing or still fetching: connected peers,
      * connected seeders and download speed. Reads the TorrServer named by [playUrl] (its "link="
-     * stream URL); before that URL exists, [infoHash] is looked up on the configured TorrServer (or 127.0.0.1:8090).
+     * stream URL); before that URL exists, [infoHash] is looked up on the configured TorrServer, the built-in engine or 127.0.0.1:8090.
      * Null when it isn't a torrent or no TorrServer answers.
      */
     suspend fun torrServerPeerStats(playUrl: String?, infoHash: String? = null): TorrentSwarmStats? = withContext(Dispatchers.IO) {
@@ -5074,7 +5074,7 @@ class StreamRepository @Inject constructor(
         } else {
             val h = infoHash?.trim()?.takeIf { it.matches(Regex("(?i)[a-f0-9]{40}")) } ?: return@withContext null
             val configured = normalizeTorrServerBaseUrl(context.streamDataStore.data.first()[torrServerBaseUrlKey()].orEmpty())
-            configured.ifBlank { "http://127.0.0.1:8090" } to h
+            configured.ifBlank { com.arflix.tv.p2p.BuiltInTorrentEngine.runningBaseUrl() ?: "http://127.0.0.1:8090" } to h
         }
         val client = okHttpClient.newBuilder()
             .callTimeout(4, TimeUnit.SECONDS)
@@ -5096,9 +5096,21 @@ class StreamRepository @Inject constructor(
         }.getOrNull()
     }
 
-    /** True when a TorrServer answers on the configured URL or 127.0.0.1:8090. */
+    private fun torrServerAnswers(base: String): Boolean {
+        val client = okHttpClient.newBuilder()
+            .callTimeout(3, TimeUnit.SECONDS)
+            .connectTimeout(1500, TimeUnit.MILLISECONDS)
+            .build()
+        return runCatching {
+            client.newCall(Request.Builder().url("$base/echo").get().build()).execute().use { it.code in 200..499 }
+        }.getOrDefault(false)
+    }
+
+    /** True when a torrent engine answers: the configured URL, the built-in engine (sideload) or 127.0.0.1:8090. */
     suspend fun isTorrServerReachable(): Boolean = withContext(Dispatchers.IO) {
         if (!com.arflix.tv.p2p.P2pSettings.isEnabled) return@withContext false
+        // Sideload builds always have the built-in engine to fall back on.
+        if (com.arflix.tv.p2p.BuiltInTorrentEngine.AVAILABLE) return@withContext true
         val configured = normalizeTorrServerBaseUrl(context.streamDataStore.data.first()[torrServerBaseUrlKey()].orEmpty())
         val bases = buildList {
             if (configured.isNotBlank()) add(configured)
@@ -5118,10 +5130,16 @@ class StreamRepository @Inject constructor(
     private suspend fun resolveTorrentViaTorrServer(stream: StreamSource, magnet: String): StreamSource? {
         // P2P off means no TorrServer call at all.
         if (!com.arflix.tv.p2p.P2pSettings.isEnabled) return null
-        // The configured TorrServer first, then a TorrServe app on the device.
+        // The configured TorrServer first, then the built-in engine (sideload builds only,
+        // started on demand), then a TorrServe app on the device.
         val configured = normalizeTorrServerBaseUrl(context.streamDataStore.data.first()[torrServerBaseUrlKey()].orEmpty())
+        val configuredUp = configured.isNotBlank() && withContext(Dispatchers.IO) { torrServerAnswers(configured) }
+        val builtIn = if (!configuredUp && com.arflix.tv.p2p.BuiltInTorrentEngine.AVAILABLE) {
+            withContext(Dispatchers.IO) { com.arflix.tv.p2p.BuiltInTorrentEngine.awaitReady(10_000) }
+        } else null
         val candidates = buildList {
             if (configured.isNotBlank()) add(configured)
+            if (builtIn != null) add(builtIn)
             // Common defaults on Android TV boxes / Fire TV.
             add("http://127.0.0.1:8090")
             add("http://localhost:8090")

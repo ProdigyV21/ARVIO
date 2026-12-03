@@ -543,6 +543,12 @@ ksp {
     }
     add("sideloadImplementation", "org.mozilla:rhino:1.8.1")
     add("sideloadImplementation", "com.google.re2j:re2j:1.8")
+    // Built-in torrent engine, sideload flavor only (the Play build ships no torrent client).
+    // libtorrent4j is MIT and wraps libtorrent (BSD). Its arm64 .so has 16 KB-aligned LOAD
+    // segments, so standard (uncompressed, page-aligned) jniLibs packaging is kept.
+    add("sideloadImplementation", "org.libtorrent4j:libtorrent4j:2.1.0-39")
+    add("sideloadImplementation", "org.libtorrent4j:libtorrent4j-android-arm:2.1.0-39")
+    add("sideloadImplementation", "org.libtorrent4j:libtorrent4j-android-arm64:2.1.0-39")
     add("sideloadImplementation", "org.webjars.npm:crypto-js:4.2.0")
 
     // Unit Testing

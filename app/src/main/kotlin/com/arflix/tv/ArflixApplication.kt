@@ -105,6 +105,7 @@ class ArflixApplication : Application(), Configuration.Provider, ImageLoaderFact
         OkHttpProvider.init(this)
         // The per-device P2P switch must be readable before anything lists sources.
         com.arflix.tv.p2p.P2pSettings.init(this)
+        com.arflix.tv.p2p.BuiltInTorrentEngine.init(this)
     }
 
     override fun onCreate() {
@@ -138,6 +139,14 @@ class ArflixApplication : Application(), Configuration.Provider, ImageLoaderFact
         super.onCreate()
         instance = this
         if (crashProcess) return
+
+        // The built-in torrent engine (sideload builds) stops and frees its cache when
+        // "P2P torrents" goes off; it only ever starts on demand while the switch is on.
+        appScope.launch {
+            com.arflix.tv.p2p.P2pSettings.enabled.collect { on ->
+                com.arflix.tv.p2p.BuiltInTorrentEngine.sync(on)
+            }
+        }
 
         // Initialize global DNS provider and user agent from DataStore before network calls.
         appScope.launch(Dispatchers.IO) {

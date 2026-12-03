@@ -24,3 +24,7 @@
 }
 
 -keep class coil.** { *; }
+
+# Built-in torrent engine: libtorrent4j's SWIG classes are called from JNI.
+-keep class org.libtorrent4j.** { *; }
+-dontwarn org.libtorrent4j.**
