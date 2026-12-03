@@ -2178,8 +2178,11 @@ fun LiveTvScreen(
                     val fallbacks = hashMapOf<String, GuideSport?>()
                     val excluded = hiddenGroupSet + restrictedGroupSet
                     val targetProviderId = selectedProviderId.removePrefix("source:").takeUnless { it == "all" }
+                    // Steps aside while the user scrolls (off-screen scans only).
+                    val inputYield = com.arflix.tv.util.InputYieldTicker()
                     viewModel.iptvRepository.visitStoredChannelLabels(targetProviderId) { id, name, group ->
                         context.ensureActive()
+                        inputYield.tick()
                         val key = PlaylistGroupKey.build(channelPlaylistId(id), group.trim())
                         if (key !in excluded && group !in excluded && (id in indexedIds || id in guide)) {
                             if (!groupSports.containsKey(group)) groupSports[group] = sportsChannelSport(group)
@@ -2216,6 +2219,7 @@ fun LiveTvScreen(
                         viewModel.iptvRepository.visitCachedGuideWindow(ids.toSet(),
                             scanNow, scanNow + 48 * 60 * 60_000L) { id, listed ->
                             context.ensureActive()
+                            inputYield.tick()
                             val programme = sportsListingProgramme(listed)
                             if (programme.title.isNotBlank() && programme.endUtcMillis > programme.startUtcMillis &&
                                 memoryStarts[id]?.contains(programme.startUtcMillis) == true) {

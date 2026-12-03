@@ -1,6 +1,7 @@
 package com.arflix.tv.ui.screens.tv.live
 
 import android.os.Process
+import com.arflix.tv.util.UserInputQuiet
 import java.util.concurrent.Executors
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -53,6 +54,9 @@ internal object LiveSportsWorkPolicy {
      * minutes while the guide dropped to ~30 fps). At background priority they only get the
      * CPU the UI leaves over. While Sports is on screen the scan runs at normal priority
      * instead, because then the user is waiting for it.
+     *
+     * These threads also pause between work items while the user is pressing keys or
+     * scrolling ([UserInputQuiet]); on the IO pool (Sports on screen) they never pause.
      */
     val guideScanDispatcher: CoroutineDispatcher = backgroundThread("SportsGuideScan")
     val broadcasterIndexDispatcher: CoroutineDispatcher = backgroundThread("SportsBroadcasterIndex")
@@ -63,7 +67,7 @@ internal object LiveSportsWorkPolicy {
     private fun backgroundThread(name: String): CoroutineDispatcher = Executors.newSingleThreadExecutor { runnable ->
         Thread({
             runCatching { Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND + Process.THREAD_PRIORITY_LESS_FAVORABLE) }
-            runnable.run()
+            UserInputQuiet.runYieldingToInput(runnable)
         }, name).apply { isDaemon = true }
     }.asCoroutineDispatcher()
 }

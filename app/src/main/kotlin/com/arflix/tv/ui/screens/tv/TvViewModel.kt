@@ -192,9 +192,11 @@ class TvViewModel @Inject constructor(
             existing?.second?.cancel()
             viewModelScope.async(com.arflix.tv.ui.screens.tv.live.LiveSportsWorkPolicy.broadcasterIndexDispatcher) {
                 val context = currentCoroutineContext()
+                val inputYield = com.arflix.tv.util.InputYieldTicker()
                 SportsBroadcasterIndex.build(key) { visitor ->
                     iptvRepository.visitStoredChannelLabels(key.providerId.takeUnless { it == "all" }) { id, name, group ->
                         context.ensureActive()
+                        inputYield.tick()
                         visitor(id, name, group)
                     }
                 }

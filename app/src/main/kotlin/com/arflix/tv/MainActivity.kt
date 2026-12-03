@@ -504,6 +504,8 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+        // Lets background scans step aside while the user moves through the UI.
+        com.arflix.tv.util.UserInputQuiet.markInput()
         if (event.keyCode in swallowedIdleKeys) {
             if (event.action == android.view.KeyEvent.ACTION_UP) swallowedIdleKeys.remove(event.keyCode)
             return true
@@ -522,6 +524,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun dispatchTouchEvent(event: android.view.MotionEvent): Boolean {
+        com.arflix.tv.util.UserInputQuiet.markInput()
         if (event.actionMasked == android.view.MotionEvent.ACTION_DOWN) {
             idleReturnCoordinator.onUserInteraction()
             swallowedIdleTouch = idleReturnCoordinator.isPlayerOpen && idleReturnCoordinator.shouldDiscardPlayer
