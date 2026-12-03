@@ -372,6 +372,7 @@ internal class IptvEpgIndex(context: Context, databaseName: String = DATABASE_NA
         val aliases = LinkedHashMap<String, MutableList<String>>()
         channelIds.toList().chunked(MAX_SQL_ARGS - 1).forEach { ids ->
             if (ids.isEmpty()) return@forEach
+            com.arflix.tv.util.UserInputQuiet.pauseWhileUserActive()
             val placeholders = ids.joinToString(",") { "?" }
             rawQuery("SELECT channel_id,guide_id FROM epg_channel_aliases WHERE source_key = ? AND channel_id IN ($placeholders)",
                 (listOf(sourceKey) + ids).toTypedArray()).use { cursor ->
@@ -407,6 +408,10 @@ internal class IptvEpgIndex(context: Context, databaseName: String = DATABASE_NA
             .filter { it.isNotBlank() }
             .chunked(MAX_SQL_ARGS - 3)
             .forEach { chunk ->
+                // Most of a scan's time is spent inside SQLite filling the cursor, where a
+                // row callback can't step aside. Background scans that opted in pause
+                // before each query while the user is scrolling (no-op elsewhere).
+                com.arflix.tv.util.UserInputQuiet.pauseWhileUserActive()
                 val placeholders = chunk.joinToString(",") { "?" }
                 val sql = """
                     SELECT channel_id, start_ms, end_ms, title, description, catchup_available, artwork_url, category

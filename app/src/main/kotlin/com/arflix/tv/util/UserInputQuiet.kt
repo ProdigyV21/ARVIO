@@ -62,7 +62,7 @@ object UserInputQuiet {
 }
 
 /** Checks for user input every [every] work items; cheap enough for per-row scan callbacks. */
-class InputYieldTicker(private val every: Int = 256) {
+class InputYieldTicker(private val every: Int = 64) {
     private var count = 0
 
     fun tick() {
