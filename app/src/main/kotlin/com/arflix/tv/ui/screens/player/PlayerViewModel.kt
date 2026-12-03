@@ -6774,9 +6774,13 @@ class PlayerViewModel @Inject constructor(
 
     /** Created on first use (a scan or explicit "Sync to Audio"), or never where audio sync is unavailable. */
     private fun audioSyncOrNull(force: Boolean = false): com.arflix.tv.ui.screens.player.audiosync.ArvioAudioSync? {
-        audioSyncInstance?.let { return it }
         if (!BuildConfig.AUDIO_SYNC_AVAILABLE) return null
-        if (!force && !hearingAvailable) return null
+        if (force) {
+            if (com.arflix.tv.ui.screens.player.audiosync.SpotConnections.isLowMemoryTv(context)) return null
+        } else if (!hearingAvailable) {
+            return null
+        }
+        audioSyncInstance?.let { return it }
         return com.arflix.tv.ui.screens.player.audiosync.ArvioAudioSync(
             context = context,
             scope = viewModelScope,
@@ -6812,6 +6816,8 @@ class PlayerViewModel @Inject constructor(
     }
 
     private fun armAudioSync() {
+        stopAudioSync()
+        if (!hearingAvailable) return
         val sync = audioSyncOrNull() ?: return
         val references = _uiState.value.subtitles
             .filter { !it.isEmbedded && (it.url.startsWith("http://") || it.url.startsWith("https://")) }
@@ -6863,11 +6869,12 @@ class PlayerViewModel @Inject constructor(
      */
     fun syncCurrentSubtitleToAudio() {
         val state = _uiState.value
-        if (!BuildConfig.AUDIO_SYNC_AVAILABLE) {
+        if (state.isFindingBestMatch) return
+        if (!isExplicitAudioSyncAvailable(context)) {
             showMatchToast(PlayerMessage.Res(R.string.player_audio_sync_unavailable))
             return
         }
-        val pick = state.selectedSubtitle?.takeIf { !it.isEmbedded && !it.isBitmap }
+        val pick = state.selectedSubtitle?.takeIf(::isExternalTextSubtitle)
         if (pick == null) {
             showMatchToast(PlayerMessage.Res(R.string.player_audio_sync_pick_external))
             return
@@ -7859,6 +7866,9 @@ class PlayerViewModel @Inject constructor(
      * only (see [matchStep]).
      */
     private fun beginMatch() {
+        if (subtitleAudioSyncRequest != null || _uiState.value.isSubtitleAudioSyncRequested) {
+            stopAudioSync()
+        }
         _uiState.value = _uiState.value.copy(isFindingBestMatch = true)
     }
 

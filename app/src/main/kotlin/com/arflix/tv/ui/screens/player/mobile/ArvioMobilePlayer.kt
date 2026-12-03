@@ -108,6 +108,7 @@ import com.arflix.tv.data.model.Subtitle
 import com.arflix.tv.data.repository.SkipInterval
 import com.arflix.tv.ui.screens.player.AudioTrackInfo
 import com.arflix.tv.ui.screens.player.PlayerUiState
+import com.arflix.tv.ui.screens.player.isExplicitAudioSyncAvailable
 import com.arflix.tv.ui.screens.player.localizedText
 import com.arflix.tv.ui.screens.player.preview.SeekPreviewFrame
 import com.arflix.tv.ui.theme.ArflixTypography
@@ -192,6 +193,7 @@ fun ArvioMobilePlayer(
     val latestForward10 by rememberUpdatedState(onForward10)
     val latestTogglePlayPause by rememberUpdatedState(onTogglePlayPause)
     val latestCycleAspectRatio by rememberUpdatedState(onCycleAspectRatio)
+    val isAudioSyncAvailable = remember(context) { isExplicitAudioSyncAvailable(context) }
     val activity = remember(context) { context.findActivity() }
     val audioManager = remember(context) { context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager }
 
@@ -1455,6 +1457,8 @@ fun ArvioMobilePlayer(
             onFindBestMatch = onFindBestMatch,
             onSyncSubtitleToAudio = onSyncSubtitleToAudio,
             isSubtitleAudioSyncRequested = uiState.isSubtitleAudioSyncRequested,
+            isAudioSyncAvailable = isAudioSyncAvailable,
+            isLiveAudioTranslating = uiState.isLiveAudioTranslating,
             isAiTranslating = uiState.isAiTranslating,
             isAiAvailable = uiState.isAiAvailable,
             aiTargetLanguageName = uiState.aiTargetLanguageName,

@@ -395,6 +395,7 @@ private data class PlayerScreenArgs(
 private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewModel) {
     val playerAccent = LocalAccentColorOverride.current ?: Color.White
     val context = LocalContext.current
+    val isAudioSyncAvailable = remember(context) { isExplicitAudioSyncAvailable(context) }
     val activity = remember(context) { context.findActivity() }
     DisposableEffect(Unit) {
         val previewBlock = com.arflix.tv.ui.components.TrailerPlaybackPool.fullPlayback()
@@ -789,7 +790,7 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
         val primaryName = getFullLanguageName(uiState.preferredSubtitleLang)
         val secondaryName = getFullLanguageName(uiState.secondarySubtitleLang)
         val groups = uiState.subtitles.mapIndexed { idx, sub -> Pair(idx, sub) }
-            .groupBy { (_, sub) -> getFullLanguageName(sub.lang).ifBlank { sub.lang.ifBlank { "Unknown" } } }
+            .groupBy { (_, sub) -> subtitleGroupName(sub.lang) }
             .entries
             .sortedWith(compareBy(
                 { (langName, _) ->
@@ -4308,19 +4309,11 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                                     }
                                     else -> {
                                         val group = subtitleGroups.getOrNull(subtitleLangIndex - 1)
-                                        val selectedSub = latestUiState.selectedSubtitle
-                                        val selectedSubGroup = selectedSub?.let {
-                                            getFullLanguageName(it.lang).ifBlank { it.lang }
-                                        }.orEmpty()
                                         val headerCount = group?.first?.let { groupName ->
-                                            tvSubtitleGroupHeaders(
+                                            tvSubtitleGroupHeadersFor(
                                                 groupName = groupName,
-                                                matchLanguageName = latestUiState.matchLanguageName,
-                                                aiTargetLanguageName = latestUiState.aiTargetLanguageName,
-                                                isAiAvailable = latestUiState.isAiAvailable,
-                                                selectedSubtitle = selectedSub,
-                                                selectedSubtitleGroupName = selectedSubGroup,
-                                                isAudioSyncAvailable = com.arflix.tv.BuildConfig.AUDIO_SYNC_AVAILABLE,
+                                                uiState = latestUiState,
+                                                isAudioSyncAvailable = isAudioSyncAvailable,
                                             ).headerCount
                                         } ?: 0
                                         val trackCount = (group?.second?.size ?: 0) + headerCount
@@ -4349,7 +4342,11 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                                     }
                                     subtitleMenuTab == 0 && subtitleLangIndex > 0 -> {
                                         subtitlePanelFocus = 1
-                                        subtitleTrackIndex = 0
+                                        subtitleTrackIndex = enterTvSubtitleTrackIndex(
+                                            group = subtitleGroups.getOrNull(subtitleLangIndex - 1),
+                                            uiState = latestUiState,
+                                            isAudioSyncAvailable = isAudioSyncAvailable,
+                                        )
                                     }
                                     subtitleMenuTab == 0 && subtitleLangIndex == 0 -> {
                                         subtitleMenuTab = 1
@@ -4384,23 +4381,19 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                                     } else {
                                         // Enter track panel for the selected language
                                         subtitlePanelFocus = 1
-                                        subtitleTrackIndex = 0
+                                        subtitleTrackIndex = enterTvSubtitleTrackIndex(
+                                            group = subtitleGroups.getOrNull(subtitleLangIndex - 1),
+                                            uiState = latestUiState,
+                                            isAudioSyncAvailable = isAudioSyncAvailable,
+                                        )
                                     }
                                 } else {
                                     val group = subtitleGroups.getOrNull(subtitleLangIndex - 1)
-                                    val selectedSub = latestUiState.selectedSubtitle
-                                    val selectedSubGroup = selectedSub?.let {
-                                        getFullLanguageName(it.lang).ifBlank { it.lang }
-                                    }.orEmpty()
                                     val headers = group?.first?.let { groupName ->
-                                        tvSubtitleGroupHeaders(
+                                        tvSubtitleGroupHeadersFor(
                                             groupName = groupName,
-                                            matchLanguageName = latestUiState.matchLanguageName,
-                                            aiTargetLanguageName = latestUiState.aiTargetLanguageName,
-                                            isAiAvailable = latestUiState.isAiAvailable,
-                                            selectedSubtitle = selectedSub,
-                                            selectedSubtitleGroupName = selectedSubGroup,
-                                            isAudioSyncAvailable = com.arflix.tv.BuildConfig.AUDIO_SYNC_AVAILABLE,
+                                            uiState = latestUiState,
+                                            isAudioSyncAvailable = isAudioSyncAvailable,
                                         )
                                     } ?: TvSubtitleGroupHeaders(
                                         matchGroup = false,
@@ -5265,11 +5258,14 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                                         subtitleLangIndex = if (idx >= 0) idx + 1 else 0
                                         subtitleTrackIndex = 0
                                     } else {
-                                        val langName = getFullLanguageName(selected.lang)
+                                        val langName = subtitleGroupName(selected.lang)
                                         val idx = subtitleGroups.indexOfFirst { (name, _) -> name.equals(langName, ignoreCase = true) }
                                         subtitleLangIndex = if (idx >= 0) idx + 1 else 0
-                                        subtitleTrackIndex = subtitleGroups.getOrNull(subtitleLangIndex - 1)?.second
-                                            ?.indexOfFirst { (_, sub) -> isSameSubtitleTrack(selected, sub.id) }?.coerceAtLeast(0) ?: 0
+                                        subtitleTrackIndex = enterTvSubtitleTrackIndex(
+                                            group = subtitleGroups.getOrNull(subtitleLangIndex - 1),
+                                            uiState = latestUiState,
+                                            isAudioSyncAvailable = isAudioSyncAvailable,
+                                        )
                                     }
                                     showSubtitleMenu = true
                                     // Move focus to container so all D-pad keys go to the menu handler
@@ -5661,6 +5657,7 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                     isLiveAudioTranslating = uiState.isLiveAudioTranslating,
                     isFindingBestMatch = uiState.isFindingBestMatch,
                     isSubtitleAudioSyncRequested = uiState.isSubtitleAudioSyncRequested,
+                    isAudioSyncAvailable = isAudioSyncAvailable,
                     onToggleAi = { viewModel.activateAiTranslation() },
                     onToggleLiveAudio = { viewModel.toggleLiveAudioTranslation() },
                     onFindBestMatch = { viewModel.runFindBestMatch() },
@@ -6638,7 +6635,10 @@ private fun handleSubtitleMenuKey(
     }
 }
 
-private data class TvSubtitleGroupHeaders(
+internal fun subtitleGroupName(lang: String): String =
+    getFullLanguageName(lang).ifBlank { lang.ifBlank { "Unknown" } }
+
+internal data class TvSubtitleGroupHeaders(
     val matchGroup: Boolean,
     val syncAudioGroup: Boolean,
     val aiGroup: Boolean,
@@ -6648,7 +6648,7 @@ private data class TvSubtitleGroupHeaders(
     val headerCount: Int get() = aiHeaderIdx + (if (aiGroup) 1 else 0)
 }
 
-private fun tvSubtitleGroupHeaders(
+internal fun tvSubtitleGroupHeaders(
     groupName: String,
     matchLanguageName: String,
     aiTargetLanguageName: String,
@@ -6656,20 +6656,79 @@ private fun tvSubtitleGroupHeaders(
     selectedSubtitle: Subtitle?,
     selectedSubtitleGroupName: String,
     isAudioSyncAvailable: Boolean,
+    isFindingBestMatch: Boolean = false,
+    isAiTranslating: Boolean = false,
+    isLiveAudioTranslating: Boolean = false,
 ): TvSubtitleGroupHeaders {
     val matchGroup = matchLanguageName.isNotBlank() &&
         groupName.equals(matchLanguageName, ignoreCase = true)
-    val hasExternalSelected = selectedSubtitle != null && !selectedSubtitle.isEmbedded && !selectedSubtitle.isBitmap
-    val syncAudioGroup = isAudioSyncAvailable && (
-        (hasExternalSelected && selectedSubtitleGroupName.isNotBlank() && groupName.equals(selectedSubtitleGroupName, ignoreCase = true)) ||
-        (!hasExternalSelected && matchGroup)
-    )
+    val syncAudioGroup = canShowExplicitAudioSyncAction(
+        isAudioSyncAvailable = isAudioSyncAvailable,
+        isFindingBestMatch = isFindingBestMatch,
+        isAiTranslating = isAiTranslating,
+        isLiveAudioTranslating = isLiveAudioTranslating,
+        selectedSubtitle = selectedSubtitle,
+    ) && selectedSubtitleGroupName.isNotBlank() &&
+        groupName.equals(selectedSubtitleGroupName, ignoreCase = true)
     val aiGroup = isAiAvailable && aiTargetLanguageName.isNotBlank() &&
         groupName.equals(aiTargetLanguageName, ignoreCase = true)
     return TvSubtitleGroupHeaders(
         matchGroup = matchGroup,
         syncAudioGroup = syncAudioGroup,
         aiGroup = aiGroup,
+    )
+}
+
+private fun tvSubtitleGroupHeadersFor(
+    groupName: String,
+    uiState: PlayerUiState,
+    isAudioSyncAvailable: Boolean,
+): TvSubtitleGroupHeaders {
+    val selectedSub = uiState.selectedSubtitle
+    val selectedSubGroup = selectedSub?.let { subtitleGroupName(it.lang) }.orEmpty()
+    return tvSubtitleGroupHeaders(
+        groupName = groupName,
+        matchLanguageName = uiState.matchLanguageName,
+        aiTargetLanguageName = uiState.aiTargetLanguageName,
+        isAiAvailable = uiState.isAiAvailable,
+        selectedSubtitle = selectedSub,
+        selectedSubtitleGroupName = selectedSubGroup,
+        isAudioSyncAvailable = isAudioSyncAvailable,
+        isFindingBestMatch = uiState.isFindingBestMatch,
+        isAiTranslating = uiState.isAiTranslating,
+        isLiveAudioTranslating = uiState.isLiveAudioTranslating,
+    )
+}
+
+internal fun initialTvSubtitleTrackIndex(
+    groupSubtitles: List<Pair<Int, Subtitle>>,
+    selectedSubtitle: Subtitle?,
+    headers: TvSubtitleGroupHeaders,
+    isAiTranslating: Boolean = false,
+    isLiveAudioTranslating: Boolean = false,
+): Int {
+    if (selectedSubtitle == null || isAiTranslating || isLiveAudioTranslating) return 0
+    val rawIdx = groupSubtitles.indexOfFirst { (_, sub) -> isSameSubtitleTrack(selectedSubtitle, sub.id) }
+    return if (rawIdx >= 0) rawIdx + headers.headerCount else 0
+}
+
+private fun enterTvSubtitleTrackIndex(
+    group: Pair<String, List<Pair<Int, Subtitle>>>?,
+    uiState: PlayerUiState,
+    isAudioSyncAvailable: Boolean,
+): Int {
+    if (group == null) return 0
+    val headers = tvSubtitleGroupHeadersFor(
+        groupName = group.first,
+        uiState = uiState,
+        isAudioSyncAvailable = isAudioSyncAvailable,
+    )
+    return initialTvSubtitleTrackIndex(
+        groupSubtitles = group.second,
+        selectedSubtitle = uiState.selectedSubtitle,
+        headers = headers,
+        isAiTranslating = uiState.isAiTranslating,
+        isLiveAudioTranslating = uiState.isLiveAudioTranslating,
     )
 }
 
@@ -6685,6 +6744,7 @@ private fun SubtitleMenu(
     isLiveAudioTranslating: Boolean = false,
     isFindingBestMatch: Boolean = false,
     isSubtitleAudioSyncRequested: Boolean = false,
+    isAudioSyncAvailable: Boolean = false,
     // Auto-match timing correction on the selected track, shown as "· fixed +1.0s" on its row.
     autoSync: SubtitleAutoSync? = null,
     audioTracks: List<AudioTrackInfo>,
@@ -6839,7 +6899,7 @@ private fun SubtitleMenu(
                             } else {
                                 val isLiveAudioGroup = selectedGroup.first == "Live Audio"
                                 val selectedSubGroup = selectedSubtitle?.let {
-                                    getFullLanguageName(it.lang).ifBlank { it.lang }
+                                    subtitleGroupName(it.lang)
                                 }.orEmpty()
                                 val headers = tvSubtitleGroupHeaders(
                                     groupName = selectedGroup.first,
@@ -6848,7 +6908,10 @@ private fun SubtitleMenu(
                                     isAiAvailable = isAiAvailable,
                                     selectedSubtitle = selectedSubtitle,
                                     selectedSubtitleGroupName = selectedSubGroup,
-                                    isAudioSyncAvailable = com.arflix.tv.BuildConfig.AUDIO_SYNC_AVAILABLE,
+                                    isAudioSyncAvailable = isAudioSyncAvailable,
+                                    isFindingBestMatch = isFindingBestMatch,
+                                    isAiTranslating = isAiTranslating,
+                                    isLiveAudioTranslating = isLiveAudioTranslating,
                                 )
                                 val isMatchGroup = headers.matchGroup
                                 val isSyncAudioGroup = headers.syncAudioGroup
@@ -7168,7 +7231,7 @@ private fun SubtitleMenu(
                         subtitleGroups.forEach { (langName, indexedSubs) ->
                             val isLiveAudioGroup = langName == "Live Audio"
                             val selectedSubGroup = selectedSubtitle?.let {
-                                getFullLanguageName(it.lang).ifBlank { it.lang }
+                                subtitleGroupName(it.lang)
                             }.orEmpty()
                             val headers = tvSubtitleGroupHeaders(
                                 groupName = langName,
@@ -7177,7 +7240,10 @@ private fun SubtitleMenu(
                                 isAiAvailable = isAiAvailable,
                                 selectedSubtitle = selectedSubtitle,
                                 selectedSubtitleGroupName = selectedSubGroup,
-                                isAudioSyncAvailable = com.arflix.tv.BuildConfig.AUDIO_SYNC_AVAILABLE,
+                                isAudioSyncAvailable = isAudioSyncAvailable,
+                                isFindingBestMatch = isFindingBestMatch,
+                                isAiTranslating = isAiTranslating,
+                                isLiveAudioTranslating = isLiveAudioTranslating,
                             )
                             val isMatchGroup = headers.matchGroup
                             val isSyncAudioGroup = headers.syncAudioGroup

@@ -74,6 +74,8 @@ import com.arflix.tv.data.model.Subtitle
 import com.arflix.tv.ui.screens.player.AspectRatioMode
 import com.arflix.tv.ui.screens.player.AudioTrackInfo
 import com.arflix.tv.ui.screens.player.SubtitleFontOption
+import com.arflix.tv.ui.screens.player.canShowExplicitAudioSyncAction
+import com.arflix.tv.ui.screens.player.isExplicitAudioSyncAvailable
 import com.arflix.tv.ui.screens.player.resolveSubtitleTypeface
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Shadow
@@ -672,6 +674,8 @@ fun MobileSubtitlesSheet(
     onFindBestMatch: () -> Unit = {},
     onSyncSubtitleToAudio: () -> Unit = {},
     isSubtitleAudioSyncRequested: Boolean = false,
+    isAudioSyncAvailable: Boolean? = null,
+    isLiveAudioTranslating: Boolean = false,
     isAiTranslating: Boolean = false,
     isAiAvailable: Boolean = false,
     aiTargetLanguageName: String = "",
@@ -757,6 +761,8 @@ fun MobileSubtitlesSheet(
         else -> stringResource(R.string.subtitles)
     }
     val showBack = viewStack.size > 1
+    val context = LocalContext.current
+    val explicitAudioSyncAvailable = isAudioSyncAvailable ?: remember(context) { isExplicitAudioSyncAvailable(context) }
     val MAX_SUBTITLE_OFFSET_MS = 120_000L
 
     MobileBottomSheetBase(
@@ -951,33 +957,42 @@ fun MobileSubtitlesSheet(
                         .padding(horizontal = 10.dp, vertical = 2.dp),
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    item {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(MobilePlayerTokens.ShapeCard)
-                                .clickable {
-                                    onSyncSubtitleToAudio()
-                                    onClose()
+                    if (canShowExplicitAudioSyncAction(
+                            isAudioSyncAvailable = explicitAudioSyncAvailable,
+                            isFindingBestMatch = isFindingBestMatch,
+                            isAiTranslating = isAiTranslating,
+                            isLiveAudioTranslating = isLiveAudioTranslating,
+                            selectedSubtitle = selectedSubtitle,
+                        )
+                    ) {
+                        item {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(MobilePlayerTokens.ShapeCard)
+                                    .clickable {
+                                        onSyncSubtitleToAudio()
+                                        onClose()
+                                    }
+                                    .padding(horizontal = 14.dp, vertical = 11.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = stringResource(
+                                            if (isSubtitleAudioSyncRequested) R.string.player_audio_sync_stop
+                                            else R.string.player_audio_sync_action
+                                        ),
+                                        color = MobilePlayerTokens.InkPrimary,
+                                        fontSize = 13.5.sp,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.player_audio_sync_action_hint),
+                                        color = MobilePlayerTokens.InkTertiary,
+                                        fontSize = 11.sp
+                                    )
                                 }
-                                .padding(horizontal = 14.dp, vertical = 11.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = stringResource(
-                                        if (isSubtitleAudioSyncRequested) R.string.player_audio_sync_stop
-                                        else R.string.player_audio_sync_action
-                                    ),
-                                    color = MobilePlayerTokens.InkPrimary,
-                                    fontSize = 13.5.sp,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                                Text(
-                                    text = stringResource(R.string.player_audio_sync_action_hint),
-                                    color = MobilePlayerTokens.InkTertiary,
-                                    fontSize = 11.sp
-                                )
                             }
                         }
                     }

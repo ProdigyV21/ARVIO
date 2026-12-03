@@ -1,5 +1,6 @@
 package com.arflix.tv.ui.screens.player
 
+import android.app.ActivityManager
 import android.content.Context
 import android.util.Log
 import androidx.datastore.core.DataStore
@@ -96,6 +97,7 @@ class SubtitleAudioSyncViewModelTest {
     )
     private val streamUrl = "https://stream.example/movie.mkv"
     private val sampleRaw = "1\n00:00:01,000 --> 00:00:03,000\nHello world\n"
+    private lateinit var activityManager: ActivityManager
 
     @Before
     fun setUp() {
@@ -115,6 +117,12 @@ class SubtitleAudioSyncViewModelTest {
         every { any<Context>().effectiveSettingsDataStore } returns memoryStore
         val context = mockk<Context>(relaxed = true)
         every { context.cacheDir } returns temporary.root
+        activityManager = mockk(relaxed = true)
+        every { activityManager.isLowRamDevice } returns false
+        every { activityManager.getMemoryInfo(any()) } answers {
+            firstArg<ActivityManager.MemoryInfo>().totalMem = 4L * 1024 * 1024 * 1024
+        }
+        every { context.getSystemService(Context.ACTIVITY_SERVICE) } returns activityManager
         val profiles = mockk<ProfileManager>(relaxed = true)
         every { profiles.profileStringKey(any()) } answers { stringPreferencesKey(firstArg()) }
         every { profiles.profileBooleanKey(any()) } answers { booleanPreferencesKey(firstArg()) }
@@ -418,6 +426,107 @@ class SubtitleAudioSyncViewModelTest {
             assertEquals(embedded, model.uiState.value.selectedSubtitle)
         } finally {
             unmockkObject(BilingualSubtitleSettingsStore.Companion)
+        }
+    }
+
+    @Test
+    fun armAudioSyncClearsExplicitSyncAndDoesNotArmWhenHearingSyncDisabled() = runTest(dispatcher) {
+        assertTrue(BuildConfig.AUDIO_SYNC_AVAILABLE)
+        field("hearingSyncEnabled").setBoolean(model, false)
+        val sync = mockSync(takeOverResult = true)
+        mockkObject(SubtitleSyncMatcher)
+        coEvery { SubtitleSyncMatcher.loadRaw(remote.url, remote.lang) } returns sampleRaw
+
+        state().value = PlayerUiState(
+            subtitles = listOf(remote),
+            selectedSubtitle = remote,
+            selectedStreamUrl = streamUrl,
+        )
+
+        model.syncCurrentSubtitleToAudio()
+        awaitAudioSyncWork()
+        assertTrue(model.uiState.value.isSubtitleAudioSyncRequested)
+        assertNotNull(field("subtitleAudioSyncRequest").get(model))
+
+        PlayerViewModel::class.java.getDeclaredMethod("armAudioSync").apply { isAccessible = true }.invoke(model)
+
+        assertFalse(model.uiState.value.isSubtitleAudioSyncRequested)
+        assertNull(field("subtitleAudioSyncRequest").get(model))
+        verify(atLeast = 1) { sync.stop() }
+        verify(exactly = 0) { sync.arm(any(), any(), any()) }
+    }
+
+    @Test
+    fun beginMatchClearsActiveExplicitAudioSync() = runTest(dispatcher) {
+        assertTrue(BuildConfig.AUDIO_SYNC_AVAILABLE)
+        val sync = mockSync(takeOverResult = true)
+        mockkObject(SubtitleSyncMatcher)
+        coEvery { SubtitleSyncMatcher.loadRaw(remote.url, remote.lang) } returns sampleRaw
+
+        state().value = PlayerUiState(
+            subtitles = listOf(remote),
+            selectedSubtitle = remote,
+            selectedStreamUrl = streamUrl,
+        )
+
+        model.syncCurrentSubtitleToAudio()
+        awaitAudioSyncWork()
+        assertTrue(model.uiState.value.isSubtitleAudioSyncRequested)
+
+        PlayerViewModel::class.java.getDeclaredMethod("beginMatch").apply { isAccessible = true }.invoke(model)
+
+        assertTrue(model.uiState.value.isFindingBestMatch)
+        assertFalse(model.uiState.value.isSubtitleAudioSyncRequested)
+        assertNull(field("subtitleAudioSyncRequest").get(model))
+        verify(atLeast = 1) { sync.stop() }
+    }
+
+    @Test
+    fun explicitSyncBlockedWhileFindBestMatchIsRunning() = runTest(dispatcher) {
+        assertTrue(BuildConfig.AUDIO_SYNC_AVAILABLE)
+        val sync = mockSync(takeOverResult = true)
+        mockkObject(SubtitleSyncMatcher)
+        coEvery { SubtitleSyncMatcher.loadRaw(remote.url, remote.lang) } returns sampleRaw
+
+        state().value = PlayerUiState(
+            subtitles = listOf(remote),
+            selectedSubtitle = remote,
+            selectedStreamUrl = streamUrl,
+            isFindingBestMatch = true,
+        )
+
+        model.syncCurrentSubtitleToAudio()
+        awaitAudioSyncWork()
+
+        assertFalse(model.uiState.value.isSubtitleAudioSyncRequested)
+        assertNull(field("subtitleAudioSyncRequest").get(model))
+        verify(exactly = 0) {
+            sync.takeOver(any(), any(), any(), any(), any(), any(), any(), any())
+        }
+    }
+
+    @Test
+    fun explicitSyncBlockedOnLowMemoryDevice() = runTest(dispatcher) {
+        assertTrue(BuildConfig.AUDIO_SYNC_AVAILABLE)
+        val sync = mockSync(takeOverResult = true)
+        every { activityManager.isLowRamDevice } returns true
+        every { activityManager.getMemoryInfo(any()) } answers {
+            firstArg<ActivityManager.MemoryInfo>().totalMem = 2L * 1024 * 1024 * 1024
+        }
+        state().value = PlayerUiState(
+            subtitles = listOf(remote),
+            selectedSubtitle = remote,
+            selectedStreamUrl = streamUrl,
+        )
+
+        model.syncCurrentSubtitleToAudio()
+        runCurrent()
+
+        assertFalse(model.uiState.value.isSubtitleAudioSyncRequested)
+        assertNull(field("subtitleAudioSyncRequest").get(model))
+        assertEquals(PlayerMessage.Res(R.string.player_audio_sync_unavailable), model.uiState.value.matchToast)
+        verify(exactly = 0) {
+            sync.takeOver(any(), any(), any(), any(), any(), any(), any(), any())
         }
     }
 
