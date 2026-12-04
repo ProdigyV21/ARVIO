@@ -157,6 +157,8 @@ private const val HOME_ROW_LOAD_AHEAD_ITEMS = 12
 /** Margin past the vertical scroll before a row that left through the top collapses. */
 private const val NETFLIX_COLLAPSE_SETTLE_MS = 80
 /** Resting row titles draw at 17sp of the focused row's 20sp. */
+/** Rows below the viewport built ahead of time. */
+private const val NETFLIX_PREFETCH_ROWS_AHEAD = 2
 /** Focus grows a card by this factor in its graphics layer; the layout never changes. */
 private const val NETFLIX_FOCUS_SCALE = 1.08f
 /** Focus scale and description fade: short, so a held key never queues animations. */
@@ -1709,17 +1711,21 @@ internal fun netflixShortOverview(overview: String): String {
  */
 @OptIn(ExperimentalFoundationApi::class)
 private class NetflixNextRowPrefetchStrategy : LazyListPrefetchStrategy {
-    private var scheduledIndex = -1
-    private var handle: LazyLayoutPrefetchState.PrefetchHandle? = null
+    private val handles = HashMap<Int, LazyLayoutPrefetchState.PrefetchHandle>()
 
     override fun LazyListPrefetchScope.onScroll(delta: Float, layoutInfo: LazyListLayoutInfo) = Unit
 
     override fun LazyListPrefetchScope.onVisibleItemsUpdated(layoutInfo: LazyListLayoutInfo) {
-        val next = (layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: return) + 1
-        if (next == scheduledIndex || next >= layoutInfo.totalItemsCount) return
-        handle?.cancel()
-        scheduledIndex = next
-        handle = schedulePrefetch(next)
+        val last = layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: return
+        // Two rows ahead: on a TV a vertical move leaves no idle frame time, so the row that
+        // becomes the next one during a move must already have been built while at rest.
+        val wanted = (last + 1..last + NETFLIX_PREFETCH_ROWS_AHEAD).filter { it < layoutInfo.totalItemsCount }
+        val stale = handles.keys.filter { it !in wanted }
+        stale.forEach { index ->
+            // A row that became visible is in use; cancelling only drops an unused prefetch.
+            handles.remove(index)?.cancel()
+        }
+        wanted.forEach { index -> if (index !in handles) handles[index] = schedulePrefetch(index) }
     }
 
     override fun NestedPrefetchScope.onNestedPrefetch(firstVisibleItemIndex: Int) = Unit
