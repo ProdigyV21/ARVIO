@@ -59,6 +59,15 @@ val hasDiscordSdk = discordSdkAar.isFile
 val includeX86Abis = providers.gradleProperty("includeX86Abis")
     .orNull
     ?.toBooleanStrictOrNull() == true
+val splitAbis = providers.gradleProperty("splitAbis")
+    .orNull
+    ?.toBooleanStrictOrNull() == true
+val releaseAbis = buildList {
+    addAll(listOf("armeabi-v7a", "arm64-v8a"))
+    if (includeX86Abis) {
+        addAll(listOf("x86", "x86_64"))
+    }
+}
 
 android {
     namespace = "com.arflix.tv"
@@ -113,12 +122,11 @@ android {
 
         // Keep release downloads ARM-universal by default. Developers can add x86
         // emulator support with -PincludeX86Abis=true without changing this file.
-        ndk {
-            abiFilters += buildList {
-                addAll(listOf("armeabi-v7a", "arm64-v8a"))
-                if (includeX86Abis) {
-                    addAll(listOf("x86", "x86_64"))
-                }
+        // -PsplitAbis=true builds one APK per ABI (plus the universal APK) instead;
+        // AGP does not allow ndk.abiFilters and ABI splits together.
+        if (!splitAbis) {
+            ndk {
+                abiFilters += releaseAbis
             }
         }
 
@@ -305,6 +313,18 @@ android {
             useLegacyPackaging = false  // Required for 16KB page size support
             // sherpa-onnx's JNI library only needs libonnxruntime; its C/C++ API libraries are unused.
             excludes += setOf("lib/*/libsherpa-onnx-c-api.so", "lib/*/libsherpa-onnx-cxx-api.so")
+        }
+    }
+
+    // Opt-in per-ABI APKs for sideload users on a single-ABI device (for example
+    // armeabi-v7a TV boxes), so they don't carry the other ABI's native libraries.
+    // Off by default, so CI and release artifacts are unchanged.
+    splits {
+        abi {
+            isEnable = splitAbis
+            reset()
+            include(*releaseAbis.toTypedArray())
+            isUniversalApk = true
         }
     }
 
@@ -543,6 +563,12 @@ ksp {
     }
     add("sideloadImplementation", "org.mozilla:rhino:1.8.1")
     add("sideloadImplementation", "com.google.re2j:re2j:1.8")
+    // Built-in torrent engine, sideload flavor only (the Play build ships no torrent client).
+    // libtorrent4j is MIT and wraps libtorrent (BSD). Its arm64 .so has 16 KB-aligned LOAD
+    // segments, so standard (uncompressed, page-aligned) jniLibs packaging is kept.
+    add("sideloadImplementation", "org.libtorrent4j:libtorrent4j:2.1.0-39")
+    add("sideloadImplementation", "org.libtorrent4j:libtorrent4j-android-arm:2.1.0-39")
+    add("sideloadImplementation", "org.libtorrent4j:libtorrent4j-android-arm64:2.1.0-39")
     add("sideloadImplementation", "org.webjars.npm:crypto-js:4.2.0")
 
     // Unit Testing
