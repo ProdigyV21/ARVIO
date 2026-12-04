@@ -76,6 +76,7 @@ private sealed class CastTarget {
 fun CastDeviceChooserDialog(
     castManager: CastManager,
     canCast: () -> Boolean = { true },
+    canCastGoogle: () -> Boolean = canCast,
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -186,14 +187,17 @@ fun CastDeviceChooserDialog(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable {
-                                    if (!canCast()) {
-                                        castManager.reportLocalSource()
-                                        onDismiss()
-                                        return@clickable
-                                    }
                                     when (target) {
-                                        is CastTarget.Google -> runCatching {
-                                            MediaRouter.getInstance(context).selectRoute(target.route)
+                                        is CastTarget.Google -> {
+                                            if (!canCastGoogle()) {
+                                                if (canCast()) castManager.reportGoogleHeadersNotSupported()
+                                                else castManager.reportLocalSource()
+                                                onDismiss()
+                                                return@clickable
+                                            }
+                                            runCatching {
+                                                MediaRouter.getInstance(context).selectRoute(target.route)
+                                            }
                                         }
                                         is CastTarget.Dlna -> castManager.connectDlna(target.device)
                                     }
