@@ -1034,5 +1034,8 @@
   ["Music", "Música", "Música"],
   ["Your music.\nNext to everything else.", "Sua música.\nAo lado de todo o resto.", "Tu música.\nJunto a todo lo demás."],
   ["Search artists, albums and songs, follow the charts in your country and build your own playlists, with synced lyrics, a queue and a sleep timer. Music plays from your own music server or compatible addons.", "Busque artistas, álbuns e músicas, acompanhe as paradas do seu país e crie suas próprias playlists, com letras sincronizadas, fila e timer para dormir. A música toca do seu próprio servidor de música ou de addons compatíveis.", "Busca artistas, álbumes y canciones, sigue las listas de tu país y crea tus propias playlists, con letras sincronizadas, cola y temporizador de apagado. La música se reproduce desde tu propio servidor de música o addons compatibles."],
-  ["ARVIO Music on a phone with an album, music home and the player", "ARVIO Música em um celular com um álbum, a tela inicial de música e o player", "ARVIO Música en un móvil con un álbum, el inicio de música y el reproductor"]
+  ["ARVIO Music on a phone with an album, music home and the player", "ARVIO Música em um celular com um álbum, a tela inicial de música e o player", "ARVIO Música en un móvil con un álbum, el inicio de música y el reproductor"],
+  ["ARVIO Web itself is free and open source. Host it on your own server at no cost:", "O ARVIO Web também é gratuito e de código aberto. Hospede no seu próprio servidor sem custo:", "ARVIO Web también es gratuito y de código abierto. Alójalo en tu propio servidor sin coste:"],
+  ["the code is on GitHub", "o código está no GitHub", "el código está en GitHub"],
+  [". With Premium you pay for our hosting, not for the web app.", ". Com o Premium você paga pela nossa hospedagem, não pelo web app.", ". Con Premium pagas por nuestro alojamiento, no por la app web."]
 ]
