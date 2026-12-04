@@ -360,7 +360,7 @@
     <string name="guide_rows">Linhas do guia</string>
     <string name="guide_rows_desc">Linhas de canais exibidas no guia de TV</string>
     <string name="netflix_home_style">Início estilo Netflix</string>
-    <string name="netflix_home_style_desc">TV: grande destaque com trailer; o card em foco se expande com a descrição</string>
+    <string name="netflix_home_style_desc">TV: grande banner \"Para si\" (navegue com esquerda e direita), o cartão em foco mostra a descrição</string>
     <string name="home_more_info">Mais informações</string>
     <string name="anime_episode_structuring">Ordem dos episódios de anime</string>
     <string name="anime_episode_structuring_desc">Alterne entre a ordem de exibição (cours) e as temporadas padrão (TMDB)</string>

@@ -449,7 +449,7 @@
     <string name="trailer_in_cards">Zwiastuny w kartach</string>
     <string name="trailer_in_cards_desc">TV: pokazuj zwiastun w rozwiniętej karcie zamiast w banerze</string>
     <string name="netflix_home_style">Strona główna w stylu Netflix</string>
-    <string name="netflix_home_style_desc">TV: duży baner ze zwiastunem, wybrana karta rozwija się z opisem</string>
+    <string name="netflix_home_style_desc">TV: duży baner „Dla ciebie” (przeglądaj w lewo i w prawo), zaznaczona karta pokazuje opis</string>
     <string name="home_more_info">Więcej informacji</string>
     <string name="frame_rate_desc">Wył., płynnie lub zawsze</string>
     <string name="quality_filters_desc">Wyklucz poziomy jakości na tym urządzeniu</string>

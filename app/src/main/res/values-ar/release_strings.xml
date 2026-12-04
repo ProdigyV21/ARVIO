@@ -449,7 +449,7 @@
     <string name="trailer_in_cards">الإعلانات التشويقية في البطاقات</string>
     <string name="trailer_in_cards_desc">التلفزيون: معاينة الإعلانات التشويقية في البطاقة الموسّعة بدل الواجهة الرئيسية</string>
     <string name="netflix_home_style">رئيسية بنمط Netflix</string>
-    <string name="netflix_home_style_desc">التلفزيون: لوحة مميّزة كبيرة مع إعلان تشويقي، وتتوسع البطاقة المحددة مع وصفها</string>
+    <string name="netflix_home_style_desc">التلفاز: لافتة كبيرة \"لك\" (تصفّح بالأيسر والأيمن)، وتعرض البطاقة المحددة وصفها</string>
     <string name="home_more_info">مزيد من المعلومات</string>
     <string name="frame_rate_desc">إيقاف أو سلس أو دائمًا</string>
     <string name="quality_filters_desc">استبعاد مستويات الجودة على هذا الجهاز</string>

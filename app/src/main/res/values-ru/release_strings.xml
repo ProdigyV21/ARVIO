@@ -449,7 +449,7 @@
     <string name="trailer_in_cards">Трейлеры в карточках</string>
     <string name="trailer_in_cards_desc">ТВ: показывать трейлер в развёрнутой карточке вместо баннера</string>
     <string name="netflix_home_style">Главная в стиле Netflix</string>
-    <string name="netflix_home_style_desc">ТВ: большой баннер с трейлером, выбранная карточка раскрывается с описанием</string>
+    <string name="netflix_home_style_desc">ТВ: большой баннер «Для вас» (листайте влево и вправо), выбранная карточка показывает описание</string>
     <string name="home_more_info">Подробнее</string>
     <string name="frame_rate_desc">Выкл., плавно или всегда</string>
     <string name="quality_filters_desc">Исключить уровни качества на этом устройстве</string>
