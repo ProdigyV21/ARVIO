@@ -728,6 +728,22 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
         )
     }
     var currentAspectRatioMode by remember { mutableStateOf(AspectRatioMode.AUTO) }
+    var torrentPeerStats by remember { mutableStateOf<com.arflix.tv.data.repository.TorrentSwarmStats?>(null) }
+    // The selected torrent's hash, so the swarm shows while TorrServer is still
+    // fetching metadata (before a play URL exists) and on the loading screen.
+    val selectedTorrentHash = uiState.selectedStream?.let { s ->
+        s.infoHash?.trim()?.takeIf { it.length == 40 }
+            ?: Regex("(?i)btih:([a-f0-9]{40})").find(s.url.orEmpty())?.groupValues?.get(1)
+    }?.lowercase()
+    LaunchedEffect(uiState.selectedStreamUrl, selectedTorrentHash) {
+        torrentPeerStats = null
+        val url = uiState.selectedStreamUrl?.takeIf { it.contains("link=") }
+        if (url == null && selectedTorrentHash == null) return@LaunchedEffect
+        while (true) {
+            torrentPeerStats = viewModel.torrentPeerStats(url, selectedTorrentHash)
+            kotlinx.coroutines.delay(3_000L)
+        }
+    }
     val playerResizeMode = currentAspectRatioMode.resizeMode
     var subtitleMenuIndex by remember { mutableIntStateOf(0) }
     var subtitleMenuTab by remember { mutableIntStateOf(0) } // 0 = Subtitles, 1 = Audio
@@ -4711,7 +4727,8 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
             showSourceMenu = showSourceMenu,
             onExitPlayer = onExitPlayer,
             startupPhase = startupPhase,
-            switchNotice = switchNotice
+            switchNotice = switchNotice,
+            swarmLabel = torrentPeerStats?.label()
         )
 
         // Buffering indicator - only show after playback has started (mid-stream buffering)
@@ -4722,6 +4739,17 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                 contentAlignment = Alignment.Center
             ) {
                 PulsingLogo(logoUrl = uiState.logoUrl, title = uiState.title)
+                torrentPeerStats?.let { stats ->
+                    Text(
+                        text = stats.label(),
+                        color = Color.White.copy(alpha = 0.85f),
+                        fontSize = 16.sp,
+                        maxLines = 1,
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(bottom = 72.dp)
+                    )
+                }
             }
         }
 
@@ -5432,6 +5460,17 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                                 },
                                 onDownKey = { trackbarFocusRequester.requestFocus() })
 
+                            // Live torrent swarm: peers and seeders TorrServer is connected to right now.
+                            torrentPeerStats?.let { stats ->
+                                Spacer(modifier = Modifier.width(gap))
+                                Text(
+                                    text = stats.label(),
+                                    color = Color.White.copy(alpha = 0.85f),
+                                    fontSize = 14.sp,
+                                    maxLines = 1
+                                )
+                            }
+
                             if (args.mediaType == MediaType.TV) {
                                 Spacer(modifier = Modifier.width(gap))
                                 PlayerIconButton(icon = Icons.Default.SkipNext, contentDescription = stringResource(R.string.next_episode),
@@ -6039,7 +6078,8 @@ internal fun PlayerLoadingOverlay(
     showSourceMenu: Boolean,
     onExitPlayer: () -> Unit,
     startupPhase: Int? = null,
-    switchNotice: String? = null
+    switchNotice: String? = null,
+    swarmLabel: String? = null
 ) {
     if (!isInPipMode && !showSourceMenu && uiState.error == null &&
         (uiState.isLoading || uiState.selectedStreamUrl == null || !hasPlaybackStarted)
@@ -6129,6 +6169,19 @@ internal fun PlayerLoadingOverlay(
                         }
                     ?: uiState.streamLoadPhase?.localizedText()
             )
+
+            // Live torrent swarm while a P2P source starts ("👥 12 peers · 5 seeds · 1.4 MB/s").
+            swarmLabel?.let { label ->
+                Text(
+                    text = label,
+                    color = Color.White.copy(alpha = 0.85f),
+                    fontSize = 16.sp,
+                    maxLines = 1,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = 72.dp)
+                )
+            }
         }
     }
 }

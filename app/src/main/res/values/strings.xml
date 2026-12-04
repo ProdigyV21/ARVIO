@@ -1360,6 +1360,7 @@
     <string name="player_error_no_streams_media_servers">No streams found for this content. The configured media servers may not have this title.</string>
     <string name="player_error_no_streams_other_source">No streams found for this content. Try another source or check your configured sources.</string>
     <string name="player_error_resolve_stream_failed">Failed to resolve stream. Try another source.</string>
+    <string name="player_error_p2p_no_peers">TorrServer couldn\'t get this torrent from peers in time. Pick another source.</string>
     <string name="player_error_p2p_needs_torrserver">P2P stream requires TorrServer. Install TorrServer and set its URL in Settings &gt; Addons.</string>
     <string name="player_match_source_builtin">Built-in</string>
     <string name="player_match_source_hearing">Hearing</string>
@@ -2279,6 +2280,8 @@
     <string name="external_player_missing">No video app found to open this stream. Playing it here.</string>
     <string name="auto_source_failover">Switch source automatically</string>
     <string name="auto_source_failover_desc">When a source fails to start or stops, try the next one. Off: stay on the source and show the error, so you can retry or pick another.</string>
+    <string name="p2p_torrents">P2P torrents</string>
+    <string name="p2p_torrents_desc">Play torrent sources (magnets, info hashes) through TorrServer (the configured URL, or a TorrServe app on 127.0.0.1:8090). Off: torrent sources are hidden and nothing P2P runs. Saved on this device.</string>
     <string name="playback_buffer_vod">Video buffer</string>
     <string name="playback_buffer_vod_desc">How far ahead films and episodes load, also while paused. Large or Maximum helps big remux files and slow sources such as Usenet, but uses more memory. Applies from the next title you play.</string>
     <string name="playback_buffer_live">Live TV buffer</string>
