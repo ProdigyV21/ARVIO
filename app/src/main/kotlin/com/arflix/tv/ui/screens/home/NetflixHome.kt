@@ -541,7 +541,9 @@ internal fun NetflixTvHomeRowsLayer(
                         val cacheArtwork = remember(category.items) {
                             category.items.isNotEmpty() && category.items.none { it.isPlaceholder }
                         }
-                        val cacheInactiveRow by remember(listState, rowIndex, rowIsFocused, cacheArtwork) {
+                        // A State, read only by the row's effects and layer: a row entering or
+                        // leaving the viewport must not recompose it.
+                        val cacheInactiveRow = remember(listState, rowIndex, rowIsFocused, cacheArtwork) {
                             derivedStateOf {
                                 cacheArtwork && !rowIsFocused &&
                                     listState.layoutInfo.visibleItemsInfo.any { it.index == rowIndex + 1 }
@@ -885,7 +887,7 @@ private fun NetflixContentRow(
     scrollResetRequest: Int,
     cardLogoUrls: Map<String, String>,
     isCurrentRow: Boolean,
-    cacheInactiveRow: Boolean,
+    cacheInactiveRow: State<Boolean>,
     verticalAnimating: State<Boolean>,
     focusedItemIndex: Int,
     restingItemIndex: Int,
@@ -940,14 +942,20 @@ private fun NetflixContentRow(
         }
     }
     val renderCacheReady = remember { mutableStateOf(false) }
-    LaunchedEffect(cacheInactiveRow, cacheSettled, verticalAnimating) {
-        if (!cacheInactiveRow || !cacheSettled) {
+    LaunchedEffect(cacheSettled, cacheInactiveRow, verticalAnimating) {
+        if (!cacheSettled) {
             renderCacheReady.value = false
-        } else {
-            snapshotFlow { verticalAnimating.value }.collectLatest { moving ->
-                renderCacheReady.value = false
-                if (!moving) {
-                    // Avoid texture creation between successive D-pad moves. Readiness is
+            return@LaunchedEffect
+        }
+        snapshotFlow { cacheInactiveRow.value to verticalAnimating.value }.collectLatest { (inactive, moving) ->
+            when {
+                !inactive -> renderCacheReady.value = false
+                // Cards never change size, so a cached row stays valid while the list
+                // scrolls: keep the texture through the move, which is then only a
+                // translation of one bitmap instead of re-drawing every card each frame.
+                renderCacheReady.value -> Unit
+                !moving -> {
+                    // Create the texture between moves, never during one. Readiness is
                     // consumed by the graphics layer, not by the row's composition/layout.
                     delay((NETFLIX_RAIL_MORPH_MS + NETFLIX_COLLAPSE_SETTLE_MS).toLong())
                     renderCacheReady.value = true
@@ -993,7 +1001,8 @@ private fun NetflixContentRow(
     val focusIndex = rememberUpdatedState(if (isCurrentRow) focusedItemIndex else -1)
 
     Column(modifier = Modifier.padding(bottom = 6.dp)
-        .netflixRowRenderCache(cacheInactiveRow && cacheSettled, renderCacheReady)
+        // Always in the chain, so caching on or off never changes the row's layout.
+        .netflixRowRenderCache(true, renderCacheReady)
         .testTag("netflix_row_${category.id}")) {
         Text(
             text = localizedCategoryTitle(category),
