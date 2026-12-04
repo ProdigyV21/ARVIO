@@ -25,7 +25,7 @@ class HomeBillboardSlidesTest {
 
     @Test fun `default mix takes one of each kind first and keeps the kind order`() {
         val slides = buildHomeBillboardSlides(HomeBillboardConfig.DEFAULT, listOf(watching, watchlist), popular,
-            games = emptyList(), headlines = listOf(article), isSpecialItem = { false })
+            games = emptyList(), headlines = listOf(article), watchlist = emptyList(), isSpecialItem = { false })
         assertEquals(HOME_BILLBOARD_MAX_SLIDES, slides.size)
         assertEquals(
             listOf(HomeBillboardKind.CONTINUE, HomeBillboardKind.CONTINUE, HomeBillboardKind.NEWS,
@@ -38,15 +38,21 @@ class HomeBillboardSlidesTest {
 
     @Test fun `switched off kinds are left out and the order follows the setting`() {
         val config = HomeBillboardConfig.DEFAULT.toggled(HomeBillboardKind.CONTINUE).moved(HomeBillboardKind.POPULAR, -5)
-        val slides = buildHomeBillboardSlides(config, listOf(watching, watchlist), popular, emptyList(), emptyList()) { false }
+        val slides = buildHomeBillboardSlides(config, listOf(watching, watchlist), popular, emptyList(), emptyList(), emptyList()) { false }
         assertEquals(HomeBillboardKind.POPULAR, slides.first().kind)
         assertTrue(slides.none { it.kind == HomeBillboardKind.CONTINUE })
     }
 
     @Test fun `a short mix fills up with popular titles`() {
         val config = HomeBillboardConfig(HomeBillboardKind.entries, setOf(HomeBillboardKind.WATCHLIST, HomeBillboardKind.POPULAR))
-        val slides = buildHomeBillboardSlides(config, emptyList(), popular, emptyList(), emptyList()) { false }
+        val slides = buildHomeBillboardSlides(config, emptyList(), popular, emptyList(), emptyList(), emptyList()) { false }
         assertEquals(4, slides.size)
+    }
+
+    @Test fun `watchlist slides come from the library even without a watchlist row on Home`() {
+        val config = HomeBillboardConfig(HomeBillboardKind.entries, setOf(HomeBillboardKind.WATCHLIST))
+        val slides = buildHomeBillboardSlides(config, emptyList(), emptyList(), emptyList(), emptyList(), listOf(title(7))) { false }
+        assertEquals(listOf(7), slides.mapNotNull { it.item?.id })
     }
 
     @Test fun `config survives a round trip and appends unknown kinds`() {

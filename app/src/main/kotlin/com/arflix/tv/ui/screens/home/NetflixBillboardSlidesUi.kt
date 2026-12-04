@@ -158,21 +158,25 @@ internal fun NetflixBillboardDots(count: Int, selected: Int, modifier: Modifier 
 
 /** "Today 21:00", "Tomorrow 14:30", or the date for later games. */
 @Composable
-private fun kickOffLabel(startsAt: Long): String {
+private fun kickOffLabel(startsAt: Long, clockFormat: String): String {
     val context = LocalContext.current
     val zone = ZoneId.systemDefault()
     val day = Instant.ofEpochMilli(startsAt).atZone(zone).toLocalDate()
     val today = LocalDate.now(zone)
-    val time = remember(startsAt) { android.text.format.DateFormat.getTimeFormat(context).format(java.util.Date(startsAt)) }
+    // The profile's clock setting, as on the Sports page.
+    val time = remember(startsAt, clockFormat) {
+        java.text.SimpleDateFormat(if (clockFormat == "12h") "h:mm a" else "HH:mm", java.util.Locale.getDefault())
+            .format(java.util.Date(startsAt))
+    }
     return when (day) {
         today -> stringResource(R.string.home_billboard_today_at, time)
         today.plusDays(1) -> stringResource(R.string.home_billboard_tomorrow_at, time)
-        else -> DateUtils.formatDateTime(context, startsAt, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME)
+        else -> DateUtils.formatDateTime(context, startsAt, DateUtils.FORMAT_SHOW_DATE) + " " + time
     }
 }
 
 @Composable
-internal fun NetflixBillboardGameInfo(game: HomeBillboardGame, isFocused: Boolean, browsable: Boolean, modifier: Modifier = Modifier) {
+internal fun NetflixBillboardGameInfo(game: HomeBillboardGame, isFocused: Boolean, browsable: Boolean, clockFormat: String, modifier: Modifier = Modifier) {
     val now = System.currentTimeMillis()
     val live = game.isLive(now)
     val event = game.event
@@ -214,7 +218,7 @@ internal fun NetflixBillboardGameInfo(game: HomeBillboardGame, isFocused: Boolea
             }
             val meta = listOfNotNull(
                 event.fixture?.league?.takeIf { it.isNotBlank() },
-                event.startsAt?.takeIf { !live }?.let { kickOffLabel(it) }
+                event.startsAt?.takeIf { !live }?.let { kickOffLabel(it, clockFormat) }
             ).joinToString("  •  ")
             if (meta.isNotEmpty()) {
                 Text(
@@ -227,7 +231,12 @@ internal fun NetflixBillboardGameInfo(game: HomeBillboardGame, isFocused: Boolea
         }
         Spacer(Modifier.height(4.dp))
         NetflixBillboardSlideActions(
-            primaryLabel = stringResource(if (live) R.string.home_billboard_watch_live else R.string.home_billboard_open_sports),
+            // A reminder's channel plays the game itself; without one the Sports page opens.
+            primaryLabel = stringResource(when {
+                game.channelIds.isEmpty() -> R.string.home_billboard_open_sports
+                live -> R.string.home_billboard_watch_live
+                else -> R.string.home_billboard_watch
+            }),
             isFocused = isFocused,
             browsable = browsable,
             hasTrailer = false,

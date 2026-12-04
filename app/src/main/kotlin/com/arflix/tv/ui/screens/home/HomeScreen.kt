@@ -1048,7 +1048,8 @@ fun HomeScreen(
     val billboardGames by billboardFeedViewModel.games.collectAsStateWithLifecycle()
     val billboardHeadlines by billboardFeedViewModel.headlines.collectAsStateWithLifecycle()
     val billboardSlides = remember(
-        netflixHome, billboardConfig, displayCategories, popularPick, popularCandidates, billboardGames, billboardHeadlines, kidsFilterState
+        netflixHome, billboardConfig, displayCategories, popularPick, popularCandidates, billboardGames, billboardHeadlines,
+        homeWatchlistItems, kidsFilterState
     ) {
         if (!netflixHome) return@remember emptyList<NetflixBillboardSlide>()
         val popular = listOfNotNull(popularPick) + popularCandidates.filter { it.isSameHomeHero(popularPick).not() }.take(8)
@@ -1058,6 +1059,7 @@ fun HomeScreen(
             popular = popular,
             games = if (kidsFilterState.isActive) emptyList() else billboardGames,
             headlines = if (kidsFilterState.isActive) emptyList() else billboardHeadlines,
+            watchlist = homeWatchlistItems,
             isSpecialItem = isBillboardSpecialItem
         )
     }
@@ -1760,7 +1762,8 @@ fun HomeScreen(
                     channelPreviewItem = displayHeroItem?.takeIf { isHeroIptv },
                     billboardHidden = billboardHidden,
                     billboardSlides = billboardSlides,
-                    billboardSlideIndex = billboardSlideIndex
+                    billboardSlideIndex = billboardSlideIndex,
+                    clockFormat = uiState.clockFormat
                 )
             } else null,
             onBillboardOpen = { item, play ->

@@ -129,10 +129,13 @@ fun NewsScreen(
 
     // Returning from the reader puts focus back on the headline that was opened.
     var lastOpened by remember { mutableStateOf<String?>(null) }
-    // The Home billboard's news slide opens its story straight in the reader.
+    // The Home billboard's news slide opens its story straight in the reader; closing that
+    // reader goes back to Home, where the story was picked.
+    var readerFromHome by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         com.arflix.tv.ui.components.NewsNavigation.pendingArticle?.let { article ->
             com.arflix.tv.ui.components.NewsNavigation.pendingArticle = null
+            readerFromHome = true
             viewModel.openArticle(article)
         }
     }
@@ -256,7 +259,13 @@ fun NewsScreen(
         }
 
         state.reader?.let { reader ->
-            NewsReader(reader, state.provider(reader.article.providerId), touch, onClose = viewModel::closeArticle)
+            NewsReader(reader, state.provider(reader.article.providerId), touch, onClose = {
+                viewModel.closeArticle()
+                if (readerFromHome) {
+                    readerFromHome = false
+                    onNavigateToHome()
+                }
+            })
         }
     }
 }

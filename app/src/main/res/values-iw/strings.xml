@@ -205,7 +205,7 @@
     <string name="trailer_in_cards">טריילרים בכרטיסים</string>
     <string name="trailer_in_cards_desc">טלוויזיה: תצוגה מקדימה של טריילרים בכרטיס המורחב במקום באזור הראשי</string>
     <string name="netflix_home_style">מסך בית בסגנון Netflix</string>
-    <string name="netflix_home_style_desc">טלוויזיה: באנר גדול עם טריילר, כשהכרטיס הממוקד מתרחב ומציג את התיאור שלו</string>
+    <string name="netflix_home_style_desc">טלוויזיה: באנר גדול \"בשבילך\" (דפדוף עם ימינה ושמאלה), הכרטיס הממוקד מציג את התיאור שלו</string>
     <string name="home_more_info">מידע נוסף</string>
     <string name="frame_rate_desc">כבוי, חלק או תמיד</string>
     <string name="quality_filters_desc">החרגת רמות איכות במכשיר זה</string>

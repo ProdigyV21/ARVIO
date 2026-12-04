@@ -137,4 +137,6 @@
     <string name="home_billboard_dialog_desc">Zet elke soort aan of uit en kies de volgorde. Met links en rechts blader je op de banner.</string>
     <string name="home_billboard_move_up">Omhoog</string>
     <string name="home_billboard_move_down">Omlaag</string>
+    <string name="home_billboard_watch">Kijken</string>
+    <string name="netflix_home_style_desc">TV: grote \"Voor jou\"-banner (bladeren met links en rechts), gefocuste kaart toont de beschrijving</string>
 </resources>

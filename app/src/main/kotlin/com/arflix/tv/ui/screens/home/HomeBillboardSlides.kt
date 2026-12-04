@@ -225,11 +225,14 @@ internal fun buildHomeBillboardSlides(
     categories: List<Category>,
     popular: List<MediaItem>,
     games: List<HomeBillboardGame>,
+    /** The library's watchlist, whether or not Home shows it as a row. */
+    watchlist: List<MediaItem>,
     headlines: List<NewsArticle>,
     isSpecialItem: (MediaItem) -> Boolean,
 ): List<NetflixBillboardSlide> {
-    fun titles(rowId: String): List<MediaItem> = categories.firstOrNull { it.id == rowId }?.items.orEmpty()
+    fun usable(items: List<MediaItem>): List<MediaItem> = items
         .filter { isActionableHomeItem(it) && !isSpecialItem(it) && !(it.backdrop ?: it.image).isNullOrBlank() }
+    fun titles(rowId: String): List<MediaItem> = usable(categories.firstOrNull { it.id == rowId }?.items.orEmpty())
 
     fun titleSlides(kind: HomeBillboardKind, items: List<MediaItem>) =
         items.map { NetflixBillboardSlide(kind, "${kind.id}:${homeRowItemKey(it)}", item = it) }
@@ -237,7 +240,7 @@ internal fun buildHomeBillboardSlides(
     val byKind: Map<HomeBillboardKind, List<NetflixBillboardSlide>> = config.shown.associateWith { kind ->
         when (kind) {
             HomeBillboardKind.CONTINUE -> titleSlides(kind, titles("continue_watching"))
-            HomeBillboardKind.WATCHLIST -> titleSlides(kind, titles(HOME_WATCHLIST_ROW_ID))
+            HomeBillboardKind.WATCHLIST -> titleSlides(kind, usable(watchlist.ifEmpty { categories.firstOrNull { it.id == HOME_WATCHLIST_ROW_ID }?.items.orEmpty() }))
             HomeBillboardKind.NEW_EPISODE -> titleSlides(kind, titles(HOME_COMING_UP_ROW_ID))
             HomeBillboardKind.POPULAR -> titleSlides(kind, popular)
             HomeBillboardKind.TEAM -> games.map { NetflixBillboardSlide(kind, "team:${it.event.key}", game = it) }

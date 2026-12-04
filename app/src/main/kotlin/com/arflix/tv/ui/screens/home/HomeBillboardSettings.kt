@@ -2,6 +2,8 @@ package com.arflix.tv.ui.screens.home
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -18,6 +20,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,7 +55,17 @@ fun HomeBillboardSettingsDialog(onDismiss: () -> Unit) {
     val config by remember(context) { HomeBillboardPrefs.config(context) }.collectAsState()
     val first = remember { FocusRequester() }
     LaunchedEffect(Unit) { delay(80); runCatching { first.requestFocus() } }
+    // Per kind: its switch, Up and Down. A moved kind keeps focus on the button that moved it.
+    val requesters = remember { HomeBillboardKind.entries.associateWith { List(3) { FocusRequester() } } }
+    var focusTarget by remember { mutableStateOf<Pair<HomeBillboardKind, Int>?>(null) }
+    LaunchedEffect(config.order, focusTarget) {
+        val (kind, button) = focusTarget ?: return@LaunchedEffect
+        delay(16)
+        runCatching { requesters.getValue(kind)[button].requestFocus() }
+    }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+      // Dims the page behind, so the top bar does not show through.
+      Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.72f)), contentAlignment = Alignment.Center) {
         Column(
             Modifier.widthIn(max = 640.dp).fillMaxWidth(0.92f)
                 .clip(RoundedCornerShape(16.dp)).background(Color(0xFF141414)).padding(22.dp)
@@ -70,21 +84,27 @@ fun HomeBillboardSettingsDialog(onDismiss: () -> Unit) {
                             selected = on,
                             trailingIcon = if (on) Icons.Outlined.Check else null,
                             modifier = Modifier.weight(1f)
-                                .then(if (index == 0) Modifier.focusRequester(first) else Modifier)
+                                .focusRequester(if (index == 0) first else requesters.getValue(kind)[0])
                                 .testTag("home-billboard-kind-${kind.id}"),
                             onClick = { HomeBillboardPrefs.update(context) { it.toggled(kind) } }
                         )
                         OledControl(
                             label = stringResource(R.string.home_billboard_move_up),
                             icon = Icons.Filled.KeyboardArrowUp,
-                            modifier = Modifier.testTag("home-billboard-up-${kind.id}"),
-                            onClick = { HomeBillboardPrefs.update(context) { it.moved(kind, -1) } }
+                            modifier = Modifier.focusRequester(requesters.getValue(kind)[1]).testTag("home-billboard-up-${kind.id}"),
+                            onClick = {
+                                HomeBillboardPrefs.update(context) { it.moved(kind, -1) }
+                                focusTarget = kind to 1
+                            }
                         )
                         OledControl(
                             label = stringResource(R.string.home_billboard_move_down),
                             icon = Icons.Filled.KeyboardArrowDown,
-                            modifier = Modifier.testTag("home-billboard-down-${kind.id}"),
-                            onClick = { HomeBillboardPrefs.update(context) { it.moved(kind, 1) } }
+                            modifier = Modifier.focusRequester(requesters.getValue(kind)[2]).testTag("home-billboard-down-${kind.id}"),
+                            onClick = {
+                                HomeBillboardPrefs.update(context) { it.moved(kind, 1) }
+                                focusTarget = kind to 2
+                            }
                         )
                     }
                 }
@@ -92,5 +112,6 @@ fun HomeBillboardSettingsDialog(onDismiss: () -> Unit) {
             Spacer(Modifier.height(18.dp))
             OledControl(stringResource(R.string.news_done), selected = true, onClick = onDismiss)
         }
+      }
     }
 }

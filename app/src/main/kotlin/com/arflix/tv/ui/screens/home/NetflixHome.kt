@@ -192,6 +192,8 @@ internal data class NetflixHomeContent(
      */
     val billboardSlides: List<NetflixBillboardSlide> = emptyList(),
     val billboardSlideIndex: Int = 0,
+    /** "24h" or "12h", the profile's clock setting, for kick-off times on game slides. */
+    val clockFormat: String = "24h",
 ) {
     val billboardSlide: NetflixBillboardSlide? get() = billboardSlides.getOrNull(billboardSlideIndex)
     val hasBillboard: Boolean get() = billboardItem != null || billboardSlide != null
@@ -581,6 +583,7 @@ internal fun NetflixTvHomeRowsLayer(
                         item = netflix.billboardItem,
                         slides = netflix.billboardSlides,
                         slideIndex = netflix.billboardSlideIndex,
+                        clockFormat = netflix.clockFormat,
                         logoUrl = netflix.billboardLogoUrl,
                         trailerKey = netflix.billboardTrailerKey,
                         trailerVolume = netflix.trailerVolume,
@@ -725,6 +728,7 @@ private fun NetflixBillboard(
     item: MediaItem?,
     slides: List<NetflixBillboardSlide>,
     slideIndex: Int,
+    clockFormat: String,
     logoUrl: String?,
     trailerKey: String?,
     trailerVolume: Float,
@@ -779,6 +783,8 @@ private fun NetflixBillboard(
                     model = backdropRequest,
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
+                    // Match posters carry the competition name at the top: keep it in view.
+                    alignment = if (slide?.game != null) Alignment.TopCenter else Alignment.Center,
                     modifier = Modifier.fillMaxSize()
                 )
             }
@@ -792,6 +798,7 @@ private fun NetflixBillboard(
             }
 
             if (item != null || slide != null) {
+                val darkenArtwork = slide?.game != null
                 val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
                 Box(
                     modifier = Modifier
@@ -813,6 +820,8 @@ private fun NetflixBillboard(
                                 endY = size.height
                             )
                             onDrawBehind {
+                                // Club crests and posters are busy: the game's title needs more shade.
+                                if (darkenArtwork) drawRect(Color.Black.copy(alpha = 0.38f))
                                 drawRect(sideScrim)
                                 drawRect(bottomScrim)
                             }
@@ -823,7 +832,7 @@ private fun NetflixBillboard(
                     .fillMaxWidth(0.58f)
                     .padding(start = 36.dp, bottom = 30.dp)
                 when {
-                    slide?.game != null -> NetflixBillboardGameInfo(slide.game, isFocused, slides.size > 1, infoModifier)
+                    slide?.game != null -> NetflixBillboardGameInfo(slide.game, isFocused, slides.size > 1, clockFormat, infoModifier)
                     slide?.article != null -> NetflixBillboardNewsInfo(slide.article, isFocused, slides.size > 1, infoModifier)
                     item != null -> NetflixBillboardInfo(
                         item = item,

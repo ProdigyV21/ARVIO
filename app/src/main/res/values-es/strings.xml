@@ -205,7 +205,7 @@
     <string name="trailer_in_cards">Tráilers en tarjetas</string>
     <string name="trailer_in_cards_desc">TV: previsualizar tráilers en la tarjeta ampliada en lugar del encabezado</string>
     <string name="netflix_home_style">Inicio estilo Netflix</string>
-    <string name="netflix_home_style_desc">TV: gran cartel destacado con tráiler; la tarjeta enfocada se amplía con su descripción</string>
+    <string name="netflix_home_style_desc">TV: gran banner «Para ti» (navega con izquierda y derecha); la tarjeta enfocada muestra su descripción</string>
     <string name="home_more_info">Más información</string>
     <string name="frame_rate_desc">Desactivado, Fluido (Seamless) o Siempre</string>
     <string name="quality_filters_desc">Excluir niveles de calidad en este dispositivo</string>
