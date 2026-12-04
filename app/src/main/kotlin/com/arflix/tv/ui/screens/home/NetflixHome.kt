@@ -644,13 +644,14 @@ private fun NetflixBillboard(
             // The trailer and artwork fill the width at 16:9; the billboard crops them.
             val mediaWidth = maxWidth
             val mediaHeight = maxOf(maxHeight, maxWidth * (9f / 16f))
+            val heroMaxWidthPx = remember(context) { com.arflix.tv.util.heroBackdropMaxWidthPx(context) }
             val backdropRequest = remember(item?.backdrop, item?.image, mediaWidth, mediaHeight) {
                 val url = (item?.backdrop ?: item?.image)?.takeIf { it.isNotBlank() }
                 url?.let {
                     val widthPx = with(density) { mediaWidth.roundToPx() }.coerceAtLeast(1)
                     val heightPx = with(density) { mediaHeight.roundToPx() }.coerceAtLeast(1)
                     ImageRequest.Builder(context)
-                        .data(TmdbImageSizing.forSlot(it, widthPx, heightPx, TmdbImageSizing.Kind.BACKDROP))
+                        .data(TmdbImageSizing.forSlot(it, widthPx, heightPx, TmdbImageSizing.Kind.BACKDROP, heroMaxWidthPx))
                         .size(widthPx, heightPx)
                         .precision(Precision.INEXACT)
                         .crossfade(250)
