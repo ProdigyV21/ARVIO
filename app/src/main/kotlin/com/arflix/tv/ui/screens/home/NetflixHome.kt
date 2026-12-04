@@ -150,6 +150,8 @@ private const val NETFLIX_RAIL_MORPH_MS = 280
 private const val HOME_ROW_NESTED_PREFETCH_CARDS = 6
 /** One curve for every part of a row move (scroll, card size, spacing, description), so they land together. */
 private val NetflixMotionEasing = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f)
+/** Focus rests this long on the billboard before its trailer starts loading. */
+private const val NETFLIX_BILLBOARD_TRAILER_REST_MS = 1200L
 /** One step of a held Left/Right: the key repeat and the rail glide share this pace. */
 internal const val NETFLIX_HOLD_STEP_MS = 150L
 /** A rail asks for its next page this many cards before its end. */
@@ -672,7 +674,9 @@ private fun NetflixBillboard(
             if (autoplayEnabled && trailerKey != null) {
                 TrailerPlayer(
                     youtubeKey = trailerKey,
-                    delayMs = NETFLIX_RAIL_MORPH_MS.toLong(),
+                    // Only once focus rests on the billboard: passing through it on the way
+                    // up and down the rows must not start and tear down a video decoder.
+                    delayMs = NETFLIX_BILLBOARD_TRAILER_REST_MS,
                     volume = trailerVolume,
                     modifier = Modifier.requiredSize(mediaWidth, mediaHeight)
                 )
