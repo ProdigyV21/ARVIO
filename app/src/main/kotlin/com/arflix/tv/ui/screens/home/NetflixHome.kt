@@ -988,6 +988,9 @@ private fun NetflixContentRow(
         }
     }
     val latestOnItemClick by rememberUpdatedState(onItemClick)
+    // Read by each card through derivedStateOf, not captured by the item lambda: a step left or
+    // right then recomposes only the card losing focus and the one gaining it, not every card.
+    val focusIndex = rememberUpdatedState(if (isCurrentRow) focusedItemIndex else -1)
 
     Column(modifier = Modifier.padding(bottom = 6.dp)
         .netflixRowRenderCache(cacheInactiveRow && cacheSettled, renderCacheReady)
@@ -1022,7 +1025,8 @@ private fun NetflixContentRow(
                     LaunchedEffect(items.size) { onLoadMore() }
                 }
                 val onClick = remember(item) { { latestOnItemClick(item) } }
-                val focused = isCurrentRow && index == focusedItemIndex && !item.isPlaceholder
+                val hasFocus by remember(index) { derivedStateOf { focusIndex.value == index } }
+                val focused = hasFocus && !item.isPlaceholder
                 // A channel keeps its live card (and the shared preview surface) while focused.
                 val channelCard = focused && !holdingHorizontal && item.isIptvChannel()
                 val scale = animateFloatAsState(
@@ -1060,9 +1064,11 @@ private fun NetflixContentRow(
                                 width = cardWidth,
                                 height = cardHeight,
                                 showProgress = isContinueWatching,
-                                trailerKey = trailerKey,
-                                trailerDelayMs = trailerDelayMs,
-                                trailerVolume = trailerVolume,
+                                // A channel card shows its live preview, never a trailer. Not reading
+                                // the per-title trailer key keeps this lambda stable across steps.
+                                trailerKey = null,
+                                trailerDelayMs = 0L,
+                                trailerVolume = 0f,
                                 onChannelCardPlaced = onChannelCardPlaced,
                                 artworkPainter = artwork
                             )
@@ -1103,10 +1109,11 @@ private fun NetflixContentRow(
             }
             if (hasViewAllCard) {
                 item(key = "${category.id}_view_all", contentType = "view_all_card") {
+                    val viewAllFocused by remember(items.size) { derivedStateOf { focusIndex.value == items.size } }
                     HomeViewAllCard(
                         width = cardWidth,
                         isLandscape = !restingPoster,
-                        isFocused = isCurrentRow && focusedItemIndex == items.size,
+                        isFocused = viewAllFocused,
                         enableSystemFocus = false,
                         onClick = onViewAll
                     )
