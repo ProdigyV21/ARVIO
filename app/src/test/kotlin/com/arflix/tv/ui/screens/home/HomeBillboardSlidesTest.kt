@@ -51,7 +51,7 @@ class HomeBillboardSlidesTest {
 
     @Test fun `watchlist slides come from the library even without a watchlist row on Home`() {
         val config = HomeBillboardConfig(HomeBillboardKind.entries, setOf(HomeBillboardKind.WATCHLIST))
-        val slides = buildHomeBillboardSlides(config, emptyList(), emptyList(), emptyList(), emptyList(), listOf(title(7))) { false }
+        val slides = buildHomeBillboardSlides(config, emptyList(), emptyList(), games = emptyList(), headlines = emptyList(), watchlist = listOf(title(7))) { false }
         assertEquals(listOf(7), slides.mapNotNull { it.item?.id })
     }
 
