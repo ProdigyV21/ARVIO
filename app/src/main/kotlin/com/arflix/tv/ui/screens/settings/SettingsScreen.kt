@@ -386,6 +386,8 @@ internal const val LIVE_BUFFER_ROW = 73
 internal const val LIVE_TIMESHIFT_ROW = 75
 /** Settings > Subtitles: colour of the outline around subtitle text. */
 internal const val SUBTITLE_OUTLINE_COLOR_ROW = 76
+/** Settings > Interface: what the TV Home banner shows ("For you" slides), and in which order. */
+internal const val HOME_BILLBOARD_ROW = 77
 
 @Composable
 internal fun playbackBufferLabel(size: com.arflix.tv.ui.screens.player.PlaybackBufferSize): String = stringResource(
@@ -426,7 +428,7 @@ internal fun tvGeneralRowsForSection(section: String): List<Int> {
         "playback" -> listOf(10, 11, AUTO_SOURCE_FAILOVER_ROW, EXTERNAL_PLAYER_ROW, 12, 43, 44, 55) +
             (if (com.arflix.tv.ui.screens.player.preview.SEEK_THUMBNAILS_AVAILABLE) listOf(SEEK_THUMBNAILS_ROW) else emptyList()) +
             listOf(13, 14, 34, 37, 16, 15, 40, 27, VOD_BUFFER_ROW, LIVE_BUFFER_ROW, LIVE_TIMESHIFT_ROW, 53, 54, 60)
-        "appearance" -> listOf(17, 49, 50, 18, 20, 21, 24, 23, 22, 41, 46, 36, 47, 56, 57) +
+        "appearance" -> listOf(17, 49, HOME_BILLBOARD_ROW, 50, 18, 20, 21, 24, 23, 22, 41, 46, 36, 47, 56, 57) +
             (if (com.arflix.tv.ui.components.KidsNavigation.hideLiveTv) emptyList() else listOf(58)) + 59 +
             (if (com.arflix.tv.ui.components.KidsNavigation.hideLiveTv) emptyList() else listOf(MUSIC_TAB_ROW))
         // News: the tab switch, then what the tab shows. Kids profiles never get the section.
@@ -859,6 +861,7 @@ fun SettingsScreen(
     var showAiModelDialog by remember { mutableStateOf(false) }
     var showAiApiKeyDialog by remember { mutableStateOf(false) }
     var showBilingualSettingsDialog by remember { mutableStateOf(false) }
+    var showHomeBillboardDialog by remember { mutableStateOf(false) }
     var showCustomUserAgentDialog by remember { mutableStateOf(false) }
     var qualityFilterRegexPattern by remember { mutableStateOf("") }
     var showHomeServerInput by remember { mutableStateOf(false) }
@@ -1179,6 +1182,7 @@ fun SettingsScreen(
         showAiModelDialog ||
         showAiApiKeyDialog ||
         showBilingualSettingsDialog ||
+        showHomeBillboardDialog ||
         showCustomUserAgentDialog ||
         uiState.aiKeyServerState.isActive ||
         uiState.showCloudPairDialog ||
@@ -1660,6 +1664,7 @@ fun SettingsScreen(
                                                 47 -> viewModel.cycleGuideRowCount()
                                                 37 -> viewModel.setTrailerInCards(!uiState.trailerInCards)
                                                 49 -> viewModel.setNetflixHomeStyle(!uiState.netflixHomeStyle)
+                                                HOME_BILLBOARD_ROW -> showHomeBillboardDialog = true
                                                 50 -> viewModel.setWatchlistOnHome(!uiState.watchlistOnHome)
                                                 59 -> viewModel.setComingUpOnHome(!uiState.comingUpOnHome)
                                                 53 -> viewModel.cyclePlaybackCacheSize()
@@ -2381,6 +2386,7 @@ fun SettingsScreen(
                             onDolbyVisionCompatToggle = { viewModel.setDolbyVisionCompatEnabled(it) },
                             onSubtitleRemoveHearingImpairedToggle = { viewModel.setSubtitleRemoveHearingImpaired(it) },
                             onBilingualSubtitlesClick = { showBilingualSettingsDialog = true },
+                            onHomeBillboardClick = { showHomeBillboardDialog = true },
                             onSubtitleAiApiKeyClick = { showAiApiKeyDialog = true },
                             onSubtitleAiQrClick = { viewModel.startAiKeyServer() },
                             customUserAgent = uiState.customUserAgent,
@@ -2422,6 +2428,9 @@ fun SettingsScreen(
                                 },
                                 onDismiss = { showAiModelDialog = false }
                             )
+                        }
+                        if (showHomeBillboardDialog) {
+                            com.arflix.tv.ui.screens.home.HomeBillboardSettingsDialog(onDismiss = { showHomeBillboardDialog = false })
                         }
                         if (showBilingualSettingsDialog) {
                             com.arflix.tv.ui.screens.player.subtitles.bilingual.BilingualSettingsDialog(
@@ -7448,6 +7457,7 @@ private fun TvGeneralSettingsRows(
     onDolbyVisionCompatToggle: (Boolean) -> Unit = {},
     onSubtitleRemoveHearingImpairedToggle: (Boolean) -> Unit = {},
     onBilingualSubtitlesClick: () -> Unit = {},
+    onHomeBillboardClick: () -> Unit = {},
     onSubtitleAiApiKeyClick: () -> Unit = {},
     onSubtitleAiQrClick: () -> Unit = {},
     customUserAgent: String = "",
@@ -7668,6 +7678,19 @@ private fun TvGeneralSettingsRows(
                 35 -> SettingsRow(Icons.Default.Language, stringResource(R.string.custom_user_agent), stringResource(R.string.custom_user_agent_desc), formatUserAgentPreview(customUserAgent, 30), focusedIndex == localIndex, onCustomUserAgentClick, Modifier.settingsFocusSlot(localIndex))
                 37 -> SettingsToggleRow(stringResource(R.string.trailer_in_cards), stringResource(R.string.trailer_in_cards_desc), trailerInCards, focusedIndex == localIndex, onTrailerInCardsToggle, Modifier.settingsFocusSlot(localIndex))
                 49 -> SettingsToggleRow(stringResource(R.string.netflix_home_style), stringResource(R.string.netflix_home_style_desc), netflixHomeStyle, focusedIndex == localIndex, onNetflixHomeStyleToggle, Modifier.settingsFocusSlot(localIndex))
+                HOME_BILLBOARD_ROW -> {
+                    val billboardContext = LocalContext.current
+                    val billboard by remember(billboardContext) { com.arflix.tv.ui.screens.home.HomeBillboardPrefs.config(billboardContext) }.collectAsState()
+                    SettingsRow(
+                        icon = Icons.Default.Widgets,
+                        title = stringResource(R.string.home_billboard_setting),
+                        subtitle = stringResource(R.string.home_billboard_setting_desc),
+                        value = com.arflix.tv.ui.screens.home.homeBillboardSummary(billboard),
+                        isFocused = focusedIndex == localIndex,
+                        onClick = onHomeBillboardClick,
+                        modifier = Modifier.settingsFocusSlot(localIndex).alpha(if (netflixHomeStyle) 1f else 0.4f)
+                    )
+                }
                 50 -> SettingsToggleRow(stringResource(R.string.watchlist_on_home), stringResource(R.string.watchlist_on_home_desc), watchlistOnHome, focusedIndex == localIndex, onWatchlistOnHomeToggle, Modifier.settingsFocusSlot(localIndex))
                 59 -> SettingsToggleRow(stringResource(R.string.coming_up_on_home), stringResource(R.string.coming_up_on_home_desc), comingUpOnHome, focusedIndex == localIndex, onComingUpOnHomeToggle, Modifier.settingsFocusSlot(localIndex))
                 53 -> SettingsRow(

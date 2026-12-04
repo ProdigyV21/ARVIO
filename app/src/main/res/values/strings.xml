@@ -2342,4 +2342,24 @@
     <string name="player_audio_sync_pick_external">Select an online text subtitle first</string>
     <string name="player_audio_sync_no_match">Audio sync could not confirm the timing; the subtitle keeps its own timing</string>
     <string name="player_audio_sync_stopped">Audio sync stopped</string>
+    <string name="home_billboard_kind_team">Your team</string>
+    <string name="home_billboard_kind_news">News</string>
+    <string name="home_billboard_kind_new_episode">New episode</string>
+    <string name="home_billboard_kind_watchlist">From your watchlist</string>
+    <string name="home_billboard_kind_popular">Popular today</string>
+    <string name="home_billboard_continue">Continue</string>
+    <string name="home_billboard_live">LIVE</string>
+    <string name="home_billboard_today_at">Today %1$s</string>
+    <string name="home_billboard_tomorrow_at">Tomorrow %1$s</string>
+    <string name="home_billboard_watch_live">Watch live</string>
+    <string name="home_billboard_open_sports">Open in Sports</string>
+    <string name="home_billboard_read">Read story</string>
+    <string name="home_billboard_hint_browse">◀ ▶ More</string>
+    <string name="home_billboard_hint_info">Hold OK: more info</string>
+    <string name="home_billboard_hint_trailer">☰ Trailer</string>
+    <string name="home_billboard_setting">Home banner</string>
+    <string name="home_billboard_setting_desc">What the big banner on Home shows, and in which order</string>
+    <string name="home_billboard_dialog_desc">Switch each kind on or off and set the order. Left and right on the banner browse through them.</string>
+    <string name="home_billboard_move_up">Up</string>
+    <string name="home_billboard_move_down">Down</string>
 </resources>

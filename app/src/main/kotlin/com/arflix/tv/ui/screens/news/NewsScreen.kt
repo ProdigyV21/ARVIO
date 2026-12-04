@@ -129,6 +129,13 @@ fun NewsScreen(
 
     // Returning from the reader puts focus back on the headline that was opened.
     var lastOpened by remember { mutableStateOf<String?>(null) }
+    // The Home billboard's news slide opens its story straight in the reader.
+    LaunchedEffect(Unit) {
+        com.arflix.tv.ui.components.NewsNavigation.pendingArticle?.let { article ->
+            com.arflix.tv.ui.components.NewsNavigation.pendingArticle = null
+            viewModel.openArticle(article)
+        }
+    }
     LaunchedEffect(state.openArticle) {
         val open = state.openArticle
         if (open != null) lastOpened = open.link
