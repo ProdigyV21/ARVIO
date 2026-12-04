@@ -262,6 +262,9 @@ internal fun Context.genreNames(mediaType: MediaType, genreIds: List<Int>): List
     }
 
 @Stable
+/** How long focus rests on a billboard title before its trailer starts by itself. */
+private const val BILLBOARD_TRAILER_REST_MS = 2_000L
+
 internal class HomeFocusState(
     initialRowIndex: Int = 0,
     initialItemIndex: Int = 0,
@@ -1172,8 +1175,16 @@ fun HomeScreen(
             !viewModel.isSportsHomeItem(focusedHomeItem)
     }
 
-    // The billboard's trailer plays only when asked for (Menu): an autoplaying trailer made the
-    // step down to the first row stutter, and it played over every visit.
+    // The billboard's trailer starts on Menu, or by itself (trailer autoplay on) once focus has
+    // rested on a title slide for a while: browsing slides or stepping down to the rows never
+    // starts a video that would be torn down a moment later.
+    val billboardRests = netflixHome && uiState.trailerAutoPlay && focusState.isHeroFocused &&
+        !focusState.isSidebarFocused && !homeOverlayOpen && billboardItem != null
+    LaunchedEffect(billboardRests, billboardKey) {
+        if (!billboardRests || focusState.billboardTrailerRequested) return@LaunchedEffect
+        delay(BILLBOARD_TRAILER_REST_MS)
+        focusState.billboardTrailerRequested = true
+    }
     LaunchedEffect(focusState.billboardTrailerRequested, billboardKey) {
         if (focusState.billboardTrailerRequested) billboardItem?.let { viewModel.requestHeroTrailerNow(it) }
     }
