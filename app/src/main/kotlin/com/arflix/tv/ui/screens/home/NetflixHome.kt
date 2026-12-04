@@ -144,6 +144,9 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.LayoutCoordinates
 
 private const val NETFLIX_RAIL_MORPH_MS = 280
+
+/** Cards of a Home row built ahead of time when the row itself is prefetched: one TV screen's worth. */
+private const val HOME_ROW_NESTED_PREFETCH_CARDS = 6
 /** One curve for every part of a row move (scroll, card size, spacing, description), so they land together. */
 private val NetflixMotionEasing = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f)
 /** One step of a held Left/Right: the key repeat and the rail glide share this pace. */
@@ -901,10 +904,13 @@ private fun NetflixContentRow(
 ) {
     val isContinueWatching = category.id == "continue_watching"
     val isRanked = isRankedHomeRow(category)
-    // Prefetching this row from the vertical list also builds its first cards.
+    // Prefetching this row from the vertical list also builds its cards. A 1080p TV shows
+    // five to six cards per row; with only three prefetched, the rest were composed inside
+    // the frame that revealed the row, in the middle of the vertical morph (the main
+    // thread's biggest cost when stepping down on a TV). Prefetch runs in idle frame time.
     @OptIn(ExperimentalFoundationApi::class)
     val rowState = rememberLazyListState(
-        prefetchStrategy = remember { LazyListPrefetchStrategy(nestedPrefetchItemCount = 3) }
+        prefetchStrategy = remember { LazyListPrefetchStrategy(nestedPrefetchItemCount = HOME_ROW_NESTED_PREFETCH_CARDS) }
     )
     val items = remember(category.items) {
         if (category.items.isEmpty()) {
