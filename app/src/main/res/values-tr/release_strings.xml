@@ -449,7 +449,7 @@
     <string name="trailer_in_cards">Kartlarda Fragman</string>
     <string name="trailer_in_cards_desc">TV: Fragmanları öne çıkan alan yerine genişletilmiş kartta önizle</string>
     <string name="netflix_home_style">Netflix Tarzı Ana Sayfa</string>
-    <string name="netflix_home_style_desc">TV: Fragmanlı büyük öne çıkan alan, odaklanan kart açıklamasıyla genişler</string>
+    <string name="netflix_home_style_desc">TV: büyük \"Senin için\" afişi (sol ve sağ ile gezin), odaklanan kart açıklamasını gösterir</string>
     <string name="home_more_info">Daha Fazla Bilgi</string>
     <string name="frame_rate_desc">Kapalı, Kesintisiz veya Her Zaman</string>
     <string name="quality_filters_desc">Bu cihazda kalite kademelerini hariç tut</string>

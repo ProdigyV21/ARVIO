@@ -119,7 +119,7 @@
     <string name="trailer_in_cards">Trailer in Karten</string>
     <string name="trailer_in_cards_desc">TV: Trailer in der vergrößerten Karte statt im Hero abspielen</string>
     <string name="netflix_home_style">Startseite im Netflix-Stil</string>
-    <string name="netflix_home_style_desc">TV: großes Titelbild mit Trailer, die ausgewählte Karte klappt mit ihrer Beschreibung auf</string>
+    <string name="netflix_home_style_desc">TV: großes „Für dich“-Banner (mit links und rechts blättern), die ausgewählte Karte zeigt ihre Beschreibung</string>
     <string name="home_more_info">Mehr Infos</string>
     <string name="trailers_on_youtube">Trailer auf YouTube</string>
     <string name="trailer_open_failed">Der Trailer konnte nicht geöffnet werden. Installiere YouTube oder einen Webbrowser und versuche es erneut.</string>

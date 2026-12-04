@@ -185,8 +185,19 @@ internal data class NetflixHomeContent(
     val channelPreviewPlayer: androidx.media3.exoplayer.ExoPlayer? = null,
     val channelPreviewItem: MediaItem? = null,
     /** Home finished loading with no billboard candidate: collapse the slot instead of a black box. */
-    val billboardHidden: Boolean = false
-)
+    val billboardHidden: Boolean = false,
+    /**
+     * The "For you" mix the user browses with Left/Right. Empty keeps the single-title
+     * billboard with Play and More info (service pages).
+     */
+    val billboardSlides: List<NetflixBillboardSlide> = emptyList(),
+    val billboardSlideIndex: Int = 0,
+    /** "24h" or "12h", the profile's clock setting, for kick-off times on game slides. */
+    val clockFormat: String = "24h",
+) {
+    val billboardSlide: NetflixBillboardSlide? get() = billboardSlides.getOrNull(billboardSlideIndex)
+    val hasBillboard: Boolean get() = billboardItem != null || billboardSlide != null
+}
 
 private val NETFLIX_BILLBOARD_TOP10_IDS = setOf("top10_movies_today", "top10_shows_today")
 private val NETFLIX_BILLBOARD_TRENDING_IDS = setOf("trending_movies", "trending_tv")
@@ -285,13 +296,18 @@ internal fun handleNetflixHomeKey(
     categories: List<Category>,
     isRtl: Boolean,
     onBillboardOpen: (MediaItem, Boolean) -> Unit,
-    onOpenContextMenu: (MediaItem, Boolean) -> Unit
+    onOpenContextMenu: (MediaItem, Boolean) -> Unit,
+    onBillboardSlideOpen: (NetflixBillboardSlide) -> Unit = {}
 ): Boolean? {
     val keyDown = event.type == KeyEventType.KeyDown
     val isSelect = event.key == Key.Enter || event.key == Key.DirectionCenter
     val isBack = event.key == Key.Back || event.key == Key.Escape
     val now = SystemClock.elapsedRealtime()
     val billboardFocused = focusState.isHeroFocused && !focusState.isSidebarFocused
+
+    if (billboardFocused && netflix.billboardSlides.isNotEmpty()) {
+        return handleNetflixBillboardSlideKey(event, netflix, focusState, categories, isRtl, now, onBillboardOpen, onBillboardSlideOpen)
+    }
 
     if (billboardFocused) {
         if (!keyDown) return if (isSelect) true else null
@@ -355,7 +371,7 @@ internal fun handleNetflixHomeKey(
     // A row: Up from the first row and Back both scroll back to the billboard.
     val rowFocused = !focusState.isSidebarFocused && !focusState.isHeroFocused
     val toBillboard = (event.key == Key.DirectionUp && focusState.currentRowIndex == 0) || isBack
-    if (rowFocused && toBillboard && netflix.billboardItem != null) {
+    if (rowFocused && toBillboard && netflix.hasBillboard) {
         categories.getOrNull(focusState.currentRowIndex)?.id?.let { categoryId ->
             focusState.rowItemIndicesByCategoryId[categoryId] = focusState.currentItemIndex
         }
@@ -363,10 +379,100 @@ internal fun handleNetflixHomeKey(
         focusState.userHasNavigated = true
         focusState.isHeroFocused = true
         focusState.heroButtonIndex = 0
+        focusState.billboardTrailerRequested = false
         focusState.lastNavEventTime = now
         return true
     }
     return null
+}
+
+/**
+ * Keys on the "For you" billboard: Left/Right browse the slides, OK runs the slide's action
+ * (on release, so holding OK can open More info instead), Menu plays the title's trailer.
+ */
+private fun handleNetflixBillboardSlideKey(
+    event: KeyEvent,
+    netflix: NetflixHomeContent,
+    focusState: HomeFocusState,
+    categories: List<Category>,
+    isRtl: Boolean,
+    now: Long,
+    onBillboardOpen: (MediaItem, Boolean) -> Unit,
+    onBillboardSlideOpen: (NetflixBillboardSlide) -> Unit
+): Boolean? {
+    val slides = netflix.billboardSlides
+    val slide = netflix.billboardSlide ?: slides.first()
+    val keyDown = event.type == KeyEventType.KeyDown
+    val isSelect = event.key == Key.Enter || event.key == Key.DirectionCenter
+    if (isSelect) {
+        if (keyDown) {
+            if (event.nativeKeyEvent.repeatCount == 0) {
+                focusState.billboardSelectDown = true
+                focusState.billboardSelectHandled = false
+            } else if (focusState.billboardSelectDown && !focusState.billboardSelectHandled) {
+                // Held: More info for a title. Games and stories have one action only.
+                focusState.billboardSelectHandled = true
+                slide.item?.takeIf { isActionableHomeItem(it) }?.let { onBillboardOpen(it, false) }
+                    ?: onBillboardSlideOpen(slide)
+            }
+            return true
+        }
+        // Released: a press that started elsewhere (another screen) does nothing here.
+        if (focusState.billboardSelectDown && !focusState.billboardSelectHandled) {
+            val item = slide.item
+            if (item != null) {
+                if (isActionableHomeItem(item)) onBillboardOpen(item, slide.plays)
+            } else onBillboardSlideOpen(slide)
+        }
+        focusState.billboardSelectDown = false
+        focusState.billboardSelectHandled = false
+        return true
+    }
+    if (!keyDown) return null
+    return when (event.key) {
+        Key.DirectionLeft, Key.DirectionRight -> {
+            val forward = (event.key == Key.DirectionRight) != isRtl
+            val current = netflix.billboardSlideIndex.coerceIn(0, slides.lastIndex)
+            // Wraps around, so the mix is a loop rather than a dead end.
+            val next = if (forward) (current + 1) % slides.size else (current - 1 + slides.size) % slides.size
+            focusState.billboardSlideKey = slides[next].key
+            focusState.billboardTrailerRequested = false
+            focusState.userHasNavigated = true
+            focusState.lastNavEventTime = now
+            true
+        }
+        Key.DirectionUp -> {
+            focusState.billboardTrailerRequested = false
+            focusState.userHasNavigated = true
+            focusState.isSidebarFocused = true
+            focusState.lastNavEventTime = now
+            true
+        }
+        Key.DirectionDown -> {
+            val firstRow = categories.firstOrNull() ?: return true
+            focusState.billboardTrailerRequested = false
+            focusState.userHasNavigated = true
+            focusState.isHeroFocused = false
+            focusState.currentRowIndex = 0
+            focusState.preferredCategoryId = firstRow.id
+            focusState.currentItemIndex = focusState.restoredItemIndex(
+                firstRow,
+                focusState.rowItemIndicesByCategoryId[firstRow.id] ?: 0
+            )
+            focusState.lastNavEventTime = now
+            true
+        }
+        Key.Menu, Key.Info -> {
+            if (slide.item != null) focusState.billboardTrailerRequested = !focusState.billboardTrailerRequested
+            true
+        }
+        Key.Back, Key.Escape -> {
+            focusState.billboardTrailerRequested = false
+            focusState.isSidebarFocused = true
+            true
+        }
+        else -> null
+    }
 }
 
 /** TV rows for the Netflix layout: the billboard scrolls with the rows as their first item. */
@@ -475,6 +581,9 @@ internal fun NetflixTvHomeRowsLayer(
                     if (netflix.billboardHidden) return@item
                     NetflixBillboard(
                         item = netflix.billboardItem,
+                        slides = netflix.billboardSlides,
+                        slideIndex = netflix.billboardSlideIndex,
+                        clockFormat = netflix.clockFormat,
                         logoUrl = netflix.billboardLogoUrl,
                         trailerKey = netflix.billboardTrailerKey,
                         trailerVolume = netflix.trailerVolume,
@@ -617,6 +726,9 @@ private fun netflixRowIsSpecial(category: Category, isSpecialItem: (MediaItem) -
 @Composable
 private fun NetflixBillboard(
     item: MediaItem?,
+    slides: List<NetflixBillboardSlide>,
+    slideIndex: Int,
+    clockFormat: String,
     logoUrl: String?,
     trailerKey: String?,
     trailerVolume: Float,
@@ -648,28 +760,35 @@ private fun NetflixBillboard(
             // The trailer and artwork fill the width at 16:9; the billboard crops them.
             val mediaWidth = maxWidth
             val mediaHeight = maxOf(maxHeight, maxWidth * (9f / 16f))
-            val backdropRequest = remember(item?.backdrop, item?.image, mediaWidth, mediaHeight) {
-                val url = (item?.backdrop ?: item?.image)?.takeIf { it.isNotBlank() }
-                url?.let {
-                    val widthPx = with(density) { mediaWidth.roundToPx() }.coerceAtLeast(1)
-                    val heightPx = with(density) { mediaHeight.roundToPx() }.coerceAtLeast(1)
-                    ImageRequest.Builder(context)
-                        .data(TmdbImageSizing.forSlot(it, widthPx, heightPx, TmdbImageSizing.Kind.BACKDROP))
-                        .size(widthPx, heightPx)
-                        .precision(Precision.INEXACT)
-                        .crossfade(250)
-                        .build()
-                }
+            val slide = slides.getOrNull(slideIndex)
+            val widthPx = with(density) { mediaWidth.roundToPx() }.coerceAtLeast(1)
+            val heightPx = with(density) { mediaHeight.roundToPx() }.coerceAtLeast(1)
+            fun artworkRequest(url: String): ImageRequest = ImageRequest.Builder(context)
+                .data(TmdbImageSizing.forSlot(url, widthPx, heightPx, TmdbImageSizing.Kind.BACKDROP))
+                .size(widthPx, heightPx)
+                .precision(Precision.INEXACT)
+                .crossfade(250)
+                .build()
+            val artworkUrl = if (slide != null && slide.item == null) slide.imageUrl
+                else (item?.backdrop ?: item?.image)?.takeIf { it.isNotBlank() }
+            val backdropRequest = remember(artworkUrl, widthPx, heightPx) { artworkUrl?.let(::artworkRequest) }
+            // Every slide's artwork is fetched up front, so browsing shows it from memory at once.
+            val slideArtwork = remember(slides) { slides.mapNotNull { it.imageUrl } }
+            LaunchedEffect(slideArtwork, widthPx, heightPx) {
+                val loader = context.imageLoader
+                slideArtwork.forEach { loader.enqueue(artworkRequest(it)) }
             }
             if (backdropRequest != null) {
                 AsyncImage(
                     model = backdropRequest,
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
+                    // Match posters carry the competition name at the top: keep it in view.
+                    alignment = if (slide?.game != null) Alignment.TopCenter else Alignment.Center,
                     modifier = Modifier.fillMaxSize()
                 )
             }
-            if (autoplayEnabled && trailerKey != null) {
+            if (autoplayEnabled && trailerKey != null && (slide == null || slide.item != null)) {
                 TrailerPlayer(
                     youtubeKey = trailerKey,
                     delayMs = NETFLIX_RAIL_MORPH_MS.toLong(),
@@ -678,7 +797,8 @@ private fun NetflixBillboard(
                 )
             }
 
-            if (item != null) {
+            if (item != null || slide != null) {
+                val darkenArtwork = slide?.game != null
                 val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
                 Box(
                     modifier = Modifier
@@ -700,27 +820,43 @@ private fun NetflixBillboard(
                                 endY = size.height
                             )
                             onDrawBehind {
+                                // Club crests and posters are busy: the game's title needs more shade.
+                                if (darkenArtwork) drawRect(Color.Black.copy(alpha = 0.38f))
                                 drawRect(sideScrim)
                                 drawRect(bottomScrim)
                             }
                         }
                 )
-                NetflixBillboardInfo(
-                    item = item,
-                    logoUrl = logoUrl,
-                    isFocused = isFocused,
-                    focusedButton = focusedButton,
-                    modifier = Modifier
-                        .align(Alignment.BottomStart)
-                        .fillMaxWidth(0.58f)
-                        .padding(start = 36.dp, bottom = 30.dp)
-                )
+                val infoModifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .fillMaxWidth(0.58f)
+                    .padding(start = 36.dp, bottom = 30.dp)
+                when {
+                    slide?.game != null -> NetflixBillboardGameInfo(slide.game, isFocused, slides.size > 1, clockFormat, infoModifier)
+                    slide?.article != null -> NetflixBillboardNewsInfo(slide.article, isFocused, slides.size > 1, infoModifier)
+                    item != null -> NetflixBillboardInfo(
+                        item = item,
+                        logoUrl = logoUrl,
+                        isFocused = isFocused,
+                        focusedButton = focusedButton,
+                        slide = slide,
+                        browsable = slides.size > 1,
+                        modifier = infoModifier
+                    )
+                }
+                if (slides.size > 1) {
+                    NetflixBillboardDots(
+                        count = slides.size,
+                        selected = slideIndex,
+                        modifier = Modifier.align(Alignment.BottomEnd).padding(end = 28.dp, bottom = 34.dp)
+                    )
+                }
             }
         }
     }
 }
 
-private val NetflixTextShadow = Shadow(
+internal val NetflixTextShadow = Shadow(
     color = Color.Black.copy(alpha = 0.85f),
     offset = Offset(0f, 2f),
     blurRadius = 6f
@@ -732,10 +868,13 @@ private fun NetflixBillboardInfo(
     logoUrl: String?,
     isFocused: Boolean,
     focusedButton: Int,
+    slide: NetflixBillboardSlide? = null,
+    browsable: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        slide?.let { NetflixBillboardKindLabel(it.kind) }
         if (!logoUrl.isNullOrBlank()) {
             AsyncImage(
                 model = logoUrl,
@@ -760,7 +899,10 @@ private fun NetflixBillboardInfo(
                 overflow = TextOverflow.Ellipsis
             )
         }
-        NetflixMetaLine(item = item, fontSize = 15)
+        NetflixMetaLine(item = item, fontSize = 15, upcomingDate = item.releaseDate.takeIf { slide?.kind == HomeBillboardKind.NEW_EPISODE })
+        if (slide?.kind == HomeBillboardKind.CONTINUE && item.showPlaybackProgress && item.progress in 1..99) {
+            NetflixBillboardProgress(item.progress / 100f)
+        }
         val overview = remember(item.overview, context) {
             netflixShortOverview(context.cleanOverviewText(item.overview))
         }
@@ -776,7 +918,14 @@ private fun NetflixBillboardInfo(
             overflow = TextOverflow.Ellipsis
         )
         Spacer(Modifier.height(4.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (slide != null) {
+            NetflixBillboardSlideActions(
+                primaryLabel = netflixBillboardPrimaryLabel(slide, item),
+                isFocused = isFocused,
+                browsable = browsable,
+                hasTrailer = true
+            )
+        } else Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             // With focus elsewhere (the top bar), Play keeps the resting highlight.
             NetflixBillboardButton(
                 label = stringResource(R.string.play),
@@ -797,7 +946,7 @@ private fun NetflixBillboardInfo(
 }
 
 @Composable
-private fun NetflixBillboardButton(
+internal fun NetflixBillboardButton(
     label: String,
     icon: @Composable (Color) -> Unit,
     highlighted: Boolean

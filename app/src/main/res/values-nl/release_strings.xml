@@ -198,7 +198,7 @@
     <string name="trailer_in_cards">Trailers in kaarten</string>
     <string name="trailer_in_cards_desc">TV: trailers voorvertonen in de uitgevouwen kaart in plaats van de banner</string>
     <string name="netflix_home_style">Home in Netflix-stijl</string>
-    <string name="netflix_home_style_desc">TV: grote uitgelichte banner met trailer, de gefocuste kaart wordt uitgevouwen met beschrijving</string>
+    <string name="netflix_home_style_desc">TV: grote „Voor jou”-banner (bladeren met links en rechts), de gefocuste kaart toont haar beschrijving</string>
     <string name="home_more_info">Meer info</string>
     <string name="frame_rate_desc">Uit, Naadloos of Altijd</string>
     <string name="quality_filters_desc">Kwaliteitsniveaus uitsluiten op dit apparaat</string>

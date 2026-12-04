@@ -449,7 +449,7 @@
     <string name="trailer_in_cards">Trailer nelle schede</string>
     <string name="trailer_in_cards_desc">TV: mostra i trailer nella scheda espansa invece che nell\'hero</string>
     <string name="netflix_home_style">Home in stile Netflix</string>
-    <string name="netflix_home_style_desc">TV: grande billboard in evidenza con trailer; la scheda selezionata si espande con la descrizione</string>
+    <string name="netflix_home_style_desc">TV: grande banner «Per te» (sfoglia con sinistra e destra), la scheda selezionata mostra la sua descrizione</string>
     <string name="home_more_info">Altre info</string>
     <string name="frame_rate_desc">Disattivato, Fluido o Sempre</string>
     <string name="quality_filters_desc">Escludi fasce di qualità su questo dispositivo</string>

@@ -5429,9 +5429,12 @@ class HomeViewModel @Inject constructor(
         )
     }
 
-    private fun requestHeroTrailer(item: MediaItem) {
+    /** The Home billboard asked for this title's trailer (Menu): fetch it whatever autoplay says. */
+    fun requestHeroTrailerNow(item: MediaItem) = requestHeroTrailer(item, force = true)
+
+    private fun requestHeroTrailer(item: MediaItem, force: Boolean = false) {
         val state = _uiState.value
-        if (!state.trailerAutoPlay || !state.heroItem.isSameHomeHero(item) ||
+        if ((!force && !state.trailerAutoPlay) || !state.heroItem.isSameHomeHero(item) ||
             !isActionableMediaItem(item) || isIptvItem(item) || isCollectionItem(item)
         ) return
         if (state.heroTrailerKey != null) return
@@ -5456,7 +5459,7 @@ class HomeViewModel @Inject constructor(
             }
             heroTrailerCache.put(requestKey, CachedHomeTrailer(trailerKey))
             val current = _uiState.value
-            if (current.trailerAutoPlay && current.heroItem.isSameHomeHero(item) &&
+            if ((force || current.trailerAutoPlay) && current.heroItem.isSameHomeHero(item) &&
                 mediaRepository.contentLanguage == language && heroTrailerRequestKey == requestKey
             ) {
                 _uiState.value = current.copy(heroTrailerKey = trailerKey)

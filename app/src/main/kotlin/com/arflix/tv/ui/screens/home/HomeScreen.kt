@@ -272,6 +272,12 @@ internal class HomeFocusState(
     // focused from the billboard, so Down returns there instead of to a row.
     var isHeroFocused by mutableStateOf(false)
     var heroButtonIndex by mutableIntStateOf(0)
+    /** The "For you" billboard: which slide shows, and whether its trailer was asked for (Menu). */
+    var billboardSlideKey by mutableStateOf<String?>(null)
+    var billboardTrailerRequested by mutableStateOf(false)
+    /** OK went down on the billboard (and was already handled as a hold). Not state: keys only. */
+    var billboardSelectDown = false
+    var billboardSelectHandled = false
     var sidebarFocusIndex by mutableIntStateOf(initialSidebarIndex)
     var currentRowIndex by mutableIntStateOf(initialRowIndex)
     var currentItemIndex by mutableIntStateOf(initialItemIndex)
@@ -801,6 +807,7 @@ private fun HomeBackdropCrossfade(
 fun HomeScreen(
     viewModel: HomeViewModel = hiltViewModel(),
     telegramRowViewModel: TelegramHomeRowViewModel = hiltViewModel(),
+    billboardFeedViewModel: HomeBillboardFeedViewModel = hiltViewModel(),
     preloadedCategories: List<Category> = emptyList(),
     preloadedHeroItem: MediaItem? = null,
     preloadedHeroLogoUrl: String? = null,
@@ -999,40 +1006,81 @@ fun HomeScreen(
         }
     }
     // A random title per Home visit; saved so returning from Details keeps it.
-    var billboardKey by rememberSaveable(currentProfile?.id) { mutableStateOf<String?>(null) }
-    var billboardItem by remember(currentProfile?.id) { mutableStateOf<MediaItem?>(null) }
+    // The popular pick: a random title per Home visit; saved so returning from Details keeps it.
+    var popularKey by rememberSaveable(currentProfile?.id) { mutableStateOf<String?>(null) }
+    var popularPick by remember(currentProfile?.id) { mutableStateOf<MediaItem?>(null) }
+    var popularCandidates by remember(currentProfile?.id) { mutableStateOf<List<MediaItem>>(emptyList()) }
+    val isBillboardSpecialItem: (MediaItem) -> Boolean = remember(viewModel) {
+        { item -> viewModel.isIptvItem(item) || viewModel.isCollectionItem(item) || viewModel.isSportsHomeItem(item) }
+    }
     LaunchedEffect(netflixHome, displayCategories, kidsFilterState) {
         if (!netflixHome) return@LaunchedEffect
-        val candidates = netflixBillboardCandidates(displayCategories.filterNot { it.id == HOME_COMING_UP_ROW_ID }) { item ->
-            viewModel.isIptvItem(item) || viewModel.isCollectionItem(item) || viewModel.isSportsHomeItem(item)
-        }
+        val candidates = netflixBillboardCandidates(displayCategories.filterNot { it.id == HOME_COMING_UP_ROW_ID }, isBillboardSpecialItem)
         // The billboard keeps its title for the whole visit; on a kids profile that title
         // must still pass the age filter, or it is picked again from the filtered rows.
-        if (billboardItem?.let(kidsFilterState::allows) == false) {
-            billboardItem = null
-            billboardKey = null
+        if (popularPick?.let(kidsFilterState::allows) == false) {
+            popularPick = null
+            popularKey = null
         }
+        popularCandidates = candidates
         if (candidates.isEmpty()) return@LaunchedEffect
-        val restored = billboardItem ?: billboardKey?.let { key -> candidates.firstOrNull { homeRowItemKey(it) == key } }
+        val restored = popularPick ?: popularKey?.let { key -> candidates.firstOrNull { homeRowItemKey(it) == key } }
         // A new visit shows a title from the top of the day that recent visits did not show.
         val selected = stableNetflixBillboard(restored, candidates) { list ->
             chooseNetflixBillboard(list, NetflixBillboardHistory.read(context, currentProfile?.id)).also {
                 NetflixBillboardHistory.record(context, currentProfile?.id, homeRowItemKey(it))
             }
         }
-        billboardItem = selected
-        billboardKey = selected?.let(::homeRowItemKey)
+        popularPick = selected
+        popularKey = selected?.let(::homeRowItemKey)
     }
+    // The "For you" mix: the kinds the user chose, filled from Home's rows, followed teams'
+    // games and news headlines. Kids profiles get titles only.
+    val billboardConfig by remember(context) { HomeBillboardPrefs.config(context) }.collectAsStateWithLifecycle()
+    val billboardShowsExtras = netflixHome && !kidsFilterState.isActive
+    LaunchedEffect(billboardShowsExtras, billboardConfig) {
+        billboardFeedViewModel.setActive(
+            teams = billboardShowsExtras && HomeBillboardKind.TEAM in billboardConfig.enabled,
+            news = billboardShowsExtras && HomeBillboardKind.NEWS in billboardConfig.enabled &&
+                !com.arflix.tv.ui.components.KidsNavigation.hideLiveTv
+        )
+    }
+    val billboardGames by billboardFeedViewModel.games.collectAsStateWithLifecycle()
+    val billboardHeadlines by billboardFeedViewModel.headlines.collectAsStateWithLifecycle()
+    val billboardSlides = remember(
+        netflixHome, billboardConfig, displayCategories, popularPick, popularCandidates, billboardGames, billboardHeadlines,
+        homeWatchlistItems, kidsFilterState
+    ) {
+        if (!netflixHome) return@remember emptyList<NetflixBillboardSlide>()
+        val popular = listOfNotNull(popularPick) + popularCandidates.filter { it.isSameHomeHero(popularPick).not() }.take(8)
+        buildHomeBillboardSlides(
+            config = billboardConfig,
+            categories = displayCategories,
+            popular = popular,
+            games = if (kidsFilterState.isActive) emptyList() else billboardGames,
+            headlines = if (kidsFilterState.isActive) emptyList() else billboardHeadlines,
+            watchlist = homeWatchlistItems,
+            isSpecialItem = isBillboardSpecialItem
+        )
+    }
+    // The slide on screen is kept by key, so late slides (a game, the news) never move it.
+    val billboardSlideIndex = focusState.billboardSlideKey
+        ?.let { key -> billboardSlides.indexOfFirst { it.key == key } }
+        ?.takeIf { it >= 0 } ?: 0
+    val billboardSlide = billboardSlides.getOrNull(billboardSlideIndex)
+    // The title the billboard shows: the slide's, or no title for a game or story slide.
+    val billboardItem: MediaItem? = if (billboardSlides.isEmpty()) null else billboardSlide?.item
+    val billboardKey = billboardItem?.let(::homeRowItemKey)
     // Home finished loading and no row offers a billboard title: collapse the billboard
     // and move focus off it, or Home opens on an empty black box that Up can't return to.
     // Addon rows (the last billboard fallback) can land after Home reports loaded, so
     // give them a grace period, and hand focus back if a title arrives before any input.
     var billboardHidden by remember(currentProfile?.id) { mutableStateOf(false) }
     val billboardLoading = uiState.isLoading || uiState.isInitialLoad
-    LaunchedEffect(focusState, netflixHome, billboardItem != null, billboardLoading) {
+    LaunchedEffect(focusState, netflixHome, billboardSlides.isNotEmpty(), billboardLoading) {
         updateNetflixBillboardVisibility(
             enabled = netflixHome,
-            hasCandidate = billboardItem != null,
+            hasCandidate = billboardSlides.isNotEmpty(),
             isLoading = billboardLoading,
             wasHidden = billboardHidden,
             focusState = focusState,
@@ -1124,9 +1172,14 @@ fun HomeScreen(
             !viewModel.isSportsHomeItem(focusedHomeItem)
     }
 
+    // The billboard's trailer plays only when asked for (Menu): an autoplaying trailer made the
+    // step down to the first row stutter, and it played over every visit.
+    LaunchedEffect(focusState.billboardTrailerRequested, billboardKey) {
+        if (focusState.billboardTrailerRequested) billboardItem?.let { viewModel.requestHeroTrailerNow(it) }
+    }
     val billboardTrailerKey = uiState.heroTrailerKey.takeIf {
         // Only while the billboard itself has focus: the top bar above it stops the trailer.
-        netflixHome && uiState.trailerAutoPlay && !homeOverlayOpen && focusState.isHeroFocused &&
+        netflixHome && focusState.billboardTrailerRequested && !homeOverlayOpen && focusState.isHeroFocused &&
             !focusState.isSidebarFocused && billboardItem != null && uiState.heroItem.isSameHomeHero(billboardItem)
     }
 
@@ -1707,7 +1760,10 @@ fun HomeScreen(
                     featuredOverview = displayHeroOverview,
                     channelPreviewPlayer = heroExoPlayer?.takeIf { isHeroIptv },
                     channelPreviewItem = displayHeroItem?.takeIf { isHeroIptv },
-                    billboardHidden = billboardHidden
+                    billboardHidden = billboardHidden,
+                    billboardSlides = billboardSlides,
+                    billboardSlideIndex = billboardSlideIndex,
+                    clockFormat = uiState.clockFormat
                 )
             } else null,
             onBillboardOpen = { item, play ->
@@ -1717,6 +1773,17 @@ fun HomeScreen(
                     item.nextEpisode?.episodeNumber.takeIf { play },
                     play
                 )
+            },
+            onBillboardSlideOpen = { slide ->
+                slide.game?.let { game ->
+                    // Live TV plays the game on a channel a reminder found, else opens Sports on it.
+                    billboardFeedViewModel.sportsPreferences.requestSwitch(game.switchRequest())
+                    onNavigateToTv(null, null)
+                }
+                slide.article?.let { article ->
+                    com.arflix.tv.ui.components.NewsNavigation.pendingArticle = article
+                    com.arflix.tv.ui.components.NewsNavigation.open()
+                }
             },
             reserveTrailerSpace = reserveTrailerSpace,
             featuredTrailerDelayMs = uiState.trailerDelaySeconds * 1000L,
@@ -2855,6 +2922,7 @@ internal fun HomeInputLayer(
     featuredTrailerVolume: Float = 0f,
     netflix: NetflixHomeContent? = null,
     onBillboardOpen: (item: MediaItem, play: Boolean) -> Unit = { _, _ -> },
+    onBillboardSlideOpen: (NetflixBillboardSlide) -> Unit = {},
     onOpenContextMenu: (MediaItem, Boolean) -> Unit,
 ) {
     val focusRequester = remember { FocusRequester() }
@@ -2870,7 +2938,7 @@ internal fun HomeInputLayer(
     val returnHomeToStart by rememberUpdatedState {
         selectPressedInHome = false
         selectDownAtMs = 0L
-        focusState.returnToStart(categories, SystemClock.elapsedRealtime(), netflix?.billboardItem != null)
+        focusState.returnToStart(categories, SystemClock.elapsedRealtime(), netflix?.hasBillboard == true)
     }
 
     fun shortBack() {
@@ -2880,7 +2948,7 @@ internal fun HomeInputLayer(
             onExitApp()
         } else {
             focusState.recordSelection(categories)
-            if (netflix?.billboardItem != null && !focusState.isHeroFocused) {
+            if (netflix?.hasBillboard == true && !focusState.isHeroFocused) {
                 focusState.isHeroFocused = true
                 focusState.heroButtonIndex = 0
             } else focusState.isSidebarFocused = true
@@ -3069,7 +3137,8 @@ internal fun HomeInputLayer(
                     categories = categories,
                     isRtl = isRtl,
                     onBillboardOpen = onBillboardOpen,
-                    onOpenContextMenu = onOpenContextMenu
+                    onOpenContextMenu = onOpenContextMenu,
+                    onBillboardSlideOpen = onBillboardSlideOpen
                 )?.let { netflixHandled ->
                     selectPressedInHome = false
                     selectDownAtMs = 0L
