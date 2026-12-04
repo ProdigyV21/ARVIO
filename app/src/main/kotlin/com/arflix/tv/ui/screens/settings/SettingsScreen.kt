@@ -3506,7 +3506,8 @@ fun SettingsScreen(
                     viewModel.setContentLanguage(code)
                     showContentLanguagePicker = false
                 },
-                onDismiss = { showContentLanguagePicker = false }
+                onDismiss = { showContentLanguagePicker = false },
+                optionLabel = { it },
             )
         }
 
@@ -13328,7 +13329,8 @@ private fun SubtitlePickerModal(
     focusedIndex: Int,
     onFocusChange: (Int) -> Unit,
     onSelect: (String) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    optionLabel: @Composable (String) -> String = { localizeSettingValue(it) },
 ) {
     val focusRequester = remember { FocusRequester() }
     val listState = rememberLazyListState()
@@ -13425,7 +13427,7 @@ private fun SubtitlePickerModal(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = option,
+                                text = optionLabel(option),
                                 style = ArflixTypography.body,
                                 color = if (isFocused) TextPrimary else TextSecondary,
                                 modifier = Modifier.weight(1f)

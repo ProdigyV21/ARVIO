@@ -23,10 +23,12 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import com.arflix.tv.R
 import kotlinx.coroutines.flow.first
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -35,7 +37,7 @@ internal fun PlaylistDropdown(providers: List<TvProviderFilter>, selectedId: Str
     onSelect: (String) -> Unit, requester: FocusRequester, onUp: () -> Unit, onDown: () -> Unit) {
     var open by remember { mutableStateOf(false) }
     var focused by remember { mutableStateOf(false) }
-    val label = providers.firstOrNull { it.id == selectedId }?.label ?: "All playlists"
+    val label = providers.firstOrNull { it.id == selectedId }?.label ?: stringResource(R.string.live_all_playlists)
     Row(Modifier.fillMaxWidth().height(34.dp).focusRequester(requester)
         .onFocusChanged { focused = it.isFocused }
         .onPreviewKeyEvent { event ->
