@@ -17,6 +17,7 @@ import androidx.lifecycle.viewModelScope
 import com.arflix.tv.R
 import com.arflix.tv.server.AiKeyConfigServer
 import com.arflix.tv.ui.screens.player.SubtitleFontOption
+import com.arflix.tv.ui.screens.player.SubtitlePlacementPrefs
 import com.arflix.tv.ui.screens.player.subtitles.SubtitleAiModel
 import com.arflix.tv.util.AppLogger
 import com.arflix.tv.util.Constants
@@ -2369,7 +2370,12 @@ class SettingsViewModel @Inject constructor(
 
     fun cycleSubtitleSize() {
         val next = when (_uiState.value.subtitleSize) { "Small" -> "Medium"; "Medium" -> "Large"; "Large" -> "Extra Large"; else -> "Small" }
-        preferenceWriter.save(subtitleSizeKey(), next, { it.subtitleSize }, { state, value -> state.copy(subtitleSize = value) })
+        // Keep the numeric alias in sync with the named preset so direct numeric readers (such
+        // as LegacySubtitleAppearance) match and cycling away and back does not revive an older tweak.
+        val numericKey = profileManager.profileIntKey("subtitle_size_pct")
+        val percent = SubtitlePlacementPrefs.defaultSizePct(next)
+        preferenceWriter.save(subtitleSizeKey(), next, { it.subtitleSize }, { state, value -> state.copy(subtitleSize = value) },
+            editRelated = { it[numericKey] = percent })
     }
 
     fun cycleSubtitleColor() {
@@ -2379,7 +2385,11 @@ class SettingsViewModel @Inject constructor(
 
     fun cycleSubtitleOffset() {
         val next = when (_uiState.value.subtitleOffset) { "Bottom" -> "Low"; "Low" -> "Medium"; "Medium" -> "High"; else -> "Bottom" }
-        preferenceWriter.save(subtitleOffsetKey(), next, { it.subtitleOffset }, { state, value -> state.copy(subtitleOffset = value) })
+        // Same as size: keep the numeric vertical position aligned with the named preset.
+        val numericKey = profileManager.profileIntKey("subtitle_vertical_pct")
+        val percent = SubtitlePlacementPrefs.defaultVerticalPct(next)
+        preferenceWriter.save(subtitleOffsetKey(), next, { it.subtitleOffset }, { state, value -> state.copy(subtitleOffset = value) },
+            editRelated = { it[numericKey] = percent })
     }
 
     fun cycleSubtitleStyle() {
