@@ -161,6 +161,8 @@ private const val NETFLIX_COLLAPSE_SETTLE_MS = 80
 /** Resting row titles draw at 17sp of the focused row's 20sp. */
 /** Focus scale and description fade: short, so a held key never queues animations. */
 private const val NETFLIX_FOCUS_MS = 180
+/** Zoom of the in-card trailer, past the letterbox bars most trailers carry. */
+private const val NETFLIX_CARD_TRAILER_ZOOM = 1.3f
 /** Height every row reserves under its cards for the focused title's description. */
 private val NETFLIX_DESCRIPTION_SLOT = 68.dp
 
@@ -1141,6 +1143,24 @@ private fun NetflixContentRow(
     // right then recomposes only the card losing focus and the one gaining it, not every card.
     val focusIndex = rememberUpdatedState(if (isCurrentRow) focusedItemIndex else -1)
     val latestTrailerKey = rememberUpdatedState(trailerKey)
+    // The wide pictures of the cards that can open next are decoded ahead, so an opening card
+    // reveals its backdrop instead of black beside the poster.
+    val prefetchContext = LocalContext.current
+    val prefetchDensity = LocalDensity.current
+    LaunchedEffect(restingPoster, isCurrentRow, if (isCurrentRow) focusedItemIndex else restingItemIndex, items) {
+        if (!restingPoster) return@LaunchedEffect
+        val center = if (isCurrentRow) focusedItemIndex else restingItemIndex
+        // A resting row only needs the card it opens on; the focused row its neighbours too.
+        val indices = if (isCurrentRow) listOf(center, center + 1, center - 1, center + 2) else listOf(center)
+        if (isCurrentRow) delay(NETFLIX_RAIL_MORPH_MS.toLong())
+        val loader = prefetchContext.imageLoader
+        val wide = bigCardHeight * (16f / 9f)
+        indices.forEach { index ->
+            val item = items.getOrNull(index)?.takeUnless { it.isPlaceholder } ?: return@forEach
+            val raw = netflixWideArt(item, isContinueWatching) ?: return@forEach
+            loader.enqueue(netflixArtworkRequest(prefetchContext, prefetchDensity, item, raw, true, wide, bigCardHeight))
+        }
+    }
     val latestHoldingState = rememberUpdatedState(holdingHorizontal)
 
     // The focused poster opens into a wide card. Every card keeps its poster-sized slot in the
@@ -1704,14 +1724,24 @@ private fun NetflixFeaturedCard(
                         modifier = Modifier.fillMaxSize()
                     )
                 }
+                var trailerPlaying by remember(trailerKey) { mutableStateOf(false) }
                 if (trailerKey != null) {
                     TrailerPlayer(
                         youtubeKey = trailerKey,
                         delayMs = startDelayMs,
                         volume = trailerVolume,
-                        modifier = Modifier.fillMaxSize()
+                        onPlayingChanged = { trailerPlaying = it },
+                        // Most trailers are letterboxed inside a 16:9 frame: zoom past the
+                        // black bars so the video fills the card.
+                        modifier = Modifier.fillMaxSize().graphicsLayer {
+                            scaleX = NETFLIX_CARD_TRAILER_ZOOM
+                            scaleY = NETFLIX_CARD_TRAILER_ZOOM
+                        }
                     )
                 }
+                // The trailer carries its own title cards: the logo steps aside while it plays.
+                val titleAlpha = animateFloatAsState(if (trailerPlaying) 0f else 1f,
+                    tween(400), label = "netflixCardTitleAlpha")
                 Box(
                     Modifier
                         .fillMaxSize()
@@ -1728,6 +1758,7 @@ private fun NetflixFeaturedCard(
                         modifier = Modifier
                             .align(Alignment.BottomStart)
                             .padding(start = 16.dp, bottom = if (showProgress) 22.dp else 16.dp)
+                            .graphicsLayer { alpha = titleAlpha.value }
                             .testTag("netflix_logo_${item.mediaType}_${item.id}")
                     )
                 } else {
@@ -1745,6 +1776,7 @@ private fun NetflixFeaturedCard(
                             .align(Alignment.BottomStart)
                             .padding(start = 16.dp, bottom = 16.dp)
                             .fillMaxWidth(0.6f)
+                            .graphicsLayer { alpha = titleAlpha.value }
                     )
                 }
                 if (showProgress) {
