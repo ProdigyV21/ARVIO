@@ -114,7 +114,9 @@ import coil.compose.AsyncImagePainter
 import coil.compose.rememberAsyncImagePainter
 import coil.request.ImageRequest
 import coil.size.Precision
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.collectLatest
 import com.arflix.tv.R
 import com.arflix.tv.data.model.Category
@@ -157,8 +159,6 @@ private const val HOME_ROW_LOAD_AHEAD_ITEMS = 12
 /** Margin past the vertical scroll before a row that left through the top collapses. */
 private const val NETFLIX_COLLAPSE_SETTLE_MS = 80
 /** Resting row titles draw at 17sp of the focused row's 20sp. */
-/** Focus grows a card by this factor in its graphics layer; the layout never changes. */
-private const val NETFLIX_FOCUS_SCALE = 1.08f
 /** Focus scale and description fade: short, so a held key never queues animations. */
 private const val NETFLIX_FOCUS_MS = 180
 /** Height every row reserves under its cards for the focused title's description. */
@@ -1140,6 +1140,46 @@ private fun NetflixContentRow(
     // Read by each card through derivedStateOf, not captured by the item lambda: a step left or
     // right then recomposes only the card losing focus and the one gaining it, not every card.
     val focusIndex = rememberUpdatedState(if (isCurrentRow) focusedItemIndex else -1)
+    val latestTrailerKey = rememberUpdatedState(trailerKey)
+    val latestHoldingState = rememberUpdatedState(holdingHorizontal)
+
+    // The focused poster opens into a wide card. Every card keeps its poster-sized slot in the
+    // rail's layout: the wide card is measured once at its full width, drawn past its slot and
+    // revealed through a clip, and the cards after it slide right by the same amount in their
+    // graphics layers. One open and one closing card are animated with two floats that only the
+    // draw phase reads, so the row is never re-measured while a card opens or closes.
+    val expands = restingPoster
+    val wideWidth = bigCardHeight * (16f / 9f)
+    val density = LocalDensity.current
+    val extraPx = with(density) { (wideWidth - cardWidth).toPx() }
+    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val openIndex = remember { mutableIntStateOf(-1) }
+    val closingIndex = remember { mutableIntStateOf(-1) }
+    val openProgress = remember { Animatable(0f) }
+    val closingProgress = remember { Animatable(0f) }
+    // While Left/Right is held the rail glides at one slot per step; the card opens on release.
+    val targetOpen = if (expands && isCurrentRow && !holdingHorizontal &&
+        items.getOrNull(focusedItemIndex)?.isPlaceholder == false
+    ) focusedItemIndex else -1
+    LaunchedEffect(targetOpen) {
+        if (targetOpen == openIndex.intValue) return@LaunchedEffect
+        val previous = openIndex.intValue
+        val previousProgress = openProgress.value
+        openIndex.intValue = targetOpen
+        openProgress.snapTo(0f)
+        if (previous >= 0 && previousProgress > 0f) {
+            closingIndex.intValue = previous
+            closingProgress.snapTo(previousProgress)
+        }
+        val spec = tween<Float>(NETFLIX_RAIL_MORPH_MS, easing = NetflixMotionEasing)
+        coroutineScope {
+            launch {
+                closingProgress.animateTo(0f, spec)
+                closingIndex.intValue = -1
+            }
+            if (targetOpen >= 0) launch { openProgress.animateTo(1f, spec) }
+        }
+    }
 
     Column(modifier = Modifier.padding(bottom = 6.dp)
         .netflixRowRenderCache(cacheInactiveRow && cacheSettled, renderCacheReady)
@@ -1152,15 +1192,14 @@ private fun NetflixContentRow(
                 shadow = NetflixTextShadow
             ),
             color = Color.White,
-            // Room for the focused card to grow upwards without covering the title.
-            modifier = Modifier.padding(start = startPadding, bottom = 8.dp + cardHeight * ((NETFLIX_FOCUS_SCALE - 1f) / 2f))
+            modifier = Modifier.padding(start = startPadding, bottom = 8.dp)
         )
         LazyRow(
             state = rowState,
             modifier = Modifier.testTag("home_rail_${category.id}"),
             userScrollEnabled = false,
-            contentPadding = PaddingValues(start = startPadding, end = cardWidth * 4),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            contentPadding = PaddingValues(start = startPadding, end = wideWidth + cardWidth * 2),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.Top
         ) {
             itemsIndexed(
@@ -1176,52 +1215,66 @@ private fun NetflixContentRow(
                 val onClick = remember(item) { { latestOnItemClick(item) } }
                 val hasFocus by remember(index) { derivedStateOf { focusIndex.value == index } }
                 val focused = hasFocus && !item.isPlaceholder
-                // A channel keeps its live card (and the shared preview surface) while focused.
-                val channelCard = focused && !holdingHorizontal && item.isIptvChannel()
-                val scale = animateFloatAsState(
-                    if (focused) NETFLIX_FOCUS_SCALE else 1f,
-                    tween(NETFLIX_FOCUS_MS, easing = NetflixMotionEasing), label = "netflixCardFocus"
-                )
-                val landscape = !restingPoster
+                val isOpen by remember(index) { derivedStateOf { openIndex.intValue == index } }
+                val isClosing by remember(index) { derivedStateOf { closingIndex.intValue == index } }
+                val wide = isOpen || isClosing
                 // A portrait card shows the title's poster. Continue Watching keeps the middle of
                 // its episode still, and a title without a poster falls back to its wide artwork.
+                val landscape = !restingPoster
                 val usePoster = !landscape && !isContinueWatching && item.image.isNotBlank()
                 val sharedArt = !item.isPlaceholder && !usePoster && sharesWideArt(category, item, isContinueWatching)
-                val artLandscape = landscape || sharedArt
+                // The open card blends from its poster to its wide picture while it opens, and
+                // back while it closes. Both are decoded once at the wide box covering the card.
+                val artLandscape = landscape || sharedArt || isOpen
                 val artwork = if (item.isPlaceholder) null else rememberNetflixArtwork(
-                    item, artLandscape, cardWidth, cardHeight, isContinueWatching)
+                    item, artLandscape,
+                    if (artLandscape) wideWidth else cardWidth, cardHeight, isContinueWatching)
                 Box(
                     Modifier
-                        .zIndex(if (focused) 1f else 0f)
-                        // Focus is drawn, never laid out: the card scales in its own layer.
+                        .zIndex(if (wide) 1f else 0f)
+                        .size(cardWidth, cardHeight)
+                        // Cards after an opening or closing card slide by the part of it that is
+                        // open: a transform, never a layout change.
                         .graphicsLayer {
-                            scaleX = scale.value
-                            scaleY = scale.value
+                            if (!expands) return@graphicsLayer
+                            var shift = 0f
+                            val open = openIndex.intValue
+                            if (open in 0 until index) shift += openProgress.value
+                            val closing = closingIndex.intValue
+                            if (closing in 0 until index) shift += closingProgress.value
+                            translationX = shift * extraPx * (if (isRtl) -1f else 1f)
                         }
                         .testTag("netflix_morph_${item.mediaType}_${item.id}")
                 ) {
-                    Box(
-                        Modifier
-                            .size(cardWidth, cardHeight)
-                            .then(if (focused && !channelCard) Modifier.netflixFocusRing() else Modifier),
-                        propagateMinConstraints = true
-                    ) {
-                        if (channelCard) {
+                    if (wide) {
+                        val progress = if (isOpen) openProgress else closingProgress
+                        val trailer = if (isOpen && !latestHoldingState.value) latestTrailerKey.value else null
+                        Box(
+                            Modifier
+                                .netflixWideSlot(wideWidth, cardHeight)
+                                .netflixReveal(cardWidth, wideWidth, progress::value, ring = isOpen)
+                        ) {
                             NetflixFeaturedCard(
                                 item = item,
                                 logoUrl = cardLogoUrls["${item.mediaType}_${item.id}"],
-                                width = cardWidth,
+                                width = wideWidth,
                                 height = cardHeight,
                                 showProgress = isContinueWatching,
-                                // A channel card shows its live preview, never a trailer. Not reading
-                                // the per-title trailer key keeps this lambda stable across steps.
-                                trailerKey = null,
-                                trailerDelayMs = 0L,
-                                trailerVolume = 0f,
-                                onChannelCardPlaced = onChannelCardPlaced,
+                                trailerKey = trailer,
+                                trailerDelayMs = trailerDelayMs,
+                                trailerVolume = trailerVolume,
+                                // A closing card must not move the channel preview.
+                                onChannelCardPlaced = if (isOpen) onChannelCardPlaced else { _ -> },
                                 artworkPainter = artwork
                             )
-                        } else {
+                        }
+                    } else {
+                        Box(
+                            Modifier
+                                .matchParentSize()
+                                .then(if (focused) Modifier.netflixFocusRing() else Modifier),
+                            propagateMinConstraints = true
+                        ) {
                             MediaCard(
                                 item = item,
                                 width = cardWidth,
@@ -1239,10 +1292,10 @@ private fun NetflixContentRow(
                                 onClick = onClick
                             )
                         }
-                    }
-                    if (sharedArt && !landscape) {
-                        // The slice rarely shows the title, so the card carries its clear logo.
-                        NetflixSliceTitle(item, cardLogoUrls["${item.mediaType}_${item.id}"], Modifier.matchParentSize())
+                        if (sharedArt && !landscape) {
+                            // The slice rarely shows the title, so the card carries its clear logo.
+                            NetflixSliceTitle(item, cardLogoUrls["${item.mediaType}_${item.id}"], Modifier.matchParentSize())
+                        }
                     }
                     if (isRanked && index < 10 && !item.isPlaceholder) {
                         TopRankRibbon(
@@ -1302,10 +1355,63 @@ private fun NetflixContentRow(
                 upcomingDate = descriptionItem.releaseDate.takeIf { category.id == HOME_COMING_UP_ROW_ID },
                 modifier = Modifier
                     .padding(start = startPadding + 4.dp, end = startPadding, top = 12.dp)
-                    .widthIn(max = 720.dp)
+                    // Spans the open card and the next poster, so the overview is not cut at the card edge.
+                    .widthIn(max = bigCardHeight * (16f / 9f) + bigCardHeight * (2f / 3f) + 12.dp)
                     .fillMaxWidth()
             )
         }
+    }
+}
+
+/** Measures the open card at its full [width] but takes only the poster slot in the rail; it draws past the slot. */
+private fun Modifier.netflixWideSlot(width: Dp, height: Dp): Modifier =
+    layout { measurable, constraints ->
+        val w = width.roundToPx()
+        val h = height.roundToPx()
+        val placeable = measurable.measure(Constraints.fixed(w, h))
+        // The slot keeps the poster's width; in right-to-left the card opens towards the left.
+        layout(constraints.maxWidth, h) { placeable.placeRelative(0, 0) }
+    }
+
+/**
+ * Reveals [closedWidth]..[openWidth] of the card as [progress] goes 0..1, through a clip in the
+ * card's own graphics layer, and draws the focus ring around the revealed part. Only the draw
+ * phase reads [progress], so opening never re-measures anything.
+ */
+private fun Modifier.netflixReveal(closedWidth: Dp, openWidth: Dp, progress: () -> Float, ring: Boolean): Modifier =
+    graphicsLayer {
+        val closed = closedWidth.toPx()
+        val revealed = closed + (openWidth.toPx() - closed) * progress().coerceIn(0f, 1f)
+        val radius = 10.dp.toPx()
+        clip = true
+        shape = NetflixRevealShape(revealed, radius)
+    }.drawWithContent {
+        drawContent()
+        if (!ring) return@drawWithContent
+        val closed = closedWidth.toPx()
+        val revealed = closed + (openWidth.toPx() - closed) * progress().coerceIn(0f, 1f)
+        val stroke = 2.dp.toPx()
+        val left = if (layoutDirection == LayoutDirection.Rtl) size.width - revealed else 0f
+        drawRoundRect(
+            Color.White,
+            androidx.compose.ui.geometry.Offset(left + stroke / 2f, stroke / 2f),
+            androidx.compose.ui.geometry.Size(revealed - stroke, size.height - stroke),
+            androidx.compose.ui.geometry.CornerRadius(10.dp.toPx() - stroke / 2f),
+            style = androidx.compose.ui.graphics.drawscope.Stroke(stroke)
+        )
+    }
+
+/** A rounded rectangle [width] wide from the card's start edge. */
+private class NetflixRevealShape(private val width: Float, private val radius: Float) : androidx.compose.ui.graphics.Shape {
+    override fun createOutline(
+        size: Size, layoutDirection: LayoutDirection, density: androidx.compose.ui.unit.Density
+    ): androidx.compose.ui.graphics.Outline {
+        val w = width.coerceAtMost(size.width)
+        val left = if (layoutDirection == LayoutDirection.Rtl) size.width - w else 0f
+        return androidx.compose.ui.graphics.Outline.Rounded(
+            androidx.compose.ui.geometry.RoundRect(left, 0f, left + w, size.height,
+                androidx.compose.ui.geometry.CornerRadius(radius))
+        )
     }
 }
 
@@ -1577,7 +1683,7 @@ private fun NetflixFeaturedCard(
         modifier = Modifier
             .width(width)
             .height(height)
-            .netflixFocusRing()
+            // The rail's reveal draws the focus ring around the open part of the card.
             .clip(RoundedCornerShape(10.dp))
             .background(Color.Black)
             .testTag("netflix_card_${item.mediaType}_${item.id}")
