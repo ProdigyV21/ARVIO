@@ -10,11 +10,14 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
@@ -24,7 +27,15 @@ import kotlin.math.roundToInt
 internal val LocalLiveDrawerTranslation = staticCompositionLocalOf<() -> Float> { { 0f } }
 internal val LocalLiveDrawerVisible = staticCompositionLocalOf { true }
 
-/** Measure once per toggle; only render layers move during the animation. */
+/**
+ * Measure once per toggle; only render layers move during the animation.
+ *
+ * [cacheContentWhileSidebarFocused]: while the sidebar holds focus, keep the content pane in its
+ * own offscreen layer. Stepping through the categories then redraws only the sidebar; the pane
+ * is composited from the cached layer instead of replaying all its draw operations every
+ * frame (the Sports page cost 57-73 ms of RenderThread time per frame on a TCL TV). The live
+ * video is a PlayerView placed above this workspace, so it is not part of the cached layer.
+ */
 @Composable
 internal fun LiveDrawerWorkspace(
     expanded: Boolean,
@@ -32,6 +43,7 @@ internal fun LiveDrawerWorkspace(
     content: @Composable () -> Unit,
     contentKey: String = "guide",
     sidebarWidth: androidx.compose.ui.unit.Dp = LiveDims.SidebarExpanded,
+    cacheContentWhileSidebarFocused: Boolean = true,
 ) {
     val destinations = rememberSaveableStateHolder()
     val progress = animateFloatAsState(
@@ -41,12 +53,13 @@ internal fun LiveDrawerWorkspace(
     )
     val visible by remember(expanded) { derivedStateOf { expanded || progress.value > 0f } }
     val measuredSidebarWidth = remember { mutableIntStateOf(0) }
+    val sidebarFocused = remember { mutableStateOf(false) }
     val target = if (expanded) 1f else 0f
     val density = androidx.compose.ui.platform.LocalDensity.current
     val sidebarPixels = with(density) { sidebarWidth.toPx() }
     Layout(modifier = Modifier.fillMaxSize().clipToBounds(), content = {
         CompositionLocalProvider(LocalLiveDrawerVisible provides visible) {
-            Box(Modifier.fillMaxSize()) { sidebar() }
+            Box(Modifier.fillMaxSize().onFocusChanged { sidebarFocused.value = it.hasFocus }) { sidebar() }
         }
         CompositionLocalProvider(LocalLiveDrawerTranslation provides { measuredSidebarWidth.intValue * (progress.value - target) }) {
             Box(Modifier.fillMaxSize()) {
@@ -66,6 +79,11 @@ internal fun LiveDrawerWorkspace(
             }
             body.placeRelativeWithLayer(reserved, 0) {
                 translationX = direction * (sideWidth * progress.value - reserved)
+                compositingStrategy = if (cacheContentWhileSidebarFocused && sidebarFocused.value) {
+                    CompositingStrategy.Offscreen
+                } else {
+                    CompositingStrategy.Auto
+                }
             }
         }
     }
