@@ -2320,7 +2320,7 @@ fun LiveTvScreen(
             if (state.snapshot.loadedAt.toEpochMilli() > 0L) {
                 var stages = ""
                 val found = runCatching {
-                    withContext(Dispatchers.IO) {
+                    withContext(Dispatchers.IO + com.arflix.tv.util.BackgroundThreadPriority) {
                         val raw = SPORTS_NETWORKS.flatMap { it.prefixes }.distinct().flatMap { prefix ->
                             viewModel.iptvRepository.pagedSearchChannels(prefix, 60)
                         }.distinctBy { it.id }
