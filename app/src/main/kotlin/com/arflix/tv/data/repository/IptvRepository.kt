@@ -4252,8 +4252,9 @@ class IptvRepository @Inject constructor(
     fun visitStoredChannelLabels(playlistId: String?, visitor: (String, String, String) -> Unit) =
         channelStore.visitLabels(currentEpgIndexKey, playlistId, visitor)
 
-    fun cachedGuideChannelIds(startMs: Long, endMs: Long): Set<String> =
-        epgIndex.channelIdsInWindow(currentEpgIndexKey, startMs, endMs)
+    fun cachedGuideChannelIds(startMs: Long, endMs: Long,
+        cancellation: android.os.CancellationSignal? = null): Set<String> =
+        epgIndex.channelIdsInWindow(currentEpgIndexKey, startMs, endMs, cancellation)
 
     fun visitCachedGuideWindow(channelIds: Set<String>, startMs: Long, endMs: Long,
         visitor: (String, IptvProgram) -> Unit) =

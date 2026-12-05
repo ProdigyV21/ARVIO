@@ -2158,14 +2158,20 @@ fun LiveTvScreen(
                     var indexedIds = emptySet<String>()
                     var guideReady = false
                     val hasInMemoryGuide = guide.values.any { it.now != null || it.next != null || it.later != null || it.upcoming.isNotEmpty() }
+                    lane.adjust()
                     // The large-list guide is imported asynchronously. Give the index a
                     // short window to become readable instead of treating its first empty
                     // read as a definitive "no sports" result.
                     for (attempt in 0 until 4) {
-                        indexedIds = viewModel.iptvRepository.cachedGuideChannelIds(
-                            scanNow,
-                            scanNow + 48 * 60 * 60_000L,
-                        )
+                        // One long SQLite query: interrupted when the scan is cancelled (a
+                        // new playlist snapshot restarts it), so two never run side by side.
+                        indexedIds = withSqliteCancellation { signal ->
+                            viewModel.iptvRepository.cachedGuideChannelIds(
+                                scanNow,
+                                scanNow + 48 * 60 * 60_000L,
+                                signal,
+                            )
+                        }
                         if (!shouldWaitForSportsGuide(
                                 indexedGuideChannelCount = indexedIds.size,
                                 inMemoryGuideChannelCount = if (hasInMemoryGuide) 1 else 0,
@@ -2174,9 +2180,8 @@ fun LiveTvScreen(
                             guideReady = true
                             break
                         }
-                        if (attempt < 3) kotlinx.coroutines.delay(500L)
+                        if (attempt < 3) { lane.restore(); kotlinx.coroutines.delay(500L); lane.adjust() }
                     }
-                    lane.adjust()
                     if (!guideReady) {
                         System.err.println("[Sports-Scan] waiting for guide index; no empty schedule cached")
                         return@withContext null

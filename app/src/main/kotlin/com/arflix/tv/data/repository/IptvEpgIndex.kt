@@ -206,7 +206,8 @@ internal class IptvEpgIndex(context: Context, databaseName: String = DATABASE_NA
     }
 
     /** Channel identities with cached programmes, including XMLTV alias targets. No network. */
-    fun channelIdsInWindow(sourceKey: String, startMs: Long, endMs: Long): Set<String> {
+    fun channelIdsInWindow(sourceKey: String, startMs: Long, endMs: Long,
+        cancellation: android.os.CancellationSignal? = null): Set<String> {
         if (sourceKey.isBlank() || startMs >= endMs) return emptySet()
         // Resolve the eligible guide identities once. Correlated EXISTS caused an
         // expensive repeated scan for every alias on large provider indexes.
@@ -218,7 +219,7 @@ internal class IptvEpgIndex(context: Context, databaseName: String = DATABASE_NA
             SELECT channel_id FROM eligible WHERE channel_id NOT LIKE '@xml:%'
             UNION SELECT a.channel_id FROM epg_channel_aliases a
                 JOIN eligible p ON p.channel_id = a.guide_id WHERE a.source_key = ?
-        """, arrayOf(sourceKey, startMs.toString(), endMs.toString(), sourceKey)).use { cursor ->
+        """, arrayOf(sourceKey, startMs.toString(), endMs.toString(), sourceKey), cancellation).use { cursor ->
             buildSet { while (cursor.moveToNext()) add(cursor.getString(0)) }
         }
     }
