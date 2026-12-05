@@ -1883,6 +1883,8 @@ fun LiveTvScreen(
         mutableStateOf(false)
     }
     val latestSportsSelected by rememberUpdatedState(sportsSelected)
+    val sportsScanPacer = remember { SportsScanPacer() }
+    SideEffect { sportsScanPacer.sportsOnScreen = sportsSelected }
     // Background sports enrichment waits until the guide and player have settled, or
     // until Sports is opened, whichever comes first (see LiveSportsWorkPolicy).
     suspend fun awaitSportsWorkSlot() {
@@ -2145,6 +2147,10 @@ fun LiveTvScreen(
                 // thread: on the IO pool it kept normal-priority threads busy for minutes on
                 // 50k-channel playlists, starving the guide and the player on TV boxes.
                 val result = withContext(LiveSportsWorkPolicy.guideScanDispatcher(latestSportsSelected)) {
+                    // Started on screen, this pass would otherwise keep normal priority after
+                    // the user leaves Sports for the guide (see SportsScanPacer).
+                    val lane = sportsScanPacer.Lane()
+                    try {
                     val startedAt = android.os.SystemClock.elapsedRealtime()
                     val context = kotlinx.coroutines.currentCoroutineContext()
                     val candidateIds = linkedSetOf<String>()
@@ -2170,6 +2176,7 @@ fun LiveTvScreen(
                         }
                         if (attempt < 3) kotlinx.coroutines.delay(500L)
                     }
+                    lane.adjust()
                     if (!guideReady) {
                         System.err.println("[Sports-Scan] waiting for guide index; no empty schedule cached")
                         return@withContext null
@@ -2180,6 +2187,7 @@ fun LiveTvScreen(
                     val targetProviderId = selectedProviderId.removePrefix("source:").takeUnless { it == "all" }
                     viewModel.iptvRepository.visitStoredChannelLabels(targetProviderId) { id, name, group ->
                         context.ensureActive()
+                        lane.tick()
                         val key = PlaylistGroupKey.build(channelPlaylistId(id), group.trim())
                         if (key !in excluded && group !in excluded && (id in indexedIds || id in guide)) {
                             if (!groupSports.containsKey(group)) groupSports[group] = sportsChannelSport(group)
@@ -2204,8 +2212,9 @@ fun LiveTvScreen(
                     val events = SportsEventIndex()
                     // Kept across scans: a rescan then classifies only titles it hasn't seen.
                     val programmeResolver = sportsProgrammeResolver
-                    for (ids in candidateIds.toList().chunked(SportsGuideScanBatchSize)) {
+                    for ((chunkIndex, ids) in candidateIds.toList().chunked(SportsGuideScanBatchSize).withIndex()) {
                         kotlinx.coroutines.currentCoroutineContext().ensureActive()
+                        if (chunkIndex > 0) lane.settle() else lane.adjust()
                         val indexedStarts = hashMapOf<String, MutableSet<Long>>()
                         val memoryStarts = ids.mapNotNull { id ->
                             guide[id]?.let { id to sportsUpcomingProgrammes(it).mapTo(HashSet()) { programme -> programme.startUtcMillis } }
@@ -2216,6 +2225,7 @@ fun LiveTvScreen(
                         viewModel.iptvRepository.visitCachedGuideWindow(ids.toSet(),
                             scanNow, scanNow + 48 * 60 * 60_000L) { id, listed ->
                             context.ensureActive()
+                            lane.tick()
                             val programme = sportsListingProgramme(listed)
                             if (programme.title.isNotBlank() && programme.endUtcMillis > programme.startUtcMillis &&
                                 memoryStarts[id]?.contains(programme.startUtcMillis) == true) {
@@ -2247,6 +2257,7 @@ fun LiveTvScreen(
                     val scannedEvents = events.events()
                     System.err.println("[Sports-Scan] candidates=${candidateIds.size} events=${scannedEvents.size} elapsed=${android.os.SystemClock.elapsedRealtime() - startedAt}ms")
                     scannedEvents
+                    } finally { lane.restore() }
                 }
                 if (result == null) {
                     sportsError = true
@@ -4578,6 +4589,7 @@ fun LiveTvScreen(
                         // node and swallow everything — including KeyUp — while it is open,
                         // otherwise the row underneath navigates or opens the channel.
                         // Multiview owns every key while it is on screen.
+                        sportsScanPacer.noteKey()
                         if (multiviewOpen && !isFullScreen) return@onPreviewKeyEvent false
                         val isSelectKey = event.key == Key.DirectionCenter || event.key == Key.Enter
                         if (isSelectKey) {
