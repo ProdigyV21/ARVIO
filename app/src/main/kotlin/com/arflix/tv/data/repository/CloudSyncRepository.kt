@@ -26,6 +26,7 @@ import com.arflix.tv.util.restoreHomePresentation
 import com.arflix.tv.util.resolveAppLanguage
 import com.arflix.tv.util.IPTV_FAVORITES_ON_HOME
 import com.arflix.tv.util.AppLogger
+import com.arflix.tv.util.BackgroundThreadPriority
 import com.arflix.tv.util.ACCENT_COLOR_KEY
 import com.arflix.tv.util.OLED_BLACK_BACKGROUND_KEY
 import com.arflix.tv.util.SKIP_PROFILE_SELECTION_KEY
@@ -1168,15 +1169,15 @@ class CloudSyncRepository @Inject constructor(
     //  PUSH LOCAL STATE TO CLOUD
     // ══════════════════════════════════════════════════════════
 
-    suspend fun pushToCloud(force: Boolean = false): Result<Unit> = cloudSyncMutex.withLock {
+    suspend fun pushToCloud(force: Boolean = false): Result<Unit> = withContext(BackgroundThreadPriority) { cloudSyncMutex.withLock {
         forgetOperationRemotePayload()
         pushToCloudLocked(force = force, allowRemoteRestoreBeforePush = !force)
-    }
+    } }
 
-    suspend fun pushLocalSnapshotToCloud(): Result<Unit> = cloudSyncMutex.withLock {
+    suspend fun pushLocalSnapshotToCloud(): Result<Unit> = withContext(BackgroundThreadPriority) { cloudSyncMutex.withLock {
         forgetOperationRemotePayload()
         pushToCloudLocked(force = true, allowRemoteRestoreBeforePush = false)
-    }
+    } }
 
     private suspend fun pushToCloudLocked(
         force: Boolean = false,
@@ -1524,7 +1525,7 @@ class CloudSyncRepository @Inject constructor(
      */
     // JSON-heavy (payload parse, snapshot build): callers launch from the main thread.
     suspend fun pullFromCloud(pushPendingLocalFirst: Boolean = true): RestoreResult =
-        withContext(Dispatchers.IO) { pullFromCloudOffMain(pushPendingLocalFirst) }
+        withContext(Dispatchers.IO + BackgroundThreadPriority) { pullFromCloudOffMain(pushPendingLocalFirst) }
 
     private suspend fun pullFromCloudOffMain(pushPendingLocalFirst: Boolean): RestoreResult = cloudSyncMutex.withLock {
         forgetOperationRemotePayload()
