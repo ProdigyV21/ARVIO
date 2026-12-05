@@ -2192,7 +2192,13 @@ class TvViewModel @Inject constructor(
             kotlinx.coroutines.delay(if (markOpened || channelChanged) 0L else 220L)
             iptvRepository.saveTvSessionState(next)
             if (markOpened || channelChanged) {
-                scheduleIptvCloudSync()
+                // The recent-channel list is not urgent for other devices, and a push
+                // serialises the whole account snapshot (seconds of CPU and GC on a TV).
+                // Pushing 350 ms after every zap ran that work while the user was still
+                // moving through the guide. Mark the state dirty now, so a later sync
+                // still carries it, and push once the user has stopped zapping.
+                cloudSyncRepository.markLocalStateDirty()
+                scheduleIptvCloudSync(delayMs = TV_SESSION_CLOUD_SYNC_DELAY_MS)
             }
         }
     }
@@ -2415,10 +2421,10 @@ class TvViewModel @Inject constructor(
         }
     }
 
-    private fun scheduleIptvCloudSync() {
+    private fun scheduleIptvCloudSync(delayMs: Long = 350L) {
         iptvCloudSyncJob?.cancel()
         iptvCloudSyncJob = viewModelScope.launch(Dispatchers.IO) {
-            kotlinx.coroutines.delay(350L)
+            kotlinx.coroutines.delay(delayMs)
             val firstAttempt = runCatching { cloudSyncRepository.pushToCloud(force = true) }.getOrNull()
             if (firstAttempt?.isFailure != false) {
                 kotlinx.coroutines.delay(1_200L)
@@ -2427,6 +2433,8 @@ class TvViewModel @Inject constructor(
         }
     }
 }
+
+private const val TV_SESSION_CLOUD_SYNC_DELAY_MS = 60_000L
 
 private fun buildStartupWarmGroups(state: TvUiState): List<String> {
     if (state.channelsByGroup.isEmpty()) return emptyList()

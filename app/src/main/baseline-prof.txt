@@ -33338,6 +33338,10 @@ HSPLcom/arflix/tv/ui/screens/tv/live/LiveTvScreenKt;->**(**)**
 HSPLcom/arflix/tv/ui/screens/tv/live/EpgGridKt;->**(**)**
 HSPLcom/arflix/tv/ui/screens/tv/live/CategorySidebarKt;->**(**)**
 HSPLcom/arflix/tv/ui/screens/tv/live/**->**(**)**
+HSPLcom/arflix/tv/ui/screens/tv/*->**(**)**
+Lcom/arflix/tv/ui/screens/tv/*;
+HSPLcom/arflix/tv/ui/screens/settings/**->**(**)**
+Lcom/arflix/tv/ui/screens/settings/**;
 Lcom/arflix/tv/ui/screens/tv/live/**;
 HSPLcom/arflix/tv/ui/screens/home/**->**(**)**
 Lcom/arflix/tv/ui/screens/home/**;
