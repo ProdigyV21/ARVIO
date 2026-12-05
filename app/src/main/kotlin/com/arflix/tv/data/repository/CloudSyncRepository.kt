@@ -121,6 +121,9 @@ class CloudSyncRepository @Inject constructor(
     private val cloudSyncLocalDirtyAtKey = longPreferencesKey("cloud_sync_local_dirty_at")
     private val cloudSyncLastPushAtKey = longPreferencesKey("cloud_sync_last_push_at")
     private val cloudSyncLastAppliedAtKey = longPreferencesKey("cloud_sync_last_applied_at")
+    // "<userId>|<sha256 of the local snapshot without updatedAt>|<pushedAtMillis>" of the last
+    // successful push, so a push of an unchanged snapshot can be skipped (see pushToCloudLocked).
+    private val cloudSyncPushedSnapshotKey = stringPreferencesKey("cloud_sync_pushed_snapshot")
     // Per-field last-writer-wins support (multi-device conflict resolution). `fieldTs` maps a
     // canonical field key ("g:accentColor", "p:<profileId>:autoPlayNext") → epochMs of the last
     // LOCAL change; `fieldBase` stores the value we last stamped, so we can detect local changes by
@@ -1169,19 +1172,25 @@ class CloudSyncRepository @Inject constructor(
     //  PUSH LOCAL STATE TO CLOUD
     // ══════════════════════════════════════════════════════════
 
-    suspend fun pushToCloud(force: Boolean = false): Result<Unit> = withContext(BackgroundThreadPriority) { cloudSyncMutex.withLock {
+    /**
+     * [skipIfUnchanged]: a forced push whose local snapshot equals the one this account last
+     * pushed successfully (within [UNCHANGED_PUSH_MAX_AGE_MS]) returns success without downloading,
+     * merging and re-uploading the remote payload. Pass false for an explicit "sync now".
+     */
+    suspend fun pushToCloud(force: Boolean = false, skipIfUnchanged: Boolean = true): Result<Unit> = withContext(BackgroundThreadPriority) { cloudSyncMutex.withLock {
         forgetOperationRemotePayload()
-        pushToCloudLocked(force = force, allowRemoteRestoreBeforePush = !force)
+        pushToCloudLocked(force = force, allowRemoteRestoreBeforePush = !force, skipIfUnchanged = skipIfUnchanged)
     } }
 
     suspend fun pushLocalSnapshotToCloud(): Result<Unit> = withContext(BackgroundThreadPriority) { cloudSyncMutex.withLock {
         forgetOperationRemotePayload()
-        pushToCloudLocked(force = true, allowRemoteRestoreBeforePush = false)
+        pushToCloudLocked(force = true, allowRemoteRestoreBeforePush = false, skipIfUnchanged = false)
     } }
 
     private suspend fun pushToCloudLocked(
         force: Boolean = false,
-        allowRemoteRestoreBeforePush: Boolean = true
+        allowRemoteRestoreBeforePush: Boolean = true,
+        skipIfUnchanged: Boolean = false
     ): Result<Unit> {
         val now = System.currentTimeMillis()
         if (!force && pushFailureCount > 0) {
@@ -1223,6 +1232,24 @@ class CloudSyncRepository @Inject constructor(
                 )
             )
             return Result.failure(it)
+        }
+
+        // Nothing local changed since this account's last successful push: the remote already
+        // holds this snapshot merged with its own fields, so downloading, merging and uploading
+        // again would only repeat that (the heaviest CPU work of a sync). Only for pushes that
+        // would not restore a richer remote first; pulls keep doing that. Edits made while the
+        // snapshot was built keep the dirty flag (uploadedVersion).
+        val localSnapshotHash = if (skipIfUnchanged) localSnapshotContentHash(payload) else null
+        if (
+            skipIfUnchanged &&
+            !allowRemoteRestoreBeforePush &&
+            pushFailureCount == 0 &&
+            localSnapshotHash != null &&
+            isSnapshotAlreadyPushed(userId, localSnapshotHash)
+        ) {
+            clearLocalDirtyAfterSuccessfulPush(uploadedVersion)
+            AppLogger.breadcrumb(tag = "CloudSync", message = "push_skipped_unchanged_snapshot", severity = "info")
+            return Result.success(Unit)
         }
 
         val existingRemotePayload = loadRemotePayloadForOperation()
@@ -1313,6 +1340,7 @@ class CloudSyncRepository @Inject constructor(
         if (result.isSuccess) {
             clearLocalDirtyAfterSuccessfulPush(uploadedVersion)
             lastPushedPayloadHash = payloadHash
+            rememberPushedSnapshot(userId, localSnapshotHash ?: localSnapshotContentHash(payload))
             pushFailureCount = 0
             Log.i(TAG, "Push succeeded size=${payloadSizeBucket(effectivePayload)}")
             AppLogger.breadcrumb(
@@ -1343,6 +1371,35 @@ class CloudSyncRepository @Inject constructor(
             )
         }
         return result
+    }
+
+    private fun localSnapshotContentHash(payload: String): String? = try {
+        val canonical = JSONObject(payload).apply { remove("updatedAt") }.toString()
+        java.security.MessageDigest.getInstance("SHA-256")
+            .digest(canonical.toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it) }
+    } catch (e: Exception) {
+        if (e is kotlinx.coroutines.CancellationException) throw e
+        null
+    }
+
+    private suspend fun isSnapshotAlreadyPushed(userId: String, snapshotHash: String): Boolean {
+        val stored = context.settingsDataStore.data.first()[cloudSyncPushedSnapshotKey] ?: return false
+        val parts = stored.split('|')
+        if (parts.size != 3) return false
+        val pushedAt = parts[2].toLongOrNull() ?: return false
+        val age = System.currentTimeMillis() - pushedAt
+        return parts[0] == userId && parts[1] == snapshotHash && age in 0..UNCHANGED_PUSH_MAX_AGE_MS
+    }
+
+    private suspend fun rememberPushedSnapshot(userId: String, snapshotHash: String?) {
+        context.settingsDataStore.edit { prefs ->
+            if (snapshotHash == null) {
+                prefs.remove(cloudSyncPushedSnapshotKey)
+            } else {
+                prefs[cloudSyncPushedSnapshotKey] = "$userId|$snapshotHash|${System.currentTimeMillis()}"
+            }
+        }
     }
 
     private fun mergeRemoteGroupOrder(localPayload: String, remotePayload: String): String {
@@ -2365,3 +2422,6 @@ class CloudSyncRepository @Inject constructor(
         System.err.println("[CLOUD-SYNC] Full cloud restore applied successfully")
     }
 }
+
+/** A real push still happens at least this often, even when nothing changed locally. */
+private const val UNCHANGED_PUSH_MAX_AGE_MS = 12L * 60L * 60L * 1000L
