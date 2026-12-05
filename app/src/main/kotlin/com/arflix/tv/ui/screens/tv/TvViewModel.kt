@@ -2191,13 +2191,12 @@ class TvViewModel @Inject constructor(
         tvSessionSaveJob = viewModelScope.launch(Dispatchers.IO) {
             kotlinx.coroutines.delay(if (markOpened || channelChanged) 0L else 220L)
             iptvRepository.saveTvSessionState(next)
+            // The session is not urgent for other devices, and a push serialises the whole
+            // account snapshot (seconds of CPU and GC on a TV). Mark the state dirty now, so
+            // the next sync (this one, periodic or on resume) carries it, and push once the
+            // user has stopped zapping. Group and focus changes alone wait for that next sync.
+            cloudSyncRepository.markLocalStateDirty()
             if (markOpened || channelChanged) {
-                // The recent-channel list is not urgent for other devices, and a push
-                // serialises the whole account snapshot (seconds of CPU and GC on a TV).
-                // Pushing 350 ms after every zap ran that work while the user was still
-                // moving through the guide. Mark the state dirty now, so a later sync
-                // still carries it, and push once the user has stopped zapping.
-                cloudSyncRepository.markLocalStateDirty()
                 scheduleIptvCloudSync(delayMs = TV_SESSION_CLOUD_SYNC_DELAY_MS)
             }
         }

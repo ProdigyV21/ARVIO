@@ -1807,7 +1807,9 @@ class IptvRepository @Inject constructor(
                 )
             }
         }
-        invalidationBus.markDirty(CloudSyncScope.IPTV, profileManager.getProfileIdSync(), "save tv session")
+        // No cloud invalidation here: the session (last channel, group, focus zone) is saved
+        // while the user browses Live TV, and each invalidation flushed a full account push
+        // 750 ms later. The caller marks the state dirty and schedules a delayed push.
     }
 
     suspend fun saveConfig(m3uUrl: String, epgUrl: String) {

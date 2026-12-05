@@ -4968,10 +4968,10 @@ class SettingsViewModel @Inject constructor(
             if (!force) {
                 delay(350)
             }
-            var result = cloudSyncRepository.pushToCloud(force = force)
+            var result = cloudSyncRepository.pushToCloud(force = force, skipIfUnchanged = !force)
             if (result.isFailure) {
                 delay(1200)
-                result = cloudSyncRepository.pushToCloud(force = force)
+                result = cloudSyncRepository.pushToCloud(force = force, skipIfUnchanged = !force)
             }
 
             if (!silent && result.isSuccess) {
