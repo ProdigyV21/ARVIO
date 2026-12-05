@@ -45,8 +45,11 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.gestures.BringIntoViewSpec
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.LaunchedEffect
@@ -747,6 +750,12 @@ fun EpgGrid(
                         true
                     }
             ) {
+                // TV: revealRow() is the only vertical scroll per step. Focus's own
+                // bring-into-view still reaches this list through the row boundary
+                // and started a second, competing animation on every step.
+                val defaultBringIntoViewSpec = LocalBringIntoViewSpec.current
+                val guideBringIntoView = if (LocalDeviceType.current.isTouchDevice()) defaultBringIntoViewSpec else GuideNoBringIntoView
+                CompositionLocalProvider(LocalBringIntoViewSpec provides guideBringIntoView) {
                 LazyColumn(
                     state = if (channels.isEmpty()) emptyChannelListState else channelListState,
                     contentPadding = PaddingValues(
@@ -904,6 +913,8 @@ fun EpgGrid(
                             )
 
                             // 3. EPG programs row (scrolls horizontally using the shared hScroll)
+                            // The timeline keeps its own horizontal bring-into-view.
+                            CompositionLocalProvider(LocalBringIntoViewSpec provides defaultBringIntoViewSpec) {
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
@@ -994,9 +1005,11 @@ fun EpgGrid(
                                     focusTargets = programFocusTargets,
                                 )
                             }
+                            }
                         }
                     }
                     }
+                }
                 }
 
                 val nowLineColor = liveAccent()
@@ -1019,6 +1032,11 @@ fun EpgGrid(
             }
         }
     }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+private val GuideNoBringIntoView = object : BringIntoViewSpec {
+    override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float = 0f
 }
 
 private val GuideListStatesSaver = listSaver<LinkedHashMap<String, LazyListState>, Any>(
