@@ -407,7 +407,7 @@ internal fun playbackBufferLabel(size: com.arflix.tv.ui.screens.player.PlaybackB
 private fun SettingsRecomposeScope(content: @Composable () -> Unit) = content()
 
 /** Pause on a settings section before its panel is composed (TV section column). */
-private const val SETTINGS_SECTION_SETTLE_MS = 140L
+private const val SETTINGS_SECTION_SETTLE_MS = 250L
 
 /** The optional tab a navigation switch row controls. */
 internal fun navigationSectionForRow(rowId: Int): String =

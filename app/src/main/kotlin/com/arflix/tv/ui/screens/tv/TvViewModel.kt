@@ -2434,7 +2434,7 @@ class TvViewModel @Inject constructor(
     }
 }
 
-private const val TV_SESSION_CLOUD_SYNC_DELAY_MS = 20_000L
+private const val TV_SESSION_CLOUD_SYNC_DELAY_MS = 60_000L
 
 private fun buildStartupWarmGroups(state: TvUiState): List<String> {
     if (state.channelsByGroup.isEmpty()) return emptyList()
