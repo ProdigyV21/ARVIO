@@ -1178,7 +1178,11 @@ private fun NetflixContentRow(
     val openProgress = remember { Animatable(0f) }
     val closingProgress = remember { Animatable(0f) }
     // While Left/Right is held the rail glides at one slot per step; the card opens on release.
-    val targetOpen = if (expands && isCurrentRow && !holdingHorizontal &&
+    // The card of a newly focused row opens once the vertical scroll has landed: building the
+    // wide card (and its trailer) inside the scroll frames was the main-thread cost of a row
+    // change on the TV. Only this row's composition reads the flag, once per move.
+    val scrolling = isCurrentRow && verticalAnimating.value
+    val targetOpen = if (expands && isCurrentRow && !holdingHorizontal && !scrolling &&
         items.getOrNull(focusedItemIndex)?.isPlaceholder == false
     ) focusedItemIndex else -1
     LaunchedEffect(targetOpen) {
