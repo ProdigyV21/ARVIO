@@ -1,6 +1,9 @@
 package com.arflix.tv.cast
 
 import android.content.Context
+import android.net.wifi.WifiManager
+import android.os.Build
+import android.os.PowerManager
 import com.arflix.tv.R
 import androidx.core.content.ContextCompat
 import androidx.mediarouter.media.MediaRouteSelector
@@ -69,6 +72,8 @@ class CastManager @Inject constructor(
     internal var dlnaProxyFactory: () -> DlnaLocalProxy = { DlnaLocalProxy() }
     private var dlna: DlnaController? = null
     @Volatile private var dlnaProxy: DlnaLocalProxy? = null
+    private var dlnaWifiLock: WifiManager.WifiLock? = null
+    private var dlnaWakeLock: PowerManager.WakeLock? = null
     private var dlnaPollJob: Job? = null
     @Volatile private var dlnaPositionMs = 0L
     @Volatile private var dlnaDurationMs = 0L
@@ -89,10 +94,43 @@ class CastManager @Inject constructor(
         _castState.value = CastState.Casting(device.friendlyName)
     }
 
+    private fun acquireDlnaRelayLocks() {
+        runCatching {
+            if (dlnaWifiLock == null) {
+                val wifi = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
+                @Suppress("DEPRECATION")
+                val mode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    WifiManager.WIFI_MODE_FULL_LOW_LATENCY
+                } else {
+                    WifiManager.WIFI_MODE_FULL_HIGH_PERF
+                }
+                dlnaWifiLock = wifi?.createWifiLock(mode, "arvio:dlna-proxy")?.apply {
+                    setReferenceCounted(false)
+                }
+            }
+            dlnaWifiLock?.takeIf { !it.isHeld }?.acquire()
+        }
+        runCatching {
+            if (dlnaWakeLock == null) {
+                val pm = context.applicationContext.getSystemService(Context.POWER_SERVICE) as? PowerManager
+                dlnaWakeLock = pm?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "arvio:dlna-proxy")?.apply {
+                    setReferenceCounted(false)
+                }
+            }
+            dlnaWakeLock?.acquire(DLNA_WAKELOCK_TIMEOUT_MS)
+        }
+    }
+
+    private fun releaseDlnaRelayLocks() {
+        runCatching { dlnaWifiLock?.takeIf { it.isHeld }?.release() }
+        runCatching { dlnaWakeLock?.takeIf { it.isHeld }?.release() }
+    }
+
     private fun disconnectDlna(stopRemote: Boolean) {
         val proxy = dlnaProxy
         dlnaProxy = null
         runCatching { proxy?.close() }
+        releaseDlnaRelayLocks()
         val ctrl = dlna ?: return
         dlna = null
         dlnaPollJob?.cancel(); dlnaPollJob = null
@@ -281,6 +319,7 @@ class CastManager @Inject constructor(
                     }
                 } else {
                     dlnaProxy = proxy
+                    acquireDlnaRelayLocks()
                 }
                 val targetUrl = proxied?.proxyUrl ?: url
                 val targetMime = proxied?.resolvedMimeType ?: fallbackMime
@@ -444,5 +483,9 @@ class CastManager @Inject constructor(
             path.endsWith(".m3u8") || url.contains(".m3u8", ignoreCase = true) -> "application/vnd.apple.mpegurl"
             else -> fallback
         }
+    }
+
+    companion object {
+        private const val DLNA_WAKELOCK_TIMEOUT_MS = 4L * 60L * 60L * 1000L
     }
 }

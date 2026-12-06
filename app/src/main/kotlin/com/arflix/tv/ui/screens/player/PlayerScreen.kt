@@ -2692,6 +2692,11 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                     localPlaybackHandedOff = true
                     exoPlayer.pause()
                     iptvVodGate.closeForCast(exoPlayer)
+                    // Stop local ExoPlayer buffering so it releases its upstream HTTP socket and
+                    // does not compete with DlnaLocalProxy over VPN or trigger per-IP rate limits.
+                    if (exoPlayer.playbackState != Player.STATE_IDLE) {
+                        exoPlayer.stop()
+                    }
                 }
                 castManager.loadMedia(
                     url = url,
@@ -2709,6 +2714,9 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                     // The stream effect reopens it at the cast's last position.
                 } else if (!playerReleased && localPlaybackHandedOff && !exoPlayer.isPlaying) {
                     exoPlayer.seekTo(resumePos)
+                    if (exoPlayer.playbackState == Player.STATE_IDLE && exoPlayer.mediaItemCount > 0) {
+                        exoPlayer.prepare()
+                    }
                     exoPlayer.play()
                 }
                 localPlaybackHandedOff = false

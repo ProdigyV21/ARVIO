@@ -136,6 +136,18 @@ internal fun isVpnOrVirtualInterface(nif: NetworkInterface): Boolean {
     return !up || loopback || p2p || DLNA_EXCLUDED_INTERFACE_REGEX.matches(nif.name.orEmpty())
 }
 
+internal data class DlnaReadAheadConfig(
+    val chunkSize: Int = DlnaReadAheadBuffer.DEFAULT_CHUNK_SIZE,
+    val maxCachedChunks: Int = DlnaReadAheadBuffer.defaultMaxCachedChunks(),
+    val readAheadBytes: Long = DlnaReadAheadBuffer.DEFAULT_READ_AHEAD_BYTES,
+    val resumePrefetchBytes: Long = DlnaReadAheadBuffer.DEFAULT_RESUME_PREFETCH_BYTES,
+    val forwardSkipReuseBytes: Long = DlnaReadAheadBuffer.DEFAULT_FORWARD_SKIP_REUSE_BYTES,
+    val smallProbeMaxBytes: Long = DlnaReadAheadBuffer.DEFAULT_SMALL_PROBE_MAX_BYTES,
+    val idleFullCloseMs: Long = DlnaReadAheadBuffer.DEFAULT_IDLE_FULL_CLOSE_MS,
+    val maxUpstreamRetries: Int = DlnaReadAheadBuffer.DEFAULT_MAX_UPSTREAM_RETRIES,
+    val retryBackoffBaseMs: Long = DlnaReadAheadBuffer.DEFAULT_RETRY_BACKOFF_BASE_MS,
+)
+
 /**
  * Lightweight local HTTP/1.1 streaming relay running on the phone's Wi-Fi LAN IP.
  *
@@ -145,14 +157,30 @@ internal fun isVpnOrVirtualInterface(nif: NetworkInterface): Boolean {
  *    traffic over the phone's VPN tunnel while serving plain HTTP over the local Wi-Fi to the TV.
  * 2. Smart TVs often reject HTTPS, 302 redirects, custom Request headers (Authorization/Referer),
  *    extensionless URLs (defaulting to video/mp4 for MKVs), or localhost proxy streams.
+ * 3. Seekable streams are decoupled through a bounded sliding-window [DlnaReadAheadBuffer] and
+ *    HTTP/1.1 keep-alive so small TV Range chunks do not pay a VPN round-trip per chunk.
  */
-class DlnaLocalProxy(
+class DlnaLocalProxy internal constructor(
     private val httpClient: OkHttpClient = defaultStreamingClient(),
     private val lanIpProvider: (String?) -> Inet4Address? = { peerHost ->
         findLanIpv4ForPeer(peerHost, enumerateLanCandidates())
     },
     private val fallbackUserAgentProvider: () -> String = { OkHttpProvider.userAgent },
+    private val readAheadConfig: DlnaReadAheadConfig = DlnaReadAheadConfig(),
 ) : Closeable {
+
+    constructor(
+        httpClient: OkHttpClient = defaultStreamingClient(),
+        lanIpProvider: (String?) -> Inet4Address? = { peerHost ->
+            findLanIpv4ForPeer(peerHost, enumerateLanCandidates())
+        },
+        fallbackUserAgentProvider: () -> String = { OkHttpProvider.userAgent },
+    ) : this(
+        httpClient = httpClient,
+        lanIpProvider = lanIpProvider,
+        fallbackUserAgentProvider = fallbackUserAgentProvider,
+        readAheadConfig = DlnaReadAheadConfig(),
+    )
 
     data class ProxiedMedia(
         val proxyUrl: String,
@@ -161,16 +189,79 @@ class DlnaLocalProxy(
         val contentLength: Long?,
     )
 
-    private data class Session(
+    private class Session(
         val token: String,
-        val upstreamUrl: String,
+        val originUrl: String,
+        @Volatile var upstreamUrl: String,
         val headers: Map<String, String>,
-        val resolvedMimeType: String,
-        val probedContentLength: Long?,
-        val supportsRange: Boolean,
+        @Volatile var resolvedMimeType: String,
+        @Volatile var probedContentLength: Long?,
+        @Volatile var supportsRange: Boolean,
         val isHls: Boolean,
         val proxyBaseUrl: String,
-    )
+    ) {
+        @Volatile var readAheadBuffer: DlnaReadAheadBuffer? = null
+        @Volatile var readAheadDisabled: Boolean = false
+        private val bufferLock = Any()
+
+        fun getOrCreateBuffer(
+            httpClient: OkHttpClient,
+            executor: ExecutorService,
+            config: DlnaReadAheadConfig,
+            headerApplier: (Request.Builder, Map<String, String>) -> Unit,
+        ): DlnaReadAheadBuffer? {
+            if (isHls || !supportsRange || readAheadDisabled) return null
+            val len = probedContentLength?.takeIf { it > 0L } ?: return null
+            readAheadBuffer?.let { return it }
+            synchronized(bufferLock) {
+                if (isHls || !supportsRange || readAheadDisabled) return null
+                readAheadBuffer?.let { return it }
+                return DlnaReadAheadBuffer(
+                    totalLength = len,
+                    httpClient = httpClient,
+                    executor = executor,
+                    urlProvider = { upstreamUrl },
+                    onUrlExpired = { failedUrl ->
+                        if (failedUrl != originUrl) {
+                            upstreamUrl = originUrl
+                            originUrl
+                        } else {
+                            null
+                        }
+                    },
+                    onUrlResolved = { resolvedUrl ->
+                        upstreamUrl = resolvedUrl
+                    },
+                    headerApplier = { builder -> headerApplier(builder, headers) },
+                    chunkSize = config.chunkSize,
+                    maxCachedChunks = config.maxCachedChunks,
+                    readAheadBytes = config.readAheadBytes,
+                    resumePrefetchBytes = config.resumePrefetchBytes,
+                    forwardSkipReuseBytes = config.forwardSkipReuseBytes,
+                    smallProbeMaxBytes = config.smallProbeMaxBytes,
+                    idleFullCloseMs = config.idleFullCloseMs,
+                    maxUpstreamRetries = config.maxUpstreamRetries,
+                    retryBackoffBaseMs = config.retryBackoffBaseMs,
+                ).also { readAheadBuffer = it }
+            }
+        }
+
+        fun disableReadAhead() {
+            synchronized(bufferLock) {
+                readAheadDisabled = true
+                supportsRange = false
+                runCatching { readAheadBuffer?.close() }
+                readAheadBuffer = null
+            }
+        }
+
+        fun closeBuffer() {
+            synchronized(bufferLock) {
+                runCatching { readAheadBuffer?.close() }
+                readAheadBuffer = null
+            }
+        }
+    }
 
     private val closed = AtomicBoolean(false)
     private var serverSocket: ServerSocket? = null
@@ -200,8 +291,10 @@ class DlnaLocalProxy(
         val proxyBaseUrl = "http://$lanHost:$port/v/$token"
         val proxyUrl = "$proxyBaseUrl/stream$ext"
 
-        activeSession = Session(
+        val previous = activeSession
+        val newSession = Session(
             token = token,
+            originUrl = upstreamUrl,
             upstreamUrl = probe.effectiveUrl,
             headers = sanitizeUpstreamHeaders(headers),
             resolvedMimeType = effectiveMime,
@@ -210,6 +303,8 @@ class DlnaLocalProxy(
             isHls = isHls,
             proxyBaseUrl = proxyBaseUrl,
         )
+        activeSession = newSession
+        previous?.closeBuffer()
 
         return ProxiedMedia(
             proxyUrl = proxyUrl,
@@ -218,6 +313,12 @@ class DlnaLocalProxy(
             contentLength = probe.contentLength,
         )
     }
+
+    internal fun activeCachedChunkCountForTest(): Int =
+        activeSession?.readAheadBuffer?.cachedChunkCountForTest() ?: 0
+
+    internal fun activeWorkerCursorForTest(): Long =
+        activeSession?.readAheadBuffer?.workerCursorForTest() ?: -1L
 
     private fun ensureServerSocket(): ServerSocket {
         serverSocket?.takeIf { !it.isClosed }?.let { return it }
@@ -276,9 +377,9 @@ class DlnaLocalProxy(
             )
         }
         val probeClient = httpClient.newBuilder()
-            .connectTimeout(4, TimeUnit.SECONDS)
-            .readTimeout(4, TimeUnit.SECONDS)
-            .callTimeout(5, TimeUnit.SECONDS)
+            .connectTimeout(6, TimeUnit.SECONDS)
+            .readTimeout(6, TimeUnit.SECONDS)
+            .callTimeout(8, TimeUnit.SECONDS)
             .build()
 
         val cleanedHeaders = sanitizeUpstreamHeaders(headers)
@@ -319,8 +420,13 @@ class DlnaLocalProxy(
                         acceptRanges.equals("none", ignoreCase = true) -> false
                         else -> true
                     }
-                    // Cancel immediately so a 200 OK body on a large file isn't drained by OkHttp.
-                    call.cancel()
+                    if (method == "GET" && code == 200) {
+                        // Cancel immediately so a full 200 OK body on a large file isn't drained.
+                        call.cancel()
+                    } else {
+                        // Drain 0-1 byte body cleanly so OkHttp keeps the warm TLS/TCP socket pooled.
+                        runCatching { resp.body?.bytes() }
+                    }
                     ProbeResult(
                         effectiveUrl = finalUrl,
                         mimeType = mime,
@@ -335,186 +441,208 @@ class DlnaLocalProxy(
             }
         }
 
-        return runProbe("HEAD", rangeZero = false)
-            ?: runProbe("GET", rangeZero = true)
-            ?: ProbeResult(
-                effectiveUrl = upstreamUrl,
-                mimeType = inferMimeFromPath(upstreamUrl) ?: fallbackMimeType,
-                contentLength = null,
-                supportsRange = true,
-                dispositionFilename = null,
-            )
+        val headProbe = runProbe("HEAD", rangeZero = false)
+        if (headProbe != null && headProbe.contentLength != null) {
+            return headProbe
+        }
+        val rangeProbe = runProbe("GET", rangeZero = true)
+        if (rangeProbe != null) {
+            return rangeProbe
+        }
+        return headProbe ?: ProbeResult(
+            effectiveUrl = upstreamUrl,
+            mimeType = inferMimeFromPath(upstreamUrl) ?: fallbackMimeType,
+            contentLength = null,
+            supportsRange = true,
+            dispositionFilename = null,
+        )
+    }
+
+    private sealed class ReadAheadServeResult {
+        data class Done(val keepAlive: Boolean) : ReadAheadServeResult()
+        data object FallbackDirect : ReadAheadServeResult()
     }
 
     private fun handleClient(socket: Socket) {
         var call: Call? = null
         try {
-            socket.soTimeout = 15_000
             socket.tcpNoDelay = true
+            runCatching { socket.sendBufferSize = LAN_SEND_BUFFER_BYTES }
             val input = BufferedInputStream(socket.getInputStream(), 16 * 1024)
             val output = socket.getOutputStream()
 
-            val request = readHttpRequest(input) ?: return
-            if (request.method == "OPTIONS") {
-                writeSimpleStatus(
-                    output,
-                    200,
-                    "OK",
-                    mapOf("Allow" to "GET, HEAD, OPTIONS", "Content-Length" to "0"),
+            var handledCount = 0
+            while (!closed.get() && handledCount < MAX_KEEP_ALIVE_REQUESTS) {
+                socket.soTimeout = KEEP_ALIVE_IDLE_TIMEOUT_MS
+                val request = try {
+                    readHttpRequest(input)
+                } catch (_: SocketTimeoutException) {
+                    return
+                } ?: return
+                handledCount++
+
+                val clientWantsKeepAlive = request.httpVersion.equals("HTTP/1.1", ignoreCase = true) &&
+                    !request.headers["connection"].orEmpty().contains("close", ignoreCase = true) &&
+                    handledCount < MAX_KEEP_ALIVE_REQUESTS
+
+                if (request.method == "OPTIONS") {
+                    writeSimpleStatus(
+                        output = output,
+                        code = 200,
+                        reason = "OK",
+                        extra = mapOf("Allow" to "GET, HEAD, OPTIONS", "Content-Length" to "0"),
+                        keepAlive = clientWantsKeepAlive,
+                    )
+                    if (!clientWantsKeepAlive) return
+                    continue
+                }
+                if (request.method != "GET" && request.method != "HEAD") {
+                    writeSimpleStatus(
+                        output = output,
+                        code = 405,
+                        reason = "Method Not Allowed",
+                        extra = mapOf("Content-Length" to "0"),
+                        keepAlive = false,
+                    )
+                    return
+                }
+
+                val session = activeSession
+                if (session == null) {
+                    writeSimpleStatus(
+                        output = output,
+                        code = 404,
+                        reason = "Not Found",
+                        extra = mapOf("Content-Length" to "0"),
+                        keepAlive = false,
+                    )
+                    return
+                }
+
+                val pathOnly = request.target.substringBefore('?')
+                val query = request.target.substringAfter('?', "")
+                val prefix = "/v/${session.token}/"
+                if (!pathOnly.startsWith(prefix)) {
+                    writeSimpleStatus(
+                        output = output,
+                        code = 403,
+                        reason = "Forbidden",
+                        extra = mapOf("Content-Length" to "0"),
+                        keepAlive = false,
+                    )
+                    return
+                }
+                val subPath = pathOnly.removePrefix(prefix)
+                val isMainStream = subPath == "stream" || subPath.startsWith("stream.")
+
+                // Fast-path HEAD for the main stream when metadata was already probed: zero VPN RTT.
+                if (request.method == "HEAD" && isMainStream && session.probedContentLength != null) {
+                    val keep = clientWantsKeepAlive
+                    writeMainMetadataHeaders(output, session, keepAlive = keep)
+                    if (!keep) return
+                    continue
+                }
+
+                // Buffered read-ahead path for seekable progressive main streams (MKV/MP4/TS/etc.).
+                val pool = executor
+                if (request.method == "GET" && isMainStream && pool != null) {
+                    val buffer = session.getOrCreateBuffer(
+                        httpClient = httpClient,
+                        executor = pool,
+                        config = readAheadConfig,
+                        headerApplier = ::applyUpstreamHeaders,
+                    )
+                    val totalLength = session.probedContentLength
+                    if (buffer != null && totalLength != null && totalLength > 0L) {
+                        when (val parsedRange = parseHttpRange(request.headers["range"], totalLength)) {
+                            ParsedRange.Unsatisfiable -> {
+                                writeSimpleStatus(
+                                    output = output,
+                                    code = 416,
+                                    reason = "Range Not Satisfiable",
+                                    extra = mapOf(
+                                        "Content-Range" to "bytes */$totalLength",
+                                        "Content-Length" to "0",
+                                    ),
+                                    keepAlive = clientWantsKeepAlive,
+                                )
+                                if (!clientWantsKeepAlive) return
+                                continue
+                            }
+                            ParsedRange.MultiRangeUnsupported -> {
+                                // Fall through to direct upstream proxy for exotic multipart ranges.
+                            }
+                            is ParsedRange.Satisfiable -> {
+                                // Disable socket read timeout while streaming body so paused TVs do not timeout.
+                                socket.soTimeout = 0
+                                when (
+                                    val res = serveFromReadAhead(
+                                        session = session,
+                                        buffer = buffer,
+                                        range = parsedRange,
+                                        totalLength = totalLength,
+                                        output = output,
+                                        clientWantsKeepAlive = clientWantsKeepAlive,
+                                    )
+                                ) {
+                                    is ReadAheadServeResult.Done -> {
+                                        if (!res.keepAlive) return
+                                        continue
+                                    }
+                                    ReadAheadServeResult.FallbackDirect -> {
+                                        // Upstream ignored Range; fall through to direct pass-through.
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                val targetUrl: String = when {
+                    isMainStream -> session.upstreamUrl
+                    subPath == "hls" && session.isHls -> {
+                        val encoded = query.split('&')
+                            .firstOrNull { it.startsWith("u=") }
+                            ?.removePrefix("u=")
+                            ?.let { runCatching { URLDecoder.decode(it, "UTF-8") }.getOrNull() }
+                        val parsed = encoded?.toHttpUrlOrNull()
+                        if (parsed == null || (parsed.scheme != "http" && parsed.scheme != "https")) {
+                            writeSimpleStatus(
+                                output = output,
+                                code = 400,
+                                reason = "Bad Request",
+                                extra = mapOf("Content-Length" to "0"),
+                                keepAlive = false,
+                            )
+                            return
+                        }
+                        parsed.toString()
+                    }
+                    else -> {
+                        writeSimpleStatus(
+                            output = output,
+                            code = 404,
+                            reason = "Not Found",
+                            extra = mapOf("Content-Length" to "0"),
+                            keepAlive = false,
+                        )
+                        return
+                    }
+                }
+
+                // Disable socket read timeout while streaming body so paused TVs do not timeout reads.
+                socket.soTimeout = 0
+
+                val keepAliveAfterDirect = proxyDirectUpstream(
+                    request = request,
+                    session = session,
+                    isMainStream = isMainStream,
+                    initialTargetUrl = targetUrl,
+                    output = output,
+                    clientWantsKeepAlive = clientWantsKeepAlive,
+                    onActiveCallChanged = { call = it },
                 )
-                return
-            }
-            if (request.method != "GET" && request.method != "HEAD") {
-                writeSimpleStatus(output, 405, "Method Not Allowed", mapOf("Content-Length" to "0"))
-                return
-            }
-
-            val session = activeSession
-            if (session == null) {
-                writeSimpleStatus(output, 404, "Not Found", mapOf("Content-Length" to "0"))
-                return
-            }
-
-            val pathOnly = request.target.substringBefore('?')
-            val query = request.target.substringAfter('?', "")
-            val prefix = "/v/${session.token}/"
-            if (!pathOnly.startsWith(prefix)) {
-                writeSimpleStatus(output, 403, "Forbidden", mapOf("Content-Length" to "0"))
-                return
-            }
-            val subPath = pathOnly.removePrefix(prefix)
-            val isMainStream = subPath == "stream" || subPath.startsWith("stream.")
-            val targetUrl: String = when {
-                isMainStream -> session.upstreamUrl
-                subPath == "hls" && session.isHls -> {
-                    val encoded = query.split('&')
-                        .firstOrNull { it.startsWith("u=") }
-                        ?.removePrefix("u=")
-                        ?.let { runCatching { URLDecoder.decode(it, "UTF-8") }.getOrNull() }
-                    val parsed = encoded?.toHttpUrlOrNull()
-                    if (parsed == null || (parsed.scheme != "http" && parsed.scheme != "https")) {
-                        writeSimpleStatus(output, 400, "Bad Request", mapOf("Content-Length" to "0"))
-                        return
-                    }
-                    parsed.toString()
-                }
-                else -> {
-                    writeSimpleStatus(output, 404, "Not Found", mapOf("Content-Length" to "0"))
-                    return
-                }
-            }
-
-            val reqBuilder = Request.Builder().url(targetUrl)
-            applyUpstreamHeaders(reqBuilder, session.headers)
-            val incomingRange = request.headers["range"]
-            if (!incomingRange.isNullOrBlank()) {
-                reqBuilder.header("Range", incomingRange)
-            }
-            if (request.method == "HEAD") reqBuilder.head() else reqBuilder.get()
-
-            val activeCall = httpClient.newCall(reqBuilder.build())
-            call = activeCall
-            activeCalls.add(activeCall)
-
-            // Disable socket read timeout while streaming body so paused TVs do not timeout reads.
-            socket.soTimeout = 0
-
-            activeCall.execute().use { upstreamResp ->
-                val code = upstreamResp.code
-                if (request.method == "HEAD" && isMainStream && (code == 403 || code == 405 || code == 501)) {
-                    val synthHeaders = ArrayList<Pair<String, String>>(7)
-                    synthHeaders.add("Content-Type" to session.resolvedMimeType)
-                    session.probedContentLength?.takeIf { it >= 0L }?.let {
-                        synthHeaders.add("Content-Length" to it.toString())
-                    }
-                    synthHeaders.add("Accept-Ranges" to if (session.supportsRange) "bytes" else "none")
-                    synthHeaders.add("transferMode.dlna.org" to "Streaming")
-                    synthHeaders.add("contentFeatures.dlna.org" to dlnaFeaturesHeader(session.supportsRange))
-                    synthHeaders.add("Cache-Control" to "no-store")
-                    synthHeaders.add("Connection" to "close")
-                    writeResponseHeaders(output, 200, "OK", synthHeaders)
-                    return
-                }
-
-                val upstreamBody = upstreamResp.body
-                val finalUrl = upstreamResp.request.url.toString()
-                val rawCt = upstreamResp.header("Content-Type")
-                val isPlaylist = request.method == "GET" &&
-                    session.isHls &&
-                    isLikelyHlsPlaylist(rawCt, finalUrl) &&
-                    (upstreamBody?.contentLength() ?: -1L) <= MAX_HLS_PLAYLIST_BYTES
-
-                if (isPlaylist && upstreamBody != null) {
-                    val rawBytes = readLimitedBytes(upstreamBody.byteStream(), MAX_HLS_PLAYLIST_BYTES)
-                    if (rawBytes != null && startsWithExtM3u(rawBytes)) {
-                        val text = String(rawBytes, Charsets.UTF_8)
-                        val rewritten = rewriteHlsPlaylist(
-                            playlist = text,
-                            baseUrl = finalUrl,
-                            proxyHlsEndpoint = "${session.proxyBaseUrl}/hls",
-                        )
-                        val bytes = rewritten.toByteArray(Charsets.UTF_8)
-                        writeResponseHeaders(
-                            output = output,
-                            code = 200,
-                            reason = "OK",
-                            headers = listOf(
-                                "Content-Type" to "application/vnd.apple.mpegurl",
-                                "Content-Length" to bytes.size.toString(),
-                                "Cache-Control" to "no-store",
-                                "Connection" to "close",
-                            ),
-                        )
-                        output.write(bytes)
-                        output.flush()
-                        return
-                    } else if (rawBytes != null) {
-                        val mime = normalizeMime(rawCt) ?: session.resolvedMimeType
-                        writeResponseHeaders(
-                            output = output,
-                            code = code,
-                            reason = httpReason(code),
-                            headers = listOf(
-                                "Content-Type" to mime,
-                                "Content-Length" to rawBytes.size.toString(),
-                                "Connection" to "close",
-                            ),
-                        )
-                        output.write(rawBytes)
-                        output.flush()
-                        return
-                    }
-                }
-
-                val effectiveMime = normalizeMime(rawCt)
-                    ?: inferMimeFromPath(finalUrl)
-                    ?: session.resolvedMimeType
-                val contentLength = upstreamResp.header("Content-Length")?.toLongOrNull()
-                    ?: upstreamBody?.contentLength()?.takeIf { it >= 0L }
-                val contentRange = upstreamResp.header("Content-Range")?.takeIf { it.isNotBlank() }
-                val acceptRanges = upstreamResp.header("Accept-Ranges")?.takeIf { it.isNotBlank() }
-                    ?: if (session.supportsRange) "bytes" else "none"
-                val rangeCapable = !acceptRanges.equals("none", ignoreCase = true)
-
-                val respHeaders = ArrayList<Pair<String, String>>(8)
-                respHeaders.add("Content-Type" to effectiveMime)
-                if (contentLength != null && contentLength >= 0L) {
-                    respHeaders.add("Content-Length" to contentLength.toString())
-                }
-                if (contentRange != null) {
-                    respHeaders.add("Content-Range" to contentRange)
-                }
-                respHeaders.add("Accept-Ranges" to acceptRanges)
-                respHeaders.add("transferMode.dlna.org" to "Streaming")
-                respHeaders.add("contentFeatures.dlna.org" to dlnaFeaturesHeader(rangeCapable))
-                respHeaders.add("Cache-Control" to "no-store")
-                respHeaders.add("Connection" to "close")
-
-                writeResponseHeaders(output, code, httpReason(code), respHeaders)
-
-                if (request.method == "GET" && upstreamBody != null) {
-                    copyStream(upstreamBody.byteStream(), output)
-                }
+                if (!keepAliveAfterDirect) return
             }
         } catch (e: SocketTimeoutException) {
             Log.d(TAG, "Client read timed out: ${e.message}")
@@ -527,6 +655,281 @@ class DlnaLocalProxy(
         } finally {
             call?.let { activeCalls.remove(it) }
             runCatching { socket.close() }
+        }
+    }
+
+    private fun writeMainMetadataHeaders(
+        output: OutputStream,
+        session: Session,
+        keepAlive: Boolean,
+    ) {
+        val headers = ArrayList<Pair<String, String>>(9)
+        headers.add("Content-Type" to session.resolvedMimeType)
+        session.probedContentLength?.takeIf { it >= 0L }?.let {
+            headers.add("Content-Length" to it.toString())
+        }
+        headers.add("Accept-Ranges" to if (session.supportsRange) "bytes" else "none")
+        headers.add("transferMode.dlna.org" to "Streaming")
+        headers.add("contentFeatures.dlna.org" to dlnaFeaturesHeader(session.supportsRange))
+        headers.add("Cache-Control" to "no-store")
+        appendConnectionHeaders(headers, keepAlive)
+        writeResponseHeaders(output, 200, "OK", headers)
+    }
+
+    private fun serveFromReadAhead(
+        session: Session,
+        buffer: DlnaReadAheadBuffer,
+        range: ParsedRange.Satisfiable,
+        totalLength: Long,
+        output: OutputStream,
+        clientWantsKeepAlive: Boolean,
+    ): ReadAheadServeResult {
+        val start = range.start
+        val end = range.end
+        val contentLength = end - start + 1L
+        val code = if (range.isPartial) 206 else 200
+        val reason = httpReason(code)
+
+        fun buildHeaders(keepAlive: Boolean): List<Pair<String, String>> {
+            val headers = ArrayList<Pair<String, String>>(9)
+            headers.add("Content-Type" to session.resolvedMimeType)
+            headers.add("Content-Length" to contentLength.toString())
+            if (range.isPartial) {
+                headers.add("Content-Range" to "bytes $start-$end/$totalLength")
+            }
+            headers.add("Accept-Ranges" to "bytes")
+            headers.add("transferMode.dlna.org" to "Streaming")
+            headers.add("contentFeatures.dlna.org" to dlnaFeaturesHeader(true))
+            headers.add("Cache-Control" to "no-store")
+            appendConnectionHeaders(headers, keepAlive)
+            return headers
+        }
+
+        // Fast small out-of-window probe (e.g. MKV Cues / MP4 trailing moov) without disturbing main worker.
+        if (range.isPartial && buffer.shouldServeAsSmallProbe(start, end)) {
+            val probeBytes = try {
+                buffer.fetchSmallProbe(start, end)
+            } catch (_: DlnaReadAheadBuffer.RangeNotSupportedByUpstreamException) {
+                session.disableReadAhead()
+                return ReadAheadServeResult.FallbackDirect
+            } catch (e: IOException) {
+                Log.d(TAG, "Small probe fetch failed: ${e.message}")
+                writeSimpleStatus(output, 502, "Bad Gateway", mapOf("Content-Length" to "0"), keepAlive = false)
+                return ReadAheadServeResult.Done(keepAlive = false)
+            }
+            val exactMatch = probeBytes.size.toLong() == contentLength
+            val keep = clientWantsKeepAlive && exactMatch
+            val headers = ArrayList<Pair<String, String>>(9)
+            headers.add("Content-Type" to session.resolvedMimeType)
+            headers.add("Content-Length" to probeBytes.size.toString())
+            if (probeBytes.isNotEmpty()) {
+                headers.add("Content-Range" to "bytes $start-${start + probeBytes.size - 1}/$totalLength")
+            }
+            headers.add("Accept-Ranges" to "bytes")
+            headers.add("transferMode.dlna.org" to "Streaming")
+            headers.add("contentFeatures.dlna.org" to dlnaFeaturesHeader(true))
+            headers.add("Cache-Control" to "no-store")
+            appendConnectionHeaders(headers, keep)
+            writeResponseHeaders(output, code, reason, headers)
+            if (probeBytes.isNotEmpty()) {
+                output.write(probeBytes)
+                output.flush()
+            }
+            return ReadAheadServeResult.Done(keepAlive = keep)
+        }
+
+        val readerId = buffer.registerReader(start)
+        val buf = ByteArray(LAN_WRITE_CHUNK_BYTES)
+        var offset = start
+        var remaining = contentLength
+        var headersSent = false
+        try {
+            while (remaining > 0L && !closed.get()) {
+                val want = minOf(buf.size.toLong(), remaining).toInt()
+                val n = try {
+                    buffer.read(offset, buf, 0, want, readerId)
+                } catch (_: DlnaReadAheadBuffer.RangeNotSupportedByUpstreamException) {
+                    session.disableReadAhead()
+                    if (!headersSent) {
+                        return ReadAheadServeResult.FallbackDirect
+                    }
+                    return ReadAheadServeResult.Done(keepAlive = false)
+                } catch (e: IOException) {
+                    if (!headersSent) {
+                        Log.d(TAG, "Read-ahead initial read failed at $offset: ${e.message}")
+                        writeSimpleStatus(
+                            output = output,
+                            code = 502,
+                            reason = "Bad Gateway",
+                            extra = mapOf("Content-Length" to "0"),
+                            keepAlive = false,
+                        )
+                    }
+                    return ReadAheadServeResult.Done(keepAlive = false)
+                }
+                if (n <= 0) break
+
+                if (!headersSent) {
+                    writeResponseHeaders(output, code, reason, buildHeaders(clientWantsKeepAlive))
+                    headersSent = true
+                }
+                output.write(buf, 0, n)
+                offset += n
+                remaining -= n
+            }
+            if (headersSent) {
+                output.flush()
+            }
+            return ReadAheadServeResult.Done(keepAlive = clientWantsKeepAlive && headersSent && remaining == 0L)
+        } finally {
+            buffer.unregisterReader(readerId)
+        }
+    }
+
+    private fun proxyDirectUpstream(
+        request: ParsedHttpRequest,
+        session: Session,
+        isMainStream: Boolean,
+        initialTargetUrl: String,
+        output: OutputStream,
+        clientWantsKeepAlive: Boolean,
+        onActiveCallChanged: (Call?) -> Unit,
+    ): Boolean {
+        var targetUrl = initialTargetUrl
+        var retriedOrigin = false
+
+        while (true) {
+            val reqBuilder = Request.Builder().url(targetUrl)
+            applyUpstreamHeaders(reqBuilder, session.headers)
+            val incomingRange = request.headers["range"]
+            if (!incomingRange.isNullOrBlank()) {
+                reqBuilder.header("Range", incomingRange)
+            }
+            if (request.method == "HEAD") reqBuilder.head() else reqBuilder.get()
+
+            val activeCall = httpClient.newCall(reqBuilder.build())
+            onActiveCallChanged(activeCall)
+            activeCalls.add(activeCall)
+
+            try {
+                activeCall.execute().use { upstreamResp ->
+                    val code = upstreamResp.code
+                    if (isMainStream &&
+                        (code == 401 || code == 403 || code == 404 || code == 410) &&
+                        !retriedOrigin &&
+                        targetUrl != session.originUrl
+                    ) {
+                        targetUrl = session.originUrl
+                        session.upstreamUrl = session.originUrl
+                        retriedOrigin = true
+                        return@use
+                    }
+
+                    if (request.method == "HEAD" && isMainStream && (code == 403 || code == 405 || code == 501)) {
+                        val keep = clientWantsKeepAlive
+                        writeMainMetadataHeaders(output, session, keepAlive = keep)
+                        return keep
+                    }
+
+                    val upstreamBody = upstreamResp.body
+                    val finalUrl = upstreamResp.request.url.toString()
+                    if (isMainStream && (upstreamResp.isSuccessful || code == 206)) {
+                        session.upstreamUrl = finalUrl
+                    }
+
+                    val rawCt = upstreamResp.header("Content-Type")
+                    val isPlaylist = request.method == "GET" &&
+                        session.isHls &&
+                        isLikelyHlsPlaylist(rawCt, finalUrl) &&
+                        (upstreamBody?.contentLength() ?: -1L) <= MAX_HLS_PLAYLIST_BYTES
+
+                    if (isPlaylist && upstreamBody != null) {
+                        val rawBytes = readLimitedBytes(upstreamBody.byteStream(), MAX_HLS_PLAYLIST_BYTES)
+                        if (rawBytes != null && startsWithExtM3u(rawBytes)) {
+                            val text = String(rawBytes, Charsets.UTF_8)
+                            val rewritten = rewriteHlsPlaylist(
+                                playlist = text,
+                                baseUrl = finalUrl,
+                                proxyHlsEndpoint = "${session.proxyBaseUrl}/hls",
+                            )
+                            val bytes = rewritten.toByteArray(Charsets.UTF_8)
+                            val headers = ArrayList<Pair<String, String>>(6).apply {
+                                add("Content-Type" to "application/vnd.apple.mpegurl")
+                                add("Content-Length" to bytes.size.toString())
+                                add("Cache-Control" to "no-store")
+                                appendConnectionHeaders(this, clientWantsKeepAlive)
+                            }
+                            writeResponseHeaders(output, 200, "OK", headers)
+                            output.write(bytes)
+                            output.flush()
+                            return clientWantsKeepAlive
+                        } else if (rawBytes != null) {
+                            val mime = normalizeMime(rawCt) ?: session.resolvedMimeType
+                            val headers = ArrayList<Pair<String, String>>(5).apply {
+                                add("Content-Type" to mime)
+                                add("Content-Length" to rawBytes.size.toString())
+                                appendConnectionHeaders(this, clientWantsKeepAlive)
+                            }
+                            writeResponseHeaders(output, code, httpReason(code), headers)
+                            output.write(rawBytes)
+                            output.flush()
+                            return clientWantsKeepAlive
+                        }
+                    }
+
+                    val effectiveMime = normalizeMime(rawCt)
+                        ?: inferMimeFromPath(finalUrl)
+                        ?: session.resolvedMimeType
+                    val contentLength = upstreamResp.header("Content-Length")?.toLongOrNull()
+                        ?: upstreamBody?.contentLength()?.takeIf { it >= 0L }
+                    val contentRange = upstreamResp.header("Content-Range")?.takeIf { it.isNotBlank() }
+                    val acceptRanges = upstreamResp.header("Accept-Ranges")?.takeIf { it.isNotBlank() }
+                        ?: if (session.supportsRange) "bytes" else "none"
+                    val rangeCapable = !acceptRanges.equals("none", ignoreCase = true)
+
+                    // Lazily learn total length on first response if startup probe timed out.
+                    if (isMainStream && !session.isHls && session.probedContentLength == null) {
+                        val discoveredTotal = parseTotalLength(
+                            code = code,
+                            contentLengthHeader = upstreamResp.header("Content-Length"),
+                            contentRangeHeader = contentRange,
+                        )
+                        if (discoveredTotal != null && discoveredTotal > 0L) {
+                            session.probedContentLength = discoveredTotal
+                            session.resolvedMimeType = effectiveMime
+                            session.supportsRange = rangeCapable
+                        }
+                    }
+
+                    val canKeepAlive = clientWantsKeepAlive &&
+                        (request.method == "HEAD" || (contentLength != null && contentLength >= 0L))
+
+                    val respHeaders = ArrayList<Pair<String, String>>(9)
+                    respHeaders.add("Content-Type" to effectiveMime)
+                    if (contentLength != null && contentLength >= 0L) {
+                        respHeaders.add("Content-Length" to contentLength.toString())
+                    }
+                    if (contentRange != null) {
+                        respHeaders.add("Content-Range" to contentRange)
+                    }
+                    respHeaders.add("Accept-Ranges" to acceptRanges)
+                    respHeaders.add("transferMode.dlna.org" to "Streaming")
+                    respHeaders.add("contentFeatures.dlna.org" to dlnaFeaturesHeader(rangeCapable))
+                    respHeaders.add("Cache-Control" to "no-store")
+                    appendConnectionHeaders(respHeaders, canKeepAlive)
+
+                    writeResponseHeaders(output, code, httpReason(code), respHeaders)
+
+                    if (request.method == "GET" && upstreamBody != null) {
+                        val copied = copyStream(upstreamBody.byteStream(), output)
+                        return canKeepAlive && contentLength != null && copied == contentLength
+                    }
+                    return canKeepAlive
+                }
+            } finally {
+                activeCalls.remove(activeCall)
+                onActiveCallChanged(null)
+            }
         }
     }
 
@@ -545,6 +948,7 @@ class DlnaLocalProxy(
     private data class ParsedHttpRequest(
         val method: String,
         val target: String,
+        val httpVersion: String,
         val headers: Map<String, String>,
     )
 
@@ -554,6 +958,7 @@ class DlnaLocalProxy(
         if (parts.size < 2) return null
         val method = parts[0].uppercase(Locale.US)
         val target = parts[1]
+        val httpVersion = parts.getOrNull(2)?.uppercase(Locale.US) ?: "HTTP/1.1"
         val headers = LinkedHashMap<String, String>()
         var headerCount = 0
         while (headerCount < 64) {
@@ -567,7 +972,7 @@ class DlnaLocalProxy(
             }
             headerCount++
         }
-        return ParsedHttpRequest(method, target, headers)
+        return ParsedHttpRequest(method, target, httpVersion, headers)
     }
 
     private fun readAsciiLine(input: BufferedInputStream): String? {
@@ -587,13 +992,28 @@ class DlnaLocalProxy(
         return String(buf, 0, len, Charsets.ISO_8859_1)
     }
 
+    private fun appendConnectionHeaders(
+        headers: MutableList<Pair<String, String>>,
+        keepAlive: Boolean,
+    ) {
+        if (keepAlive) {
+            headers.add("Connection" to "keep-alive")
+            headers.add("Keep-Alive" to "timeout=15, max=$MAX_KEEP_ALIVE_REQUESTS")
+        } else {
+            headers.add("Connection" to "close")
+        }
+    }
+
     private fun writeSimpleStatus(
         output: OutputStream,
         code: Int,
         reason: String,
         extra: Map<String, String>,
+        keepAlive: Boolean = false,
     ) {
-        val headers = extra.entries.map { it.key to it.value } + ("Connection" to "close")
+        val headers = ArrayList<Pair<String, String>>(extra.size + 2)
+        for ((k, v) in extra) headers.add(k to v)
+        appendConnectionHeaders(headers, keepAlive)
         writeResponseHeaders(output, code, reason, headers)
     }
 
@@ -613,14 +1033,17 @@ class DlnaLocalProxy(
         output.flush()
     }
 
-    private fun copyStream(input: InputStream, output: OutputStream) {
-        val buf = ByteArray(64 * 1024)
+    private fun copyStream(input: InputStream, output: OutputStream): Long {
+        val buf = ByteArray(DIRECT_COPY_BUFFER_BYTES)
+        var total = 0L
         while (!closed.get()) {
             val n = input.read(buf)
             if (n == -1) break
             output.write(buf, 0, n)
+            total += n
         }
         output.flush()
+        return total
     }
 
     private fun readLimitedBytes(input: InputStream, maxBytes: Int): ByteArray? {
@@ -657,7 +1080,9 @@ class DlnaLocalProxy(
 
     override fun close() {
         if (!closed.compareAndSet(false, true)) return
+        val prev = activeSession
         activeSession = null
+        prev?.closeBuffer()
         activeCalls.forEach { runCatching { it.cancel() } }
         activeCalls.clear()
         runCatching { serverSocket?.close() }
@@ -666,9 +1091,20 @@ class DlnaLocalProxy(
         executor = null
     }
 
+    internal sealed class ParsedRange {
+        data class Satisfiable(val start: Long, val end: Long, val isPartial: Boolean) : ParsedRange()
+        data object Unsatisfiable : ParsedRange()
+        data object MultiRangeUnsupported : ParsedRange()
+    }
+
     companion object {
         private const val TAG = "DlnaLocalProxy"
         private const val MAX_HLS_PLAYLIST_BYTES = 2 * 1024 * 1024
+        private const val LAN_SEND_BUFFER_BYTES = 256 * 1024
+        private const val LAN_WRITE_CHUNK_BYTES = 64 * 1024
+        private const val DIRECT_COPY_BUFFER_BYTES = 128 * 1024
+        private const val KEEP_ALIVE_IDLE_TIMEOUT_MS = 15_000
+        private const val MAX_KEEP_ALIVE_REQUESTS = 200
 
         internal const val DLNA_FLAGS_SEEKABLE =
             "DLNA.ORG_OP=01;DLNA.ORG_CI=0;DLNA.ORG_FLAGS=01700000000000000000000000000000"
@@ -678,11 +1114,47 @@ class DlnaLocalProxy(
         internal fun dlnaFeaturesHeader(supportsRange: Boolean): String =
             if (supportsRange) DLNA_FLAGS_SEEKABLE else DLNA_FLAGS_UNSEEKABLE
 
+        internal fun parseHttpRange(rangeHeader: String?, totalLength: Long): ParsedRange {
+            if (totalLength <= 0L) return ParsedRange.Unsatisfiable
+            val raw = rangeHeader?.trim()
+            if (raw.isNullOrEmpty()) {
+                return ParsedRange.Satisfiable(0L, totalLength - 1L, isPartial = false)
+            }
+            if (!raw.startsWith("bytes=", ignoreCase = true)) {
+                return ParsedRange.Satisfiable(0L, totalLength - 1L, isPartial = false)
+            }
+            val spec = raw.substring(6).trim()
+            if (spec.contains(',')) {
+                return ParsedRange.MultiRangeUnsupported
+            }
+            val dashIdx = spec.indexOf('-')
+            if (dashIdx < 0) return ParsedRange.Unsatisfiable
+            val startStr = spec.substring(0, dashIdx).trim()
+            val endStr = spec.substring(dashIdx + 1).trim()
+            return if (startStr.isEmpty()) {
+                val suffixLen = endStr.toLongOrNull() ?: return ParsedRange.Unsatisfiable
+                if (suffixLen <= 0L) return ParsedRange.Unsatisfiable
+                val start = (totalLength - suffixLen).coerceAtLeast(0L)
+                ParsedRange.Satisfiable(start, totalLength - 1L, isPartial = true)
+            } else {
+                val start = startStr.toLongOrNull() ?: return ParsedRange.Unsatisfiable
+                if (start < 0L || start >= totalLength) return ParsedRange.Unsatisfiable
+                val end = if (endStr.isEmpty()) {
+                    totalLength - 1L
+                } else {
+                    val parsedEnd = endStr.toLongOrNull() ?: return ParsedRange.Unsatisfiable
+                    if (parsedEnd < start) return ParsedRange.Unsatisfiable
+                    parsedEnd.coerceAtMost(totalLength - 1L)
+                }
+                ParsedRange.Satisfiable(start, end, isPartial = true)
+            }
+        }
+
         private fun defaultStreamingClient(): OkHttpClient =
             OkHttpProvider.playbackClient.newBuilder()
                 .connectTimeout(15, TimeUnit.SECONDS)
-                .readTimeout(0, TimeUnit.MILLISECONDS)
-                .writeTimeout(0, TimeUnit.MILLISECONDS)
+                .readTimeout(20, TimeUnit.SECONDS)
+                .writeTimeout(15, TimeUnit.SECONDS)
                 .callTimeout(0, TimeUnit.MILLISECONDS)
                 .followRedirects(true)
                 .followSslRedirects(true)
