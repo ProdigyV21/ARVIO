@@ -2,7 +2,6 @@ package com.arflix.tv.ui.screens.tv.live
 
 import android.os.Looper
 import android.view.KeyEvent as NativeKeyEvent
-import androidx.activity.BackEventCompat
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.OnBackPressedDispatcher
 import androidx.compose.ui.input.key.KeyEvent
@@ -26,7 +25,6 @@ class LiveLongBackTest {
     private val dispatcher = OnBackPressedDispatcher()
     private var normalBacks = 0
     private var longPresses = 0
-    private var eligible = true
     private val gesture = LiveLongBackGesture()
 
     @Before
@@ -34,30 +32,27 @@ class LiveLongBackTest {
         dispatcher.addCallback(object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() { normalBacks++ }
         })
-        gesture.eligible = { eligible }
+        gesture.armed = true
         gesture.onLongPress = { longPresses++ }
         gesture.dispatcher = dispatcher
-        gesture.callback.isEnabled = true
-        dispatcher.addCallback(gesture.callback)
     }
 
     private fun idle(ms: Long) = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ms))
 
-    private fun startGesture() = dispatcher.dispatchOnBackStarted(BackEventCompat(0f, 0f, 0f, BackEventCompat.EDGE_LEFT))
+    private fun startGesture() = gesture.onStarted()
 
     @Test
     fun shortPressViaCallbackRunsNormalBack() {
         startGesture()
         idle(100)
-        dispatcher.onBackPressed()
+        gesture.onInvoked()
         assertEquals(1, normalBacks)
         assertEquals(0, longPresses)
-        assertTrue(gesture.callback.isEnabled)
     }
 
     @Test
     fun pressWithoutStartIsShort() {
-        dispatcher.onBackPressed()
+        gesture.onInvoked()
         assertEquals(1, normalBacks)
         assertEquals(0, longPresses)
     }
@@ -69,31 +64,30 @@ class LiveLongBackTest {
         assertEquals(1, longPresses)
         idle(1_000)
         assertEquals(1, longPresses)
-        dispatcher.onBackPressed()
+        gesture.onInvoked()
         assertEquals(0, normalBacks)
         // Next short press behaves normally again.
         startGesture()
-        dispatcher.onBackPressed()
+        gesture.onInvoked()
         assertEquals(1, normalBacks)
     }
 
     @Test
-    fun releaseAfterReRegistrationMidHoldIsStillSwallowed() {
+    fun cancelledHoldDoesNothing() {
         startGesture()
-        idle(LIVE_LONG_BACK_MS + 50)
-        gesture.callback.remove()
-        dispatcher.addCallback(gesture.callback)
-        dispatcher.onBackPressed()
-        assertEquals(1, longPresses)
+        idle(100)
+        gesture.onCancelled()
+        idle(1_000)
+        assertEquals(0, longPresses)
         assertEquals(0, normalBacks)
     }
 
     @Test
     fun longPressWhenNotEligibleActsAsNormalBack() {
-        eligible = false
+        gesture.armed = false
         startGesture()
         idle(LIVE_LONG_BACK_MS + 50)
-        dispatcher.onBackPressed()
+        gesture.onInvoked()
         assertEquals(0, longPresses)
         assertEquals(1, normalBacks)
     }
@@ -125,13 +119,10 @@ class LiveLongBackTest {
     }
 
     @Test
-    fun keysLeftAloneWhenNotEligibleOrDisabled() {
-        eligible = false
+    fun keysLeftAloneWhenNotArmed() {
+        gesture.armed = false
         assertFalse(gesture.onKeyEvent(key(NativeKeyEvent.ACTION_DOWN, 0, 0)))
         assertFalse(gesture.onKeyEvent(key(NativeKeyEvent.ACTION_UP, 0, 100)))
-        eligible = true
-        gesture.callback.isEnabled = false
-        assertFalse(gesture.onKeyEvent(key(NativeKeyEvent.ACTION_DOWN, 0, 0)))
         assertEquals(0, normalBacks)
     }
 }

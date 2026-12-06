@@ -1,18 +1,24 @@
 package com.arflix.tv.ui.screens.tv.live
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.view.KeyEvent as NativeKeyEvent
-import androidx.activity.BackEventCompat
-import androidx.activity.OnBackPressedCallback
+import android.window.BackEvent
+import android.window.OnBackAnimationCallback
+import android.window.OnBackInvokedDispatcher
 import androidx.activity.OnBackPressedDispatcher
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
+import androidx.annotation.RequiresApi
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.input.key.KeyEvent
-import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.compose.ui.platform.LocalContext
 
 /** How long Back has to be held before it counts as a long press. */
 internal const val LIVE_LONG_BACK_MS = 500L
@@ -22,17 +28,20 @@ internal const val LIVE_LONG_BACK_MS = 500L
  * mini-player in the guide. A short press keeps doing whatever Back did before.
  *
  * Back reaches the app two different ways, so both are covered:
- * - Android 13+ with predictive back (the manifest opts in): KEYCODE_BACK never reaches
+ * - Android 14+ with predictive back (the manifest opts in): KEYCODE_BACK never reaches
  *   Compose key events. The system calls onBackStarted on key down and onBackInvoked on
- *   key up (Android 14+), so the hold is timed between those two callbacks. Android 13
- *   only sends onBackInvoked, so there a press is always a short press.
+ *   key up, so the hold is timed between those two. The callback is registered straight
+ *   on the window at overlay priority, so it is ahead of every androidx Back handler no
+ *   matter in which order those were composed. Android 13 only sends onBackInvoked, so
+ *   there nothing is registered and Back works as before.
  * - Older Android: the key events do arrive, so [onKeyEvent] times the hold itself.
  *
- * A short press is handed on to the next Back handler in line, so all the existing Back
+ * A short press is handed to the normal androidx Back handlers, so all existing Back
  * handling (HUD, catch-up, guide, categories, leaving Live TV) stays exactly as it was.
+ * Nothing is intercepted while [armed] is false (menus, search, multiview, touch).
  */
 internal class LiveLongBackGesture(private val longPressMs: Long = LIVE_LONG_BACK_MS) {
-    var eligible: () -> Boolean = { false }
+    var armed = false
     var onLongPress: () -> Unit = {}
     internal var dispatcher: OnBackPressedDispatcher? = null
 
@@ -40,51 +49,47 @@ internal class LiveLongBackGesture(private val longPressMs: Long = LIVE_LONG_BAC
     private var longFired = false
     private var keyTracking = false
     private val fireLongPress = Runnable {
-        if (eligible()) {
+        if (armed) {
             longFired = true
             onLongPress()
         }
     }
 
-    val callback = object : OnBackPressedCallback(false) {
-        override fun handleOnBackStarted(backEvent: BackEventCompat) {
-            handler.removeCallbacks(fireLongPress)
+    // Window callback path (Android 14+).
+    fun onStarted() {
+        handler.removeCallbacks(fireLongPress)
+        longFired = false
+        handler.postDelayed(fireLongPress, longPressMs)
+    }
+
+    fun onCancelled() {
+        handler.removeCallbacks(fireLongPress)
+        longFired = false
+    }
+
+    fun onInvoked() {
+        handler.removeCallbacks(fireLongPress)
+        if (longFired) {
             longFired = false
-            handler.postDelayed(fireLongPress, longPressMs)
+            return
         }
-
-        override fun handleOnBackCancelled() {
-            // Keep longFired: re-registering the callback after the toggle (to stay on top
-            // of handlers the toggle just composed) cancels the gesture, and the release
-            // that follows must still be swallowed.
-            handler.removeCallbacks(fireLongPress)
-        }
-
-        override fun handleOnBackPressed() {
-            handler.removeCallbacks(fireLongPress)
-            if (longFired) {
-                longFired = false
-                return
-            }
-            passToNextHandler()
-        }
+        runNormalBack()
     }
 
     /** Old-Android path, called from the screen's onPreviewKeyEvent. True = consumed. */
     fun onKeyEvent(event: KeyEvent): Boolean {
         val native = event.nativeKeyEvent
-        if (native.keyCode != NativeKeyEvent.KEYCODE_BACK || !callback.isEnabled) return false
+        if (native.keyCode != NativeKeyEvent.KEYCODE_BACK) return false
         when (native.action) {
             NativeKeyEvent.ACTION_DOWN -> {
                 if (native.repeatCount == 0) {
-                    // Leave Back alone where long press means nothing (menus, multiview).
-                    if (!eligible()) return false
+                    if (!armed) return false
                     keyTracking = true
                     longFired = false
                     return true
                 }
                 if (!keyTracking) return false
-                if (!longFired && native.eventTime - native.downTime >= longPressMs && eligible()) {
+                if (!longFired && native.eventTime - native.downTime >= longPressMs && armed) {
                     longFired = true
                     onLongPress()
                 }
@@ -98,7 +103,7 @@ internal class LiveLongBackGesture(private val longPressMs: Long = LIVE_LONG_BAC
                 } else if (!native.isCanceled) {
                     // The down was consumed here, so the activity will not turn this into
                     // a Back press itself: run the normal Back handlers now.
-                    passToNextHandler()
+                    runNormalBack()
                 }
                 return true
             }
@@ -112,45 +117,58 @@ internal class LiveLongBackGesture(private val longPressMs: Long = LIVE_LONG_BAC
         keyTracking = false
     }
 
-    private fun passToNextHandler() {
-        val target = dispatcher ?: return
-        val wasEnabled = callback.isEnabled
-        callback.isEnabled = false
-        try {
-            target.onBackPressed()
-        } finally {
-            callback.isEnabled = wasEnabled
-        }
+    private fun runNormalBack() {
+        dispatcher?.onBackPressed()
     }
+}
+
+@RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+private class LiveLongBackWindowCallback(private val gesture: LiveLongBackGesture) : OnBackAnimationCallback {
+    override fun onBackStarted(backEvent: BackEvent) = gesture.onStarted()
+    override fun onBackProgressed(backEvent: BackEvent) = Unit
+    override fun onBackCancelled() = gesture.onCancelled()
+    override fun onBackInvoked() = gesture.onInvoked()
+}
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
 }
 
 @Composable
 internal fun rememberLiveLongBack(): LiveLongBackGesture = remember { LiveLongBackGesture() }
 
 /**
- * Registers the long-press Back handler. Call it after every other Back handler of the
- * screen: the newest enabled handler gets Back first. [topKey] should change whenever a
- * handler is composed later (e.g. the fullscreen player's), so this one re-registers on top.
+ * Arms the long-press Back toggle while [armed] is true. Keep [armed] stable across the
+ * toggle itself (true both in fullscreen and in the guide), so the window callback is
+ * not swapped out in the middle of a hold.
  */
 @Composable
 internal fun LiveLongBackRegistration(
     gesture: LiveLongBackGesture,
-    enabled: Boolean,
-    topKey: Any?,
-    eligible: () -> Boolean,
+    armed: Boolean,
     onLongPress: () -> Unit,
 ) {
     SideEffect {
-        gesture.eligible = eligible
+        gesture.armed = armed
         gesture.onLongPress = onLongPress
-        gesture.callback.isEnabled = enabled
     }
-    val dispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
-    val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(dispatcher, lifecycleOwner, topKey) {
-        gesture.dispatcher = dispatcher
-        dispatcher?.addCallback(lifecycleOwner, gesture.callback)
-        onDispose { gesture.callback.remove() }
+    gesture.dispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
+    val activity = LocalContext.current.findActivity()
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && activity != null) {
+        DisposableEffect(activity, armed) {
+            if (!armed) return@DisposableEffect onDispose { }
+            val callback = LiveLongBackWindowCallback(gesture)
+            activity.onBackInvokedDispatcher.registerOnBackInvokedCallback(
+                OnBackInvokedDispatcher.PRIORITY_OVERLAY,
+                callback,
+            )
+            onDispose {
+                activity.onBackInvokedDispatcher.unregisterOnBackInvokedCallback(callback)
+                gesture.onCancelled()
+            }
+        }
     }
     DisposableEffect(gesture) { onDispose { gesture.reset() } }
 }
