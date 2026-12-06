@@ -40,6 +40,8 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import com.arflix.tv.R
+import com.arflix.tv.util.LocalAppLanguage
+import com.arflix.tv.util.appLocale
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.alpha
 import com.arflix.tv.ui.theme.ArflixTypography
@@ -47,10 +49,84 @@ import com.arflix.tv.ui.theme.BackgroundElevated
 import com.arflix.tv.ui.theme.SuccessGreen
 import com.arflix.tv.ui.theme.TextPrimary
 import com.arflix.tv.ui.theme.TextSecondary
+import java.util.Locale
+
+private val CANONICAL_LANGUAGE_TAGS: Map<String, String> = mapOf(
+    "English" to "en",
+    "Chinese" to "zh",
+    "Chinese (Simplified)" to "zh-Hans",
+    "Chinese (Traditional)" to "zh-Hant",
+    "Arabic" to "ar",
+    "Bengali" to "bn",
+    "Bulgarian" to "bg",
+    "Catalan" to "ca",
+    "Croatian" to "hr",
+    "Czech" to "cs",
+    "Danish" to "da",
+    "Dutch" to "nl",
+    "Estonian" to "et",
+    "Finnish" to "fi",
+    "French" to "fr",
+    "German" to "de",
+    "Greek" to "el",
+    "Gujarati" to "gu",
+    "Hebrew" to "he",
+    "Hindi" to "hi",
+    "Hungarian" to "hu",
+    "Indonesian" to "id",
+    "Italian" to "it",
+    "Japanese" to "ja",
+    "Kannada" to "kn",
+    "Korean" to "ko",
+    "Latvian" to "lv",
+    "Lithuanian" to "lt",
+    "Malay" to "ms",
+    "Malayalam" to "ml",
+    "Marathi" to "mr",
+    "Norwegian" to "no",
+    "Persian" to "fa",
+    "Polish" to "pl",
+    "Portuguese" to "pt",
+    "Portuguese (Brazil)" to "pt-BR",
+    "Portuguese (Portugal)" to "pt-PT",
+    "Punjabi" to "pa",
+    "Romanian" to "ro",
+    "Russian" to "ru",
+    "Serbian" to "sr",
+    "Slovak" to "sk",
+    "Slovenian" to "sl",
+    "Spanish" to "es",
+    "Swahili" to "sw",
+    "Swedish" to "sv",
+    "Tamil" to "ta",
+    "Telugu" to "te",
+    "Thai" to "th",
+    "Turkish" to "tr",
+    "Ukrainian" to "uk",
+    "Urdu" to "ur",
+    "Vietnamese" to "vi",
+)
+
+@Composable
+private fun localizeLanguageLabel(raw: String): String {
+    val uiLocale = appLocale(LocalAppLanguage.current)
+    if (uiLocale.language == "en") return raw
+    if (uiLocale.language == "zh") {
+        val isHant = uiLocale.script.equals("Hant", true) ||
+            uiLocale.country.uppercase() in setOf("TW", "HK", "MO")
+        when (raw) {
+            "Chinese (Simplified)" -> return if (isHant) "簡體中文" else "简体中文"
+            "Chinese (Traditional)" -> return if (isHant) "繁體中文" else "繁体中文"
+        }
+    }
+    val tag = CANONICAL_LANGUAGE_TAGS[raw] ?: return raw
+    val localized = Locale.forLanguageTag(tag).getDisplayName(uiLocale)
+    return localized.takeIf { it.isNotBlank() } ?: raw
+}
 
 /** Display-only localization of stored setting values (Off/Any/Medium/White...).
  *  The stored/compared value stays English; only the shown label is translated.
- *  Unknown values (720p, 4K, language/DNS names) pass through unchanged. */
+ *  Unknown values (720p, 4K, DNS names) pass through unchanged. */
 @Composable
 internal fun localizeSettingValue(value: String?): String {
     val safeValue = value ?: return ""
@@ -58,6 +134,7 @@ internal fun localizeSettingValue(value: String?): String {
     "Off" -> stringResource(R.string.off)
     "On" -> stringResource(R.string.on)
     "Auto" -> stringResource(R.string.auto)
+    "System" -> stringResource(R.string.settings_group_system)
     "Any" -> stringResource(R.string.settings_value_any)
     "Always" -> stringResource(R.string.settings_value_always)
     "Seamless only" -> stringResource(R.string.settings_value_seamless)
@@ -95,7 +172,7 @@ internal fun localizeSettingValue(value: String?): String {
     "System DNS" -> stringResource(R.string.settings_dns_system)
     "12-hour" -> stringResource(R.string.settings_clock_12h)
     "24-hour" -> stringResource(R.string.settings_clock_24h)
-    else -> safeValue
+    else -> localizeLanguageLabel(safeValue)
     }
 }
 
@@ -315,8 +392,9 @@ fun MobileSettingsRow(
     } else ""
     val alpha = if (enabled) 1f else 0.4f
     val safeValue = value.orEmpty()
+    val displayValue = localizeSettingValue(safeValue)
     val stackedValue = checked == null && !isExternalLink && actionIcon == null &&
-        (safeValue.length > 16 || androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.2f)
+        (displayValue.length > 16 || androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.2f)
     Column(modifier = Modifier.alpha(alpha).then(
         if (checked != null) Modifier.toggleable(checked, enabled = enabled, role = Role.Switch) { onClick() }
             .semantics { stateDescription = toggleDescription }
@@ -401,13 +479,13 @@ fun MobileSettingsRow(
                     )
                 } else {
                     Text(
-                        text = localizeSettingValue(safeValue),
+                        text = displayValue,
                         style = ArflixTypography.caption.copy(
                             fontSize = 13.sp,
                             fontWeight = androidx.compose.ui.text.font.FontWeight.Medium
                         ),
                         color = TextSecondary,
-                        modifier = Modifier.widthIn(max = 108.dp),
+                        modifier = Modifier.widthIn(max = 148.dp),
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -421,7 +499,7 @@ fun MobileSettingsRow(
                 .padding(start = 44.dp, end = 4.dp, bottom = 12.dp),
             horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(localizeSettingValue(safeValue), color = TextSecondary, fontSize = 14.sp,
+            Text(displayValue, color = TextSecondary, fontSize = 14.sp,
                 modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.End)
             Spacer(Modifier.width(8.dp))
             Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = TextSecondary, modifier = Modifier.size(20.dp))

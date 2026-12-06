@@ -452,7 +452,7 @@ fun WatchlistScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         if (!collections) OledControl(
-                            label = scopeSources.firstOrNull { it.id == selectedId }?.title ?: tr("Choose library"),
+                            label = scopeSources.firstOrNull { it.id == selectedId }?.title?.let { tr(it) } ?: tr("Choose library"),
                             modifier = Modifier.weight(1f).testTag("library-source-picker"),
                             compact = true,
                             trailingIcon = Icons.Outlined.KeyboardArrowDown,
@@ -494,7 +494,7 @@ fun WatchlistScreen(
             }
             if (openedList != null) Row(Modifier.padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 OledControl("‹ ${tr("My lists")}", onClick = { openedList = null })
-                Text(state.selectedSource.title, color = Color.White, fontSize = 15.sp, modifier = Modifier.padding(start = 12.dp))
+                Text(tr(state.selectedSource.title), color = Color.White, fontSize = 15.sp, modifier = Modifier.padding(start = 12.dp))
             }
             Row(Modifier.weight(1f).then(sectionMotion), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
                 if (!compact && !collections && openedList == null) {
@@ -974,7 +974,7 @@ private fun OledCollection(source: WatchlistSourceItem, cover: String?, width: D
         }
         Column(Modifier.fillMaxWidth().background(if(focused) accent else Color.Black).padding(horizontal = if (touch) 2.dp else 10.dp, vertical = 10.dp)) {
             val ink = if(focused && accent.luminance() > .4f) Color.Black else Color.White
-            Text(source.title, color = ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = if (touch) 2 else 1,
+            Text(tr(source.title), color = ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = if (touch) 2 else 1,
                 lineHeight = 21.sp, overflow = TextOverflow.Ellipsis)
             Text(source.subtitle ?: tr("Personal list"), color = ink.copy(alpha = .7f), fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }

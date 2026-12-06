@@ -99,7 +99,12 @@ internal const val SPORTS_SOON_WINDOW_MS = 3 * 60 * 60_000L
  */
 internal const val SPORTS_ROW_CAP = 60
 
-internal data class SportsHubLabels(val live: String, val soon: String, val channels: String)
+internal data class SportsHubLabels(
+    val live: String,
+    val soon: String,
+    val channels: String,
+    val sportTitle: (GuideSport) -> String = { it.title },
+)
 
 /**
  * The overview: what is on now, what starts soon, then one row per sport (or, when a
@@ -131,14 +136,14 @@ internal fun sportsHubRows(
         if (live.isNotEmpty()) add(row(SPORTS_ROW_LIVE, labels.live, live.distinctBy { it.id }))
         if (soon.isNotEmpty()) add(row(SPORTS_ROW_SOON, labels.soon, soon))
         if (byCompetition) {
-            rest.groupBy { it.competition?.takeIf { name -> name.isNotBlank() } ?: it.fixture?.league?.takeIf { name -> name.isNotBlank() } ?: it.sport.title }
+            rest.groupBy { it.competition?.takeIf { name -> name.isNotBlank() } ?: it.fixture?.league?.takeIf { name -> name.isNotBlank() } ?: labels.sportTitle(it.sport) }
                 .entries.sortedWith(compareByDescending<Map.Entry<String, List<SportsGuideEvent>>> { entry -> entry.value.maxOf { it.prominence } }
                     .thenBy { entry -> entry.value.minOf { it.programme.startUtcMillis } })
                 .forEach { (name, items) -> add(row("competition-${name.lowercase(Locale.ROOT)}", name, items)) }
         } else {
             GuideSport.entries.forEach { sport ->
                 val items = rest.filter { it.sport == sport }
-                if (items.isNotEmpty()) add(row(sport.name, sport.title, items))
+                if (items.isNotEmpty()) add(row(sport.name, labels.sportTitle(sport), items))
             }
         }
         if (channels.isNotEmpty()) add(row(SPORTS_ROW_CHANNELS, labels.channels, channels))

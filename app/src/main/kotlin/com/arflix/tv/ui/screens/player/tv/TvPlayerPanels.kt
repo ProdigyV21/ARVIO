@@ -355,7 +355,7 @@ fun TvSubtitleMenu(
                                 ?: "Audio ${idx + 1}"
                             TvTrackMenuItem(
                                 label = label,
-                                subtitle = track.codec ?: "Audio track",
+                                subtitle = track.codec ?: stringResource(R.string.audio_track),
                                 isSelected = selectedAudioIndex == idx,
                                 isFocused = focusedIndex == idx,
                                 onClick = { onSelectAudio(track) }

@@ -244,7 +244,7 @@ private fun SportsTeamHeader(team: SportsFollow, page: SportsTeamPage?) {
         Column(Modifier.padding(start = 16.dp).weight(1f)) {
             Text(page?.name ?: team.name, color = LiveColors.Fg, fontSize = 28.sp, lineHeight = 32.sp, fontWeight = FontWeight.Bold,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
-            val subtitle = listOfNotNull(page?.league, page?.country).joinToString(" · ").ifBlank { team.guideSport()?.title.orEmpty() }
+            val subtitle = listOfNotNull(page?.league, page?.country).joinToString(" · ").ifBlank { team.guideSport()?.let { stringResource(it.titleRes) }.orEmpty() }
             if (subtitle.isNotBlank()) Text(subtitle, color = LiveColors.FgDim, fontSize = 14.sp, lineHeight = 18.sp, maxLines = 1,
                 overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
             if (page != null) Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically,

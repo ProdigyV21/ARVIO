@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_subtitle_hearing_sync">正在通过语音识别校准字幕…</string>
+    <string name="player_audio_sync_listening">未找到已验证字幕 — 正在按音频校准…</string>
+    <string name="player_audio_sync_model_downloading">正在下载语音识别模型（%1$s MB）以加快字幕校准…</string>
+    <string name="player_audio_sync_live_only">此设备无法预读取 %1$s 音频，正在按实时音频校准（较慢）</string>
+    <string name="player_audio_sync_withdrawn">无法确认字幕同步结果，已恢复原时间轴</string>
+    <string name="player_audio_sync_estimated">正在将字幕与音频同步（%1$s），微调中…</string>
+    <string name="player_audio_sync_synced">已确认字幕同步（%1$s）</string>
+    <string name="player_audio_sync_synced_rate">已确认字幕同步（%1$s，已校正帧率）</string>
+    <string name="player_audio_sync_adjusted">字幕时间轴已变化，已重新校准（%1$s）</string>
+    <string name="player_audio_sync_unsteady">音频同步波动较大 — 保留当前字幕时间轴</string>
+</resources>
