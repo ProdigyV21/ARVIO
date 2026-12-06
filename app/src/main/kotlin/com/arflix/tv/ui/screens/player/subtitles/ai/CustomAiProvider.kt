@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.SharedPreferences
 import com.arflix.tv.ui.screens.player.subtitles.CLAUDE_ERROR_MAX_TOKENS
 import com.arflix.tv.ui.screens.player.subtitles.CLAUDE_MODEL_ID
-import com.arflix.tv.ui.screens.player.subtitles.GEMINI_MODEL_ID
 import com.arflix.tv.ui.screens.player.subtitles.TRANSLATION_ERROR_CONTENT_BLOCKED
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -34,6 +33,28 @@ enum class AiProtocol(val id: String) {
     }
 }
 
+/** Reasoning/thinking depth requested from the model where supported. */
+enum class ThinkingEffort(val id: String) {
+    /** Omit reasoning/thinking overrides and let the provider decide. */
+    DEFAULT("default"),
+    /** Turn reasoning/thinking off (fastest and lowest token cost for subtitles). */
+    OFF("off"),
+    LOW("low"),
+    MEDIUM("medium"),
+    HIGH("high"),
+    XHIGH("xhigh"),
+    MAX("max");
+
+    val isEnabled: Boolean get() = this != DEFAULT && this != OFF
+
+    companion object {
+        fun of(id: String?): ThinkingEffort? {
+            if (id.isNullOrBlank()) return null
+            return entries.firstOrNull { it.id.equals(id, ignoreCase = true) || it.name.equals(id, ignoreCase = true) }
+        }
+    }
+}
+
 /**
  * A custom translation model: any endpoint speaking one of the three protocols. When [enabled]
  * and complete, it supplies subtitle translation. Line matching and sync by hearing use
@@ -42,7 +63,7 @@ enum class AiProtocol(val id: String) {
 data class CustomAiConfig(
     /** Stable id of this saved service. */
     val id: String = "",
-    /** User-visible name ("DeepSeek", "My OpenRouter"…). */
+    /** User-visible name ("OpenAI", "My Claude"…). */
     val name: String = "",
     val enabled: Boolean = false,
     val protocol: AiProtocol = AiProtocol.OPENAI_CHAT,
@@ -54,17 +75,18 @@ data class CustomAiConfig(
     val temperature: String = "",
     /** Optional extra request headers, one `Name: value` per line. */
     val extraHeaders: String = "",
-    /** Max output tokens (Anthropic requires one; others only when > 0). */
-    val maxTokens: Int = 4096,
+    /** Max output tokens (up to 256k; Anthropic requires one; others only when > 0). */
+    val maxTokens: Int = DEFAULT_MAX_TOKENS,
     /**
-     * Turn the model's "thinking"/reasoning off. Translation gains nothing from it, while reasoning
-     * tokens are billed as output and can be 10–50x the translation itself (DeepSeek V4/V4.1 think
-     * by default). On by default.
+     * Reasoning effort override sent to supported providers. Defaults to [ThinkingEffort.OFF]
+     * because translation is mechanical and reasoning tokens add latency and cost.
      */
-    val disableThinking: Boolean = true,
+    val thinkingEffort: ThinkingEffort = ThinkingEffort.OFF,
     /** Optional JSON object merged into the request body (advanced, e.g. {"top_p":0.9}). */
     val extraBody: String = "",
 ) {
+    val disableThinking: Boolean get() = thinkingEffort == ThinkingEffort.OFF
+
     val displayName: String get() = name.ifBlank { model.ifBlank { "AI" } }
 
     val isComplete: Boolean
@@ -84,6 +106,10 @@ data class CustomAiConfig(
     fun temperatureOrNull(): Double? = temperature.trim().takeIf { it.isNotEmpty() }?.toDoubleOrNull()
 
     companion object {
+        const val MIN_MAX_TOKENS = 256
+        const val DEFAULT_MAX_TOKENS = 4096
+        const val MAX_OUTPUT_TOKENS = 262_144
+
         fun resolveEndpoint(baseUrl: String, protocol: AiProtocol): String {
             val url = baseUrl.toHttpUrlOrNull() ?: return ""
             val path = url.encodedPath.trimEnd('/')
@@ -114,19 +140,10 @@ object AiPresets {
         AiPreset("OpenAI (Chat)", AiProtocol.OPENAI_CHAT, "https://api.openai.com/v1", "gpt-4.1-mini"),
         AiPreset("OpenAI (Responses)", AiProtocol.OPENAI_RESPONSES, "https://api.openai.com/v1", "gpt-4.1-mini"),
         AiPreset("Anthropic Claude", AiProtocol.ANTHROPIC, "https://api.anthropic.com/v1", CLAUDE_MODEL_ID),
-        AiPreset("DeepSeek", AiProtocol.OPENAI_CHAT, "https://api.deepseek.com", "deepseek-flash"),
-        AiPreset("Qwen (DashScope)", AiProtocol.OPENAI_CHAT, "https://dashscope.aliyuncs.com/compatible-mode/v1", "qwen-plus"),
-        AiPreset("SiliconFlow", AiProtocol.OPENAI_CHAT, "https://api.siliconflow.cn/v1", "Qwen/Qwen2.5-72B-Instruct"),
-        AiPreset("Moonshot Kimi", AiProtocol.OPENAI_CHAT, "https://api.moonshot.cn/v1", "moonshot-v1-8k"),
-        AiPreset("Zhipu GLM", AiProtocol.OPENAI_CHAT, "https://open.bigmodel.cn/api/paas/v4", "glm-4-flash"),
-        AiPreset("OpenRouter", AiProtocol.OPENAI_CHAT, "https://openrouter.ai/api/v1", "openai/gpt-4o-mini"),
-        AiPreset("Groq", AiProtocol.OPENAI_CHAT, "https://api.groq.com/openai/v1", "llama-3.1-8b-instant"),
-        AiPreset("Gemini (OpenAI compatible)", AiProtocol.OPENAI_CHAT, "https://generativelanguage.googleapis.com/v1beta/openai", GEMINI_MODEL_ID),
-        AiPreset("Ollama (local)", AiProtocol.OPENAI_CHAT, "http://192.168.1.100:11434/v1", "qwen2.5:7b"),
     )
 }
 
-/** Every saved service, and which one translates (null = none: built-in Gemini/Groq). */
+/** Every saved service, and which one translates (null = none: built-in Gemini/Groq/Claude). */
 data class CustomAiProfiles(
     val profiles: List<CustomAiConfig> = emptyList(),
     val activeId: String? = null,
@@ -173,7 +190,16 @@ class CustomAiConfigStore private constructor(private val prefs: SharedPreferenc
         commit(cur.copy(profiles = cur.profiles.filterNot { it.id == id }, activeId = cur.activeId.takeIf { it != id }))
     }
 
-    /** null = stop using a custom service (built-in Gemini/Groq). */
+    /** Persists a new display order for saved services while preserving [CustomAiProfiles.activeId]. */
+    fun reorder(orderedIds: List<String>) {
+        val cur = _profiles.value
+        val reordered = reorderProfiles(cur.profiles, orderedIds)
+        if (reordered != cur.profiles) {
+            commit(cur.copy(profiles = reordered))
+        }
+    }
+
+    /** null = stop using a custom service (built-in Gemini/Groq/Claude). */
     fun activate(id: String?) {
         val cur = _profiles.value
         commit(cur.copy(activeId = id?.takeIf { i -> cur.profiles.any { it.id == i } }))
@@ -209,6 +235,21 @@ class CustomAiConfigStore private constructor(private val prefs: SharedPreferenc
 
         fun newId(): String = java.util.UUID.randomUUID().toString().take(8)
 
+        fun reorderProfiles(profiles: List<CustomAiConfig>, orderedIds: List<String>): List<CustomAiConfig> {
+            if (profiles.size <= 1 || orderedIds.isEmpty()) return profiles
+            val byId = profiles.associateBy { it.id }
+            val placed = LinkedHashSet<String>(orderedIds.size)
+            val result = ArrayList<CustomAiConfig>(profiles.size)
+            orderedIds.forEach { id ->
+                val item = byId[id] ?: return@forEach
+                if (placed.add(id)) result.add(item)
+            }
+            profiles.forEach { item ->
+                if (placed.add(item.id)) result.add(item)
+            }
+            return result
+        }
+
         fun encodeJson(c: CustomAiConfig): JSONObject = JSONObject().apply {
             put("id", c.id)
             put("name", c.name)
@@ -220,6 +261,7 @@ class CustomAiConfigStore private constructor(private val prefs: SharedPreferenc
             put("temperature", c.temperature)
             put("extraHeaders", c.extraHeaders)
             put("maxTokens", c.maxTokens)
+            put("thinkingEffort", c.thinkingEffort.id)
             put("disableThinking", c.disableThinking)
             put("extraBody", c.extraBody)
         }
@@ -236,8 +278,10 @@ class CustomAiConfigStore private constructor(private val prefs: SharedPreferenc
             model = o.optString("model"),
             temperature = o.optString("temperature"),
             extraHeaders = o.optString("extraHeaders"),
-            maxTokens = o.optInt("maxTokens", 4096).coerceIn(256, 65536),
-            disableThinking = o.optBoolean("disableThinking", true),
+            maxTokens = o.optInt("maxTokens", CustomAiConfig.DEFAULT_MAX_TOKENS)
+                .coerceIn(CustomAiConfig.MIN_MAX_TOKENS, CustomAiConfig.MAX_OUTPUT_TOKENS),
+            thinkingEffort = ThinkingEffort.of(o.optString("thinkingEffort"))
+                ?: if (o.optBoolean("disableThinking", true)) ThinkingEffort.OFF else ThinkingEffort.DEFAULT,
             extraBody = o.optString("extraBody"),
         )
 
@@ -263,12 +307,24 @@ class CustomAiConfigStore private constructor(private val prefs: SharedPreferenc
 
 /** Request bodies and response parsing for the three protocols (pure, unit-tested). */
 object CustomAiWire {
+    private fun anthropicBudget(effort: ThinkingEffort): Int = when (effort) {
+        ThinkingEffort.LOW -> 1024
+        ThinkingEffort.MEDIUM -> 4096
+        ThinkingEffort.HIGH -> 10240
+        ThinkingEffort.XHIGH -> 24576
+        ThinkingEffort.MAX -> 65536
+        ThinkingEffort.DEFAULT, ThinkingEffort.OFF -> 0
+    }
+
     fun buildBody(c: CustomAiConfig, system: String, user: String, jsonMode: Boolean, withThinkingControl: Boolean = true): JSONObject {
+        val anthropicThinkingEnabled = c.protocol == AiProtocol.ANTHROPIC &&
+            withThinkingControl &&
+            c.thinkingEffort.isEnabled
         val body = when (c.protocol) {
             AiProtocol.OPENAI_CHAT -> JSONObject().apply {
                 put("model", c.model)
                 c.temperatureOrNull()?.let { put("temperature", it) }
-                if (c.maxTokens > 0 && c.maxTokens != 4096) put("max_tokens", c.maxTokens)
+                if (c.maxTokens > 0 && c.maxTokens != CustomAiConfig.DEFAULT_MAX_TOKENS) put("max_tokens", c.maxTokens)
                 put("stream", false)
                 put("messages", JSONArray().apply {
                     put(JSONObject().put("role", "system").put("content", system))
@@ -285,17 +341,62 @@ object CustomAiWire {
             }
             AiProtocol.ANTHROPIC -> JSONObject().apply {
                 put("model", c.model)
-                put("max_tokens", if (c.maxTokens > 0) c.maxTokens else 4096)
-                c.temperatureOrNull()?.let { put("temperature", it.coerceIn(0.0, 1.0)) }
+                val configuredMax = if (c.maxTokens > 0) c.maxTokens else CustomAiConfig.DEFAULT_MAX_TOKENS
+                val budget = if (anthropicThinkingEnabled) anthropicBudget(c.thinkingEffort) else 0
+                val outgoingMax = if (anthropicThinkingEnabled && configuredMax <= budget) {
+                    (budget + 1024).coerceAtMost(CustomAiConfig.MAX_OUTPUT_TOKENS)
+                } else {
+                    configuredMax
+                }
+                put("max_tokens", outgoingMax)
+                // Anthropic rejects non-default temperature when extended thinking is enabled.
+                if (!anthropicThinkingEnabled) {
+                    c.temperatureOrNull()?.let { put("temperature", it.coerceIn(0.0, 1.0)) }
+                }
                 put("system", system)
                 put("messages", JSONArray().apply {
                     put(JSONObject().put("role", "user").put("content", user))
                 })
             }
         }
-        if (c.disableThinking && withThinkingControl) thinkingOff(c).forEach { (k, v) -> body.put(k, v) }
+        if (withThinkingControl) thinkingControl(c).forEach { (k, v) -> body.put(k, v) }
         mergeExtraBody(body, c.extraBody)
         return body
+    }
+
+    /**
+     * Protocol/provider-specific thinking controls derived from [CustomAiConfig.thinkingEffort].
+     * Unknown fields may be rejected by some relays; the service retries once without them on HTTP 400.
+     */
+    fun thinkingControl(c: CustomAiConfig): List<Pair<String, Any>> = when (c.thinkingEffort) {
+        ThinkingEffort.DEFAULT -> emptyList()
+        ThinkingEffort.OFF -> thinkingOff(c)
+        ThinkingEffort.LOW, ThinkingEffort.MEDIUM, ThinkingEffort.HIGH, ThinkingEffort.XHIGH, ThinkingEffort.MAX -> {
+            val url = c.baseUrl.lowercase()
+            val model = c.model.lowercase()
+            when (c.protocol) {
+                AiProtocol.ANTHROPIC -> listOf(
+                    "thinking" to JSONObject()
+                        .put("type", "enabled")
+                        .put("budget_tokens", anthropicBudget(c.thinkingEffort))
+                )
+                AiProtocol.OPENAI_RESPONSES -> when {
+                    "deepseek" in url -> listOf("thinking" to JSONObject().put("type", "enabled"))
+                    else -> listOf("reasoning" to JSONObject().put("effort", c.thinkingEffort.id))
+                }
+                AiProtocol.OPENAI_CHAT -> when {
+                    "api.deepseek.com" in url || "bigmodel.cn" in url || "z.ai" in url ->
+                        listOf("thinking" to JSONObject().put("type", "enabled"))
+                    "dashscope" in url || "siliconflow" in url || "modelscope" in url ->
+                        listOf("enable_thinking" to true)
+                    "openrouter.ai" in url ->
+                        listOf("reasoning" to JSONObject().put("effort", c.thinkingEffort.id))
+                    "deepseek" in model && "localhost" !in url ->
+                        listOf("thinking" to JSONObject().put("type", "enabled"))
+                    else -> listOf("reasoning_effort" to c.thinkingEffort.id)
+                }
+            }
+        }
     }
 
     /**
