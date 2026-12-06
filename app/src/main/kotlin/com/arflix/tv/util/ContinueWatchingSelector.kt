@@ -1,5 +1,7 @@
 package com.arflix.tv.util
 
+import java.time.OffsetDateTime
+
 data class EpisodePointer(val season: Int, val episode: Int)
 
 data class EpisodeProgressSnapshot(
@@ -30,8 +32,14 @@ object ContinueWatchingSelector {
         return inProgress
             .filter { it.progress > 0f && it.progress < completionThreshold }
             .filterNot { watched.contains(EpisodePointer(it.season, it.episode)) }
-            .maxByOrNull { it.updatedAt ?: "" }
+            .maxByOrNull { updatedAtEpochMillis(it.updatedAt) }
             ?.let { EpisodePointer(it.season, it.episode) }
+    }
+
+    private fun updatedAtEpochMillis(updatedAt: String?): Long {
+        if (updatedAt == null) return 0L
+        return runCatching { OffsetDateTime.parse(updatedAt).toInstant().toEpochMilli() }
+            .getOrDefault(0L)
     }
 
     fun selectNextEpisodeAfterLastWatched(

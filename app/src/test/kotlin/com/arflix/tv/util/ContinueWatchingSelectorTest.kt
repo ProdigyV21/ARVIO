@@ -78,6 +78,23 @@ class ContinueWatchingSelectorTest {
     }
 
     @Test
+    fun selectInProgressEpisode_comparesInstantsAcrossUtcOffsets() {
+        val inProgress = listOf(
+            // 2025-12-31T22:30:00Z, despite the larger local date string.
+            InProgressSnapshot(1, 1, progress = 0.4f, updatedAt = "2026-01-01T00:30:00+02:00"),
+            InProgressSnapshot(1, 2, progress = 0.5f, updatedAt = "2025-12-31T23:00:00Z")
+        )
+
+        val next = ContinueWatchingSelector.selectInProgressEpisode(
+            inProgress = inProgress,
+            watched = emptySet(),
+            completionThreshold = 0.9f
+        )
+
+        assertEquals(EpisodePointer(1, 2), next)
+    }
+
+    @Test
     fun selectInProgressEpisode_ignoresCompleted() {
         val inProgress = listOf(
             InProgressSnapshot(1, 1, progress = 0.95f, updatedAt = "2025-01-01T00:00:00Z")
