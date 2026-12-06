@@ -31,6 +31,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -49,6 +50,10 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.arflix.tv.ui.screens.player.SubtitleFontOption
+import com.arflix.tv.ui.screens.player.subtitles.ai.CustomAiConfigStore
+import com.arflix.tv.ui.screens.player.subtitles.ai.CustomAiProfiles
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
 private val Ink = Color(0xFFF2F2F2)
@@ -77,9 +82,18 @@ fun BilingualSubtitleSettingsPanel(
 ) {
     val context = LocalContext.current
     val store = remember { BilingualSubtitleSettingsStore.from(context) }
+    val customAiStore by produceState<CustomAiConfigStore?>(null, context) {
+        value = withContext(Dispatchers.IO) { CustomAiConfigStore.from(context) }
+    }
+    val customProfiles = if (customAiStore != null) {
+        val profiles by customAiStore!!.profiles.collectAsState()
+        profiles
+    } else {
+        CustomAiProfiles()
+    }
     val settings by store.settings.collectAsState()
     val geminiKeyConfigured by store.aiKeyConfigured.collectAsState(initial = true)
-    val keyConfigured = geminiKeyConfigured
+    val keyConfigured = geminiKeyConfigured || customProfiles.active.isActive
     var advanced by rememberSaveable { mutableStateOf(false) }
     val masterToggleFocusRequester = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { masterToggleFocusRequester.requestFocus() } }
@@ -91,7 +105,7 @@ fun BilingualSubtitleSettingsPanel(
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         if (!keyConfigured) {
-            Hint(bt("No AI is set up for translation. Add a Gemini/Groq key in Settings → AI Subtitles, or turn on a custom model below; until then only the original subtitle can be shown."))
+            Hint(bt("No AI is set up for translation. Configure a built-in key or a custom service in Settings → AI Subtitles; until then only the original subtitle can be shown."))
         } else if (aiAvailable == false) {
             Hint(bt("This video has no embedded text subtitle that AI can translate (image subtitles such as PGS can't be read). Pick another source or a normal subtitle track."))
         }

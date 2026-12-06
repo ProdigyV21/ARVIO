@@ -34,7 +34,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.arflix.tv.ui.components.MobileSettingsCategory
 import com.arflix.tv.ui.components.MobileSettingsRow
 import com.arflix.tv.ui.components.SettingsRow
 
@@ -45,25 +44,23 @@ fun bilingualSummaryValue(settings: BilingualSubtitleSettings): String =
         BilingualGenerationMode.AI_TRANSLATE -> bt("AI Translate")
     }
 
-/** Settings → Audio & Subtitles entry: opens the full bilingual settings in a full-screen dialog. */
+/** Settings → Audio & Subtitles → Subtitles entry: opens the full bilingual settings in a full-screen dialog. */
 @Composable
-fun BilingualSettingsEntry() {
+fun BilingualSettingsEntry(showDivider: Boolean = true) {
     val context = LocalContext.current
     val store = remember { BilingualSubtitleSettingsStore.from(context) }
     val settings by store.settings.collectAsState()
     var open by rememberSaveable { mutableStateOf(false) }
 
-    MobileSettingsCategory(title = bt("BILINGUAL SUBTITLES")) {
-        MobileSettingsRow(
-            icon = Icons.Default.Subtitles,
-            title = bt("Bilingual Subtitles"),
-            subtitle = bt("Generation mode (Auto / Merge / AI Translate), languages, display mode, styles"),
-            value = bilingualSummaryValue(settings),
-            isToggle = false,
-            showDivider = false,
-            onClick = { open = true }
-        )
-    }
+    MobileSettingsRow(
+        icon = Icons.Default.Subtitles,
+        title = bt("Bilingual Subtitles"),
+        subtitle = bt("Generation mode (Auto / Merge / AI Translate), languages, display mode, styles"),
+        value = bilingualSummaryValue(settings),
+        isToggle = false,
+        showDivider = showDivider,
+        onClick = { open = true }
+    )
 
     if (open) {
         BilingualSettingsDialog(onDismiss = { open = false }, inPlayer = false)
