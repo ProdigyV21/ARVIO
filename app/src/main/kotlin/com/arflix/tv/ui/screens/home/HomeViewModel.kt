@@ -1735,6 +1735,9 @@ class HomeViewModel @Inject constructor(
      */
     private val HOME_DATA_STALE_AFTER_MS = 6 * 60 * 60 * 1000L
 
+    /** How often Continue Watching and the watchlist are re-read while Home stays on screen. */
+    private val HOME_VISIBLE_REFRESH_MS = 10 * 60 * 1000L
+
     /**
      * Elapsed-realtime mark of the last SUCCESSFUL [loadHomeData]; 0 until one completes.
      * A load that failed must not mark Home fresh, or one transient network error would
@@ -4712,6 +4715,48 @@ class HomeViewModel @Inject constructor(
     }
 
     fun refresh() {
+        loadHomeData()
+    }
+
+    /** Bumped when the device is used again after a long pause; Home then goes back to its start. */
+    val longPauseReturns: StateFlow<Long> get() = idleReturnCoordinator.longPauseReturns
+
+    /** How long nobody has pressed a key or watched anything on this device. */
+    fun deviceIdleForMs(): Long = idleReturnCoordinator.idleForMs()
+
+    private var lastVisibleRefreshAtMs = 0L
+
+    /**
+     * Called about once a minute while Home is on screen and the user is not moving through it.
+     * Every [HOME_VISIBLE_REFRESH_MS] it re-reads Continue Watching and the watchlist; those rows
+     * keep focus by title key. Catalog rows are re-fetched only by [refreshAfterLongPause]: a
+     * reload starts every rail on its first page again, which would pull a deep focus back.
+     */
+    fun refreshWhileVisible() {
+        val now = SystemClock.elapsedRealtime()
+        if (lastVisibleRefreshAtMs == 0L) {
+            lastVisibleRefreshAtMs = now
+            return
+        }
+        if (now - lastVisibleRefreshAtMs < HOME_VISIBLE_REFRESH_MS) return
+        lastVisibleRefreshAtMs = now
+        refreshContinueWatchingOnly(force = true)
+        refreshHomeWatchlist()
+    }
+
+    /**
+     * Home was sent back to its first row after a long pause: refresh everything, catalog rows
+     * included (unless they loaded within [HOME_VISIBLE_REFRESH_MS]), while nobody is looking.
+     */
+    fun refreshAfterLongPause() {
+        val now = SystemClock.elapsedRealtime()
+        lastVisibleRefreshAtMs = now
+        refreshContinueWatchingOnly(force = true)
+        refreshHomeWatchlist()
+        if (!homeDataLoadAttempted || loadHomeJob?.isActive == true) return
+        val lastLoadAtMs = lastHomeDataLoadAtMs
+        if (lastLoadAtMs != 0L && now - lastLoadAtMs < HOME_VISIBLE_REFRESH_MS) return
+        android.util.Log.i("HomeViewModel", "long pause — refreshing home rows")
         loadHomeData()
     }
 
