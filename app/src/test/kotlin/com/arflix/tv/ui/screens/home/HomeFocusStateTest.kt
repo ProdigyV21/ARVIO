@@ -89,7 +89,17 @@ class HomeFocusStateTest {
         assertFalse(homeRowSupportsViewAll(titles.copy(id = "collection_row_franchise"), true))
         assertFalse(homeRowSupportsViewAll(row(1).copy(items = listOf(row(1).items[0].copy(status = "iptv:1"))), true))
         val mixed = row(1, 2).let { it.copy(items = it.items + it.items[0].copy(isPlaceholder = true)) }
-        assertEquals(2, homeRowViewAllIndex(mixed, true))
+        assertEquals(-1, homeRowViewAllIndex(mixed, false))
+        assertEquals(15, homeRowViewAllIndex(titles.copy(items = titles.items + titles.items[0].copy(isPlaceholder = true)), false))
+    }
+
+    @Test fun railThatStillLoadsHasNoViewAllUntilItsCap() {
+        // A rail keeps loading titles as it is scrolled, so "View all" would only move away.
+        assertFalse(homeRowSupportsViewAll(row(*(1..60).toList().toIntArray()), true))
+        assertEquals(-1, homeRowViewAllIndex(row(*(1..120).toList().toIntArray()), true))
+        val capped = row(*(1..HOME_RAIL_MAX_ITEMS).toList().toIntArray())
+        assertTrue(homeRowSupportsViewAll(capped, true))
+        assertEquals(HOME_RAIL_MAX_ITEMS, homeRowViewAllIndex(capped, true))
     }
 
     private fun row(vararg ids: Int) = Category("row", "Row", ids.map { MediaItem(it, "Title $it", mediaType = MediaType.MOVIE) })

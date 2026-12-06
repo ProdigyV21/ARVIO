@@ -105,6 +105,7 @@ internal fun ServiceHomeScreen(
         cardLogoUrls = cardLogoUrls, trailerSettings = trailerSettings,
         onFocus = viewModel::focus, onPreloadLogos = viewModel::preloadLogos,
         onFilter = viewModel::selectFilter, onRetry = viewModel::retry,
+        onLoadMoreRow = viewModel::loadMoreRow,
         onOpen = onOpen, onViewAll = onViewAll, onBack = onBack
     )
 }
@@ -130,6 +131,7 @@ internal fun ServiceHomeContent(
     onFocus: (MediaItem?) -> Unit,
     onPreloadLogos: (List<MediaItem>) -> Unit,
     onFilter: (ServiceHome.Filter) -> Unit,
+    onLoadMoreRow: (String) -> Unit = {},
     onRetry: () -> Unit,
     onOpen: (MediaItem, Boolean) -> Unit,
     onViewAll: (ServiceHome.ViewAll) -> Unit,
@@ -147,7 +149,8 @@ internal fun ServiceHomeContent(
     val incomingRails = remember(visibleRows, titles) {
         ServiceHomeRails(
             categories = visibleRows.map { Category(id = it.row.id, title = titles.getValue(it.row.id), items = it.items) },
-            hasMore = visibleRows.associate { it.row.id to (it.row.viewAll != null) },
+            // Rows keep loading titles as they are scrolled; "View all" ends a complete row.
+            hasMore = visibleRows.associate { it.row.id to it.hasMore },
             viewAllByRow = visibleRows.associate { it.row.id to it.row.viewAll }
         )
     }
@@ -275,7 +278,7 @@ internal fun ServiceHomeContent(
             contentStartPadding = 36.dp,
             categoryHasMoreMap = hasMore,
             smoothScrolling = true,
-            onLoadMoreCategory = {},
+            onLoadMoreCategory = onLoadMoreRow,
             onViewAllCategory = { id -> latestViewAllByRow[id]?.let(latestOnViewAll) },
             netflix = NetflixHomeContent(
                 billboardItem = billboard,
