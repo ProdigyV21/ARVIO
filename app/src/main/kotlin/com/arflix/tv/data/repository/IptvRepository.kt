@@ -1140,7 +1140,8 @@ class IptvRepository @Inject constructor(
     private val epgEmptyRetryMs = 30_000L
     private val epgUpcomingProgramLimit = 96
     private val epgRecentProgramLimit = 2
-    private val xmlTvPastWindowMs = 3L * IptvGuideHistory.DAY_MS
+    // Upper bound only: each channel still keeps just its own archive days (30 min without catch-up).
+    private val xmlTvPastWindowMs = IptvGuideHistory.MAX_WINDOW_MS
     private val xmlTvFutureWindowMs = 72L * 60L * 60_000L
     private val indexedGuideFutureWarmMs = 6L * 60L * 60_000L
     private val completeEpgCoverageTarget = 0.98f
