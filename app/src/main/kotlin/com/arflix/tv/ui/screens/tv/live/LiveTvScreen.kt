@@ -4566,6 +4566,7 @@ fun LiveTvScreen(
         }
     }
 
+    val longBack = rememberLiveLongBack()
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
@@ -4573,6 +4574,9 @@ fun LiveTvScreen(
             .then(
                 if (!isTouchDevice) {
                     Modifier.onPreviewKeyEvent { event ->
+                        // Long press Back = fullscreen <-> mini-player (older Android only;
+                        // Android 13+ times it through the Back callback instead).
+                        if (longBack.onKeyEvent(event)) return@onPreviewKeyEvent true
                         // The channel menu is a non-focusable Popup, so the focused channel
                         // row still receives keys. Handle it here at the outermost preview
                         // node and swallow everything — including KeyUp — while it is open,
@@ -6281,6 +6285,30 @@ fun LiveTvScreen(
                 }
         }
         }
+        // Last on purpose: the newest Back handler wins, so this has to sit on top.
+        LiveLongBackRegistration(
+            gesture = longBack,
+            enabled = !isTouchDevice,
+            topKey = isFullScreen to (fsProgress > 0f),
+            eligible = {
+                playingChannel != null && !searchOpen && channelMenu == null &&
+                    variantPickerChannel == null && !fullscreenGuideOpen && !quickZapOpen &&
+                    !multiviewOpen && liveAccountBusy == null && guideFixChannel == null &&
+                    sourcesChannel == null && !subtitlePickerOpen &&
+                    currentMode != LiveTvStartup.LiveTvMode.GroupHome &&
+                    (isFullScreen || !sportsSelected)
+            },
+            onLongPress = {
+                if (isFullScreen) {
+                    // Straight to the mini-player, also when Home launched the channel.
+                    returnToCallerOnFullscreenExit = false
+                    hudEngaged = false
+                    exitFullScreenPlayback()
+                } else {
+                    openFullScreenPlayer()
+                }
+            },
+        )
     }
 }
 
