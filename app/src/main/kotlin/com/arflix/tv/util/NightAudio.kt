@@ -48,7 +48,8 @@ object NightAudio {
     @androidx.annotation.RequiresApi(Build.VERSION_CODES.P)
     private fun dynamics(audioSessionId: Int, extraGainDb: Float): DynamicsProcessing {
         val config = DynamicsProcessing.Config.Builder(
-            DynamicsProcessing.VARIANT_FAVOR_TIME_RESOLUTION,
+            // The stock implementation only offers the frequency-resolution variant.
+            DynamicsProcessing.VARIANT_FAVOR_FREQUENCY_RESOLUTION,
             CHANNELS,
             /* preEqInUse = */ false, 0,
             /* mbcInUse = */ true, 1,
