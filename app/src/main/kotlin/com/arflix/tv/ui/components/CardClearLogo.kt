@@ -9,6 +9,7 @@ import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.ImageLoader
 import coil.compose.AsyncImage
@@ -21,21 +22,23 @@ import coil.size.Scale
 internal fun CardClearLogo(
     url: String,
     modifier: Modifier = Modifier,
+    width: Dp = 144.dp,
+    height: Dp = 40.dp,
     imageLoader: ImageLoader = LocalContext.current.imageLoader,
     onLoadedChanged: ((Boolean) -> Unit)? = null
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
-    val request = remember(url, context, density) {
-        val width = with(density) { 144.dp.roundToPx() }.coerceAtLeast(1)
-        val height = with(density) { 40.dp.roundToPx() }.coerceAtLeast(1)
+    val request = remember(url, context, density, width, height) {
+        val widthPx = with(density) { width.roundToPx() }.coerceAtLeast(1)
+        val heightPx = with(density) { height.roundToPx() }.coerceAtLeast(1)
         // Decode for the final slot, without enlarging sources smaller than that slot.
         ImageRequest.Builder(context)
             .data(url)
-            .size(width, height)
+            .size(widthPx, heightPx)
             .scale(Scale.FIT)
             .precision(Precision.INEXACT)
-            .memoryCacheKey("card-clearlogo-v2|$url|${width}x$height")
+            .memoryCacheKey("card-clearlogo-v2|$url|${widthPx}x$heightPx")
             .crossfade(false)
             .build()
     }
@@ -46,7 +49,7 @@ internal fun CardClearLogo(
         contentScale = ContentScale.Inside,
         alignment = Alignment.BottomStart,
         filterQuality = FilterQuality.High,
-        modifier = modifier.size(144.dp, 40.dp),
+        modifier = modifier.size(width, height),
         onLoading = { onLoadedChanged?.invoke(false) },
         onSuccess = { onLoadedChanged?.invoke(true) },
         onError = { onLoadedChanged?.invoke(false) }
