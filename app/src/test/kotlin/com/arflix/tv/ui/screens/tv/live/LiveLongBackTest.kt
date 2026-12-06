@@ -15,10 +15,12 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.ConscryptMode
 import java.time.Duration
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28], application = android.app.Application::class, manifest = Config.NONE)
+@ConscryptMode(ConscryptMode.Mode.OFF)
 class LiveLongBackTest {
 
     private val dispatcher = OnBackPressedDispatcher()
