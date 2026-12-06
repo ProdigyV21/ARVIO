@@ -417,25 +417,29 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
     val castState by castManager.castState.collectAsStateWithLifecycle()
     val isCasting = castState is CastManager.CastState.Casting
     val castAvailable = castState !is CastManager.CastState.NotAvailable
+    // Hide Google Cast for streams needing custom request headers; DLNA relays headers via DlnaLocalProxy.
+    val streamNeedsHeaders = uiState.selectedStream
+        ?.behaviorHints?.proxyHeaders?.request?.isNotEmpty() == true
     // Own chooser listing Google Cast and DLNA TVs on the same Wi-Fi.
     var showCastChooser by remember { mutableStateOf(false) }
     if (showCastChooser) {
         com.arflix.tv.cast.CastDeviceChooserDialog(
             castManager = castManager,
             canCast = { castManager.isCastableUrl(uiState.selectedStreamUrl) },
+            canCastGoogle = { castManager.isCastableUrl(uiState.selectedStreamUrl) && !streamNeedsHeaders },
             onDismiss = { showCastChooser = false }
         )
     }
     val castError by castManager.castError.collectAsStateWithLifecycle()
-    LaunchedEffect(castError) {
+    val castErrorDetail by castManager.castErrorDetail.collectAsStateWithLifecycle()
+    LaunchedEffect(castError, castErrorDetail) {
         val msgRes = castError ?: return@LaunchedEffect
-        android.widget.Toast.makeText(context, context.getString(msgRes), android.widget.Toast.LENGTH_LONG).show()
+        val base = context.getString(msgRes)
+        val detail = castErrorDetail?.takeIf { it.isNotBlank() }
+        val text = if (detail != null) "$base ($detail)" else base
+        android.widget.Toast.makeText(context, text, android.widget.Toast.LENGTH_LONG).show()
         castManager.clearCastError()
     }
-    // Hide cast button for streams that require custom request headers (Authorization, Referer, etc.)
-    // since the Chromecast default receiver fetches the URL directly without those headers.
-    val streamNeedsHeaders = uiState.selectedStream
-        ?.behaviorHints?.proxyHeaders?.request?.isNotEmpty() == true
     val playbackActivityManager = remember(context) {
         context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
     }
@@ -2743,13 +2747,19 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                     localPlaybackHandedOff = true
                     exoPlayer.pause()
                     iptvVodGate.closeForCast(exoPlayer)
+                    // Stop local ExoPlayer buffering so it releases its upstream HTTP socket and
+                    // does not compete with DlnaLocalProxy over VPN or trigger per-IP rate limits.
+                    if (exoPlayer.playbackState != Player.STATE_IDLE) {
+                        exoPlayer.stop()
+                    }
                 }
                 castManager.loadMedia(
                     url = url,
                     title = uiState.title,
                     imageUrl = uiState.backdropUrl,
                     mimeType = guessCastMimeType(url),
-                    positionMs = posMs
+                    positionMs = posMs,
+                    headers = uiState.selectedStream?.behaviorHints?.proxyHeaders?.request.orEmpty()
                 )
             }
             is CastManager.CastState.NotConnected -> {
@@ -2759,6 +2769,9 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                     // The stream effect reopens it at the cast's last position.
                 } else if (!playerReleased && localPlaybackHandedOff && !exoPlayer.isPlaying) {
                     exoPlayer.seekTo(resumePos)
+                    if (exoPlayer.playbackState == Player.STATE_IDLE && exoPlayer.mediaItemCount > 0) {
+                        exoPlayer.prepare()
+                    }
                     exoPlayer.play()
                 }
                 localPlaybackHandedOff = false
@@ -4881,7 +4894,7 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                 currentPlaybackSpeed = currentPlaybackSpeed,
                 aspectModeLabel = aspectModeLabel,
                 isCasting = isCasting,
-                showCastButton = castAvailable && !streamNeedsHeaders,
+                showCastButton = castAvailable,
                 showPipButton = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O,
                 seekPreviewFrame = displayPreviewFrame,
                 onScrubPreviewPosition = { position ->
@@ -5152,8 +5165,8 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                                 }
                             }
 
-                            // Cast button — mobile/tablet only; hidden when stream requires custom headers
-                            if (isTouchDevice && castAvailable && !streamNeedsHeaders) {
+                            // Cast button - mobile/tablet only
+                            if (isTouchDevice && castAvailable) {
                                 val castDeviceName = (castState as? CastManager.CastState.Casting)?.deviceName
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,

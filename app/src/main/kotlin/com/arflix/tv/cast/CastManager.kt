@@ -1,6 +1,9 @@
 package com.arflix.tv.cast
 
 import android.content.Context
+import android.net.wifi.WifiManager
+import android.os.Build
+import android.os.PowerManager
 import com.arflix.tv.R
 import androidx.core.content.ContextCompat
 import androidx.mediarouter.media.MediaRouteSelector
@@ -24,6 +27,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -65,7 +69,11 @@ class CastManager @Inject constructor(
 
     // ── DLNA / UPnP renderers ──
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    internal var dlnaProxyFactory: () -> DlnaLocalProxy = { DlnaLocalProxy() }
     private var dlna: DlnaController? = null
+    @Volatile private var dlnaProxy: DlnaLocalProxy? = null
+    private var dlnaWifiLock: WifiManager.WifiLock? = null
+    private var dlnaWakeLock: PowerManager.WakeLock? = null
     private var dlnaPollJob: Job? = null
     @Volatile private var dlnaPositionMs = 0L
     @Volatile private var dlnaDurationMs = 0L
@@ -86,7 +94,43 @@ class CastManager @Inject constructor(
         _castState.value = CastState.Casting(device.friendlyName)
     }
 
+    private fun acquireDlnaRelayLocks() {
+        runCatching {
+            if (dlnaWifiLock == null) {
+                val wifi = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
+                @Suppress("DEPRECATION")
+                val mode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    WifiManager.WIFI_MODE_FULL_LOW_LATENCY
+                } else {
+                    WifiManager.WIFI_MODE_FULL_HIGH_PERF
+                }
+                dlnaWifiLock = wifi?.createWifiLock(mode, "arvio:dlna-proxy")?.apply {
+                    setReferenceCounted(false)
+                }
+            }
+            dlnaWifiLock?.takeIf { !it.isHeld }?.acquire()
+        }
+        runCatching {
+            if (dlnaWakeLock == null) {
+                val pm = context.applicationContext.getSystemService(Context.POWER_SERVICE) as? PowerManager
+                dlnaWakeLock = pm?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "arvio:dlna-proxy")?.apply {
+                    setReferenceCounted(false)
+                }
+            }
+            dlnaWakeLock?.acquire(DLNA_WAKELOCK_TIMEOUT_MS)
+        }
+    }
+
+    private fun releaseDlnaRelayLocks() {
+        runCatching { dlnaWifiLock?.takeIf { it.isHeld }?.release() }
+        runCatching { dlnaWakeLock?.takeIf { it.isHeld }?.release() }
+    }
+
     private fun disconnectDlna(stopRemote: Boolean) {
+        val proxy = dlnaProxy
+        dlnaProxy = null
+        runCatching { proxy?.close() }
+        releaseDlnaRelayLocks()
         val ctrl = dlna ?: return
         dlna = null
         dlnaPollJob?.cancel(); dlnaPollJob = null
@@ -225,45 +269,90 @@ class CastManager @Inject constructor(
     /** Whether a URL can be reached by a TV (no local proxy / loopback source). */
     fun isCastableUrl(url: String?): Boolean = !isLocalHost(parsedHost(url))
 
-    fun loadMedia(url: String, title: String, imageUrl: String?, mimeType: String, positionMs: Long) {
+    fun loadMedia(
+        url: String,
+        title: String,
+        imageUrl: String?,
+        mimeType: String,
+        positionMs: Long,
+        headers: Map<String, String> = emptyMap(),
+    ) {
         val host = parsedHost(url)
-        if (isLocalHost(host)) {
-            // Keep the local position available in case the player's poll loop reads it
-            // before the session is torn down.
+        val activeDlna = dlna
+        if (activeDlna != null) {
             dlnaPositionMs = positionMs
-            _castError.value = R.string.cast_error_local_source
-            // By now the player has already paused its local ExoPlayer. Ending the session
-            // lets its NotConnected effect resume playback; leaving it connected would keep
-            // a black screen until the user manually stops casting.
-            dlna?.let { finishDlnaSession(it, "LocalSource") } ?: run {
-                val manager = castContext?.sessionManager
-                if (manager?.currentCastSession != null) {
-                    // Let the framework listener drive NotConnected; writing it by hand here
-                    // would race onSessionEnded and could reset a session the user just opened.
-                    manager.endCurrentSession(true)
+            dlnaPendingSeekMs = if (positionMs > 3_000L) positionMs else -1L
+            dlnaReadyForSeek = false
+            runCatching { dlnaProxy?.close() }
+            dlnaProxy = null
+            scope.launch {
+                val proxy = runCatching { dlnaProxyFactory() }.getOrNull()
+                val peerHost = parsedHost(activeDlna.device.avTransportControlUrl)
+                val fallbackMime = dlnaMimeType(url, mimeType)
+                val proxied = if (proxy != null) {
+                    withContext(Dispatchers.IO) {
+                        runCatching {
+                            proxy.startSession(
+                                upstreamUrl = url,
+                                headers = headers,
+                                fallbackMimeType = fallbackMime,
+                                peerHost = peerHost,
+                            )
+                        }.onFailure {
+                            Log.w("CastManager", "DLNA proxy start failed", it)
+                        }.getOrNull()
+                    }
                 } else {
-                    _castState.value = CastState.NotConnected
+                    null
+                }
+                if (dlna !== activeDlna) {
+                    runCatching { proxy?.close() }
+                    return@launch
+                }
+                if (proxied == null) {
+                    runCatching { proxy?.close() }
+                    if (isLocalHost(host)) {
+                        _castErrorDetail.value = null
+                        _castError.value = R.string.cast_error_local_source
+                        finishDlnaSession(activeDlna, "LocalSource")
+                        return@launch
+                    }
+                } else {
+                    dlnaProxy = proxy
+                    acquireDlnaRelayLocks()
+                }
+                val targetUrl = proxied?.proxyUrl ?: url
+                val targetMime = proxied?.resolvedMimeType ?: fallbackMime
+                val dlnaFlags = DlnaLocalProxy.dlnaFeaturesHeader(proxied?.supportsRange ?: true)
+                val outcome = runCatching { activeDlna.load(targetUrl, title, targetMime, dlnaFlags) }
+                    .onFailure { Log.w("CastManager", "DLNA load failed", it) }
+                    .getOrElse { DlnaLoadOutcome.UriRejected(it.message) }
+                if (dlna !== activeDlna) return@launch
+                when (outcome) {
+                    is DlnaLoadOutcome.UriRejected -> {
+                        _castErrorDetail.value = outcome.detail?.takeIf { it.isNotBlank() }
+                        _castError.value = R.string.cast_error_format_refused
+                        finishDlnaSession(activeDlna, "UriRejected")
+                    }
+                    DlnaLoadOutcome.Ok -> startDlnaPolling(activeDlna, playRejected = false)
+                    DlnaLoadOutcome.PlayRejected -> startDlnaPolling(activeDlna, playRejected = true)
                 }
             }
             return
         }
-        dlna?.let { ctrl ->
+        if (isLocalHost(host)) {
+            // Keep the local position available in case the player's poll loop reads it
+            // before the session is torn down.
             dlnaPositionMs = positionMs
-            dlnaPendingSeekMs = if (positionMs > 3_000L) positionMs else -1L
-            dlnaReadyForSeek = false
-            scope.launch {
-                val outcome = runCatching { ctrl.load(url, title, dlnaMimeType(url, mimeType)) }
-                    .onFailure { Log.w("CastManager", "DLNA load failed", it) }
-                    .getOrDefault(DlnaLoadOutcome.UriRejected)
-                if (dlna !== ctrl) return@launch
-                when (outcome) {
-                    DlnaLoadOutcome.UriRejected -> {
-                        _castError.value = R.string.cast_error_format_refused
-                        finishDlnaSession(ctrl, "UriRejected")
-                    }
-                    DlnaLoadOutcome.Ok -> startDlnaPolling(ctrl, playRejected = false)
-                    DlnaLoadOutcome.PlayRejected -> startDlnaPolling(ctrl, playRejected = true)
-                }
+            _castErrorDetail.value = null
+            _castError.value = R.string.cast_error_local_source
+            val manager = castContext?.sessionManager
+            if (manager?.currentCastSession != null) {
+                // Let the framework listener drive NotConnected; writing it by hand here
+                // would race onSessionEnded and could reset a session the user just opened.
+                manager.endCurrentSession(true)
+            } else {
+                _castState.value = CastState.NotConnected
             }
             return
         }
@@ -284,6 +373,7 @@ class CastManager @Inject constructor(
         client.load(request).setResultCallback { result ->
             if (!result.status.isSuccess) {
                 Log.w("CastManager", "Cast load failed: ${result.status}")
+                _castErrorDetail.value = result.status.statusMessage?.takeIf { it.isNotBlank() }
                 _castError.value = R.string.cast_error_format_refused
             }
         }
@@ -292,10 +382,23 @@ class CastManager @Inject constructor(
     private val _castError = MutableStateFlow<Int?>(null)
     /** String resource of the last cast failure for the UI to show once; cleared with [clearCastError]. */
     val castError: StateFlow<Int?> = _castError.asStateFlow()
-    fun clearCastError() { _castError.value = null }
+    private val _castErrorDetail = MutableStateFlow<String?>(null)
+    val castErrorDetail: StateFlow<String?> = _castErrorDetail.asStateFlow()
+    fun clearCastError() {
+        _castError.value = null
+        _castErrorDetail.value = null
+    }
 
     /** Called by the chooser before it connects, when the current source cannot be cast. */
-    fun reportLocalSource() { _castError.value = R.string.cast_error_local_source }
+    fun reportLocalSource() {
+        _castErrorDetail.value = null
+        _castError.value = R.string.cast_error_local_source
+    }
+
+    fun reportGoogleHeadersNotSupported() {
+        _castErrorDetail.value = null
+        _castError.value = R.string.cast_error_headers_google_only
+    }
 
     fun play() {
         dlna?.let { c ->
@@ -380,5 +483,9 @@ class CastManager @Inject constructor(
             path.endsWith(".m3u8") || url.contains(".m3u8", ignoreCase = true) -> "application/vnd.apple.mpegurl"
             else -> fallback
         }
+    }
+
+    companion object {
+        private const val DLNA_WAKELOCK_TIMEOUT_MS = 4L * 60L * 60L * 1000L
     }
 }
