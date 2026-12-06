@@ -377,12 +377,13 @@ fun MediaCard(
                         alignment = if (isLandscape) Alignment.BottomStart else Alignment.BottomCenter,
                         modifier = Modifier
                             .align(if (isLandscape) Alignment.BottomStart else Alignment.BottomCenter)
-                            .fillMaxWidth(if (isLandscape) 0.52f else 0.74f)
-                            .height(if (isLandscape) 48.dp else 42.dp)
+                            .fillMaxWidth(if (isLandscape) 0.6f else 0.74f)
+                            // A landscape card's logo grows with the card: about a third of its height.
+                            .height(if (isLandscape) (width * (9f / 16f) * 0.42f).coerceIn(48.dp, 84.dp) else 42.dp)
                             .padding(
-                                start = if (isLandscape) 10.dp else 0.dp,
+                                start = if (isLandscape) 12.dp else 0.dp,
                                 end = if (isLandscape) 0.dp else 8.dp,
-                                bottom = if (isLandscape) 18.dp else 12.dp
+                                bottom = if (isLandscape) 14.dp else 12.dp
                             )
                     )
                 }
