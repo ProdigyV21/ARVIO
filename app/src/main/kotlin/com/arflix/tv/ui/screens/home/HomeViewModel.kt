@@ -267,10 +267,11 @@ internal fun pruneFavoriteTvRow(categories: List<Category>, favoriteIds: List<St
  */
 internal fun applyIptvFavoritesPlacement(
     savedCatalogs: List<CatalogConfig>,
-    enabled: Boolean
+    enabled: Boolean,
+    removedByUser: Boolean = false
 ): List<CatalogConfig> {
     val favIdx = savedCatalogs.indexOfFirst { it.id == HomeViewModel.FAVORITE_TV_CATEGORY_ID }
-    if (!enabled) {
+    if (!enabled || removedByUser) {
         return if (favIdx < 0) savedCatalogs
             else savedCatalogs.filterNot { it.id == HomeViewModel.FAVORITE_TV_CATEGORY_ID }
     }
@@ -278,6 +279,21 @@ internal fun applyIptvFavoritesPlacement(
     val favoriteTv = MediaRepository.buildPreinstalledDefaults()
         .firstOrNull { it.id == HomeViewModel.FAVORITE_TV_CATEGORY_ID } ?: return savedCatalogs
     return listOf(favoriteTv) + savedCatalogs
+}
+
+/**
+ * True when the user removed Favorite TV in Settings > Catalogs. That removal puts the row in
+ * the hidden built-ins, which an imported template also does for every built-in row. The two
+ * differ in what is left: a template keeps no standard built-in row, a user's own removal
+ * leaves the others. Only the template case should get its favorites back.
+ */
+internal fun isFavoriteTvRemovedByUser(
+    savedCatalogs: List<CatalogConfig>,
+    hiddenPreinstalledIds: Set<String>
+): Boolean {
+    if (HomeViewModel.FAVORITE_TV_CATEGORY_ID !in hiddenPreinstalledIds) return false
+    if (savedCatalogs.any { it.id == HomeViewModel.FAVORITE_TV_CATEGORY_ID }) return false
+    return savedCatalogs.any { it.isPreinstalled && it.kind == CatalogKind.STANDARD }
 }
 
 /** Landscape Home card widths; the backdrop preload must size its requests like the row. */
@@ -1304,6 +1320,8 @@ class HomeViewModel @Inject constructor(
         // row is actively removed, and so the progressive additive passes — which append
         // the row without consulting savedCatalogs — cannot resurrect it.
         if (!isIptvFavoritesOnHomeEnabled()) return FavoriteTvOutcome.Empty
+        // Removed in Settings > Catalogs: same as switched off, for the same reason.
+        if (isFavoriteTvRemovedFromCatalogs()) return FavoriteTvOutcome.Empty
         // Use non-blocking memory read first; fall back to disk snapshot read
         val snapshot = iptvRepository.getMemoryCachedSnapshot()
             ?: iptvRepository.getCachedSnapshotOrNull()
@@ -1368,6 +1386,12 @@ class HomeViewModel @Inject constructor(
         val prefs = context.settingsDataStore.data.first()
         prefs[profileManager.profileBooleanKey(IPTV_FAVORITES_ON_HOME)] ?: true
     }.getOrDefault(true)
+
+    private suspend fun isFavoriteTvRemovedFromCatalogs(): Boolean = runCatching {
+        val hidden = catalogRepository.getHiddenPreinstalledCatalogIdsForActiveProfile().toSet()
+        if (FAVORITE_TV_CATEGORY_ID !in hidden) return@runCatching false
+        isFavoriteTvRemovedByUser(catalogRepository.getCatalogs(), hidden)
+    }.getOrDefault(false)
 
     private fun isCustomCatalogConfig(cfg: CatalogConfig): Boolean {
         if (cfg.kind == CatalogKind.COLLECTION || cfg.kind == CatalogKind.COLLECTION_RAIL) {
@@ -3241,12 +3265,23 @@ class HomeViewModel @Inject constructor(
                             catalogRepository.getCatalogs()
                         } catch (e2: Exception) {
                             if (e2 is CancellationException) throw e2
+                            val hidden = runCatching {
+                                catalogRepository.getHiddenPreinstalledCatalogIdsForActiveProfile().toSet()
+                            }.getOrDefault(emptySet())
                             mediaRepository.getDefaultCatalogConfigs()
+                                .filterNot { it.isPreinstalled && it.id in hidden }
                         }
                     }
                 }
                 val iptvFavoritesOnHome = isIptvFavoritesOnHomeEnabled()
-                val savedCatalogs = applyIptvFavoritesPlacement(rawSavedCatalogs, iptvFavoritesOnHome)
+                val hiddenPreinstalledIds = runCatching {
+                    catalogRepository.getHiddenPreinstalledCatalogIdsForActiveProfile().toSet()
+                }.getOrDefault(emptySet())
+                val savedCatalogs = applyIptvFavoritesPlacement(
+                    rawSavedCatalogs,
+                    iptvFavoritesOnHome,
+                    removedByUser = isFavoriteTvRemovedByUser(rawSavedCatalogs, hiddenPreinstalledIds)
+                )
                 currentSavedCatalogs = savedCatalogs
                 savedCatalogById.clear()
                 savedCatalogs.forEach { savedCatalogById[it.id] = it }
