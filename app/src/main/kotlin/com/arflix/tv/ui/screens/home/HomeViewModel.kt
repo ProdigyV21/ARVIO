@@ -2609,6 +2609,11 @@ class HomeViewModel @Inject constructor(
                         null
                     }
                     if (favoriteIds == null) cached else pruneFavoriteTvRow(cached, favoriteIds)
+                }.let { cached ->
+                    // Favorite TV switched off or removed in Catalogs after the cache was written.
+                    val hideFavoriteTv = cached.any { it.id == FAVORITE_TV_CATEGORY_ID } &&
+                        (!isIptvFavoritesOnHomeEnabled() || isFavoriteTvRemovedFromCatalogs())
+                    if (hideFavoriteTv) cached.filterNot { it.id == FAVORITE_TV_CATEGORY_ID } else cached
                 }
                 // Gate on "no real BASE rows yet", not "no categories at all": Continue Watching
                 // is restored from its own cache by a coroutine launched alongside this one, and
@@ -4100,12 +4105,18 @@ class HomeViewModel @Inject constructor(
 
         // 4. Favorite TV (IPTV) on IO
         viewModelScope.launch(Dispatchers.IO) {
-            val favCat = runCatching { buildFavoriteTvCategory() }.getOrNull()
-            if (favCat != null && favCat.items.isNotEmpty()) {
-                withContext(Dispatchers.Main.immediate) {
-                    if (requestId == loadHomeRequestId) {
-                        updateMobileCategoryRow(FAVORITE_TV_CATEGORY_ID, favCat)
+            val outcome = runCatching { buildFavoriteTvOutcome() }
+                .getOrDefault(FavoriteTvOutcome.Unavailable)
+            withContext(Dispatchers.Main.immediate) {
+                if (requestId != loadHomeRequestId) return@withContext
+                when (outcome) {
+                    is FavoriteTvOutcome.Available -> if (outcome.category.items.isNotEmpty()) {
+                        updateMobileCategoryRow(FAVORITE_TV_CATEGORY_ID, outcome.category)
                     }
+                    // Switched off or removed in Catalogs: a row kept from the previous load or
+                    // the disk cache must go, not linger at the end of Home.
+                    FavoriteTvOutcome.Empty -> removeFavoriteTvRow()
+                    FavoriteTvOutcome.Unavailable -> Unit
                 }
             }
         }
