@@ -265,6 +265,9 @@ internal fun Context.genreNames(mediaType: MediaType, genreIds: List<Int>): List
 /** How long focus rests on a billboard title before its trailer starts by itself. */
 private const val BILLBOARD_TRAILER_REST_MS = 2_000L
 
+/** Periodic Home refreshes wait until no key has moved focus for this long. */
+private const val HOME_REFRESH_NAV_QUIET_MS = 5_000L
+
 internal class HomeFocusState(
     initialRowIndex: Int = 0,
     initialItemIndex: Int = 0,
@@ -1101,6 +1104,41 @@ fun HomeScreen(
             categories = { latestDisplayCategories },
             onHiddenChanged = { billboardHidden = it }
         )
+    }
+
+    // Come back later (TV off overnight, app in the background, or just 10 minutes without a
+    // key press) and Home starts again from its first row with fresh rows, instead of wherever
+    // a catalog was left scrolled. While someone is moving through Home nothing jumps.
+    val longPauseReturns by viewModel.longPauseReturns.collectAsStateWithLifecycle()
+    var appliedLongPause by rememberSaveable(currentProfile?.id) { mutableLongStateOf(longPauseReturns) }
+    var resetWhileIdle by remember { mutableStateOf(false) }
+    val latestHasBillboard by rememberUpdatedState(netflixHome && billboardSlides.isNotEmpty() && !billboardHidden)
+    val returnHomeToStartQuietly = {
+        focusState.billboardSlideKey = null
+        focusState.returnToStart(latestDisplayCategories, SystemClock.elapsedRealtime(), latestHasBillboard)
+    }
+    LaunchedEffect(longPauseReturns) {
+        if (longPauseReturns == appliedLongPause) return@LaunchedEffect
+        appliedLongPause = longPauseReturns
+        // Already sent back while nobody was looking: the key that ended the pause moves on from there.
+        if (resetWhileIdle) resetWhileIdle = false else returnHomeToStartQuietly()
+        viewModel.refreshAfterLongPause()
+    }
+    LaunchedEffect(lifecycleOwner) {
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) {
+                delay(60_000L)
+                if (viewModel.deviceIdleForMs() >= com.arflix.tv.data.repository.IdleReturnCoordinator.LONG_PAUSE_MS) {
+                    if (!resetWhileIdle) {
+                        resetWhileIdle = true
+                        returnHomeToStartQuietly()
+                        viewModel.refreshAfterLongPause()
+                    }
+                } else if (SystemClock.elapsedRealtime() - focusState.lastNavEventTime > HOME_REFRESH_NAV_QUIET_MS) {
+                    viewModel.refreshWhileVisible()
+                }
+            }
+        }
     }
     // While the billboard is focused it is the ViewModel's hero, which loads its
     // details, logo and trailer exactly as for a focused card.
