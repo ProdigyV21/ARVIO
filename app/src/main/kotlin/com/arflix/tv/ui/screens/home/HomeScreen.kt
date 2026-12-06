@@ -523,6 +523,13 @@ internal fun clampHomeItemIndex(items: List<MediaItem>, index: Int): Int {
 /** A fully loaded row shorter than this already shows everything, so it gets no "View all". */
 private const val HOME_VIEW_ALL_MIN_ITEMS = 15
 
+/**
+ * A home rail keeps loading pages while it is scrolled, so every title of a catalog can be
+ * browsed in the row itself. Only past this many titles does it stop growing and end with a
+ * "View all" card that opens the full grid; this bounds the memory a single rail may hold.
+ */
+internal const val HOME_RAIL_MAX_ITEMS = 500
+
 /** Focus-anchor key recorded while a row's trailing "View all" card is focused. */
 private const val HOME_VIEW_ALL_FOCUS_KEY = "__view_all__"
 
@@ -530,6 +537,10 @@ private const val HOME_VIEW_ALL_FOCUS_KEY = "__view_all__"
  * Whether a home row ends with a "View all" card that opens its full paginated grid.
  * The grid only opens title details, so rows of IPTV channels, sports events or
  * collection tiles (which need their own routing) are excluded.
+ *
+ * While a row can still load more titles it has no "View all": the row itself keeps growing
+ * as it is scrolled, so the card would only keep moving away. It appears once the row is
+ * complete (as a grid view of what the row holds) or has reached [HOME_RAIL_MAX_ITEMS].
  */
 internal fun homeRowSupportsViewAll(category: Category, hasMore: Boolean): Boolean {
     if (category.id == "continue_watching" || category.id.startsWith("collection_row_")) return false
@@ -543,7 +554,7 @@ internal fun homeRowSupportsViewAll(category: Category, hasMore: Boolean): Boole
             isTelegramGroupStatus(status)
     }
     if (hasNonTitleItems) return false
-    return hasMore || realItems.size >= HOME_VIEW_ALL_MIN_ITEMS
+    return if (hasMore) realItems.size >= HOME_RAIL_MAX_ITEMS else realItems.size >= HOME_VIEW_ALL_MIN_ITEMS
 }
 
 /** Index of a row's trailing "View all" slot (one past its last title), or -1 when it has none. */

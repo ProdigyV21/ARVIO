@@ -75,7 +75,8 @@ class ServiceHomeDeviceTest {
         val rowId = ServiceHome.TOP_RATED_MOVIES_ROW_ID
         val filter = ServiceHome.Filter.MOVIES
         val row = ServiceHome.rows(service, LocalDate.now(), filter).first { it.id == rowId }
-        val rows = listOf(ServiceHomeRowState(row, listOf(MediaItem(401, "Rated card"))))
+        // A complete row of 15+ titles ends on "View all" (a row that can still load more has none).
+        val rows = listOf(ServiceHomeRowState(row, (401..415).map { MediaItem(it, "Rated card $it") }))
         var request: ServiceHome.ViewAll? = null
         compose.setContent {
             CompositionLocalProvider(LocalDeviceType provides DeviceType.TV) {
@@ -89,7 +90,7 @@ class ServiceHomeDeviceTest {
         }
         awaitRemote()
         press(Key.DirectionDown)
-        press(Key.DirectionRight)
+        repeat(15) { press(Key.DirectionRight) }
         press(Key.DirectionCenter)
         compose.runOnIdle { assertEquals(ServiceHome.ViewAll(rowId, CollectionTab.MOVIES, filter), request) }
         press(Key.Escape)

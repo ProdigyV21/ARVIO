@@ -39,7 +39,11 @@ internal data class ServiceHomeRowState(
     val items: List<MediaItem>,
     val sourceLoadFailed: Boolean = false,
     /** A folder catalog's name: the collection's own, else the name its add-on gives it. */
-    val title: String? = row.title
+    val title: String? = row.title,
+    /** More titles can be loaded into the row as it is scrolled (Top 10 rows end at ten). */
+    val hasMore: Boolean = false,
+    /** Where the row's next page starts in its catalog (consumed refs, not shown titles). */
+    val nextOffset: Int = items.size
 )
 
 /** One filter's page: its rows and the title its big card shows. */
@@ -102,12 +106,16 @@ internal class ServiceHomeViewModel @Inject constructor(
     private var trailerJob: Job? = null
     private val trailerCache = mutableMapOf<Pair<MediaType, Int>, String?>()
     private val logoRequests = mutableSetOf<String>()
+    /** Rows (by filter and id) whose next page is loading. */
+    private val rowPageJobs = mutableMapOf<Pair<ServiceHome.Filter, String>, Job>()
 
     fun load(service: CatalogConfig) {
         if (this.service?.id == service.id) return
         this.service = service
         loadJobs.values.forEach { it.cancel() }
         loadJobs.clear()
+        rowPageJobs.values.forEach { it.cancel() }
+        rowPageJobs.clear()
         pages.clear()
         logoRequests.clear()
         _cardLogoUrls.value = emptyMap()
@@ -162,17 +170,64 @@ internal class ServiceHomeViewModel @Inject constructor(
                     .getOrNull()
             }
         } else null
-        ServiceHomeRowState(row, items, page.sourceLoadFailed, title)
+        ServiceHomeRowState(
+            row, items, page.sourceLoadFailed, title,
+            hasMore = row.viewAll != null && page.hasMore,
+            nextOffset = page.nextOffset ?: items.size
+        )
     } catch (e: CancellationException) {
         throw e
     } catch (_: Exception) {
         ServiceHomeRowState(row, emptyList(), sourceLoadFailed = true)
     }
 
+    /**
+     * The row [rowId] of the shown page is being scrolled near its end: load its next titles
+     * into the row, so the whole catalog can be browsed without opening its grid. A row stops
+     * at [com.arflix.tv.ui.screens.home.HOME_RAIL_MAX_ITEMS] titles and then ends with "View all".
+     */
+    fun loadMoreRow(rowId: String) {
+        val filter = _uiState.value.filter
+        val key = filter to rowId
+        if (rowPageJobs[key]?.isActive == true) return
+        val current = pages[filter]?.rows?.firstOrNull { it.row.id == rowId } ?: return
+        if (!current.hasMore || current.items.size >= com.arflix.tv.ui.screens.home.HOME_RAIL_MAX_ITEMS) return
+        rowPageJobs[key] = viewModelScope.launch {
+            val result = try {
+                mediaRepository.loadCollectionCatalogPage(
+                    current.row.catalog, offset = current.nextOffset, limit = ServiceHome.ROW_SIZE
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // Keep the row as it is; scrolling to its end again retries.
+                return@launch
+            }
+            val page = pages[filter] ?: return@launch
+            val latest = page.rows.firstOrNull { it.row.id == rowId } ?: return@launch
+            val seen = latest.items.mapTo(HashSet()) { it.mediaType to it.id }
+            val added = result.items.filter { it.id > 0 && seen.add(it.mediaType to it.id) }
+            val nextOffset = result.nextOffset ?: (latest.nextOffset + result.items.size)
+            val updated = latest.copy(
+                items = latest.items + added,
+                // A page that adds nothing new (or does not move on) ends the row.
+                hasMore = result.hasMore && added.isNotEmpty() && nextOffset > latest.nextOffset,
+                nextOffset = nextOffset
+            )
+            val newPage = page.copy(rows = page.rows.map { if (it.row.id == rowId) updated else it })
+            pages[filter] = newPage
+            if (_uiState.value.filter == filter) _uiState.update { it.copy(page = newPage) }
+        }
+    }
+
     /** Rows appear in the page's order as they arrive; empty ones never show. */
     private fun publish(filter: ServiceHome.Filter, loaded: Array<ServiceHomeRowState?>, done: Boolean) {
-        val rows = loaded.filterNotNull().filter { it.items.isNotEmpty() }
         val previous = pages[filter]
+        // A row already scrolled further than its first page keeps its loaded titles.
+        val grown = previous?.rows.orEmpty().associateBy { it.row.id }
+        val rows = loaded.filterNotNull().filter { it.items.isNotEmpty() }.map { row ->
+            grown[row.row.id]?.takeIf { it.items.size > row.items.size } ?: row
+        }
         val billboard = previous?.billboard ?: pickBillboard(rows, done, loaded.firstOrNull()?.row?.id)
         val page = ServiceHomePage(
             rows = rows, billboard = billboard, isLoading = !done,
