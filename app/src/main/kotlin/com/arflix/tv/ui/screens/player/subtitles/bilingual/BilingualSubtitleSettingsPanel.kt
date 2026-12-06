@@ -282,12 +282,12 @@ fun BilingualSubtitleSettingsPanel(
         )
         if (advanced) {
             LanguageSection(
-                title = "$primaryName (primary)",
+                title = bt("%s (primary)").format(primaryName),
                 style = settings.original,
                 onChange = { s -> store.update { it.copy(original = s) } }
             )
             LanguageSection(
-                title = "$secondaryName (secondary)",
+                title = bt("%s (secondary)").format(secondaryName),
                 style = settings.translation,
                 onChange = { s -> store.update { it.copy(translation = s) } }
             )
@@ -385,11 +385,16 @@ private fun LanguageSection(title: String, style: BilingualLineStyle, onChange: 
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text(bt("Font (tap to change)"), color = Ink, fontSize = 13.sp)
-            Text(SubtitleFontOption.fromPreference(style.font).preferenceValue, color = Accent, fontSize = 13.sp)
+            val fontOption = SubtitleFontOption.fromPreference(style.font)
+            Text(
+                if (fontOption == SubtitleFontOption.SYSTEM) bt("System") else fontOption.preferenceValue,
+                color = Accent,
+                fontSize = 13.sp
+            )
         }
         Text(bt("Outline"), color = Ink, fontSize = 13.sp)
         ChipRow(
-            options = SubtitleOutline.entries.map { it to it.name.lowercase().replaceFirstChar { c -> c.uppercase() } },
+            options = SubtitleOutline.entries.map { it to bt(it.name.lowercase().replaceFirstChar { c -> c.uppercase() }) },
             selected = style.outline,
             onSelect = { onChange(style.copy(outline = it)) }
         )

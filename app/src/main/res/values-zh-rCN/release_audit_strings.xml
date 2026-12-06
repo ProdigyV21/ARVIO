@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lib_choose_source_hint">请选择来源，或将影视添加到你的片单。</string>
+    <string name="lib_choose_library">选择媒体库</string>
+    <string name="lib_source_update_failed">无法更新此来源，请重试</string>
+    <string name="lib_episode">分集</string>
+    <string name="lib_filters">筛选</string>
+    <string name="lib_unavailable">媒体库不可用</string>
+    <string name="lib_lists">列表</string>
+    <string name="lib_my_lists">我的列表</string>
+    <string name="lib_new_list">新建列表</string>
+    <string name="lib_no_lists">暂无列表</string>
+    <string name="lib_no_matching_lists">没有匹配的列表</string>
+    <string name="lib_no_titles">未找到影片</string>
+    <string name="lib_personal_list">个人列表</string>
+    <string name="lib_saved">已收藏</string>
+    <string name="lib_search">搜索媒体库</string>
+    <string name="lib_search_hint">搜索媒体库…</string>
+    <string name="lib_type">类型</string>
+    <string name="lib_watchlists">片单</string>
+    <string name="lib_empty_lists_hint">你的自定义目录与个人列表会显示在这里。</string>
+    <string name="lib_count_lists">个列表</string>
+    <string name="lib_count_titles">部作品</string>
+    <string name="trailer_embed_blocked">此预告片无法直接从 YouTube 嵌入播放。</string>
+    <string name="trailer_watch_on_youtube">在 YouTube 上观看</string>
+    <string name="subtitle_track_number">轨道 %1$d</string>
+</resources>
