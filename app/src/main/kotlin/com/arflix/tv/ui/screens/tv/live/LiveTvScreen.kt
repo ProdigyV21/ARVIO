@@ -2446,6 +2446,7 @@ fun LiveTvScreen(
     var liveSleepMinutes by remember { mutableIntStateOf(0) }
     var liveSleepAtMs by remember { mutableStateOf<Long?>(null) }
     var audioPickerOpen by remember { mutableStateOf(false) }
+    var liveNightAudio by remember { mutableStateOf(LivePlayerPrefs.nightAudio(context)) }
     var sourcesLoading by remember { mutableStateOf(false) }
     var sourcesFailed by remember { mutableStateOf(false) }
     var sourcesVariants by remember { mutableStateOf<List<EnrichedChannel>>(emptyList()) }
@@ -5570,8 +5571,9 @@ fun LiveTvScreen(
                                     aiAvailable = liveAiSubsSettings.enabled, aiSelected = false,
                                 ).size > 1
                             },
+                        // Always there once the stream has audio: the list also holds night audio.
                         onAudioClick = { audioPickerOpen = true }
-                            .takeIf { liveAudioOptions(liveTracks).size > 1 },
+                            .takeIf { liveAudioOptions(liveTracks).isNotEmpty() },
                         onOpenVariants = playingChannel?.takeIf { playingCatchupProgram == null }?.let { channel ->
                             {
                                 sourcesLoading = true
@@ -5779,7 +5781,8 @@ fun LiveTvScreen(
                     },
                     onRightClick = { channel ->
                         openFullscreenGuide(channel, fromQuickZap = true)
-                    }
+                    },
+                    onHighlightChanged = { channel -> epgPrefetchAnchorId = channel.id },
                 )
             }
         }
@@ -5862,6 +5865,7 @@ fun LiveTvScreen(
 
         // Own composable lambda: keeps LiveTvScreen() under the JVM 64 KB method limit.
         LiveTvRenderBoundary(liveGroupNames) {
+            LiveNightAudioEffect(exoPlayer, liveNightAudio)
             if (!searchOpen && isFullScreen && subtitlePickerOpen) {
                 LiveTrackPickerOverlay(
                     title = stringResource(R.string.live_subtitles),
@@ -5902,12 +5906,17 @@ fun LiveTvScreen(
                     title = stringResource(R.string.live_audio),
                     icon = Icons.Filled.Audiotrack,
                     channelName = playingChannel?.name.orEmpty(),
-                    options = liveAudioOptions(liveTracks),
+                    options = withNightAudioOption(liveAudioOptions(liveTracks), stringResource(R.string.live_night_audio), liveNightAudio),
                     onDismiss = {
                         audioPickerOpen = false
                         returnToHudControls()
                     },
-                    onPick = { key ->
+                    onPick = pick@{ key ->
+                        if (key == LIVE_AUDIO_NIGHT) {
+                            liveNightAudio = !liveNightAudio
+                            LivePlayerPrefs.saveNightAudio(context, liveNightAudio)
+                            return@pick
+                        }
                         playingChannelId?.let { liveAudioChoices[it] = key }
                         LivePlayerPrefs.saveAudioChoices(context, liveAudioChoices.toMap())
                         applyLiveAudioChoice(exoPlayer, key)

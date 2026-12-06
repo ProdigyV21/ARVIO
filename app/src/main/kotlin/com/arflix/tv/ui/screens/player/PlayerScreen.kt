@@ -3982,8 +3982,11 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
         } else {
             uiState.volumeBoostDb * 100
         }
-        val enhancer: android.media.audiofx.LoudnessEnhancer? =
-            if (targetGainMb > 0 && sessionId != C.AUDIO_SESSION_ID_UNSET) {
+        val enhancer: android.media.audiofx.AudioEffect? =
+            if (uiState.audioNormalization && sessionId != C.AUDIO_SESSION_ID_UNSET) {
+                // Leveling compresses loud peaks and lifts quiet dialogue (night audio).
+                com.arflix.tv.util.NightAudio.attach(sessionId, uiState.volumeBoostDb)
+            } else if (targetGainMb > 0 && sessionId != C.AUDIO_SESSION_ID_UNSET) {
                 try {
                     android.media.audiofx.LoudnessEnhancer(sessionId).apply {
                         setTargetGain(targetGainMb)

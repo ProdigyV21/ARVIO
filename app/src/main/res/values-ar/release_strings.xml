@@ -2202,6 +2202,7 @@
     <string name="live_subtitles">الترجمات</string>
     <string name="live_subtitles_off">متوقفة</string>
     <string name="live_audio">الصوت</string>
+    <string name="live_night_audio">صوت ليلي (حوار واضح)</string>
     <string name="watchlist_on_home">إظهار قائمة المشاهدة في الرئيسية</string>
     <string name="watchlist_on_home_desc">ضع قائمة مشاهدتك أسفل متابعة المشاهدة.</string>
     <string name="list_add_to">إضافة إلى قائمة</string>

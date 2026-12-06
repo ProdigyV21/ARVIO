@@ -2073,6 +2073,7 @@
     <string name="live_subtitles">כתוביות</string>
     <string name="live_subtitles_off">כבוי</string>
     <string name="live_audio">שמע</string>
+    <string name="live_night_audio">שמע לילה (דיאלוג ברור)</string>
     <string name="watchlist_on_home">הצגת רשימת הצפייה במסך הבית</string>
     <string name="watchlist_on_home_desc">הצבת רשימת הצפייה מתחת ל\"המשך צפייה\".</string>
     <string name="list_add_to">הוספה לרשימה</string>
