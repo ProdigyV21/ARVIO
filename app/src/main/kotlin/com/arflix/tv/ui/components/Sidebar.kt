@@ -155,14 +155,7 @@ private fun SidebarProfileAvatar(
     profile: Profile,
     isFocused: Boolean
 ) {
-    val scale by animateFloatAsState(
-        targetValue = if (isFocused) 1.12f else 1f,
-        animationSpec = tween(
-            durationMillis = if (isFocused) AnimationConstants.DURATION_FAST else 0,
-            easing = AnimationConstants.EaseOut
-        ),
-        label = "profile_scale"
-    )
+    val scale by com.arflix.tv.ui.theme.animateFocusScale(isFocused, com.arflix.tv.ui.theme.Motion.FocusScale.ICON, label = "profile_scale")
     val indicatorAlpha by animateFloatAsState(
         targetValue = if (isFocused) 1f else 0f,
         animationSpec = tween(
@@ -233,14 +226,7 @@ private fun SidebarIcon(
     )
 
     // Slight scale when focused
-    val scale by animateFloatAsState(
-        targetValue = if (isFocused) 1.12f else 1f,
-        animationSpec = tween(
-            durationMillis = if (isFocused) AnimationConstants.DURATION_FAST else 0,
-            easing = AnimationConstants.EaseOut
-        ),
-        label = "icon_scale"
-    )
+    val scale by com.arflix.tv.ui.theme.animateFocusScale(isFocused, com.arflix.tv.ui.theme.Motion.FocusScale.ICON, label = "icon_scale")
 
     val chipBackground by animateColorAsState(
         targetValue = when {

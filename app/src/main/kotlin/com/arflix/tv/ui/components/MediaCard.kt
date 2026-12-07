@@ -200,6 +200,8 @@ fun MediaCard(
     }
     var channelLogoFailed by remember(imageRequest) { mutableStateOf(false) }
     var artworkIsOpaque by remember(imageRequest) { mutableStateOf(false) }
+    // TV: artwork from disk/network fades in instead of popping (phones use Coil's crossfade).
+    val artworkFade = com.arflix.tv.ui.theme.rememberNetworkImageFade(imageRequest)
     // Performance: Removed context/density from keys
     val effectiveLogoImageUrl = logoImageUrl.takeIf { showLogoImage && !isChannelLogo }
     val logoRequest = remember(effectiveLogoImageUrl, isMobile) {
@@ -240,7 +242,7 @@ fun MediaCard(
             outlineWidth = jumpBorderWidth,
             showRestBorder = true,
             focusedScale = focusedScale,
-            pressedScale = 0.97f,
+            pressedScale = com.arflix.tv.ui.theme.Motion.PRESSED_SCALE,
             focusedTransformOriginX = 0.5f,
             animateFocus = animateFocus,
             enableSystemFocus = enableSystemFocus,
@@ -287,10 +289,15 @@ fun MediaCard(
                         onSuccess = {
                             if (isChannelLogo) channelLogoFailed = false
                             // Keep the fallback behind transparent artwork and crossfades.
-                            artworkIsOpaque = !isMobile && !isChannelLogo &&
+                            val opaque = !isMobile && !isChannelLogo &&
                                 it.result.drawable.opacity == android.graphics.PixelFormat.OPAQUE
+                            if (isMobile || !artworkFade.onSuccess(it.result) { artworkIsOpaque = opaque }) {
+                                artworkIsOpaque = opaque
+                            }
                         },
-                        modifier = Modifier.fillMaxSize().then(
+                        modifier = Modifier.fillMaxSize()
+                            .then(if (isMobile) Modifier else artworkFade.modifier)
+                            .then(
                             if (isProviderLogo) Modifier.padding(horizontal = width * 0.22f,
                                 vertical = if (isMobile) (width / aspectRatio) * 0.18f else 24.dp)
                             else if (isChannelLogo) Modifier.padding(
@@ -792,11 +799,13 @@ fun PosterCard(
                     )
                 }
                 if (imageRequest != null) {
+                    val posterFade = com.arflix.tv.ui.theme.rememberNetworkImageFade(imageRequest)
                     AsyncImage(
                         model = imageRequest,
                         contentDescription = item.title,
                         contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize(),
+                        onSuccess = { if (!isMobile) posterFade.onSuccess(it.result) },
+                        modifier = Modifier.fillMaxSize().then(if (isMobile) Modifier else posterFade.modifier),
                     )
                 }
             }
@@ -886,7 +895,7 @@ fun FeaturedMediaCard(
         outlineColor = ArvioSkin.colors.focusOutline,
         outlineWidth = 2.5.dp,
         focusedScale = 1f,
-        pressedScale = 0.97f,
+        pressedScale = com.arflix.tv.ui.theme.Motion.PRESSED_SCALE,
         animateFocus = false,
         enableSystemFocus = false,
         isFocusedOverride = true,

@@ -325,7 +325,7 @@ fun TvErrorButton(
     onClick: () -> Unit
 ) {
     val btnAccent = LocalAccentColorOverride.current ?: Color.White
-    val scale by animateFloatAsState(if (isFocused) 1.05f else 1f, label = "scale")
+    val scale by com.arflix.tv.ui.theme.animateFocusScale(isFocused, com.arflix.tv.ui.theme.Motion.FocusScale.BUTTON, label = "scale")
 
     Box(
         modifier = Modifier

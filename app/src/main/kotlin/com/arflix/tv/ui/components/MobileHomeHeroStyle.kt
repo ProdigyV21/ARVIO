@@ -54,6 +54,7 @@ fun MobileHomeHeroStyleSetting() {
         isToggle = false, onClick = { open = true })
     if (open) androidx.compose.material3.AlertDialog(
         onDismissRequest = { open = false },
+        modifier = com.arflix.tv.ui.theme.motionEnterModifier(),
         containerColor = Color(0xFF171717),
         titleContentColor = Color.White,
         textContentColor = Color.LightGray,

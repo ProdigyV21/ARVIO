@@ -758,11 +758,20 @@ fun SettingsScreen(
     var activeZone by remember { mutableStateOf(if (arrivesAtTopLevel) Zone.SIDEBAR else Zone.CONTENT) }
     // sectionIndex is observed outside composition here and below: reading it in the
     // SettingsScreen body restarted the whole (very large) screen on every section step.
+    // The panel fades in (and settles up a few dp) when it switches section. Read only in the
+    // panel's graphicsLayer block, so the fade itself never recomposes the screen.
+    val panelFade = remember { androidx.compose.animation.core.Animatable(1f) }
+    val panelFadeScope = rememberCoroutineScope()
     LaunchedEffect(activeZone) {
         snapshotFlow { sectionIndex }.collectLatest { index ->
             if (contentSectionIndex == index) return@collectLatest
             if (!isTouchDevice && activeZone == Zone.SECTION) kotlinx.coroutines.delay(SETTINGS_SECTION_SETTLE_MS)
+            // Hide before the new panel composes, so it never shows a frame at full opacity.
+            panelFade.snapTo(0f)
             contentSectionIndex = index
+            panelFadeScope.launch {
+                panelFade.animateTo(1f, com.arflix.tv.ui.theme.Motion.enter(com.arflix.tv.ui.theme.Motion.STANDARD))
+            }
         }
     }
 
@@ -2281,6 +2290,9 @@ fun SettingsScreen(
                             } else {
                                 CompositingStrategy.Auto
                             }
+                            val fade = panelFade.value
+                            alpha = fade
+                            translationY = (1f - fade) * com.arflix.tv.ui.theme.Motion.PANEL_OFFSET_DP * this.density
                         }
                         .onGloballyPositioned { focusTracker.viewport = it }
                         .then(if (sections[contentSectionIndex] == "catalogs") Modifier else Modifier.verticalScroll(scrollState))
@@ -3900,7 +3912,7 @@ private fun QualityFiltersModal(
         }
     }
 
-    androidx.compose.ui.window.Dialog(
+    com.arflix.tv.ui.theme.MotionDialog(
         onDismissRequest = onDismiss,
         properties = androidx.compose.ui.window.DialogProperties(
             dismissOnBackPress = true,
@@ -4138,7 +4150,7 @@ private fun QualityFilterEditorModal(
         }
     }
 
-    androidx.compose.ui.window.Dialog(
+    com.arflix.tv.ui.theme.MotionDialog(
         onDismissRequest = onDismiss,
         properties = androidx.compose.ui.window.DialogProperties(
             dismissOnBackPress = true,
@@ -4302,7 +4314,7 @@ internal fun TraktActivationModal(
         }
     }
 
-    androidx.compose.ui.window.Dialog(
+    com.arflix.tv.ui.theme.MotionDialog(
         onDismissRequest = onDismiss,
         properties = androidx.compose.ui.window.DialogProperties(
             dismissOnBackPress = true,
@@ -4749,6 +4761,7 @@ private fun MdbListConnectDialog(
     var apiKey by remember { mutableStateOf("") }
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,
+        modifier = com.arflix.tv.ui.theme.motionEnterModifier(),
         title = { Text(stringResource(R.string.mdblist_connect_title)) },
         text = {
             Column {
@@ -4809,7 +4822,7 @@ private fun DiscordActivationModal(
         onDismiss()
     }
 
-    androidx.compose.ui.window.Dialog(
+    com.arflix.tv.ui.theme.MotionDialog(
         onDismissRequest = onDismiss,
         properties = androidx.compose.ui.window.DialogProperties(
             dismissOnBackPress = true,
@@ -6691,7 +6704,7 @@ private fun UnknownSourcesModal(
     var focusedIndex by remember { mutableIntStateOf(1) }
     val focusRequester = remember { FocusRequester() }
 
-    androidx.compose.ui.window.Dialog(
+    com.arflix.tv.ui.theme.MotionDialog(
         onDismissRequest = onDismiss,
         properties = androidx.compose.ui.window.DialogProperties(
             dismissOnBackPress = true,
@@ -8355,7 +8368,7 @@ private fun AiModelDialog(
         Triple(com.arflix.tv.ui.screens.player.subtitles.SubtitleAiModel.CLAUDE_HAIKU, "Anthropic – Claude Haiku 5.5", stringResource(R.string.ai_claude_model_note))
     )
     BackHandler { onDismiss() }
-    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
+    com.arflix.tv.ui.theme.MotionDialog(onDismissRequest = onDismiss) {
         Box(
             modifier = Modifier
                 .then(
@@ -8439,7 +8452,7 @@ private fun AiApiKeyDialog(
         kotlinx.coroutines.delay(100)
         inputFocusRequester.requestFocus()
     }
-    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
+    com.arflix.tv.ui.theme.MotionDialog(onDismissRequest = onDismiss) {
         Box(
             modifier = Modifier
                 .then(
@@ -8542,7 +8555,7 @@ private fun CustomUserAgentDialog(
         kotlinx.coroutines.delay(100)
         inputFocusRequester.requestFocus()
     }
-    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
+    com.arflix.tv.ui.theme.MotionDialog(onDismissRequest = onDismiss) {
         Box(
             modifier = Modifier
                 .then(
@@ -9448,7 +9461,7 @@ internal fun CatalogDiscoveryModal(
         onSearch()
     }
 
-    androidx.compose.ui.window.Dialog(
+    com.arflix.tv.ui.theme.MotionDialog(
         onDismissRequest = onDismiss,
         properties = androidx.compose.ui.window.DialogProperties(
             dismissOnBackPress = true,
@@ -9783,7 +9796,7 @@ private fun CatalogDiscoveryTextInputDialog(
     onDismiss: () -> Unit
 ) {
     var value by remember(initialValue) { mutableStateOf(initialValue) }
-    androidx.compose.ui.window.Dialog(
+    com.arflix.tv.ui.theme.MotionDialog(
         onDismissRequest = onDismiss,
         properties = androidx.compose.ui.window.DialogProperties(
             dismissOnBackPress = true,
@@ -12380,7 +12393,7 @@ private fun InputModalLegacy(
         }
     }
 
-    androidx.compose.ui.window.Dialog(
+    com.arflix.tv.ui.theme.MotionDialog(
         onDismissRequest = onDismiss,
         properties = androidx.compose.ui.window.DialogProperties(
             dismissOnBackPress = true,
@@ -12784,7 +12797,7 @@ internal fun InputModal(
         }
     }
 
-    androidx.compose.ui.window.Dialog(
+    com.arflix.tv.ui.theme.MotionDialog(
         onDismissRequest = { if (confirmDiscard) confirmDiscard = false else requestClose() },
         properties = androidx.compose.ui.window.DialogProperties(
             dismissOnBackPress = true,
@@ -13364,7 +13377,7 @@ private fun SubtitlePickerModal(
         }
     }
 
-    androidx.compose.ui.window.Dialog(
+    com.arflix.tv.ui.theme.MotionDialog(
         onDismissRequest = onDismiss,
         properties = androidx.compose.ui.window.DialogProperties(
             dismissOnBackPress = true,
@@ -13490,7 +13503,7 @@ private fun UiModeWarningDialog(
     var focusedIndex by remember { mutableIntStateOf(0) } // 0 = Confirm, 1 = Cancel
     val focusRequester = remember { FocusRequester() }
 
-    androidx.compose.ui.window.Dialog(
+    com.arflix.tv.ui.theme.MotionDialog(
         onDismissRequest = onDismiss,
         properties = androidx.compose.ui.window.DialogProperties(
             dismissOnBackPress = true,
@@ -14613,7 +14626,7 @@ private fun CatalogPackImportDialog(
     var focusedIndex by remember(pendingPack) { mutableIntStateOf(0) } // 0 = Confirm, 1 = Cancel/Dismiss
     val isTouchDevice = LocalDeviceType.current.isTouchDevice()
 
-    androidx.compose.ui.window.Dialog(
+    com.arflix.tv.ui.theme.MotionDialog(
         onDismissRequest = onDismiss,
         properties = androidx.compose.ui.window.DialogProperties(
             dismissOnBackPress = true,
@@ -14854,7 +14867,7 @@ private fun CatalogPackDeleteConfirmDialog(
     var focusedIndex by remember { mutableIntStateOf(0) } // 0 = Confirm, 1 = Cancel
     val isTouchDevice = LocalDeviceType.current.isTouchDevice()
 
-    androidx.compose.ui.window.Dialog(
+    com.arflix.tv.ui.theme.MotionDialog(
         onDismissRequest = onDismiss,
         properties = androidx.compose.ui.window.DialogProperties(
             dismissOnBackPress = true,
@@ -15035,7 +15048,7 @@ private fun YouTubeCollectionModal(
         focusedAction = (focusedAction + if (towardsLast) 1 else -1).coerceIn(VIDEO_ACTION_UP, VIDEO_ACTION_REMOVE)
     }
 
-    androidx.compose.ui.window.Dialog(
+    com.arflix.tv.ui.theme.MotionDialog(
         onDismissRequest = onDismiss,
         properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
     ) {

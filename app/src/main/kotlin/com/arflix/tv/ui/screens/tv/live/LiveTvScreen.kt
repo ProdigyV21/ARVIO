@@ -35,7 +35,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.window.Dialog
+import com.arflix.tv.ui.theme.MotionDialog as Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.draw.clip
@@ -6125,6 +6125,7 @@ fun LiveTvScreen(
                 val isNow = program.isLive(guideClockMillis)
                 androidx.compose.material3.AlertDialog(
                     onDismissRequest = { programActionDialog = null },
+                    modifier = com.arflix.tv.ui.theme.motionEnterModifier(),
                     title = {
                         androidx.tv.material3.Text(
                             text = program.title,
@@ -6254,6 +6255,7 @@ fun LiveTvScreen(
                 if (showMissingProfilePinDialog) {
                 androidx.compose.material3.AlertDialog(
                     onDismissRequest = { showMissingProfilePinDialog = false },
+                    modifier = com.arflix.tv.ui.theme.motionEnterModifier(),
                     title = {
                         androidx.tv.material3.Text(
                             text = stringResource(R.string.live_group_pin_required_title),
