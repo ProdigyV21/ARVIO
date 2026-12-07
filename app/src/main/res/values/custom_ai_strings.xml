@@ -36,4 +36,22 @@
     <string name="custom_ai_test_failed">Connection test failed: %1$s</string>
     <string name="custom_ai_rejected_key">API key rejected (%1$s).</string>
     <string name="custom_ai_not_found">Check the API URL and model name (%1$s).</string>
+    <string name="custom_ai_gestures_hint">Swipe left to edit or delete · Hold &amp; drag custom services to reorder</string>
+    <string name="custom_ai_delete_confirm_title">Delete service?</string>
+    <string name="custom_ai_delete_confirm_body">Remove \"%1$s\" and its saved API key from this device?</string>
+    <string name="custom_ai_max_tokens_hint">Up to 262144 (256k)</string>
+    <string name="custom_ai_thinking_effort">Thinking effort</string>
+    <string name="custom_ai_thinking_effort_desc">Controls reasoning depth on supported models. Off is fastest and uses the fewest tokens for subtitles.</string>
+    <string name="custom_ai_thinking_default">Default</string>
+    <string name="custom_ai_thinking_off">Off</string>
+    <string name="custom_ai_thinking_low">Low</string>
+    <string name="custom_ai_thinking_medium">Medium</string>
+    <string name="custom_ai_thinking_high">High</string>
+    <string name="custom_ai_thinking_xhigh">XHigh</string>
+    <string name="custom_ai_thinking_max">Max</string>
+    <string name="custom_ai_using_service_builtin_note">Custom service active. Built-in model (%1$s) is used for line matching.</string>
+    <string name="custom_ai_move_up">Move up</string>
+    <string name="custom_ai_move_down">Move down</string>
+    <string name="custom_ai_builtin_key_replaces_other">A key for %1$s (%2$s) is currently saved. Saving here replaces the built-in key.</string>
+    <string name="custom_ai_builtin_clear_key">Clear key</string>
 </resources>
