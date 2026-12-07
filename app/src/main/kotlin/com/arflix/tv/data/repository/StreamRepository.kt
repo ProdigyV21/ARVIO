@@ -2240,6 +2240,10 @@ class StreamRepository @Inject constructor(
                 val (baseUrl, queryParams) = getAddonBaseUrl(addon.url ?: return@withTimeout emptyList())
                 val path = if (nativeType != null) {
                     "${encodePathSegment(nativeType)}/${encodePathSegment(imdbId)}"
+                } else if (imdbId.contains('/') || imdbId.contains('?') || imdbId.contains('#')) {
+                    // Ids that are whole page URLs (e.g. https://example.com/video/123/)
+                    // must be one encoded path segment, or the addon 504s on the raw path.
+                    "movie/${encodePathSegment(imdbId)}"
                 } else {
                     "movie/$imdbId"
                 }
@@ -2381,9 +2385,12 @@ class StreamRepository @Inject constructor(
                     animeQueryOverride ?: resolveAnimeQuery(animeLookupTimeoutMs)
                 } else null
 
+                // An addon with no id prefixes (live TV / events addons) owns the items it
+                // listed too: their streams answer to the bare native id under the addon's own type
+                // ("tv", "events", "channel"), never to "<id>:1:1" as a series episode.
                 val nativeTypes = (listOfNotNull(nativeType) + nativeContainerTypes(addon))
                     .distinctBy { it.lowercase(Locale.US) }
-                    .filter { addonServesOwnMeta(addon, it, imdbId) }
+                    .filter { addonServesOwnMeta(addon, it, imdbId) || catalogAddonOwnsUnprefixedId(addon, it, imdbId) }
                 val isNative = nativeTypes.isNotEmpty()
                 // The type the addon answered /meta with; strict addons route /stream by it too.
                 var nativeType: String? = null
@@ -2393,7 +2400,13 @@ class StreamRepository @Inject constructor(
                             getAddonMeta(addon.id, type, imdbId)?.also { nativeType = type }
                         }
                     }
-                    nativeEpisodeStreamId(meta, season, episode) ?: return@withTimeout emptyList()
+                    // A single-video item (an addon type such as "Porn" with no episode list) is
+                    // shown as S1E1; its stream answers to the bare id under the addon's own type.
+                    if (meta == null || meta.videos.isNullOrEmpty()) {
+                        if (nativeType == null) nativeType = nativeTypes.first()
+                    }
+                    nativeEpisodeStreamId(meta, season, episode, singleVideoId = imdbId)
+                        ?: return@withTimeout emptyList()
                 } else {
                     "$imdbId:$season:$episode"
                 }

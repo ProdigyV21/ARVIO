@@ -2397,7 +2397,8 @@ class MediaRepository @Inject constructor(
             if (metaId.isBlank()) return@forEachIndexed
             // A metadata addon (AIOMetadata) can re-list another addon's catalog; that addon
             // owns the ids and serves their details and streams.
-            val owner = if (catalogAddon != null && addonServesOwnMeta(catalogAddon, addonType, metaId)) {
+            // A catalog addon with unprefixed ids (page URLs, live/event ids) owns its items too.
+            val owner = if (catalogAddon != null && (addonServesOwnMeta(catalogAddon, addonType, metaId) || catalogAddonOwnsUnprefixedId(catalogAddon, addonType, metaId))) {
                 descriptor.addonId
             } else {
                 findAddonServingOwnMeta(installed, addonType, metaId, excludeAddonId = descriptor.addonId)
