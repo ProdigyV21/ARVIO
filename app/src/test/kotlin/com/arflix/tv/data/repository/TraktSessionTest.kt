@@ -230,16 +230,6 @@ class TraktSessionTest {
         assertNull(session.syncPause.first())
     }
 
-    @Test fun rotatedTokenIsPublishedToCloudForOtherDevices() = runBlocking {
-        val bus = CloudSyncInvalidationBus()
-        val shared = TraktSession(RuntimeEnvironment.getApplication(), profiles, api, bus)
-        coEvery { api.refreshToken(any()) } returns token("new", "rotated", 86_400)
-        assertEquals("new", shared.accessToken())
-        val published = bus.events.replayCache.single()
-        assertEquals(CloudSyncScope.ACCOUNT, published.scope)
-        assertEquals("a", published.profileId)
-    }
-
     @Test fun libraryWatchlistReportsLostSessionInsteadOfEmptyList() = runBlocking {
         coEvery { api.refreshToken(any()) } throws http(400, """{"error":"invalid_grant"}""")
         val error = runCatching { repository().libraryWatchlist() }.exceptionOrNull()
@@ -492,43 +482,6 @@ class TraktSessionTest {
         assertFalse(session.connection.first().reconnectRequired)
         session.disconnect()
         assertEquals(TraktConnection("a", false, false), session.connection.first())
-    }
-
-    @Test fun localRejectionDoesNotExportACloudLogoutAndNewerCloudTokensRecover() = runBlocking {
-        val repository = repository()
-        val updated = store.data.value[longPreferencesKey("a_trakt_token_updated_at_v3")]!!
-        coEvery { api.refreshToken(any()) } throws http(400, """{"error":"invalid_grant"}""")
-        session.accessToken()
-        assertTrue(repository.exportTokensForProfiles(listOf("a")).isEmpty())
-        val expiredCloudCopy = TraktRepository.CloudTraktToken("old", "refresh", 1L, updated)
-        repository.importTokensForProfiles(mapOf("a" to expiredCloudCopy))
-        assertTrue(session.connection.first().reconnectRequired)
-        repository.importTokensForProfiles(mapOf("a" to TraktRepository.CloudTraktToken(
-            "cloud-rotated", "cloud-refresh", System.currentTimeMillis() / 1000 + 86_400, updated + 1
-        )))
-        assertEquals("cloud-rotated", session.accessToken())
-        assertEquals(TraktConnection("a", true, false), session.connection.first())
-    }
-
-    @Test fun explicitDisconnectStillExportsAnIntentionalCloudLogout() = runBlocking {
-        session.disconnect()
-        val exported = repository().exportTokensForProfiles(listOf("a")).getValue("a")
-        assertNull(exported.accessToken)
-        assertNotNull(exported.updatedAt)
-    }
-
-    @Test fun aQueuedCloudRestoreCannotOverwriteATokenRenewedBeforeItsTransaction() = runBlocking {
-        val updated = store.data.value[longPreferencesKey("a_trakt_token_updated_at_v3")]!!
-        store.beforeNextUpdate = {
-            store.edit { prefs ->
-                prefs[stringPreferencesKey("a_trakt_access_token")] = "just-renewed"
-                prefs[longPreferencesKey("a_trakt_token_updated_at_v3")] = updated + 2
-            }
-        }
-        repository().importTokensForProfiles(mapOf("a" to TraktRepository.CloudTraktToken(
-            "stale-cloud", "stale-refresh", 1L, updated + 1
-        )))
-        assertEquals("just-renewed", store.data.value[stringPreferencesKey("a_trakt_access_token")])
     }
 
     @Test fun cancellingTheCallerDoesNotLoseARotatedRefreshToken() = runBlocking {

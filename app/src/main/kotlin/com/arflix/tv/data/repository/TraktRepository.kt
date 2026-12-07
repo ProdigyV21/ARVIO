@@ -12,7 +12,6 @@ import com.arflix.tv.data.model.MediaItem
 import com.arflix.tv.data.model.MediaType
 import com.arflix.tv.data.model.NextEpisode
 import com.arflix.tv.data.model.SportsAddonCapabilities
-import com.arflix.tv.data.repository.sync.shouldApplyCloudCredential
 import com.arflix.tv.util.ContinueWatchingSelector
 import com.arflix.tv.util.EpisodePointer
 import com.arflix.tv.util.EpisodeProgressSnapshot
@@ -101,7 +100,6 @@ class TraktRepository @Inject constructor(
     private fun accessTokenKey() = profileManager.profileStringKey("trakt_access_token")
     private fun refreshTokenKey() = profileManager.profileStringKey("trakt_refresh_token")
     private fun expiresAtKey() = profileManager.profileLongKey("trakt_expires_at")
-    private fun tokenUpdatedAtKey() = profileManager.profileLongKey("trakt_token_updated_at_v3")
     private fun includeSpecialsKey() = profileManager.profileBooleanKey("include_specials")
     private fun dismissedContinueWatchingKey() = profileManager.profileStringKey("trakt_dismissed_continue_watching_v1")
     // v5 invalidates snapshots written by the old 50-show/18-month resolver.
@@ -122,13 +120,6 @@ class TraktRepository @Inject constructor(
     private fun localContinueWatchingKey() = profileManager.profileStringKey("local_continue_watching_v1")
     private fun localWatchedMoviesKey() = profileManager.profileStringKey("local_watched_movies_v1")
     private fun localWatchedEpisodesKey() = profileManager.profileStringKey("local_watched_episodes_v1")
-
-    data class CloudTraktToken(
-        val accessToken: String? = null,
-        val refreshToken: String? = null,
-        val expiresAt: Long? = null,
-        val updatedAt: Long? = null
-    )
 
     @Volatile private var activeCacheProfileId: String? = null
     @Volatile private var cachedContinueWatching: List<ContinueWatchingItem> = emptyList()
@@ -264,88 +255,14 @@ class TraktRepository @Inject constructor(
      * Load tokens from Supabase profile
      */
     suspend fun loadTokensFromProfile(traktToken: JsonObject?) {
-        // Legacy account-level Supabase trakt_token is intentionally ignored.
-        // Per-profile Trakt tokens are restored through importTokensForProfiles.
+        // Trakt credentials never come from the cloud: each device signs in for itself
+        // (see TraktSession).
     }
 
     suspend fun logout() {
         ensureProfileCacheScope()
         traktSession.disconnect()
         clearProfileScopedMemoryCaches(clearPreloaded = false)
-    }
-
-    /**
-     * Export Trakt tokens for multiple profiles (for cloud backup).
-     */
-    suspend fun exportTokensForProfiles(profileIds: List<String>): Map<String, CloudTraktToken> {
-        val prefs = context.traktDataStore.data.first()
-        val out = LinkedHashMap<String, CloudTraktToken>()
-        val migratedProfiles = mutableListOf<String>()
-        val migrationUpdatedAt = System.currentTimeMillis()
-        profileIds.forEach { profileId ->
-            // Do not broadcast local OAuth rejection as a disconnect on other devices.
-            if (prefs[profileManager.profileBooleanKeyFor(profileId, "trakt_reconnect_required")] == true) return@forEach
-            val access = prefs[profileManager.profileStringKeyFor(profileId, "trakt_access_token")]
-            val refresh = prefs[profileManager.profileStringKeyFor(profileId, "trakt_refresh_token")]
-            val expiresAt = prefs[profileManager.profileLongKeyFor(profileId, "trakt_expires_at")]
-            val updatedAtKey = profileManager.profileLongKeyFor(profileId, "trakt_token_updated_at_v3")
-            val storedUpdatedAt = prefs[updatedAtKey]?.takeIf { it > 0L }
-            val effectiveUpdatedAt = storedUpdatedAt ?: access?.let {
-                migratedProfiles += profileId
-                migrationUpdatedAt
-            }
-            if (access != null || effectiveUpdatedAt != null) {
-                out[profileId] = CloudTraktToken(
-                    accessToken = access,
-                    refreshToken = refresh,
-                    expiresAt = expiresAt,
-                    updatedAt = effectiveUpdatedAt
-                )
-            }
-        }
-        if (migratedProfiles.isNotEmpty()) {
-            context.traktDataStore.edit { current ->
-                migratedProfiles.forEach { profileId ->
-                    current[profileManager.profileLongKeyFor(profileId, "trakt_token_updated_at_v3")] =
-                        migrationUpdatedAt
-                }
-            }
-        }
-        return out
-    }
-
-    /**
-     * Import Trakt tokens for multiple profiles (for cloud restore).
-     */
-    suspend fun importTokensForProfiles(tokens: Map<String, CloudTraktToken>) {
-        if (tokens.isEmpty()) return
-        var changed = false
-        context.traktDataStore.edit { prefs ->
-            tokens.forEach { (profileId, token) ->
-                val accessKey = profileManager.profileStringKeyFor(profileId, "trakt_access_token")
-                val refreshKey = profileManager.profileStringKeyFor(profileId, "trakt_refresh_token")
-                val expiresKey = profileManager.profileLongKeyFor(profileId, "trakt_expires_at")
-                val updatedAtKey = profileManager.profileLongKeyFor(profileId, "trakt_token_updated_at_v3")
-                // Compare inside the transaction, after any queued refresh/login has saved.
-                if (!shouldApplyCloudCredential(token.updatedAt, prefs[updatedAtKey],
-                        !token.accessToken.isNullOrBlank(), !prefs[accessKey].isNullOrBlank())) return@forEach
-                changed = true
-                val accessToken = token.accessToken?.trim().orEmpty()
-                prefs.remove(profileManager.profileBooleanKeyFor(profileId, "trakt_reconnect_required"))
-                traktSession.clearHealth(prefs, profileId)
-                if (accessToken.isEmpty()) {
-                    prefs.remove(accessKey)
-                    prefs.remove(refreshKey)
-                    prefs.remove(expiresKey)
-                } else {
-                    prefs[accessKey] = accessToken
-                    token.refreshToken?.let { prefs[refreshKey] = it } ?: prefs.remove(refreshKey)
-                    token.expiresAt?.let { prefs[expiresKey] = traktExpirySeconds(it) } ?: prefs.remove(expiresKey)
-                }
-                token.updatedAt?.takeIf { it > 0L }?.let { prefs[updatedAtKey] = it }
-            }
-        }
-        if (changed) clearProfileScopedMemoryCaches(clearPreloaded = false)
     }
 
     suspend fun exportDismissedContinueWatchingForProfiles(profileIds: List<String>): Map<String, String> {
@@ -5435,10 +5352,3 @@ private object TraktRepoRegexes {
     val HOURS_REGEX = Regex("""(\d+)\s*h""")
     val MINS_REGEX = Regex("""(\d+)\s*m""")
 }
-
-/**
- * The cloud copy of a Trakt token carries its expiry in epoch seconds, but the web app used to write
- * milliseconds. Read as seconds that is year 50000, so a token imported from the web never refreshed
- * ahead of time.
- */
-internal fun traktExpirySeconds(raw: Long): Long = if (raw >= 100_000_000_000L) raw / 1000L else raw

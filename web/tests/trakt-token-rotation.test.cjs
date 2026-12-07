@@ -2,8 +2,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { load, storage } = require('./load.cjs');
 
-// Trakt refresh tokens are single use. A rotation on one device must reach the others, and a stale
-// cloud copy must never replace a newer local pair.
+// Trakt access tokens last 7 days and refresh tokens are single use. One login shared through the
+// cloud broke about weekly on whichever browser or device refreshed second, so each browser keeps
+// its own login: the cloud never supplies, replaces or receives a Trakt credential.
 
 function traktHarness(direct) {
   const stored = storage();
@@ -15,7 +16,7 @@ function traktHarness(direct) {
   }, { fetch: direct, window: { location: { origin: 'https://web.example' } } });
   const client = new TraktClient();
   client.setProfile('first');
-  return { client };
+  return { client, stored };
 }
 
 function cloudHarness(root) {
@@ -31,65 +32,88 @@ function cloudHarness(root) {
   return { cloud, payload: () => payload };
 }
 
-test('a rotated refresh token is published once, for the profile that rotated it', async () => {
-  const h = traktHarness(async () => new Response(
-    JSON.stringify({ access_token: 'new-access', refresh_token: 'new-refresh', expires_in: 7776000 }), { status: 200 }));
-  const published = [];
-  h.client.onTokenRefreshed = async (profileId, token) => { published.push({ profileId, token }); };
-  h.client.setToken({ access_token: 'old', refresh_token: 'old-refresh', expires_at: 1 });
-  await h.client.playback().catch(() => undefined);
-  await new Promise(resolve => setTimeout(resolve, 0));
-  assert.equal(published.length, 1);
-  assert.equal(published[0].profileId, 'first');
-  assert.equal(published[0].token.refresh_token, 'new-refresh');
-  assert.equal(published[0].token.access_token, 'new-access');
-});
+const auth = { session: { userId: 'account', accessToken: 'test' }, isNetlifySession: true, accessToken: async () => 'test' };
+const legacy = { accessToken: 'shared-access', refreshToken: 'shared-refresh', expiresAt: 1_800_000_000, updatedAt: 100 };
 
-test('a failing publish never breaks the refresh that triggered it', async () => {
+test('a refresh keeps the renewed pair in this browser only', async () => {
   const h = traktHarness(async () => new Response(
-    JSON.stringify({ access_token: 'new-access', refresh_token: 'new-refresh', expires_in: 7776000 }), { status: 200 }));
-  h.client.onTokenRefreshed = async () => { throw new Error('cloud unreachable'); };
-  h.client.setToken({ access_token: 'old', refresh_token: 'old-refresh', expires_at: 1 });
-  await h.client.playback().catch(() => undefined);
-  await new Promise(resolve => setTimeout(resolve, 0));
-  assert.equal(h.client.token.refresh_token, 'new-refresh');
-});
-
-test('no hook, no change: refresh still works without a publisher', async () => {
-  const h = traktHarness(async () => new Response(
-    JSON.stringify({ access_token: 'new-access', refresh_token: 'new-refresh', expires_in: 7776000 }), { status: 200 }));
+    JSON.stringify({ access_token: 'new-access', refresh_token: 'new-refresh', expires_in: 604800 }), { status: 200 }));
   h.client.setToken({ access_token: 'old', refresh_token: 'old-refresh', expires_at: 1 });
   await h.client.playback().catch(() => undefined);
   assert.equal(h.client.token.access_token, 'new-access');
+  assert.equal(h.client.token.refresh_token, 'new-refresh');
+  assert.equal(h.stored.values.get('arvio.web.trakt.token:first').refresh_token, 'new-refresh');
+  assert.equal('onTokenRefreshed' in h.client, false, 'nothing publishes the renewed pair');
 });
 
-test('a newer local pair is kept over an older cloud copy, and the cloud wins otherwise', () => {
-  const { cloud } = cloudHarness({});
-  const older = { access_token: 'a1', refresh_token: 'r1', expires_at: 1_000_000_000_000 };
-  const newer = { access_token: 'a2', refresh_token: 'r2', expires_at: 2_000_000_000_000 };
-  assert.equal(cloud.chooseTraktToken(newer, older), newer);
-  assert.equal(cloud.chooseTraktToken(older, newer), newer);
-  assert.equal(cloud.chooseTraktToken(older, { ...older }).refresh_token, 'r1');
-  assert.equal(cloud.chooseTraktToken(older, null), null, 'a cloud disconnect still disconnects');
-  assert.equal(cloud.chooseTraktToken(null, older), older);
-});
-
-test('the cloud copy carries the expiry in epoch seconds so Android reads it right', async () => {
-  const { cloud, payload } = cloudHarness({});
-  const auth = { session: { userId: 'account', accessToken: 'test' }, isNetlifySession: true, accessToken: async () => 'test' };
-  const expiresAtMs = 1_800_000_000_000;
-  assert.equal(cloud.cloudTraktExpirySeconds(expiresAtMs), 1_800_000_000);
-  assert.equal(cloud.cloudTraktExpirySeconds(1_800_000_000), 1_800_000_000, 'seconds stay seconds');
+test('saving the tracking choice never writes a Trakt credential and keeps the legacy entry as it is', async () => {
+  const { cloud, payload } = cloudHarness({ traktTokens: { p1: { ...legacy } }, traktLinked: true });
   await cloud.saveCloudTrackingSelection(auth, 'p1', {
     provider: 'TRAKT',
-    traktToken: { access_token: 'a', refresh_token: 'r', expires_at: expiresAtMs },
+    traktToken: { access_token: 'browser-access', refresh_token: 'browser-refresh', expires_at: 1_900_000_000_000 },
     simklToken: null,
     mdbListApiKey: null,
-    changedDomains: ['trakt']
-  }).catch(() => undefined);
-  const saved = payload().traktTokens?.p1;
-  assert.ok(saved, 'the Trakt credential was written');
-  assert.equal(saved.expiresAt, 1_800_000_000);
-  assert.equal(saved.expires_at, 1_800_000_000);
-  assert.equal(saved.refreshToken, 'r');
+    changedDomains: ['routing', 'trakt']
+  });
+  assert.deepEqual(payload().traktTokens, { p1: legacy });
+  assert.equal(payload().traktLinked, true);
+  assert.equal(JSON.stringify(payload()).includes('browser-'), false);
+  assert.equal(payload().mdbListSyncByProfile.p1.provider, 'TRAKT');
+  assert.equal(payload().mdbListSyncByProfile.p1.writeToTrakt, true);
+});
+
+test('disconnecting in one browser leaves the shared entry for not-yet-updated devices', async () => {
+  const { cloud, payload } = cloudHarness({ traktTokens: { p1: { ...legacy } } });
+  await cloud.saveCloudTrackingSelection(auth, 'p1', {
+    provider: 'NONE', traktToken: null, simklToken: null, mdbListApiKey: null, changedDomains: ['routing', 'trakt']
+  });
+  assert.deepEqual(payload().traktTokens, { p1: legacy });
+});
+
+test('a new account payload gets no Trakt entry at all', async () => {
+  const { cloud, payload } = cloudHarness({});
+  await cloud.saveCloudTrackingSelection(auth, 'p1', {
+    provider: 'TRAKT',
+    traktToken: { access_token: 'a', refresh_token: 'r', expires_at: 1_900_000_000_000 },
+    simklToken: null, mdbListApiKey: null, changedDomains: ['routing', 'trakt']
+  });
+  assert.equal(payload().traktTokens, undefined);
+  assert.equal(payload().traktLinked, undefined);
+});
+
+test('reading the tracking choice never hands out a Trakt credential', async () => {
+  const { cloud } = cloudHarness({ traktTokens: { p1: { ...legacy } } });
+  const snapshot = await cloud.pullCloudTrackingSelection(auth, 'p1');
+  assert.equal('traktToken' in snapshot, false);
+  assert.equal(JSON.stringify(snapshot).includes('shared-'), false);
+  assert.equal(snapshot.traktLinked, true, 'the legacy entry still says the profile uses Trakt');
+  assert.equal(snapshot.provider, 'TRAKT');
+  assert.equal(snapshot.trackingPreferences.writeToTrakt, true);
+});
+
+test('an explicit Trakt choice stays Trakt without any credential in the cloud', async () => {
+  const { cloud } = cloudHarness({ mdbListSyncByProfile: { p1: { provider: 'TRAKT', continueWatchingReadMode: 'TRAKT' } } });
+  const snapshot = await cloud.pullCloudTrackingSelection(auth, 'p1');
+  assert.equal(snapshot.provider, 'TRAKT');
+  assert.equal(snapshot.traktLinked, false);
+  assert.equal(snapshot.trackingPreferences.continueWatchingReadMode, 'trakt');
+  assert.equal(snapshot.needsCleanup, false);
+});
+
+test('a browser not signed in to the chosen tracker reads from the one it is signed in to', async () => {
+  const saved = storage();
+  const tracker = (name, isConnected) => ({ isConnected, currentProfileId: 'a', watched: async () => [{ name }] });
+  const sync = load('lib/sync.ts', {
+    './storage': saved,
+    './store': { traktClient: tracker('trakt', false) },
+    './simkl': { simklClient: tracker('simkl', true) },
+    './mdblist': { mdblistClient: { isConnected: false } }
+  });
+  sync.saveTrackingPreferences('a', {
+    watchlistReadMode: 'trakt', continueWatchingReadMode: 'trakt', watchedReadMode: 'trakt',
+    writeToTrakt: true, writeToSimkl: false
+  });
+  const rows = await sync.syncClient().watched('shows', 'continueWatching');
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].name, 'simkl');
 });

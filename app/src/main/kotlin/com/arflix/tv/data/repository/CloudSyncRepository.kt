@@ -953,9 +953,9 @@ class CloudSyncRepository @Inject constructor(
         )
         root.put("profileSettingsById", JSONObject(gson.toJson(profileSettingsById)))
 
-        // Trakt tokens per profile
-        val traktTokens = traktRepository.exportTokensForProfiles(profiles.map { it.id })
-        root.put("traktTokens", JSONObject(gson.toJson(traktTokens)))
+        // Trakt credentials are never written here: each device keeps its own (see TraktSession).
+        // A legacy "traktTokens" entry already in the cloud is carried over unchanged on push
+        // (mergeRemoteTraktTokens) so older app versions and the web app keep working.
 
         // MDBList selection (provider + API key) per profile
         val mdbListSyncByProfile = syncProviderStore.exportForProfiles(profiles.map { it.id })
@@ -2129,17 +2129,8 @@ class CloudSyncRepository @Inject constructor(
         }
         authRepository.saveAutoPlayNextToProfile(fallbackAutoPlayNext)
 
-        // ── Trakt tokens ──
-        try {
-            root.optJSONObject("traktTokens")?.toString()?.takeIf { it.isNotBlank() }?.let { json ->
-                val type = TypeToken.getParameterized(Map::class.java, String::class.java, TraktRepository.CloudTraktToken::class.java).type
-                val tokens: Map<String, TraktRepository.CloudTraktToken> = gson.fromJson(json, type) ?: emptyMap()
-                traktRepository.importTokensForProfiles(tokens)
-            }
-        } catch (e: Exception) {
-            if (e is kotlinx.coroutines.CancellationException) throw e
-            AppLogger.recordException(e, mapOf("error_area" to "CloudSync", "cloud_flow" to "apply_trakt_tokens"))
-        }
+        // Trakt tokens in the payload are deliberately not applied: a Trakt sign-in belongs to the
+        // device that made it (see TraktSession).
 
         // ── MDBList selection (provider + API key) ──
         try {
@@ -2320,27 +2311,7 @@ class CloudSyncRepository @Inject constructor(
             root.optJSONObject("localContinueWatchingByProfile")?.toString()?.takeIf { it.isNotBlank() }?.let { json ->
                 val type = TypeToken.getParameterized(Map::class.java, String::class.java, TypeToken.getParameterized(List::class.java, ContinueWatchingItem::class.java).type).type
                 val map: Map<String, List<ContinueWatchingItem>> = gson.fromJson(json, type) ?: emptyMap()
-                val traktProfiles = mutableSetOf<String>()
-
-                val traktTokenType = TypeToken.getParameterized(Map::class.java, String::class.java, TraktRepository.CloudTraktToken::class.java).type
-                val traktTokens = root.optJSONObject("traktTokens")
-                    ?.toString()
-                    ?.takeIf { it.isNotBlank() }
-                    ?.let { tokenJson ->
-                        try {
-                            gson.fromJson<Map<String, TraktRepository.CloudTraktToken>>(tokenJson, traktTokenType)
-                        } catch (e: Exception) {
-                            if (e is kotlinx.coroutines.CancellationException) throw e
-                            null
-                        }
-                    }
-                    .orEmpty()
-
-                traktTokens.forEach { (profileId, token) ->
-                    if (profileId.isNotBlank() && !token.accessToken.isNullOrBlank()) {
-                        traktProfiles.add(profileId)
-                    }
-                }
+                val traktProfiles = traktProfileIdsFromPayload(root).toMutableSet()
 
                 val isActiveProfileTrakt = try {
                     traktRepository.isAuthenticated.first()
@@ -2425,3 +2396,31 @@ class CloudSyncRepository @Inject constructor(
 
 /** A real push still happens at least this often, even when nothing changed locally. */
 private const val UNCHANGED_PUSH_MAX_AGE_MS = 12L * 60L * 60L * 1000L
+
+/**
+ * Profiles that use Trakt somewhere, read from the cloud payload without taking any credential
+ * from it: a legacy shared token entry (written by older app versions or the web app), or the
+ * profile's synced tracking choice naming Trakt.
+ */
+internal fun traktProfileIdsFromPayload(root: JSONObject): Set<String> {
+    val out = mutableSetOf<String>()
+    root.optJSONObject("traktTokens")?.let { tokens ->
+        tokens.keys().forEach { profileId ->
+            val token = tokens.optJSONObject(profileId) ?: return@forEach
+            val access = token.optString("accessToken").ifBlank { token.optString("access_token") }
+            if (profileId.isNotBlank() && access.isNotBlank()) out += profileId
+        }
+    }
+    root.optJSONObject("mdbListSyncByProfile")?.let { selections ->
+        selections.keys().forEach { profileId ->
+            val selection = selections.optJSONObject(profileId) ?: return@forEach
+            val readModes = listOf("watchlistReadMode", "continueWatchingReadMode", "watchedReadMode")
+                .map { selection.optString(it).uppercase(java.util.Locale.ROOT) }
+            val usesTrakt = selection.optString("provider").equals("TRAKT", ignoreCase = true) ||
+                selection.optBoolean("writeToTrakt", false) ||
+                readModes.any { it == "TRAKT" || it == "BOTH" }
+            if (profileId.isNotBlank() && usesTrakt) out += profileId
+        }
+    }
+    return out
+}
