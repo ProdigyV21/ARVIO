@@ -1,6 +1,5 @@
 package com.arflix.tv.ui.screens.tv.live
 
-import android.app.Application
 import androidx.media3.common.C
 import androidx.media3.common.DataReader
 import androidx.media3.common.Format
@@ -22,6 +21,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.ConscryptMode
 import kotlin.math.min
 
 /**
@@ -30,7 +30,8 @@ import kotlin.math.min
  * (version 1), made with ffmpeg plus a small ADTS-to-LOAS script; ffmpeg decodes its audio fine.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [28], application = Application::class, manifest = Config.NONE)
+@Config(sdk = [28], manifest = Config.NONE)
+@ConscryptMode(ConscryptMode.Mode.OFF)
 class IptvLatmAudioTest {
 
     private val fixture: ByteArray =
