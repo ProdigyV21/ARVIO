@@ -4194,7 +4194,8 @@ class SettingsViewModel @Inject constructor(
             // Check legacy m3uUrl, multi-playlist entries, and Stalker portals
             val hasPlaylists = currentConfig.playlists.any { it.m3uUrl.isNotBlank() && it.enabled }
             val hasStalker = currentConfig.stalkerPortals.any { it.portalUrl.isNotBlank() }
-            if (currentConfig.m3uUrl.isBlank() && !hasStalker && !hasPlaylists) {
+            if (currentConfig.m3uUrl.isBlank() && !hasStalker && !hasPlaylists &&
+                iptvRepository.observeAddonLiveSources().first().isEmpty()) {
                 return@launch
             }
 

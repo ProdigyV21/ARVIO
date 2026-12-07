@@ -365,7 +365,9 @@ data class IptvConfig(
     val epgUrl: String = "",
     val playlists: List<IptvPlaylistEntry> = emptyList(),
     val stalkerPortals: List<StalkerPortalEntry> = emptyList(),
-    val sortOrder: String = "provider"
+    val sortOrder: String = "provider",
+    /** Add-ons with 24/7 channels in Live TV. Filled by the Live TV screen only, never saved. */
+    @Transient val addonSources: List<AddonLiveSource> = emptyList()
 )
 
 data class IptvPlaylistEntry(
@@ -508,7 +510,8 @@ class IptvRepository @Inject constructor(
     private val profileManager: ProfileManager,
     private val invalidationBus: CloudSyncInvalidationBus,
     private val partnerDeliveryProvider: dagger.Lazy<PartnerDeliveryRepository>? = null,
-    private val authRepositoryProvider: dagger.Lazy<AuthRepository>? = null
+    private val authRepositoryProvider: dagger.Lazy<AuthRepository>? = null,
+    private val addonLiveChannelsProvider: dagger.Lazy<AddonLiveChannelRepository>? = null
 ) {
     private val gson = Gson()
     private val loadMutex = Mutex()
@@ -887,6 +890,102 @@ class IptvRepository @Inject constructor(
 
     private fun buildGroupedChannels(channels: List<IptvChannel>): Map<String, List<IptvChannel>> =
         channels.groupBy { it.group.ifBlank { "Uncategorized" } }
+
+    private val addonBackgroundRefresh = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    /** Add-ons that put 24/7 channels into Live TV ([AddonLiveChannels]). */
+    fun observeAddonLiveSources(): Flow<List<AddonLiveSource>> =
+        addonLiveChannelsProvider?.get()?.observeSources() ?: kotlinx.coroutines.flow.flowOf(emptyList())
+
+    private suspend fun loadAddonLiveChannels(maxAgeMs: Long? = null): List<IptvChannel> {
+        val repository = addonLiveChannelsProvider?.get() ?: return emptyList()
+        return try {
+            if (maxAgeMs == null) repository.loadChannels() else repository.loadChannels(maxAgeMs)
+        } catch (error: Throwable) {
+            if (error is kotlinx.coroutines.CancellationException) throw error
+            System.err.println("[AddonLive] load failed: ${error.message}")
+            emptyList()
+        }
+    }
+
+    /**
+     * [cached] with its add-on channels brought up to date: kept as they are while every
+     * add-on source still has channels there, reloaded when a source was added or removed.
+     * Null when nothing changed.
+     */
+    private suspend fun refreshAddonChannelsIn(cached: List<IptvChannel>): List<IptvChannel>? {
+        val repository = addonLiveChannelsProvider?.get() ?: return null
+        val sourceIds = runCatching { repository.sources() }.getOrElse {
+            if (it is kotlinx.coroutines.CancellationException) throw it
+            return null
+        }.mapTo(HashSet()) { it.id }
+        val cachedIds = HashSet<String>()
+        var hasAddonChannels = false
+        cached.forEach { channel ->
+            if (AddonLiveChannels.isAddonChannelId(channel.id)) {
+                hasAddonChannels = true
+                cachedIds += channel.id.substringBefore(':')
+            }
+        }
+        if (sourceIds.isEmpty() && !hasAddonChannels) return null
+        repository.noteCachedSources(cachedIds.filterTo(HashSet()) { it in sourceIds })
+        if (cachedIds == sourceIds && !repository.hasIncompleteLoad()) {
+            // Same sources: keep the cached channels now and refresh them in the background,
+            // so a warm start never waits on an add-on. A newer list goes in on a later load.
+            val known = repository.peekChannels(sourceIds)
+            if (known == null) {
+                if (addonBackgroundRefresh.compareAndSet(false, true)) {
+                    iptvCacheScope.launch {
+                        try { loadAddonLiveChannels() } finally { addonBackgroundRefresh.set(false) }
+                    }
+                }
+                return null
+            }
+            val cachedChannelIds = cached.asSequence().filter { AddonLiveChannels.isAddonChannelId(it.id) }.map { it.id }.toHashSet()
+            if (known.size == cachedChannelIds.size && known.all { it.id in cachedChannelIds }) return null
+            return cached.filterNot { AddonLiveChannels.isAddonChannelId(it.id) } + known
+        }
+        val fresh = loadAddonLiveChannels()
+        if (!hasAddonChannels && fresh.isEmpty()) return null
+        // An add-on with games only never shows up in the cache; that alone is no change.
+        val cachedChannelIds = cached.asSequence().filter { AddonLiveChannels.isAddonChannelId(it.id) }.map { it.id }.toHashSet()
+        if (fresh.size == cachedChannelIds.size && fresh.all { it.id in cachedChannelIds }) return null
+        return cached.filterNot { AddonLiveChannels.isAddonChannelId(it.id) } + fresh
+    }
+
+    /** Live TV with add-on channels only: no playlist or portal to take a guide from. */
+    private suspend fun addonOnlySnapshot(
+        config: IptvConfig,
+        channels: List<IptvChannel>,
+        allowNetworkEpgFetch: Boolean,
+    ): IptvSnapshot {
+        cachedChannels = channels
+        cachedGroupedChannels = buildGroupedChannels(channels)
+        cachedPlaylistAt = System.currentTimeMillis()
+        System.err.println("[AddonLive] add-on only snapshot channels=${channels.size} network=$allowNetworkEpgFetch")
+        val nowNext = runCatching {
+            epgIndex.loadNowNext(currentEpgIndexKey(config), channels.asSequence().map { it.id }.toSet())
+        }.getOrDefault(emptyMap())
+        return IptvSnapshot(
+            channels = channels,
+            grouped = cachedGroupedChannels,
+            nowNext = nowNext,
+            favoriteGroups = observeFavoriteGroups().first(),
+            favoriteChannels = observeFavoriteChannels().first(),
+            hiddenGroups = observeHiddenGroups().first(),
+            groupOrder = observeGroupOrder().first(),
+            loadedAt = Instant.now()
+        )
+    }
+
+    /**
+     * A playable stream for an add-on channel, asked from the add-on at tune time.
+     * [nextSource] moves to the add-on's next stream after the current one failed.
+     */
+    suspend fun resolveAddonChannelStream(channel: IptvChannel, nextSource: Boolean = false): AddonLiveStream? {
+        if (!AddonLiveChannels.isAddonChannelId(channel.id)) return null
+        return addonLiveChannelsProvider?.get()?.resolveStream(channel, nextSource)
+    }
 
     private fun isLargePersistedChannelSnapshot(config: IptvConfig, loadedChannelCount: Int): Boolean {
         if (loadedChannelCount > LargeIptvListChannelCount) return true
@@ -3191,7 +3290,17 @@ class IptvRepository @Inject constructor(
             // Channel loading only: a portal switched off for live TV keeps
             // serving movies and series, it just contributes no channels here.
             val stalkerPortals = activeStalkerLiveTvPortals(config)
+            // Add-on channels load next to the playlists; started on demand, because a warm start keeps
+            // the ones in the channel cache and must not wait for the add-ons.
+            var addonChannelsJob: kotlinx.coroutines.Deferred<List<IptvChannel>>? = null
+            fun addonChannelsAsync() = addonChannelsJob ?: async {
+                loadAddonLiveChannels(maxAgeMs = if (forcePlaylistReload) 10 * 60_000L else null)
+            }.also { addonChannelsJob = it }
             if (activePlaylists.isEmpty() && stalkerPortals.isEmpty()) {
+                val addonChannels = addonChannelsAsync().await()
+                if (addonChannels.isNotEmpty()) {
+                    return@withContext addonOnlySnapshot(config, addonChannels, allowNetworkEpgFetch)
+                }
                 return@withContext IptvSnapshot(
                     channels = emptyList(),
                     grouped = emptyMap(),
@@ -3227,8 +3336,10 @@ class IptvRepository @Inject constructor(
 
             // Stalker-only mode: no playlists configured → return Stalker channels directly.
             if (activePlaylists.isEmpty() && stalkerPortals.isNotEmpty()) {
-                val (stalkerApis, stalkerChannels) = stalkerChannelsDeferred?.await()
+                addonChannelsAsync()
+                val (stalkerApis, portalChannels) = stalkerChannelsDeferred?.await()
                     ?: (emptyMap<String, com.arflix.tv.data.api.StalkerApi>() to emptyList<IptvChannel>())
+                val stalkerChannels = portalChannels + addonChannelsAsync().await()
                 if (stalkerChannels.isEmpty()) {
                     return@withContext IptvSnapshot(
                         epgWarning = "Stalker handshake failed. Check Portal URL and MAC.",
@@ -3311,6 +3422,11 @@ class IptvRepository @Inject constructor(
                         80
                     )
                 )
+                refreshAddonChannelsIn(cachedChannels)?.let { merged ->
+                    cachedChannels = merged
+                    cachedGroupedChannels = buildGroupedChannels(merged)
+                    playlistChanged = true
+                }
                 // If Stalker is configured but not yet in cache, await and merge.
                 if (stalkerChannelsDeferred != null) {
                     val (stalkerApis, stalkerChannels) = stalkerChannelsDeferred.await()
@@ -3334,6 +3450,7 @@ class IptvRepository @Inject constructor(
                 }
             } else {
                 var failedPlaylistNames = emptyList<String>()
+                addonChannelsAsync()
                 coroutineScope {
                     val playlistResults = Array<MutableList<IptvChannel>?>(activePlaylists.size) { null }
                     val playlistErrors = arrayOfNulls<Throwable>(activePlaylists.size)
@@ -3400,7 +3517,7 @@ class IptvRepository @Inject constructor(
                     val failedPortalNames = stalkerPortals.filter { it.id !in stalkerApis.keys }
                         .map { it.name.ifBlank { it.portalUrl } }
                     unreachableSourceNames.value = failedPlaylistNames + failedPortalNames
-                    val merged = playlistChannels + stalkerChannels
+                    val merged = playlistChannels + stalkerChannels + addonChannelsAsync().await()
                     cachedChannels = merged
                     cachedGroupedChannels = buildGroupedChannels(merged)
                     cachedPlaylistAt = System.currentTimeMillis()
@@ -9334,8 +9451,9 @@ class IptvRepository @Inject constructor(
     ): List<IptvChannel> {
         val playlistId = candidate.playlistId?.trim().orEmpty()
         val prefix = "$playlistId:"
+        // Add-on channels bring no guide of their own: every guide may match them by name.
         return channels.filter { channel -> isGuideAllowed(config, channel) &&
-            (playlistId.isBlank() || channel.id.startsWith(prefix)) }
+            (playlistId.isBlank() || channel.id.startsWith(prefix) || AddonLiveChannels.isAddonChannelId(channel.id)) }
     }
 
     internal fun isGuideAllowed(config: IptvConfig, channel: IptvChannel): Boolean {

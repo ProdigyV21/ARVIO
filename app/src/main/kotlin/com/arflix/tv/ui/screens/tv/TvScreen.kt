@@ -714,6 +714,8 @@ fun TvScreen(
         if (playingId?.startsWith("stalker:") == true) {
             val resolved = viewModel.iptvRepository.resolveStalkerStreamUrl(playingId, stream)
             if (resolved != null) stream = resolved else return@LaunchedEffect
+        } else if (com.arflix.tv.data.repository.AddonLiveChannels.isAddonChannelId(playingId)) {
+            stream = playingChannel?.let { viewModel.iptvRepository.resolveAddonChannelStream(it)?.url } ?: return@LaunchedEffect
         }
         if (stream == lastPreparedStreamUrl) return@LaunchedEffect
         if (exoPlayer == null) {
