@@ -83,13 +83,17 @@ class NavigationVisibilityTest {
 
     @Test fun appearanceRowsHaveUniqueIdsWithoutChangingExistingSettingsSlots() {
         val appearance = tvGeneralRowsForSection("appearance")
-        // Rows 59 and then 68 (Music tab) were appended after the existing appearance slots.
-        assertEquals(listOf(56, 57, 58, 59, 68), appearance.takeLast(5))
+        // Row 59 was appended after the existing appearance slots; the Music tab switch (68) moved
+        // to the Music section.
+        assertEquals(listOf(56, 57, 58, 59), appearance.takeLast(4))
+        assertFalse(appearance.contains(68))
         // The News switch opens its own section, followed by the topics and sources pickers.
         assertEquals(listOf(61, 62, 63), tvGeneralRowsForSection("news"))
         assertEquals(listOf("search", "watchlist", "tv", "news", "music"), listOf(56, 57, 58, 61, 68).map(::navigationSectionForRow))
-        // Music has its own section, like News: the phone tab switch, then its sources and cache.
-        assertEquals(listOf(69, 70, 71), tvGeneralRowsForSection("music"))
+        // Music has its own section, like News: the TV tab switch first, so turning it off there
+        // hides the TV menu, then the phone tab switch, the sources and the cache.
+        assertEquals(listOf(68, 69, 70, 71), tvGeneralRowsForSection("music"))
+        assertEquals("music", navigationSectionForRow(68))
         assertEquals("music_phone", navigationSectionForRow(69))
         val all = listOf("language", "subtitles", "ai_subtitles", "playback", "appearance", "news", "music", "profiles", "network")
             .flatMap(::tvGeneralRowsForSection)

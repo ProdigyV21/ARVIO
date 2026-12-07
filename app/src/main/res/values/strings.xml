@@ -2241,7 +2241,7 @@
     <string name="news_load_failed">Could not load %1$s</string>
     <string name="news_read_hint">Press OK to read the full article</string>
     <string name="settings_desc_news">The News tab, its sources and topics</string>
-    <string name="settings_desc_music">The Music tab on phones and tablets, your music sources and the song cache</string>
+    <string name="settings_desc_music">The Music tab on TV and on phones and tablets, your music sources and the song cache</string>
     <string name="news_topics_section">Topics</string>
     <string name="news_topics_desc">Show every topic, or only the ones you pick. Feeds you added yourself always appear.</string>
     <string name="news_change_providers_hint">Providers can be changed in Settings → News</string>
