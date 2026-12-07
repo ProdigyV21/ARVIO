@@ -503,8 +503,9 @@ fun AppNavigation(
             arguments = listOf(navArgument("openCalendar") { type = NavType.BoolType; defaultValue = false })
         ) { entry ->
             NavigationRailScreen(navigationRailInset, bottomInset = navigationRailBottomInset) {
+                // The Calendar pane starts its own load when that tab is shown; opening
+                // Library on another tab must not fetch a month of releases.
                 DisposableEffect(calendarViewModel) {
-                    calendarViewModel.onVisible()
                     onDispose { calendarViewModel.onHidden() }
                 }
                 WatchlistScreen(

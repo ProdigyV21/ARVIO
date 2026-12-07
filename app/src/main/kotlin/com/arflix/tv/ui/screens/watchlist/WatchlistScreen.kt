@@ -211,8 +211,9 @@ fun WatchlistScreen(
         }
     }
     var focusedPreviewKey by rememberSaveable(currentProfile?.id, sourceKey) { mutableStateOf<String?>(null) }
-    val touchPreviewIndex by remember(grid) { derivedStateOf { (grid.firstVisibleItemIndex - 1).coerceAtLeast(0) } }
-    val previewCandidate = if (touch) items.getOrNull(touchPreviewIndex.coerceAtMost(items.lastIndex.coerceAtLeast(0)))
+    // Phones show the spotlight only above the first row, so it always previews the first title;
+    // following the scroll position fetched details for every row while the spotlight was off screen.
+    val previewCandidate = if (touch) items.firstOrNull()
         else items.firstOrNull { libraryPreviewKey(it) == focusedPreviewKey } ?: items.firstOrNull()
     var readyPreview by remember(currentProfile?.id, sourceKey) { mutableStateOf<LibraryPreview?>(null) }
     val activePreview = readyPreview ?: previewCandidate?.let { LibraryPreview(it) }
