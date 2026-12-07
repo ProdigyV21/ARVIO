@@ -193,8 +193,11 @@ class HttpLocalScraperRuntime @Inject constructor(
         }
         jobs.awaitAll()
             .flatten()
-            .filter { it.url.startsWith("http://", ignoreCase = true) || it.url.startsWith("https://", ignoreCase = true) }
-            .filterNot { it.url.startsWith("magnet:", ignoreCase = true) || it.url.contains("btih:", ignoreCase = true) }
+            // P2P results (magnet links / btih hashes) are kept: playback hands them to TorrServer.
+            .filter {
+                it.url.startsWith("http://", ignoreCase = true) || it.url.startsWith("https://", ignoreCase = true) ||
+                    it.url.startsWith("magnet:", ignoreCase = true)
+            }
             .distinctBy { it.url }
             .take(50)
             .map { stream -> stream.toStreamSource(addon) }

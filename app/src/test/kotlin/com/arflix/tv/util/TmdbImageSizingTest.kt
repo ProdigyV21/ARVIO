@@ -44,6 +44,13 @@ class TmdbImageSizingTest {
     }
 
     @Test
+    fun `a width cap turns a full-screen original into w1280`() {
+        assertEquals("w1280", size(TmdbImageSizing.forSlot(backdrop, 1920, 1080, BACKDROP, maxWidthPx = 1280)))
+        // The cap never raises a smaller slot.
+        assertEquals("w780", size(TmdbImageSizing.forSlot(backdrop, 420, 236, BACKDROP, maxWidthPx = 1280)))
+    }
+
+    @Test
     fun `a tall crop slot needs the width the image is scaled to`() {
         // Portrait phone hero: 743 x 990 px card showing a 16:9 backdrop -> 1760 px wide after the crop.
         assertEquals(backdrop, TmdbImageSizing.forSlot(backdrop, 743, 990, BACKDROP))

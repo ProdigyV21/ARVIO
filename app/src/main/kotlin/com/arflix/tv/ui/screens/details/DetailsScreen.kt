@@ -3115,12 +3115,15 @@ private fun DetailsTvBackdrop(backdrop: String?, image: String) {
         // Full-screen hero background, sized like the Home hero so both share one file.
         val heroConfiguration = LocalConfiguration.current
         val heroDensity = LocalDensity.current
+        val heroContext = LocalContext.current
+        val heroMaxWidthPx = remember(heroContext) { com.arflix.tv.util.heroBackdropMaxWidthPx(heroContext) }
         val heroBackdropUrl = remember(backdrop, image, heroConfiguration, heroDensity) {
             TmdbImageSizing.forSlot(
                 backdrop ?: image,
                 with(heroDensity) { heroConfiguration.screenWidthDp.dp.roundToPx() },
                 with(heroDensity) { heroConfiguration.screenHeightDp.dp.roundToPx() },
-                TmdbImageSizing.Kind.BACKDROP
+                TmdbImageSizing.Kind.BACKDROP,
+                heroMaxWidthPx
             )
         }
         AsyncImage(

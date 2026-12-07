@@ -776,10 +776,11 @@ private fun NetflixBillboard(
             val mediaWidth = maxWidth
             val mediaHeight = maxOf(maxHeight, maxWidth * (9f / 16f))
             val slide = slides.getOrNull(slideIndex)
+            val heroMaxWidthPx = remember(context) { com.arflix.tv.util.heroBackdropMaxWidthPx(context) }
             val widthPx = with(density) { mediaWidth.roundToPx() }.coerceAtLeast(1)
             val heightPx = with(density) { mediaHeight.roundToPx() }.coerceAtLeast(1)
             fun artworkRequest(url: String): ImageRequest = ImageRequest.Builder(context)
-                .data(TmdbImageSizing.forSlot(url, widthPx, heightPx, TmdbImageSizing.Kind.BACKDROP))
+                .data(TmdbImageSizing.forSlot(url, widthPx, heightPx, TmdbImageSizing.Kind.BACKDROP, heroMaxWidthPx))
                 .size(widthPx, heightPx)
                 .precision(Precision.INEXACT)
                 .crossfade(250)
