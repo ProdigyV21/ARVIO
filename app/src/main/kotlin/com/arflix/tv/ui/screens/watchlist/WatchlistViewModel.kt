@@ -1398,11 +1398,11 @@ class WatchlistViewModel @Inject constructor(
         }
     }
 
-    /** Elapsed-realtime of the last network refresh per source, to skip refreshes on every ON_RESUME. */
+    /** Monotonic time (ms) of the last network refresh per source, to skip refreshes on every ON_RESUME. */
     private val lastSourceRefreshAt = mutableMapOf<String, Long>()
 
     private fun markSourceRefreshed(sourceId: String) {
-        lastSourceRefreshAt[sourceId] = android.os.SystemClock.elapsedRealtime()
+        lastSourceRefreshAt[sourceId] = (System.nanoTime() / 1_000_000L)
     }
 
     fun refreshAfterResume() {
@@ -1410,7 +1410,7 @@ class WatchlistViewModel @Inject constructor(
         val sourceId = _uiState.value.selectedSourceId
         // ON_RESUME fires after every Details visit. Local watchlist edits already arrive
         // through the repository flow, so a network refresh is only worth it now and then.
-        if (!libraryResumeRefreshDue(lastSourceRefreshAt[sourceId], android.os.SystemClock.elapsedRealtime())) return
+        if (!libraryResumeRefreshDue(lastSourceRefreshAt[sourceId], (System.nanoTime() / 1_000_000L))) return
         markSourceRefreshed(sourceId)
         if (sourceId != WatchlistSourceItem.MyWatchlist.id) {
             // With more than one page loaded, a page-one reload would drop the rest and jump the grid.
