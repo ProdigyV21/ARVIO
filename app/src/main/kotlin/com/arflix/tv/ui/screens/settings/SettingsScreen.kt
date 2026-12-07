@@ -345,6 +345,9 @@ private fun isRepeatedSettingsSelect(event: androidx.compose.ui.input.key.KeyEve
 
 internal const val BILINGUAL_SUBTITLES_ROW = 74
 
+/** Settings > Playback: P2P torrents through an external TorrServer (per device, off by default). */
+internal const val P2P_TORRENTS_ROW = 78
+
 private val tvGeneralSectionIds = setOf(
     "language",
     "subtitles",
@@ -426,7 +429,7 @@ internal fun tvGeneralRowsForSection(section: String): List<Int> {
             (if (BuildConfig.AUDIO_SYNC_AVAILABLE) listOf(48) else emptyList()) +
             listOf(39, 9, 45, BILINGUAL_SUBTITLES_ROW)
         "ai_subtitles" -> listOf(28, 29, 30, 31, 32, 33) + LIVE_AI_SUBS_ROWS
-        "playback" -> listOf(10, 11, AUTO_SOURCE_FAILOVER_ROW, EXTERNAL_PLAYER_ROW, 12, 43, 44, 55) +
+        "playback" -> listOf(10, 11, AUTO_SOURCE_FAILOVER_ROW, EXTERNAL_PLAYER_ROW, 12, 43, 44, 55, P2P_TORRENTS_ROW) +
             (if (com.arflix.tv.ui.screens.player.preview.SEEK_THUMBNAILS_AVAILABLE) listOf(SEEK_THUMBNAILS_ROW) else emptyList()) +
             listOf(13, 14, 34, 37, 16, 15, 40, 27, VOD_BUFFER_ROW, LIVE_BUFFER_ROW, LIVE_TIMESHIFT_ROW, 53, 54, 60)
         "appearance" -> listOf(17, 49, HOME_BILLBOARD_ROW, 50, 18, 20, 21, 24, 23, 22, 41, 46, 36, 47, 56, 57) +
@@ -1615,6 +1618,7 @@ fun SettingsScreen(
                                                 3 -> openAudioLanguagePicker()
                                                 SECONDARY_AUDIO_ROW -> openSecondaryAudioPicker()
                                                 AUTO_SOURCE_FAILOVER_ROW -> viewModel.setAutoSourceFailover(!uiState.autoSourceFailover)
+                                                P2P_TORRENTS_ROW -> com.arflix.tv.p2p.P2pSettings.toggle()
                                                 EXTERNAL_PLAYER_ROW -> viewModel.setExternalPlayer(!uiState.externalPlayer)
                                                 4 -> viewModel.cycleSubtitleSize()
                                                 5 -> viewModel.cycleSubtitleColor()
@@ -7267,6 +7271,7 @@ private fun tvSettingsFocusedHelp(section: String, focusedIndex: Int): TvSetting
             13, 14, 34, 37 -> TvSettingsHelp(stringResource(R.string.settings_help_trailers), stringResource(R.string.settings_help_trailers_desc))
             SEEK_THUMBNAILS_ROW -> TvSettingsHelp(stringResource(R.string.seek_thumbnails), stringResource(R.string.seek_thumbnails_desc))
             AUTO_SOURCE_FAILOVER_ROW -> TvSettingsHelp(stringResource(R.string.auto_source_failover), stringResource(R.string.auto_source_failover_desc))
+            P2P_TORRENTS_ROW -> TvSettingsHelp(stringResource(R.string.p2p_torrents), stringResource(R.string.p2p_torrents_desc))
             EXTERNAL_PLAYER_ROW -> TvSettingsHelp(stringResource(R.string.external_player), stringResource(R.string.external_player_desc))
             27 -> TvSettingsHelp(stringResource(R.string.volume_boost), stringResource(R.string.settings_help_volume_boost_desc))
             53, 54 -> TvSettingsHelp(stringResource(R.string.playback_cache_size), stringResource(R.string.settings_help_playback_cache_desc))
@@ -7527,6 +7532,12 @@ private fun TvGeneralSettingsRows(
                 55 -> SettingsRecomposeScope { SettingsToggleRow(stringResource(R.string.show_addon_stream_details),
                     stringResource(R.string.show_addon_stream_details_desc), showAddonStreamDetails,
                     focusedIndex == localIndex, onShowAddonStreamDetailsToggle, Modifier.settingsFocusSlot(localIndex)) }
+                P2P_TORRENTS_ROW -> SettingsRecomposeScope {
+                    val p2pEnabled by com.arflix.tv.p2p.P2pSettings.enabled.collectAsState()
+                    SettingsToggleRow(stringResource(R.string.p2p_torrents),
+                        stringResource(R.string.p2p_torrents_desc), p2pEnabled,
+                        focusedIndex == localIndex, { com.arflix.tv.p2p.P2pSettings.setEnabled(it) }, Modifier.settingsFocusSlot(localIndex))
+                }
                 AUTO_SOURCE_FAILOVER_ROW -> SettingsRecomposeScope { SettingsToggleRow(stringResource(R.string.auto_source_failover),
                     stringResource(R.string.auto_source_failover_desc), autoSourceFailover,
                     focusedIndex == localIndex, onAutoSourceFailoverToggle, Modifier.settingsFocusSlot(localIndex)) }
