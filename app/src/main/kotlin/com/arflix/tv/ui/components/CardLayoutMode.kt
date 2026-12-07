@@ -219,7 +219,7 @@ fun CatalogueRowLayoutToggleButton(
         outlineColor = ArvioSkin.colors.focusOutline,
         outlineWidth = 2.dp,
         focusedScale = 1.08f,
-        pressedScale = 0.95f,
+        pressedScale = com.arflix.tv.ui.theme.Motion.PRESSED_SCALE,
         enabled = enabled,
         enableSystemFocus = enabled,
         onClick = {

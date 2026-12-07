@@ -39,7 +39,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
+import com.arflix.tv.ui.theme.MotionDialog as Dialog
 import androidx.mediarouter.media.MediaRouter
 import androidx.compose.material3.Text
 import androidx.compose.ui.res.stringResource

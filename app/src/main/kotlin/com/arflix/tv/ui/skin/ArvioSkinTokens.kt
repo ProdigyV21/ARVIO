@@ -179,8 +179,8 @@ data class ArvioSkinTokens(
                     heroFadeMillis = 200,         // Smooth backdrop dissolve
                 ),
                 focus = ArvioFocusTokens(
-                    scaleFocused = 1.05f,  // Noticeable scale for TV viewing distance
-                    scalePressed = 0.97f,
+                    scaleFocused = com.arflix.tv.ui.theme.Motion.FocusScale.CARD,  // Noticeable scale for TV viewing distance
+                    scalePressed = com.arflix.tv.ui.theme.Motion.PRESSED_SCALE,
                     durationMillis = 120,  // Smooth but responsive animations
                     easing = easeOut,
                     outlineWidth = 3.dp,   // Prominent white border

@@ -1497,6 +1497,7 @@ private fun MyMusicView(state: MusicUiState, accent: Color, bottomPadding: Dp, v
     if (explainingImport) {
         AlertDialog(
             onDismissRequest = { explainingImport = false },
+            modifier = com.arflix.tv.ui.theme.motionEnterModifier(),
             containerColor = BackgroundElevated,
             title = { Text(stringResource(R.string.music_import_spotify), color = Color.White) },
             text = {
@@ -1662,6 +1663,7 @@ private fun PlaylistPageView(
     if (deleting && playlist != null) {
         AlertDialog(
             onDismissRequest = { deleting = false },
+            modifier = com.arflix.tv.ui.theme.motionEnterModifier(),
             containerColor = BackgroundElevated,
             title = { Text(stringResource(R.string.music_delete_playlist), color = Color.White) },
             text = { Text(stringResource(R.string.music_delete_playlist_confirm, playlist.name), color = Muted) },
@@ -1693,6 +1695,7 @@ private fun AddToPlaylistDialog(tracks: List<MusicTrack>, collections: MusicColl
     }
     AlertDialog(
         onDismissRequest = { viewModel.showAddToPlaylist(null) },
+        modifier = com.arflix.tv.ui.theme.motionEnterModifier(),
         containerColor = BackgroundElevated,
         title = { Text(stringResource(R.string.music_add_to_playlist), color = Color.White) },
         text = {
@@ -1736,6 +1739,7 @@ private fun NameDialog(title: String, initial: String, confirm: String, onConfir
     var name by rememberSaveable { mutableStateOf(initial) }
     AlertDialog(
         onDismissRequest = onDismiss,
+        modifier = com.arflix.tv.ui.theme.motionEnterModifier(),
         containerColor = BackgroundElevated,
         title = { Text(title, color = Color.White) },
         text = {

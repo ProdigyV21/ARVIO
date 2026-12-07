@@ -3669,7 +3669,7 @@ private fun FixedDetailsRailFocusOverlay(
         outlineColor = if (highContrast) Color.White else ArvioSkin.colors.focusOutline,
         outlineWidth = 2.5.dp,
         focusedScale = 1f,
-        pressedScale = 0.97f,
+        pressedScale = com.arflix.tv.ui.theme.Motion.PRESSED_SCALE,
         animateFocus = false,
         enableSystemFocus = false,
         isFocusedOverride = true
@@ -4011,11 +4011,7 @@ private fun PremiumActionButton(
     )
 
     // Animated scale for focus
-    val scale by animateFloatAsState(
-        targetValue = if (isFocused) 1.05f else 1f,
-        animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.8f, stiffness = 400f),
-        label = "button_scale"
-    )
+    val scale by com.arflix.tv.ui.theme.animateFocusScale(isFocused, com.arflix.tv.ui.theme.Motion.FocusScale.BUTTON, label = "button_scale")
 
     // Resolve accent color for focused button backgrounds
     val accent = resolveAccentColor(fallback = Color.White)
@@ -4471,14 +4467,7 @@ private fun CastCard(
     isFocused: Boolean
 ) {
     val shape = CircleShape
-    val scale by animateFloatAsState(
-        targetValue = if (isFocused) 1.08f else 1f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMedium
-        ),
-        label = "cast_scale"
-    )
+    val scale by com.arflix.tv.ui.theme.animateFocusScale(isFocused, com.arflix.tv.ui.theme.Motion.FocusScale.ICON, label = "cast_scale")
     val borderWidth = if (isFocused || scale != 1f) 3.dp else 0.dp
 
     Column(
@@ -4562,14 +4551,7 @@ private fun CircularCastCard(
     onClick: () -> Unit
 ) {
     // Animated scale for focus
-    val scale by animateFloatAsState(
-        targetValue = if (isFocused) 1.08f else 1f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMedium
-        ),
-        label = "cast_scale"
-    )
+    val scale by com.arflix.tv.ui.theme.animateFocusScale(isFocused, com.arflix.tv.ui.theme.Motion.FocusScale.ICON, label = "cast_scale")
 
     // Border stays consistent; scale handles the jump
     val borderWidth = if (isFocused || scale != 1f) 3.dp else 0.dp
@@ -4668,14 +4650,7 @@ private fun ReviewCard(
     val shape = RoundedCornerShape(16.dp)
 
     // Animated scale for focus
-    val scale by animateFloatAsState(
-        targetValue = if (isFocused) 1.08f else 1f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMedium
-        ),
-        label = "review_scale"
-    )
+    val scale by com.arflix.tv.ui.theme.animateFocusScale(isFocused, com.arflix.tv.ui.theme.Motion.FocusScale.ICON, label = "review_scale")
 
     // Animated border
     val borderAlpha by animateFloatAsState(

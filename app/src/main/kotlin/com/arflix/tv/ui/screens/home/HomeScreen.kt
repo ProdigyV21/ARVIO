@@ -4807,7 +4807,7 @@ internal fun ContentRow(
                     outlineColor = ArvioSkin.colors.focusOutline,
                     outlineWidth = 2.5.dp,
                     focusedScale = 1f,
-                    pressedScale = 0.97f,
+                    pressedScale = com.arflix.tv.ui.theme.Motion.PRESSED_SCALE,
                     animateFocus = false,
                     enableSystemFocus = false,
                     isFocusedOverride = true
