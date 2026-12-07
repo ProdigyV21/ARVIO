@@ -35,6 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.focusable
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -90,6 +91,9 @@ fun TextInputModal(
     var isInputFocused by remember { mutableStateOf(false) }
 
     val inputFocusRequester = remember { FocusRequester() }
+    // Holds focus while the buttons are active, so D-pad keys stay in the modal instead of
+    // reaching the screen behind it once the EditText gives up focus.
+    val modalFocusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
     val context = LocalContext.current
     val view = LocalView.current
@@ -142,6 +146,7 @@ fun TextInputModal(
             modifier = Modifier
                 .fillMaxSize()
                 .background(Color.Black.copy(alpha = 0.95f))
+                .focusRequester(modalFocusRequester)
                 .onKeyEvent { event ->
                     if (event.type == KeyEventType.KeyDown) {
                         when (event.key) {
@@ -154,6 +159,8 @@ fun TextInputModal(
                                 if (focusedButton == -1) {
                                     focusedButton = 0
                                     hideKeyboard()
+                                    // hideKeyboard clears the EditText focus on the next loop; take it after.
+                                    view.post { runCatching { modalFocusRequester.requestFocus() } }
                                 }
                                 true
                             }
@@ -197,7 +204,8 @@ fun TextInputModal(
                             else -> false
                         }
                     } else false
-                },
+                }
+                .focusable(),
             contentAlignment = Alignment.Center
         ) {
             Column(
