@@ -37,13 +37,19 @@ class TraktAuthUnavailable(val reconnectRequired: Boolean) : IllegalStateExcepti
     if (reconnectRequired) "Reconnect Trakt to continue syncing" else "Trakt is temporarily unavailable"
 )
 
-/** One refresh path for foreground requests and background sync; Trakt refresh tokens are single-use. */
+/**
+ * One refresh path for foreground requests and background sync; Trakt refresh tokens are single-use.
+ *
+ * The credential belongs to this device only and never goes through cloud sync. Trakt access tokens
+ * last 7 days and every refresh kills the refresh token it used, so a pair shared between devices
+ * broke about once a week: the first device to refresh left the others holding a dead token, and
+ * their refresh was refused (`invalid_grant`). Each device signs in to Trakt for itself instead.
+ */
 @Singleton
 class TraktSession @Inject constructor(
     @ApplicationContext private val context: Context,
     private val profiles: ProfileManager,
-    @Named("traktAuth") private val api: TraktApi,
-    private val invalidationBus: CloudSyncInvalidationBus = CloudSyncInvalidationBus()
+    @Named("traktAuth") private val api: TraktApi
 ) {
     private val refreshMutex = Mutex()
     private val backoff = mutableMapOf<String, Pair<Credential, Long>>()
@@ -164,11 +170,9 @@ class TraktSession @Inject constructor(
                         clientId = Constants.TRAKT_CLIENT_ID,
                         clientSecret = Constants.TRAKT_CLIENT_SECRET
                     ))
-                    // Do not overwrite a login, logout or cloud restore during the request.
-                    var rotated = false
+                    // Do not overwrite a login or logout made during the request.
                     context.traktDataStore.edit { prefs ->
                         if (credential(prefs, profileId) == current) {
-                            rotated = true
                             prefs[accessKey(profileId)] = token.accessToken
                             prefs[refreshKey(profileId)] = token.refreshToken
                             prefs[expiresKey(profileId)] = token.createdAt + token.expiresIn
@@ -177,9 +181,6 @@ class TraktSession @Inject constructor(
                             clearHealth(prefs, profileId)
                         }
                     }
-                    // Other devices share this session and the old refresh token is now dead:
-                    // publish the replacement right away instead of at the next unrelated push.
-                    if (rotated) invalidationBus.markUserDirty(CloudSyncScope.ACCOUNT, profileId, "trakt token rotated")
                 }
                 backoff.remove(profileId)
                 currentCoroutineContext().ensureActive()
@@ -243,9 +244,6 @@ class TraktSession @Inject constructor(
                 prefs.remove(accessKey(profileId))
                 prefs.remove(refreshKey(profileId))
                 prefs.remove(expiresKey(profileId))
-                // A rejected local session is not a user-requested cloud logout.
-                // Keep its generation so a newer rotated cloud credential can recover it.
-                if (prefs[updatedKey(profileId)] == null) prefs[updatedKey(profileId)] = 1L
                 prefs[reconnectKey(profileId)] = true
                 clearHealth(prefs, profileId)
             }

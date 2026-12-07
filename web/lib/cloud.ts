@@ -1566,6 +1566,10 @@ export type CloudTrackingDomain = "routing" | "trakt" | "simkl" | "mdblist";
 
 export interface CloudTrackingSelection {
   provider: CloudTrackingProvider;
+  /**
+   * This browser's Trakt login, used only to pick defaults. It is never written to the cloud:
+   * each browser and device signs in to Trakt for itself (see saveCloudTrackingSelection).
+   */
   traktToken: TraktToken | null;
   mdbListApiKey: string | null;
   mdbListAccessToken?: string | null;
@@ -1576,7 +1580,9 @@ export interface CloudTrackingSelection {
   changedDomains?: CloudTrackingDomain[];
 }
 
-export interface CloudTrackingSnapshot extends CloudTrackingSelection {
+export interface CloudTrackingSnapshot extends Omit<CloudTrackingSelection, "traktToken"> {
+  /** The profile uses Trakt somewhere (a legacy shared login in the payload). No credential is read. */
+  traktLinked: boolean;
   hasCloudState: boolean;
   needsCleanup: boolean;
 }
@@ -1594,42 +1600,15 @@ function normalizeTrackingReadMode(value: unknown, fallback: TrackingReadMode): 
     normalized === "both" || normalized === "wetrakr" || normalized === "mdblist" ? normalized : fallback;
 }
 
-/** The web keeps Trakt expiry in epoch milliseconds; the cloud payload carries epoch seconds. */
-export function cloudTraktExpirySeconds(expiresAt: number): number {
-  return expiresAt >= 1_000_000_000_000 ? Math.floor(expiresAt / 1000) : expiresAt;
-}
-
 /**
- * Trakt refresh tokens are single use. A token this browser rotated but could not publish yet is
- * newer than the cloud copy, and replacing it would swap a live refresh token for a spent one.
- * A later expiry means a later rotation; equal or missing expiry follows the cloud, as before.
+ * Trakt access tokens last 7 days and every refresh kills the refresh token it used, so one login
+ * shared through the cloud broke about weekly on whichever browser or device refreshed second.
+ * Each browser now keeps its own login. The legacy shared entry, still written by older Android
+ * versions, is only read to tell that the profile uses Trakt; its credentials are never used.
  */
-export function chooseTraktToken(local: TraktToken | null, cloud: TraktToken | null): TraktToken | null {
-  if (!local || !cloud) return cloud;
-  if (local.refresh_token === cloud.refresh_token) return cloud;
-  return local.expires_at > cloud.expires_at ? local : cloud;
-}
-
-function readCloudTraktToken(root: RawPayload, profileId: string): TraktToken | null {
-  const tokensByProfile = objectRecord<{
-    accessToken?: string;
-    refreshToken?: string;
-    expiresAt?: number;
-    access_token?: string;
-    refresh_token?: string;
-    expires_at?: number;
-  }>(root.traktTokens);
-  const token = tokensByProfile[profileId];
-  const accessToken = token?.accessToken ?? token?.access_token;
-  const refreshToken = token?.refreshToken ?? token?.refresh_token;
-  const rawExpiresAt = token?.expiresAt ?? token?.expires_at ?? 0;
-  const expiresAt = rawExpiresAt > 0 && rawExpiresAt < 1_000_000_000_000 ? rawExpiresAt * 1000 : rawExpiresAt;
-  if (!accessToken || !refreshToken) return null;
-  return {
-    access_token: accessToken,
-    refresh_token: refreshToken,
-    expires_at: expiresAt
-  };
+function hasCloudTraktLink(root: RawPayload, profileId: string): boolean {
+  const token = objectRecord<{ accessToken?: string; access_token?: string }>(root.traktTokens)[profileId];
+  return Boolean(token?.accessToken ?? token?.access_token);
 }
 
 function readCloudSimklToken(root: RawPayload, profileId: string): SimklToken | null {
@@ -1655,7 +1634,7 @@ export async function pullCloudTrackingSelection(
   if (!profileId) {
     return {
       provider: "NONE",
-      traktToken: null,
+      traktLinked: false,
       mdbListApiKey: null,
       mdbListAccessToken: null,
       mdbListRefreshToken: null,
@@ -1675,7 +1654,7 @@ export async function pullCloudTrackingSelection(
   const root = await pullRawPayload(auth);
   const selections = objectRecord<Record<string, unknown>>(root.mdbListSyncByProfile);
   const selection = selections[profileId] ?? {};
-  const traktToken = readCloudTraktToken(root, profileId);
+  const traktLinked = hasCloudTraktLink(root, profileId);
   const simklToken = readCloudSimklToken(root, profileId);
   const rawMdbListKey = selection.mdbListApiKey ?? selection.mdblistApiKey;
   const mdbListApiKey = typeof rawMdbListKey === "string" ? rawMdbListKey.trim() || null : null;
@@ -1689,7 +1668,7 @@ export async function pullCloudTrackingSelection(
     : null;
   const hasMdbList = Boolean(mdbListApiKey || mdbListAccessToken);
   const explicitProvider = normalizeCloudTrackingProvider(selection.provider);
-  const inferredProvider: CloudTrackingProvider = traktToken
+  const inferredProvider: CloudTrackingProvider = traktLinked
     ? "TRAKT"
     : simklToken
       ? "SIMKL"
@@ -1697,21 +1676,21 @@ export async function pullCloudTrackingSelection(
         ? "MDBLIST"
         : "NONE";
   const requestedProvider = explicitProvider ?? inferredProvider;
-  const provider: CloudTrackingProvider = requestedProvider === "WETRAKR" ? "WETRAKR" : requestedProvider === "TRAKT" && traktToken
+  const provider: CloudTrackingProvider = requestedProvider === "WETRAKR" ? "WETRAKR" : requestedProvider === "TRAKT"
     ? "TRAKT"
     : requestedProvider === "SIMKL" && simklToken
       ? "SIMKL"
       : requestedProvider === "MDBLIST" && hasMdbList
         ? "MDBLIST"
         : "NONE";
-  const storedProviderCount = Number(Boolean(traktToken)) + Number(Boolean(simklToken)) + Number(Boolean(hasMdbList));
+  const storedProviderCount = Number(traktLinked) + Number(Boolean(simklToken)) + Number(Boolean(hasMdbList));
   const defaultMode: TrackingReadMode = provider === "WETRAKR" ? "wetrakr" : provider === "TRAKT"
       ? "trakt"
       : provider === "SIMKL"
         ? "simkl"
         : provider === "MDBLIST"
           ? "mdblist"
-          : traktToken
+          : traktLinked
         ? "trakt"
         : simklToken
           ? "simkl"
@@ -1722,7 +1701,7 @@ export async function pullCloudTrackingSelection(
     watchlistReadMode: normalizeTrackingReadMode(selection.watchlistReadMode, defaultMode),
     continueWatchingReadMode: normalizeTrackingReadMode(selection.continueWatchingReadMode, defaultMode),
     watchedReadMode: normalizeTrackingReadMode(selection.watchedReadMode, defaultMode),
-    writeToTrakt: typeof selection.writeToTrakt === "boolean" ? selection.writeToTrakt : Boolean(traktToken),
+    writeToTrakt: typeof selection.writeToTrakt === "boolean" ? selection.writeToTrakt : traktLinked,
     writeToWeTrakr: typeof selection.writeToWeTrakr === "boolean" ? selection.writeToWeTrakr : undefined,
     writeToSimkl: typeof selection.writeToSimkl === "boolean" ? selection.writeToSimkl : Boolean(simklToken)
   };
@@ -1735,7 +1714,7 @@ export async function pullCloudTrackingSelection(
 
   return {
     provider,
-    traktToken,
+    traktLinked,
     mdbListApiKey,
     mdbListAccessToken,
     mdbListRefreshToken,
@@ -1754,7 +1733,6 @@ export async function saveCloudTrackingSelection(
 ) {
   if (!profileId) return;
   await mutateCloudPayload(auth, (root) => {
-    const traktTokens = objectRecord<Record<string, unknown>>(root.traktTokens);
     const simklTokens = objectRecord<Record<string, unknown>>(root.simklTokens);
     const selections = objectRecord<Record<string, unknown>>(root.mdbListSyncByProfile);
     const changedDomains = new Set<CloudTrackingDomain>(
@@ -1762,12 +1740,6 @@ export async function saveCloudTrackingSelection(
     );
     const updatedAt = Date.now();
     const previousSelection = selections[profileId] ?? {};
-    const previousTraktToken = traktTokens[profileId] ?? {};
-    const incomingTraktAccessToken = selection.traktToken?.access_token;
-    const previousTraktAccessToken = previousTraktToken.accessToken ?? previousTraktToken.access_token;
-    const writeTraktCredential = changedDomains.has("trakt") || Boolean(
-      incomingTraktAccessToken && incomingTraktAccessToken !== previousTraktAccessToken
-    );
     const incomingSimklAccessToken = selection.simklToken?.access_token;
     const previousSimklAccessToken = previousSelection.simklAccessToken;
     const writeSimklCredential = !selection.simklToken?.server_session && !selection.simklToken?.refresh_token && !incomingSimklAccessToken?.startsWith("simkl_at_") && !incomingSimklAccessToken?.startsWith("simkl_session_") && (changedDomains.has("simkl") || Boolean(
@@ -1794,22 +1766,8 @@ export async function saveCloudTrackingSelection(
       writeToSimkl: Boolean(selection.simklToken)
     };
 
-    if (writeTraktCredential && selection.traktToken) {
-      const token = selection.traktToken;
-      // The cloud copy is shared with Android, which reads the expiry as epoch seconds.
-      const expiresAtSeconds = cloudTraktExpirySeconds(token.expires_at);
-      traktTokens[profileId] = {
-        accessToken: token.access_token,
-        refreshToken: token.refresh_token,
-        expiresAt: expiresAtSeconds,
-        access_token: token.access_token,
-        refresh_token: token.refresh_token,
-        expires_at: expiresAtSeconds,
-        updatedAt
-      };
-    } else if (writeTraktCredential) {
-      traktTokens[profileId] = { updatedAt };
-    }
+    // The Trakt login stays in this browser (see hasCloudTraktLink). root.traktTokens is left as
+    // it is, so Android versions that still share one login keep working until they update.
     if (writeSimklCredential && selection.simklToken?.access_token) {
       const token = selection.simklToken;
       simklTokens[profileId] = {
@@ -1861,10 +1819,6 @@ export async function saveCloudTrackingSelection(
     }
     selections[profileId] = nextSelection;
 
-    root.traktTokens = traktTokens;
-    root.traktLinked = Object.values(traktTokens).some((token) =>
-      Boolean(token?.accessToken ?? token?.access_token)
-    );
     root.simklTokens = simklTokens;
     root.mdbListSyncByProfile = selections;
   });
