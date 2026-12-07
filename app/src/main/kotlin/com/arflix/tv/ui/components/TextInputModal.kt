@@ -158,8 +158,10 @@ fun TextInputModal(
                             Key.DirectionDown -> {
                                 if (focusedButton == -1) {
                                     focusedButton = 0
+                                    // Take focus into the modal first: when the EditText lets go on its own,
+                                    // Compose hands focus to the screen behind for a frame.
+                                    runCatching { modalFocusRequester.requestFocus() }
                                     hideKeyboard()
-                                    // hideKeyboard clears the EditText focus on the next loop; take it after.
                                     view.post { runCatching { modalFocusRequester.requestFocus() } }
                                 }
                                 true

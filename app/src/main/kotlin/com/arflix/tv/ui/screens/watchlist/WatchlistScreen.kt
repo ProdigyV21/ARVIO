@@ -747,7 +747,7 @@ fun WatchlistScreen(
                             MediaCard(item, width = width - 12.dp, isLandscape = !poster, logoImageUrl = logos[watchlistLogoKey(item)],
                                 focusedScale = 1.025f, titleMaxLines = 1, showTitle = true,
                                 modifier = Modifier.testTag("library-card-$index"),
-                                onFocused = { focusedPreviewKey = libraryPreviewKey(item); lastFocusedIndex = index; viewModel.saveFocusState(0, index); revealCard(index, columns) },
+                                onFocused = { if (!search && !filters && !sourcesOpen) { focusedPreviewKey = libraryPreviewKey(item); lastFocusedIndex = index; viewModel.saveFocusState(0, index); revealCard(index, columns) } },
                                 onClick = { returningFromDetails = !touch; onNavigateToDetails(item.mediaType, item.id) },
                                 onLongClick = if(state.selectedSourceId == WatchlistSourceItem.MyWatchlist.id && !serverMode) ({
                                     if (touch) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
