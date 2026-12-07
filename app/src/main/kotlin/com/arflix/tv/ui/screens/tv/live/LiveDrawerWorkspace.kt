@@ -57,24 +57,6 @@ internal fun LiveDrawerWorkspace(
     val target = if (expanded) 1f else 0f
     val density = androidx.compose.ui.platform.LocalDensity.current
     val sidebarPixels = with(density) { sidebarWidth.toPx() }
-    // Switching destination (guide, sports, recordings, ...) fades the new pane in and lets it
-    // settle up a few dp. Only the pane layer's alpha/translation change: no recomposition.
-    val contentFade = remember { androidx.compose.runtime.mutableFloatStateOf(1f) }
-    val shownKey = remember { arrayOf(contentKey) }
-    if (shownKey[0] != contentKey) {
-        // Set while composing the new pane, so its first frame is already transparent. Only
-        // the pane layer reads this value, so the write does not recompose anything.
-        shownKey[0] = contentKey
-        contentFade.floatValue = 0f
-    }
-    androidx.compose.runtime.LaunchedEffect(contentKey) {
-        if (contentFade.floatValue >= 1f) return@LaunchedEffect
-        androidx.compose.animation.core.animate(
-            contentFade.floatValue, 1f,
-            animationSpec = com.arflix.tv.ui.theme.Motion.enter(com.arflix.tv.ui.theme.Motion.STANDARD),
-        ) { v, _ -> contentFade.floatValue = v }
-    }
-    val panelOffsetPixels = com.arflix.tv.ui.theme.Motion.PANEL_OFFSET_DP * density.density
     Layout(modifier = Modifier.fillMaxSize().clipToBounds(), content = {
         CompositionLocalProvider(LocalLiveDrawerVisible provides visible) {
             Box(Modifier.fillMaxSize().onFocusChanged { sidebarFocused.value = it.hasFocus }) { sidebar() }
@@ -97,9 +79,6 @@ internal fun LiveDrawerWorkspace(
             }
             body.placeRelativeWithLayer(reserved, 0) {
                 translationX = direction * (sideWidth * progress.value - reserved)
-                val fade = contentFade.floatValue
-                alpha = fade
-                translationY = (1f - fade) * panelOffsetPixels
                 compositingStrategy = if (cacheContentWhileSidebarFocused && sidebarFocused.value) {
                     CompositingStrategy.Offscreen
                 } else {
