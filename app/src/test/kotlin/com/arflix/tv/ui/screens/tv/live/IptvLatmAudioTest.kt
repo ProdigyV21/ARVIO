@@ -1,0 +1,109 @@
+package com.arflix.tv.ui.screens.tv.live
+
+import androidx.media3.common.C
+import androidx.media3.common.DataReader
+import androidx.media3.common.Format
+import androidx.media3.common.MimeTypes
+import androidx.media3.common.util.ParsableByteArray
+import androidx.media3.extractor.DefaultExtractorInput
+import androidx.media3.extractor.DefaultExtractorsFactory
+import androidx.media3.extractor.Extractor
+import androidx.media3.extractor.ExtractorOutput
+import androidx.media3.extractor.ExtractorsFactory
+import androidx.media3.extractor.PositionHolder
+import androidx.media3.extractor.SeekMap
+import androidx.media3.extractor.TrackOutput
+import androidx.media3.extractor.ts.DefaultTsPayloadReaderFactory
+import androidx.media3.extractor.ts.TsExtractor
+import com.google.common.truth.Truth.assertThat
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import kotlin.math.min
+
+/**
+ * Issue #1141: DVB broadcast MPEG-TS (TVHeadend "pass" profile, Freeview HD) carries AAC in
+ * LATM/LOAS with StreamMuxConfig audioMuxVersion 1. The fixture is 2 s of H.264 + AAC-LATM
+ * (version 1), made with ffmpeg plus a small ADTS-to-LOAS script; ffmpeg decodes its audio fine.
+ */
+@RunWith(RobolectricTestRunner::class)
+class IptvLatmAudioTest {
+
+    private val fixture: ByteArray =
+        checkNotNull(javaClass.classLoader!!.getResourceAsStream("iptv/dvb_latm_v1.ts")).use { it.readBytes() }
+
+    @Test
+    fun `stock media3 never gets an audio format for LATM version 1`() {
+        // Documents the upstream bug the fix works around: without a format the player never prepares.
+        val output = extract(
+            DefaultExtractorsFactory().setTsExtractorFlags(DefaultTsPayloadReaderFactory.FLAG_ALLOW_NON_IDR_KEYFRAMES)
+        )
+        assertThat(output.audio()?.format).isNull()
+        assertThat(output.video()?.format).isNotNull()
+    }
+
+    @Test
+    fun `iptv extractors give LATM version 1 audio a format and samples`() {
+        val output = extract(iptvExtractorsFactory())
+        val audio = checkNotNull(output.audio())
+        val format = checkNotNull(audio.format)
+        assertThat(format.sampleMimeType).isEqualTo(MimeTypes.AUDIO_AAC)
+        assertThat(format.sampleRate).isEqualTo(48_000)
+        assertThat(format.channelCount).isEqualTo(2)
+        assertThat(format.initializationData).hasSize(1)
+        // AAC-LC, 48 kHz, stereo AudioSpecificConfig.
+        assertThat(format.initializationData[0].toList()).containsExactly(0x11.toByte(), 0x90.toByte()).inOrder()
+        // 2 s of 1024-sample frames at 48 kHz, minus what the encoder trims.
+        assertThat(audio.sampleTimesUs.size).isAtLeast(85)
+        val steps = audio.sampleTimesUs.zipWithNext { a, b -> b - a }.filter { it > 0 }
+        assertThat(steps.min()).isAtLeast(21_000L)
+        assertThat(checkNotNull(output.video()).sampleTimesUs.size).isAtLeast(45)
+    }
+
+    private fun extract(factory: ExtractorsFactory): FakeOutput {
+        val extractor: Extractor = factory.createExtractors().single { it.underlyingImplementation is TsExtractor }
+        val output = FakeOutput()
+        extractor.init(output)
+        val reader = ByteReader(fixture)
+        val input = DefaultExtractorInput(reader, 0, fixture.size.toLong())
+        assertThat(extractor.sniff(input)).isTrue()
+        input.resetPeekPosition()
+        val holder = PositionHolder()
+        while (extractor.read(input, holder) != Extractor.RESULT_END_OF_INPUT) Unit
+        return output
+    }
+
+    private class ByteReader(private val data: ByteArray) : DataReader {
+        private var position = 0
+        override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
+            if (position >= data.size) return C.RESULT_END_OF_INPUT
+            val n = min(length, data.size - position)
+            System.arraycopy(data, position, buffer, offset, n)
+            position += n
+            return n
+        }
+    }
+
+    private class FakeTrack(val type: Int) : TrackOutput {
+        var format: Format? = null
+        val sampleTimesUs = mutableListOf<Long>()
+        override fun format(format: Format) { this.format = format }
+        override fun sampleData(input: DataReader, length: Int, allowEndOfInput: Boolean, sampleDataPart: Int): Int {
+            val scratch = ByteArray(length)
+            return input.read(scratch, 0, length)
+        }
+        override fun sampleData(data: ParsableByteArray, length: Int, sampleDataPart: Int) = data.skipBytes(length)
+        override fun sampleMetadata(timeUs: Long, flags: Int, size: Int, offset: Int, cryptoData: TrackOutput.CryptoData?) {
+            sampleTimesUs += timeUs
+        }
+    }
+
+    private class FakeOutput : ExtractorOutput {
+        val tracks = mutableListOf<FakeTrack>()
+        override fun track(id: Int, type: Int): TrackOutput = FakeTrack(type).also { tracks += it }
+        override fun endTracks() = Unit
+        override fun seekMap(seekMap: SeekMap) = Unit
+        fun audio() = tracks.firstOrNull { it.type == C.TRACK_TYPE_AUDIO }
+        fun video() = tracks.firstOrNull { it.type == C.TRACK_TYPE_VIDEO }
+    }
+}

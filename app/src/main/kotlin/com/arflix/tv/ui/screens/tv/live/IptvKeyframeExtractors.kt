@@ -1,7 +1,6 @@
 package com.arflix.tv.ui.screens.tv.live
 
 import androidx.media3.exoplayer.hls.HlsExtractorFactory
-import androidx.media3.extractor.DefaultExtractorsFactory
 import androidx.media3.extractor.ExtractorsFactory
 import androidx.media3.extractor.ts.DefaultTsPayloadReaderFactory
 
@@ -31,7 +30,9 @@ internal fun iptvHlsExtractorFactory(): HlsExtractorFactory =
         exposeCea608WhenMissingDeclarations = true,
     )
 
-/** Progressive (raw MPEG-TS) extractors for IPTV that also start video on a non-IDR I-frame. */
+/**
+ * Progressive (raw MPEG-TS) extractors for IPTV that also start video on a non-IDR I-frame and
+ * read DVB LATM audio ([IptvProgressiveExtractorsFactory]).
+ */
 internal fun iptvExtractorsFactory(): ExtractorsFactory =
-    DefaultExtractorsFactory()
-        .setTsExtractorFlags(DefaultTsPayloadReaderFactory.FLAG_ALLOW_NON_IDR_KEYFRAMES)
+    IptvProgressiveExtractorsFactory(DefaultTsPayloadReaderFactory.FLAG_ALLOW_NON_IDR_KEYFRAMES)
