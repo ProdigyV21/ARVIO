@@ -370,7 +370,7 @@ internal const val SECONDARY_AUDIO_ROW = 65
 internal const val AUTO_SOURCE_FAILOVER_ROW = 66
 /** Settings > Playback: open streams in another video app. */
 internal const val EXTERNAL_PLAYER_ROW = 67
-/** Settings > Appearance: show or hide the Music tab. */
+/** Settings > Music: show or hide the Music tab on TV. */
 internal const val MUSIC_TAB_ROW = 68
 
 /** Optional tabs whose switch sits on the tab's own settings page, not under Interface. */
@@ -433,13 +433,14 @@ internal fun tvGeneralRowsForSection(section: String): List<Int> {
             (if (com.arflix.tv.ui.screens.player.preview.SEEK_THUMBNAILS_AVAILABLE) listOf(SEEK_THUMBNAILS_ROW) else emptyList()) +
             listOf(13, 14, 34, 37, 16, 15, 40, 27, VOD_BUFFER_ROW, LIVE_BUFFER_ROW, LIVE_TIMESHIFT_ROW, 53, 54, 60)
         "appearance" -> listOf(17, 49, HOME_BILLBOARD_ROW, 50, 18, 20, 21, 24, 23, 22, 41, 46, 36, 47, 56, 57) +
-            (if (com.arflix.tv.ui.components.KidsNavigation.hideLiveTv) emptyList() else listOf(58)) + 59 +
-            (if (com.arflix.tv.ui.components.KidsNavigation.hideLiveTv) emptyList() else listOf(MUSIC_TAB_ROW))
+            (if (com.arflix.tv.ui.components.KidsNavigation.hideLiveTv) emptyList() else listOf(58)) + 59
         // News: the tab switch, then what the tab shows. Kids profiles never get the section.
         "news" -> if (com.arflix.tv.ui.components.KidsNavigation.hideLiveTv) emptyList() else listOf(NEWS_TAB_ROW, 62, 63)
-        // Music: the phone tab switch (the TV one is under Appearance), then the sources and the
-        // cache. Kids profiles never get the section.
-        "music" -> if (com.arflix.tv.ui.components.KidsNavigation.hideLiveTv) emptyList() else listOf(MUSIC_PHONE_TAB_ROW, MUSIC_SOURCES_ROW, MUSIC_CACHE_ROW)
+        // Music, like News: the tab switch for TV first (it used to sit under Appearance, so turning
+        // off the only switch here, the phone one, left the TV tab in place), then the phone tab
+        // switch, the sources and the cache. Kids profiles never get the section.
+        "music" -> if (com.arflix.tv.ui.components.KidsNavigation.hideLiveTv) emptyList() else
+            listOf(MUSIC_TAB_ROW, MUSIC_PHONE_TAB_ROW, MUSIC_SOURCES_ROW, MUSIC_CACHE_ROW)
         "profiles" -> listOf(19)
         "network" -> listOf(25, 26, 35)
         else -> emptyList()
