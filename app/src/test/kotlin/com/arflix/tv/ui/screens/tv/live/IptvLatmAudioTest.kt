@@ -7,15 +7,16 @@ import androidx.media3.common.Format
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.ParsableByteArray
 import androidx.media3.extractor.DefaultExtractorInput
-import androidx.media3.extractor.DefaultExtractorsFactory
 import androidx.media3.extractor.Extractor
 import androidx.media3.extractor.ExtractorOutput
-import androidx.media3.extractor.ExtractorsFactory
 import androidx.media3.extractor.PositionHolder
 import androidx.media3.extractor.SeekMap
 import androidx.media3.extractor.TrackOutput
 import androidx.media3.extractor.ts.DefaultTsPayloadReaderFactory
 import androidx.media3.extractor.ts.TsExtractor
+import androidx.media3.extractor.ts.TsPayloadReader
+import androidx.media3.extractor.text.SubtitleParser
+import androidx.media3.common.util.TimestampAdjuster
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -38,16 +39,14 @@ class IptvLatmAudioTest {
     @Test
     fun `stock media3 never gets an audio format for LATM version 1`() {
         // Documents the upstream bug the fix works around: without a format the player never prepares.
-        val output = extract(
-            DefaultExtractorsFactory().setTsExtractorFlags(DefaultTsPayloadReaderFactory.FLAG_ALLOW_NON_IDR_KEYFRAMES)
-        )
+        val output = extract(tsExtractor(DefaultTsPayloadReaderFactory(FLAGS)))
         assertThat(output.audio()?.format).isNull()
         assertThat(output.video()?.format).isNotNull()
     }
 
     @Test
     fun `iptv extractors give LATM version 1 audio a format and samples`() {
-        val output = extract(iptvExtractorsFactory())
+        val output = extract(tsExtractor(IptvTsPayloadReaderFactory(FLAGS)))
         val audio = checkNotNull(output.audio())
         val format = checkNotNull(audio.format)
         assertThat(format.sampleMimeType).isEqualTo(MimeTypes.AUDIO_AAC)
@@ -63,8 +62,18 @@ class IptvLatmAudioTest {
         assertThat(checkNotNull(output.video()).sampleTimesUs.size).isAtLeast(45)
     }
 
-    private fun extract(factory: ExtractorsFactory): FakeOutput {
-        val extractor: Extractor = factory.createExtractors().single { it.underlyingImplementation is TsExtractor }
+    // Same TS extractor IptvProgressiveExtractorsFactory builds. (DefaultExtractorsFactory itself
+    // is not used here: it loads native extension libraries that the JVM test runner lacks.)
+    private fun tsExtractor(payloadReaders: TsPayloadReader.Factory): Extractor = TsExtractor(
+        TsExtractor.MODE_SINGLE_PMT,
+        0,
+        SubtitleParser.Factory.UNSUPPORTED,
+        TimestampAdjuster(0),
+        payloadReaders,
+        TsExtractor.DEFAULT_TIMESTAMP_SEARCH_BYTES,
+    )
+
+    private fun extract(extractor: Extractor): FakeOutput {
         val output = FakeOutput()
         extractor.init(output)
         val reader = ByteReader(fixture)
@@ -74,6 +83,10 @@ class IptvLatmAudioTest {
         val holder = PositionHolder()
         while (extractor.read(input, holder) != Extractor.RESULT_END_OF_INPUT) Unit
         return output
+    }
+
+    private companion object {
+        const val FLAGS = DefaultTsPayloadReaderFactory.FLAG_ALLOW_NON_IDR_KEYFRAMES
     }
 
     private class ByteReader(private val data: ByteArray) : DataReader {
