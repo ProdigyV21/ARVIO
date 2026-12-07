@@ -4291,6 +4291,8 @@ fun LiveTvScreen(
                     iptvProviderCooldownMs(httpCode ?: 0, null, 0L) > 0L ||
                     (cleanEof && !liveEofRestartAllowed(liveEofRestarts))) {
                     val showFailure = {
+                        // Selecting the channel again (or OK in fullscreen) tunes it again.
+                        liveRetuneOnSelect = true
                         playbackDiagnostic = PlaybackDiagnostic(
                             title = context.getString(R.string.live_diag_playback_failed),
                             detail = "${error.errorCodeName}: ${classifyPlaybackError(error)}",

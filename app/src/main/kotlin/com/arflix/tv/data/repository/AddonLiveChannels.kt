@@ -78,6 +78,9 @@ internal object AddonLiveChannels {
 
     fun isCandidate(addon: Addon): Boolean = channelCatalogs(addon).isNotEmpty()
 
+    // Provider section headers such as "☰☰☰☰ NL┃ FILM EN SERIE PAKKET HD ☰☰☰☰" or "#### SPORT ####".
+    private val separatorName = Regex("([☰≡═━─=#*~]\\s*){3,}")
+
     private val eventDescription = Regex("\\b(kickoff|kick-off|starts \\w{3} \\d)", RegexOption.IGNORE_CASE)
 
     /**
@@ -89,6 +92,7 @@ internal object AddonLiveChannels {
         val metaId = id?.trim().orEmpty()
         if (metaId.isEmpty() || name.isNullOrBlank()) return false
         if (metaId.startsWith("leaf:") || metaId.startsWith("recap:")) return false
+        if (separatorName.containsMatchIn(name)) return false
         val info = releaseInfo?.trim().orEmpty()
         if (info.contains("24/7")) return true
         if (info.isNotEmpty() || !released.isNullOrBlank()) return false

@@ -13,6 +13,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
@@ -59,6 +60,7 @@ class AddonLiveChannelRepository @Inject constructor(
         noChannelPrefs.edit().apply {
             if (count == 0) putLong(key, System.currentTimeMillis()) else remove(key)
         }.apply()
+        channelCountsVersion.update { it + 1 }
     }
 
     private val permits = Semaphore(5)
@@ -71,15 +73,19 @@ class AddonLiveChannelRepository @Inject constructor(
 
     // Sources that had channels in their last load (or in the channel cache at start).
     private val sourcesWithChannels = kotlinx.coroutines.flow.MutableStateFlow<Set<String>>(emptySet())
+    // Bumped whenever an add-on turns out to have games only (or channels again).
+    private val channelCountsVersion = kotlinx.coroutines.flow.MutableStateFlow(0)
 
     /**
-     * Add-ons that put channels into Live TV, in install order. Only add-ons that actually
-     * had channels count: one with games only stays a Sports source.
+     * Add-ons that put channels into Live TV, in install order. An add-on counts until a
+     * load finds it has games only; from then on it stays a Sports source (rechecked daily).
      */
     fun observeSources(): Flow<List<AddonLiveSource>> =
-        kotlinx.coroutines.flow.combine(streams.installedAddons, sourcesWithChannels) { addons, withChannels ->
-            sourcesOf(addons).filter { it.id in withChannels }
-        }.distinctUntilChanged()
+        kotlinx.coroutines.flow.combine(streams.installedAddons, sourcesWithChannels, channelCountsVersion) { addons, withChannels, _ ->
+            candidates(addons)
+                .filter { (id, addon) -> id in withChannels || !knownWithoutChannels(addon) }
+                .map { (id, addon) -> AddonLiveSource(id, addon.name.ifBlank { addon.id }) }
+        }.distinctUntilChanged().flowOn(Dispatchers.IO)
 
     /** Sources the channel cache already holds channels of, before any add-on was asked. */
     fun noteCachedSources(sourceIds: Set<String>) {
@@ -97,9 +103,6 @@ class AddonLiveChannelRepository @Inject constructor(
         addons.filter(AddonLiveChannels::isCandidate)
             .map { AddonLiveChannels.playlistId(it.id) to it }
             .distinctBy { it.first }
-
-    private fun sourcesOf(addons: List<Addon>): List<AddonLiveSource> =
-        candidates(addons).map { (id, addon) -> AddonLiveSource(id, addon.name.ifBlank { addon.id }) }
 
     private fun signature(addon: Addon): String =
         "${addon.id}|${addon.version}|${addon.url ?: addon.transportUrl}|" +

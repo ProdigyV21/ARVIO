@@ -50,6 +50,9 @@ class AddonLiveChannelsTest {
         assertFalse(AddonLiveChannels.isChannelItem("ev:3", "Game", null, "2026-12-07T15:00:00Z", null))
         assertFalse(AddonLiveChannels.isChannelItem("leaf:1", "Leaf", "24/7", null, null))
         assertFalse(AddonLiveChannels.isChannelItem("", "No id", "24/7", null, null))
+        assertFalse(AddonLiveChannels.isChannelItem("pp-live:a1_1332", "📺 ☰☰☰☰ NL┃ FILM EN SERIE PAKKET HD ☰☰☰☰", "24/7", null, null))
+        assertFalse(AddonLiveChannels.isChannelItem("x:1", "#### SPORT ####", null, null, null))
+        assertTrue(AddonLiveChannels.isChannelItem("x:2", "NL| RTL 4 HD", "24/7", null, null))
     }
 
     @Test
