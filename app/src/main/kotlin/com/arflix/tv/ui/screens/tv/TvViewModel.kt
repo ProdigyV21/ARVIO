@@ -396,7 +396,9 @@ class TvViewModel @Inject constructor(
                 startFullEpgWarmup()
                 startCompleteEpgBackfill()
                 warmXtreamVodCache()
-                val needsChannelReload = config.m3uUrl.isNotBlank() && cached.channels.isEmpty()
+                // Add-on channels need no playlist: an empty cache with an add-on source loads too.
+                val needsChannelReload = cached.channels.isEmpty() && (config.m3uUrl.isNotBlank() ||
+                    iptvRepository.observeAddonLiveSources().first().isNotEmpty())
                 val epgAgeMs = iptvRepository.cachedEpgAgeMs()
                 if (needsChannelReload) {
                     // Only situation that still requires a blocking refresh:

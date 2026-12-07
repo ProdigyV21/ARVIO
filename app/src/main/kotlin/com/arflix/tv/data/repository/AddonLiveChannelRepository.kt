@@ -42,6 +42,8 @@ class AddonLiveChannelRepository @Inject constructor(
         const val MAX_ADDON_CHANNELS = 12_000
         const val CACHE_MS = 6 * 60 * 60_000L
         const val STREAM_CACHE_MS = 10 * 60_000L
+        /** A load where some catalogs did not answer is tried again this soon. */
+        const val INCOMPLETE_CACHE_MS = 2 * 60_000L
         /** An add-on that had games only is asked again after this long. */
         const val NO_CHANNELS_RECHECK_MS = 24 * 60 * 60_000L
     }
@@ -65,7 +67,7 @@ class AddonLiveChannelRepository @Inject constructor(
 
     private val permits = Semaphore(5)
     private val loadMutex = Mutex()
-    private data class Cached(val signature: String, val at: Long, val channels: List<IptvChannel>)
+    private data class Cached(val signature: String, val at: Long, val channels: List<IptvChannel>, val complete: Boolean)
     private val cache = java.util.concurrent.ConcurrentHashMap<String, Cached>()
 
     private data class ResolvedStreams(val at: Long, val streams: List<AddonLiveStream>, var index: Int = 0)
@@ -122,31 +124,62 @@ class AddonLiveChannelRepository @Inject constructor(
                     val signature = signature(addon)
                     val now = System.currentTimeMillis()
                     val cached = cache[sourceId]?.takeIf { it.signature == signature }
-                    if (cached != null && now - cached.at in 0..maxAgeMs) return@async cached.channels
+                    val maxAge = if (cached?.complete == false) minOf(maxAgeMs, INCOMPLETE_CACHE_MS) else maxAgeMs
+                    if (cached != null && now - cached.at in 0..maxAge) return@async cached.channels
                     val startedAt = android.os.SystemClock.elapsedRealtime()
                     val loaded = runCatching { loadAddon(sourceId, addon) }.getOrElse { error ->
                         if (error is CancellationException) throw error
                         System.err.println("[AddonLive] ${addon.id} failed: ${error.message}")
                         null
                     }
-                    System.err.println("[AddonLive] ${addon.id} channels=${loaded?.size} elapsed=${android.os.SystemClock.elapsedRealtime() - startedAt}ms")
+                    System.err.println("[AddonLive] ${addon.id} channels=${loaded?.channels?.size} complete=${loaded?.complete} elapsed=${android.os.SystemClock.elapsedRealtime() - startedAt}ms")
                     if (loaded == null) return@async cached?.channels ?: cache[sourceId]?.channels.orEmpty()
-                    cache[sourceId] = Cached(signature, now, loaded)
-                    rememberChannelCount(addon, loaded.size)
-                    sourcesWithChannels.update { if (loaded.isEmpty()) it - sourceId else it + sourceId }
-                    loaded
+                    // Catalogs that did not answer this time keep their channels from the last load.
+                    val previous = cache[sourceId]?.channels.orEmpty()
+                    val channels = if (loaded.complete || previous.isEmpty()) loaded.channels else {
+                        val ids = loaded.channels.mapTo(HashSet()) { it.id }
+                        loaded.channels + previous.filter { it.id !in ids && it.group !in loaded.groups }
+                    }
+                    cache[sourceId] = Cached(signature, now, channels, loaded.complete)
+                    if (loaded.complete) {
+                        rememberChannelCount(addon, channels.size)
+                        sourcesWithChannels.update { if (channels.isEmpty()) it - sourceId else it + sourceId }
+                    } else if (channels.isNotEmpty()) {
+                        sourcesWithChannels.update { it + sourceId }
+                    }
+                    channels
                 } }.awaitAll().flatten()
             }
         }
     }
 
-    private suspend fun loadAddon(sourceId: String, addon: Addon): List<IptvChannel>? = coroutineScope {
+    /**
+     * The last loaded channels of [sourceIds] while all of them are younger than
+     * [CACHE_MS], without asking any add-on; null when one is missing or old.
+     */
+    fun peekChannels(sourceIds: Set<String>): List<IptvChannel>? {
+        val now = System.currentTimeMillis()
+        return sourceIds.flatMap { id ->
+            cache[id]?.takeIf { now - it.at in 0..CACHE_MS }?.channels ?: return null
+        }
+    }
+
+    /** True while a recent load missed catalogs and is due to be asked again. */
+    fun hasIncompleteLoad(): Boolean {
+        val now = System.currentTimeMillis()
+        return cache.values.any { !it.complete && now - it.at > INCOMPLETE_CACHE_MS }
+    }
+
+    private class AddonLoad(val channels: List<IptvChannel>, val complete: Boolean, val groups: Set<String>)
+
+    private suspend fun loadAddon(sourceId: String, addon: Addon): AddonLoad? = coroutineScope {
         val catalogs = AddonLiveChannels.channelCatalogs(addon)
         var anyAnswered = false
+        var allAnswered = true
         val perCatalog = catalogs.map { catalog -> async { loadCatalog(addon, catalog) } }.awaitAll()
         val result = LinkedHashMap<String, IptvChannel>()
         perCatalog.forEachIndexed { index, metas ->
-            if (metas == null) return@forEachIndexed
+            if (metas == null) { allAnswered = false; return@forEachIndexed }
             anyAnswered = true
             val catalog = catalogs[index]
             for (meta in metas) {
@@ -155,7 +188,8 @@ class AddonLiveChannelRepository @Inject constructor(
                 result.putIfAbsent(channel.id, channel)
             }
         }
-        if (!anyAnswered && catalogs.isNotEmpty()) null else result.values.toList()
+        if (!anyAnswered && catalogs.isNotEmpty()) null
+        else AddonLoad(result.values.toList(), allAnswered, result.values.mapTo(HashSet()) { it.group })
     }
 
     /** Channel items of one catalog; null when the add-on did not answer at all. */
@@ -164,7 +198,8 @@ class AddonLiveChannelRepository @Inject constructor(
         suspend fun page(skip: Int?): List<StremioMetaPreview>? {
             val url = AddonLiveChannels.addonUrl(addon, "catalog", catalog.type, catalog.id, skip) ?: return emptyList()
             return permits.withPermit {
-                try { withTimeoutOrNull(10_000) { api.getAddonCatalog(url) } }
+                // Slow add-ons build big catalogs on demand: the first page can take a while.
+                try { withTimeoutOrNull(25_000) { api.getAddonCatalog(url) } }
                 catch (e: CancellationException) { throw e } catch (_: Exception) { null }
             }?.let { it.metas ?: it.items ?: emptyList() }
         }

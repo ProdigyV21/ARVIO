@@ -891,6 +891,8 @@ class IptvRepository @Inject constructor(
     private fun buildGroupedChannels(channels: List<IptvChannel>): Map<String, List<IptvChannel>> =
         channels.groupBy { it.group.ifBlank { "Uncategorized" } }
 
+    private val addonBackgroundRefresh = java.util.concurrent.atomic.AtomicBoolean(false)
+
     /** Add-ons that put 24/7 channels into Live TV ([AddonLiveChannels]). */
     fun observeAddonLiveSources(): Flow<List<AddonLiveSource>> =
         addonLiveChannelsProvider?.get()?.observeSources() ?: kotlinx.coroutines.flow.flowOf(emptyList())
@@ -927,7 +929,22 @@ class IptvRepository @Inject constructor(
         }
         if (sourceIds.isEmpty() && !hasAddonChannels) return null
         repository.noteCachedSources(cachedIds.filterTo(HashSet()) { it in sourceIds })
-        if (cachedIds == sourceIds) return null
+        if (cachedIds == sourceIds && !repository.hasIncompleteLoad()) {
+            // Same sources: keep the cached channels now and refresh them in the background,
+            // so a warm start never waits on an add-on. A newer list goes in on a later load.
+            val known = repository.peekChannels(sourceIds)
+            if (known == null) {
+                if (addonBackgroundRefresh.compareAndSet(false, true)) {
+                    iptvCacheScope.launch {
+                        try { loadAddonLiveChannels() } finally { addonBackgroundRefresh.set(false) }
+                    }
+                }
+                return null
+            }
+            val cachedChannelIds = cached.asSequence().filter { AddonLiveChannels.isAddonChannelId(it.id) }.map { it.id }.toHashSet()
+            if (known.size == cachedChannelIds.size && known.all { it.id in cachedChannelIds }) return null
+            return cached.filterNot { AddonLiveChannels.isAddonChannelId(it.id) } + known
+        }
         val fresh = loadAddonLiveChannels()
         if (!hasAddonChannels && fresh.isEmpty()) return null
         // An add-on with games only never shows up in the cache; that alone is no change.
