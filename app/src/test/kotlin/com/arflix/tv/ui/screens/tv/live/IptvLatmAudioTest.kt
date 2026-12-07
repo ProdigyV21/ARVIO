@@ -78,11 +78,14 @@ class IptvLatmAudioTest {
         val output = FakeOutput()
         extractor.init(output)
         val reader = ByteReader(fixture)
-        val input = DefaultExtractorInput(reader, 0, fixture.size.toLong())
+        // Unknown length, like a live stream: the extractor then never asks to seek for the duration.
+        val input = DefaultExtractorInput(reader, 0, C.LENGTH_UNSET.toLong())
         assertThat(extractor.sniff(input)).isTrue()
         input.resetPeekPosition()
         val holder = PositionHolder()
-        while (extractor.read(input, holder) != Extractor.RESULT_END_OF_INPUT) Unit
+        var result = Extractor.RESULT_CONTINUE
+        while (result == Extractor.RESULT_CONTINUE) result = extractor.read(input, holder)
+        assertThat(result).isEqualTo(Extractor.RESULT_END_OF_INPUT)
         return output
     }
 
