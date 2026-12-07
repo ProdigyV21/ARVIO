@@ -215,6 +215,10 @@ class LiveRecordingService : Service() {
 
     private suspend fun playableUrl(channel: IptvChannel): String {
         val raw = channel.streamUrl.trim()
+        if (com.arflix.tv.data.repository.AddonLiveChannels.isAddonChannelId(channel.id)) {
+            return iptvRepository.resolveAddonChannelStream(channel)?.url
+                ?: throw IllegalStateException("The add-on returned no playable stream")
+        }
         if (!channel.id.startsWith("stalker:") || StalkerPortalSupport.canPlayDirectLiveStream(channel, raw, isCatchup = false)) return raw
         val resolved = iptvRepository.resolveStalkerStreamUrl(channel.id, raw)?.trim().orEmpty()
         if (resolved.isNotBlank()) return resolved

@@ -1189,7 +1189,13 @@ class HomeViewModel @Inject constructor(
         session: com.arflix.tv.network.IptvStreamSession?,
     ): IptvPlaybackTarget? {
         val channel = iptvChannelMap[itemId] ?: return null
-        return runCatching { iptvPlaybackUrlResolver.resolve(channel.streamUrl, channel.requestHeaders, session = session) }
+        return runCatching {
+            // An add-on channel's address is a marker; the add-on gives the stream now.
+            val streamUrl = if (com.arflix.tv.data.repository.AddonLiveChannels.isAddonChannelId(channel.id)) {
+                iptvRepository.resolveAddonChannelStream(channel)?.url ?: return null
+            } else channel.streamUrl
+            iptvPlaybackUrlResolver.resolve(streamUrl, channel.requestHeaders, session = session)
+        }
             .onFailure { if (it is CancellationException) throw it }
             .getOrNull()
     }

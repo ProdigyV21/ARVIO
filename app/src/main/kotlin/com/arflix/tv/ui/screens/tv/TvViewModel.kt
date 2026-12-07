@@ -12,6 +12,7 @@ import com.arflix.tv.data.model.IptvProgram
 import com.arflix.tv.data.model.IptvSnapshot
 import com.arflix.tv.data.model.PlaylistGroupKey
 import com.arflix.tv.data.repository.CloudSyncRepository
+import com.arflix.tv.data.repository.AddonLiveChannels
 import com.arflix.tv.data.repository.IptvConfig
 import com.arflix.tv.ui.screens.tv.live.LiveTvGuideSources
 import com.arflix.tv.ui.screens.tv.live.runEpgLookupWithTimeout
@@ -101,6 +102,7 @@ data class TvUiState(
     val epgVodActionsEnabled: Boolean = true,
 ) {
     val isConfigured: Boolean get() =
+        config.addonSources.isNotEmpty() ||
         config.m3uUrl.isNotBlank() ||
             config.stalkerPortals.any { it.enabled && it.portalUrl.isNotBlank() } ||
             config.playlists.any { it.enabled && it.m3uUrl.isNotBlank() }
@@ -274,6 +276,7 @@ class TvViewModel @Inject constructor(
     private var periodicEpgJob: Job? = null
     private var iptvCloudSyncJob: Job? = null
     private var lastObservedConfigSignature: String? = null
+    private var lastObservedAddonSourceIds: List<String>? = null
     @Volatile private var initialCacheLoadComplete: Boolean = false
     private var lastAutomaticEpgReloadAt: Long = 0L
     private var visibleEpgRefreshJob: Job? = null
@@ -451,7 +454,13 @@ class TvViewModel @Inject constructor(
     private fun observeConfigAndFavorites() {
         viewModelScope.launch {
             combine(
-                combine(iptvRepository.observeConfig(), iptvRepository.observeFavoriteGroups(), iptvRepository.observeFavoriteChannels()) { a, b, c -> Triple(a, b, c) },
+                combine(
+                    iptvRepository.observeConfig().combine(iptvRepository.observeAddonLiveSources()) { config, addons ->
+                        config.copy(addonSources = addons)
+                    },
+                    iptvRepository.observeFavoriteGroups(),
+                    iptvRepository.observeFavoriteChannels(),
+                ) { a, b, c -> Triple(a, b, c) },
                 combine(
                     iptvRepository.observeHiddenGroups(),
                     iptvRepository.observeGroupOrder(),
@@ -469,6 +478,10 @@ class TvViewModel @Inject constructor(
                 val configChanged = lastObservedConfigSignature != null &&
                     lastObservedConfigSignature != newConfigSignature
                 lastObservedConfigSignature = newConfigSignature
+                // An add-on added or removed: a normal load swaps its channels in or out.
+                val addonSourceIds = config.addonSources.map { it.id }
+                val addonSourcesChanged = lastObservedAddonSourceIds != null && lastObservedAddonSourceIds != addonSourceIds
+                lastObservedAddonSourceIds = addonSourceIds
                 val snapshot = _uiState.value.snapshot.copy(
                     favoriteGroups = favoriteGroups,
                     favoriteChannels = favoriteChannels,
@@ -487,7 +500,7 @@ class TvViewModel @Inject constructor(
                 maybeWarmStartupGuide()
                 startFullEpgWarmup()
 
-                val hasAnyIptvConfig = config.m3uUrl.isNotBlank() ||
+                val hasAnyIptvConfig = config.addonSources.isNotEmpty() || config.m3uUrl.isNotBlank() ||
                     config.stalkerPortals.any { it.enabled && it.portalUrl.isNotBlank() } ||
                     config.playlists.any { it.enabled && it.m3uUrl.isNotBlank() }
 
@@ -502,7 +515,8 @@ class TvViewModel @Inject constructor(
                     cachedEnrichedChannels = null
                     cachedChannelsSignature = null
                     refresh(force = true, showLoading = false, forceEpg = false)
-                } else if (hasAnyIptvConfig && snapshot.channels.isEmpty() && initialCacheLoadComplete && refreshJob?.isActive != true) {
+                } else if (hasAnyIptvConfig && (snapshot.channels.isEmpty() || addonSourcesChanged) &&
+                    initialCacheLoadComplete && refreshJob?.isActive != true) {
                     refresh(force = false, showLoading = false)
                 }
             }
@@ -2218,8 +2232,14 @@ class TvViewModel @Inject constructor(
         } else {
             channel.streamUrl
         }
-        // On the backup server when the source's main URL failed.
-        val rawUrl = iptvRepository.applySourceFailover(channel, sourceUrl)
+        // On the backup server when the source's main URL failed. An add-on channel is asked
+        // for its stream now; a retry moves on to the add-on's next stream.
+        val rawUrl = if (program == null && AddonLiveChannels.isAddonChannelId(channel.id)) {
+            iptvRepository.resolveAddonChannelStream(channel, nextSource = forceRefresh)?.url
+                ?: throw IllegalStateException(context.getString(R.string.live_diag_no_playable_stream))
+        } else {
+            iptvRepository.applySourceFailover(channel, sourceUrl)
+        }
         val resolvedUrl = resolveStalkerStreamIfNeeded(
             rawUrl = rawUrl,
             channel = channel,
