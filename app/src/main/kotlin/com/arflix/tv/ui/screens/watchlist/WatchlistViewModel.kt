@@ -255,6 +255,9 @@ class WatchlistViewModel @Inject constructor(
     private var libraryRequestId = 0
 
     private val sourceItemsCache = linkedMapOf<String, List<MediaItem>>()
+    // Declared before the init blocks: the first load records its refresh time during init.
+    /** Monotonic time (ms) of the last network refresh per source, to skip refreshes on every ON_RESUME. */
+    private val lastSourceRefreshAt = mutableMapOf<String, Long>()
     private val sourcePageStates = mutableMapOf<String, SourcePageState>()
     /** Bumped to rebuild the tracker lists, e.g. once an unreachable MDBList answers again. */
     private val trackerListsReload = MutableStateFlow(0)
@@ -1398,8 +1401,6 @@ class WatchlistViewModel @Inject constructor(
         }
     }
 
-    /** Monotonic time (ms) of the last network refresh per source, to skip refreshes on every ON_RESUME. */
-    private val lastSourceRefreshAt = mutableMapOf<String, Long>()
 
     private fun markSourceRefreshed(sourceId: String) {
         lastSourceRefreshAt[sourceId] = (System.nanoTime() / 1_000_000L)
