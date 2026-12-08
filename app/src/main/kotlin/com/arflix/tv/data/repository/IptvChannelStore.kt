@@ -127,43 +127,7 @@ internal class IptvChannelStore(context: Context) : SQLiteOpenHelper(
         db.beginTransaction()
         try {
             if (channels.isNotEmpty()) {
-                val statements = HashMap<Int, android.database.sqlite.SQLiteStatement>(2)
-                try {
-                    var offset = 0
-                    while (offset < channels.size) {
-                        val rowCount = minOf(MAX_CHANNEL_INSERT_ROWS, channels.size - offset)
-                        val statement = statements.getOrPut(rowCount) {
-                            val values = List(rowCount) {
-                                "(" + List(CHANNEL_BINDINGS_PER_ROW) { "?" }.joinToString(",") + ")"
-                            }.joinToString(",")
-                            db.compileStatement(
-                                """
-                                INSERT OR REPLACE INTO channels
-                                (source_key, ord, id, name, stream_url, group_title, logo, epg_id, raw_title,
-                                 xtream_stream_id, catchup_days, catchup_type, catchup_source, tvg_name,
-                                 provider_channel_number, request_headers_json, language, country, quality_label,
-                                 variant_key, drm_json, stalker_direct_stream)
-                                VALUES $values
-                                """.trimIndent()
-                            )
-                        }
-                        statement.clearBindings()
-                        var bindIndex = 1
-                        repeat(rowCount) { rowOffset ->
-                            bindIndex = bindChannel(
-                                statement = statement,
-                                startIndex = bindIndex,
-                                sourceKey = sourceKey,
-                                order = offset + rowOffset,
-                                channel = channels[offset + rowOffset]
-                            )
-                        }
-                        statement.execute()
-                        offset += rowCount
-                    }
-                } finally {
-                    statements.values.forEach { it.close() }
-                }
+                insertChannels(db, sourceKey, channels, startOrder = 0)
 
                 // Each provider position is overwritten above. Delete only rows
                 // beyond the new end, rather than first deleting all 50k rows.
@@ -188,6 +152,99 @@ internal class IptvChannelStore(context: Context) : SQLiteOpenHelper(
                 meta.bindLong(2, updatedAtMs)
                 meta.bindLong(3, channels.size.toLong())
                 meta.bindString(4, groupSummaryJson)
+                meta.executeInsert()
+            }
+            markMergedCopies(db, sourceKey)
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    /** Inserts [channels] from position [startOrder] on. Runs inside the caller's transaction. */
+    private fun insertChannels(db: SQLiteDatabase, sourceKey: String, channels: List<IptvChannel>, startOrder: Int) {
+        val statements = HashMap<Int, android.database.sqlite.SQLiteStatement>(2)
+        try {
+            var offset = 0
+            while (offset < channels.size) {
+                val rowCount = minOf(MAX_CHANNEL_INSERT_ROWS, channels.size - offset)
+                val statement = statements.getOrPut(rowCount) {
+                    val values = List(rowCount) {
+                        "(" + List(CHANNEL_BINDINGS_PER_ROW) { "?" }.joinToString(",") + ")"
+                    }.joinToString(",")
+                    db.compileStatement(
+                        """
+                        INSERT OR REPLACE INTO channels
+                        (source_key, ord, id, name, stream_url, group_title, logo, epg_id, raw_title,
+                         xtream_stream_id, catchup_days, catchup_type, catchup_source, tvg_name,
+                         provider_channel_number, request_headers_json, language, country, quality_label,
+                         variant_key, drm_json, stalker_direct_stream)
+                        VALUES $values
+                        """.trimIndent()
+                    )
+                }
+                statement.clearBindings()
+                var bindIndex = 1
+                repeat(rowCount) { rowOffset ->
+                    bindIndex = bindChannel(
+                        statement = statement,
+                        startIndex = bindIndex,
+                        sourceKey = sourceKey,
+                        order = startOrder + offset + rowOffset,
+                        channel = channels[offset + rowOffset]
+                    )
+                }
+                statement.execute()
+                offset += rowCount
+            }
+        } finally {
+            statements.values.forEach { it.close() }
+        }
+    }
+
+    /**
+     * Ids of the stored rows that start with [idPrefix], e.g. every add-on channel. Uses the
+     * id index as a range scan, so it stays cheap on a 50k-row snapshot.
+     */
+    fun idsWithPrefix(sourceKey: String, idPrefix: String): Set<String> {
+        if (sourceKey.isBlank() || idPrefix.isEmpty()) return emptySet()
+        return readableDatabase.rawQuery(
+            "SELECT id FROM channels WHERE source_key = ? AND id >= ? AND id < ?",
+            arrayOf(sourceKey, idPrefix, idPrefix + Char.MAX_VALUE)
+        ).use { cursor ->
+            val out = HashSet<String>(cursor.count)
+            while (cursor.moveToNext()) out += cursor.getString(0).orEmpty()
+            out
+        }
+    }
+
+    /**
+     * Swaps only the rows whose id starts with [idPrefix] for [channels], keeping every other
+     * row where it is. Used when the add-on channels change while the app holds only a
+     * startup window of a large playlist, which must not overwrite the full snapshot.
+     */
+    fun replaceChannelsWithPrefix(sourceKey: String, idPrefix: String, channels: List<IptvChannel>, updatedAtMs: Long) {
+        if (sourceKey.isBlank() || idPrefix.isEmpty()) return
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            db.delete("channels", "source_key = ? AND id >= ? AND id < ?", arrayOf(sourceKey, idPrefix, idPrefix + Char.MAX_VALUE))
+            val nextOrder = db.rawQuery("SELECT COALESCE(MAX(ord) + 1, 0) FROM channels WHERE source_key = ?", arrayOf(sourceKey))
+                .use { cursor -> if (cursor.moveToFirst()) cursor.getInt(0) else 0 }
+            if (channels.isNotEmpty()) insertChannels(db, sourceKey, channels, startOrder = nextOrder)
+            val total = db.rawQuery("SELECT COUNT(*) FROM channels WHERE source_key = ?", arrayOf(sourceKey))
+                .use { cursor -> if (cursor.moveToFirst()) cursor.getInt(0) else 0 }
+            // The group summary is rebuilt from the rows on the next read (playlistGroupCounts).
+            db.compileStatement(
+                """
+                INSERT OR REPLACE INTO channel_sources
+                (source_key, updated_ms, channel_count, group_summary_json)
+                VALUES (?,?,?,NULL)
+                """.trimIndent()
+            ).use { meta ->
+                meta.bindString(1, sourceKey)
+                meta.bindLong(2, updatedAtMs)
+                meta.bindLong(3, total.toLong())
                 meta.executeInsert()
             }
             markMergedCopies(db, sourceKey)

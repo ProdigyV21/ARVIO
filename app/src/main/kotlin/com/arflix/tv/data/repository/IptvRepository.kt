@@ -893,6 +893,9 @@ class IptvRepository @Inject constructor(
 
     private val addonBackgroundRefresh = java.util.concurrent.atomic.AtomicBoolean(false)
 
+    /** Set when [refreshAddonChannelsIn] swapped the add-on channels; see [writeCache]. */
+    @Volatile private var addonStoreSyncPending = false
+
     /** Add-ons that put 24/7 channels into Live TV ([AddonLiveChannels]). */
     fun observeAddonLiveSources(): Flow<List<AddonLiveSource>> =
         addonLiveChannelsProvider?.get()?.observeSources() ?: kotlinx.coroutines.flow.flowOf(emptyList())
@@ -913,22 +916,30 @@ class IptvRepository @Inject constructor(
      * add-on source still has channels there, reloaded when a source was added or removed.
      * Null when nothing changed.
      */
-    private suspend fun refreshAddonChannelsIn(cached: List<IptvChannel>): List<IptvChannel>? {
+    private suspend fun refreshAddonChannelsIn(cached: List<IptvChannel>, config: IptvConfig): List<IptvChannel>? {
         val repository = addonLiveChannelsProvider?.get() ?: return null
         val sourceIds = runCatching { repository.sources() }.getOrElse {
             if (it is kotlinx.coroutines.CancellationException) throw it
             return null
         }.mapTo(HashSet()) { it.id }
-        val cachedIds = HashSet<String>()
-        var hasAddonChannels = false
-        cached.forEach { channel ->
-            if (AddonLiveChannels.isAddonChannelId(channel.id)) {
-                hasAddonChannels = true
-                cachedIds += channel.id.substringBefore(':')
-            }
+        // A large playlist is held in memory as a startup window only; its add-on channels
+        // sit at the end of the channel store, which the paged guide reads. Compare with the
+        // store then, or the add-on would look new on every start and never reach the guide.
+        val key = currentEpgIndexKey(config)
+        val storeIsLarge = runCatching { channelStore.count(key) }.getOrDefault(0) > LargeIptvListChannelCount
+        val cachedChannelIds: Set<String> = if (storeIsLarge) {
+            runCatching { channelStore.idsWithPrefix(key, AddonLiveChannels.SOURCE_PREFIX) }.getOrDefault(emptySet())
+        } else {
+            cached.asSequence().filter { AddonLiveChannels.isAddonChannelId(it.id) }.map { it.id }.toHashSet()
         }
+        val hasAddonChannels = cachedChannelIds.isNotEmpty()
+        val cachedIds = cachedChannelIds.mapTo(HashSet()) { it.substringBefore(':') }
         if (sourceIds.isEmpty() && !hasAddonChannels) return null
         repository.noteCachedSources(cachedIds.filterTo(HashSet()) { it in sourceIds })
+        fun merged(addonChannels: List<IptvChannel>): List<IptvChannel> {
+            addonStoreSyncPending = true
+            return cached.filterNot { AddonLiveChannels.isAddonChannelId(it.id) } + addonChannels
+        }
         if (cachedIds == sourceIds && !repository.hasIncompleteLoad()) {
             // Same sources: keep the cached channels now and refresh them in the background,
             // so a warm start never waits on an add-on. A newer list goes in on a later load.
@@ -941,16 +952,14 @@ class IptvRepository @Inject constructor(
                 }
                 return null
             }
-            val cachedChannelIds = cached.asSequence().filter { AddonLiveChannels.isAddonChannelId(it.id) }.map { it.id }.toHashSet()
             if (known.size == cachedChannelIds.size && known.all { it.id in cachedChannelIds }) return null
-            return cached.filterNot { AddonLiveChannels.isAddonChannelId(it.id) } + known
+            return merged(known)
         }
         val fresh = loadAddonLiveChannels()
         if (!hasAddonChannels && fresh.isEmpty()) return null
         // An add-on with games only never shows up in the cache; that alone is no change.
-        val cachedChannelIds = cached.asSequence().filter { AddonLiveChannels.isAddonChannelId(it.id) }.map { it.id }.toHashSet()
         if (fresh.size == cachedChannelIds.size && fresh.all { it.id in cachedChannelIds }) return null
-        return cached.filterNot { AddonLiveChannels.isAddonChannelId(it.id) } + fresh
+        return merged(fresh)
     }
 
     /** Live TV with add-on channels only: no playlist or portal to take a guide from. */
@@ -3422,7 +3431,7 @@ class IptvRepository @Inject constructor(
                         80
                     )
                 )
-                refreshAddonChannelsIn(cachedChannels)?.let { merged ->
+                refreshAddonChannelsIn(cachedChannels, config)?.let { merged ->
                     cachedChannels = merged
                     cachedGroupedChannels = buildGroupedChannels(merged)
                     playlistChanged = true
@@ -12772,8 +12781,27 @@ class IptvRepository @Inject constructor(
             val key = currentEpgIndexKey(config)
             if (persistChannels) runCatching {
                 val existingCount = channelStore.count(key)
-                if (existingCount > LargeIptvListChannelCount && channels.size < existingCount) {
-                    System.err.println("[IPTV-Paged] Keeping full channel store ($existingCount); skip partial write ${channels.size}")
+                // A large store is only replaced by a complete list. While the app holds just a
+                // startup window, add-on channels are the only part that can change, so their
+                // rows are swapped in place; the paged guide reads the store, not this list.
+                val storedAddonIds = if (existingCount > LargeIptvListChannelCount) {
+                    channelStore.idsWithPrefix(key, AddonLiveChannels.SOURCE_PREFIX)
+                } else emptySet()
+                val addonChannels = channels.filter { AddonLiveChannels.isAddonChannelId(it.id) }
+                val playlistCount = channels.size - addonChannels.size
+                if (existingCount > LargeIptvListChannelCount && playlistCount < existingCount - storedAddonIds.size) {
+                    val addonIds = addonChannels.mapTo(HashSet()) { it.id }
+                    // A window without add-on rows only removes them after a load that found
+                    // the add-on gone; a plain re-save of the startup window keeps them.
+                    val addonsLoaded = addonStoreSyncPending || addonChannels.isNotEmpty()
+                    addonStoreSyncPending = false
+                    if (addonsLoaded && addonIds != storedAddonIds) {
+                        channelStore.replaceChannelsWithPrefix(key, AddonLiveChannels.SOURCE_PREFIX, addonChannels, loadedAtMs)
+                        invalidatePagedChannelStoreCount()
+                        System.err.println("[IPTV-Paged] Kept channel store ($existingCount); add-on rows ${storedAddonIds.size} -> ${addonChannels.size}")
+                    } else {
+                        System.err.println("[IPTV-Paged] Keeping full channel store ($existingCount); skip partial write ${channels.size}")
+                    }
                 } else {
                     val storeStartedAt = System.currentTimeMillis()
                     channelStore.replaceAll(key, channels, loadedAtMs)
