@@ -1,5 +1,19 @@
 [
   {
+    "id": "home_based_on_watched",
+    "title": "Based on what you've watched",
+    "sourceType": "preinstalled",
+    "isPreinstalled": true,
+    "kind": "STANDARD",
+    "collectionTileShape": "LANDSCAPE",
+    "collectionHideTitle": false,
+    "collectionSources": [],
+    "requiredAddonUrls": [],
+    "name": "Based on what you've watched",
+    "enabled": true,
+    "mediaType": "movie"
+  },
+  {
     "id": "trending_movies",
     "title": "Trending in Movies",
     "sourceType": "mdblist",

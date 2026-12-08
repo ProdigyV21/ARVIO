@@ -1392,6 +1392,8 @@ private fun NetflixContentRow(
                 item = details,
                 overviewOverride = featuredOverview?.takeIf { isFeatured },
                 upcomingDate = descriptionItem.releaseDate.takeIf { category.id == HOME_COMING_UP_ROW_ID },
+                becauseWatched = LocalBasedOnWatchedBecause.current[descriptionItem.mediaType to descriptionItem.id]
+                    ?.takeIf { category.id == HOME_BASED_ON_WATCHED_ROW_ID },
                 modifier = Modifier
                     .padding(start = startPadding + 4.dp, end = startPadding, top = 12.dp)
                     // Spans the open card and the next poster, so the overview is not cut at the card edge.
@@ -1514,6 +1516,7 @@ private fun NetflixCardDescription(
     item: MediaItem,
     overviewOverride: String?,
     upcomingDate: String?,
+    becauseWatched: String? = null,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -1524,7 +1527,23 @@ private fun NetflixCardDescription(
     }
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Box(Modifier.heightIn(min = 18.dp)) {
-            if (item.isIptvChannel()) NetflixLiveLine(item) else NetflixMetaLine(item = item, fontSize = 13, upcomingDate = upcomingDate)
+            when {
+                item.isIptvChannel() -> NetflixLiveLine(item)
+                // "Because you watched ..." leads the metadata line, which gives way to it: the
+                // slot has no room for a line of its own without cutting the overview.
+                becauseWatched != null -> Row(verticalAlignment = Alignment.CenterVertically) {
+                    BecauseWatchedLine(becauseWatched, fontSize = 13, shadow = NetflixTextShadow)
+                    Text(
+                        text = "  •  ",
+                        style = ArflixTypography.caption.copy(fontSize = 13.sp, fontWeight = FontWeight.Bold),
+                        color = Color.White.copy(alpha = 0.92f)
+                    )
+                    Box(Modifier.weight(1f, fill = false)) {
+                        NetflixMetaLine(item = item, fontSize = 13, upcomingDate = upcomingDate)
+                    }
+                }
+                else -> NetflixMetaLine(item = item, fontSize = 13, upcomingDate = upcomingDate)
+            }
         }
         Text(
             text = overview,

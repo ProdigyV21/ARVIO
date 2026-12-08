@@ -800,6 +800,9 @@ class MediaRepository @Inject constructor(
     companion object {
         const val STREAMING_COLLECTION_ADDON_URL = "https://pastebin.com/raw/P4gfd98n"
 
+        /** Home's "Based on what you've watched" row: built on the device from the profile's history, not fetched. */
+        const val BASED_ON_WATCHED_CATALOG_ID = "home_based_on_watched"
+
         /** Upper bound for a TMDB page used as a catalog row (discover pages are endless). */
         private const val TMDB_CATALOG_MAX_ITEMS = 200
 
@@ -861,7 +864,10 @@ class MediaRepository @Inject constructor(
 
             val pinnedLeadCatalogs = topLevelCatalogs.take(3)
             val trailingCatalogs = topLevelCatalogs.drop(3)
-            return pinnedLeadCatalogs + collectionRails + templateCollections + trailingCatalogs
+            // Trending leads the catalogue; the personal row sits just above it, below the profile's
+            // own rows (Continue Watching, Watchlist, Coming Up).
+            val basedOnWatched = CatalogConfig(BASED_ON_WATCHED_CATALOG_ID, "Based on what you've watched", CatalogSourceType.PREINSTALLED, isPreinstalled = true)
+            return listOf(basedOnWatched) + pinnedLeadCatalogs + collectionRails + templateCollections + trailingCatalogs
         }
     }
 
