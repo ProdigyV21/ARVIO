@@ -8232,6 +8232,7 @@ private fun isLikelyHlsPlaybackUrl(url: String, stream: StreamSource?): Boolean 
     ) {
         return true
     }
+    if (streamHintsDeclareHls(url, stream)) return true
 
     val uri = runCatching { Uri.parse(url) }.getOrNull() ?: return false
     val host = uri.host.orEmpty().lowercase()
