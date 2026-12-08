@@ -12787,7 +12787,7 @@ class IptvRepository @Inject constructor(
      * duplicates, sources not refreshed for two weeks, recordings without an entry) and gives
      * the freed space back to the file system. At most once a day unless [force].
      */
-    suspend fun runStorageMaintenance(force: Boolean = false) = withContext(Dispatchers.IO) {
+    suspend fun runStorageMaintenance(force: Boolean = false): Unit = withContext(Dispatchers.IO) {
         if (!storageMaintenanceMutex.tryLock()) return@withContext
         try {
             val prefs = context.getSharedPreferences(STORAGE_PREFS, Context.MODE_PRIVATE)
@@ -12827,7 +12827,7 @@ class IptvRepository @Inject constructor(
             directoryBytes(File(context.filesDir, "xtream_vod_disk_cache"))
 
     /** Deletes all guide data; Live TV downloads the guide again on its next visit. */
-    suspend fun clearGuideStorage() = withContext(Dispatchers.IO) {
+    suspend fun clearGuideStorage(): Unit = withContext(Dispatchers.IO) {
         storageMaintenanceMutex.withLock {
             runCatching { epgIndex.clearAll() }
             invalidateCache()
@@ -12835,7 +12835,7 @@ class IptvRepository @Inject constructor(
     }
 
     /** Deletes stored channel lists and catalogue caches; Live TV loads them again on its next visit. */
-    suspend fun clearChannelStorage() = withContext(Dispatchers.IO) {
+    suspend fun clearChannelStorage(): Unit = withContext(Dispatchers.IO) {
         storageMaintenanceMutex.withLock {
             runCatching { channelStore.clearAll() }
             invalidatePagedChannelStoreCount()

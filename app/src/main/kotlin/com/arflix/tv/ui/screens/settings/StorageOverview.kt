@@ -70,14 +70,14 @@ internal object AppStorageUsage {
         val playback = PlaybackCache.usedBytes(app)
         val cacheDirs = listOfNotNull(app.cacheDir, runCatching { app.externalCacheDir }.getOrNull())
         val cache = cacheDirs.sumOf { dir ->
-            dir.listFiles().orEmpty().filter { it.name !in OWN_CACHE_DIRS }.sumOf(::bytesOf)
+            dir.listFiles().orEmpty().filter { it.name !in OWN_CACHE_DIRS }.sumOf { bytesOf(it) }
         } + bytesOf(File(app.cacheDir, "live_timeshift"))
         // Everything else the app keeps: settings, accounts, add-ons, other databases.
         val dataDir = app.filesDir.parentFile
         val excluded = setOfNotNull(app.cacheDir.absolutePath, app.codeCacheDir.absolutePath, "lib")
         val internal = dataDir?.listFiles().orEmpty()
             .filter { it.absolutePath !in excluded && it.name !in excluded }
-            .sumOf(::bytesOf)
+            .sumOf { bytesOf(it) }
         val external = runCatching { app.getExternalFilesDir(null) }.getOrNull()?.let(::bytesOf) ?: 0L
         val other = (internal + external - guide - channels - recordings).coerceAtLeast(0L)
         val free = runCatching { app.filesDir.usableSpace }.getOrDefault(0L)
