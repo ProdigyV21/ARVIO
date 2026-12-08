@@ -37,7 +37,8 @@ class IptvEpgIndexStorageTest {
             assertEquals(setOf("p1|sig", "p2|sig"), index.sourceUpdatedTimes().keys)
             val before = index.fileBytes()
             index.deleteSource("p2|sig")
-            index.compact()
+            // This fixture frees less than the automatic trigger, so force the compaction.
+            index.compact(force = true)
             val after = index.fileBytes()
             assertTrue("expected the file to shrink: before=$before after=$after", after < before * 3 / 4)
             assertEquals(setOf("p1|sig"), index.sourceUpdatedTimes().keys)
