@@ -209,6 +209,8 @@
     <string name="home_coming_up">בקרוב</string>
     <string name="coming_up_on_home">בקרוב במסך הבית</string>
     <string name="coming_up_on_home_desc">הצגת פרקים קרובים מהיומן שלך.</string>
+    <string name="home_based_on_watched">על סמך מה שצפית</string>
+    <string name="home_because_you_watched">כי צפית ב־%1$s</string>
     <string name="playback_compatibility">תאימות הפעלה</string>
     <string name="playback_compatibility_desc">יכולות המכשיר והפעלת הצפייה האחרונה שלך.</string>
     <string name="playback_compatibility_checking">בודק יכולות מכשיר...</string>

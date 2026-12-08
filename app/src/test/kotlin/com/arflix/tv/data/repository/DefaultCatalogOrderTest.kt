@@ -9,7 +9,9 @@ class DefaultCatalogOrderTest {
     fun trendingDefaultsLeadTheCompleteCatalogue() {
         val ids = MediaRepository.buildPreinstalledDefaults().map { it.id }
 
-        assertEquals(listOf("trending_movies", "trending_tv", "trending_anime"), ids.take(3))
+        // The personal "Based on what you've watched" row leads, then trending.
+        assertEquals(MediaRepository.BASED_ON_WATCHED_CATALOG_ID, ids.first())
+        assertEquals(listOf("trending_movies", "trending_tv", "trending_anime"), ids.drop(1).take(3))
         assertEquals(ids.size, ids.distinct().size)
         assertTrue(ids.indexOf("favorite_tv") > ids.indexOf("trending_anime"))
     }

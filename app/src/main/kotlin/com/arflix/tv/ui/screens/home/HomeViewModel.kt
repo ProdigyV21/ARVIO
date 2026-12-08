@@ -493,6 +493,106 @@ class HomeViewModel @Inject constructor(
 
     private val _homeWatchlistItems = MutableStateFlow<List<MediaItem>>(emptyList())
     val homeWatchlistItems: StateFlow<List<MediaItem>> = _homeWatchlistItems.asStateFlow()
+
+    // Settings > Appearance > Based on what you've watched (on by default): TMDB recommendations
+    // for the titles this profile watched, ranked in HomeBasedOnWatched.kt.
+    private val _basedOnWatchedRow = MutableStateFlow(BasedOnWatchedRow())
+    internal val basedOnWatchedRow: StateFlow<BasedOnWatchedRow> = _basedOnWatchedRow.asStateFlow()
+    // The row is a built-in catalog: null until the profile's catalogs are read or while it is
+    // hidden there, else the catalog rows ordered above it.
+    private val _basedOnWatchedRowsAbove = MutableStateFlow<Set<String>?>(null)
+    internal val basedOnWatchedRowsAbove: StateFlow<Set<String>?> = _basedOnWatchedRowsAbove.asStateFlow()
+    @Volatile private var basedOnWatchedProfileId: String? = null
+    private var basedOnWatchedJob: Job? = null
+    private var basedOnWatchedPendingKey: String? = null
+
+    private fun observeBasedOnWatched() {
+        // Collected on the main thread, like the watched-badges pass that also starts the job.
+        viewModelScope.launch {
+            profileManager.activeProfileId.combine(_basedOnWatchedRowsAbove) { profileId, rowsAbove ->
+                profileId to (rowsAbove != null)
+            }.distinctUntilChanged().collect { (profileId, enabled) ->
+                basedOnWatchedProfileId = profileId.takeIf { enabled }
+                basedOnWatchedJob?.cancel()
+                basedOnWatchedPendingKey = null
+                _basedOnWatchedRow.value =
+                    BasedOnWatchedMemory.get(profileId)?.second?.takeIf { enabled } ?: BasedOnWatchedRow()
+                // Shown again in Settings > Catalogs: build it from the history the last pass read.
+                if (enabled) lastWatchedBadgesLookup?.let { (movies, shows) -> refreshBasedOnWatched(profileId, movies, shows) }
+            }
+        }
+    }
+
+    private suspend fun basedOnWatchedSeedTitle(seed: WatchedSeed): String? {
+        mediaRepository.getCachedItem(seed.mediaType, seed.id)?.title?.takeIf { it.isNotBlank() }?.let { return it }
+        return try {
+            withTimeoutOrNull(8_000L) {
+                if (seed.mediaType == MediaType.TV) mediaRepository.getTvDetails(seed.id) else mediaRepository.getMovieDetails(seed.id)
+            }?.title?.takeIf { it.isNotBlank() }
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            null
+        }
+    }
+
+    /** Runs after each watched-badges pass, which has just read the profile's watched history. */
+    private fun refreshBasedOnWatched(profileId: String, watchedMovies: Set<Int>, startedShows: Set<Int>) {
+        if (basedOnWatchedProfileId != profileId) return
+        val continueWatching = _uiState.value.categories.firstOrNull { it.id == "continue_watching" }?.items.orEmpty()
+        val day = java.time.LocalDate.now().toEpochDay()
+        val seeds = basedOnWatchedSeeds(continueWatching, watchedMovies, startedShows, daySalt = day * 31 + profileId.hashCode())
+        if (seeds.isEmpty()) {
+            _basedOnWatchedRow.value = BasedOnWatchedRow()
+            return
+        }
+        // The history sizes are part of the key, so a title marked watched leaves the row.
+        val key = "$day|${watchedMovies.size}|${startedShows.size}|" +
+            seeds.joinToString(",") { "${it.mediaType}:${it.id}" }
+        if (BasedOnWatchedMemory.get(profileId)?.first == key) return
+        if (basedOnWatchedJob?.isActive == true && basedOnWatchedPendingKey == key) return
+        basedOnWatchedPendingKey = key
+        basedOnWatchedJob?.cancel()
+        basedOnWatchedJob = viewModelScope.launch {
+            val results = withContext(networkDispatcher) {
+                seeds.map { seed ->
+                    async {
+                        val items = try {
+                            withTimeoutOrNull(10_000L) { mediaRepository.getSimilar(seed.mediaType, seed.id) }.orEmpty()
+                        } catch (e: Exception) {
+                            if (e is CancellationException) throw e
+                            emptyList()
+                        }
+                        seed to items
+                    }
+                }.awaitAll()
+            }
+            // Nothing came back (offline): keep the row that is shown.
+            if (results.all { it.second.isEmpty() }) return@launch
+            val inContinueWatching = continueWatching.mapTo(HashSet()) { it.mediaType to it.id }
+            val picks = withContext(Dispatchers.Default) {
+                rankBasedOnWatched(results, excluded = { item ->
+                    (item.mediaType to item.id) in inContinueWatching ||
+                        (item.mediaType == MediaType.MOVIE && item.id in watchedMovies) ||
+                        (item.mediaType == MediaType.TV && item.id in startedShows)
+                })
+            }
+            // Older watched titles come from the history as ids only: their names are looked up.
+            val names = withContext(networkDispatcher) {
+                picks.map { it.because }.distinct().map { seed ->
+                    async { seed to (seed.title ?: basedOnWatchedSeedTitle(seed)) }
+                }.awaitAll().mapNotNull { (seed, title) -> title?.let { seed to it } }.toMap()
+            }
+            val row = BasedOnWatchedRow(
+                items = picks.map { it.item },
+                because = picks.mapNotNull { pick ->
+                    names[pick.because]?.let { (pick.item.mediaType to pick.item.id) to it }
+                }.toMap()
+            )
+            if (basedOnWatchedProfileId != profileId || profileManager.getProfileIdSync() != profileId) return@launch
+            BasedOnWatchedMemory.put(profileId, key, row)
+            _basedOnWatchedRow.value = row
+        }
+    }
     private val homeWatchlistRefreshes = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     @Volatile private var homeWatchlistProfileId: String? = null
 
@@ -2113,6 +2213,9 @@ class HomeViewModel @Inject constructor(
 
     private fun resetProfileRuntimeState(profileId: String) {
         _homeWatchlistItems.value = emptyList()
+        // The row itself is swapped by observeBasedOnWatched, which follows the active profile.
+        basedOnWatchedJob?.cancel()
+        basedOnWatchedPendingKey = null
         continueWatchingRequests.reset()
         loadHomeJob?.cancel()
         refreshContinueWatchingJob?.cancel()
@@ -2140,6 +2243,7 @@ class HomeViewModel @Inject constructor(
         dismissedContinueWatchingAt.clear()
         categoryPaginationStates.clear()
         currentSavedCatalogs = emptyList()
+        _basedOnWatchedRowsAbove.value = null
         savedCatalogById.clear()
         collectionCatalogByMediaId.clear()
         iptvChannelMap.clear()
@@ -2339,6 +2443,7 @@ class HomeViewModel @Inject constructor(
 
     init {
         observeHomeWatchlist()
+        observeBasedOnWatched()
         // Rows are published from many places (startup cache, catalog load, next pages, cloud
         // reloads), always with unmarked cards. Once a pass has run, new rows take over what it
         // found at once, so the ticks do not blink off while a catalog load lands; before that,
@@ -3294,6 +3399,7 @@ class HomeViewModel @Inject constructor(
                     removedByUser = isFavoriteTvRemovedByUser(rawSavedCatalogs, hiddenPreinstalledIds)
                 )
                 currentSavedCatalogs = savedCatalogs
+                _basedOnWatchedRowsAbove.value = basedOnWatchedRowsAbove(savedCatalogs.mapNotNull(::savedCatalogRowId))
                 savedCatalogById.clear()
                 savedCatalogs.forEach { savedCatalogById[it.id] = it }
                 categoryPaginationStates.clear()
@@ -4129,7 +4235,8 @@ class HomeViewModel @Inject constructor(
 
         // 5. TMDB Built-in Categories (Trending Movies, Shows, Anime) - fast independent single-request fetches
         val tmdbConfigs = savedCatalogs.filter {
-            (it.id in BUILTIN_TMDB_CATEGORY_IDS) || (it.isPreinstalled && it.sourceUrl.isNullOrBlank() && !isCollectionRailConfig(it) && !isCollectionTileConfig(it))
+            (it.id in BUILTIN_TMDB_CATEGORY_IDS) || (it.isPreinstalled && it.sourceUrl.isNullOrBlank() && !isCollectionRailConfig(it) && !isCollectionTileConfig(it) &&
+                it.id != HOME_BASED_ON_WATCHED_ROW_ID)
         }
         tmdbConfigs.forEach { cfg ->
             viewModelScope.launch(networkDispatcher) {
@@ -5361,6 +5468,7 @@ class HomeViewModel @Inject constructor(
                 lastWatchedBadgesRefreshMs = SystemClock.elapsedRealtime()
                 val marked = _uiState.updateAndGet { it.withWatchedBadges(watchedMovies, startedShows) }
                 lastWatchedBadgesCategories = marked.categories
+                refreshBasedOnWatched(profileId, watchedMovies, startedShows)
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 AppLogger.e("HomeVM", "refreshWatchedBadges failed: ${e.message}", e)

@@ -12,7 +12,9 @@ import kotlinx.coroutines.coroutineScope
 internal fun isWeTrakrRecommendationRow(id: String): Boolean = WeTrakrLists.recommendationType(id) != null
 
 // Optional account rows appear only after a non-empty result, never as startup skeletons.
-internal fun homeCatalogHasSkeleton(catalog: CatalogConfig): Boolean = !isWeTrakrRecommendationRow(catalog.id)
+// "Based on what you've watched" is built on the device and placed by Home itself.
+internal fun homeCatalogHasSkeleton(catalog: CatalogConfig): Boolean =
+    !isWeTrakrRecommendationRow(catalog.id) && catalog.id != HOME_BASED_ON_WATCHED_ROW_ID
 
 internal suspend fun loadWeTrakrRecommendationRows(
     catalogs: List<CatalogConfig>,

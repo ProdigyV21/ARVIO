@@ -70,6 +70,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -411,6 +412,7 @@ internal fun localizedCategoryTitle(category: Category): String = when (category
     "continue_watching"        -> stringResource(R.string.continue_watching)
     HOME_WATCHLIST_ROW_ID       -> stringResource(R.string.watchlist)
     HOME_COMING_UP_ROW_ID      -> stringResource(R.string.home_coming_up)
+    HOME_BASED_ON_WATCHED_ROW_ID -> stringResource(R.string.home_based_on_watched)
     "trending_movies"          -> stringResource(R.string.trending_movies)
     "trending_series"          -> stringResource(R.string.trending_series)
     "trending_tv"              -> stringResource(R.string.trending_in_shows)
@@ -870,6 +872,11 @@ fun HomeScreen(
     val homeWatchlistItems = remember(rawHomeWatchlistItems, kidsFilterState) {
         viewModel.filterForKids(rawHomeWatchlistItems, kidsFilterState)
     }
+    val basedOnWatchedRow by viewModel.basedOnWatchedRow.collectAsStateWithLifecycle()
+    val basedOnWatchedRowsAbove by viewModel.basedOnWatchedRowsAbove.collectAsStateWithLifecycle()
+    val basedOnWatchedItems = remember(basedOnWatchedRow, kidsFilterState) {
+        viewModel.filterForKids(basedOnWatchedRow.items, kidsFilterState)
+    }
     // Per-card logo reads now come from a stable snapshotStateMap so a single
     // logo arriving no longer recomposes the full home surface.
     val cardLogoUrls = viewModel.cardLogoUrls
@@ -956,11 +963,12 @@ fun HomeScreen(
         viewModel.withSportsHomeRows(rawDisplayCategoriesBase, sportsHomeRows)
     }
     val telegramGroupsRow by telegramRowViewModel.row.collectAsStateWithLifecycle()
-    val displayCategories = remember(rawDisplayCategories, homeWatchlistItems, upcomingItems, kidsFilterState, telegramGroupsRow) {
+    val displayCategories = remember(rawDisplayCategories, homeWatchlistItems, upcomingItems, basedOnWatchedItems, basedOnWatchedRowsAbove, kidsFilterState, telegramGroupsRow) {
         val rows = withHomeWatchlistRow(deduplicateHomeCategories(rawDisplayCategories), homeWatchlistItems, enabled = true)
         val withComingUp = withHomeComingUpRow(rows, viewModel.filterForKids(upcomingItems, kidsFilterState))
+        val withBasedOnWatched = basedOnWatchedRowsAbove?.let { withHomeBasedOnWatchedRow(withComingUp, basedOnWatchedItems, it) } ?: withComingUp
         // A chat's videos carry no age rating: a kids profile does not get the row.
-        withTelegramGroupsRow(withComingUp, telegramGroupsRow.takeUnless { kidsFilterState.isActive })
+        withTelegramGroupsRow(withBasedOnWatched, telegramGroupsRow.takeUnless { kidsFilterState.isActive })
     }
     val displayHeroItem = uiState.heroItem ?: preloadedHeroItem?.takeIf { !kidsFilterState.isActive }
         ?: if (uiState.categories.isEmpty()) {
@@ -1211,6 +1219,11 @@ fun HomeScreen(
 
     val focusedCategory = displayCategories.getOrNull(focusState.currentRowIndex)
     val focusedHomeItem = focusedCategory?.items?.getOrNull(focusState.currentItemIndex)
+    // The classic hero describes the focused card: a card of the "Based on what you've watched"
+    // row also says which watched title put it there.
+    val heroBecauseWatched = focusedHomeItem
+        ?.takeIf { focusedCategory?.id == HOME_BASED_ON_WATCHED_ROW_ID && displayHeroItem.isSameHomeHero(it) }
+        ?.let { basedOnWatchedRow.because[it.mediaType to it.id] }
     // Reserve space before metadata arrives, keeping the rail still while a trailer loads.
     val reserveTrailerSpace = !isMobile && uiState.trailerAutoPlay && uiState.trailerInCards &&
         focusedCategory?.id != "continue_watching" && focusedHomeItem != null &&
@@ -1733,6 +1746,7 @@ fun HomeScreen(
         }
 
         Box(modifier = Modifier.fillMaxSize()) {
+        CompositionLocalProvider(LocalBasedOnWatchedBecause provides basedOnWatchedRow.because) {
         HomeInputLayer(
             categories = displayCategories,
             cardLogoUrls = cardLogoUrls,
@@ -1855,10 +1869,12 @@ fun HomeScreen(
                 showContextMenu = true
             }
         )
+        }
         } // end trailer-dim wrapper
 
         if (showCinematicHomeLayer && !netflixHome) {
             Box(modifier = Modifier.fillMaxSize()) {
+            CompositionLocalProvider(LocalHeroBecauseWatched provides heroBecauseWatched) {
             HomeHeroLayer(
                 heroItem = displayHeroItem,
                 heroLogoUrl = displayHeroLogo,
@@ -1872,6 +1888,7 @@ fun HomeScreen(
                 isIptvItem = { item -> viewModel.isIptvItem(item) },
                 getIptvChannelId = { item -> viewModel.getIptvChannelId(item) }
             )
+            }
             } // end trailer-dim wrapper
         }
 
@@ -2345,6 +2362,11 @@ private fun HeroSection(
                 }
 
                 Spacer(modifier = Modifier.height(8.dp))
+
+                LocalHeroBecauseWatched.current?.let { watched ->
+                    BecauseWatchedLine(watched, fontSize = 14, shadow = textShadow, modifier = Modifier.width(heroTextWidth))
+                    Spacer(modifier = Modifier.height(4.dp))
+                }
 
                 // Overview text (EPG data for IPTV, synopsis for movies/shows)
                 val displayOverview = remember(overviewOverride, currentItem.overview, context) {
