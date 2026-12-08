@@ -14,12 +14,14 @@ import com.arflix.tv.data.model.IptvGuideHistory
  * bound on 50k-channel lists. This SQLite index stores parsed program rows
  * separately, allowing the UI to query only the visible channels instantly.
  */
-internal class IptvEpgIndex(context: Context, databaseName: String = DATABASE_NAME) : SQLiteOpenHelper(
-    context,
+internal class IptvEpgIndex(private val appContext: Context, databaseName: String = DATABASE_NAME) : SQLiteOpenHelper(
+    appContext,
     databaseName,
     null,
     DATABASE_VERSION
 ) {
+    private val dbName = databaseName
+
     init {
         // Keep the last complete guide readable while a refreshed guide is staged.
         // Without WAL, a 50k-channel import monopolises SQLite's only connection
@@ -66,6 +68,7 @@ internal class IptvEpgIndex(context: Context, databaseName: String = DATABASE_NA
 
     override fun onConfigure(db: SQLiteDatabase) {
         super.onConfigure(db)
+        SqliteStorage.preferIncrementalVacuum(db)
         // The composite guide key is several columns wide. A modest page cache
         // prevents a 50k-channel refresh from repeatedly paging the B-tree from
         // disk, without consuming enough RAM to compete with the TV UI.
@@ -361,6 +364,28 @@ internal class IptvEpgIndex(context: Context, databaseName: String = DATABASE_NA
             delete("epg_sources", "source_key = ?", arrayOf(sourceKey))
         }
     }
+
+    /** Every stored guide source with the time it was last refreshed. */
+    fun sourceUpdatedTimes(): Map<String, Long> =
+        readableDatabase.rawQuery("SELECT source_key, updated_ms FROM epg_sources", null).use { cursor ->
+            buildMap { while (cursor.moveToNext()) put(cursor.getString(0), cursor.getLong(1)) }
+        }
+
+    /** Deletes all guide data; the next Live TV visit downloads the guide again. */
+    fun clearAll() {
+        writableDatabase.runInTransaction {
+            delete("epg_programs", null, null)
+            delete("epg_channel_aliases", null, null)
+            delete("epg_sources", null, null)
+        }
+        compact(force = true)
+    }
+
+    /** Gives free pages back to the file system; see [SqliteStorage.compact]. */
+    fun compact(force: Boolean = false): Boolean =
+        SqliteStorage.compact(writableDatabase, appContext.getDatabasePath(dbName), force)
+
+    fun fileBytes(): Long = SqliteStorage.fileBytes(appContext.getDatabasePath(dbName))
 
     private fun SQLiteDatabase.useQueryChunks(
         sourceKey: String,

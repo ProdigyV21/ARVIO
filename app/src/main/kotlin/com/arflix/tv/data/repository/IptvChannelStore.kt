@@ -25,13 +25,43 @@ import com.google.gson.Gson
  * Mirrors the raw-SQLiteOpenHelper approach already used by [IptvEpgIndex] rather
  * than pulling in Room, to stay consistent and avoid new build dependencies.
  */
-internal class IptvChannelStore(context: Context) : SQLiteOpenHelper(
-    context,
+internal class IptvChannelStore(private val appContext: Context) : SQLiteOpenHelper(
+    appContext,
     DATABASE_NAME,
     null,
     DATABASE_VERSION
 ) {
     private val gson = Gson()
+
+    override fun onConfigure(db: SQLiteDatabase) {
+        super.onConfigure(db)
+        SqliteStorage.preferIncrementalVacuum(db)
+    }
+
+    /** Every stored channel list with the time it was last saved. */
+    fun sourceUpdatedTimes(): Map<String, Long> =
+        readableDatabase.rawQuery("SELECT source_key, updated_ms FROM channel_sources", null).use { cursor ->
+            buildMap { while (cursor.moveToNext()) put(cursor.getString(0), cursor.getLong(1)) }
+        }
+
+    /** Deletes every stored channel list; the next Live TV visit loads them again. */
+    fun clearAll() {
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            db.delete("channels", null, null)
+            db.delete("channel_sources", null, null)
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+        compact(force = true)
+    }
+
+    fun compact(force: Boolean = false): Boolean =
+        SqliteStorage.compact(writableDatabase, appContext.getDatabasePath(DATABASE_NAME), force)
+
+    fun fileBytes(): Long = SqliteStorage.fileBytes(appContext.getDatabasePath(DATABASE_NAME))
 
     init {
         // Refreshes replace a complete provider snapshot. WAL lets the TV page

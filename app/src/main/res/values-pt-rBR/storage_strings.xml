@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="storage_overview">Armazenamento</string>
+    <string name="storage_overview_desc">Veja o que o ARVIO guarda neste dispositivo e limpe cada parte</string>
+    <string name="storage_overview_help">Mostra quanto espaço o guia de TV, as listas de canais, as gravações e os caches ocupam neste dispositivo. Limpe uma parte para recuperar o espaço; o guia e as listas de canais são baixados de novo na próxima vez que você abrir a TV ao vivo.</string>
+    <string name="storage_overview_summary">O ARVIO usa %1$s · %2$s livres neste dispositivo</string>
+    <string name="storage_measuring">Medindo…</string>
+    <string name="storage_part_guide">Guia de TV</string>
+    <string name="storage_part_guide_desc">Informações dos programas para TV ao vivo e catch-up. Baixado de novo ao abrir a TV ao vivo.</string>
+    <string name="storage_part_channels">Listas de canais</string>
+    <string name="storage_part_channels_desc">Canais e catálogos IPTV salvos. Carregados de novo ao abrir a TV ao vivo.</string>
+    <string name="storage_part_recordings">Gravações</string>
+    <string name="storage_part_recordings_desc">Gravações de TV ao vivo concluídas. As agendadas e em andamento são mantidas.</string>
+    <string name="storage_part_playback">Cache de reprodução</string>
+    <string name="storage_part_playback_desc">Vídeo guardado para voltar sem baixar de novo.</string>
+    <string name="storage_part_other_cache">Outro cache</string>
+    <string name="storage_part_other_cache_desc">Imagens, música e atualizações baixadas.</string>
+    <string name="storage_part_other_data">Configurações e outros dados</string>
+    <string name="storage_part_other_data_desc">Perfis, complementos e configurações. Não são limpos aqui.</string>
+    <string name="storage_clear">Limpar</string>
+    <string name="storage_clearing">Limpando…</string>
+    <string name="storage_clear_confirm">Pressione de novo para apagar</string>
+    <string name="storage_cleared">%1$s limpo</string>
+</resources>
