@@ -290,6 +290,7 @@ android {
                 test.dependsOn(syncRobolectricJars)
                 test.systemProperty("robolectric.offline", "true")
                 test.systemProperty("robolectric.dependency.dir", robolectricJarsDir.get().asFile.absolutePath)
+                test.testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
             }
         }
     }
