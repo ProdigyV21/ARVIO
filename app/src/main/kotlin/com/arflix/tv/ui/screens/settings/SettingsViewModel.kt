@@ -277,6 +277,9 @@ data class SettingsUiState(
     val playbackCacheLimitGb: Int = com.arflix.tv.player.cache.PlaybackCache.DEFAULT_LIMIT_GB,
     val playbackCacheUsedBytes: Long = 0L,
     val playbackCacheMaxBytes: Long = 0L,
+    // Settings > Storage overview: null until measured; the part being cleared right now.
+    val storageUsage: StorageUsage? = null,
+    val storageClearing: StoragePart? = null,
     val showLoadingStats: Boolean = true,
     val diagnosticsSharingEnabled: Boolean = true,
     val usageStatisticsEnabled: Boolean = false,
@@ -769,7 +772,7 @@ class SettingsViewModel @Inject constructor(
                 runCatching {
                     val cache = com.arflix.tv.player.cache.PlaybackCache
                     cache.get(context)
-                    Triple(cache.limitGb(context), cache.usedBytes(), cache.maxAllowedBytes(context))
+                    Triple(cache.limitGb(context), cache.usedBytes(context), cache.maxAllowedBytes(context))
                 }.getOrNull()
             } ?: return@launch
             _uiState.value = _uiState.value.copy(
@@ -804,6 +807,37 @@ class SettingsViewModel @Inject constructor(
                 toastType = ToastType.SUCCESS
             )
             refreshPlaybackCacheInfo()
+        }
+    }
+
+    /** Measures every part of the storage overview (Settings > Storage). */
+    fun refreshStorageUsage() {
+        viewModelScope.launch {
+            val usage = withContext(Dispatchers.IO) {
+                runCatching { AppStorageUsage.measure(context, iptvRepository) }.getOrNull()
+            } ?: return@launch
+            _uiState.value = _uiState.value.copy(storageUsage = usage)
+        }
+    }
+
+    /** Clears one part of the storage overview, then measures again. */
+    fun clearStoragePart(part: StoragePart) {
+        if (_uiState.value.storageClearing != null) return
+        _uiState.value = _uiState.value.copy(storageClearing = part)
+        viewModelScope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    runCatching { AppStorageUsage.clear(context, iptvRepository, part) }
+                }
+                _uiState.value = _uiState.value.copy(
+                    toastMessage = SettingsMessage.Res(R.string.storage_cleared, listOf(SettingsMessage.Res(part.label))),
+                    toastType = ToastType.SUCCESS
+                )
+            } finally {
+                _uiState.value = _uiState.value.copy(storageClearing = null)
+            }
+            refreshStorageUsage()
+            if (part == StoragePart.PLAYBACK_CACHE) refreshPlaybackCacheInfo()
         }
     }
 

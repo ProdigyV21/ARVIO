@@ -392,6 +392,8 @@ internal const val LIVE_TIMESHIFT_ROW = 75
 internal const val SUBTITLE_OUTLINE_COLOR_ROW = 76
 /** Settings > Interface: what the TV Home banner shows ("For you" slides), and in which order. */
 internal const val HOME_BILLBOARD_ROW = 77
+/** Settings > Playback: storage overview (guide, channels, recordings, caches) with a clear button each. */
+internal const val STORAGE_ROW = 79
 
 @Composable
 internal fun playbackBufferLabel(size: com.arflix.tv.ui.screens.player.PlaybackBufferSize): String = stringResource(
@@ -431,7 +433,7 @@ internal fun tvGeneralRowsForSection(section: String): List<Int> {
         "ai_subtitles" -> listOf(28, 29, 30, 31, 32, 33) + LIVE_AI_SUBS_ROWS
         "playback" -> listOf(10, 11, AUTO_SOURCE_FAILOVER_ROW, EXTERNAL_PLAYER_ROW, 12, 43, 44, 55, P2P_TORRENTS_ROW) +
             (if (com.arflix.tv.ui.screens.player.preview.SEEK_THUMBNAILS_AVAILABLE) listOf(SEEK_THUMBNAILS_ROW) else emptyList()) +
-            listOf(13, 14, 34, 37, 16, 15, 40, 27, VOD_BUFFER_ROW, LIVE_BUFFER_ROW, LIVE_TIMESHIFT_ROW, 53, 54, 60)
+            listOf(13, 14, 34, 37, 16, 15, 40, 27, VOD_BUFFER_ROW, LIVE_BUFFER_ROW, LIVE_TIMESHIFT_ROW, 53, 54, 60, STORAGE_ROW)
         "appearance" -> listOf(17, 49, HOME_BILLBOARD_ROW, 50, 18, 20, 21, 24, 23, 22, 41, 46, 36, 47, 56, 57) +
             (if (com.arflix.tv.ui.components.KidsNavigation.hideLiveTv) emptyList() else listOf(58)) + 59
         // News: the tab switch, then what the tab shows. Kids profiles never get the section.
@@ -672,6 +674,16 @@ fun SettingsScreen(
     var showPlaybackCompatibility by remember { mutableStateOf(false) }
     if (showPlaybackCompatibility) {
         PlaybackCompatibilityDialog { showPlaybackCompatibility = false }
+    }
+    var showStorage by remember { mutableStateOf(false) }
+    if (showStorage) {
+        LaunchedEffect(Unit) { viewModel.refreshStorageUsage() }
+        StorageOverviewDialog(
+            usage = uiState.storageUsage,
+            clearing = uiState.storageClearing,
+            onClear = viewModel::clearStoragePart,
+            onDismiss = { showStorage = false },
+        )
     }
     if (showCredits) {
         com.arflix.tv.ui.components.AboutCreditsDialog { showCredits = false }
@@ -1191,7 +1203,7 @@ fun SettingsScreen(
         newsDialog != null ||
         showMusicSources ||
         showQualityFilterEditor ||
-        showCredits || showPlaybackCompatibility ||
+        showCredits || showPlaybackCompatibility || showStorage ||
         addonConfigureTarget != null ||
         showAiModelDialog ||
         showAiApiKeyDialog ||
@@ -1688,6 +1700,7 @@ fun SettingsScreen(
                                                 LIVE_TIMESHIFT_ROW -> com.arflix.tv.ui.screens.tv.live.LiveTimeshiftPrefs.cycle(context)
                                                 54 -> viewModel.clearPlaybackCache()
                                                 60 -> showPlaybackCompatibility = true
+                                                STORAGE_ROW -> showStorage = true
                                                 55 -> viewModel.setShowAddonStreamDetails(!uiState.showAddonStreamDetails)
                                                 SEEK_THUMBNAILS_ROW -> viewModel.setSeekThumbnailsEnabled(!uiState.seekThumbnailsEnabled)
                                                 62 -> newsDialog = com.arflix.tv.ui.screens.news.NewsSettingsDialog.TOPICS
@@ -2426,6 +2439,7 @@ fun SettingsScreen(
                             onPlaybackCacheSizeClick = { viewModel.cyclePlaybackCacheSize() },
                             onClearPlaybackCacheClick = { viewModel.clearPlaybackCache() },
                             onPlaybackCompatibilityClick = { showPlaybackCompatibility = true },
+                            onStorageClick = { showStorage = true },
                             showAddonStreamDetails = uiState.showAddonStreamDetails,
                             onShowAddonStreamDetailsToggle = { viewModel.setShowAddonStreamDetails(it) },
                             seekThumbnailsEnabled = uiState.seekThumbnailsEnabled,
@@ -5805,8 +5819,26 @@ private fun MobileSettingsSubPage(
                         subtitle = stringResource(R.string.clear_playback_cache_desc),
                         value = null,
                         isFocused = false,
-                        showDivider = false,
                         onClick = { viewModel.clearPlaybackCache() }
+                    )
+                    var showStorageOverview by remember { mutableStateOf(false) }
+                    if (showStorageOverview) {
+                        LaunchedEffect(Unit) { viewModel.refreshStorageUsage() }
+                        StorageOverviewDialog(
+                            usage = uiState.storageUsage,
+                            clearing = uiState.storageClearing,
+                            onClear = viewModel::clearStoragePart,
+                            onDismiss = { showStorageOverview = false },
+                        )
+                    }
+                    MobileSettingsRow(
+                        icon = Icons.Default.Storage,
+                        title = stringResource(R.string.storage_overview),
+                        subtitle = stringResource(R.string.storage_overview_desc),
+                        value = null,
+                        isFocused = false,
+                        showDivider = false,
+                        onClick = { showStorageOverview = true }
                     )
                 }
                 MobileSettingsCategory(title = stringResource(R.string.settings_section_controls)) {
@@ -7289,6 +7321,7 @@ private fun tvSettingsFocusedHelp(section: String, focusedIndex: Int): TvSetting
             EXTERNAL_PLAYER_ROW -> TvSettingsHelp(stringResource(R.string.external_player), stringResource(R.string.external_player_desc))
             27 -> TvSettingsHelp(stringResource(R.string.volume_boost), stringResource(R.string.settings_help_volume_boost_desc))
             53, 54 -> TvSettingsHelp(stringResource(R.string.playback_cache_size), stringResource(R.string.settings_help_playback_cache_desc))
+            STORAGE_ROW -> TvSettingsHelp(stringResource(R.string.storage_overview), stringResource(R.string.storage_overview_help))
             VOD_BUFFER_ROW -> TvSettingsHelp(stringResource(R.string.playback_buffer_vod), stringResource(R.string.playback_buffer_vod_desc))
             LIVE_BUFFER_ROW -> TvSettingsHelp(stringResource(R.string.playback_buffer_live), stringResource(R.string.playback_buffer_live_desc))
             LIVE_TIMESHIFT_ROW -> TvSettingsHelp(stringResource(R.string.live_timeshift_setting), stringResource(R.string.live_timeshift_setting_desc))
@@ -7499,6 +7532,7 @@ private fun TvGeneralSettingsRows(
     onPlaybackCacheSizeClick: () -> Unit = {},
     onClearPlaybackCacheClick: () -> Unit = {},
     onPlaybackCompatibilityClick: () -> Unit = {},
+    onStorageClick: () -> Unit = {},
     showAddonStreamDetails: Boolean = false,
     onShowAddonStreamDetailsToggle: (Boolean) -> Unit = {},
     seekThumbnailsEnabled: Boolean = true,
@@ -7786,6 +7820,11 @@ private fun TvGeneralSettingsRows(
                     isFocused = focusedIndex == localIndex,
                     onClick = onClearPlaybackCacheClick,
                     modifier = Modifier.settingsFocusSlot(localIndex)
+                ) }
+                STORAGE_ROW -> SettingsRecomposeScope { SettingsRow(
+                    Icons.Default.Storage, stringResource(R.string.storage_overview),
+                    stringResource(R.string.storage_overview_desc), "",
+                    focusedIndex == localIndex, onStorageClick, Modifier.settingsFocusSlot(localIndex)
                 ) }
                 60 -> SettingsRecomposeScope { SettingsRow(
                     Icons.Default.Settings, stringResource(R.string.playback_compatibility),

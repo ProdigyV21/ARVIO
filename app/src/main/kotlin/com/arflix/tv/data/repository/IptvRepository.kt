@@ -3746,6 +3746,7 @@ class IptvRepository @Inject constructor(
                                 it.url in completedXmlUrls || (it.providerFallback && it.playlistId in indexedXmlPlaylists)
                             }) {
                             epgIndex.markFullRefreshComplete(currentEpgIndexKey(config), refreshedAt)
+                            scheduleStorageMaintenance()
                         }
                         if (xmltvChanged) {
                             // Persist first. If Live TV became interactive while this
@@ -4834,6 +4835,7 @@ class IptvRepository @Inject constructor(
             if (error is kotlinx.coroutines.CancellationException) throw error
             System.err.println("[EPG-Index] Failed to replace guide index: ${error.message}")
         }.onSuccess {
+            scheduleStorageMaintenance()
             System.err.println(
                 "[IPTV-Timing] full guide index replace channels=${nowNext.size} " +
                     "in ${System.currentTimeMillis() - startedAt}ms"
@@ -11303,6 +11305,7 @@ class IptvRepository @Inject constructor(
             flush()
             checkActive()
             epgIndex.finishStreamingRefresh(key, updatedAt)
+            scheduleStorageMaintenance()
             System.err.println("[EPG-Timing] streamed XMLTV rows=$indexedCount channels=${channels.size} elapsed_ms=${android.os.SystemClock.elapsedRealtime() - startedAt}")
             return epgIndex.loadNowNext(key, sampleIds)
         } finally {
@@ -12750,8 +12753,101 @@ class IptvRepository @Inject constructor(
             .joinToString("") { "%02x".format(it) }
     }
 
-    private fun epgIndexKey(profileId: String, config: IptvConfig): String =
-        "${profileId.trim().ifBlank { "default" }}|${buildSourceSignature(config)}"
+    /** Source signature -> stored key, resolved once per process (see [IptvSourceStorage]). */
+    private val sharedSourceKeys = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+    /**
+     * Profiles with an identical source share one stored channel list and guide. [profileId]
+     * no longer changes the key; it stays a parameter so call sites read as before.
+     */
+    @Suppress("UNUSED_PARAMETER")
+    private fun epgIndexKey(profileId: String, config: IptvConfig): String {
+        val signature = buildSourceSignature(config)
+        return sharedSourceKeys.getOrPut(signature) {
+            IptvSourceStorage.chooseKey(
+                signature,
+                channelSources = runCatching { channelStore.sourceUpdatedTimes() }.getOrDefault(emptyMap()),
+                guideSources = runCatching { epgIndex.sourceUpdatedTimes() }.getOrDefault(emptyMap()),
+            )
+        }
+    }
+
+    private val storageMaintenanceMutex = kotlinx.coroutines.sync.Mutex()
+
+    /** Runs [runStorageMaintenance] in the background a little after a guide import. */
+    private fun scheduleStorageMaintenance() {
+        iptvCacheScope.launch {
+            delay(STORAGE_MAINTENANCE_DELAY_MS)
+            runCatching { runStorageMaintenance() }
+        }
+    }
+
+    /**
+     * Deletes copies of channel lists and guides that no profile uses any more (other profiles'
+     * duplicates, sources not refreshed for two weeks, recordings without an entry) and gives
+     * the freed space back to the file system. At most once a day unless [force].
+     */
+    suspend fun runStorageMaintenance(force: Boolean = false): Unit = withContext(Dispatchers.IO) {
+        if (!storageMaintenanceMutex.tryLock()) return@withContext
+        try {
+            val prefs = context.getSharedPreferences(STORAGE_PREFS, Context.MODE_PRIVATE)
+            val now = System.currentTimeMillis()
+            if (!force && now - prefs.getLong(KEY_STORAGE_MAINTENANCE_AT, 0L) < STORAGE_MAINTENANCE_INTERVAL_MS) {
+                return@withContext
+            }
+            prefs.edit().putLong(KEY_STORAGE_MAINTENANCE_AT, now).apply()
+            val inUse = buildSet {
+                addAll(sharedSourceKeys.values)
+                currentEpgIndexKey.takeIf { it.isNotBlank() }?.let(::add)
+            }
+            runCatching {
+                IptvSourceStorage.keysToDelete(epgIndex.sourceUpdatedTimes(), inUse, now)
+                    .forEach { epgIndex.deleteSource(it) }
+            }
+            runCatching {
+                IptvSourceStorage.keysToDelete(channelStore.sourceUpdatedTimes(), inUse, now)
+                    .forEach { channelStore.deleteSource(it) }
+            }
+            invalidatePagedChannelStoreCount()
+            runCatching { epgIndex.compact() }
+            runCatching { channelStore.compact() }
+            runCatching { com.arflix.tv.recording.LiveRecordingStore.deleteOrphanFiles(context) }
+        } finally {
+            storageMaintenanceMutex.unlock()
+        }
+    }
+
+    /** On-disk size of the TV guide database. */
+    fun guideStorageBytes(): Long = runCatching { epgIndex.fileBytes() }.getOrDefault(0L)
+
+    /** On-disk size of stored channel lists and IPTV catalogue caches. */
+    fun channelStorageBytes(): Long =
+        runCatching { channelStore.fileBytes() }.getOrDefault(0L) +
+            directoryBytes(File(context.filesDir, "iptv_cache")) +
+            directoryBytes(File(context.filesDir, "xtream_vod_disk_cache"))
+
+    /** Deletes all guide data; Live TV downloads the guide again on its next visit. */
+    suspend fun clearGuideStorage(): Unit = withContext(Dispatchers.IO) {
+        storageMaintenanceMutex.withLock {
+            runCatching { epgIndex.clearAll() }
+            invalidateCache()
+        }
+    }
+
+    /** Deletes stored channel lists and catalogue caches; Live TV loads them again on its next visit. */
+    suspend fun clearChannelStorage(): Unit = withContext(Dispatchers.IO) {
+        storageMaintenanceMutex.withLock {
+            runCatching { channelStore.clearAll() }
+            invalidatePagedChannelStoreCount()
+            File(context.filesDir, "iptv_cache").listFiles()?.forEach { runCatching { it.delete() } }
+            File(context.filesDir, "xtream_vod_disk_cache").listFiles()?.forEach { runCatching { it.delete() } }
+            invalidateCache()
+        }
+    }
+
+    private fun directoryBytes(dir: File): Long = runCatching {
+        dir.walkTopDown().onFail { _, _ -> }.filter { it.isFile }.sumOf { it.length() }
+    }.getOrDefault(0L)
 
     private fun currentEpgIndexKey(config: IptvConfig): String {
         val existing = currentEpgIndexKey
@@ -13839,6 +13935,10 @@ class IptvRepository @Inject constructor(
     // ════════════════════════════════════════════════════════════════════════
 
     private companion object {
+        const val STORAGE_PREFS = "iptv_storage"
+        const val KEY_STORAGE_MAINTENANCE_AT = "maintenance_at_ms"
+        const val STORAGE_MAINTENANCE_INTERVAL_MS = 20L * 60L * 60_000L
+        const val STORAGE_MAINTENANCE_DELAY_MS = 90_000L
         private val DURATION_SCALE_REGEX = Regex("""\$\{duration:(\d+)\}|\{duration:(\d+)\}""")
         private val URL_QUERY_SECRETS_REGEX = Regex("""(?i)([?&](?:username|user|uname|password|pass|pwd)=)[^&]+""")
         private val URL_PATH_SECRETS_REGEX = Regex("""(?i)(/(?:live|movie|series|timeshift)/)([^/]+)/([^/]+)(/)""")

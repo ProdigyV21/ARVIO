@@ -57,10 +57,21 @@ object PlaybackCache {
 
     fun usedBytes(): Long = runCatching { instance?.cacheSpace ?: 0L }.getOrDefault(0L)
 
+    /**
+     * What the cache takes on disk now. [usedBytes] stays 0 until SimpleCache has finished
+     * indexing its files on a background thread (or until something played), so Settings
+     * measures the directory instead and takes the larger of the two.
+     */
+    fun usedBytes(context: Context): Long =
+        maxOf(usedBytes(), runCatching { directorySize(dir(context)) }.getOrDefault(0L))
+
+    internal fun directorySize(dir: File): Long =
+        dir.walkTopDown().onFail { _, _ -> }.filter { it.isFile }.sumOf { it.length() }
+
     /** The most the cache may grow to right now: what it already holds plus free space, minus a reserve. */
     fun maxAllowedBytes(context: Context): Long {
         val free = runCatching { dir(context).usableSpace }.getOrDefault(0L)
-        return maxAllowedBytes(freeBytes = free, usedBytes = usedBytes())
+        return maxAllowedBytes(freeBytes = free, usedBytes = usedBytes(context))
     }
 
     fun effectiveLimitBytes(context: Context): Long =
