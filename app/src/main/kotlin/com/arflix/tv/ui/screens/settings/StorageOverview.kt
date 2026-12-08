@@ -3,6 +3,8 @@ package com.arflix.tv.ui.screens.settings
 import android.content.Context
 import android.text.format.Formatter
 import androidx.annotation.StringRes
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -122,6 +124,35 @@ internal object AppStorageUsage {
     }.getOrDefault(0L)
 }
 
+/** A button whose focus is easy to see from the sofa: white when focused, grey otherwise. */
+@Composable
+private fun StorageButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    danger: Boolean = false,
+    content: @Composable () -> Unit,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier,
+        interactionSource = interaction,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = when {
+                focused -> Color.White
+                danger -> Color(0xFFB3261E)
+                else -> Color(0xFF3A3A3A)
+            },
+            contentColor = if (focused) Color.Black else Color.White,
+            disabledContainerColor = Color(0xFF2A2A2A),
+            disabledContentColor = Color.White.copy(alpha = 0.35f),
+        ),
+    ) { content() }
+}
+
 /** Settings > Storage: what each part takes, with a clear button per part. */
 @Composable
 internal fun StorageOverviewDialog(
@@ -133,6 +164,13 @@ internal fun StorageOverviewDialog(
     val context = LocalContext.current
     val firstFocus = remember { FocusRequester() }
     var confirmRecordings by remember { mutableStateOf(false) }
+    // The toast sits behind the dialog, so the dialog confirms a finished clear itself.
+    var lastCleared by remember { mutableStateOf<StoragePart?>(null) }
+    var previousClearing by remember { mutableStateOf<StoragePart?>(null) }
+    LaunchedEffect(clearing) {
+        if (clearing == null && previousClearing != null) lastCleared = previousClearing
+        previousClearing = clearing
+    }
     fun size(bytes: Long) = Formatter.formatShortFileSize(context, bytes)
     // Focus the first part that can be cleared; a disabled button cannot take focus.
     val focusPart = usage?.let { u -> StoragePart.entries.firstOrNull { it.clearable && (u.bytes[it] ?: 0L) > 0L } }
@@ -152,6 +190,13 @@ internal fun StorageOverviewDialog(
                     fontSize = 14.sp,
                     color = Color.White.copy(alpha = 0.7f),
                 )
+                lastCleared?.let { part ->
+                    Text(
+                        stringResource(R.string.storage_cleared, stringResource(part.label)),
+                        fontSize = 14.sp,
+                        color = Color(0xFF81C995),
+                    )
+                }
                 Column(
                     Modifier.weight(1f, fill = false).heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -165,14 +210,14 @@ internal fun StorageOverviewDialog(
                                     stringResource(part.description),
                                     fontSize = 12.sp,
                                     color = Color.White.copy(alpha = 0.6f),
-                                    maxLines = 2,
+                                    maxLines = 4,
                                     overflow = TextOverflow.Ellipsis,
                                 )
                             }
                             Text(bytes?.let(::size) ?: "…", fontSize = 15.sp)
                             if (part.clearable) {
                                 val confirming = part == StoragePart.RECORDINGS && confirmRecordings
-                                Button(
+                                StorageButton(
                                     onClick = {
                                         if (part == StoragePart.RECORDINGS && !confirmRecordings) {
                                             confirmRecordings = true
@@ -183,10 +228,7 @@ internal fun StorageOverviewDialog(
                                     },
                                     enabled = usage != null && clearing == null && (bytes ?: 0L) > 0L,
                                     modifier = if (part == focusPart) Modifier.focusRequester(firstFocus) else Modifier,
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = if (confirming) Color(0xFFB3261E) else Color.DarkGray,
-                                        contentColor = Color.White,
-                                    ),
+                                    danger = confirming,
                                 ) {
                                     Text(
                                         stringResource(
@@ -202,10 +244,9 @@ internal fun StorageOverviewDialog(
                         }
                     }
                 }
-                Button(
+                StorageButton(
                     onClick = onDismiss,
                     modifier = if (focusPart == null) Modifier.focusRequester(firstFocus) else Modifier,
-                    colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color.Black),
                 ) { Text(stringResource(R.string.close)) }
             }
         }
