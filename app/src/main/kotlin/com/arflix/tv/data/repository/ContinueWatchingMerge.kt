@@ -17,10 +17,16 @@ internal object ContinueWatchingMerge {
         .thenBy { it.resumePositionSeconds }
         .thenBy { it.progress }
 
+    /**
+     * [untrackedTitles] are titles the tracker has no record of at all (see
+     * `TraktRepository.titlesUnknownToTrakt`): it accepts no progress for them and will never
+     * list them, so this device's saved progress is kept for them like for IPTV VOD.
+     */
     fun merge(
         remoteItems: List<ContinueWatchingItem>,
         localItems: List<ContinueWatchingItem>,
-        historyItems: List<ContinueWatchingItem> = emptyList()
+        historyItems: List<ContinueWatchingItem> = emptyList(),
+        untrackedTitles: Set<Pair<MediaType, Int>> = emptySet()
     ): List<ContinueWatchingItem> {
         val freshestLocal = (localItems + historyItems)
             .groupBy { it.exactKey() }
@@ -53,14 +59,17 @@ internal object ContinueWatchingMerge {
             }
         }
 
-        // Trackers can omit IPTV VOD playback entirely. Keep these saved sessions,
-        // but never replace a tracker's next-episode pointer with an older episode.
+        // Trackers can omit IPTV VOD playback entirely, and cannot record titles they do not
+        // know. Keep these saved sessions, but never replace a tracker's next-episode pointer
+        // with an older episode.
         val remoteShows = remoteItems.mapTo(hashSetOf()) { it.showKey() }
         val localVod = freshestLocal.values.groupBy { it.showKey() }.values
             .map { it.maxWithOrNull(localRecency)!! }
             .filter { item ->
+                val untracked = (item.mediaType to item.id) in untrackedTitles
+                val addonNative = !item.addonNativeId.isNullOrBlank()
                 item.showKey() !in remoteShows &&
-                    (IptvVodSourceIds.isIptvVodAddonId(item.streamAddonId) || !item.addonNativeId.isNullOrBlank()) &&
+                    (IptvVodSourceIds.isIptvVodAddonId(item.streamAddonId) || addonNative || untracked) &&
                     !SportsAddonCapabilities.isLiveStreamOrSportsItem(
                         mediaType = item.mediaType, id = item.id,
                         streamAddonId = item.streamAddonId, title = item.title,
@@ -70,9 +79,57 @@ internal object ContinueWatchingMerge {
                     (item.durationSeconds <= 0L ||
                         item.resumePositionSeconds.toDouble() / item.durationSeconds < Constants.WATCHED_THRESHOLD / 100.0) &&
                     (item.progress >= Constants.MIN_PROGRESS_THRESHOLD || item.resumePositionSeconds >= 60L ||
-                        (item.isUpNext && !item.addonNativeId.isNullOrBlank()))
+                        (item.isUpNext && (addonNative || untracked)))
             }
         return (mergedRemote + localVod).sortedByDescending { it.updatedAtMs }
+    }
+
+    /**
+     * The row Home paints at startup. [savedRow] is the row it last showed, written to disk at
+     * [savedAtMs]; [localItems] is this device's own saved playback. A show played here after
+     * that write takes its local entry (the newer episode or position), so the first frame
+     * already shows what was just watched instead of the old row until the tracker answers.
+     * Anything older than the write was already seen by whichever read produced the row, which
+     * may have dropped it on purpose (finished elsewhere, hidden), so it is left alone.
+     */
+    fun preferNewerLocalPlayback(
+        savedRow: List<ContinueWatchingItem>,
+        savedAtMs: Long,
+        localItems: List<ContinueWatchingItem>
+    ): List<ContinueWatchingItem> {
+        val newer = localItems
+            .filter { it.updatedAtMs > savedAtMs }
+            .groupBy { it.showKey() }
+            .map { (_, candidates) -> candidates.maxWithOrNull(localRecency)!! }
+        if (newer.isEmpty()) return savedRow
+        val savedByShow = savedRow.associateBy { it.showKey() }
+        val replaced = newer
+            .map { local -> savedByShow[local.showKey()]?.let { mergeVisuals(local, it) } ?: local }
+            .sortedByDescending { it.updatedAtMs }
+        val replacedShows = replaced.mapTo(hashSetOf()) { it.showKey() }
+        return replaced + savedRow.filterNot { it.showKey() in replacedShows }
+    }
+
+    /** [item] as the newest entry of [row], one entry per show, keeping the old entry's artwork. */
+    fun upsertIntoRow(row: List<ContinueWatchingItem>, item: ContinueWatchingItem): List<ContinueWatchingItem> {
+        val existing = row.firstOrNull { it.showKey() == item.showKey() }
+        val entry = existing?.let { mergeVisuals(item, it) } ?: item
+        return (listOf(entry) + row.filterNot { it.showKey() == item.showKey() })
+            .take(Constants.MAX_CONTINUE_WATCHING)
+    }
+
+    /** [row] without the entry a `ContinueWatchingUpdates.remove` names; null matches any. */
+    fun removeFromRow(
+        row: List<ContinueWatchingItem>,
+        mediaType: MediaType?,
+        tmdbId: Int,
+        season: Int?,
+        episode: Int?
+    ): List<ContinueWatchingItem> = row.filterNot { item ->
+        item.id == tmdbId &&
+            (mediaType == null || item.mediaType == mediaType) &&
+            (season == null || item.season == season) &&
+            (episode == null || item.episode == episode)
     }
 
     /**

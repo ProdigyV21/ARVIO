@@ -5,6 +5,7 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.*
 import com.arflix.tv.data.api.*
+import com.arflix.tv.data.model.MediaType
 import com.arflix.tv.data.repository.sync.SyncProvider
 import com.arflix.tv.data.repository.sync.SyncProviderStore
 import com.arflix.tv.util.settingsDataStore
@@ -43,7 +44,10 @@ class TraktContinueWatchingRefreshTest {
 
     private val api = mockk<TraktApi>(relaxed = true)
     private val tmdb = mockk<TmdbApi>()
+    private val mdb = mockk<MdbListRepository>(relaxed = true)
     private lateinit var repository: TraktRepository
+    private lateinit var repositoryProfiles: ProfileManager
+    private lateinit var repositoryProviders: SyncProviderStore
     private val stamp = "2026-09-23T10:00:00Z"
     private val show = TraktShowInfo("Show", 2026, TraktIds(trakt = 10, tmdb = 10))
 
@@ -53,7 +57,7 @@ class TraktContinueWatchingRefreshTest {
         val settings = MemoryStore(emptyPreferences())
         every { any<Context>().traktDataStore } returns store
         every { any<Context>().settingsDataStore } returns settings
-        val profiles = mockk<ProfileManager>(relaxed = true) {
+        val profiles = mockk<ProfileManager>(relaxed = true).also { repositoryProfiles = it }.apply {
             every { getProfileIdSync() } returns "p"
             every { activeProfileId } returns MutableStateFlow("p")
             every { profileStringKey(any()) } answers { stringPreferencesKey(firstArg()) }
@@ -63,13 +67,13 @@ class TraktContinueWatchingRefreshTest {
             every { profileLongKeyFor(any(), any()) } answers { longPreferencesKey(secondArg()) }
             every { profileBooleanKeyFor(any(), any()) } answers { booleanPreferencesKey(secondArg()) }
         }
-        val providers = mockk<SyncProviderStore>(relaxed = true) {
+        val providers = mockk<SyncProviderStore>(relaxed = true).also { repositoryProviders = it }.apply {
             coEvery { readProviders(any()) } returns emptySet()
             coEvery { getProvider() } returns SyncProvider.TRAKT
         }
         coEvery { tmdb.getTvDetails(any(), any(), any(), any()) } throws IllegalStateException("No artwork in fixture")
         repository = TraktRepository(RuntimeEnvironment.getApplication(), api, tmdb, OkHttpClient(),
-            Provider { mockk(relaxed = true) }, profiles, mockk(relaxed = true), providers,
+            Provider { mockk(relaxed = true) }, profiles, mdb, providers,
             mockk(relaxed = true), mockk(relaxed = true), ContinueWatchingUpdates())
         coEvery { api.getLastActivities(any(), any(), any()) } returns mockk<TraktLastActivities>(relaxed = true) {
             every { episodes } returns TraktActivityTimestamps(watchedAt = stamp)
@@ -124,6 +128,87 @@ class TraktContinueWatchingRefreshTest {
         assertTrue(repository.getContinueWatching(forceRefresh = true).isNotEmpty())
     }
 
+    @Test fun titlesTraktHasNoRecordOfAreReportedAndRemembered() = runBlocking {
+        val missing = ContinueWatchingItem(id = 900001, title = "Missing series", mediaType = MediaType.TV,
+            progress = 30, season = 1, episode = 3)
+        val known = missing.copy(id = 900002, title = "Known series")
+        coEvery { api.searchByTmdb(any(), 900001, "show") } returns emptyList()
+        coEvery { api.searchByTmdb(any(), 900002, "show") } returns listOf(TraktSearchResult("show", 1f, null, show))
+        repeat(2) {
+            assertEquals(setOf(MediaType.TV to 900001), repository.titlesUnknownToTrakt(listOf(missing, known)))
+        }
+        coVerify(exactly = 1) { api.searchByTmdb(any(), 900001, "show") }
+        coVerify(exactly = 1) { api.searchByTmdb(any(), 900002, "show") }
+    }
+
+    @Test fun aFailedTraktLookupNeverAddsLocalOnlyCards() = runBlocking {
+        val missing = ContinueWatchingItem(id = 900003, title = "Missing series", mediaType = MediaType.TV,
+            progress = 30, season = 1, episode = 3)
+        coEvery { api.searchByTmdb(any(), 900003, any()) } throws java.io.IOException("offline")
+        assertTrue(repository.titlesUnknownToTrakt(listOf(missing)).isEmpty())
+        coEvery { api.searchByTmdb(any(), 900003, any()) } returns emptyList()
+        assertEquals(setOf(MediaType.TV to 900003), repository.titlesUnknownToTrakt(listOf(missing)))
+    }
+
+    @Test fun mdbListRowAddsNextEpisodesAndWorksThemOutAgainOnlyWhenHistoryChanges() = runBlocking {
+        val history = listOf(MdbShowWatchedProgress(77, "Fixture show", "2026", mapOf(1 to setOf(1, 2)), 1_000L))
+        fun season() = TmdbSeasonDetails(episodes = (1..4).map {
+            TmdbEpisode(episodeNumber = it, name = "Episode $it", airDate = "2020-01-0$it")
+        })
+        coEvery { mdb.getContinueWatching(any()) } returns emptyList()
+        coEvery { mdb.getWatchedShowsProgress() } returns history
+        coEvery { tmdb.getTvDetails(77, any(), any(), any()) } returns TmdbTvDetails(id = 77, name = "Fixture show",
+            numberOfEpisodes = 4, seasons = listOf(TmdbTvSeason(seasonNumber = 1, episodeCount = 4)))
+        coEvery { tmdb.getTvSeason(77, 1, any(), any()) } returns season()
+
+        val next = repository.getMdbListContinueWatchingRow(forceRefresh = true).single()
+        assertEquals(3, next.episode)
+        assertTrue(next.isUpNext)
+        repository.getMdbListContinueWatchingRow(forceRefresh = true)
+        coVerify(exactly = 1) { tmdb.getTvSeason(77, 1, any(), any()) }
+
+        // A TMDB failure keeps the show's last answer while its history is unchanged.
+        coEvery { mdb.getWatchedShowsProgress() } returns history.toList()
+        coEvery { tmdb.getTvSeason(77, 1, any(), any()) } throws java.io.IOException("offline")
+        assertEquals(3, repository.getMdbListContinueWatchingRow(forceRefresh = true).single().episode)
+
+        // Watching moves it on.
+        coEvery { mdb.getWatchedShowsProgress() } returns
+            listOf(history.single().copy(watchedBySeason = mapOf(1 to setOf(1, 2, 3)), lastWatchedAtMs = 2_000L))
+        coEvery { tmdb.getTvSeason(77, 1, any(), any()) } returns season()
+        assertEquals(4, repository.getMdbListContinueWatchingRow(forceRefresh = true).single().episode)
+    }
+
+    @Test fun mdbListRowFailureWithNothingSavedIsAnErrorNotAnEmptyRow() = runBlocking {
+        coEvery { mdb.getContinueWatching(any()) } throws java.io.IOException("offline")
+        try {
+            repository.getMdbListContinueWatchingRow(forceRefresh = true)
+            fail("Home removes the row on an empty answer")
+        } catch (_: java.io.IOException) {
+        }
+    }
+
+    @Test fun mdbListNextEpisodesAreKeptAcrossLaunches() = runBlocking {
+        val history = listOf(MdbShowWatchedProgress(78, "Fixture show", "2026", mapOf(1 to setOf(1)), 1_000L))
+        coEvery { mdb.getContinueWatching(any()) } returns emptyList()
+        coEvery { mdb.getWatchedShowsProgress() } returns history
+        coEvery { tmdb.getTvDetails(78, any(), any(), any()) } returns TmdbTvDetails(id = 78, name = "Fixture show",
+            numberOfEpisodes = 3, seasons = listOf(TmdbTvSeason(seasonNumber = 1, episodeCount = 3)))
+        coEvery { tmdb.getTvSeason(78, 1, any(), any()) } returns TmdbSeasonDetails(episodes = (1..3).map {
+            TmdbEpisode(episodeNumber = it, name = "Episode $it", airDate = "2020-01-0$it")
+        })
+        assertEquals(2, repository.getMdbListContinueWatchingRow(forceRefresh = true).single().episode)
+        val saved = java.io.File(RuntimeEnvironment.getApplication().filesDir, "mdblist_up_next_v1_p.json")
+        val deadline = System.currentTimeMillis() + 5_000L
+        while (!saved.exists() && System.currentTimeMillis() < deadline) Thread.sleep(20)
+
+        val relaunched = TraktRepository(RuntimeEnvironment.getApplication(), api, tmdb, OkHttpClient(),
+            Provider { mockk(relaxed = true) }, repositoryProfiles, mdb, repositoryProviders,
+            mockk(relaxed = true), mockk(relaxed = true), ContinueWatchingUpdates())
+        assertEquals(2, relaunched.getMdbListContinueWatchingRow(forceRefresh = true).single().episode)
+        coVerify(exactly = 1) { tmdb.getTvSeason(78, 1, any(), any()) }
+    }
+
     @Test fun explicitFreshSyncAcceptsACompleteResponse() = runBlocking {
         assertEquals(2, repository.getContinueWatching(forceRefresh = true, requireFreshTrakt = true).single().episode)
     }
@@ -154,14 +239,18 @@ class TraktContinueWatchingRefreshTest {
         val other = show.copy(title = "Other", ids = TraktIds(trakt = 20, tmdb = 20))
         val vision = show.copy(title = "VisionQuest", ids = TraktIds(trakt = 199379, tmdb = 213375))
         var watched = listOf(show, other)
+        var watchedAt = stamp
         coEvery { api.getWatchedShows(any(), any(), any(), any(), any(), any()) } answers {
             if (arg<Int?>(3) == 1) watched.map {
-                TraktWatchedShow(1, stamp, stamp, it,
+                TraktWatchedShow(1, watchedAt, watchedAt, it,
                     listOf(TraktWatchedSeason(1, listOf(TraktWatchedEpisode(1, 1, stamp)))))
             } else emptyList()
         }
         assertEquals(2, repository.getContinueWatching(true).size)
         watched = watched + vision
+        // Watching moves both the account's activity and the watched records of the shows
+        // involved; per-show answers are only read again for records that changed.
+        watchedAt = "2026-10-20T22:10:00Z"
         coEvery { api.getLastActivities(any(), any(), any()) } returns mockk<TraktLastActivities>(relaxed = true) {
             every { episodes } returns TraktActivityTimestamps(watchedAt = "2026-10-20T22:10:00Z")
             every { shows } returns null

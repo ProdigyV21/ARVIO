@@ -132,6 +132,12 @@ class TraktRepository @Inject constructor(
     // is paginated, so a small client-side cap silently made Android disagree
     // with Trakt and web for users with larger histories.
     private val TRAKT_UP_NEXT_SHOW_LIMIT = 300
+    private val MAX_SHOW_PROGRESS_FILE_BYTES = 2_000_000L
+    private val SHOW_PROGRESS_REVALIDATE_DELAY_MS = 3_000L
+    private val TRAKT_ABSENT_RECHECK_MS = 24 * 60 * 60 * 1000L
+    private val TRAKT_PRESENCE_LOOKUPS_PER_READ = 12
+    /** A next episode worked out today is shown without asking TMDB again for this long. */
+    private val MDBLIST_UP_NEXT_FRESH_MS = 6 * 60 * 60 * 1000L
 
     private fun currentProfileId(): String = profileManager.getProfileIdSync().ifBlank { "default" }
 
@@ -157,7 +163,8 @@ class TraktRepository @Inject constructor(
         showCompletionCache.clear()
         tmdbToTraktIdCache.clear()
         tmdbToTraktCachePopulatedAtMs = 0L
-        upNextCache.clear()
+        // Per-show answers are saved per profile and reload for the new one on first use.
+        forgetShowProgress(deleteSaved = false)
         cachedContinueWatching = emptyList()
         cachedContinueWatchingProfileId = null
         lastContinueWatchingFetch = 0L
@@ -1258,6 +1265,108 @@ class TraktRepository @Inject constructor(
     /**
      * Get Trakt ID from TMDB ID using search API (fallback)
      */
+    // Whether Trakt has a record of a TMDB title, by "MOVIE:123" / "TV:123": known flag and
+    // when it was asked. Kept on disk, since the answer rarely changes.
+    private val traktPresence = ConcurrentHashMap<String, Pair<Boolean, Long>>()
+    @Volatile private var traktPresenceLoaded = false
+    private val traktPresenceMutex = Mutex()
+
+    private fun traktPresenceFile() = java.io.File(context.filesDir, "trakt_tmdb_presence_v1.json")
+
+    /**
+     * The titles among [items] that Trakt has no record of. Trakt finds titles by their TMDB id
+     * and imports catalogues on its own schedule, so a new or local-market series can be missing
+     * from it altogether (often with no IMDb or TVDB id to fall back on). Trakt then accepts no
+     * progress for it and never lists it in Continue Watching: this device's saved progress is
+     * its only record, and Home keeps it (see ContinueWatchingMerge.merge).
+     *
+     * Answers are remembered; a missing title is asked again after a day, in case Trakt has
+     * imported it since. A lookup that fails counts as known, so an outage never adds cards.
+     */
+    suspend fun titlesUnknownToTrakt(items: List<ContinueWatchingItem>): Set<Pair<MediaType, Int>> =
+        withContext(Dispatchers.IO) {
+            val titles = items
+                .filter { it.id > 0 && it.addonNativeId.isNullOrBlank() }
+                .map { it.mediaType to it.id }
+                .distinct()
+            if (titles.isEmpty()) return@withContext emptySet()
+            loadTraktPresence()
+            fun key(title: Pair<MediaType, Int>) = "${title.first}:${title.second}"
+            // Checked against the clock now, not at entry: answers stored by this call are newer.
+            fun answered(title: Pair<MediaType, Int>): Boolean? = traktPresence[key(title)]?.let { (known, checkedAt) ->
+                known.takeIf { known || System.currentTimeMillis() - checkedAt < TRAKT_ABSENT_RECHECK_MS }
+            }
+            val toAsk = titles.filter { answered(it) == null }.take(TRAKT_PRESENCE_LOOKUPS_PER_READ)
+            if (toAsk.isNotEmpty() && !isTraktCircuitOpen()) {
+                val permits = Semaphore(4)
+                val asked = coroutineScope {
+                    toAsk.map { title ->
+                        async {
+                            permits.withPermit {
+                                if (isTraktCircuitOpen()) return@withPermit false
+                                val type = if (title.first == MediaType.MOVIE) "movie" else "show"
+                                val known = try {
+                                    traktApi.searchByTmdb(clientId, title.second, type).any { result ->
+                                        (if (type == "movie") result.movie?.ids else result.show?.ids)?.trakt != null
+                                    }
+                                } catch (e: Exception) {
+                                    if (e is kotlinx.coroutines.CancellationException) throw e
+                                    val httpEx = e as? HttpException
+                                    if (httpEx?.code() == 429) {
+                                        tripTraktCircuit(
+                                            "tmdb presence",
+                                            httpEx.response()?.headers()?.get("Retry-After")?.toLongOrNull()
+                                        )
+                                    }
+                                    return@withPermit false
+                                }
+                                traktPresence[key(title)] = known to System.currentTimeMillis()
+                                true
+                            }
+                        }
+                    }.awaitAll()
+                }
+                if (asked.any { it }) persistTraktPresence()
+            }
+            titles.filterTo(mutableSetOf()) { answered(it) == false }
+        }
+
+    private suspend fun loadTraktPresence() {
+        if (traktPresenceLoaded) return
+        traktPresenceMutex.withLock {
+            if (traktPresenceLoaded) return
+            runCatching {
+                val file = traktPresenceFile()
+                if (file.exists() && file.length() <= MAX_SHOW_PROGRESS_FILE_BYTES) {
+                    val saved = com.google.gson.JsonParser.parseString(file.readText()).asJsonObject
+                    saved.entrySet().forEach { (key, value) ->
+                        val pair = value.asJsonArray
+                        traktPresence.putIfAbsent(key, pair[0].asBoolean to pair[1].asLong)
+                    }
+                }
+            }
+            traktPresenceLoaded = true
+        }
+    }
+
+    private suspend fun persistTraktPresence() {
+        traktPresenceMutex.withLock {
+            runCatching {
+                val json = com.google.gson.JsonObject()
+                traktPresence.forEach { (key, value) ->
+                    json.add(key, com.google.gson.JsonArray().apply { add(value.first); add(value.second) })
+                }
+                val target = traktPresenceFile()
+                val temporary = java.io.File(target.parentFile, "${target.name}.tmp")
+                temporary.writeText(json.toString())
+                if (!temporary.renameTo(target)) {
+                    temporary.copyTo(target, overwrite = true)
+                    temporary.delete()
+                }
+            }
+        }
+    }
+
     private suspend fun getTraktIdForTmdb(tmdbId: Int, type: String): Int? {
         return try {
             val results = traktApi.searchByTmdb(clientId, tmdbId, type)
@@ -1403,7 +1512,194 @@ class TraktRepository @Inject constructor(
         traktBackoff.reset()
     }
 
-    private val upNextCache = TraktUpNextCache()
+    private val showProgressCache = TraktShowProgressCache()
+    private val showProgressScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO)
+    private val showProgressWriteMutex = Mutex()
+    private val pendingShowProgressWrite = java.util.concurrent.atomic.AtomicReference<Pair<java.io.File, String>?>(null)
+    @Volatile private var showProgressRevalidation: kotlinx.coroutines.Job? = null
+    private val upNextRevalidations = kotlinx.coroutines.flow.MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    /**
+     * Emits when a background re-read found a show's Up Next changed (a new episode aired, say).
+     * The cached Continue Watching answer has been dropped; rebuilding the row reads it again.
+     */
+    val upNextRevalidated: SharedFlow<Unit> get() = upNextRevalidations
+
+    private fun showProgressFile(profileId: String, includeSpecials: Boolean): java.io.File {
+        val safeProfile = profileId.replace(Regex("[^A-Za-z0-9_-]"), "_")
+        return java.io.File(context.filesDir, "trakt_show_progress_v1_${safeProfile}_${if (includeSpecials) "s" else "n"}.json")
+    }
+
+    private suspend fun showProgressCacheFor(profileId: String, includeSpecials: Boolean): TraktShowProgressCache {
+        if (!showProgressCache.isLoadedFor(profileId, includeSpecials)) {
+            val saved = withContext(Dispatchers.IO) {
+                runCatching {
+                    val file = showProgressFile(profileId, includeSpecials)
+                    if (file.exists() && file.length() <= MAX_SHOW_PROGRESS_FILE_BYTES) {
+                        decodeTraktShowProgress(file.readText(), gson)
+                    } else {
+                        emptyList()
+                    }
+                }.getOrDefault(emptyList())
+            }
+            if (!showProgressCache.isLoadedFor(profileId, includeSpecials)) {
+                showProgressCache.load(profileId, includeSpecials, saved)
+            }
+        }
+        return showProgressCache
+    }
+
+    /** Writes the per-show answers; writes queued behind each other keep only the latest. */
+    private fun persistShowProgressCache(profileId: String, includeSpecials: Boolean) {
+        if (!showProgressCache.isLoadedFor(profileId, includeSpecials)) return
+        pendingShowProgressWrite.set(
+            showProgressFile(profileId, includeSpecials) to encodeTraktShowProgress(showProgressCache.snapshot(), gson)
+        )
+        showProgressScope.launch {
+            showProgressWriteMutex.withLock {
+                val (target, json) = pendingShowProgressWrite.getAndSet(null) ?: return@withLock
+                runCatching {
+                    val temporary = java.io.File(target.parentFile, "${target.name}.tmp")
+                    temporary.writeText(json)
+                    if (!temporary.renameTo(target)) {
+                        temporary.copyTo(target, overwrite = true)
+                        temporary.delete()
+                    }
+                }
+            }
+        }
+    }
+
+    private fun forgetShowProgress(deleteSaved: Boolean) {
+        showProgressRevalidation?.cancel()
+        showProgressCache.clear()
+        mdbListUpNextRevalidation?.cancel()
+        mdbListUpNextCache.clear()
+        if (!deleteSaved) return
+        val profileId = currentProfileId()
+        showProgressScope.launch {
+            showProgressWriteMutex.withLock {
+                pendingShowProgressWrite.set(null)
+                pendingMdbListUpNextWrite.set(null)
+                listOf(false, true).forEach { specials -> runCatching { showProgressFile(profileId, specials).delete() } }
+                runCatching { mdbListUpNextFile(profileId).delete() }
+            }
+        }
+    }
+
+    /**
+     * Reads aged per-show answers again after the row was built from them. Only a changed
+     * answer drops the cached row and asks for a rebuild, so the row moves when an episode
+     * actually aired, not on every launch.
+     */
+    private fun revalidateShowProgress(
+        profileId: String,
+        includeSpecials: Boolean,
+        signature: String?,
+        shows: List<TraktWatchedShow>
+    ) {
+        if (signature == null || showProgressRevalidation?.isActive == true) return
+        showProgressRevalidation = showProgressScope.launch {
+            // Let the launch that served these answers settle first.
+            delay(SHOW_PROGRESS_REVALIDATE_DELAY_MS)
+            val permits = Semaphore(4)
+            val changed = java.util.concurrent.atomic.AtomicBoolean(false)
+            coroutineScope {
+                shows.map { watched ->
+                    async {
+                        permits.withPermit {
+                            if (isTraktCircuitOpen() || currentProfileId() != profileId) return@withPermit
+                            val traktId = watched.show.ids.trakt ?: return@withPermit
+                            val progress = try {
+                                traktSession.authorized { auth ->
+                                    traktApi.getShowProgress(
+                                        auth,
+                                        clientId,
+                                        "2",
+                                        traktId.toString(),
+                                        hidden = "false",
+                                        specials = includeSpecials.toString(),
+                                        countSpecials = includeSpecials.toString()
+                                    )
+                                }
+                            } catch (e: Exception) {
+                                if (e is kotlinx.coroutines.CancellationException) throw e
+                                val httpEx = e as? HttpException
+                                if (httpEx?.code() == 429) {
+                                    tripTraktCircuit(
+                                        "show progress revalidation",
+                                        httpEx.response()?.headers()?.get("Retry-After")?.toLongOrNull()
+                                    )
+                                }
+                                return@withPermit
+                            }
+                            val candidate = traktUpNextCandidate(watched, progress, includeSpecials)
+                            if (showProgressCache.entry(traktId)?.candidate != candidate) changed.set(true)
+                            showProgressCache.put(profileId, includeSpecials, TraktShowProgressCache.Entry(
+                                traktId = traktId,
+                                watchedKey = traktWatchedShowKey(watched),
+                                signature = signature,
+                                fetchedAtMs = System.currentTimeMillis(),
+                                candidate = candidate
+                            ))
+                        }
+                    }
+                }.awaitAll()
+            }
+            if (currentProfileId() != profileId) return@launch
+            persistShowProgressCache(profileId, includeSpecials)
+            if (changed.get()) {
+                AppLogger.breadcrumb(tag = "Trakt", message = "cw_upnext_revalidated_changed", severity = "info")
+                lastContinueWatchingFetch = 0L
+                upNextRevalidations.tryEmit(Unit)
+            }
+        }
+    }
+
+    /** The Up Next card a show-progress answer describes, or null when nothing is next to watch. */
+    private fun traktUpNextCandidate(
+        watched: TraktWatchedShow,
+        progress: TraktShowProgress,
+        includeSpecials: Boolean
+    ): ContinueWatchingCandidate? {
+        val show = watched.show
+        val tmdbId = show.ids.tmdb ?: return null
+        val nextEpisode = progress.nextEpisode ?: return null
+        if (progress.aired <= 0 || progress.completed >= progress.aired) return null
+        if (!includeSpecials && nextEpisode.season == 0) return null
+
+        val activityAt = progress.lastWatchedAt
+            ?: watched.lastWatchedAt
+            ?: watched.lastUpdatedAt
+            ?: ""
+        val activityAtMs = parseIso8601(activityAt)
+        val completionPercent = ((progress.completed.toFloat() / progress.aired.toFloat()) * 100f)
+            .toInt()
+            .coerceIn(0, 99)
+        return ContinueWatchingCandidate(
+            item = ContinueWatchingItem(
+                id = tmdbId,
+                title = show.title,
+                mediaType = MediaType.TV,
+                progress = completionPercent,
+                resumePositionSeconds = 0L,
+                durationSeconds = 0L,
+                season = nextEpisode.season,
+                episode = nextEpisode.number,
+                episodeTitle = nextEpisode.title,
+                year = show.year?.toString() ?: "",
+                isUpNext = true,
+                // RemoteSyncManager uses this timestamp when
+                // Trakt and another tracker are both enabled.
+                // Leaving it at the model default (0) let the
+                // other provider replace a valid Trakt item.
+                updatedAtMs = activityAtMs,
+                totalEpisodes = progress.aired.coerceAtLeast(0),
+                watchedEpisodes = progress.completed.coerceIn(0, progress.aired.coerceAtLeast(0))
+            ),
+            lastActivityAt = activityAt
+        )
+    }
     private class TraktCooldownException : Exception("Trakt Continue Watching is cooling down")
 
     private suspend fun getAllPlaybackProgress(auth: String): List<TraktPlaybackItem> {
@@ -1829,22 +2125,45 @@ class TraktRepository @Inject constructor(
                 // Keep the first sync below the provider's burst threshold so
                 // rate limiting does not turn a complete list into one result.
                 // One request per watched show is by far the most expensive part
-                // of this resolve, and it only produces next-episode pointers —
-                // which also change when new episodes air. Reuse only within
-                // the TTL, even if the account's activity is unchanged.
-                val reusableUpNext = upNextCache.get(
-                    requestProfileId, upNextSignature, includeSpecials, System.currentTimeMillis()
-                )
-                if (reusableUpNext != null) {
+                // of this resolve, and it only produces next-episode pointers. Each
+                // answer is kept per show, on disk, and reused while the show's
+                // watched record is unchanged; an aged one is served at once and read
+                // again in the background, since new episodes air without touching
+                // the record (see TraktShowProgressCache).
+                val progressNowMs = System.currentTimeMillis()
+                val progressCache = showProgressCacheFor(requestProfileId, includeSpecials)
+                val reusedCandidates = mutableListOf<ContinueWatchingCandidate>()
+                val showsToRead = mutableListOf<TraktWatchedShow>()
+                val showsToRevalidate = mutableListOf<TraktWatchedShow>()
+                watchedShows.forEach { watched ->
+                    val traktId = watched.show.ids.trakt ?: return@forEach
+                    val (use, entry) = progressCache.decide(
+                        traktId = traktId,
+                        watchedKey = traktWatchedShowKey(watched),
+                        signature = upNextSignature,
+                        nowMs = progressNowMs,
+                        requireFresh = requireFreshTrakt
+                    )
+                    when (use) {
+                        TraktShowProgressCache.Use.FETCH -> showsToRead += watched
+                        TraktShowProgressCache.Use.REUSE -> entry?.candidate?.let(reusedCandidates::add)
+                        TraktShowProgressCache.Use.REUSE_AND_REVALIDATE -> {
+                            entry?.candidate?.let(reusedCandidates::add)
+                            showsToRevalidate += watched
+                        }
+                    }
+                }
+                if (showsToRead.size < watchedShows.size) {
                     AppLogger.breadcrumb(
                         tag = "Trakt",
-                        message = "cw_upnext_reused count=${reusableUpNext.size}",
+                        message = "cw_upnext_reused shows=${watchedShows.size} read=${showsToRead.size} " +
+                            "revalidate=${showsToRevalidate.size}",
                         severity = "info"
                     )
                 }
 
                 val semaphore = Semaphore(4)
-                val watchedProgressCandidates = reusableUpNext ?: watchedShows.map { watched ->
+                val readCandidates = showsToRead.map { watched ->
                     async {
                         semaphore.withPermit {
                             val show = watched.show
@@ -1876,53 +2195,30 @@ class TraktRepository @Inject constructor(
                                 return@withPermit null
                             }
 
-                            val nextEpisode = progress.nextEpisode ?: return@withPermit null
-                            if (progress.aired <= 0 || progress.completed >= progress.aired) return@withPermit null
-                            if (!includeSpecials && nextEpisode.season == 0) return@withPermit null
-
-                            val activityAt = progress.lastWatchedAt
-                                ?: watched.lastWatchedAt
-                                ?: watched.lastUpdatedAt
-                                ?: ""
-                            val activityAtMs = parseIso8601(activityAt)
-                            val completionPercent = ((progress.completed.toFloat() / progress.aired.toFloat()) * 100f)
-                                .toInt()
-                                .coerceIn(0, 99)
-                            ContinueWatchingCandidate(
-                                item = ContinueWatchingItem(
-                                    id = tmdbId,
-                                    title = show.title,
-                                    mediaType = MediaType.TV,
-                                    progress = completionPercent,
-                                    resumePositionSeconds = 0L,
-                                    durationSeconds = 0L,
-                                    season = nextEpisode.season,
-                                    episode = nextEpisode.number,
-                                    episodeTitle = nextEpisode.title,
-                                    year = show.year?.toString() ?: "",
-                                    isUpNext = true,
-                                    // RemoteSyncManager uses this timestamp when
-                                    // Trakt and another tracker are both enabled.
-                                    // Leaving it at the model default (0) let the
-                                    // other provider replace a valid Trakt item.
-                                    updatedAtMs = activityAtMs,
-                                    totalEpisodes = progress.aired.coerceAtLeast(0),
-                                    watchedEpisodes = progress.completed.coerceIn(0, progress.aired.coerceAtLeast(0))
-                                ),
-                                lastActivityAt = activityAt
-                            )
+                            val candidate = traktUpNextCandidate(watched, progress, includeSpecials)
+                            // Only answers read under a known activity signature are kept:
+                            // without one nothing later could confirm them unchanged.
+                            if (upNextSignature != null) {
+                                progressCache.put(requestProfileId, includeSpecials, TraktShowProgressCache.Entry(
+                                    traktId = traktId,
+                                    watchedKey = traktWatchedShowKey(watched),
+                                    signature = upNextSignature,
+                                    fetchedAtMs = System.currentTimeMillis(),
+                                    candidate = candidate
+                                ))
+                            }
+                            candidate
                         }
                     }
                 }.awaitAll().filterNotNull()
+                val watchedProgressCandidates = reusedCandidates + readCandidates
 
-                // Only cache a freshly fetched answer, and only a complete one:
-                // a partial fan-out would otherwise be replayed as if it were
-                // the whole picture until something watched-related changed.
-                if (reusableUpNext == null && upNextSignature != null && !snapshotIncomplete.get() &&
-                    currentProfileId() == requestProfileId
-                ) {
-                    upNextCache.put(requestProfileId, upNextSignature, includeSpecials,
-                        System.currentTimeMillis(), watchedProgressCandidates)
+                if (currentProfileId() == requestProfileId) {
+                    progressCache.retainOnly(watchedShows.mapNotNullTo(hashSetOf()) { it.show.ids.trakt })
+                    if (showsToRead.isNotEmpty()) persistShowProgressCache(requestProfileId, includeSpecials)
+                    if (showsToRevalidate.isNotEmpty()) {
+                        revalidateShowProgress(requestProfileId, includeSpecials, upNextSignature, showsToRevalidate)
+                    }
                 }
 
                 watchedProgressCandidates.forEach { candidate ->
@@ -2114,17 +2410,29 @@ class TraktRepository @Inject constructor(
             return cachedContinueWatching
         }
 
-        initializeWatchedCache()
-
-        val paused = try {
-            mdbListRepository.getContinueWatching()
-        } catch (e: Exception) {
-            if (e is kotlinx.coroutines.CancellationException) throw e
-            // Keep any existing cache instead of clearing the row on a transient error.
+        // The watched marks (to drop finished titles) and the paused sessions are independent
+        // reads; one after the other they put two round trips before the row.
+        val pausedRead = coroutineScope {
+            val read = async {
+                try {
+                    Result.success(mdbListRepository.getContinueWatching(forceRefresh))
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Result.failure(e)
+                }
+            }
+            initializeWatchedCache()
+            read.await()
+        }
+        val paused = pausedRead.getOrElse { e ->
+            // Keep any existing cache instead of clearing the row on a transient error. With
+            // nothing saved, report the failure: Home reads an empty answer as "nothing to
+            // continue" and would remove its own row.
             return if (cachedContinueWatchingProfileId == requestProfileId && cachedContinueWatching.isNotEmpty()) {
                 cachedContinueWatching
             } else {
-                loadContinueWatchingCache().also {
+                loadContinueWatchingCache().ifEmpty { throw e }.also {
                     cachedContinueWatching = it
                     cachedContinueWatchingProfileId = requestProfileId
                 }
@@ -2162,22 +2470,8 @@ class TraktRepository @Inject constructor(
             .filter { it.item.mediaType == MediaType.TV }
             .map { it.item.id }
             .toSet()
-        val upNextCandidates = try {
-            val watchedShows = mdbListRepository.getWatchedShowsProgress()
-                .filter { it.showTmdbId !in pausedShowIds }
-                .sortedByDescending { it.lastWatchedAtMs }
-                .take(Constants.MAX_PROGRESS_ENTRIES)
-            val semaphore = Semaphore(8)
-            coroutineScope {
-                watchedShows.map { progress ->
-                    async { semaphore.withPermit { resolveMdbListUpNext(progress) } }
-                }.awaitAll().filterNotNull()
-            }
-        } catch (e: Exception) {
-            if (e is kotlinx.coroutines.CancellationException) throw e
-            System.err.println("TraktRepo:getMdbListCW: up-next failed: ${e.message}")
-            emptyList()
-        }
+        val upNextCandidates = mdbListUpNextCandidates(requestProfileId)
+            .filter { it.item.id !in pausedShowIds }
 
         val candidates = pausedCandidates + upNextCandidates
 
@@ -2224,6 +2518,168 @@ class TraktRepository @Inject constructor(
     }
 
     /**
+     * MDBList's Continue Watching row for Home: paused sessions plus the next episode of each
+     * show in progress, with the same dismissal, artwork and cache handling as Trakt's.
+     */
+    suspend fun getMdbListContinueWatchingRow(forceRefresh: Boolean): List<ContinueWatchingItem> =
+        withContext(Dispatchers.Default) {
+            ensureProfileCacheScope()
+            getMdbListContinueWatching(currentProfileId(), forceRefresh)
+        }
+
+    private val mdbListUpNextCache = TraktShowProgressCache(freshMs = MDBLIST_UP_NEXT_FRESH_MS)
+    private val pendingMdbListUpNextWrite = java.util.concurrent.atomic.AtomicReference<Pair<java.io.File, String>?>(null)
+    @Volatile private var mdbListUpNextRevalidation: kotlinx.coroutines.Job? = null
+
+    private fun mdbListUpNextFile(profileId: String): java.io.File {
+        val safeProfile = profileId.replace(Regex("[^A-Za-z0-9_-]"), "_")
+        return java.io.File(context.filesDir, "mdblist_up_next_v1_$safeProfile.json")
+    }
+
+    private suspend fun mdbListUpNextCacheFor(profileId: String): TraktShowProgressCache {
+        if (!mdbListUpNextCache.isLoadedFor(profileId, false)) {
+            val saved = withContext(Dispatchers.IO) {
+                runCatching {
+                    val file = mdbListUpNextFile(profileId)
+                    if (file.exists() && file.length() <= MAX_SHOW_PROGRESS_FILE_BYTES) {
+                        decodeTraktShowProgress(file.readText(), gson)
+                    } else {
+                        emptyList()
+                    }
+                }.getOrDefault(emptyList())
+            }
+            if (!mdbListUpNextCache.isLoadedFor(profileId, false)) mdbListUpNextCache.load(profileId, false, saved)
+        }
+        return mdbListUpNextCache
+    }
+
+    private fun persistMdbListUpNext(profileId: String) {
+        if (!mdbListUpNextCache.isLoadedFor(profileId, false)) return
+        pendingMdbListUpNextWrite.set(
+            mdbListUpNextFile(profileId) to encodeTraktShowProgress(mdbListUpNextCache.snapshot(), gson)
+        )
+        showProgressScope.launch {
+            showProgressWriteMutex.withLock {
+                val (target, json) = pendingMdbListUpNextWrite.getAndSet(null) ?: return@withLock
+                runCatching {
+                    val temporary = java.io.File(target.parentFile, "${target.name}.tmp")
+                    temporary.writeText(json)
+                    if (!temporary.renameTo(target)) {
+                        temporary.copyTo(target, overwrite = true)
+                        temporary.delete()
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * The next episode of each MDBList show in progress. MDBList has no next-episode endpoint,
+     * so this is worked out from its watch history and TMDB's episode lists: two TMDB reads per
+     * show, for up to [Constants.MAX_PROGRESS_ENTRIES] shows. Each answer is kept per show, on
+     * disk, tied to that show's watch history ([mdbListShowKey]), so a launch reads TMDB only
+     * for shows watched since. An answer from an earlier day is still shown (the row settles at
+     * once) and worked out again in the background, since an episode may have aired meanwhile.
+     */
+    private suspend fun mdbListUpNextCandidates(profileId: String): List<ContinueWatchingCandidate> {
+        val cache = mdbListUpNextCacheFor(profileId)
+        val watched = try {
+            mdbListRepository.getWatchedShowsProgress()
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            AppLogger.w("TraktRepository", "MDBList watch history unavailable; keeping the last next episodes")
+            return cache.snapshot().mapNotNull { it.candidate }
+        }
+        val today = java.time.LocalDate.now().toString()
+        val shows = watched.sortedByDescending { it.lastWatchedAtMs }.take(Constants.MAX_PROGRESS_ENTRIES)
+        val stale = java.util.Collections.synchronizedList(mutableListOf<MdbShowWatchedProgress>())
+        val semaphore = Semaphore(8)
+        val candidates = coroutineScope {
+            shows.map { progress ->
+                async {
+                    val key = mdbListShowKey(progress)
+                    val (use, entry) = cache.decide(
+                        progress.showTmdbId, key, today, System.currentTimeMillis(), requireFresh = false
+                    )
+                    when (use) {
+                        TraktShowProgressCache.Use.REUSE -> entry?.candidate
+                        TraktShowProgressCache.Use.REUSE_AND_REVALIDATE -> {
+                            stale += progress
+                            entry?.candidate
+                        }
+                        TraktShowProgressCache.Use.FETCH -> semaphore.withPermit {
+                            try {
+                                resolveMdbListUpNext(progress).also { candidate ->
+                                    cache.put(profileId, false, TraktShowProgressCache.Entry(
+                                        traktId = progress.showTmdbId,
+                                        watchedKey = key,
+                                        signature = today,
+                                        fetchedAtMs = System.currentTimeMillis(),
+                                        candidate = candidate
+                                    ))
+                                }
+                            } catch (e: Exception) {
+                                if (e is kotlinx.coroutines.CancellationException) throw e
+                                // Nothing is stored, so the next read asks TMDB again.
+                                null
+                            }
+                        }
+                    }
+                }
+            }.awaitAll().filterNotNull()
+        }
+        if (currentProfileId() == profileId) {
+            cache.retainOnly(shows.mapTo(hashSetOf()) { it.showTmdbId })
+            persistMdbListUpNext(profileId)
+            if (stale.isNotEmpty()) revalidateMdbListUpNext(profileId, today, stale.toList())
+        }
+        return candidates
+    }
+
+    /** Works out aged next episodes again; only a changed answer rebuilds the row. */
+    private fun revalidateMdbListUpNext(profileId: String, today: String, shows: List<MdbShowWatchedProgress>) {
+        if (mdbListUpNextRevalidation?.isActive == true) return
+        mdbListUpNextRevalidation = showProgressScope.launch {
+            delay(SHOW_PROGRESS_REVALIDATE_DELAY_MS)
+            val permits = Semaphore(4)
+            val changed = java.util.concurrent.atomic.AtomicBoolean(false)
+            coroutineScope {
+                shows.map { progress ->
+                    async {
+                        permits.withPermit {
+                            if (currentProfileId() != profileId) return@withPermit
+                            val candidate = try {
+                                resolveMdbListUpNext(progress)
+                            } catch (e: Exception) {
+                                if (e is kotlinx.coroutines.CancellationException) throw e
+                                return@withPermit
+                            }
+                            val key = mdbListShowKey(progress)
+                            val previous = mdbListUpNextCache.entry(progress.showTmdbId)
+                            // A newer history was answered meanwhile; this answer is older.
+                            if (previous != null && previous.watchedKey != key) return@withPermit
+                            if (previous?.candidate != candidate) changed.set(true)
+                            mdbListUpNextCache.put(profileId, false, TraktShowProgressCache.Entry(
+                                traktId = progress.showTmdbId,
+                                watchedKey = key,
+                                signature = today,
+                                fetchedAtMs = System.currentTimeMillis(),
+                                candidate = candidate
+                            ))
+                        }
+                    }
+                }.awaitAll()
+            }
+            if (currentProfileId() != profileId) return@launch
+            persistMdbListUpNext(profileId)
+            if (changed.get()) {
+                lastContinueWatchingFetch = 0L
+                upNextRevalidations.tryEmit(Unit)
+            }
+        }
+    }
+
+    /**
      * Resolve the next episode to watch for an in-progress MDBList show. "Furthest reached" =
      * highest watched (season, episode); the next episode is the following one in the same season,
      * else episode 1 of the next real season. Returns null when the show is finished, the next
@@ -2237,12 +2693,8 @@ class TraktRepository @Inject constructor(
         val lastSeason = watched.keys.max()
         val lastEp = watched[lastSeason]?.maxOrNull() ?: return null
 
-        val details = try {
-            tmdbApi.getTvDetails(tmdbId, Constants.TMDB_API_KEY)
-        } catch (e: Exception) {
-            if (e is kotlinx.coroutines.CancellationException) throw e
-            return null
-        }
+        // TMDB failures are thrown: mdbListUpNextCandidates then keeps this show's last answer.
+        val details = tmdbApi.getTvDetails(tmdbId, Constants.TMDB_API_KEY)
         val realSeasons = details.seasons
             .filter { it.seasonNumber > 0 && it.episodeCount > 0 }
             .sortedBy { it.seasonNumber }
@@ -2259,12 +2711,7 @@ class TraktRepository @Inject constructor(
         // Non-contiguous viewing: user already saw the computed "next" one — not up-next.
         if (watched[nextSeason]?.contains(nextEp) == true) return null
 
-        val seasonDetails = try {
-            tmdbApi.getTvSeason(tmdbId, nextSeason, Constants.TMDB_API_KEY)
-        } catch (e: Exception) {
-            if (e is kotlinx.coroutines.CancellationException) throw e
-            return null
-        }
+        val seasonDetails = tmdbApi.getTvSeason(tmdbId, nextSeason, Constants.TMDB_API_KEY)
         val episode = seasonDetails.episodes.firstOrNull { it.episodeNumber == nextEp } ?: return null
         // ISO dates compare lexicographically; skip unaired / unknown-air-date episodes.
         val today = java.time.LocalDate.now().toString()
@@ -2511,7 +2958,8 @@ class TraktRepository @Inject constructor(
      */
     fun clearContinueWatchingCache() {
         ensureProfileCacheScope()
-        upNextCache.clear()
+        // An explicit clear asks every show again, not just the row.
+        forgetShowProgress(deleteSaved = true)
         cachedContinueWatching = emptyList()
         cachedContinueWatchingProfileId = null
         lastContinueWatchingFetch = 0L
