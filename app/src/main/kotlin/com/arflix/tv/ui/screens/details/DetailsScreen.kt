@@ -1206,6 +1206,9 @@ fun DetailsScreen(
                 }
                 viewModel.recordPlayedEpisode(mediaId, identity)
                 if (identity != null) focusedSection = FocusSection.EPISODES
+                // The route only carries the URL: hand the player the full source (format hints)
+                // and the list it came from (failover candidates).
+                com.arflix.tv.ui.screens.player.PickedSourceHandoff.put(stream, uiState.streams)
                 onNavigateToPlayer(
                     mediaType, mediaId,
                     identity,
