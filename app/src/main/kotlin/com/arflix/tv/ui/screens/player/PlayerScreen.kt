@@ -1099,17 +1099,17 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
         recordCurrentFailure: Boolean = true,
         reason: String = context.getString(R.string.player_fail_source_didnt_start)
     ): Boolean {
-        if (!uiState.autoSourceFailover) {
+        if (!latestUiState.autoSourceFailover) {
             // Settings > Playback "Switch source automatically" is off: stay on this source
             // and let the caller show why it failed, so the user can retry or pick another.
-            sourceFailoverLog("automatic source switching is off; staying on ${uiState.selectedStream.failoverSummary()} reason=$reason")
+            sourceFailoverLog("automatic source switching is off; staying on ${latestUiState.selectedStream.failoverSummary()} reason=$reason")
             return false
         }
-        val streams = uiState.streams
+        val streams = latestUiState.streams
         return if (streams.size <= 1) {
             sourceFailoverLog(
-                "no next source after ${uiState.selectedStream.failoverSummary()} reason=$reason " +
-                    "sources=${streams.size} searching=${uiState.sourceSearchActive}"
+                "no next source after ${latestUiState.selectedStream.failoverSummary()} reason=$reason " +
+                    "sources=${streams.size} searching=${latestUiState.sourceSearchActive}"
             )
             viewModel.onFailoverAttempt(success = false)
             false
@@ -1121,14 +1121,14 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                     candidate.url?.isNotBlank() == true &&
                         viewModel.isEligibleForAutomaticPlayback(candidate) &&
                         idx !in triedStreamIndexes &&
-                        canTryFailoverSource(candidate, uiState.selectedStream, uiState.selectedStreamUrl, placeholderRequests) &&
+                        canTryFailoverSource(candidate, latestUiState.selectedStream, latestUiState.selectedStreamUrl, placeholderRequests) &&
                         (skipAddonId.isNullOrBlank() || candidate.addonId != skipAddonId) &&
                         !viewModel.isPlaybackHostTemporarilyBad(candidate)
                 } ?: -1
 
             if (nextIndex < 0) {
                 sourceFailoverLog(
-                    "no next source after ${uiState.selectedStream.failoverSummary()} reason=$reason " +
+                    "no next source after ${latestUiState.selectedStream.failoverSummary()} reason=$reason " +
                         "sources=${streams.size} tried=${triedStreamIndexes.size} " +
                         "blankUrl=${streams.count { it.url.isNullOrBlank() }} " +
                         "awaitingDownload=${streams.count(::isAwaitingDebridDownload)} " +
@@ -1140,14 +1140,14 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                 false
             } else {
                 sourceFailoverLog(
-                    "switching source reason=$reason from=${uiState.selectedStream.failoverSummary()} " +
+                    "switching source reason=$reason from=${latestUiState.selectedStream.failoverSummary()} " +
                         "to=${streams[nextIndex].failoverSummary()} index=$currentStreamIndex->$nextIndex/${streams.size}"
                 )
                 viewModel.onFailoverAttempt(success = true)
                 autoAdvanceAttempts += 1
                 playbackStartupDiag(
                     "advancing source from index=$currentStreamIndex to index=$nextIndex " +
-                        "from=${uiState.selectedStream?.addonId}/${uiState.selectedStream?.quality}/${uiState.selectedStream?.size} " +
+                        "from=${latestUiState.selectedStream?.addonId}/${latestUiState.selectedStream?.quality}/${latestUiState.selectedStream?.size} " +
                         "to=${streams[nextIndex].addonId}/${streams[nextIndex].quality}/${streams[nextIndex].size}"
                 )
                 if (recordCurrentFailure) {

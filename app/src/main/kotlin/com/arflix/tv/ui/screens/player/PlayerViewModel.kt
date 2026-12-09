@@ -427,6 +427,7 @@ class PlayerViewModel @Inject constructor(
     private var playbackSessionStartTime: Long = 0L
     private val recentSourcePlayTracker = RecentSourcePlayTracker()
     private var recentSourceLoad: Deferred<RecentPlayedSource?>? = null
+    private var currentPickedSource: PickedSourceHandoff.Picked? = null
     // Autoplay picks the title's recently played source over its own ranking (see the gate).
     private val recentSourceGate = RecentSourceAutoplayGate()
     // The source whose URL the player has loaded. selectStream() names its pick in selectedStream
@@ -1295,7 +1296,17 @@ class PlayerViewModel @Inject constructor(
             )
 
             val providedIsMagnet = providedStreamUrl?.startsWith("magnet:", ignoreCase = true) == true
-            val providedStreamCandidate = providedStreamUrl
+            // The source as the details screen listed it, with its format hints and siblings.
+            // Kept for this player's own reloads (retry, busy IPTV account) of the same URL.
+            val pickedSource = (
+                PickedSourceHandoff.take(providedStreamUrl)
+                    ?: currentPickedSource?.takeIf { it.stream.url?.trim() == providedStreamUrl?.trim() }
+                )
+                ?.takeUnless { providedIsMagnet }
+            currentPickedSource = pickedSource
+            val providedStreamCandidate = pickedSource?.stream
+                ?.let { picked -> picked.copy(iptvSourceId = providedIptvSourceId ?: picked.iptvSourceId) }
+                ?: providedStreamUrl
                 ?.takeUnless { providedIsMagnet }
                 ?.let { url ->
                     StreamSource(
@@ -1397,11 +1408,19 @@ class PlayerViewModel @Inject constructor(
                     return@launch
                 }
 
+                // With the picked list the player can fail over right away instead of waiting
+                // for its own source search to finish.
+                val providedStreams = when {
+                    resolvedProvidedStream == null -> emptyList()
+                    pickedSource != null -> pickedSourceListFor(pickedSource, resolvedProvidedStream)
+                    else -> listOf(resolvedProvidedStream)
+                }
+                playbackDiag("providedStream picked=${pickedSource != null} listed=${providedStreams.size}")
                 _uiState.value = _uiState.value.copy(
                     isLoading = false,
                     isLoadingStreams = false,
                     sourceSearchActive = true,
-                    streams = listOfNotNull(resolvedProvidedStream),
+                    streams = providedStreams,
                     selectedStream = resolvedProvidedStream,
                     selectedStreamUrl = resolvedProvidedUrl,
                     savedPosition = resumeData.positionMs
