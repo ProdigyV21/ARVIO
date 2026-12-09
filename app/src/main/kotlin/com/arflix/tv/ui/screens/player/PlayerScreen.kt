@@ -1772,13 +1772,21 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                                     "timed out" in timeoutMessage ||
                                     "sockettimeout" in timeoutMessage ||
                                     "etimedout" in timeoutMessage
-                            val isTransientStartupReadError =
+                            // "Unrecognized input format" on the first open is the file itself (a web
+                            // page, an info row, a wrong container), not a slow link: retrying and
+                            // re-fetching the same source cost ~45 s before failover. Only worth it
+                            // when there is nothing else to switch to.
+                            val unrecognizedWithAlternatives =
+                                error.errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED &&
+                                    latestUiState.streams.size > 1
+                            val isTransientStartupReadError = !unrecognizedWithAlternatives && (
                                 error.errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED ||
                                     error.errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED ||
                                     error.errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_IO_UNSPECIFIED ||
                                     error.errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED ||
                                     error.errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS ||
                                     isTimeoutError
+                                )
 
                             // For heavy sources, retry same source first instead of failing immediately.
                             if (!hasPlaybackStarted && heavy && isTimeoutError && startupSameSourceRetryCount < heavyStartupMaxRetries) {
