@@ -2181,6 +2181,28 @@ class MediaRepository @Inject constructor(
         }
     }
 
+    /**
+     * Turns one page of an IPTV source's titles into TMDB items for the Library,
+     * so Details and the source picker work as for any other title (#1176).
+     * Titles TMDB cannot identify are left out.
+     */
+    suspend fun resolveIptvVodSeeds(seeds: List<IptvRepository.VodCatalogSeed>): List<MediaItem> = coroutineScope {
+        val permits = Semaphore(6)
+        seeds.map { seed ->
+            async {
+                permits.withPermit {
+                    try {
+                        resolveVodSeedToItem(seed)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        null
+                    }
+                }
+            }
+        }.awaitAll().filterNotNull().distinctBy { it.mediaType to it.id }
+    }
+
     private suspend fun resolveVodSeedToItem(seed: IptvRepository.VodCatalogSeed): MediaItem? {
         val tmdbId = seed.tmdbId?.takeIf { it > 0 }
             ?: seed.imdbId?.let { resolveImdbToTmdbRef(it, seed.mediaType)?.second }

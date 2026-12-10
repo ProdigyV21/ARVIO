@@ -21,6 +21,7 @@ import com.arflix.tv.data.repository.HomeServerConnection
 import com.arflix.tv.data.repository.HomeServerKind
 import com.arflix.tv.data.repository.HomeServerLibrarySort
 import com.arflix.tv.data.repository.HomeServerRepository
+import com.arflix.tv.data.repository.IptvRepository
 import com.arflix.tv.data.repository.PersonalListsRepository
 import com.arflix.tv.data.repository.KidsContentFilter
 import com.arflix.tv.data.repository.MdbListAuthUnavailable
@@ -113,6 +114,15 @@ sealed interface WatchlistSourceItem {
         }
     }
 
+    data class IptvVod(
+        val library: IptvRepository.VodLibrary
+    ) : WatchlistSourceItem {
+        override val id: String = "iptv_${iptvLibraryKey(library)}"
+        override val title: String = library.name
+        override val subtitle: String = "IPTV"
+        override val displayLabel: String = library.name
+    }
+
     data class TrackerList(
         val provider: TrackerLibraryProvider,
         val listKey: String,
@@ -161,6 +171,28 @@ data class HomeLibraryUiState(
     val searchQuery: String = "",
     val error: String? = null
 )
+
+/** One IPTV source's movies or series browsed in the Library's server tab (#1176). */
+data class IptvLibraryUiState(
+    val libraries: List<IptvRepository.VodLibrary> = emptyList(),
+    /** True while an IPTV library, not a home-server library, is the open one. */
+    val active: Boolean = false,
+    val selectedKey: String? = null,
+    val categories: List<IptvRepository.VodLibraryCategory> = emptyList(),
+    val selectedCategoryId: String? = null,
+    val items: List<MediaItem> = emptyList(),
+    val isLoading: Boolean = false,
+    val isLoadingMore: Boolean = false,
+    val hasMore: Boolean = false,
+    val totalCount: Int? = null,
+    val error: String? = null
+) {
+    val selectedLibrary: IptvRepository.VodLibrary?
+        get() = libraries.firstOrNull { iptvLibraryKey(it) == selectedKey }
+}
+
+internal fun iptvLibraryKey(library: IptvRepository.VodLibrary): String =
+    "${library.sourceId}|${library.mediaType.name}"
 
 internal fun watchlistLogoKey(item: MediaItem): String {
     return if (item.id > 0) {
@@ -223,7 +255,8 @@ class WatchlistViewModel @Inject constructor(
     private val simklSyncService: SimklSyncService,
     private val profileManager: ProfileManager,
     private val personalListsRepository: PersonalListsRepository,
-    private val kidsContentFilter: KidsContentFilter
+    private val kidsContentFilter: KidsContentFilter,
+    private val iptvRepository: IptvRepository
 ) : ViewModel() {
     val kidsFilterState: StateFlow<KidsContentFilter.State> = kidsContentFilter.state
 
@@ -248,6 +281,12 @@ class WatchlistViewModel @Inject constructor(
 
     private val _libraryState = MutableStateFlow(HomeLibraryUiState())
     val libraryState: StateFlow<HomeLibraryUiState> = _libraryState.asStateFlow()
+    private val _iptvLibraryState = MutableStateFlow(IptvLibraryUiState())
+    val iptvLibraryState: StateFlow<IptvLibraryUiState> = _iptvLibraryState.asStateFlow()
+    private var iptvRequestId = 0
+    private var iptvLoadJob: Job? = null
+    private var iptvNextPage: Int? = null
+    private var iptvSearchQuery = ""
     private val libraryCache = linkedMapOf<String, MediaRepository.CategoryPageResult>()
     private val libraryOffsets = mutableMapOf<String, Int>()
     private var libraryLoadJob: Job? = null
@@ -318,6 +357,7 @@ class WatchlistViewModel @Inject constructor(
         observeWatchlistChanges()
         observeCatalogsAndHomeServers()
         observeTrackerLibraries()
+        observeIptvLibraries()
         loadWatchlistInstant()
     }
 
@@ -575,6 +615,7 @@ class WatchlistViewModel @Inject constructor(
     }
 
     fun selectLibrary(sourceRef: String) {
+        deactivateIptvLibrary()
         if (_libraryState.value.selectedSourceRef == sourceRef) return
         librarySearchJob?.cancel()
         _libraryState.value = _libraryState.value.copy(
@@ -594,6 +635,7 @@ class WatchlistViewModel @Inject constructor(
     }
 
     fun setLibrarySearch(query: String) {
+        setIptvLibrarySearch(query)
         if (_libraryState.value.searchQuery == query) return
         libraryRequestId++
         libraryLoadJob?.cancel()
@@ -606,6 +648,10 @@ class WatchlistViewModel @Inject constructor(
     }
 
     fun refreshLibrary() {
+        if (_iptvLibraryState.value.active) {
+            reloadIptvLibrary(categories = _iptvLibraryState.value.categories.isEmpty())
+            return
+        }
         loadLibraryFirstPage(force = true)
         viewModelScope.launch { homeServerRepository.refreshMissingLibraries() }
     }
@@ -687,6 +733,10 @@ class WatchlistViewModel @Inject constructor(
     }
 
     fun loadMoreLibrary() {
+        if (_iptvLibraryState.value.active) {
+            loadMoreIptvLibrary()
+            return
+        }
         val snapshot = _libraryState.value
         val sourceRef = snapshot.selectedSourceRef ?: return
         if (!snapshot.hasMore || snapshot.isLoading || snapshot.isLoadingMore) return
@@ -736,6 +786,133 @@ class WatchlistViewModel @Inject constructor(
     }
 
 
+
+    // ── IPTV VOD libraries (#1176) ──────────────────────────────────────────
+
+    private fun observeIptvLibraries() {
+        viewModelScope.launch {
+            iptvRepository.observeVodLibraries().collect { libraries ->
+                val current = _iptvLibraryState.value
+                val stillThere = libraries.any { iptvLibraryKey(it) == current.selectedKey }
+                _iptvLibraryState.value = if (stillThere) current.copy(libraries = libraries) else {
+                    iptvRequestId++
+                    iptvLoadJob?.cancel()
+                    IptvLibraryUiState(libraries = libraries)
+                }
+            }
+        }
+    }
+
+    private fun deactivateIptvLibrary() {
+        if (!_iptvLibraryState.value.active) return
+        _iptvLibraryState.value = _iptvLibraryState.value.copy(active = false)
+    }
+
+    fun selectIptvLibrary(key: String) {
+        val current = _iptvLibraryState.value
+        if (current.libraries.none { iptvLibraryKey(it) == key }) return
+        if (current.selectedKey == key) {
+            _iptvLibraryState.value = current.copy(active = true)
+            if (current.items.isEmpty() && !current.isLoading) reloadIptvLibrary(categories = current.categories.isEmpty())
+            return
+        }
+        _iptvLibraryState.value = current.copy(
+            active = true, selectedKey = key, categories = emptyList(), selectedCategoryId = null,
+            items = emptyList(), totalCount = null, hasMore = false, error = null
+        )
+        reloadIptvLibrary(categories = true)
+    }
+
+    fun selectIptvCategory(categoryId: String?) {
+        val current = _iptvLibraryState.value
+        if (current.selectedCategoryId == categoryId) return
+        _iptvLibraryState.value = current.copy(selectedCategoryId = categoryId, items = emptyList(), totalCount = null, hasMore = false, error = null)
+        reloadIptvLibrary(categories = false)
+    }
+
+    private fun setIptvLibrarySearch(query: String) {
+        if (iptvSearchQuery == query) return
+        iptvSearchQuery = query
+        if (_iptvLibraryState.value.selectedKey == null) return
+        iptvRequestId++
+        iptvLoadJob?.cancel()
+        iptvLoadJob = viewModelScope.launch {
+            delay(300L)
+            reloadIptvLibrary(categories = false)
+        }
+    }
+
+    private fun reloadIptvLibrary(categories: Boolean) {
+        val snapshot = _iptvLibraryState.value
+        val library = snapshot.selectedLibrary ?: return
+        val requestId = ++iptvRequestId
+        iptvLoadJob?.cancel()
+        iptvNextPage = null
+        _iptvLibraryState.value = snapshot.copy(isLoading = true, isLoadingMore = false, error = null)
+        iptvLoadJob = viewModelScope.launch {
+            try {
+                if (categories) {
+                    val list = runCatching { iptvRepository.vodLibraryCategories(library.sourceId, library.mediaType) }
+                        .getOrElse { if (it is CancellationException) throw it; emptyList() }
+                    if (requestId != iptvRequestId) return@launch
+                    _iptvLibraryState.value = _iptvLibraryState.value.copy(categories = list)
+                }
+                val category = _iptvLibraryState.value.selectedCategoryId
+                val page = iptvRepository.vodLibraryPage(library.sourceId, library.mediaType, category, iptvSearchQuery, page = 1)
+                val items = mediaRepository.resolveIptvVodSeeds(page.seeds)
+                if (requestId != iptvRequestId) return@launch
+                iptvNextPage = page.nextPage
+                _iptvLibraryState.value = _iptvLibraryState.value.copy(
+                    items = items, totalCount = page.total, hasMore = page.nextPage != null,
+                    isLoading = false, isLoadingMore = false, error = null
+                )
+                fetchLogos(items.take(LIBRARY_LOGO_INITIAL_PREFETCH))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (requestId != iptvRequestId) return@launch
+                _iptvLibraryState.value = _iptvLibraryState.value.copy(
+                    items = emptyList(), isLoading = false, isLoadingMore = false, hasMore = false,
+                    error = e.message ?: context.getString(R.string.homeserver_connection_failed)
+                )
+            }
+        }
+    }
+
+    private fun loadMoreIptvLibrary() {
+        val snapshot = _iptvLibraryState.value
+        val library = snapshot.selectedLibrary ?: return
+        val pageNumber = iptvNextPage ?: return
+        if (!snapshot.hasMore || snapshot.isLoading || snapshot.isLoadingMore) return
+        val requestId = iptvRequestId
+        _iptvLibraryState.value = snapshot.copy(isLoadingMore = true)
+        iptvLoadJob = viewModelScope.launch {
+            try {
+                val page = iptvRepository.vodLibraryPage(
+                    library.sourceId, library.mediaType, snapshot.selectedCategoryId, iptvSearchQuery, page = pageNumber
+                )
+                val resolved = mediaRepository.resolveIptvVodSeeds(page.seeds)
+                if (requestId != iptvRequestId) return@launch
+                val current = _iptvLibraryState.value
+                val existing = current.items.mapTo(HashSet()) { it.mediaType to it.id }
+                val fresh = resolved.filter { (it.mediaType to it.id) !in existing }
+                iptvNextPage = page.nextPage
+                _iptvLibraryState.value = current.copy(
+                    items = current.items + fresh, hasMore = page.nextPage != null,
+                    totalCount = page.total ?: current.totalCount, isLoadingMore = false, error = null
+                )
+                fetchLogos(fresh.take(LIBRARY_LOGO_INITIAL_PREFETCH))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (requestId != iptvRequestId) return@launch
+                _iptvLibraryState.value = _iptvLibraryState.value.copy(
+                    isLoadingMore = false,
+                    error = e.message ?: context.getString(R.string.homeserver_connection_failed)
+                )
+            }
+        }
+    }
 
     private fun updateAvailableSources(
         catalogs: List<CatalogConfig>? = null,

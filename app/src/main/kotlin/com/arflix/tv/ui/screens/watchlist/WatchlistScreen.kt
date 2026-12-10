@@ -138,7 +138,10 @@ fun WatchlistScreen(
     openCalendar: Boolean = false
 ) {
     val rawState by viewModel.uiState.collectAsStateWithLifecycle()
-    val rawServers by viewModel.libraryState.collectAsStateWithLifecycle()
+    val rawHomeServers by viewModel.libraryState.collectAsStateWithLifecycle()
+    val iptv by viewModel.iptvLibraryState.collectAsStateWithLifecycle()
+    // An open IPTV library (#1176) takes the home-server library's place in the grid.
+    val rawServers = remember(rawHomeServers, iptv) { rawHomeServers.withIptvLibrary(iptv) }
     val kidsFilterState by viewModel.kidsFilterState.collectAsStateWithLifecycle()
     // A kids profile sees its lists age-filtered; any other profile gets them unchanged.
     val state = remember(rawState, kidsFilterState) { viewModel.applyKidsFilter(rawState, kidsFilterState) }
@@ -166,10 +169,15 @@ fun WatchlistScreen(
     var initialFocusPlaced by remember { mutableStateOf(false) }
     val filterButton = remember { FocusRequester() }
     val topFocus = remember { FocusRequester() }
-    val scopeSources = remember(state.sources, servers.libraries, section) { if(section == LibrarySection.SERVERS) servers.libraries.map { WatchlistSourceItem.HomeServer(it) } else librarySources(state.sources, section) }
+    val scopeSources = remember(state.sources, servers.libraries, iptv.libraries, section) {
+        if(section == LibrarySection.SERVERS) servers.libraries.map { WatchlistSourceItem.HomeServer(it) } +
+            iptv.libraries.map { WatchlistSourceItem.IptvVod(it) }
+        else librarySources(state.sources, section)
+    }
     val collections = section == LibrarySection.LISTS && openedList == null
     val serverMode = section == LibrarySection.SERVERS
-    val selectedId = if (serverMode) "server_${servers.selectedSourceRef}" else state.selectedSourceId
+    val selectedId = if (serverMode && iptv.active) "iptv_${iptv.selectedKey}"
+        else if (serverMode) "server_${servers.selectedSourceRef}" else state.selectedSourceId
     val savedItems = remember(state.movies, state.series, state.selectedSourceId) {
         val combined = state.movies + state.series
         if(state.selectedSourceId == WatchlistSourceItem.MyWatchlist.id) combined.sortedByDescending { it.addedAt } else combined
@@ -181,7 +189,8 @@ fun WatchlistScreen(
     }
     val loading = if (serverMode) servers.isLoading else state.isLoading
     val error = if (serverMode) servers.error else state.error
-    val sourceKey = if (collections) "collections" else "$section:$selectedId:$query:$sort:$mediaFilter"
+    val sourceKey = if (collections) "collections" else
+        "$section:$selectedId:${if (serverMode && iptv.active) iptv.selectedCategoryId.orEmpty() else ""}:$query:$sort:$mediaFilter"
     val viewports = rememberSaveable(saver = mapSaver(
         save = { states: MutableMap<String, LazyGridState> -> states.mapValues { (_, grid) -> arrayListOf(grid.firstVisibleItemIndex, grid.firstVisibleItemScrollOffset) } },
         restore = { saved -> saved.mapValues { (_, value) -> val position = value as List<*>; LazyGridState(position[0] as Int, position[1] as Int) }.toMutableMap() }
@@ -248,7 +257,9 @@ fun WatchlistScreen(
         }
     }
     fun selectSource(source: WatchlistSourceItem) {
-        if (source is WatchlistSourceItem.HomeServer) {
+        if (source is WatchlistSourceItem.IptvVod) {
+            viewModel.selectIptvLibrary(iptvLibraryKey(source.library))
+        } else if (source is WatchlistSourceItem.HomeServer) {
             viewModel.selectLibraryProvider(source.candidate.serverKind)
             viewModel.selectLibrary(source.candidate.sourceRef)
         } else viewModel.selectSource(source.id)
@@ -259,8 +270,9 @@ fun WatchlistScreen(
         com.arflix.tv.ui.components.MobileTabBar.reveal()
         search = false; sourcesOpen = false; filters = false
         if (next == LibrarySection.WATCHLISTS) viewModel.selectSource(WatchlistSourceItem.MyWatchlist.id)
-        if (next == LibrarySection.SERVERS && servers.selectedSourceRef == null) {
+        if (next == LibrarySection.SERVERS && servers.selectedSourceRef == null && !iptv.active) {
             servers.libraries.firstOrNull()?.let { viewModel.selectLibraryProvider(it.serverKind); viewModel.selectLibrary(it.sourceRef) }
+                ?: iptv.libraries.firstOrNull()?.let { viewModel.selectIptvLibrary(iptvLibraryKey(it)) }
         }
     }
     BackHandler(!search && !filters && !sourcesOpen) {
@@ -289,9 +301,10 @@ fun WatchlistScreen(
         onDispose { lifecycle.removeObserver(observer) }
     }
     LaunchedEffect(serverMode, query) { if (serverMode) viewModel.setLibrarySearch(query) }
-    LaunchedEffect(serverMode, servers.libraries, servers.selectedSourceRef) {
-        if (serverMode && servers.selectedSourceRef == null) {
+    LaunchedEffect(serverMode, servers.libraries, servers.selectedSourceRef, iptv.libraries, iptv.active) {
+        if (serverMode && servers.selectedSourceRef == null && !iptv.active) {
             servers.libraries.firstOrNull()?.let { selectSource(WatchlistSourceItem.HomeServer(it)) }
+                ?: iptv.libraries.firstOrNull()?.let { selectSource(WatchlistSourceItem.IptvVod(it)) }
         }
     }
     LaunchedEffect(serverMode, sort) { if (serverMode) viewModel.setLibrarySort(sort) }
@@ -538,6 +551,10 @@ fun WatchlistScreen(
                 LibrarySourceChips(scopeSources, selectedId, ::selectSource,
                     modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
                     onConnect = if (serverMode) ({ onNavigateToSettings("home_server") }) else null)
+            }
+            if (serverMode && iptv.active && !(compact && search) && iptv.categories.isNotEmpty()) {
+                IptvCategoryChips(iptv.categories, iptv.selectedCategoryId, viewModel::selectIptvCategory,
+                    modifier = Modifier.fillMaxWidth().padding(bottom = if (compact) 10.dp else 4.dp))
             }
             Row(Modifier.weight(1f).then(sectionMotion), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
                 BoxWithConstraints(Modifier.weight(1f).fillMaxHeight()) {
@@ -888,12 +905,21 @@ private fun LibrarySourceChips(
         verticalAlignment = Alignment.CenterVertically) {
         items(sources, key = { it.id }, contentType = { "LibrarySourceChip" }) { source ->
             val provider = (source as? WatchlistSourceItem.TrackerList)?.subtitle
+            val iptvType = (source as? WatchlistSourceItem.IptvVod)?.library?.mediaType?.let {
+                stringResource(if (it == MediaType.MOVIE) R.string.movies else R.string.series)
+            }
             OledControl(
-                label = if (provider.isNullOrBlank()) tr(source.title) else "$provider · ${tr(source.title)}",
+                label = when {
+                    iptvType != null -> "${source.title} · $iptvType"
+                    provider.isNullOrBlank() -> tr(source.title)
+                    else -> "$provider · ${tr(source.title)}"
+                },
                 selected = source.id == selectedId,
                 compact = true,
                 icon = (source as? WatchlistSourceItem.HomeServer)?.let {
                     if (it.candidate.collectionType.contains("movie", true)) Icons.Outlined.Movie else Icons.Outlined.Tv
+                } ?: (source as? WatchlistSourceItem.IptvVod)?.let {
+                    if (it.library.mediaType == MediaType.MOVIE) Icons.Outlined.Movie else Icons.Outlined.Tv
                 },
                 modifier = Modifier.testTag("library-source-${source.id}"),
                 onClick = { select(source) }
@@ -904,6 +930,38 @@ private fun LibrarySourceChips(
         }
     }
 }
+
+/** An open IPTV library's own categories, "All" first (#1176). */
+@Composable
+private fun IptvCategoryChips(
+    categories: List<com.arflix.tv.data.repository.IptvRepository.VodLibraryCategory>,
+    selectedId: String?,
+    select: (String?) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    LazyRow(modifier.testTag("library-iptv-categories"), horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        item("all", contentType = "LibraryIptvCategory") {
+            OledControl(stringResource(R.string.search_filter_all), selected = selectedId == null, compact = true,
+                onClick = { select(null) })
+        }
+        items(categories, key = { "cat_${it.id}" }, contentType = { "LibraryIptvCategory" }) { category ->
+            OledControl(category.name, selected = category.id == selectedId, compact = true,
+                modifier = Modifier.widthIn(max = 260.dp), onClick = { select(category.id) })
+        }
+    }
+}
+
+/** The grid reads one library state; an open IPTV library stands in for the home-server one. */
+internal fun HomeLibraryUiState.withIptvLibrary(iptv: IptvLibraryUiState): HomeLibraryUiState =
+    if (!iptv.active) this else copy(
+        items = iptv.items,
+        isLoading = iptv.isLoading,
+        isLoadingMore = iptv.isLoadingMore,
+        hasMore = iptv.hasMore,
+        totalCount = iptv.totalCount,
+        error = iptv.error
+    )
 
 /** Leaves the TV grid on a whole row, so no half-cut row hides under the spotlight. */
 internal suspend fun snapLibraryGridToRow(grid: LazyGridState, columns: Int) {

@@ -80,7 +80,7 @@ class WatchlistHomeLibraryTest {
         coEvery { remote.isRemoteConnected(any()) } returns false
         model = WatchlistViewModel(mockk<Context>(relaxed = true), watchlist, cloud, trakt,
             remote, media, homes, catalogs, history, mockk(relaxed = true), simkl, mockk(relaxed = true), profiles,
-            lists, mockk(relaxed = true))
+            lists, mockk(relaxed = true), mockk(relaxed = true))
         store.put("library", model)
     }
 
