@@ -1067,6 +1067,8 @@ class WatchlistViewModel @Inject constructor(
                     }
                 }
             }
+            // IPTV libraries load through selectIptvLibrary, never as a watchlist source.
+            is WatchlistSourceItem.IptvVod -> Unit
             is WatchlistSourceItem.TrackerList -> {
                 _uiState.value = _uiState.value.copy(
                     isLoading = cached == null,
