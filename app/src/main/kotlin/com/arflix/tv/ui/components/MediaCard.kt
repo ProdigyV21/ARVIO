@@ -866,6 +866,8 @@ fun FeaturedMediaCard(
     // The expanded size, so the artwork size does not change while [width] animates.
     artworkWidth: Dp = width,
     autoplayNotBeforeMs: Long? = null,
+    // False while the card folds shut after focus moved on: no outline on two cards at once.
+    isFocused: Boolean = true,
 ) {
     val density = LocalDensity.current
     val imageUrl = remember(item.backdrop, item.image, artworkWidth, density) {
@@ -898,7 +900,7 @@ fun FeaturedMediaCard(
         pressedScale = com.arflix.tv.ui.theme.Motion.PRESSED_SCALE,
         animateFocus = false,
         enableSystemFocus = false,
-        isFocusedOverride = true,
+        isFocusedOverride = isFocused,
         onClick = onClick,
     ) { _ ->
         if (imageUrl != null) {
