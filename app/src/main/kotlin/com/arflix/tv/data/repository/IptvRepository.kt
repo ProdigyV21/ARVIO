@@ -13577,6 +13577,161 @@ class IptvRepository @Inject constructor(
             }
     }
 
+    // ── Library: browse one IPTV source's VOD (#1176) ──────────────────────
+
+    /** One IPTV source's movies or series, shown as its own library next to the home servers. */
+    data class VodLibrary(val sourceId: String, val name: String, val mediaType: MediaType)
+
+    data class VodLibraryCategory(val id: String, val name: String)
+
+    /** [nextPage] is null when the source has nothing after this page. */
+    data class VodLibraryPage(val seeds: List<VodCatalogSeed>, val nextPage: Int?, val total: Int?)
+
+    /**
+     * The sources whose VOD the Library can browse: Xtream playlists (also an
+     * M3U link that carries an Xtream login) and Stalker portals, each split in
+     * movies and series as the user left them switched on. Empty while IPTV VOD
+     * is switched off, because playback from Details would find no IPTV source.
+     */
+    fun observeVodLibraries(): Flow<List<VodLibrary>> =
+        combine(observeConfig(), observeVodSearchEnabled()) { config, enabled ->
+            if (enabled) vodLibrariesOf(config) else emptyList()
+        }.distinctUntilChanged().flowOn(Dispatchers.Default)
+
+    internal fun vodLibrariesOf(config: IptvConfig): List<VodLibrary> {
+        val movieIds = xtreamProvidersForVodImport(config).map { it.sourceId }.toSet()
+        val seriesIds = xtreamProvidersForSeriesImport(config).map { it.sourceId }.toSet()
+        val out = mutableListOf<VodLibrary>()
+        activePlaylists(config).forEach { playlist ->
+            val name = playlist.name.trim().ifBlank { "IPTV" }
+            val sourceId = VOD_LIBRARY_PLAYLIST_PREFIX + playlist.id
+            if (playlist.id in movieIds) out += VodLibrary(sourceId, name, MediaType.MOVIE)
+            if (playlist.id in seriesIds) out += VodLibrary(sourceId, name, MediaType.TV)
+        }
+        activeStalkerPortals(config).forEach { portal ->
+            val name = portal.name.trim().ifBlank { "Stalker" }
+            val sourceId = VOD_LIBRARY_STALKER_PREFIX + portal.id
+            if (portal.importVod ?: true) out += VodLibrary(sourceId, name, MediaType.MOVIE)
+            if (portal.importSeries ?: true) out += VodLibrary(sourceId, name, MediaType.TV)
+        }
+        return out
+    }
+
+    private fun vodLibraryXtreamCreds(config: IptvConfig, sourceId: String): XtreamCredentials? =
+        activePlaylists(config)
+            .firstOrNull { VOD_LIBRARY_PLAYLIST_PREFIX + it.id == sourceId }
+            ?.let { resolveXtreamCredentials(it) }
+
+    private fun vodLibraryPortal(config: IptvConfig, sourceId: String): StalkerPortalEntry? =
+        activeStalkerPortals(config).firstOrNull { VOD_LIBRARY_STALKER_PREFIX + it.id == sourceId }
+
+    /** The source's own categories, in the provider's order. */
+    suspend fun vodLibraryCategories(sourceId: String, mediaType: MediaType): List<VodLibraryCategory> =
+        withContext(Dispatchers.IO) {
+            val config = observeConfig().first()
+            vodLibraryXtreamCreds(config, sourceId)?.let { creds ->
+                return@withContext if (mediaType == MediaType.MOVIE) {
+                    loadXtreamVodCategoriesInternal(creds, allowNetwork = true)
+                        .mapNotNull { it.toInfoOrNull() }
+                        .map { VodLibraryCategory(it.categoryId, it.categoryName.ifBlank { it.categoryId }) }
+                } else {
+                    loadXtreamSeriesCategoriesInternal(creds, allowNetwork = true)
+                        .mapNotNull { it.toInfoOrNull() }
+                        .map { VodLibraryCategory(it.categoryId, it.categoryName.ifBlank { it.categoryId }) }
+                }
+            }
+            val portal = vodLibraryPortal(config, sourceId) ?: return@withContext emptyList()
+            val kind = if (mediaType == MediaType.MOVIE) StalkerCatalogKind.MOVIES else StalkerCatalogKind.SERIES
+            loadStalkerCategories(portal, kind).categories
+                .filter { it.id.isNotBlank() && it.id != com.arflix.tv.data.api.StalkerApi.ALL_CATEGORIES_ID }
+                .map { VodLibraryCategory(it.id, it.title.ifBlank { it.id }) }
+        }
+
+    /**
+     * One page of a source's titles as catalog seeds, newest first.
+     * [categoryId] null means every category. [page] starts at 1.
+     */
+    suspend fun vodLibraryPage(
+        sourceId: String,
+        mediaType: MediaType,
+        categoryId: String?,
+        query: String,
+        page: Int,
+        pageSize: Int = VOD_LIBRARY_PAGE_SIZE
+    ): VodLibraryPage = withContext(Dispatchers.IO) {
+        val config = observeConfig().first()
+        val pageIndex = page.coerceAtLeast(1)
+        val term = normalizeLookupText(query)
+        val creds = vodLibraryXtreamCreds(config, sourceId)
+        if (creds != null) {
+            // Xtream answers with the whole catalog at once (cached on disk), so
+            // category, search and paging all happen here.
+            val seeds = if (mediaType == MediaType.MOVIE) {
+                getXtreamVodStreams(creds, allowNetwork = true, fast = true).mapNotNull { item ->
+                    if (categoryId != null && item.categoryId?.trim() != categoryId) return@mapNotNull null
+                    val title = item.name?.trim().orEmpty()
+                    if (title.isBlank() || (term.isNotEmpty() && !normalizeLookupText(title).contains(term))) return@mapNotNull null
+                    VodCatalogSeed(
+                        mediaType = MediaType.MOVIE,
+                        tmdbId = normalizeTmdbId(item.tmdb)?.toIntOrNull()?.takeIf { it > 0 },
+                        imdbId = normalizeImdbId(item.imdb)?.takeIf { it != IptvIdSentinels.IMDB_NONE },
+                        title = title,
+                        year = parseYear(item.year ?: title),
+                        categoryId = item.categoryId?.trim(),
+                        addedEpochSec = item.added?.trim()?.toLongOrNull() ?: (item.streamId?.toLong() ?: 0L)
+                    )
+                }
+            } else {
+                getXtreamSeriesList(creds, allowNetwork = true, fast = true).mapNotNull { item ->
+                    if (categoryId != null && item.categoryId?.trim() != categoryId) return@mapNotNull null
+                    val title = item.name?.trim().orEmpty()
+                    if (title.isBlank() || (term.isNotEmpty() && !normalizeLookupText(title).contains(term))) return@mapNotNull null
+                    VodCatalogSeed(
+                        mediaType = MediaType.TV,
+                        tmdbId = normalizeTmdbId(item.tmdb)?.toIntOrNull()?.takeIf { it > 0 },
+                        imdbId = normalizeImdbId(item.imdb)?.takeIf { it != IptvIdSentinels.IMDB_NONE },
+                        title = title,
+                        year = parseYear(item.year ?: title),
+                        categoryId = item.categoryId?.trim(),
+                        addedEpochSec = item.lastModified?.trim()?.toLongOrNull() ?: (item.seriesId?.toLong() ?: 0L)
+                    )
+                }
+            }.sortedByDescending { it.addedEpochSec }
+            val from = (pageIndex - 1) * pageSize
+            val slice = seeds.drop(from).take(pageSize)
+            return@withContext VodLibraryPage(
+                seeds = slice,
+                nextPage = if (from + slice.size < seeds.size) pageIndex + 1 else null,
+                total = seeds.size
+            )
+        }
+        val portal = vodLibraryPortal(config, sourceId)
+            ?: return@withContext VodLibraryPage(emptyList(), null, 0)
+        val api = getOrCreateStalkerApi(portal, initializeProfile = true)
+            ?: throw IOException("Portal not reachable")
+        // Stalker pages on the portal side; its page size is the portal's own.
+        val search = query.trim().takeIf { it.isNotEmpty() }
+        val (seeds, total, size) = if (mediaType == MediaType.MOVIE) {
+            val result = api.getVodPage(categoryId, pageIndex, search) ?: throw IOException("Portal did not answer")
+            Triple(result.items.mapNotNull { item ->
+                val title = item.name?.trim().orEmpty()
+                if (title.isBlank() || item.cmd.isNullOrBlank()) return@mapNotNull null
+                VodCatalogSeed(MediaType.MOVIE, normalizeTmdbId(item.tmdbId)?.toIntOrNull()?.takeIf { it > 0 }, null,
+                    title, parseYear(item.year ?: title), item.categoryId?.trim(), 0L)
+            }, result.totalItems, result.items.size)
+        } else {
+            val result = api.getSeriesPage(categoryId, pageIndex, search) ?: throw IOException("Portal did not answer")
+            Triple(result.items.mapNotNull { item ->
+                val title = item.name?.trim().orEmpty()
+                if (title.isBlank()) return@mapNotNull null
+                VodCatalogSeed(MediaType.TV, normalizeTmdbId(item.tmdbId)?.toIntOrNull()?.takeIf { it > 0 }, null,
+                    title, parseYear(item.year ?: title), item.categoryId?.trim(), 0L)
+            }, result.totalItems, result.items.size)
+        }
+        val more = size > 0 && (total <= 0 || pageIndex.toLong() * size < total) && pageIndex < VOD_LIBRARY_STALKER_MAX_PAGES
+        VodLibraryPage(seeds, if (more) pageIndex + 1 else null, total.takeIf { it > 0 })
+    }
+
     /**
      * Checks whether a title is present in the profile's connected Xtream VOD / Series catalogs.
      */
@@ -13957,6 +14112,11 @@ class IptvRepository @Inject constructor(
 
     private companion object {
         const val STORAGE_PREFS = "iptv_storage"
+        const val VOD_LIBRARY_PLAYLIST_PREFIX = "iptv_playlist:"
+        const val VOD_LIBRARY_STALKER_PREFIX = "iptv_stalker:"
+        const val VOD_LIBRARY_PAGE_SIZE = 30
+        // A portal that ignores `p` would otherwise be paged forever.
+        const val VOD_LIBRARY_STALKER_MAX_PAGES = 500
         const val KEY_STORAGE_MAINTENANCE_AT = "maintenance_at_ms"
         const val STORAGE_MAINTENANCE_INTERVAL_MS = 20L * 60L * 60_000L
         const val STORAGE_MAINTENANCE_DELAY_MS = 90_000L
