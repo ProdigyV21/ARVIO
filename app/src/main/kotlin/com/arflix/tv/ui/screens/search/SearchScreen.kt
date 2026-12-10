@@ -1218,7 +1218,7 @@ private fun SearchInputBar(
         glowWidth = if (isFocused) 2.dp else 0.dp,
         glowAlpha = 0.22f,
         focusedScale = 1f,
-        pressedScale = 0.985f,
+        pressedScale = com.arflix.tv.ui.theme.Motion.PRESSED_SCALE,
         useSystemFocusForVisuals = false,
         isFocusedOverride = isFocused,
         onClick = { onStartEditing(0) },

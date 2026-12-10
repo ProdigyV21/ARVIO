@@ -831,6 +831,7 @@
     <string name="live_subtitles">Legendas</string>
     <string name="live_subtitles_off">Desativadas</string>
     <string name="live_audio">Áudio</string>
+    <string name="live_night_audio">Áudio noturno (diálogos claros)</string>
     <string name="watchlist_on_home">Mostrar lista na tela inicial</string>
     <string name="watchlist_on_home_desc">Coloca sua lista abaixo de Continuar assistindo.</string>
     <string name="list_add_to">Adicionar à lista</string>

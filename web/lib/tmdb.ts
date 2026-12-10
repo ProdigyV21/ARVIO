@@ -337,6 +337,8 @@ async function loadCatalogUnlimited(
   if (catalog.sourceType === "preinstalled" && catalog.id === "favorite_tv") return null;
   // WeTrakr recommendations need the TV's WeTrakr connection; the web has none.
   if (catalog.sourceType === "preinstalled" && catalog.id.startsWith("wetrakr_")) return null;
+  // "Based on what you've watched" is built on the TV from the profile's history; the web does not build it.
+  if (catalog.sourceType === "preinstalled" && catalog.id === "home_based_on_watched") return null;
 
   if (catalog.sourceType === "trakt" && catalog.sourceUrl) {
     const refs = await loadTraktPublicList(catalog.sourceUrl) as Array<{ type: MediaType; id: number }>;

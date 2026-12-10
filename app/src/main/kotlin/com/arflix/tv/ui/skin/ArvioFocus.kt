@@ -85,8 +85,22 @@ fun Modifier.arvioFocusable(
         !animateFocus -> androidx.compose.runtime.rememberUpdatedState(targetScale)
         scaleEngaged[0] -> {
             val scale = remember { Animatable(1f) }
+            // A press on OK is often shorter than the dip itself (key down/up within a few
+            // frames), so the card used to barely move. Remember that a press happened and
+            // always finish the dip before springing back: every OK gets a visible pulse.
+            val dipPending = remember { BooleanArray(1) }
+            if (isPressed) dipPending[0] = true
             LaunchedEffect(targetScale) {
-                scale.animateTo(targetScale, tween(durationMillis = 105, easing = tokens.easing))
+                if (!isPressed && dipPending[0]) {
+                    dipPending[0] = false
+                    if (scale.value > pressedScale + 0.004f) {
+                        scale.animateTo(pressedScale, tween(durationMillis = com.arflix.tv.ui.theme.Motion.PRESS, easing = tokens.easing))
+                    }
+                    scale.animateTo(targetScale, tween(durationMillis = com.arflix.tv.ui.theme.Motion.STANDARD, easing = com.arflix.tv.ui.theme.Motion.Decelerate))
+                } else {
+                    val duration = if (isPressed) com.arflix.tv.ui.theme.Motion.PRESS else com.arflix.tv.ui.theme.Motion.FOCUS
+                    scale.animateTo(targetScale, tween(durationMillis = duration, easing = tokens.easing))
+                }
             }
             scale.asState()
         }

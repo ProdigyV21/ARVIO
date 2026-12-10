@@ -1192,6 +1192,7 @@
     <string name="live_subtitles">Sous-titres</string>
     <string name="live_subtitles_off">Désactivé</string>
     <string name="live_audio">Audio</string>
+    <string name="live_night_audio">Mode nuit (dialogues clairs)</string>
     <string name="watchlist_on_home">Afficher la liste de suivi sur l\'accueil</string>
     <string name="watchlist_on_home_desc">Place votre liste de suivi sous « Reprendre la lecture ».</string>
     <string name="list_add_to">Ajouter à une liste</string>

@@ -92,15 +92,27 @@ class ServiceHomeNavigationTest {
         assertEquals(0, focus.currentItemIndex)
     }
 
-    @Test fun `a Top 10 row ends at ten, a longer row ends on View all`() {
+    @Test fun `a Top 10 row ends at ten, a row that still loads has no View all yet`() {
         val focus = state()
         focus.press(ServiceHomeKey.DOWN)
         repeat(15) { focus.press(ServiceHomeKey.RIGHT) }
         assertEquals(9, focus.currentItemIndex)
         focus.press(ServiceHomeKey.DOWN)
         repeat(25) { focus.press(ServiceHomeKey.RIGHT) }
+        // More titles load into the row as it is scrolled, so it ends on its last title for now.
+        assertEquals(19, focus.currentItemIndex)
+        assertEquals(ServiceHomeAction.Open(rows[1].items[19], play = false), focus.press(ServiceHomeKey.SELECT))
+    }
+
+    @Test fun `a complete row ends on View all`() {
+        val focus = state()
+        val complete = mapOf("ranked_top10" to false, "new" to false)
+        fun press(key: ServiceHomeKey) = handleServiceHomeKey(key, focus, rows, complete, billboard, false, now = 0L)
+        press(ServiceHomeKey.DOWN)
+        press(ServiceHomeKey.DOWN)
+        repeat(25) { press(ServiceHomeKey.RIGHT) }
         assertEquals(20, focus.currentItemIndex)
-        assertEquals(ServiceHomeAction.ViewAll("new"), focus.press(ServiceHomeKey.SELECT))
+        assertEquals(ServiceHomeAction.ViewAll("new"), press(ServiceHomeKey.SELECT))
     }
 
     @Test fun `rows remember where focus rested`() {

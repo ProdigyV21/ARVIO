@@ -800,6 +800,9 @@ class MediaRepository @Inject constructor(
     companion object {
         const val STREAMING_COLLECTION_ADDON_URL = "https://pastebin.com/raw/P4gfd98n"
 
+        /** Home's "Based on what you've watched" row: built on the device from the profile's history, not fetched. */
+        const val BASED_ON_WATCHED_CATALOG_ID = "home_based_on_watched"
+
         /** Upper bound for a TMDB page used as a catalog row (discover pages are endless). */
         private const val TMDB_CATALOG_MAX_ITEMS = 200
 
@@ -861,7 +864,10 @@ class MediaRepository @Inject constructor(
 
             val pinnedLeadCatalogs = topLevelCatalogs.take(3)
             val trailingCatalogs = topLevelCatalogs.drop(3)
-            return pinnedLeadCatalogs + collectionRails + templateCollections + trailingCatalogs
+            // Trending leads the catalogue; the personal row sits just above it, below the profile's
+            // own rows (Continue Watching, Watchlist, Coming Up).
+            val basedOnWatched = CatalogConfig(BASED_ON_WATCHED_CATALOG_ID, "Based on what you've watched", CatalogSourceType.PREINSTALLED, isPreinstalled = true)
+            return listOf(basedOnWatched) + pinnedLeadCatalogs + collectionRails + templateCollections + trailingCatalogs
         }
     }
 
@@ -2397,7 +2403,9 @@ class MediaRepository @Inject constructor(
             if (metaId.isBlank()) return@forEachIndexed
             // A metadata addon (AIOMetadata) can re-list another addon's catalog; that addon
             // owns the ids and serves their details and streams.
-            val owner = if (catalogAddon != null && addonServesOwnMeta(catalogAddon, addonType, metaId)) {
+            // A catalog addon with unprefixed ids (page URLs, live/event ids) owns its items too,
+            // and so does the addon that listed a torrent id (magnet, btih hash, "prefix:<hash>").
+            val owner = if (catalogAddon != null && (addonServesOwnMeta(catalogAddon, addonType, metaId) || catalogAddonOwnsUnprefixedId(catalogAddon, addonType, metaId) || TorrentIds.isTorrentId(metaId))) {
                 descriptor.addonId
             } else {
                 findAddonServingOwnMeta(installed, addonType, metaId, excludeAddonId = descriptor.addonId)
@@ -2969,6 +2977,21 @@ class MediaRepository @Inject constructor(
         return response.parts
             .sortedBy { it.releaseDate.orEmpty() }
             .map { it.toMediaItem(MediaType.MOVIE) }
+    }
+
+    /**
+     * A season's episodes for checking which have aired (numbers, names, air dates): TMDB's
+     * season page and nothing else. [getSeasonEpisodes] also waits for the series' Cinemeta
+     * ratings and starts an IMDb lookup per episode; Continue Watching checks every show on its
+     * row, so on a launch those lookups queued TMDB requests by the hundred and the row took
+     * seconds to settle.
+     */
+    suspend fun getSeasonAirDates(tvId: Int, seasonNumber: Int): List<Episode> {
+        if (tvId < 0 && addonNative.isNative(tvId)) return addonNative.episodes(tvId, seasonNumber)
+        peekCachedSeasonEpisodes(tvId, seasonNumber)?.let { return it }
+        return tmdbApi.getTvSeason(tvId, seasonNumber, apiKey, language = contentLanguage)
+            .episodes
+            .map { it.toEpisode() }
     }
 
     /**

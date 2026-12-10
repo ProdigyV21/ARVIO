@@ -345,6 +345,9 @@ private fun isRepeatedSettingsSelect(event: androidx.compose.ui.input.key.KeyEve
 
 internal const val BILINGUAL_SUBTITLES_ROW = 74
 
+/** Settings > Playback: P2P torrents through an external TorrServer (per device, off by default). */
+internal const val P2P_TORRENTS_ROW = 78
+
 private val tvGeneralSectionIds = setOf(
     "language",
     "subtitles",
@@ -367,7 +370,7 @@ internal const val SECONDARY_AUDIO_ROW = 65
 internal const val AUTO_SOURCE_FAILOVER_ROW = 66
 /** Settings > Playback: open streams in another video app. */
 internal const val EXTERNAL_PLAYER_ROW = 67
-/** Settings > Appearance: show or hide the Music tab. */
+/** Settings > Music: show or hide the Music tab on TV. */
 internal const val MUSIC_TAB_ROW = 68
 
 /** Optional tabs whose switch sits on the tab's own settings page, not under Interface. */
@@ -389,6 +392,8 @@ internal const val LIVE_TIMESHIFT_ROW = 75
 internal const val SUBTITLE_OUTLINE_COLOR_ROW = 76
 /** Settings > Interface: what the TV Home banner shows ("For you" slides), and in which order. */
 internal const val HOME_BILLBOARD_ROW = 77
+/** Settings > Playback: storage overview (guide, channels, recordings, caches) with a clear button each. */
+internal const val STORAGE_ROW = 79
 
 @Composable
 internal fun playbackBufferLabel(size: com.arflix.tv.ui.screens.player.PlaybackBufferSize): String = stringResource(
@@ -426,17 +431,18 @@ internal fun tvGeneralRowsForSection(section: String): List<Int> {
             (if (BuildConfig.AUDIO_SYNC_AVAILABLE) listOf(48) else emptyList()) +
             listOf(39, 9, 45, BILINGUAL_SUBTITLES_ROW)
         "ai_subtitles" -> listOf(28, 29, 30, 31, 32, 33) + LIVE_AI_SUBS_ROWS
-        "playback" -> listOf(10, 11, AUTO_SOURCE_FAILOVER_ROW, EXTERNAL_PLAYER_ROW, 12, 43, 44, 55) +
+        "playback" -> listOf(10, 11, AUTO_SOURCE_FAILOVER_ROW, EXTERNAL_PLAYER_ROW, 12, 43, 44, 55, P2P_TORRENTS_ROW) +
             (if (com.arflix.tv.ui.screens.player.preview.SEEK_THUMBNAILS_AVAILABLE) listOf(SEEK_THUMBNAILS_ROW) else emptyList()) +
-            listOf(13, 14, 34, 37, 16, 15, 40, 27, VOD_BUFFER_ROW, LIVE_BUFFER_ROW, LIVE_TIMESHIFT_ROW, 53, 54, 60)
+            listOf(13, 14, 34, 37, 16, 15, 40, 27, VOD_BUFFER_ROW, LIVE_BUFFER_ROW, LIVE_TIMESHIFT_ROW, 53, 54, 60, STORAGE_ROW)
         "appearance" -> listOf(17, 49, HOME_BILLBOARD_ROW, 50, 18, 20, 21, 24, 23, 22, 41, 46, 36, 47, 56, 57) +
-            (if (com.arflix.tv.ui.components.KidsNavigation.hideLiveTv) emptyList() else listOf(58)) + 59 +
-            (if (com.arflix.tv.ui.components.KidsNavigation.hideLiveTv) emptyList() else listOf(MUSIC_TAB_ROW))
+            (if (com.arflix.tv.ui.components.KidsNavigation.hideLiveTv) emptyList() else listOf(58)) + 59
         // News: the tab switch, then what the tab shows. Kids profiles never get the section.
         "news" -> if (com.arflix.tv.ui.components.KidsNavigation.hideLiveTv) emptyList() else listOf(NEWS_TAB_ROW, 62, 63)
-        // Music: the phone tab switch (the TV one is under Appearance), then the sources and the
-        // cache. Kids profiles never get the section.
-        "music" -> if (com.arflix.tv.ui.components.KidsNavigation.hideLiveTv) emptyList() else listOf(MUSIC_PHONE_TAB_ROW, MUSIC_SOURCES_ROW, MUSIC_CACHE_ROW)
+        // Music, like News: the tab switch for TV first (it used to sit under Appearance, so turning
+        // off the only switch here, the phone one, left the TV tab in place), then the phone tab
+        // switch, the sources and the cache. Kids profiles never get the section.
+        "music" -> if (com.arflix.tv.ui.components.KidsNavigation.hideLiveTv) emptyList() else
+            listOf(MUSIC_TAB_ROW, MUSIC_PHONE_TAB_ROW, MUSIC_SOURCES_ROW, MUSIC_CACHE_ROW)
         "profiles" -> listOf(19)
         "network" -> listOf(25, 26, 35)
         else -> emptyList()
@@ -669,6 +675,16 @@ fun SettingsScreen(
     if (showPlaybackCompatibility) {
         PlaybackCompatibilityDialog { showPlaybackCompatibility = false }
     }
+    var showStorage by remember { mutableStateOf(false) }
+    if (showStorage) {
+        LaunchedEffect(Unit) { viewModel.refreshStorageUsage() }
+        StorageOverviewDialog(
+            usage = uiState.storageUsage,
+            clearing = uiState.storageClearing,
+            onClear = viewModel::clearStoragePart,
+            onDismiss = { showStorage = false },
+        )
+    }
     if (showCredits) {
         com.arflix.tv.ui.components.AboutCreditsDialog { showCredits = false }
     }
@@ -754,11 +770,20 @@ fun SettingsScreen(
     var activeZone by remember { mutableStateOf(if (arrivesAtTopLevel) Zone.SIDEBAR else Zone.CONTENT) }
     // sectionIndex is observed outside composition here and below: reading it in the
     // SettingsScreen body restarted the whole (very large) screen on every section step.
+    // The panel fades in (and settles up a few dp) when it switches section. Read only in the
+    // panel's graphicsLayer block, so the fade itself never recomposes the screen.
+    val panelFade = remember { androidx.compose.animation.core.Animatable(1f) }
+    val panelFadeScope = rememberCoroutineScope()
     LaunchedEffect(activeZone) {
         snapshotFlow { sectionIndex }.collectLatest { index ->
             if (contentSectionIndex == index) return@collectLatest
             if (!isTouchDevice && activeZone == Zone.SECTION) kotlinx.coroutines.delay(SETTINGS_SECTION_SETTLE_MS)
+            // Hide before the new panel composes, so it never shows a frame at full opacity.
+            panelFade.snapTo(0f)
             contentSectionIndex = index
+            panelFadeScope.launch {
+                panelFade.animateTo(1f, com.arflix.tv.ui.theme.Motion.enter(com.arflix.tv.ui.theme.Motion.STANDARD))
+            }
         }
     }
 
@@ -1178,7 +1203,7 @@ fun SettingsScreen(
         newsDialog != null ||
         showMusicSources ||
         showQualityFilterEditor ||
-        showCredits || showPlaybackCompatibility ||
+        showCredits || showPlaybackCompatibility || showStorage ||
         addonConfigureTarget != null ||
         showAiModelDialog ||
         showAiApiKeyDialog ||
@@ -1615,6 +1640,7 @@ fun SettingsScreen(
                                                 3 -> openAudioLanguagePicker()
                                                 SECONDARY_AUDIO_ROW -> openSecondaryAudioPicker()
                                                 AUTO_SOURCE_FAILOVER_ROW -> viewModel.setAutoSourceFailover(!uiState.autoSourceFailover)
+                                                P2P_TORRENTS_ROW -> com.arflix.tv.p2p.P2pSettings.toggle()
                                                 EXTERNAL_PLAYER_ROW -> viewModel.setExternalPlayer(!uiState.externalPlayer)
                                                 4 -> viewModel.cycleSubtitleSize()
                                                 5 -> viewModel.cycleSubtitleColor()
@@ -1674,6 +1700,7 @@ fun SettingsScreen(
                                                 LIVE_TIMESHIFT_ROW -> com.arflix.tv.ui.screens.tv.live.LiveTimeshiftPrefs.cycle(context)
                                                 54 -> viewModel.clearPlaybackCache()
                                                 60 -> showPlaybackCompatibility = true
+                                                STORAGE_ROW -> showStorage = true
                                                 55 -> viewModel.setShowAddonStreamDetails(!uiState.showAddonStreamDetails)
                                                 SEEK_THUMBNAILS_ROW -> viewModel.setSeekThumbnailsEnabled(!uiState.seekThumbnailsEnabled)
                                                 62 -> newsDialog = com.arflix.tv.ui.screens.news.NewsSettingsDialog.TOPICS
@@ -2276,6 +2303,9 @@ fun SettingsScreen(
                             } else {
                                 CompositingStrategy.Auto
                             }
+                            val fade = panelFade.value
+                            alpha = fade
+                            translationY = (1f - fade) * com.arflix.tv.ui.theme.Motion.PANEL_OFFSET_DP * this.density
                         }
                         .onGloballyPositioned { focusTracker.viewport = it }
                         .then(if (sections[contentSectionIndex] == "catalogs") Modifier else Modifier.verticalScroll(scrollState))
@@ -2409,6 +2439,7 @@ fun SettingsScreen(
                             onPlaybackCacheSizeClick = { viewModel.cyclePlaybackCacheSize() },
                             onClearPlaybackCacheClick = { viewModel.clearPlaybackCache() },
                             onPlaybackCompatibilityClick = { showPlaybackCompatibility = true },
+                            onStorageClick = { showStorage = true },
                             showAddonStreamDetails = uiState.showAddonStreamDetails,
                             onShowAddonStreamDetailsToggle = { viewModel.setShowAddonStreamDetails(it) },
                             seekThumbnailsEnabled = uiState.seekThumbnailsEnabled,
@@ -3896,7 +3927,7 @@ private fun QualityFiltersModal(
         }
     }
 
-    androidx.compose.ui.window.Dialog(
+    com.arflix.tv.ui.theme.MotionDialog(
         onDismissRequest = onDismiss,
         properties = androidx.compose.ui.window.DialogProperties(
             dismissOnBackPress = true,
@@ -4134,7 +4165,7 @@ private fun QualityFilterEditorModal(
         }
     }
 
-    androidx.compose.ui.window.Dialog(
+    com.arflix.tv.ui.theme.MotionDialog(
         onDismissRequest = onDismiss,
         properties = androidx.compose.ui.window.DialogProperties(
             dismissOnBackPress = true,
@@ -4298,7 +4329,7 @@ internal fun TraktActivationModal(
         }
     }
 
-    androidx.compose.ui.window.Dialog(
+    com.arflix.tv.ui.theme.MotionDialog(
         onDismissRequest = onDismiss,
         properties = androidx.compose.ui.window.DialogProperties(
             dismissOnBackPress = true,
@@ -4745,6 +4776,7 @@ private fun MdbListConnectDialog(
     var apiKey by remember { mutableStateOf("") }
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,
+        modifier = com.arflix.tv.ui.theme.motionEnterModifier(),
         title = { Text(stringResource(R.string.mdblist_connect_title)) },
         text = {
             Column {
@@ -4805,7 +4837,7 @@ private fun DiscordActivationModal(
         onDismiss()
     }
 
-    androidx.compose.ui.window.Dialog(
+    com.arflix.tv.ui.theme.MotionDialog(
         onDismissRequest = onDismiss,
         properties = androidx.compose.ui.window.DialogProperties(
             dismissOnBackPress = true,
@@ -5788,8 +5820,26 @@ private fun MobileSettingsSubPage(
                         subtitle = stringResource(R.string.clear_playback_cache_desc),
                         value = null,
                         isFocused = false,
-                        showDivider = false,
                         onClick = { viewModel.clearPlaybackCache() }
+                    )
+                    var showStorageOverview by remember { mutableStateOf(false) }
+                    if (showStorageOverview) {
+                        LaunchedEffect(Unit) { viewModel.refreshStorageUsage() }
+                        StorageOverviewDialog(
+                            usage = uiState.storageUsage,
+                            clearing = uiState.storageClearing,
+                            onClear = viewModel::clearStoragePart,
+                            onDismiss = { showStorageOverview = false },
+                        )
+                    }
+                    MobileSettingsRow(
+                        icon = Icons.Default.Storage,
+                        title = stringResource(R.string.storage_overview),
+                        subtitle = stringResource(R.string.storage_overview_desc),
+                        value = null,
+                        isFocused = false,
+                        showDivider = false,
+                        onClick = { showStorageOverview = true }
                     )
                 }
                 MobileSettingsCategory(title = stringResource(R.string.settings_section_controls)) {
@@ -6687,7 +6737,7 @@ private fun UnknownSourcesModal(
     var focusedIndex by remember { mutableIntStateOf(1) }
     val focusRequester = remember { FocusRequester() }
 
-    androidx.compose.ui.window.Dialog(
+    com.arflix.tv.ui.theme.MotionDialog(
         onDismissRequest = onDismiss,
         properties = androidx.compose.ui.window.DialogProperties(
             dismissOnBackPress = true,
@@ -7268,9 +7318,11 @@ private fun tvSettingsFocusedHelp(section: String, focusedIndex: Int): TvSetting
             13, 14, 34, 37 -> TvSettingsHelp(stringResource(R.string.settings_help_trailers), stringResource(R.string.settings_help_trailers_desc))
             SEEK_THUMBNAILS_ROW -> TvSettingsHelp(stringResource(R.string.seek_thumbnails), stringResource(R.string.seek_thumbnails_desc))
             AUTO_SOURCE_FAILOVER_ROW -> TvSettingsHelp(stringResource(R.string.auto_source_failover), stringResource(R.string.auto_source_failover_desc))
+            P2P_TORRENTS_ROW -> TvSettingsHelp(stringResource(R.string.p2p_torrents), stringResource(R.string.p2p_torrents_desc))
             EXTERNAL_PLAYER_ROW -> TvSettingsHelp(stringResource(R.string.external_player), stringResource(R.string.external_player_desc))
             27 -> TvSettingsHelp(stringResource(R.string.volume_boost), stringResource(R.string.settings_help_volume_boost_desc))
             53, 54 -> TvSettingsHelp(stringResource(R.string.playback_cache_size), stringResource(R.string.settings_help_playback_cache_desc))
+            STORAGE_ROW -> TvSettingsHelp(stringResource(R.string.storage_overview), stringResource(R.string.storage_overview_help))
             VOD_BUFFER_ROW -> TvSettingsHelp(stringResource(R.string.playback_buffer_vod), stringResource(R.string.playback_buffer_vod_desc))
             LIVE_BUFFER_ROW -> TvSettingsHelp(stringResource(R.string.playback_buffer_live), stringResource(R.string.playback_buffer_live_desc))
             LIVE_TIMESHIFT_ROW -> TvSettingsHelp(stringResource(R.string.live_timeshift_setting), stringResource(R.string.live_timeshift_setting_desc))
@@ -7445,7 +7497,7 @@ private fun TvGeneralSettingsRows(
     comingUpOnHome: Boolean = false,
     onComingUpOnHomeToggle: (Boolean) -> Unit = {},
     onWatchlistOnHomeToggle: (Boolean) -> Unit = {},
-    trailerDelaySeconds: Int = 1,
+    trailerDelaySeconds: Int = com.arflix.tv.ui.screens.home.DEFAULT_TRAILER_DELAY_SECONDS,
     onTrailerDelayClick: () -> Unit = {},
     guideRowCount: Int = 0,
     onGuideRowCountClick: () -> Unit = {},
@@ -7481,6 +7533,7 @@ private fun TvGeneralSettingsRows(
     onPlaybackCacheSizeClick: () -> Unit = {},
     onClearPlaybackCacheClick: () -> Unit = {},
     onPlaybackCompatibilityClick: () -> Unit = {},
+    onStorageClick: () -> Unit = {},
     showAddonStreamDetails: Boolean = false,
     onShowAddonStreamDetailsToggle: (Boolean) -> Unit = {},
     seekThumbnailsEnabled: Boolean = true,
@@ -7528,6 +7581,12 @@ private fun TvGeneralSettingsRows(
                 55 -> SettingsRecomposeScope { SettingsToggleRow(stringResource(R.string.show_addon_stream_details),
                     stringResource(R.string.show_addon_stream_details_desc), showAddonStreamDetails,
                     focusedIndex == localIndex, onShowAddonStreamDetailsToggle, Modifier.settingsFocusSlot(localIndex)) }
+                P2P_TORRENTS_ROW -> SettingsRecomposeScope {
+                    val p2pEnabled by com.arflix.tv.p2p.P2pSettings.enabled.collectAsState()
+                    SettingsToggleRow(stringResource(R.string.p2p_torrents),
+                        stringResource(R.string.p2p_torrents_desc), p2pEnabled,
+                        focusedIndex == localIndex, { com.arflix.tv.p2p.P2pSettings.setEnabled(it) }, Modifier.settingsFocusSlot(localIndex))
+                }
                 AUTO_SOURCE_FAILOVER_ROW -> SettingsRecomposeScope { SettingsToggleRow(stringResource(R.string.auto_source_failover),
                     stringResource(R.string.auto_source_failover_desc), autoSourceFailover,
                     focusedIndex == localIndex, onAutoSourceFailoverToggle, Modifier.settingsFocusSlot(localIndex)) }
@@ -7762,6 +7821,11 @@ private fun TvGeneralSettingsRows(
                     isFocused = focusedIndex == localIndex,
                     onClick = onClearPlaybackCacheClick,
                     modifier = Modifier.settingsFocusSlot(localIndex)
+                ) }
+                STORAGE_ROW -> SettingsRecomposeScope { SettingsRow(
+                    Icons.Default.Storage, stringResource(R.string.storage_overview),
+                    stringResource(R.string.storage_overview_desc), "",
+                    focusedIndex == localIndex, onStorageClick, Modifier.settingsFocusSlot(localIndex)
                 ) }
                 60 -> SettingsRecomposeScope { SettingsRow(
                     Icons.Default.Settings, stringResource(R.string.playback_compatibility),
@@ -8344,7 +8408,7 @@ private fun AiModelDialog(
         Triple(com.arflix.tv.ui.screens.player.subtitles.SubtitleAiModel.CLAUDE_HAIKU, "Anthropic – Claude Haiku 5.5", stringResource(R.string.ai_claude_model_note))
     )
     BackHandler { onDismiss() }
-    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
+    com.arflix.tv.ui.theme.MotionDialog(onDismissRequest = onDismiss) {
         Box(
             modifier = Modifier
                 .then(
@@ -8428,7 +8492,7 @@ private fun AiApiKeyDialog(
         kotlinx.coroutines.delay(100)
         inputFocusRequester.requestFocus()
     }
-    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
+    com.arflix.tv.ui.theme.MotionDialog(onDismissRequest = onDismiss) {
         Box(
             modifier = Modifier
                 .then(
@@ -8531,7 +8595,7 @@ private fun CustomUserAgentDialog(
         kotlinx.coroutines.delay(100)
         inputFocusRequester.requestFocus()
     }
-    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
+    com.arflix.tv.ui.theme.MotionDialog(onDismissRequest = onDismiss) {
         Box(
             modifier = Modifier
                 .then(
@@ -9437,7 +9501,7 @@ internal fun CatalogDiscoveryModal(
         onSearch()
     }
 
-    androidx.compose.ui.window.Dialog(
+    com.arflix.tv.ui.theme.MotionDialog(
         onDismissRequest = onDismiss,
         properties = androidx.compose.ui.window.DialogProperties(
             dismissOnBackPress = true,
@@ -9772,7 +9836,7 @@ private fun CatalogDiscoveryTextInputDialog(
     onDismiss: () -> Unit
 ) {
     var value by remember(initialValue) { mutableStateOf(initialValue) }
-    androidx.compose.ui.window.Dialog(
+    com.arflix.tv.ui.theme.MotionDialog(
         onDismissRequest = onDismiss,
         properties = androidx.compose.ui.window.DialogProperties(
             dismissOnBackPress = true,
@@ -12369,7 +12433,7 @@ private fun InputModalLegacy(
         }
     }
 
-    androidx.compose.ui.window.Dialog(
+    com.arflix.tv.ui.theme.MotionDialog(
         onDismissRequest = onDismiss,
         properties = androidx.compose.ui.window.DialogProperties(
             dismissOnBackPress = true,
@@ -12773,7 +12837,7 @@ internal fun InputModal(
         }
     }
 
-    androidx.compose.ui.window.Dialog(
+    com.arflix.tv.ui.theme.MotionDialog(
         onDismissRequest = { if (confirmDiscard) confirmDiscard = false else requestClose() },
         properties = androidx.compose.ui.window.DialogProperties(
             dismissOnBackPress = true,
@@ -13354,7 +13418,7 @@ private fun SubtitlePickerModal(
         }
     }
 
-    androidx.compose.ui.window.Dialog(
+    com.arflix.tv.ui.theme.MotionDialog(
         onDismissRequest = onDismiss,
         properties = androidx.compose.ui.window.DialogProperties(
             dismissOnBackPress = true,
@@ -13480,7 +13544,7 @@ private fun UiModeWarningDialog(
     var focusedIndex by remember { mutableIntStateOf(0) } // 0 = Confirm, 1 = Cancel
     val focusRequester = remember { FocusRequester() }
 
-    androidx.compose.ui.window.Dialog(
+    com.arflix.tv.ui.theme.MotionDialog(
         onDismissRequest = onDismiss,
         properties = androidx.compose.ui.window.DialogProperties(
             dismissOnBackPress = true,
@@ -14603,7 +14667,7 @@ private fun CatalogPackImportDialog(
     var focusedIndex by remember(pendingPack) { mutableIntStateOf(0) } // 0 = Confirm, 1 = Cancel/Dismiss
     val isTouchDevice = LocalDeviceType.current.isTouchDevice()
 
-    androidx.compose.ui.window.Dialog(
+    com.arflix.tv.ui.theme.MotionDialog(
         onDismissRequest = onDismiss,
         properties = androidx.compose.ui.window.DialogProperties(
             dismissOnBackPress = true,
@@ -14844,7 +14908,7 @@ private fun CatalogPackDeleteConfirmDialog(
     var focusedIndex by remember { mutableIntStateOf(0) } // 0 = Confirm, 1 = Cancel
     val isTouchDevice = LocalDeviceType.current.isTouchDevice()
 
-    androidx.compose.ui.window.Dialog(
+    com.arflix.tv.ui.theme.MotionDialog(
         onDismissRequest = onDismiss,
         properties = androidx.compose.ui.window.DialogProperties(
             dismissOnBackPress = true,
@@ -15025,7 +15089,7 @@ private fun YouTubeCollectionModal(
         focusedAction = (focusedAction + if (towardsLast) 1 else -1).coerceIn(VIDEO_ACTION_UP, VIDEO_ACTION_REMOVE)
     }
 
-    androidx.compose.ui.window.Dialog(
+    com.arflix.tv.ui.theme.MotionDialog(
         onDismissRequest = onDismiss,
         properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
     ) {

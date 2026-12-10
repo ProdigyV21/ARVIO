@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.foundation.gestures.BringIntoViewSpec
@@ -77,7 +78,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
-import androidx.compose.ui.window.Dialog
+import com.arflix.tv.ui.theme.MotionDialog as Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -211,12 +212,22 @@ fun WatchlistScreen(
         }
     }
     var focusedPreviewKey by rememberSaveable(currentProfile?.id, sourceKey) { mutableStateOf<String?>(null) }
-    val touchPreviewIndex by remember(grid) { derivedStateOf { (grid.firstVisibleItemIndex - 1).coerceAtLeast(0) } }
-    val previewCandidate = if (touch) items.getOrNull(touchPreviewIndex.coerceAtMost(items.lastIndex.coerceAtLeast(0)))
+    // Phones show the spotlight only above the first row, so it always previews the first title;
+    // following the scroll position fetched details for every row while the spotlight was off screen.
+    val previewCandidate = if (touch) items.firstOrNull()
         else items.firstOrNull { libraryPreviewKey(it) == focusedPreviewKey } ?: items.firstOrNull()
     var readyPreview by remember(currentProfile?.id, sourceKey) { mutableStateOf<LibraryPreview?>(null) }
     val activePreview = readyPreview ?: previewCandidate?.let { LibraryPreview(it) }
     val previewItem = activePreview?.item
+    // One catalog identity for the spotlight and the backdrop behind the whole page.
+    val previewCatalog = remember(sourceKey, state.selectedSource.title, scopeSources, selectedId) {
+        CatalogConfig(sourceKey, scopeSources.firstOrNull { it.id == selectedId }?.title
+            ?: state.selectedSource.title, CatalogSourceType.PREINSTALLED)
+    }
+    // TV: remember the card that opened Details, so Back lands on it instead of nowhere.
+    var lastFocusedIndex by rememberSaveable(sourceKey) { mutableStateOf<Int?>(null) }
+    var returningFromDetails by rememberSaveable { mutableStateOf(false) }
+    val lastCardFocus = remember(sourceKey) { FocusRequester() }
     LaunchedEffect(currentProfile?.id, sourceKey, previewCandidate?.let(::libraryPreviewKey), calendarMode, collections) {
         if (!calendarMode && !collections) {
             val item = previewCandidate
@@ -259,8 +270,21 @@ fun WatchlistScreen(
         search = false
     }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    DisposableEffect(lifecycle, viewModel) {
-        val observer = LifecycleEventObserver { _, event -> if(event == Lifecycle.Event.ON_RESUME) viewModel.refreshAfterResume() }
+    DisposableEffect(lifecycle, viewModel, grid) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event != Lifecycle.Event.ON_RESUME) return@LifecycleEventObserver
+            viewModel.refreshAfterResume()
+            val index = lastFocusedIndex
+            if (!touch && returningFromDetails && index != null) {
+                returningFromDetails = false
+                scrollScope.launch {
+                    val columns = (grid.layoutInfo.maxSpan).coerceAtLeast(1)
+                    if (index < grid.layoutInfo.totalItemsCount) grid.scrollToItem(index / columns * columns)
+                    withFrameNanos { }
+                    runCatching { lastCardFocus.requestFocus() }
+                }
+            }
+        }
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer) }
     }
@@ -287,6 +311,11 @@ fun WatchlistScreen(
         }
     }
     BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black).testTag("oled-library")) {
+        // TV: the focused title's artwork runs edge to edge behind the top bar, tabs and grid,
+        // so the page reads as one surface instead of a header, a side column and a grid box.
+        if (!touch && !calendarMode && !collections && items.isNotEmpty()) {
+            CollectionBackdrop(previewCatalog, previewItem, false, maxHeight * 0.8f, background = Color.Black)
+        }
         val compact = touch && (maxWidth < 700.dp || maxHeight < 500.dp)
         // Phone in landscape: the side rail already carries the profile, so drop the big header.
         val landscapeTouch = touch && maxHeight < 500.dp && maxWidth > maxHeight
@@ -346,16 +375,24 @@ fun WatchlistScreen(
                 .padding(bottom = if(compact) 10.dp else 6.dp), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 8.dp)) {
                 LibrarySection.entries.forEachIndexed { index, entry ->
-                    OledControl(tr(entry.label), selected = section == entry,
-                        modifier = (if(index == 0) Modifier.focusRequester(firstTab).onGloballyPositioned {
+                    val tabModifier = (if(index == 0) Modifier.focusRequester(firstTab).onGloballyPositioned {
                             if(!touch && !initialFocusPlaced) { initialFocusPlaced = true; firstTab.requestFocus() }
-                        } else if (entry == LibrarySection.CALENDAR) Modifier.focusRequester(calendarTab) else Modifier), compact = compact,
+                        } else if (entry == LibrarySection.CALENDAR) Modifier.focusRequester(calendarTab) else Modifier)
+                    if (compact) OledControl(tr(entry.label), selected = section == entry,
+                        modifier = tabModifier, compact = true, onClick = { selectSection(entry) })
+                    else LibraryTab(tr(entry.label), selected = section == entry, modifier = tabModifier,
                         onClick = { selectSection(entry) })
                 }
                 if (!compact && !calendarMode) {
                     Spacer(Modifier.weight(1f))
                     val serverTotal = servers.totalCount.takeIf { serverMode && mediaFilter == null }
-                    Text(if(collections) "${scopeSources.size} ${tr("lists")}" else "${serverTotal ?: items.size}${if(serverTotal == null && hasMore) "+" else ""} ${tr("titles")}", color = Color.LightGray, fontSize = 13.sp)
+                    val shownCount = if (collections) scopeSources.size else serverTotal ?: items.size
+                    Text(if(collections) "$shownCount ${tr(if (shownCount == 1) "list" else "lists")}"
+                        else "$shownCount${if(serverTotal == null && hasMore) "+" else ""} ${tr(if (shownCount == 1 && !hasMore) "title" else "titles")}",
+                        color = Color.LightGray, fontSize = 13.sp)
+                    // An active search is visible and clearable, not only implied by a lower count.
+                    if (query.isNotEmpty()) OledControl("\"$query\"", selected = true, trailingIcon = Icons.Default.Close,
+                        trailingIconDescription = tr("Clear search"), modifier = Modifier.widthIn(max = 220.dp), onClick = { query = "" })
                     OledControl("⌕", onClick = { sourcesOpen = false; filters = false; search = true })
                     if(collections) OledControl("+ " + tr("New list"), onClick = { onNavigateToSettings("catalogs") })
                     OledControl(tr("Filters"), modifier = Modifier.focusRequester(filterButton), onClick = { sourcesOpen = false; filters = true })
@@ -451,12 +488,13 @@ fun WatchlistScreen(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        if (!collections) OledControl(
-                            label = scopeSources.firstOrNull { it.id == selectedId }?.title?.let { tr(it) } ?: tr("Choose library"),
-                            modifier = Modifier.weight(1f).testTag("library-source-picker"),
-                            compact = true,
-                            trailingIcon = Icons.Outlined.KeyboardArrowDown,
-                            onClick = { sourcesOpen = true }
+                        if (!collections && scopeSources.size > 1) LibrarySourceChips(
+                            scopeSources, selectedId, ::selectSource,
+                            modifier = Modifier.weight(1f).testTag("library-source-picker")
+                        ) else if (!collections) Text(
+                            "${items.size}${if (hasMore) "+" else ""} ${tr(if (items.size == 1 && !hasMore) "title" else "titles")}",
+                            color = Color.LightGray, fontSize = 13.sp,
+                            modifier = Modifier.weight(1f).padding(start = 4.dp).testTag("library-source-picker")
                         ) else OledControl(
                             "+ " + tr("New list"),
                             modifier = Modifier.weight(1f),
@@ -496,18 +534,16 @@ fun WatchlistScreen(
                 OledControl("‹ ${tr("My lists")}", onClick = { openedList = null })
                 Text(tr(state.selectedSource.title), color = Color.White, fontSize = 15.sp, modifier = Modifier.padding(start = 12.dp))
             }
+            if (!compact && !collections && openedList == null && (scopeSources.size > 1 || (serverMode && scopeSources.isNotEmpty()))) {
+                LibrarySourceChips(scopeSources, selectedId, ::selectSource,
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
+                    onConnect = if (serverMode) ({ onNavigateToSettings("home_server") }) else null)
+            }
             Row(Modifier.weight(1f).then(sectionMotion), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                if (!compact && !collections && openedList == null) {
-                    OledSources(scopeSources, selectedId, Modifier.width(sideWidth), ::selectSource, onNavigateToSettings)
-                }
                 BoxWithConstraints(Modifier.weight(1f).fillMaxHeight()) {
                     val columns = libraryColumns(maxWidth.value.toInt(), poster, collections)
                     val width = (maxWidth - 12.dp * (columns - 1)) / columns
                     if (serverMode) LibraryArtworkPrefetch(grid, items, width - 12.dp, columns, poster)
-                    val previewCatalog = remember(sourceKey, state.selectedSource.title, scopeSources, selectedId) {
-                        CatalogConfig(sourceKey, scopeSources.firstOrNull { it.id == selectedId }?.title
-                            ?: state.selectedSource.title, CatalogSourceType.PREINSTALLED)
-                    }
                     val spotlightItem = previewItem
                     val compactSpotlight = compact || maxHeight < 440.dp
                     // Landscape phones are too short for the spotlight; the grid gets the room.
@@ -521,7 +557,7 @@ fun WatchlistScreen(
                         else if (grid.firstVisibleItemIndex > 0) 0f
                         else (1f - grid.firstVisibleItemScrollOffset / (backdropHeightPx * 0.75f)).coerceIn(0f, 1f)
                     } }
-                    if (showSpotlight) Box(Modifier.graphicsLayer {
+                    if (showSpotlight && touch) Box(Modifier.graphicsLayer {
                         alpha = backdropAlpha
                         translationY = if (touch) -grid.firstVisibleItemScrollOffset * 0.35f * (if (grid.firstVisibleItemIndex == 0) 1f else 0f) else 0f
                     }) {
@@ -682,7 +718,7 @@ fun WatchlistScreen(
                         }
                     } else if (items.isEmpty()) {
                         Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
-                            val disconnected = touch && serverMode && scopeSources.isEmpty() && error == null
+                            val disconnected = serverMode && scopeSources.isEmpty() && error == null
                             OledMessage(if (disconnected) stringResource(R.string.mobile_server_disconnected) else if(error != null) tr("Library unavailable") else tr("No titles found"),
                                 if (disconnected) stringResource(R.string.mobile_server_disconnected_hint) else error ?: tr("Choose a source or add titles to your watchlist."))
                             if (disconnected) OledControl(stringResource(R.string.mobile_connect_server), onClick = { onNavigateToSettings("home_server") })
@@ -692,6 +728,9 @@ fun WatchlistScreen(
                         modifier = Modifier.fillMaxSize().arvioDpadFocusGroup(enableFocusRestorer = false)
                             .clipToBounds()
                             .then(if (touch) Modifier.mobileTopFadeEdge(grid) else Modifier)
+                            .then(if (touch) Modifier else Modifier.onFocusChanged { focus ->
+                                if (!focus.hasFocus) scrollScope.launch { snapLibraryGridToRow(grid, columns) }
+                            })
                             .testTag("library-grid"),
                         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(18.dp),
                         contentPadding = PaddingValues(top = 8.dp, bottom = bottomPadding)) {
@@ -703,12 +742,13 @@ fun WatchlistScreen(
                         }
                         itemsIndexed(items, key = { index, item -> watchlistItemKey(item, index) }, contentType = { _, _ -> "WatchlistScreen.items" }) { index, item ->
                             LaunchedEffect(watchlistLogoKey(item), poster) { if(!poster) viewModel.ensureLogo(item) }
-                            Box(Modifier.padding(6.dp).testTag("library-card-frame-$index")) {
+                            Box(Modifier.then(if (!touch && index == lastFocusedIndex) Modifier.focusRequester(lastCardFocus) else Modifier)
+                                .padding(6.dp).testTag("library-card-frame-$index")) {
                             MediaCard(item, width = width - 12.dp, isLandscape = !poster, logoImageUrl = logos[watchlistLogoKey(item)],
                                 focusedScale = 1.025f, titleMaxLines = 1, showTitle = true,
                                 modifier = Modifier.testTag("library-card-$index"),
-                                onFocused = { focusedPreviewKey = libraryPreviewKey(item); viewModel.saveFocusState(0, index); revealCard(index, columns) },
-                                onClick = { onNavigateToDetails(item.mediaType, item.id) },
+                                onFocused = { if (!search && !filters && !sourcesOpen) { focusedPreviewKey = libraryPreviewKey(item); lastFocusedIndex = index; viewModel.saveFocusState(0, index); revealCard(index, columns) } },
+                                onClick = { returningFromDetails = !touch; onNavigateToDetails(item.mediaType, item.id) },
                                 onLongClick = if(state.selectedSourceId == WatchlistSourceItem.MyWatchlist.id && !serverMode) ({
                                     if (touch) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                     viewModel.removeFromWatchlist(item)
@@ -807,6 +847,77 @@ fun WatchlistScreen(
             }
         }
     }
+}
+
+/** TV section tab: plain text on the page, an accent bar marks the open section, the accent fill marks focus. */
+@Composable
+private fun LibraryTab(label: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    var focused by remember { mutableStateOf(false) }
+    val accent = resolveAccentColor(Color.White)
+    val ink = when {
+        focused -> if (accent.luminance() > .4f) Color.Black else Color.White
+        selected -> Color.White
+        else -> Color.White.copy(alpha = 0.6f)
+    }
+    Column(
+        modifier
+            .onFocusChanged { focused = it.isFocused }
+            .clip(RoundedCornerShape(8.dp))
+            .background(if (focused) accent else Color.Transparent)
+            .clickable(onClick = onClick)
+            .padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(label, color = ink, fontSize = 17.sp, maxLines = 1,
+            fontWeight = if (selected || focused) FontWeight.SemiBold else FontWeight.Medium)
+        Box(Modifier.padding(top = 5.dp).width(20.dp).height(3.dp).clip(CircleShape)
+            .background(if (selected && !focused) accent else Color.Transparent))
+    }
+}
+
+/** Sources of the open section as one scrolling chip row, in place of a side column or a dropdown. */
+@Composable
+private fun LibrarySourceChips(
+    sources: List<WatchlistSourceItem>,
+    selectedId: String,
+    select: (WatchlistSourceItem) -> Unit,
+    modifier: Modifier = Modifier,
+    onConnect: (() -> Unit)? = null
+) {
+    LazyRow(modifier.testTag("library-sources"), horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        items(sources, key = { it.id }, contentType = { "LibrarySourceChip" }) { source ->
+            val provider = (source as? WatchlistSourceItem.TrackerList)?.subtitle
+            OledControl(
+                label = if (provider.isNullOrBlank()) tr(source.title) else "$provider · ${tr(source.title)}",
+                selected = source.id == selectedId,
+                compact = true,
+                icon = (source as? WatchlistSourceItem.HomeServer)?.let {
+                    if (it.candidate.collectionType.contains("movie", true)) Icons.Outlined.Movie else Icons.Outlined.Tv
+                },
+                modifier = Modifier.testTag("library-source-${source.id}"),
+                onClick = { select(source) }
+            )
+        }
+        if (onConnect != null) item("connect", contentType = "LibrarySourceConnect") {
+            OledControl("+ ${tr("Connect server")}", compact = true, onClick = onConnect)
+        }
+    }
+}
+
+/** Leaves the TV grid on a whole row, so no half-cut row hides under the spotlight. */
+internal suspend fun snapLibraryGridToRow(grid: LazyGridState, columns: Int) {
+    val offset = grid.firstVisibleItemScrollOffset
+    if (offset == 0 || columns <= 0) return
+    val first = grid.layoutInfo.visibleItemsInfo.firstOrNull() ?: return
+    val rowStart = grid.firstVisibleItemIndex / columns * columns
+    val target = libraryGridSnapTarget(rowStart, columns, offset, first.size.height, grid.layoutInfo.totalItemsCount)
+    grid.scrollToItem(target)
+}
+
+internal fun libraryGridSnapTarget(rowStart: Int, columns: Int, offset: Int, rowHeight: Int, total: Int): Int {
+    val next = if (offset * 2 > rowHeight) rowStart + columns else rowStart
+    return next.coerceIn(0, (total - 1).coerceAtLeast(0))
 }
 
 @Composable

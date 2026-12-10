@@ -119,7 +119,7 @@ internal class IptvHlsExtractorFactory(
             extractorFlags,
             parserFactory,
             timestampAdjuster,
-            DefaultTsPayloadReaderFactory(flags, captionFormats),
+            IptvTsPayloadReaderFactory(flags, DefaultTsPayloadReaderFactory(flags, captionFormats)),
             IptvTsExtractor.DEFAULT_TIMESTAMP_SEARCH_BYTES,
         )
     }

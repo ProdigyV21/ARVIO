@@ -46,34 +46,35 @@ class HomeFocusStateTest {
     }
 
     @Test fun viewAllSurvivesPagingShrinkingAndSavedState() {
-        val more = mapOf("row" to true)
-        val initial = listOf(row(1, 2, 3))
+        // "View all" ends a complete row of 15+ titles; a row that still loads has none.
+        val initial = listOf(row(*(1..15).toList().toIntArray()))
         val state = HomeFocusState().apply {
-            reconcile(initial, more)
-            currentItemIndex = 3
+            reconcile(initial)
+            currentItemIndex = 15
             recordSelection(initial)
         }
         val saved = with(HomeFocusState.Saver) { SaverScope { true }.save(state)!! }
         val restored = HomeFocusState.Saver.restore(saved)!!
-        restored.reconcile(listOf(row(1)), more)
-        assertEquals(1, restored.currentItemIndex)
-        restored.reconcile(listOf(row(1, 2, 3, 4, 5)), more)
-        assertEquals(5, restored.currentItemIndex)
-        assertEquals(2, restored.restoredItemIndex(row(1, 2), 5))
+        restored.reconcile(listOf(row(1)))
+        assertEquals(0, restored.currentItemIndex)
+        restored.reconcile(listOf(row(*(1..20).toList().toIntArray())))
+        assertEquals(20, restored.currentItemIndex)
+        assertEquals(16, restored.restoredItemIndex(row(*(1..16).toList().toIntArray()), 5))
     }
 
     @Test fun viewAllDisappearingDoesNotEraseAnchorButUserNavigationDoes() {
         val more = mapOf("row" to true)
-        val rows = listOf(row(1, 2, 3))
+        val rows = listOf(row(*(1..15).toList().toIntArray()))
         val state = HomeFocusState().apply {
-            reconcile(rows, more)
-            currentItemIndex = 3
+            reconcile(rows)
+            currentItemIndex = 15
             recordSelection(rows)
         }
-        state.reconcile(rows, emptyMap())
-        assertEquals(2, state.currentItemIndex)
+        // The row reports more titles again: it keeps loading, so "View all" goes away for now.
         state.reconcile(rows, more)
-        assertEquals(3, state.currentItemIndex)
+        assertEquals(14, state.currentItemIndex)
+        state.reconcile(rows, emptyMap())
+        assertEquals(15, state.currentItemIndex)
         state.currentItemIndex = 1
         state.recordSelection(rows)
         state.reconcile(listOf(row(3, 2, 1, 4)), more)
@@ -89,7 +90,17 @@ class HomeFocusStateTest {
         assertFalse(homeRowSupportsViewAll(titles.copy(id = "collection_row_franchise"), true))
         assertFalse(homeRowSupportsViewAll(row(1).copy(items = listOf(row(1).items[0].copy(status = "iptv:1"))), true))
         val mixed = row(1, 2).let { it.copy(items = it.items + it.items[0].copy(isPlaceholder = true)) }
-        assertEquals(2, homeRowViewAllIndex(mixed, true))
+        assertEquals(-1, homeRowViewAllIndex(mixed, false))
+        assertEquals(15, homeRowViewAllIndex(titles.copy(items = titles.items + titles.items[0].copy(isPlaceholder = true)), false))
+    }
+
+    @Test fun railThatStillLoadsHasNoViewAllUntilItsCap() {
+        // A rail keeps loading titles as it is scrolled, so "View all" would only move away.
+        assertFalse(homeRowSupportsViewAll(row(*(1..60).toList().toIntArray()), true))
+        assertEquals(-1, homeRowViewAllIndex(row(*(1..120).toList().toIntArray()), true))
+        val capped = row(*(1..HOME_RAIL_MAX_ITEMS).toList().toIntArray())
+        assertTrue(homeRowSupportsViewAll(capped, true))
+        assertEquals(HOME_RAIL_MAX_ITEMS, homeRowViewAllIndex(capped, true))
     }
 
     private fun row(vararg ids: Int) = Category("row", "Row", ids.map { MediaItem(it, "Title $it", mediaType = MediaType.MOVIE) })

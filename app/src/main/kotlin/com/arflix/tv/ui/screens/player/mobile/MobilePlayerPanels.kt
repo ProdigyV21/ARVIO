@@ -2038,6 +2038,7 @@ private fun ExactDelayInputDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        modifier = com.arflix.tv.ui.theme.motionEnterModifier(),
         containerColor = Color(0xFF161A26),
         title = {
             Text(

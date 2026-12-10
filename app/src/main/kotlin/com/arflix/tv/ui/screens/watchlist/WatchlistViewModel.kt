@@ -255,6 +255,9 @@ class WatchlistViewModel @Inject constructor(
     private var libraryRequestId = 0
 
     private val sourceItemsCache = linkedMapOf<String, List<MediaItem>>()
+    // Declared before the init blocks: the first load records its refresh time during init.
+    /** Monotonic time (ms) of the last network refresh per source, to skip refreshes on every ON_RESUME. */
+    private val lastSourceRefreshAt = mutableMapOf<String, Long>()
     private val sourcePageStates = mutableMapOf<String, SourcePageState>()
     /** Bumped to rebuild the tracker lists, e.g. once an unreachable MDBList answers again. */
     private val trackerListsReload = MutableStateFlow(0)
@@ -809,6 +812,7 @@ class WatchlistViewModel @Inject constructor(
         val activeSource = _uiState.value.selectedSource
         val cacheKey = activeSource.id
         val cached = sourceItemsCache[cacheKey]
+        if (forceRefresh || cached == null) markSourceRefreshed(cacheKey)
         if (forceRefresh) {
             sourceLoadMoreJob?.cancel()
             sourcePageStates[cacheKey] = sourcePageStates[cacheKey]?.copy(isLoadingMore = false)
@@ -1210,6 +1214,7 @@ class WatchlistViewModel @Inject constructor(
 
     private fun loadWatchlistInstant() {
         sourceLoadJob = viewModelScope.launch {
+            markSourceRefreshed(WatchlistSourceItem.MyWatchlist.id)
             val initialLocalItems = watchlistRepository.getLocalWatchlistItems().watchlistDisplayOrder().enrichWithPlaybackProgress()
             if (initialLocalItems.isNotEmpty()) {
                 sourceItemsCache[WatchlistSourceItem.MyWatchlist.id] = initialLocalItems
@@ -1396,9 +1401,21 @@ class WatchlistViewModel @Inject constructor(
         }
     }
 
+
+    private fun markSourceRefreshed(sourceId: String) {
+        lastSourceRefreshAt[sourceId] = (System.nanoTime() / 1_000_000L)
+    }
+
     fun refreshAfterResume() {
         if (!initialLoadComplete) return
-        if (_uiState.value.selectedSourceId != WatchlistSourceItem.MyWatchlist.id) {
+        val sourceId = _uiState.value.selectedSourceId
+        // ON_RESUME fires after every Details visit. Local watchlist edits already arrive
+        // through the repository flow, so a network refresh is only worth it now and then.
+        if (!libraryResumeRefreshDue(lastSourceRefreshAt[sourceId], (System.nanoTime() / 1_000_000L))) return
+        markSourceRefreshed(sourceId)
+        if (sourceId != WatchlistSourceItem.MyWatchlist.id) {
+            // With more than one page loaded, a page-one reload would drop the rest and jump the grid.
+            if ((sourceItemsCache[sourceId]?.size ?: 0) > LIBRARY_PAGE_SIZE) return
             loadActiveSourceItems(forceRefresh = true)
         } else {
             viewModelScope.launch {
@@ -1584,3 +1601,9 @@ class WatchlistViewModel @Inject constructor(
         )
     }
 }
+
+/** A source refreshes on resume only when its last network refresh is older than this. */
+internal const val LIBRARY_RESUME_REFRESH_INTERVAL_MS = 5 * 60_000L
+
+internal fun libraryResumeRefreshDue(lastRefreshAt: Long?, now: Long): Boolean =
+    lastRefreshAt == null || now - lastRefreshAt >= LIBRARY_RESUME_REFRESH_INTERVAL_MS

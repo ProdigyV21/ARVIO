@@ -31,7 +31,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
+import com.arflix.tv.ui.theme.MotionDialog as Dialog
 import com.arflix.tv.R
 import com.arflix.tv.ui.screens.player.PlaybackCompatibility
 import com.arflix.tv.ui.screens.player.PlaybackFormatCheck

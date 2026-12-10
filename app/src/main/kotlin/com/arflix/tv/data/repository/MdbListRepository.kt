@@ -5,6 +5,7 @@ import com.arflix.tv.data.api.MdbDeviceAuthorizationResponse
 import com.arflix.tv.data.api.MdbEpisodeInfo
 import com.arflix.tv.data.api.MdbIds
 import com.arflix.tv.data.api.MdbIdsItem
+import com.arflix.tv.data.api.MdbLastActivities
 import com.arflix.tv.data.api.MdbListApi
 import com.arflix.tv.data.api.MdbMovieInfo
 import com.arflix.tv.data.api.MdbPlaybackItem
@@ -112,7 +113,8 @@ class MdbListRepository @Inject constructor(
     private val api: MdbListApi,
     private val store: SyncProviderStore,
     private val profileManager: ProfileManager,
-    private val invalidationBus: CloudSyncInvalidationBus = CloudSyncInvalidationBus()
+    private val invalidationBus: CloudSyncInvalidationBus = CloudSyncInvalidationBus(),
+    @dagger.hilt.android.qualifiers.ApplicationContext private val appContext: Context? = null
 ) {
     private val TAG = "MdbListRepository"
     private data class RatingsCacheEntry(val storedAt: Long, val ratings: List<MdbExternalRating>)
@@ -336,6 +338,8 @@ class MdbListRepository @Inject constructor(
     /** Disconnects MDBList by clearing both OAuth tokens and legacy API keys. */
     suspend fun disconnect(profileId: String? = null) {
         val targetProfile = profileId ?: profileManager.getProfileIdSync()
+        playbackSnapshot = null
+        forgetWatchHistory(targetProfile)
         store.clearAllMdbListCredentials(targetProfile)
         store.onProviderDisconnected(com.arflix.tv.data.repository.sync.SyncProvider.MDBLIST, targetProfile)
     }
@@ -427,6 +431,15 @@ class MdbListRepository @Inject constructor(
         this?.takeUnless { it.isJsonNull }?.runCatching { asString.toDoubleOrNull() }?.getOrNull()
 
     private companion object {
+        /** A second read this soon after a confirmed answer (Home, then the launcher row) reuses it. */
+        const val PLAYBACK_REUSE_MS = 60_000L
+        /** Unchanged activity marks are trusted this long; after that the list is read again anyway. */
+        const val PLAYBACK_MAX_AGE_MS = 10 * 60_000L
+        /** The whole watch history is read again after this even when the watched marks stand. */
+        const val WATCH_HISTORY_MAX_AGE_MS = 24 * 60 * 60_000L
+        const val MAX_WATCH_HISTORY_FILE_BYTES = 8_000_000L
+        /** Marks read by the paused-sessions check this recently also serve the watch-history check. */
+        const val ACTIVITY_MARKS_SHARE_MS = 5_000L
         const val RENEWAL_REFUSALS_BEFORE_RECONNECT = 3
         const val RATINGS_CACHE_TTL_MS = 12 * 60 * 60 * 1000L
         val RATING_SOURCE_ORDER = listOf(
@@ -659,6 +672,9 @@ class MdbListRepository @Inject constructor(
             )
         }
         try {
+            playbackSnapshot = null
+            // A stop past the threshold marks the episode watched.
+            if (action == "stop") invalidateWatchHistory()
             executeWithAuth { authHeader, apiKey ->
                 api.scrobble(action = action, authHeader = authHeader, apiKey = apiKey, body = body)
             }
@@ -683,6 +699,7 @@ class MdbListRepository @Inject constructor(
                 )
             }
             try {
+                playbackSnapshot = null
                 executeWithAuth { authHeader, apiKey ->
                     api.scrobbleClear(authHeader = authHeader, apiKey = apiKey, body = body)
                 }
@@ -741,6 +758,9 @@ class MdbListRepository @Inject constructor(
 
     private suspend fun watchedCall(block: suspend (authHeader: String?, apiKey: String?) -> Any): Boolean = withContext(Dispatchers.IO) {
         try {
+            // Finishing a title drops its paused session; the next read must not reuse the old list.
+            playbackSnapshot = null
+            invalidateWatchHistory()
             val result = executeWithAuth { authHeader, apiKey ->
                 block(authHeader, apiKey)
             }
@@ -754,32 +774,164 @@ class MdbListRepository @Inject constructor(
 
     // ===== Watched reads =====
 
+    /**
+     * The account's watch history: watched movies, and the watched episodes of each show.
+     * Watched badges and next episodes both come from it, so it is read once and shared, and
+     * read again only when MDBList's watched marks moved (or after [WATCH_HISTORY_MAX_AGE_MS]).
+     * Never from the HTTP cache: its fifteen minutes kept a show on the episode just finished.
+     * It is also kept on disk, so a launch confirms it with one `sync/last_activities` request
+     * instead of reading the whole history three times (badges, then next episodes).
+     */
+    private class WatchHistory(
+        val profileId: String,
+        val marks: String?,
+        val readAtMs: Long,
+        /** [watchHistoryGeneration] when the read started; a later change on this device voids it. */
+        val generation: Long,
+        val movies: Set<Int>,
+        val shows: List<MdbShowWatchedProgress>
+    ) {
+        val episodes: Set<String> by lazy {
+            shows.flatMapTo(hashSetOf()) { show ->
+                show.watchedBySeason.flatMap { (season, numbers) ->
+                    numbers.map { number -> "show_tmdb:${show.showTmdbId}:$season:$number" }
+                }
+            }
+        }
+    }
+
+    /** [WatchHistory] as written to disk; Gson leaves missing fields null, so all are checked. */
+    private class SavedWatchHistory(
+        val profileId: String?,
+        val marks: String?,
+        val readAtMs: Long,
+        val movies: List<Int>?,
+        val shows: List<MdbShowWatchedProgress>?
+    )
+
+    @Volatile private var watchHistory: WatchHistory? = null
+    private val watchHistoryGeneration = java.util.concurrent.atomic.AtomicLong(0L)
+    private val watchHistoryMutex = Mutex()
+    private val gson = com.google.gson.Gson()
+
+    /** The history may have changed here (a finished episode, a mark): the kept copy is not trusted. */
+    private fun invalidateWatchHistory() {
+        watchHistoryGeneration.incrementAndGet()
+    }
+
+    private suspend fun watchHistory(targetProfile: String): WatchHistory = watchHistoryMutex.withLock {
+        val generation = watchHistoryGeneration.get()
+        val marks = readActivityMarks(targetProfile, maxAgeMs = ACTIVITY_MARKS_SHARE_MS)?.let(::watchedMarks)
+        val saved = watchHistory?.takeIf { it.profileId == targetProfile } ?: loadWatchHistory(targetProfile)
+        if (saved != null && saved.generation == generation && marks != null && marks == saved.marks &&
+            clock() - saved.readAtMs in 0 until WATCH_HISTORY_MAX_AGE_MS
+        ) {
+            if (profileManager.getProfileIdSync() == targetProfile) watchHistory = saved
+            return@withLock saved
+        }
+        val read = readWatchHistory(targetProfile, marks, generation)
+        if (profileManager.getProfileIdSync() == targetProfile) {
+            watchHistory = read
+            saveWatchHistory(read)
+        }
+        read
+    }
+
+    /** The marks that move when anything is watched, marked or unmarked; null if none are set. */
+    private fun watchedMarks(marks: MdbLastActivities): String? =
+        listOf(marks.watchedAt, marks.episodeWatchedAt, marks.seasonWatchedAt, marks.journalAt)
+            .joinToString("|") { it.orEmpty() }
+            .takeIf { it.any { char -> char != '|' } }
+
+    private suspend fun readWatchHistory(targetProfile: String, marks: String?, generation: Long): WatchHistory {
+        class Acc(var title: String, var year: String) {
+            val eps = mutableMapOf<Int, MutableSet<Int>>()
+            var lastMs = 0L
+        }
+        val movies = mutableSetOf<Int>()
+        val byShow = mutableMapOf<Int, Acc>()
+        var offset = 0
+        val limit = 1000
+        while (true) {
+            val resp = executeWithAuth(targetProfile) { authHeader, apiKey ->
+                api.getWatched(authHeader = authHeader, apiKey = apiKey, limit = limit, offset = offset, cacheControl = "no-cache")
+            } ?: break
+            resp.movies?.forEach { row -> row.movie?.ids?.tmdb?.let(movies::add) }
+            resp.episodes?.forEach { row ->
+                val ep = row.episode ?: return@forEach
+                val showTmdb = ep.show?.ids?.tmdb ?: return@forEach
+                val s = ep.season ?: return@forEach
+                val e = ep.number ?: return@forEach
+                val acc = byShow.getOrPut(showTmdb) {
+                    Acc(ep.show?.title.orEmpty(), ep.show?.year?.toString().orEmpty())
+                }
+                if (acc.title.isBlank()) ep.show?.title?.let { acc.title = it }
+                acc.eps.getOrPut(s) { mutableSetOf() }.add(e)
+                val ts = parseIsoMillis(row.lastWatchedAt)
+                if (ts > acc.lastMs) acc.lastMs = ts
+            }
+            if (resp.pagination?.hasMore != true) break
+            offset += limit
+        }
+        val shows = byShow.map { (id, acc) ->
+            MdbShowWatchedProgress(
+                showTmdbId = id,
+                title = acc.title,
+                year = acc.year,
+                watchedBySeason = acc.eps.mapValues { it.value.toSet() },
+                lastWatchedAtMs = acc.lastMs
+            )
+        }
+        return WatchHistory(targetProfile, marks, clock(), generation, movies, shows)
+    }
+
+    private fun watchHistoryFile(profileId: String): java.io.File? {
+        val dir = appContext?.filesDir ?: return null
+        val safeProfile = profileId.replace(Regex("[^A-Za-z0-9_-]"), "_")
+        return java.io.File(dir, "mdblist_watch_history_v1_$safeProfile.json")
+    }
+
+    /** The copy kept on disk; it counts as read before anything changed on this device since launch. */
+    private fun loadWatchHistory(profileId: String): WatchHistory? = runCatching {
+        val file = watchHistoryFile(profileId)?.takeIf { it.exists() && it.length() <= MAX_WATCH_HISTORY_FILE_BYTES }
+            ?: return null
+        val saved = gson.fromJson(file.readText(), SavedWatchHistory::class.java) ?: return null
+        @Suppress("SENSELESS_COMPARISON")
+        val shows = saved.shows?.filter { show ->
+            show != null && show.showTmdbId > 0 && show.watchedBySeason != null &&
+                show.title != null && show.year != null
+        } ?: return null
+        if (saved.profileId != profileId || saved.readAtMs <= 0L || saved.movies == null) return null
+        WatchHistory(profileId, saved.marks, saved.readAtMs, 0L, saved.movies.toSet(), shows)
+    }.getOrNull()
+
+    private fun saveWatchHistory(history: WatchHistory) {
+        val file = watchHistoryFile(history.profileId) ?: return
+        runCatching {
+            val json = gson.toJson(
+                SavedWatchHistory(history.profileId, history.marks, history.readAtMs, history.movies.toList(), history.shows)
+            )
+            val temporary = java.io.File(file.parentFile, "${file.name}.tmp")
+            temporary.writeText(json)
+            if (!temporary.renameTo(file)) {
+                temporary.copyTo(file, overwrite = true)
+                temporary.delete()
+            }
+        }
+    }
+
+    private fun forgetWatchHistory(profileId: String) {
+        invalidateWatchHistory()
+        if (watchHistory?.profileId == profileId) watchHistory = null
+        runCatching { watchHistoryFile(profileId)?.delete() }
+    }
+
     suspend fun getWatchedSnapshot(): Result<MdbWatchedSnapshot> = withContext(Dispatchers.IO) {
         val targetProfile = profileManager.getProfileIdSync()
         if (!isConnected(targetProfile)) return@withContext Result.failure(IllegalStateException("MDBList is not connected"))
         try {
-            val movies = mutableSetOf<Int>()
-            val episodes = mutableSetOf<String>()
-            var offset = 0
-            val limit = 1000
-            while (true) {
-                val response = executeWithAuth(targetProfile) { authHeader, apiKey ->
-                    api.getWatched(authHeader = authHeader, apiKey = apiKey, limit = limit, offset = offset)
-                } ?: break
-                response.movies?.forEach { row ->
-                    row.movie?.ids?.tmdb?.let(movies::add)
-                }
-                response.episodes?.forEach { row ->
-                    val episode = row.episode ?: return@forEach
-                    val showTmdb = episode.show?.ids?.tmdb ?: return@forEach
-                    val season = episode.season ?: return@forEach
-                    val number = episode.number ?: return@forEach
-                    episodes.add("show_tmdb:$showTmdb:$season:$number")
-                }
-                if (response.pagination?.hasMore != true) break
-                offset += limit
-            }
-            Result.success(MdbWatchedSnapshot(movies, episodes))
+            val history = watchHistory(targetProfile)
+            Result.success(MdbWatchedSnapshot(history.movies, history.episodes))
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -789,20 +941,8 @@ class MdbListRepository @Inject constructor(
     }
 
     suspend fun getWatchedMovies(): Set<Int> = withContext(Dispatchers.IO) {
-        val targetProfile = profileManager.getProfileIdSync()
         try {
-            val out = mutableSetOf<Int>()
-            var offset = 0
-            val limit = 1000
-            while (true) {
-                val resp = executeWithAuth(targetProfile) { authHeader, apiKey ->
-                    api.getWatched(authHeader = authHeader, apiKey = apiKey, limit = limit, offset = offset)
-                } ?: break
-                resp.movies?.forEach { row -> row.movie?.ids?.tmdb?.let { out.add(it) } }
-                if (resp.pagination?.hasMore != true) break
-                offset += limit
-            }
-            out
+            watchHistory(profileManager.getProfileIdSync()).movies
         } catch (e: Exception) {
             if (e is kotlinx.coroutines.CancellationException) throw e
             emptySet()
@@ -810,76 +950,16 @@ class MdbListRepository @Inject constructor(
     }
 
     /**
-     * Per-show watched progress from /sync/watched, grouped by show tmdb id. Powers MDBList's
-     * "Now Playing" (up-next) — shows with episodes watched but not finished.
+     * Watched episodes per show, for working out next episodes. The same list instance comes
+     * back while the history is unchanged. Failures are thrown.
      */
     suspend fun getWatchedShowsProgress(): List<MdbShowWatchedProgress> = withContext(Dispatchers.IO) {
-        val targetProfile = profileManager.getProfileIdSync()
-        try {
-            class Acc(var title: String, var year: String) {
-                val eps = mutableMapOf<Int, MutableSet<Int>>()
-                var lastMs = 0L
-            }
-            val byShow = mutableMapOf<Int, Acc>()
-            var offset = 0
-            val limit = 1000
-            while (true) {
-                val resp = executeWithAuth(targetProfile) { authHeader, apiKey ->
-                    api.getWatched(authHeader = authHeader, apiKey = apiKey, limit = limit, offset = offset)
-                } ?: break
-                resp.episodes?.forEach { row ->
-                    val ep = row.episode ?: return@forEach
-                    val showTmdb = ep.show?.ids?.tmdb ?: return@forEach
-                    val s = ep.season ?: return@forEach
-                    val e = ep.number ?: return@forEach
-                    val acc = byShow.getOrPut(showTmdb) {
-                        Acc(ep.show?.title.orEmpty(), ep.show?.year?.toString().orEmpty())
-                    }
-                    if (acc.title.isBlank()) ep.show?.title?.let { acc.title = it }
-                    acc.eps.getOrPut(s) { mutableSetOf() }.add(e)
-                    val ts = parseIsoMillis(row.lastWatchedAt)
-                    if (ts > acc.lastMs) acc.lastMs = ts
-                }
-                if (resp.pagination?.hasMore != true) break
-                offset += limit
-            }
-            byShow.map { (id, acc) ->
-                MdbShowWatchedProgress(
-                    showTmdbId = id,
-                    title = acc.title,
-                    year = acc.year,
-                    watchedBySeason = acc.eps.mapValues { it.value.toSet() },
-                    lastWatchedAtMs = acc.lastMs
-                )
-            }
-        } catch (e: Exception) {
-            if (e is kotlinx.coroutines.CancellationException) throw e
-            AppLogger.e(TAG, "watched shows progress fetch failed", e)
-            emptyList()
-        }
+        watchHistory(profileManager.getProfileIdSync()).shows
     }
 
     suspend fun getWatchedEpisodes(): Set<String> = withContext(Dispatchers.IO) {
-        val targetProfile = profileManager.getProfileIdSync()
         try {
-            val out = mutableSetOf<String>()
-            var offset = 0
-            val limit = 1000
-            while (true) {
-                val resp = executeWithAuth(targetProfile) { authHeader, apiKey ->
-                    api.getWatched(authHeader = authHeader, apiKey = apiKey, limit = limit, offset = offset)
-                } ?: break
-                resp.episodes?.forEach { row ->
-                    val ep = row.episode ?: return@forEach
-                    val showTmdb = ep.show?.ids?.tmdb ?: return@forEach
-                    val s = ep.season ?: return@forEach
-                    val e = ep.number ?: return@forEach
-                    out.add("show_tmdb:$showTmdb:$s:$e")
-                }
-                if (resp.pagination?.hasMore != true) break
-                offset += limit
-            }
-            out
+            watchHistory(profileManager.getProfileIdSync()).episodes
         } catch (e: Exception) {
             if (e is kotlinx.coroutines.CancellationException) throw e
             emptySet()
@@ -888,23 +968,96 @@ class MdbListRepository @Inject constructor(
 
     // ===== Continue Watching (paused sessions) =====
 
+    /**
+     * The last paused-sessions answer and the `sync/last_activities` marks it was read under.
+     * Home asks on every launch and every return to the app. While none of the marks that can
+     * change paused sessions moved, the answer cannot have changed either, so it is served again
+     * for one small request instead of the whole list (one `sync/last_activities` check).
+     */
+    private data class PlaybackSnapshot(
+        val profileId: String,
+        val activity: String?,
+        val fetchedAtMs: Long,
+        val checkedAtMs: Long,
+        val items: List<ContinueWatchingItem>
+    )
+
+    @Volatile private var playbackSnapshot: PlaybackSnapshot? = null
+
+    /**
+     * Paused sessions for Continue Watching. Failures are thrown, never answered with an empty
+     * list: Home takes an empty answer as "nothing to continue" and removes the row until the
+     * next successful read, which looked like the row vanishing and coming back.
+     */
     suspend fun getContinueWatching(forceRefresh: Boolean = false): List<ContinueWatchingItem> = withContext(Dispatchers.IO) {
-        try {
-            val items = executeWithAuth { authHeader, apiKey ->
-                api.getPlayback(
-                    authHeader = authHeader,
-                    apiKey = apiKey,
-                    cacheControl = if (forceRefresh) "no-cache" else null
-                )
-            } ?: return@withContext emptyList()
-            items.mapNotNull { mapPlaybackItem(it) }
-                .sortedByDescending { it.updatedAtMs }
-                .distinctBy { it.mediaType to it.id }
-                .take(Constants.MAX_CONTINUE_WATCHING)
-        } catch (e: Exception) {
-            if (e is kotlinx.coroutines.CancellationException) throw e
-            AppLogger.e(TAG, "continue watching fetch failed", e)
-            emptyList()
+        val profileId = profileManager.getProfileIdSync()
+        val saved = playbackSnapshot?.takeIf { it.profileId == profileId }
+        if (!forceRefresh && saved != null && clock() - saved.checkedAtMs in 0 until PLAYBACK_REUSE_MS) {
+            return@withContext saved.items
+        }
+        // Read before the list, so a change landing in between is seen as a change next time.
+        val activity = readPlaybackActivity(profileId)
+        if (saved != null && activity != null && activity == saved.activity &&
+            clock() - saved.fetchedAtMs in 0 until PLAYBACK_MAX_AGE_MS
+        ) {
+            playbackSnapshot = saved.copy(checkedAtMs = clock())
+            return@withContext saved.items
+        }
+        // Never from the HTTP cache: the response allows fifteen minutes of it, which painted a
+        // stale row first and the current one moments later.
+        val items = (executeWithAuth(profileId) { authHeader, apiKey ->
+            api.getPlayback(authHeader = authHeader, apiKey = apiKey, cacheControl = "no-cache")
+        } ?: emptyList())
+            .mapNotNull { mapPlaybackItem(it) }
+            .sortedByDescending { it.updatedAtMs }
+            .distinctBy { it.mediaType to it.id }
+            .take(Constants.MAX_CONTINUE_WATCHING)
+        if (profileManager.getProfileIdSync() == profileId) {
+            val now = clock()
+            playbackSnapshot = PlaybackSnapshot(profileId, activity, now, now, items)
+        }
+        items
+    }
+
+    /** The activity marks that move when a session is paused, finished or cleared; null if unreadable. */
+    private suspend fun readPlaybackActivity(profileId: String): String? =
+        readActivityMarks(profileId, maxAgeMs = 0L)?.let { marks ->
+            listOf(marks.pausedAt, marks.episodePausedAt, marks.watchedAt, marks.episodeWatchedAt, marks.seasonWatchedAt)
+                .joinToString("|") { it.orEmpty() }
+                .takeIf { it.any { char -> char != '|' } }
+        }
+
+    private class ActivityMarksRead(val profileId: String, val readAtMs: Long, val sequence: Long, val marks: MdbLastActivities?)
+
+    @Volatile private var lastActivityMarks: ActivityMarksRead? = null
+    private val activityMarksMutex = Mutex()
+    private val activityMarksReads = java.util.concurrent.atomic.AtomicLong(0L)
+
+    /**
+     * `sync/last_activities`, or null when unreadable. One Continue Watching read asks twice
+     * (paused sessions, then watch history); a read younger than [maxAgeMs] is shared.
+     */
+    private suspend fun readActivityMarks(profileId: String, maxAgeMs: Long): MdbLastActivities? {
+        // Paused sessions and watch history ask at the same moment on a launch; a read that
+        // finished while this one waited is as current as a new one would be.
+        val readsBefore = activityMarksReads.get()
+        return activityMarksMutex.withLock {
+            lastActivityMarks
+                ?.takeIf {
+                    it.profileId == profileId &&
+                        (it.sequence > readsBefore || clock() - it.readAtMs in 0 until maxAgeMs)
+                }
+                ?.let { return@withLock it.marks }
+            val marks = try {
+                executeWithAuth(profileId) { authHeader, apiKey ->
+                    api.getLastActivities(authHeader = authHeader, apiKey = apiKey, cacheControl = "no-cache")
+                }
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                null
+            }
+            lastActivityMarks = ActivityMarksRead(profileId, clock(), activityMarksReads.incrementAndGet(), marks)
+            marks
         }
     }
 

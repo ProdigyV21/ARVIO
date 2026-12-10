@@ -163,6 +163,19 @@ private const val NETFLIX_COLLAPSE_SETTLE_MS = 80
 private const val NETFLIX_FOCUS_MS = 180
 /** Zoom of the in-card trailer, past the letterbox bars most trailers carry. */
 private const val NETFLIX_CARD_TRAILER_ZOOM = 1.3f
+
+/** Share of the screen height a Home row's cards take; 0.41 is 221 dp at 1080p. */
+internal const val NETFLIX_CARD_HEIGHT_FRACTION = 0.41f
+
+/** The clear logo on an open card, as shares of the card's width and height. */
+internal const val NETFLIX_CARD_LOGO_WIDTH_FRACTION = 0.5f
+internal const val NETFLIX_CARD_LOGO_HEIGHT_FRACTION = 0.32f
+
+/** Landscape cards are this many times the row's card height wide, never narrower than before. */
+internal const val NETFLIX_LANDSCAPE_CARD_WIDTH_FACTOR = 1.15f
+
+/** Share of the opening that the poster takes to dissolve into the wide picture. */
+internal const val NETFLIX_POSTER_DISSOLVE_SHARE = 0.6f
 /** Height every row reserves under its cards for the focused title's description. */
 private val NETFLIX_DESCRIPTION_SLOT = 68.dp
 
@@ -499,8 +512,8 @@ internal fun NetflixTvHomeRowsLayer(
         // its cards peeking below it.
         val billboardHeight = (maxHeight - topInset - 70.dp).coerceAtLeast(200.dp)
         // Focused-row card height: room for the row title above, the description
-        // below and a peek of the next row.
-        val bigCardHeight = (maxHeight * 0.36f).coerceIn(150.dp, 290.dp)
+        // below and a peek of the next row. The open card is 16:9 at this height.
+        val bigCardHeight = (maxHeight * NETFLIX_CARD_HEIGHT_FRACTION).coerceIn(150.dp, 330.dp)
         @OptIn(ExperimentalFoundationApi::class)
         val listState = rememberLazyListState(prefetchStrategy = remember { NetflixNextRowPrefetchStrategy() })
         val targetIndex = if (focusState.isHeroFocused) 0 else focusState.currentRowIndex + 1
@@ -763,10 +776,11 @@ private fun NetflixBillboard(
             val mediaWidth = maxWidth
             val mediaHeight = maxOf(maxHeight, maxWidth * (9f / 16f))
             val slide = slides.getOrNull(slideIndex)
+            val heroMaxWidthPx = remember(context) { com.arflix.tv.util.heroBackdropMaxWidthPx(context) }
             val widthPx = with(density) { mediaWidth.roundToPx() }.coerceAtLeast(1)
             val heightPx = with(density) { mediaHeight.roundToPx() }.coerceAtLeast(1)
             fun artworkRequest(url: String): ImageRequest = ImageRequest.Builder(context)
-                .data(TmdbImageSizing.forSlot(url, widthPx, heightPx, TmdbImageSizing.Kind.BACKDROP))
+                .data(TmdbImageSizing.forSlot(url, widthPx, heightPx, TmdbImageSizing.Kind.BACKDROP, heroMaxWidthPx))
                 .size(widthPx, heightPx)
                 .precision(Precision.INEXACT)
                 .crossfade(250)
@@ -1077,7 +1091,8 @@ private fun NetflixContentRow(
     val posterWidth = bigCardHeight * (2f / 3f)
     val restingPoster = category.isPortrait(usePosterCards)
     // One size per row, whatever has focus.
-    val cardWidth = if (restingPoster) posterWidth else HOME_TV_LANDSCAPE_CARD_WIDTH_DP.dp
+    val cardWidth = if (restingPoster) posterWidth
+        else (bigCardHeight * NETFLIX_LANDSCAPE_CARD_WIDTH_FACTOR).coerceAtLeast(HOME_TV_LANDSCAPE_CARD_WIDTH_DP.dp)
     val cardHeight = if (restingPoster) bigCardHeight else cardWidth * (9f / 16f)
 
     val hasComposed = remember { booleanArrayOf(false) }
@@ -1377,6 +1392,8 @@ private fun NetflixContentRow(
                 item = details,
                 overviewOverride = featuredOverview?.takeIf { isFeatured },
                 upcomingDate = descriptionItem.releaseDate.takeIf { category.id == HOME_COMING_UP_ROW_ID },
+                becauseWatched = LocalBasedOnWatchedBecause.current[descriptionItem.mediaType to descriptionItem.id]
+                    ?.takeIf { category.id == HOME_BASED_ON_WATCHED_ROW_ID },
                 modifier = Modifier
                     .padding(start = startPadding + 4.dp, end = startPadding, top = 12.dp)
                     // Spans the open card and the next poster, so the overview is not cut at the card edge.
@@ -1499,6 +1516,7 @@ private fun NetflixCardDescription(
     item: MediaItem,
     overviewOverride: String?,
     upcomingDate: String?,
+    becauseWatched: String? = null,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -1509,7 +1527,23 @@ private fun NetflixCardDescription(
     }
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Box(Modifier.heightIn(min = 18.dp)) {
-            if (item.isIptvChannel()) NetflixLiveLine(item) else NetflixMetaLine(item = item, fontSize = 13, upcomingDate = upcomingDate)
+            when {
+                item.isIptvChannel() -> NetflixLiveLine(item)
+                // "Because you watched ..." leads the metadata line, which gives way to it: the
+                // slot has no room for a line of its own without cutting the overview.
+                becauseWatched != null -> Row(verticalAlignment = Alignment.CenterVertically) {
+                    BecauseWatchedLine(becauseWatched, fontSize = 13, shadow = NetflixTextShadow)
+                    Text(
+                        text = "  •  ",
+                        style = ArflixTypography.caption.copy(fontSize = 13.sp, fontWeight = FontWeight.Bold),
+                        color = Color.White.copy(alpha = 0.92f)
+                    )
+                    Box(Modifier.weight(1f, fill = false)) {
+                        NetflixMetaLine(item = item, fontSize = 13, upcomingDate = upcomingDate)
+                    }
+                }
+                else -> NetflixMetaLine(item = item, fontSize = 13, upcomingDate = upcomingDate)
+            }
         }
         Text(
             text = overview,
@@ -1540,8 +1574,11 @@ private class NetflixArtworkBlendPainter(
         // its own portrait crop at the card's height while the card widens or narrows, so it
         // is never zoomed into: the widening card reveals the backdrop around it.
         if (fraction > 0f) drawCropped(backdrop, 1f, size)
-        if (fraction < 1f) {
-            drawCropped(poster, 1f - fraction, posterBox)
+        // The poster is gone before the card is fully open, so the end of the opening shows
+        // one picture instead of a poster-shaped patch sliding over the backdrop.
+        val posterAlpha = 1f - (fraction / NETFLIX_POSTER_DISSOLVE_SHARE).coerceIn(0f, 1f)
+        if (posterAlpha > 0f) {
+            drawCropped(poster, posterAlpha, posterBox)
         }
     }
 
@@ -1759,9 +1796,11 @@ private fun NetflixFeaturedCard(
                 if (!logoUrl.isNullOrBlank()) {
                     CardClearLogo(
                         url = logoUrl,
+                        width = width * NETFLIX_CARD_LOGO_WIDTH_FRACTION,
+                        height = height * NETFLIX_CARD_LOGO_HEIGHT_FRACTION,
                         modifier = Modifier
                             .align(Alignment.BottomStart)
-                            .padding(start = 16.dp, bottom = if (showProgress) 22.dp else 16.dp)
+                            .padding(start = 20.dp, bottom = if (showProgress) 24.dp else 18.dp)
                             .graphicsLayer { alpha = titleAlpha.value }
                             .testTag("netflix_logo_${item.mediaType}_${item.id}")
                     )

@@ -112,13 +112,13 @@ fun TrailerPlayer(
     AnimatedVisibility(
         visible = shouldPlay && videoUrl != null,
         enter = EnterTransition.None,
-        exit = fadeOut(),
+        exit = fadeOut(com.arflix.tv.ui.theme.Motion.exit(240)),
         modifier = modifier
     ) {
         var frameReady by remember(youtubeKey) { mutableStateOf(false) }
         var resumePositionMs by remember(youtubeKey) { mutableLongStateOf(0L) }
         val previewAlpha by animateFloatAsState(if (frameReady) 1f else 0f,
-            tween(600), label = "trailerFirstFrameFade")
+            tween(450, easing = com.arflix.tv.ui.theme.Motion.Standard), label = "trailerFirstFrameFade")
         val lifecycleOwner = LocalLifecycleOwner.current
         val lifecycleState by lifecycleOwner.lifecycle.currentStateAsState()
         val availability by TrailerPlaybackPool.availability.collectAsState()

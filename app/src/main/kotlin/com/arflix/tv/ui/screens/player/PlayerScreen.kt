@@ -728,6 +728,22 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
         )
     }
     var currentAspectRatioMode by remember { mutableStateOf(AspectRatioMode.AUTO) }
+    var torrentPeerStats by remember { mutableStateOf<com.arflix.tv.data.repository.TorrentSwarmStats?>(null) }
+    // The selected torrent's hash, so the swarm shows while TorrServer is still
+    // fetching metadata (before a play URL exists) and on the loading screen.
+    val selectedTorrentHash = uiState.selectedStream?.let { s ->
+        s.infoHash?.trim()?.takeIf { it.length == 40 }
+            ?: Regex("(?i)btih:([a-f0-9]{40})").find(s.url.orEmpty())?.groupValues?.get(1)
+    }?.lowercase()
+    LaunchedEffect(uiState.selectedStreamUrl, selectedTorrentHash) {
+        torrentPeerStats = null
+        val url = uiState.selectedStreamUrl?.takeIf { it.contains("link=") }
+        if (url == null && selectedTorrentHash == null) return@LaunchedEffect
+        while (true) {
+            torrentPeerStats = viewModel.torrentPeerStats(url, selectedTorrentHash)
+            kotlinx.coroutines.delay(3_000L)
+        }
+    }
     val playerResizeMode = currentAspectRatioMode.resizeMode
     var subtitleMenuIndex by remember { mutableIntStateOf(0) }
     var subtitleMenuTab by remember { mutableIntStateOf(0) } // 0 = Subtitles, 1 = Audio
@@ -1083,17 +1099,17 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
         recordCurrentFailure: Boolean = true,
         reason: String = context.getString(R.string.player_fail_source_didnt_start)
     ): Boolean {
-        if (!uiState.autoSourceFailover) {
+        if (!latestUiState.autoSourceFailover) {
             // Settings > Playback "Switch source automatically" is off: stay on this source
             // and let the caller show why it failed, so the user can retry or pick another.
-            sourceFailoverLog("automatic source switching is off; staying on ${uiState.selectedStream.failoverSummary()} reason=$reason")
+            sourceFailoverLog("automatic source switching is off; staying on ${latestUiState.selectedStream.failoverSummary()} reason=$reason")
             return false
         }
-        val streams = uiState.streams
+        val streams = latestUiState.streams
         return if (streams.size <= 1) {
             sourceFailoverLog(
-                "no next source after ${uiState.selectedStream.failoverSummary()} reason=$reason " +
-                    "sources=${streams.size} searching=${uiState.sourceSearchActive}"
+                "no next source after ${latestUiState.selectedStream.failoverSummary()} reason=$reason " +
+                    "sources=${streams.size} searching=${latestUiState.sourceSearchActive}"
             )
             viewModel.onFailoverAttempt(success = false)
             false
@@ -1105,14 +1121,14 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                     candidate.url?.isNotBlank() == true &&
                         viewModel.isEligibleForAutomaticPlayback(candidate) &&
                         idx !in triedStreamIndexes &&
-                        canTryFailoverSource(candidate, uiState.selectedStream, uiState.selectedStreamUrl, placeholderRequests) &&
+                        canTryFailoverSource(candidate, latestUiState.selectedStream, latestUiState.selectedStreamUrl, placeholderRequests) &&
                         (skipAddonId.isNullOrBlank() || candidate.addonId != skipAddonId) &&
                         !viewModel.isPlaybackHostTemporarilyBad(candidate)
                 } ?: -1
 
             if (nextIndex < 0) {
                 sourceFailoverLog(
-                    "no next source after ${uiState.selectedStream.failoverSummary()} reason=$reason " +
+                    "no next source after ${latestUiState.selectedStream.failoverSummary()} reason=$reason " +
                         "sources=${streams.size} tried=${triedStreamIndexes.size} " +
                         "blankUrl=${streams.count { it.url.isNullOrBlank() }} " +
                         "awaitingDownload=${streams.count(::isAwaitingDebridDownload)} " +
@@ -1124,14 +1140,14 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                 false
             } else {
                 sourceFailoverLog(
-                    "switching source reason=$reason from=${uiState.selectedStream.failoverSummary()} " +
+                    "switching source reason=$reason from=${latestUiState.selectedStream.failoverSummary()} " +
                         "to=${streams[nextIndex].failoverSummary()} index=$currentStreamIndex->$nextIndex/${streams.size}"
                 )
                 viewModel.onFailoverAttempt(success = true)
                 autoAdvanceAttempts += 1
                 playbackStartupDiag(
                     "advancing source from index=$currentStreamIndex to index=$nextIndex " +
-                        "from=${uiState.selectedStream?.addonId}/${uiState.selectedStream?.quality}/${uiState.selectedStream?.size} " +
+                        "from=${latestUiState.selectedStream?.addonId}/${latestUiState.selectedStream?.quality}/${latestUiState.selectedStream?.size} " +
                         "to=${streams[nextIndex].addonId}/${streams[nextIndex].quality}/${streams[nextIndex].size}"
                 )
                 if (recordCurrentFailure) {
@@ -1756,13 +1772,21 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                                     "timed out" in timeoutMessage ||
                                     "sockettimeout" in timeoutMessage ||
                                     "etimedout" in timeoutMessage
-                            val isTransientStartupReadError =
+                            // "Unrecognized input format" on the first open is the file itself (a web
+                            // page, an info row, a wrong container), not a slow link: retrying and
+                            // re-fetching the same source cost ~45 s before failover. Only worth it
+                            // when there is nothing else to switch to.
+                            val unrecognizedWithAlternatives =
+                                error.errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED &&
+                                    latestUiState.streams.size > 1
+                            val isTransientStartupReadError = !unrecognizedWithAlternatives && (
                                 error.errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED ||
                                     error.errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED ||
                                     error.errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_IO_UNSPECIFIED ||
                                     error.errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED ||
                                     error.errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS ||
                                     isTimeoutError
+                                )
 
                             // For heavy sources, retry same source first instead of failing immediately.
                             if (!hasPlaybackStarted && heavy && isTimeoutError && startupSameSourceRetryCount < heavyStartupMaxRetries) {
@@ -3982,8 +4006,11 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
         } else {
             uiState.volumeBoostDb * 100
         }
-        val enhancer: android.media.audiofx.LoudnessEnhancer? =
-            if (targetGainMb > 0 && sessionId != C.AUDIO_SESSION_ID_UNSET) {
+        val enhancer: android.media.audiofx.AudioEffect? =
+            if (uiState.audioNormalization && sessionId != C.AUDIO_SESSION_ID_UNSET) {
+                // Leveling compresses loud peaks and lifts quiet dialogue (night audio).
+                com.arflix.tv.util.NightAudio.attach(sessionId, uiState.volumeBoostDb)
+            } else if (targetGainMb > 0 && sessionId != C.AUDIO_SESSION_ID_UNSET) {
                 try {
                     android.media.audiofx.LoudnessEnhancer(sessionId).apply {
                         setTargetGain(targetGainMb)
@@ -4711,7 +4738,8 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
             showSourceMenu = showSourceMenu,
             onExitPlayer = onExitPlayer,
             startupPhase = startupPhase,
-            switchNotice = switchNotice
+            switchNotice = switchNotice,
+            swarmLabel = torrentPeerStats?.label()
         )
 
         // Buffering indicator - only show after playback has started (mid-stream buffering)
@@ -4722,6 +4750,17 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                 contentAlignment = Alignment.Center
             ) {
                 PulsingLogo(logoUrl = uiState.logoUrl, title = uiState.title)
+                torrentPeerStats?.let { stats ->
+                    Text(
+                        text = stats.label(),
+                        color = Color.White.copy(alpha = 0.85f),
+                        fontSize = 16.sp,
+                        maxLines = 1,
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(bottom = 72.dp)
+                    )
+                }
             }
         }
 
@@ -5432,6 +5471,17 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                                 },
                                 onDownKey = { trackbarFocusRequester.requestFocus() })
 
+                            // Live torrent swarm: peers and seeders TorrServer is connected to right now.
+                            torrentPeerStats?.let { stats ->
+                                Spacer(modifier = Modifier.width(gap))
+                                Text(
+                                    text = stats.label(),
+                                    color = Color.White.copy(alpha = 0.85f),
+                                    fontSize = 14.sp,
+                                    maxLines = 1
+                                )
+                            }
+
                             if (args.mediaType == MediaType.TV) {
                                 Spacer(modifier = Modifier.width(gap))
                                 PlayerIconButton(icon = Icons.Default.SkipNext, contentDescription = stringResource(R.string.next_episode),
@@ -6039,7 +6089,8 @@ internal fun PlayerLoadingOverlay(
     showSourceMenu: Boolean,
     onExitPlayer: () -> Unit,
     startupPhase: Int? = null,
-    switchNotice: String? = null
+    switchNotice: String? = null,
+    swarmLabel: String? = null
 ) {
     if (!isInPipMode && !showSourceMenu && uiState.error == null &&
         (uiState.isLoading || uiState.selectedStreamUrl == null || !hasPlaybackStarted)
@@ -6129,6 +6180,19 @@ internal fun PlayerLoadingOverlay(
                         }
                     ?: uiState.streamLoadPhase?.localizedText()
             )
+
+            // Live torrent swarm while a P2P source starts ("👥 12 peers · 5 seeds · 1.4 MB/s").
+            swarmLabel?.let { label ->
+                Text(
+                    text = label,
+                    color = Color.White.copy(alpha = 0.85f),
+                    fontSize = 16.sp,
+                    maxLines = 1,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = 72.dp)
+                )
+            }
         }
     }
 }
@@ -6327,7 +6391,7 @@ private fun ErrorButton(
     onClick: () -> Unit
 ) {
     val btnAccent = LocalAccentColorOverride.current ?: Color.White
-    val scale by animateFloatAsState(if (isFocused) 1.05f else 1f, label = "scale")
+    val scale by com.arflix.tv.ui.theme.animateFocusScale(isFocused, com.arflix.tv.ui.theme.Motion.FocusScale.BUTTON, label = "scale")
 
     Box(
         modifier = Modifier
@@ -8176,6 +8240,7 @@ private fun isLikelyHlsPlaybackUrl(url: String, stream: StreamSource?): Boolean 
     ) {
         return true
     }
+    if (streamHintsDeclareHls(url, stream)) return true
 
     val uri = runCatching { Uri.parse(url) }.getOrNull() ?: return false
     val host = uri.host.orEmpty().lowercase()

@@ -4,7 +4,7 @@ import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Spring
 
 /**
- * ARVIO Animation Constants - Premium TV Motion Design
+ * ARVIO Animation Constants. New code: use [Motion] (Motion.kt), the shared timing these alias.
  * Smooth, fluid transitions optimized for TV viewing distance
  */
 object AnimationConstants {
@@ -14,13 +14,13 @@ object AnimationConstants {
     // ============================================
 
     /** Fast micro-interactions (focus ring, color changes) */
-    const val DURATION_FAST = 150  // Slightly longer for smooth perception on TV
+    const val DURATION_FAST = Motion.QUICK
 
     /** Default transitions (scale, movement) */
-    const val DURATION_NORMAL = 200  // Smooth but responsive
+    const val DURATION_NORMAL = Motion.STANDARD
 
     /** Slower emphasis animations (hero changes, page transitions) */
-    const val DURATION_EMPHASIS = 300  // Visible smooth transitions
+    const val DURATION_EMPHASIS = Motion.EMPHASIS
 
     /** Long decorative animations (Ken Burns, ambient effects) */
     const val DURATION_SLOW = 500
@@ -32,7 +32,7 @@ object AnimationConstants {
     const val DURATION_KEN_BURNS = 20000
 
     /** Image crossfade duration */
-    const val DURATION_IMAGE_CROSSFADE = 250
+    const val DURATION_IMAGE_CROSSFADE = Motion.STANDARD
 
     /** Backdrop dissolve duration */
     const val DURATION_BACKDROP_DISSOLVE = 200
@@ -55,10 +55,10 @@ object AnimationConstants {
     const val SCALE_UNFOCUSED = 1.0f
 
     /** Focused card scale - noticeable lift for TV */
-    const val SCALE_FOCUSED = 1.05f
+    const val SCALE_FOCUSED = Motion.FocusScale.CARD
 
     /** Pressed/clicked scale */
-    const val SCALE_PRESSED = 0.97f
+    const val SCALE_PRESSED = Motion.PRESSED_SCALE
 
     /** Hero logo pulsing scale */
     const val SCALE_PULSE_MIN = 1.0f

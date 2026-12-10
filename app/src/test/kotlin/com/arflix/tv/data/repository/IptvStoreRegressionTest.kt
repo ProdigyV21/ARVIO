@@ -39,6 +39,29 @@ class IptvStoreRegressionTest {
     }
 
     @Test
+    fun addonRowsAreSwappedWithoutTouchingThePlaylist() {
+        val playlist = List(50) { IptvChannel(id = "p:$it", name = "Ch $it", group = "G${it % 3}", streamUrl = "https://example.invalid/$it") }
+        channels.replaceAll(key, playlist, now)
+        assertEquals(emptySet<String>(), channels.idsWithPrefix(key, AddonLiveChannels.SOURCE_PREFIX))
+
+        val addon = List(5) { IptvChannel(id = "addon~pengu:tv$it", name = "NL| NPO $it", group = "Netherlands", streamUrl = "arvio-addon://x/tv/tv$it") }
+        channels.replaceChannelsWithPrefix(key, AddonLiveChannels.SOURCE_PREFIX, addon, now + 1)
+        assertEquals(55, channels.count(key))
+        assertEquals(now + 1, channels.updatedAtMs(key))
+        assertEquals(addon.map { it.id }.toSet(), channels.idsWithPrefix(key, AddonLiveChannels.SOURCE_PREFIX))
+        assertEquals(playlist.map { it.id } + addon.map { it.id }, channels.loadAll(key).map { it.id })
+        assertEquals(5, channels.playlistGroupCounts(key).first { it.first == "addon~pengu" && it.second == "Netherlands" }.third)
+
+        channels.replaceChannelsWithPrefix(key, AddonLiveChannels.SOURCE_PREFIX, addon.take(2), now + 2)
+        assertEquals(52, channels.count(key))
+        assertEquals(playlist.map { it.id } + addon.take(2).map { it.id }, channels.loadAll(key).map { it.id })
+        assertEquals(2, channels.playlistGroupCounts(key).first { it.first == "addon~pengu" }.third)
+
+        channels.replaceChannelsWithPrefix(key, AddonLiveChannels.SOURCE_PREFIX, emptyList(), now + 3)
+        assertEquals(playlist.map { it.id }, channels.loadAll(key).map { it.id })
+    }
+
+    @Test
     fun savedChannelInAnotherGroupDoesNotAnchorAtEndOfSelectedGroup() {
         channels.replaceAll(key, sampleChannels(), now)
 

@@ -2204,6 +2204,7 @@
     <string name="live_subtitles">Sottotitoli</string>
     <string name="live_subtitles_off">No</string>
     <string name="live_audio">Audio</string>
+    <string name="live_night_audio">Audio notturno (dialoghi chiari)</string>
     <string name="watchlist_on_home">Mostra la lista nella Home</string>
     <string name="watchlist_on_home_desc">Mette la tua lista sotto Continua a guardare.</string>
     <string name="list_add_to">Aggiungi alla lista</string>

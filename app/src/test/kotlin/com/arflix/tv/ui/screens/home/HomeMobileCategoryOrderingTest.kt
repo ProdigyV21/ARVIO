@@ -125,6 +125,39 @@ class HomeMobileCategoryOrderingTest {
     }
 
     @Test
+    fun `favorite tv removed in catalogs stays off home while favorites on home is on`() {
+        // The user removed only Favorite TV; the other built-in rows remain.
+        val savedCatalogs = listOf(
+            CatalogConfig(id = "trending_movies", title = "Trending in Movies", sourceType = CatalogSourceType.MDBLIST, isPreinstalled = true),
+            CatalogConfig(id = "trending_tv", title = "Trending in Shows", sourceType = CatalogSourceType.MDBLIST, isPreinstalled = true)
+        )
+        val removed = isFavoriteTvRemovedByUser(savedCatalogs, setOf("favorite_tv"))
+
+        assertThat(removed).isTrue()
+        assertThat(applyIptvFavoritesPlacement(savedCatalogs, enabled = true, removedByUser = removed))
+            .isEqualTo(savedCatalogs)
+    }
+
+    @Test
+    fun `template home that hid every built-in row still counts as not removed by user`() {
+        val savedCatalogs = listOf(
+            CatalogConfig(id = "collection_rail_custom_template_discover", title = "Discover", sourceType = CatalogSourceType.PREINSTALLED),
+            CatalogConfig(id = "addon_rows", title = "Addon", sourceType = CatalogSourceType.ADDON)
+        )
+
+        assertThat(isFavoriteTvRemovedByUser(savedCatalogs, setOf("favorite_tv", "trending_movies"))).isFalse()
+    }
+
+    @Test
+    fun `favorite tv that is not hidden is never treated as removed`() {
+        val savedCatalogs = listOf(
+            CatalogConfig(id = "trending_movies", title = "Trending in Movies", sourceType = CatalogSourceType.MDBLIST, isPreinstalled = true)
+        )
+
+        assertThat(isFavoriteTvRemovedByUser(savedCatalogs, setOf("trending_tv"))).isFalse()
+    }
+
+    @Test
     fun `applyIptvFavoritesPlacement leaves a list without favorite tv alone when disabled`() {
         val savedCatalogs = listOf(
             CatalogConfig(id = "trending_movies", title = "Trending in Movies", sourceType = CatalogSourceType.MDBLIST, isPreinstalled = true)

@@ -82,20 +82,20 @@ function readMode(feature: TrackingFeature, profileId?: string | null): Tracking
 function readClients(feature: TrackingFeature): SyncClient[] {
   const mode = readMode(feature, simklClient.currentProfileId ?? traktClient.currentProfileId);
   const result: SyncClient[] = [];
-  if (mode === "auto") {
-    // AUTO means the canonical connected provider, not a merge. A stored
-    // AUTO value is common on older profiles; treating it as BOTH made a
-    // Trakt Continue Watching rail unexpectedly mix in Simkl items.
-    if (traktClient.isConnected) result.push(traktClient as unknown as SyncClient);
-    else if (simklClient.isConnected) result.push(simklClient as unknown as SyncClient);
-    else if (mdblistClient.isConnected) result.push(mdblistClient as unknown as SyncClient);
-    else if (weTrakrClient.isConnected) result.push(weTrakrClient);
-    return result;
-  }
   if (mode === "wetrakr" && weTrakrClient.isConnected) result.push(weTrakrClient);
   if (mode === "mdblist" && mdblistClient.isConnected) result.push(mdblistClient as unknown as SyncClient);
   if ((mode === "trakt" || mode === "both") && traktClient.isConnected) result.push(traktClient as unknown as SyncClient);
   if ((mode === "simkl" || mode === "both") && simklClient.isConnected) result.push(simklClient as unknown as SyncClient);
+  if (result.length) return result;
+  // AUTO means the canonical connected provider, not a merge. A stored
+  // AUTO value is common on older profiles; treating it as BOTH made a
+  // Trakt Continue Watching rail unexpectedly mix in Simkl items.
+  // A chosen provider this browser is not signed in to falls back the same way, as on Android:
+  // the choice is synced across devices, but each one signs in to Trakt for itself.
+  if (traktClient.isConnected) result.push(traktClient as unknown as SyncClient);
+  else if (simklClient.isConnected) result.push(simklClient as unknown as SyncClient);
+  else if (mdblistClient.isConnected) result.push(mdblistClient as unknown as SyncClient);
+  else if (weTrakrClient.isConnected) result.push(weTrakrClient);
   return result;
 }
 
