@@ -1,4 +1,4 @@
-@file:OptIn(androidx.tv.material3.ExperimentalTvMaterial3Api::class)
+@file:OptIn(androidx.tv.material3.ExperimentalTvMaterial3Api::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 
 package com.arflix.tv.ui.screens.home
 
@@ -229,6 +229,7 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.abs
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.lazy.layout.LazyLayoutCacheWindow
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -4121,7 +4122,11 @@ private fun TvHomeRowsLayer(
     ) {
         val normalRowsHeight = if (maxHeight < 600.dp) 238.dp else (maxHeight * 0.35f).coerceIn(260.dp, 340.dp)
         val rowsViewportHeight = if (reserveTrailerSpace) maxOf(284.dp, normalRowsHeight) else normalRowsHeight
-        val listState = rememberLazyListState()
+        // Compose the row below the screen while idle, so stepping down shows a finished row
+        // with its artwork instead of building it (and decoding its posters) mid-animation.
+        val listState = rememberLazyListState(
+            cacheWindow = remember(normalRowsHeight) { LazyLayoutCacheWindow(ahead = normalRowsHeight, behind = normalRowsHeight / 2) }
+        )
         val listScrollFollower = remember { HomeScrollFollower(settleMillis = 260) }
         var appliedScrollReset by rememberSaveable { mutableIntStateOf(0) }
         var lastAppliedTargetIndex by remember { mutableIntStateOf(-1) }
