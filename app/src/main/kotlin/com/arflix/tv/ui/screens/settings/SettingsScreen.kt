@@ -7496,7 +7496,7 @@ private fun TvGeneralSettingsRows(
     comingUpOnHome: Boolean = false,
     onComingUpOnHomeToggle: (Boolean) -> Unit = {},
     onWatchlistOnHomeToggle: (Boolean) -> Unit = {},
-    trailerDelaySeconds: Int = 1,
+    trailerDelaySeconds: Int = com.arflix.tv.ui.screens.home.DEFAULT_TRAILER_DELAY_SECONDS,
     onTrailerDelayClick: () -> Unit = {},
     guideRowCount: Int = 0,
     onGuideRowCountClick: () -> Unit = {},

@@ -11,14 +11,12 @@ import android.graphics.Bitmap
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.snap
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -28,7 +26,6 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.MutatePriority
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -192,6 +189,7 @@ import com.arflix.tv.ui.skin.ArvioFocusableSurface
 import com.arflix.tv.ui.skin.ArvioSkin
 import com.arflix.tv.ui.skin.rememberArvioCardShape
 import com.arflix.tv.ui.theme.AnimationConstants
+import com.arflix.tv.ui.theme.Motion
 import com.arflix.tv.ui.theme.ArflixTypography
 import com.arflix.tv.ui.theme.BackgroundCard
 import com.arflix.tv.ui.theme.appBackgroundDark
@@ -224,6 +222,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import dagger.hilt.android.EntryPointAccessors
 import com.arflix.tv.ui.components.TrailerPlayerEntryPoint
 import kotlin.math.max
@@ -651,33 +650,16 @@ private fun createHomeHeroPlaybackHandles(context: Context): HomeHeroPlaybackHan
     )
 }
 
-private suspend fun androidx.compose.foundation.lazy.LazyListState.animateHomeScrollDelta(
-    deltaPx: Float,
-    durationMillis: Int
-) {
-    // LazyListState consumes logical forward/backward deltas, also in RTL.
-    val targetDelta = deltaPx
-    if (abs(targetDelta) <= 1f) return
-    scroll(scrollPriority = MutatePriority.PreventUserInput) {
-        var previousValue = 0f
-        animate(
-            initialValue = 0f,
-            targetValue = targetDelta,
-            animationSpec = tween(
-                durationMillis = durationMillis,
-                easing = FastOutSlowInEasing
-            )
-        ) { value, _ ->
-            val step = value - previousValue
-            if (abs(step) > 0.01f) {
-                scrollBy(step)
-            }
-            previousValue = value
-        }
-    }
-}
-
-
+/** A focused row card folds open after the focus settles, and folds shut a little quicker. */
+private const val FEATURED_CARD_OPEN_MS = 220
+private const val FEATURED_CARD_CLOSE_MS = 160
+/** Hero video crossfade with the still image on TV. */
+private const val HERO_VIDEO_FADE_IN_MS = 360
+private const val HERO_VIDEO_FADE_OUT_MS = 240
+/** Backdrop behind the TV rows: waits for focus to rest, then crossfades. */
+private const val BACKDROP_SETTLE_MS = 300L
+private const val BACKDROP_CROSSFADE_MS = 420
+private const val BACKDROP_LOAD_TIMEOUT_MS = 4_000L
 
 /** The hero preview player (channels, service videos): no controls, never focusable. */
 @Composable
@@ -721,48 +703,53 @@ private fun HomeBackdropCrossfade(
     val (backdropWidthPx, backdropHeightPx) = backdropSize
     val heroMaxWidthPx = remember(context) { com.arflix.tv.util.heroBackdropMaxWidthPx(context) }
 
-    LaunchedEffect(backdropUrl) {
-        when {
-            backdropUrl.isNullOrBlank() -> {
-                displayedBackdropUrl = null
-                pendingBackdropUrl = null
-                pendingBackdropReady = false
-                pendingAlpha.snapTo(0f)
-            }
+    // One crossfade at a time: a new image waits until the running fade has finished, so a
+    // half-faded backdrop never snaps back. While a new image is still loading (invisible),
+    // a newer request simply replaces it.
+    val latestBackdropUrl by rememberUpdatedState(backdropUrl)
+    LaunchedEffect(Unit) {
+        snapshotFlow { latestBackdropUrl }.collect { url ->
+            when {
+                url.isNullOrBlank() -> {
+                    displayedBackdropUrl = null
+                    pendingBackdropUrl = null
+                    pendingBackdropReady = false
+                    pendingAlpha.snapTo(0f)
+                }
 
-            displayedBackdropUrl == null -> {
-                displayedBackdropUrl = backdropUrl
-                pendingBackdropUrl = null
-                pendingBackdropReady = false
-                pendingAlpha.snapTo(0f)
-            }
+                displayedBackdropUrl == null -> {
+                    displayedBackdropUrl = url
+                    pendingBackdropUrl = null
+                    pendingBackdropReady = false
+                    pendingAlpha.snapTo(0f)
+                }
 
-            displayedBackdropUrl == backdropUrl -> {
-                pendingBackdropUrl = null
-                pendingBackdropReady = false
-                pendingAlpha.snapTo(0f)
-            }
+                displayedBackdropUrl == url -> {
+                    pendingBackdropUrl = null
+                    pendingBackdropReady = false
+                    pendingAlpha.snapTo(0f)
+                }
 
-            else -> {
-                pendingBackdropUrl = backdropUrl
-                pendingBackdropReady = false
-                pendingAlpha.snapTo(0f)
+                else -> {
+                    pendingBackdropUrl = url
+                    pendingBackdropReady = false
+                    pendingAlpha.snapTo(0f)
+                    withTimeoutOrNull(BACKDROP_LOAD_TIMEOUT_MS) {
+                        snapshotFlow { pendingBackdropReady || latestBackdropUrl != url }.first { it }
+                    }
+                    if (pendingBackdropReady && pendingBackdropUrl == url) {
+                        pendingAlpha.animateTo(
+                            targetValue = 1f,
+                            animationSpec = Motion.move(BACKDROP_CROSSFADE_MS)
+                        )
+                        displayedBackdropUrl = url
+                    }
+                    pendingBackdropUrl = null
+                    pendingBackdropReady = false
+                    pendingAlpha.snapTo(0f)
+                }
             }
         }
-    }
-
-    LaunchedEffect(pendingBackdropUrl, pendingBackdropReady) {
-        val target = pendingBackdropUrl ?: return@LaunchedEffect
-        if (!pendingBackdropReady) return@LaunchedEffect
-        pendingAlpha.snapTo(0f)
-        pendingAlpha.animateTo(
-            targetValue = 1f,
-            animationSpec = tween(durationMillis = 420)
-        )
-        displayedBackdropUrl = target
-        pendingBackdropUrl = null
-        pendingBackdropReady = false
-        pendingAlpha.snapTo(0f)
     }
 
     fun buildBackdropRequest(url: String): ImageRequest {
@@ -1474,14 +1461,24 @@ fun HomeScreen(
     // Service-collection video lifecycle: play once on focus, with sound,
     // then mark the card "played" so subsequent focus returns fall back to
     // the stock image. IPTV live streams bypass this (they loop naturally).
-    val heroVideoFadeDurationMs = if (isMobile) 420 else 0
+    // On TV the video sits on a SurfaceView, which ignores layer alpha. There the video
+    // fades in by fading out a cover of the still image above it, only once the first frame
+    // is on screen, so the still never jumps to video or to a black buffering frame.
+    var heroFrameReady by remember { mutableStateOf(false) }
     val focusedCollectionId = displayHeroItem?.id?.takeIf { isHeroCollection }
     val latestFocusedCollectionId by rememberUpdatedState(focusedCollectionId)
     val heroVideoAlpha by animateFloatAsState(
-        targetValue = if (heroVideoUrl != null) 1f else 0f,
-        animationSpec = tween(durationMillis = heroVideoFadeDurationMs),
+        targetValue = if (heroVideoUrl != null && (isMobile || heroFrameReady)) 1f else 0f,
+        animationSpec = if (isMobile) {
+            tween(durationMillis = 420)
+        } else if (heroVideoUrl != null) {
+            Motion.move(HERO_VIDEO_FADE_IN_MS)
+        } else {
+            Motion.exit(HERO_VIDEO_FADE_OUT_MS)
+        },
         label = "home-hero-video-alpha"
     )
+    val heroSurfaceAlpha = if (isMobile) heroVideoAlpha else 1f
     DisposableEffect(heroExoPlayer) {
         val player = heroExoPlayer ?: return@DisposableEffect onDispose { }
         val listener = object : androidx.media3.common.Player.Listener {
@@ -1489,6 +1486,9 @@ fun HomeScreen(
                 if (playbackState == androidx.media3.common.Player.STATE_ENDED) {
                     latestFocusedCollectionId?.let { collectionVideoFinishedId = it }
                 }
+            }
+            override fun onRenderedFirstFrame() {
+                heroFrameReady = true
             }
         }
         player.addListener(listener)
@@ -1503,6 +1503,7 @@ fun HomeScreen(
         if (heroVideoUrl != null) {
             val handles = heroPlaybackHandles ?: return@LaunchedEffect
             if (preparedHeroVideoUrl != heroVideoUrl) {
+                heroFrameReady = false
                 val heroIptvItem = displayHeroItem?.takeIf { isHeroIptv }
                 val iptvSession: com.arflix.tv.network.IptvStreamSession?
                 if (heroIptvItem != null) {
@@ -1599,7 +1600,7 @@ fun HomeScreen(
             if (currentBackdrop == settledBackdrop) return@LaunchedEffect
 
             val elapsedSinceNav = SystemClock.elapsedRealtime() - focusState.lastNavEventTime
-            val settleDelayMs = (420L - elapsedSinceNav).coerceAtLeast(0L)
+            val settleDelayMs = (BACKDROP_SETTLE_MS - elapsedSinceNav).coerceAtLeast(0L)
             if (settleDelayMs > 0L) {
                 delay(settleDelayMs)
             }
@@ -1630,12 +1631,26 @@ fun HomeScreen(
                     )
                 }
 
-                if (heroExoPlayer != null && (heroVideoUrl != null || heroVideoAlpha > 0.01f)) {
+                val heroSurfaceMounted = heroExoPlayer != null && (heroVideoUrl != null || heroVideoAlpha > 0.01f)
+                if (heroSurfaceMounted && heroExoPlayer != null) {
                     HomeHeroVideoSurface(
                         player = heroExoPlayer,
                         modifier = Modifier
                             .fillMaxSize()
-                            .graphicsLayer { alpha = heroVideoAlpha }
+                            .graphicsLayer { alpha = heroSurfaceAlpha }
+                    )
+                }
+                if (heroSurfaceMounted && !isMobile && heroVideoAlpha < 0.995f) {
+                    // The same still as underneath, so the video crossfades in and out of it.
+                    HomeBackdropCrossfade(
+                        backdropUrl = settledBackdrop,
+                        backdropSize = backdropSize,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .graphicsLayer {
+                                compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha
+                                alpha = 1f - heroVideoAlpha
+                            }
                     )
                 }
 
@@ -1723,11 +1738,13 @@ fun HomeScreen(
 
         // Netflix mode has no backdrop, but a focused service card still previews behind
         // the rows, as on the classic Home. Channels preview inside their expanded card.
-        if (netflixHome && !isHeroIptv && heroExoPlayer != null && (heroVideoUrl != null || heroVideoAlpha > 0.01f)) {
+        val netflixHeroVideoMounted = netflixHome && !isHeroIptv && heroExoPlayer != null &&
+            (heroVideoUrl != null || heroVideoAlpha > 0.01f)
+        if (netflixHeroVideoMounted && heroExoPlayer != null) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .graphicsLayer { alpha = heroVideoAlpha }
+                    .graphicsLayer { alpha = heroSurfaceAlpha }
             ) {
                 HomeHeroVideoSurface(player = heroExoPlayer, modifier = Modifier.fillMaxSize())
                 Box(
@@ -1741,6 +1758,15 @@ fun HomeScreen(
                                 1f to Color.Black.copy(alpha = 0.9f)
                             )
                         )
+                )
+            }
+            if (!isMobile && heroVideoAlpha < 0.995f) {
+                // Page background over the video until its first frame, then fades away.
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer { alpha = 1f - heroVideoAlpha }
+                        .background(appBackgroundDark())
                 )
             }
         }
@@ -4096,6 +4122,7 @@ private fun TvHomeRowsLayer(
         val normalRowsHeight = if (maxHeight < 600.dp) 238.dp else (maxHeight * 0.35f).coerceIn(260.dp, 340.dp)
         val rowsViewportHeight = if (reserveTrailerSpace) maxOf(284.dp, normalRowsHeight) else normalRowsHeight
         val listState = rememberLazyListState()
+        val listScrollFollower = remember { HomeScrollFollower(settleMillis = 260) }
         var appliedScrollReset by rememberSaveable { mutableIntStateOf(0) }
         var lastAppliedTargetIndex by remember { mutableIntStateOf(-1) }
         val targetIndex = localCurrentRowIndex.coerceIn(0, (renderedCategories.size - 1).coerceAtLeast(0))
@@ -4118,16 +4145,8 @@ private fun TvHomeRowsLayer(
                 listState.scrollToItem(index = targetIndex, scrollOffset = 0)
             } else {
                 if (smoothScrolling) {
-                    val visibleTarget = listState.layoutInfo.visibleItemsInfo
-                        .firstOrNull { it.index == targetIndex }
-                    if (visibleTarget != null) {
-                        listState.animateHomeScrollDelta(
-                            deltaPx = visibleTarget.offset.toFloat(),
-                            durationMillis = if (jumpDistance >= 3) 150 else 120
-                        )
-                    } else {
-                        listState.animateScrollToItem(index = targetIndex, scrollOffset = 0)
-                    }
+                    // One continuous motion that keeps its speed when Up/Down is pressed again.
+                    listScrollFollower.scrollTo(listState, index = targetIndex, scrollOffset = 0)
                 } else {
                     listState.animateScrollToItem(index = targetIndex, scrollOffset = 0)
                 }
@@ -4491,9 +4510,6 @@ internal fun ContentRow(
         (railItemCount - 1).coerceAtLeast(0)
     }
     val isScrollable = railItemCount > 1
-    val itemSpanPx = remember(density, itemWidth, itemSpacing) {
-        with(density) { (itemWidth + itemSpacing).toPx().coerceAtLeast(1f) }
-    }
     val hasFeaturedCard = !isContinueWatching && !isCollectionRow && !featuredTrailerKey.isNullOrBlank()
     // Include the title identity and trailer key: a refresh can replace the
     // item at the same index without changing the row's focus coordinates.
@@ -4544,6 +4560,7 @@ internal fun ContentRow(
     // Use smooth scroll (animated) for D-pad moves to avoid abrupt jumps.
     var lastScrollIndex by remember { mutableIntStateOf(-1) }
     var lastScrollOffset by remember { mutableIntStateOf(-1) }
+    val rowScrollFollower = remember { HomeScrollFollower(settleMillis = 240) }
     var appliedScrollReset by rememberSaveable { mutableIntStateOf(0) }
     LaunchedEffect(scrollResetRequest) {
         if (appliedScrollReset != scrollResetRequest) {
@@ -4597,25 +4614,10 @@ internal fun ContentRow(
             offsetDelta > 1
         ) {
             if (smoothScrolling) {
-                val deltaPx = rowState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == scrollTargetIndex }
-                    ?.offset?.toFloat()
-                    ?: (((scrollTargetIndex - currentFirstIndex) * itemSpanPx) + (extraOffset - currentFirstOffset))
-                rowState.animateHomeScrollDelta(
-                    deltaPx = deltaPx,
-                    durationMillis = when {
-                        isFastScrolling -> 115
-                        jumpDistance >= 3 -> 180
-                        else -> 150
-                    }
-                )
-                if (
-                    !isFastScrolling && (
-                        rowState.firstVisibleItemIndex != scrollTargetIndex ||
-                            abs(rowState.firstVisibleItemScrollOffset - extraOffset) > 6
-                        )
-                ) {
-                    rowState.scrollToItem(index = scrollTargetIndex, scrollOffset = extraOffset)
-                }
+                // Follows the live layout, so a card folding shut while the row moves needs
+                // no corrective jump at the end, and a held key bends the motion instead of
+                // restarting it.
+                rowScrollFollower.scrollTo(rowState, index = scrollTargetIndex, scrollOffset = extraOffset)
             } else {
                 rowState.animateScrollToItem(index = scrollTargetIndex, scrollOffset = extraOffset)
             }
@@ -4698,15 +4700,15 @@ internal fun ContentRow(
                 if (isRanked && index < 10) {
                     val cardLogoUrl = if (isCollectionRow) null else cardLogoUrls["${item.mediaType}_${item.id}"]
                     val rankedExpanded = hasFeaturedCard && itemIsFocused && featuredExpanded
-                    if (rankedExpanded) {
-                        // Expanded: fresh Animatable starting at itemWidth so the expansion
-                        // animates in from the card's resting size. This branch is only entered
-                        // after the 500ms focus-settle delay, so the Animatable is always new.
-                        val expandAnim = remember { Animatable(itemWidth.value) }
-                        LaunchedEffect(Unit) {
-                            expandAnim.animateTo(360f, spring())
-                        }
-                        val expandedWidth = expandAnim.value.dp
+                    // Folds open and shut with the same curve, so leaving the card is one motion
+                    // too. The row scroll follows the live width, so it needs no correction.
+                    val rankedWidth by animateDpAsState(
+                        targetValue = if (rankedExpanded) 360.dp else itemWidth,
+                        animationSpec = if (rankedExpanded) Motion.enter(FEATURED_CARD_OPEN_MS) else Motion.exit(FEATURED_CARD_CLOSE_MS),
+                        label = "rankedFeaturedCardWidth"
+                    )
+                    if (rankedExpanded || rankedWidth > itemWidth + 0.5.dp) {
+                        val expandedWidth = rankedWidth
                         Box(modifier = Modifier.width(expandedWidth)) {
                             FeaturedMediaCard(
                                 item = item,
@@ -4716,10 +4718,11 @@ internal fun ContentRow(
                                     (157.5f + 45f * progress).dp
                                 } else (expandedWidth * (9f / 16f)).coerceAtMost(202.5.dp),
                                 artworkWidth = 360.dp,
-                                trailerKey = featuredTrailerKey,
+                                trailerKey = featuredTrailerKey.takeIf { rankedExpanded },
                                 trailerDelayMs = 0L,
                                 trailerVolume = featuredTrailerVolume,
                                 autoplayNotBeforeMs = autoplayNotBeforeMs,
+                                isFocused = rankedExpanded,
                                 onClick = onCardClick,
                             )
 
@@ -4763,10 +4766,10 @@ internal fun ContentRow(
                     val cardExpanded = hasFeaturedCard && itemIsFocused && featuredExpanded
                     val animatedCardWidth by animateDpAsState(
                         targetValue = if (cardExpanded) 360.dp else itemWidth,
-                        animationSpec = if (cardExpanded) spring() else snap(),
+                        animationSpec = if (cardExpanded) Motion.enter(FEATURED_CARD_OPEN_MS) else Motion.exit(FEATURED_CARD_CLOSE_MS),
                         label = "featuredCardWidth"
                     )
-                    if (cardExpanded) {
+                    if (cardExpanded || animatedCardWidth > itemWidth + 0.5.dp) {
                         FeaturedMediaCard(
                             item = item,
                             width = animatedCardWidth,
@@ -4775,10 +4778,11 @@ internal fun ContentRow(
                                     (157.5f + 45f * progress).dp
                                 } else (animatedCardWidth * (9f / 16f)).coerceAtMost(202.5.dp),
                             artworkWidth = 360.dp,
-                            trailerKey = featuredTrailerKey,
+                            trailerKey = featuredTrailerKey.takeIf { cardExpanded },
                             trailerDelayMs = 0L,
                             trailerVolume = featuredTrailerVolume,
                             autoplayNotBeforeMs = autoplayNotBeforeMs,
+                            isFocused = cardExpanded,
                             onClick = onCardClick,
                         )
                     } else {

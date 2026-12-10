@@ -116,7 +116,7 @@ data class HomeUiState(
     val heroTrailerKey: String? = null,
     val trailerAutoPlay: Boolean = true,
     val trailerSoundEnabled: Boolean = false,
-    val trailerDelaySeconds: Int = 1,
+    val trailerDelaySeconds: Int = DEFAULT_TRAILER_DELAY_SECONDS,
     val trailerInCards: Boolean = true,
     val netflixHomeStyle: Boolean = true,
     // Home hero metadata visibility toggles (issue #72)

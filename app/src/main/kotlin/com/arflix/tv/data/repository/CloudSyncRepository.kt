@@ -392,7 +392,7 @@ class CloudSyncRepository @Inject constructor(
         val homePresentationVersion: Int = 0,
         val trailerAutoPlay: Boolean = true,
         val trailerSoundEnabled: Boolean = false,
-        val trailerDelaySeconds: Int = 1,
+        val trailerDelaySeconds: Int = com.arflix.tv.ui.screens.home.DEFAULT_TRAILER_DELAY_SECONDS,
         val trailerInCards: Boolean = true,
         // Null from older clients: keep the local preference.
         val netflixHomeStyle: Boolean? = null,
@@ -834,7 +834,7 @@ class CloudSyncRepository @Inject constructor(
                         homePresentationVersion = HOME_PRESENTATION_VERSION,
                         trailerAutoPlay = prefs[trailerAutoPlayKeyFor(profile.id)] ?: true,
                         trailerSoundEnabled = prefs[trailerSoundEnabledKeyFor(profile.id)] ?: false,
-                        trailerDelaySeconds = prefs[trailerDelayKeyFor(profile.id)]?.toIntOrNull() ?: 1,
+                        trailerDelaySeconds = prefs[trailerDelayKeyFor(profile.id)]?.toIntOrNull() ?: com.arflix.tv.ui.screens.home.DEFAULT_TRAILER_DELAY_SECONDS,
                         trailerInCards = prefs[trailerInCardsKeyFor(profile.id)] ?: true,
                         netflixHomeStyle = prefs[netflixHomeStyleKeyFor(profile.id)] ?: true,
                         watchlistOnHome = prefs[watchlistOnHomeKeyFor(profile.id)] ?: false,
