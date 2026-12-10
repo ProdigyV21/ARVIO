@@ -972,7 +972,7 @@ class MdbListRepository @Inject constructor(
      * The last paused-sessions answer and the `sync/last_activities` marks it was read under.
      * Home asks on every launch and every return to the app. While none of the marks that can
      * change paused sessions moved, the answer cannot have changed either, so it is served again
-     * for one small request instead of the whole list (the same check Nuvio's MDBList sync uses).
+     * for one small request instead of the whole list (one `sync/last_activities` check).
      */
     private data class PlaybackSnapshot(
         val profileId: String,
