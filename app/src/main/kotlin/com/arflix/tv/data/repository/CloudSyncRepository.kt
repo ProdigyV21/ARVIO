@@ -355,7 +355,17 @@ class CloudSyncRepository @Inject constructor(
             prefs[cloudSyncLastAppliedAtKey] = cloudUpdatedAt.takeIf { it > 0L } ?: System.currentTimeMillis()
             prefs[androidx.datastore.preferences.core.intPreferencesKey("cloud_sync_last_applied_hash")] = payloadHash
         }
+        appliedPayloadCount.incrementAndGet()
     }
+
+    private val appliedPayloadCount = java.util.concurrent.atomic.AtomicLong(0L)
+
+    /**
+     * How many cloud payloads this process has written into local state. A pull that finds
+     * the payload it already applied still reports [RestoreResult.RESTORED], so screens that
+     * reload after a pull compare this instead: unchanged means there is nothing new to show.
+     */
+    val appliedPayloadGeneration: Long get() = appliedPayloadCount.get()
 
     enum class RestoreResult { RESTORED, NO_BACKUP, FAILED }
 
@@ -1697,6 +1707,8 @@ class CloudSyncRepository @Inject constructor(
         val payloadHash = payload.hashCode()
 
         if (lastAppliedHash == payloadHash) {
+            // Still RESTORED: local state already matches the cloud. Callers that reload
+            // their screens check [appliedPayloadGeneration] to tell this case apart.
             Log.i(TAG, "Pull skipped identical payload")
             AppLogger.breadcrumb(
                 tag = "CloudSync",

@@ -2984,6 +2984,21 @@ class MediaRepository @Inject constructor(
      * Returns immediately upon fetching the TMDB season structure, hydrating missing
      * episode IMDb ratings asynchronously in the background.
      */
+    /**
+     * A season's episodes for checking which have aired (numbers, names, air dates): TMDB's
+     * season page and nothing else. [getSeasonEpisodes] also waits for the series' Cinemeta
+     * ratings and starts an IMDb lookup per episode; Continue Watching checks every show on its
+     * row, so on a launch those lookups queued TMDB requests by the hundred and the row took
+     * seconds to settle.
+     */
+    suspend fun getSeasonAirDates(tvId: Int, seasonNumber: Int): List<Episode> {
+        if (tvId < 0 && addonNative.isNative(tvId)) return addonNative.episodes(tvId, seasonNumber)
+        peekCachedSeasonEpisodes(tvId, seasonNumber)?.let { return it }
+        return tmdbApi.getTvSeason(tvId, seasonNumber, apiKey, language = contentLanguage)
+            .episodes
+            .map { it.toEpisode() }
+    }
+
     suspend fun getSeasonEpisodes(tvId: Int, seasonNumber: Int): List<Episode> {
         if (tvId < 0 && addonNative.isNative(tvId)) return addonNative.episodes(tvId, seasonNumber)
         val cacheKey = "tv_${tvId}_season_$seasonNumber"

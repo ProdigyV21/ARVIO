@@ -25,6 +25,15 @@ class ContinueWatchingRefreshStateTest {
         assertNotNull(requests.claim(false))
     }
 
+    @Test fun aRunningFetchIsVisibleSoOptionalRefreshesCanSkipQueueingAnother() {
+        val requests = ContinueWatchingRefreshRequests()
+        assertFalse(requests.isActive())
+        val ticket = requests.claim(false)!!
+        assertTrue(requests.isActive())
+        assertFalse(requests.finish(ticket))
+        assertFalse(requests.isActive())
+    }
+
     @Test fun oldProfileCompletionCannotReleaseTheNewProfilesFetch() {
         val requests = ContinueWatchingRefreshRequests()
         val old = requests.claim(false)!!

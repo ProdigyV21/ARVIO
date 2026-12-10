@@ -444,8 +444,12 @@ class RealtimeSyncManager @Inject constructor(
             delay(DEBOUNCE_MS)
             Log.i(TAG, "Pulling cloud state after realtime notification")
             try {
+                val appliedBefore = cloudSyncRepository.appliedPayloadGeneration
                 val result = cloudSyncRepository.pullFromCloud()
-                if (result == CloudSyncRepository.RestoreResult.RESTORED) {
+                // An identical payload also reports RESTORED; only a real apply reloads Home.
+                if (result == CloudSyncRepository.RestoreResult.RESTORED &&
+                    cloudSyncRepository.appliedPayloadGeneration != appliedBefore
+                ) {
                     _accountSyncEvents.tryEmit(Unit)
                 }
             } catch (e: retrofit2.HttpException) {
@@ -553,11 +557,14 @@ class RealtimeSyncManager @Inject constructor(
                         now - lastPeriodicFullPullAt >= PERIODIC_FULL_PULL_INTERVAL_MS
                     if (changed || overdue) {
                         lastPeriodicFullPullAt = now
+                        val appliedBefore = cloudSyncRepository.appliedPayloadGeneration
                         val result = cloudSyncRepository.pullFromCloud()
                         if (result != CloudSyncRepository.RestoreResult.FAILED) {
                             cloudSyncRepository.rememberRemoteRevision()
                         }
-                        if (result == CloudSyncRepository.RestoreResult.RESTORED) {
+                        if (result == CloudSyncRepository.RestoreResult.RESTORED &&
+                            cloudSyncRepository.appliedPayloadGeneration != appliedBefore
+                        ) {
                             _accountSyncEvents.tryEmit(Unit)
                         }
                     }
