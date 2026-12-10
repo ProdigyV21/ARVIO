@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="live_menu_watch_from_start">从头观看</string>
+    <string name="live_menu_next_show">下一档节目 · 提醒我</string>
+    <string name="live_picture_fit">画面：适应</string>
+    <string name="live_picture_fill">画面：填充</string>
+    <string name="live_picture_stretch">画面：拉伸</string>
+    <string name="live_sleep_off">定时关闭</string>
+    <string name="live_sleep_minutes">定时关闭：%1$d 分钟</string>
+    <string name="live_player_loading">加载中…</string>
+    <string name="live_player_slow">仍在连接…</string>
+    <string name="live_player_next_at">即将播放 %1$s</string>
+    <string name="live_player_minutes_left">剩余 %1$d 分钟</string>
+    <string name="live_player_hours_left">剩余 %1$d 小时 %2$d 分钟</string>
+    <string name="live_player_back_to_live">回到直播</string>
+    <string name="live_player_guide">节目单</string>
+    <string name="live_player_back_10">快退 10 秒</string>
+    <string name="live_player_forward_10">快进 10 秒</string>
+    <string name="live_player_restart">重新开始</string>
+    <string name="live_loading_channels">正在加载频道…</string>
+    <string name="live_all_playlists">全部播放列表</string>
+</resources>

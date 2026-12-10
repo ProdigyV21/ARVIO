@@ -114,6 +114,7 @@ fun tr(text: String): String {
         "Sort" -> R.string.search_filter_sort
         "Type" -> R.string.lib_type
         "Watchlists" -> R.string.lib_watchlists
+        "My watchlist" -> R.string.my_watchlist
         "Your custom catalogs and personal lists appear here." -> R.string.lib_empty_lists_hint
         "lists" -> R.string.lib_count_lists
         "titles" -> R.string.lib_count_titles
