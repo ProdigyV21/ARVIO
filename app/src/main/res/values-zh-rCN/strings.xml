@@ -2213,4 +2213,10 @@
     <string name="home_billboard_move_up">上移</string>
     <string name="home_billboard_move_down">下移</string>
     <string name="home_billboard_watch">观看</string>
+    <string name="home_based_on_watched">根据你的观看记录</string>
+    <string name="home_because_you_watched">因为你看过 %1$s</string>
+    <string name="live_night_audio">夜间音频（清晰对白）</string>
+    <string name="p2p_torrents">P2P 种子</string>
+    <string name="p2p_torrents_desc">通过 TorrServer（已配置的 URL，或 127.0.0.1:8090 上的 TorrServe 应用）播放种子来源（磁力链接、info hash）。关闭时将隐藏种子来源，且不运行任何 P2P。仅保存在此设备上。</string>
+    <string name="player_error_p2p_no_peers">TorrServer 未能及时从节点获取此种子。请选择其他来源。</string>
 </resources>

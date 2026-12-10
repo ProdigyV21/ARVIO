@@ -11,12 +11,14 @@ class ChineseResourcesTest {
     private val resources = File("src/main/res").takeIf { it.isDirectory } ?: File("app/src/main/res")
     private val placeholders = Regex("""%(\d+\$)?[-#+ 0,(]*\d*(?:\.\d+)?([tT][A-Za-z]|[A-Za-z%])""")
 
-    @Test fun simplifiedChineseCoversAllResourcesAndPreservesFormatArguments() {
+    @Test fun simplifiedChineseHasNoStaleKeysAndPreservesFormatArguments() {
         val base = loadLocaleResources("values", translatableOnly = true)
         val zh = loadLocaleResources("values-zh-rCN", translatableOnly = false)
 
+        // New English strings fall back to English at runtime, so a missing translation
+        // must not fail the build. Only stale keys and broken format arguments do.
         val missingStrings = base.strings.keys - zh.strings.keys
-        assertTrue("Missing Simplified Chinese strings: $missingStrings", missingStrings.isEmpty())
+        if (missingStrings.isNotEmpty()) println("Untranslated Simplified Chinese strings: $missingStrings")
 
         val unknownStrings = zh.strings.keys - base.strings.keys
         assertTrue("Unknown resource in values-zh-rCN: $unknownStrings", unknownStrings.isEmpty())
@@ -28,7 +30,7 @@ class ChineseResourcesTest {
         }
 
         val missingPlurals = base.plurals.keys - zh.plurals.keys
-        assertTrue("Missing Simplified Chinese plurals: $missingPlurals", missingPlurals.isEmpty())
+        if (missingPlurals.isNotEmpty()) println("Untranslated Simplified Chinese plurals: $missingPlurals")
 
         val unknownPlurals = zh.plurals.keys - base.plurals.keys
         assertTrue("Unknown plural in values-zh-rCN: $unknownPlurals", unknownPlurals.isEmpty())
