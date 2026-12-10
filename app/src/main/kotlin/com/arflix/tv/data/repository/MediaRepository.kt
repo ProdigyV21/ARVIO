@@ -2980,11 +2980,6 @@ class MediaRepository @Inject constructor(
     }
 
     /**
-     * Get season episodes with Trakt watched status.
-     * Returns immediately upon fetching the TMDB season structure, hydrating missing
-     * episode IMDb ratings asynchronously in the background.
-     */
-    /**
      * A season's episodes for checking which have aired (numbers, names, air dates): TMDB's
      * season page and nothing else. [getSeasonEpisodes] also waits for the series' Cinemeta
      * ratings and starts an IMDb lookup per episode; Continue Watching checks every show on its
@@ -2999,6 +2994,11 @@ class MediaRepository @Inject constructor(
             .map { it.toEpisode() }
     }
 
+    /**
+     * Get season episodes with Trakt watched status.
+     * Returns immediately upon fetching the TMDB season structure, hydrating missing
+     * episode IMDb ratings asynchronously in the background.
+     */
     suspend fun getSeasonEpisodes(tvId: Int, seasonNumber: Int): List<Episode> {
         if (tvId < 0 && addonNative.isNative(tvId)) return addonNative.episodes(tvId, seasonNumber)
         val cacheKey = "tv_${tvId}_season_$seasonNumber"
