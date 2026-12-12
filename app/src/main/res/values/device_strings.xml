@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings > Device & performance -->
+    <string name="device_section">Device &amp; performance</string>
+    <string name="device_section_desc">What this device is, the memory and storage it has left, how fast its internet is and what it can play.</string>
+
+    <string name="device_kind_streamer">Streaming box</string>
+    <string name="device_kind_smart_tv">Smart TV</string>
+    <string name="device_kind_tv">TV device</string>
+    <string name="device_kind_phone">Phone</string>
+    <string name="device_kind_tablet">Tablet</string>
+
+    <string name="device_android">Android %1$s</string>
+    <string name="device_cpu_cores">%1$d-core CPU</string>
+    <string name="device_ram">%1$s RAM</string>
+    <string name="device_running_hot">Running hot: it may slow down</string>
+    <string name="device_free_of">%1$s free of %2$s</string>
+    <string name="device_measuring">Measuring…</string>
+
+    <string name="device_memory">Memory (RAM)</string>
+    <string name="device_memory_app">ARVIO is using %1$s</string>
+    <string name="device_memory_low">Memory is low: Android may close apps in the background</string>
+
+    <string name="device_storage">Storage</string>
+    <string name="device_storage_app">ARVIO takes %1$s, %2$s of it cache. Select to see and clear it.</string>
+    <string name="device_storage_select">Select to see what ARVIO keeps and clear its caches.</string>
+    <string name="device_storage_low">Almost full: downloads, recordings and the playback cache may stop working</string>
+
+    <string name="device_connection">Connection</string>
+    <string name="device_conn_wifi">Wi-Fi</string>
+    <string name="device_conn_ethernet">Ethernet</string>
+    <string name="device_conn_cellular">Mobile data</string>
+    <string name="device_conn_other">Connected</string>
+    <string name="device_conn_offline">Offline</string>
+    <string name="device_conn_wired">Wired connection</string>
+    <string name="device_conn_wifi_generation">Wi-Fi %1$d</string>
+    <string name="device_conn_link">Link %1$d Mb/s</string>
+    <string name="device_conn_signal">Signal %1$s (%2$s)</string>
+    <string name="device_signal_excellent">excellent</string>
+    <string name="device_signal_good">good</string>
+    <string name="device_signal_fair">fair</string>
+    <string name="device_signal_weak">weak</string>
+    <string name="device_conn_vpn">VPN on</string>
+    <string name="device_conn_ip">IP %1$s</string>
+
+    <string name="device_speed">Internet speed test</string>
+    <string name="device_speed_idle">Download, upload and ping to the nearest Cloudflare server. About 15 seconds, up to 300 MB of data.</string>
+    <string name="device_speed_start">Start</string>
+    <string name="device_speed_ping">Measuring ping…</string>
+    <string name="device_speed_download">Measuring download…</string>
+    <string name="device_speed_upload">Download %1$s · measuring upload…</string>
+    <string name="device_speed_mbps">%1$s Mb/s</string>
+    <string name="device_speed_down_value">↓ %1$s Mb/s</string>
+    <string name="device_speed_up_part">Upload %1$s Mb/s</string>
+    <string name="device_speed_ping_part">Ping %1$d ms</string>
+    <string name="device_speed_failed">Failed</string>
+    <string name="device_speed_failed_desc">The test server could not be reached. Check the connection and try again.</string>
+    <string name="device_verdict_excellent">Excellent: even 4K remuxes play smoothly</string>
+    <string name="device_verdict_very_good">Very good for 4K; the largest 4K remuxes may buffer</string>
+    <string name="device_verdict_good">Good for 4K web releases; 4K remuxes will buffer</string>
+    <string name="device_verdict_ok">Fine for 1080p; 4K may buffer</string>
+    <string name="device_verdict_slow">Enough for 720p; 1080p may buffer</string>
+    <string name="device_verdict_too_slow">Too slow for smooth streaming</string>
+
+    <string name="device_media">Video &amp; audio support</string>
+    <string name="device_media_hdr_value">%1$s HDR</string>
+    <string name="device_media_hdr">HDR: %1$s</string>
+    <string name="device_media_no_hdr">No HDR</string>
+    <string name="device_media_hardware">Hardware decoding: %1$s</string>
+    <string name="device_media_passthrough">Passthrough: %1$s</string>
+    <string name="device_media_no_passthrough">No surround passthrough</string>
+
+    <string name="device_app">App optimization</string>
+    <string name="device_app_optimized">Optimized</string>
+    <string name="device_app_optimized_desc">Android has compiled ARVIO %1$s ahead of time, so lists scroll smoothly.</string>
+    <string name="device_app_waiting">Waiting</string>
+    <string name="device_app_waiting_desc">Android hasn\'t compiled this version yet. It usually does while the device is idle; until then lists can scroll slower.</string>
+    <string name="device_app_not">Not optimized</string>
+    <string name="device_app_not_desc">Android hasn\'t compiled ARVIO ahead of time, so lists can scroll slower.</string>
+    <string name="device_app_debug">Debug build</string>
+    <string name="device_app_debug_desc">Debug builds are never compiled ahead of time; expect slower scrolling.</string>
+    <string name="device_app_unknown">Unknown</string>
+    <string name="device_app_unknown_desc">This Android version doesn\'t report it.</string>
+
+    <string name="device_help_summary">The model, Android version and chip. Select it for a full report you can share when you ask for help.</string>
+    <string name="device_help_memory">How much memory Android has left. When it runs low, Android closes apps in the background and playback can stutter.</string>
+    <string name="device_help_storage">Free space on the device. ARVIO keeps the TV guide, channels, recordings and caches here; select to clear them.</string>
+    <string name="device_help_connection">How this device reaches the internet. For 4K, a wired connection or 5 GHz Wi-Fi with a strong signal works best.</string>
+    <string name="device_help_speed">Measures the speed between this device and the internet. Debrid and streaming servers can be faster or slower than the test server.</string>
+    <string name="device_help_media">What the screen and decoders support, and which surround formats go untouched to your TV or receiver. Select for the full list and a playback test.</string>
+    <string name="device_help_app">Android compiles apps ahead of time in the background. Until it has, Home and other lists scroll slower, mostly right after an update.</string>
+
+    <string name="device_fact_type">Device</string>
+    <string name="device_fact_memory">Memory</string>
+    <string name="device_fact_storage">Storage</string>
+    <string name="device_fact_speed">Internet</string>
+
+    <!-- Video & audio support page -->
+    <string name="device_media_screen">Screen</string>
+    <string name="device_media_video">Video decoding</string>
+    <string name="device_media_dolby_vision">Dolby Vision</string>
+    <string name="device_media_audio">Audio</string>
+    <string name="device_media_resolution">Largest resolution</string>
+    <string name="device_media_refresh">Refresh rates</string>
+    <string name="device_media_output">Audio output</string>
+    <string name="device_media_surround">Decoded surround</string>
+    <string name="device_media_up_to">Up to %1$s · %2$d fps</string>
+    <string name="device_support_hardware">Hardware</string>
+    <string name="device_support_software">Software only</string>
+    <string name="device_support_yes">Supported</string>
+    <string name="device_support_none">Not supported</string>
+    <string name="device_route_passthrough">Passthrough</string>
+    <string name="device_route_device">Decoded by the device</string>
+    <string name="device_route_app">Decoded by ARVIO</string>
+    <string name="device_channels_stereo">Stereo</string>
+    <string name="device_channels_surround">%1$s surround</string>
+    <string name="device_dv_profile">Profile %1$d</string>
+    <string name="device_hint_h264">Most 1080p web releases and live TV</string>
+    <string name="device_hint_hevc">Most 4K and many 1080p releases</string>
+    <string name="device_hint_hevc_10bit">4K HDR releases (HDR10, HDR10+, Dolby Vision)</string>
+    <string name="device_hint_av1">Newer web releases</string>
+    <string name="device_hint_av1_10bit">AV1 HDR releases</string>
+    <string name="device_hint_vp9">YouTube</string>
+    <string name="device_hint_vp9_10bit">YouTube HDR</string>
+    <string name="device_hint_mpeg2">DVDs and some live TV channels</string>
+    <string name="device_hint_vc1">Some older Blu-ray remuxes</string>
+    <string name="device_hint_software">Software decoding can stutter at high resolutions</string>
+    <string name="device_hint_dv_5">Streaming-service and some web releases. Without it the colours look wrong (green and purple).</string>
+    <string name="device_hint_dv_7">Blu-ray remuxes. Without it they play as HDR10.</string>
+    <string name="device_hint_dv_8">Web releases. Without it they play as HDR10.</string>
+    <string name="device_hint_screen_hdr">What the screen accepts; without it HDR is shown as SDR</string>
+    <string name="device_hint_aac">Most web releases</string>
+    <string name="device_hint_ac3">DVDs, TV and many releases (5.1)</string>
+    <string name="device_hint_eac3">Web releases from streaming services</string>
+    <string name="device_hint_eac3_atmos">Atmos in web releases</string>
+    <string name="device_hint_truehd">Blu-ray remuxes, often with Atmos</string>
+    <string name="device_hint_dts">Blu-ray and older releases</string>
+    <string name="device_hint_dts_hd">Blu-ray remuxes, sometimes DTS:X</string>
+    <string name="device_hint_flac">Lossless audio</string>
+    <string name="device_hint_opus">YouTube and some web releases</string>
+    <string name="device_media_route_note">Passthrough sends the sound untouched to your TV, soundbar or receiver, so Atmos and DTS:X stay intact. Decoded sound reaches it as ordinary multichannel audio. Passthrough follows what is connected right now.</string>
+    <string name="device_media_note">As the device reports it; a real file can still fail. The format test plays short samples.</string>
+
+    <string name="device_report_title">Device report</string>
+    <string name="device_report_copy">Copy</string>
+</resources>

@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- הגדרות > מכשיר וביצועים -->
+    <string name="device_section">מכשיר וביצועים</string>
+    <string name="device_section_desc">מה המכשיר הזה, כמה זיכרון ואחסון נשארו בו, כמה מהיר האינטרנט שלו ומה הוא יכול לנגן.</string>
+
+    <string name="device_kind_streamer">סטרימר</string>
+    <string name="device_kind_smart_tv">טלוויזיה חכמה</string>
+    <string name="device_kind_tv">מכשיר טלוויזיה</string>
+    <string name="device_kind_phone">טלפון</string>
+    <string name="device_kind_tablet">טאבלט</string>
+
+    <string name="device_android">Android %1$s</string>
+    <string name="device_cpu_cores">מעבד %1$d ליבות</string>
+    <string name="device_ram">%1$s זיכרון</string>
+    <string name="device_running_hot">המכשיר חם: הוא עלול להאט</string>
+    <string name="device_free_of">%1$s פנויים מתוך %2$s</string>
+    <string name="device_measuring">מודד…</string>
+
+    <string name="device_memory">זיכרון (RAM)</string>
+    <string name="device_memory_app">ARVIO תופסת %1$s</string>
+    <string name="device_memory_low">הזיכרון כמעט מלא: Android עלולה לסגור אפליקציות ברקע</string>
+
+    <string name="device_storage">אחסון</string>
+    <string name="device_storage_app">ARVIO תופסת %1$s, מתוכם %2$s מטמון. בחירה מציגה ומנקה אותו.</string>
+    <string name="device_storage_select">בחירה מציגה מה ARVIO שומרת ומנקה את המטמון שלה.</string>
+    <string name="device_storage_low">כמעט מלא: הורדות, הקלטות ומטמון הניגון עלולים להפסיק לעבוד</string>
+
+    <string name="device_connection">חיבור</string>
+    <string name="device_conn_wifi">Wi-Fi</string>
+    <string name="device_conn_ethernet">כבל רשת</string>
+    <string name="device_conn_cellular">חבילת גלישה</string>
+    <string name="device_conn_other">מחובר</string>
+    <string name="device_conn_offline">לא מחובר</string>
+    <string name="device_conn_wired">חיבור קווי</string>
+    <string name="device_conn_wifi_generation">Wi-Fi %1$d</string>
+    <string name="device_conn_link">קישור %1$d Mb/s</string>
+    <string name="device_conn_signal">קליטה %1$s (%2$s)</string>
+    <string name="device_signal_excellent">מצוינת</string>
+    <string name="device_signal_good">טובה</string>
+    <string name="device_signal_fair">בינונית</string>
+    <string name="device_signal_weak">חלשה</string>
+    <string name="device_conn_vpn">VPN פעיל</string>
+    <string name="device_conn_ip">IP %1$s</string>
+
+    <string name="device_speed">בדיקת מהירות אינטרנט</string>
+    <string name="device_speed_idle">הורדה, העלאה ופינג לשרת Cloudflare הקרוב. כ-15 שניות, עד 300MB של נתונים.</string>
+    <string name="device_speed_start">התחלה</string>
+    <string name="device_speed_ping">מודד פינג…</string>
+    <string name="device_speed_download">מודד הורדה…</string>
+    <string name="device_speed_upload">הורדה %1$s · מודד העלאה…</string>
+    <string name="device_speed_mbps">%1$s Mb/s</string>
+    <string name="device_speed_down_value">↓ %1$s Mb/s</string>
+    <string name="device_speed_up_part">העלאה %1$s Mb/s</string>
+    <string name="device_speed_ping_part">פינג %1$d ms</string>
+    <string name="device_speed_failed">נכשלה</string>
+    <string name="device_speed_failed_desc">לא ניתן היה להגיע לשרת הבדיקה. בדקו את החיבור ונסו שוב.</string>
+    <string name="device_verdict_excellent">מצוין: גם רימוקסים ב-4K ינוגנו בלי הפסקות</string>
+    <string name="device_verdict_very_good">טוב מאוד ל-4K; הרימוקסים הגדולים ביותר עלולים להיטען</string>
+    <string name="device_verdict_good">טוב ל-4K מסוג WEB; רימוקסים ב-4K ייטענו באמצע</string>
+    <string name="device_verdict_ok">מספיק ל-1080p; 4K עלול להיטען באמצע</string>
+    <string name="device_verdict_slow">מספיק ל-720p; 1080p עלול להיטען באמצע</string>
+    <string name="device_verdict_too_slow">איטי מדי לצפייה רציפה</string>
+
+    <string name="device_media">תמיכה בווידאו ובאודיו</string>
+    <string name="device_media_hdr_value">%1$s HDR</string>
+    <string name="device_media_hdr">HDR: %1$s</string>
+    <string name="device_media_no_hdr">ללא HDR</string>
+    <string name="device_media_hardware">פענוח בחומרה: %1$s</string>
+    <string name="device_media_passthrough">העברה ישירה: %1$s</string>
+    <string name="device_media_no_passthrough">אין העברה ישירה של סראונד</string>
+
+    <string name="device_app">אופטימיזציה של האפליקציה</string>
+    <string name="device_app_optimized">מותאמת</string>
+    <string name="device_app_optimized_desc">Android הידרה מראש את ARVIO %1$s, ולכן הרשימות נגללות בחלקות.</string>
+    <string name="device_app_waiting">ממתינה</string>
+    <string name="device_app_waiting_desc">Android עוד לא הידרה את הגרסה הזו. בדרך כלל זה קורה כשהמכשיר לא בשימוש; עד אז הגלילה ברשימות עלולה להיות איטית יותר.</string>
+    <string name="device_app_not">לא מותאמת</string>
+    <string name="device_app_not_desc">Android לא הידרה את ARVIO מראש, ולכן הגלילה ברשימות עלולה להיות איטית יותר.</string>
+    <string name="device_app_debug">גרסת דיבאג</string>
+    <string name="device_app_debug_desc">גרסאות דיבאג לעולם לא מהודרות מראש; הגלילה תהיה איטית יותר.</string>
+    <string name="device_app_unknown">לא ידוע</string>
+    <string name="device_app_unknown_desc">גרסת Android הזו לא מדווחת על כך.</string>
+
+    <string name="device_help_summary">הדגם, גרסת Android והשבב. בחירה בו פותחת דוח מלא שאפשר לשתף כשמבקשים עזרה.</string>
+    <string name="device_help_memory">כמה זיכרון נשאר ל-Android. כשהוא נגמר, Android סוגרת אפליקציות ברקע והניגון עלול לגמגם.</string>
+    <string name="device_help_storage">המקום הפנוי במכשיר. ARVIO שומרת כאן את מדריך השידורים, הערוצים, ההקלטות והמטמון; בחירה מאפשרת לנקות אותם.</string>
+    <string name="device_help_connection">איך המכשיר מתחבר לאינטרנט. ל-4K עדיף חיבור קווי או Wi-Fi בתדר 5GHz עם קליטה חזקה.</string>
+    <string name="device_help_speed">מודדת את המהירות בין המכשיר לאינטרנט. שרתי Debrid ושרתי הזרמה יכולים להיות מהירים או איטיים יותר משרת הבדיקה.</string>
+    <string name="device_help_media">במה המסך והמפענחים תומכים, ואילו פורמטים של סראונד עוברים כמו שהם לטלוויזיה או למגבר. בחירה מציגה את הרשימה המלאה ובדיקת ניגון.</string>
+    <string name="device_help_app">Android מהדרת אפליקציות מראש ברקע. עד שזה קורה, דף הבית ורשימות אחרות נגללים לאט יותר, בעיקר מיד אחרי עדכון.</string>
+
+    <string name="device_fact_type">מכשיר</string>
+    <string name="device_fact_memory">זיכרון</string>
+    <string name="device_fact_storage">אחסון</string>
+    <string name="device_fact_speed">אינטרנט</string>
+
+    <!-- דף תמיכה בווידאו ובאודיו -->
+    <string name="device_media_screen">מסך</string>
+    <string name="device_media_video">פענוח וידאו</string>
+    <string name="device_media_dolby_vision">Dolby Vision</string>
+    <string name="device_media_audio">אודיו</string>
+    <string name="device_media_resolution">רזולוציה מרבית</string>
+    <string name="device_media_refresh">קצבי רענון</string>
+    <string name="device_media_output">יציאת אודיו</string>
+    <string name="device_media_surround">סראונד מפוענח</string>
+    <string name="device_media_up_to">עד %1$s · %2$d fps</string>
+    <string name="device_support_hardware">חומרה</string>
+    <string name="device_support_software">תוכנה בלבד</string>
+    <string name="device_support_yes">נתמך</string>
+    <string name="device_support_none">לא נתמך</string>
+    <string name="device_route_passthrough">העברה ישירה</string>
+    <string name="device_route_device">מפוענח במכשיר</string>
+    <string name="device_route_app">מפוענח ב-ARVIO</string>
+    <string name="device_channels_stereo">סטריאו</string>
+    <string name="device_channels_surround">סראונד %1$s</string>
+    <string name="device_dv_profile">פרופיל %1$d</string>
+    <string name="device_hint_h264">רוב גרסאות ה-1080p מהרשת ושידורים חיים</string>
+    <string name="device_hint_hevc">רוב גרסאות ה-4K והרבה גרסאות 1080p</string>
+    <string name="device_hint_hevc_10bit">גרסאות 4K HDR (HDR10, HDR10+, Dolby Vision)</string>
+    <string name="device_hint_av1">גרסאות רשת חדשות</string>
+    <string name="device_hint_av1_10bit">גרסאות AV1 ב-HDR</string>
+    <string name="device_hint_vp9">YouTube</string>
+    <string name="device_hint_vp9_10bit">YouTube ב-HDR</string>
+    <string name="device_hint_mpeg2">תקליטורי DVD וחלק מערוצי השידור החי</string>
+    <string name="device_hint_vc1">חלק מרימוקסים ישנים של Blu-ray</string>
+    <string name="device_hint_software">פענוח בתוכנה עלול לגמגם ברזולוציות גבוהות</string>
+    <string name="device_hint_dv_5">גרסאות משירותי סטרימינג וחלק מגרסאות הרשת. בלעדיו הצבעים משובשים (ירוק וסגול).</string>
+    <string name="device_hint_dv_7">רימוקסים של Blu-ray. בלעדיו הם מנוגנים כ-HDR10.</string>
+    <string name="device_hint_dv_8">גרסאות רשת. בלעדיו הן מנוגנות כ-HDR10.</string>
+    <string name="device_hint_screen_hdr">מה שהמסך מקבל; בלעדיו HDR מוצג כ-SDR</string>
+    <string name="device_hint_aac">רוב גרסאות הרשת</string>
+    <string name="device_hint_ac3">DVD, טלוויזיה והרבה גרסאות (5.1)</string>
+    <string name="device_hint_eac3">גרסאות רשת משירותי סטרימינג</string>
+    <string name="device_hint_eac3_atmos">Atmos בגרסאות רשת</string>
+    <string name="device_hint_truehd">רימוקסים של Blu-ray, לרוב עם Atmos</string>
+    <string name="device_hint_dts">Blu-ray וגרסאות ישנות</string>
+    <string name="device_hint_dts_hd">רימוקסים של Blu-ray, לפעמים DTS:X</string>
+    <string name="device_hint_flac">אודיו ללא אובדן איכות</string>
+    <string name="device_hint_opus">YouTube וחלק מגרסאות הרשת</string>
+    <string name="device_media_route_note">העברה ישירה שולחת את הסאונד כמו שהוא לטלוויזיה, למקרן הקול או למגבר, כך ש-Atmos ו-DTS:X נשמרים. סאונד מפוענח מגיע אליהם כאודיו רב-ערוצי רגיל. ההעברה הישירה תלויה במה שמחובר כרגע.</string>
+    <string name="device_media_note">לפי מה שהמכשיר מדווח; קובץ אמיתי עדיין יכול להיכשל. בדיקת הפורמטים מנגנת דגימות קצרות.</string>
+
+    <string name="device_report_title">דוח מכשיר</string>
+    <string name="device_report_copy">העתקה</string>
+</resources>

@@ -1254,8 +1254,14 @@ private fun NetflixContentRow(
                 val onClick = remember(item) { { latestOnItemClick(item) } }
                 val hasFocus by remember(index) { derivedStateOf { focusIndex.value == index } }
                 val focused = hasFocus && !item.isPlaceholder
-                val isOpen by remember(index) { derivedStateOf { openIndex.intValue == index } }
-                val isClosing by remember(index) { derivedStateOf { closingIndex.intValue == index } }
+                // Read directly, not through derivedStateOf. While an accessibility service that can
+                // read the screen is on (a remote button remapper on many TVs), the change of the
+                // open card, made just after the focus moved, never reached a derived state: the
+                // card that had focus stayed drawn open and the focused one closed, while the cards
+                // after it slid aside by an open card's width. This recomposes the row's visible
+                // cards when a card opens or closes, not only the two that change.
+                val isOpen = openIndex.intValue == index
+                val isClosing = closingIndex.intValue == index
                 val wide = isOpen || isClosing
                 // A portrait card shows the title's poster. Continue Watching keeps the middle of
                 // its episode still, and a title without a poster falls back to its wide artwork.
