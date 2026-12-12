@@ -43,4 +43,29 @@ class TelegramBufferPolicyTest {
         assertThat(TelegramBufferPolicy.prefetchBytes(totalSize, Long.MAX_VALUE))
             .isEqualTo(totalSize)
     }
+
+    @Test
+    fun trimsOnlyPastHundredMegabyteCap() {
+        val cap = TelegramBufferPolicy.DISK_CAP_BYTES
+
+        assertThat(TelegramBufferPolicy.shouldTrim(cap, Long.MAX_VALUE)).isFalse()
+        assertThat(TelegramBufferPolicy.shouldTrim(cap + 1, Long.MAX_VALUE)).isTrue()
+    }
+
+    @Test
+    fun lowStorageUsesSmallerCap() {
+        val lowSpace = TelegramBufferPolicy.LOW_STORAGE_THRESHOLD_BYTES - 1
+
+        assertThat(TelegramBufferPolicy.diskCapBytes(lowSpace))
+            .isEqualTo(TelegramBufferPolicy.LOW_STORAGE_DISK_CAP_BYTES)
+        assertThat(TelegramBufferPolicy.shouldTrim(40L * 1024 * 1024, lowSpace)).isTrue()
+    }
+
+    @Test
+    fun capLeavesRoomForPrefetchWindowSoItCannotTrimEveryChunk() {
+        assertThat(TelegramBufferPolicy.DISK_CAP_BYTES)
+            .isAtLeast(4 * TelegramBufferPolicy.MAX_PREFETCH_BYTES)
+        assertThat(TelegramBufferPolicy.LOW_STORAGE_DISK_CAP_BYTES)
+            .isAtLeast(4 * TelegramBufferPolicy.LOW_STORAGE_PREFETCH_BYTES)
+    }
 }
