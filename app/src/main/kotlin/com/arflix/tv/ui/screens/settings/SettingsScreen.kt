@@ -1,5 +1,6 @@
 package com.arflix.tv.ui.screens.settings
 import androidx.compose.material.icons.filled.Storage
+import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.TableRows
@@ -357,7 +358,8 @@ private val tvGeneralSectionIds = setOf(
     "news",
     "music",
     "profiles",
-    "network"
+    "network",
+    DEVICE_SECTION
 )
 
 /** Row id of the News tab switch; 56..58 are the other optional tabs, in OPTIONAL_NAVIGATION_SECTIONS order. */
@@ -445,6 +447,7 @@ internal fun tvGeneralRowsForSection(section: String): List<Int> {
             listOf(MUSIC_TAB_ROW, MUSIC_PHONE_TAB_ROW, MUSIC_SOURCES_ROW, MUSIC_CACHE_ROW)
         "profiles" -> listOf(19)
         "network" -> listOf(25, 26, 35)
+        DEVICE_SECTION -> DEVICE_ROWS
         else -> emptyList()
     }
 }
@@ -685,6 +688,14 @@ fun SettingsScreen(
             onDismiss = { showStorage = false },
         )
     }
+    var showDeviceDetails by remember { mutableStateOf(false) }
+    if (showDeviceDetails) {
+        DeviceDetailsDialog { showDeviceDetails = false }
+    }
+    var showDeviceMedia by remember { mutableStateOf(false) }
+    if (showDeviceMedia) {
+        MediaSupportDialog { showDeviceMedia = false }
+    }
     if (showCredits) {
         com.arflix.tv.ui.components.AboutCreditsDialog { showCredits = false }
     }
@@ -713,6 +724,7 @@ fun SettingsScreen(
             if (!com.arflix.tv.ui.components.KidsNavigation.hideLiveTv) add("news")
             if (!com.arflix.tv.ui.components.KidsNavigation.hideLiveTv) add("music")
             add("network")
+            add(DEVICE_SECTION)
         }
     }
 
@@ -1701,6 +1713,12 @@ fun SettingsScreen(
                                                 54 -> viewModel.clearPlaybackCache()
                                                 60 -> showPlaybackCompatibility = true
                                                 STORAGE_ROW -> showStorage = true
+                                                in DEVICE_ROWS -> onDeviceRowClick(
+                                                    tvGeneralRowsForSection(currentSection)[contentFocusIndex],
+                                                    openDetails = { showDeviceDetails = true },
+                                                    openStorage = { showStorage = true },
+                                                    openMedia = { showDeviceMedia = true },
+                                                )
                                                 55 -> viewModel.setShowAddonStreamDetails(!uiState.showAddonStreamDetails)
                                                 SEEK_THUMBNAILS_ROW -> viewModel.setSeekThumbnailsEnabled(!uiState.seekThumbnailsEnabled)
                                                 62 -> newsDialog = com.arflix.tv.ui.screens.news.NewsSettingsDialog.TOPICS
@@ -2233,6 +2251,7 @@ fun SettingsScreen(
                                     "music" -> Icons.Default.LibraryMusic
                                     "profiles" -> Icons.Default.SwitchAccount
                                     "network" -> Icons.Default.Settings
+                                    DEVICE_SECTION -> Icons.Default.Memory
                                     "stream_integrations" -> Icons.Default.Tune
                                     "iptv" -> Icons.Default.LiveTv
                                     "home_server" -> Icons.Default.Cloud
@@ -2251,6 +2270,7 @@ fun SettingsScreen(
                                     "music" -> stringResource(R.string.nav_music)
                                     "profiles" -> stringResource(R.string.profiles)
                                     "network" -> stringResource(R.string.network)
+                                    DEVICE_SECTION -> stringResource(R.string.device_section)
                                     "stream_integrations" -> stringResource(R.string.settings_stream_integrations)
                                     "iptv" -> stringResource(R.string.iptv)
                                     "home_server" -> stringResource(R.string.settings_home_server)
@@ -2440,6 +2460,14 @@ fun SettingsScreen(
                             onClearPlaybackCacheClick = { viewModel.clearPlaybackCache() },
                             onPlaybackCompatibilityClick = { showPlaybackCompatibility = true },
                             onStorageClick = { showStorage = true },
+                            onDeviceRow = { rowId ->
+                                onDeviceRowClick(
+                                    rowId,
+                                    openDetails = { showDeviceDetails = true },
+                                    openStorage = { showStorage = true },
+                                    openMedia = { showDeviceMedia = true },
+                                )
+                            },
                             showAddonStreamDetails = uiState.showAddonStreamDetails,
                             onShowAddonStreamDetailsToggle = { viewModel.setShowAddonStreamDetails(it) },
                             seekThumbnailsEnabled = uiState.seekThumbnailsEnabled,
@@ -5301,6 +5329,7 @@ private fun mobileCategoryTitle(page: String): String = when (page) {
     "Privacy & Data" -> stringResource(R.string.settings_privacy_data_title)
     "Cloud Sync & Account" -> stringResource(R.string.settings_cloud_account_sub_title)
     "IPTV_CATEGORIES" -> stringResource(R.string.settings_iptv_categories)
+    "Device" -> stringResource(R.string.device_section)
     else -> page
 }
 
@@ -5395,6 +5424,7 @@ private fun MobileSettingsMainPage(
                     add("Catalogs" to Icons.Default.Widgets)
                     add("TV" to Icons.Default.LiveTv)
                     add("Home Server" to Icons.Default.Cloud)
+                    add("Device" to Icons.Default.Memory)
                 }
                 categories.forEachIndexed { index, (name, icon) ->
                     Column {
@@ -6121,6 +6151,19 @@ private fun MobileSettingsSubPage(
                     color = TextSecondary,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                 )
+            }
+            "Device" -> {
+                var showStorageOverview by remember { mutableStateOf(false) }
+                if (showStorageOverview) {
+                    LaunchedEffect(Unit) { viewModel.refreshStorageUsage() }
+                    StorageOverviewDialog(
+                        usage = uiState.storageUsage,
+                        clearing = uiState.storageClearing,
+                        onClear = viewModel::clearStoragePart,
+                        onDismiss = { showStorageOverview = false },
+                    )
+                }
+                DeviceMobilePage(openStorage = { showStorageOverview = true })
             }
             "Music" -> {
                 val musicSources: com.arflix.tv.ui.screens.music.MusicSourcesViewModel = hiltViewModel()
@@ -7127,6 +7170,7 @@ private fun tvSettingsSectionTitle(section: String): String {
         "music" -> stringResource(R.string.nav_music)
         "profiles" -> stringResource(R.string.profiles)
         "network" -> stringResource(R.string.network)
+        DEVICE_SECTION -> stringResource(R.string.device_section)
         "stream_integrations" -> stringResource(R.string.settings_stream_integrations)
         "iptv" -> stringResource(R.string.iptv)
         "home_server" -> stringResource(R.string.settings_home_server)
@@ -7149,6 +7193,7 @@ private fun tvSettingsSectionDescription(section: String): String {
         "music" -> stringResource(R.string.settings_desc_music)
         "profiles" -> stringResource(R.string.settings_desc_profiles)
         "network" -> stringResource(R.string.settings_desc_network)
+        DEVICE_SECTION -> stringResource(R.string.device_section_desc)
         "stream_integrations" -> stringResource(R.string.settings_desc_stream_integrations)
         "iptv" -> stringResource(R.string.settings_desc_iptv)
         "home_server" -> stringResource(R.string.settings_desc_home_server)
@@ -7254,6 +7299,7 @@ private fun tvSettingsPanelFacts(
             stringResource(R.string.settings_fact_loading_stats) to if (uiState.showLoadingStats) stringResource(R.string.on) else stringResource(R.string.off),
             stringResource(R.string.settings_fact_user_agent) to formatUserAgentPreview(uiState.customUserAgent, 40)
         )
+        DEVICE_SECTION -> devicePanelFacts()
         "stream_integrations" -> listOf(
             stringResource(R.string.settings_stream_search_mode) to if (uiState.streamSearchMode == StreamSearchMode.SEQUENTIAL) {
                 stringResource(R.string.settings_stream_search_mode_sequential)
@@ -7342,6 +7388,8 @@ private fun tvSettingsFocusedHelp(section: String, focusedIndex: Int): TvSetting
         }
         "profiles" -> TvSettingsHelp(stringResource(R.string.profiles), stringResource(R.string.settings_help_profiles_desc))
         "network" -> TvSettingsHelp(stringResource(R.string.network), stringResource(R.string.settings_desc_network))
+        DEVICE_SECTION -> deviceRowHelp(tvGeneralRowsForSection(section).getOrNull(focusedIndex))
+            .let { (title, description) -> TvSettingsHelp(title, description) }
         "stream_integrations" -> when (focusedIndex) {
             0 -> TvSettingsHelp(
                 stringResource(R.string.settings_stream_search_mode),
@@ -7534,6 +7582,7 @@ private fun TvGeneralSettingsRows(
     onClearPlaybackCacheClick: () -> Unit = {},
     onPlaybackCompatibilityClick: () -> Unit = {},
     onStorageClick: () -> Unit = {},
+    onDeviceRow: (Int) -> Unit = {},
     showAddonStreamDetails: Boolean = false,
     onShowAddonStreamDetailsToggle: (Boolean) -> Unit = {},
     seekThumbnailsEnabled: Boolean = true,
@@ -7833,6 +7882,9 @@ private fun TvGeneralSettingsRows(
                     focusedIndex == localIndex, onPlaybackCompatibilityClick, Modifier.settingsFocusSlot(localIndex)
                 ) }
                 in LIVE_AI_SUBS_ROWS -> SettingsRecomposeScope { LiveAiSubsTvRow(rowId, focusedIndex == localIndex, Modifier.settingsFocusSlot(localIndex)) }
+                in DEVICE_ROWS -> SettingsRecomposeScope {
+                    DeviceTvRow(rowId, focusedIndex == localIndex, onClick = { onDeviceRow(rowId) }, modifier = Modifier.settingsFocusSlot(localIndex))
+                }
             }
         }
     }
