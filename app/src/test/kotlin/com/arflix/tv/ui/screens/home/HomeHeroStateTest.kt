@@ -1,7 +1,9 @@
 package com.arflix.tv.ui.screens.home
 
+import com.arflix.tv.data.model.Category
 import com.arflix.tv.data.model.MediaItem
 import com.arflix.tv.data.model.MediaType
+import com.arflix.tv.data.model.NextEpisode
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -50,5 +52,32 @@ class HomeHeroStateTest {
         val empty = HomeUiState()
         assertSame(empty, empty.withBackgroundHero(watching.copy(isPlaceholder = true), null))
         assertSame(empty, empty.withBackgroundHero(null, "orphan.png"))
+    }
+
+    private fun card(episode: Int, progress: Int) = MediaItem(
+        42, "Show", mediaType = MediaType.TV, subtitle = "Continue S1E$episode", progress = progress,
+        nextEpisode = NextEpisode(id = 0, seasonNumber = 1, episodeNumber = episode, name = "Episode $episode")
+    )
+
+    private fun row(vararg items: MediaItem) = listOf(Category("continue_watching", "Continue Watching", items.toList()))
+
+    @Test fun `a hero from the continue watching card follows that card to the next episode`() {
+        val shown = HomeUiState(heroItem = card(7, 20).copy(imdbRating = "8.6"), categories = row(card(7, 20)))
+        val moved = shown.withContinueWatchingHero(shown.categories, listOf(card(8, 15)))
+        assertEquals(8, moved.heroItem?.nextEpisode?.episodeNumber)
+        assertEquals(15, moved.heroItem?.progress)
+        assertEquals("Continue S1E8", moved.heroItem?.subtitle)
+        assertEquals("8.6", moved.heroItem?.imdbRating)
+    }
+
+    @Test fun `a hero chosen from another row of the same title is left alone`() {
+        val catalogCard = MediaItem(42, "Show", mediaType = MediaType.TV, subtitle = "Drama")
+        val shown = HomeUiState(heroItem = catalogCard, categories = row(card(7, 20)))
+        assertSame(shown, shown.withContinueWatchingHero(shown.categories, listOf(card(8, 15))))
+    }
+
+    @Test fun `an unchanged card leaves the hero as it is`() {
+        val shown = HomeUiState(heroItem = card(7, 20), categories = row(card(7, 20)))
+        assertSame(shown, shown.withContinueWatchingHero(shown.categories, listOf(card(7, 20))))
     }
 }

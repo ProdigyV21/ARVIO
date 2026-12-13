@@ -748,9 +748,9 @@
     "App gratis para Android y TV"
   ],
   [
-    "Use ARVIO on this device",
-    "Usar o ARVIO neste aparelho",
-    "Usar ARVIO en este dispositivo"
+    "Use ARVIO Web App",
+    "Usar o ARVIO Web App",
+    "Usar la app web de ARVIO"
   ],
   [
     "ARVIO Web for iPhone, iPad, Mac and PC",
@@ -987,11 +987,14 @@
     "Ver o código do ARVIO no GitHub",
     "Ver el código de ARVIO en GitHub"
   ],
-  ["Start on the TV.", "Comece na TV.", "Empieza en la TV."],
-  ["Finish on the iPad.", "Termine no iPad.", "Termina en el iPad."],
+  ["Free &", "Grátis &amp;", "Gratis y"],
+  ["Open Source.", "código aberto.", "de código abierto."],
+  ["Set it up on all your devices today.", "Configure hoje em todos os seus dispositivos.", "Instálalo hoy en todos tus dispositivos."],
+  ["Android phones", "Celulares Android", "Móviles Android"],
+  ["Android tablets", "Tablets Android", "Tabletas Android"],
+  ["Windows PC", "PC com Windows", "PC con Windows"],
+  ["Supported devices", "Dispositivos compatíveis", "Dispositivos compatibles"],
   ["Your Jellyfin, Plex and Emby servers, live TV and addons in one app. Profiles, watchlist and progress follow you to every screen.", "Seus servidores Jellyfin, Plex e Emby, TV ao vivo e addons em um só aplicativo. Perfis, lista e progresso acompanham você em todas as telas.", "Tus servidores Jellyfin, Plex y Emby, TV en vivo y addons en una sola app. Perfiles, lista y progreso te siguen a cada pantalla."],
-  ["Free on Android TV, Fire TV and phones", "Grátis na Android TV, Fire TV e celulares", "Gratis en Android TV, Fire TV y móviles"],
-  ["ARVIO Web for iPad, iPhone and laptop:", "ARVIO Web para iPad, iPhone e notebook:", "ARVIO Web para iPad, iPhone y portátil:"],
   ["Same profiles and watchlist", "Mesmos perfis e lista", "Mismos perfiles y lista"],
   ["Picks up where you left off", "Continua de onde você parou", "Sigue donde lo dejaste"],
   ["WORKS WITH THE SERVICES YOU ALREADY USE", "FUNCIONA COM OS SERVIÇOS QUE VOCÊ JÁ USA", "FUNCIONA CON LOS SERVICIOS QUE YA USAS"],
@@ -1031,5 +1034,8 @@
   ["Music", "Música", "Música"],
   ["Your music.\nNext to everything else.", "Sua música.\nAo lado de todo o resto.", "Tu música.\nJunto a todo lo demás."],
   ["Search artists, albums and songs, follow the charts in your country and build your own playlists, with synced lyrics, a queue and a sleep timer. Music plays from your own music server or compatible addons.", "Busque artistas, álbuns e músicas, acompanhe as paradas do seu país e crie suas próprias playlists, com letras sincronizadas, fila e timer para dormir. A música toca do seu próprio servidor de música ou de addons compatíveis.", "Busca artistas, álbumes y canciones, sigue las listas de tu país y crea tus propias playlists, con letras sincronizadas, cola y temporizador de apagado. La música se reproduce desde tu propio servidor de música o addons compatibles."],
-  ["ARVIO Music on a phone with an album, music home and the player", "ARVIO Música em um celular com um álbum, a tela inicial de música e o player", "ARVIO Música en un móvil con un álbum, el inicio de música y el reproductor"]
+  ["ARVIO Music on a phone with an album, music home and the player", "ARVIO Música em um celular com um álbum, a tela inicial de música e o player", "ARVIO Música en un móvil con un álbum, el inicio de música y el reproductor"],
+  ["ARVIO Web itself is free and open source. Host it on your own server at no cost:", "O ARVIO Web também é gratuito e de código aberto. Hospede no seu próprio servidor sem custo:", "ARVIO Web también es gratuito y de código abierto. Alójalo en tu propio servidor sin coste:"],
+  ["the code is on GitHub", "o código está no GitHub", "el código está en GitHub"],
+  [". With Premium you pay for our hosting, not for the web app.", ". Com o Premium você paga pela nossa hospedagem, não pelo web app.", ". Con Premium pagas por nuestro alojamiento, no por la app web."]
 ]

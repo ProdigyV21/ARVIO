@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="storage_overview">Storage</string>
+    <string name="storage_overview_desc">See what ARVIO keeps on this device and clear it per part</string>
+    <string name="storage_overview_help">Shows how much space the TV guide, channel lists, recordings and caches take on this device. Clear a part to get the space back; the guide and channel lists are downloaded again the next time you open Live TV.</string>
+    <string name="storage_overview_summary">ARVIO uses %1$s · %2$s free on this device</string>
+    <string name="storage_measuring">Measuring…</string>
+    <string name="storage_part_guide">TV guide</string>
+    <string name="storage_part_guide_desc">Programme info for Live TV and catch-up. Downloaded again when you open Live TV.</string>
+    <string name="storage_part_channels">Channel lists</string>
+    <string name="storage_part_channels_desc">Saved IPTV channels and catalogues. Loaded again when you open Live TV.</string>
+    <string name="storage_part_recordings">Recordings</string>
+    <string name="storage_part_recordings_desc">Finished Live TV recordings. Scheduled and running ones are kept.</string>
+    <string name="storage_part_playback">Playback cache</string>
+    <string name="storage_part_playback_desc">Video kept so you can rewind without downloading again.</string>
+    <string name="storage_part_other_cache">Other cache</string>
+    <string name="storage_part_other_cache_desc">Images, music and downloaded updates.</string>
+    <string name="storage_part_other_data">Settings and other data</string>
+    <string name="storage_part_other_data_desc">Profiles, add-ons and settings. Not cleared here.</string>
+    <string name="storage_clear">Clear</string>
+    <string name="storage_clearing">Clearing…</string>
+    <string name="storage_clear_confirm">Press again to delete</string>
+    <string name="storage_cleared">%1$s cleared</string>
+</resources>

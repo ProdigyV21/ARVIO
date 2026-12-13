@@ -12,6 +12,7 @@ internal object LivePlayerPrefs {
     private const val FILE = "live_tv_player"
     private const val AUDIO = "audio_by_channel"
     private const val PICTURE = "picture_mode"
+    private const val NIGHT_AUDIO = "night_audio"
     private const val AUDIO_LIMIT = 200
 
     fun audioChoices(context: Context): Map<String, String> = runCatching {
@@ -31,6 +32,13 @@ internal object LivePlayerPrefs {
 
     fun savePictureMode(context: Context, mode: LivePictureMode) {
         context.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit().putInt(PICTURE, mode.ordinal).apply()
+    }
+
+    fun nightAudio(context: Context): Boolean =
+        context.getSharedPreferences(FILE, Context.MODE_PRIVATE).getBoolean(NIGHT_AUDIO, false)
+
+    fun saveNightAudio(context: Context, on: Boolean) {
+        context.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit().putBoolean(NIGHT_AUDIO, on).apply()
     }
 }
 

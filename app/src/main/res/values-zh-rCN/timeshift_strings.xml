@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="live_timeshift_behind">落后直播 %1$s</string>
+    <string name="live_timeshift_setting">直播时移暂停</string>
+    <string name="live_timeshift_setting_desc">将正在观看频道的最近几分钟画面缓存在设备存储中，支持暂停、回看与追回直播进度。适用于非 HLS 频道（多数 .ts 流），高清频道每小时约占用 2 GB 空间，将在下次切台后生效。</string>
+    <string name="live_timeshift_off">关</string>
+    <string name="live_timeshift_minutes">%1$d 分钟</string>
+</resources>

@@ -132,6 +132,7 @@ fun buildPlaylistCategorySections(
                 .firstOrNull { it.id == sourceId }
                 ?.name
                 ?.takeIf { it.isNotBlank() }
+                ?: config.addonSources.firstOrNull { it.id == sourceId }?.name
             PlaylistCategorySection(
                 id = "source:$sourceId",
                 label = when {
@@ -171,10 +172,8 @@ fun buildTvProviderFilters(
     val enabledPortals = config.stalkerPortals
         .filter { it.enabled && it.importLiveTv != false && it.id.isNotBlank() }
         .distinctBy { it.id }
-    val totalSources = enabledPlaylists.size + enabledPortals.size
-    if (totalSources <= 1) return emptyList()
-
-    val knownIds = (enabledPlaylists.map { it.id } + enabledPortals.map { it.id }).toHashSet()
+    val addonSources = config.addonSources.distinctBy { it.id }
+    val knownIds = (enabledPlaylists.map { it.id } + enabledPortals.map { it.id } + addonSources.map { it.id }).toHashSet()
     val pagedCounts = playlistGroupCounts
         .asSequence()
         .filter { (playlistId, _, count) ->
@@ -189,6 +188,9 @@ fun buildTvProviderFilters(
             .eachCount()
     // Partial page counts must not suppress another source already present in memory.
     val counts = loadedCounts + pagedCounts
+    // An add-on without channels (games only) is not a Live TV source.
+    val channelAddons = addonSources.filter { (counts[it.id] ?: 0) > 0 }
+    if (enabledPlaylists.size + enabledPortals.size + channelAddons.size <= 1) return emptyList()
 
     return buildList {
         add(TvProviderFilter("all", "All providers", counts.values.sum()))
@@ -200,6 +202,9 @@ fun buildTvProviderFilters(
             val count = counts[portal.id] ?: counts["source:${portal.id}"] ?: 0
             add(TvProviderFilter(portal.id, portal.name.ifBlank { portal.id }, count))
         }
+        channelAddons.forEach { addon ->
+            add(TvProviderFilter(addon.id, addon.name, counts[addon.id] ?: 0))
+        }
     }
 }
 
@@ -207,7 +212,8 @@ fun providerMatches(channel: EnrichedChannel, providerId: String, config: IptvCo
     if (providerId == "all") return true
     val targetId = providerId.removePrefix("source:")
     val knownIds = (config.playlists.filter { it.enabled && it.id.isNotBlank() }.map { it.id } +
-        config.stalkerPortals.filter { it.enabled && it.id.isNotBlank() }.map { it.id }).toHashSet()
+        config.stalkerPortals.filter { it.enabled && it.id.isNotBlank() }.map { it.id } +
+        config.addonSources.map { it.id }).toHashSet()
     val chPlId = channelPlaylistId(channel, knownIds)
     return chPlId == providerId || chPlId == targetId
 }
@@ -215,7 +221,8 @@ fun providerMatches(channel: EnrichedChannel, providerId: String, config: IptvCo
 /** The playlist (or portal) a channel came from, or null when it cannot be told. */
 fun playlistIdOf(channel: EnrichedChannel, config: IptvConfig): String? {
     val knownIds = (config.playlists.filter { it.enabled && it.id.isNotBlank() }.map { it.id } +
-        config.stalkerPortals.filter { it.enabled && it.id.isNotBlank() }.map { it.id }).toHashSet()
+        config.stalkerPortals.filter { it.enabled && it.id.isNotBlank() }.map { it.id } +
+        config.addonSources.map { it.id }).toHashSet()
     return channelPlaylistId(channel, knownIds)
 }
 
@@ -223,7 +230,8 @@ fun providerMatcher(providerId: String, config: IptvConfig): (EnrichedChannel) -
     if (providerId == "all") return { true }
     val targetId = providerId.removePrefix("source:")
     val knownIds = (config.playlists.filter { it.enabled && it.id.isNotBlank() }.map { it.id } +
-        config.stalkerPortals.filter { it.enabled && it.id.isNotBlank() }.map { it.id }).toHashSet()
+        config.stalkerPortals.filter { it.enabled && it.id.isNotBlank() }.map { it.id } +
+        config.addonSources.map { it.id }).toHashSet()
     return { channel ->
         val chPlId = channelPlaylistId(channel, knownIds)
         chPlId == providerId || chPlId == targetId

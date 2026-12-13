@@ -2,7 +2,9 @@ package com.arflix.tv.ui.screens.tv.live
 
 import com.arflix.tv.util.replaceLiteral
 
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
+import com.arflix.tv.R
 import com.arflix.tv.data.model.IptvChannel
 import com.arflix.tv.data.model.IptvNowNext
 import com.arflix.tv.data.model.IptvProgram
@@ -151,32 +153,37 @@ internal fun attachSportsArtwork(events: List<SportsGuideEvent>, artwork: List<S
     }
 }
 
-internal enum class GuideSport(val title: String, val asset: String, val terms: Regex) {
-    FOOTBALL("Football", "football", Regex("\\b(football|soccer|premier league|champions league|la liga|eredivisie|bundesliga)\\b")),
-    BASKETBALL("Basketball", "basketball", Regex("\\b(basketball|nba|wnba|euroleague|ncaab|ncaam|ncaaw|college basketball|march madness)\\b")),
-    F1("Formula 1", "motor_sports", Regex("\\b(f1|formula 1|formula one)\\b")),
-    TENNIS("Tennis", "tennis", Regex("\\b(tennis|atp|wta|wimbledon)\\b")),
-    MMA("MMA", "fight", Regex("\\b(mma|ufc|bellator|pfl|cage warriors|ksw)\\b")),
-    BOXING("Boxing", "fight", Regex("(?<!kick )\\b(boxing|boxen)\\b")),
-    KICKBOXING("Kickboxing", "fight", Regex("\\b(kick ?boxing|muay thai|k-1|glory \\d+)\\b")),
-    WRESTLING("Wrestling", "fight", Regex("\\b(wrestling|wwe|aew|smackdown|njpw|wrestlemania|royal rumble|summerslam)\\b")),
-    AMERICAN_FOOTBALL("American football", "american_football", Regex("\\b(american football|nfl|ncaa football|ncaaf|college football|cfb)\\b")),
-    CRICKET("Cricket", "cricket", Regex("\\b(cricket|t20|t20i|odi|ipl|big bash|bbl|rcb|csk|kkr|srh|pbks|lsg)\\b")),
-    BASEBALL("Baseball", "baseball", Regex("\\b(baseball|mlb)\\b")),
-    HOCKEY("Ice hockey", "hockey", Regex("\\b(ice hockey|hockey|nhl)\\b")),
-    MOTORSPORT("Motorsport", "motor_sports", Regex("\\b(motorsport|motor sports|motogp|nascar|indycar|superbike|formula e|rally)\\b")),
-    RUGBY("Rugby", "rugby", Regex("\\b(rugby|six nations)\\b")),
-    GOLF("Golf", "golf", Regex("\\b(golf|pga|lpga|ryder cup|solheim cup)\\b")),
-    SNOOKER("Snooker", "billiards", Regex("\\b(snooker|billiards)\\b")),
-    DARTS("Darts", "darts", Regex("\\b(darts|pdc)\\b")),
-    AUSTRALIAN_FOOTBALL("Australian football", "afl", Regex("\\b(australian football|aussie rules|afl)\\b")),
-    CYCLING("Cycling", "other", Regex("\\b(cycling|tour de france|vuelta|giro d italia)\\b")),
-    ATHLETICS("Athletics", "other", Regex("\\b(athletics|track and field|diamond league)\\b")),
-    VOLLEYBALL("Volleyball", "other", Regex("\\b(volleyball)\\b")),
-    HANDBALL("Handball", "other", Regex("\\b(handball)\\b")),
-    TABLE_TENNIS("Table tennis", "other", Regex("\\b(table tennis|ping pong|ittf|wtt)\\b")),
-    BADMINTON("Badminton", "other", Regex("\\b(badminton|bwf)\\b")),
-    OTHER("Other sports", "other", Regex("$^"));
+internal enum class GuideSport(
+    val title: String,
+    @param:StringRes val titleRes: Int,
+    val asset: String,
+    val terms: Regex,
+) {
+    FOOTBALL("Football", R.string.sports_cat_football, "football", Regex("\\b(football|soccer|premier league|champions league|la liga|eredivisie|bundesliga)\\b")),
+    BASKETBALL("Basketball", R.string.sports_cat_basketball, "basketball", Regex("\\b(basketball|nba|wnba|euroleague|ncaab|ncaam|ncaaw|college basketball|march madness)\\b")),
+    F1("Formula 1", R.string.sports_cat_f1, "motor_sports", Regex("\\b(f1|formula 1|formula one)\\b")),
+    TENNIS("Tennis", R.string.sports_cat_tennis, "tennis", Regex("\\b(tennis|atp|wta|wimbledon)\\b")),
+    MMA("MMA", R.string.sports_cat_mma, "fight", Regex("\\b(mma|ufc|bellator|pfl|cage warriors|ksw)\\b")),
+    BOXING("Boxing", R.string.sports_cat_boxing, "fight", Regex("(?<!kick )\\b(boxing|boxen)\\b")),
+    KICKBOXING("Kickboxing", R.string.sports_cat_kickboxing, "fight", Regex("\\b(kick ?boxing|muay thai|k-1|glory \\d+)\\b")),
+    WRESTLING("Wrestling", R.string.sports_cat_wrestling, "fight", Regex("\\b(wrestling|wwe|aew|smackdown|njpw|wrestlemania|royal rumble|summerslam)\\b")),
+    AMERICAN_FOOTBALL("American football", R.string.sports_cat_american_football, "american_football", Regex("\\b(american football|nfl|ncaa football|ncaaf|college football|cfb)\\b")),
+    CRICKET("Cricket", R.string.sports_cat_cricket, "cricket", Regex("\\b(cricket|t20|t20i|odi|ipl|big bash|bbl|rcb|csk|kkr|srh|pbks|lsg)\\b")),
+    BASEBALL("Baseball", R.string.sports_cat_baseball, "baseball", Regex("\\b(baseball|mlb)\\b")),
+    HOCKEY("Ice hockey", R.string.sports_cat_hockey, "hockey", Regex("\\b(ice hockey|hockey|nhl)\\b")),
+    MOTORSPORT("Motorsport", R.string.sports_cat_motorsport, "motor_sports", Regex("\\b(motorsport|motor sports|motogp|nascar|indycar|superbike|formula e|rally)\\b")),
+    RUGBY("Rugby", R.string.sports_cat_rugby, "rugby", Regex("\\b(rugby|six nations)\\b")),
+    GOLF("Golf", R.string.sports_cat_golf, "golf", Regex("\\b(golf|pga|lpga|ryder cup|solheim cup)\\b")),
+    SNOOKER("Snooker", R.string.sports_cat_snooker, "billiards", Regex("\\b(snooker|billiards)\\b")),
+    DARTS("Darts", R.string.sports_cat_darts, "darts", Regex("\\b(darts|pdc)\\b")),
+    AUSTRALIAN_FOOTBALL("Australian football", R.string.sports_cat_australian_football, "afl", Regex("\\b(australian football|aussie rules|afl)\\b")),
+    CYCLING("Cycling", R.string.sports_cat_cycling, "other", Regex("\\b(cycling|tour de france|vuelta|giro d italia)\\b")),
+    ATHLETICS("Athletics", R.string.sports_cat_athletics, "other", Regex("\\b(athletics|track and field|diamond league)\\b")),
+    VOLLEYBALL("Volleyball", R.string.sports_cat_volleyball, "other", Regex("\\b(volleyball)\\b")),
+    HANDBALL("Handball", R.string.sports_cat_handball, "other", Regex("\\b(handball)\\b")),
+    TABLE_TENNIS("Table tennis", R.string.sports_cat_table_tennis, "other", Regex("\\b(table tennis|ping pong|ittf|wtt)\\b")),
+    BADMINTON("Badminton", R.string.sports_cat_badminton, "other", Regex("\\b(badminton|bwf)\\b")),
+    OTHER("Other sports", R.string.sports_cat_other, "other", Regex("$^"));
 
     companion object {
         // Table tennis before tennis, kickboxing before boxing and MMA.

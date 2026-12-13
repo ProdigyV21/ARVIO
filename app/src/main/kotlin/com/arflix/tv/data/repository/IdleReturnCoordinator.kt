@@ -63,6 +63,14 @@ class IdleReturnCoordinator internal constructor(
     /** Bumped each time an idle period ends. */
     val idleReturns: StateFlow<Long> = _idleReturns.asStateFlow()
 
+    private val _longPauseReturns = MutableStateFlow(0L)
+    /**
+     * Bumped when someone comes back after at least [LONG_PAUSE_MS] without input or playback
+     * (much shorter than the idle threshold). Home goes back to its first row and refreshes,
+     * so a catalog left scrolled far to the right yesterday does not greet the user today.
+     */
+    val longPauseReturns: StateFlow<Long> = _longPauseReturns.asStateFlow()
+
     private var syncJob: Job? = null
 
     /** A player screen is on display (set by the player while it is composed). */
@@ -109,6 +117,7 @@ class IdleReturnCoordinator internal constructor(
         val wasIdle = isIdle()
         val idleMs = idleForMs()
         markActive()
+        if (idleMs >= LONG_PAUSE_MS) _longPauseReturns.value = _longPauseReturns.value + 1
         if (!wasIdle) return false
         if (isPlayerOpen) stalePlayer = true
         log("Idle ended by $reason after ${idleMs / 1000}s; pulling latest progress")
@@ -168,5 +177,7 @@ class IdleReturnCoordinator internal constructor(
         private const val UNSET = Long.MIN_VALUE
         const val IDLE_THRESHOLD_MS = 60L * 60L * 1000L
         const val SYNC_TIMEOUT_MS = 8_000L
+        /** No input or playback for this long counts as "came back later" for Home. */
+        const val LONG_PAUSE_MS = 10L * 60L * 1000L
     }
 }

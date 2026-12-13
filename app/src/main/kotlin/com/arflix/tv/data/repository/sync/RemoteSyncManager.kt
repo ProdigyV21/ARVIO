@@ -38,6 +38,10 @@ class RemoteSyncManager @Inject constructor(
     private suspend fun connected(providers: Set<SyncProvider>): List<RemoteSyncProvider> =
         providers.mapNotNull(::providerFor).filter { it.isConnected() }
 
+    /** The connected providers Continue Watching is read from. */
+    suspend fun continueWatchingProviders(): Set<SyncProvider> =
+        connected(store.readProviders(TrackingFeature.CONTINUE_WATCHING)).mapTo(mutableSetOf()) { it.provider }
+
     /** The provider explicitly selected for this profile (may be NONE). */
     suspend fun selectedProvider(): SyncProvider = store.getProvider()
 

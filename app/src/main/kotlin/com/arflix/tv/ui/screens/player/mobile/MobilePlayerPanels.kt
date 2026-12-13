@@ -74,6 +74,8 @@ import com.arflix.tv.data.model.Subtitle
 import com.arflix.tv.ui.screens.player.AspectRatioMode
 import com.arflix.tv.ui.screens.player.AudioTrackInfo
 import com.arflix.tv.ui.screens.player.SubtitleFontOption
+import com.arflix.tv.ui.screens.player.canShowExplicitAudioSyncAction
+import com.arflix.tv.ui.screens.player.isExplicitAudioSyncAvailable
 import com.arflix.tv.ui.screens.player.resolveSubtitleTypeface
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Shadow
@@ -670,6 +672,10 @@ fun MobileSubtitlesSheet(
     isFindingBestMatch: Boolean = false,
     matchLanguageName: String = "",
     onFindBestMatch: () -> Unit = {},
+    onSyncSubtitleToAudio: () -> Unit = {},
+    isSubtitleAudioSyncRequested: Boolean = false,
+    isAudioSyncAvailable: Boolean? = null,
+    isLiveAudioTranslating: Boolean = false,
     isAiTranslating: Boolean = false,
     isAiAvailable: Boolean = false,
     aiTargetLanguageName: String = "",
@@ -755,6 +761,8 @@ fun MobileSubtitlesSheet(
         else -> stringResource(R.string.subtitles)
     }
     val showBack = viewStack.size > 1
+    val context = LocalContext.current
+    val explicitAudioSyncAvailable = isAudioSyncAvailable ?: remember(context) { isExplicitAudioSyncAvailable(context) }
     val MAX_SUBTITLE_OFFSET_MS = 120_000L
 
     MobileBottomSheetBase(
@@ -847,7 +855,11 @@ fun MobileSubtitlesSheet(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(
-                                text = fontOption.preferenceValue,
+                                text = if (fontOption == SubtitleFontOption.SYSTEM) {
+                                    stringResource(R.string.settings_group_system)
+                                } else {
+                                    fontOption.preferenceValue
+                                },
                                 color = if (isSelected) MobilePlayerTokens.InkPrimary else MobilePlayerTokens.InkSecondary,
                                 fontSize = 13.5.sp,
                                 fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
@@ -949,6 +961,46 @@ fun MobileSubtitlesSheet(
                         .padding(horizontal = 10.dp, vertical = 2.dp),
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
+                    if (canShowExplicitAudioSyncAction(
+                            isAudioSyncAvailable = explicitAudioSyncAvailable,
+                            isFindingBestMatch = isFindingBestMatch,
+                            isAiTranslating = isAiTranslating,
+                            isLiveAudioTranslating = isLiveAudioTranslating,
+                            selectedSubtitle = selectedSubtitle,
+                        )
+                    ) {
+                        item {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(MobilePlayerTokens.ShapeCard)
+                                    .clickable {
+                                        onSyncSubtitleToAudio()
+                                        onClose()
+                                    }
+                                    .padding(horizontal = 14.dp, vertical = 11.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = stringResource(
+                                            if (isSubtitleAudioSyncRequested) R.string.player_audio_sync_stop
+                                            else R.string.player_audio_sync_action
+                                        ),
+                                        color = MobilePlayerTokens.InkPrimary,
+                                        fontSize = 13.5.sp,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.player_audio_sync_action_hint),
+                                        color = MobilePlayerTokens.InkTertiary,
+                                        fontSize = 11.sp
+                                    )
+                                }
+                            }
+                        }
+                    }
+
                     item {
                         val matchTitle = if (matchLanguageName.isNotBlank()) {
                             stringResource(R.string.mplayer_find_best_match_language, matchLanguageName)
@@ -1448,9 +1500,14 @@ private fun SubtitleSettingsContent(
         }
 
         item {
+            val fontLabel = if (SubtitleFontOption.fromPreference(subtitleFont) == SubtitleFontOption.SYSTEM) {
+                stringResource(R.string.settings_group_system)
+            } else {
+                subtitleFont
+            }
             NavRow(
                 label = stringResource(R.string.mplayer_font_family),
-                meta = subtitleFont,
+                meta = fontLabel,
                 onClick = onOpenFonts
             )
         }
@@ -1981,6 +2038,7 @@ private fun ExactDelayInputDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        modifier = com.arflix.tv.ui.theme.motionEnterModifier(),
         containerColor = Color(0xFF161A26),
         title = {
             Text(

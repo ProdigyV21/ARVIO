@@ -127,7 +127,7 @@ class WatchlistHomeLibraryDeviceTest {
         compose.runOnUiThread {
             model = WatchlistViewModel(compose.activity.applicationContext, watchlist, cloud, trakt,
                 remote, media, homes, catalogs, history, mockk(relaxed = true), simkl, mockk(relaxed = true), profiles,
-                personalLists(), mockk(relaxed = true))
+                personalLists(), mockk(relaxed = true), mockk(relaxed = true))
             store.put("library", model)
         }
         compose.setContent {

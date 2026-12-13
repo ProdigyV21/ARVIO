@@ -61,6 +61,7 @@ import com.arflix.tv.util.Constants
 import com.arflix.tv.util.EpisodeAvailability
 import com.arflix.tv.util.ForcedSubtitles
 import com.arflix.tv.util.normalizeLanguageCode
+import com.arflix.tv.util.subtitleLanguageServes
 import com.arflix.tv.util.fallbackAdjacentEpisodeIdentity
 import com.arflix.tv.util.adjacentTmdbEpisodeIdentity
 import com.arflix.tv.data.repository.effectiveSettingsDataStore as settingsDataStore
@@ -310,6 +311,8 @@ data class PlayerUiState(
     // Full name of the preferred subtitle language (e.g. "Hebrew") — drives the "Find Best Match"
     // menu entry. Independent of AI availability: the timing scan needs no AI/API key.
     val matchLanguageName: String = "",
+    /** True while explicit user-requested "Sync to Audio" is active for the selected subtitle. */
+    val isSubtitleAudioSyncRequested: Boolean = false,
     // Active media metadata fields
     val mediaType: MediaType = MediaType.MOVIE,
     val seasonNumber: Int? = null,
@@ -424,6 +427,7 @@ class PlayerViewModel @Inject constructor(
     private var playbackSessionStartTime: Long = 0L
     private val recentSourcePlayTracker = RecentSourcePlayTracker()
     private var recentSourceLoad: Deferred<RecentPlayedSource?>? = null
+    private var currentPickedSource: PickedSourceHandoff.Picked? = null
     // Autoplay picks the title's recently played source over its own ranking (see the gate).
     private val recentSourceGate = RecentSourceAutoplayGate()
     // The source whose URL the player has loaded. selectStream() names its pick in selectedStream
@@ -640,6 +644,11 @@ class PlayerViewModel @Inject constructor(
         return !smartEnabledForVideo || store.settings.value.generationMode.allowsAi
     }
 
+
+    /** Live TorrServer peers/seeders for the stream now playing, or null when it isn't a torrent. */
+    suspend fun torrentPeerStats(playUrl: String?, infoHash: String? = null): com.arflix.tv.data.repository.TorrentSwarmStats? =
+        streamRepository.torrServerPeerStats(playUrl, infoHash)
+
     fun isAiTranslationConfigured(): Boolean = aiKeyReady
 
     /** Retry any automatic AI selection that was deferred while the bilingual profile policy loaded. */
@@ -700,7 +709,8 @@ class PlayerViewModel @Inject constructor(
     private fun claimSubtitleForSmartMode(): Boolean {
         val state = _uiState.value
         val store = bilingualSettingsStoreOrNull ?: return false
-        if (state.isLiveAudioTranslating || state.isFindingBestMatch || state.subtitleSelectionPending ||
+        if (state.isLiveAudioTranslating || state.isFindingBestMatch || state.isSubtitleAudioSyncRequested ||
+            state.subtitleSelectionPending ||
             state.smartBilingualRequest.suppressedForVideo ||
             !store.isLoadedForCurrentProfile
         ) return false
@@ -1286,7 +1296,17 @@ class PlayerViewModel @Inject constructor(
             )
 
             val providedIsMagnet = providedStreamUrl?.startsWith("magnet:", ignoreCase = true) == true
-            val providedStreamCandidate = providedStreamUrl
+            // The source as the details screen listed it, with its format hints and siblings.
+            // Kept for this player's own reloads (retry, busy IPTV account) of the same URL.
+            val pickedSource = (
+                PickedSourceHandoff.take(providedStreamUrl)
+                    ?: currentPickedSource?.takeIf { it.stream.url?.trim() == providedStreamUrl?.trim() }
+                )
+                ?.takeUnless { providedIsMagnet }
+            currentPickedSource = pickedSource
+            val providedStreamCandidate = pickedSource?.stream
+                ?.let { picked -> picked.copy(iptvSourceId = providedIptvSourceId ?: picked.iptvSourceId) }
+                ?: providedStreamUrl
                 ?.takeUnless { providedIsMagnet }
                 ?.let { url ->
                     StreamSource(
@@ -1388,11 +1408,19 @@ class PlayerViewModel @Inject constructor(
                     return@launch
                 }
 
+                // With the picked list the player can fail over right away instead of waiting
+                // for its own source search to finish.
+                val providedStreams = when {
+                    resolvedProvidedStream == null -> emptyList()
+                    pickedSource != null -> pickedSourceListFor(pickedSource, resolvedProvidedStream)
+                    else -> listOf(resolvedProvidedStream)
+                }
+                playbackDiag("providedStream picked=${pickedSource != null} listed=${providedStreams.size}")
                 _uiState.value = _uiState.value.copy(
                     isLoading = false,
                     isLoadingStreams = false,
                     sourceSearchActive = true,
-                    streams = listOfNotNull(resolvedProvidedStream),
+                    streams = providedStreams,
                     selectedStream = resolvedProvidedStream,
                     selectedStreamUrl = resolvedProvidedUrl,
                     savedPosition = resumeData.positionMs
@@ -1803,7 +1831,7 @@ class PlayerViewModel @Inject constructor(
 
                         val validCandidates = rawCandidates.filter { stream ->
                             val u = stream.url?.trim().orEmpty()
-                            u.isNotBlank() && !u.startsWith("magnet:", ignoreCase = true)
+                            u.isNotBlank() || !stream.infoHash.isNullOrBlank()
                         }
                         val filteredCandidates = streamRepository.applyQualityRegexFilters(validCandidates)
                         if (sequentialCandidates.accept(filteredCandidates)) break
@@ -1944,7 +1972,7 @@ class PlayerViewModel @Inject constructor(
                     val allStreams = progressive.streams
                         .filter { stream ->
                             val u = stream.url?.trim().orEmpty()
-                            u.isNotBlank() && !u.startsWith("magnet:", ignoreCase = true)
+                            u.isNotBlank() || !stream.infoHash.isNullOrBlank()
                         }
                     val existingVod = _uiState.value.streams.filter(::isSupplementalStream)
                     val activeStreamList = listOfNotNull(_uiState.value.selectedStream)
@@ -2622,7 +2650,7 @@ class PlayerViewModel @Inject constructor(
             val labelConsistent = byToken.filter { sub ->
                 val labelLang = normalizeLanguage(sub.label)
                 val labelMappedToKnown = sub.label.isNotBlank() && labelLang != sub.label.lowercase().trim()
-                !labelMappedToKnown || labelLang == target
+                !labelMappedToKnown || subtitleLanguageServes(labelLang, target)
             }
             val candidates = when {
                 labelConsistent.isNotEmpty() -> labelConsistent
@@ -2849,8 +2877,8 @@ class PlayerViewModel @Inject constructor(
         normalizedPref: String
     ): Boolean {
         if (current == null || !current.isEmbedded || externalMatch.isEmbedded) return false
-        val externalIsPref = normalizeLanguage(externalMatch.lang) == normalizedPref
-        val currentIsPref = normalizeLanguage(current.lang) == normalizedPref
+        val externalIsPref = subtitleLanguageServes(normalizeLanguage(externalMatch.lang), normalizedPref)
+        val currentIsPref = subtitleLanguageServes(normalizeLanguage(current.lang), normalizedPref)
         return !(externalIsPref && !currentIsPref)
     }
 
@@ -2902,7 +2930,7 @@ class PlayerViewModel @Inject constructor(
             "es", "spanish" -> "Spanish"
             "it", "italian" -> "Italian"
             "pt", "portuguese" -> "Portuguese"
-            "pt-br", "pob" -> "Brazilian Portuguese"
+            "pt-br", "pob" -> "Portuguese (Brazil)"
             "nl", "dutch" -> "Dutch"
             "pl", "polish" -> "Polish"
             "tr", "turkish" -> "Turkish"
@@ -3582,7 +3610,11 @@ class PlayerViewModel @Inject constructor(
                     streamProgress = null,
                     streamLoadPhase = null,
                     error = if (isP2p) {
-                        PlayerMessage.Res(R.string.player_error_p2p_needs_torrserver)
+                        if (streamRepository.isTorrServerReachable()) {
+                            PlayerMessage.Res(R.string.player_error_p2p_no_peers)
+                        } else {
+                            PlayerMessage.Res(R.string.player_error_p2p_needs_torrserver)
+                        }
                     } else {
                         PlayerMessage.Res(R.string.player_error_resolve_stream_failed)
                     }
@@ -4461,6 +4493,8 @@ class PlayerViewModel @Inject constructor(
             subtitleBeforeLiveAudio = null
             cancelFindBestMatch("user chose AI translation")
             subtitleSelectionJob?.cancel()
+        } else if (subtitleAudioSyncRequest != null) {
+            stopAudioSync()
         }
         aiSourceSubtitle = source
         cancelSubtitleLocalization()
@@ -4518,6 +4552,7 @@ class PlayerViewModel @Inject constructor(
             leaveSmartBilingual(restorePrevious = false)
             subtitleSelectionJob?.cancel()
             cancelSubtitleLocalization()
+            stopAudioSync()
             translationManager.isEnabled = false
             translationManager.bilingualActive = false
             subtitleBeforeLiveAudio = preSmart ?: _uiState.value.selectedSubtitle
@@ -4556,7 +4591,7 @@ class PlayerViewModel @Inject constructor(
                 // so nothing could be measured; the subtitle chosen was perfect, and the app
                 // announced that it had found none. Report what happened: it was kept, unverified.
                 val kept = _uiState.value.selectedSubtitle
-                    ?.takeIf { !it.isEmbedded && normalizeLanguage(it.lang) == targetLang }
+                    ?.takeIf { !it.isEmbedded && subtitleLanguageServes(normalizeLanguage(it.lang), targetLang) }
                 showMatchToast(
                     when {
                         kept != null && score == null -> PlayerMessage.Res(
@@ -4619,7 +4654,7 @@ class PlayerViewModel @Inject constructor(
                     val hasEmbedded = current.any { it.isEmbedded && !it.isBitmap && !it.isForced }
                     val hasCandidates = current.any {
                         !it.isEmbedded && !it.isBitmap && it.url.isNotBlank() &&
-                            normalizeLanguage(it.lang) == targetLang
+                            subtitleLanguageServes(normalizeLanguage(it.lang), targetLang)
                     }
                     if (hasCandidates && (hasEmbedded || !requireEmbedded)) break
                     // The only reason to wait for an embedded track is to give the TIMING SCAN a
@@ -4631,7 +4666,7 @@ class PlayerViewModel @Inject constructor(
                         val srcNow = _uiState.value.selectedStream?.source.orEmpty()
                         if (srcNow.isNotBlank() && current.any {
                                 !it.isEmbedded && !it.isBitmap && it.url.isNotBlank() &&
-                                    normalizeLanguage(it.lang) == targetLang &&
+                                    subtitleLanguageServes(normalizeLanguage(it.lang), targetLang) &&
                                     weightedSubtitleScore(srcNow, it.id) >= 100
                             }
                         ) break
@@ -4689,7 +4724,7 @@ class PlayerViewModel @Inject constructor(
                 // rank by what decides the cut (see weightedSubtitleScore's episode-title rule).
                 val ranked = _uiState.value.subtitles.filter {
                     !it.isEmbedded && !it.isBitmap && it.url.isNotBlank() &&
-                        normalizeLanguage(it.lang) == targetLang
+                        subtitleLanguageServes(normalizeLanguage(it.lang), targetLang)
                 }.sortedByDescending { weightedSubtitleScore(earlySrc, it.id) }
                 // The optimistic pick ranks the list as it stands NOW — before the source wait and
                 // possibly before preload finishes — while the scan re-ranks a settled list later.
@@ -4811,7 +4846,7 @@ class PlayerViewModel @Inject constructor(
             val streamSrc = _uiState.value.selectedStream?.source.orEmpty()
             val candidates = subs.filter {
                 !it.isEmbedded && !it.isBitmap && it.url.isNotBlank() &&
-                    normalizeLanguage(it.lang) == targetLang &&
+                    subtitleLanguageServes(normalizeLanguage(it.lang), targetLang) &&
                     // A copy this scan served earlier (rewritten timings) — scored again it would
                     // match its own reference at ~0.96 and could be remembered under an id that
                     // does not exist on the next playback.
@@ -5220,7 +5255,7 @@ class PlayerViewModel @Inject constructor(
                 // unverified addon pick, independent of the auto-select setting.
                 if (tryAiFallbackAfterScan()) return
                 val current = _uiState.value.selectedSubtitle
-                if (current != null && normalizeLanguage(current.lang) == targetLang) return
+                if (current != null && subtitleLanguageServes(normalizeLanguage(current.lang), targetLang)) return
                 // The most-scored candidate (the pool keeps the best-named first).
                 candidates.firstOrNull()?.let {
                     selectServedLocally(it)
@@ -6722,16 +6757,23 @@ class PlayerViewModel @Inject constructor(
     private var audioSyncSwitching = false
     private var audioSyncWorkJob: Job? = null
     private var audioSyncGeneration = 0L
+    private var subtitleAudioSyncRequest: SubtitleAudioSyncRequest? = null
 
     private fun stopAudioSync() {
         audioSyncGeneration++
         audioSyncWorkJob?.cancel()
         audioSyncWorkJob = null
+        subtitleAudioSyncRequest = null
         // Clear the target before stop(), which can report that its old mapping was removed.
         audioSyncTarget = null
         audioSyncRaw = null
         audioSync?.stop()
-        if (_uiState.value.isHearingSync) _uiState.value = _uiState.value.copy(isHearingSync = false)
+        if (_uiState.value.isHearingSync || _uiState.value.isSubtitleAudioSyncRequested) {
+            _uiState.value = _uiState.value.copy(
+                isHearingSync = false,
+                isSubtitleAudioSyncRequested = false,
+            )
+        }
     }
 
     /** The playhead, the duration and the selected audio format, from the player screen. */
@@ -6759,10 +6801,15 @@ class PlayerViewModel @Inject constructor(
         audioSyncInstance?.onAudioTrackSelected(format)
     }
 
-    /** Created on first use (a scan), and never where sync by hearing can't run. */
-    private fun audioSyncOrNull(): com.arflix.tv.ui.screens.player.audiosync.ArvioAudioSync? {
+    /** Created on first use (a scan or explicit "Sync to Audio"), or never where audio sync is unavailable. */
+    private fun audioSyncOrNull(force: Boolean = false): com.arflix.tv.ui.screens.player.audiosync.ArvioAudioSync? {
+        if (!BuildConfig.AUDIO_SYNC_AVAILABLE) return null
+        if (force) {
+            if (com.arflix.tv.ui.screens.player.audiosync.SpotConnections.isLowMemoryTv(context)) return null
+        } else if (!hearingAvailable) {
+            return null
+        }
         audioSyncInstance?.let { return it }
-        if (!hearingAvailable) return null
         return com.arflix.tv.ui.screens.player.audiosync.ArvioAudioSync(
             context = context,
             scope = viewModelScope,
@@ -6798,6 +6845,8 @@ class PlayerViewModel @Inject constructor(
     }
 
     private fun armAudioSync() {
+        stopAudioSync()
+        if (!hearingAvailable) return
         val sync = audioSyncOrNull() ?: return
         val references = _uiState.value.subtitles
             .filter { !it.isEmbedded && (it.url.startsWith("http://") || it.url.startsWith("https://")) }
@@ -6817,6 +6866,139 @@ class PlayerViewModel @Inject constructor(
             else -> "series" to "$imdb:${currentSeason ?: 1}:${currentEpisode ?: 1}"
         }
         sync.arm(references, type, videoId)
+    }
+
+    private fun isExplicitAudioSyncCurrent(request: SubtitleAudioSyncRequest? = subtitleAudioSyncRequest): Boolean {
+        val active = request ?: return false
+        val state = _uiState.value
+        return active.isCurrent(
+            generation = audioSyncGeneration,
+            streamUrl = state.selectedStreamUrl,
+            selectedSubtitle = state.selectedSubtitle,
+            lockedSubtitleKey = userLockedSubtitleKey,
+            isAiTranslating = state.isAiTranslating,
+            isLiveAudioTranslating = state.isLiveAudioTranslating,
+        )
+    }
+
+    private fun clearExplicitAudioSyncState(targetGeneration: Long? = null) {
+        if (targetGeneration != null && audioSyncGeneration != targetGeneration) return
+        subtitleAudioSyncRequest = null
+        if (_uiState.value.isSubtitleAudioSyncRequested) {
+            _uiState.value = _uiState.value.copy(isSubtitleAudioSyncRequested = false)
+        }
+    }
+
+    /**
+     * Explicit "Sync to Audio": time the subtitle currently on screen with the audio.
+     *
+     * Unlike the scan's hearing fallback this is an explicit user request, so it runs even when
+     * automatic "Sync by hearing" or fallback is disabled, and it never swaps in a different track:
+     * the subtitle the viewer is looking at keeps its own timing on failure.
+     */
+    fun syncCurrentSubtitleToAudio() {
+        val state = _uiState.value
+        if (state.isFindingBestMatch) return
+        if (!isExplicitAudioSyncAvailable(context)) {
+            showMatchToast(PlayerMessage.Res(R.string.player_audio_sync_unavailable))
+            return
+        }
+        val pick = state.selectedSubtitle?.takeIf(::isExternalTextSubtitle)
+        if (pick == null) {
+            showMatchToast(PlayerMessage.Res(R.string.player_audio_sync_pick_external))
+            return
+        }
+        val sync = audioSyncOrNull(force = true) ?: run {
+            showMatchToast(PlayerMessage.Res(R.string.player_audio_sync_unavailable))
+            return
+        }
+        stopAudioSync()
+        // Resolve the addon entry (its http url is what candidates are keyed by), not a
+        // localized or retimed file:// copy.
+        val original = _uiState.value.subtitles.firstOrNull {
+            !it.isEmbedded && it.provider == pick.provider &&
+                it.id == pick.id.removeSuffix(RETIMED_SUBTITLE_ID_SUFFIX)
+        } ?: pick
+        val request = SubtitleAudioSyncRequest(
+            generation = audioSyncGeneration,
+            streamUrl = state.selectedStreamUrl,
+            subtitleKey = SubtitleSelectionPolicy.key(original),
+        )
+        subtitleAudioSyncRequest = request
+        _uiState.value = _uiState.value.copy(isSubtitleAudioSyncRequested = true)
+        audioSyncWorkJob = viewModelScope.launch {
+            val raw = (preloadedCopyFor(original)?.url?.let { SubtitleSyncMatcher.loadRaw(it, original.lang) })
+                ?: SubtitleSyncMatcher.loadRaw(original.url, original.lang)
+            if (!isExplicitAudioSyncCurrent(request)) {
+                clearExplicitAudioSyncState(request.generation)
+                return@launch
+            }
+            if (raw == null) {
+                clearExplicitAudioSyncState(request.generation)
+                showMatchToast(PlayerMessage.Res(R.string.player_audio_sync_unavailable))
+                return@launch
+            }
+            val cues = withContext(Dispatchers.Default) { SubtitleSyncMatcher.parseCues(raw) }
+            if (!isExplicitAudioSyncCurrent(request)) {
+                clearExplicitAudioSyncState(request.generation)
+                return@launch
+            }
+            if (cues.isEmpty()) {
+                clearExplicitAudioSyncState(request.generation)
+                showMatchToast(PlayerMessage.Res(R.string.player_audio_sync_no_match))
+                return@launch
+            }
+            audioSyncTarget = original
+            audioSyncRaw = raw
+            val failed = {
+                if (subtitleAudioSyncRequest == request) {
+                    clearExplicitAudioSyncState(request.generation)
+                    audioSyncTarget = null
+                    audioSyncRaw = null
+                    showMatchToast(PlayerMessage.Res(R.string.player_audio_sync_no_match))
+                }
+            }
+            val started = sync.takeOver(
+                key = original.url,
+                cues = cues,
+                onFailed = failed,
+                localAnchor = null,
+                // An explicit request has no better fallback: the subtitle keeps its own timing.
+                hasBetterFallback = { false },
+                holdUntilConfirmed = false,
+                force = true,
+                allowSwitch = false,
+            )
+            if (!started) failed()
+        }
+    }
+
+    /** Stops an explicit "Sync to Audio" and restores the subtitle's own authored timing. */
+    fun stopSubtitleAudioSync() {
+        val activeRequest = subtitleAudioSyncRequest
+        if (!_uiState.value.isSubtitleAudioSyncRequested && activeRequest == null) return
+        val targetSub = audioSyncTarget
+        val targetRaw = audioSyncRaw
+        stopAudioSync()
+        val currentSub = _uiState.value.selectedSubtitle
+        val revertSub = targetSub ?: currentSub?.takeIf {
+            !it.isEmbedded && !it.isBitmap && _uiState.value.autoSync != null
+        }
+        if (revertSub != null &&
+            currentSub != null &&
+            !currentSub.isEmbedded &&
+            !currentSub.isBitmap &&
+            !_uiState.value.isAiTranslating &&
+            !_uiState.value.isLiveAudioTranslating &&
+            SubtitleSelectionPolicy.key(currentSub) == SubtitleSelectionPolicy.key(revertSub)
+        ) {
+            val wasRetimed = currentSub.id.endsWith(RETIMED_SUBTITLE_ID_SUFFIX)
+            applyAutoSync(revertSub, null)
+            if (wasRetimed && targetRaw != null) {
+                selectSubtitle(localizeSubtitle(revertSub, targetRaw), isUserAction = false)
+            }
+        }
+        showMatchToast(PlayerMessage.Res(R.string.player_audio_sync_stopped))
     }
 
     /**
@@ -6901,6 +7083,11 @@ class PlayerViewModel @Inject constructor(
      * the subtitle back on its own timing.
      */
     private fun applyAudioSyncModel(key: String, model: com.arflix.tv.ui.screens.player.audiosync.SubtitleSyncModel?) {
+        val explicit = subtitleAudioSyncRequest
+        if (explicit != null && !isExplicitAudioSyncCurrent(explicit)) {
+            stopAudioSync()
+            return
+        }
         val sub = audioSyncTarget?.takeIf { it.url == key } ?: return
         val raw = audioSyncRaw ?: return
         val single = model?.segments?.singleOrNull()
@@ -7708,6 +7895,9 @@ class PlayerViewModel @Inject constructor(
      * only (see [matchStep]).
      */
     private fun beginMatch() {
+        if (subtitleAudioSyncRequest != null || _uiState.value.isSubtitleAudioSyncRequested) {
+            stopAudioSync()
+        }
         _uiState.value = _uiState.value.copy(isFindingBestMatch = true)
     }
 
@@ -7857,7 +8047,7 @@ class PlayerViewModel @Inject constructor(
     private fun updateMatchCacheForManualPick(subtitle: Subtitle) {
         val target = targetSubtitleLangCode
         val cacheable = target.isNotBlank() && !subtitle.isEmbedded && !subtitle.isBitmap &&
-            subtitle.url.isNotBlank() && normalizeLanguage(subtitle.lang) == target
+            subtitle.url.isNotBlank() && subtitleLanguageServes(normalizeLanguage(subtitle.lang), target)
         if (cacheable) {
             // Same dwell rule as an auto-match: a track the user tries and abandons in ten seconds
             // is not the answer to remember for this file.
@@ -7922,7 +8112,7 @@ class PlayerViewModel @Inject constructor(
             .filter { sub ->
                 !sub.isEmbedded && !sub.isBitmap && sub.url.isNotBlank() &&
                     !sub.url.startsWith("file:") &&
-                    normalizeLanguage(sub.lang) == target &&
+                    subtitleLanguageServes(normalizeLanguage(sub.lang), target) &&
                     "${sub.provider}|${sub.id}|${sub.lang}" !in alreadyPreloaded
             }
             .take(MAX_PRELOAD_SUBS)
@@ -9055,7 +9245,7 @@ class PlayerViewModel @Inject constructor(
             val allStreams = result.streams
                 .filter { stream ->
                     val u = stream.url?.trim().orEmpty()
-                    u.isNotBlank() && !u.startsWith("magnet:", ignoreCase = true)
+                    u.isNotBlank() || !stream.infoHash.isNullOrBlank()
                 }
 
             val existingVod = _uiState.value.streams.filter(::isSupplementalStream)

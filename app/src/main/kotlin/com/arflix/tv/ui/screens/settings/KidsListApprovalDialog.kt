@@ -47,6 +47,7 @@ internal fun KidsListOptionsDialog(title: String, onRename: () -> Unit, onApprov
     val first = remember { FocusRequester() }
     AlertDialog(
         onDismissRequest = onDismiss,
+        modifier = com.arflix.tv.ui.theme.motionEnterModifier(),
         containerColor = BackgroundElevated,
         shape = RoundedCornerShape(12.dp),
         title = { Text(title, color = TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis) },
@@ -86,6 +87,7 @@ internal fun KidsCatalogOptionsDialog(
     val cancelLabel = stringResource(R.string.cancel)
     AlertDialog(
         onDismissRequest = onDismiss,
+        modifier = com.arflix.tv.ui.theme.motionEnterModifier(),
         containerColor = BackgroundElevated,
         shape = RoundedCornerShape(12.dp),
         title = { Text(title, color = TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis) },
@@ -136,6 +138,7 @@ internal fun KidsListTitleDialog(
     val cancel = remember { FocusRequester() }
     AlertDialog(
         onDismissRequest = onDismiss,
+        modifier = com.arflix.tv.ui.theme.motionEnterModifier(),
         containerColor = BackgroundElevated,
         shape = RoundedCornerShape(12.dp),
         title = { Text(stringResource(R.string.kids_list_approve_title), color = TextPrimary) },

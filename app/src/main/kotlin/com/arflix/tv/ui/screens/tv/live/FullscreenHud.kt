@@ -553,6 +553,22 @@ fun FullscreenHud(
                             )
                         }
 
+                        // What the programme is about, when the guide has it.
+                        val description = now?.description?.trim().orEmpty()
+                        if (description.isNotEmpty()) {
+                            Text(
+                                text = description,
+                                style = LiveType.CellTitle.copy(
+                                    color = Color.White.copy(alpha = 0.78f),
+                                    fontSize = if (touchControls) 12.sp else 14.sp,
+                                    lineHeight = if (touchControls) 16.sp else 19.sp,
+                                ),
+                                maxLines = if (touchControls) 2 else 3,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.fillMaxWidth(if (touchControls) 1f else 0.8f),
+                            )
+                        }
+
                         // Next programme
                         if (next != null) {
                             Row(

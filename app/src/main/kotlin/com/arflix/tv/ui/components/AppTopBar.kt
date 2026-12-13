@@ -231,11 +231,7 @@ private fun TopBarNavChip(
         animationSpec = tween(if (isFocused) AnimationConstants.DURATION_FAST else 0),
         label = "topbar_text_color"
     )
-    val scale by animateFloatAsState(
-        targetValue = if (isFocused) 1.05f else 1f,
-        animationSpec = tween(if (isFocused) 100 else 0),
-        label = "topbar_scale"
-    )
+    val scale by com.arflix.tv.ui.theme.animateFocusScale(isFocused, com.arflix.tv.ui.theme.Motion.FocusScale.BUTTON, label = "topbar_scale")
     // While Music holds a song, its chip shows the song and bounces while it plays.
     val song = if (item == SidebarItem.MUSIC) com.arflix.tv.music.MusicNowPlaying.song.collectAsState().value else null
     val label = when {
@@ -308,11 +304,7 @@ private fun TopBarSettingsGear(
         animationSpec = tween(if (isFocused) AnimationConstants.DURATION_FAST else 0),
         label = "topbar_settings_bg"
     )
-    val scale by animateFloatAsState(
-        targetValue = if (isFocused) 1.08f else 1f,
-        animationSpec = tween(if (isFocused) 100 else 0),
-        label = "topbar_settings_scale"
-    )
+    val scale by com.arflix.tv.ui.theme.animateFocusScale(isFocused, com.arflix.tv.ui.theme.Motion.FocusScale.ICON, label = "topbar_settings_scale")
 
     Box(
         modifier = Modifier
@@ -363,11 +355,7 @@ private fun TopBarProfileAvatar(
         animationSpec = tween(if (isFocused) AnimationConstants.DURATION_FAST else 0),
         label = "topbar_profile_bg"
     )
-    val scale by animateFloatAsState(
-        targetValue = if (isFocused) 1.08f else 1f,
-        animationSpec = tween(if (isFocused) 100 else 0),
-        label = "topbar_profile_scale"
-    )
+    val scale by com.arflix.tv.ui.theme.animateFocusScale(isFocused, com.arflix.tv.ui.theme.Motion.FocusScale.ICON, label = "topbar_profile_scale")
 
     Box(
         modifier = Modifier

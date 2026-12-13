@@ -449,7 +449,7 @@
     <string name="trailer_in_cards">Trailer nelle schede</string>
     <string name="trailer_in_cards_desc">TV: mostra i trailer nella scheda espansa invece che nell\'hero</string>
     <string name="netflix_home_style">Home in stile Netflix</string>
-    <string name="netflix_home_style_desc">TV: grande billboard in evidenza con trailer; la scheda selezionata si espande con la descrizione</string>
+    <string name="netflix_home_style_desc">TV: grande banner «Per te» (sfoglia con sinistra e destra), la scheda selezionata mostra la sua descrizione</string>
     <string name="home_more_info">Altre info</string>
     <string name="frame_rate_desc">Disattivato, Fluido o Sempre</string>
     <string name="quality_filters_desc">Escludi fasce di qualità su questo dispositivo</string>
@@ -2204,6 +2204,7 @@
     <string name="live_subtitles">Sottotitoli</string>
     <string name="live_subtitles_off">No</string>
     <string name="live_audio">Audio</string>
+    <string name="live_night_audio">Audio notturno (dialoghi chiari)</string>
     <string name="watchlist_on_home">Mostra la lista nella Home</string>
     <string name="watchlist_on_home_desc">Mette la tua lista sotto Continua a guardare.</string>
     <string name="list_add_to">Aggiungi alla lista</string>

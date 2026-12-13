@@ -56,6 +56,19 @@ class IdleReturnCoordinatorTest {
         verify(exactly = 1) { history.clearProfileCaches() }
     }
 
+    @Test fun longPauseIsSignalledWellBeforeTheIdleThreshold() = runTest {
+        val coordinator = coordinator()
+        now += IdleReturnCoordinator.LONG_PAUSE_MS - 1L
+        coordinator.onUserInteraction()
+        assertEquals(0L, coordinator.longPauseReturns.value)
+        now += IdleReturnCoordinator.LONG_PAUSE_MS
+        assertFalse(coordinator.onAppForeground())
+        assertEquals(1L, coordinator.longPauseReturns.value)
+        assertEquals(0L, coordinator.idleReturns.value)
+        coordinator.onUserInteraction()
+        assertEquals(1L, coordinator.longPauseReturns.value)
+    }
+
     @Test fun playbackKeepsTheDeviceActive() = runTest {
         val coordinator = coordinator()
         repeat(4) {

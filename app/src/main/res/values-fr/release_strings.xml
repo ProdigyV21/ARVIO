@@ -336,7 +336,7 @@
     <string name="guide_rows">Lignes du guide</string>
     <string name="guide_rows_desc">Lignes de chaînes affichées dans le guide TV</string>
     <string name="netflix_home_style">Accueil style Netflix</string>
-    <string name="netflix_home_style_desc">TV : grande bannière avec bande-annonce, la carte sélectionnée s\'agrandit avec sa description</string>
+    <string name="netflix_home_style_desc">TV : grande bannière « Pour vous » (parcourez avec gauche et droite), la carte sélectionnée affiche sa description</string>
     <string name="home_more_info">Plus d\'infos</string>
     <string name="show_episode_ratings">Afficher les notes des épisodes</string>
     <string name="show_episode_ratings_desc">Affiche les notes des épisodes sous forme de rangée visuelle sous la liste des épisodes</string>
@@ -1192,6 +1192,7 @@
     <string name="live_subtitles">Sous-titres</string>
     <string name="live_subtitles_off">Désactivé</string>
     <string name="live_audio">Audio</string>
+    <string name="live_night_audio">Mode nuit (dialogues clairs)</string>
     <string name="watchlist_on_home">Afficher la liste de suivi sur l\'accueil</string>
     <string name="watchlist_on_home_desc">Place votre liste de suivi sous « Reprendre la lecture ».</string>
     <string name="list_add_to">Ajouter à une liste</string>

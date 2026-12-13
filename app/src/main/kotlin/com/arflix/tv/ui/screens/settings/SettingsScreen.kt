@@ -1,5 +1,6 @@
 package com.arflix.tv.ui.screens.settings
 import androidx.compose.material.icons.filled.Storage
+import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.TableRows
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.activity.BackEventCompat
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -344,6 +346,9 @@ private fun isRepeatedSettingsSelect(event: androidx.compose.ui.input.key.KeyEve
 
 internal const val BILINGUAL_SUBTITLES_ROW = 74
 
+/** Settings > Playback: P2P torrents through an external TorrServer (per device, off by default). */
+internal const val P2P_TORRENTS_ROW = 78
+
 private val tvGeneralSectionIds = setOf(
     "language",
     "subtitles",
@@ -353,7 +358,8 @@ private val tvGeneralSectionIds = setOf(
     "news",
     "music",
     "profiles",
-    "network"
+    "network",
+    DEVICE_SECTION
 )
 
 /** Row id of the News tab switch; 56..58 are the other optional tabs, in OPTIONAL_NAVIGATION_SECTIONS order. */
@@ -366,7 +372,7 @@ internal const val SECONDARY_AUDIO_ROW = 65
 internal const val AUTO_SOURCE_FAILOVER_ROW = 66
 /** Settings > Playback: open streams in another video app. */
 internal const val EXTERNAL_PLAYER_ROW = 67
-/** Settings > Appearance: show or hide the Music tab. */
+/** Settings > Music: show or hide the Music tab on TV. */
 internal const val MUSIC_TAB_ROW = 68
 
 /** Optional tabs whose switch sits on the tab's own settings page, not under Interface. */
@@ -386,6 +392,10 @@ internal const val LIVE_BUFFER_ROW = 73
 internal const val LIVE_TIMESHIFT_ROW = 75
 /** Settings > Subtitles: colour of the outline around subtitle text. */
 internal const val SUBTITLE_OUTLINE_COLOR_ROW = 76
+/** Settings > Interface: what the TV Home banner shows ("For you" slides), and in which order. */
+internal const val HOME_BILLBOARD_ROW = 77
+/** Settings > Playback: storage overview (guide, channels, recordings, caches) with a clear button each. */
+internal const val STORAGE_ROW = 79
 
 @Composable
 internal fun playbackBufferLabel(size: com.arflix.tv.ui.screens.player.PlaybackBufferSize): String = stringResource(
@@ -404,7 +414,7 @@ internal fun playbackBufferLabel(size: com.arflix.tv.ui.screens.player.PlaybackB
 private fun SettingsRecomposeScope(content: @Composable () -> Unit) = content()
 
 /** Pause on a settings section before its panel is composed (TV section column). */
-private const val SETTINGS_SECTION_SETTLE_MS = 140L
+private const val SETTINGS_SECTION_SETTLE_MS = 250L
 
 /** The optional tab a navigation switch row controls. */
 internal fun navigationSectionForRow(rowId: Int): String =
@@ -423,19 +433,21 @@ internal fun tvGeneralRowsForSection(section: String): List<Int> {
             (if (BuildConfig.AUDIO_SYNC_AVAILABLE) listOf(48) else emptyList()) +
             listOf(39, 9, 45, BILINGUAL_SUBTITLES_ROW)
         "ai_subtitles" -> listOf(28, 29, 30, 31, 32, 33) + LIVE_AI_SUBS_ROWS
-        "playback" -> listOf(10, 11, AUTO_SOURCE_FAILOVER_ROW, EXTERNAL_PLAYER_ROW, 12, 43, 44, 55) +
+        "playback" -> listOf(10, 11, AUTO_SOURCE_FAILOVER_ROW, EXTERNAL_PLAYER_ROW, 12, 43, 44, 55, P2P_TORRENTS_ROW) +
             (if (com.arflix.tv.ui.screens.player.preview.SEEK_THUMBNAILS_AVAILABLE) listOf(SEEK_THUMBNAILS_ROW) else emptyList()) +
-            listOf(13, 14, 34, 37, 16, 15, 40, 27, VOD_BUFFER_ROW, LIVE_BUFFER_ROW, LIVE_TIMESHIFT_ROW, 53, 54, 60)
-        "appearance" -> listOf(17, 49, 50, 18, 20, 21, 24, 23, 22, 41, 46, 36, 47, 56, 57) +
-            (if (com.arflix.tv.ui.components.KidsNavigation.hideLiveTv) emptyList() else listOf(58)) + 59 +
-            (if (com.arflix.tv.ui.components.KidsNavigation.hideLiveTv) emptyList() else listOf(MUSIC_TAB_ROW))
+            listOf(13, 14, 34, 37, 16, 15, 40, 27, VOD_BUFFER_ROW, LIVE_BUFFER_ROW, LIVE_TIMESHIFT_ROW, 53, 54, 60, STORAGE_ROW)
+        "appearance" -> listOf(17, 49, HOME_BILLBOARD_ROW, 50, 18, 20, 21, 24, 23, 22, 41, 46, 36, 47, 56, 57) +
+            (if (com.arflix.tv.ui.components.KidsNavigation.hideLiveTv) emptyList() else listOf(58)) + 59
         // News: the tab switch, then what the tab shows. Kids profiles never get the section.
         "news" -> if (com.arflix.tv.ui.components.KidsNavigation.hideLiveTv) emptyList() else listOf(NEWS_TAB_ROW, 62, 63)
-        // Music: the phone tab switch (the TV one is under Appearance), then the sources and the
-        // cache. Kids profiles never get the section.
-        "music" -> if (com.arflix.tv.ui.components.KidsNavigation.hideLiveTv) emptyList() else listOf(MUSIC_PHONE_TAB_ROW, MUSIC_SOURCES_ROW, MUSIC_CACHE_ROW)
+        // Music, like News: the tab switch for TV first (it used to sit under Appearance, so turning
+        // off the only switch here, the phone one, left the TV tab in place), then the phone tab
+        // switch, the sources and the cache. Kids profiles never get the section.
+        "music" -> if (com.arflix.tv.ui.components.KidsNavigation.hideLiveTv) emptyList() else
+            listOf(MUSIC_TAB_ROW, MUSIC_PHONE_TAB_ROW, MUSIC_SOURCES_ROW, MUSIC_CACHE_ROW)
         "profiles" -> listOf(19)
         "network" -> listOf(25, 26, 35)
+        DEVICE_SECTION -> DEVICE_ROWS
         else -> emptyList()
     }
 }
@@ -666,6 +678,24 @@ fun SettingsScreen(
     if (showPlaybackCompatibility) {
         PlaybackCompatibilityDialog { showPlaybackCompatibility = false }
     }
+    var showStorage by remember { mutableStateOf(false) }
+    if (showStorage) {
+        LaunchedEffect(Unit) { viewModel.refreshStorageUsage() }
+        StorageOverviewDialog(
+            usage = uiState.storageUsage,
+            clearing = uiState.storageClearing,
+            onClear = viewModel::clearStoragePart,
+            onDismiss = { showStorage = false },
+        )
+    }
+    var showDeviceDetails by remember { mutableStateOf(false) }
+    if (showDeviceDetails) {
+        DeviceDetailsDialog { showDeviceDetails = false }
+    }
+    var showDeviceMedia by remember { mutableStateOf(false) }
+    if (showDeviceMedia) {
+        MediaSupportDialog { showDeviceMedia = false }
+    }
     if (showCredits) {
         com.arflix.tv.ui.components.AboutCreditsDialog { showCredits = false }
     }
@@ -694,6 +724,7 @@ fun SettingsScreen(
             if (!com.arflix.tv.ui.components.KidsNavigation.hideLiveTv) add("news")
             if (!com.arflix.tv.ui.components.KidsNavigation.hideLiveTv) add("music")
             add("network")
+            add(DEVICE_SECTION)
         }
     }
 
@@ -751,11 +782,20 @@ fun SettingsScreen(
     var activeZone by remember { mutableStateOf(if (arrivesAtTopLevel) Zone.SIDEBAR else Zone.CONTENT) }
     // sectionIndex is observed outside composition here and below: reading it in the
     // SettingsScreen body restarted the whole (very large) screen on every section step.
+    // The panel fades in (and settles up a few dp) when it switches section. Read only in the
+    // panel's graphicsLayer block, so the fade itself never recomposes the screen.
+    val panelFade = remember { androidx.compose.animation.core.Animatable(1f) }
+    val panelFadeScope = rememberCoroutineScope()
     LaunchedEffect(activeZone) {
         snapshotFlow { sectionIndex }.collectLatest { index ->
             if (contentSectionIndex == index) return@collectLatest
             if (!isTouchDevice && activeZone == Zone.SECTION) kotlinx.coroutines.delay(SETTINGS_SECTION_SETTLE_MS)
+            // Hide before the new panel composes, so it never shows a frame at full opacity.
+            panelFade.snapTo(0f)
             contentSectionIndex = index
+            panelFadeScope.launch {
+                panelFade.animateTo(1f, com.arflix.tv.ui.theme.Motion.enter(com.arflix.tv.ui.theme.Motion.STANDARD))
+            }
         }
     }
 
@@ -859,6 +899,7 @@ fun SettingsScreen(
     var showAiModelDialog by remember { mutableStateOf(false) }
     var showAiApiKeyDialog by remember { mutableStateOf(false) }
     var showBilingualSettingsDialog by remember { mutableStateOf(false) }
+    var showHomeBillboardDialog by remember { mutableStateOf(false) }
     var showCustomUserAgentDialog by remember { mutableStateOf(false) }
     var qualityFilterRegexPattern by remember { mutableStateOf("") }
     var showHomeServerInput by remember { mutableStateOf(false) }
@@ -1174,11 +1215,12 @@ fun SettingsScreen(
         newsDialog != null ||
         showMusicSources ||
         showQualityFilterEditor ||
-        showCredits || showPlaybackCompatibility ||
+        showCredits || showPlaybackCompatibility || showStorage ||
         addonConfigureTarget != null ||
         showAiModelDialog ||
         showAiApiKeyDialog ||
         showBilingualSettingsDialog ||
+        showHomeBillboardDialog ||
         showCustomUserAgentDialog ||
         uiState.aiKeyServerState.isActive ||
         uiState.showCloudPairDialog ||
@@ -1610,6 +1652,7 @@ fun SettingsScreen(
                                                 3 -> openAudioLanguagePicker()
                                                 SECONDARY_AUDIO_ROW -> openSecondaryAudioPicker()
                                                 AUTO_SOURCE_FAILOVER_ROW -> viewModel.setAutoSourceFailover(!uiState.autoSourceFailover)
+                                                P2P_TORRENTS_ROW -> com.arflix.tv.p2p.P2pSettings.toggle()
                                                 EXTERNAL_PLAYER_ROW -> viewModel.setExternalPlayer(!uiState.externalPlayer)
                                                 4 -> viewModel.cycleSubtitleSize()
                                                 5 -> viewModel.cycleSubtitleColor()
@@ -1660,6 +1703,7 @@ fun SettingsScreen(
                                                 47 -> viewModel.cycleGuideRowCount()
                                                 37 -> viewModel.setTrailerInCards(!uiState.trailerInCards)
                                                 49 -> viewModel.setNetflixHomeStyle(!uiState.netflixHomeStyle)
+                                                HOME_BILLBOARD_ROW -> showHomeBillboardDialog = true
                                                 50 -> viewModel.setWatchlistOnHome(!uiState.watchlistOnHome)
                                                 59 -> viewModel.setComingUpOnHome(!uiState.comingUpOnHome)
                                                 53 -> viewModel.cyclePlaybackCacheSize()
@@ -1668,6 +1712,13 @@ fun SettingsScreen(
                                                 LIVE_TIMESHIFT_ROW -> com.arflix.tv.ui.screens.tv.live.LiveTimeshiftPrefs.cycle(context)
                                                 54 -> viewModel.clearPlaybackCache()
                                                 60 -> showPlaybackCompatibility = true
+                                                STORAGE_ROW -> showStorage = true
+                                                in DEVICE_ROWS -> onDeviceRowClick(
+                                                    tvGeneralRowsForSection(currentSection)[contentFocusIndex],
+                                                    openDetails = { showDeviceDetails = true },
+                                                    openStorage = { showStorage = true },
+                                                    openMedia = { showDeviceMedia = true },
+                                                )
                                                 55 -> viewModel.setShowAddonStreamDetails(!uiState.showAddonStreamDetails)
                                                 SEEK_THUMBNAILS_ROW -> viewModel.setSeekThumbnailsEnabled(!uiState.seekThumbnailsEnabled)
                                                 62 -> newsDialog = com.arflix.tv.ui.screens.news.NewsSettingsDialog.TOPICS
@@ -2200,6 +2251,7 @@ fun SettingsScreen(
                                     "music" -> Icons.Default.LibraryMusic
                                     "profiles" -> Icons.Default.SwitchAccount
                                     "network" -> Icons.Default.Settings
+                                    DEVICE_SECTION -> Icons.Default.Memory
                                     "stream_integrations" -> Icons.Default.Tune
                                     "iptv" -> Icons.Default.LiveTv
                                     "home_server" -> Icons.Default.Cloud
@@ -2218,6 +2270,7 @@ fun SettingsScreen(
                                     "music" -> stringResource(R.string.nav_music)
                                     "profiles" -> stringResource(R.string.profiles)
                                     "network" -> stringResource(R.string.network)
+                                    DEVICE_SECTION -> stringResource(R.string.device_section)
                                     "stream_integrations" -> stringResource(R.string.settings_stream_integrations)
                                     "iptv" -> stringResource(R.string.iptv)
                                     "home_server" -> stringResource(R.string.settings_home_server)
@@ -2260,6 +2313,20 @@ fun SettingsScreen(
                         .weight(1f)
                         .fillMaxSize()
                         .testTag("settings-content")
+                        // While the user steps through the section column the panel does not
+                        // change (it follows after SETTINGS_SECTION_SETTLE_MS). Keep it in a
+                        // cached layer then, so each step redraws only the column instead of
+                        // replaying the whole panel. Read in the layer block: no recomposition.
+                        .graphicsLayer {
+                            compositingStrategy = if (activeZone == Zone.SECTION) {
+                                CompositingStrategy.Offscreen
+                            } else {
+                                CompositingStrategy.Auto
+                            }
+                            val fade = panelFade.value
+                            alpha = fade
+                            translationY = (1f - fade) * com.arflix.tv.ui.theme.Motion.PANEL_OFFSET_DP * this.density
+                        }
                         .onGloballyPositioned { focusTracker.viewport = it }
                         .then(if (sections[contentSectionIndex] == "catalogs") Modifier else Modifier.verticalScroll(scrollState))
                         .padding(start = 28.dp)
@@ -2381,6 +2448,7 @@ fun SettingsScreen(
                             onDolbyVisionCompatToggle = { viewModel.setDolbyVisionCompatEnabled(it) },
                             onSubtitleRemoveHearingImpairedToggle = { viewModel.setSubtitleRemoveHearingImpaired(it) },
                             onBilingualSubtitlesClick = { showBilingualSettingsDialog = true },
+                            onHomeBillboardClick = { showHomeBillboardDialog = true },
                             onSubtitleAiApiKeyClick = { showAiApiKeyDialog = true },
                             onSubtitleAiQrClick = { viewModel.startAiKeyServer() },
                             customUserAgent = uiState.customUserAgent,
@@ -2391,6 +2459,15 @@ fun SettingsScreen(
                             onPlaybackCacheSizeClick = { viewModel.cyclePlaybackCacheSize() },
                             onClearPlaybackCacheClick = { viewModel.clearPlaybackCache() },
                             onPlaybackCompatibilityClick = { showPlaybackCompatibility = true },
+                            onStorageClick = { showStorage = true },
+                            onDeviceRow = { rowId ->
+                                onDeviceRowClick(
+                                    rowId,
+                                    openDetails = { showDeviceDetails = true },
+                                    openStorage = { showStorage = true },
+                                    openMedia = { showDeviceMedia = true },
+                                )
+                            },
                             showAddonStreamDetails = uiState.showAddonStreamDetails,
                             onShowAddonStreamDetailsToggle = { viewModel.setShowAddonStreamDetails(it) },
                             seekThumbnailsEnabled = uiState.seekThumbnailsEnabled,
@@ -2422,6 +2499,9 @@ fun SettingsScreen(
                                 },
                                 onDismiss = { showAiModelDialog = false }
                             )
+                        }
+                        if (showHomeBillboardDialog) {
+                            com.arflix.tv.ui.screens.home.HomeBillboardSettingsDialog(onDismiss = { showHomeBillboardDialog = false })
                         }
                         if (showBilingualSettingsDialog) {
                             com.arflix.tv.ui.screens.player.subtitles.bilingual.BilingualSettingsDialog(
@@ -3497,7 +3577,8 @@ fun SettingsScreen(
                     viewModel.setContentLanguage(code)
                     showContentLanguagePicker = false
                 },
-                onDismiss = { showContentLanguagePicker = false }
+                onDismiss = { showContentLanguagePicker = false },
+                optionLabel = { it },
             )
         }
 
@@ -3874,7 +3955,7 @@ private fun QualityFiltersModal(
         }
     }
 
-    androidx.compose.ui.window.Dialog(
+    com.arflix.tv.ui.theme.MotionDialog(
         onDismissRequest = onDismiss,
         properties = androidx.compose.ui.window.DialogProperties(
             dismissOnBackPress = true,
@@ -4112,7 +4193,7 @@ private fun QualityFilterEditorModal(
         }
     }
 
-    androidx.compose.ui.window.Dialog(
+    com.arflix.tv.ui.theme.MotionDialog(
         onDismissRequest = onDismiss,
         properties = androidx.compose.ui.window.DialogProperties(
             dismissOnBackPress = true,
@@ -4276,7 +4357,7 @@ internal fun TraktActivationModal(
         }
     }
 
-    androidx.compose.ui.window.Dialog(
+    com.arflix.tv.ui.theme.MotionDialog(
         onDismissRequest = onDismiss,
         properties = androidx.compose.ui.window.DialogProperties(
             dismissOnBackPress = true,
@@ -4723,6 +4804,7 @@ private fun MdbListConnectDialog(
     var apiKey by remember { mutableStateOf("") }
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,
+        modifier = com.arflix.tv.ui.theme.motionEnterModifier(),
         title = { Text(stringResource(R.string.mdblist_connect_title)) },
         text = {
             Column {
@@ -4783,7 +4865,7 @@ private fun DiscordActivationModal(
         onDismiss()
     }
 
-    androidx.compose.ui.window.Dialog(
+    com.arflix.tv.ui.theme.MotionDialog(
         onDismissRequest = onDismiss,
         properties = androidx.compose.ui.window.DialogProperties(
             dismissOnBackPress = true,
@@ -5247,6 +5329,7 @@ private fun mobileCategoryTitle(page: String): String = when (page) {
     "Privacy & Data" -> stringResource(R.string.settings_privacy_data_title)
     "Cloud Sync & Account" -> stringResource(R.string.settings_cloud_account_sub_title)
     "IPTV_CATEGORIES" -> stringResource(R.string.settings_iptv_categories)
+    "Device" -> stringResource(R.string.device_section)
     else -> page
 }
 
@@ -5341,6 +5424,7 @@ private fun MobileSettingsMainPage(
                     add("Catalogs" to Icons.Default.Widgets)
                     add("TV" to Icons.Default.LiveTv)
                     add("Home Server" to Icons.Default.Cloud)
+                    add("Device" to Icons.Default.Memory)
                 }
                 categories.forEachIndexed { index, (name, icon) ->
                     Column {
@@ -5766,8 +5850,26 @@ private fun MobileSettingsSubPage(
                         subtitle = stringResource(R.string.clear_playback_cache_desc),
                         value = null,
                         isFocused = false,
-                        showDivider = false,
                         onClick = { viewModel.clearPlaybackCache() }
+                    )
+                    var showStorageOverview by remember { mutableStateOf(false) }
+                    if (showStorageOverview) {
+                        LaunchedEffect(Unit) { viewModel.refreshStorageUsage() }
+                        StorageOverviewDialog(
+                            usage = uiState.storageUsage,
+                            clearing = uiState.storageClearing,
+                            onClear = viewModel::clearStoragePart,
+                            onDismiss = { showStorageOverview = false },
+                        )
+                    }
+                    MobileSettingsRow(
+                        icon = Icons.Default.Storage,
+                        title = stringResource(R.string.storage_overview),
+                        subtitle = stringResource(R.string.storage_overview_desc),
+                        value = null,
+                        isFocused = false,
+                        showDivider = false,
+                        onClick = { showStorageOverview = true }
                     )
                 }
                 MobileSettingsCategory(title = stringResource(R.string.settings_section_controls)) {
@@ -6049,6 +6151,19 @@ private fun MobileSettingsSubPage(
                     color = TextSecondary,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                 )
+            }
+            "Device" -> {
+                var showStorageOverview by remember { mutableStateOf(false) }
+                if (showStorageOverview) {
+                    LaunchedEffect(Unit) { viewModel.refreshStorageUsage() }
+                    StorageOverviewDialog(
+                        usage = uiState.storageUsage,
+                        clearing = uiState.storageClearing,
+                        onClear = viewModel::clearStoragePart,
+                        onDismiss = { showStorageOverview = false },
+                    )
+                }
+                DeviceMobilePage(openStorage = { showStorageOverview = true })
             }
             "Music" -> {
                 val musicSources: com.arflix.tv.ui.screens.music.MusicSourcesViewModel = hiltViewModel()
@@ -6665,7 +6780,7 @@ private fun UnknownSourcesModal(
     var focusedIndex by remember { mutableIntStateOf(1) }
     val focusRequester = remember { FocusRequester() }
 
-    androidx.compose.ui.window.Dialog(
+    com.arflix.tv.ui.theme.MotionDialog(
         onDismissRequest = onDismiss,
         properties = androidx.compose.ui.window.DialogProperties(
             dismissOnBackPress = true,
@@ -7055,6 +7170,7 @@ private fun tvSettingsSectionTitle(section: String): String {
         "music" -> stringResource(R.string.nav_music)
         "profiles" -> stringResource(R.string.profiles)
         "network" -> stringResource(R.string.network)
+        DEVICE_SECTION -> stringResource(R.string.device_section)
         "stream_integrations" -> stringResource(R.string.settings_stream_integrations)
         "iptv" -> stringResource(R.string.iptv)
         "home_server" -> stringResource(R.string.settings_home_server)
@@ -7077,6 +7193,7 @@ private fun tvSettingsSectionDescription(section: String): String {
         "music" -> stringResource(R.string.settings_desc_music)
         "profiles" -> stringResource(R.string.settings_desc_profiles)
         "network" -> stringResource(R.string.settings_desc_network)
+        DEVICE_SECTION -> stringResource(R.string.device_section_desc)
         "stream_integrations" -> stringResource(R.string.settings_desc_stream_integrations)
         "iptv" -> stringResource(R.string.settings_desc_iptv)
         "home_server" -> stringResource(R.string.settings_desc_home_server)
@@ -7182,6 +7299,7 @@ private fun tvSettingsPanelFacts(
             stringResource(R.string.settings_fact_loading_stats) to if (uiState.showLoadingStats) stringResource(R.string.on) else stringResource(R.string.off),
             stringResource(R.string.settings_fact_user_agent) to formatUserAgentPreview(uiState.customUserAgent, 40)
         )
+        DEVICE_SECTION -> devicePanelFacts()
         "stream_integrations" -> listOf(
             stringResource(R.string.settings_stream_search_mode) to if (uiState.streamSearchMode == StreamSearchMode.SEQUENTIAL) {
                 stringResource(R.string.settings_stream_search_mode_sequential)
@@ -7246,9 +7364,11 @@ private fun tvSettingsFocusedHelp(section: String, focusedIndex: Int): TvSetting
             13, 14, 34, 37 -> TvSettingsHelp(stringResource(R.string.settings_help_trailers), stringResource(R.string.settings_help_trailers_desc))
             SEEK_THUMBNAILS_ROW -> TvSettingsHelp(stringResource(R.string.seek_thumbnails), stringResource(R.string.seek_thumbnails_desc))
             AUTO_SOURCE_FAILOVER_ROW -> TvSettingsHelp(stringResource(R.string.auto_source_failover), stringResource(R.string.auto_source_failover_desc))
+            P2P_TORRENTS_ROW -> TvSettingsHelp(stringResource(R.string.p2p_torrents), stringResource(R.string.p2p_torrents_desc))
             EXTERNAL_PLAYER_ROW -> TvSettingsHelp(stringResource(R.string.external_player), stringResource(R.string.external_player_desc))
             27 -> TvSettingsHelp(stringResource(R.string.volume_boost), stringResource(R.string.settings_help_volume_boost_desc))
             53, 54 -> TvSettingsHelp(stringResource(R.string.playback_cache_size), stringResource(R.string.settings_help_playback_cache_desc))
+            STORAGE_ROW -> TvSettingsHelp(stringResource(R.string.storage_overview), stringResource(R.string.storage_overview_help))
             VOD_BUFFER_ROW -> TvSettingsHelp(stringResource(R.string.playback_buffer_vod), stringResource(R.string.playback_buffer_vod_desc))
             LIVE_BUFFER_ROW -> TvSettingsHelp(stringResource(R.string.playback_buffer_live), stringResource(R.string.playback_buffer_live_desc))
             LIVE_TIMESHIFT_ROW -> TvSettingsHelp(stringResource(R.string.live_timeshift_setting), stringResource(R.string.live_timeshift_setting_desc))
@@ -7268,6 +7388,8 @@ private fun tvSettingsFocusedHelp(section: String, focusedIndex: Int): TvSetting
         }
         "profiles" -> TvSettingsHelp(stringResource(R.string.profiles), stringResource(R.string.settings_help_profiles_desc))
         "network" -> TvSettingsHelp(stringResource(R.string.network), stringResource(R.string.settings_desc_network))
+        DEVICE_SECTION -> deviceRowHelp(tvGeneralRowsForSection(section).getOrNull(focusedIndex))
+            .let { (title, description) -> TvSettingsHelp(title, description) }
         "stream_integrations" -> when (focusedIndex) {
             0 -> TvSettingsHelp(
                 stringResource(R.string.settings_stream_search_mode),
@@ -7423,7 +7545,7 @@ private fun TvGeneralSettingsRows(
     comingUpOnHome: Boolean = false,
     onComingUpOnHomeToggle: (Boolean) -> Unit = {},
     onWatchlistOnHomeToggle: (Boolean) -> Unit = {},
-    trailerDelaySeconds: Int = 1,
+    trailerDelaySeconds: Int = com.arflix.tv.ui.screens.home.DEFAULT_TRAILER_DELAY_SECONDS,
     onTrailerDelayClick: () -> Unit = {},
     guideRowCount: Int = 0,
     onGuideRowCountClick: () -> Unit = {},
@@ -7448,6 +7570,7 @@ private fun TvGeneralSettingsRows(
     onDolbyVisionCompatToggle: (Boolean) -> Unit = {},
     onSubtitleRemoveHearingImpairedToggle: (Boolean) -> Unit = {},
     onBilingualSubtitlesClick: () -> Unit = {},
+    onHomeBillboardClick: () -> Unit = {},
     onSubtitleAiApiKeyClick: () -> Unit = {},
     onSubtitleAiQrClick: () -> Unit = {},
     customUserAgent: String = "",
@@ -7458,6 +7581,8 @@ private fun TvGeneralSettingsRows(
     onPlaybackCacheSizeClick: () -> Unit = {},
     onClearPlaybackCacheClick: () -> Unit = {},
     onPlaybackCompatibilityClick: () -> Unit = {},
+    onStorageClick: () -> Unit = {},
+    onDeviceRow: (Int) -> Unit = {},
     showAddonStreamDetails: Boolean = false,
     onShowAddonStreamDetailsToggle: (Boolean) -> Unit = {},
     seekThumbnailsEnabled: Boolean = true,
@@ -7484,34 +7609,40 @@ private fun TvGeneralSettingsRows(
         tvGeneralRowsForSection(section).forEachIndexed { localIndex, rowId ->
             if (localIndex > 0) Spacer(modifier = Modifier.height(10.dp))
             when (rowId) {
-                in 56..58, NEWS_TAB_ROW, MUSIC_TAB_ROW, MUSIC_PHONE_TAB_ROW -> {
+                in 56..58, NEWS_TAB_ROW, MUSIC_TAB_ROW, MUSIC_PHONE_TAB_ROW -> SettingsRecomposeScope {
                     val section = navigationSectionForRow(rowId)
                     SettingsToggleRow(navigationVisibilityTitle(section), stringResource(R.string.settings_profile_scoped),
                         section !in hiddenNavigationSections, focusedIndex == localIndex,
                         { onNavigationSectionVisibleChange(section, it) }, Modifier.settingsFocusSlot(localIndex))
                 }
-                62 -> SettingsRow(icon = Icons.Default.Tune, title = stringResource(R.string.news_topics_section),
+                62 -> SettingsRecomposeScope { SettingsRow(icon = Icons.Default.Tune, title = stringResource(R.string.news_topics_section),
                     subtitle = stringResource(R.string.news_topics_desc), value = newsTopicsSummary,
-                    isFocused = focusedIndex == localIndex, onClick = onNewsTopicsClick, modifier = Modifier.settingsFocusSlot(localIndex))
-                63 -> SettingsRow(icon = Icons.Default.Newspaper, title = stringResource(R.string.news_sources_section),
+                    isFocused = focusedIndex == localIndex, onClick = onNewsTopicsClick, modifier = Modifier.settingsFocusSlot(localIndex)) }
+                63 -> SettingsRecomposeScope { SettingsRow(icon = Icons.Default.Newspaper, title = stringResource(R.string.news_sources_section),
                     subtitle = stringResource(R.string.news_sources_desc), value = newsSourcesSummary,
-                    isFocused = focusedIndex == localIndex, onClick = onNewsSourcesClick, modifier = Modifier.settingsFocusSlot(localIndex))
-                MUSIC_SOURCES_ROW -> SettingsRow(icon = Icons.Default.LibraryMusic, title = stringResource(R.string.music_sources_title),
+                    isFocused = focusedIndex == localIndex, onClick = onNewsSourcesClick, modifier = Modifier.settingsFocusSlot(localIndex)) }
+                MUSIC_SOURCES_ROW -> SettingsRecomposeScope { SettingsRow(icon = Icons.Default.LibraryMusic, title = stringResource(R.string.music_sources_title),
                     subtitle = stringResource(R.string.music_sources_desc), value = musicSourcesSummary,
-                    isFocused = focusedIndex == localIndex, onClick = onMusicSourcesClick, modifier = Modifier.settingsFocusSlot(localIndex))
-                MUSIC_CACHE_ROW -> SettingsRow(icon = Icons.Default.Delete, title = stringResource(R.string.music_cache_clear),
+                    isFocused = focusedIndex == localIndex, onClick = onMusicSourcesClick, modifier = Modifier.settingsFocusSlot(localIndex)) }
+                MUSIC_CACHE_ROW -> SettingsRecomposeScope { SettingsRow(icon = Icons.Default.Delete, title = stringResource(R.string.music_cache_clear),
                     subtitle = musicCacheDescription, value = musicCacheSize,
-                    isFocused = focusedIndex == localIndex, onClick = onMusicCacheClear, modifier = Modifier.settingsFocusSlot(localIndex))
-                55 -> SettingsToggleRow(stringResource(R.string.show_addon_stream_details),
+                    isFocused = focusedIndex == localIndex, onClick = onMusicCacheClear, modifier = Modifier.settingsFocusSlot(localIndex)) }
+                55 -> SettingsRecomposeScope { SettingsToggleRow(stringResource(R.string.show_addon_stream_details),
                     stringResource(R.string.show_addon_stream_details_desc), showAddonStreamDetails,
-                    focusedIndex == localIndex, onShowAddonStreamDetailsToggle, Modifier.settingsFocusSlot(localIndex))
-                AUTO_SOURCE_FAILOVER_ROW -> SettingsToggleRow(stringResource(R.string.auto_source_failover),
+                    focusedIndex == localIndex, onShowAddonStreamDetailsToggle, Modifier.settingsFocusSlot(localIndex)) }
+                P2P_TORRENTS_ROW -> SettingsRecomposeScope {
+                    val p2pEnabled by com.arflix.tv.p2p.P2pSettings.enabled.collectAsState()
+                    SettingsToggleRow(stringResource(R.string.p2p_torrents),
+                        stringResource(R.string.p2p_torrents_desc), p2pEnabled,
+                        focusedIndex == localIndex, { com.arflix.tv.p2p.P2pSettings.setEnabled(it) }, Modifier.settingsFocusSlot(localIndex))
+                }
+                AUTO_SOURCE_FAILOVER_ROW -> SettingsRecomposeScope { SettingsToggleRow(stringResource(R.string.auto_source_failover),
                     stringResource(R.string.auto_source_failover_desc), autoSourceFailover,
-                    focusedIndex == localIndex, onAutoSourceFailoverToggle, Modifier.settingsFocusSlot(localIndex))
-                EXTERNAL_PLAYER_ROW -> SettingsToggleRow(stringResource(R.string.external_player),
+                    focusedIndex == localIndex, onAutoSourceFailoverToggle, Modifier.settingsFocusSlot(localIndex)) }
+                EXTERNAL_PLAYER_ROW -> SettingsRecomposeScope { SettingsToggleRow(stringResource(R.string.external_player),
                     stringResource(R.string.external_player_desc), externalPlayer,
-                    focusedIndex == localIndex, onExternalPlayerToggle, Modifier.settingsFocusSlot(localIndex))
-                SECONDARY_AUDIO_ROW -> SettingsRow(
+                    focusedIndex == localIndex, onExternalPlayerToggle, Modifier.settingsFocusSlot(localIndex)) }
+                SECONDARY_AUDIO_ROW -> SettingsRecomposeScope { SettingsRow(
                     icon = Icons.Default.VolumeUp,
                     title = stringResource(R.string.secondary_audio),
                     subtitle = stringResource(R.string.secondary_audio_desc),
@@ -7519,11 +7650,11 @@ private fun TvGeneralSettingsRows(
                     isFocused = focusedIndex == localIndex,
                     onClick = onSecondaryAudioClick,
                     modifier = Modifier.settingsFocusSlot(localIndex)
-                )
-                SEEK_THUMBNAILS_ROW -> SettingsToggleRow(stringResource(R.string.seek_thumbnails),
+                ) }
+                SEEK_THUMBNAILS_ROW -> SettingsRecomposeScope { SettingsToggleRow(stringResource(R.string.seek_thumbnails),
                     stringResource(R.string.seek_thumbnails_desc), seekThumbnailsEnabled,
-                    focusedIndex == localIndex, onSeekThumbnailsToggle, Modifier.settingsFocusSlot(localIndex))
-                0 -> SettingsRow(
+                    focusedIndex == localIndex, onSeekThumbnailsToggle, Modifier.settingsFocusSlot(localIndex)) }
+                0 -> SettingsRecomposeScope { SettingsRow(
                     icon = Icons.Default.Language,
                     title = stringResource(R.string.app_language),
                     subtitle = stringResource(R.string.app_language_desc),
@@ -7531,8 +7662,8 @@ private fun TvGeneralSettingsRows(
                     isFocused = focusedIndex == localIndex,
                     onClick = onContentLanguageClick,
                     modifier = Modifier.settingsFocusSlot(localIndex)
-                )
-                1 -> SettingsRow(
+                ) }
+                1 -> SettingsRecomposeScope { SettingsRow(
                     icon = Icons.Default.Subtitles,
                     title = stringResource(R.string.default_subtitle),
                     subtitle = stringResource(R.string.subtitle_desc),
@@ -7540,8 +7671,8 @@ private fun TvGeneralSettingsRows(
                     isFocused = focusedIndex == localIndex,
                     onClick = onSubtitleClick,
                     modifier = Modifier.settingsFocusSlot(localIndex)
-                )
-                2 -> SettingsRow(
+                ) }
+                2 -> SettingsRecomposeScope { SettingsRow(
                     icon = Icons.Default.Subtitles,
                     title = stringResource(R.string.secondary_subtitle),
                     subtitle = stringResource(R.string.secondary_subtitle_desc),
@@ -7549,8 +7680,8 @@ private fun TvGeneralSettingsRows(
                     isFocused = focusedIndex == localIndex,
                     onClick = onSecondarySubtitleClick,
                     modifier = Modifier.settingsFocusSlot(localIndex)
-                )
-                3 -> SettingsRow(
+                ) }
+                3 -> SettingsRecomposeScope { SettingsRow(
                     icon = Icons.Default.VolumeUp,
                     title = stringResource(R.string.default_audio),
                     subtitle = stringResource(R.string.audio_desc),
@@ -7558,31 +7689,31 @@ private fun TvGeneralSettingsRows(
                     isFocused = focusedIndex == localIndex,
                     onClick = onAudioLanguageClick,
                     modifier = Modifier.settingsFocusSlot(localIndex)
-                )
-                4 -> SettingsRow(Icons.Default.Subtitles, stringResource(R.string.subtitle_size), stringResource(R.string.subtitle_size_desc), subtitleSize, focusedIndex == localIndex, onSubtitleSizeClick, Modifier.settingsFocusSlot(localIndex))
-                5 -> SettingsRow(Icons.Default.Subtitles, stringResource(R.string.subtitle_color), stringResource(R.string.subtitle_color_desc), subtitleColor, focusedIndex == localIndex, onSubtitleColorClick, Modifier.settingsFocusSlot(localIndex))
-                6 -> SettingsRow(Icons.Default.Subtitles, stringResource(R.string.subtitle_offset), stringResource(R.string.subtitle_offset_desc), subtitleOffset, focusedIndex == localIndex, onSubtitleOffsetClick, Modifier.settingsFocusSlot(localIndex))
-                7 -> SettingsRow(Icons.Default.Subtitles, stringResource(R.string.subtitle_style), stringResource(R.string.subtitle_style_desc), subtitleStyle, focusedIndex == localIndex, onSubtitleStyleClick, Modifier.settingsFocusSlot(localIndex))
-                SUBTITLE_OUTLINE_COLOR_ROW -> SettingsRow(Icons.Default.Subtitles, stringResource(R.string.subtitle_outline_color), stringResource(R.string.subtitle_outline_color_desc), subtitleOutlineColor, focusedIndex == localIndex, onSubtitleOutlineColorClick, Modifier.settingsFocusSlot(localIndex))
-                42 -> SettingsRow(Icons.Default.Subtitles, stringResource(R.string.subtitle_font), stringResource(R.string.subtitle_font_desc), subtitleFont, focusedIndex == localIndex, onSubtitleFontClick, Modifier.settingsFocusSlot(localIndex))
-                8 -> SettingsToggleRow(stringResource(R.string.subtitle_stylized), stringResource(R.string.subtitle_stylized_desc), subtitleStylized, focusedIndex == localIndex, { onSubtitleStylizedToggle() }, Modifier.settingsFocusSlot(localIndex))
-                9 -> SettingsToggleRow(stringResource(R.string.filter_subtitles), stringResource(R.string.filter_subtitles_desc), filterSubtitlesByLanguage, focusedIndex == localIndex, onFilterSubtitlesByLanguageToggle, Modifier.settingsFocusSlot(localIndex))
-                45 -> SettingsToggleRow(stringResource(R.string.use_forced_subtitles), stringResource(R.string.use_forced_subtitles_desc), useForcedSubtitles, focusedIndex == localIndex, onUseForcedSubtitlesToggle, Modifier.settingsFocusSlot(localIndex))
-                BILINGUAL_SUBTITLES_ROW -> com.arflix.tv.ui.screens.player.subtitles.bilingual.BilingualTvSettingsRow(
+                ) }
+                4 -> SettingsRecomposeScope { SettingsRow(Icons.Default.Subtitles, stringResource(R.string.subtitle_size), stringResource(R.string.subtitle_size_desc), subtitleSize, focusedIndex == localIndex, onSubtitleSizeClick, Modifier.settingsFocusSlot(localIndex)) }
+                5 -> SettingsRecomposeScope { SettingsRow(Icons.Default.Subtitles, stringResource(R.string.subtitle_color), stringResource(R.string.subtitle_color_desc), subtitleColor, focusedIndex == localIndex, onSubtitleColorClick, Modifier.settingsFocusSlot(localIndex)) }
+                6 -> SettingsRecomposeScope { SettingsRow(Icons.Default.Subtitles, stringResource(R.string.subtitle_offset), stringResource(R.string.subtitle_offset_desc), subtitleOffset, focusedIndex == localIndex, onSubtitleOffsetClick, Modifier.settingsFocusSlot(localIndex)) }
+                7 -> SettingsRecomposeScope { SettingsRow(Icons.Default.Subtitles, stringResource(R.string.subtitle_style), stringResource(R.string.subtitle_style_desc), subtitleStyle, focusedIndex == localIndex, onSubtitleStyleClick, Modifier.settingsFocusSlot(localIndex)) }
+                SUBTITLE_OUTLINE_COLOR_ROW -> SettingsRecomposeScope { SettingsRow(Icons.Default.Subtitles, stringResource(R.string.subtitle_outline_color), stringResource(R.string.subtitle_outline_color_desc), subtitleOutlineColor, focusedIndex == localIndex, onSubtitleOutlineColorClick, Modifier.settingsFocusSlot(localIndex)) }
+                42 -> SettingsRecomposeScope { SettingsRow(Icons.Default.Subtitles, stringResource(R.string.subtitle_font), stringResource(R.string.subtitle_font_desc), subtitleFont, focusedIndex == localIndex, onSubtitleFontClick, Modifier.settingsFocusSlot(localIndex)) }
+                8 -> SettingsRecomposeScope { SettingsToggleRow(stringResource(R.string.subtitle_stylized), stringResource(R.string.subtitle_stylized_desc), subtitleStylized, focusedIndex == localIndex, { onSubtitleStylizedToggle() }, Modifier.settingsFocusSlot(localIndex)) }
+                9 -> SettingsRecomposeScope { SettingsToggleRow(stringResource(R.string.filter_subtitles), stringResource(R.string.filter_subtitles_desc), filterSubtitlesByLanguage, focusedIndex == localIndex, onFilterSubtitlesByLanguageToggle, Modifier.settingsFocusSlot(localIndex)) }
+                45 -> SettingsRecomposeScope { SettingsToggleRow(stringResource(R.string.use_forced_subtitles), stringResource(R.string.use_forced_subtitles_desc), useForcedSubtitles, focusedIndex == localIndex, onUseForcedSubtitlesToggle, Modifier.settingsFocusSlot(localIndex)) }
+                BILINGUAL_SUBTITLES_ROW -> SettingsRecomposeScope { com.arflix.tv.ui.screens.player.subtitles.bilingual.BilingualTvSettingsRow(
                     isFocused = focusedIndex == localIndex,
                     onClick = onBilingualSubtitlesClick,
                     modifier = Modifier.settingsFocusSlot(localIndex)
-                )
-                10 -> SettingsToggleRow(stringResource(R.string.auto_play_next_title), stringResource(R.string.auto_play_desc), autoPlayNext, focusedIndex == localIndex, onAutoPlayToggle, Modifier.settingsFocusSlot(localIndex))
-                11 -> SettingsToggleRow(stringResource(R.string.autoplay), stringResource(R.string.autoplay_desc), autoPlaySingleSource, focusedIndex == localIndex, onAutoPlaySingleSourceToggle, Modifier.settingsFocusSlot(localIndex))
-                12 -> SettingsRow(Icons.Default.HighQuality, stringResource(R.string.auto_play_min_quality), stringResource(R.string.auto_play_quality_desc), autoPlayMinQuality, focusedIndex == localIndex, onAutoPlayMinQualityClick, Modifier.settingsFocusSlot(localIndex))
-                43 -> SettingsRow(Icons.Default.HighQuality, stringResource(R.string.auto_play_max_quality), "", autoPlayMaxQuality, focusedIndex == localIndex, onAutoPlayMaxQualityClick, Modifier.settingsFocusSlot(localIndex))
-                44 -> SettingsRow(Icons.Default.Storage, stringResource(R.string.auto_play_max_size), "", if (autoPlayMaxSizeGb == 0) stringResource(R.string.autoplay_unlimited) else "$autoPlayMaxSizeGb GB", focusedIndex == localIndex, onAutoPlayMaxSizeClick, Modifier.settingsFocusSlot(localIndex))
-                13 -> SettingsToggleRow(stringResource(R.string.trailer_auto_play), stringResource(R.string.trailer_desc), trailerAutoPlay, focusedIndex == localIndex, onTrailerAutoPlayToggle, Modifier.settingsFocusSlot(localIndex))
-                14 -> SettingsToggleRow(stringResource(R.string.trailer_sound), stringResource(R.string.trailer_sound_desc), trailerSoundEnabled, focusedIndex == localIndex, onTrailerSoundEnabledToggle, Modifier.settingsFocusSlot(localIndex))
-                15 -> SettingsRow(Icons.Default.Movie, stringResource(R.string.frame_rate), stringResource(R.string.frame_rate_desc), frameRateMatchingMode, focusedIndex == localIndex, onFrameRateMatchingClick, Modifier.settingsFocusSlot(localIndex))
-                16 -> SettingsRow(Icons.Default.HighQuality, stringResource(R.string.quality_filters), stringResource(R.string.quality_filters_desc), qualityFilterValue, focusedIndex == localIndex, onQualityFiltersClick, Modifier.settingsFocusSlot(localIndex))
-                17 -> SettingsRow(
+                ) }
+                10 -> SettingsRecomposeScope { SettingsToggleRow(stringResource(R.string.auto_play_next_title), stringResource(R.string.auto_play_desc), autoPlayNext, focusedIndex == localIndex, onAutoPlayToggle, Modifier.settingsFocusSlot(localIndex)) }
+                11 -> SettingsRecomposeScope { SettingsToggleRow(stringResource(R.string.autoplay), stringResource(R.string.autoplay_desc), autoPlaySingleSource, focusedIndex == localIndex, onAutoPlaySingleSourceToggle, Modifier.settingsFocusSlot(localIndex)) }
+                12 -> SettingsRecomposeScope { SettingsRow(Icons.Default.HighQuality, stringResource(R.string.auto_play_min_quality), stringResource(R.string.auto_play_quality_desc), autoPlayMinQuality, focusedIndex == localIndex, onAutoPlayMinQualityClick, Modifier.settingsFocusSlot(localIndex)) }
+                43 -> SettingsRecomposeScope { SettingsRow(Icons.Default.HighQuality, stringResource(R.string.auto_play_max_quality), "", autoPlayMaxQuality, focusedIndex == localIndex, onAutoPlayMaxQualityClick, Modifier.settingsFocusSlot(localIndex)) }
+                44 -> SettingsRecomposeScope { SettingsRow(Icons.Default.Storage, stringResource(R.string.auto_play_max_size), "", if (autoPlayMaxSizeGb == 0) stringResource(R.string.autoplay_unlimited) else "$autoPlayMaxSizeGb GB", focusedIndex == localIndex, onAutoPlayMaxSizeClick, Modifier.settingsFocusSlot(localIndex)) }
+                13 -> SettingsRecomposeScope { SettingsToggleRow(stringResource(R.string.trailer_auto_play), stringResource(R.string.trailer_desc), trailerAutoPlay, focusedIndex == localIndex, onTrailerAutoPlayToggle, Modifier.settingsFocusSlot(localIndex)) }
+                14 -> SettingsRecomposeScope { SettingsToggleRow(stringResource(R.string.trailer_sound), stringResource(R.string.trailer_sound_desc), trailerSoundEnabled, focusedIndex == localIndex, onTrailerSoundEnabledToggle, Modifier.settingsFocusSlot(localIndex)) }
+                15 -> SettingsRecomposeScope { SettingsRow(Icons.Default.Movie, stringResource(R.string.frame_rate), stringResource(R.string.frame_rate_desc), frameRateMatchingMode, focusedIndex == localIndex, onFrameRateMatchingClick, Modifier.settingsFocusSlot(localIndex)) }
+                16 -> SettingsRecomposeScope { SettingsRow(Icons.Default.HighQuality, stringResource(R.string.quality_filters), stringResource(R.string.quality_filters_desc), qualityFilterValue, focusedIndex == localIndex, onQualityFiltersClick, Modifier.settingsFocusSlot(localIndex)) }
+                17 -> SettingsRecomposeScope { SettingsRow(
                     icon = Icons.Default.Widgets,
                     title = stringResource(R.string.card_layout),
                     subtitle = stringResource(
@@ -7592,8 +7723,8 @@ private fun TvGeneralSettingsRows(
                     isFocused = focusedIndex == localIndex,
                     onClick = onCardLayoutToggle,
                     modifier = Modifier.settingsFocusSlot(localIndex)
-                )
-                18 -> SettingsRow(
+                ) }
+                18 -> SettingsRecomposeScope { SettingsRow(
                     icon = Icons.Default.Settings,
                     title = stringResource(R.string.ui_mode),
                     subtitle = stringResource(R.string.ui_mode_desc),
@@ -7606,13 +7737,13 @@ private fun TvGeneralSettingsRows(
                     isFocused = focusedIndex == localIndex,
                     onClick = onDeviceModeClick,
                     modifier = Modifier.settingsFocusSlot(localIndex)
-                )
-                19 -> SettingsToggleRow(stringResource(R.string.skip_profile), stringResource(R.string.skip_profile_desc), skipProfileSelection, focusedIndex == localIndex, onSkipProfileSelectionToggle, Modifier.settingsFocusSlot(localIndex))
-                20 -> SettingsToggleRow(stringResource(R.string.oled_black_background), stringResource(R.string.oled_black_background_desc), oledBlackBackground, focusedIndex == localIndex, onOledBlackBackgroundToggle, Modifier.settingsFocusSlot(localIndex))
-                21 -> SettingsRow(Icons.Default.Schedule, stringResource(R.string.clock_format), stringResource(R.string.clock_format_desc), if (clockFormat == "12h") "12-hour" else "24-hour", focusedIndex == localIndex, onClockFormatClick, Modifier.settingsFocusSlot(localIndex))
-                22 -> SettingsToggleRow(stringResource(R.string.show_budget), stringResource(R.string.show_budget_desc), showBudget, focusedIndex == localIndex, onShowBudgetToggle, Modifier.settingsFocusSlot(localIndex))
-                41 -> SettingsToggleRow(stringResource(R.string.show_episode_ratings), stringResource(R.string.show_episode_ratings_desc), showEpisodeRatings, focusedIndex == localIndex, onShowEpisodeRatingsToggle, Modifier.settingsFocusSlot(localIndex))
-                46 -> SettingsRow(
+                ) }
+                19 -> SettingsRecomposeScope { SettingsToggleRow(stringResource(R.string.skip_profile), stringResource(R.string.skip_profile_desc), skipProfileSelection, focusedIndex == localIndex, onSkipProfileSelectionToggle, Modifier.settingsFocusSlot(localIndex)) }
+                20 -> SettingsRecomposeScope { SettingsToggleRow(stringResource(R.string.oled_black_background), stringResource(R.string.oled_black_background_desc), oledBlackBackground, focusedIndex == localIndex, onOledBlackBackgroundToggle, Modifier.settingsFocusSlot(localIndex)) }
+                21 -> SettingsRecomposeScope { SettingsRow(Icons.Default.Schedule, stringResource(R.string.clock_format), stringResource(R.string.clock_format_desc), if (clockFormat == "12h") "12-hour" else "24-hour", focusedIndex == localIndex, onClockFormatClick, Modifier.settingsFocusSlot(localIndex)) }
+                22 -> SettingsRecomposeScope { SettingsToggleRow(stringResource(R.string.show_budget), stringResource(R.string.show_budget_desc), showBudget, focusedIndex == localIndex, onShowBudgetToggle, Modifier.settingsFocusSlot(localIndex)) }
+                41 -> SettingsRecomposeScope { SettingsToggleRow(stringResource(R.string.show_episode_ratings), stringResource(R.string.show_episode_ratings_desc), showEpisodeRatings, focusedIndex == localIndex, onShowEpisodeRatingsToggle, Modifier.settingsFocusSlot(localIndex)) }
+                46 -> SettingsRecomposeScope { SettingsRow(
                     icon = Icons.Default.SwapHoriz,
                     title = stringResource(R.string.anime_episode_structuring),
                     subtitle = stringResource(R.string.anime_episode_structuring_desc),
@@ -7625,13 +7756,13 @@ private fun TvGeneralSettingsRows(
                     isFocused = focusedIndex == localIndex,
                     onClick = onAnimeStructuringStyleToggle,
                     modifier = Modifier.settingsFocusSlot(localIndex)
-                )
-                36 -> SettingsToggleRow(stringResource(R.string.smooth_scrolling), stringResource(R.string.smooth_scrolling_desc), smoothScrolling, focusedIndex == localIndex, onSmoothScrollingToggle, Modifier.settingsFocusSlot(localIndex))
-                23 -> SettingsToggleRow(stringResource(R.string.spoiler_blur), stringResource(R.string.spoiler_blur_desc), spoilerBlurEnabled, focusedIndex == localIndex, onSpoilerBlurToggle, Modifier.settingsFocusSlot(localIndex))
-                24 -> SettingsRow(Icons.Default.Palette, stringResource(R.string.accent_color), stringResource(R.string.accent_color_desc), accentColor, focusedIndex == localIndex, onAccentColorClick, Modifier.settingsFocusSlot(localIndex))
-                25 -> SettingsRow(Icons.Default.Language, stringResource(R.string.dns_provider), stringResource(R.string.dns_desc), dnsProvider, focusedIndex == localIndex, onDnsProviderClick, Modifier.settingsFocusSlot(localIndex))
-                26 -> SettingsToggleRow(stringResource(R.string.show_loading_stats), stringResource(R.string.show_loading_stats_desc), showLoadingStats, focusedIndex == localIndex, onShowLoadingStatsToggle, Modifier.settingsFocusSlot(localIndex))
-                27 -> SettingsRow(
+                ) }
+                36 -> SettingsRecomposeScope { SettingsToggleRow(stringResource(R.string.smooth_scrolling), stringResource(R.string.smooth_scrolling_desc), smoothScrolling, focusedIndex == localIndex, onSmoothScrollingToggle, Modifier.settingsFocusSlot(localIndex)) }
+                23 -> SettingsRecomposeScope { SettingsToggleRow(stringResource(R.string.spoiler_blur), stringResource(R.string.spoiler_blur_desc), spoilerBlurEnabled, focusedIndex == localIndex, onSpoilerBlurToggle, Modifier.settingsFocusSlot(localIndex)) }
+                24 -> SettingsRecomposeScope { SettingsRow(Icons.Default.Palette, stringResource(R.string.accent_color), stringResource(R.string.accent_color_desc), accentColor, focusedIndex == localIndex, onAccentColorClick, Modifier.settingsFocusSlot(localIndex)) }
+                25 -> SettingsRecomposeScope { SettingsRow(Icons.Default.Language, stringResource(R.string.dns_provider), stringResource(R.string.dns_desc), dnsProvider, focusedIndex == localIndex, onDnsProviderClick, Modifier.settingsFocusSlot(localIndex)) }
+                26 -> SettingsRecomposeScope { SettingsToggleRow(stringResource(R.string.show_loading_stats), stringResource(R.string.show_loading_stats_desc), showLoadingStats, focusedIndex == localIndex, onShowLoadingStatsToggle, Modifier.settingsFocusSlot(localIndex)) }
+                27 -> SettingsRecomposeScope { SettingsRow(
                     icon = Icons.Default.VolumeUp,
                     title = stringResource(R.string.volume_boost),
                     subtitle = stringResource(R.string.volume_boost_desc),
@@ -7639,9 +7770,9 @@ private fun TvGeneralSettingsRows(
                     isFocused = focusedIndex == localIndex,
                     onClick = onVolumeBoostClick,
                     modifier = Modifier.settingsFocusSlot(localIndex)
-                )
-                28 -> SettingsToggleRow(stringResource(R.string.ai_subtitle_translation_title), stringResource(R.string.ai_subtitle_translation_desc), subtitleAiEnabled, focusedIndex == localIndex, onSubtitleAiEnabledToggle, Modifier.settingsFocusSlot(localIndex))
-                29 -> SettingsRow(
+                ) }
+                28 -> SettingsRecomposeScope { SettingsToggleRow(stringResource(R.string.ai_subtitle_translation_title), stringResource(R.string.ai_subtitle_translation_desc), subtitleAiEnabled, focusedIndex == localIndex, onSubtitleAiEnabledToggle, Modifier.settingsFocusSlot(localIndex)) }
+                29 -> SettingsRecomposeScope { SettingsRow(
                     icon = Icons.Default.AutoAwesome,
                     title = stringResource(R.string.ai_model_title),
                     subtitle = stringResource(R.string.ai_model_desc),
@@ -7653,24 +7784,37 @@ private fun TvGeneralSettingsRows(
                     isFocused = focusedIndex == localIndex,
                     onClick = onSubtitleAiModelClick,
                     modifier = Modifier.settingsFocusSlot(localIndex).alpha(if (subtitleAiEnabled) 1f else 0.4f)
-                )
-                30 -> SettingsToggleRow(stringResource(R.string.ai_auto_select_title), stringResource(R.string.ai_auto_select_desc), subtitleAiAutoSelect, focusedIndex == localIndex, onSubtitleAiAutoSelectToggle, Modifier.settingsFocusSlot(localIndex).alpha(if (subtitleAiEnabled) 1f else 0.4f))
+                ) }
+                30 -> SettingsRecomposeScope { SettingsToggleRow(stringResource(R.string.ai_auto_select_title), stringResource(R.string.ai_auto_select_desc), subtitleAiAutoSelect, focusedIndex == localIndex, onSubtitleAiAutoSelectToggle, Modifier.settingsFocusSlot(localIndex).alpha(if (subtitleAiEnabled) 1f else 0.4f)) }
                 // AI-independent: the timing-based match scan needs no API key.
-                38 -> SettingsToggleRow(stringResource(R.string.ai_find_best_match_title), stringResource(R.string.ai_find_best_match_desc), subtitleAiFindBestMatch, focusedIndex == localIndex, onSubtitleAiFindBestMatchToggle, Modifier.settingsFocusSlot(localIndex))
-                48 -> SettingsToggleRow(stringResource(R.string.subtitle_hearing_sync_title), stringResource(if (subtitleHearingSyncLowMemory) R.string.subtitle_hearing_sync_desc_low_memory else R.string.subtitle_hearing_sync_desc), subtitleHearingSync, focusedIndex == localIndex, onSubtitleHearingSyncToggle, Modifier.settingsFocusSlot(localIndex))
-                39 -> SettingsToggleRow(stringResource(R.string.subtitle_preload_title), stringResource(R.string.subtitle_preload_desc), subtitlePreloadEnabled, focusedIndex == localIndex, onSubtitlePreloadToggle, Modifier.settingsFocusSlot(localIndex))
-                40 -> SettingsToggleRow(stringResource(R.string.dv_compat_title), stringResource(R.string.dv_compat_desc), dolbyVisionCompatEnabled, focusedIndex == localIndex, onDolbyVisionCompatToggle, Modifier.settingsFocusSlot(localIndex))
-                31 -> SettingsToggleRow(stringResource(R.string.ai_remove_hi_title), stringResource(R.string.ai_remove_hi_desc), subtitleRemoveHearingImpaired, focusedIndex == localIndex, onSubtitleRemoveHearingImpairedToggle, Modifier.settingsFocusSlot(localIndex).alpha(if (subtitleAiEnabled) 1f else 0.4f))
-                32 -> SettingsRow(Icons.Default.VpnKey, stringResource(R.string.ai_api_key_title), stringResource(R.string.ai_api_key_desc), maskAiApiKey(subtitleAiApiKey, stringResource(R.string.ai_key_not_set)), focusedIndex == localIndex, onSubtitleAiApiKeyClick, Modifier.settingsFocusSlot(localIndex).alpha(if (subtitleAiEnabled) 1f else 0.4f))
-                33 -> SettingsRow(Icons.Default.QrCode, stringResource(R.string.ai_scan_qr_title), stringResource(R.string.ai_scan_qr_desc), "", focusedIndex == localIndex, onSubtitleAiQrClick, Modifier.settingsFocusSlot(localIndex).alpha(if (subtitleAiEnabled) 1f else 0.4f))
-                34 -> SettingsRow(Icons.Default.Schedule, stringResource(R.string.trailer_delay), stringResource(R.string.trailer_delay_desc), "${trailerDelaySeconds}s", focusedIndex == localIndex, onTrailerDelayClick, Modifier.settingsFocusSlot(localIndex))
-                47 -> SettingsRow(Icons.Default.TableRows, stringResource(R.string.guide_rows), stringResource(R.string.guide_rows_desc), if (guideRowCount == 0) stringResource(R.string.auto) else "$guideRowCount", focusedIndex == localIndex, onGuideRowCountClick, Modifier.settingsFocusSlot(localIndex))
-                35 -> SettingsRow(Icons.Default.Language, stringResource(R.string.custom_user_agent), stringResource(R.string.custom_user_agent_desc), formatUserAgentPreview(customUserAgent, 30), focusedIndex == localIndex, onCustomUserAgentClick, Modifier.settingsFocusSlot(localIndex))
-                37 -> SettingsToggleRow(stringResource(R.string.trailer_in_cards), stringResource(R.string.trailer_in_cards_desc), trailerInCards, focusedIndex == localIndex, onTrailerInCardsToggle, Modifier.settingsFocusSlot(localIndex))
-                49 -> SettingsToggleRow(stringResource(R.string.netflix_home_style), stringResource(R.string.netflix_home_style_desc), netflixHomeStyle, focusedIndex == localIndex, onNetflixHomeStyleToggle, Modifier.settingsFocusSlot(localIndex))
-                50 -> SettingsToggleRow(stringResource(R.string.watchlist_on_home), stringResource(R.string.watchlist_on_home_desc), watchlistOnHome, focusedIndex == localIndex, onWatchlistOnHomeToggle, Modifier.settingsFocusSlot(localIndex))
-                59 -> SettingsToggleRow(stringResource(R.string.coming_up_on_home), stringResource(R.string.coming_up_on_home_desc), comingUpOnHome, focusedIndex == localIndex, onComingUpOnHomeToggle, Modifier.settingsFocusSlot(localIndex))
-                53 -> SettingsRow(
+                38 -> SettingsRecomposeScope { SettingsToggleRow(stringResource(R.string.ai_find_best_match_title), stringResource(R.string.ai_find_best_match_desc), subtitleAiFindBestMatch, focusedIndex == localIndex, onSubtitleAiFindBestMatchToggle, Modifier.settingsFocusSlot(localIndex)) }
+                48 -> SettingsRecomposeScope { SettingsToggleRow(stringResource(R.string.subtitle_hearing_sync_title), stringResource(if (subtitleHearingSyncLowMemory) R.string.subtitle_hearing_sync_desc_low_memory else R.string.subtitle_hearing_sync_desc), subtitleHearingSync, focusedIndex == localIndex, onSubtitleHearingSyncToggle, Modifier.settingsFocusSlot(localIndex)) }
+                39 -> SettingsRecomposeScope { SettingsToggleRow(stringResource(R.string.subtitle_preload_title), stringResource(R.string.subtitle_preload_desc), subtitlePreloadEnabled, focusedIndex == localIndex, onSubtitlePreloadToggle, Modifier.settingsFocusSlot(localIndex)) }
+                40 -> SettingsRecomposeScope { SettingsToggleRow(stringResource(R.string.dv_compat_title), stringResource(R.string.dv_compat_desc), dolbyVisionCompatEnabled, focusedIndex == localIndex, onDolbyVisionCompatToggle, Modifier.settingsFocusSlot(localIndex)) }
+                31 -> SettingsRecomposeScope { SettingsToggleRow(stringResource(R.string.ai_remove_hi_title), stringResource(R.string.ai_remove_hi_desc), subtitleRemoveHearingImpaired, focusedIndex == localIndex, onSubtitleRemoveHearingImpairedToggle, Modifier.settingsFocusSlot(localIndex).alpha(if (subtitleAiEnabled) 1f else 0.4f)) }
+                32 -> SettingsRecomposeScope { SettingsRow(Icons.Default.VpnKey, stringResource(R.string.ai_api_key_title), stringResource(R.string.ai_api_key_desc), maskAiApiKey(subtitleAiApiKey, stringResource(R.string.ai_key_not_set)), focusedIndex == localIndex, onSubtitleAiApiKeyClick, Modifier.settingsFocusSlot(localIndex).alpha(if (subtitleAiEnabled) 1f else 0.4f)) }
+                33 -> SettingsRecomposeScope { SettingsRow(Icons.Default.QrCode, stringResource(R.string.ai_scan_qr_title), stringResource(R.string.ai_scan_qr_desc), "", focusedIndex == localIndex, onSubtitleAiQrClick, Modifier.settingsFocusSlot(localIndex).alpha(if (subtitleAiEnabled) 1f else 0.4f)) }
+                34 -> SettingsRecomposeScope { SettingsRow(Icons.Default.Schedule, stringResource(R.string.trailer_delay), stringResource(R.string.trailer_delay_desc), "${trailerDelaySeconds}s", focusedIndex == localIndex, onTrailerDelayClick, Modifier.settingsFocusSlot(localIndex)) }
+                47 -> SettingsRecomposeScope { SettingsRow(Icons.Default.TableRows, stringResource(R.string.guide_rows), stringResource(R.string.guide_rows_desc), if (guideRowCount == 0) stringResource(R.string.auto) else "$guideRowCount", focusedIndex == localIndex, onGuideRowCountClick, Modifier.settingsFocusSlot(localIndex)) }
+                35 -> SettingsRecomposeScope { SettingsRow(Icons.Default.Language, stringResource(R.string.custom_user_agent), stringResource(R.string.custom_user_agent_desc), formatUserAgentPreview(customUserAgent, 30), focusedIndex == localIndex, onCustomUserAgentClick, Modifier.settingsFocusSlot(localIndex)) }
+                37 -> SettingsRecomposeScope { SettingsToggleRow(stringResource(R.string.trailer_in_cards), stringResource(R.string.trailer_in_cards_desc), trailerInCards, focusedIndex == localIndex, onTrailerInCardsToggle, Modifier.settingsFocusSlot(localIndex)) }
+                49 -> SettingsRecomposeScope { SettingsToggleRow(stringResource(R.string.netflix_home_style), stringResource(R.string.netflix_home_style_desc), netflixHomeStyle, focusedIndex == localIndex, onNetflixHomeStyleToggle, Modifier.settingsFocusSlot(localIndex)) }
+                HOME_BILLBOARD_ROW -> SettingsRecomposeScope {
+                    val billboardContext = LocalContext.current
+                    val billboard by remember(billboardContext) { com.arflix.tv.ui.screens.home.HomeBillboardPrefs.config(billboardContext) }.collectAsState()
+                    SettingsRow(
+                        icon = Icons.Default.Widgets,
+                        title = stringResource(R.string.home_billboard_setting),
+                        subtitle = stringResource(R.string.home_billboard_setting_desc),
+                        value = com.arflix.tv.ui.screens.home.homeBillboardSummary(billboard),
+                        isFocused = focusedIndex == localIndex,
+                        onClick = onHomeBillboardClick,
+                        modifier = Modifier.settingsFocusSlot(localIndex).alpha(if (netflixHomeStyle) 1f else 0.4f)
+                    )
+                }
+                50 -> SettingsRecomposeScope { SettingsToggleRow(stringResource(R.string.watchlist_on_home), stringResource(R.string.watchlist_on_home_desc), watchlistOnHome, focusedIndex == localIndex, onWatchlistOnHomeToggle, Modifier.settingsFocusSlot(localIndex)) }
+                59 -> SettingsRecomposeScope { SettingsToggleRow(stringResource(R.string.coming_up_on_home), stringResource(R.string.coming_up_on_home_desc), comingUpOnHome, focusedIndex == localIndex, onComingUpOnHomeToggle, Modifier.settingsFocusSlot(localIndex)) }
+                53 -> SettingsRecomposeScope { SettingsRow(
                     icon = Icons.Default.Storage,
                     title = stringResource(R.string.playback_cache_size),
                     subtitle = stringResource(R.string.playback_cache_size_desc, formatPlaybackCacheBytes(playbackCacheUsedBytes)),
@@ -7678,8 +7822,8 @@ private fun TvGeneralSettingsRows(
                     isFocused = focusedIndex == localIndex,
                     onClick = onPlaybackCacheSizeClick,
                     modifier = Modifier.settingsFocusSlot(localIndex)
-                )
-                VOD_BUFFER_ROW -> {
+                ) }
+                VOD_BUFFER_ROW -> SettingsRecomposeScope {
                     val bufferContext = LocalContext.current
                     val size by remember(bufferContext) { com.arflix.tv.ui.screens.player.PlaybackBufferPrefs.vod(bufferContext) }.collectAsState()
                     SettingsRow(
@@ -7692,7 +7836,7 @@ private fun TvGeneralSettingsRows(
                         modifier = Modifier.settingsFocusSlot(localIndex)
                     )
                 }
-                LIVE_BUFFER_ROW -> {
+                LIVE_BUFFER_ROW -> SettingsRecomposeScope {
                     val bufferContext = LocalContext.current
                     val size by remember(bufferContext) { com.arflix.tv.ui.screens.player.PlaybackBufferPrefs.live(bufferContext) }.collectAsState()
                     SettingsRow(
@@ -7705,7 +7849,7 @@ private fun TvGeneralSettingsRows(
                         modifier = Modifier.settingsFocusSlot(localIndex)
                     )
                 }
-                LIVE_TIMESHIFT_ROW -> {
+                LIVE_TIMESHIFT_ROW -> SettingsRecomposeScope {
                     val timeshiftContext = LocalContext.current
                     val minutes by remember(timeshiftContext) { com.arflix.tv.ui.screens.tv.live.LiveTimeshiftPrefs.minutes(timeshiftContext) }.collectAsState()
                     SettingsRow(
@@ -7718,7 +7862,7 @@ private fun TvGeneralSettingsRows(
                         modifier = Modifier.settingsFocusSlot(localIndex)
                     )
                 }
-                54 -> SettingsRow(
+                54 -> SettingsRecomposeScope { SettingsRow(
                     icon = Icons.Default.Delete,
                     title = stringResource(R.string.clear_playback_cache),
                     subtitle = stringResource(R.string.clear_playback_cache_desc),
@@ -7726,13 +7870,21 @@ private fun TvGeneralSettingsRows(
                     isFocused = focusedIndex == localIndex,
                     onClick = onClearPlaybackCacheClick,
                     modifier = Modifier.settingsFocusSlot(localIndex)
-                )
-                60 -> SettingsRow(
+                ) }
+                STORAGE_ROW -> SettingsRecomposeScope { SettingsRow(
+                    Icons.Default.Storage, stringResource(R.string.storage_overview),
+                    stringResource(R.string.storage_overview_desc), "",
+                    focusedIndex == localIndex, onStorageClick, Modifier.settingsFocusSlot(localIndex)
+                ) }
+                60 -> SettingsRecomposeScope { SettingsRow(
                     Icons.Default.Settings, stringResource(R.string.playback_compatibility),
                     stringResource(R.string.playback_compatibility_desc), "",
                     focusedIndex == localIndex, onPlaybackCompatibilityClick, Modifier.settingsFocusSlot(localIndex)
-                )
-                in LIVE_AI_SUBS_ROWS -> LiveAiSubsTvRow(rowId, focusedIndex == localIndex, Modifier.settingsFocusSlot(localIndex))
+                ) }
+                in LIVE_AI_SUBS_ROWS -> SettingsRecomposeScope { LiveAiSubsTvRow(rowId, focusedIndex == localIndex, Modifier.settingsFocusSlot(localIndex)) }
+                in DEVICE_ROWS -> SettingsRecomposeScope {
+                    DeviceTvRow(rowId, focusedIndex == localIndex, onClick = { onDeviceRow(rowId) }, modifier = Modifier.settingsFocusSlot(localIndex))
+                }
             }
         }
     }
@@ -8308,7 +8460,7 @@ private fun AiModelDialog(
         Triple(com.arflix.tv.ui.screens.player.subtitles.SubtitleAiModel.CLAUDE_HAIKU, "Anthropic – Claude Haiku 5.5", stringResource(R.string.ai_claude_model_note))
     )
     BackHandler { onDismiss() }
-    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
+    com.arflix.tv.ui.theme.MotionDialog(onDismissRequest = onDismiss) {
         Box(
             modifier = Modifier
                 .then(
@@ -8392,7 +8544,7 @@ private fun AiApiKeyDialog(
         kotlinx.coroutines.delay(100)
         inputFocusRequester.requestFocus()
     }
-    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
+    com.arflix.tv.ui.theme.MotionDialog(onDismissRequest = onDismiss) {
         Box(
             modifier = Modifier
                 .then(
@@ -8495,7 +8647,7 @@ private fun CustomUserAgentDialog(
         kotlinx.coroutines.delay(100)
         inputFocusRequester.requestFocus()
     }
-    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
+    com.arflix.tv.ui.theme.MotionDialog(onDismissRequest = onDismiss) {
         Box(
             modifier = Modifier
                 .then(
@@ -9401,7 +9553,7 @@ internal fun CatalogDiscoveryModal(
         onSearch()
     }
 
-    androidx.compose.ui.window.Dialog(
+    com.arflix.tv.ui.theme.MotionDialog(
         onDismissRequest = onDismiss,
         properties = androidx.compose.ui.window.DialogProperties(
             dismissOnBackPress = true,
@@ -9736,7 +9888,7 @@ private fun CatalogDiscoveryTextInputDialog(
     onDismiss: () -> Unit
 ) {
     var value by remember(initialValue) { mutableStateOf(initialValue) }
-    androidx.compose.ui.window.Dialog(
+    com.arflix.tv.ui.theme.MotionDialog(
         onDismissRequest = onDismiss,
         properties = androidx.compose.ui.window.DialogProperties(
             dismissOnBackPress = true,
@@ -12333,7 +12485,7 @@ private fun InputModalLegacy(
         }
     }
 
-    androidx.compose.ui.window.Dialog(
+    com.arflix.tv.ui.theme.MotionDialog(
         onDismissRequest = onDismiss,
         properties = androidx.compose.ui.window.DialogProperties(
             dismissOnBackPress = true,
@@ -12737,7 +12889,7 @@ internal fun InputModal(
         }
     }
 
-    androidx.compose.ui.window.Dialog(
+    com.arflix.tv.ui.theme.MotionDialog(
         onDismissRequest = { if (confirmDiscard) confirmDiscard = false else requestClose() },
         properties = androidx.compose.ui.window.DialogProperties(
             dismissOnBackPress = true,
@@ -13305,7 +13457,8 @@ private fun SubtitlePickerModal(
     focusedIndex: Int,
     onFocusChange: (Int) -> Unit,
     onSelect: (String) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    optionLabel: @Composable (String) -> String = { localizeSettingValue(it) },
 ) {
     val focusRequester = remember { FocusRequester() }
     val listState = rememberLazyListState()
@@ -13317,7 +13470,7 @@ private fun SubtitlePickerModal(
         }
     }
 
-    androidx.compose.ui.window.Dialog(
+    com.arflix.tv.ui.theme.MotionDialog(
         onDismissRequest = onDismiss,
         properties = androidx.compose.ui.window.DialogProperties(
             dismissOnBackPress = true,
@@ -13402,7 +13555,7 @@ private fun SubtitlePickerModal(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = option,
+                                text = optionLabel(option),
                                 style = ArflixTypography.body,
                                 color = if (isFocused) TextPrimary else TextSecondary,
                                 modifier = Modifier.weight(1f)
@@ -13443,7 +13596,7 @@ private fun UiModeWarningDialog(
     var focusedIndex by remember { mutableIntStateOf(0) } // 0 = Confirm, 1 = Cancel
     val focusRequester = remember { FocusRequester() }
 
-    androidx.compose.ui.window.Dialog(
+    com.arflix.tv.ui.theme.MotionDialog(
         onDismissRequest = onDismiss,
         properties = androidx.compose.ui.window.DialogProperties(
             dismissOnBackPress = true,
@@ -14566,7 +14719,7 @@ private fun CatalogPackImportDialog(
     var focusedIndex by remember(pendingPack) { mutableIntStateOf(0) } // 0 = Confirm, 1 = Cancel/Dismiss
     val isTouchDevice = LocalDeviceType.current.isTouchDevice()
 
-    androidx.compose.ui.window.Dialog(
+    com.arflix.tv.ui.theme.MotionDialog(
         onDismissRequest = onDismiss,
         properties = androidx.compose.ui.window.DialogProperties(
             dismissOnBackPress = true,
@@ -14807,7 +14960,7 @@ private fun CatalogPackDeleteConfirmDialog(
     var focusedIndex by remember { mutableIntStateOf(0) } // 0 = Confirm, 1 = Cancel
     val isTouchDevice = LocalDeviceType.current.isTouchDevice()
 
-    androidx.compose.ui.window.Dialog(
+    com.arflix.tv.ui.theme.MotionDialog(
         onDismissRequest = onDismiss,
         properties = androidx.compose.ui.window.DialogProperties(
             dismissOnBackPress = true,
@@ -14988,7 +15141,7 @@ private fun YouTubeCollectionModal(
         focusedAction = (focusedAction + if (towardsLast) 1 else -1).coerceIn(VIDEO_ACTION_UP, VIDEO_ACTION_REMOVE)
     }
 
-    androidx.compose.ui.window.Dialog(
+    com.arflix.tv.ui.theme.MotionDialog(
         onDismissRequest = onDismiss,
         properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
     ) {

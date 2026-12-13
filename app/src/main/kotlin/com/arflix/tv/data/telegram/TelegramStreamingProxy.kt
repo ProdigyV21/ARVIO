@@ -41,6 +41,16 @@ internal object TelegramBufferPolicy {
     const val DEFAULT_PREFETCH_BYTES = 8 * 1024 * 1024L
     const val LOW_STORAGE_THRESHOLD_BYTES = 500 * 1024 * 1024L
 
+    /**
+     * Most of a video TDLib may keep on disk while it plays. TDLib can only download to
+     * disk, so without a cap a whole movie (1.5–2 GB) piles up as it is watched. Past the
+     * cap the file is deleted and downloading carries on from the playhead; the player
+     * already holds what it needs in memory. Must stay well above [MAX_PREFETCH_BYTES]
+     * or every chunk would trigger a trim.
+     */
+    const val DISK_CAP_BYTES = 100 * 1024 * 1024L
+    const val LOW_STORAGE_DISK_CAP_BYTES = 32 * 1024 * 1024L
+
     private const val TARGET_BUFFER_SECONDS = 60L
     private const val DEFAULT_ESTIMATED_DURATION_SECONDS = 90 * 60L
 
@@ -58,6 +68,12 @@ internal object TelegramBufferPolicy {
 
         return if (totalSize > 0L) minOf(target, totalSize) else target
     }
+
+    fun diskCapBytes(usableSpace: Long): Long =
+        if (usableSpace < LOW_STORAGE_THRESHOLD_BYTES) LOW_STORAGE_DISK_CAP_BYTES else DISK_CAP_BYTES
+
+    fun shouldTrim(downloadedSize: Long, usableSpace: Long): Boolean =
+        downloadedSize > diskCapBytes(usableSpace)
 }
 
 /**
@@ -67,6 +83,7 @@ internal object TelegramBufferPolicy {
  *
  * TDLib downloads the requested byte range on demand via downloadFile
  * with offset + limit parameters, enabling seek without full download.
+ * Disk use per video is capped by [TelegramBufferPolicy.DISK_CAP_BYTES] (rolling delete).
  */
 @Singleton
 class TelegramStreamingProxy @Inject constructor(
@@ -94,6 +111,10 @@ class TelegramStreamingProxy @Inject constructor(
     @Volatile private var lastStreamedFileId: Int? = null
     private val requestStateMutex = Mutex()
     private val requestStates = mutableMapOf<Int, StreamRequestState>()
+
+    /** Per file: a trim (delete) never runs while another request is reading its bytes. */
+    private val fileLocks = java.util.concurrent.ConcurrentHashMap<Int, Mutex>()
+    private fun fileLock(fileId: Int): Mutex = fileLocks.getOrPut(fileId) { Mutex() }
 
     /**
      * Starts the local server. Called lazily from [getUrl] (only when a Telegram video is
@@ -229,6 +250,7 @@ class TelegramStreamingProxy @Inject constructor(
                     if (current?.activeRequests == 0 && current.cleanupJob === cleanupJob) {
                         deleteFile(fileId)
                         requestStates.remove(fileId)
+                        fileLocks.remove(fileId)
                         if (lastStreamedFileId == fileId) {
                             lastStreamedFileId = null
                         }
@@ -250,6 +272,8 @@ class TelegramStreamingProxy @Inject constructor(
     /**
      * Downloads a chunk of the file via TDLib and returns the raw bytes.
      * Uses DownloadFile to ensure the range is cached, then ReadFilePart to read it.
+     * A trim by a parallel request can delete the bytes between the poll and the read,
+     * so a failed read is retried once from a fresh download.
      */
     private suspend fun downloadChunk(
         fileId: Int,
@@ -261,38 +285,65 @@ class TelegramStreamingProxy @Inject constructor(
         val freeSpace = runCatching { context.filesDir.usableSpace }.getOrDefault(Long.MAX_VALUE)
         val prefetchSize = TelegramBufferPolicy.prefetchBytes(totalSize, freeSpace)
 
-        // Ask TDLib to prefetch a bounded window, but only wait for the current chunk.
-        withTimeoutOrNull(DOWNLOAD_TIMEOUT_MS) {
-            client.sendRequest(TdApi.DownloadFile().also { req ->
-                req.fileId = fileId
-                req.priority = DOWNLOAD_PRIORITY
-                req.offset = offset
-                req.limit = prefetchSize
-                req.synchronous = false     // don't block — TDLib downloads while we poll
-            })
-        }
+        trimIfOverCap(fileId, freeSpace)
 
-        // Poll until just the current chunk is available
-        val ready = withTimeoutOrNull(DOWNLOAD_TIMEOUT_MS) {
-            var attempts = 0
-            while (attempts < 300) {
-                val file = client.sendRequest(TdApi.GetFile(fileId)) as? TdApi.File
-                val local = file?.local
-                if (local != null && (local.isDownloadingCompleted || local.downloadedPrefixSize >= limit)) {
-                    return@withTimeoutOrNull true
-                }
-                delay(POLL_INTERVAL_MS)
-                attempts++
+        repeat(2) { attempt ->
+            // Ask TDLib to prefetch a bounded window, but only wait for the current chunk.
+            withTimeoutOrNull(DOWNLOAD_TIMEOUT_MS) {
+                client.sendRequest(TdApi.DownloadFile().also { req ->
+                    req.fileId = fileId
+                    req.priority = DOWNLOAD_PRIORITY
+                    req.offset = offset
+                    req.limit = prefetchSize
+                    req.synchronous = false     // don't block — TDLib downloads while we poll
+                })
             }
-            false
-        }
-        if (ready != true) return null
 
-        // Read the bytes directly via TDLib — no file path or skip arithmetic needed
-        val data = client.sendRequest(
-            TdApi.ReadFilePart(fileId, offset, limit.toLong())
-        ) as? TdApi.Data
-        return data?.data?.takeIf { it.isNotEmpty() }
+            // Poll until just the current chunk is available
+            val ready = withTimeoutOrNull(DOWNLOAD_TIMEOUT_MS) {
+                var attempts = 0
+                while (attempts < 300) {
+                    val file = client.sendRequest(TdApi.GetFile(fileId)) as? TdApi.File
+                    val local = file?.local
+                    if (local != null && (local.isDownloadingCompleted || local.downloadedPrefixSize >= limit)) {
+                        return@withTimeoutOrNull true
+                    }
+                    delay(POLL_INTERVAL_MS)
+                    attempts++
+                }
+                false
+            }
+            if (ready != true) return null
+
+            // Read the bytes directly via TDLib — no file path or skip arithmetic needed
+            val data = try {
+                fileLock(fileId).withLock {
+                    client.sendRequest(TdApi.ReadFilePart(fileId, offset, limit.toLong())) as? TdApi.Data
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (attempt == 1) throw e
+                Log.d(TAG, "Read of $fileId@$offset failed (${e.message}); downloading again")
+                null
+            }
+            data?.data?.takeIf { it.isNotEmpty() }?.let { return it }
+        }
+        return null
+    }
+
+    /**
+     * Rolling delete: once more than the cap of this video sits on disk, drop the file and
+     * let the next DownloadFile start again from the playhead. Costs a re-download of the
+     * prefetched lookahead (≤ 20 MB) per cap, and of anything seeked back to.
+     */
+    private suspend fun trimIfOverCap(fileId: Int, freeSpace: Long) {
+        fileLock(fileId).withLock {
+            val local = (client.sendRequest(TdApi.GetFile(fileId)) as? TdApi.File)?.local ?: return
+            if (!TelegramBufferPolicy.shouldTrim(local.downloadedSize, freeSpace)) return
+            Log.d(TAG, "Trimming $fileId: ${local.downloadedSize / (1024 * 1024)} MB on disk")
+            deleteFile(fileId)
+        }
     }
 
     /** Returns (localPath, totalSize) for the file, or null if unavailable. */

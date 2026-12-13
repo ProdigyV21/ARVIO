@@ -205,7 +205,7 @@
     <string name="trailer_in_cards">Trailers In Cards</string>
     <string name="trailer_in_cards_desc">TV: preview trailers in the expanded card instead of the hero</string>
     <string name="netflix_home_style">Netflix-Style Home</string>
-    <string name="netflix_home_style_desc">TV: large featured billboard with trailer, focused card expands with its description</string>
+    <string name="netflix_home_style_desc">TV: large \"For you\" banner (browse with left and right), focused card shows its description</string>
     <string name="home_more_info">More Info</string>
     <string name="frame_rate_desc">Off, Seamless, or Always</string>
     <string name="quality_filters_desc">Exclude quality tiers on this device</string>
@@ -1361,6 +1361,7 @@
     <string name="player_error_no_streams_media_servers">No streams found for this content. The configured media servers may not have this title.</string>
     <string name="player_error_no_streams_other_source">No streams found for this content. Try another source or check your configured sources.</string>
     <string name="player_error_resolve_stream_failed">Failed to resolve stream. Try another source.</string>
+    <string name="player_error_p2p_no_peers">TorrServer couldn\'t get this torrent from peers in time. Pick another source.</string>
     <string name="player_error_p2p_needs_torrserver">P2P stream requires TorrServer. Install TorrServer and set its URL in Settings &gt; Addons.</string>
     <string name="player_match_source_builtin">Built-in</string>
     <string name="player_match_source_hearing">Hearing</string>
@@ -2103,6 +2104,7 @@
     <string name="live_subtitles">Subtitles</string>
     <string name="live_subtitles_off">Off</string>
     <string name="live_audio">Audio</string>
+    <string name="live_night_audio">Night audio (clear dialogue)</string>
     <string name="watchlist_on_home">Show watchlist on home</string>
     <string name="watchlist_on_home_desc">Place your watchlist below Continue Watching.</string>
     <string name="list_add_to">Add to list</string>
@@ -2214,6 +2216,8 @@
     <string name="home_coming_up">Coming Up</string>
     <string name="coming_up_on_home">Coming Up on Home</string>
     <string name="coming_up_on_home_desc">Show upcoming episodes from your Calendar.</string>
+    <string name="home_based_on_watched">Based on what you\'ve watched</string>
+    <string name="home_because_you_watched">Because you watched %1$s</string>
     <string name="playback_compatibility">Playback compatibility</string>
     <string name="playback_compatibility_desc">Device capabilities and your last playback session.</string>
     <string name="playback_compatibility_checking">Checking device capabilities...</string>
@@ -2240,7 +2244,7 @@
     <string name="news_load_failed">Could not load %1$s</string>
     <string name="news_read_hint">Press OK to read the full article</string>
     <string name="settings_desc_news">The News tab, its sources and topics</string>
-    <string name="settings_desc_music">The Music tab on phones and tablets, your music sources and the song cache</string>
+    <string name="settings_desc_music">The Music tab on TV and on phones and tablets, your music sources and the song cache</string>
     <string name="news_topics_section">Topics</string>
     <string name="news_topics_desc">Show every topic, or only the ones you pick. Feeds you added yourself always appear.</string>
     <string name="news_change_providers_hint">Providers can be changed in Settings → News</string>
@@ -2280,6 +2284,8 @@
     <string name="external_player_missing">No video app found to open this stream. Playing it here.</string>
     <string name="auto_source_failover">Switch source automatically</string>
     <string name="auto_source_failover_desc">When a source fails to start or stops, try the next one. Off: stay on the source and show the error, so you can retry or pick another.</string>
+    <string name="p2p_torrents">P2P torrents</string>
+    <string name="p2p_torrents_desc">Play torrent sources (magnets, info hashes) through TorrServer (the configured URL, or a TorrServe app on 127.0.0.1:8090). Off: torrent sources are hidden and nothing P2P runs. Saved on this device.</string>
     <string name="playback_buffer_vod">Video buffer</string>
     <string name="playback_buffer_vod_desc">How far ahead films and episodes load, also while paused. Large or Maximum helps big remux files and slow sources such as Usenet, but uses more memory. Applies from the next title you play.</string>
     <string name="playback_buffer_live">Live TV buffer</string>
@@ -2336,4 +2342,32 @@
     <string name="settings_discard_changes_title">Discard your changes?</string>
     <string name="settings_keep_editing">Keep editing</string>
     <string name="settings_discard">Discard</string>
+    <string name="player_audio_sync_action">Sync to Audio</string>
+    <string name="player_audio_sync_stop">Stop audio sync</string>
+    <string name="player_audio_sync_action_hint">Time the selected online subtitle using the audio</string>
+    <string name="player_audio_sync_unavailable">Audio sync is not available in this build</string>
+    <string name="player_audio_sync_pick_external">Select an online text subtitle first</string>
+    <string name="player_audio_sync_no_match">Audio sync could not confirm the timing; the subtitle keeps its own timing</string>
+    <string name="player_audio_sync_stopped">Audio sync stopped</string>
+    <string name="home_billboard_kind_team">Your team</string>
+    <string name="home_billboard_kind_news">News</string>
+    <string name="home_billboard_kind_new_episode">New episode</string>
+    <string name="home_billboard_kind_watchlist">From your watchlist</string>
+    <string name="home_billboard_kind_popular">Popular today</string>
+    <string name="home_billboard_continue">Continue</string>
+    <string name="home_billboard_live">LIVE</string>
+    <string name="home_billboard_today_at">Today %1$s</string>
+    <string name="home_billboard_tomorrow_at">Tomorrow %1$s</string>
+    <string name="home_billboard_watch_live">Watch live</string>
+    <string name="home_billboard_open_sports">Open in Sports</string>
+    <string name="home_billboard_read">Read story</string>
+    <string name="home_billboard_hint_browse">◀ ▶ More</string>
+    <string name="home_billboard_hint_info">Hold OK: more info</string>
+    <string name="home_billboard_hint_trailer">☰ Trailer</string>
+    <string name="home_billboard_setting">Home banner</string>
+    <string name="home_billboard_setting_desc">What the big banner on Home shows, and in which order</string>
+    <string name="home_billboard_dialog_desc">Switch each kind on or off and set the order. Left and right on the banner browse through them.</string>
+    <string name="home_billboard_move_up">Up</string>
+    <string name="home_billboard_move_down">Down</string>
+    <string name="home_billboard_watch">Watch</string>
 </resources>

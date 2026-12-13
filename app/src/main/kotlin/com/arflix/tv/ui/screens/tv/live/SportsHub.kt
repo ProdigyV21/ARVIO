@@ -99,7 +99,12 @@ internal const val SPORTS_SOON_WINDOW_MS = 3 * 60 * 60_000L
  */
 internal const val SPORTS_ROW_CAP = 60
 
-internal data class SportsHubLabels(val live: String, val soon: String, val channels: String)
+internal data class SportsHubLabels(
+    val live: String,
+    val soon: String,
+    val channels: String,
+    val sportTitle: (GuideSport) -> String = { it.title },
+)
 
 /**
  * The overview: what is on now, what starts soon, then one row per sport (or, when a
@@ -131,14 +136,14 @@ internal fun sportsHubRows(
         if (live.isNotEmpty()) add(row(SPORTS_ROW_LIVE, labels.live, live.distinctBy { it.id }))
         if (soon.isNotEmpty()) add(row(SPORTS_ROW_SOON, labels.soon, soon))
         if (byCompetition) {
-            rest.groupBy { it.competition?.takeIf { name -> name.isNotBlank() } ?: it.fixture?.league?.takeIf { name -> name.isNotBlank() } ?: it.sport.title }
+            rest.groupBy { it.competition?.takeIf { name -> name.isNotBlank() } ?: it.fixture?.league?.takeIf { name -> name.isNotBlank() } ?: labels.sportTitle(it.sport) }
                 .entries.sortedWith(compareByDescending<Map.Entry<String, List<SportsGuideEvent>>> { entry -> entry.value.maxOf { it.prominence } }
                     .thenBy { entry -> entry.value.minOf { it.programme.startUtcMillis } })
                 .forEach { (name, items) -> add(row("competition-${name.lowercase(Locale.ROOT)}", name, items)) }
         } else {
             GuideSport.entries.forEach { sport ->
                 val items = rest.filter { it.sport == sport }
-                if (items.isNotEmpty()) add(row(sport.name, sport.title, items))
+                if (items.isNotEmpty()) add(row(sport.name, labels.sportTitle(sport), items))
             }
         }
         if (channels.isNotEmpty()) add(row(SPORTS_ROW_CHANNELS, labels.channels, channels))
@@ -1040,14 +1045,19 @@ private val sportsNotAStreamHosts = setOf("google.com", "www.google.com", "ko-fi
  * Add-ons also list locked teasers, "use an external player" tips, sale banners and
  * configure links as streams; those are skipped so Watch never lands on a dead player.
  */
-internal fun sportsWatchStream(streams: List<com.arflix.tv.data.repository.SportsAddonStream>) = streams.firstOrNull { stream ->
-    if (stream.external) return@firstOrNull false
-    val uri = runCatching { java.net.URI(stream.url.trim()) }.getOrNull() ?: return@firstOrNull false
+internal fun sportsWatchStream(streams: List<com.arflix.tv.data.repository.SportsAddonStream>) = streams.firstOrNull(::isSportsPlayableStream)
+
+/** Every stream the Watch button could play, in the add-on's order. */
+internal fun sportsPlayableStreams(streams: List<com.arflix.tv.data.repository.SportsAddonStream>) = streams.filter(::isSportsPlayableStream)
+
+private fun isSportsPlayableStream(stream: com.arflix.tv.data.repository.SportsAddonStream): Boolean {
+    if (stream.external) return false
+    val uri = runCatching { java.net.URI(stream.url.trim()) }.getOrNull() ?: return false
     val scheme = uri.scheme?.lowercase()
-    if (scheme != "http" && scheme != "https" && scheme != "rtmp" && scheme != "rtsp") return@firstOrNull false
+    if (scheme != "http" && scheme != "https" && scheme != "rtmp" && scheme != "rtsp") return false
     val host = uri.host?.lowercase().orEmpty()
     val path = uri.path?.trimEnd('/')?.lowercase().orEmpty()
-    host.isNotEmpty() && host !in sportsNotAStreamHosts && !path.endsWith("/configure") && path != "/configure" &&
+    return host.isNotEmpty() && host !in sportsNotAStreamHosts && !path.endsWith("/configure") && path != "/configure" &&
         !sportsNotAStream.containsMatchIn("${stream.name} ${stream.description.orEmpty()}")
 }
 

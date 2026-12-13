@@ -290,8 +290,8 @@ const locales = {
         ],
         stepsTitle: "Encontre e ajuste a faixa certa.",
         steps: [
-          ["Abra as legendas", "Durante a reprodução, abra o seletor e veja as faixas disponíveis."],
-          ["Escolha idioma e estilo", "Selecione a faixa e aplique as preferências de aparência do perfil."],
+          ["Escolha uma faixa", "Durante a reprodução no Android TV, abra os controles do player e selecione o ícone CC para escolher a faixa de legenda."],
+          ["Ajuste o tamanho e a posição", "Ao lado do ícone CC, abra Configurações de legenda. Selecione Tamanho ou Posição vertical e use as setas esquerda e direita do controle remoto para ajustar."],
           ["Use IA quando necessário", "Configure sua própria credencial compatível e traduza somente quando esse recurso for útil."]
         ],
         faq: [

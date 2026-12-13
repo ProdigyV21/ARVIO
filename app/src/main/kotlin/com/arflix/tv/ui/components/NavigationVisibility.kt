@@ -22,6 +22,8 @@ import kotlinx.coroutines.flow.map
  */
 object NewsNavigation {
     var open: () -> Unit = {}
+    /** A story to open in the reader when the News page appears (the Home billboard's news slide). */
+    var pendingArticle: com.arflix.tv.data.news.NewsArticle? = null
 }
 
 /** Opens the Music tab from a TV top bar, like [NewsNavigation]. */
