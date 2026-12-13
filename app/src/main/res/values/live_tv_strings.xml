@@ -17,4 +17,6 @@
     <string name="live_player_back_10">Back 10 s</string>
     <string name="live_player_forward_10">Forward 10 s</string>
     <string name="live_player_restart">Restart</string>
+    <string name="live_loading_channels">Loading channels…</string>
+    <string name="live_all_playlists">All playlists</string>
 </resources>

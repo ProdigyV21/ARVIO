@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mobile_home_hero_style">首页主图样式</string>
+    <string name="mobile_hero_poster">完整海报轮播</string>
+    <string name="mobile_hero_immersive">全屏沉浸背景</string>
+    <string name="mobile_server_disconnected">未连接服务器</string>
+    <string name="mobile_server_disconnected_hint">连接家庭服务器以浏览其媒体库。</string>
+    <string name="mobile_connect_server">连接服务器</string>
+    <string name="mobile_connection_help">连接帮助</string>
+    <string name="mobile_expand_preview">展开预览</string>
+    <string name="mobile_collapse_preview">收起预览</string>
+    <string name="search_top_results">热门结果</string>
+    <string name="mobile_live_empty_title">直播电视尚未设置</string>
+    <string name="mobile_live_empty_hint">添加 M3U 播放列表或 Xtream 账号，即可观看电视频道和节目单。</string>
+    <string name="mobile_live_empty_action">添加播放列表</string>
+    <string name="mplayer_open_addons">管理插件</string>
+    <string name="mobile_library_empty_title">你的片单还是空的</string>
+    <string name="mobile_library_empty_hint">收藏电影和剧集后，即可在所有设备上从此处查看。</string>
+    <string name="mobile_library_empty_action">发现精彩内容</string>
+</resources>

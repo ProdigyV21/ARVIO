@@ -50,7 +50,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
+import com.arflix.tv.ui.theme.MotionDialog as Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.arflix.tv.R
 import kotlinx.coroutines.Dispatchers

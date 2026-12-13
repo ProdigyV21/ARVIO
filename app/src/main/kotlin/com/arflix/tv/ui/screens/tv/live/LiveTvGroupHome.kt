@@ -492,7 +492,7 @@ private fun PlaylistSubwayTile(
         }
 
         if (expanded) {
-            androidx.compose.ui.window.Dialog(
+            com.arflix.tv.ui.theme.MotionDialog(
                 onDismissRequest = { expanded = false },
                 properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
             ) {

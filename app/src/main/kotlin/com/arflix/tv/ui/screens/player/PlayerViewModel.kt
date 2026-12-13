@@ -427,6 +427,7 @@ class PlayerViewModel @Inject constructor(
     private var playbackSessionStartTime: Long = 0L
     private val recentSourcePlayTracker = RecentSourcePlayTracker()
     private var recentSourceLoad: Deferred<RecentPlayedSource?>? = null
+    private var currentPickedSource: PickedSourceHandoff.Picked? = null
     // Autoplay picks the title's recently played source over its own ranking (see the gate).
     private val recentSourceGate = RecentSourceAutoplayGate()
     // The source whose URL the player has loaded. selectStream() names its pick in selectedStream
@@ -642,6 +643,11 @@ class PlayerViewModel @Inject constructor(
             state.smartBilingualRequest.requestedForVideo
         return !smartEnabledForVideo || store.settings.value.generationMode.allowsAi
     }
+
+
+    /** Live TorrServer peers/seeders for the stream now playing, or null when it isn't a torrent. */
+    suspend fun torrentPeerStats(playUrl: String?, infoHash: String? = null): com.arflix.tv.data.repository.TorrentSwarmStats? =
+        streamRepository.torrServerPeerStats(playUrl, infoHash)
 
     fun isAiTranslationConfigured(): Boolean = aiKeyReady
 
@@ -1290,7 +1296,17 @@ class PlayerViewModel @Inject constructor(
             )
 
             val providedIsMagnet = providedStreamUrl?.startsWith("magnet:", ignoreCase = true) == true
-            val providedStreamCandidate = providedStreamUrl
+            // The source as the details screen listed it, with its format hints and siblings.
+            // Kept for this player's own reloads (retry, busy IPTV account) of the same URL.
+            val pickedSource = (
+                PickedSourceHandoff.take(providedStreamUrl)
+                    ?: currentPickedSource?.takeIf { it.stream.url?.trim() == providedStreamUrl?.trim() }
+                )
+                ?.takeUnless { providedIsMagnet }
+            currentPickedSource = pickedSource
+            val providedStreamCandidate = pickedSource?.stream
+                ?.let { picked -> picked.copy(iptvSourceId = providedIptvSourceId ?: picked.iptvSourceId) }
+                ?: providedStreamUrl
                 ?.takeUnless { providedIsMagnet }
                 ?.let { url ->
                     StreamSource(
@@ -1392,11 +1408,19 @@ class PlayerViewModel @Inject constructor(
                     return@launch
                 }
 
+                // With the picked list the player can fail over right away instead of waiting
+                // for its own source search to finish.
+                val providedStreams = when {
+                    resolvedProvidedStream == null -> emptyList()
+                    pickedSource != null -> pickedSourceListFor(pickedSource, resolvedProvidedStream)
+                    else -> listOf(resolvedProvidedStream)
+                }
+                playbackDiag("providedStream picked=${pickedSource != null} listed=${providedStreams.size}")
                 _uiState.value = _uiState.value.copy(
                     isLoading = false,
                     isLoadingStreams = false,
                     sourceSearchActive = true,
-                    streams = listOfNotNull(resolvedProvidedStream),
+                    streams = providedStreams,
                     selectedStream = resolvedProvidedStream,
                     selectedStreamUrl = resolvedProvidedUrl,
                     savedPosition = resumeData.positionMs
@@ -1807,7 +1831,7 @@ class PlayerViewModel @Inject constructor(
 
                         val validCandidates = rawCandidates.filter { stream ->
                             val u = stream.url?.trim().orEmpty()
-                            u.isNotBlank() && !u.startsWith("magnet:", ignoreCase = true)
+                            u.isNotBlank() || !stream.infoHash.isNullOrBlank()
                         }
                         val filteredCandidates = streamRepository.applyQualityRegexFilters(validCandidates)
                         if (sequentialCandidates.accept(filteredCandidates)) break
@@ -1948,7 +1972,7 @@ class PlayerViewModel @Inject constructor(
                     val allStreams = progressive.streams
                         .filter { stream ->
                             val u = stream.url?.trim().orEmpty()
-                            u.isNotBlank() && !u.startsWith("magnet:", ignoreCase = true)
+                            u.isNotBlank() || !stream.infoHash.isNullOrBlank()
                         }
                     val existingVod = _uiState.value.streams.filter(::isSupplementalStream)
                     val activeStreamList = listOfNotNull(_uiState.value.selectedStream)
@@ -3586,7 +3610,11 @@ class PlayerViewModel @Inject constructor(
                     streamProgress = null,
                     streamLoadPhase = null,
                     error = if (isP2p) {
-                        PlayerMessage.Res(R.string.player_error_p2p_needs_torrserver)
+                        if (streamRepository.isTorrServerReachable()) {
+                            PlayerMessage.Res(R.string.player_error_p2p_no_peers)
+                        } else {
+                            PlayerMessage.Res(R.string.player_error_p2p_needs_torrserver)
+                        }
                     } else {
                         PlayerMessage.Res(R.string.player_error_resolve_stream_failed)
                     }
@@ -9217,7 +9245,7 @@ class PlayerViewModel @Inject constructor(
             val allStreams = result.streams
                 .filter { stream ->
                     val u = stream.url?.trim().orEmpty()
-                    u.isNotBlank() && !u.startsWith("magnet:", ignoreCase = true)
+                    u.isNotBlank() || !stream.infoHash.isNullOrBlank()
                 }
 
             val existingVod = _uiState.value.streams.filter(::isSupplementalStream)

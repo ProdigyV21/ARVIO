@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="storage_overview">Opslag</string>
+    <string name="storage_overview_desc">Zie wat ARVIO op dit apparaat bewaart en wis het per onderdeel</string>
+    <string name="storage_overview_help">Toont hoeveel ruimte de tv-gids, zenderlijsten, opnames en caches op dit apparaat innemen. Wis een onderdeel om de ruimte terug te krijgen; de gids en zenderlijsten worden opnieuw gedownload als je Live TV weer opent.</string>
+    <string name="storage_overview_summary">ARVIO gebruikt %1$s · %2$s vrij op dit apparaat</string>
+    <string name="storage_measuring">Meten…</string>
+    <string name="storage_part_guide">Tv-gids</string>
+    <string name="storage_part_guide_desc">Programma-info voor Live TV en terugkijken. Wordt opnieuw gedownload als je Live TV opent.</string>
+    <string name="storage_part_channels">Zenderlijsten</string>
+    <string name="storage_part_channels_desc">Opgeslagen IPTV-zenders en catalogi. Worden opnieuw geladen als je Live TV opent.</string>
+    <string name="storage_part_recordings">Opnames</string>
+    <string name="storage_part_recordings_desc">Afgeronde Live TV-opnames. Geplande en lopende opnames blijven staan.</string>
+    <string name="storage_part_playback">Afspeelcache</string>
+    <string name="storage_part_playback_desc">Video die bewaard wordt zodat je kunt terugspoelen zonder opnieuw te downloaden.</string>
+    <string name="storage_part_other_cache">Overige cache</string>
+    <string name="storage_part_other_cache_desc">Afbeeldingen, muziek en gedownloade updates.</string>
+    <string name="storage_part_other_data">Instellingen en overige data</string>
+    <string name="storage_part_other_data_desc">Profielen, add-ons en instellingen. Wordt hier niet gewist.</string>
+    <string name="storage_clear">Wissen</string>
+    <string name="storage_clearing">Wissen…</string>
+    <string name="storage_clear_confirm">Druk nogmaals om te verwijderen</string>
+    <string name="storage_cleared">%1$s gewist</string>
+</resources>

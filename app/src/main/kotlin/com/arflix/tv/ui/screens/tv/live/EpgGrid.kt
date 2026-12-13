@@ -44,9 +44,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.gestures.BringIntoViewSpec
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.LaunchedEffect
@@ -223,6 +226,23 @@ fun EpgGrid(
 
     // Shared horizontal scroll state between header and body rows.
     val hScroll = rememberScrollState()
+    // Up/Down in the programme grid keeps a fixed time column (issue 1140):
+    // the anchor is an absolute minute so it survives the window rolling forward.
+    // Plain arrays: these are read inside callbacks and must not recompose the grid.
+    val epgAnchorAbsMin = remember(scrollResetKey) { longArrayOf(Long.MIN_VALUE) }
+    val epgLastMoveVertical = remember { booleanArrayOf(false) }
+    val epgAnchorLockedRow = remember { intArrayOf(-1) }
+    val defaultBringIntoViewSpec = LocalBringIntoViewSpec.current
+    val epgBringIntoViewSpec = remember(defaultBringIntoViewSpec) {
+        object : BringIntoViewSpec {
+            override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
+                // While moving Up/Down, leave the timeline where it is as long as
+                // any part of the newly focused programme is already on screen.
+                if (epgLastMoveVertical[0] && offset < containerSize && offset + size > 0f) return 0f
+                return defaultBringIntoViewSpec.calculateScrollDistance(offset, size, containerSize)
+            }
+        }
+    }
     // A single LazyListState handles vertical scrolling for both channels and EPG.
     val positions = rememberSaveable(saver = GuideListStatesSaver) { LinkedHashMap<String, LazyListState>() }
     val channelListState = remember(scrollResetKey) {
@@ -456,6 +476,9 @@ fun EpgGrid(
         val id = selectedChannelId ?: return@LaunchedEffect
         val idx = channelIndexById[id] ?: return@LaunchedEffect
         val nowMin = ((clockTickMillis - windowStartMillis) / 60_000L).toInt()
+        epgAnchorAbsMin[0] = clockTickMillis / 60_000L
+        epgAnchorLockedRow[0] = idx
+        epgLastMoveVertical[0] = false
         repeat(6) {
             if (requestNearestProgramFocus(idx, nowMin)) {
                 handledEpgFocusSignal = focusEpgSignal
@@ -870,6 +893,9 @@ fun EpgGrid(
                                     if (hasFocusable) {
                                         val nowMin = ((clockTickMillis - windowStartMillis) / 60_000L).toInt()
                                         onEnterEpg(ch)
+                                        epgAnchorAbsMin[0] = clockTickMillis / 60_000L
+                                        epgAnchorLockedRow[0] = idx
+                                        epgLastMoveVertical[0] = false
                                         requestNearestProgramFocus(idx, nowMin, preferLive = true)
                                     } else {
                                         keepChannelFocus(idx)
@@ -904,6 +930,7 @@ fun EpgGrid(
                             )
 
                             // 3. EPG programs row (scrolls horizontally using the shared hScroll)
+                            CompositionLocalProvider(LocalBringIntoViewSpec provides if (manualRemoteScroll) epgBringIntoViewSpec else defaultBringIntoViewSpec) {
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
@@ -968,7 +995,30 @@ fun EpgGrid(
                                             onProgramFocused(ch, program)
                                         }
                                     },
-                                    onMoveVertically = { targetRowIdx, anchorStartMin ->
+                                    onFocusedSlot = { startMin, endMin ->
+                                        if (epgAnchorLockedRow[0] == idx) {
+                                            // Focus arrived from Up/Down: keep the time column.
+                                            epgAnchorLockedRow[0] = -1
+                                        } else {
+                                            val windowStartMin = windowStartMillis / 60_000L
+                                            val anchor = epgAnchorAbsMin[0] - windowStartMin
+                                            if (epgAnchorAbsMin[0] == Long.MIN_VALUE || anchor < startMin || anchor >= endMin) {
+                                                val visibleLeftMin = with(density) {
+                                                    (hScroll.value / pxPerMin.dp.toPx()).toInt()
+                                                }
+                                                val newAnchor = visibleLeftMin.coerceIn(startMin, (endMin - 1).coerceAtLeast(startMin))
+                                                epgAnchorAbsMin[0] = windowStartMin + newAnchor
+                                            }
+                                        }
+                                    },
+                                    onMoveHorizontally = { epgLastMoveVertical[0] = false },
+                                    onMoveVertically = { targetRowIdx, programStartMin ->
+                                        val anchorStartMin = if (epgAnchorAbsMin[0] == Long.MIN_VALUE) {
+                                            programStartMin
+                                        } else {
+                                            (epgAnchorAbsMin[0] - windowStartMillis / 60_000L).toInt()
+                                        }
+                                        epgLastMoveVertical[0] = true
                                         val targetChannel = channels.getOrNull(targetRowIdx)
                                         val targetPrograms = targetChannel?.let { targetCh ->
                                             val merged = mergeGuideSlices(nowNext[targetCh.id], indexedGuideNowNext[targetCh.id], clockTickMillis)
@@ -977,6 +1027,7 @@ fun EpgGrid(
                                         val targetHasFocusable = targetChannel != null &&
                                             hasFocusablePrograms(targetChannel, targetPrograms, clockTickMillis)
                                         if (targetHasFocusable) {
+                                            epgAnchorLockedRow[0] = targetRowIdx
                                             requestNearestProgramFocus(targetRowIdx, anchorStartMin)
                                         } else if (targetChannel != null) {
                                             onExitEpg(targetChannel)
@@ -993,6 +1044,7 @@ fun EpgGrid(
                                     focusRequesters = programFocusRequesters,
                                     focusTargets = programFocusTargets,
                                 )
+                            }
                             }
                         }
                     }
@@ -1056,6 +1108,8 @@ private fun ProgramsRow(
     onFocused: (IptvProgram) -> Unit,
     onMoveVertically: (rowIdx: Int, anchorStartMin: Int) -> Boolean,
     onMoveLeftFromStart: () -> Boolean,
+    onFocusedSlot: (startMin: Int, endMin: Int) -> Unit = { _, _ -> },
+    onMoveHorizontally: () -> Unit = {},
     rowIdx: Int,
     focusRequesters: MutableMap<String, List<FocusRequester>>,
     focusTargets: MutableMap<String, List<ProgramFocusTarget>>,
@@ -1174,8 +1228,12 @@ private fun ProgramsRow(
                                 isPlaceholder = placement.isPlaceholder,
                             )?.let(onClick)
                         },
-                        onFocused = { onFocused(placement.program) },
+                        onFocused = {
+                            onFocusedSlot(placement.startMin, placement.endMin)
+                            onFocused(placement.program)
+                        },
                         onMoveLeft = {
+                            onMoveHorizontally()
                             if (focusableIndex > 0) {
                                 runCatching { rowFocusRequesters[focusableIndex - 1].requestFocus() }
                                 true
@@ -1184,6 +1242,7 @@ private fun ProgramsRow(
                             }
                         },
                         onMoveRight = {
+                            onMoveHorizontally()
                             if (focusableIndex in 0 until rowFocusRequesters.lastIndex) {
                                 runCatching { rowFocusRequesters[focusableIndex + 1].requestFocus() }
                                 true

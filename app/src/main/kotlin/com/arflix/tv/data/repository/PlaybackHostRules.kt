@@ -22,7 +22,9 @@ internal fun isPlaybackHostBad(
 }
 
 private val RESOLVER_HOST_MARKERS = listOf(
-    "aiostreams", "torrentio", "comet", "mediafusion", "stremthru", "jackettio", "debridio"
+    "aiostreams", "torrentio", "comet", "mediafusion", "stremthru", "jackettio", "debridio",
+    // PenguPlay serves every source through one /play/<id> proxy on pengu.uk.
+    "pengu"
 )
 
 // Per-file playback endpoints: AIOStreams "/api/v1/debrid/playback/…", Torrentio "/resolve/…",

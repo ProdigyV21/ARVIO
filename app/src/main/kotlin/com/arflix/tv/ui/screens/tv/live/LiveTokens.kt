@@ -93,8 +93,9 @@ object LiveDims {
     // the focus geometry while moving through the drawer.
     val SidebarRowHeight = 36.dp
 
-    val MiniPlayerWidth  = 304.dp
-    val MiniPlayerHeight = 147.dp
+    // 16:9, so the preview shows the whole picture instead of a cropped strip.
+    val MiniPlayerWidth  = 352.dp
+    val MiniPlayerHeight = 198.dp
 
     val EpgChannelColWidth = 196.dp
     val EpgChannelWideColWidth = 212.dp

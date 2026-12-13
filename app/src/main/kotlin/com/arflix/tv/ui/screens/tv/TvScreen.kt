@@ -714,6 +714,8 @@ fun TvScreen(
         if (playingId?.startsWith("stalker:") == true) {
             val resolved = viewModel.iptvRepository.resolveStalkerStreamUrl(playingId, stream)
             if (resolved != null) stream = resolved else return@LaunchedEffect
+        } else if (com.arflix.tv.data.repository.AddonLiveChannels.isAddonChannelId(playingId)) {
+            stream = playingChannel?.let { viewModel.iptvRepository.resolveAddonChannelStream(it)?.url } ?: return@LaunchedEffect
         }
         if (stream == lastPreparedStreamUrl) return@LaunchedEffect
         if (exoPlayer == null) {
@@ -1877,7 +1879,7 @@ private fun GuidePanel(
         if (channels.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text(
-                    text = if (isLoading) "Loading channels..." else "No channels in this group",
+                    text = stringResource(if (isLoading) R.string.live_loading_channels else R.string.live_empty_no_channels_category),
                     style = ArflixTypography.body,
                     color = Color.White.copy(alpha = 0.3f)
                 )

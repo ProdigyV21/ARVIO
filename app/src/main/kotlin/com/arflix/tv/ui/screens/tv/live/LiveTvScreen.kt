@@ -35,7 +35,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.window.Dialog
+import com.arflix.tv.ui.theme.MotionDialog as Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.draw.clip
@@ -2446,6 +2446,7 @@ fun LiveTvScreen(
     var liveSleepMinutes by remember { mutableIntStateOf(0) }
     var liveSleepAtMs by remember { mutableStateOf<Long?>(null) }
     var audioPickerOpen by remember { mutableStateOf(false) }
+    var liveNightAudio by remember { mutableStateOf(LivePlayerPrefs.nightAudio(context)) }
     var sourcesLoading by remember { mutableStateOf(false) }
     var sourcesFailed by remember { mutableStateOf(false) }
     var sourcesVariants by remember { mutableStateOf<List<EnrichedChannel>>(emptyList()) }
@@ -4290,6 +4291,8 @@ fun LiveTvScreen(
                     iptvProviderCooldownMs(httpCode ?: 0, null, 0L) > 0L ||
                     (cleanEof && !liveEofRestartAllowed(liveEofRestarts))) {
                     val showFailure = {
+                        // Selecting the channel again (or OK in fullscreen) tunes it again.
+                        liveRetuneOnSelect = true
                         playbackDiagnostic = PlaybackDiagnostic(
                             title = context.getString(R.string.live_diag_playback_failed),
                             detail = "${error.errorCodeName}: ${classifyPlaybackError(error)}",
@@ -4566,6 +4569,7 @@ fun LiveTvScreen(
         }
     }
 
+    val longBack = rememberLiveLongBack()
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
@@ -4573,6 +4577,9 @@ fun LiveTvScreen(
             .then(
                 if (!isTouchDevice) {
                     Modifier.onPreviewKeyEvent { event ->
+                        // Long press Back = fullscreen <-> mini-player (older Android only;
+                        // Android 14+ times it through a window Back callback instead).
+                        if (longBack.onKeyEvent(event)) return@onPreviewKeyEvent true
                         // The channel menu is a non-focusable Popup, so the focused channel
                         // row still receives keys. Handle it here at the outermost preview
                         // node and swallow everything — including KeyUp — while it is open,
@@ -5566,8 +5573,9 @@ fun LiveTvScreen(
                                     aiAvailable = liveAiSubsSettings.enabled, aiSelected = false,
                                 ).size > 1
                             },
+                        // Always there once the stream has audio: the list also holds night audio.
                         onAudioClick = { audioPickerOpen = true }
-                            .takeIf { liveAudioOptions(liveTracks).size > 1 },
+                            .takeIf { liveAudioOptions(liveTracks).isNotEmpty() },
                         onOpenVariants = playingChannel?.takeIf { playingCatchupProgram == null }?.let { channel ->
                             {
                                 sourcesLoading = true
@@ -5775,7 +5783,8 @@ fun LiveTvScreen(
                     },
                     onRightClick = { channel ->
                         openFullscreenGuide(channel, fromQuickZap = true)
-                    }
+                    },
+                    onHighlightChanged = { channel -> epgPrefetchAnchorId = channel.id },
                 )
             }
         }
@@ -5858,6 +5867,7 @@ fun LiveTvScreen(
 
         // Own composable lambda: keeps LiveTvScreen() under the JVM 64 KB method limit.
         LiveTvRenderBoundary(liveGroupNames) {
+            LiveNightAudioEffect(exoPlayer, liveNightAudio)
             if (!searchOpen && isFullScreen && subtitlePickerOpen) {
                 LiveTrackPickerOverlay(
                     title = stringResource(R.string.live_subtitles),
@@ -5898,12 +5908,17 @@ fun LiveTvScreen(
                     title = stringResource(R.string.live_audio),
                     icon = Icons.Filled.Audiotrack,
                     channelName = playingChannel?.name.orEmpty(),
-                    options = liveAudioOptions(liveTracks),
+                    options = withNightAudioOption(liveAudioOptions(liveTracks), stringResource(R.string.live_night_audio), liveNightAudio),
                     onDismiss = {
                         audioPickerOpen = false
                         returnToHudControls()
                     },
-                    onPick = { key ->
+                    onPick = pick@{ key ->
+                        if (key == LIVE_AUDIO_NIGHT) {
+                            liveNightAudio = !liveNightAudio
+                            LivePlayerPrefs.saveNightAudio(context, liveNightAudio)
+                            return@pick
+                        }
                         playingChannelId?.let { liveAudioChoices[it] = key }
                         LivePlayerPrefs.saveAudioChoices(context, liveAudioChoices.toMap())
                         applyLiveAudioChoice(exoPlayer, key)
@@ -6112,6 +6127,7 @@ fun LiveTvScreen(
                 val isNow = program.isLive(guideClockMillis)
                 androidx.compose.material3.AlertDialog(
                     onDismissRequest = { programActionDialog = null },
+                    modifier = com.arflix.tv.ui.theme.motionEnterModifier(),
                     title = {
                         androidx.tv.material3.Text(
                             text = program.title,
@@ -6241,6 +6257,7 @@ fun LiveTvScreen(
                 if (showMissingProfilePinDialog) {
                 androidx.compose.material3.AlertDialog(
                     onDismissRequest = { showMissingProfilePinDialog = false },
+                    modifier = com.arflix.tv.ui.theme.motionEnterModifier(),
                     title = {
                         androidx.tv.material3.Text(
                             text = stringResource(R.string.live_group_pin_required_title),
@@ -6281,6 +6298,25 @@ fun LiveTvScreen(
                 }
         }
         }
+        LiveLongBackRegistration(
+            gesture = longBack,
+            armed = !isTouchDevice && playingChannel != null && !searchOpen && channelMenu == null &&
+                    variantPickerChannel == null && !fullscreenGuideOpen && !quickZapOpen &&
+                    !multiviewOpen && liveAccountBusy == null && guideFixChannel == null &&
+                    sourcesChannel == null && !subtitlePickerOpen &&
+                    currentMode != LiveTvStartup.LiveTvMode.GroupHome &&
+                    (isFullScreen || !sportsSelected),
+            onLongPress = {
+                if (isFullScreen) {
+                    // Straight to the mini-player, also when Home launched the channel.
+                    returnToCallerOnFullscreenExit = false
+                    hudEngaged = false
+                    exitFullScreenPlayback()
+                } else {
+                    openFullScreenPlayer()
+                }
+            },
+        )
     }
 }
 

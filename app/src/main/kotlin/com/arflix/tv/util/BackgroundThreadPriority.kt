@@ -19,9 +19,13 @@ import kotlin.coroutines.CoroutineContext
  * is left alone: the main thread is never lowered.
  */
 object BackgroundThreadPriority :
-    AbstractCoroutineContextElement(BackgroundThreadPriority),
-    ThreadContextElement<Int>,
-    CoroutineContext.Key<BackgroundThreadPriority> {
+    AbstractCoroutineContextElement(BackgroundThreadPriority.Key),
+    ThreadContextElement<Int> {
+
+    // A separate key object: passing BackgroundThreadPriority itself as its own key read the
+    // object while it was still being constructed (null), and the first use crashed the app
+    // with ExceptionInInitializerError.
+    object Key : CoroutineContext.Key<BackgroundThreadPriority>
 
     private const val UNCHANGED = Int.MIN_VALUE
 

@@ -103,6 +103,8 @@ class ArflixApplication : Application(), Configuration.Provider, ImageLoaderFact
     override fun attachBaseContext(base: android.content.Context) {
         super.attachBaseContext(base)
         OkHttpProvider.init(this)
+        // The per-device P2P switch must be readable before anything lists sources.
+        com.arflix.tv.p2p.P2pSettings.init(this)
     }
 
     override fun onCreate() {

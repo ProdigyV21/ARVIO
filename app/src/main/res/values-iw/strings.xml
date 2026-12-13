@@ -2073,6 +2073,7 @@
     <string name="live_subtitles">כתוביות</string>
     <string name="live_subtitles_off">כבוי</string>
     <string name="live_audio">שמע</string>
+    <string name="live_night_audio">שמע לילה (דיאלוג ברור)</string>
     <string name="watchlist_on_home">הצגת רשימת הצפייה במסך הבית</string>
     <string name="watchlist_on_home_desc">הצבת רשימת הצפייה מתחת ל\"המשך צפייה\".</string>
     <string name="list_add_to">הוספה לרשימה</string>
@@ -2190,7 +2191,7 @@
     <string name="news_load_failed">לא ניתן לטעון את %1$s</string>
     <string name="news_read_hint">לחצו OK לקריאת הכתבה המלאה</string>
     <string name="settings_desc_news">לשונית החדשות, המקורות והנושאים שלה</string>
-    <string name="settings_desc_music">לשונית המוזיקה בטלפונים ובטאבלטים, מקורות המוזיקה ומטמון השירים</string>
+    <string name="settings_desc_music">לשונית המוזיקה בטלוויזיה, בטלפונים ובטאבלטים, מקורות המוזיקה ומטמון השירים</string>
     <string name="news_topics_section">נושאים</string>
     <string name="news_topics_desc">הצגת כל הנושאים, או רק אלה שבחרתם. פידים שהוספתם בעצמכם מוצגים תמיד.</string>
     <string name="news_change_providers_hint">ניתן לשנות את המקורות בהגדרות ← חדשות</string>

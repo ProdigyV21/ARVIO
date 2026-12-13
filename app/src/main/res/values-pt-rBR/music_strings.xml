@@ -28,5 +28,5 @@
     <string name="music_tv_sources_hint">Os add-ons de música que você adiciona no celular também aparecem nesta TV. Você também pode adicionar uma fonte aqui com o controle remoto.</string>
     <string name="navigation_show_music_phone">Mostrar Música em celulares e tablets</string>
     <string name="navigation_show_music_tv">Mostrar Música na TV</string>
-    <string name="settings_desc_music">A aba Música em celulares e tablets, suas fontes e o cache de músicas</string>
+    <string name="settings_desc_music">A aba Música na TV, em celulares e tablets, suas fontes e o cache de músicas</string>
 </resources>
