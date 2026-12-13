@@ -61,4 +61,9 @@
     <string name="add_later">Lägg till filmer och serier att se senare</string>
     <string name="sources_available">källor tillgängliga</string>
     <string name="ends_at">Slutar kl.</string>
+    <string name="subtitle_outline_color">Konturfärg</string>
+    <string name="subtitle_outline_color_desc">Färg på konturen runt undertexten</string>
+    <string name="settings_value_outline">Kontur</string>
+    <string name="settings_value_black">Svart</string>
+    <string name="settings_value_gray">Grå</string>
 </resources>

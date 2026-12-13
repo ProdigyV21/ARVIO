@@ -22,7 +22,9 @@ internal fun isPlaybackHostBad(
 }
 
 private val RESOLVER_HOST_MARKERS = listOf(
-    "aiostreams", "torrentio", "comet", "mediafusion", "stremthru", "jackettio", "debridio"
+    "aiostreams", "torrentio", "comet", "mediafusion", "stremthru", "jackettio", "debridio",
+    // PenguPlay serves every source through one /play/<id> proxy on pengu.uk.
+    "pengu"
 )
 
 // Per-file playback endpoints: AIOStreams "/api/v1/debrid/playback/…", Torrentio "/resolve/…",
@@ -38,6 +40,8 @@ internal fun isPerFileResolverUrl(url: String?): Boolean {
     }
     val host = parsed.host?.lowercase(Locale.US).orEmpty()
     if (host.isBlank()) return false
+    // The app's own Usenet stream server: every release there is a different post.
+    if (host == "127.0.0.1" && parsed.rawPath.orEmpty().startsWith("/usenet/")) return true
     if (RESOLVER_HOST_MARKERS.any { host.contains(it) }) return true
     val path = parsed.rawPath?.lowercase(Locale.US).orEmpty()
     return RESOLVER_PATH_MARKERS.any { path.contains(it) }

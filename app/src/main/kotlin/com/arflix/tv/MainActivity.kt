@@ -446,7 +446,7 @@ class MainActivity : ComponentActivity() {
                         profileManager = profileManager.get(),
                         watchHistoryRepository = watchHistoryRepository.get(),
                         watchlistRepository = watchlistRepository.get(),
-                        iptvRepository = iptvRepository.get(),
+                        iptvRepository = iptvRepository,
                         launcherContinueWatchingRepository = launcherContinueWatchingRepository.get(),
                         oledBlackBackground = oledBlackBackground,
                         skipProfileSelection = skipProfileSelection,
@@ -758,7 +758,8 @@ fun ArflixApp(
     profileManager: ProfileManager,
     watchHistoryRepository: WatchHistoryRepository,
     watchlistRepository: WatchlistRepository,
-    iptvRepository: com.arflix.tv.data.repository.IptvRepository,
+    // Lazy: building IptvRepository on the main thread during first composition was a top Play ANR.
+    iptvRepository: dagger.Lazy<com.arflix.tv.data.repository.IptvRepository>,
     launcherContinueWatchingRepository: LauncherContinueWatchingRepository,
     oledBlackBackground: Boolean = false,
     skipProfileSelection: Boolean? = null,
@@ -892,7 +893,7 @@ fun ArflixApp(
             traktRepository.clearAllProfileCaches()
             watchHistoryRepository.clearProfileCaches()
             watchlistRepository.clearWatchlistCache()
-            iptvRepository.invalidateCache()
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { iptvRepository.get() }.invalidateCache()
             profileManager.setCurrentProfileId("default")
             profileManager.setCurrentProfileName("default")
             profileRepository.clearActiveProfile()

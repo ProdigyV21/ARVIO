@@ -360,7 +360,7 @@
     <string name="guide_rows">Linhas do guia</string>
     <string name="guide_rows_desc">Linhas de canais exibidas no guia de TV</string>
     <string name="netflix_home_style">Início estilo Netflix</string>
-    <string name="netflix_home_style_desc">TV: grande destaque com trailer; o card em foco se expande com a descrição</string>
+    <string name="netflix_home_style_desc">TV: grande banner \"Para você\" (navegue com esquerda e direita), o cartão em foco mostra a descrição</string>
     <string name="home_more_info">Mais informações</string>
     <string name="anime_episode_structuring">Ordem dos episódios de anime</string>
     <string name="anime_episode_structuring_desc">Alterne entre a ordem de exibição (cours) e as temporadas padrão (TMDB)</string>
@@ -831,6 +831,7 @@
     <string name="live_subtitles">Legendas</string>
     <string name="live_subtitles_off">Desativadas</string>
     <string name="live_audio">Áudio</string>
+    <string name="live_night_audio">Áudio noturno (diálogos claros)</string>
     <string name="watchlist_on_home">Mostrar lista na tela inicial</string>
     <string name="watchlist_on_home_desc">Coloca sua lista abaixo de Continuar assistindo.</string>
     <string name="list_add_to">Adicionar à lista</string>

@@ -41,14 +41,27 @@ object TmdbImageSizing {
     /**
      * Returns [url] with the smallest [kind] size that fills a [slotWidthPx] × [slotHeightPx] slot
      * drawn with a crop scale. Pass `0` for [slotHeightPx] when only the width is known.
+     *
+     * [maxWidthPx] caps the width asked for. Full-screen heroes on low-RAM TV boxes pass 1280 so
+     * they get `w1280` (~150-300 KB, a 3.7 MB bitmap) instead of `original` (often a 3840 px,
+     * 1-3 MB JPEG decoded on a slow CPU into an 8 MB bitmap) every time focus moves the hero.
      */
-    fun forSlot(url: String, slotWidthPx: Int, slotHeightPx: Int, kind: Kind): String {
+    fun forSlot(
+        url: String,
+        slotWidthPx: Int,
+        slotHeightPx: Int,
+        kind: Kind,
+        maxWidthPx: Int = Int.MAX_VALUE,
+    ): String {
         if (slotWidthPx <= 0) return url
         val match = tmdbImageUrl.matchEntire(url) ?: return url
         val (prefix, currentSize, path) = match.destructured
 
         // A crop fills the slot on its tighter axis, so a wide image in a tall slot needs more width.
-        val neededWidth = maxOf(slotWidthPx, ceil(slotHeightPx.coerceAtLeast(0) * kind.aspect).toInt())
+        val neededWidth = minOf(
+            maxOf(slotWidthPx, ceil(slotHeightPx.coerceAtLeast(0) * kind.aspect).toInt()),
+            maxWidthPx.coerceAtLeast(1)
+        )
         val chosenWidth = kind.widths.firstOrNull { it >= neededWidth }
         val currentWidth = currentSize.removePrefix("w").toIntOrNull()
 

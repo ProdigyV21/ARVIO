@@ -68,6 +68,18 @@ internal object StalkerPortalSupport {
     }
 
     /**
+     * True when a `create_link` answer can be handed to the player: a routable address
+     * whose `stream=` id (when the portal uses one) is not empty. An unauthorized
+     * session gets exactly such hollow links back from some portals.
+     */
+    fun isUsableTemporaryLink(url: String): Boolean {
+        if (!isRoutableStreamAddress(url)) return false
+        val query = url.substringAfter('?', missingDelimiterValue = "").substringBefore('#')
+        if (query.isEmpty()) return true
+        return query.split('&').none { it == "stream=" || it == "stream" }
+    }
+
+    /**
      * Strips the player command a portal writes in front of an address. Measured
      * portals use `ffmpeg http://…` and `auto http://…`, so the leading word is
      * dropped whatever it says; a bare address (or one whose first word already

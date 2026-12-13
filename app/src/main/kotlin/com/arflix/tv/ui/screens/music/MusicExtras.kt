@@ -466,6 +466,7 @@ private fun ExtraButton(icon: ImageVector, label: String, active: Boolean, accen
 internal fun SleepTimerDialog(playback: MusicPlaybackState, accent: Color, viewModel: MusicActions, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
+        modifier = com.arflix.tv.ui.theme.motionEnterModifier(),
         containerColor = BackgroundElevated,
         title = { Text(stringResource(R.string.music_sleep_timer), color = Color.White) },
         text = {

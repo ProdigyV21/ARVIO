@@ -27,6 +27,7 @@ internal data class LiveSubtitleStyle(
     val color: String = "White",
     val style: String = "Bold",
     val font: String = "",
+    val outlineColor: String = com.arflix.tv.ui.screens.player.SubtitleEdgeStyle.DEFAULT_OUTLINE_COLOR,
 )
 
 /**
@@ -82,5 +83,6 @@ private fun applyStyle(view: SubtitleView, style: LiveSubtitleStyle) {
         fontPreference = style.font,
         preserveEmbeddedStyles = false,
         inPictureInPicture = false,
+        outlineColorPreference = style.outlineColor,
     )
 }

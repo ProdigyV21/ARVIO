@@ -205,7 +205,7 @@
     <string name="trailer_in_cards">Tráilers en tarjetas</string>
     <string name="trailer_in_cards_desc">TV: previsualizar tráilers en la tarjeta ampliada en lugar del encabezado</string>
     <string name="netflix_home_style">Inicio estilo Netflix</string>
-    <string name="netflix_home_style_desc">TV: gran cartel destacado con tráiler; la tarjeta enfocada se amplía con su descripción</string>
+    <string name="netflix_home_style_desc">TV: gran banner «Para ti» (navega con izquierda y derecha); la tarjeta enfocada muestra su descripción</string>
     <string name="home_more_info">Más información</string>
     <string name="frame_rate_desc">Desactivado, Fluido (Seamless) o Siempre</string>
     <string name="quality_filters_desc">Excluir niveles de calidad en este dispositivo</string>
@@ -2070,6 +2070,7 @@
     <string name="live_subtitles">Subtítulos</string>
     <string name="live_subtitles_off">Desactivados</string>
     <string name="live_audio">Audio</string>
+    <string name="live_night_audio">Modo nocturno (diálogos claros)</string>
     <string name="watchlist_on_home">Mostrar la lista en Inicio</string>
     <string name="watchlist_on_home_desc">Coloca tu lista debajo de Seguir viendo.</string>
     <string name="list_add_to">Añadir a una lista</string>
@@ -2179,4 +2180,22 @@
     <string name="seek_thumbnails_desc">Muestra pequeñas imágenes del vídeo mientras avanzas o retrocedes. Se crean en este dispositivo en segundo plano durante la reproducción y se pausan cuando la reproducción necesita red o memoria.</string>
     <string name="settings_label_backup_urls">URLs de respaldo (opcional, una por línea)</string>
     <string name="live_diag_switching_server">Cambiando al servidor de respaldo</string>
+    <string name="subtitle_outline_color">Color del contorno</string>
+    <string name="subtitle_outline_color_desc">Color del contorno alrededor del texto de los subtítulos</string>
+    <string name="settings_value_outline">Contorno</string>
+    <string name="settings_value_black">Negro</string>
+    <string name="settings_value_gray">Gris</string>
+    <string name="get_started_title">Añade una fuente para empezar a ver</string>
+    <string name="get_started_body">ARVIO es un reproductor: no incluye canales, películas ni series. Añade tu propia fuente y todo se reproduce aquí mismo.</string>
+    <string name="get_started_iptv_title">Canales de TV (IPTV)</string>
+    <string name="get_started_iptv_desc">Añade una lista M3U, un acceso Xtream Codes o un portal Stalker</string>
+    <string name="get_started_addons_title">Complementos</string>
+    <string name="get_started_addons_desc">Instala un complemento de streaming desde su enlace</string>
+    <string name="get_started_server_title">Servidor doméstico</string>
+    <string name="get_started_server_desc">Conecta Plex, Jellyfin o Emby</string>
+    <string name="get_started_footer">Puedes cambiarlo cuando quieras en Ajustes.</string>
+    <string name="get_started_later">Más tarde</string>
+    <string name="settings_discard_changes_title">¿Descartar los cambios?</string>
+    <string name="settings_keep_editing">Seguir editando</string>
+    <string name="settings_discard">Descartar</string>
 </resources>

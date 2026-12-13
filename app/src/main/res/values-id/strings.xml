@@ -61,4 +61,9 @@
     <string name="add_later">Tambahkan film dan acara untuk nanti</string>
     <string name="sources_available">sumber tersedia</string>
     <string name="ends_at">Berakhir pukul</string>
+    <string name="subtitle_outline_color">Warna garis tepi</string>
+    <string name="subtitle_outline_color_desc">Warna garis tepi di sekitar teks subtitle</string>
+    <string name="settings_value_outline">Garis tepi</string>
+    <string name="settings_value_black">Hitam</string>
+    <string name="settings_value_gray">Abu-abu</string>
 </resources>

@@ -61,4 +61,9 @@
     <string name="add_later">Magdagdag ng pelikula at palabas para mamaya</string>
     <string name="sources_available">sources available</string>
     <string name="ends_at">Matatapos sa</string>
+    <string name="subtitle_outline_color">Kulay ng balangkas</string>
+    <string name="subtitle_outline_color_desc">Kulay ng balangkas sa paligid ng teksto ng subtitle</string>
+    <string name="settings_value_outline">Balangkas</string>
+    <string name="settings_value_black">Itim</string>
+    <string name="settings_value_gray">Abo</string>
 </resources>

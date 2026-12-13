@@ -280,7 +280,7 @@ internal fun AddonDialogFrame(
         runCatching { focusRequester.requestFocus() }
     }
 
-    androidx.compose.ui.window.Dialog(
+    com.arflix.tv.ui.theme.MotionDialog(
         onDismissRequest = onDismiss,
         properties = androidx.compose.ui.window.DialogProperties(
             dismissOnBackPress = true,

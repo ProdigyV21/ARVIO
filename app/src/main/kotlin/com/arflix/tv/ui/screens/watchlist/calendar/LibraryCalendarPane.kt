@@ -38,7 +38,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
-import androidx.compose.ui.window.Dialog
+import com.arflix.tv.ui.theme.MotionDialog as Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -559,12 +559,15 @@ private fun CalendarReleaseCard(release: CalendarRelease, timezone: ZoneId, loca
                 AsyncImage(release.logoUrl, null, Modifier.align(Alignment.BottomEnd).padding(10.dp).width(width * .52f).height(43.dp), contentScale = ContentScale.Fit)
             }
         }
+        // Inset from the rounded, bordered edge so the first letters are not clipped.
+        Column(Modifier.padding(horizontal = if (compact) 2.dp else 6.dp).padding(bottom = 3.dp)) {
         Text(release.media.title, color = Color.White, fontSize = if (compact) 14.sp else 12.sp, lineHeight = 15.sp,
             fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp))
         Text(releaseSubtitle(release, timezone, locale, includeEpisodeTitle = true), color = CalendarSecondary, fontSize = if (compact) 11.sp else 10.sp,
             lineHeight = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(release.sourceIds.mapNotNull { id -> ReleaseCalendarSource.entries.firstOrNull { it.id == id }?.label }
             .joinToString(" + "), color = CalendarSecondary.copy(.85f), fontSize = 8.sp, lineHeight = 11.sp, maxLines = 1)
+        }
     }
 }
 

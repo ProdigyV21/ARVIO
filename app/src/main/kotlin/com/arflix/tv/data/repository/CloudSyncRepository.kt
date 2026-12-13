@@ -26,6 +26,7 @@ import com.arflix.tv.util.restoreHomePresentation
 import com.arflix.tv.util.resolveAppLanguage
 import com.arflix.tv.util.IPTV_FAVORITES_ON_HOME
 import com.arflix.tv.util.AppLogger
+import com.arflix.tv.util.BackgroundThreadPriority
 import com.arflix.tv.util.ACCENT_COLOR_KEY
 import com.arflix.tv.util.OLED_BLACK_BACKGROUND_KEY
 import com.arflix.tv.util.SKIP_PROFILE_SELECTION_KEY
@@ -120,6 +121,9 @@ class CloudSyncRepository @Inject constructor(
     private val cloudSyncLocalDirtyAtKey = longPreferencesKey("cloud_sync_local_dirty_at")
     private val cloudSyncLastPushAtKey = longPreferencesKey("cloud_sync_last_push_at")
     private val cloudSyncLastAppliedAtKey = longPreferencesKey("cloud_sync_last_applied_at")
+    // "<userId>|<sha256 of the local snapshot without updatedAt>|<pushedAtMillis>" of the last
+    // successful push, so a push of an unchanged snapshot can be skipped (see pushToCloudLocked).
+    private val cloudSyncPushedSnapshotKey = stringPreferencesKey("cloud_sync_pushed_snapshot")
     // Per-field last-writer-wins support (multi-device conflict resolution). `fieldTs` maps a
     // canonical field key ("g:accentColor", "p:<profileId>:autoPlayNext") → epochMs of the last
     // LOCAL change; `fieldBase` stores the value we last stamped, so we can detect local changes by
@@ -351,7 +355,17 @@ class CloudSyncRepository @Inject constructor(
             prefs[cloudSyncLastAppliedAtKey] = cloudUpdatedAt.takeIf { it > 0L } ?: System.currentTimeMillis()
             prefs[androidx.datastore.preferences.core.intPreferencesKey("cloud_sync_last_applied_hash")] = payloadHash
         }
+        appliedPayloadCount.incrementAndGet()
     }
+
+    private val appliedPayloadCount = java.util.concurrent.atomic.AtomicLong(0L)
+
+    /**
+     * How many cloud payloads this process has written into local state. A pull that finds
+     * the payload it already applied still reports [RestoreResult.RESTORED], so screens that
+     * reload after a pull compare this instead: unchanged means there is nothing new to show.
+     */
+    val appliedPayloadGeneration: Long get() = appliedPayloadCount.get()
 
     enum class RestoreResult { RESTORED, NO_BACKUP, FAILED }
 
@@ -364,6 +378,7 @@ class CloudSyncRepository @Inject constructor(
         val subtitleSize: String = "Medium",
         val subtitleColor: String = "White",
         val subtitleStyle: String = "Bold",
+        val subtitleOutlineColor: String? = null,
         val subtitleFont: String = "System",
         val subtitleOffset: String = "Bottom",
         val subtitleStylized: Boolean = true,
@@ -377,7 +392,7 @@ class CloudSyncRepository @Inject constructor(
         val homePresentationVersion: Int = 0,
         val trailerAutoPlay: Boolean = true,
         val trailerSoundEnabled: Boolean = false,
-        val trailerDelaySeconds: Int = 1,
+        val trailerDelaySeconds: Int = com.arflix.tv.ui.screens.home.DEFAULT_TRAILER_DELAY_SECONDS,
         val trailerInCards: Boolean = true,
         // Null from older clients: keep the local preference.
         val netflixHomeStyle: Boolean? = null,
@@ -496,6 +511,8 @@ class CloudSyncRepository @Inject constructor(
         profileManager.profileStringKeyFor(profileId, "subtitle_offset")
     private fun subtitleStyleKeyFor(profileId: String) =
         profileManager.profileStringKeyFor(profileId, "subtitle_style")
+    private fun subtitleOutlineColorKeyFor(profileId: String) =
+        profileManager.profileStringKeyFor(profileId, "subtitle_outline_color")
     private fun subtitleFontKeyFor(profileId: String) =
         profileManager.profileStringKeyFor(profileId, "subtitle_font")
     private fun subtitleStylizedKeyFor(profileId: String) =
@@ -817,7 +834,7 @@ class CloudSyncRepository @Inject constructor(
                         homePresentationVersion = HOME_PRESENTATION_VERSION,
                         trailerAutoPlay = prefs[trailerAutoPlayKeyFor(profile.id)] ?: true,
                         trailerSoundEnabled = prefs[trailerSoundEnabledKeyFor(profile.id)] ?: false,
-                        trailerDelaySeconds = prefs[trailerDelayKeyFor(profile.id)]?.toIntOrNull() ?: 1,
+                        trailerDelaySeconds = prefs[trailerDelayKeyFor(profile.id)]?.toIntOrNull() ?: com.arflix.tv.ui.screens.home.DEFAULT_TRAILER_DELAY_SECONDS,
                         trailerInCards = prefs[trailerInCardsKeyFor(profile.id)] ?: true,
                         netflixHomeStyle = prefs[netflixHomeStyleKeyFor(profile.id)] ?: true,
                         watchlistOnHome = prefs[watchlistOnHomeKeyFor(profile.id)] ?: false,
@@ -844,6 +861,7 @@ class CloudSyncRepository @Inject constructor(
                         subtitleColor = prefs[subtitleColorKeyFor(profile.id)] ?: "White",
                         subtitleOffset = prefs[subtitleOffsetKeyFor(profile.id)] ?: "Bottom",
                         subtitleStyle = prefs[subtitleStyleKeyFor(profile.id)] ?: "Bold",
+                        subtitleOutlineColor = prefs[subtitleOutlineColorKeyFor(profile.id)],
                         subtitleFont = prefs[subtitleFontKeyFor(profile.id)] ?: "System",
                         subtitleStylized = prefs[subtitleStylizedKeyFor(profile.id)] ?: true,
                         secondarySubtitle = prefs[secondarySubtitleKeyFor(profile.id)] ?: "Off",
@@ -945,9 +963,9 @@ class CloudSyncRepository @Inject constructor(
         )
         root.put("profileSettingsById", JSONObject(gson.toJson(profileSettingsById)))
 
-        // Trakt tokens per profile
-        val traktTokens = traktRepository.exportTokensForProfiles(profiles.map { it.id })
-        root.put("traktTokens", JSONObject(gson.toJson(traktTokens)))
+        // Trakt credentials are never written here: each device keeps its own (see TraktSession).
+        // A legacy "traktTokens" entry already in the cloud is carried over unchanged on push
+        // (mergeRemoteTraktTokens) so older app versions and the web app keep working.
 
         // MDBList selection (provider + API key) per profile
         val mdbListSyncByProfile = syncProviderStore.exportForProfiles(profiles.map { it.id })
@@ -1164,19 +1182,25 @@ class CloudSyncRepository @Inject constructor(
     //  PUSH LOCAL STATE TO CLOUD
     // ══════════════════════════════════════════════════════════
 
-    suspend fun pushToCloud(force: Boolean = false): Result<Unit> = cloudSyncMutex.withLock {
+    /**
+     * [skipIfUnchanged]: a forced push whose local snapshot equals the one this account last
+     * pushed successfully (within [UNCHANGED_PUSH_MAX_AGE_MS]) returns success without downloading,
+     * merging and re-uploading the remote payload. Pass false for an explicit "sync now".
+     */
+    suspend fun pushToCloud(force: Boolean = false, skipIfUnchanged: Boolean = true): Result<Unit> = withContext(BackgroundThreadPriority) { cloudSyncMutex.withLock {
         forgetOperationRemotePayload()
-        pushToCloudLocked(force = force, allowRemoteRestoreBeforePush = !force)
-    }
+        pushToCloudLocked(force = force, allowRemoteRestoreBeforePush = !force, skipIfUnchanged = skipIfUnchanged)
+    } }
 
-    suspend fun pushLocalSnapshotToCloud(): Result<Unit> = cloudSyncMutex.withLock {
+    suspend fun pushLocalSnapshotToCloud(): Result<Unit> = withContext(BackgroundThreadPriority) { cloudSyncMutex.withLock {
         forgetOperationRemotePayload()
-        pushToCloudLocked(force = true, allowRemoteRestoreBeforePush = false)
-    }
+        pushToCloudLocked(force = true, allowRemoteRestoreBeforePush = false, skipIfUnchanged = false)
+    } }
 
     private suspend fun pushToCloudLocked(
         force: Boolean = false,
-        allowRemoteRestoreBeforePush: Boolean = true
+        allowRemoteRestoreBeforePush: Boolean = true,
+        skipIfUnchanged: Boolean = false
     ): Result<Unit> {
         val now = System.currentTimeMillis()
         if (!force && pushFailureCount > 0) {
@@ -1218,6 +1242,24 @@ class CloudSyncRepository @Inject constructor(
                 )
             )
             return Result.failure(it)
+        }
+
+        // Nothing local changed since this account's last successful push: the remote already
+        // holds this snapshot merged with its own fields, so downloading, merging and uploading
+        // again would only repeat that (the heaviest CPU work of a sync). Only for pushes that
+        // would not restore a richer remote first; pulls keep doing that. Edits made while the
+        // snapshot was built keep the dirty flag (uploadedVersion).
+        val localSnapshotHash = if (skipIfUnchanged) localSnapshotContentHash(payload) else null
+        if (
+            skipIfUnchanged &&
+            !allowRemoteRestoreBeforePush &&
+            pushFailureCount == 0 &&
+            localSnapshotHash != null &&
+            isSnapshotAlreadyPushed(userId, localSnapshotHash)
+        ) {
+            clearLocalDirtyAfterSuccessfulPush(uploadedVersion)
+            AppLogger.breadcrumb(tag = "CloudSync", message = "push_skipped_unchanged_snapshot", severity = "info")
+            return Result.success(Unit)
         }
 
         val existingRemotePayload = loadRemotePayloadForOperation()
@@ -1308,6 +1350,7 @@ class CloudSyncRepository @Inject constructor(
         if (result.isSuccess) {
             clearLocalDirtyAfterSuccessfulPush(uploadedVersion)
             lastPushedPayloadHash = payloadHash
+            rememberPushedSnapshot(userId, localSnapshotHash ?: localSnapshotContentHash(payload))
             pushFailureCount = 0
             Log.i(TAG, "Push succeeded size=${payloadSizeBucket(effectivePayload)}")
             AppLogger.breadcrumb(
@@ -1338,6 +1381,35 @@ class CloudSyncRepository @Inject constructor(
             )
         }
         return result
+    }
+
+    private fun localSnapshotContentHash(payload: String): String? = try {
+        val canonical = JSONObject(payload).apply { remove("updatedAt") }.toString()
+        java.security.MessageDigest.getInstance("SHA-256")
+            .digest(canonical.toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it) }
+    } catch (e: Exception) {
+        if (e is kotlinx.coroutines.CancellationException) throw e
+        null
+    }
+
+    private suspend fun isSnapshotAlreadyPushed(userId: String, snapshotHash: String): Boolean {
+        val stored = context.settingsDataStore.data.first()[cloudSyncPushedSnapshotKey] ?: return false
+        val parts = stored.split('|')
+        if (parts.size != 3) return false
+        val pushedAt = parts[2].toLongOrNull() ?: return false
+        val age = System.currentTimeMillis() - pushedAt
+        return parts[0] == userId && parts[1] == snapshotHash && age in 0..UNCHANGED_PUSH_MAX_AGE_MS
+    }
+
+    private suspend fun rememberPushedSnapshot(userId: String, snapshotHash: String?) {
+        context.settingsDataStore.edit { prefs ->
+            if (snapshotHash == null) {
+                prefs.remove(cloudSyncPushedSnapshotKey)
+            } else {
+                prefs[cloudSyncPushedSnapshotKey] = "$userId|$snapshotHash|${System.currentTimeMillis()}"
+            }
+        }
     }
 
     private fun mergeRemoteGroupOrder(localPayload: String, remotePayload: String): String {
@@ -1520,7 +1592,7 @@ class CloudSyncRepository @Inject constructor(
      */
     // JSON-heavy (payload parse, snapshot build): callers launch from the main thread.
     suspend fun pullFromCloud(pushPendingLocalFirst: Boolean = true): RestoreResult =
-        withContext(Dispatchers.IO) { pullFromCloudOffMain(pushPendingLocalFirst) }
+        withContext(Dispatchers.IO + BackgroundThreadPriority) { pullFromCloudOffMain(pushPendingLocalFirst) }
 
     private suspend fun pullFromCloudOffMain(pushPendingLocalFirst: Boolean): RestoreResult = cloudSyncMutex.withLock {
         forgetOperationRemotePayload()
@@ -1635,6 +1707,8 @@ class CloudSyncRepository @Inject constructor(
         val payloadHash = payload.hashCode()
 
         if (lastAppliedHash == payloadHash) {
+            // Still RESTORED: local state already matches the cloud. Callers that reload
+            // their screens check [appliedPayloadGeneration] to tell this case apart.
             Log.i(TAG, "Pull skipped identical payload")
             AppLogger.breadcrumb(
                 tag = "CloudSync",
@@ -1869,6 +1943,8 @@ class CloudSyncRepository @Inject constructor(
                         prefs[subtitleColorKeyFor(profileId)] = state.subtitleColor
                         prefs[subtitleOffsetKeyFor(profileId)] = state.subtitleOffset
                         prefs[subtitleStyleKeyFor(profileId)] = state.subtitleStyle
+                        // Older backups have no outline colour: keep what this device has.
+                        state.subtitleOutlineColor?.let { prefs[subtitleOutlineColorKeyFor(profileId)] = it }
                         prefs[subtitleFontKeyFor(profileId)] = state.subtitleFont
                         prefs[subtitleStylizedKeyFor(profileId)] = state.subtitleStylized
                         prefs[secondarySubtitleKeyFor(profileId)] = state.secondarySubtitle.ifBlank { "Off" }
@@ -2065,17 +2141,8 @@ class CloudSyncRepository @Inject constructor(
         }
         authRepository.saveAutoPlayNextToProfile(fallbackAutoPlayNext)
 
-        // ── Trakt tokens ──
-        try {
-            root.optJSONObject("traktTokens")?.toString()?.takeIf { it.isNotBlank() }?.let { json ->
-                val type = TypeToken.getParameterized(Map::class.java, String::class.java, TraktRepository.CloudTraktToken::class.java).type
-                val tokens: Map<String, TraktRepository.CloudTraktToken> = gson.fromJson(json, type) ?: emptyMap()
-                traktRepository.importTokensForProfiles(tokens)
-            }
-        } catch (e: Exception) {
-            if (e is kotlinx.coroutines.CancellationException) throw e
-            AppLogger.recordException(e, mapOf("error_area" to "CloudSync", "cloud_flow" to "apply_trakt_tokens"))
-        }
+        // Trakt tokens in the payload are deliberately not applied: a Trakt sign-in belongs to the
+        // device that made it (see TraktSession).
 
         // ── MDBList selection (provider + API key) ──
         try {
@@ -2256,27 +2323,7 @@ class CloudSyncRepository @Inject constructor(
             root.optJSONObject("localContinueWatchingByProfile")?.toString()?.takeIf { it.isNotBlank() }?.let { json ->
                 val type = TypeToken.getParameterized(Map::class.java, String::class.java, TypeToken.getParameterized(List::class.java, ContinueWatchingItem::class.java).type).type
                 val map: Map<String, List<ContinueWatchingItem>> = gson.fromJson(json, type) ?: emptyMap()
-                val traktProfiles = mutableSetOf<String>()
-
-                val traktTokenType = TypeToken.getParameterized(Map::class.java, String::class.java, TraktRepository.CloudTraktToken::class.java).type
-                val traktTokens = root.optJSONObject("traktTokens")
-                    ?.toString()
-                    ?.takeIf { it.isNotBlank() }
-                    ?.let { tokenJson ->
-                        try {
-                            gson.fromJson<Map<String, TraktRepository.CloudTraktToken>>(tokenJson, traktTokenType)
-                        } catch (e: Exception) {
-                            if (e is kotlinx.coroutines.CancellationException) throw e
-                            null
-                        }
-                    }
-                    .orEmpty()
-
-                traktTokens.forEach { (profileId, token) ->
-                    if (profileId.isNotBlank() && !token.accessToken.isNullOrBlank()) {
-                        traktProfiles.add(profileId)
-                    }
-                }
+                val traktProfiles = traktProfileIdsFromPayload(root).toMutableSet()
 
                 val isActiveProfileTrakt = try {
                     traktRepository.isAuthenticated.first()
@@ -2357,4 +2404,35 @@ class CloudSyncRepository @Inject constructor(
 
         System.err.println("[CLOUD-SYNC] Full cloud restore applied successfully")
     }
+}
+
+/** A real push still happens at least this often, even when nothing changed locally. */
+private const val UNCHANGED_PUSH_MAX_AGE_MS = 12L * 60L * 60L * 1000L
+
+/**
+ * Profiles that use Trakt somewhere, read from the cloud payload without taking any credential
+ * from it: a legacy shared token entry (written by older app versions or the web app), or the
+ * profile's synced tracking choice naming Trakt.
+ */
+internal fun traktProfileIdsFromPayload(root: JSONObject): Set<String> {
+    val out = mutableSetOf<String>()
+    root.optJSONObject("traktTokens")?.let { tokens ->
+        tokens.keys().forEach { profileId ->
+            val token = tokens.optJSONObject(profileId) ?: return@forEach
+            val access = token.optString("accessToken").ifBlank { token.optString("access_token") }
+            if (profileId.isNotBlank() && access.isNotBlank()) out += profileId
+        }
+    }
+    root.optJSONObject("mdbListSyncByProfile")?.let { selections ->
+        selections.keys().forEach { profileId ->
+            val selection = selections.optJSONObject(profileId) ?: return@forEach
+            val readModes = listOf("watchlistReadMode", "continueWatchingReadMode", "watchedReadMode")
+                .map { selection.optString(it).uppercase(java.util.Locale.ROOT) }
+            val usesTrakt = selection.optString("provider").equals("TRAKT", ignoreCase = true) ||
+                selection.optBoolean("writeToTrakt", false) ||
+                readModes.any { it == "TRAKT" || it == "BOTH" }
+            if (profileId.isNotBlank() && usesTrakt) out += profileId
+        }
+    }
+    return out
 }

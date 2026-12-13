@@ -38,6 +38,7 @@ open class StalkerApi(
         .readTimeout(15, TimeUnit.SECONDS)
         .build()
     private val gson = Gson()
+    @Volatile
     private var token: String = ""
     private var serialNumber: String = ""
 
@@ -654,6 +655,51 @@ open class StalkerApi(
         )
     }
 
+    /** One page of a portal catalog listing, as the Library browses it. */
+    data class StalkerCatalogPage<T>(val items: List<T>, val totalItems: Int, val pageSize: Int)
+
+    /**
+     * One page of the portal's movies, newest first, for the Library's IPTV
+     * source view (#1176). [categoryId] null or [ALL_CATEGORIES_ID] lists every
+     * category; [search] narrows on the portal side like [searchVod].
+     * Returns null when the request failed.
+     */
+    suspend fun getVodPage(categoryId: String?, page: Int, search: String? = null): StalkerCatalogPage<StalkerVodItem>? =
+        fetchCatalogPage("vod", categoryId, page, search) { body ->
+            gson.fromJson(body, StalkerVodResponse::class.java)?.js?.let { Triple(it.data, it.totalItems, it.maxPageItems) }
+        }
+
+    /** The series counterpart of [getVodPage]: level one, the shows themselves. */
+    suspend fun getSeriesPage(categoryId: String?, page: Int, search: String? = null): StalkerCatalogPage<StalkerSeriesItem>? =
+        fetchCatalogPage("series", categoryId, page, search) { body ->
+            gson.fromJson(body, StalkerSeriesResponse::class.java)?.js?.let { Triple(it.data, it.totalItems, it.maxPageItems) }
+        }
+
+    private suspend fun <T> fetchCatalogPage(
+        type: String,
+        categoryId: String?,
+        page: Int,
+        search: String?,
+        parse: (String) -> Triple<List<T>?, Int?, Int?>?
+    ): StalkerCatalogPage<T>? {
+        val category = categoryId?.trim()?.takeIf { it.isNotEmpty() && it != ALL_CATEGORIES_ID } ?: "0"
+        val term = search?.trim().orEmpty()
+        return try {
+            coroutineContext.ensureActive()
+            val url = "$apiBase/server/load.php?type=$type&action=get_ordered_list" +
+                "&category=${java.net.URLEncoder.encode(category, "UTF-8")}" +
+                (if (term.isNotEmpty()) "&search=${java.net.URLEncoder.encode(term, "UTF-8")}&sortby=name" else "&sortby=added") +
+                "&p=${page.coerceAtLeast(1)}&JsHttpRequest=1-xml"
+            val parsed = parse(doGet(url)) ?: return null
+            val items = parsed.first ?: return null
+            StalkerCatalogPage(items, parsed.second ?: 0, (parsed.third ?: items.size).coerceAtLeast(1))
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            System.err.println("[Stalker] $type page failed: ${e.message}")
+            null
+        }
+    }
+
     /**
      * Level two: the seasons of one show, addressed by the show's portal id.
      *
@@ -765,18 +811,39 @@ open class StalkerApi(
 
     /** Resolve a channel's cmd to a playable stream URL */
     suspend fun resolveStreamUrl(cmd: String): String? {
+        requestLiveLink(cmd)?.let { return it }
+        // No usable link usually means the session is not (or no longer) authorized:
+        // the token expired while the app sat idle, or this session was opened for
+        // playback only and never activated with get_profile. Many portals then answer
+        // create_link with "Authorization failed", an empty cmd or a link whose
+        // stream id is blank. Open a fresh session once and ask again.
+        if (!reauthenticate()) return null
+        return requestLiveLink(cmd)
+    }
+
+    private suspend fun requestLiveLink(cmd: String): String? {
         return try {
+            coroutineContext.ensureActive()
             val encodedCmd = java.net.URLEncoder.encode(cmd, "UTF-8")
             val url = "$apiBase/server/load.php?type=itv&action=create_link&cmd=$encodedCmd&forced_storage=undefined&disable_ad=0&JsHttpRequest=1-xml"
             val response = doGet(url)
             val parsed = gson.fromJson(response, StalkerLinkResponse::class.java)
-            StalkerPortalSupport.sanitizePlaybackCommand(parsed?.js?.cmd).takeIf { it.isNotBlank() }
+            StalkerPortalSupport.sanitizePlaybackCommand(parsed?.js?.cmd)
+                .takeIf { StalkerPortalSupport.isUsableTemporaryLink(it) }
         } catch (e: Exception) {
             if (e is kotlinx.coroutines.CancellationException) throw e
 
             System.err.println("[Stalker] Resolve stream failed: ${e.message}")
             null
         }
+    }
+
+    /** Throws the current token away and opens a new, activated session. */
+    suspend fun reauthenticate(): Boolean {
+        token = ""
+        if (!handshake()) return false
+        getProfile()
+        return true
     }
 
     private fun buildRequest(url: String): Request {

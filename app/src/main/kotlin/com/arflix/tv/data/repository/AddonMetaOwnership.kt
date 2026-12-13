@@ -32,6 +32,27 @@ internal fun addonServesOwnMeta(addon: Addon, type: String, contentId: String): 
 }
 
 /**
+ * True when [addon] listed [contentId] in its own catalog, serves `meta` for [type], and
+ * declares no id prefixes at all (e.g. add-ons that list page URLs as ids). Such an item is the
+ * addon's own; matching its title to TMDB shows an unrelated film instead.
+ */
+internal fun catalogAddonOwnsUnprefixedId(addon: Addon, type: String, contentId: String): Boolean {
+    val id = contentId.trim()
+    if (id.isBlank() || NON_NATIVE_META_ID_FAMILIES.any { id.startsWith(it, ignoreCase = true) }) return false
+    if (id.startsWith("tt", ignoreCase = true) && id.drop(2).all { it.isDigit() }) return false
+    if (!addon.isEnabled) return false
+    val manifest = addon.manifest ?: return false
+    val normalizedType = type.trim().lowercase(Locale.US)
+    // Gson leaves absent manifest fields null despite the Kotlin types.
+    val resources: List<AddonResource?> = (manifest.resources as List<AddonResource?>?).orEmpty()
+    return resources.filterNotNull().any { resource ->
+        resource.name.equals("meta", ignoreCase = true) &&
+            supportsResourceType(resource.types, normalizedType) &&
+            (resource.idPrefixes ?: manifest.idPrefixes).isNullOrEmpty()
+    }
+}
+
+/**
  * The addon in [addons] (other than [excludeAddonId]) that serves its own metadata for
  * [contentId]. Metadata addons such as AIOMetadata re-list another addon's catalog (a channel
  * addon's own ids) without serving its metadata or streams; the owner does.

@@ -61,4 +61,9 @@
     <string name="add_later">পরে দেখার জন্য সিনেমা ও শো যোগ করুন</string>
     <string name="sources_available">সোর্স উপলব্ধ</string>
     <string name="ends_at">শেষ হবে</string>
+    <string name="subtitle_outline_color">আউটলাইনের রং</string>
+    <string name="subtitle_outline_color_desc">সাবটাইটেল লেখার চারপাশের আউটলাইনের রং</string>
+    <string name="settings_value_outline">আউটলাইন</string>
+    <string name="settings_value_black">কালো</string>
+    <string name="settings_value_gray">ধূসর</string>
 </resources>

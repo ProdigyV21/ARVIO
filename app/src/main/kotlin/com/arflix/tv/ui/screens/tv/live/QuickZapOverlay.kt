@@ -25,6 +25,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.rememberUpdatedState
+import kotlinx.coroutines.delay
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -120,6 +122,8 @@ fun QuickZapOverlay(
     onChannelSelect: (EnrichedChannel) -> Unit,
     onRightClick: (EnrichedChannel) -> Unit,
     modifier: Modifier = Modifier,
+    /** The highlighted row, once it rests: lets the screen load that part of the guide. */
+    onHighlightChanged: (EnrichedChannel) -> Unit = {},
 ) {
     val categories = remember(categoriesTree) { getAvailableCategories(categoriesTree) }
 
@@ -151,6 +155,15 @@ fun QuickZapOverlay(
         val down = selectedChannelIndex > previous || (previous == channels.lastIndex && selectedChannelIndex == 0)
         channelShift.snapTo(if (down) stepPx else -stepPx)
         channelShift.animateTo(0f, tween(150, easing = FastOutSlowInEasing))
+    }
+
+    // Only the channels around the playing one have their guide loaded. Without this the
+    // rows further down the list showed no programme at all.
+    val currentOnHighlight by rememberUpdatedState(onHighlightChanged)
+    LaunchedEffect(visible, selectedChannelIndex, channels) {
+        if (!visible) return@LaunchedEffect
+        delay(250L)
+        channels.getOrNull(selectedChannelIndex)?.let { currentOnHighlight(it) }
     }
 
     LaunchedEffect(visible) {
@@ -319,11 +332,11 @@ fun QuickZapOverlay(
                     selectedIndex = selectedCategoryIndex,
                     isFocused = categoryListFocused,
                     modifier = Modifier
-                        .width(220.dp)
+                        .width(200.dp)
                         .alpha(categoryAlpha)
                 )
 
-                Spacer(modifier = Modifier.width(32.dp))
+                Spacer(modifier = Modifier.width(24.dp))
 
                 // Right Column: Channel Column Panel
                 ChannelColumnPanel(
@@ -333,7 +346,7 @@ fun QuickZapOverlay(
                     nowNextMap = nowNextMap,
                     playingChannelId = currentChannel?.id,
                     modifier = Modifier
-                        .width(560.dp)
+                        .width(640.dp)
                         .alpha(channelAlpha)
                         .graphicsLayer { translationY = channelShift.value }
                 )
@@ -459,6 +472,9 @@ private fun ChannelColumnPanel(
     playingChannelId: String? = null,
     modifier: Modifier = Modifier,
 ) {
+    // The map holds what was on air when it was built; move it on to the programme on air now.
+    val nowMs = System.currentTimeMillis()
+    fun nowNextOf(id: String): IptvNowNext? = nowNextMap[id]?.atTime(nowMs)
     Column(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -469,7 +485,7 @@ private fun ChannelColumnPanel(
             for (offset in -3..-1) {
                 val index = (selectedIndex + offset + channels.size * 10) % channels.size
                 channels.getOrNull(index)?.let { ch ->
-                    val nowNext = nowNextMap[ch.id]
+                    val nowNext = nowNextOf(ch.id)
                     NonFocusedChannelSlot(
                         number = ch.number,
                         channel = ch,
@@ -481,7 +497,7 @@ private fun ChannelColumnPanel(
 
             // Centered Focused Channel Slot (offset = 0)
             channels.getOrNull(selectedIndex)?.let { ch ->
-                val nowNext = nowNextMap[ch.id]
+                val nowNext = nowNextOf(ch.id)
                 FocusedChannelSlot(
                     number = ch.number,
                     channel = ch,
@@ -495,7 +511,7 @@ private fun ChannelColumnPanel(
             for (offset in 1..4) {
                 val index = (selectedIndex + offset) % channels.size
                 channels.getOrNull(index)?.let { ch ->
-                    val nowNext = nowNextMap[ch.id]
+                    val nowNext = nowNextOf(ch.id)
                     NonFocusedChannelSlot(
                         number = ch.number,
                         channel = ch,
@@ -541,15 +557,14 @@ private fun NonFocusedChannelSlot(
             textAlign = TextAlign.End
         )
 
+        // No dark plate behind the logo: it only made small logos look smaller.
         Box(
             modifier = Modifier
-                .width(44.dp)
-                .height(28.dp)
-                .clip(RoundedCornerShape(4.dp))
-                .background(LiveColors.Panel),
+                .width(52.dp)
+                .height(34.dp),
             contentAlignment = Alignment.Center,
         ) {
-            ChannelLogo(channel = channel, size = 28.dp)
+            ChannelLogo(channel = channel, size = 34.dp, modifier = Modifier.size(52.dp, 34.dp), contentPadding = 1.dp)
         }
 
         Text(
@@ -561,7 +576,7 @@ private fun NonFocusedChannelSlot(
             ),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.width(150.dp)
+            modifier = Modifier.width(200.dp)
         )
         Text(
             text = nowNext?.now?.title.orEmpty(),
@@ -644,13 +659,11 @@ private fun FocusedChannelSlot(
 
         Box(
             modifier = Modifier
-                .width(72.dp)
-                .height(54.dp)
-                .clip(RoundedCornerShape(6.dp))
-                .background(LiveColors.Panel),
+                .width(88.dp)
+                .height(58.dp),
             contentAlignment = Alignment.Center,
         ) {
-            ChannelLogo(channel = channel, size = 50.dp)
+            ChannelLogo(channel = channel, size = 58.dp, modifier = Modifier.size(88.dp, 58.dp), contentPadding = 2.dp)
         }
 
         Column(

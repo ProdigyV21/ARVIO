@@ -10,6 +10,7 @@ import coil.memory.MemoryCache
 import com.arflix.tv.BuildConfig
 import okhttp3.Cache
 import okhttp3.ConnectionPool
+import okhttp3.Dispatcher
 import okhttp3.Dns
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.Interceptor
@@ -479,6 +480,14 @@ object OkHttpProvider {
             .readTimeout(10, TimeUnit.SECONDS)
             .writeTimeout(10, TimeUnit.SECONDS)
             .connectionPool(ConnectionPool(8, 30, TimeUnit.SECONDS))
+            // OkHttp's default Dispatcher runs at most 5 calls per host, and Coil enqueues every
+            // image through it. Nearly all artwork comes from image.tmdb.org, so a Home cold start
+            // (warm-up of several rows + logos + the visible row) queued visible posters behind
+            // off-screen prefetches 5 at a time. HTTP/2 multiplexes these on one connection.
+            .dispatcher(Dispatcher().apply {
+                maxRequests = 32
+                maxRequestsPerHost = 12
+            })
             .dns(dns)
             .retryOnConnectionFailure(true)
             .build()

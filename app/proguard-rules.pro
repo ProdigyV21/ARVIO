@@ -147,39 +147,32 @@
 -dontwarn com.fasterxml.jackson.**
 
 # ============================================
-# Hilt / Dagger - KEEP EVERYTHING
+# App code (both flavors)
 # ============================================
-# Keep ALL app classes to prevent Hilt/Dagger issues
--keep class com.arflix.tv.** { *; }
--keep interface com.arflix.tv.** { *; }
+# App classes may be renamed, inlined and shrunk, but every field and constructor of a
+# class that survives keeps its name and generic signature: many app types (outside
+# data.model / data.api) are read and written with Gson by field name, persisted in
+# DataStore, or synced to the cloud. Keeping constructors stops R8 full mode from
+# treating a Gson-only class as never instantiated, and keeps Kotlin default values.
+-keepclassmembers class com.arflix.tv.** {
+    <fields>;
+    <init>(...);
+}
 
-# Keep ALL Dagger/Hilt classes and generated code
--keep class dagger.** { *; }
--keep class javax.inject.** { *; }
--keep class dagger.hilt.** { *; }
--keep class dagger.hilt.internal.** { *; }
--keep class dagger.hilt.android.** { *; }
--keep class dagger.hilt.android.internal.** { *; }
+# Retrofit suspend functions in R8 full mode (bundled in Retrofit 2.10+, this is 2.9).
+-keep,allowobfuscation,allowshrinking interface retrofit2.Call
+-keep,allowobfuscation,allowshrinking class retrofit2.Response
+-keep,allowobfuscation,allowshrinking class kotlin.coroutines.Continuation
 
-# Keep Hilt aggregated deps (generated classes)
--keep class hilt_aggregated_deps.** { *; }
--keep interface hilt_aggregated_deps.** { *; }
+# The sideload flavor still keeps every app, Hilt, Compose and Coil class whole
+# (proguard-sideload-keep.pro). The Play flavor relies on the libraries' own
+# consumer rules for Hilt/Dagger, Compose and Coil so R8 can optimize that code.
 
 # Suppress warnings for Hilt generated classes
 -dontwarn com.arflix.tv.**_GeneratedInjector
 -dontwarn dagger.hilt.internal.aggregatedroot.codegen.**
 -dontwarn hilt_aggregated_deps.**
-
-# ============================================
-# Jetpack Compose
-# ============================================
--keep class androidx.compose.** { *; }
 -dontwarn androidx.compose.**
-
-# Keep composable functions for proper rendering
--keepclasseswithmembers class * {
-    @androidx.compose.runtime.Composable <methods>;
-}
 
 # ============================================
 # AndroidX / Lifecycle
@@ -219,10 +212,6 @@
 -keep public class * extends java.lang.Exception
 -keep class com.google.firebase.crashlytics.** { *; }
 
-# ============================================
-# Coil image loading
-# ============================================
--keep class coil.** { *; }
 -dontwarn coil.**
 
 # ============================================

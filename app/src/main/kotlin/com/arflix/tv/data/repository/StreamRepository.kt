@@ -27,6 +27,7 @@ import com.arflix.tv.data.model.RuntimeKind
 import com.arflix.tv.data.model.SportsAddonCapabilities
 import com.arflix.tv.data.model.StreamIntegrationType
 import com.arflix.tv.data.telegram.TelegramSourceResolver
+import com.arflix.tv.data.usenet.UsenetRepository
 import com.arflix.tv.data.model.ProxyHeaders as ModelProxyHeaders
 import com.arflix.tv.data.model.StreamBehaviorHints as ModelStreamBehaviorHints
 import com.arflix.tv.data.model.IptvVodSourceIds
@@ -36,6 +37,7 @@ import com.arflix.tv.data.model.Subtitle
 import com.arflix.tv.network.OkHttpProvider
 import com.arflix.tv.util.AnimeMapper
 import com.arflix.tv.util.AppLogger
+import com.arflix.tv.util.BRAZILIAN_PORTUGUESE
 import com.arflix.tv.util.Constants
 import com.arflix.tv.util.settingsDataStore
 import com.google.gson.Gson
@@ -65,7 +67,9 @@ import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
+import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Request
 import retrofit2.HttpException
 import java.net.URLDecoder
@@ -354,7 +358,8 @@ class StreamRepository @Inject constructor(
     private val telegramSourceResolver: TelegramSourceResolver,
     private val streamIntegrationRepository: StreamIntegrationRepository,
     private val youTubeExtractor: InAppYouTubeExtractor = InAppYouTubeExtractor(),
-    private val partnerDelivery: dagger.Lazy<PartnerDeliveryRepository>? = null
+    private val partnerDelivery: dagger.Lazy<PartnerDeliveryRepository>? = null,
+    private val usenetRepository: dagger.Lazy<UsenetRepository>? = null
 ) {
     private val gson = Gson()
     private val TAG = "StreamRepository"
@@ -2208,6 +2213,10 @@ class StreamRepository @Inject constructor(
         // A native item's own type ("tv" for a live channel): its addon may declare no movie type.
         nativeType: String? = null
     ): List<StreamSource> {
+        if (UsenetRepository.isUsenetAddon(addon)) {
+            val repo = usenetRepository?.get() ?: return emptyList()
+            return repo.resolveMovie(imdbId = imdbId, title = title, year = year)
+        }
         val startedAt = System.currentTimeMillis()
         val addonTimeoutMs = when {
             addonNeedsExtendedStreamTimeout(addon) -> ADDON_EXTENDED_TIMEOUT_MS
@@ -2233,6 +2242,10 @@ class StreamRepository @Inject constructor(
                 val (baseUrl, queryParams) = getAddonBaseUrl(addon.url ?: return@withTimeout emptyList())
                 val path = if (nativeType != null) {
                     "${encodePathSegment(nativeType)}/${encodePathSegment(imdbId)}"
+                } else if (imdbId.contains('/') || imdbId.contains('?') || imdbId.contains('#')) {
+                    // Ids that are whole page URLs (e.g. https://example.com/video/123/)
+                    // must be one encoded path segment, or the addon 504s on the raw path.
+                    "movie/${encodePathSegment(imdbId)}"
                 } else {
                     "movie/$imdbId"
                 }
@@ -2311,6 +2324,10 @@ class StreamRepository @Inject constructor(
         airDate: String? = null,
         nativeType: String? = null
     ): List<StreamSource> {
+        if (UsenetRepository.isUsenetAddon(addon)) {
+            val repo = usenetRepository?.get() ?: return emptyList()
+            return repo.resolveEpisode(imdbId = imdbId, tvdbId = tvdbId, title = title, season = season, episode = episode)
+        }
         val startedAt = System.currentTimeMillis()
         val nativeAnimeAddonHint = shouldPreferNativeAnimeIds(addon)
         val extendedTimeout = addonNeedsExtendedStreamTimeout(addon)
@@ -2370,9 +2387,12 @@ class StreamRepository @Inject constructor(
                     animeQueryOverride ?: resolveAnimeQuery(animeLookupTimeoutMs)
                 } else null
 
+                // An addon with no id prefixes (live TV / events addons) owns the items it
+                // listed too: their streams answer to the bare native id under the addon's own type
+                // ("tv", "events", "channel"), never to "<id>:1:1" as a series episode.
                 val nativeTypes = (listOfNotNull(nativeType) + nativeContainerTypes(addon))
                     .distinctBy { it.lowercase(Locale.US) }
-                    .filter { addonServesOwnMeta(addon, it, imdbId) }
+                    .filter { addonServesOwnMeta(addon, it, imdbId) || catalogAddonOwnsUnprefixedId(addon, it, imdbId) }
                 val isNative = nativeTypes.isNotEmpty()
                 // The type the addon answered /meta with; strict addons route /stream by it too.
                 var nativeType: String? = null
@@ -2382,7 +2402,13 @@ class StreamRepository @Inject constructor(
                             getAddonMeta(addon.id, type, imdbId)?.also { nativeType = type }
                         }
                     }
-                    nativeEpisodeStreamId(meta, season, episode) ?: return@withTimeout emptyList()
+                    // A single-video item (an addon type with no episode list) is
+                    // shown as S1E1; its stream answers to the bare id under the addon's own type.
+                    if (meta == null || meta.videos.isNullOrEmpty()) {
+                        if (nativeType == null) nativeType = nativeTypes.first()
+                    }
+                    nativeEpisodeStreamId(meta, season, episode, singleVideoId = imdbId)
+                        ?: return@withTimeout emptyList()
                 } else {
                     "$imdbId:$season:$episode"
                 }
@@ -2658,8 +2684,11 @@ class StreamRepository @Inject constructor(
     }
 
     private suspend fun prioritizeStreamingAddons(streamAddons: List<Addon>): List<Addon> {
+        // Usenet (Settings > Usenet) rides along as one more source "addon" when it is set up. It
+        // is not a Stremio addon, so the Stremio switch and order don't apply to it.
+        val usenet = usenetSourceAddon()
         val stremioEnabled = streamIntegrationRepository.isIntegrationEnabled(StreamIntegrationType.STREMIO_ADDONS)
-        if (!stremioEnabled) return emptyList()
+        if (!stremioEnabled) return listOfNotNull(usenet)
         val userOrderedIds = streamIntegrationRepository.getUnifiedSourceOrderedIdsSync()
         val enabledIds = streamIntegrationRepository.enabledProviderIds(StreamIntegrationType.STREMIO_ADDONS)
         return streamAddons.filter { "stremio:${it.id}" in enabledIds }.sortedWith(
@@ -2667,7 +2696,17 @@ class StreamRepository @Inject constructor(
                 val pos = userOrderedIds.indexOf(addon.id)
                 if (pos >= 0) pos else Int.MAX_VALUE
             }.thenByDescending { getAddonHealthBias(it.id) }
-        )
+        ) + listOfNotNull(usenet)
+    }
+
+    private suspend fun usenetSourceAddon(): Addon? {
+        val repo = usenetRepository?.get() ?: return null
+        return try {
+            if (repo.isActive()) UsenetRepository.sourceAddon else null
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            null
+        }
     }
 
     /**
@@ -2684,10 +2723,19 @@ class StreamRepository @Inject constructor(
         YouTubeCollection.videoIdFromMetaId(imdbId)?.let { videoId ->
             return@withContext StreamResult(listOf(YouTubeCollection.stream(videoId)), emptyList())
         }
+        // Only with P2P on: some addons use a bare 40-hex (SHA-1) id that is not a torrent.
+        if (com.arflix.tv.p2p.P2pSettings.isEnabled && TorrentIds.isPureTorrentId(imdbId)) {
+            return@withContext StreamResult(listOfNotNull(TorrentIds.stream(imdbId, title)), emptyList())
+        }
         ensureAddonHealthLoaded()
         val subtitles = mutableListOf<Subtitle>()
         val allAddons = installedAddonsForSourceResolution()
         val streamAddons = getStreamAddons(allAddons, nativeType ?: "movie", imdbId)
+        // An addon-prefixed torrent id ("xxx:<hash>") that no installed addon answers for
+        // still plays: the id carries the torrent itself.
+        if (streamAddons.isEmpty()) {
+            TorrentIds.stream(imdbId, title)?.let { return@withContext StreamResult(listOf(it), emptyList()) }
+        }
         val cacheKey = streamCacheKey(
             profileId = profileManager.getProfileIdSync(),
             type = "movie",
@@ -2757,6 +2805,13 @@ class StreamRepository @Inject constructor(
             awaitClose { }
             return@callbackFlow
         }
+        // Only with P2P on: some addons use a bare 40-hex (SHA-1) id that is not a torrent.
+        if (com.arflix.tv.p2p.P2pSettings.isEnabled && TorrentIds.isPureTorrentId(imdbId)) {
+            trySend(ProgressiveStreamResult(listOfNotNull(TorrentIds.stream(imdbId, title)), emptyList(), 1, 1, true))
+            close()
+            awaitClose { }
+            return@callbackFlow
+        }
         // Retained so cancelling the collector (back-nav, superseded prefetch)
         // also stops the scrape instead of leaking it in repositoryScope.
         val noticeSink = AddonNoticeSink()
@@ -2764,6 +2819,13 @@ class StreamRepository @Inject constructor(
             ensureAddonHealthLoaded()
             val allAddons = installedAddonsForSourceResolution()
             val streamAddons = getStreamAddons(allAddons, nativeType ?: "movie", imdbId)
+            if (streamAddons.isEmpty()) {
+                TorrentIds.stream(imdbId, title)?.let { torrent ->
+                    trySend(ProgressiveStreamResult(listOf(torrent), emptyList(), 1, 1, true))
+                    close()
+                    return@launch
+                }
+            }
             val profileId = profileManager.getProfileIdSync()
             val baseCacheKey = streamCacheKey(
                 profileId = profileId,
@@ -2870,7 +2932,7 @@ class StreamRepository @Inject constructor(
                 val deduped = aggregatedStreams
                     .filter { stream ->
                         val u = stream.url?.trim().orEmpty()
-                        u.isNotBlank() && !u.startsWith("magnet:", ignoreCase = true)
+                        u.isNotBlank() || !stream.infoHash.isNullOrBlank()
                     }
                     .distinctBy(::providerScopedStreamIdentity)
                 val filtered = applyQualityRegexFilters(deduped)
@@ -2911,7 +2973,7 @@ class StreamRepository @Inject constructor(
                 for (addon in prioritizedAddons) {
                     val addonStreams = try {
                         withTimeoutOrNull(3_500L) {
-                            fetchMovieStreamsFromAddon(addon, imdbId, nativeType = nativeType)
+                            fetchMovieStreamsFromAddon(addon, imdbId, title = title, year = year, nativeType = nativeType)
                         } ?: emptyList()
                     } catch (e: Exception) {
                         if (e is kotlinx.coroutines.CancellationException) throw e
@@ -2920,7 +2982,7 @@ class StreamRepository @Inject constructor(
                     }
                     val valid = addonStreams.filter { stream ->
                         val u = stream.url?.trim().orEmpty()
-                        u.isNotBlank() && !u.startsWith("magnet:", ignoreCase = true)
+                        u.isNotBlank() || !stream.infoHash.isNullOrBlank()
                     }
                     if (valid.isNotEmpty()) {
                         val filtered = applyQualityRegexFilters(valid)
@@ -2954,7 +3016,7 @@ class StreamRepository @Inject constructor(
                     }
                     val valid = telegramStreams.filter { stream ->
                         val u = stream.url?.trim().orEmpty()
-                        u.isNotBlank() && !u.startsWith("magnet:", ignoreCase = true)
+                        u.isNotBlank() || !stream.infoHash.isNullOrBlank()
                     }
                     if (valid.isNotEmpty()) {
                         val filtered = applyQualityRegexFilters(valid)
@@ -2974,7 +3036,7 @@ class StreamRepository @Inject constructor(
                 prioritizedAddons.forEach { addon ->
                     launch {
                         val addonStreams = try {
-                            fetchMovieStreamsFromAddon(addon, imdbId, nativeType = nativeType)
+                            fetchMovieStreamsFromAddon(addon, imdbId, title = title, year = year, nativeType = nativeType)
                         } catch (e: Exception) {
                             if (e is kotlinx.coroutines.CancellationException) throw e
 
@@ -3597,7 +3659,7 @@ class StreamRepository @Inject constructor(
                 val deduped = aggregatedStreams
                     .filter { stream ->
                         val u = stream.url?.trim().orEmpty()
-                        u.isNotBlank() && !u.startsWith("magnet:", ignoreCase = true)
+                        u.isNotBlank() || !stream.infoHash.isNullOrBlank()
                     }
                     .distinctBy(::providerScopedStreamIdentity)
                 val filtered = applyQualityRegexFilters(deduped)
@@ -3655,7 +3717,7 @@ class StreamRepository @Inject constructor(
                     }
                     val valid = addonStreams.filter { stream ->
                         val u = stream.url?.trim().orEmpty()
-                        u.isNotBlank() && !u.startsWith("magnet:", ignoreCase = true)
+                        u.isNotBlank() || !stream.infoHash.isNullOrBlank()
                     }
                     if (valid.isNotEmpty()) {
                         val filtered = applyQualityRegexFilters(valid)
@@ -3696,7 +3758,7 @@ class StreamRepository @Inject constructor(
                     }
                     val valid = telegramStreams.filter { stream ->
                         val u = stream.url?.trim().orEmpty()
-                        u.isNotBlank() && !u.startsWith("magnet:", ignoreCase = true)
+                        u.isNotBlank() || !stream.infoHash.isNullOrBlank()
                     }
                     if (valid.isNotEmpty()) {
                         val filtered = applyQualityRegexFilters(valid)
@@ -4102,6 +4164,19 @@ class StreamRepository @Inject constructor(
 
     // Timeout for resolving a single stream URL (redirect chains, debrid resolvers).
     private val STREAM_RESOLUTION_TIMEOUT_MS = 8_000L
+    // TorrServer answers only once it has the torrent's metadata from peers (5-20 s,
+    // longer on a cold DHT), so P2P sources get a much longer budget than HTTP ones.
+    private val TORRENT_RESOLUTION_TIMEOUT_MS = 75_000L
+
+    private fun isTorrentStream(stream: StreamSource): Boolean {
+        val url = stream.url?.trim().orEmpty()
+        if (url.startsWith("magnet:", ignoreCase = true)) return true
+        if (url.isBlank() && !stream.infoHash.isNullOrBlank()) return true
+        val bare = url.removePrefix("urn:btih:").removePrefix("btih:")
+        if (bare.matches(Regex("^([0-9a-fA-F]{40}|[A-Za-z2-7]{32})$"))) return true
+        return (url.startsWith("http://", true) || url.startsWith("https://", true)) &&
+            url.substringBefore('?').endsWith(".torrent", ignoreCase = true)
+    }
     private val STREAM_PREWARM_TTL_MS = 90_000L
     private val STREAM_PREWARM_EPHEMERAL_TTL_MS = 25_000L
     private val STREAM_PREWARM_NETWORK_TIMEOUT_MS = 700L
@@ -4258,6 +4333,7 @@ class StreamRepository @Inject constructor(
     }
 
     private fun shouldAvoidPlaybackProbe(url: String, stream: StreamSource): Boolean {
+        if (stream.addonId == UsenetRepository.ADDON_ID) return true
         if (isLikelyEphemeralPlaybackUrl(url, stream)) return true
         val host = try {
             java.net.URI(url).host?.lowercase(Locale.US)
@@ -4463,6 +4539,9 @@ class StreamRepository @Inject constructor(
     suspend fun canPrewarmWithoutSideEffects(stream: StreamSource): Boolean {
         val rawUrl = stream.url?.trim().orEmpty()
         if (rawUrl.isBlank()) return false
+        // Opening a Usenet stream downloads its NZB and checks articles at the provider: only
+        // for the release the user actually plays, never for every row in a source list.
+        if (stream.addonId == UsenetRepository.ADDON_ID) return false
         if (rawUrl.startsWith("magnet:", ignoreCase = true)) return false
         if (!rawUrl.startsWith("http://", ignoreCase = true) && !rawUrl.startsWith("https://", ignoreCase = true)) {
             return false
@@ -4584,7 +4663,7 @@ class StreamRepository @Inject constructor(
             }
         }
         try {
-            withTimeout(STREAM_RESOLUTION_TIMEOUT_MS) {
+            withTimeout(if (isTorrentStream(stream)) TORRENT_RESOLUTION_TIMEOUT_MS else STREAM_RESOLUTION_TIMEOUT_MS) {
                 resolveStreamInternal(stream)?.also { resolved ->
                     resolvedStreamCache[resolvedStreamCacheKey(stream)] = CachedResolvedStream(
                         stream = resolved,
@@ -4662,10 +4741,25 @@ class StreamRepository @Inject constructor(
      */
     private suspend fun resolveStreamInternal(stream: StreamSource): StreamSource? {
         val url = stream.url?.trim().orEmpty()
-        if (url.isBlank()) return null
 
-        // Debrid/direct-only playback path: ignore magnet/infoHash-only P2P streams.
-        if (url.startsWith("magnet:", ignoreCase = true)) return null
+        // P2P: Stremio torrent addons return an infoHash (and no url) or a magnet link.
+        // Hand them to TorrServer (Settings > Addons, or 127.0.0.1:8090 on the device).
+        val isMagnet = url.startsWith("magnet:", ignoreCase = true)
+        // A bare btih hash (40 hex or 32 base32 chars) given as the "url".
+        val bareHash = url.removePrefix("urn:btih:").removePrefix("btih:")
+            .takeIf { it.matches(Regex("^([0-9a-fA-F]{40}|[A-Za-z2-7]{32})$")) }
+        // A direct .torrent file link: TorrServer fetches and plays it.
+        val isTorrentFile = (url.startsWith("http://", true) || url.startsWith("https://", true)) &&
+            url.substringBefore('?').endsWith(".torrent", ignoreCase = true)
+        if (isMagnet || isTorrentFile || bareHash != null || (url.isBlank() && !stream.infoHash.isNullOrBlank())) {
+            val link = when {
+                isMagnet || isTorrentFile -> url
+                bareHash != null -> "magnet:?xt=urn:btih:${bareHash.lowercase()}"
+                else -> buildMagnetForStream(stream) ?: return null
+            }
+            return resolveTorrentViaTorrServer(stream, link)
+        }
+        if (url.isBlank()) return null
 
         // Stalker VOD sources carry a `stalker_vod://` placeholder instead of a
         // URL: the portal only issues a playable link on demand, so it is
@@ -4977,7 +5071,69 @@ class StreamRepository @Inject constructor(
         }
     }
 
+    /**
+     * Live swarm stats for a torrent TorrServer is playing or still fetching: connected peers,
+     * connected seeders and download speed. Reads the TorrServer named by [playUrl] (its "link="
+     * stream URL); before that URL exists, [infoHash] is looked up on the configured TorrServer (or 127.0.0.1:8090).
+     * Null when it isn't a torrent or no TorrServer answers.
+     */
+    suspend fun torrServerPeerStats(playUrl: String?, infoHash: String? = null): TorrentSwarmStats? = withContext(Dispatchers.IO) {
+        if (!com.arflix.tv.p2p.P2pSettings.isEnabled) return@withContext null
+        val uri = playUrl?.let { runCatching { android.net.Uri.parse(it) }.getOrNull() }
+        val link = uri?.let { runCatching { it.getQueryParameter("link") }.getOrNull() }?.trim().orEmpty()
+        val (base, hash) = if (uri != null && link.isNotBlank()) {
+            val h = Regex("(?i)btih:([a-z0-9]{32,40})").find(link)?.groupValues?.get(1)
+                ?: link.takeIf { it.matches(Regex("(?i)[a-f0-9]{40}")) }
+                ?: return@withContext null
+            "${uri.scheme}://${uri.encodedAuthority}" to h
+        } else {
+            val h = infoHash?.trim()?.takeIf { it.matches(Regex("(?i)[a-f0-9]{40}")) } ?: return@withContext null
+            val configured = normalizeTorrServerBaseUrl(context.streamDataStore.data.first()[torrServerBaseUrlKey()].orEmpty())
+            configured.ifBlank { "http://127.0.0.1:8090" } to h
+        }
+        val client = okHttpClient.newBuilder()
+            .callTimeout(4, TimeUnit.SECONDS)
+            .connectTimeout(1500, TimeUnit.MILLISECONDS)
+            .build()
+        val body = """{"action":"get","hash":"${hash.lowercase()}"}"""
+            .toRequestBody("application/json".toMediaType())
+        runCatching {
+            client.newCall(Request.Builder().url("$base/torrents").post(body).build()).execute().use { resp ->
+                if (!resp.isSuccessful) return@use null
+                val json = org.json.JSONObject(resp.body?.string().orEmpty())
+                if (!json.has("active_peers") && !json.has("connected_seeders")) return@use null
+                TorrentSwarmStats(
+                    peers = json.optInt("active_peers", 0),
+                    seeds = json.optInt("connected_seeders", 0),
+                    downloadBytesPerSec = json.optDouble("download_speed", 0.0).takeUnless { it.isNaN() } ?: 0.0
+                )
+            }
+        }.getOrNull()
+    }
+
+    /** True when a TorrServer answers on the configured URL or 127.0.0.1:8090. */
+    suspend fun isTorrServerReachable(): Boolean = withContext(Dispatchers.IO) {
+        if (!com.arflix.tv.p2p.P2pSettings.isEnabled) return@withContext false
+        val configured = normalizeTorrServerBaseUrl(context.streamDataStore.data.first()[torrServerBaseUrlKey()].orEmpty())
+        val bases = buildList {
+            if (configured.isNotBlank()) add(configured)
+            add("http://127.0.0.1:8090")
+        }.distinct()
+        val client = okHttpClient.newBuilder()
+            .callTimeout(3, TimeUnit.SECONDS)
+            .connectTimeout(1500, TimeUnit.MILLISECONDS)
+            .build()
+        bases.any { base ->
+            runCatching {
+                client.newCall(Request.Builder().url("$base/echo").get().build()).execute().use { it.code in 200..499 }
+            }.getOrDefault(false)
+        }
+    }
+
     private suspend fun resolveTorrentViaTorrServer(stream: StreamSource, magnet: String): StreamSource? {
+        // P2P off means no TorrServer call at all.
+        if (!com.arflix.tv.p2p.P2pSettings.isEnabled) return null
+        // The configured TorrServer first, then a TorrServe app on the device.
         val configured = normalizeTorrServerBaseUrl(context.streamDataStore.data.first()[torrServerBaseUrlKey()].orEmpty())
         val candidates = buildList {
             if (configured.isNotBlank()) add(configured)
@@ -4995,9 +5151,11 @@ class StreamRepository @Inject constructor(
         )
 
         val client = okHttpClient.newBuilder()
-            .callTimeout(1500, TimeUnit.MILLISECONDS)
-            .connectTimeout(1000, TimeUnit.MILLISECONDS)
-            .readTimeout(1500, TimeUnit.MILLISECONDS)
+            // TorrServer answers /stream?m3u only after it has the torrent's metadata
+            // from peers, which routinely takes 5-20 s for a fresh magnet.
+            .callTimeout(60, TimeUnit.SECONDS)
+            .connectTimeout(1500, TimeUnit.MILLISECONDS)
+            .readTimeout(60, TimeUnit.SECONDS)
             .build()
 
         for (base in candidates) {
@@ -5036,28 +5194,48 @@ class StreamRepository @Inject constructor(
     }
 
     private fun pickBestM3uUrl(base: String, m3u: String, fileIdx: Int?): String? {
-        val entries = m3u.lineSequence()
-            .map { it.trim() }
-            .filter { it.isNotBlank() }
-            .filterNot { it.startsWith("#") }
-            .map { line ->
-                when {
-                    line.startsWith("http://", true) || line.startsWith("https://", true) -> line
-                    line.startsWith("/") -> base + line
-                    else -> "$base/$line"
-                }
+        // TorrServer's m3u is "#EXTINF:0,<file name>" then that file's URL, one pair per file,
+        // in torrent order. Adult/TPB torrents often lead with a .jpg, .txt or sample, so the
+        // first entry is not safe to play: pick a real video file.
+        data class Entry(val url: String, val name: String, val index: Int?)
+        val entries = mutableListOf<Entry>()
+        var pendingName = ""
+        for (raw in m3u.lineSequence()) {
+            val line = raw.trim()
+            if (line.isBlank()) continue
+            if (line.startsWith("#")) {
+                if (line.startsWith("#EXTINF", true)) pendingName = line.substringAfter(',', "").trim()
+                continue
             }
-            .toList()
-
+            val url = when {
+                line.startsWith("http://", true) || line.startsWith("https://", true) -> line
+                line.startsWith("/") -> base + line
+                else -> "$base/$line"
+            }
+            val index = Regex("[?&](?:index|file)=(\\d+)").find(url)?.groupValues?.get(1)?.toIntOrNull()
+            val name = pendingName.ifBlank {
+                runCatching { java.net.URLDecoder.decode(url.substringBefore('?').substringAfterLast('/'), "UTF-8") }
+                    .getOrDefault("")
+            }
+            entries += Entry(url, name, index)
+            pendingName = ""
+        }
         if (entries.isEmpty()) return null
+        if (entries.size == 1) return entries.first().url
 
         if (fileIdx != null) {
-            val match = entries.firstOrNull { it.contains("index=$fileIdx") || it.contains("file=$fileIdx") }
-            if (match != null) return match
+            // Stremio fileIdx is 0-based; TorrServer's index is 1-based.
+            (entries.firstOrNull { it.index == fileIdx + 1 } ?: entries.getOrNull(fileIdx))
+                ?.let { if (isVideoFileName(it.name) || it.name.isBlank()) return it.url }
         }
+        val videos = entries.filter { isVideoFileName(it.name) }
+        val preferred = videos.filterNot { Regex("(?i)\\bsample\\b|trailer|preview").containsMatchIn(it.name) }
+        return (preferred.firstOrNull() ?: videos.firstOrNull() ?: entries.first()).url
+    }
 
-        // Otherwise pick the first entry. TorrServer generally orders best match first.
-        return entries.first()
+    private fun isVideoFileName(name: String): Boolean {
+        val ext = name.substringAfterLast('.', "").lowercase(Locale.US)
+        return ext in setOf("mkv", "mp4", "m4v", "avi", "mov", "wmv", "ts", "m2ts", "webm", "mpg", "mpeg", "flv")
     }
 
     // ========== Helpers ==========
@@ -5245,6 +5423,7 @@ class StreamRepository @Inject constructor(
 
     private fun languageDisplayName(lang: String?): String {
         val safe = lang?.takeIf { it.isNotBlank() } ?: "und"
+        if (safe == BRAZILIAN_PORTUGUESE) return "Portuguese (Brazil)"
         val locale = Locale.forLanguageTag(safe)
         val display = locale.getDisplayLanguage(Locale.ENGLISH)
         return if (display.isNullOrBlank() || display.equals(safe, ignoreCase = true)) {
@@ -5256,7 +5435,10 @@ class StreamRepository @Inject constructor(
 
     private fun normalizeLanguageCode(lang: String?): String {
         val raw = lang?.trim().orEmpty()
-        // Handle hyphenated codes like "pt-BR", "zh-CN", "en-US" → take the base language
+        // Brazilian Portuguese keeps its region: the player groups, picks and matches it apart
+        // from European Portuguese — "pt-BR", OpenSubtitles' "pob"/"pb", or a name like "Brazilian Portuguese".
+        if (com.arflix.tv.util.normalizeLanguageCode(raw) == BRAZILIAN_PORTUGUESE) return BRAZILIAN_PORTUGUESE
+        // Other hyphenated codes like "zh-CN", "en-US" → take the base language
         val lower = raw.lowercase().split("-", "_").first()
         return when (lower) {
             "eng", "english" -> "en"
@@ -5302,12 +5484,13 @@ class StreamRepository @Inject constructor(
             "tam", "tamil" -> "ta"
             "tel", "telugu" -> "te"
             "urd", "urdu" -> "ur"
-            "pob" -> "pt"  // "Portuguese (BR)" used by OpenSubtitles
             else -> if (lower.length >= 2) lower.take(2) else lower
         }
     }
 
-    suspend fun applyQualityRegexFilters(streams: List<StreamSource>): List<StreamSource> {
+    suspend fun applyQualityRegexFilters(input: List<StreamSource>): List<StreamSource> {
+        // With "P2P torrents" off, torrent sources never reach a list or auto-play.
+        val streams = if (com.arflix.tv.p2p.P2pSettings.isEnabled) input else input.filterNot { isTorrentStream(it) }
         if (streams.isEmpty()) return streams
         if (cachedQualityFilters.isEmpty) return streams
 
@@ -5404,4 +5587,17 @@ data class AddonRefreshReport(
 
 private object StreamRepositoryTypeTokens {
     val ADDON_HEALTH_TYPE: java.lang.reflect.Type = com.google.gson.reflect.TypeToken.getParameterized(Map::class.java, String::class.java, StreamRepository.AddonRuntimeHealth::class.java).type
+}
+
+/** Live torrent swarm as TorrServer sees it right now. */
+data class TorrentSwarmStats(val peers: Int, val seeds: Int, val downloadBytesPerSec: Double) {
+    /** "👥 12 peers · 5 seeds · 1.4 MB/s" */
+    fun label(): String {
+        val speed = when {
+            downloadBytesPerSec >= 1024.0 * 1024.0 -> String.format(java.util.Locale.US, "%.1f MB/s", downloadBytesPerSec / (1024.0 * 1024.0))
+            downloadBytesPerSec >= 1024.0 -> String.format(java.util.Locale.US, "%.0f KB/s", downloadBytesPerSec / 1024.0)
+            else -> "0 KB/s"
+        }
+        return "\uD83D\uDC65 $peers peers · $seeds seeds · $speed"
+    }
 }

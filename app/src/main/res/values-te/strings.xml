@@ -61,4 +61,9 @@
     <string name="add_later">తర్వాత చూడటానికి సినిమాలు మరియు షోలు జోడించండి</string>
     <string name="sources_available">సోర్స్‌లు అందుబాటులో ఉన్నాయి</string>
     <string name="ends_at">ముగుస్తుంది</string>
+    <string name="subtitle_outline_color">అంచు రంగు</string>
+    <string name="subtitle_outline_color_desc">ఉపశీర్షికల వచనం చుట్టూ ఉన్న అంచు రంగు</string>
+    <string name="settings_value_outline">అంచు</string>
+    <string name="settings_value_black">నలుపు</string>
+    <string name="settings_value_gray">బూడిద</string>
 </resources>

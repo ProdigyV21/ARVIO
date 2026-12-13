@@ -64,4 +64,9 @@
     <string name="select_category">Vybrat skupinu</string>
     <string name="channel_categories">Skupiny kanálů</string>
     <string name="channel_guide">Program stanice</string>
+    <string name="subtitle_outline_color">Barva obrysu</string>
+    <string name="subtitle_outline_color_desc">Barva obrysu kolem textu titulků</string>
+    <string name="settings_value_outline">Obrys</string>
+    <string name="settings_value_black">Černá</string>
+    <string name="settings_value_gray">Šedá</string>
 </resources>

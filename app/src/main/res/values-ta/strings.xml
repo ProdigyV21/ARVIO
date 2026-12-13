@@ -61,4 +61,9 @@
     <string name="add_later">பின்னர் பார்க்க திரைப்படங்கள் மற்றும் நிகழ்ச்சிகளைச் சேர்க்கவும்</string>
     <string name="sources_available">மூலங்கள் கிடைக்கும்</string>
     <string name="ends_at">முடிவு</string>
+    <string name="subtitle_outline_color">விளிம்பு நிறம்</string>
+    <string name="subtitle_outline_color_desc">வசன உரையைச் சுற்றியுள்ள விளிம்பின் நிறம்</string>
+    <string name="settings_value_outline">விளிம்பு</string>
+    <string name="settings_value_black">கருப்பு</string>
+    <string name="settings_value_gray">சாம்பல்</string>
 </resources>

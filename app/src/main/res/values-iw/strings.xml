@@ -205,7 +205,7 @@
     <string name="trailer_in_cards">טריילרים בכרטיסים</string>
     <string name="trailer_in_cards_desc">טלוויזיה: תצוגה מקדימה של טריילרים בכרטיס המורחב במקום באזור הראשי</string>
     <string name="netflix_home_style">מסך בית בסגנון Netflix</string>
-    <string name="netflix_home_style_desc">טלוויזיה: באנר גדול עם טריילר, כשהכרטיס הממוקד מתרחב ומציג את התיאור שלו</string>
+    <string name="netflix_home_style_desc">טלוויזיה: באנר גדול \"בשבילך\" (דפדוף עם ימינה ושמאלה), הכרטיס הממוקד מציג את התיאור שלו</string>
     <string name="home_more_info">מידע נוסף</string>
     <string name="frame_rate_desc">כבוי, חלק או תמיד</string>
     <string name="quality_filters_desc">החרגת רמות איכות במכשיר זה</string>
@@ -2073,6 +2073,7 @@
     <string name="live_subtitles">כתוביות</string>
     <string name="live_subtitles_off">כבוי</string>
     <string name="live_audio">שמע</string>
+    <string name="live_night_audio">שמע לילה (דיאלוג ברור)</string>
     <string name="watchlist_on_home">הצגת רשימת הצפייה במסך הבית</string>
     <string name="watchlist_on_home_desc">הצבת רשימת הצפייה מתחת ל\"המשך צפייה\".</string>
     <string name="list_add_to">הוספה לרשימה</string>
@@ -2190,7 +2191,7 @@
     <string name="news_load_failed">לא ניתן לטעון את %1$s</string>
     <string name="news_read_hint">לחצו OK לקריאת הכתבה המלאה</string>
     <string name="settings_desc_news">לשונית החדשות, המקורות והנושאים שלה</string>
-    <string name="settings_desc_music">לשונית המוזיקה בטלפונים ובטאבלטים, מקורות המוזיקה ומטמון השירים</string>
+    <string name="settings_desc_music">לשונית המוזיקה בטלוויזיה, בטלפונים ובטאבלטים, מקורות המוזיקה ומטמון השירים</string>
     <string name="news_topics_section">נושאים</string>
     <string name="news_topics_desc">הצגת כל הנושאים, או רק אלה שבחרתם. פידים שהוספתם בעצמכם מוצגים תמיד.</string>
     <string name="news_change_providers_hint">ניתן לשנות את המקורות בהגדרות ← חדשות</string>
@@ -2225,4 +2226,9 @@
     <string name="seek_thumbnails_desc">מציג תמונות קטנות מהסרטון בזמן דילוג. הן נוצרות במכשיר הזה ברקע במהלך הניגון ומושהות כשהניגון צריך רשת או זיכרון.</string>
     <string name="settings_label_backup_urls">כתובות גיבוי (אופציונלי, אחת בכל שורה)</string>
     <string name="live_diag_switching_server">עובר לשרת הגיבוי</string>
+    <string name="subtitle_outline_color">צבע קו מתאר</string>
+    <string name="subtitle_outline_color_desc">צבע קו המתאר סביב טקסט הכתוביות</string>
+    <string name="settings_value_outline">קו מתאר</string>
+    <string name="settings_value_black">שחור</string>
+    <string name="settings_value_gray">אפור</string>
 </resources>

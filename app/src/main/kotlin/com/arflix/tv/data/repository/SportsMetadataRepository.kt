@@ -90,7 +90,7 @@ class SportsMetadataRepository @Inject constructor(client: OkHttpClient, @Applic
         }
     }
 
-    suspend fun peek(): List<SportsEventArtwork> = withContext(Dispatchers.IO) {
+    suspend fun peek(): List<SportsEventArtwork> = withContext(Dispatchers.IO + com.arflix.tv.util.BackgroundThreadPriority) {
         diskMutex.withLock {
             if (cached.isNotEmpty()) cached else runCatching {
                 if (disk.exists() && System.currentTimeMillis() - disk.lastModified() < 86_400_000 && disk.length() <= 6_000_000)

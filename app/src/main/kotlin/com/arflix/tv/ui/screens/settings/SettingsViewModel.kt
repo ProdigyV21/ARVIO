@@ -244,6 +244,7 @@ data class SettingsUiState(
     val subtitleSize: String = "Medium",
     val subtitleColor: String = "White",
     val subtitleStyle: String = "Bold",
+    val subtitleOutlineColor: String = com.arflix.tv.ui.screens.player.SubtitleEdgeStyle.DEFAULT_OUTLINE_COLOR,
     val subtitleFont: String = SubtitleFontOption.DefaultPreference,
     val subtitleOffset: String = "Bottom",
     val subtitleStylized: Boolean = true,
@@ -253,7 +254,7 @@ data class SettingsUiState(
     val trailerAutoPlay: Boolean = true,
     val trailerSoundEnabled: Boolean = false,
     val showAddonStreamDetails: Boolean = false,
-    val trailerDelaySeconds: Int = 1,
+    val trailerDelaySeconds: Int = com.arflix.tv.ui.screens.home.DEFAULT_TRAILER_DELAY_SECONDS,
     /** 0 keeps the fixed row height; 6..10 divides the TV guide into that many rows. */
     val guideRowCount: Int = 0,
     val trailerInCards: Boolean = true,
@@ -277,6 +278,9 @@ data class SettingsUiState(
     val playbackCacheLimitGb: Int = com.arflix.tv.player.cache.PlaybackCache.DEFAULT_LIMIT_GB,
     val playbackCacheUsedBytes: Long = 0L,
     val playbackCacheMaxBytes: Long = 0L,
+    // Settings > Storage overview: null until measured; the part being cleared right now.
+    val storageUsage: StorageUsage? = null,
+    val storageClearing: StoragePart? = null,
     val showLoadingStats: Boolean = true,
     val diagnosticsSharingEnabled: Boolean = true,
     val usageStatisticsEnabled: Boolean = false,
@@ -635,6 +639,7 @@ class SettingsViewModel @Inject constructor(
     private fun subtitleColorKey() = profileManager.profileStringKey("subtitle_color")
     private fun subtitleOffsetKey() = profileManager.profileStringKey("subtitle_offset")
     private fun subtitleStyleKey() = profileManager.profileStringKey("subtitle_style")
+    private fun subtitleOutlineColorKey() = profileManager.profileStringKey("subtitle_outline_color")
     private fun subtitleFontKey() = profileManager.profileStringKey("subtitle_font")
     private fun subtitleStylizedKey() = profileManager.profileBooleanKey("subtitle_stylized")
     private fun filterSubtitlesByLanguageKey() = profileManager.profileBooleanKey("filter_subtitles_by_lang")
@@ -768,7 +773,7 @@ class SettingsViewModel @Inject constructor(
                 runCatching {
                     val cache = com.arflix.tv.player.cache.PlaybackCache
                     cache.get(context)
-                    Triple(cache.limitGb(context), cache.usedBytes(), cache.maxAllowedBytes(context))
+                    Triple(cache.limitGb(context), cache.usedBytes(context), cache.maxAllowedBytes(context))
                 }.getOrNull()
             } ?: return@launch
             _uiState.value = _uiState.value.copy(
@@ -803,6 +808,37 @@ class SettingsViewModel @Inject constructor(
                 toastType = ToastType.SUCCESS
             )
             refreshPlaybackCacheInfo()
+        }
+    }
+
+    /** Measures every part of the storage overview (Settings > Storage). */
+    fun refreshStorageUsage() {
+        viewModelScope.launch {
+            val usage = withContext(Dispatchers.IO) {
+                runCatching { AppStorageUsage.measure(context, iptvRepository) }.getOrNull()
+            } ?: return@launch
+            _uiState.value = _uiState.value.copy(storageUsage = usage)
+        }
+    }
+
+    /** Clears one part of the storage overview, then measures again. */
+    fun clearStoragePart(part: StoragePart) {
+        if (_uiState.value.storageClearing != null) return
+        _uiState.value = _uiState.value.copy(storageClearing = part)
+        viewModelScope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    runCatching { AppStorageUsage.clear(context, iptvRepository, part) }
+                }
+                _uiState.value = _uiState.value.copy(
+                    toastMessage = SettingsMessage.Res(R.string.storage_cleared, listOf(SettingsMessage.Res(part.label))),
+                    toastType = ToastType.SUCCESS
+                )
+            } finally {
+                _uiState.value = _uiState.value.copy(storageClearing = null)
+            }
+            refreshStorageUsage()
+            if (part == StoragePart.PLAYBACK_CACHE) refreshPlaybackCacheInfo()
         }
     }
 
@@ -932,7 +968,7 @@ class SettingsViewModel @Inject constructor(
             val trailerAutoPlay = prefs[trailerAutoPlayKey()] ?: true
             val trailerSoundEnabled = prefs[trailerSoundEnabledKey()] ?: false
             val showAddonStreamDetails = prefs[addonStreamDetailsKey()] ?: false
-            val trailerDelaySeconds = prefs[trailerDelayKey()]?.toIntOrNull() ?: 1
+            val trailerDelaySeconds = prefs[trailerDelayKey()]?.toIntOrNull() ?: com.arflix.tv.ui.screens.home.DEFAULT_TRAILER_DELAY_SECONDS
             val guideRowCount = prefs[guideRowCountKey()]?.toIntOrNull()
                 ?.takeIf { it in 6..10 } ?: 0
             val trailerInCards = prefs[trailerInCardsKey()] ?: true
@@ -968,6 +1004,8 @@ class SettingsViewModel @Inject constructor(
             val subtitleSize = prefs[subtitleSizeKey()] ?: "Medium"
             val subtitleColor = prefs[subtitleColorKey()] ?: "White"
             val subtitleStyle = prefs[subtitleStyleKey()] ?: "Bold"
+            val subtitleOutlineColor = prefs[subtitleOutlineColorKey()]
+                ?: com.arflix.tv.ui.screens.player.SubtitleEdgeStyle.DEFAULT_OUTLINE_COLOR
             val subtitleFont = SubtitleFontOption.fromPreference(prefs[subtitleFontKey()]).preferenceValue
             val subtitleOffset = prefs[subtitleOffsetKey()] ?: "Bottom"
             val subtitleStylized = prefs[subtitleStylizedKey()] ?: true
@@ -1078,6 +1116,7 @@ class SettingsViewModel @Inject constructor(
                 subtitleSize = subtitleSize,
                 subtitleColor = subtitleColor,
                 subtitleStyle = subtitleStyle,
+                subtitleOutlineColor = subtitleOutlineColor,
                 subtitleFont = subtitleFont,
                 subtitleOffset = subtitleOffset,
                 subtitleStylized = subtitleStylized,
@@ -2388,8 +2427,13 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun cycleSubtitleStyle() {
-        val next = when (_uiState.value.subtitleStyle) { "Bold" -> "Normal"; "Normal" -> "Background"; else -> "Bold" }
+        val next = com.arflix.tv.ui.screens.player.SubtitleEdgeStyle.nextStyle(_uiState.value.subtitleStyle)
         preferenceWriter.save(subtitleStyleKey(), next, { it.subtitleStyle }, { state, value -> state.copy(subtitleStyle = value) })
+    }
+
+    fun cycleSubtitleOutlineColor() {
+        val next = com.arflix.tv.ui.screens.player.SubtitleEdgeStyle.nextOutlineColor(_uiState.value.subtitleOutlineColor)
+        preferenceWriter.save(subtitleOutlineColorKey(), next, { it.subtitleOutlineColor }, { state, value -> state.copy(subtitleOutlineColor = value) })
     }
 
     fun cycleSubtitleFont() {
@@ -4194,7 +4238,8 @@ class SettingsViewModel @Inject constructor(
             // Check legacy m3uUrl, multi-playlist entries, and Stalker portals
             val hasPlaylists = currentConfig.playlists.any { it.m3uUrl.isNotBlank() && it.enabled }
             val hasStalker = currentConfig.stalkerPortals.any { it.portalUrl.isNotBlank() }
-            if (currentConfig.m3uUrl.isBlank() && !hasStalker && !hasPlaylists) {
+            if (currentConfig.m3uUrl.isBlank() && !hasStalker && !hasPlaylists &&
+                iptvRepository.observeAddonLiveSources().first().isEmpty()) {
                 return@launch
             }
 
@@ -4968,10 +5013,10 @@ class SettingsViewModel @Inject constructor(
             if (!force) {
                 delay(350)
             }
-            var result = cloudSyncRepository.pushToCloud(force = force)
+            var result = cloudSyncRepository.pushToCloud(force = force, skipIfUnchanged = !force)
             if (result.isFailure) {
                 delay(1200)
-                result = cloudSyncRepository.pushToCloud(force = force)
+                result = cloudSyncRepository.pushToCloud(force = force, skipIfUnchanged = !force)
             }
 
             if (!silent && result.isSuccess) {

@@ -1,5 +1,6 @@
 package com.arflix.tv.ui.screens.player.subtitles.bilingual
 
+import com.arflix.tv.ui.screens.player.SubtitleEdgeStyle
 import com.arflix.tv.ui.screens.player.SubtitleFontOption
 import kotlinx.serialization.Serializable
 import kotlin.math.roundToInt
@@ -20,6 +21,7 @@ data class LegacySubtitleAppearance(
     val style: String? = null,
     val font: String? = null,
     val stylized: Boolean? = null,
+    val outlineColor: String? = null,
 ) {
     val resolvedSizePercent: Int
         get() = (sizePercent ?: when (size?.lowercase()) {
@@ -52,6 +54,8 @@ data class LegacySubtitleAppearance(
 
     private val resolvedStyle: String get() = style?.lowercase() ?: "bold"
 
+    private val resolvedOutlineHex: String get() = SubtitleEdgeStyle.outlineHex(outlineColor)
+
     /**
      * Establish a durable anchor once. Existing bilingual JSON is authoritative, including
      * intentional choices equal to defaults; it is never guessed from value comparisons.
@@ -73,7 +77,7 @@ data class LegacySubtitleAppearance(
             result = result.copy(sizeSp = (24f * resolvedSizePercent / 100f).roundToInt())
         }
         if (color != null) result = result.copy(colorHex = resolvedColor)
-        if (style != null) result = applyStyle(result)
+        if (style != null || outlineColor != null) result = applyStyle(result)
         if (font != null) result = result.copy(font = resolvedFont)
         return result
     }
@@ -94,7 +98,9 @@ data class LegacySubtitleAppearance(
             var result = line.copy(sizeSp = (line.sizeSp * ratio).roundToInt())
             if (resolvedColor != baseline.resolvedColor) result = result.copy(colorHex = resolvedColor)
             if (resolvedFont != baseline.resolvedFont) result = result.copy(font = resolvedFont)
-            if (resolvedStyle != baseline.resolvedStyle) result = applyStyle(result)
+            if (resolvedStyle != baseline.resolvedStyle || resolvedOutlineHex != baseline.resolvedOutlineHex) {
+                result = applyStyle(result)
+            }
             return result
         }
         // subtitle_stylized controls authored Cue spans/positions in SubtitleView. The AI bus
@@ -109,9 +115,9 @@ data class LegacySubtitleAppearance(
     }
 
     private fun applyStyle(line: BilingualLineStyle): BilingualLineStyle = line.copy(
-        bold = resolvedStyle != "normal",
-        outline = if (resolvedStyle == "normal" || resolvedStyle == "background") SubtitleOutline.NONE else SubtitleOutline.THIN,
-        outlineColorHex = "#000000",
+        bold = SubtitleEdgeStyle.isBold(resolvedStyle),
+        outline = if (SubtitleEdgeStyle.hasOutline(resolvedStyle)) SubtitleOutline.THIN else SubtitleOutline.NONE,
+        outlineColorHex = resolvedOutlineHex,
         shadow = false,
         background = resolvedStyle == "background",
     )

@@ -395,6 +395,7 @@ private data class PlayerScreenArgs(
 private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewModel) {
     val playerAccent = LocalAccentColorOverride.current ?: Color.White
     val context = LocalContext.current
+    val isAudioSyncAvailable = remember(context) { isExplicitAudioSyncAvailable(context) }
     val activity = remember(context) { context.findActivity() }
     DisposableEffect(Unit) {
         val previewBlock = com.arflix.tv.ui.components.TrailerPlaybackPool.fullPlayback()
@@ -727,6 +728,22 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
         )
     }
     var currentAspectRatioMode by remember { mutableStateOf(AspectRatioMode.AUTO) }
+    var torrentPeerStats by remember { mutableStateOf<com.arflix.tv.data.repository.TorrentSwarmStats?>(null) }
+    // The selected torrent's hash, so the swarm shows while TorrServer is still
+    // fetching metadata (before a play URL exists) and on the loading screen.
+    val selectedTorrentHash = uiState.selectedStream?.let { s ->
+        s.infoHash?.trim()?.takeIf { it.length == 40 }
+            ?: Regex("(?i)btih:([a-f0-9]{40})").find(s.url.orEmpty())?.groupValues?.get(1)
+    }?.lowercase()
+    LaunchedEffect(uiState.selectedStreamUrl, selectedTorrentHash) {
+        torrentPeerStats = null
+        val url = uiState.selectedStreamUrl?.takeIf { it.contains("link=") }
+        if (url == null && selectedTorrentHash == null) return@LaunchedEffect
+        while (true) {
+            torrentPeerStats = viewModel.torrentPeerStats(url, selectedTorrentHash)
+            kotlinx.coroutines.delay(3_000L)
+        }
+    }
     val playerResizeMode = currentAspectRatioMode.resizeMode
     var subtitleMenuIndex by remember { mutableIntStateOf(0) }
     var subtitleMenuTab by remember { mutableIntStateOf(0) } // 0 = Subtitles, 1 = Audio
@@ -789,7 +806,7 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
         val primaryName = getFullLanguageName(uiState.preferredSubtitleLang)
         val secondaryName = getFullLanguageName(uiState.secondarySubtitleLang)
         val groups = uiState.subtitles.mapIndexed { idx, sub -> Pair(idx, sub) }
-            .groupBy { (_, sub) -> getFullLanguageName(sub.lang).ifBlank { sub.lang.ifBlank { "Unknown" } } }
+            .groupBy { (_, sub) -> subtitleGroupName(sub.lang) }
             .entries
             .sortedWith(compareBy(
                 { (langName, _) ->
@@ -1082,17 +1099,17 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
         recordCurrentFailure: Boolean = true,
         reason: String = context.getString(R.string.player_fail_source_didnt_start)
     ): Boolean {
-        if (!uiState.autoSourceFailover) {
+        if (!latestUiState.autoSourceFailover) {
             // Settings > Playback "Switch source automatically" is off: stay on this source
             // and let the caller show why it failed, so the user can retry or pick another.
-            sourceFailoverLog("automatic source switching is off; staying on ${uiState.selectedStream.failoverSummary()} reason=$reason")
+            sourceFailoverLog("automatic source switching is off; staying on ${latestUiState.selectedStream.failoverSummary()} reason=$reason")
             return false
         }
-        val streams = uiState.streams
+        val streams = latestUiState.streams
         return if (streams.size <= 1) {
             sourceFailoverLog(
-                "no next source after ${uiState.selectedStream.failoverSummary()} reason=$reason " +
-                    "sources=${streams.size} searching=${uiState.sourceSearchActive}"
+                "no next source after ${latestUiState.selectedStream.failoverSummary()} reason=$reason " +
+                    "sources=${streams.size} searching=${latestUiState.sourceSearchActive}"
             )
             viewModel.onFailoverAttempt(success = false)
             false
@@ -1104,14 +1121,14 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                     candidate.url?.isNotBlank() == true &&
                         viewModel.isEligibleForAutomaticPlayback(candidate) &&
                         idx !in triedStreamIndexes &&
-                        canTryFailoverSource(candidate, uiState.selectedStream, uiState.selectedStreamUrl, placeholderRequests) &&
+                        canTryFailoverSource(candidate, latestUiState.selectedStream, latestUiState.selectedStreamUrl, placeholderRequests) &&
                         (skipAddonId.isNullOrBlank() || candidate.addonId != skipAddonId) &&
                         !viewModel.isPlaybackHostTemporarilyBad(candidate)
                 } ?: -1
 
             if (nextIndex < 0) {
                 sourceFailoverLog(
-                    "no next source after ${uiState.selectedStream.failoverSummary()} reason=$reason " +
+                    "no next source after ${latestUiState.selectedStream.failoverSummary()} reason=$reason " +
                         "sources=${streams.size} tried=${triedStreamIndexes.size} " +
                         "blankUrl=${streams.count { it.url.isNullOrBlank() }} " +
                         "awaitingDownload=${streams.count(::isAwaitingDebridDownload)} " +
@@ -1123,14 +1140,14 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                 false
             } else {
                 sourceFailoverLog(
-                    "switching source reason=$reason from=${uiState.selectedStream.failoverSummary()} " +
+                    "switching source reason=$reason from=${latestUiState.selectedStream.failoverSummary()} " +
                         "to=${streams[nextIndex].failoverSummary()} index=$currentStreamIndex->$nextIndex/${streams.size}"
                 )
                 viewModel.onFailoverAttempt(success = true)
                 autoAdvanceAttempts += 1
                 playbackStartupDiag(
                     "advancing source from index=$currentStreamIndex to index=$nextIndex " +
-                        "from=${uiState.selectedStream?.addonId}/${uiState.selectedStream?.quality}/${uiState.selectedStream?.size} " +
+                        "from=${latestUiState.selectedStream?.addonId}/${latestUiState.selectedStream?.quality}/${latestUiState.selectedStream?.size} " +
                         "to=${streams[nextIndex].addonId}/${streams[nextIndex].quality}/${streams[nextIndex].size}"
                 )
                 if (recordCurrentFailure) {
@@ -1309,6 +1326,9 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
     // (video keeps playing). Each fires once per URL; cleared on new-source load.
     val safeAudioForcedUrls = remember { mutableSetOf<String>() }
     val surroundFallbackUrls = remember { mutableSetOf<String>() }
+    // Sources moved off software TrueHD (SoftwareTrueHdGuard) — once per URL, so a user who then
+    // picks TrueHD again from the audio menu keeps it.
+    val trueHdAvoidedUrls = remember { mutableSetOf<String>() }
     val audioDisabledForcedUrls = remember { mutableSetOf<String>() }
     fun dvStripEnabledNow(): Boolean =
         latestUiState.dolbyVisionCompatEnabled ||
@@ -1512,6 +1532,7 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
             .build().apply {
                 addAnalyticsListener(compatibility)
                 addListener(compatibility)
+                com.arflix.tv.util.PlaybackReviewCredit.attach(this, context)
                 // Ensure volume is at maximum
                 volume = 1.0f
                 setVideoFrameMetadataListener { presentationTimeUs, _, format, _ ->
@@ -1519,6 +1540,57 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                     playbackFrameRate.onFrame(presentationTimeUs, format.frameRate)
                 }
                 addAnalyticsListener(object : androidx.media3.exoplayer.analytics.AnalyticsListener {
+                    // Running audio decoder + its input, to catch FFmpeg decoding TrueHD on 32-bit ARM.
+                    // The two events arrive in either order (first init vs. later re-init).
+                    private var audioDecoderName: String? = null
+                    private var audioInputFormat: androidx.media3.common.Format? = null
+
+                    override fun onAudioDecoderInitialized(
+                        eventTime: androidx.media3.exoplayer.analytics.AnalyticsListener.EventTime,
+                        decoderName: String,
+                        initializedTimestampMs: Long,
+                        initializationDurationMs: Long,
+                    ) {
+                        audioDecoderName = decoderName
+                        avoidSoftwareTrueHd()
+                    }
+
+                    override fun onAudioDecoderReleased(
+                        eventTime: androidx.media3.exoplayer.analytics.AnalyticsListener.EventTime,
+                        decoderName: String,
+                    ) {
+                        if (audioDecoderName == decoderName) audioDecoderName = null
+                    }
+
+                    override fun onAudioInputFormatChanged(
+                        eventTime: androidx.media3.exoplayer.analytics.AnalyticsListener.EventTime,
+                        format: androidx.media3.common.Format,
+                        decoderReuseEvaluation: androidx.media3.exoplayer.DecoderReuseEvaluation?,
+                    ) {
+                        audioInputFormat = format
+                        avoidSoftwareTrueHd()
+                    }
+
+                    private fun avoidSoftwareTrueHd() {
+                        val guard = com.arflix.tv.ui.screens.player.engine.exoplayer.SoftwareTrueHdGuard
+                        val trueHd = audioInputFormat
+                        if (playerReleasedAtomic.get() || trueHd == null ||
+                            !guard.isAtRisk(audioDecoderName, trueHd)
+                        ) return
+                        val source = latestUiState.selectedStreamUrl.orEmpty()
+                        if (source.isBlank() || !trueHdAvoidedUrls.add(source)) return
+                        val player = this@apply
+                        val alternate = guard.dolbyAlternative(trueHd, player.currentTracks)
+                        if (alternate == null) {
+                            playbackStartupDiag("software TrueHD on 32-bit ARM: no Dolby Digital track to switch to")
+                            return
+                        }
+                        compatibility.onRecovery(PlaybackCompatibility.Recovery.TRUEHD_TRACK)
+                        playbackStartupDiag("software TrueHD on 32-bit ARM: switched to Dolby Digital track")
+                        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+                            .setOverrideForType(alternate).build()
+                    }
+
                     override fun onVideoInputFormatChanged(
                         eventTime: androidx.media3.exoplayer.analytics.AnalyticsListener.EventTime,
                         format: androidx.media3.common.Format,
@@ -1700,13 +1772,21 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                                     "timed out" in timeoutMessage ||
                                     "sockettimeout" in timeoutMessage ||
                                     "etimedout" in timeoutMessage
-                            val isTransientStartupReadError =
+                            // "Unrecognized input format" on the first open is the file itself (a web
+                            // page, an info row, a wrong container), not a slow link: retrying and
+                            // re-fetching the same source cost ~45 s before failover. Only worth it
+                            // when there is nothing else to switch to.
+                            val unrecognizedWithAlternatives =
+                                error.errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED &&
+                                    latestUiState.streams.size > 1
+                            val isTransientStartupReadError = !unrecognizedWithAlternatives && (
                                 error.errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED ||
                                     error.errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED ||
                                     error.errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_IO_UNSPECIFIED ||
                                     error.errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED ||
                                     error.errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS ||
                                     isTimeoutError
+                                )
 
                             // For heavy sources, retry same source first instead of failing immediately.
                             if (!hasPlaybackStarted && heavy && isTimeoutError && startupSameSourceRetryCount < heavyStartupMaxRetries) {
@@ -2962,7 +3042,9 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
 
             val isNewStartupSource = startupUrlLock != url
             if (isNewStartupSource) {
-                val hadSurroundFallback = startupUrlLock?.let(surroundFallbackUrls::contains) == true
+                val hadSurroundFallback = startupUrlLock?.let {
+                    it in surroundFallbackUrls || it in trueHdAvoidedUrls
+                } == true
                 startupUrlLock = url
                 startupRecoverAttempted = false
                 startupHardFailureReported = false
@@ -3924,8 +4006,11 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
         } else {
             uiState.volumeBoostDb * 100
         }
-        val enhancer: android.media.audiofx.LoudnessEnhancer? =
-            if (targetGainMb > 0 && sessionId != C.AUDIO_SESSION_ID_UNSET) {
+        val enhancer: android.media.audiofx.AudioEffect? =
+            if (uiState.audioNormalization && sessionId != C.AUDIO_SESSION_ID_UNSET) {
+                // Leveling compresses loud peaks and lifts quiet dialogue (night audio).
+                com.arflix.tv.util.NightAudio.attach(sessionId, uiState.volumeBoostDb)
+            } else if (targetGainMb > 0 && sessionId != C.AUDIO_SESSION_ID_UNSET) {
                 try {
                     android.media.audiofx.LoudnessEnhancer(sessionId).apply {
                         setTargetGain(targetGainMb)
@@ -4043,6 +4128,7 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
     val subtitleSizePref = uiState.subtitleSize
     val subtitleColorPref = uiState.subtitleColor
     val subtitleStylePref = uiState.subtitleStyle
+    val subtitleOutlinePref = uiState.subtitleOutlineColor
     val subtitleFontPref = uiState.subtitleFont
     val subtitleStylizedPref = uiState.subtitleStylized
     val subtitleOffsetPref = uiState.subtitleOffset
@@ -4306,12 +4392,13 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                                     }
                                     else -> {
                                         val group = subtitleGroups.getOrNull(subtitleLangIndex - 1)
-                                        val matchGroup = latestUiState.matchLanguageName.isNotBlank() &&
-                                            group?.first?.equals(latestUiState.matchLanguageName, ignoreCase = true) == true
-                                        val aiGroup = latestUiState.isAiAvailable &&
-                                            latestUiState.aiTargetLanguageName.isNotBlank() &&
-                                            group?.first?.equals(latestUiState.aiTargetLanguageName, ignoreCase = true) == true
-                                        val headerCount = (if (matchGroup) 1 else 0) + (if (aiGroup) 1 else 0)
+                                        val headerCount = group?.first?.let { groupName ->
+                                            tvSubtitleGroupHeadersFor(
+                                                groupName = groupName,
+                                                uiState = latestUiState,
+                                                isAudioSyncAvailable = isAudioSyncAvailable,
+                                            ).headerCount
+                                        } ?: 0
                                         val trackCount = (group?.second?.size ?: 0) + headerCount
                                         if (subtitleTrackIndex < trackCount - 1) subtitleTrackIndex++
                                     }
@@ -4338,7 +4425,11 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                                     }
                                     subtitleMenuTab == 0 && subtitleLangIndex > 0 -> {
                                         subtitlePanelFocus = 1
-                                        subtitleTrackIndex = 0
+                                        subtitleTrackIndex = enterTvSubtitleTrackIndex(
+                                            group = subtitleGroups.getOrNull(subtitleLangIndex - 1),
+                                            uiState = latestUiState,
+                                            isAudioSyncAvailable = isAudioSyncAvailable,
+                                        )
                                     }
                                     subtitleMenuTab == 0 && subtitleLangIndex == 0 -> {
                                         subtitleMenuTab = 1
@@ -4373,23 +4464,37 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                                     } else {
                                         // Enter track panel for the selected language
                                         subtitlePanelFocus = 1
-                                        subtitleTrackIndex = 0
+                                        subtitleTrackIndex = enterTvSubtitleTrackIndex(
+                                            group = subtitleGroups.getOrNull(subtitleLangIndex - 1),
+                                            uiState = latestUiState,
+                                            isAudioSyncAvailable = isAudioSyncAvailable,
+                                        )
                                     }
                                 } else {
                                     val group = subtitleGroups.getOrNull(subtitleLangIndex - 1)
-                                    val matchGroup = latestUiState.matchLanguageName.isNotBlank() &&
-                                        group?.first?.equals(latestUiState.matchLanguageName, ignoreCase = true) == true
-                                    val aiGroup = latestUiState.isAiAvailable &&
-                                        latestUiState.aiTargetLanguageName.isNotBlank() &&
-                                        group?.first?.equals(latestUiState.aiTargetLanguageName, ignoreCase = true) == true
-                                    // Target-language group headers: Find Best Match first (AI-independent),
-                                    // then the AI translate entry when AI is available, then the subs.
-                                    val aiHeaderIdx = if (matchGroup) 1 else 0
-                                    val headerCount = aiHeaderIdx + (if (aiGroup) 1 else 0)
-                                    val realIdx = subtitleTrackIndex - headerCount
-                                    if (matchGroup && subtitleTrackIndex == 0) {
+                                    val headers = group?.first?.let { groupName ->
+                                        tvSubtitleGroupHeadersFor(
+                                            groupName = groupName,
+                                            uiState = latestUiState,
+                                            isAudioSyncAvailable = isAudioSyncAvailable,
+                                        )
+                                    } ?: TvSubtitleGroupHeaders(
+                                        matchGroup = false,
+                                        syncAudioGroup = false,
+                                        aiGroup = false,
+                                    )
+                                    // Target-language / selected-track headers: Find Best Match,
+                                    // Sync to Audio, AI Translate, then the tracks.
+                                    val realIdx = subtitleTrackIndex - headers.headerCount
+                                    if (headers.matchGroup && subtitleTrackIndex == 0) {
                                         viewModel.runFindBestMatch()
-                                    } else if (aiGroup && subtitleTrackIndex == aiHeaderIdx) {
+                                    } else if (headers.syncAudioGroup && subtitleTrackIndex == headers.syncAudioHeaderIdx) {
+                                        if (viewModel.uiState.value.isSubtitleAudioSyncRequested) {
+                                            viewModel.stopSubtitleAudioSync()
+                                        } else {
+                                            viewModel.syncCurrentSubtitleToAudio()
+                                        }
+                                    } else if (headers.aiGroup && subtitleTrackIndex == headers.aiHeaderIdx) {
                                         if (!latestUiState.isAiTranslating) viewModel.activateAiTranslation()
                                     } else {
                                         group?.second?.getOrNull(realIdx)?.second
@@ -4548,6 +4653,7 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                                 fontPreference = subtitleFontPref,
                                 preserveEmbeddedStyles = subtitleStylizedPref,
                                 inPictureInPicture = isInPipMode,
+                                outlineColorPreference = subtitleOutlinePref,
                             )
                         }
                     }
@@ -4568,6 +4674,7 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                             fontPreference = subtitleFontPref,
                             preserveEmbeddedStyles = subtitleStylizedPref,
                             inPictureInPicture = isInPipMode,
+                            outlineColorPreference = subtitleOutlinePref,
                         )
                         // "Find best match" without AI showing selects the built-in reference
                         // track under the hood to read its timing — hide its raw (e.g. English)
@@ -4618,6 +4725,7 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                     style = subtitleStylePref,
                     font = subtitleFontPref,
                     stylized = subtitleStylizedPref,
+                    outlineColor = subtitleOutlinePref,
                 ),
             )
         }
@@ -4630,7 +4738,8 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
             showSourceMenu = showSourceMenu,
             onExitPlayer = onExitPlayer,
             startupPhase = startupPhase,
-            switchNotice = switchNotice
+            switchNotice = switchNotice,
+            swarmLabel = torrentPeerStats?.label()
         )
 
         // Buffering indicator - only show after playback has started (mid-stream buffering)
@@ -4641,6 +4750,17 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                 contentAlignment = Alignment.Center
             ) {
                 PulsingLogo(logoUrl = uiState.logoUrl, title = uiState.title)
+                torrentPeerStats?.let { stats ->
+                    Text(
+                        text = stats.label(),
+                        color = Color.White.copy(alpha = 0.85f),
+                        fontSize = 16.sp,
+                        maxLines = 1,
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(bottom = 72.dp)
+                    )
+                }
             }
         }
 
@@ -4943,6 +5063,13 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                 onFindBestMatch = {
                     viewModel.runFindBestMatch()
                 },
+                onSyncSubtitleToAudio = {
+                    if (viewModel.uiState.value.isSubtitleAudioSyncRequested) {
+                        viewModel.stopSubtitleAudioSync()
+                    } else {
+                        viewModel.syncCurrentSubtitleToAudio()
+                    }
+                },
                 onActivateAiTranslation = {
                     viewModel.activateAiTranslation()
                 },
@@ -5226,11 +5353,14 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                                         subtitleLangIndex = if (idx >= 0) idx + 1 else 0
                                         subtitleTrackIndex = 0
                                     } else {
-                                        val langName = getFullLanguageName(selected.lang)
+                                        val langName = subtitleGroupName(selected.lang)
                                         val idx = subtitleGroups.indexOfFirst { (name, _) -> name.equals(langName, ignoreCase = true) }
                                         subtitleLangIndex = if (idx >= 0) idx + 1 else 0
-                                        subtitleTrackIndex = subtitleGroups.getOrNull(subtitleLangIndex - 1)?.second
-                                            ?.indexOfFirst { (_, sub) -> isSameSubtitleTrack(selected, sub.id) }?.coerceAtLeast(0) ?: 0
+                                        subtitleTrackIndex = enterTvSubtitleTrackIndex(
+                                            group = subtitleGroups.getOrNull(subtitleLangIndex - 1),
+                                            uiState = latestUiState,
+                                            isAudioSyncAvailable = isAudioSyncAvailable,
+                                        )
                                     }
                                     showSubtitleMenu = true
                                     // Move focus to container so all D-pad keys go to the menu handler
@@ -5340,6 +5470,17 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                                     }
                                 },
                                 onDownKey = { trackbarFocusRequester.requestFocus() })
+
+                            // Live torrent swarm: peers and seeders TorrServer is connected to right now.
+                            torrentPeerStats?.let { stats ->
+                                Spacer(modifier = Modifier.width(gap))
+                                Text(
+                                    text = stats.label(),
+                                    color = Color.White.copy(alpha = 0.85f),
+                                    fontSize = 14.sp,
+                                    maxLines = 1
+                                )
+                            }
 
                             if (args.mediaType == MediaType.TV) {
                                 Spacer(modifier = Modifier.width(gap))
@@ -5621,9 +5762,18 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                     },
                     isLiveAudioTranslating = uiState.isLiveAudioTranslating,
                     isFindingBestMatch = uiState.isFindingBestMatch,
+                    isSubtitleAudioSyncRequested = uiState.isSubtitleAudioSyncRequested,
+                    isAudioSyncAvailable = isAudioSyncAvailable,
                     onToggleAi = { viewModel.activateAiTranslation() },
                     onToggleLiveAudio = { viewModel.toggleLiveAudioTranslation() },
                     onFindBestMatch = { viewModel.runFindBestMatch() },
+                    onSyncSubtitleToAudio = {
+                        if (viewModel.uiState.value.isSubtitleAudioSyncRequested) {
+                            viewModel.stopSubtitleAudioSync()
+                        } else {
+                            viewModel.syncCurrentSubtitleToAudio()
+                        }
+                    },
                     onClose = {
                         showSubtitleMenu = false
                         showControls = true
@@ -5939,7 +6089,8 @@ internal fun PlayerLoadingOverlay(
     showSourceMenu: Boolean,
     onExitPlayer: () -> Unit,
     startupPhase: Int? = null,
-    switchNotice: String? = null
+    switchNotice: String? = null,
+    swarmLabel: String? = null
 ) {
     if (!isInPipMode && !showSourceMenu && uiState.error == null &&
         (uiState.isLoading || uiState.selectedStreamUrl == null || !hasPlaybackStarted)
@@ -6029,6 +6180,19 @@ internal fun PlayerLoadingOverlay(
                         }
                     ?: uiState.streamLoadPhase?.localizedText()
             )
+
+            // Live torrent swarm while a P2P source starts ("👥 12 peers · 5 seeds · 1.4 MB/s").
+            swarmLabel?.let { label ->
+                Text(
+                    text = label,
+                    color = Color.White.copy(alpha = 0.85f),
+                    fontSize = 16.sp,
+                    maxLines = 1,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = 72.dp)
+                )
+            }
         }
     }
 }
@@ -6227,7 +6391,7 @@ private fun ErrorButton(
     onClick: () -> Unit
 ) {
     val btnAccent = LocalAccentColorOverride.current ?: Color.White
-    val scale by animateFloatAsState(if (isFocused) 1.05f else 1f, label = "scale")
+    val scale by com.arflix.tv.ui.theme.animateFocusScale(isFocused, com.arflix.tv.ui.theme.Motion.FocusScale.BUTTON, label = "scale")
 
     Box(
         modifier = Modifier
@@ -6591,6 +6755,103 @@ private fun handleSubtitleMenuKey(
     }
 }
 
+internal fun subtitleGroupName(lang: String): String =
+    getFullLanguageName(lang).ifBlank { lang.ifBlank { "Unknown" } }
+
+internal data class TvSubtitleGroupHeaders(
+    val matchGroup: Boolean,
+    val syncAudioGroup: Boolean,
+    val aiGroup: Boolean,
+) {
+    val syncAudioHeaderIdx: Int get() = if (matchGroup) 1 else 0
+    val aiHeaderIdx: Int get() = syncAudioHeaderIdx + (if (syncAudioGroup) 1 else 0)
+    val headerCount: Int get() = aiHeaderIdx + (if (aiGroup) 1 else 0)
+}
+
+internal fun tvSubtitleGroupHeaders(
+    groupName: String,
+    matchLanguageName: String,
+    aiTargetLanguageName: String,
+    isAiAvailable: Boolean,
+    selectedSubtitle: Subtitle?,
+    selectedSubtitleGroupName: String,
+    isAudioSyncAvailable: Boolean,
+    isFindingBestMatch: Boolean = false,
+    isAiTranslating: Boolean = false,
+    isLiveAudioTranslating: Boolean = false,
+): TvSubtitleGroupHeaders {
+    val matchGroup = matchLanguageName.isNotBlank() &&
+        groupName.equals(matchLanguageName, ignoreCase = true)
+    val syncAudioGroup = canShowExplicitAudioSyncAction(
+        isAudioSyncAvailable = isAudioSyncAvailable,
+        isFindingBestMatch = isFindingBestMatch,
+        isAiTranslating = isAiTranslating,
+        isLiveAudioTranslating = isLiveAudioTranslating,
+        selectedSubtitle = selectedSubtitle,
+    ) && selectedSubtitleGroupName.isNotBlank() &&
+        groupName.equals(selectedSubtitleGroupName, ignoreCase = true)
+    val aiGroup = isAiAvailable && aiTargetLanguageName.isNotBlank() &&
+        groupName.equals(aiTargetLanguageName, ignoreCase = true)
+    return TvSubtitleGroupHeaders(
+        matchGroup = matchGroup,
+        syncAudioGroup = syncAudioGroup,
+        aiGroup = aiGroup,
+    )
+}
+
+private fun tvSubtitleGroupHeadersFor(
+    groupName: String,
+    uiState: PlayerUiState,
+    isAudioSyncAvailable: Boolean,
+): TvSubtitleGroupHeaders {
+    val selectedSub = uiState.selectedSubtitle
+    val selectedSubGroup = selectedSub?.let { subtitleGroupName(it.lang) }.orEmpty()
+    return tvSubtitleGroupHeaders(
+        groupName = groupName,
+        matchLanguageName = uiState.matchLanguageName,
+        aiTargetLanguageName = uiState.aiTargetLanguageName,
+        isAiAvailable = uiState.isAiAvailable,
+        selectedSubtitle = selectedSub,
+        selectedSubtitleGroupName = selectedSubGroup,
+        isAudioSyncAvailable = isAudioSyncAvailable,
+        isFindingBestMatch = uiState.isFindingBestMatch,
+        isAiTranslating = uiState.isAiTranslating,
+        isLiveAudioTranslating = uiState.isLiveAudioTranslating,
+    )
+}
+
+internal fun initialTvSubtitleTrackIndex(
+    groupSubtitles: List<Pair<Int, Subtitle>>,
+    selectedSubtitle: Subtitle?,
+    headers: TvSubtitleGroupHeaders,
+    isAiTranslating: Boolean = false,
+    isLiveAudioTranslating: Boolean = false,
+): Int {
+    if (selectedSubtitle == null || isAiTranslating || isLiveAudioTranslating) return 0
+    val rawIdx = groupSubtitles.indexOfFirst { (_, sub) -> isSameSubtitleTrack(selectedSubtitle, sub.id) }
+    return if (rawIdx >= 0) rawIdx + headers.headerCount else 0
+}
+
+private fun enterTvSubtitleTrackIndex(
+    group: Pair<String, List<Pair<Int, Subtitle>>>?,
+    uiState: PlayerUiState,
+    isAudioSyncAvailable: Boolean,
+): Int {
+    if (group == null) return 0
+    val headers = tvSubtitleGroupHeadersFor(
+        groupName = group.first,
+        uiState = uiState,
+        isAudioSyncAvailable = isAudioSyncAvailable,
+    )
+    return initialTvSubtitleTrackIndex(
+        groupSubtitles = group.second,
+        selectedSubtitle = uiState.selectedSubtitle,
+        headers = headers,
+        isAiTranslating = uiState.isAiTranslating,
+        isLiveAudioTranslating = uiState.isLiveAudioTranslating,
+    )
+}
+
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 private fun SubtitleMenu(
@@ -6602,6 +6863,8 @@ private fun SubtitleMenu(
     matchLanguageName: String = "",
     isLiveAudioTranslating: Boolean = false,
     isFindingBestMatch: Boolean = false,
+    isSubtitleAudioSyncRequested: Boolean = false,
+    isAudioSyncAvailable: Boolean = false,
     // Auto-match timing correction on the selected track, shown as "· fixed +1.0s" on its row.
     autoSync: SubtitleAutoSync? = null,
     audioTracks: List<AudioTrackInfo>,
@@ -6619,6 +6882,7 @@ private fun SubtitleMenu(
     onToggleAi: () -> Unit = {},
     onToggleLiveAudio: () -> Unit = {},
     onFindBestMatch: () -> Unit = {},
+    onSyncSubtitleToAudio: () -> Unit = {},
     onClose: () -> Unit
 ) {
     val isMobile = LocalDeviceType.current.isTouchDevice()
@@ -6754,12 +7018,27 @@ private fun SubtitleMenu(
                                 }
                             } else {
                                 val isLiveAudioGroup = selectedGroup.first == "Live Audio"
-                                val isMatchGroup = matchLanguageName.isNotBlank() &&
-                                    selectedGroup.first.equals(matchLanguageName, ignoreCase = true)
-                                val isAiGroup = isAiAvailable && aiTargetLanguageName.isNotBlank() &&
-                                    selectedGroup.first.equals(aiTargetLanguageName, ignoreCase = true)
-                                val aiHeaderIdx = if (isMatchGroup) 1 else 0
-                                val headerCount = aiHeaderIdx + (if (isAiGroup) 1 else 0)
+                                val selectedSubGroup = selectedSubtitle?.let {
+                                    subtitleGroupName(it.lang)
+                                }.orEmpty()
+                                val headers = tvSubtitleGroupHeaders(
+                                    groupName = selectedGroup.first,
+                                    matchLanguageName = matchLanguageName,
+                                    aiTargetLanguageName = aiTargetLanguageName,
+                                    isAiAvailable = isAiAvailable,
+                                    selectedSubtitle = selectedSubtitle,
+                                    selectedSubtitleGroupName = selectedSubGroup,
+                                    isAudioSyncAvailable = isAudioSyncAvailable,
+                                    isFindingBestMatch = isFindingBestMatch,
+                                    isAiTranslating = isAiTranslating,
+                                    isLiveAudioTranslating = isLiveAudioTranslating,
+                                )
+                                val isMatchGroup = headers.matchGroup
+                                val isSyncAudioGroup = headers.syncAudioGroup
+                                val isAiGroup = headers.aiGroup
+                                val syncAudioHeaderIdx = headers.syncAudioHeaderIdx
+                                val aiHeaderIdx = headers.aiHeaderIdx
+                                val headerCount = headers.headerCount
                                 LazyColumn(
                                     state = trackListState,
                                     modifier = Modifier
@@ -6781,6 +7060,21 @@ private fun SubtitleMenu(
                                                 subtitleDetail = stringResource(R.string.player_subtitle_best_match_hint),
                                                 isSelected = isFindingBestMatch,
                                                 isFocused = subtitlePanelFocus == 1 && subtitleTrackIndex == 0,
+                                                onClick = { /* D-pad only */ }
+                                            )
+                                        }
+                                    }
+                                    if (isSyncAudioGroup) {
+                                        item {
+                                            TrackMenuItem(
+                                                label = stringResource(
+                                                    if (isSubtitleAudioSyncRequested) R.string.player_audio_sync_stop
+                                                    else R.string.player_audio_sync_action
+                                                ),
+                                                subtitle = stringResource(R.string.auto),
+                                                subtitleDetail = stringResource(R.string.player_audio_sync_action_hint),
+                                                isSelected = isSubtitleAudioSyncRequested,
+                                                isFocused = subtitlePanelFocus == 1 && subtitleTrackIndex == syncAudioHeaderIdx,
                                                 onClick = { /* D-pad only */ }
                                             )
                                         }
@@ -7056,10 +7350,24 @@ private fun SubtitleMenu(
                         // Grouped by language
                         subtitleGroups.forEach { (langName, indexedSubs) ->
                             val isLiveAudioGroup = langName == "Live Audio"
-                            val isMatchGroup = matchLanguageName.isNotBlank() &&
-                                langName.equals(matchLanguageName, ignoreCase = true)
-                            val isAiGroup = isAiAvailable && aiTargetLanguageName.isNotBlank() &&
-                                langName.equals(aiTargetLanguageName, ignoreCase = true)
+                            val selectedSubGroup = selectedSubtitle?.let {
+                                subtitleGroupName(it.lang)
+                            }.orEmpty()
+                            val headers = tvSubtitleGroupHeaders(
+                                groupName = langName,
+                                matchLanguageName = matchLanguageName,
+                                aiTargetLanguageName = aiTargetLanguageName,
+                                isAiAvailable = isAiAvailable,
+                                selectedSubtitle = selectedSubtitle,
+                                selectedSubtitleGroupName = selectedSubGroup,
+                                isAudioSyncAvailable = isAudioSyncAvailable,
+                                isFindingBestMatch = isFindingBestMatch,
+                                isAiTranslating = isAiTranslating,
+                                isLiveAudioTranslating = isLiveAudioTranslating,
+                            )
+                            val isMatchGroup = headers.matchGroup
+                            val isSyncAudioGroup = headers.syncAudioGroup
+                            val isAiGroup = headers.aiGroup
                             item(key = "mobile_header_$langName") {
                                 Text(
                                     text = langName.uppercase(),
@@ -7101,6 +7409,26 @@ private fun SubtitleMenu(
                                         description = stringResource(R.string.auto),
                                         isSelected = isFindingBestMatch,
                                         onClick = { onFindBestMatch(); onClose() }
+                                    )
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 8.dp)
+                                            .height(1.dp)
+                                            .background(Color.White.copy(alpha = 0.06f))
+                                    )
+                                }
+                            }
+                            if (isSyncAudioGroup) {
+                                item(key = "mobile_sync_to_audio_item") {
+                                    MobileTrackItem(
+                                        name = stringResource(
+                                            if (isSubtitleAudioSyncRequested) R.string.player_audio_sync_stop
+                                            else R.string.player_audio_sync_action
+                                        ),
+                                        description = stringResource(R.string.auto),
+                                        isSelected = isSubtitleAudioSyncRequested,
+                                        onClick = { onSyncSubtitleToAudio(); onClose() }
                                     )
                                     Box(
                                         modifier = Modifier
@@ -7760,7 +8088,9 @@ private fun playbackErrorMessageFor(
     error: androidx.media3.common.PlaybackException,
     hasPlaybackStarted: Boolean
 ): PlayerMessage {
-    val reason = PlayerMessage.Res(
+    // The Usenet server's reason is already a full sentence; don't wrap it in "... during startup".
+    usenetFailureReason(error)?.let { return it }
+    val reason: PlayerMessage = PlayerMessage.Res(
         when (error.errorCode) {
             androidx.media3.common.PlaybackException.ERROR_CODE_DECODER_INIT_FAILED,
             androidx.media3.common.PlaybackException.ERROR_CODE_DECODER_QUERY_FAILED,
@@ -7792,6 +8122,28 @@ private fun playbackErrorMessageFor(
         },
         listOf(reason)
     )
+}
+
+/**
+ * The app's own Usenet stream server answers a failed start with the reason as text ("password
+ * protected", "articles are gone from your provider"); show that instead of a generic HTTP error.
+ */
+private fun usenetFailureReason(error: androidx.media3.common.PlaybackException): PlayerMessage? {
+    var cause: Throwable? = error
+    while (cause != null) {
+        if (cause is androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException) {
+            val uri = cause.dataSpec.uri
+            if (uri.host == "127.0.0.1" && uri.path.orEmpty().startsWith("/usenet/")) {
+                val text = cause.responseBody.toString(Charsets.UTF_8).trim().take(200)
+                if (text.isEmpty()) return null
+                val sentence = text.trimEnd('.').replaceFirstChar { it.uppercase() }
+                return PlayerMessage.Raw("Usenet: $sentence. Pick another release.")
+            }
+            return null
+        }
+        cause = cause.cause
+    }
+    return null
 }
 
 /**
@@ -7888,6 +8240,7 @@ private fun isLikelyHlsPlaybackUrl(url: String, stream: StreamSource?): Boolean 
     ) {
         return true
     }
+    if (streamHintsDeclareHls(url, stream)) return true
 
     val uri = runCatching { Uri.parse(url) }.getOrNull() ?: return false
     val host = uri.host.orEmpty().lowercase()

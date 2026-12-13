@@ -60,6 +60,29 @@ val includeX86Abis = providers.gradleProperty("includeX86Abis")
     .orNull
     ?.toBooleanStrictOrNull() == true
 
+// Robolectric normally downloads its Android jars from Maven Central while the tests run, with
+// no retry: a single 429/5xx there failed whole test classes on CI (MusicPlaybackErrorTest, 7 Dec).
+// Gradle fetches them instead (retried, and kept in the cached Gradle home), and the tests run
+// Robolectric offline against that copy. Add a line here when a test asks for a new SDK level.
+// One configuration per jar: these are versions of the same module, and in a single
+// configuration Gradle's conflict resolution keeps only the newest (only sdk 33 arrived).
+val robolectricAndroidAll: List<Configuration> = listOf(
+    "9-robolectric-4913185-2-i4",   // sdk 28
+    "11-robolectric-6757853-i4",    // sdk 30
+    "12-robolectric-7732740-i4",    // sdk 31
+    "13-robolectric-9030017-i4",    // sdk 33
+    "14-robolectric-10818077-i4",   // sdk 34 (tests without an sdk in @Config)
+).map { version ->
+    configurations.create("robolectricAndroidAll${version.substringBefore('-')}") { isTransitive = false }.also {
+        dependencies.add(it.name, "org.robolectric:android-all-instrumented:$version")
+    }
+}
+val robolectricJarsDir = layout.buildDirectory.dir("robolectric-jars")
+val syncRobolectricJars = tasks.register<Sync>("syncRobolectricJars") {
+    robolectricAndroidAll.forEach { from(it) }
+    into(robolectricJarsDir)
+}
+
 android {
     namespace = "com.arflix.tv"
     compileSdk = 36
@@ -160,6 +183,8 @@ android {
             buildConfigField("Boolean", "AUDIO_SYNC_AVAILABLE", "true")
             buildConfigField("Boolean", "YOUTUBE_SEARCH_AVAILABLE", "true")
             buildConfigField("Boolean", "RECORDING_FOREGROUND_SERVICE", "true")
+            // Sideload keeps the original keep-everything R8 rules; Play optimizes app code.
+            proguardFile("proguard-sideload-keep.pro")
         }
     }
 
@@ -266,6 +291,9 @@ android {
                 // tight for that: CI intermittently died with an OutOfMemoryError in
                 // ShadowArscApkAssets (FrameRateUtilsTest) while every other test passed.
                 test.maxHeapSize = "2g"
+                test.dependsOn(syncRobolectricJars)
+                test.systemProperty("robolectric.offline", "true")
+                test.systemProperty("robolectric.dependency.dir", robolectricJarsDir.get().asFile.absolutePath)
             }
         }
     }
@@ -490,6 +518,9 @@ ksp {
     implementation("androidx.credentials:credentials:1.3.0")
     implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
     implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
+
+    // Google Play In-App Review (Play build only; the APK build has a no-op InAppReview).
+    add("playImplementation", "com.google.android.play:review:2.0.2")
 
     // WorkManager for background sync
     implementation("androidx.work:work-runtime-ktx:2.9.0")

@@ -240,7 +240,15 @@ fun ChannelRow(
         }
 
         // ─ logo ──────────────────────────────────────────────
-        ChannelLogo(channel = channel, size = 24.dp)
+        // Wide logo box with hardly any inset: most channel logos are wide, and a 24 dp
+        // square with padding drew them at about 16 dp.
+        val logoHeight = (rowHeight - 6.dp).coerceIn(24.dp, 34.dp)
+        ChannelLogo(
+            channel = channel,
+            size = logoHeight,
+            modifier = Modifier.size(logoHeight * 1.4f, logoHeight),
+            contentPadding = 1.dp,
+        )
 
         Spacer(Modifier.width(6.dp))
 

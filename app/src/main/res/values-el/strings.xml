@@ -72,4 +72,9 @@
     <string name="phone_input_page_sent">Στάλθηκε ✓ — πάτα OK στην τηλεόραση.</string>
     <string name="phone_input_page_not_sent">Δεν στάλθηκε</string>
     <string name="phone_input_page_expired">Ο κωδικός έληξε — σκάναρε ξανά το QR στην τηλεόραση.</string>
+    <string name="subtitle_outline_color">Χρώμα περιγράμματος</string>
+    <string name="subtitle_outline_color_desc">Χρώμα του περιγράμματος γύρω από το κείμενο των υποτίτλων</string>
+    <string name="settings_value_outline">Περίγραμμα</string>
+    <string name="settings_value_black">Μαύρο</string>
+    <string name="settings_value_gray">Γκρι</string>
 </resources>

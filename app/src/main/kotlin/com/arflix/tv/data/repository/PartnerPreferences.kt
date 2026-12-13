@@ -55,7 +55,7 @@ internal object PartnerPreferencePolicy {
         listOf("netflix_home_style", "watchlist_on_home", "card_layout_mode", "show_budget_on_home",
             "show_episode_ratings", "iptv_favorites_on_home", "spoiler_blur", "clock_format", "accent_color",
             "oled_black_background", "smooth_scrolling", "guide_row_count").any { key.endsWith(it) } -> permissions.editAppearance
-        listOf("auto_play", "trailer_", "subtitle_size", "subtitle_color", "subtitle_style", "subtitle_font",
+        listOf("auto_play", "trailer_", "subtitle_size", "subtitle_color", "subtitle_style", "subtitle_outline_color", "subtitle_font",
             "subtitle_offset", "subtitle_ai_", "dolby_vision", "frame_rate_matching", "volume_boost",
             "include_specials", "quality_filters", "stream_search_mode", "show_addon_stream_details",
             "seek_thumbnails", "auto_source_failover", "secondary_audio_language", "external_player").any { key.contains(it) } -> permissions.editPlayback

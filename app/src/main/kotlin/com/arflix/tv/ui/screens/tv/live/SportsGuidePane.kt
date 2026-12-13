@@ -61,7 +61,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
+import com.arflix.tv.ui.theme.MotionDialog as Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import coil.compose.AsyncImage
@@ -220,6 +220,7 @@ internal fun SportsGuidePane(
     // D-pad Up from the top of the page: hand focus to the app's top bar.
     onExitUp: (() -> Unit)? = null,
 ) {
+    val context = LocalContext.current
     // Scores stay on their games while the score feed catches up after a refresh.
     val fixtureMemory = remember { HashMap<String, com.arflix.tv.data.model.SportsFixture>() }
     @Suppress("NAME_SHADOWING")
@@ -259,7 +260,12 @@ internal fun SportsGuidePane(
     }
     val labelMySports = stringResource(R.string.sports_your_teams)
     val labelLiveNow = stringResource(R.string.sports_filter_live)
-    val hubLabels = SportsHubLabels(labelLiveNow, stringResource(R.string.sports_starting_soon), stringResource(R.string.sports_live_channels))
+    val hubLabels = SportsHubLabels(
+        live = labelLiveNow,
+        soon = stringResource(R.string.sports_starting_soon),
+        channels = stringResource(R.string.sports_live_channels),
+        sportTitle = { context.getString(it.titleRes) },
+    )
     val dayExtra = dayFixtures?.takeIf { it.first == selectedDate }?.second.orEmpty()
     val labelNetworks = stringResource(R.string.sports_league_networks)
     LaunchedEffect(events, now, follows, sportsFilter, selectedDate, dayExtra, fixtures, networkEvents) {
@@ -292,7 +298,8 @@ internal fun SportsGuidePane(
                         .map { row -> when (row.id) {
                             SPORTS_ROW_MINE -> row.copy(title = labelMySports)
                             "day-live" -> row.copy(title = labelLiveNow)
-                            else -> row
+                            else -> GuideSport.entries.firstOrNull { row.id == "day-${it.name}" }
+                                ?.let { sport -> row.copy(title = hubLabels.sportTitle(sport)) } ?: row
                         } }
                 }
             }
@@ -455,7 +462,6 @@ internal fun SportsGuidePane(
         }
     }
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val context = LocalContext.current
     val configuration = LocalConfiguration.current
     val touch = com.arflix.tv.util.LocalDeviceType.current.isTouchDevice()
     val narrow = configuration.screenWidthDp < 600
@@ -568,7 +574,7 @@ internal fun SportsGuidePane(
                     context.getString(if (on) R.string.sports_following else R.string.sports_follow, option.name),
                     if (on) Icons.Default.Star else Icons.Default.StarBorder, active = on) { onToggleFollow(option) })
             }
-            if (canWatch && onMultiview != null && sources.isNotEmpty()) add(SportsHeroAction("multiview", labelMultiview,
+            if (canWatch && onMultiview != null && (sources.isNotEmpty() || event.addonSources.isNotEmpty())) add(SportsHeroAction("multiview", labelMultiview,
                 Icons.Default.GridView, iconOnly = true) { onMultiview(event, sources) })
         }
         add(SportsHeroAction("sources", labelAllSources, Icons.Default.Tv, iconOnly = true) { openSheet(event, from) })
@@ -604,7 +610,7 @@ internal fun SportsGuidePane(
     fun heroChannels(event: SportsGuideEvent): List<String> =
         (heroSources(event).map { sportsChannelBadge(it.name) } + event.addonSources.map { it.addonName }).distinct()
     fun heroCompetition(event: SportsGuideEvent): String =
-        event.competition?.takeIf { it.isNotBlank() } ?: event.fixture?.league?.takeIf { it.isNotBlank() } ?: event.sport.title
+        event.competition?.takeIf { it.isNotBlank() } ?: event.fixture?.league?.takeIf { it.isNotBlank() } ?: context.getString(event.sport.titleRes)
     // ---- Filters, as rail entries (TV) or pills (phone) ---------------------------------
     val railCounts = summary.railCounts
     val mineCount = summary.mineCount
@@ -624,7 +630,7 @@ internal fun SportsGuidePane(
             count = if (railLayout) null else railCounts[null]?.games))
         sportsRailOptions(filterSports).forEach { sport ->
             val count = railCounts[sport]
-            add(SportsRailEntry(sport.name, sport.title, detail = gamesDetail(count) ?: sportCounts[sport]?.let { context.getString(R.string.sports_games_count, it) },
+            add(SportsRailEntry(sport.name, context.getString(sport.titleRes), detail = gamesDetail(count) ?: sportCounts[sport]?.let { context.getString(R.string.sports_games_count, it) },
                 liveDetail = liveDetail(count), sport = sport, selected = sportsFilter == sport.name,
                 count = if (railLayout) null else (count?.games ?: sportCounts[sport])))
         }
@@ -860,7 +866,7 @@ internal fun SportsGuidePane(
             } else SportsToolbar(
                 dayLabel = sportsDayLabel(dayOffset, todayDate),
                 dayActive = dayOffset != null,
-                sportLabel = filterSports.firstOrNull { it.name == sportsFilter }?.title ?: stringResource(R.string.sports_filter_all),
+                sportLabel = filterSports.firstOrNull { it.name == sportsFilter }?.let { stringResource(it.titleRes) } ?: stringResource(R.string.sports_filter_all),
                 sport = filterSports.firstOrNull { it.name == sportsFilter },
                 liveOn = sportsFilter == SPORTS_FILTER_LIVE,
                 liveCount = liveCount,
@@ -1067,7 +1073,7 @@ internal fun SportsGuidePane(
         SportsPicker.Sport -> SportsPickerDialog(
             title = stringResource(R.string.sports_pick_sport),
             options = listOf(SportsPickerOption(SPORTS_FILTER_ALL, stringResource(R.string.sports_filter_all))) +
-                filterSports.map { SportsPickerOption(it.name, it.title, sportCounts[it]?.toString(), sport = it) },
+                filterSports.map { SportsPickerOption(it.name, stringResource(it.titleRes), sportCounts[it]?.toString(), sport = it) },
             selectedKey = if (sportsFilter == SPORTS_FILTER_LIVE) SPORTS_FILTER_ALL else sportsFilter,
             onPick = { key ->
                 sportsFilter = key
@@ -1131,7 +1137,7 @@ internal fun SportsGuidePane(
                 EventArtwork(event ?: selection, Modifier.width(if (narrow) 104.dp else 160.dp).aspectRatio(16f / 9f).clip(SportsCardShape),
                     score = (event ?: selection).scoreLine(now))
                 Column(Modifier.weight(1f).padding(start = 14.dp)) {
-                    Text(listOfNotNull(event?.let(::eventTime), event?.sport?.title).joinToString("  ·  "),
+                    Text(listOfNotNull(event?.let(::eventTime), event?.sport?.let { stringResource(it.titleRes) }).joinToString("  ·  "),
                         color = LiveColors.FgDim, fontSize = 11.sp)
                     Text(event?.title ?: selection.title, fontSize = 18.sp, lineHeight = 21.sp, maxLines = 2,
                         overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold, color = LiveColors.Fg,
@@ -1171,12 +1177,13 @@ internal fun SportsGuidePane(
                 scoreAlerts = scoreAlerts,
                 onToggleScoreAlerts = onToggleScoreAlerts,
             )
-            if (!actionEvent.isNetwork && event != null && sourceChannels.isNotEmpty()) SportsWatchActions(
+            if (!actionEvent.isNetwork && event != null && (sourceChannels.isNotEmpty() || event.addonSources.isNotEmpty())) SportsWatchActions(
                 canWatch = canOpenChannel,
-                canRecord = !event.isFinished() && event.programme.endUtcMillis > now,
+                canRecord = sourceChannels.isNotEmpty() && !event.isFinished() && event.programme.endUtcMillis > now,
                 recorded = event.id in recordedEventIds,
                 onMultiview = onMultiview?.let { add -> { dismiss(); add(event, sourceChannels) } },
-                onRecord = onRecord?.let { record -> { record(event, sourceChannels) } },
+                // Recording needs one of the user's own channels; add-on streams are not recorded.
+                onRecord = onRecord?.takeIf { sourceChannels.isNotEmpty() }?.let { record -> { record(event, sourceChannels) } },
             )
             val detailsFixture = if (showDetails && event != null && !event.isNetwork) event.fixture else null
             if (detailsFixture != null && event != null) {
