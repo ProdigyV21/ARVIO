@@ -309,9 +309,12 @@ private fun FullscreenGuideContent(
         // Focus arriving on the rail lands on the day in view: keep the list where it is.
         if (!focusList && guideDays.getOrNull(dayInView) == day) return
         scope.launch {
-            listState.scrollToItem(day.firstIndex)
+            // Today lands on the programme on air, other days on their first programme.
+            val nextDayIndex = guideDays.getOrNull(guideDays.indexOf(day) + 1)?.firstIndex ?: items.size
+            val target = if (focusList && anchorIndex in day.firstIndex until nextDayIndex) anchorIndex else day.firstIndex
+            listState.scrollToItem(if (target == day.firstIndex) target else (target - 1).coerceAtLeast(0))
             if (focusList) {
-                jumpIndex = day.firstIndex
+                jumpIndex = target
                 delay(60)
                 runCatching { jumpFocusRequester.requestFocus() }
             }

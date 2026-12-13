@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="multiview_add_channel">添加频道</string>
+    <string name="multiview_swap_channel">切换频道</string>
+    <string name="multiview_channel_hint">最多可添加 %1$d 个频道。方向键切换收听声道，按确认键查看选项。</string>
+    <string name="multiview_channel_hint_touch">最多可添加 %1$d 个频道。点按频道收听声音，再次点按查看选项。</string>
+    <string name="multiview_pick_channel_title">添加频道</string>
+    <string name="multiview_no_channel_candidates">此处暂无频道。</string>
+    <string name="multiview_full_channels">多屏同看已满：此设备最多同时显示 %1$d 个频道。</string>
+    <string name="multiview_search_channels">搜索全部频道</string>
+    <string name="multiview_search_games">搜索赛事</string>
+    <string name="multiview_filter_favorites">收藏（%1$d）</string>
+    <string name="multiview_filter_group">当前分组</string>
+    <string name="multiview_filter_groups">全部分组（%1$d）</string>
+    <string name="multiview_no_results">未找到“%1$s”的相关内容。</string>
+    <string name="multiview_group_count">%1$d 个频道</string>
+    <string name="multiview_all_groups_back">返回全部分组</string>
+</resources>

@@ -3,7 +3,9 @@ package com.arflix.tv.data.repository.sync
 import com.arflix.tv.data.model.MediaType
 import com.arflix.tv.data.repository.ContinueWatchingItem
 import com.arflix.tv.data.repository.MdbListRepository
+import com.arflix.tv.data.repository.TraktRepository
 import javax.inject.Inject
+import javax.inject.Provider
 import javax.inject.Singleton
 
 /**
@@ -13,7 +15,8 @@ import javax.inject.Singleton
  */
 @Singleton
 class MdbListRemoteProvider @Inject constructor(
-    private val repository: MdbListRepository
+    private val repository: MdbListRepository,
+    private val traktRepository: Provider<TraktRepository>
 ) : RemoteSyncProvider {
 
     override val provider: SyncProvider = SyncProvider.MDBLIST
@@ -55,8 +58,11 @@ class MdbListRemoteProvider @Inject constructor(
 
     override suspend fun getWatchedEpisodes(): Set<String> = repository.getWatchedEpisodes()
 
+    // Paused sessions plus the next episode of shows in progress. Reading only the paused
+    // sessions here left MDBList profiles without next-episode cards: a finished episode's show
+    // vanished from the row (TraktRepository already built that list; Home stopped reaching it).
     override suspend fun getContinueWatching(forceRefresh: Boolean): List<ContinueWatchingItem> =
-        repository.getContinueWatching(forceRefresh)
+        traktRepository.get().getMdbListContinueWatchingRow(forceRefresh)
 
     override suspend fun dismissContinueWatching(
         mediaType: MediaType,

@@ -2204,6 +2204,7 @@
     <string name="live_subtitles">Altyazılar</string>
     <string name="live_subtitles_off">Kapalı</string>
     <string name="live_audio">Ses</string>
+    <string name="live_night_audio">Gece sesi (net diyaloglar)</string>
     <string name="watchlist_on_home">İzleme listesini ana sayfada göster</string>
     <string name="watchlist_on_home_desc">İzleme listenizi İzlemeye Devam Et\'in altına yerleştirin.</string>
     <string name="list_add_to">Listeye ekle</string>

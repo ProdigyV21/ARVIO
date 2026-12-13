@@ -901,6 +901,7 @@
     <string name="live_subtitles">Untertitel</string>
     <string name="live_subtitles_off">Aus</string>
     <string name="live_audio">Audio</string>
+    <string name="live_night_audio">Nachtmodus (klare Dialoge)</string>
     <string name="watchlist_on_home">Merkliste auf der Startseite zeigen</string>
     <string name="watchlist_on_home_desc">Die Merkliste unter „Weiterschauen“ anzeigen.</string>
     <string name="list_add_to">Zur Liste hinzufügen</string>

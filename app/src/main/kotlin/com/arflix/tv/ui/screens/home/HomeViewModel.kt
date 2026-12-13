@@ -55,6 +55,7 @@ import com.arflix.tv.data.repository.CloudSyncStatus
 import com.arflix.tv.data.repository.CollectionTemplateManifest
 import com.arflix.tv.data.repository.WatchHistoryRepository
 import com.arflix.tv.data.repository.WatchlistRepository
+import com.arflix.tv.data.repository.sync.SyncProvider
 import com.arflix.tv.data.repository.sync.TrackingFeature
 import com.arflix.tv.util.AppLogger
 import com.arflix.tv.util.Constants
@@ -91,6 +92,7 @@ import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -114,7 +116,7 @@ data class HomeUiState(
     val heroTrailerKey: String? = null,
     val trailerAutoPlay: Boolean = true,
     val trailerSoundEnabled: Boolean = false,
-    val trailerDelaySeconds: Int = 1,
+    val trailerDelaySeconds: Int = DEFAULT_TRAILER_DELAY_SECONDS,
     val trailerInCards: Boolean = true,
     val netflixHomeStyle: Boolean = true,
     // Home hero metadata visibility toggles (issue #72)
@@ -267,10 +269,11 @@ internal fun pruneFavoriteTvRow(categories: List<Category>, favoriteIds: List<St
  */
 internal fun applyIptvFavoritesPlacement(
     savedCatalogs: List<CatalogConfig>,
-    enabled: Boolean
+    enabled: Boolean,
+    removedByUser: Boolean = false
 ): List<CatalogConfig> {
     val favIdx = savedCatalogs.indexOfFirst { it.id == HomeViewModel.FAVORITE_TV_CATEGORY_ID }
-    if (!enabled) {
+    if (!enabled || removedByUser) {
         return if (favIdx < 0) savedCatalogs
             else savedCatalogs.filterNot { it.id == HomeViewModel.FAVORITE_TV_CATEGORY_ID }
     }
@@ -278,6 +281,21 @@ internal fun applyIptvFavoritesPlacement(
     val favoriteTv = MediaRepository.buildPreinstalledDefaults()
         .firstOrNull { it.id == HomeViewModel.FAVORITE_TV_CATEGORY_ID } ?: return savedCatalogs
     return listOf(favoriteTv) + savedCatalogs
+}
+
+/**
+ * True when the user removed Favorite TV in Settings > Catalogs. That removal puts the row in
+ * the hidden built-ins, which an imported template also does for every built-in row. The two
+ * differ in what is left: a template keeps no standard built-in row, a user's own removal
+ * leaves the others. Only the template case should get its favorites back.
+ */
+internal fun isFavoriteTvRemovedByUser(
+    savedCatalogs: List<CatalogConfig>,
+    hiddenPreinstalledIds: Set<String>
+): Boolean {
+    if (HomeViewModel.FAVORITE_TV_CATEGORY_ID !in hiddenPreinstalledIds) return false
+    if (savedCatalogs.any { it.id == HomeViewModel.FAVORITE_TV_CATEGORY_ID }) return false
+    return savedCatalogs.any { it.isPreinstalled && it.kind == CatalogKind.STANDARD }
 }
 
 /** Landscape Home card widths; the backdrop preload must size its requests like the row. */
@@ -477,6 +495,106 @@ class HomeViewModel @Inject constructor(
 
     private val _homeWatchlistItems = MutableStateFlow<List<MediaItem>>(emptyList())
     val homeWatchlistItems: StateFlow<List<MediaItem>> = _homeWatchlistItems.asStateFlow()
+
+    // Settings > Appearance > Based on what you've watched (on by default): TMDB recommendations
+    // for the titles this profile watched, ranked in HomeBasedOnWatched.kt.
+    private val _basedOnWatchedRow = MutableStateFlow(BasedOnWatchedRow())
+    internal val basedOnWatchedRow: StateFlow<BasedOnWatchedRow> = _basedOnWatchedRow.asStateFlow()
+    // The row is a built-in catalog: null until the profile's catalogs are read or while it is
+    // hidden there, else the catalog rows ordered above it.
+    private val _basedOnWatchedRowsAbove = MutableStateFlow<Set<String>?>(null)
+    internal val basedOnWatchedRowsAbove: StateFlow<Set<String>?> = _basedOnWatchedRowsAbove.asStateFlow()
+    @Volatile private var basedOnWatchedProfileId: String? = null
+    private var basedOnWatchedJob: Job? = null
+    private var basedOnWatchedPendingKey: String? = null
+
+    private fun observeBasedOnWatched() {
+        // Collected on the main thread, like the watched-badges pass that also starts the job.
+        viewModelScope.launch {
+            profileManager.activeProfileId.combine(_basedOnWatchedRowsAbove) { profileId, rowsAbove ->
+                profileId to (rowsAbove != null)
+            }.distinctUntilChanged().collect { (profileId, enabled) ->
+                basedOnWatchedProfileId = profileId.takeIf { enabled }
+                basedOnWatchedJob?.cancel()
+                basedOnWatchedPendingKey = null
+                _basedOnWatchedRow.value =
+                    BasedOnWatchedMemory.get(profileId)?.second?.takeIf { enabled } ?: BasedOnWatchedRow()
+                // Shown again in Settings > Catalogs: build it from the history the last pass read.
+                if (enabled) lastWatchedBadgesLookup?.let { (movies, shows) -> refreshBasedOnWatched(profileId, movies, shows) }
+            }
+        }
+    }
+
+    private suspend fun basedOnWatchedSeedTitle(seed: WatchedSeed): String? {
+        mediaRepository.getCachedItem(seed.mediaType, seed.id)?.title?.takeIf { it.isNotBlank() }?.let { return it }
+        return try {
+            withTimeoutOrNull(8_000L) {
+                if (seed.mediaType == MediaType.TV) mediaRepository.getTvDetails(seed.id) else mediaRepository.getMovieDetails(seed.id)
+            }?.title?.takeIf { it.isNotBlank() }
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            null
+        }
+    }
+
+    /** Runs after each watched-badges pass, which has just read the profile's watched history. */
+    private fun refreshBasedOnWatched(profileId: String, watchedMovies: Set<Int>, startedShows: Set<Int>) {
+        if (basedOnWatchedProfileId != profileId) return
+        val continueWatching = _uiState.value.categories.firstOrNull { it.id == "continue_watching" }?.items.orEmpty()
+        val day = java.time.LocalDate.now().toEpochDay()
+        val seeds = basedOnWatchedSeeds(continueWatching, watchedMovies, startedShows, daySalt = day * 31 + profileId.hashCode())
+        if (seeds.isEmpty()) {
+            _basedOnWatchedRow.value = BasedOnWatchedRow()
+            return
+        }
+        // The history sizes are part of the key, so a title marked watched leaves the row.
+        val key = "$day|${watchedMovies.size}|${startedShows.size}|" +
+            seeds.joinToString(",") { "${it.mediaType}:${it.id}" }
+        if (BasedOnWatchedMemory.get(profileId)?.first == key) return
+        if (basedOnWatchedJob?.isActive == true && basedOnWatchedPendingKey == key) return
+        basedOnWatchedPendingKey = key
+        basedOnWatchedJob?.cancel()
+        basedOnWatchedJob = viewModelScope.launch {
+            val results = withContext(networkDispatcher) {
+                seeds.map { seed ->
+                    async {
+                        val items = try {
+                            withTimeoutOrNull(10_000L) { mediaRepository.getSimilar(seed.mediaType, seed.id) }.orEmpty()
+                        } catch (e: Exception) {
+                            if (e is CancellationException) throw e
+                            emptyList()
+                        }
+                        seed to items
+                    }
+                }.awaitAll()
+            }
+            // Nothing came back (offline): keep the row that is shown.
+            if (results.all { it.second.isEmpty() }) return@launch
+            val inContinueWatching = continueWatching.mapTo(HashSet()) { it.mediaType to it.id }
+            val picks = withContext(Dispatchers.Default) {
+                rankBasedOnWatched(results, excluded = { item ->
+                    (item.mediaType to item.id) in inContinueWatching ||
+                        (item.mediaType == MediaType.MOVIE && item.id in watchedMovies) ||
+                        (item.mediaType == MediaType.TV && item.id in startedShows)
+                })
+            }
+            // Older watched titles come from the history as ids only: their names are looked up.
+            val names = withContext(networkDispatcher) {
+                picks.map { it.because }.distinct().map { seed ->
+                    async { seed to (seed.title ?: basedOnWatchedSeedTitle(seed)) }
+                }.awaitAll().mapNotNull { (seed, title) -> title?.let { seed to it } }.toMap()
+            }
+            val row = BasedOnWatchedRow(
+                items = picks.map { it.item },
+                because = picks.mapNotNull { pick ->
+                    names[pick.because]?.let { (pick.item.mediaType to pick.item.id) to it }
+                }.toMap()
+            )
+            if (basedOnWatchedProfileId != profileId || profileManager.getProfileIdSync() != profileId) return@launch
+            BasedOnWatchedMemory.put(profileId, key, row)
+            _basedOnWatchedRow.value = row
+        }
+    }
     private val homeWatchlistRefreshes = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     @Volatile private var homeWatchlistProfileId: String? = null
 
@@ -591,7 +709,6 @@ class HomeViewModel @Inject constructor(
         const val FAVORITE_TV_CATEGORY_ID = "favorite_tv"
         /** Unfiltered titles a kids top-up may load for one grid before it gives up. */
         private const val MAX_KIDS_TOP_UP_ITEMS = 600
-        internal const val HOME_RAIL_MAX_ITEMS = 60
         /** Prefix used in MediaItem.status to identify IPTV items. */
         const val IPTV_STATUS_PREFIX = "iptv:"
         private const val TOP_10_ITEM_LIMIT = 10
@@ -898,13 +1015,21 @@ class HomeViewModel @Inject constructor(
     private suspend fun repairContinueWatchingMetadataIfNeeded(
         items: List<ContinueWatchingItem>
     ): List<ContinueWatchingItem> {
-        if (items.none(::needsContinueWatchingArtworkRepair)) return items
+        // A card already on the row for the same episode lends its artwork and runtime, so only
+        // new cards are looked up. Every card was (two TMDB reads each, five at a time) on every
+        // rebuild, which held a row of thirty cards back by seconds on a launch.
+        val shown = continueWatchingRowItems.orEmpty().associateBy(::continueWatchingEpisodeKey)
+        val filled = items.map { item ->
+            shown[continueWatchingEpisodeKey(item)]?.let { mergeContinueWatchingVisuals(item, it) } ?: item
+        }
+        val missing = filled.filter(::needsContinueWatchingArtworkRepair)
+        if (missing.isEmpty()) return filled
         return runCatching {
-            traktRepository.enrichContinueWatchingItems(items)
-                .zip(items) { enriched, original ->
-                    mergeContinueWatchingVisuals(enriched, original)
-                }
-                .ifEmpty { items }
+            val enriched = traktRepository.enrichContinueWatchingItems(missing)
+                .associateBy(::continueWatchingEpisodeKey)
+            filled.map { item ->
+                enriched[continueWatchingEpisodeKey(item)]?.let { mergeContinueWatchingVisuals(it, item) } ?: item
+            }
         }.onFailure { error ->
             AppLogger.recordException(
                 throwable = error,
@@ -913,14 +1038,12 @@ class HomeViewModel @Inject constructor(
                     "cw_phase" to "metadata_repair"
                 )
             )
-        }.getOrDefault(items)
+        }.getOrDefault(filled)
     }
 
-    private fun mergeTraktAndRecentLocalContinueWatching(
-        traktItems: List<ContinueWatchingItem>,
-        localItems: List<ContinueWatchingItem>,
-        historyItems: List<ContinueWatchingItem>
-    ): List<ContinueWatchingItem> = ContinueWatchingMerge.merge(traktItems, localItems, historyItems)
+    /** A card's title and episode: two cards with the same key share their artwork. */
+    private fun continueWatchingEpisodeKey(item: ContinueWatchingItem): String =
+        "${item.mediaType}:${item.id}:${item.season ?: -1}:${item.episode ?: -1}"
 
     private fun overviewLooksTruncated(overview: String): Boolean {
         val value = overview.trim()
@@ -1108,7 +1231,7 @@ class HomeViewModel @Inject constructor(
         if (nonLiveItems.isEmpty()) return@coroutineScope emptyList()
         val seasons = withContext(networkDispatcher) {
             loadContinueWatchingSeasons(nonLiveItems, cacheOnly,
-                mediaRepository::peekCachedSeasonEpisodes, mediaRepository::getSeasonEpisodes)
+                mediaRepository::peekCachedSeasonEpisodes, mediaRepository::getSeasonAirDates)
         }
         nonLiveItems.mapNotNull { item ->
             if (!item.addonNativeId.isNullOrBlank()) mediaRepository.cacheItem(item.toMediaItem())
@@ -1174,7 +1297,13 @@ class HomeViewModel @Inject constructor(
         session: com.arflix.tv.network.IptvStreamSession?,
     ): IptvPlaybackTarget? {
         val channel = iptvChannelMap[itemId] ?: return null
-        return runCatching { iptvPlaybackUrlResolver.resolve(channel.streamUrl, channel.requestHeaders, session = session) }
+        return runCatching {
+            // An add-on channel's address is a marker; the add-on gives the stream now.
+            val streamUrl = if (com.arflix.tv.data.repository.AddonLiveChannels.isAddonChannelId(channel.id)) {
+                iptvRepository.resolveAddonChannelStream(channel)?.url ?: return null
+            } else channel.streamUrl
+            iptvPlaybackUrlResolver.resolve(streamUrl, channel.requestHeaders, session = session)
+        }
             .onFailure { if (it is CancellationException) throw it }
             .getOrNull()
     }
@@ -1305,6 +1434,8 @@ class HomeViewModel @Inject constructor(
         // row is actively removed, and so the progressive additive passes — which append
         // the row without consulting savedCatalogs — cannot resurrect it.
         if (!isIptvFavoritesOnHomeEnabled()) return FavoriteTvOutcome.Empty
+        // Removed in Settings > Catalogs: same as switched off, for the same reason.
+        if (isFavoriteTvRemovedFromCatalogs()) return FavoriteTvOutcome.Empty
         // Use non-blocking memory read first; fall back to disk snapshot read
         val snapshot = iptvRepository.getMemoryCachedSnapshot()
             ?: iptvRepository.getCachedSnapshotOrNull()
@@ -1369,6 +1500,12 @@ class HomeViewModel @Inject constructor(
         val prefs = context.settingsDataStore.data.first()
         prefs[profileManager.profileBooleanKey(IPTV_FAVORITES_ON_HOME)] ?: true
     }.getOrDefault(true)
+
+    private suspend fun isFavoriteTvRemovedFromCatalogs(): Boolean = runCatching {
+        val hidden = catalogRepository.getHiddenPreinstalledCatalogIdsForActiveProfile().toSet()
+        if (FAVORITE_TV_CATEGORY_ID !in hidden) return@runCatching false
+        isFavoriteTvRemovedByUser(catalogRepository.getCatalogs(), hidden)
+    }.getOrDefault(false)
 
     private fun isCustomCatalogConfig(cfg: CatalogConfig): Boolean {
         if (cfg.kind == CatalogKind.COLLECTION || cfg.kind == CatalogKind.COLLECTION_RAIL) {
@@ -1653,22 +1790,53 @@ class HomeViewModel @Inject constructor(
         }
     }
 
+    /** Records [items] as the row Home shows and writes it as the next launch's first row. */
     private suspend fun persistContinueWatchingCache(items: List<ContinueWatchingItem>) {
-        if (items.isEmpty()) return
-        runCatching {
-            val target = continueWatchingCacheFile()
-            val temporary = java.io.File(target.parentFile, "${target.name}.tmp")
-            temporary.writeText(gson.toJson(items.take(Constants.MAX_CONTINUE_WATCHING)))
-            if (target.exists() && !target.delete()) {
-                temporary.delete()
-                return@runCatching
-            }
-            if (!temporary.renameTo(target)) {
-                temporary.copyTo(target, overwrite = true)
-                temporary.delete()
+        continueWatchingRowItems = items
+        persistContinueWatchingRow()
+    }
+
+    /**
+     * Writes [continueWatchingRowItems]. An empty row is written as well: a tracker that answered
+     * "nothing to continue" must not leave the previous row on disk to flash at the next launch.
+     */
+    private suspend fun persistContinueWatchingRow() {
+        continueWatchingCacheFileMutex.withLock {
+            val items = continueWatchingRowItems ?: return
+            runCatching {
+                val target = continueWatchingCacheFile()
+                val temporary = java.io.File(target.parentFile, "${target.name}.tmp")
+                temporary.writeText(gson.toJson(items.take(Constants.MAX_CONTINUE_WATCHING)))
+                if (target.exists() && !target.delete()) {
+                    temporary.delete()
+                    return@runCatching
+                }
+                if (!temporary.renameTo(target)) {
+                    temporary.copyTo(target, overwrite = true)
+                    temporary.delete()
+                }
             }
         }
     }
+
+    /** Playback updates arrive every few seconds while something plays; write the row once they settle. */
+    private fun scheduleContinueWatchingRowPersist() {
+        continueWatchingRowPersistJob?.cancel()
+        continueWatchingRowPersistJob = viewModelScope.launch(Dispatchers.IO) {
+            delay(CONTINUE_WATCHING_ROW_PERSIST_DELAY_MS)
+            persistContinueWatchingRow()
+        }
+    }
+
+    private class SavedContinueWatchingRow(val items: List<ContinueWatchingItem>, val savedAtMs: Long)
+
+    /** The row written by [persistContinueWatchingRow], or null when none was written for this profile. */
+    private suspend fun loadSavedContinueWatchingRow(): SavedContinueWatchingRow? = runCatching {
+        val file = continueWatchingCacheFile()
+        if (!file.exists() || file.length() > maxContinueWatchingCacheBytes) return null
+        val savedAtMs = file.lastModified()
+        SavedContinueWatchingRow(loadContinueWatchingCache(), savedAtMs)
+    }.getOrNull()
 
     private suspend fun loadContinueWatchingCache(): List<ContinueWatchingItem> = runCatching {
         val file = continueWatchingCacheFile()
@@ -1720,6 +1888,7 @@ class HomeViewModel @Inject constructor(
     private var lastResolvedBaseCategories: List<Category> = emptyList()
     private val dismissedContinueWatchingAt = Collections.synchronizedMap(mutableMapOf<String, Long>())
     private val CONTINUE_WATCHING_REFRESH_MS = 45_000L
+    private val CONTINUE_WATCHING_ROW_PERSIST_DELAY_MS = 1_000L
     private val WATCHED_BADGES_REFRESH_MS = 90_000L
 
     /**
@@ -1735,6 +1904,9 @@ class HomeViewModel @Inject constructor(
      * genuinely goes to the network (trending ~8 min, show metadata several hours).
      */
     private val HOME_DATA_STALE_AFTER_MS = 6 * 60 * 60 * 1000L
+
+    /** How often Continue Watching and the watchlist are re-read while Home stays on screen. */
+    private val HOME_VISIBLE_REFRESH_MS = 10 * 60 * 1000L
 
     /**
      * Elapsed-realtime mark of the last SUCCESSFUL [loadHomeData]; 0 until one completes.
@@ -1798,6 +1970,19 @@ class HomeViewModel @Inject constructor(
     private val continueWatchingRequests = ContinueWatchingRefreshRequests()
     private var cwFetchJob: Job? = null
     @Volatile private var homeTrackingRevision = 0L
+    // Cloud payloads applied (CloudSyncRepository.appliedPayloadGeneration) when Home last read
+    // its rows and its Continue Watching row. A cloud pull reloads only what is older than that.
+    @Volatile private var homeDataCloudGeneration = cloudSyncRepository.appliedPayloadGeneration
+    @Volatile private var continueWatchingCloudGeneration = cloudSyncRepository.appliedPayloadGeneration
+    // When a tracker read that bypassed every cache last landed. Home loads within
+    // CONTINUE_WATCHING_REFRESH_MS of it reuse that answer instead of rebuilding the row.
+    @Volatile private var lastFreshContinueWatchingAtMs = 0L
+    // The Continue Watching row as tracker items, which is what the startup copy on disk holds.
+    // Live playback updates change it too, so the next launch paints the row last seen here.
+    // Null until a row was published or read back for the current profile and tracker.
+    @Volatile private var continueWatchingRowItems: List<ContinueWatchingItem>? = null
+    private var continueWatchingRowPersistJob: Job? = null
+    private val continueWatchingCacheFileMutex = kotlinx.coroutines.sync.Mutex()
     private var watchedBadgesJob: Job? = null
     private var loadHomeRequestId: Long = 0L
     private var activeRuntimeProfileId: String? = null
@@ -2081,7 +2266,11 @@ class HomeViewModel @Inject constructor(
 
     private fun resetProfileRuntimeState(profileId: String) {
         _homeWatchlistItems.value = emptyList()
+        // The row itself is swapped by observeBasedOnWatched, which follows the active profile.
+        basedOnWatchedJob?.cancel()
+        basedOnWatchedPendingKey = null
         continueWatchingRequests.reset()
+        forgetContinueWatchingRow()
         loadHomeJob?.cancel()
         refreshContinueWatchingJob?.cancel()
         cwFetchJob?.cancel()
@@ -2108,6 +2297,7 @@ class HomeViewModel @Inject constructor(
         dismissedContinueWatchingAt.clear()
         categoryPaginationStates.clear()
         currentSavedCatalogs = emptyList()
+        _basedOnWatchedRowsAbove.value = null
         savedCatalogById.clear()
         collectionCatalogByMediaId.clear()
         iptvChannelMap.clear()
@@ -2307,6 +2497,7 @@ class HomeViewModel @Inject constructor(
 
     init {
         observeHomeWatchlist()
+        observeBasedOnWatched()
         // Rows are published from many places (startup cache, catalog load, next pages, cloud
         // reloads), always with unmarked cards. Once a pass has run, new rows take over what it
         // found at once, so the ticks do not blink off while a catalog load lands; before that,
@@ -2515,7 +2706,26 @@ class HomeViewModel @Inject constructor(
                     .orEmpty()
                 lastContinueWatchingItems = continueWatchingItems
                 lastContinueWatchingUpdateMs = SystemClock.elapsedRealtime()
+                val before = _uiState.value.categories
                 _uiState.value = _uiState.value.copy(categories = categories)
+                    .withContinueWatchingHero(before, continueWatchingItems)
+
+                // The row on screen changed without a tracker read; change the copy the next
+                // launch paints first as well, or it opens on the row from before this playback.
+                val rowItems = continueWatchingRowItems
+                    ?: withContext(Dispatchers.IO) { loadSavedContinueWatchingRow()?.items }
+                    ?: return@collect
+                continueWatchingRowItems = when (update) {
+                    is ContinueWatchingUpdate.Upsert -> ContinueWatchingMerge.upsertIntoRow(rowItems, update.item)
+                    is ContinueWatchingUpdate.Remove -> ContinueWatchingMerge.removeFromRow(
+                        row = rowItems,
+                        mediaType = update.mediaType,
+                        tmdbId = update.tmdbId,
+                        season = update.season,
+                        episode = update.episode
+                    )
+                }
+                scheduleContinueWatchingRowPersist()
             }
         }
 
@@ -2583,6 +2793,11 @@ class HomeViewModel @Inject constructor(
                         null
                     }
                     if (favoriteIds == null) cached else pruneFavoriteTvRow(cached, favoriteIds)
+                }.let { cached ->
+                    // Favorite TV switched off or removed in Catalogs after the cache was written.
+                    val hideFavoriteTv = cached.any { it.id == FAVORITE_TV_CATEGORY_ID } &&
+                        (!isIptvFavoritesOnHomeEnabled() || isFavoriteTvRemovedFromCatalogs())
+                    if (hideFavoriteTv) cached.filterNot { it.id == FAVORITE_TV_CATEGORY_ID } else cached
                 }
                 // Gate on "no real BASE rows yet", not "no categories at all": Continue Watching
                 // is restored from its own cache by a coroutine launched alongside this one, and
@@ -2646,6 +2861,7 @@ class HomeViewModel @Inject constructor(
                 val cached = preloaded.filterNot { item ->
                     dismissedKeys.contains("${item.mediaType.name}:${item.id}")
                 }
+                if (continueWatchingRowItems == null) continueWatchingRowItems = cached
                 if (cached.isNotEmpty()) {
                     val merged = cached
                     val cwCategory = Category(
@@ -2716,6 +2932,8 @@ class HomeViewModel @Inject constructor(
                 context.settingsDataStore.data, context.traktDataStore.data)
                 .drop(1).collect {
                     homeTrackingRevision += 1L
+                    // The saved row belongs to the previous tracker (its file is named after it).
+                    forgetContinueWatchingRow()
                     refreshContinueWatchingOnly(force = true)
                 }
         }
@@ -2724,6 +2942,14 @@ class HomeViewModel @Inject constructor(
                 if (status == com.arflix.tv.data.repository.SyncStatus.COMPLETED) {
                     refreshContinueWatchingOnly(force = true)
                 }
+            }
+        }
+        viewModelScope.launch {
+            // The row was built from saved per-show Up Next answers and a background re-read
+            // found one changed (an episode aired since): rebuild it from the new answer.
+            traktRepository.upNextRevalidated.collect {
+                lastFreshContinueWatchingAtMs = 0L
+                refreshContinueWatchingOnly(force = true)
             }
         }
         viewModelScope.launch {
@@ -2992,6 +3218,11 @@ class HomeViewModel @Inject constructor(
      * restarts and updates the CW row independently when the data arrives.
      */
     private fun launchContinueWatchingFetch() {
+        // Every Home load ends here (startup, catalog changes, cloud pulls). A tracker read that
+        // bypassed every cache moments ago already gave the row its answer: building it again
+        // repaints the same row at best, and an older cached one in between at worst.
+        val lastFresh = lastFreshContinueWatchingAtMs
+        if (lastFresh != 0L && SystemClock.elapsedRealtime() - lastFresh < CONTINUE_WATCHING_REFRESH_MS) return
         val ticket = continueWatchingRequests.claim(force = false) ?: return
         cwFetchJob = viewModelScope.launch(Dispatchers.IO) {
             try {
@@ -3011,38 +3242,14 @@ class HomeViewModel @Inject constructor(
                 )
                 emptyList()
             }
-            if (cached.isNotEmpty() && continueWatchingUpdates.revision == localUpdateRevision &&
-                trackingRevision == homeTrackingRevision) {
-                publishContinueWatching(cached)
-            }
-
-            // FAST PATH — resolve from cached Trakt/local data and publish
-            // immediately. Avoids the 30–60s cold-refresh wait that used to
-            // leave the CW row empty for minutes (especially when the Trakt
-            // progress endpoint throttles with HTTP 429).
-            val instant = try {
-                resolveContinueWatchingItemsStable(forceFresh = false)
+            val useRemoteSync = try {
+                remoteSyncManager.isRemoteConnected(TrackingFeature.CONTINUE_WATCHING)
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
-            } catch (error: Exception) {
-                AppLogger.recordException(
-                    throwable = error,
-                    context = mapOf(
-                        "error_area" to "ContinueWatching",
-                        "cw_phase" to "instant"
-                    )
-                )
-                null
+            } catch (_: Exception) {
+                false
             }
-            if (instant != null && continueWatchingUpdates.revision == localUpdateRevision &&
-                trackingRevision == homeTrackingRevision) {
-                publishContinueWatching(instant)
-            }
-
-            // SLOW PATH — do a freshness refresh in the background. If it
-            // returns something different, republish. Swallows transient
-            // Trakt 429s so the visible row doesn't blink back to empty.
-            val fresh = try {
+            suspend fun readFresh(): List<ContinueWatchingItem>? = try {
                 resolveContinueWatchingItemsStable(forceFresh = true)
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
@@ -3056,12 +3263,57 @@ class HomeViewModel @Inject constructor(
                 )
                 null
             }
+            // The tracker read is network-bound and does not need the saved row on screen first:
+            // started after it, it also waited for the UI thread, busy drawing Home on a launch.
+            val earlyFresh = if (useRemoteSync && cached.isNotEmpty()) async { readFresh() } else null
+            if (cached.isNotEmpty() && continueWatchingUpdates.revision == localUpdateRevision &&
+                trackingRevision == homeTrackingRevision) {
+                publishContinueWatching(cached)
+            }
+
+            // FAST PATH — a tracker's cached answer, worth painting only when there is no row
+            // yet. With a saved row on screen it only moved the row twice: on a cold start a
+            // tracker's cached answer costs the same network reads as a fresh one. Without a
+            // tracker this is the local data, and the only read.
+            val instant = if (!useRemoteSync || cached.isEmpty()) {
+                try {
+                    resolveContinueWatchingItemsStable(forceFresh = false)
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (error: Exception) {
+                    AppLogger.recordException(
+                        throwable = error,
+                        context = mapOf(
+                            "error_area" to "ContinueWatching",
+                            "cw_phase" to "instant"
+                        )
+                    )
+                    null
+                }
+            } else {
+                null
+            }
+            if (instant != null && continueWatchingUpdates.revision == localUpdateRevision &&
+                trackingRevision == homeTrackingRevision) {
+                publishContinueWatching(instant)
+            }
+
+            // SLOW PATH — the tracker's current answer. Swallows transient Trakt 429s so the
+            // visible row doesn't blink back to empty. Local-only profiles have nothing fresher.
+            val fresh = when {
+                earlyFresh != null -> earlyFresh.await()
+                useRemoteSync -> readFresh()
+                else -> null
+            }
             if (
                 fresh != null &&
                 fresh != instant &&
                 continueWatchingUpdates.revision == localUpdateRevision && trackingRevision == homeTrackingRevision
             ) {
                 publishContinueWatching(fresh)
+            }
+            if (if (useRemoteSync) fresh != null else instant != null) {
+                lastFreshContinueWatchingAtMs = SystemClock.elapsedRealtime()
             }
             val traktConnected = try {
             traktRepository.hasTrakt()
@@ -3070,7 +3322,7 @@ class HomeViewModel @Inject constructor(
         } catch (e: Exception) {
             false
         }
-            if (traktConnected && cached.isEmpty() && instant?.isEmpty() == true && fresh?.isEmpty() == true) {
+            if (traktConnected && cached.isEmpty() && instant?.isEmpty() != false && fresh?.isEmpty() == true) {
                 AppLogger.breadcrumb(
                     tag = "ContinueWatching",
                     message = "trakt_connected_empty_all_paths",
@@ -3119,9 +3371,20 @@ class HomeViewModel @Inject constructor(
             } else {
                 current.add(0, continueWatchingCategory)
             }
+            val before = _uiState.value.categories
             _uiState.value = _uiState.value.copy(categories = current)
+                .withContinueWatchingHero(before, continueWatchingCategory.items)
         }
     }
+
+
+    /** True when Home shows a Continue Watching row with real cards (not the loading placeholders). */
+    private fun hasRealContinueWatchingRow(): Boolean =
+        _uiState.value.categories.any { category ->
+            category.id == "continue_watching" &&
+                category.items.isNotEmpty() &&
+                category.items.none { it.isPlaceholder }
+        }
 
     /**
      * True when a base (non-Continue-Watching, non-collection) row already holds real content.
@@ -3143,6 +3406,7 @@ class HomeViewModel @Inject constructor(
     private fun loadHomeData() {
         loadHomeJob?.cancel()
         homeDataLoadAttempted = true
+        homeDataCloudGeneration = cloudSyncRepository.appliedPayloadGeneration
         val requestId = ++loadHomeRequestId
         loadHomeJob = viewModelScope.launch loadHome@{
             // Skip delay - preloading now happens on profile focus for instant display
@@ -3239,13 +3503,25 @@ class HomeViewModel @Inject constructor(
                             catalogRepository.getCatalogs()
                         } catch (e2: Exception) {
                             if (e2 is CancellationException) throw e2
+                            val hidden = runCatching {
+                                catalogRepository.getHiddenPreinstalledCatalogIdsForActiveProfile().toSet()
+                            }.getOrDefault(emptySet())
                             mediaRepository.getDefaultCatalogConfigs()
+                                .filterNot { it.isPreinstalled && it.id in hidden }
                         }
                     }
                 }
                 val iptvFavoritesOnHome = isIptvFavoritesOnHomeEnabled()
-                val savedCatalogs = applyIptvFavoritesPlacement(rawSavedCatalogs, iptvFavoritesOnHome)
+                val hiddenPreinstalledIds = runCatching {
+                    catalogRepository.getHiddenPreinstalledCatalogIdsForActiveProfile().toSet()
+                }.getOrDefault(emptySet())
+                val savedCatalogs = applyIptvFavoritesPlacement(
+                    rawSavedCatalogs,
+                    iptvFavoritesOnHome,
+                    removedByUser = isFavoriteTvRemovedByUser(rawSavedCatalogs, hiddenPreinstalledIds)
+                )
                 currentSavedCatalogs = savedCatalogs
+                _basedOnWatchedRowsAbove.value = basedOnWatchedRowsAbove(savedCatalogs.mapNotNull(::savedCatalogRowId))
                 savedCatalogById.clear()
                 savedCatalogs.forEach { savedCatalogById[it.id] = it }
                 categoryPaginationStates.clear()
@@ -3848,7 +4124,9 @@ class HomeViewModel @Inject constructor(
                     if (requestId != loadHomeRequestId) return@cw
                     delay(if (isLowRamDevice) 2_200L else 1_200L)
                     if (requestId != loadHomeRequestId) return@cw
-                    refreshContinueWatchingOnly(force = true)
+                    // launchContinueWatchingFetch above usually covers this; asking again while it
+                    // runs queued a second full tracker rebuild right after it.
+                    refreshContinueWatchingIfStale()
                 }
               } catch (e: Exception) {
                 if (e is CancellationException) throw e
@@ -4043,8 +4321,10 @@ class HomeViewModel @Inject constructor(
             updateMobileCategoryRow(colRow.id, toCollectionCategory(colRow))
         }
 
-        // 3. Resolve Continue Watching from cache & launch live sync
-        if (cachedContinueWatching.isNotEmpty()) {
+        // 3. Resolve Continue Watching from cache & launch live sync. The cache was read
+        // before the catalog sync above; a row already on screen is at least as new (a tracker
+        // answer or a playback update may have replaced it since), so it is only a fallback.
+        if (cachedContinueWatching.isNotEmpty() && !hasRealContinueWatchingRow()) {
             viewModelScope.launch {
                 val merged = mergeContinueWatchingResumeData(cachedContinueWatching)
                 val cwCat = Category(
@@ -4053,7 +4333,8 @@ class HomeViewModel @Inject constructor(
                     items = merged.map { it.toMediaItem() }
                 )
                 withContext(Dispatchers.Main.immediate) {
-                    if (requestId == loadHomeRequestId) {
+                    if (requestId == loadHomeRequestId && !hasRealContinueWatchingRow()) {
+                        if (continueWatchingRowItems == null) continueWatchingRowItems = cachedContinueWatching
                         updateMobileCategoryRow("continue_watching", cwCat)
                     }
                 }
@@ -4063,19 +4344,26 @@ class HomeViewModel @Inject constructor(
 
         // 4. Favorite TV (IPTV) on IO
         viewModelScope.launch(Dispatchers.IO) {
-            val favCat = runCatching { buildFavoriteTvCategory() }.getOrNull()
-            if (favCat != null && favCat.items.isNotEmpty()) {
-                withContext(Dispatchers.Main.immediate) {
-                    if (requestId == loadHomeRequestId) {
-                        updateMobileCategoryRow(FAVORITE_TV_CATEGORY_ID, favCat)
+            val outcome = runCatching { buildFavoriteTvOutcome() }
+                .getOrDefault(FavoriteTvOutcome.Unavailable)
+            withContext(Dispatchers.Main.immediate) {
+                if (requestId != loadHomeRequestId) return@withContext
+                when (outcome) {
+                    is FavoriteTvOutcome.Available -> if (outcome.category.items.isNotEmpty()) {
+                        updateMobileCategoryRow(FAVORITE_TV_CATEGORY_ID, outcome.category)
                     }
+                    // Switched off or removed in Catalogs: a row kept from the previous load or
+                    // the disk cache must go, not linger at the end of Home.
+                    FavoriteTvOutcome.Empty -> removeFavoriteTvRow()
+                    FavoriteTvOutcome.Unavailable -> Unit
                 }
             }
         }
 
         // 5. TMDB Built-in Categories (Trending Movies, Shows, Anime) - fast independent single-request fetches
         val tmdbConfigs = savedCatalogs.filter {
-            (it.id in BUILTIN_TMDB_CATEGORY_IDS) || (it.isPreinstalled && it.sourceUrl.isNullOrBlank() && !isCollectionRailConfig(it) && !isCollectionTileConfig(it))
+            (it.id in BUILTIN_TMDB_CATEGORY_IDS) || (it.isPreinstalled && it.sourceUrl.isNullOrBlank() && !isCollectionRailConfig(it) && !isCollectionTileConfig(it) &&
+                it.id != HOME_BASED_ON_WATCHED_ROW_ID)
         }
         tmdbConfigs.forEach { cfg ->
             viewModelScope.launch(networkDispatcher) {
@@ -4338,9 +4626,9 @@ class HomeViewModel @Inject constructor(
     }
 
     /**
-     * Next page for a home rail. A rail stops growing at [HOME_RAIL_MAX_ITEMS] titles so its
-     * trailing "View all" card stays reachable: with endless paging the card kept moving away
-     * as new posters arrived. The "View all" grid itself still pages through the whole catalog.
+     * Next page for a home rail. Rails keep paging while they are scrolled, so a catalog can be
+     * browsed in full without opening its grid; only at [HOME_RAIL_MAX_ITEMS] titles does a rail
+     * stop and end with a "View all" card (see homeRowSupportsViewAll).
      */
     fun loadNextHomeRowPage(categoryId: String) {
         val category = _uiState.value.categories.firstOrNull { it.id == categoryId } ?: return
@@ -4716,6 +5004,48 @@ class HomeViewModel @Inject constructor(
         loadHomeData()
     }
 
+    /** Bumped when the device is used again after a long pause; Home then goes back to its start. */
+    val longPauseReturns: StateFlow<Long> get() = idleReturnCoordinator.longPauseReturns
+
+    /** How long nobody has pressed a key or watched anything on this device. */
+    fun deviceIdleForMs(): Long = idleReturnCoordinator.idleForMs()
+
+    private var lastVisibleRefreshAtMs = 0L
+
+    /**
+     * Called about once a minute while Home is on screen and the user is not moving through it.
+     * Every [HOME_VISIBLE_REFRESH_MS] it re-reads Continue Watching and the watchlist; those rows
+     * keep focus by title key. Catalog rows are re-fetched only by [refreshAfterLongPause]: a
+     * reload starts every rail on its first page again, which would pull a deep focus back.
+     */
+    fun refreshWhileVisible() {
+        val now = SystemClock.elapsedRealtime()
+        if (lastVisibleRefreshAtMs == 0L) {
+            lastVisibleRefreshAtMs = now
+            return
+        }
+        if (now - lastVisibleRefreshAtMs < HOME_VISIBLE_REFRESH_MS) return
+        lastVisibleRefreshAtMs = now
+        refreshContinueWatchingOnly(force = true)
+        refreshHomeWatchlist()
+    }
+
+    /**
+     * Home was sent back to its first row after a long pause: refresh everything, catalog rows
+     * included (unless they loaded within [HOME_VISIBLE_REFRESH_MS]), while nobody is looking.
+     */
+    fun refreshAfterLongPause() {
+        val now = SystemClock.elapsedRealtime()
+        lastVisibleRefreshAtMs = now
+        refreshContinueWatchingOnly(force = true)
+        refreshHomeWatchlist()
+        if (!homeDataLoadAttempted || loadHomeJob?.isActive == true) return
+        val lastLoadAtMs = lastHomeDataLoadAtMs
+        if (lastLoadAtMs != 0L && now - lastLoadAtMs < HOME_VISIBLE_REFRESH_MS) return
+        android.util.Log.i("HomeViewModel", "long pause — refreshing home rows")
+        loadHomeData()
+    }
+
     private suspend fun resolveContinueWatchingItems(forceFresh: Boolean): List<ContinueWatchingItem> {
         val isTraktAuthenticated = try {
             traktRepository.isAuthenticated.first()
@@ -4862,15 +5192,25 @@ class HomeViewModel @Inject constructor(
             // This pull already brought in whatever the server holds now.
             if (result.isSuccess) runCatching { cloudSyncRepository.rememberRemoteRevision() }
             result.onSuccess { restoreResult ->
-                if (restoreResult == CloudSyncRepository.RestoreResult.RESTORED) {
-                    val profileId = profileManager.getProfileIdSync().ifBlank { "default" }
-                    if (activeRuntimeProfileId != null && activeRuntimeProfileId != profileId) {
-                        resetProfileRuntimeState(profileId)
-                    }
-                    // Cloud state was applied — reload home data so catalog changes,
-                    // addon changes, and settings from the other device take effect
-                    // immediately without waiting for the observeCatalogs flow.
-                    loadHomeData()
+                if (restoreResult != CloudSyncRepository.RestoreResult.RESTORED) return@onSuccess
+                // RESTORED also means "the cloud still holds what was applied before", which is
+                // what nearly every launch finds. Reloading then rebuilt Home and Continue
+                // Watching for nothing, seconds after they had settled. Reload only what was read
+                // before the latest apply, whether this pull made it or an earlier one did.
+                val applied = cloudSyncRepository.appliedPayloadGeneration
+                val homeStale = applied != homeDataCloudGeneration
+                val continueWatchingStale = applied != continueWatchingCloudGeneration
+                if (!homeStale && !continueWatchingStale) return@onSuccess
+                val profileId = profileManager.getProfileIdSync().ifBlank { "default" }
+                if (activeRuntimeProfileId != null && activeRuntimeProfileId != profileId) {
+                    resetProfileRuntimeState(profileId)
+                }
+                // Cloud state was applied — reload home data so catalog changes,
+                // addon changes, and settings from the other device take effect
+                // immediately without waiting for the observeCatalogs flow.
+                if (homeStale) loadHomeData()
+                if (continueWatchingStale) {
+                    lastFreshContinueWatchingAtMs = 0L
                     refreshContinueWatchingOnly(force = true)
                 }
             }.onFailure {
@@ -4879,6 +5219,21 @@ class HomeViewModel @Inject constructor(
             }
         }
         return true
+    }
+
+    private fun forgetContinueWatchingRow() {
+        continueWatchingRowPersistJob?.cancel()
+        continueWatchingRowPersistJob = null
+        continueWatchingRowItems = null
+        lastFreshContinueWatchingAtMs = 0L
+    }
+
+    /** A forced refresh, unless one is under way or a fresh tracker read landed moments ago. */
+    private fun refreshContinueWatchingIfStale() {
+        if (continueWatchingRequests.isActive()) return
+        val lastFresh = lastFreshContinueWatchingAtMs
+        if (lastFresh != 0L && SystemClock.elapsedRealtime() - lastFresh < CONTINUE_WATCHING_REFRESH_MS) return
+        refreshContinueWatchingOnly(force = true)
     }
 
     fun refreshContinueWatchingOnly(force: Boolean = false) {
@@ -4899,6 +5254,7 @@ class HomeViewModel @Inject constructor(
                 val localUpdateRevision = continueWatchingUpdates.revision
                 val trackingRevision = homeTrackingRevision
                 val resolvedContinueWatching = resolveContinueWatchingItemsStable(forceFresh = force)
+                if (force) lastFreshContinueWatchingAtMs = SystemClock.elapsedRealtime()
                 if (continueWatchingUpdates.revision != localUpdateRevision || trackingRevision != homeTrackingRevision) return@launch
 
                 if (resolvedContinueWatching.isNotEmpty()) {
@@ -4921,7 +5277,9 @@ class HomeViewModel @Inject constructor(
                     } else {
                         latestCategories.add(0, continueWatchingCategory)
                     }
+                    val before = _uiState.value.categories
                     _uiState.value = _uiState.value.copy(categories = latestCategories)
+                        .withContinueWatchingHero(before, continueWatchingCategory.items)
                     refreshWatchedBadges()
                 } else {
                     if (force || remoteSyncManager.isRemoteConnected(TrackingFeature.CONTINUE_WATCHING)) {
@@ -5052,6 +5410,8 @@ class HomeViewModel @Inject constructor(
     }
 
     private suspend fun resolveContinueWatchingItemsStable(forceFresh: Boolean): List<ContinueWatchingItem> {
+        // Everything a cloud pull applied up to now is in the local data this read uses.
+        continueWatchingCloudGeneration = cloudSyncRepository.appliedPayloadGeneration
         val useRemoteSync = try {
             remoteSyncManager.isRemoteConnected(TrackingFeature.CONTINUE_WATCHING)
         } catch (e: kotlinx.coroutines.CancellationException) {
@@ -5094,10 +5454,11 @@ class HomeViewModel @Inject constructor(
             }
             val historyItems = loadContinueWatchingFromHistoryStable()
             val localItems = loadSavedContinueWatchingSnapshot()
-            mergeTraktAndRecentLocalContinueWatching(
-                traktItems = remoteItems,
+            ContinueWatchingMerge.merge(
+                remoteItems = remoteItems,
                 localItems = localItems,
-                historyItems = historyItems
+                historyItems = historyItems,
+                untrackedTitles = titlesTheTrackerCannotRecord(remoteItems, localItems + historyItems)
             )
         } else {
             val historyItems = loadContinueWatchingFromHistoryStable()
@@ -5113,14 +5474,42 @@ class HomeViewModel @Inject constructor(
             .take(Constants.MAX_CONTINUE_WATCHING)
     }
 
+    /**
+     * Titles this device has progress for that Trakt has no record of (see
+     * TraktRepository.titlesUnknownToTrakt). Trakt never lists them, so without this a series
+     * missing from Trakt's catalogue never showed in Continue Watching, paused or next episode,
+     * while its own page showed the right episode from this device's history.
+     */
+    private suspend fun titlesTheTrackerCannotRecord(
+        remoteItems: List<ContinueWatchingItem>,
+        localItems: List<ContinueWatchingItem>
+    ): Set<Pair<MediaType, Int>> {
+        val remoteTitles = remoteItems.mapTo(hashSetOf()) { it.mediaType to it.id }
+        val localOnly = localItems.filter { (it.mediaType to it.id) !in remoteTitles }
+        if (localOnly.isEmpty()) return emptySet()
+        return try {
+            if (SyncProvider.TRAKT !in remoteSyncManager.continueWatchingProviders()) {
+                emptySet()
+            } else {
+                traktRepository.titlesUnknownToTrakt(localOnly)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            emptySet()
+        }
+    }
+
     private suspend fun preloadStartupContinueWatchingItems(): List<ContinueWatchingItem> {
         // Startup must never wait for Trakt, Simkl, MDBList, or cloud traffic.
         // This profile-scoped snapshot is updated after every successful remote
         // resolution and gives every tracking provider the same instant path.
         val localItems = loadSavedContinueWatchingSnapshot()
-        val diskItems = loadContinueWatchingCache()
-        val items = if (diskItems.isNotEmpty()) {
-            diskItems
+        val savedRow = loadSavedContinueWatchingRow()
+        val items = if (savedRow != null) {
+            // The row Home showed last, plus anything this device played after it was written
+            // (a newer episode of a show on the row, or a new show), which no tracker has yet.
+            ContinueWatchingMerge.preferNewerLocalPlayback(savedRow.items, savedRow.savedAtMs, localItems)
         } else {
             val traktCache = try {
                 traktRepository.loadPersistedContinueWatchingForStartup()
@@ -5265,6 +5654,7 @@ class HomeViewModel @Inject constructor(
                 lastWatchedBadgesRefreshMs = SystemClock.elapsedRealtime()
                 val marked = _uiState.updateAndGet { it.withWatchedBadges(watchedMovies, startedShows) }
                 lastWatchedBadgesCategories = marked.categories
+                refreshBasedOnWatched(profileId, watchedMovies, startedShows)
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 AppLogger.e("HomeVM", "refreshWatchedBadges failed: ${e.message}", e)

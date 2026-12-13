@@ -1,37 +1,5 @@
 package com.arflix.tv.data.repository
 
-/** Cache only complete show-progress results, before playback deduplication. */
-internal class TraktUpNextCache(private val ttlMs: Long = 300_000L) {
-    private data class Snapshot(
-        val profileId: String,
-        val signature: String,
-        val includeSpecials: Boolean,
-        val fetchedAtMs: Long,
-        val candidates: List<ContinueWatchingCandidate>,
-    )
-
-    private var snapshot: Snapshot? = null
-
-    @Synchronized
-    fun get(profileId: String, signature: String?, includeSpecials: Boolean, nowMs: Long): List<ContinueWatchingCandidate>? {
-        val saved = snapshot ?: return null
-        return saved.candidates.takeIf {
-            signature != null && saved.signature == signature && saved.profileId == profileId &&
-                saved.includeSpecials == includeSpecials && nowMs - saved.fetchedAtMs in 0 until ttlMs
-        }
-    }
-
-    @Synchronized
-    fun put(profileId: String, signature: String, includeSpecials: Boolean, nowMs: Long, candidates: List<ContinueWatchingCandidate>) {
-        snapshot = Snapshot(profileId, signature, includeSpecials, nowMs, candidates.toList())
-    }
-
-    @Synchronized
-    fun clear() {
-        snapshot = null
-    }
-}
-
 /** Shared by queued CW reads, independently of whether a saved row exists. */
 internal class TraktRequestBackoff {
     private var failures = 0

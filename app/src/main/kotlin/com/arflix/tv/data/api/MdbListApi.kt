@@ -55,7 +55,8 @@ interface MdbListApi {
     @GET("sync/last_activities")
     suspend fun getLastActivities(
         @Header("Authorization") authHeader: String? = null,
-        @Query("apikey") apiKey: String? = null
+        @Query("apikey") apiKey: String? = null,
+        @Header("Cache-Control") cacheControl: String? = null
     ): MdbLastActivities
 
     /** Ratings and metadata for one TMDB title. mediaType is "movie" or "show". */
@@ -130,7 +131,8 @@ interface MdbListApi {
         @Header("Authorization") authHeader: String? = null,
         @Query("apikey") apiKey: String? = null,
         @Query("limit") limit: Int = 1000,
-        @Query("offset") offset: Int = 0
+        @Query("offset") offset: Int = 0,
+        @Header("Cache-Control") cacheControl: String? = null
     ): MdbWatchedResponse
 
     @POST("sync/watched")
@@ -231,7 +233,9 @@ data class MdbLastActivities(
     @SerializedName("episode_watched_at") val episodeWatchedAt: String? = null,
     @SerializedName("paused_at") val pausedAt: String? = null,
     @SerializedName("episode_paused_at") val episodePausedAt: String? = null,
-    @SerializedName("rated_at") val ratedAt: String? = null
+    @SerializedName("rated_at") val ratedAt: String? = null,
+    /** Moves on every watched change, including removals, which move none of the marks above. */
+    @SerializedName("journal_at") val journalAt: String? = null
 )
 
 data class MdbMediaInfo(

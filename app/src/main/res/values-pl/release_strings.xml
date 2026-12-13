@@ -2204,6 +2204,7 @@
     <string name="live_subtitles">Napisy</string>
     <string name="live_subtitles_off">Wył.</string>
     <string name="live_audio">Dźwięk</string>
+    <string name="live_night_audio">Dźwięk nocny (wyraźne dialogi)</string>
     <string name="watchlist_on_home">Pokaż listę na stronie głównej</string>
     <string name="watchlist_on_home_desc">Umieść listę pod „Kontynuuj oglądanie”.</string>
     <string name="list_add_to">Dodaj do listy</string>

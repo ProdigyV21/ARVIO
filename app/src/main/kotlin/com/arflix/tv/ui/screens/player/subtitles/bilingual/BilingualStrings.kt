@@ -138,6 +138,13 @@ object BilingualStrings {
             "尚未配置 AI 翻译服务。请在“设置 → AI 字幕”中配置内置密钥或自定义翻译服务；在此之前仅显示原字幕。",
             "尚未設定 AI 翻譯服務。請在「設定 → AI 字幕」中設定內建金鑰或自訂翻譯服務；在此之前僅顯示原字幕。"
         ),
+        "%s (primary)" to Pair("%s（主字幕）", "%s（主字幕）"),
+        "%s (secondary)" to Pair("%s（副字幕）", "%s（副字幕）"),
+        "System" to Pair("系统", "系統"),
+        "None" to Pair("无", "無"),
+        "Thin" to Pair("细", "細"),
+        "Medium" to Pair("中", "中"),
+        "Thick" to Pair("粗", "粗"),
     )
 }
 

@@ -32,6 +32,8 @@ internal class ContinueWatchingRefreshRequests {
         return (++sequence).also { active = it }
     }
 
+    @Synchronized fun isActive(): Boolean = active != null
+
     @Synchronized fun finish(ticket: Long): Boolean {
         if (active != ticket) return false
         active = null

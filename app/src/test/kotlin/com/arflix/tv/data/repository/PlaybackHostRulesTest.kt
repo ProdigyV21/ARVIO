@@ -12,6 +12,7 @@ class PlaybackHostRulesTest {
         assertTrue(isPerFileResolverUrl("https://aio.my-server.net/api/v1/debrid/playback/eyJ/file.mkv"))
         assertTrue(isPerFileResolverUrl("https://torrentio.strem.fun/resolve/realdebrid/key/hash/null/0/file.mkv"))
         assertTrue(isPerFileResolverUrl("https://comet.example.org/playback/abc"))
+        assertTrue(isPerFileResolverUrl("https://pengu.uk/play/AbC123?psig=1.x"))
         assertFalse(isPerFileResolverUrl("https://cdn.example.com/movies/film.mkv"))
         assertFalse(isPerFileResolverUrl("not a url"))
         assertFalse(isPerFileResolverUrl(null))

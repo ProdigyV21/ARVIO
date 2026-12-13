@@ -18,8 +18,8 @@ class PlaybackCacheSettingsRowsTest {
         val playback = tvGeneralRowsForSection("playback")
         assertEquals(1, playback.count { it == 55 })
         assertTrue(playback.indexOf(55) > playback.indexOf(44))
-        // Playback compatibility (60) was appended after the cache actions.
-        assertEquals(listOf(53, 54, 60), playback.takeLast(3))
+        // Playback compatibility (60), then the storage overview, were appended after the cache actions.
+        assertEquals(listOf(53, 54, 60, STORAGE_ROW), playback.takeLast(4))
     }
 
     @Test
@@ -34,11 +34,17 @@ class PlaybackCacheSettingsRowsTest {
     }
 
     @Test
+    fun `unified AI picker keeps live subtitle actions and playback retains the torrent toggle`() {
+        assertEquals(listOf(28, 29, 30, 31) + LIVE_AI_SUBS_ROWS, tvGeneralRowsForSection("ai_subtitles"))
+        assertEquals(1, tvGeneralRowsForSection("playback").count { it == P2P_TORRENTS_ROW })
+    }
+
+    @Test
     fun `cache actions do not reuse live AI subtitle actions`() {
         val playback = tvGeneralRowsForSection("playback")
         val ai = tvGeneralRowsForSection("ai_subtitles")
-        // Playback compatibility (60) was appended after the cache actions.
-        assertEquals(listOf(53, 54, 60), playback.takeLast(3))
+        // Playback compatibility (60), then the storage overview, were appended after the cache actions.
+        assertEquals(listOf(53, 54, 60, STORAGE_ROW), playback.takeLast(4))
         assertTrue(ai.containsAll(LIVE_AI_SUBS_ROWS))
         val all = listOf("language", "subtitles", "ai_subtitles", "playback", "appearance", "profiles", "network")
             .flatMap(::tvGeneralRowsForSection)

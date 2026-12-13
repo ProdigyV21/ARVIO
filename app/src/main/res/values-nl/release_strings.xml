@@ -1952,6 +1952,7 @@
     <string name="live_subtitles">Ondertitels</string>
     <string name="live_subtitles_off">Uit</string>
     <string name="live_audio">Audio</string>
+    <string name="live_night_audio">Nachtgeluid (heldere dialoog)</string>
     <string name="list_add_to">Toevoegen aan lijst</string>
     <string name="list_picker_loading">Je lijsten laden…</string>
     <string name="list_picker_empty">Geen lijsten op je verbonden diensten</string>

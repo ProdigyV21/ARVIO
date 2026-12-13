@@ -2070,6 +2070,7 @@
     <string name="live_subtitles">Subtítulos</string>
     <string name="live_subtitles_off">Desactivados</string>
     <string name="live_audio">Audio</string>
+    <string name="live_night_audio">Modo nocturno (diálogos claros)</string>
     <string name="watchlist_on_home">Mostrar la lista en Inicio</string>
     <string name="watchlist_on_home_desc">Coloca tu lista debajo de Seguir viendo.</string>
     <string name="list_add_to">Añadir a una lista</string>

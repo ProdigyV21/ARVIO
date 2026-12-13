@@ -29,6 +29,69 @@ class ContinueWatchingMergeTest {
         assertEquals(refreshed, ContinueWatchingMerge.merge(listOf(remote), listOf(vod)))
     }
 
+    @Test fun newerLocalPlaybackReplacesTheSavedEpisodeOfTheSameShow() {
+        val saved = listOf(remote.copy(posterPath = "poster"), vod.copy(updatedAtMs = 90))
+        val played = remote.copy(episode = 4, isUpNext = false, progress = 20,
+            resumePositionSeconds = 300, posterPath = null, updatedAtMs = 500)
+        val startup = ContinueWatchingMerge.preferNewerLocalPlayback(saved, savedAtMs = 200, localItems = listOf(played))
+        assertEquals(listOf(10, 20), startup.map { it.id })
+        assertEquals(4, startup.first().episode)
+        assertEquals(300L, startup.first().resumePositionSeconds)
+        assertEquals("poster", startup.first().posterPath)
+    }
+
+    @Test fun localPlaybackOlderThanTheSavedRowIsLeftToTheTracker() {
+        val saved = listOf(remote)
+        val older = remote.copy(episode = 2, isUpNext = false, progress = 40, updatedAtMs = 150)
+        assertEquals(saved, ContinueWatchingMerge.preferNewerLocalPlayback(saved, savedAtMs = 200, localItems = listOf(older)))
+    }
+
+    @Test fun aTitleFirstPlayedAfterTheSavedRowIsAddedInFront() {
+        val movie = vod.copy(id = 30, streamAddonId = null, updatedAtMs = 300)
+        val startup = ContinueWatchingMerge.preferNewerLocalPlayback(listOf(remote), savedAtMs = 200, localItems = listOf(movie))
+        assertEquals(listOf(30, 10), startup.map { it.id })
+    }
+
+    @Test fun anEmptySavedRowStillShowsWhatWasPlayedSince() {
+        val movie = vod.copy(updatedAtMs = 300)
+        assertEquals(listOf(movie), ContinueWatchingMerge.preferNewerLocalPlayback(emptyList(), 200, listOf(movie, remote)))
+    }
+
+    @Test fun progressOnTitlesTheTrackerCannotRecordIsKept() {
+        val paused = remote.copy(id = 30, title = "Untracked series", isUpNext = false, progress = 40,
+            resumePositionSeconds = 1_200, updatedAtMs = 300)
+        val next = remote.copy(id = 31, title = "Untracked next", isUpNext = true, progress = 0, updatedAtMs = 250)
+        val merged = ContinueWatchingMerge.merge(
+            listOf(remote), listOf(paused, next),
+            untrackedTitles = setOf(MediaType.TV to 30, MediaType.TV to 31)
+        )
+        assertEquals(listOf(30, 31, 10), merged.map { it.id })
+    }
+
+    @Test fun localProgressOnATrackedTitleStillDefersToTheTracker() {
+        val local = remote.copy(id = 30, isUpNext = false, progress = 40, resumePositionSeconds = 1_200, updatedAtMs = 300)
+        assertEquals(listOf(10), ContinueWatchingMerge.merge(listOf(remote), listOf(local)).map { it.id })
+        assertEquals(listOf(10), ContinueWatchingMerge.merge(
+            listOf(remote), listOf(local), untrackedTitles = setOf(MediaType.MOVIE to 30)
+        ).map { it.id })
+    }
+
+    @Test fun playbackUpdateMovesTheShowToTheFrontKeepingOneEntryAndItsArtwork() {
+        val row = listOf(vod, remote.copy(posterPath = "poster"))
+        val next = remote.copy(episode = 4, posterPath = null, updatedAtMs = 900)
+        val updated = ContinueWatchingMerge.upsertIntoRow(row, next)
+        assertEquals(listOf(10, 20), updated.map { it.id })
+        assertEquals(4, updated.first().episode)
+        assertEquals("poster", updated.first().posterPath)
+    }
+
+    @Test fun removalDropsOnlyTheNamedEpisode() {
+        val row = listOf(remote, vod)
+        assertEquals(row, ContinueWatchingMerge.removeFromRow(row, MediaType.TV, 10, 2, 4))
+        assertEquals(listOf(vod), ContinueWatchingMerge.removeFromRow(row, MediaType.TV, 10, 2, 3))
+        assertEquals(listOf(remote), ContinueWatchingMerge.removeFromRow(row, null, 20, null, null))
+    }
+
     @Test
     fun emptyTrackerResponseKeepsPersistedIptvProgressAfterRestart() {
         assertEquals(listOf(vod), ContinueWatchingMerge.merge(emptyList(), listOf(vod)))

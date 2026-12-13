@@ -81,6 +81,7 @@ internal fun ProgrammeInfoDialog(
     val startsIn = programmeStartsInLabel(program, nowMillis)
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,
+        modifier = com.arflix.tv.ui.theme.motionEnterModifier(),
         title = {
             androidx.tv.material3.Text(
                 text = program.title,
