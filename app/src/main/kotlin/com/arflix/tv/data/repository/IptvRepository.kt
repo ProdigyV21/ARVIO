@@ -990,6 +990,25 @@ class IptvRepository @Inject constructor(
         return merged(fresh)
     }
 
+    /**
+     * A large playlist's guide reads the channel store, and the open Live TV screen reads it
+     * when the published channels change. Swap the add-on rows in before those channels are
+     * published, or the screen keeps the old total and providers until the next start.
+     */
+    private fun syncLargeStoreAddonRows(config: IptvConfig, channels: List<IptvChannel>) {
+        runCatching {
+            val key = currentEpgIndexKey(config)
+            val existingCount = channelStore.count(key)
+            if (existingCount <= LargeIptvListChannelCount) return
+            val addonChannels = channels.filter { AddonLiveChannels.isAddonChannelId(it.id) }
+            val storedAddonIds = channelStore.idsWithPrefix(key, AddonLiveChannels.SOURCE_PREFIX)
+            if (addonChannels.mapTo(HashSet()) { it.id } == storedAddonIds) return
+            channelStore.replaceChannelsWithPrefix(key, AddonLiveChannels.SOURCE_PREFIX, addonChannels, System.currentTimeMillis())
+            invalidatePagedChannelStoreCount()
+            System.err.println("[IPTV-Paged] Add-on rows ${storedAddonIds.size} -> ${addonChannels.size} before publishing ($existingCount)")
+        }.onFailure { System.err.println("[IPTV-Paged] add-on row sync failed: ${it.message}") }
+    }
+
     /** Live TV with add-on channels only: no playlist or portal to take a guide from. */
     private suspend fun addonOnlySnapshot(
         config: IptvConfig,
@@ -3465,6 +3484,7 @@ class IptvRepository @Inject constructor(
                     cachedChannels = merged
                     cachedGroupedChannels = buildGroupedChannels(merged)
                     playlistChanged = true
+                    syncLargeStoreAddonRows(config, merged)
                 }
                 // If Stalker is configured but not yet in cache, await and merge.
                 if (stalkerChannelsDeferred != null) {
