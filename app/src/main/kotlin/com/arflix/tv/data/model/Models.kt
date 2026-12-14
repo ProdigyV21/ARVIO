@@ -254,7 +254,9 @@ data class StreamSource(
     val youTubeAudioUrl: String? = null,
     val youTubeFallbackUrl: String? = null,
     // The playlist or portal an IPTV VOD source came from; the URL that plays can't tell.
-    val iptvSourceId: String? = null
+    val iptvSourceId: String? = null,
+    // Jellyfin/Emby only: what the player reports to the server so the play shows as a session.
+    val homeServerSession: HomeServerPlaybackSession? = null
 ) : Serializable
 
 enum class StreamPreviewKind { JELLYFIN, PLEX, EMBY, WEBVTT, IMAGE_HLS, BIF }
@@ -280,6 +282,21 @@ data class StreamPreviewMetadata(
     val durationMs: Long = 0L,
     // Original media time = player time + offset. Resume alone does not change this offset.
     val timelineOffsetMs: Long = 0L
+) : Serializable
+
+/**
+ * A Jellyfin/Emby stream as the server knows it. The player reports start, progress and stop
+ * with these ids (POST /Sessions/Playing...), so the play shows in the server's dashboard and in
+ * tools that read its sessions. Headers carry the user's token: never log or persist them.
+ */
+@Immutable
+data class HomeServerPlaybackSession(
+    val serverUrl: String,
+    val itemId: String,
+    val mediaSourceId: String,
+    val playSessionId: String,
+    val playMethod: String,
+    val headers: Map<String, String> = emptyMap()
 ) : Serializable
 
 /**
