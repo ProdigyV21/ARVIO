@@ -14,8 +14,11 @@ import java.io.ByteArrayInputStream
 import java.net.DatagramPacket
 import java.net.DatagramSocket
 import java.net.HttpURLConnection
+import java.net.Inet4Address
 import java.net.InetAddress
 import java.net.InetSocketAddress
+import java.net.MulticastSocket
+import java.net.NetworkInterface
 import java.net.SocketTimeoutException
 import java.net.URL
 import java.util.Locale
@@ -43,12 +46,16 @@ data class DlnaDevice(
 sealed class DlnaLoadOutcome {
     data object Ok : DlnaLoadOutcome()
     data object PlayRejected : DlnaLoadOutcome()
-    data object UriRejected : DlnaLoadOutcome()
+    data class UriRejected(val detail: String? = null) : DlnaLoadOutcome()
 }
 
 /** Pure classification so the load decision can be unit-tested without a renderer. */
-internal fun classifyLoad(uriAccepted: Boolean, playAccepted: Boolean): DlnaLoadOutcome = when {
-    !uriAccepted -> DlnaLoadOutcome.UriRejected
+internal fun classifyLoad(
+    uriAccepted: Boolean,
+    playAccepted: Boolean,
+    errorDetail: String? = null,
+): DlnaLoadOutcome = when {
+    !uriAccepted -> DlnaLoadOutcome.UriRejected(errorDetail)
     !playAccepted -> DlnaLoadOutcome.PlayRejected
     else -> DlnaLoadOutcome.Ok
 }
@@ -83,13 +90,35 @@ object DlnaDiscovery {
             }
         } catch (t: Throwable) { null }
         val locations = LinkedHashSet<String>()
-        var socket: DatagramSocket? = null
+        val sockets = ArrayList<DatagramSocket>()
         try {
-            socket = DatagramSocket(null).apply {
+            val defaultSocket = DatagramSocket(null).apply {
                 reuseAddress = true
                 bind(InetSocketAddress(0))
-                soTimeout = 400
+                soTimeout = 120
             }
+            sockets.add(defaultSocket)
+
+            // When a full-tunnel VPN is active, an unbound DatagramSocket often sends SSDP out of tun0
+            // where LAN multicast never reaches the TV. Also send/receive directly on non-VPN Wi-Fi/LAN NICs.
+            val lanInterfaces = runCatching { NetworkInterface.getNetworkInterfaces() }.getOrNull()
+                ?.toList()
+                .orEmpty()
+                .filter { nif ->
+                    !isVpnOrVirtualInterface(nif) &&
+                        runCatching { nif.supportsMulticast() }.getOrDefault(false) &&
+                        nif.interfaceAddresses.any { it.address is Inet4Address && !it.address.isLoopbackAddress }
+                }
+            for (nif in lanInterfaces) {
+                runCatching {
+                    MulticastSocket(0).apply {
+                        reuseAddress = true
+                        soTimeout = 120
+                        networkInterface = nif
+                    }
+                }.getOrNull()?.let { sockets.add(it) }
+            }
+
             val group = InetAddress.getByName(SSDP_ADDR)
             fun search() {
                 for (st in SEARCH_TARGETS) {
@@ -100,7 +129,9 @@ object DlnaDiscovery {
                         "ST: $st\r\n" +
                         "USER-AGENT: Android UPnP/1.0 ARVIO/1.0\r\n\r\n"
                     val bytes = msg.toByteArray()
-                    runCatching { socket.send(DatagramPacket(bytes, bytes.size, group, SSDP_PORT)) }
+                    for (sock in sockets) {
+                        runCatching { sock.send(DatagramPacket(bytes, bytes.size, group, SSDP_PORT)) }
+                    }
                 }
             }
             search()
@@ -115,14 +146,17 @@ object DlnaDiscovery {
             ) {
                 val elapsed = timeoutMs - (deadline - System.currentTimeMillis())
                 if (resent < 2 && elapsed > (resent + 1) * 1_200L) { search(); resent++ }
-                val packet = DatagramPacket(buf, buf.size)
-                try {
-                    socket.receive(packet)
-                } catch (_: SocketTimeoutException) {
-                    continue
+                for (sock in sockets) {
+                    if (shouldStop() || System.currentTimeMillis() >= deadline) break
+                    val packet = DatagramPacket(buf, buf.size)
+                    try {
+                        sock.receive(packet)
+                    } catch (_: SocketTimeoutException) {
+                        continue
+                    }
+                    val location = headerValue(String(packet.data, 0, packet.length), "LOCATION") ?: continue
+                    locations.add(location)
                 }
-                val location = headerValue(String(packet.data, 0, packet.length), "LOCATION") ?: continue
-                locations.add(location)
             }
         } catch (t: Throwable) {
             // Cancellation must propagate. Swallowing it here is what kept the socket and
@@ -130,7 +164,7 @@ object DlnaDiscovery {
             if (t is CancellationException) throw t
             Log.w(TAG, "SSDP discovery failed", t)
         } finally {
-            runCatching { socket?.close() }
+            sockets.forEach { s -> runCatching { s.close() } }
             runCatching { lock?.release() }
         }
         if (shouldStop()) return
@@ -222,17 +256,31 @@ object DlnaDiscovery {
 class DlnaController(val device: DlnaDevice) {
     data class Position(val positionMs: Long, val durationMs: Long)
 
-    suspend fun load(url: String, title: String, mimeType: String): DlnaLoadOutcome = withContext(Dispatchers.IO) {
+    suspend fun load(
+        url: String,
+        title: String,
+        mimeType: String,
+        dlnaFlags: String = DlnaLocalProxy.DLNA_FLAGS_SEEKABLE,
+    ): DlnaLoadOutcome = withContext(Dispatchers.IO) {
         runCatching { soap("Stop", "") }
-        val meta = didl(url, title, mimeType)
-        val withMeta = runCatching {
-            soap("SetAVTransportURI", "<CurrentURI>${esc(url)}</CurrentURI><CurrentURIMetaData>${esc(meta)}</CurrentURIMetaData>")
+        val metaWithFlags = didl(url, title, mimeType, protocolExtra = dlnaFlags)
+        val r1 = runCatching {
+            soap("SetAVTransportURI", "<CurrentURI>${esc(url)}</CurrentURI><CurrentURIMetaData>${esc(metaWithFlags)}</CurrentURIMetaData>")
         }
-        val uriAccepted = withMeta.isSuccess || runCatching {
+        val r2 = if (r1.isSuccess) r1 else runCatching {
+            val simpleMeta = didl(url, title, mimeType, protocolExtra = "*")
+            soap("SetAVTransportURI", "<CurrentURI>${esc(url)}</CurrentURI><CurrentURIMetaData>${esc(simpleMeta)}</CurrentURIMetaData>")
+        }
+        val r3 = if (r2.isSuccess) r2 else runCatching {
             // Some renderers reject DIDL-Lite they do not understand; retry without metadata.
             soap("SetAVTransportURI", "<CurrentURI>${esc(url)}</CurrentURI><CurrentURIMetaData></CurrentURIMetaData>")
-        }.isSuccess
-        if (!uriAccepted) return@withContext DlnaLoadOutcome.UriRejected
+        }
+        if (r3.isFailure) {
+            val detail = r1.exceptionOrNull()?.message
+                ?: r2.exceptionOrNull()?.message
+                ?: r3.exceptionOrNull()?.message
+            return@withContext DlnaLoadOutcome.UriRejected(detail?.take(120))
+        }
         val playAccepted = runCatching { soap("Play", "<Speed>1</Speed>") }.isSuccess
         classifyLoad(uriAccepted = true, playAccepted = playAccepted)
     }
@@ -277,7 +325,14 @@ class DlnaController(val device: DlnaDevice) {
             val code = conn.responseCode
             val stream = if (code in 200..299) conn.inputStream else conn.errorStream
             val text = stream?.use { String(it.readBytes(), Charsets.UTF_8) }.orEmpty()
-            if (code !in 200..299) throw IllegalStateException("$action HTTP $code ${tag(text, "errorDescription")}")
+            if (code !in 200..299) {
+                val upnpCode = tag(text, "errorCode")?.takeIf { it.isNotBlank() }
+                val upnpDesc = tag(text, "errorDescription")?.takeIf { it.isNotBlank() }
+                val detail = listOfNotNull(upnpCode?.let { "UPnP $it" }, upnpDesc).joinToString(" ")
+                throw IllegalStateException(
+                    if (detail.isNotBlank()) "$action HTTP $code ($detail)" else "$action HTTP $code"
+                )
+            }
             return text
         } finally {
             conn.disconnect()
@@ -287,12 +342,17 @@ class DlnaController(val device: DlnaDevice) {
     companion object {
         private const val SERVICE = "urn:schemas-upnp-org:service:AVTransport:1"
 
-        internal fun didl(url: String, title: String, mimeType: String): String =
+        internal fun didl(
+            url: String,
+            title: String,
+            mimeType: String,
+            protocolExtra: String = "*",
+        ): String =
             "<DIDL-Lite xmlns=\"urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/\" " +
                 "xmlns:dc=\"http://purl.org/dc/elements/1.1/\" xmlns:upnp=\"urn:schemas-upnp-org:metadata-1-0/upnp/\">" +
                 "<item id=\"1\" parentID=\"0\" restricted=\"1\"><dc:title>${esc(title)}</dc:title>" +
                 "<upnp:class>object.item.videoItem</upnp:class>" +
-                "<res protocolInfo=\"http-get:*:$mimeType:*\">${esc(url)}</res></item></DIDL-Lite>"
+                "<res protocolInfo=\"http-get:*:$mimeType:$protocolExtra\">${esc(url)}</res></item></DIDL-Lite>"
 
         internal fun esc(s: String): String = s
             .replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
