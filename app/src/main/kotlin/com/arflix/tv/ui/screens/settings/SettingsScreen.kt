@@ -390,6 +390,8 @@ internal const val VOD_BUFFER_ROW = 72
 internal const val LIVE_BUFFER_ROW = 73
 /** Settings > Playback: Live TV timeshift (pause live TV) length, or off. */
 internal const val LIVE_TIMESHIFT_ROW = 75
+/** Settings > Playback: fill the guide of add-on TV channels from a free public guide. */
+internal const val ADDON_PUBLIC_GUIDE_ROW = 87
 /** Settings > Subtitles: colour of the outline around subtitle text. */
 internal const val SUBTITLE_OUTLINE_COLOR_ROW = 76
 /** Settings > Interface: what the TV Home banner shows ("For you" slides), and in which order. */
@@ -435,7 +437,7 @@ internal fun tvGeneralRowsForSection(section: String): List<Int> {
         "ai_subtitles" -> listOf(28, 29, 30, 31, 32, 33) + LIVE_AI_SUBS_ROWS
         "playback" -> listOf(10, 11, AUTO_SOURCE_FAILOVER_ROW, EXTERNAL_PLAYER_ROW, 12, 43, 44, 55, P2P_TORRENTS_ROW) +
             (if (com.arflix.tv.ui.screens.player.preview.SEEK_THUMBNAILS_AVAILABLE) listOf(SEEK_THUMBNAILS_ROW) else emptyList()) +
-            listOf(13, 14, 34, 37, 16, 15, 40, 27, VOD_BUFFER_ROW, LIVE_BUFFER_ROW, LIVE_TIMESHIFT_ROW, 53, 54, 60, STORAGE_ROW)
+            listOf(13, 14, 34, 37, 16, 15, 40, 27, VOD_BUFFER_ROW, LIVE_BUFFER_ROW, LIVE_TIMESHIFT_ROW, ADDON_PUBLIC_GUIDE_ROW, 53, 54, 60, STORAGE_ROW)
         "appearance" -> listOf(17, 49, HOME_BILLBOARD_ROW, 50, 18, 20, 21, 24, 23, 22, 41, 46, 36, 47, 56, 57) +
             (if (com.arflix.tv.ui.components.KidsNavigation.hideLiveTv) emptyList() else listOf(58)) + 59
         // News: the tab switch, then what the tab shows. Kids profiles never get the section.
@@ -1710,6 +1712,7 @@ fun SettingsScreen(
                                                 VOD_BUFFER_ROW -> com.arflix.tv.ui.screens.player.PlaybackBufferPrefs.cycleVod(context)
                                                 LIVE_BUFFER_ROW -> com.arflix.tv.ui.screens.player.PlaybackBufferPrefs.cycleLive(context)
                                                 LIVE_TIMESHIFT_ROW -> com.arflix.tv.ui.screens.tv.live.LiveTimeshiftPrefs.cycle(context)
+                                                ADDON_PUBLIC_GUIDE_ROW -> com.arflix.tv.data.repository.AddonGuidePrefs.toggle(context)
                                                 54 -> viewModel.clearPlaybackCache()
                                                 60 -> showPlaybackCompatibility = true
                                                 STORAGE_ROW -> showStorage = true
@@ -5836,6 +5839,15 @@ private fun MobileSettingsSubPage(
                         isFocused = false,
                         onClick = { com.arflix.tv.ui.screens.player.PlaybackBufferPrefs.cycleLive(bufferContext) }
                     )
+                    val publicGuide by remember(bufferContext) { com.arflix.tv.data.repository.AddonGuidePrefs.enabled(bufferContext) }.collectAsState()
+                    MobileSettingsRow(
+                        icon = Icons.Default.LiveTv,
+                        title = stringResource(R.string.addon_public_guide),
+                        subtitle = stringResource(R.string.addon_public_guide_desc),
+                        value = stringResource(if (publicGuide) R.string.on else R.string.off),
+                        isFocused = false,
+                        onClick = { com.arflix.tv.data.repository.AddonGuidePrefs.toggle(bufferContext) }
+                    )
                     MobileSettingsRow(
                         icon = Icons.Default.Storage,
                         title = stringResource(R.string.playback_cache_size),
@@ -7372,6 +7384,7 @@ private fun tvSettingsFocusedHelp(section: String, focusedIndex: Int): TvSetting
             VOD_BUFFER_ROW -> TvSettingsHelp(stringResource(R.string.playback_buffer_vod), stringResource(R.string.playback_buffer_vod_desc))
             LIVE_BUFFER_ROW -> TvSettingsHelp(stringResource(R.string.playback_buffer_live), stringResource(R.string.playback_buffer_live_desc))
             LIVE_TIMESHIFT_ROW -> TvSettingsHelp(stringResource(R.string.live_timeshift_setting), stringResource(R.string.live_timeshift_setting_desc))
+            ADDON_PUBLIC_GUIDE_ROW -> TvSettingsHelp(stringResource(R.string.addon_public_guide), stringResource(R.string.addon_public_guide_desc))
             else -> TvSettingsHelp(stringResource(R.string.playback), stringResource(R.string.settings_help_playback_desc))
         }
         "appearance" -> TvSettingsHelp(stringResource(R.string.interface_label), stringResource(R.string.settings_help_interface_desc))
@@ -7861,6 +7874,14 @@ private fun TvGeneralSettingsRows(
                         onClick = { com.arflix.tv.ui.screens.tv.live.LiveTimeshiftPrefs.cycle(timeshiftContext) },
                         modifier = Modifier.settingsFocusSlot(localIndex)
                     )
+                }
+                ADDON_PUBLIC_GUIDE_ROW -> SettingsRecomposeScope {
+                    val guideContext = LocalContext.current
+                    val guideEnabled by remember(guideContext) { com.arflix.tv.data.repository.AddonGuidePrefs.enabled(guideContext) }.collectAsState()
+                    SettingsToggleRow(stringResource(R.string.addon_public_guide),
+                        stringResource(R.string.addon_public_guide_desc), guideEnabled,
+                        focusedIndex == localIndex, { com.arflix.tv.data.repository.AddonGuidePrefs.setEnabled(guideContext, it) },
+                        Modifier.settingsFocusSlot(localIndex))
                 }
                 54 -> SettingsRecomposeScope { SettingsRow(
                     icon = Icons.Default.Delete,

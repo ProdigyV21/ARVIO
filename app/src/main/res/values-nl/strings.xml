@@ -138,4 +138,6 @@
     <string name="home_billboard_move_up">Omhoog</string>
     <string name="home_billboard_move_down">Omlaag</string>
     <string name="home_billboard_watch">Kijken</string>
+    <string name="addon_public_guide">Gids voor add-on-zenders</string>
+    <string name="addon_public_guide_desc">Vult de tv-gids in van add-on-zenders die er geen hebben, met een gratis openbare gids voor hun land. Je eigen gidsen gaan altijd voor.</string>
 </resources>

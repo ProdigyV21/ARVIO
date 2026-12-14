@@ -2369,4 +2369,6 @@
     <string name="home_billboard_move_up">Up</string>
     <string name="home_billboard_move_down">Down</string>
     <string name="home_billboard_watch">Watch</string>
+    <string name="addon_public_guide">Guide for add-on channels</string>
+    <string name="addon_public_guide_desc">Fills in the TV guide of add-on channels that have none, from a free public guide for their country. Your own guides always come first.</string>
 </resources>

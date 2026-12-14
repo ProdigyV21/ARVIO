@@ -9542,7 +9542,9 @@ class IptvRepository @Inject constructor(
             }
             if (allLists.isNotEmpty()) discoveredM3uEpgUrls.forEach { add(ScopedEpgCandidate(it)) }
             // Last, so the user's own guides keep the add-on channels they already match.
-            addonGuideFiles().forEach { add(ScopedEpgCandidate(AddonGuideRegions.url(it), addonGuide = it)) }
+            if (AddonGuidePrefs.isEnabled(context)) {
+                addonGuideFiles().forEach { add(ScopedEpgCandidate(AddonGuideRegions.url(it), addonGuide = it)) }
+            }
         }
             .filter { it.url.isNotBlank() }
             .distinctBy { "${it.playlistId.orEmpty()}|${it.url}" }
