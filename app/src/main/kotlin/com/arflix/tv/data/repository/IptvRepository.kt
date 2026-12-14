@@ -913,6 +913,33 @@ class IptvRepository @Inject constructor(
     }
 
     /**
+     * True when the saved channel list does not hold the channels of the add-on sources
+     * that are installed now: an add-on added (or removed) while Live TV was closed. A warm
+     * start shows the saved list without loading, so it must ask for a load then, or the
+     * add-on's channels never reach Live TV.
+     */
+    suspend fun addonSourcesDifferFromCache(cached: List<IptvChannel>): Boolean = withContext(Dispatchers.IO) {
+        val repository = addonLiveChannelsProvider?.get() ?: return@withContext false
+        val sourceIds = runCatching { repository.sources() }.getOrElse {
+            if (it is kotlinx.coroutines.CancellationException) throw it
+            return@withContext false
+        }.mapTo(HashSet()) { it.id }
+        val config = observeConfig().first()
+        val key = currentEpgIndexKey(config)
+        val storeIsLarge = runCatching { channelStore.count(key) }.getOrDefault(0) > LargeIptvListChannelCount
+        val cachedIds = if (storeIsLarge) {
+            runCatching { channelStore.idsWithPrefix(key, AddonLiveChannels.SOURCE_PREFIX) }.getOrDefault(emptySet())
+                .mapTo(HashSet()) { it.substringBefore(':') }
+        } else {
+            cached.asSequence().filter { AddonLiveChannels.isAddonChannelId(it.id) }
+                .mapTo(HashSet()) { it.id.substringBefore(':') }
+        }
+        val differ = cachedIds != sourceIds
+        if (differ) System.err.println("[AddonLive] saved list has sources $cachedIds, installed $sourceIds: reload")
+        differ
+    }
+
+    /**
      * [cached] with its add-on channels brought up to date: kept as they are while every
      * add-on source still has channels there, reloaded when a source was added or removed.
      * Null when nothing changed.

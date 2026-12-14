@@ -400,6 +400,13 @@ class TvViewModel @Inject constructor(
                 val needsChannelReload = cached.channels.isEmpty() && (config.m3uUrl.isNotBlank() ||
                     iptvRepository.observeAddonLiveSources().first().isNotEmpty())
                 val epgAgeMs = iptvRepository.cachedEpgAgeMs()
+                // An add-on added or removed while Live TV was closed: the saved list lacks
+                // (or still has) its channels. A normal load swaps them in without blocking.
+                val addonSourcesChanged = !needsChannelReload && cached.channels.isNotEmpty() &&
+                    runCatching { iptvRepository.addonSourcesDifferFromCache(cached.channels) }.getOrElse {
+                        if (it is kotlinx.coroutines.CancellationException) throw it
+                        false
+                    }
                 if (needsChannelReload) {
                     // Only situation that still requires a blocking refresh:
                     // there are literally no channels to show.
@@ -414,6 +421,7 @@ class TvViewModel @Inject constructor(
                     } else {
                         System.err.println("[EPG] Startup: using warm cached EPG (age=${epgAgeMs / 1000}s)")
                     }
+                    if (addonSourcesChanged) refresh(force = false, showLoading = false, forceEpg = false)
                 }
                 } else {
                     refresh(force = false, showLoading = false, forceEpg = false)
