@@ -76,4 +76,23 @@ class HomeServerSessionTrackerTest {
         assertEquals("DirectStream", homeServerPlayMethod("http://jf/Videos/1/stream.mkv?Static=false"))
         assertEquals("Transcode", homeServerPlayMethod("http://jf/videos/1/master.m3u8?PlaySessionId=x"))
     }
+
+    @Test
+    fun plexTimelineCarriesStateTimeAndDuration() {
+        val plex = HomeServerPlaybackSession(
+            serverUrl = "http://plex.local:32400", isPlex = true, itemId = "42", mediaSourceId = "7",
+            playSessionId = "", playMethod = "DirectPlay"
+        )
+        val tracker = HomeServerSessionTracker(newPlaySessionId = { "sess" })
+        val start = tracker.onTick(plex, 0L, true, 0L, durationMs = 120_000L).single().plexTimelineQuery()
+        assertEquals("playing", start["state"])
+        assertEquals("/library/metadata/42", start["key"])
+        assertEquals("120000", start["duration"])
+        assertEquals("paused", tracker.onTick(plex, 5_000L, false, 5_000L).single().plexTimelineQuery()["state"])
+        val stop = tracker.onStop(9_000L).single()
+        assertEquals("stopped", stop.plexTimelineQuery()["state"])
+        assertEquals("9000", stop.plexTimelineQuery()["time"])
+        assertEquals("120000", stop.plexTimelineQuery()["duration"])
+        assertEquals("sess", stop.session.playSessionId)
+    }
 }
