@@ -26,6 +26,19 @@ const {
   evaluateEntitlement
 } = require("./_entitlements");
 
+// Strong reads need the uncached edge URL, which Lambda-compatible functions
+// do not always receive. Fall back to a normal read like _entitlements does;
+// without this every link request failed with 503 before a code was mailed.
+async function readJson(store, key) {
+  try {
+    return await store.get(key, { type: "json", consistency: "strong" });
+  } catch (error) {
+    if (String(error?.message || "").includes("uncachedEdgeURL")) return store.get(key, { type: "json" });
+    if (error?.status === 404 || error?.name === "BlobNotFoundError") return null;
+    throw error;
+  }
+}
+
 exports.handler = async (event) => {
   const cors = options(event);
   if (cors) return cors;
@@ -59,7 +72,7 @@ exports.handler = async (event) => {
 
     const kofiHash = sha256(kofiEmail);
     const proofKey = `link-proof/${accountHash}/${kofiHash}`;
-    const proof = await store.get(proofKey, { type: "json", consistency: "strong" });
+    const proof = await readJson(store, proofKey);
     const code = normalizeCode(body.code);
     if (!String(body.code || "").trim()) {
       const accountSlot = `link-mail-account/${accountHash}/${Math.floor(Date.now() / 300_000)}`;
@@ -105,7 +118,7 @@ exports.handler = async (event) => {
     const ownerKey = `link-owner/${kofiHash}`;
     const claimed = await store.setJSON(ownerKey, { accountHash }, { onlyIfNew: true });
     if (!claimed.modified) {
-      const owner = await store.get(ownerKey, { type: "json", consistency: "strong" });
+      const owner = await readJson(store, ownerKey);
       if (owner?.accountHash !== accountHash) return json(409, { error: "This membership is already linked to another account. Contact support to transfer it." });
     }
 
@@ -138,7 +151,7 @@ exports.handler = async (event) => {
     }).catch(() => console.error("Verified billing analytics temporarily unavailable"));
     return json(200, { ...evaluateEntitlement(merged), linked: true });
   } catch (error) {
-    console.error("entitlement-link failed", { name: error.name });
+    console.error("entitlement-link failed", { name: error.name, message: String(error?.message || "").slice(0, 200) });
     return json(503, { error: "Membership linking is temporarily unavailable. Please try again." });
   }
 };

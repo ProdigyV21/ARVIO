@@ -6,12 +6,15 @@ const crypto = require('node:crypto');
 const { evaluateEntitlement } = require('../netlify/functions/_entitlements');
 const { parseBody } = require('../netlify/functions/_backend');
 
-function setup() {
+function setup({ strongReadsFail = false } = {}) {
   const data = new Map();
   const emails = [];
   const hash = (value) => crypto.createHash('sha256').update(value).digest('hex');
   const store = {
-    get: async (key) => data.get(key) ?? null,
+    get: async (key, options) => {
+      if (strongReadsFail && options?.consistency === 'strong') throw new Error('Netlify Blobs has failed to perform a read using strong consistency because the environment has not been configured with a \'uncachedEdgeURL\' property');
+      return data.get(key) ?? null;
+    },
     setJSON: async (key, value, options) => {
       if (options?.onlyIfNew && data.has(key)) return { modified: false };
       data.set(key, value); return { modified: true };
@@ -125,4 +128,14 @@ test('a 16-character code from an email sent before the switch still verifies', 
   const legacy = 'a'.repeat(16);
   fixture.data.set(key, { digest: fixture.hash(legacy), expiresAt: Date.now() + 60_000 });
   assert.equal((await fixture.request({ kofiEmail: 'billing@example.test', code: legacy.toUpperCase() })).statusCode, 200);
+});
+
+test('linking still works when strong Blobs reads are unavailable', async () => {
+  const fixture = setup({ strongReadsFail: true });
+  const challenge = await fixture.request({ kofiEmail: 'billing@example.test' });
+  assert.equal(challenge.statusCode, 202);
+  assert.equal(fixture.emails.length, 1);
+  const linked = await fixture.request({ kofiEmail: 'billing@example.test', code: fixture.code() });
+  assert.equal(linked.statusCode, 200);
+  assert.equal(linked.body.linked, true);
 });
