@@ -2316,6 +2316,17 @@ class SettingsViewModel @Inject constructor(
     fun setIptvFavoritesOnHome(enabled: Boolean) {
         if (!canManage("appearance")) return
         preferenceWriter.save(iptvFavoritesOnHomeKey(), enabled, { it.iptvFavoritesOnHome }, { state, value -> state.copy(iptvFavoritesOnHome = value) })
+        // Turning favorites on also brings the "Favorite TV" row back if it was removed
+        // in Catalogs; that removal otherwise keeps it off Home whatever this switch says.
+        if (enabled) {
+            viewModelScope.launch {
+                runCatching {
+                    catalogRepository.restorePreinstalledCatalog(
+                        com.arflix.tv.ui.screens.home.HomeViewModel.FAVORITE_TV_CATEGORY_ID
+                    )
+                }
+            }
+        }
     }
 
     fun setShowEpisodeRatings(enabled: Boolean) {

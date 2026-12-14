@@ -1092,6 +1092,19 @@ class CatalogRepository @Inject constructor(
         ensurePreinstalledDefaults(MediaRepository.buildPreinstalledDefaults())
     }
 
+    /**
+     * Undo the removal of one built-in row: drop its hidden mark and put it back at its
+     * default place. Removing a built-in row in Settings > Catalogs hides it for good (and
+     * the hidden list syncs), so without this there was no way to get it back.
+     */
+    suspend fun restorePreinstalledCatalog(catalogId: String): Boolean {
+        val hidden = getHiddenPreinstalledCatalogIdsForActiveProfile()
+        if (catalogId !in hidden) return false
+        setHiddenPreinstalledCatalogIdsForActiveProfile(hidden - catalogId)
+        ensurePreinstalledDefaults(MediaRepository.buildPreinstalledDefaults())
+        return true
+    }
+
     suspend fun removeCatalogPack(packId: String): Result<Unit> {
         return removeCatalogsMatching(
             CatalogException(R.string.catalog_pack_none_for_pack, listOf(packId))
