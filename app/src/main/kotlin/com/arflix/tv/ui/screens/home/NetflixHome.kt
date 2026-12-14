@@ -176,8 +176,17 @@ internal const val NETFLIX_LANDSCAPE_CARD_WIDTH_FACTOR = 1.15f
 
 /** Share of the opening that the poster takes to dissolve into the wide picture. */
 internal const val NETFLIX_POSTER_DISSOLVE_SHARE = 0.6f
-/** Height every row reserves under its cards for the focused title's description. */
-private val NETFLIX_DESCRIPTION_SLOT = 68.dp
+/**
+ * Height every row reserves under its cards for the focused title's description:
+ * 12 dp gap, the 18 dp metadata line, 4 dp spacing and four 17 dp overview lines.
+ */
+private val NETFLIX_DESCRIPTION_SLOT = 104.dp
+
+/** Lines the open card's overview may take below the row. */
+private const val NETFLIX_CARD_OVERVIEW_LINES = 4
+
+/** Lines the billboard's overview may take. */
+private const val NETFLIX_BILLBOARD_OVERVIEW_LINES = 5
 
 /** What the Netflix-style TV Home draws beyond the classic rows. Null selects the classic Home. */
 @Immutable
@@ -919,18 +928,17 @@ private fun NetflixBillboardInfo(
         if (slide?.kind == HomeBillboardKind.CONTINUE && item.showPlaybackProgress && item.progress in 1..99) {
             NetflixBillboardProgress(item.progress / 100f)
         }
-        val overview = remember(item.overview, context) {
-            netflixShortOverview(context.cleanOverviewText(item.overview))
-        }
+        // The whole overview: the extra lines show what used to be cut after the first sentence.
+        val overview = remember(item.overview, context) { context.cleanOverviewText(item.overview) }
         Text(
             text = overview,
             style = ArflixTypography.body.copy(
-                fontSize = 15.sp,
-                lineHeight = 21.sp,
+                fontSize = 14.sp,
+                lineHeight = 19.sp,
                 shadow = NetflixTextShadow
             ),
             color = Color.White,
-            maxLines = 3,
+            maxLines = NETFLIX_BILLBOARD_OVERVIEW_LINES,
             overflow = TextOverflow.Ellipsis
         )
         Spacer(Modifier.height(4.dp))
@@ -1527,9 +1535,7 @@ private fun NetflixCardDescription(
 ) {
     val context = LocalContext.current
     val overview = remember(overviewOverride, item.overview, context) {
-        val text = context.cleanOverviewText(overviewOverride ?: item.overview)
-        // A channel's text is the programme on air; it is kept as the guide wrote it.
-        if (item.isIptvChannel()) text else netflixShortOverview(text)
+        context.cleanOverviewText(overviewOverride ?: item.overview)
     }
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Box(Modifier.heightIn(min = 18.dp)) {
@@ -1553,10 +1559,9 @@ private fun NetflixCardDescription(
         }
         Text(
             text = overview,
-            style = ArflixTypography.body.copy(fontSize = 14.sp, lineHeight = 19.sp),
+            style = ArflixTypography.body.copy(fontSize = 13.sp, lineHeight = 17.sp),
             color = Color.White.copy(alpha = 0.9f),
-            maxLines = 2,
-            minLines = 2,
+            maxLines = NETFLIX_CARD_OVERVIEW_LINES,
             overflow = TextOverflow.Ellipsis
         )
     }
@@ -2007,26 +2012,6 @@ private fun NetflixChannelPreview(
     }
 }
 
-
-private val SENTENCE_END = Regex("""[.!?…]+["'”’)]?(?=\s)""")
-private val ABBREVIATION = Regex("""(?:^|\s)(?:[A-Z]|Mr|Mrs|Ms|Dr|St|Jr|Sr|Vs|vs|No|U\.S|U\.K)\.$""")
-private const val SHORT_OVERVIEW_MIN_CHARS = 40
-
-/**
- * Home shows a short synopsis, as Netflix does: the overview's first sentence. A very short
- * first sentence takes the next one too, and abbreviations ("Dr.", "U.S.") don't end one.
- */
-internal fun netflixShortOverview(overview: String): String {
-    val text = overview.trim()
-    for (match in SENTENCE_END.findAll(text)) {
-        val end = match.range.last + 1
-        val candidate = text.substring(0, end)
-        if (ABBREVIATION.containsMatchIn(candidate)) continue
-        if (candidate.length < SHORT_OVERVIEW_MIN_CHARS) continue
-        return candidate
-    }
-    return text
-}
 
 /**
  * The vertical rails move only through requestScrollToItem / scrollToItem, which never call the

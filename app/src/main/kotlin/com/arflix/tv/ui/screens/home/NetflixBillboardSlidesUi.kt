@@ -273,13 +273,13 @@ internal fun NetflixBillboardNewsInfo(article: NewsArticle, isFocused: Boolean, 
                 maxLines = 1
             )
         }
-        val summary = remember(article.summary, context) { netflixShortOverview(context.cleanOverviewText(article.summary)) }
+        val summary = remember(article.summary, context) { context.cleanOverviewText(article.summary) }
         if (summary.isNotBlank()) {
             Text(
                 text = summary,
-                style = ArflixTypography.body.copy(fontSize = 15.sp, lineHeight = 21.sp, shadow = NetflixTextShadow),
+                style = ArflixTypography.body.copy(fontSize = 14.sp, lineHeight = 19.sp, shadow = NetflixTextShadow),
                 color = Color.White,
-                maxLines = 2,
+                maxLines = 4,
                 overflow = TextOverflow.Ellipsis
             )
         }
