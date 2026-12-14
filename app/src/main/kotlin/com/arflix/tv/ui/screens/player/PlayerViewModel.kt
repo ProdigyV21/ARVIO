@@ -8650,11 +8650,13 @@ class PlayerViewModel @Inject constructor(
         playbackState: Int,
         closing: Boolean = false
     ): Job? {
-        // Jellyfin/Emby only count a play the client reports; before any gate that skips saving.
+        // Jellyfin/Emby/Plex only count a play the client reports; before any gate that skips saving.
         if (closing || playbackState == Player.STATE_ENDED) {
             homeServerSessionReporter?.onStopped(position)
         } else {
-            homeServerSessionReporter?.onPlayback(_uiState.value.selectedStream?.homeServerSession, position, isPlaying)
+            homeServerSessionReporter?.onPlayback(
+                _uiState.value.selectedStream?.homeServerSession, position, isPlaying, duration
+            )
         }
         val matchedIptvVod = isMatchedIptvVodPlayback(
             currentMediaType, currentMediaId, currentSeason, currentEpisode,

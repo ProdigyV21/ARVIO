@@ -2516,8 +2516,20 @@ class HomeServerRepository @Inject constructor(
         item: HomeServerItem,
         url: String
     ): HomeServerPlaybackSession? {
-        if (connection.serverKind != HomeServerKind.JELLYFIN && connection.serverKind != HomeServerKind.EMBY) return null
         if (item.id.isBlank()) return null
+        if (connection.serverKind == HomeServerKind.PLEX) {
+            return HomeServerPlaybackSession(
+                serverUrl = connection.serverUrl,
+                isPlex = true,
+                itemId = item.id,
+                mediaSourceId = id,
+                // The tracker gives each play its own id (X-Plex-Session-Identifier).
+                playSessionId = "",
+                playMethod = if (url.contains("/transcode/", ignoreCase = true)) "Transcode" else "DirectPlay",
+                headers = plexHeaders(connection.accessToken)
+            )
+        }
+        if (connection.serverKind != HomeServerKind.JELLYFIN && connection.serverKind != HomeServerKind.EMBY) return null
         val parsed = url.toHttpUrlOrNull()
         // The id the stream URL carries is the one the server ties its transcode to; reuse it.
         val sessionId = parsed?.queryParameterNames
