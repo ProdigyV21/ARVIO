@@ -5,6 +5,7 @@ import android.provider.Settings
 import androidx.datastore.preferences.core.edit
 import com.arflix.tv.BuildConfig
 import com.arflix.tv.R
+import com.arflix.tv.data.model.HomeServerPlaybackSession
 import com.arflix.tv.data.model.MediaType
 import com.arflix.tv.data.model.ProxyHeaders
 import com.arflix.tv.data.model.StreamBehaviorHints
@@ -153,6 +154,17 @@ internal fun homeServerHomeRowSort(sourceRef: String?): HomeServerLibrarySort {
         ?: return HomeServerLibrarySort.RECENTLY_ADDED
     return if (collectionId.startsWith("collection:")) HomeServerLibrarySort.TITLE
     else HomeServerLibrarySort.RECENTLY_ADDED
+}
+
+/** Jellyfin/Emby PlayMethod for a negotiated stream URL, as shown in the server's dashboard. */
+internal fun homeServerPlayMethod(url: String): String {
+    val parsed = url.toHttpUrlOrNull() ?: return "DirectPlay"
+    val path = parsed.encodedPath.lowercase(Locale.US)
+    if (path.endsWith(".m3u8") || "/hls" in path || "transcod" in path) return "Transcode"
+    val static = parsed.queryParameterNames
+        .firstOrNull { it.equals("Static", ignoreCase = true) }
+        ?.let { parsed.queryParameter(it) }
+    return if (static != null && !static.equals("true", ignoreCase = true)) "DirectStream" else "DirectPlay"
 }
 
 internal fun homeServerCatalogMediaType(
@@ -2489,12 +2501,38 @@ class HomeServerRepository @Inject constructor(
             sizeBytes = sizeBytes.takeIf { it > 0L },
             url = url,
             preview = previewMetadata(connection, item),
+            homeServerSession = playbackSession(connection, item, url),
             behaviorHints = StreamBehaviorHints(
                 cached = true,
                 filename = name.ifBlank { item.name },
                 videoSize = sizeBytes.takeIf { it > 0L },
                 proxyHeaders = ProxyHeaders(request = headersForPlayback(connection, url))
             )
+        )
+    }
+
+    private fun HomeServerMediaSource.playbackSession(
+        connection: HomeServerConnection,
+        item: HomeServerItem,
+        url: String
+    ): HomeServerPlaybackSession? {
+        if (connection.serverKind != HomeServerKind.JELLYFIN && connection.serverKind != HomeServerKind.EMBY) return null
+        if (item.id.isBlank()) return null
+        val parsed = url.toHttpUrlOrNull()
+        // The id the stream URL carries is the one the server ties its transcode to; reuse it.
+        val sessionId = parsed?.queryParameterNames
+            ?.firstOrNull { it.equals("PlaySessionId", ignoreCase = true) }
+            ?.let { parsed.queryParameter(it) }
+            ?.takeIf { it.isNotBlank() }
+            ?: playSessionId.takeIf { it.isNotBlank() }
+            .orEmpty()
+        return HomeServerPlaybackSession(
+            serverUrl = connection.serverUrl,
+            itemId = item.id,
+            mediaSourceId = id,
+            playSessionId = sessionId,
+            playMethod = homeServerPlayMethod(url),
+            headers = playbackHeaders(connection)
         )
     }
 

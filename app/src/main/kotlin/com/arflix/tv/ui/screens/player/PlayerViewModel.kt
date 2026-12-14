@@ -364,7 +364,8 @@ class PlayerViewModel @Inject constructor(
     private val streamIntegrationRepository: StreamIntegrationRepository,
     private val recentPlayedSourceRepository: RecentPlayedSourceRepository,
     private val kidsContentFilter: KidsContentFilter,
-    val idleReturnCoordinator: com.arflix.tv.data.repository.IdleReturnCoordinator
+    val idleReturnCoordinator: com.arflix.tv.data.repository.IdleReturnCoordinator,
+    private val homeServerSessionReporter: com.arflix.tv.data.repository.HomeServerSessionReporter? = null
 ) : ViewModel() {
 
     /** Whether the active profile may play this title; always true outside a kids profile. */
@@ -1027,6 +1028,8 @@ class PlayerViewModel @Inject constructor(
         stopAudioSync()
         audioSyncInstance?.release()
         audioSyncInstance = null
+        // Closes a Jellyfin/Emby session the player's own closing save did not reach.
+        homeServerSessionReporter?.onStopped(lastKnownPositionMs.takeIf { it > 0L })
         super.onCleared()
     }
 
@@ -8647,6 +8650,12 @@ class PlayerViewModel @Inject constructor(
         playbackState: Int,
         closing: Boolean = false
     ): Job? {
+        // Jellyfin/Emby only count a play the client reports; before any gate that skips saving.
+        if (closing || playbackState == Player.STATE_ENDED) {
+            homeServerSessionReporter?.onStopped(position)
+        } else {
+            homeServerSessionReporter?.onPlayback(_uiState.value.selectedStream?.homeServerSession, position, isPlaying)
+        }
         val matchedIptvVod = isMatchedIptvVodPlayback(
             currentMediaType, currentMediaId, currentSeason, currentEpisode,
             _uiState.value.selectedStream?.addonId, currentIsLiveStreamPlayback
