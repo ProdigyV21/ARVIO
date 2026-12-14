@@ -178,6 +178,7 @@ private object IptvIdSentinels {
 }
 
 private const val LargeIptvListChannelCount = 10_000
+private const val ADDON_GUIDE_FILES_KEY = "addon_guide_files"
 private const val CacheDescriptionChars = 200
 /** How long a channel a complete XMLTV parse had no programmes for is skipped by the visible-row fallback. */
 private const val VisibleXmlKnownMissingMs = 30 * 60_000L
@@ -904,12 +905,41 @@ class IptvRepository @Inject constructor(
     private suspend fun loadAddonLiveChannels(maxAgeMs: Long? = null): List<IptvChannel> {
         val repository = addonLiveChannelsProvider?.get() ?: return emptyList()
         return try {
-            if (maxAgeMs == null) repository.loadChannels() else repository.loadChannels(maxAgeMs)
+            (if (maxAgeMs == null) repository.loadChannels() else repository.loadChannels(maxAgeMs))
+                .also { noteAddonGuideChannels(it, complete = true) }
         } catch (error: Throwable) {
             if (error is kotlinx.coroutines.CancellationException) throw error
             System.err.println("[AddonLive] load failed: ${error.message}")
             emptyList()
         }
+    }
+
+    /** Public guide files ([AddonGuideRegions]) for the add-on channels last seen; null until read. */
+    @Volatile private var addonGuideFilesCache: List<String>? = null
+
+    private fun addonGuidePrefs() = context.getSharedPreferences("arvio_iptv_prefs", Context.MODE_PRIVATE)
+
+    private fun addonGuideFiles(): List<String> {
+        addonGuideFilesCache?.let { return it }
+        val saved = runCatching { addonGuidePrefs().getString(ADDON_GUIDE_FILES_KEY, null) }.getOrNull()
+            ?.split(',')?.filter { it.isNotBlank() }.orEmpty()
+        addonGuideFilesCache = saved
+        return saved
+    }
+
+    /**
+     * Picks the public guides for the add-on channels in [channels]. A list without add-on
+     * rows only clears them when it is the add-ons' [complete] answer, because the in-memory
+     * channels of a large playlist are a window that may hold none.
+     */
+    private fun noteAddonGuideChannels(channels: List<IptvChannel>, complete: Boolean = false) {
+        val addonRows = channels.asSequence().filter { AddonLiveChannels.isAddonChannelId(it.id) }
+        if (!complete && addonRows.none()) return
+        val guides = AddonGuideRegions.guidesFor(addonRows.map { it.name to it.group }, AddonGuideRegions.deviceGuide())
+        if (guides == addonGuideFiles()) return
+        addonGuideFilesCache = guides
+        runCatching { addonGuidePrefs().edit().putString(ADDON_GUIDE_FILES_KEY, guides.joinToString(",")).apply() }
+        System.err.println("[EPG] Add-on channel guides: $guides")
     }
 
     /**
@@ -1116,7 +1146,11 @@ class IptvRepository @Inject constructor(
         val url: String,
         val playlistId: String? = null,
         val providerFallback: Boolean = false,
-    )
+        /** A public guide ([AddonGuideRegions]) that only serves add-on channels of this guide file. */
+        val addonGuide: String? = null,
+    ) {
+        val attemptKey: String? get() = addonGuide?.let { "addon-guide:$it" } ?: playlistId
+    }
     internal fun hasAnyConfiguredSource(config: IptvConfig): Boolean =
         activePlaylists(config).any { it.m3uUrl.isNotBlank() } ||
             activeStalkerPortals(config).isNotEmpty()
@@ -3606,6 +3640,7 @@ class IptvRepository @Inject constructor(
             if (allowNetworkEpgFetch) {
                 discoverEmbeddedEpgSourcesIfNeeded(activePlaylists)
             }
+            noteAddonGuideChannels(channels)
             val epgCandidates = resolveScopedEpgCandidates(config)
             val largePersistedPlaylist = isLargePersistedChannelSnapshot(config, channels.size)
             var epgUpdated = false
@@ -3620,7 +3655,7 @@ class IptvRepository @Inject constructor(
             val xtreamProviderGroups = groupXtreamChannelsByCredentials(config, channels)
             val hasXtreamChannels = xtreamProviderGroups.isNotEmpty()
             val shouldFetchBroadShortEpg = channels.size <= startupShortEpgChannelLimit &&
-                (allowBroadShortEpg || epgCandidates.isEmpty())
+                (allowBroadShortEpg || epgCandidates.none { it.addonGuide == null })
             System.err.println("[EPG] loadSnapshot: forceEpgReload=$forceEpgReload shouldUseCachedEpg=$shouldUseCachedEpg cachedHasPrograms=$cachedHasPrograms xtreamProviders=${xtreamProviderGroups.size} hasXtreamChannels=$hasXtreamChannels epgCandidates=${epgCandidates.size} broadShort=$shouldFetchBroadShortEpg")
             val cachedFallbackNowNext = if (channels.size > LargeIptvListChannelCount) {
                 emptyMap()
@@ -3793,7 +3828,8 @@ class IptvRepository @Inject constructor(
                         resolvedNowNext = mergedXmlNowNext
                         val refreshedAt = System.currentTimeMillis()
                         if (largePersistedPlaylist && epgCandidatesToTry.all {
-                                it.url in completedXmlUrls || (it.providerFallback && it.playlistId in indexedXmlPlaylists)
+                                it.url in completedXmlUrls || it.addonGuide != null ||
+                                    (it.providerFallback && it.playlistId in indexedXmlPlaylists)
                             }) {
                             epgIndex.markFullRefreshComplete(currentEpgIndexKey(config), refreshedAt)
                             scheduleStorageMaintenance()
@@ -3952,7 +3988,7 @@ class IptvRepository @Inject constructor(
             }
 
             val epgFailure = epgFailureMessage
-            val epgWarning = if (epgCandidates.isNotEmpty() && nowNext.isEmpty()) {
+            val epgWarning = if (epgCandidates.any { it.addonGuide == null } && nowNext.isEmpty()) {
                 if (!epgFailure.isNullOrBlank()) {
                     "EPG unavailable right now (${epgFailure.take(120)})."
                 } else {
@@ -4782,7 +4818,7 @@ class IptvRepository @Inject constructor(
         val attempts = HashMap<String?, Int>()
         for (candidate in candidates) {
             if (pending.isEmpty()) break
-            val count = attempts.getOrDefault(candidate.playlistId, 0)
+            val count = attempts.getOrDefault(candidate.attemptKey, 0)
             if (count >= 2) continue
             val requested = channelsForScopedEpgCandidate(candidate, pending.values.toList(), config)
                 .filter { !candidate.providerFallback || it.id !in xtreamIds }
@@ -4790,7 +4826,7 @@ class IptvRepository @Inject constructor(
             if (requested.isEmpty()) continue
             val candidateChannels = channelsForScopedEpgCandidate(candidate, guideChannels, config)
                 .filter { !candidate.providerFallback || it.id !in xtreamIds }
-            attempts[candidate.playlistId] = count + 1
+            attempts[candidate.attemptKey] = count + 1
             System.err.println("[EPG-Refresh] XMLTV fallback for ${requested.size} missing channels")
             var isCached = false
             var parseCompleted = false
@@ -9492,7 +9528,6 @@ class IptvRepository @Inject constructor(
     private fun resolveScopedEpgCandidates(config: IptvConfig): List<ScopedEpgCandidate> {
         restoreDiscoveredEpgUrlsFromCache(config)
         val allLists = activePlaylists(config).filter { it.importLiveTv != false && it.epgEnabled != false }
-        if (allLists.isEmpty()) return emptyList()
         return buildList {
             allLists.forEach { list ->
                 list.allEpgUrls().forEach { add(ScopedEpgCandidate(it, list.id)) }
@@ -9505,7 +9540,9 @@ class IptvRepository @Inject constructor(
                     add(ScopedEpgCandidate("${creds.baseUrl}/get.php?username=${creds.username}&password=${creds.password}", list.id, providerFallback = true))
                 }
             }
-            discoveredM3uEpgUrls.forEach { add(ScopedEpgCandidate(it)) }
+            if (allLists.isNotEmpty()) discoveredM3uEpgUrls.forEach { add(ScopedEpgCandidate(it)) }
+            // Last, so the user's own guides keep the add-on channels they already match.
+            addonGuideFiles().forEach { add(ScopedEpgCandidate(AddonGuideRegions.url(it), addonGuide = it)) }
         }
             .filter { it.url.isNotBlank() }
             .distinctBy { "${it.playlistId.orEmpty()}|${it.url}" }
@@ -9516,6 +9553,13 @@ class IptvRepository @Inject constructor(
         channels: List<IptvChannel>,
         config: IptvConfig
     ): List<IptvChannel> {
+        candidate.addonGuide?.let { guide ->
+            val fallback = AddonGuideRegions.deviceGuide()
+            return channels.filter { channel ->
+                AddonLiveChannels.isAddonChannelId(channel.id) &&
+                    AddonGuideRegions.guideFor(channel.name, channel.group, fallback) == guide
+            }
+        }
         val playlistId = candidate.playlistId?.trim().orEmpty()
         val prefix = "$playlistId:"
         // Add-on channels bring no guide of their own: every guide may match them by name.
