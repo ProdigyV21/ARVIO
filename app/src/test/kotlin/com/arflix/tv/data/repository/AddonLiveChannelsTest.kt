@@ -41,6 +41,17 @@ class AddonLiveChannelsTest {
     }
 
     @Test
+    fun `channel catalogs stay out of Home rows and the Library lists`() {
+        val channels = AddonCatalog("tv", "live-channels", "NL Nederland HD - TV", extra = paging)
+        val movies = AddonCatalog("movie", "top", "Top movies")
+        val pengu = addon(listOf(channels, movies))
+        assertTrue(AddonLiveChannels.isChannelCatalog(pengu, channels))
+        assertFalse(AddonLiveChannels.isChannelCatalog(pengu, movies))
+        // Without tv streams the add-on's tv catalog is no Live TV source, so it may stay a list.
+        assertFalse(AddonLiveChannels.isChannelCatalog(addon(listOf(channels), streamTypes = listOf("movie")), channels))
+    }
+
+    @Test
     fun `round the clock items are channels and dated items are events`() {
         assertTrue(AddonLiveChannels.isChannelItem("pp-live:a1_1", "📺 NL┃ NPO 1 HD", "24/7", null, "Broadcasting 24/7"))
         assertTrue(AddonLiveChannels.isChannelItem("ch:bbc1", "BBC One", null, null, null))

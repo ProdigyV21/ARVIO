@@ -852,6 +852,9 @@ class CatalogRepository @Inject constructor(
     ): CatalogConfig? {
         if (com.arflix.tv.data.model.SportsAddonCapabilities.isSportsLiveTvAddon(addon) &&
             com.arflix.tv.data.model.SportsAddonCapabilities.isSportsCatalog(catalog)) return null
+        // 24/7 channel catalogs belong to Live TV (AddonLiveChannels), not to Home rows
+        // or the Library's lists, where their channels showed up as movies.
+        if (AddonLiveChannels.isChannelCatalog(addon, catalog)) return null
         val normalizedType = normalizeAddonCatalogType(catalog.type) ?: return null
         val catalogId = catalog.id.trim().takeIf { it.isNotBlank() } ?: return null
         val hasRequiredExtras = catalog.extra
