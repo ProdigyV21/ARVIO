@@ -913,6 +913,33 @@ class IptvRepository @Inject constructor(
     }
 
     /**
+     * True when the saved channel list does not hold the channels of the add-on sources
+     * that are installed now: an add-on added (or removed) while Live TV was closed. A warm
+     * start shows the saved list without loading, so it must ask for a load then, or the
+     * add-on's channels never reach Live TV.
+     */
+    suspend fun addonSourcesDifferFromCache(cached: List<IptvChannel>): Boolean = withContext(Dispatchers.IO) {
+        val repository = addonLiveChannelsProvider?.get() ?: return@withContext false
+        val sourceIds = runCatching { repository.sources() }.getOrElse {
+            if (it is kotlinx.coroutines.CancellationException) throw it
+            return@withContext false
+        }.mapTo(HashSet()) { it.id }
+        val config = observeConfig().first()
+        val key = currentEpgIndexKey(config)
+        val storeIsLarge = runCatching { channelStore.count(key) }.getOrDefault(0) > LargeIptvListChannelCount
+        val cachedIds = if (storeIsLarge) {
+            runCatching { channelStore.idsWithPrefix(key, AddonLiveChannels.SOURCE_PREFIX) }.getOrDefault(emptySet())
+                .mapTo(HashSet()) { it.substringBefore(':') }
+        } else {
+            cached.asSequence().filter { AddonLiveChannels.isAddonChannelId(it.id) }
+                .mapTo(HashSet()) { it.id.substringBefore(':') }
+        }
+        val differ = cachedIds != sourceIds
+        if (differ) System.err.println("[AddonLive] saved list has sources $cachedIds, installed $sourceIds: reload")
+        differ
+    }
+
+    /**
      * [cached] with its add-on channels brought up to date: kept as they are while every
      * add-on source still has channels there, reloaded when a source was added or removed.
      * Null when nothing changed.
@@ -961,6 +988,25 @@ class IptvRepository @Inject constructor(
         // An add-on with games only never shows up in the cache; that alone is no change.
         if (fresh.size == cachedChannelIds.size && fresh.all { it.id in cachedChannelIds }) return null
         return merged(fresh)
+    }
+
+    /**
+     * A large playlist's guide reads the channel store, and the open Live TV screen reads it
+     * when the published channels change. Swap the add-on rows in before those channels are
+     * published, or the screen keeps the old total and providers until the next start.
+     */
+    private fun syncLargeStoreAddonRows(config: IptvConfig, channels: List<IptvChannel>) {
+        runCatching {
+            val key = currentEpgIndexKey(config)
+            val existingCount = channelStore.count(key)
+            if (existingCount <= LargeIptvListChannelCount) return
+            val addonChannels = channels.filter { AddonLiveChannels.isAddonChannelId(it.id) }
+            val storedAddonIds = channelStore.idsWithPrefix(key, AddonLiveChannels.SOURCE_PREFIX)
+            if (addonChannels.mapTo(HashSet()) { it.id } == storedAddonIds) return
+            channelStore.replaceChannelsWithPrefix(key, AddonLiveChannels.SOURCE_PREFIX, addonChannels, System.currentTimeMillis())
+            invalidatePagedChannelStoreCount()
+            System.err.println("[IPTV-Paged] Add-on rows ${storedAddonIds.size} -> ${addonChannels.size} before publishing ($existingCount)")
+        }.onFailure { System.err.println("[IPTV-Paged] add-on row sync failed: ${it.message}") }
     }
 
     /** Live TV with add-on channels only: no playlist or portal to take a guide from. */
@@ -3438,6 +3484,7 @@ class IptvRepository @Inject constructor(
                     cachedChannels = merged
                     cachedGroupedChannels = buildGroupedChannels(merged)
                     playlistChanged = true
+                    syncLargeStoreAddonRows(config, merged)
                 }
                 // If Stalker is configured but not yet in cache, await and merge.
                 if (stalkerChannelsDeferred != null) {

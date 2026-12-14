@@ -132,7 +132,10 @@ fun buildPlaylistCategorySections(
                 .firstOrNull { it.id == sourceId }
                 ?.name
                 ?.takeIf { it.isNotBlank() }
-                ?: config.addonSources.firstOrNull { it.id == sourceId }?.name
+                ?: config.addonSources.firstOrNull { it.id == sourceId }?.name?.let { name ->
+                    // A playlist can carry the add-on's name (an M3U called "PenguPlay").
+                    if (config.playlists.any { it.name.trim().equals(name.trim(), ignoreCase = true) }) "$name (add-on)" else name
+                }
             PlaylistCategorySection(
                 id = "source:$sourceId",
                 label = when {
@@ -202,8 +205,12 @@ fun buildTvProviderFilters(
             val count = counts[portal.id] ?: counts["source:${portal.id}"] ?: 0
             add(TvProviderFilter(portal.id, portal.name.ifBlank { portal.id }, count))
         }
+        // A playlist can carry the add-on's name (an M3U called "PenguPlay"); tell them apart.
+        val playlistNames = (enabledPlaylists.map { it.name.trim() } + enabledPortals.map { it.name.trim() })
+            .mapTo(HashSet()) { it.lowercase() }
         channelAddons.forEach { addon ->
-            add(TvProviderFilter(addon.id, addon.name, counts[addon.id] ?: 0))
+            val label = if (addon.name.trim().lowercase() in playlistNames) "${addon.name} (add-on)" else addon.name
+            add(TvProviderFilter(addon.id, label, counts[addon.id] ?: 0))
         }
     }
 }

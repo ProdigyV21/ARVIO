@@ -65,15 +65,17 @@ internal object AddonLiveChannels {
         }
     }
 
-    /** Catalogs that can hold channels: a live type, nothing required but paging. */
+    /** A catalog of 24/7 channels: a live type the add-on streams, nothing required but paging. */
+    fun isChannelCatalog(addon: Addon, catalog: AddonCatalog): Boolean =
+        isLiveType(catalog.type) && servesStreams(addon, catalog.type) &&
+            catalog.extra.orEmpty().none { it.isRequired && it.name != "skip" }
+
+    /** Catalogs that can hold channels. */
     fun channelCatalogs(addon: Addon): List<AddonCatalog> {
         if (!addon.isInstalled || !addon.isEnabled) return emptyList()
         if ((addon.url ?: addon.transportUrl).isNullOrBlank()) return emptyList()
         val catalogs = runCatching { addon.manifest?.catalogs }.getOrNull().orEmpty()
-        return catalogs.filter { catalog ->
-            isLiveType(catalog.type) && servesStreams(addon, catalog.type) &&
-                catalog.extra.orEmpty().none { it.isRequired && it.name != "skip" }
-        }
+        return catalogs.filter { catalog -> isChannelCatalog(addon, catalog) }
     }
 
     fun isCandidate(addon: Addon): Boolean = channelCatalogs(addon).isNotEmpty()
