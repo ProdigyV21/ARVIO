@@ -186,7 +186,7 @@ private val NETFLIX_DESCRIPTION_SLOT = 104.dp
 private const val NETFLIX_CARD_OVERVIEW_LINES = 4
 
 /** Lines the billboard's overview may take. */
-private const val NETFLIX_BILLBOARD_OVERVIEW_LINES = 5
+private const val NETFLIX_BILLBOARD_OVERVIEW_LINES = 4
 
 /** What the Netflix-style TV Home draws beyond the classic rows. Null selects the classic Home. */
 @Immutable
@@ -907,7 +907,8 @@ private fun NetflixBillboardInfo(
                 contentScale = ContentScale.Fit,
                 alignment = Alignment.BottomStart,
                 modifier = Modifier
-                    .height(88.dp)
+                    // 76 dp leaves room for the fourth overview line inside the billboard.
+                    .height(76.dp)
                     .widthIn(max = 340.dp)
                     .fillMaxWidth()
             )
