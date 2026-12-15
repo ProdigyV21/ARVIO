@@ -4824,15 +4824,21 @@ class IptvRepository @Inject constructor(
                 .filter { !candidate.providerFallback || it.id !in xtreamIds }
                 .filter { (visibleXmlEpgKnownMissingUntil["${candidate.url}|${it.id}"] ?: 0L) <= nowMs }
             if (requested.isEmpty()) continue
-            val candidateChannels = channelsForScopedEpgCandidate(candidate, guideChannels, config)
-                .filter { !candidate.providerFallback || it.id !in xtreamIds }
+            // A public add-on guide is read for every add-on channel of its country, so one
+            // download fills them all instead of only the rows on screen.
+            val candidateChannels = channelsForScopedEpgCandidate(
+                candidate,
+                if (candidate.addonGuide != null) (guideChannels + allAddonChannels()).distinctBy { it.id } else guideChannels,
+                config
+            ).filter { !candidate.providerFallback || it.id !in xtreamIds }
             attempts[candidate.attemptKey] = count + 1
             System.err.println("[EPG-Refresh] XMLTV fallback for ${requested.size} missing channels")
             var isCached = false
             var parseCompleted = false
             val parsed = runCatching {
                 guideRequestBudget.request(candidate.url) {
-                    withTimeoutOrNull(12_000L) {
+                    // A cold public guide download (a few MB) needs longer than a provider's.
+                    withTimeoutOrNull(if (candidate.addonGuide != null) 60_000L else 12_000L) {
                         val jobContext = currentCoroutineContext()
                         runInterruptible(Dispatchers.IO) {
                             fetchAndParseEpg(
@@ -4885,6 +4891,18 @@ class IptvRepository @Inject constructor(
         requested.forEach { channel ->
             if (!hasProgramData(parsed[channel.id])) visibleXmlEpgKnownMissingUntil["$url|${channel.id}"] = until
         }
+    }
+
+    /** The add-on channels of the active list: in memory, or in the channel store of a large playlist. */
+    private fun allAddonChannels(): List<IptvChannel> {
+        val inMemory = cachedChannels.filter { AddonLiveChannels.isAddonChannelId(it.id) }
+        val key = currentEpgIndexKey
+        if (key.isBlank()) return inMemory
+        val stored = runCatching {
+            val ids = channelStore.idsWithPrefix(key, AddonLiveChannels.SOURCE_PREFIX)
+            if (ids.isEmpty() || ids.size == inMemory.size) emptyList() else channelStore.getByIds(key, ids)
+        }.getOrDefault(emptyList())
+        return if (stored.isEmpty()) inMemory else (inMemory + stored).distinctBy { it.id }
     }
 
     /** Every channel of the active list when it is at most [LargeIptvListChannelCount], else null. */
