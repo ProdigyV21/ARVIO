@@ -61,6 +61,11 @@ internal data class ChannelMenuState(
     val hasNextShow: Boolean = false,
     /** The channel's group, offered to hide. */
     val groupName: String? = null,
+    /**
+     * The channel the menu was opened on. Large playlists page the channel index, so a channel
+     * outside the loaded window (a favourite, a search hit) is not in it; actions use this instead.
+     */
+    val channel: EnrichedChannel? = null,
 )
 
 /**
