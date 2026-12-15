@@ -60,6 +60,7 @@ private object TvViewModelRegexes {
 internal const val FAVORITES_GROUP_NAME = "My Favorites"
 /** How long a create_link address stays reusable before it is fetched again. */
 private const val StalkerStreamCacheTtlMs = 60_000L
+private const val StartupAddonPrefetchLimit = 6
 private const val EpgLoadingStateLimit = 800
 private const val EpgAttemptedStateLimit = 2_400
 private const val LargeIptvListChannelCount = 10_000
@@ -2228,6 +2229,42 @@ class TvViewModel @Inject constructor(
 
     internal fun rememberPlaybackHls(rawUrl: String, headers: Map<String, String>, playbackUrl: String) {
         iptvPlaybackUrlResolver.rememberHls(rawUrl, headers, playbackUrl)
+    }
+
+    /**
+     * Add-on channels ask their add-on for a stream at tune time, which takes seconds. Ask
+     * ahead for the channels the user is likely to tune next. [warmFirst] channels (the one
+     * in focus) also get their format probe done, so the tune skips that round trip too.
+     */
+    internal fun prefetchAddonStreams(channels: List<IptvChannel>, warmFirst: Int = 1) {
+        val addonChannels = channels.filter { AddonLiveChannels.isAddonChannelId(it.id) }
+        if (addonChannels.isEmpty()) {
+            iptvRepository.prefetchAddonChannelStreams(emptyList())
+            return
+        }
+        val warmIds = addonChannels.take(warmFirst).mapTo(HashSet()) { it.id }
+        iptvRepository.prefetchAddonChannelStreams(addonChannels) { channel, stream ->
+            if (channel.id in warmIds) {
+                iptvPlaybackUrlResolver.resolve(rawUrl = stream.url, headers = channel.requestHeaders)
+            }
+        }
+    }
+
+    /** Prefetches the last, recent and favourite add-on channels once channels are known. */
+    internal fun prefetchStartupAddonStreams() {
+        val state = _uiState.value
+        val session = state.tvSession
+        val ids = (listOfNotNull(session.lastChannelId) + session.recentChannelIds + state.snapshot.favoriteChannels)
+            .filter { AddonLiveChannels.isAddonChannelId(it) }
+            .distinct()
+            .take(StartupAddonPrefetchLimit)
+        if (ids.isEmpty()) return
+        viewModelScope.launch {
+            val channels = ids.mapNotNull { id ->
+                _uiState.value.channelLookup[id] ?: runCatching { lookupChannelById(_uiState.value, id) }.getOrNull()
+            }
+            prefetchAddonStreams(channels, warmFirst = 1)
+        }
     }
 
     internal suspend fun resolvePlayableStreamUrl(
