@@ -3126,6 +3126,16 @@ fun LiveTvScreen(
     // A game opened full screen from multiview comes back to the board on Back.
     var multiviewReturnPending by remember { mutableStateOf(false) }
 
+    // The board only draws outside fullscreen (issue #1173): opening it from the fullscreen
+    // player's channel menu has to drop back to the guide first, or nothing appears.
+    fun showMultiview() {
+        if (isFullScreen) {
+            fullscreenGuideOpen = false
+            isFullScreen = false
+        }
+        multiviewOpen = true
+    }
+
     fun addToMultiview(event: SportsGuideEvent, channels: List<IptvChannel>) {
         val tile = sportsMultiviewTile(event, channels, System.currentTimeMillis()) ?: return
         when (val result = multiviewTiles.adding(tile, multiviewCapacity)) {
@@ -3135,7 +3145,7 @@ fun LiveTvScreen(
                 context, context.getString(R.string.multiview_full, multiviewCapacity), android.widget.Toast.LENGTH_LONG,
             ).show()
         }
-        multiviewOpen = true
+        showMultiview()
     }
 
     /** A channel's menu, "Watch in multiview": the playing channel joins too, so the first add already splits. */
@@ -3150,7 +3160,7 @@ fun LiveTvScreen(
                 context, context.getString(R.string.multiview_full_channels, multiviewCapacity), android.widget.Toast.LENGTH_LONG,
             ).show()
         }
-        multiviewOpen = true
+        showMultiview()
     }
 
     fun toggleRecording(event: SportsGuideEvent, channels: List<IptvChannel>) {
