@@ -1526,6 +1526,8 @@ fun LiveTvScreen(
         }
     }
     val playingChannel = indexedPlayingChannel ?: retainedPlayingChannel?.takeIf { it.id == playingChannelId }
+    AddonStreamPrefetchEffect(viewModel, focusedChannelId, playingChannelId, filteredChannels, filteredChannelIndexById,
+        channelsReady = state.tvSessionLoaded && state.snapshot.channels.isNotEmpty())
     val catchupUrlAnchorOffsetMs = remember(playingChannel?.source, catchupPlaybackOffsetMs) {
         playingChannel?.source?.catchupUrlAnchorOffset(catchupPlaybackOffsetMs) ?: 0L
     }

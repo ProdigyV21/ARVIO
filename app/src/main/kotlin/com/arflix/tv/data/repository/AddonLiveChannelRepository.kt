@@ -8,6 +8,7 @@ import com.arflix.tv.data.model.IptvChannel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -20,7 +21,6 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -41,7 +41,9 @@ class AddonLiveChannelRepository @Inject constructor(
         const val MAX_CATALOG_CHANNELS = 5_000
         const val MAX_ADDON_CHANNELS = 12_000
         const val CACHE_MS = 6 * 60 * 60_000L
-        const val STREAM_CACHE_MS = 10 * 60_000L
+        /** Background stream lookups at once; a tune never waits on these. */
+        const val PREFETCH_PARALLEL = 2
+        const val STREAM_PREFS_KEY = "stream_cache_v1"
         /** A load where some catalogs did not answer is tried again this soon. */
         const val INCOMPLETE_CACHE_MS = 2 * 60_000L
         /** An add-on that had games only is asked again after this long. */
@@ -70,8 +72,16 @@ class AddonLiveChannelRepository @Inject constructor(
     private data class Cached(val signature: String, val at: Long, val channels: List<IptvChannel>, val complete: Boolean)
     private val cache = java.util.concurrent.ConcurrentHashMap<String, Cached>()
 
-    private data class ResolvedStreams(val at: Long, val streams: List<AddonLiveStream>, var index: Int = 0)
-    private val streamCache = LinkedHashMap<String, ResolvedStreams>()
+    // Stream answers per channel, kept on disk so the last channels start at once after a restart.
+    private val streamCache = AddonLiveStreamCache()
+    private val streamPrefs by lazy { context.getSharedPreferences("addon_live_streams", android.content.Context.MODE_PRIVATE) }
+    @Volatile private var streamCacheRestored = false
+    // One add-on request per channel at a time: a tune joins a prefetch that is already running.
+    private val inFlight = java.util.concurrent.ConcurrentHashMap<String, kotlinx.coroutines.Deferred<List<AddonLiveStream>>>()
+    private val backgroundScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO)
+    private val prefetchPermits = Semaphore(PREFETCH_PARALLEL)
+    // The channels the latest prefetch call asked for; queued older ones are dropped.
+    @Volatile private var wantedPrefetch: Set<String> = emptySet()
 
     // Sources that had channels in their last load (or in the channel cache at start).
     private val sourcesWithChannels = kotlinx.coroutines.flow.MutableStateFlow<Set<String>>(emptySet())
@@ -246,27 +256,98 @@ class AddonLiveChannelRepository @Inject constructor(
     }
 
     /**
-     * A playable address for an add-on channel. Answers are kept for a few minutes;
-     * [nextSource] moves on to the add-on's next stream after the current one failed.
+     * A playable address for an add-on channel. Answers are kept until their signed address
+     * expires (see [AddonLiveStreamCache]); [nextSource] moves on to the add-on's next stream
+     * after the current one failed, or asks the add-on again when the answer is older.
      */
     suspend fun resolveStream(channel: IptvChannel, nextSource: Boolean = false): AddonLiveStream? = withContext(Dispatchers.IO) {
-        val marker = AddonLiveChannels.parseStreamMarker(channel.streamUrl) ?: return@withContext null
+        if (AddonLiveChannels.parseStreamMarker(channel.streamUrl) == null) return@withContext null
+        restoreStreamCache()
         val now = System.currentTimeMillis()
+        var failedUrl: String? = null
         synchronized(streamCache) {
-            streamCache[channel.id]?.takeIf { now - it.at in 0..STREAM_CACHE_MS && it.streams.isNotEmpty() }?.let { cached ->
-                if (!nextSource) return@withContext cached.streams[cached.index]
-                if (cached.index + 1 < cached.streams.size) {
-                    cached.index += 1
-                    return@withContext cached.streams[cached.index]
+            if (!nextSource) {
+                streamCache.current(channel.id, now)?.let { return@withContext it }
+            } else {
+                streamCache.next(channel.id, now)?.let {
+                    persistStreamCache()
+                    return@withContext it
+                }
+                failedUrl = streamCache.currentUrl(channel.id)
+                streamCache.remove(channel.id)
+            }
+        }
+        val playable = fetchStreams(channel, avoidUrl = failedUrl, joinRunning = !nextSource).await()
+        synchronized(streamCache) { streamCache.current(channel.id, System.currentTimeMillis()) }
+            ?: playable.firstOrNull()
+    }
+
+    /**
+     * Asks the add-ons for these channels' streams in the background, nearest first, so a
+     * later tune starts at once. A newer call replaces the queue; running lookups finish.
+     * [onResolved] runs for each first stream (used to warm the player's format probe).
+     */
+    fun prefetchStreams(channels: List<IptvChannel>, onResolved: (suspend (IptvChannel, AddonLiveStream) -> Unit)? = null) {
+        val targets = channels.asSequence()
+            .filter { AddonLiveChannels.isAddonChannelId(it.id) && AddonLiveChannels.parseStreamMarker(it.streamUrl) != null }
+            .distinctBy { it.id }
+            .toList()
+        wantedPrefetch = targets.mapTo(HashSet()) { it.id }
+        if (targets.isEmpty()) return
+        backgroundScope.launch {
+            restoreStreamCache()
+            for (channel in targets) {
+                launch {
+                    prefetchPermits.withPermit {
+                        if (channel.id !in wantedPrefetch) return@withPermit
+                        val cached = synchronized(streamCache) { streamCache.current(channel.id, System.currentTimeMillis()) }
+                        if (cached != null) {
+                            if (onResolved != null) runCatching { onResolved(channel, cached) }
+                            return@withPermit
+                        }
+                        val streams = runCatching { fetchStreams(channel, avoidUrl = null, joinRunning = true).await() }
+                            .getOrDefault(emptyList())
+                        val first = streams.firstOrNull() ?: return@withPermit
+                        if (onResolved != null) runCatching { onResolved(channel, first) }
+                    }
                 }
             }
         }
+    }
+
+    private fun fetchStreams(channel: IptvChannel, avoidUrl: String?, joinRunning: Boolean): kotlinx.coroutines.Deferred<List<AddonLiveStream>> {
+        synchronized(inFlight) {
+            if (joinRunning) inFlight[channel.id]?.takeIf { it.isActive }?.let { return it }
+            var self: kotlinx.coroutines.Deferred<List<AddonLiveStream>>? = null
+            val deferred = backgroundScope.async(start = kotlinx.coroutines.CoroutineStart.LAZY) {
+                try {
+                    requestStreams(channel).also { playable ->
+                        synchronized(streamCache) {
+                            streamCache.put(channel.id, playable, System.currentTimeMillis(), avoidUrl)
+                            persistStreamCache()
+                        }
+                    }
+                } finally {
+                    self?.let { inFlight.remove(channel.id, it) }
+                }
+            }
+            self = deferred
+            inFlight[channel.id] = deferred
+            deferred.start()
+            return deferred
+        }
+    }
+
+    private suspend fun requestStreams(channel: IptvChannel): List<AddonLiveStream> {
+        val marker = AddonLiveChannels.parseStreamMarker(channel.streamUrl) ?: return emptyList()
         val addon = streams.installedAddons.first().firstOrNull {
             it.isInstalled && it.isEnabled && it.id == marker.addonId
-        } ?: return@withContext null
-        val url = AddonLiveChannels.addonUrl(addon, "stream", marker.type, marker.metaId) ?: return@withContext null
-        val response = withTimeout(15_000) { api.getAddonStreams(url) }
-        val playable = response.streams.orEmpty().mapNotNull { stream ->
+        } ?: return emptyList()
+        val url = AddonLiveChannels.addonUrl(addon, "stream", marker.type, marker.metaId) ?: return emptyList()
+        // Not a timeout exception: that is a cancellation, which the tune would swallow silently.
+        val response = withTimeoutOrNull(15_000) { api.getAddonStreams(url) }
+            ?: throw IllegalStateException("${addon.name.ifBlank { addon.id }} did not answer in time")
+        return response.streams.orEmpty().mapNotNull { stream ->
             val target = stream.url?.trim()?.takeIf { it.startsWith("https://") || it.startsWith("http://") }
                 ?: return@mapNotNull null
             AddonLiveStream(
@@ -276,11 +357,21 @@ class AddonLiveChannelRepository @Inject constructor(
                     stream.behaviorHints?.proxyHeaders?.request.orEmpty(),
             )
         }.distinctBy { it.url }
+    }
+
+    private fun restoreStreamCache() {
+        if (streamCacheRestored) return
+        val json = runCatching { streamPrefs.getString(STREAM_PREFS_KEY, null) }.getOrNull()
         synchronized(streamCache) {
-            if (playable.isEmpty()) streamCache.remove(channel.id)
-            else streamCache[channel.id] = ResolvedStreams(now, playable)
-            while (streamCache.size > 100) streamCache.remove(streamCache.keys.first())
+            if (streamCacheRestored) return
+            streamCache.restore(json, System.currentTimeMillis())
+            streamCacheRestored = true
         }
-        playable.firstOrNull()
+    }
+
+    /** Caller holds the streamCache lock. */
+    private fun persistStreamCache() {
+        val json = streamCache.toJson(System.currentTimeMillis())
+        streamPrefs.edit().putString(STREAM_PREFS_KEY, json).apply()
     }
 }

@@ -84,6 +84,8 @@
 -keep class com.arflix.tv.data.repository.ManifestPayload { *; }
 -keep class com.arflix.tv.data.repository.CatalogPayload { *; }
 -keep class com.arflix.tv.data.repository.ExtraPayload { *; }
+-keep class com.arflix.tv.data.repository.AddonLiveStream { *; }
+-keep class com.arflix.tv.data.repository.AddonLiveStreamCache$Stored { *; }
 
 # Calendar's persisted schedule is read through Gson, including after app updates.
 -keep class com.arflix.tv.data.repository.CalendarTvSchedule { *; }

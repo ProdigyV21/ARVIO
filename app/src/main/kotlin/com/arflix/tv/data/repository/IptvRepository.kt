@@ -1073,6 +1073,15 @@ class IptvRepository @Inject constructor(
         return addonLiveChannelsProvider?.get()?.resolveStream(channel, nextSource)
     }
 
+    /** Asks add-ons for these channels' streams in the background so tuning them starts at once. */
+    fun prefetchAddonChannelStreams(
+        channels: List<IptvChannel>,
+        onResolved: (suspend (IptvChannel, AddonLiveStream) -> Unit)? = null,
+    ) {
+        if (channels.none { AddonLiveChannels.isAddonChannelId(it.id) }) return
+        addonLiveChannelsProvider?.get()?.prefetchStreams(channels, onResolved)
+    }
+
     private fun isLargePersistedChannelSnapshot(config: IptvConfig, loadedChannelCount: Int): Boolean {
         if (loadedChannelCount > LargeIptvListChannelCount) return true
         val key = currentEpgIndexKey(config)
