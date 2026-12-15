@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="live_timeshift_behind">متأخر %1$s عن البث المباشر</string>
+    <string name="live_timeshift_setting">إيقاف البث المباشر مؤقتًا</string>
+    <string name="live_timeshift_setting_desc">يحتفظ بآخر دقائق القناة التي تشاهدها في مساحة تخزين هذا الجهاز، لتتمكن من الإيقاف المؤقت والترجيع واللحاق بالبث مجددًا. يعمل على القنوات غير HLS (معظم بث .ts). يستخدم نحو 2 GB لكل ساعة بدقة HD. يُطبَّق من القناة التالية التي تختارها.</string>
+    <string name="live_timeshift_off">إيقاف</string>
+    <string name="live_timeshift_minutes">%1$d د</string>
+</resources>

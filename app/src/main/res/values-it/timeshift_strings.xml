@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="live_timeshift_behind">%1$s indietro rispetto alla diretta</string>
+    <string name="live_timeshift_setting">Metti in pausa la TV in diretta</string>
+    <string name="live_timeshift_setting_desc">Conserva gli ultimi minuti del canale che stai guardando nella memoria di questo dispositivo, così puoi mettere in pausa, tornare indietro e recuperare la diretta. Funziona sui canali che non sono HLS (la maggior parte dei flussi .ts). Usa circa 2 GB per ora in HD. Vale dal prossimo canale che sintonizzi.</string>
+    <string name="live_timeshift_off">Disattivato</string>
+    <string name="live_timeshift_minutes">%1$d min</string>
+</resources>

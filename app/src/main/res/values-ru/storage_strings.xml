@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="storage_overview">Хранилище</string>
+    <string name="storage_overview_desc">Посмотрите, что ARVIO хранит на этом устройстве, и очистите по частям</string>
+    <string name="storage_overview_help">Показывает, сколько места на этом устройстве занимают телегид, списки каналов, записи и кэши. Очистите часть, чтобы освободить место; телегид и списки каналов загрузятся снова при следующем открытии ТВ-эфира.</string>
+    <string name="storage_overview_summary">ARVIO использует %1$s · свободно %2$s на устройстве</string>
+    <string name="storage_measuring">Измерение…</string>
+    <string name="storage_part_guide">Телегид</string>
+    <string name="storage_part_guide_desc">Информация о передачах для ТВ-эфира и архива. Загружается снова при открытии ТВ-эфира.</string>
+    <string name="storage_part_channels">Списки каналов</string>
+    <string name="storage_part_channels_desc">Сохранённые IPTV-каналы и каталоги. Загружаются снова при открытии ТВ-эфира.</string>
+    <string name="storage_part_recordings">Записи</string>
+    <string name="storage_part_recordings_desc">Завершённые записи эфира. Запланированные и текущие сохраняются.</string>
+    <string name="storage_part_playback">Кэш воспроизведения</string>
+    <string name="storage_part_playback_desc">Видео, сохранённое для перемотки назад без повторной загрузки.</string>
+    <string name="storage_part_other_cache">Другой кэш</string>
+    <string name="storage_part_other_cache_desc">Изображения, музыка и загруженные обновления.</string>
+    <string name="storage_part_other_data">Настройки и другие данные</string>
+    <string name="storage_part_other_data_desc">Профили, дополнения и настройки. Здесь не очищаются.</string>
+    <string name="storage_clear">Очистить</string>
+    <string name="storage_clearing">Очистка…</string>
+    <string name="storage_clear_confirm">Нажмите ещё раз для удаления</string>
+    <string name="storage_cleared">Очищено: %1$s</string>
+</resources>

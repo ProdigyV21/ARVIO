@@ -29,4 +29,5 @@
     <string name="music_error_not_found">לאף אחד מהמקורות שלך אין את \"%1$s\".</string>
     <string name="music_error_format">לא ניתן לנגן את פורמט השמע של השיר במכשיר הזה.</string>
     <string name="music_error_other">לא ניתן לנגן את השיר.</string>
+    <string name="music_tv_sources_hint">תוספי מוזיקה שתוסיף בטלפון יופיעו גם בטלוויזיה הזו. או הוסף מקור כאן עם השלט.</string>
 </resources>

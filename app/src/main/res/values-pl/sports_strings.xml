@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_team_pages">Strony drużyn</string>
+    <string name="sports_team_upcoming">Nadchodzące</string>
+    <string name="sports_team_results">Ostatnie wyniki</string>
+    <string name="sports_team_standings">Tabela</string>
+    <string name="sports_team_played">M</string>
+    <string name="sports_team_diff">RB</string>
+    <string name="sports_team_points">Pkt</string>
+    <string name="sports_team_loading">Ładowanie drużyny…</string>
+    <string name="sports_team_notfound">Brak jeszcze informacji o tej drużynie.</string>
+    <string name="sports_team_none">Obserwuj drużynę z dowolnego meczu, aby widzieć tu jej tabelę i nadchodzące mecze.</string>
+    <string name="sports_team_home">Dom</string>
+    <string name="sports_team_away">Wyjazd</string>
+    <string name="sports_team_nogames">Brak zaplanowanych meczów</string>
+    <string name="sports_team_position">Pozycja</string>
+    <string name="sports_cat_football">Piłka nożna</string>
+    <string name="sports_cat_basketball">Koszykówka</string>
+    <string name="sports_cat_f1">Formuła 1</string>
+    <string name="sports_cat_tennis">Tenis</string>
+    <string name="sports_cat_mma">MMA</string>
+    <string name="sports_cat_boxing">Boks</string>
+    <string name="sports_cat_kickboxing">Kickboxing</string>
+    <string name="sports_cat_wrestling">Wrestling</string>
+    <string name="sports_cat_american_football">Futbol amerykański</string>
+    <string name="sports_cat_cricket">Krykiet</string>
+    <string name="sports_cat_baseball">Baseball</string>
+    <string name="sports_cat_hockey">Hokej na lodzie</string>
+    <string name="sports_cat_motorsport">Sporty motorowe</string>
+    <string name="sports_cat_rugby">Rugby</string>
+    <string name="sports_cat_golf">Golf</string>
+    <string name="sports_cat_snooker">Snooker</string>
+    <string name="sports_cat_darts">Rzutki</string>
+    <string name="sports_cat_australian_football">Futbol australijski</string>
+    <string name="sports_cat_cycling">Kolarstwo</string>
+    <string name="sports_cat_athletics">Lekkoatletyka</string>
+    <string name="sports_cat_volleyball">Siatkówka</string>
+    <string name="sports_cat_handball">Piłka ręczna</string>
+    <string name="sports_cat_table_tennis">Tenis stołowy</string>
+    <string name="sports_cat_badminton">Badminton</string>
+    <string name="sports_cat_other">Inne sporty</string>
+</resources>

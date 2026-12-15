@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="live_timeshift_behind">%1$s מאחורי השידור החי</string>
+    <string name="live_timeshift_setting">השהיית טלוויזיה חיה</string>
+    <string name="live_timeshift_setting_desc">שומר את הדקות האחרונות של הערוץ שאתה צופה בו באחסון של המכשיר, כדי שתוכל להשהות, להריץ אחורה ולהדביק שוב את השידור. פועל בערוצים שאינם HLS (רוב זרמי ה-ts.). משתמש בכ-2 GB לשעת HD. חל מהערוץ הבא שתבחר.</string>
+    <string name="live_timeshift_off">כבוי</string>
+    <string name="live_timeshift_minutes">%1$d דק׳</string>
+</resources>

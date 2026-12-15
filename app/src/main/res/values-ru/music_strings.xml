@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="music_stop_close">Остановить и закрыть</string>
+    <string name="music_sources_title">Музыкальные источники</string>
+    <string name="music_sources_desc">Дополнения и серверы, из которых играет Музыка</string>
+    <string name="music_sources_none">Источников пока нет</string>
+    <string name="music_remove">Удалить</string>
+    <string name="music_cache_clear">Очистить кэш музыки</string>
+    <string name="music_cache_desc">Песни сохраняются на устройстве во время воспроизведения, поэтому перемотка вперёд мгновенная. До %1$s; самые старые удаляются первыми.</string>
+    <plurals name="music_track_count">
+        <item quantity="one">%d песня</item>
+        <item quantity="few">%d песни</item>
+        <item quantity="many">%d песен</item>
+        <item quantity="other">%d песни</item>
+    </plurals>
+    <plurals name="music_import_done">
+        <item quantity="one">Импортирован %1$d плейлист: найдено %2$d из %3$d песен в ваших источниках.</item>
+        <item quantity="few">Импортировано %1$d плейлиста: найдено %2$d из %3$d песен в ваших источниках.</item>
+        <item quantity="many">Импортировано %1$d плейлистов: найдено %2$d из %3$d песен в ваших источниках.</item>
+        <item quantity="other">Импортировано плейлистов: %1$d. Найдено %2$d из %3$d песен в ваших источниках.</item>
+    </plurals>
+    <string name="music_preparing">Подготовка песни…</string>
+    <string name="music_preparing_slow">Всё ещё готовится. Некоторые дополнения загружают песню при первом воспроизведении, это может занять минуту-другую.</string>
+    <string name="music_error_addon_timeout">Дополнение слишком долго готовило эту песню. Возможно, она будет готова, если попробовать через минуту.</string>
+    <string name="music_error_addon_code">Дополнению не удалось подготовить эту песню (ошибка %1$d). Попробуйте через минуту.</string>
+    <string name="music_error_addon">Дополнению не удалось подготовить эту песню. Попробуйте через минуту.</string>
+    <string name="music_error_stream">Музыкальный сервер не смог отправить эту песню. Попробуйте ещё раз или выберите другую.</string>
+    <string name="music_error_offline">Музыкальный источник недоступен. Проверьте подключение к интернету.</string>
+    <string name="music_error_not_found">Ни в одном из ваших источников нет «%1$s».</string>
+    <string name="music_error_format">Аудиоформат этой песни не воспроизводится на этом устройстве.</string>
+    <string name="music_error_other">Не удалось воспроизвести эту песню.</string>
+    <string name="music_tv_sources_hint">Музыкальные дополнения, добавленные на телефоне, появятся и на этом ТВ. Или добавьте источник здесь с помощью пульта.</string>
+</resources>

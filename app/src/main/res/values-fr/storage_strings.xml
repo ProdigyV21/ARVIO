@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="storage_overview">Stockage</string>
+    <string name="storage_overview_desc">Voyez ce qu\'ARVIO conserve sur cet appareil et videz-le par partie</string>
+    <string name="storage_overview_help">Montre combien d\'espace le guide TV, les listes de chaînes, les enregistrements et les caches occupent sur cet appareil. Videz une partie pour récupérer l\'espace ; le guide et les listes de chaînes sont retéléchargés à la prochaine ouverture de la TV en direct.</string>
+    <string name="storage_overview_summary">ARVIO utilise %1$s · %2$s libres sur cet appareil</string>
+    <string name="storage_measuring">Mesure…</string>
+    <string name="storage_part_guide">Guide TV</string>
+    <string name="storage_part_guide_desc">Infos des programmes pour la TV en direct et le replay. Retéléchargé à l\'ouverture de la TV en direct.</string>
+    <string name="storage_part_channels">Listes de chaînes</string>
+    <string name="storage_part_channels_desc">Chaînes IPTV et catalogues enregistrés. Rechargés à l\'ouverture de la TV en direct.</string>
+    <string name="storage_part_recordings">Enregistrements</string>
+    <string name="storage_part_recordings_desc">Enregistrements TV en direct terminés. Ceux programmés ou en cours sont conservés.</string>
+    <string name="storage_part_playback">Cache de lecture</string>
+    <string name="storage_part_playback_desc">Vidéo conservée pour revenir en arrière sans retélécharger.</string>
+    <string name="storage_part_other_cache">Autre cache</string>
+    <string name="storage_part_other_cache_desc">Images, musique et mises à jour téléchargées.</string>
+    <string name="storage_part_other_data">Paramètres et autres données</string>
+    <string name="storage_part_other_data_desc">Profils, add-ons et paramètres. Pas vidés ici.</string>
+    <string name="storage_clear">Vider</string>
+    <string name="storage_clearing">Nettoyage…</string>
+    <string name="storage_clear_confirm">Appuyez à nouveau pour supprimer</string>
+    <string name="storage_cleared">%1$s libérés</string>
+</resources>

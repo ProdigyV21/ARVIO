@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="live_timeshift_behind">%1$s za transmisją na żywo</string>
+    <string name="live_timeshift_setting">Pauza w TV na żywo</string>
+    <string name="live_timeshift_setting_desc">Zapisuje ostatnie minuty oglądanego kanału w pamięci tego urządzenia, aby można było wstrzymać, przewinąć i znów dogonić transmisję. Działa na kanałach innych niż HLS (większość strumieni .ts). Zajmuje ok. 2 GB na godzinę HD. Obowiązuje od następnego wybranego kanału.</string>
+    <string name="live_timeshift_off">Wył.</string>
+    <string name="live_timeshift_minutes">%1$d min</string>
+</resources>

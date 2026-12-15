@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_team_pages">Страницы команд</string>
+    <string name="sports_team_upcoming">Ближайшие</string>
+    <string name="sports_team_results">Последние результаты</string>
+    <string name="sports_team_standings">Турнирная таблица</string>
+    <string name="sports_team_played">И</string>
+    <string name="sports_team_diff">РМ</string>
+    <string name="sports_team_points">О</string>
+    <string name="sports_team_loading">Загрузка команды…</string>
+    <string name="sports_team_notfound">Пока нет данных об этой команде.</string>
+    <string name="sports_team_none">Подпишитесь на команду из любого матча, чтобы видеть здесь её таблицу и ближайшие игры.</string>
+    <string name="sports_team_home">Дома</string>
+    <string name="sports_team_away">В гостях</string>
+    <string name="sports_team_nogames">Нет запланированных матчей</string>
+    <string name="sports_team_position">Место</string>
+    <string name="sports_cat_football">Футбол</string>
+    <string name="sports_cat_basketball">Баскетбол</string>
+    <string name="sports_cat_f1">Формула 1</string>
+    <string name="sports_cat_tennis">Теннис</string>
+    <string name="sports_cat_mma">ММА</string>
+    <string name="sports_cat_boxing">Бокс</string>
+    <string name="sports_cat_kickboxing">Кикбоксинг</string>
+    <string name="sports_cat_wrestling">Рестлинг</string>
+    <string name="sports_cat_american_football">Американский футбол</string>
+    <string name="sports_cat_cricket">Крикет</string>
+    <string name="sports_cat_baseball">Бейсбол</string>
+    <string name="sports_cat_hockey">Хоккей</string>
+    <string name="sports_cat_motorsport">Автоспорт</string>
+    <string name="sports_cat_rugby">Регби</string>
+    <string name="sports_cat_golf">Гольф</string>
+    <string name="sports_cat_snooker">Снукер</string>
+    <string name="sports_cat_darts">Дартс</string>
+    <string name="sports_cat_australian_football">Австралийский футбол</string>
+    <string name="sports_cat_cycling">Велоспорт</string>
+    <string name="sports_cat_athletics">Лёгкая атлетика</string>
+    <string name="sports_cat_volleyball">Волейбол</string>
+    <string name="sports_cat_handball">Гандбол</string>
+    <string name="sports_cat_table_tennis">Настольный теннис</string>
+    <string name="sports_cat_badminton">Бадминтон</string>
+    <string name="sports_cat_other">Другие виды спорта</string>
+</resources>

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="storage_overview">אחסון</string>
+    <string name="storage_overview_desc">ראה מה ARVIO שומר במכשיר זה ונקה כל חלק בנפרד</string>
+    <string name="storage_overview_help">מראה כמה מקום תופסים במכשיר מדריך הטלוויזיה, רשימות הערוצים, ההקלטות והמטמונים. נקה חלק כדי לפנות מקום; המדריך ורשימות הערוצים יורדו שוב בפעם הבאה שתפתח טלוויזיה חיה.</string>
+    <string name="storage_overview_summary">ARVIO משתמש ב-%1$s · %2$s פנויים במכשיר זה</string>
+    <string name="storage_measuring">מודד…</string>
+    <string name="storage_part_guide">מדריך טלוויזיה</string>
+    <string name="storage_part_guide_desc">מידע על תוכניות לטלוויזיה חיה ולצפייה חוזרת. יורד שוב כשתפתח טלוויזיה חיה.</string>
+    <string name="storage_part_channels">רשימות ערוצים</string>
+    <string name="storage_part_channels_desc">ערוצי IPTV וקטלוגים שמורים. נטענים שוב כשתפתח טלוויזיה חיה.</string>
+    <string name="storage_part_recordings">הקלטות</string>
+    <string name="storage_part_recordings_desc">הקלטות טלוויזיה חיה שהסתיימו. הקלטות מתוזמנות ופעילות נשמרות.</string>
+    <string name="storage_part_playback">מטמון ניגון</string>
+    <string name="storage_part_playback_desc">וידאו שנשמר כדי שתוכל להריץ אחורה בלי להוריד שוב.</string>
+    <string name="storage_part_other_cache">מטמון אחר</string>
+    <string name="storage_part_other_cache_desc">תמונות, מוזיקה ועדכונים שהורדו.</string>
+    <string name="storage_part_other_data">הגדרות ונתונים אחרים</string>
+    <string name="storage_part_other_data_desc">פרופילים, תוספים והגדרות. לא מנוקים כאן.</string>
+    <string name="storage_clear">נקה</string>
+    <string name="storage_clearing">מנקה…</string>
+    <string name="storage_clear_confirm">לחץ שוב כדי למחוק</string>
+    <string name="storage_cleared">%1$s נוקו</string>
+</resources>

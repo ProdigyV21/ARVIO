@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="storage_overview">Speicher</string>
+    <string name="storage_overview_desc">Sieh, was ARVIO auf diesem Gerät speichert, und leere es pro Bereich</string>
+    <string name="storage_overview_help">Zeigt, wie viel Platz TV-Guide, Senderlisten, Aufnahmen und Caches auf diesem Gerät belegen. Leere einen Bereich, um den Platz zurückzubekommen; Guide und Senderlisten werden beim nächsten Öffnen von Live-TV erneut geladen.</string>
+    <string name="storage_overview_summary">ARVIO belegt %1$s · %2$s frei auf diesem Gerät</string>
+    <string name="storage_measuring">Wird gemessen…</string>
+    <string name="storage_part_guide">TV-Guide</string>
+    <string name="storage_part_guide_desc">Programminfos für Live-TV und Catch-up. Wird beim Öffnen von Live-TV erneut geladen.</string>
+    <string name="storage_part_channels">Senderlisten</string>
+    <string name="storage_part_channels_desc">Gespeicherte IPTV-Sender und Kataloge. Werden beim Öffnen von Live-TV erneut geladen.</string>
+    <string name="storage_part_recordings">Aufnahmen</string>
+    <string name="storage_part_recordings_desc">Fertige Live-TV-Aufnahmen. Geplante und laufende bleiben erhalten.</string>
+    <string name="storage_part_playback">Wiedergabe-Cache</string>
+    <string name="storage_part_playback_desc">Gespeichertes Video, damit du zurückspulen kannst, ohne erneut herunterzuladen.</string>
+    <string name="storage_part_other_cache">Anderer Cache</string>
+    <string name="storage_part_other_cache_desc">Bilder, Musik und heruntergeladene Updates.</string>
+    <string name="storage_part_other_data">Einstellungen und andere Daten</string>
+    <string name="storage_part_other_data_desc">Profile, Add-ons und Einstellungen. Werden hier nicht geleert.</string>
+    <string name="storage_clear">Leeren</string>
+    <string name="storage_clearing">Wird geleert…</string>
+    <string name="storage_clear_confirm">Erneut drücken zum Löschen</string>
+    <string name="storage_cleared">%1$s geleert</string>
+</resources>

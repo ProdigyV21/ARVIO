@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="music_stop_close">Stoppen und schließen</string>
+    <string name="music_sources_title">Musikquellen</string>
+    <string name="music_sources_desc">Die Add-ons und Server, von denen Musik abspielt</string>
+    <string name="music_sources_none">Noch keine Quellen</string>
+    <string name="music_remove">Entfernen</string>
+    <string name="music_cache_clear">Musik-Cache leeren</string>
+    <string name="music_cache_desc">Songs werden beim Abspielen auf diesem Gerät gespeichert, damit Vorspulen sofort klappt. Bis zu %1$s; die ältesten werden zuerst entfernt.</string>
+    <plurals name="music_track_count">
+        <item quantity="one">%d Song</item>
+        <item quantity="other">%d Songs</item>
+    </plurals>
+    <plurals name="music_import_done">
+        <item quantity="one">%1$d Playlist importiert: %2$d von %3$d Songs in deinen Quellen gefunden.</item>
+        <item quantity="other">%1$d Playlists importiert: %2$d von %3$d Songs in deinen Quellen gefunden.</item>
+    </plurals>
+    <string name="music_preparing">Song wird vorbereitet…</string>
+    <string name="music_preparing_slow">Wird noch vorbereitet. Manche Add-ons laden einen Song beim ersten Abspielen, was ein bis zwei Minuten dauern kann.</string>
+    <string name="music_error_addon_timeout">Das Add-on hat zu lange gebraucht, um diesen Song vorzubereiten. Versuche es in einer Minute erneut, dann ist er vielleicht bereit.</string>
+    <string name="music_error_addon_code">Das Add-on konnte diesen Song nicht vorbereiten (Fehler %1$d). Versuche es in einer Minute erneut.</string>
+    <string name="music_error_addon">Das Add-on konnte diesen Song nicht vorbereiten. Versuche es in einer Minute erneut.</string>
+    <string name="music_error_stream">Der Musikserver konnte diesen Song nicht senden. Versuche es erneut oder wähle einen anderen Song.</string>
+    <string name="music_error_offline">Die Musikquelle ist nicht erreichbar. Prüfe die Internetverbindung.</string>
+    <string name="music_error_not_found">Keine deiner Quellen hat „%1$s“.</string>
+    <string name="music_error_format">Das Audioformat dieses Songs kann auf diesem Gerät nicht abgespielt werden.</string>
+    <string name="music_error_other">Dieser Song kann nicht abgespielt werden.</string>
+    <string name="music_tv_sources_hint">Musik-Add-ons, die du auf deinem Handy hinzufügst, erscheinen auch auf diesem Fernseher. Oder füge hier mit der Fernbedienung eine Quelle hinzu.</string>
+</resources>

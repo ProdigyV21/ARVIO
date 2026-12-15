@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="storage_overview">Pamięć masowa</string>
+    <string name="storage_overview_desc">Zobacz, co ARVIO przechowuje na tym urządzeniu, i czyść po części</string>
+    <string name="storage_overview_help">Pokazuje, ile miejsca na tym urządzeniu zajmują przewodnik TV, listy kanałów, nagrania i pamięć podręczna. Wyczyść część, aby odzyskać miejsce; przewodnik i listy kanałów zostaną pobrane ponownie przy następnym otwarciu TV na żywo.</string>
+    <string name="storage_overview_summary">ARVIO używa %1$s · %2$s wolne na tym urządzeniu</string>
+    <string name="storage_measuring">Pomiar…</string>
+    <string name="storage_part_guide">Przewodnik TV</string>
+    <string name="storage_part_guide_desc">Informacje o programach dla TV na żywo i catch-up. Pobierane ponownie po otwarciu TV na żywo.</string>
+    <string name="storage_part_channels">Listy kanałów</string>
+    <string name="storage_part_channels_desc">Zapisane kanały IPTV i katalogi. Ładowane ponownie po otwarciu TV na żywo.</string>
+    <string name="storage_part_recordings">Nagrania</string>
+    <string name="storage_part_recordings_desc">Zakończone nagrania TV na żywo. Zaplanowane i trwające są zachowywane.</string>
+    <string name="storage_part_playback">Bufor odtwarzania</string>
+    <string name="storage_part_playback_desc">Zapisane wideo, aby przewijać wstecz bez ponownego pobierania.</string>
+    <string name="storage_part_other_cache">Inna pamięć podręczna</string>
+    <string name="storage_part_other_cache_desc">Obrazy, muzyka i pobrane aktualizacje.</string>
+    <string name="storage_part_other_data">Ustawienia i inne dane</string>
+    <string name="storage_part_other_data_desc">Profile, dodatki i ustawienia. Nie są tu czyszczone.</string>
+    <string name="storage_clear">Wyczyść</string>
+    <string name="storage_clearing">Czyszczenie…</string>
+    <string name="storage_clear_confirm">Naciśnij ponownie, aby usunąć</string>
+    <string name="storage_cleared">Wyczyszczono %1$s</string>
+</resources>

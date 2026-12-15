@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="music_stop_close">Zatrzymaj i zamknij</string>
+    <string name="music_sources_title">Źródła muzyki</string>
+    <string name="music_sources_desc">Dodatki i serwery, z których gra Muzyka</string>
+    <string name="music_sources_none">Brak jeszcze źródeł</string>
+    <string name="music_remove">Usuń</string>
+    <string name="music_cache_clear">Wyczyść pamięć muzyki</string>
+    <string name="music_cache_desc">Utwory są zapisywane na tym urządzeniu podczas odtwarzania, więc przewijanie do przodu jest natychmiastowe. Do %1$s; najstarsze są usuwane jako pierwsze.</string>
+    <plurals name="music_track_count">
+        <item quantity="one">%d utwór</item>
+        <item quantity="few">%d utwory</item>
+        <item quantity="many">%d utworów</item>
+        <item quantity="other">%d utworu</item>
+    </plurals>
+    <plurals name="music_import_done">
+        <item quantity="one">Zaimportowano %1$d playlistę: znaleziono %2$d z %3$d utworów w Twoich źródłach.</item>
+        <item quantity="few">Zaimportowano %1$d playlisty: znaleziono %2$d z %3$d utworów w Twoich źródłach.</item>
+        <item quantity="many">Zaimportowano %1$d playlist: znaleziono %2$d z %3$d utworów w Twoich źródłach.</item>
+        <item quantity="other">Zaimportowano playlisty (%1$d): znaleziono %2$d z %3$d utworów w Twoich źródłach.</item>
+    </plurals>
+    <string name="music_preparing">Przygotowywanie utworu…</string>
+    <string name="music_preparing_slow">Nadal trwa przygotowanie. Niektóre dodatki pobierają utwór przy pierwszym odtworzeniu, co może potrwać minutę lub dwie.</string>
+    <string name="music_error_addon_timeout">Dodatek zbyt długo przygotowywał ten utwór. Może będzie gotowy, jeśli spróbujesz za minutę.</string>
+    <string name="music_error_addon_code">Dodatek nie mógł przygotować tego utworu (błąd %1$d). Spróbuj ponownie za minutę.</string>
+    <string name="music_error_addon">Dodatek nie mógł przygotować tego utworu. Spróbuj ponownie za minutę.</string>
+    <string name="music_error_stream">Serwer muzyki nie mógł wysłać tego utworu. Spróbuj ponownie lub wybierz inny utwór.</string>
+    <string name="music_error_offline">Nie można połączyć się ze źródłem muzyki. Sprawdź połączenie z internetem.</string>
+    <string name="music_error_not_found">Żadne z Twoich źródeł nie ma „%1$s”.</string>
+    <string name="music_error_format">Formatu audio tego utworu nie można odtworzyć na tym urządzeniu.</string>
+    <string name="music_error_other">Nie można odtworzyć tego utworu.</string>
+    <string name="music_tv_sources_hint">Dodatki muzyczne dodane na telefonie pojawią się też na tym TV. Możesz też dodać źródło tutaj pilotem.</string>
+</resources>

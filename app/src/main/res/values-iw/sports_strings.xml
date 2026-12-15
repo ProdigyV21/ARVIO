@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_team_pages">דפי קבוצות</string>
+    <string name="sports_team_upcoming">משחקים קרובים</string>
+    <string name="sports_team_results">תוצאות אחרונות</string>
+    <string name="sports_team_standings">טבלה</string>
+    <string name="sports_team_played">מש׳</string>
+    <string name="sports_team_diff">הפרש</string>
+    <string name="sports_team_points">נק׳</string>
+    <string name="sports_team_loading">טוען קבוצה…</string>
+    <string name="sports_team_notfound">עדיין לא נמצאו פרטים לקבוצה הזו.</string>
+    <string name="sports_team_none">עקוב אחרי קבוצה מכל משחק כדי לראות כאן את הטבלה והמשחקים הקרובים שלה.</string>
+    <string name="sports_team_home">בית</string>
+    <string name="sports_team_away">חוץ</string>
+    <string name="sports_team_nogames">אין משחקים קרובים</string>
+    <string name="sports_team_position">מיקום</string>
+    <string name="sports_cat_football">כדורגל</string>
+    <string name="sports_cat_basketball">כדורסל</string>
+    <string name="sports_cat_f1">פורמולה 1</string>
+    <string name="sports_cat_tennis">טניס</string>
+    <string name="sports_cat_mma">MMA</string>
+    <string name="sports_cat_boxing">אגרוף</string>
+    <string name="sports_cat_kickboxing">קיקבוקסינג</string>
+    <string name="sports_cat_wrestling">היאבקות</string>
+    <string name="sports_cat_american_football">פוטבול אמריקאי</string>
+    <string name="sports_cat_cricket">קריקט</string>
+    <string name="sports_cat_baseball">בייסבול</string>
+    <string name="sports_cat_hockey">הוקי קרח</string>
+    <string name="sports_cat_motorsport">ספורט מוטורי</string>
+    <string name="sports_cat_rugby">רוגבי</string>
+    <string name="sports_cat_golf">גולף</string>
+    <string name="sports_cat_snooker">סנוקר</string>
+    <string name="sports_cat_darts">חצים</string>
+    <string name="sports_cat_australian_football">פוטבול אוסטרלי</string>
+    <string name="sports_cat_cycling">רכיבת אופניים</string>
+    <string name="sports_cat_athletics">אתלטיקה</string>
+    <string name="sports_cat_volleyball">כדורעף</string>
+    <string name="sports_cat_handball">כדוריד</string>
+    <string name="sports_cat_table_tennis">טניס שולחן</string>
+    <string name="sports_cat_badminton">בדמינטון</string>
+    <string name="sports_cat_other">ענפי ספורט אחרים</string>
+</resources>

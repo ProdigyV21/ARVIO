@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="live_timeshift_behind">%1$s atrás do ao vivo</string>
+    <string name="live_timeshift_setting">Pausar TV ao vivo</string>
+    <string name="live_timeshift_setting_desc">Guarda os últimos minutos do canal que você está assistindo no armazenamento deste dispositivo, para você pausar, voltar e alcançar o ao vivo de novo. Funciona em canais que não são HLS (a maioria dos streams .ts). Usa cerca de 2 GB por hora em HD. Vale a partir do próximo canal que você sintonizar.</string>
+    <string name="live_timeshift_off">Desligado</string>
+    <string name="live_timeshift_minutes">%1$d min</string>
+</resources>

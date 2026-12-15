@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_team_pages">Páginas de times</string>
+    <string name="sports_team_upcoming">Próximos jogos</string>
+    <string name="sports_team_results">Resultados recentes</string>
+    <string name="sports_team_standings">Classificação</string>
+    <string name="sports_team_played">J</string>
+    <string name="sports_team_diff">SG</string>
+    <string name="sports_team_points">Pts</string>
+    <string name="sports_team_loading">Carregando time…</string>
+    <string name="sports_team_notfound">Ainda não há detalhes para este time.</string>
+    <string name="sports_team_none">Siga um time a partir de qualquer jogo para ver aqui a tabela e os próximos jogos dele.</string>
+    <string name="sports_team_home">Casa</string>
+    <string name="sports_team_away">Fora</string>
+    <string name="sports_team_nogames">Nenhum jogo futuro listado</string>
+    <string name="sports_team_position">Posição</string>
+    <string name="sports_cat_football">Futebol</string>
+    <string name="sports_cat_basketball">Basquete</string>
+    <string name="sports_cat_f1">Fórmula 1</string>
+    <string name="sports_cat_tennis">Tênis</string>
+    <string name="sports_cat_mma">MMA</string>
+    <string name="sports_cat_boxing">Boxe</string>
+    <string name="sports_cat_kickboxing">Kickboxing</string>
+    <string name="sports_cat_wrestling">Luta livre</string>
+    <string name="sports_cat_american_football">Futebol americano</string>
+    <string name="sports_cat_cricket">Críquete</string>
+    <string name="sports_cat_baseball">Beisebol</string>
+    <string name="sports_cat_hockey">Hóquei no gelo</string>
+    <string name="sports_cat_motorsport">Automobilismo</string>
+    <string name="sports_cat_rugby">Rugby</string>
+    <string name="sports_cat_golf">Golfe</string>
+    <string name="sports_cat_snooker">Sinuca</string>
+    <string name="sports_cat_darts">Dardos</string>
+    <string name="sports_cat_australian_football">Futebol australiano</string>
+    <string name="sports_cat_cycling">Ciclismo</string>
+    <string name="sports_cat_athletics">Atletismo</string>
+    <string name="sports_cat_volleyball">Vôlei</string>
+    <string name="sports_cat_handball">Handebol</string>
+    <string name="sports_cat_table_tennis">Tênis de mesa</string>
+    <string name="sports_cat_badminton">Badminton</string>
+    <string name="sports_cat_other">Outros esportes</string>
+</resources>

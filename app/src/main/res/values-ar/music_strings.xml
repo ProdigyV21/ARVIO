@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="music_stop_close">إيقاف وإغلاق</string>
+    <string name="music_sources_title">مصادر الموسيقى</string>
+    <string name="music_sources_desc">الإضافات والخوادم التي تُشغَّل منها الموسيقى</string>
+    <string name="music_sources_none">لا توجد مصادر بعد</string>
+    <string name="music_remove">إزالة</string>
+    <string name="music_cache_clear">مسح ذاكرة الموسيقى المؤقتة</string>
+    <string name="music_cache_desc">تُحفظ الأغاني على هذا الجهاز أثناء تشغيلها، لذا يكون التقديم فوريًا. حتى %1$s؛ تُحذف الأقدم أولًا.</string>
+    <plurals name="music_track_count">
+        <item quantity="zero">%d أغنية</item>
+        <item quantity="one">أغنية واحدة</item>
+        <item quantity="two">أغنيتان</item>
+        <item quantity="few">%d أغانٍ</item>
+        <item quantity="many">%d أغنية</item>
+        <item quantity="other">%d أغنية</item>
+    </plurals>
+    <plurals name="music_import_done">
+        <item quantity="zero">تم استيراد %1$d قائمة تشغيل: عُثر على %2$d من %3$d أغنية في مصادرك.</item>
+        <item quantity="one">تم استيراد قائمة تشغيل واحدة: عُثر على %2$d من %3$d أغنية في مصادرك.</item>
+        <item quantity="two">تم استيراد قائمتي تشغيل: عُثر على %2$d من %3$d أغنية في مصادرك.</item>
+        <item quantity="few">تم استيراد %1$d قوائم تشغيل: عُثر على %2$d من %3$d أغنية في مصادرك.</item>
+        <item quantity="many">تم استيراد %1$d قائمة تشغيل: عُثر على %2$d من %3$d أغنية في مصادرك.</item>
+        <item quantity="other">تم استيراد %1$d قائمة تشغيل: عُثر على %2$d من %3$d أغنية في مصادرك.</item>
+    </plurals>
+    <string name="music_preparing">جارٍ تجهيز الأغنية…</string>
+    <string name="music_preparing_slow">لا يزال التجهيز جاريًا. بعض الإضافات تجلب الأغنية عند تشغيلها لأول مرة، وقد يستغرق ذلك دقيقة أو دقيقتين.</string>
+    <string name="music_error_addon_timeout">استغرقت الإضافة وقتًا طويلًا لتجهيز هذه الأغنية. قد تكون جاهزة إذا حاولت مرة أخرى بعد دقيقة.</string>
+    <string name="music_error_addon_code">تعذّر على الإضافة تجهيز هذه الأغنية (خطأ %1$d). حاول مرة أخرى بعد دقيقة.</string>
+    <string name="music_error_addon">تعذّر على الإضافة تجهيز هذه الأغنية. حاول مرة أخرى بعد دقيقة.</string>
+    <string name="music_error_stream">تعذّر على خادم الموسيقى إرسال هذه الأغنية. حاول مرة أخرى أو اختر أغنية أخرى.</string>
+    <string name="music_error_offline">تعذّر الوصول إلى مصدر الموسيقى. تحقق من اتصال الإنترنت.</string>
+    <string name="music_error_not_found">لا يحتوي أي من مصادرك على \"%1$s\".</string>
+    <string name="music_error_format">لا يمكن تشغيل صيغة الصوت لهذه الأغنية على هذا الجهاز.</string>
+    <string name="music_error_other">تعذّر تشغيل هذه الأغنية.</string>
+    <string name="music_tv_sources_hint">إضافات الموسيقى التي تضيفها على هاتفك تظهر على هذا التلفزيون أيضًا. أو أضف مصدرًا هنا باستخدام جهاز التحكم.</string>
+</resources>

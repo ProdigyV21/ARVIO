@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="storage_overview">Archiviazione</string>
+    <string name="storage_overview_desc">Vedi cosa conserva ARVIO su questo dispositivo e svuotalo per parte</string>
+    <string name="storage_overview_help">Mostra quanto spazio occupano su questo dispositivo la guida TV, gli elenchi dei canali, le registrazioni e le cache. Svuota una parte per recuperare lo spazio; la guida e gli elenchi dei canali vengono riscaricati la prossima volta che apri la TV in diretta.</string>
+    <string name="storage_overview_summary">ARVIO usa %1$s · %2$s liberi su questo dispositivo</string>
+    <string name="storage_measuring">Misurazione…</string>
+    <string name="storage_part_guide">Guida TV</string>
+    <string name="storage_part_guide_desc">Info sui programmi per la TV in diretta e il catch-up. Riscaricata quando apri la TV in diretta.</string>
+    <string name="storage_part_channels">Elenchi dei canali</string>
+    <string name="storage_part_channels_desc">Canali IPTV e cataloghi salvati. Ricaricati quando apri la TV in diretta.</string>
+    <string name="storage_part_recordings">Registrazioni</string>
+    <string name="storage_part_recordings_desc">Registrazioni della TV in diretta terminate. Quelle programmate e in corso vengono conservate.</string>
+    <string name="storage_part_playback">Cache di riproduzione</string>
+    <string name="storage_part_playback_desc">Video conservato per tornare indietro senza riscaricare.</string>
+    <string name="storage_part_other_cache">Altra cache</string>
+    <string name="storage_part_other_cache_desc">Immagini, musica e aggiornamenti scaricati.</string>
+    <string name="storage_part_other_data">Impostazioni e altri dati</string>
+    <string name="storage_part_other_data_desc">Profili, add-on e impostazioni. Non vengono svuotati qui.</string>
+    <string name="storage_clear">Svuota</string>
+    <string name="storage_clearing">Svuotamento…</string>
+    <string name="storage_clear_confirm">Premi di nuovo per eliminare</string>
+    <string name="storage_cleared">%1$s liberati</string>
+</resources>

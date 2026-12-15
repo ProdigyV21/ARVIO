@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="live_timeshift_behind">Canlı yayının %1$s gerisinde</string>
+    <string name="live_timeshift_setting">Canlı TV\'yi duraklat</string>
+    <string name="live_timeshift_setting_desc">İzlediğin kanalın son dakikalarını bu cihazın depolama alanında tutar; böylece duraklatabilir, geri sarabilir ve yeniden canlıya yetişebilirsin. HLS olmayan kanallarda çalışır (çoğu .ts yayını). HD\'de saatte yaklaşık 2 GB kullanır. Açtığın bir sonraki kanaldan itibaren geçerli olur.</string>
+    <string name="live_timeshift_off">Kapalı</string>
+    <string name="live_timeshift_minutes">%1$d dk</string>
+</resources>

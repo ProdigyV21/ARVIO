@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="live_timeshift_behind">%1$s от прямого эфира</string>
+    <string name="live_timeshift_setting">Пауза прямого эфира</string>
+    <string name="live_timeshift_setting_desc">Сохраняет последние минуты канала, который вы смотрите, в памяти этого устройства, чтобы можно было ставить на паузу, перематывать назад и снова догонять эфир. Работает на каналах не в HLS (большинство потоков .ts). Занимает около 2 ГБ на час HD. Применяется со следующего выбранного канала.</string>
+    <string name="live_timeshift_off">Выкл.</string>
+    <string name="live_timeshift_minutes">%1$d мин</string>
+</resources>
