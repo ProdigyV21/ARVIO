@@ -3002,6 +3002,7 @@ fun LiveTvScreen(
             canRestart = guide?.now?.let { IptvGuideHistory.canReplay(channel.source, it, nowMs) } == true,
             hasNextShow = guide?.next != null,
             groupName = channel.source.group.trim().takeIf { it.isNotBlank() },
+            channel = channel,
         )
     }
 
@@ -3126,6 +3127,16 @@ fun LiveTvScreen(
     // A game opened full screen from multiview comes back to the board on Back.
     var multiviewReturnPending by remember { mutableStateOf(false) }
 
+    // The board only draws outside fullscreen (issue #1173): opening it from the fullscreen
+    // player's channel menu has to drop back to the guide first, or nothing appears.
+    fun showMultiview() {
+        if (isFullScreen) {
+            fullscreenGuideOpen = false
+            isFullScreen = false
+        }
+        multiviewOpen = true
+    }
+
     fun addToMultiview(event: SportsGuideEvent, channels: List<IptvChannel>) {
         val tile = sportsMultiviewTile(event, channels, System.currentTimeMillis()) ?: return
         when (val result = multiviewTiles.adding(tile, multiviewCapacity)) {
@@ -3135,12 +3146,12 @@ fun LiveTvScreen(
                 context, context.getString(R.string.multiview_full, multiviewCapacity), android.widget.Toast.LENGTH_LONG,
             ).show()
         }
-        multiviewOpen = true
+        showMultiview()
     }
 
     /** A channel's menu, "Watch in multiview": the playing channel joins too, so the first add already splits. */
-    fun addChannelToMultiview(channelId: String) {
-        val channel = visibleEnrichedState.value.index.byId[channelId]
+    fun addChannelToMultiview(channelId: String, menuChannel: EnrichedChannel? = null) {
+        val channel = menuChannel ?: visibleEnrichedState.value.index.byId[channelId]
             ?: allDisplayChannels.firstOrNull { it.id == channelId } ?: return
         val playing = playingChannel?.takeIf { playingCatchupProgram == null }?.let { channelMultiviewTile(it.source) }
         when (val result = multiviewTiles.addingChannel(channelMultiviewTile(channel.source), playing, multiviewCapacity)) {
@@ -3150,7 +3161,7 @@ fun LiveTvScreen(
                 context, context.getString(R.string.multiview_full_channels, multiviewCapacity), android.widget.Toast.LENGTH_LONG,
             ).show()
         }
-        multiviewOpen = true
+        showMultiview()
     }
 
     fun toggleRecording(event: SportsGuideEvent, channels: List<IptvChannel>) {
@@ -4477,12 +4488,12 @@ fun LiveTvScreen(
             },
             onOpenVariants = {
                 channelMenu = null
-                visibleEnrichedState.value.index.byId[menu.channelId]?.let { openVariantPicker(it) }
+                (menu.channel ?: visibleEnrichedState.value.index.byId[menu.channelId])?.let { openVariantPicker(it) }
             },
             canRestart = menu.canRestart,
             onRestart = {
                 channelMenu = null
-                val channel = visibleEnrichedState.value.index.byId[menu.channelId]
+                val channel = (menu.channel ?: visibleEnrichedState.value.index.byId[menu.channelId])
                 val nowMs = System.currentTimeMillis()
                 val live = effectiveGuideNowNext[menu.channelId]?.atTime(nowMs)?.now
                 if (channel != null && live != null) playProgramInFullscreen(live, channel)
@@ -4490,23 +4501,23 @@ fun LiveTvScreen(
             hasNextShow = menu.hasNextShow,
             onNextShow = {
                 channelMenu = null
-                val channel = visibleEnrichedState.value.index.byId[menu.channelId]
+                val channel = (menu.channel ?: visibleEnrichedState.value.index.byId[menu.channelId])
                 val next = effectiveGuideNowNext[menu.channelId]?.atTime(System.currentTimeMillis())?.next
                 if (channel != null && next != null) programmeInfo = ProgramActionData(channel, next)
             },
             onAddToMultiview = {
                 channelMenu = null
-                addChannelToMultiview(menu.channelId)
+                addChannelToMultiview(menu.channelId, menu.channel)
             },
             onFixGuide = {
                 channelMenu = null
-                guideFixChannel = visibleEnrichedState.value.index.byId[menu.channelId]
+                guideFixChannel = (menu.channel ?: visibleEnrichedState.value.index.byId[menu.channelId])
                     ?: visibleEnrichedState.value.all.firstOrNull { it.id == menu.channelId }
             },
             canHideGroup = menu.groupName != null,
             onHideGroup = {
                 channelMenu = null
-                val channel = visibleEnrichedState.value.index.byId[menu.channelId]
+                val channel = (menu.channel ?: visibleEnrichedState.value.index.byId[menu.channelId])
                 val group = menu.groupName
                 if (group != null) {
                     noteGuideUserNavigation()
