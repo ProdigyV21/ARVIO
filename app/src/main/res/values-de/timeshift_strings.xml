@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="live_timeshift_behind">%1$s hinter live</string>
+    <string name="live_timeshift_setting">Live-TV pausieren</string>
+    <string name="live_timeshift_setting_desc">Speichert die letzten Minuten des Senders, den du schaust, im Speicher dieses Geräts, damit du pausieren, zurückspulen und wieder aufholen kannst. Funktioniert bei Sendern, die kein HLS sind (die meisten .ts-Streams). Belegt etwa 2 GB pro Stunde HD. Gilt ab dem nächsten Sender, den du einschaltest.</string>
+    <string name="live_timeshift_off">Aus</string>
+    <string name="live_timeshift_minutes">%1$d Min.</string>
+</resources>

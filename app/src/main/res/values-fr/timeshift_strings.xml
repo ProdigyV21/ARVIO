@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="live_timeshift_behind">%1$s de retard sur le direct</string>
+    <string name="live_timeshift_setting">Mettre la TV en direct en pause</string>
+    <string name="live_timeshift_setting_desc">Conserve les dernières minutes de la chaîne que vous regardez dans le stockage de cet appareil, pour mettre en pause, revenir en arrière et rattraper le direct. Fonctionne sur les chaînes qui ne sont pas en HLS (la plupart des flux .ts). Utilise environ 2 Go par heure en HD. S\'applique à partir de la prochaine chaîne que vous choisissez.</string>
+    <string name="live_timeshift_off">Désactivé</string>
+    <string name="live_timeshift_minutes">%1$d min</string>
+</resources>

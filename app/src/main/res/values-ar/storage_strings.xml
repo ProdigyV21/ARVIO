@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="storage_overview">التخزين</string>
+    <string name="storage_overview_desc">اعرف ما يحتفظ به ARVIO على هذا الجهاز وامسحه جزءًا جزءًا</string>
+    <string name="storage_overview_help">يعرض المساحة التي يشغلها دليل التلفزيون وقوائم القنوات والتسجيلات والذاكرة المؤقتة على هذا الجهاز. امسح جزءًا لاستعادة المساحة؛ يُعاد تنزيل الدليل وقوائم القنوات في المرة القادمة التي تفتح فيها البث المباشر.</string>
+    <string name="storage_overview_summary">يستخدم ARVIO %1$s · %2$s متاح على هذا الجهاز</string>
+    <string name="storage_measuring">جارٍ القياس…</string>
+    <string name="storage_part_guide">دليل التلفزيون</string>
+    <string name="storage_part_guide_desc">معلومات البرامج للبث المباشر والمشاهدة اللاحقة. يُعاد تنزيلها عند فتح البث المباشر.</string>
+    <string name="storage_part_channels">قوائم القنوات</string>
+    <string name="storage_part_channels_desc">قنوات IPTV والكتالوجات المحفوظة. يُعاد تحميلها عند فتح البث المباشر.</string>
+    <string name="storage_part_recordings">التسجيلات</string>
+    <string name="storage_part_recordings_desc">تسجيلات البث المباشر المنتهية. يتم الاحتفاظ بالمجدولة والجارية.</string>
+    <string name="storage_part_playback">ذاكرة التشغيل المؤقتة</string>
+    <string name="storage_part_playback_desc">فيديو محفوظ لتتمكن من الترجيع دون إعادة التنزيل.</string>
+    <string name="storage_part_other_cache">ذاكرة مؤقتة أخرى</string>
+    <string name="storage_part_other_cache_desc">الصور والموسيقى والتحديثات المنزّلة.</string>
+    <string name="storage_part_other_data">الإعدادات وبيانات أخرى</string>
+    <string name="storage_part_other_data_desc">الملفات الشخصية والإضافات والإعدادات. لا تُمسح هنا.</string>
+    <string name="storage_clear">مسح</string>
+    <string name="storage_clearing">جارٍ المسح…</string>
+    <string name="storage_clear_confirm">اضغط مرة أخرى للحذف</string>
+    <string name="storage_cleared">تم مسح %1$s</string>
+</resources>

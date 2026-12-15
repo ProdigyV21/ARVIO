@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_team_pages">صفحات الفرق</string>
+    <string name="sports_team_upcoming">القادمة</string>
+    <string name="sports_team_results">النتائج الأخيرة</string>
+    <string name="sports_team_standings">الترتيب</string>
+    <string name="sports_team_played">لعب</string>
+    <string name="sports_team_diff">فارق</string>
+    <string name="sports_team_points">نقاط</string>
+    <string name="sports_team_loading">جارٍ تحميل الفريق…</string>
+    <string name="sports_team_notfound">لم يُعثر على تفاصيل لهذا الفريق بعد.</string>
+    <string name="sports_team_none">تابع فريقًا من أي مباراة لترى جدوله ومبارياته القادمة هنا.</string>
+    <string name="sports_team_home">على أرضه</string>
+    <string name="sports_team_away">خارج أرضه</string>
+    <string name="sports_team_nogames">لا توجد مباريات قادمة</string>
+    <string name="sports_team_position">المركز</string>
+    <string name="sports_cat_football">كرة القدم</string>
+    <string name="sports_cat_basketball">كرة السلة</string>
+    <string name="sports_cat_f1">فورمولا 1</string>
+    <string name="sports_cat_tennis">التنس</string>
+    <string name="sports_cat_mma">MMA</string>
+    <string name="sports_cat_boxing">الملاكمة</string>
+    <string name="sports_cat_kickboxing">الكيك بوكسينغ</string>
+    <string name="sports_cat_wrestling">المصارعة</string>
+    <string name="sports_cat_american_football">كرة القدم الأمريكية</string>
+    <string name="sports_cat_cricket">الكريكيت</string>
+    <string name="sports_cat_baseball">البيسبول</string>
+    <string name="sports_cat_hockey">هوكي الجليد</string>
+    <string name="sports_cat_motorsport">رياضة السيارات</string>
+    <string name="sports_cat_rugby">الرغبي</string>
+    <string name="sports_cat_golf">الغولف</string>
+    <string name="sports_cat_snooker">السنوكر</string>
+    <string name="sports_cat_darts">السهام</string>
+    <string name="sports_cat_australian_football">كرة القدم الأسترالية</string>
+    <string name="sports_cat_cycling">الدراجات</string>
+    <string name="sports_cat_athletics">ألعاب القوى</string>
+    <string name="sports_cat_volleyball">الكرة الطائرة</string>
+    <string name="sports_cat_handball">كرة اليد</string>
+    <string name="sports_cat_table_tennis">تنس الطاولة</string>
+    <string name="sports_cat_badminton">الريشة الطائرة</string>
+    <string name="sports_cat_other">رياضات أخرى</string>
+</resources>

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="storage_overview">Depolama</string>
+    <string name="storage_overview_desc">ARVIO\'nun bu cihazda neleri sakladığını gör ve bölüm bölüm temizle</string>
+    <string name="storage_overview_help">TV rehberinin, kanal listelerinin, kayıtların ve önbelleklerin bu cihazda ne kadar yer kapladığını gösterir. Yer açmak için bir bölümü temizle; rehber ve kanal listeleri Canlı TV\'yi bir sonraki açışında yeniden indirilir.</string>
+    <string name="storage_overview_summary">ARVIO %1$s kullanıyor · bu cihazda %2$s boş</string>
+    <string name="storage_measuring">Ölçülüyor…</string>
+    <string name="storage_part_guide">TV rehberi</string>
+    <string name="storage_part_guide_desc">Canlı TV ve geçmiş yayınlar için program bilgisi. Canlı TV\'yi açtığında yeniden indirilir.</string>
+    <string name="storage_part_channels">Kanal listeleri</string>
+    <string name="storage_part_channels_desc">Kayıtlı IPTV kanalları ve kataloglar. Canlı TV\'yi açtığında yeniden yüklenir.</string>
+    <string name="storage_part_recordings">Kayıtlar</string>
+    <string name="storage_part_recordings_desc">Tamamlanmış Canlı TV kayıtları. Planlanmış ve devam edenler korunur.</string>
+    <string name="storage_part_playback">Oynatma önbelleği</string>
+    <string name="storage_part_playback_desc">Yeniden indirmeden geri sarabilmen için saklanan video.</string>
+    <string name="storage_part_other_cache">Diğer önbellek</string>
+    <string name="storage_part_other_cache_desc">Görseller, müzik ve indirilmiş güncellemeler.</string>
+    <string name="storage_part_other_data">Ayarlar ve diğer veriler</string>
+    <string name="storage_part_other_data_desc">Profiller, eklentiler ve ayarlar. Burada temizlenmez.</string>
+    <string name="storage_clear">Temizle</string>
+    <string name="storage_clearing">Temizleniyor…</string>
+    <string name="storage_clear_confirm">Silmek için tekrar bas</string>
+    <string name="storage_cleared">%1$s temizlendi</string>
+</resources>

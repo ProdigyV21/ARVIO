@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_team_pages">Takım sayfaları</string>
+    <string name="sports_team_upcoming">Yaklaşan</string>
+    <string name="sports_team_results">Son sonuçlar</string>
+    <string name="sports_team_standings">Puan durumu</string>
+    <string name="sports_team_played">O</string>
+    <string name="sports_team_diff">AV</string>
+    <string name="sports_team_points">P</string>
+    <string name="sports_team_loading">Takım yükleniyor…</string>
+    <string name="sports_team_notfound">Bu takım için henüz ayrıntı bulunamadı.</string>
+    <string name="sports_team_none">Puan tablosunu ve yaklaşan maçlarını burada görmek için herhangi bir maçtan bir takımı takip et.</string>
+    <string name="sports_team_home">İç saha</string>
+    <string name="sports_team_away">Deplasman</string>
+    <string name="sports_team_nogames">Listelenmiş yaklaşan maç yok</string>
+    <string name="sports_team_position">Sıra</string>
+    <string name="sports_cat_football">Futbol</string>
+    <string name="sports_cat_basketball">Basketbol</string>
+    <string name="sports_cat_f1">Formula 1</string>
+    <string name="sports_cat_tennis">Tenis</string>
+    <string name="sports_cat_mma">MMA</string>
+    <string name="sports_cat_boxing">Boks</string>
+    <string name="sports_cat_kickboxing">Kickboks</string>
+    <string name="sports_cat_wrestling">Güreş</string>
+    <string name="sports_cat_american_football">Amerikan futbolu</string>
+    <string name="sports_cat_cricket">Kriket</string>
+    <string name="sports_cat_baseball">Beyzbol</string>
+    <string name="sports_cat_hockey">Buz hokeyi</string>
+    <string name="sports_cat_motorsport">Motor sporları</string>
+    <string name="sports_cat_rugby">Ragbi</string>
+    <string name="sports_cat_golf">Golf</string>
+    <string name="sports_cat_snooker">Snooker</string>
+    <string name="sports_cat_darts">Dart</string>
+    <string name="sports_cat_australian_football">Avustralya futbolu</string>
+    <string name="sports_cat_cycling">Bisiklet</string>
+    <string name="sports_cat_athletics">Atletizm</string>
+    <string name="sports_cat_volleyball">Voleybol</string>
+    <string name="sports_cat_handball">Hentbol</string>
+    <string name="sports_cat_table_tennis">Masa tenisi</string>
+    <string name="sports_cat_badminton">Badminton</string>
+    <string name="sports_cat_other">Diğer sporlar</string>
+</resources>

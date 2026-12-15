@@ -17,4 +17,6 @@
     <string name="live_player_back_10">10 s terug</string>
     <string name="live_player_forward_10">10 s vooruit</string>
     <string name="live_player_restart">Opnieuw starten</string>
+    <string name="live_loading_channels">Zenders laden…</string>
+    <string name="live_all_playlists">Alle playlists</string>
 </resources>

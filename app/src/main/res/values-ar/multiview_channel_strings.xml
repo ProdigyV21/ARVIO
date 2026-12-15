@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="multiview_add_channel">إضافة قناة</string>
+    <string name="multiview_swap_channel">تبديل القناة</string>
+    <string name="multiview_channel_hint">أضف حتى %1$d قنوات. الأسهم تختار القناة التي تسمعها، وOK للخيارات.</string>
+    <string name="multiview_channel_hint_touch">أضف حتى %1$d قنوات. اضغط على قناة لسماعها، واضغط مرة أخرى للخيارات.</string>
+    <string name="multiview_pick_channel_title">إضافة قناة</string>
+    <string name="multiview_no_channel_candidates">لا توجد قنوات هنا بعد.</string>
+    <string name="multiview_full_channels">العرض المتعدد ممتلئ: يمكن لهذا الجهاز عرض %1$d قنوات في الوقت نفسه.</string>
+    <string name="multiview_search_channels">البحث في كل القنوات</string>
+    <string name="multiview_search_games">البحث عن مباريات</string>
+    <string name="multiview_filter_favorites">المفضلة (%1$d)</string>
+    <string name="multiview_filter_group">هذه المجموعة</string>
+    <string name="multiview_filter_groups">كل المجموعات (%1$d)</string>
+    <string name="multiview_no_results">لم يُعثر على شيء لـ “%1$s”.</string>
+    <string name="multiview_group_count">%1$d قنوات</string>
+    <string name="multiview_all_groups_back">العودة إلى كل المجموعات</string>
+</resources>

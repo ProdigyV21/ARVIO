@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="music_stop_close">Durdur ve kapat</string>
+    <string name="music_sources_title">Müzik kaynakları</string>
+    <string name="music_sources_desc">Müzik\'in çaldığı eklentiler ve sunucular</string>
+    <string name="music_sources_none">Henüz kaynak yok</string>
+    <string name="music_remove">Kaldır</string>
+    <string name="music_cache_clear">Müzik önbelleğini temizle</string>
+    <string name="music_cache_desc">Şarkılar çalınırken bu cihazda saklanır, böylece ileri atlamak anında olur. En fazla %1$s; önce en eskiler silinir.</string>
+    <plurals name="music_track_count">
+        <item quantity="one">%d şarkı</item>
+        <item quantity="other">%d şarkı</item>
+    </plurals>
+    <plurals name="music_import_done">
+        <item quantity="one">%1$d çalma listesi içe aktarıldı: kaynaklarında %3$d şarkıdan %2$d tanesi bulundu.</item>
+        <item quantity="other">%1$d çalma listesi içe aktarıldı: kaynaklarında %3$d şarkıdan %2$d tanesi bulundu.</item>
+    </plurals>
+    <string name="music_preparing">Şarkı hazırlanıyor…</string>
+    <string name="music_preparing_slow">Hâlâ hazırlanıyor. Bazı eklentiler bir şarkıyı ilk çalındığında getirir; bu bir iki dakika sürebilir.</string>
+    <string name="music_error_addon_timeout">Eklenti bu şarkıyı hazırlamakta çok geç kaldı. Bir dakika sonra tekrar denersen hazır olabilir.</string>
+    <string name="music_error_addon_code">Eklenti bu şarkıyı hazırlayamadı (hata %1$d). Bir dakika sonra tekrar dene.</string>
+    <string name="music_error_addon">Eklenti bu şarkıyı hazırlayamadı. Bir dakika sonra tekrar dene.</string>
+    <string name="music_error_stream">Müzik sunucusu bu şarkıyı gönderemedi. Tekrar dene veya başka bir şarkı seç.</string>
+    <string name="music_error_offline">Müzik kaynağına ulaşılamıyor. İnternet bağlantısını kontrol et.</string>
+    <string name="music_error_not_found">Kaynaklarının hiçbirinde \"%1$s\" yok.</string>
+    <string name="music_error_format">Bu şarkının ses biçimi bu cihazda oynatılamıyor.</string>
+    <string name="music_error_other">Bu şarkı oynatılamadı.</string>
+    <string name="music_tv_sources_hint">Telefonuna eklediğin müzik eklentileri bu TV\'de de görünür. Ya da kumandayla buradan bir kaynak ekle.</string>
+</resources>

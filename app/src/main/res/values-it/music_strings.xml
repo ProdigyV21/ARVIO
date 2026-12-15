@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="music_stop_close">Ferma e chiudi</string>
+    <string name="music_sources_title">Fonti musicali</string>
+    <string name="music_sources_desc">Gli add-on e i server da cui suona Musica</string>
+    <string name="music_sources_none">Ancora nessuna fonte</string>
+    <string name="music_remove">Rimuovi</string>
+    <string name="music_cache_clear">Svuota cache musica</string>
+    <string name="music_cache_desc">I brani vengono conservati su questo dispositivo mentre suonano, così andare avanti è immediato. Fino a %1$s; i più vecchi vengono rimossi per primi.</string>
+    <plurals name="music_track_count">
+        <item quantity="one">%d brano</item>
+        <item quantity="many">%d brani</item>
+        <item quantity="other">%d brani</item>
+    </plurals>
+    <plurals name="music_import_done">
+        <item quantity="one">%1$d playlist importata: %2$d di %3$d brani trovati nelle tue fonti.</item>
+        <item quantity="many">%1$d playlist importate: %2$d di %3$d brani trovati nelle tue fonti.</item>
+        <item quantity="other">%1$d playlist importate: %2$d di %3$d brani trovati nelle tue fonti.</item>
+    </plurals>
+    <string name="music_preparing">Preparazione del brano…</string>
+    <string name="music_preparing_slow">Ancora in preparazione. Alcuni add-on recuperano un brano la prima volta che viene riprodotto, il che può richiedere un minuto o due.</string>
+    <string name="music_error_addon_timeout">L\'add-on ci ha messo troppo a preparare questo brano. Potrebbe essere pronto se riprovi tra un minuto.</string>
+    <string name="music_error_addon_code">L\'add-on non è riuscito a preparare questo brano (errore %1$d). Riprova tra un minuto.</string>
+    <string name="music_error_addon">L\'add-on non è riuscito a preparare questo brano. Riprova tra un minuto.</string>
+    <string name="music_error_stream">Il server musicale non è riuscito a inviare questo brano. Riprova o scegli un altro brano.</string>
+    <string name="music_error_offline">Impossibile raggiungere la fonte musicale. Controlla la connessione internet.</string>
+    <string name="music_error_not_found">Nessuna delle tue fonti ha «%1$s».</string>
+    <string name="music_error_format">Il formato audio di questo brano non può essere riprodotto su questo dispositivo.</string>
+    <string name="music_error_other">Impossibile riprodurre questo brano.</string>
+    <string name="music_tv_sources_hint">Gli add-on musicali che aggiungi sul telefono compaiono anche su questa TV. Oppure aggiungi una fonte qui con il telecomando.</string>
+</resources>

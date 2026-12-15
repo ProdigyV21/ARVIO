@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="music_stop_close">Arrêter et fermer</string>
+    <string name="music_sources_title">Sources de musique</string>
+    <string name="music_sources_desc">Les add-ons et serveurs depuis lesquels Musique joue</string>
+    <string name="music_sources_none">Aucune source pour l\'instant</string>
+    <string name="music_remove">Supprimer</string>
+    <string name="music_cache_clear">Vider le cache musique</string>
+    <string name="music_cache_desc">Les titres sont conservés sur cet appareil pendant la lecture, pour avancer instantanément. Jusqu\'à %1$s ; les plus anciens partent en premier.</string>
+    <plurals name="music_track_count">
+        <item quantity="one">%d titre</item>
+        <item quantity="many">%d titres</item>
+        <item quantity="other">%d titres</item>
+    </plurals>
+    <plurals name="music_import_done">
+        <item quantity="one">%1$d playlist importée : %2$d titres sur %3$d trouvés dans vos sources.</item>
+        <item quantity="many">%1$d playlists importées : %2$d titres sur %3$d trouvés dans vos sources.</item>
+        <item quantity="other">%1$d playlists importées : %2$d titres sur %3$d trouvés dans vos sources.</item>
+    </plurals>
+    <string name="music_preparing">Préparation du titre…</string>
+    <string name="music_preparing_slow">Préparation en cours. Certains add-ons récupèrent un titre la première fois qu\'il est lu, ce qui peut prendre une minute ou deux.</string>
+    <string name="music_error_addon_timeout">L\'add-on a mis trop de temps à préparer ce titre. Il sera peut-être prêt si vous réessayez dans une minute.</string>
+    <string name="music_error_addon_code">L\'add-on n\'a pas pu préparer ce titre (erreur %1$d). Réessayez dans une minute.</string>
+    <string name="music_error_addon">L\'add-on n\'a pas pu préparer ce titre. Réessayez dans une minute.</string>
+    <string name="music_error_stream">Le serveur de musique n\'a pas pu envoyer ce titre. Réessayez ou choisissez un autre titre.</string>
+    <string name="music_error_offline">Impossible de joindre la source de musique. Vérifiez la connexion internet.</string>
+    <string name="music_error_not_found">Aucune de vos sources n\'a « %1$s ».</string>
+    <string name="music_error_format">Le format audio de ce titre ne peut pas être lu sur cet appareil.</string>
+    <string name="music_error_other">Impossible de lire ce titre.</string>
+    <string name="music_tv_sources_hint">Les add-ons de musique ajoutés sur votre téléphone apparaissent aussi sur cette TV. Ou ajoutez une source ici avec la télécommande.</string>
+</resources>

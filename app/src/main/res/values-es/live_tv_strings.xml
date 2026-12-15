@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="live_loading_channels">Cargando canales…</string>
+    <string name="live_all_playlists">Todas las listas</string>
+</resources>

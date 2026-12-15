@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_cat_football">Fútbol</string>
+    <string name="sports_cat_basketball">Baloncesto</string>
+    <string name="sports_cat_f1">Fórmula 1</string>
+    <string name="sports_cat_tennis">Tenis</string>
+    <string name="sports_cat_mma">MMA</string>
+    <string name="sports_cat_boxing">Boxeo</string>
+    <string name="sports_cat_kickboxing">Kickboxing</string>
+    <string name="sports_cat_wrestling">Lucha libre</string>
+    <string name="sports_cat_american_football">Fútbol americano</string>
+    <string name="sports_cat_cricket">Críquet</string>
+    <string name="sports_cat_baseball">Béisbol</string>
+    <string name="sports_cat_hockey">Hockey sobre hielo</string>
+    <string name="sports_cat_motorsport">Motor</string>
+    <string name="sports_cat_rugby">Rugby</string>
+    <string name="sports_cat_golf">Golf</string>
+    <string name="sports_cat_snooker">Snooker</string>
+    <string name="sports_cat_darts">Dardos</string>
+    <string name="sports_cat_australian_football">Fútbol australiano</string>
+    <string name="sports_cat_cycling">Ciclismo</string>
+    <string name="sports_cat_athletics">Atletismo</string>
+    <string name="sports_cat_volleyball">Voleibol</string>
+    <string name="sports_cat_handball">Balonmano</string>
+    <string name="sports_cat_table_tennis">Tenis de mesa</string>
+    <string name="sports_cat_badminton">Bádminton</string>
+    <string name="sports_cat_other">Otros deportes</string>
+</resources>

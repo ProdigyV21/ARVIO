@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="storage_overview">Almacenamiento</string>
+    <string name="storage_overview_desc">Mira lo que ARVIO guarda en este dispositivo y bórralo por partes</string>
+    <string name="storage_overview_help">Muestra cuánto espacio ocupan en este dispositivo la guía de TV, las listas de canales, las grabaciones y las cachés. Borra una parte para recuperar el espacio; la guía y las listas de canales se descargan de nuevo la próxima vez que abras la TV en directo.</string>
+    <string name="storage_overview_summary">ARVIO usa %1$s · %2$s libres en este dispositivo</string>
+    <string name="storage_measuring">Midiendo…</string>
+    <string name="storage_part_guide">Guía de TV</string>
+    <string name="storage_part_guide_desc">Información de programas para la TV en directo y el catch-up. Se descarga de nuevo al abrir la TV en directo.</string>
+    <string name="storage_part_channels">Listas de canales</string>
+    <string name="storage_part_channels_desc">Canales IPTV y catálogos guardados. Se cargan de nuevo al abrir la TV en directo.</string>
+    <string name="storage_part_recordings">Grabaciones</string>
+    <string name="storage_part_recordings_desc">Grabaciones de TV en directo terminadas. Las programadas y en curso se conservan.</string>
+    <string name="storage_part_playback">Caché de reproducción</string>
+    <string name="storage_part_playback_desc">Vídeo guardado para que puedas retroceder sin volver a descargar.</string>
+    <string name="storage_part_other_cache">Otra caché</string>
+    <string name="storage_part_other_cache_desc">Imágenes, música y actualizaciones descargadas.</string>
+    <string name="storage_part_other_data">Ajustes y otros datos</string>
+    <string name="storage_part_other_data_desc">Perfiles, add-ons y ajustes. No se borran aquí.</string>
+    <string name="storage_clear">Borrar</string>
+    <string name="storage_clearing">Borrando…</string>
+    <string name="storage_clear_confirm">Pulsa de nuevo para eliminar</string>
+    <string name="storage_cleared">%1$s borrados</string>
+</resources>
