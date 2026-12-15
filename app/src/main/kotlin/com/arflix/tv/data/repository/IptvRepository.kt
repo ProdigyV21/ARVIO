@@ -4816,6 +4816,9 @@ class IptvRepository @Inject constructor(
         val guide = LinkedHashMap<String, IptvNowNext>()
         val indexed = HashSet<String>()
         val attempts = HashMap<String?, Int>()
+        // A public add-on guide that another batch is already downloading (or that a timeout
+        // cut off) is no sign the guide is empty; ask again soon instead of after 5 minutes.
+        var addonGuideNotRead = false
         for (candidate in candidates) {
             if (pending.isEmpty()) break
             val count = attempts.getOrDefault(candidate.attemptKey, 0)
@@ -4874,9 +4877,11 @@ class IptvRepository @Inject constructor(
                 }
             }
             if (parseCompleted) rememberXmlGuideMisses(candidate.url, requested, parsed)
+            else if (candidate.addonGuide != null && !isCached) addonGuideNotRead = true
         }
 
-        visibleXmlEpgCooldownUntil[cooldownKey] = System.currentTimeMillis() + if (guide.isEmpty()) 5 * 60_000L else 30_000L
+        visibleXmlEpgCooldownUntil[cooldownKey] = System.currentTimeMillis() +
+            if (guide.isEmpty() && !addonGuideNotRead) 5 * 60_000L else 30_000L
         return VisibleXmlGuide(guide, indexed)
     }
 
