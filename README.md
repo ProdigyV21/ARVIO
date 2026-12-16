@@ -8,6 +8,8 @@
 
   <p>An open-source media hub for your home servers, live TV, collections and connected sources.</p>
 
+  <a href="https://trendshift.io/repositories/28671?utm_source=repository-badge&amp;utm_medium=badge&amp;utm_campaign=badge-repository-28671" target="_blank" rel="noopener noreferrer"><picture><source media="(prefers-color-scheme: dark)" srcset="https://trendshift.io/api/badge/repositories/28671?theme=dark"><img src="https://trendshift.io/api/badge/repositories/28671" alt="#1 Repository Of The Day on GitHub Trending (Trendshift)" width="250" height="55"/></picture></a>
+
 </div>
 
 <div align="center">
