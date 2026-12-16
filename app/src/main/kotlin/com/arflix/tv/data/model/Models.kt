@@ -52,6 +52,8 @@ data class MediaItem(
     val studio: String? = null,
     // Year a finished series last aired; null for movies and running series.
     val endYear: String? = null,
+    // The series' first TV network logo from TMDB (not a streaming provider's). Null for movies.
+    val networkLogo: String? = null,
     // TV show status
     val status: String? = null, // "Returning Series", "Ended", "Canceled"
     val collectionGroup: CollectionGroupKind? = null,

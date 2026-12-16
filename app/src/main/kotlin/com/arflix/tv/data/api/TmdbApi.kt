@@ -455,7 +455,7 @@ data class TmdbContentRatingResult(
 
 data class TmdbGenre(val id: Int = 0, val name: String = "")
 /** A production company or TV network as TMDB details list them. */
-data class TmdbCompany(val id: Int = 0, val name: String? = null)
+data class TmdbCompany(val id: Int = 0, val name: String? = null, @SerializedName("logo_path") val logoPath: String? = null)
 data class TmdbCreditsResponse(val id: Int = 0, val cast: List<TmdbCastMember> = emptyList(), val crew: List<TmdbCrewMember> = emptyList())
 data class TmdbCastMember(val id: Int = 0, val name: String = "", val character: String? = null, @SerializedName("profile_path") val profilePath: String? = null, val order: Int = 0)
 data class TmdbCrewMember(val id: Int = 0, val name: String = "", val job: String = "", @SerializedName("profile_path") val profilePath: String? = null, val department: String = "")

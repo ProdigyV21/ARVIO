@@ -22,7 +22,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -60,7 +62,7 @@ private val CinematicLogoWidth = 240.dp
 private val CinematicLogoHeight = 42.dp
 /** The type/genres/runtime line stays short instead of running across the screen. */
 private val CinematicMetaMaxWidth = 440.dp
-private val CinematicNetworkLogoHeight = 18.dp
+private val CinematicNetworkLogoHeight = 20.dp
 private val CinematicOverviewMaxWidth = 520.dp
 
 /** What the hero of the card Home with a hero background shows. */
@@ -263,8 +265,9 @@ private fun CinematicFactsLine(item: MediaItem, showBudget: Boolean, width: Dp) 
     val budgetLabel = stringResource(R.string.budget)
     val boxOfficeLabel = stringResource(R.string.home_hero_box_office)
     val seasonsLabel = stringResource(R.string.seasons)
-    // The network or provider logo the classic hero shows; a series then needs no network text.
-    val networkLogo = item.primaryNetworkLogo?.takeIf { it.isNotBlank() }
+    // A series shows its TV network as a logo (white, like the clear logos), then needs no
+    // network text. Movies keep the studio as text.
+    val networkLogo = item.networkLogo?.takeIf { it.isNotBlank() && item.mediaType == MediaType.TV }
     val facts = remember(item, showBudget, studioLabel, budgetLabel, boxOfficeLabel, seasonsLabel) {
         buildList {
             item.studio?.takeIf { it.isNotBlank() && !(networkLogo != null && item.mediaType == MediaType.TV) }
@@ -304,6 +307,8 @@ private fun CinematicFactsLine(item: MediaItem, showBudget: Boolean, width: Dp) 
                 contentDescription = item.studio,
                 contentScale = ContentScale.Fit,
                 alignment = Alignment.CenterStart,
+                // Network logos come in any colour, many dark: draw them white on the dark hero.
+                colorFilter = ColorFilter.tint(Color.White, BlendMode.SrcIn),
                 modifier = Modifier.height(CinematicNetworkLogoHeight).widthIn(max = 96.dp)
             )
         }
