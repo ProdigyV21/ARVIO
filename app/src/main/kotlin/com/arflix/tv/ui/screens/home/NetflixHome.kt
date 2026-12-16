@@ -141,6 +141,7 @@ import coil.imageLoader
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import androidx.compose.foundation.layout.absoluteOffset
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -187,8 +188,8 @@ private const val NETFLIX_CARD_OVERVIEW_LINES = 4
 
 /** A row's title above its cards (20 sp text and its 8 dp gap). */
 private val CINEMATIC_ROW_TITLE_HEIGHT = 36.dp
-/** How much of the next row shows below the focused one on the card Home with a hero background. */
-private val CINEMATIC_NEXT_ROW_PEEK = 14.dp
+/** How much of the next row shows below the focused one: its whole title and the top of its cards. */
+private val CINEMATIC_NEXT_ROW_PEEK = 34.dp
 private val CINEMATIC_HERO_TEXT_WIDTH = 580.dp
 
 /** Lines the billboard's overview may take. */
@@ -610,12 +611,16 @@ internal fun NetflixTvHomeRowsLayer(
                 Modifier
                     .fillMaxWidth()
                     .height(rowsTop)
-                    .padding(top = topInset, start = contentStartPadding + 4.dp, end = contentStartPadding, bottom = 10.dp)
+                    .padding(start = contentStartPadding + 4.dp, end = contentStartPadding, bottom = 8.dp)
             ) {
+                // Sits on the focused row and grows upwards: a long title or a two-line overview
+                // moves the hero up under the top bar's fade instead of cutting its last line.
                 CinematicHomeHero(
                     content = cinematic,
                     textWidth = CINEMATIC_HERO_TEXT_WIDTH,
-                    modifier = Modifier.align(Alignment.BottomStart)
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .wrapContentHeight(align = Alignment.Bottom, unbounded = true)
                 )
             }
         }

@@ -22,7 +22,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -51,13 +53,17 @@ import com.arflix.tv.util.isInCinema
 import com.arflix.tv.util.parseRatingValue
 
 /** Lines the hero's overview may take on the card Home with a hero background. */
-private const val CINEMATIC_OVERVIEW_LINES = 2
+private const val CINEMATIC_OVERVIEW_LINES = 3
 
 /** Fade-in of the hero's text when focus lands on another title. */
 private const val CINEMATIC_HERO_FADE_MS = 220
 
 private val CinematicLogoWidth = 240.dp
-private val CinematicLogoHeight = 46.dp
+private val CinematicLogoHeight = 42.dp
+/** The type/genres/runtime line stays short instead of running across the screen. */
+private val CinematicMetaMaxWidth = 440.dp
+private val CinematicNetworkLogoHeight = 20.dp
+private val CinematicOverviewMaxWidth = 520.dp
 
 /** What the hero of the card Home with a hero background shows. */
 @Immutable
@@ -86,7 +92,7 @@ internal fun CinematicHomeHero(
         LaunchedEffect(Unit) { alpha.animateTo(1f, Motion.enter(CINEMATIC_HERO_FADE_MS)) }
         Column(
             modifier = modifier.graphicsLayer { this.alpha = alpha.value },
-            verticalArrangement = Arrangement.spacedBy(5.dp)
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             CinematicHeroLogo(item, content.logoUrl)
             if (item.status?.startsWith("iptv:") == true) {
@@ -100,14 +106,14 @@ internal fun CinematicHomeHero(
                 Text(
                     text = overview,
                     style = ArflixTypography.body.copy(
-                        fontSize = 14.sp,
-                        lineHeight = 19.sp,
+                        fontSize = 12.5.sp,
+                        lineHeight = 17.sp,
                         shadow = NetflixTextShadow
                     ),
                     color = Color.White.copy(alpha = 0.9f),
                     maxLines = CINEMATIC_OVERVIEW_LINES,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.widthIn(max = textWidth)
+                    modifier = Modifier.widthIn(max = CinematicOverviewMaxWidth)
                 )
             }
             CinematicFactsLine(item, content.showBudget, textWidth)
@@ -168,7 +174,7 @@ private fun CinematicMetaLine(item: MediaItem) {
     val text = remember(item, context) {
         buildList {
             add(context.getString(if (item.mediaType == MediaType.TV) R.string.series else R.string.movie))
-            context.genreNames(item.mediaType, item.genreIds).take(3).joinToString(", ")
+            context.genreNames(item.mediaType, item.genreIds).take(2).joinToString(", ")
                 .takeIf { it.isNotEmpty() }?.let(::add)
             item.duration.takeIf { it.isNotBlank() && it != "0m" }?.let(::add)
             cinematicYears(item)?.let(::add)
@@ -196,13 +202,14 @@ private fun CinematicMetaText(text: String) {
     Text(
         text = text,
         style = ArflixTypography.caption.copy(
-            fontSize = 15.sp,
+            fontSize = 13.sp,
             fontWeight = FontWeight.SemiBold,
             shadow = NetflixTextShadow
         ),
         color = Color.White.copy(alpha = 0.88f),
         maxLines = 1,
-        overflow = TextOverflow.Ellipsis
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.widthIn(max = CinematicMetaMaxWidth)
     )
 }
 
@@ -233,7 +240,7 @@ private fun CinematicStatusLine(item: MediaItem) {
             ) {
                 Text(
                     text = status.uppercase(),
-                    style = ArflixTypography.caption.copy(fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.6.sp),
+                    style = ArflixTypography.caption.copy(fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.6.sp),
                     color = Color.White
                 )
             }
@@ -242,9 +249,9 @@ private fun CinematicStatusLine(item: MediaItem) {
             ImdbSvgRatingBadge(
                 rating = imdb,
                 imageLoader = context.imageLoader,
-                ratingFontSize = 15,
-                logoWidth = 34.dp,
-                logoHeight = 17.dp,
+                ratingFontSize = 13,
+                logoWidth = 30.dp,
+                logoHeight = 15.dp,
                 textShadow = NetflixTextShadow
             )
         }
@@ -258,9 +265,13 @@ private fun CinematicFactsLine(item: MediaItem, showBudget: Boolean, width: Dp) 
     val budgetLabel = stringResource(R.string.budget)
     val boxOfficeLabel = stringResource(R.string.home_hero_box_office)
     val seasonsLabel = stringResource(R.string.seasons)
+    // A series shows its TV network as a logo (white, like the clear logos), then needs no
+    // network text. Movies keep the studio as text.
+    val networkLogo = item.networkLogo?.takeIf { it.isNotBlank() && item.mediaType == MediaType.TV }
     val facts = remember(item, showBudget, studioLabel, budgetLabel, boxOfficeLabel, seasonsLabel) {
         buildList {
-            item.studio?.takeIf { it.isNotBlank() }?.let { add(studioLabel to it) }
+            item.studio?.takeIf { it.isNotBlank() && !(networkLogo != null && item.mediaType == MediaType.TV) }
+                ?.let { add(studioLabel to it) }
             if (item.mediaType == MediaType.MOVIE) {
                 if (showBudget) item.budget?.takeIf { it > 0L }?.let { add(budgetLabel to formatMoneyCompact(it)) }
                 item.revenue?.takeIf { it > 0L }?.let { add(boxOfficeLabel to formatMoneyCompact(it)) }
@@ -269,7 +280,7 @@ private fun CinematicFactsLine(item: MediaItem, showBudget: Boolean, width: Dp) 
             }
         }
     }
-    if (facts.isEmpty()) return
+    if (facts.isEmpty() && networkLogo == null) return
     val text = remember(facts) {
         buildAnnotatedString {
             facts.forEachIndexed { index, (label, value) ->
@@ -280,13 +291,37 @@ private fun CinematicFactsLine(item: MediaItem, showBudget: Boolean, width: Dp) 
             }
         }
     }
-    Text(
-        text = text,
-        style = ArflixTypography.caption.copy(fontSize = 14.sp, shadow = NetflixTextShadow),
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        modifier = Modifier.widthIn(max = width)
-    )
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (networkLogo != null) {
+            val context = LocalContext.current
+            val request = remember(networkLogo, context) {
+                ImageRequest.Builder(context)
+                    .data(networkLogo)
+                    .bitmapConfig(Bitmap.Config.ARGB_8888)
+                    .allowRgb565(false)
+                    .build()
+            }
+            AsyncImage(
+                model = request,
+                imageLoader = context.imageLoader,
+                contentDescription = item.studio,
+                contentScale = ContentScale.Fit,
+                alignment = Alignment.CenterStart,
+                // Network logos come in any colour, many dark: draw them white on the dark hero.
+                colorFilter = ColorFilter.tint(Color.White, BlendMode.SrcIn),
+                modifier = Modifier.height(CinematicNetworkLogoHeight).widthIn(max = 96.dp)
+            )
+        }
+        if (facts.isNotEmpty()) {
+            Text(
+                text = text,
+                style = ArflixTypography.caption.copy(fontSize = 13.sp, shadow = NetflixTextShadow),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.widthIn(max = width)
+            )
+        }
+    }
 }
 
 /** "$200M", "$1.2B", "$850K". */

@@ -4220,6 +4220,8 @@ private fun TmdbTvDetails.toMediaItem(): MediaItem {
         totalEpisodes = actualSeasonCount,
         status = status,
         studio = tmdbCompanyNames(networks) ?: tmdbCompanyNames(productionCompanies),
+        networkLogo = networks.orEmpty().firstNotNullOfOrNull { it.logoPath?.takeIf(String::isNotBlank) }
+            ?.let { "${Constants.LOGO_BASE}$it" },
         endYear = lastAirDate?.take(4)?.takeIf { it.length == 4 && status != "Returning Series" && status != "In Production" && status != "Planned" },
         genreIds = genres.map { it.id }
     )
