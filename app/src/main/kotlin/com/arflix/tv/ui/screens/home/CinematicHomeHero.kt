@@ -206,7 +206,7 @@ private fun CinematicMetaText(text: String) {
     )
 }
 
-/** Status pill (Ongoing, Ended, In cinema), then the IMDb and TMDB ratings. */
+/** Status pill (Ongoing, Ended, In cinema), then the IMDb rating. */
 @Composable
 private fun CinematicStatusLine(item: MediaItem) {
     val context = LocalContext.current
@@ -223,8 +223,7 @@ private fun CinematicStatusLine(item: MediaItem) {
     LaunchedEffect(item.imdbRating) {
         if (parseRatingValue(item.imdbRating) > 0f) imdb = item.imdbRating
     }
-    val tmdb = item.tmdbRating.takeIf { parseRatingValue(it) > 0f }
-    if (status == null && imdb.isEmpty() && tmdb == null) return
+    if (status == null && imdb.isEmpty()) return
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         if (status != null) {
             Box(
@@ -247,17 +246,6 @@ private fun CinematicStatusLine(item: MediaItem) {
                 logoWidth = 34.dp,
                 logoHeight = 17.dp,
                 textShadow = NetflixTextShadow
-            )
-        }
-        if (tmdb != null) {
-            Text(
-                text = buildAnnotatedString {
-                    withStyle(SpanStyle(color = Color(0xFF01B4E4), fontWeight = FontWeight.Black)) { append("TMDB ") }
-                    append(tmdb)
-                },
-                style = ArflixTypography.caption.copy(fontSize = 15.sp, fontWeight = FontWeight.Bold, shadow = NetflixTextShadow),
-                color = Color.White,
-                maxLines = 1
             )
         }
     }
