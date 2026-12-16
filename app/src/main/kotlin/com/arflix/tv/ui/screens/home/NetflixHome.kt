@@ -185,12 +185,10 @@ private val NETFLIX_DESCRIPTION_SLOT = 104.dp
 /** Lines the open card's overview may take below the row. */
 private const val NETFLIX_CARD_OVERVIEW_LINES = 4
 
-/** Card height share on the card Home with a hero background; 0.30 is 162 dp at 1080p. */
-internal const val CINEMATIC_CARD_HEIGHT_FRACTION = 0.30f
 /** A row's title above its cards (20 sp text and its 8 dp gap). */
 private val CINEMATIC_ROW_TITLE_HEIGHT = 36.dp
 /** How much of the next row shows below the focused one on the card Home with a hero background. */
-private val CINEMATIC_NEXT_ROW_PEEK = 30.dp
+private val CINEMATIC_NEXT_ROW_PEEK = 14.dp
 private val CINEMATIC_HERO_TEXT_WIDTH = 580.dp
 
 /** Lines the billboard's overview may take. */
@@ -536,11 +534,8 @@ internal fun NetflixTvHomeRowsLayer(
         // Focused-row card height: room for the row title above, the description
         // below and a peek of the next row. The open card is 16:9 at this height.
         val cinematic = netflix.cinematic
-        val bigCardHeight = if (cinematic != null) {
-            (maxHeight * CINEMATIC_CARD_HEIGHT_FRACTION).coerceIn(140.dp, 300.dp)
-        } else {
-            (maxHeight * NETFLIX_CARD_HEIGHT_FRACTION).coerceIn(150.dp, 330.dp)
-        }
+        // The same card size as the card Home with the banner.
+        val bigCardHeight = (maxHeight * NETFLIX_CARD_HEIGHT_FRACTION).coerceIn(150.dp, 330.dp)
         // With a hero background the focused row sits low: its title and cards, then a peek
         // of the next row's title. Everything above is the hero's.
         val rowsTop = if (cinematic != null) {
@@ -615,7 +610,7 @@ internal fun NetflixTvHomeRowsLayer(
                 Modifier
                     .fillMaxWidth()
                     .height(rowsTop)
-                    .padding(top = topInset, start = contentStartPadding + 4.dp, end = contentStartPadding, bottom = 16.dp)
+                    .padding(top = topInset, start = contentStartPadding + 4.dp, end = contentStartPadding, bottom = 10.dp)
             ) {
                 CinematicHomeHero(
                     content = cinematic,

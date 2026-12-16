@@ -51,13 +51,13 @@ import com.arflix.tv.util.isInCinema
 import com.arflix.tv.util.parseRatingValue
 
 /** Lines the hero's overview may take on the card Home with a hero background. */
-private const val CINEMATIC_OVERVIEW_LINES = 3
+private const val CINEMATIC_OVERVIEW_LINES = 2
 
 /** Fade-in of the hero's text when focus lands on another title. */
 private const val CINEMATIC_HERO_FADE_MS = 220
 
-private val CinematicLogoWidth = 300.dp
-private val CinematicLogoHeight = 64.dp
+private val CinematicLogoWidth = 240.dp
+private val CinematicLogoHeight = 46.dp
 
 /** What the hero of the card Home with a hero background shows. */
 @Immutable
@@ -86,7 +86,7 @@ internal fun CinematicHomeHero(
         LaunchedEffect(Unit) { alpha.animateTo(1f, Motion.enter(CINEMATIC_HERO_FADE_MS)) }
         Column(
             modifier = modifier.graphicsLayer { this.alpha = alpha.value },
-            verticalArrangement = Arrangement.spacedBy(7.dp)
+            verticalArrangement = Arrangement.spacedBy(5.dp)
         ) {
             CinematicHeroLogo(item, content.logoUrl)
             if (item.status?.startsWith("iptv:") == true) {
@@ -101,7 +101,7 @@ internal fun CinematicHomeHero(
                     text = overview,
                     style = ArflixTypography.body.copy(
                         fontSize = 14.sp,
-                        lineHeight = 20.sp,
+                        lineHeight = 19.sp,
                         shadow = NetflixTextShadow
                     ),
                     color = Color.White.copy(alpha = 0.9f),
@@ -122,14 +122,14 @@ private fun CinematicHeroLogo(item: MediaItem, logoUrl: String?) {
             Text(
                 text = item.title,
                 style = ArflixTypography.heroTitle.copy(
-                    fontSize = 34.sp,
+                    fontSize = 28.sp,
                     fontWeight = FontWeight.Black,
                     shadow = NetflixTextShadow
                 ),
                 color = Color.White,
-                maxLines = 2,
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.widthIn(max = 560.dp)
+                modifier = Modifier.widthIn(max = 640.dp)
             )
             return@Box
         }
