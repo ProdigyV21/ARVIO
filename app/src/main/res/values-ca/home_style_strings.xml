@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_style">Estil de l\'inici</string>
+    <string name="home_style_classic">Clàssic</string>
+    <string name="home_style_cards">Targetes</string>
+    <string name="home_style_cards_hero">Targetes + fons</string>
+    <string name="home_style_classic_desc">TV: el títol seleccionat omple la pantalla, amb les files a sota</string>
+    <string name="home_style_cards_hero_desc">TV: targetes que s\'obren sobre un fons a pantalla completa amb gèneres, estudi, valoracions i pressupost</string>
+    <string name="home_hero_studio">Estudi</string>
+    <string name="home_hero_box_office">Taquilla</string>
+    <string name="home_hero_ended">Finalitzada</string>
+</resources>

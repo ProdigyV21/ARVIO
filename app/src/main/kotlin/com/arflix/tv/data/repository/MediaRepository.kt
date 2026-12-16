@@ -4173,9 +4173,16 @@ private fun TmdbMovieDetails.toMediaItem(): MediaItem {
         originalLanguage = originalLanguage,
         originalTitle = originalTitle?.takeIf { it.isNotBlank() },
         budget = budget,
+        revenue = revenue.takeIf { it > 0L },
+        studio = tmdbCompanyNames(productionCompanies),
         genreIds = genres.map { it.id }
     )
 }
+
+/** The first two named companies or networks, for the hero's facts line. */
+internal fun tmdbCompanyNames(companies: List<com.arflix.tv.data.api.TmdbCompany>?): String? =
+    companies.orEmpty().mapNotNull { it.name?.trim()?.takeIf(String::isNotEmpty) }
+        .distinct().take(2).joinToString(", ").takeIf { it.isNotEmpty() }
 
 private fun TmdbTvDetails.toMediaItem(): MediaItem {
     val year = firstAirDate?.take(4) ?: ""
@@ -4212,6 +4219,8 @@ private fun TmdbTvDetails.toMediaItem(): MediaItem {
         isOngoing = status == "Returning Series",
         totalEpisodes = actualSeasonCount,
         status = status,
+        studio = tmdbCompanyNames(networks) ?: tmdbCompanyNames(productionCompanies),
+        endYear = lastAirDate?.take(4)?.takeIf { it.length == 4 && status != "Returning Series" && status != "In Production" && status != "Planned" },
         genreIds = genres.map { it.id }
     )
 }

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_style">Sākuma stils</string>
+    <string name="home_style_classic">Klasisks</string>
+    <string name="home_style_cards">Kartītes</string>
+    <string name="home_style_cards_hero">Kartītes + fons</string>
+    <string name="home_style_classic_desc">TV: izvēlētais nosaukums aizpilda ekrānu, rindas zem tā</string>
+    <string name="home_style_cards_hero_desc">TV: plaši atveramas kartītes virs pilnekrāna fona ar žanriem, studiju, vērtējumiem un budžetu</string>
+    <string name="home_hero_studio">Studija</string>
+    <string name="home_hero_box_office">Ienākumi</string>
+    <string name="home_hero_ended">Beidzies</string>
+</resources>

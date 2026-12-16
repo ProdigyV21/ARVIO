@@ -185,6 +185,12 @@ private val NETFLIX_DESCRIPTION_SLOT = 104.dp
 /** Lines the open card's overview may take below the row. */
 private const val NETFLIX_CARD_OVERVIEW_LINES = 4
 
+/** A row's title above its cards (20 sp text and its 8 dp gap). */
+private val CINEMATIC_ROW_TITLE_HEIGHT = 36.dp
+/** How much of the next row shows below the focused one on the card Home with a hero background. */
+private val CINEMATIC_NEXT_ROW_PEEK = 14.dp
+private val CINEMATIC_HERO_TEXT_WIDTH = 580.dp
+
 /** Lines the billboard's overview may take. */
 private const val NETFLIX_BILLBOARD_OVERVIEW_LINES = 4
 
@@ -218,6 +224,11 @@ internal data class NetflixHomeContent(
     val billboardSlideIndex: Int = 0,
     /** "24h" or "12h", the profile's clock setting, for kick-off times on game slides. */
     val clockFormat: String = "24h",
+    /**
+     * Set for the card Home with a hero background: no banner, the focused title is drawn
+     * full screen behind the rows (by Home) and its details sit above the focused row.
+     */
+    val cinematic: CinematicHeroContent? = null,
 ) {
     val billboardSlide: NetflixBillboardSlide? get() = billboardSlides.getOrNull(billboardSlideIndex)
     val hasBillboard: Boolean get() = billboardItem != null || billboardSlide != null
@@ -522,7 +533,15 @@ internal fun NetflixTvHomeRowsLayer(
         val billboardHeight = (maxHeight - topInset - 70.dp).coerceAtLeast(200.dp)
         // Focused-row card height: room for the row title above, the description
         // below and a peek of the next row. The open card is 16:9 at this height.
+        val cinematic = netflix.cinematic
+        // The same card size as the card Home with the banner.
         val bigCardHeight = (maxHeight * NETFLIX_CARD_HEIGHT_FRACTION).coerceIn(150.dp, 330.dp)
+        // With a hero background the focused row sits low: its title and cards, then a peek
+        // of the next row's title. Everything above is the hero's.
+        val rowsTop = if (cinematic != null) {
+            (maxHeight - CINEMATIC_ROW_TITLE_HEIGHT - bigCardHeight - CINEMATIC_NEXT_ROW_PEEK)
+                .coerceAtLeast(topInset + 150.dp)
+        } else topInset
         @OptIn(ExperimentalFoundationApi::class)
         val listState = rememberLazyListState(prefetchStrategy = remember { NetflixNextRowPrefetchStrategy() })
         val targetIndex = if (focusState.isHeroFocused) 0 else focusState.currentRowIndex + 1
@@ -586,10 +605,24 @@ internal fun NetflixTvHomeRowsLayer(
                 ?.takeIf { it.isIptvChannel() }
         } else null
 
+        if (cinematic != null) {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(rowsTop)
+                    .padding(top = topInset, start = contentStartPadding + 4.dp, end = contentStartPadding, bottom = 10.dp)
+            ) {
+                CinematicHomeHero(
+                    content = cinematic,
+                    textWidth = CINEMATIC_HERO_TEXT_WIDTH,
+                    modifier = Modifier.align(Alignment.BottomStart)
+                )
+            }
+        }
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = topInset)
+                .padding(top = rowsTop)
                 .clipToBounds()
                 .onGloballyPositioned { layerCoordinates = it }
         ) {
@@ -705,6 +738,7 @@ internal fun NetflixTvHomeRowsLayer(
                             trailerKey = if (rowIsFocused) netflix.cardTrailerKey else null,
                             trailerDelayMs = netflix.cardTrailerDelayMs,
                             trailerVolume = netflix.trailerVolume,
+                            showDescription = cinematic == null,
                             onLoadMore = onRowLoadMore,
                             onViewAll = onRowViewAll,
                             onItemClick = onItemClick
@@ -1075,6 +1109,8 @@ private fun NetflixContentRow(
     trailerKey: String?,
     trailerDelayMs: Long,
     trailerVolume: Float,
+    /** False on the card Home with a hero background: the hero above the rows describes the title. */
+    showDescription: Boolean = true,
     onLoadMore: () -> Unit,
     onViewAll: () -> Unit,
     onItemClick: (MediaItem) -> Unit
@@ -1376,6 +1412,7 @@ private fun NetflixContentRow(
                 }
             }
         }
+        if (!showDescription) return@Column
         // Every row reserves the description's height, so focusing a row never moves the rows
         // below it. Only the focused row composes the text, and it fades in and out.
         val descriptionAlpha = animateFloatAsState(

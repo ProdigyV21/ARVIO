@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_style">Стиль главной</string>
+    <string name="home_style_classic">Классический</string>
+    <string name="home_style_cards">Карточки</string>
+    <string name="home_style_cards_hero">Карточки + фон</string>
+    <string name="home_style_classic_desc">ТВ: выбранный тайтл заполняет экран, ряды под ним</string>
+    <string name="home_style_cards_hero_desc">ТВ: карточки раскрываются поверх полноэкранного фона с жанрами, студией, рейтингами и бюджетом</string>
+    <string name="home_hero_studio">Студия</string>
+    <string name="home_hero_box_office">Сборы</string>
+    <string name="home_hero_ended">Завершён</string>
+</resources>

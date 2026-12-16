@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_style">Stili i fillimit</string>
+    <string name="home_style_classic">Klasik</string>
+    <string name="home_style_cards">Karta</string>
+    <string name="home_style_cards_hero">Karta + sfond</string>
+    <string name="home_style_classic_desc">TV: titulli i zgjedhur mbush ekranin, me rreshtat poshtë</string>
+    <string name="home_style_cards_hero_desc">TV: karta që hapen gjerë mbi një sfond në ekran të plotë me zhanre, studio, vlerësime dhe buxhet</string>
+    <string name="home_hero_studio">Studio</string>
+    <string name="home_hero_box_office">Arkëtime</string>
+    <string name="home_hero_ended">Përfunduar</string>
+</resources>
