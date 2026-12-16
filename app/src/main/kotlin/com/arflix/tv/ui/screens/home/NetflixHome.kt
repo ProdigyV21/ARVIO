@@ -189,7 +189,7 @@ private const val NETFLIX_CARD_OVERVIEW_LINES = 4
 /** A row's title above its cards (20 sp text and its 8 dp gap). */
 private val CINEMATIC_ROW_TITLE_HEIGHT = 36.dp
 /** How much of the next row shows below the focused one: its whole title and the top of its cards. */
-private val CINEMATIC_NEXT_ROW_PEEK = 40.dp
+private val CINEMATIC_NEXT_ROW_PEEK = 34.dp
 private val CINEMATIC_HERO_TEXT_WIDTH = 580.dp
 
 /** Lines the billboard's overview may take. */
