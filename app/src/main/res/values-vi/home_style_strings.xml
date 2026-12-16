@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_style">Kiểu trang chủ</string>
+    <string name="home_style_classic">Cổ điển</string>
+    <string name="home_style_cards">Thẻ</string>
+    <string name="home_style_cards_hero">Thẻ + nền</string>
+    <string name="home_style_classic_desc">TV: tựa đang chọn phủ kín màn hình, các hàng bên dưới</string>
+    <string name="home_style_cards_hero_desc">TV: thẻ mở rộng trên nền toàn màn hình kèm thể loại, hãng phim, đánh giá và kinh phí</string>
+    <string name="home_hero_studio">Hãng phim</string>
+    <string name="home_hero_box_office">Doanh thu</string>
+    <string name="home_hero_ended">Đã kết thúc</string>
+</resources>

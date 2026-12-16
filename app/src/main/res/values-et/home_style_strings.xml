@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_style">Avalehe stiil</string>
+    <string name="home_style_classic">Klassikaline</string>
+    <string name="home_style_cards">Kaardid</string>
+    <string name="home_style_cards_hero">Kaardid + taust</string>
+    <string name="home_style_classic_desc">TV: valitud pealkiri täidab ekraani, read selle all</string>
+    <string name="home_style_cards_hero_desc">TV: laiaks avanevad kaardid täisekraani tausta kohal koos žanrite, stuudio, hinnangute ja eelarvega</string>
+    <string name="home_hero_studio">Stuudio</string>
+    <string name="home_hero_box_office">Kassatulu</string>
+    <string name="home_hero_ended">Lõppenud</string>
+</resources>

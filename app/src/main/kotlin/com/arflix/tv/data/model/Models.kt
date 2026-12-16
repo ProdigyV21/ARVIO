@@ -47,6 +47,11 @@ data class MediaItem(
     // Additional movie-specific fields
     val budget: Long? = null,
     val revenue: Long? = null,
+    // Studios (movies) or networks (series) from the title's TMDB details, comma-joined.
+    // Null until details load, and on items cached before it existed.
+    val studio: String? = null,
+    // Year a finished series last aired; null for movies and running series.
+    val endYear: String? = null,
     // TV show status
     val status: String? = null, // "Returning Series", "Ended", "Canceled"
     val collectionGroup: CollectionGroupKind? = null,

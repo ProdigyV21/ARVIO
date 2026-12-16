@@ -396,6 +396,8 @@ class CloudSyncRepository @Inject constructor(
         val trailerInCards: Boolean = true,
         // Null from older clients: keep the local preference.
         val netflixHomeStyle: Boolean? = null,
+        // Null from older clients: keep the local preference.
+        val netflixHomeBackdrop: Boolean? = null,
         val watchlistOnHome: Boolean? = null,
         val hiddenNavigationSections: List<String>? = null,
         val clockFormat: String = "24h",
@@ -468,6 +470,8 @@ class CloudSyncRepository @Inject constructor(
         profileManager.profileBooleanKeyFor(profileId, "trailer_in_cards")
     private fun netflixHomeStyleKeyFor(profileId: String) =
         profileManager.profileBooleanKeyFor(profileId, com.arflix.tv.ui.screens.home.NETFLIX_HOME_STYLE_KEY)
+    private fun netflixHomeBackdropKeyFor(profileId: String) =
+        profileManager.profileBooleanKeyFor(profileId, com.arflix.tv.ui.screens.home.NETFLIX_HOME_BACKDROP_KEY)
     private fun watchlistOnHomeKeyFor(profileId: String) =
         profileManager.profileBooleanKeyFor(profileId, com.arflix.tv.util.WATCHLIST_ON_HOME)
     private fun trailerDelayKeyFor(profileId: String) =
@@ -837,6 +841,7 @@ class CloudSyncRepository @Inject constructor(
                         trailerDelaySeconds = prefs[trailerDelayKeyFor(profile.id)]?.toIntOrNull() ?: com.arflix.tv.ui.screens.home.DEFAULT_TRAILER_DELAY_SECONDS,
                         trailerInCards = prefs[trailerInCardsKeyFor(profile.id)] ?: true,
                         netflixHomeStyle = prefs[netflixHomeStyleKeyFor(profile.id)] ?: true,
+                        netflixHomeBackdrop = prefs[netflixHomeBackdropKeyFor(profile.id)] ?: false,
                         watchlistOnHome = prefs[watchlistOnHomeKeyFor(profile.id)] ?: false,
                         hiddenNavigationSections = com.arflix.tv.util.navigationSectionsForCloud(prefs, profile.id),
                         clockFormat = prefs[clockFormatKeyFor(profile.id)] ?: "24h",
@@ -1914,6 +1919,7 @@ class CloudSyncRepository @Inject constructor(
                         prefs[trailerDelayKeyFor(profileId)] = state.trailerDelaySeconds.toString()
                         prefs[trailerInCardsKeyFor(profileId)] = state.trailerInCards
                         state.watchlistOnHome?.let { prefs[watchlistOnHomeKeyFor(profileId)] = it }
+                        state.netflixHomeBackdrop?.let { prefs[netflixHomeBackdropKeyFor(profileId)] = it }
                         com.arflix.tv.util.restoreNavigationSections(prefs, profileId, state.hiddenNavigationSections)
                         prefs[clockFormatKeyFor(profileId)] = state.clockFormat
                         // Older clients omit this field; keep the local preference in that case.

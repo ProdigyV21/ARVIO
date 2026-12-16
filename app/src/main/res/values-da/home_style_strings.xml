@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_style">Startside-stil</string>
+    <string name="home_style_classic">Klassisk</string>
+    <string name="home_style_cards">Kort</string>
+    <string name="home_style_cards_hero">Kort + baggrund</string>
+    <string name="home_style_classic_desc">TV: den valgte titel fylder skærmen med rækkerne nedenunder</string>
+    <string name="home_style_cards_hero_desc">TV: kort der åbner bredt over en fuldskærmsbaggrund med genrer, studie, bedømmelser og budget</string>
+    <string name="home_hero_studio">Studie</string>
+    <string name="home_hero_box_office">Billetindtægter</string>
+    <string name="home_hero_ended">Afsluttet</string>
+</resources>

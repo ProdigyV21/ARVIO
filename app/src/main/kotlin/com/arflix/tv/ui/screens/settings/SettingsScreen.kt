@@ -4,6 +4,7 @@ import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.TableRows
+import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.ui.text.font.FontWeight
 import com.arflix.tv.data.model.AnimeStructuringStyle
 
@@ -1704,7 +1705,7 @@ fun SettingsScreen(
                                                 34 -> viewModel.cycleTrailerDelay()
                                                 47 -> viewModel.cycleGuideRowCount()
                                                 37 -> viewModel.setTrailerInCards(!uiState.trailerInCards)
-                                                49 -> viewModel.setNetflixHomeStyle(!uiState.netflixHomeStyle)
+                                                49 -> viewModel.cycleHomeStyle()
                                                 HOME_BILLBOARD_ROW -> showHomeBillboardDialog = true
                                                 50 -> viewModel.setWatchlistOnHome(!uiState.watchlistOnHome)
                                                 59 -> viewModel.setComingUpOnHome(!uiState.comingUpOnHome)
@@ -2392,6 +2393,8 @@ fun SettingsScreen(
                             onTrailerInCardsToggle = { viewModel.setTrailerInCards(it) },
                             netflixHomeStyle = uiState.netflixHomeStyle,
                             onNetflixHomeStyleToggle = { viewModel.setNetflixHomeStyle(it) },
+                            netflixHomeBackdrop = uiState.netflixHomeBackdrop,
+                            onHomeStyleCycle = viewModel::cycleHomeStyle,
                             watchlistOnHome = uiState.watchlistOnHome,
                             onWatchlistOnHomeToggle = viewModel::setWatchlistOnHome,
                             comingUpOnHome = uiState.comingUpOnHome,
@@ -7554,6 +7557,8 @@ private fun TvGeneralSettingsRows(
     onTrailerInCardsToggle: (Boolean) -> Unit = {},
     netflixHomeStyle: Boolean = true,
     onNetflixHomeStyleToggle: (Boolean) -> Unit = {},
+    netflixHomeBackdrop: Boolean = false,
+    onHomeStyleCycle: () -> Unit = {},
     watchlistOnHome: Boolean = false,
     comingUpOnHome: Boolean = false,
     onComingUpOnHomeToggle: (Boolean) -> Unit = {},
@@ -7811,7 +7816,30 @@ private fun TvGeneralSettingsRows(
                 47 -> SettingsRecomposeScope { SettingsRow(Icons.Default.TableRows, stringResource(R.string.guide_rows), stringResource(R.string.guide_rows_desc), if (guideRowCount == 0) stringResource(R.string.auto) else "$guideRowCount", focusedIndex == localIndex, onGuideRowCountClick, Modifier.settingsFocusSlot(localIndex)) }
                 35 -> SettingsRecomposeScope { SettingsRow(Icons.Default.Language, stringResource(R.string.custom_user_agent), stringResource(R.string.custom_user_agent_desc), formatUserAgentPreview(customUserAgent, 30), focusedIndex == localIndex, onCustomUserAgentClick, Modifier.settingsFocusSlot(localIndex)) }
                 37 -> SettingsRecomposeScope { SettingsToggleRow(stringResource(R.string.trailer_in_cards), stringResource(R.string.trailer_in_cards_desc), trailerInCards, focusedIndex == localIndex, onTrailerInCardsToggle, Modifier.settingsFocusSlot(localIndex)) }
-                49 -> SettingsRecomposeScope { SettingsToggleRow(stringResource(R.string.netflix_home_style), stringResource(R.string.netflix_home_style_desc), netflixHomeStyle, focusedIndex == localIndex, onNetflixHomeStyleToggle, Modifier.settingsFocusSlot(localIndex)) }
+                49 -> SettingsRecomposeScope {
+                    val homeStyle = com.arflix.tv.ui.screens.home.TvHomeStyle.of(netflixHomeStyle, netflixHomeBackdrop)
+                    SettingsRow(
+                        icon = Icons.Default.Dashboard,
+                        title = stringResource(R.string.home_style),
+                        subtitle = stringResource(
+                            when (homeStyle) {
+                                com.arflix.tv.ui.screens.home.TvHomeStyle.CLASSIC -> R.string.home_style_classic_desc
+                                com.arflix.tv.ui.screens.home.TvHomeStyle.CARDS -> R.string.netflix_home_style_desc
+                                com.arflix.tv.ui.screens.home.TvHomeStyle.CARDS_HERO -> R.string.home_style_cards_hero_desc
+                            }
+                        ),
+                        value = stringResource(
+                            when (homeStyle) {
+                                com.arflix.tv.ui.screens.home.TvHomeStyle.CLASSIC -> R.string.home_style_classic
+                                com.arflix.tv.ui.screens.home.TvHomeStyle.CARDS -> R.string.home_style_cards
+                                com.arflix.tv.ui.screens.home.TvHomeStyle.CARDS_HERO -> R.string.home_style_cards_hero
+                            }
+                        ),
+                        isFocused = focusedIndex == localIndex,
+                        onClick = onHomeStyleCycle,
+                        modifier = Modifier.settingsFocusSlot(localIndex)
+                    )
+                }
                 HOME_BILLBOARD_ROW -> SettingsRecomposeScope {
                     val billboardContext = LocalContext.current
                     val billboard by remember(billboardContext) { com.arflix.tv.ui.screens.home.HomeBillboardPrefs.config(billboardContext) }.collectAsState()
@@ -7822,7 +7850,7 @@ private fun TvGeneralSettingsRows(
                         value = com.arflix.tv.ui.screens.home.homeBillboardSummary(billboard),
                         isFocused = focusedIndex == localIndex,
                         onClick = onHomeBillboardClick,
-                        modifier = Modifier.settingsFocusSlot(localIndex).alpha(if (netflixHomeStyle) 1f else 0.4f)
+                        modifier = Modifier.settingsFocusSlot(localIndex).alpha(if (netflixHomeStyle && !netflixHomeBackdrop) 1f else 0.4f)
                     )
                 }
                 50 -> SettingsRecomposeScope { SettingsToggleRow(stringResource(R.string.watchlist_on_home), stringResource(R.string.watchlist_on_home_desc), watchlistOnHome, focusedIndex == localIndex, onWatchlistOnHomeToggle, Modifier.settingsFocusSlot(localIndex)) }

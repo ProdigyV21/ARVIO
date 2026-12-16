@@ -1011,8 +1011,12 @@ fun HomeScreen(
     // Netflix-style Home (TV only): a billboard above the rows, and the focused card
     // of the focused row expands with its description below it.
     val netflixHome = !isMobile && uiState.netflixHomeStyle
-    LaunchedEffect(netflixHome) {
-        if (!netflixHome) {
+    // The card Home with a hero background: no banner; the focused title fills the screen
+    // behind the rows, as on the classic Home, with its details above the focused row.
+    val cinematicHome = netflixHome && uiState.netflixHomeBackdrop
+    val netflixBillboard = netflixHome && !cinematicHome
+    LaunchedEffect(netflixBillboard) {
+        if (!netflixBillboard) {
             focusState.isHeroFocused = false
         } else if (!focusState.userHasNavigated) {
             focusState.isHeroFocused = true
@@ -1027,8 +1031,8 @@ fun HomeScreen(
     val isBillboardSpecialItem: (MediaItem) -> Boolean = remember(viewModel) {
         { item -> viewModel.isIptvItem(item) || viewModel.isCollectionItem(item) || viewModel.isSportsHomeItem(item) }
     }
-    LaunchedEffect(netflixHome, displayCategories, kidsFilterState) {
-        if (!netflixHome) return@LaunchedEffect
+    LaunchedEffect(netflixBillboard, displayCategories, kidsFilterState) {
+        if (!netflixBillboard) return@LaunchedEffect
         val candidates = netflixBillboardCandidates(displayCategories.filterNot { it.id == HOME_COMING_UP_ROW_ID }, isBillboardSpecialItem)
         // The billboard keeps its title for the whole visit; on a kids profile that title
         // must still pass the age filter, or it is picked again from the filtered rows.
@@ -1051,7 +1055,7 @@ fun HomeScreen(
     // The "For you" mix: the kinds the user chose, filled from Home's rows, followed teams'
     // games and news headlines. Kids profiles get titles only.
     val billboardConfig by remember(context) { HomeBillboardPrefs.config(context) }.collectAsStateWithLifecycle()
-    val billboardShowsExtras = netflixHome && !kidsFilterState.isActive
+    val billboardShowsExtras = netflixBillboard && !kidsFilterState.isActive
     LaunchedEffect(billboardShowsExtras, billboardConfig) {
         billboardFeedViewModel.setActive(
             teams = billboardShowsExtras && HomeBillboardKind.TEAM in billboardConfig.enabled,
@@ -1062,10 +1066,10 @@ fun HomeScreen(
     val billboardGames by billboardFeedViewModel.games.collectAsStateWithLifecycle()
     val billboardHeadlines by billboardFeedViewModel.headlines.collectAsStateWithLifecycle()
     val billboardSlides = remember(
-        netflixHome, billboardConfig, displayCategories, popularPick, popularCandidates, billboardGames, billboardHeadlines,
+        netflixBillboard, billboardConfig, displayCategories, popularPick, popularCandidates, billboardGames, billboardHeadlines,
         homeWatchlistItems, kidsFilterState
     ) {
-        if (!netflixHome) return@remember emptyList<NetflixBillboardSlide>()
+        if (!netflixBillboard) return@remember emptyList<NetflixBillboardSlide>()
         val popular = listOfNotNull(popularPick) + popularCandidates.filter { it.isSameHomeHero(popularPick).not() }.take(8)
         buildHomeBillboardSlides(
             config = billboardConfig,
@@ -1091,9 +1095,9 @@ fun HomeScreen(
     // give them a grace period, and hand focus back if a title arrives before any input.
     var billboardHidden by remember(currentProfile?.id) { mutableStateOf(false) }
     val billboardLoading = uiState.isLoading || uiState.isInitialLoad
-    LaunchedEffect(focusState, netflixHome, billboardSlides.isNotEmpty(), billboardLoading) {
+    LaunchedEffect(focusState, netflixBillboard, billboardSlides.isNotEmpty(), billboardLoading) {
         updateNetflixBillboardVisibility(
-            enabled = netflixHome,
+            enabled = netflixBillboard,
             hasCandidate = billboardSlides.isNotEmpty(),
             isLoading = billboardLoading,
             wasHidden = billboardHidden,
@@ -1109,7 +1113,7 @@ fun HomeScreen(
     val longPauseReturns by viewModel.longPauseReturns.collectAsStateWithLifecycle()
     var appliedLongPause by rememberSaveable(currentProfile?.id) { mutableLongStateOf(longPauseReturns) }
     var resetWhileIdle by remember { mutableStateOf(false) }
-    val latestHasBillboard by rememberUpdatedState(netflixHome && billboardSlides.isNotEmpty() && !billboardHidden)
+    val latestHasBillboard by rememberUpdatedState(netflixBillboard && billboardSlides.isNotEmpty() && !billboardHidden)
     val returnHomeToStartQuietly = {
         focusState.billboardSlideKey = null
         focusState.returnToStart(latestDisplayCategories, SystemClock.elapsedRealtime(), latestHasBillboard)
@@ -1140,9 +1144,9 @@ fun HomeScreen(
     // While the billboard is focused it is the ViewModel's hero, which loads its
     // details, logo and trailer exactly as for a focused card.
     val vmHeroKey = uiState.heroItem?.let { homeRowItemKey(it) }
-    LaunchedEffect(netflixHome, focusState.isHeroFocused, billboardKey, billboardItem != null, vmHeroKey) {
+    LaunchedEffect(netflixBillboard, focusState.isHeroFocused, billboardKey, billboardItem != null, vmHeroKey) {
         val item = billboardItem ?: return@LaunchedEffect
-        if (netflixHome && focusState.isHeroFocused && !uiState.heroItem.isSameHomeHero(item)) {
+        if (netflixBillboard && focusState.isHeroFocused && !uiState.heroItem.isSameHomeHero(item)) {
             viewModel.updateHeroItem(item)
         }
     }
@@ -1229,7 +1233,7 @@ fun HomeScreen(
     // The billboard's trailer starts on Menu, or by itself (trailer autoplay on) once focus has
     // rested on a title slide for a while: browsing slides or stepping down to the rows never
     // starts a video that would be torn down a moment later.
-    val billboardRests = netflixHome && uiState.trailerAutoPlay && focusState.isHeroFocused &&
+    val billboardRests = netflixBillboard && uiState.trailerAutoPlay && focusState.isHeroFocused &&
         !focusState.isSidebarFocused && !homeOverlayOpen && billboardItem != null
     LaunchedEffect(billboardRests, billboardKey) {
         if (!billboardRests || focusState.billboardTrailerRequested) return@LaunchedEffect
@@ -1241,7 +1245,7 @@ fun HomeScreen(
     }
     val billboardTrailerKey = uiState.heroTrailerKey.takeIf {
         // Only while the billboard itself has focus: the top bar above it stops the trailer.
-        netflixHome && focusState.billboardTrailerRequested && !homeOverlayOpen && focusState.isHeroFocused &&
+        netflixBillboard && focusState.billboardTrailerRequested && !homeOverlayOpen && focusState.isHeroFocused &&
             !focusState.isSidebarFocused && billboardItem != null && uiState.heroItem.isSameHomeHero(billboardItem)
     }
 
@@ -1611,7 +1615,7 @@ fun HomeScreen(
         }
         // On mobile, the hero backdrop is rendered inline inside MobileHomeRowsLayer — skip the fixed backdrop.
         // On TV, fill the entire screen with the backdrop.
-        if (!isMobile && !netflixHome) {
+        if (!isMobile && (!netflixHome || cinematicHome)) {
             val backdropModifier = Modifier.fillMaxSize()
             Box(modifier = backdropModifier) {
                 if (!showCinematicHomeLayer || settledBackdrop == null) {
@@ -1632,7 +1636,9 @@ fun HomeScreen(
                     )
                 }
 
-                val heroSurfaceMounted = heroExoPlayer != null && (heroVideoUrl != null || heroVideoAlpha > 0.01f)
+                // On the card Home a channel previews inside its open card, not behind the rows.
+                val heroSurfaceMounted = heroExoPlayer != null && (heroVideoUrl != null || heroVideoAlpha > 0.01f) &&
+                    !(cinematicHome && isHeroIptv)
                 if (heroSurfaceMounted && heroExoPlayer != null) {
                     HomeHeroVideoSurface(
                         player = heroExoPlayer,
@@ -1656,7 +1662,7 @@ fun HomeScreen(
                 }
 
                 // YouTube trailer auto-play — on TV, trailer plays inside the focused card instead
-                if ((isMobile || !uiState.trailerInCards || heroRowIsPoster) && heroVideoUrl == null && uiState.trailerAutoPlay && uiState.heroTrailerKey != null && !trailerSuppressed && !heroRowIsContinueWatching) {
+                if (!cinematicHome && (isMobile || !uiState.trailerInCards || heroRowIsPoster) && heroVideoUrl == null && uiState.trailerAutoPlay && uiState.heroTrailerKey != null && !trailerSuppressed && !heroRowIsContinueWatching) {
                     TrailerPlayer(
                         youtubeKey = uiState.heroTrailerKey!!,
                         delayMs = uiState.trailerDelaySeconds * 1000L,
@@ -1716,7 +1722,19 @@ fun HomeScreen(
                                 startY = 0f,
                                 endY = height
                             )
+                            // The card Home's rows sit on the backdrop's lower half: darken it.
+                            val rowsScrim = if (cinematicHome) Brush.verticalGradient(
+                                colorStops = arrayOf(
+                                    0.0f to Color.Black.copy(alpha = 0.18f),
+                                    0.42f to Color.Black.copy(alpha = 0.28f),
+                                    0.62f to Color.Black.copy(alpha = 0.62f),
+                                    1.0f to Color.Black.copy(alpha = 0.92f)
+                                ),
+                                startY = 0f,
+                                endY = height
+                            ) else null
                             onDrawBehind {
+                                rowsScrim?.let { drawRect(brush = it) }
                                 drawRect(
                                     brush = leftScrim,
                                     topLeft = Offset(if (isRtl) width * 0.34f else 0f, 0f),
@@ -1739,7 +1757,7 @@ fun HomeScreen(
 
         // Netflix mode has no backdrop, but a focused service card still previews behind
         // the rows, as on the classic Home. Channels preview inside their expanded card.
-        val netflixHeroVideoMounted = netflixHome && !isHeroIptv && heroExoPlayer != null &&
+        val netflixHeroVideoMounted = netflixHome && !cinematicHome && !isHeroIptv && heroExoPlayer != null &&
             (heroVideoUrl != null || heroVideoAlpha > 0.01f)
         if (netflixHeroVideoMounted && heroExoPlayer != null) {
             Box(
@@ -1862,10 +1880,16 @@ fun HomeScreen(
                     featuredOverview = displayHeroOverview,
                     channelPreviewPlayer = heroExoPlayer?.takeIf { isHeroIptv },
                     channelPreviewItem = displayHeroItem?.takeIf { isHeroIptv },
-                    billboardHidden = billboardHidden,
+                    billboardHidden = billboardHidden || cinematicHome,
                     billboardSlides = billboardSlides,
                     billboardSlideIndex = billboardSlideIndex,
-                    clockFormat = uiState.clockFormat
+                    clockFormat = uiState.clockFormat,
+                    cinematic = if (cinematicHome) CinematicHeroContent(
+                        item = displayHeroItem,
+                        logoUrl = displayHeroLogo,
+                        overview = displayHeroOverview,
+                        showBudget = uiState.showBudget
+                    ) else null
                 )
             } else null,
             onBillboardOpen = { item, play ->

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_style">হোম স্টাইল</string>
+    <string name="home_style_classic">ক্লাসিক</string>
+    <string name="home_style_cards">কার্ড</string>
+    <string name="home_style_cards_hero">কার্ড + হিরো</string>
+    <string name="home_style_classic_desc">টিভি: নির্বাচিত শিরোনাম পুরো স্ক্রিন জুড়ে, নিচে সারি</string>
+    <string name="home_style_cards_hero_desc">টিভি: পূর্ণ-স্ক্রিন হিরোর উপর চওড়া কার্ড, সাথে জনরা, স্টুডিও, রেটিং ও বাজেট</string>
+    <string name="home_hero_studio">স্টুডিও</string>
+    <string name="home_hero_box_office">বক্স অফিস</string>
+    <string name="home_hero_ended">শেষ</string>
+</resources>

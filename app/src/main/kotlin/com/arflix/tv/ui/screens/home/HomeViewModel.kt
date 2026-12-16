@@ -119,6 +119,7 @@ data class HomeUiState(
     val trailerDelaySeconds: Int = DEFAULT_TRAILER_DELAY_SECONDS,
     val trailerInCards: Boolean = true,
     val netflixHomeStyle: Boolean = true,
+    val netflixHomeBackdrop: Boolean = false,
     // Home hero metadata visibility toggles (issue #72)
     val showBudget: Boolean = true,
     val heroOverviewOverride: String? = null,
@@ -658,6 +659,12 @@ class HomeViewModel @Inject constructor(
         val budget: Long?,
         val overview: String,
         val primaryNetworkLogo: String? = null,
+        val revenue: Long? = null,
+        val studio: String? = null,
+        val endYear: String? = null,
+        val seriesStatus: String? = null,
+        val seasonCount: Int? = null,
+        val genreIds: List<Int> = emptyList(),
         val fullyLoaded: Boolean = false
     )
 
@@ -1110,7 +1117,13 @@ class HomeViewModel @Inject constructor(
             tmdbRating = snapshot.tmdbRating.ifEmpty { tmdbRating },
             budget = snapshot.budget ?: budget,
             overview = snapshot.overview.ifBlank { overview },
-            primaryNetworkLogo = snapshot.primaryNetworkLogo ?: primaryNetworkLogo
+            primaryNetworkLogo = snapshot.primaryNetworkLogo ?: primaryNetworkLogo,
+            revenue = snapshot.revenue ?: revenue,
+            studio = snapshot.studio ?: studio,
+            endYear = snapshot.endYear ?: endYear,
+            isOngoing = isOngoing || snapshot.seriesStatus == "Returning Series",
+            totalEpisodes = totalEpisodes ?: snapshot.seasonCount,
+            genreIds = genreIds.ifEmpty { snapshot.genreIds }
         )
     }
 
@@ -1124,6 +1137,12 @@ class HomeViewModel @Inject constructor(
             budget = cached.budget,
             overview = cached.overview,
             primaryNetworkLogo = cached.primaryNetworkLogo,
+            revenue = cached.revenue,
+            studio = cached.studio,
+            endYear = cached.endYear,
+            seriesStatus = cached.status,
+            seasonCount = cached.totalEpisodes,
+            genreIds = cached.genreIds,
             fullyLoaded = false
         )
     }
@@ -1207,6 +1226,12 @@ class HomeViewModel @Inject constructor(
                 budget = details?.budget,
                 overview = resolvedOverview,
                 primaryNetworkLogo = primaryNetworkLogo,
+                revenue = details?.revenue,
+                studio = details?.studio,
+                endYear = details?.endYear,
+                seriesStatus = details?.status,
+                seasonCount = details?.totalEpisodes,
+                genreIds = details?.genreIds.orEmpty(),
                 fullyLoaded = true
             )
         }
@@ -2576,6 +2601,7 @@ class HomeViewModel @Inject constructor(
                         trailerDelaySeconds = preferences.trailerDelaySeconds,
                         trailerInCards = preferences.trailerInCards,
                         netflixHomeStyle = preferences.netflixHomeStyle,
+                        netflixHomeBackdrop = preferences.netflixHomeBackdrop,
                         showBudget = preferences.showBudget,
                         clockFormat = preferences.clockFormat,
                         smoothScrolling = preferences.smoothScrolling

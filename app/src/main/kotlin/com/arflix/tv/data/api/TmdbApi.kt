@@ -358,9 +358,12 @@ data class TmdbMovieDetails(
     @SerializedName("vote_average") val voteAverage: Float = 0f,
     val runtime: Int? = null,
     val budget: Long = 0,
+    val revenue: Long = 0,
     val genres: List<TmdbGenre> = emptyList(),
     val status: String? = null,
     val adult: Boolean = false,
+    // Nullable: cached or partial responses may lack the block.
+    @SerializedName("production_companies") val productionCompanies: List<TmdbCompany>? = null,
     @SerializedName("belongs_to_collection") val belongsToCollection: TmdbCollectionRef? = null,
     // Appended via append_to_response. Nullable so the response stays valid
     // when TMDB omits the block.
@@ -391,6 +394,9 @@ data class TmdbTvDetails(
     val status: String? = null,
     val genres: List<TmdbGenre> = emptyList(),
     val seasons: List<TmdbTvSeason> = emptyList(),
+    val networks: List<TmdbCompany>? = null,
+    @SerializedName("production_companies") val productionCompanies: List<TmdbCompany>? = null,
+    @SerializedName("last_air_date") val lastAirDate: String? = null,
     // Appended via append_to_response. Nullable so the response stays valid
     // when TMDB omits the block.
     @SerializedName("content_ratings") val contentRatings: TmdbContentRatingsResponse? = null,
@@ -448,6 +454,8 @@ data class TmdbContentRatingResult(
 )
 
 data class TmdbGenre(val id: Int = 0, val name: String = "")
+/** A production company or TV network as TMDB details list them. */
+data class TmdbCompany(val id: Int = 0, val name: String? = null)
 data class TmdbCreditsResponse(val id: Int = 0, val cast: List<TmdbCastMember> = emptyList(), val crew: List<TmdbCrewMember> = emptyList())
 data class TmdbCastMember(val id: Int = 0, val name: String = "", val character: String? = null, @SerializedName("profile_path") val profilePath: String? = null, val order: Int = 0)
 data class TmdbCrewMember(val id: Int = 0, val name: String = "", val job: String = "", @SerializedName("profile_path") val profilePath: String? = null, val department: String = "")

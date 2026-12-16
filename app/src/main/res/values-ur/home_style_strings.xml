@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_style">ہوم اسٹائل</string>
+    <string name="home_style_classic">کلاسک</string>
+    <string name="home_style_cards">کارڈز</string>
+    <string name="home_style_cards_hero">کارڈز + ہیرو</string>
+    <string name="home_style_classic_desc">ٹی وی: منتخب عنوان پوری اسکرین بھرتا ہے، نیچے قطاریں</string>
+    <string name="home_style_cards_hero_desc">ٹی وی: فل اسکرین ہیرو پر چوڑے کھلنے والے کارڈز، اصناف، اسٹوڈیو، ریٹنگز اور بجٹ کے ساتھ</string>
+    <string name="home_hero_studio">اسٹوڈیو</string>
+    <string name="home_hero_box_office">باکس آفس</string>
+    <string name="home_hero_ended">ختم</string>
+</resources>

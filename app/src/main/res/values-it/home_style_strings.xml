@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_style">Stile della home</string>
+    <string name="home_style_classic">Classico</string>
+    <string name="home_style_cards">Schede</string>
+    <string name="home_style_cards_hero">Schede + sfondo</string>
+    <string name="home_style_classic_desc">TV: il titolo selezionato riempie lo schermo, con le righe sotto</string>
+    <string name="home_style_cards_hero_desc">TV: schede che si aprono su uno sfondo a schermo intero con generi, studio, valutazioni e budget</string>
+    <string name="home_hero_studio">Studio</string>
+    <string name="home_hero_box_office">Incassi</string>
+    <string name="home_hero_ended">Conclusa</string>
+</resources>
