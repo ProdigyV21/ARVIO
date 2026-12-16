@@ -57,7 +57,7 @@ private const val CINEMATIC_OVERVIEW_LINES = 2
 private const val CINEMATIC_HERO_FADE_MS = 220
 
 private val CinematicLogoWidth = 240.dp
-private val CinematicLogoHeight = 46.dp
+private val CinematicLogoHeight = 42.dp
 
 /** What the hero of the card Home with a hero background shows. */
 @Immutable
@@ -86,7 +86,7 @@ internal fun CinematicHomeHero(
         LaunchedEffect(Unit) { alpha.animateTo(1f, Motion.enter(CINEMATIC_HERO_FADE_MS)) }
         Column(
             modifier = modifier.graphicsLayer { this.alpha = alpha.value },
-            verticalArrangement = Arrangement.spacedBy(5.dp)
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             CinematicHeroLogo(item, content.logoUrl)
             if (item.status?.startsWith("iptv:") == true) {

@@ -188,8 +188,8 @@ private const val NETFLIX_CARD_OVERVIEW_LINES = 4
 
 /** A row's title above its cards (20 sp text and its 8 dp gap). */
 private val CINEMATIC_ROW_TITLE_HEIGHT = 36.dp
-/** How much of the next row shows below the focused one on the card Home with a hero background. */
-private val CINEMATIC_NEXT_ROW_PEEK = 6.dp
+/** How much of the next row shows below the focused one: its whole title and the top of its cards. */
+private val CINEMATIC_NEXT_ROW_PEEK = 40.dp
 private val CINEMATIC_HERO_TEXT_WIDTH = 580.dp
 
 /** Lines the billboard's overview may take. */
@@ -611,7 +611,7 @@ internal fun NetflixTvHomeRowsLayer(
                 Modifier
                     .fillMaxWidth()
                     .height(rowsTop)
-                    .padding(start = contentStartPadding + 4.dp, end = contentStartPadding, bottom = 12.dp)
+                    .padding(start = contentStartPadding + 4.dp, end = contentStartPadding, bottom = 8.dp)
             ) {
                 // Sits on the focused row and grows upwards: a long title or a two-line overview
                 // moves the hero up under the top bar's fade instead of cutting its last line.
