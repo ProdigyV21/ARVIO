@@ -279,7 +279,7 @@ export function SourcePickerModal({
       return;
     }
     const target = launchTarget(stream);
-    const player = option.id === "infuse" ? "infuse" : "vlc";
+    const player = option.id === "chooser" ? "vlc" : option.id;
     // Persist the pending record and toast BEFORE launching. Both are
     // synchronous (localStorage / React state) so they don't consume the user
     // gesture, and writing first guarantees the return-to-app "mark finished"
@@ -290,7 +290,9 @@ export function SourcePickerModal({
         ? "Opening in your player…"
         : player === "infuse"
           ? "Opening in Infuse..."
-          : externalLaunchMode("vlc") === "playlist"
+          : player === "movento"
+            ? "Opening in Movento..."
+            : externalLaunchMode("vlc") === "playlist"
             ? "VLC playlist saved — open it from your downloads to play."
             : "Opening in VLC..."
     );

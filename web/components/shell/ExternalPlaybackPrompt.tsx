@@ -169,7 +169,7 @@ export function ExternalPlaybackPrompt() {
         <button type="button" className="external-playback-close" onClick={() => dismiss()} aria-label={translateUi("Close external playback prompt")}>
           <X size={18} />
         </button>
-        <p className="eyebrow">{pending.player === "vlc" ? translateUi("VLC") : translateUi("Infuse")} {translateUi(" Playback")}</p>
+        <p className="eyebrow">{pending.player === "vlc" ? translateUi("VLC") : pending.player === "movento" ? translateUi("Movento") : translateUi("Infuse")} {translateUi(" Playback")}</p>
         <h3>{translateUi("Update your watch progress?")}</h3>
         <p>{labelFor(pending)}</p>
 

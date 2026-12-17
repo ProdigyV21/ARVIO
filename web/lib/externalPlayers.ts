@@ -1,7 +1,7 @@
 import { resolverDownloadUrl, resolverLaunchUrl, resolverSubtitleUrl } from "./resolver";
 import type { StreamSource, SubtitleTrack } from "./types";
 
-export type ExternalPlayer = "vlc" | "infuse";
+export type ExternalPlayer = "vlc" | "infuse" | "movento";
 
 function cleanFilename(value: string) {
   return value
@@ -67,6 +67,10 @@ export function externalPlayerUrl(player: ExternalPlayer, stream: StreamSource, 
   if (player === "infuse") {
     params.set("download", "0");
     return `infuse://x-callback-url/play?${params.toString()}`;
+  }
+
+  if (player === "movento") {
+    return `movento://x-callback-url/play?${params.toString()}`;
   }
 
   // Android: vlc-x-callback:// is iOS-ONLY — Android VLC doesn't register it, so
@@ -313,7 +317,8 @@ export type ExternalPlayerOption = { id: ExternalPlayer | "chooser"; label: stri
 /**
  * The external players worth offering on this device, best first — one button
  * each, never two that launch the same app:
- * - iPhone / iPad / Mac: Infuse, then VLC (both have URL schemes);
+ * - iPhone / iPad / Mac: Infuse, then VLC (both have URL schemes; Movento
+ *   is only offered as the preferred player in Settings);
  * - Android: the system "Open with" chooser (VLC, MX Player, Just Player…);
  * - Windows / Linux / other desktops: VLC.
  */
