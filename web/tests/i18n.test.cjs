@@ -74,7 +74,7 @@ test('the interface uses the synced content language without remounting the appl
   assert.match(cloud, /partial\.language = String\(state\.contentLanguage/);
 });
 test('Spanish covers every directly rendered interface phrase except language-neutral tokens', () => {
-  const neutral = new Set(['ARVIO','ARVIO Web Premium','Android:','DASH','E','HLS','Infuse','MPEG-TS','No','S','Simkl','TV (IPTV)','Telegram','TheSportsDB','VLC','VS','Video','iOS / iPadOS:','s','via','vlc-setup.bat (Windows)','vlc-setup.sh (Linux)','{value0} x {value1}','{value0}m','••••••••','+1 650 555 1234','00:1A:79:00:00:00']);
+  const neutral = new Set(['ARVIO','ARVIO Web Premium','Android:','DASH','E','HLS','Infuse','MPEG-TS','Movento','No','S','Simkl','TV (IPTV)','Telegram','TheSportsDB','VLC','VS','Video','iOS / iPadOS:','s','via','vlc-setup.bat (Windows)','vlc-setup.sh (Linux)','{value0} x {value1}','{value0}m','••••••••','+1 650 555 1234','00:1A:79:00:00:00']);
   const root = path.join(__dirname,'../components');
   const missing = new Set();
   for (const file of fs.readdirSync(root,{recursive:true}).filter(file=>file.endsWith('.tsx'))) {

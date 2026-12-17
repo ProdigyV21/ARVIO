@@ -28,7 +28,7 @@ import { getLogoUrl } from "@/lib/tmdb";
 import { browserAutoplayCandidates } from "@/lib/browserAutoplay";
 import { prefersVideoElementFullscreen, requestVideoFullscreen } from "@/lib/fullscreen";
 import { isFullscreenActive, toggleFullscreen as toggleFullscreenFor, lockLandscape, unlockOrientation, onFullscreenChange } from "@/lib/playerPlatform";
-import { externalLaunchMode, openExternalPlayer, openInAnyPlayer, copyStreamUrl, isAppleMobile, externalPlayerOptions, type ExternalPlayerOption } from "@/lib/externalPlayers";
+import { externalLaunchMode, openExternalPlayer, openInAnyPlayer, copyStreamUrl, isAppleMobile, externalPlayerOptions, type ExternalPlayer, type ExternalPlayerOption } from "@/lib/externalPlayers";
 import { createPendingExternalPlayback } from "@/lib/externalPlayback";
 import { PlayerPanel, qualityBadges, defaultSubtitleIndex, SKIP_SECONDS } from "./helpers";
 import { useAiSubtitleTranslation, useSubtitleTracks } from "./subtitles";
@@ -847,7 +847,7 @@ export function VideoPlayer({
     setShowControls(true);
   }, [activePanel, audioProbeState, remuxTracks.length, transportTracks.audioTracks.length, probeAudioTracks]);
 
-  const openExternal = useCallback((player: "vlc" | "infuse", chosenStream: StreamSource) => {
+  const openExternal = useCallback((player: ExternalPlayer, chosenStream: StreamSource) => {
     const selectedStream = withLiveLink(chosenStream);
     if (!selectedStream.url) {
       onToast("This source has no direct URL for an external player.");
@@ -856,7 +856,9 @@ export function VideoPlayer({
     onToast(
       player === "infuse"
         ? "Opening in Infuse..."
-        : externalLaunchMode("vlc") === "playlist"
+        : player === "movento"
+          ? "Opening in Movento..."
+          : externalLaunchMode("vlc") === "playlist"
           ? "VLC playlist saved — open it from your downloads to play."
           : "Opening in VLC..."
     );
