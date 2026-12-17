@@ -3,6 +3,7 @@ package com.arflix.tv.ui.screens.player.subtitles
 import android.util.Log
 import com.arflix.tv.ui.screens.player.subtitles.ai.CustomAiConfig
 import com.arflix.tv.ui.screens.player.subtitles.ai.CustomAiWire
+import com.arflix.tv.ui.screens.player.subtitles.ai.ThinkingEffort
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -426,8 +427,8 @@ class SubtitleTranslationService(
                 response.code to response.body?.string().orEmpty()
             }
             if (code !in 200..299) {
-                if (code == 400 && withThinkingControl && config.disableThinking &&
-                    CustomAiWire.thinkingOff(config).isNotEmpty()
+                if (code == 400 && withThinkingControl && config.thinkingEffort != ThinkingEffort.DEFAULT &&
+                    CustomAiWire.thinkingControl(config).isNotEmpty()
                 ) {
                     val fallbackBody = CustomAiWire.buildBody(config, system, user, jsonMode = false, withThinkingControl = false)
                     if (fallbackBody.toString() != body) {
