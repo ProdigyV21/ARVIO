@@ -182,7 +182,7 @@ test('the picker and the player list share one order: plays here (direct → con
 
 test('external players per platform never offer the same app twice', () => {
   const players = load('lib/externalPlayers.ts', { './resolver': { resolverDownloadUrl: () => null, resolverLaunchUrl: () => null, resolverSubtitleUrl: (u) => u } });
-  assert.deepEqual(Array.from(players.externalPlayerOptions('apple'), (o) => o.id), ['infuse', 'movento', 'vlc']);
+  assert.deepEqual(Array.from(players.externalPlayerOptions('apple'), (o) => o.id), ['infuse', 'vlc']);
   assert.deepEqual(Array.from(players.externalPlayerOptions('android'), (o) => o.id), ['chooser']);
   assert.deepEqual(Array.from(players.externalPlayerOptions('desktop'), (o) => o.id), ['vlc']);
 });

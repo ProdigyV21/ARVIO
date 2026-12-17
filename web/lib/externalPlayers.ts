@@ -317,13 +317,14 @@ export type ExternalPlayerOption = { id: ExternalPlayer | "chooser"; label: stri
 /**
  * The external players worth offering on this device, best first — one button
  * each, never two that launch the same app:
- * - iPhone / iPad / Mac: Infuse, Movento, then VLC (all have URL schemes);
+ * - iPhone / iPad / Mac: Infuse, then VLC (both have URL schemes; Movento
+ *   is only offered as the preferred player in Settings);
  * - Android: the system "Open with" chooser (VLC, MX Player, Just Player…);
  * - Windows / Linux / other desktops: VLC.
  */
 export function externalPlayerOptions(platform: "apple" | "android" | "desktop" = isAndroid() ? "android" : (isAppleMobile() || isMac()) ? "apple" : "desktop"): ExternalPlayerOption[] {
   if (platform === "android") return [{ id: "chooser", label: "Open in player" }];
-  if (platform === "apple") return [{ id: "infuse", label: "Infuse" }, { id: "movento", label: "Movento" }, { id: "vlc", label: "VLC" }];
+  if (platform === "apple") return [{ id: "infuse", label: "Infuse" }, { id: "vlc", label: "VLC" }];
   return [{ id: "vlc", label: "VLC" }];
 }
 

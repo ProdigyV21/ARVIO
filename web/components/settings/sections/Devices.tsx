@@ -3,7 +3,7 @@ import { CheckCircle, Download, RefreshCw, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "@/lib/i18n";
 import { ACCENTS, ACCENT_NAMES } from "@/lib/accents";
-import { isLinux, isMac, isWindows, setVlcProtocolReady, triggerDownload, vlcProtocolReady, VLC_SETUP_SH_URL, VLC_SETUP_URL } from "@/lib/externalPlayers";
+import { isAppleMobile, isLinux, isMac, isWindows, setVlcProtocolReady, triggerDownload, vlcProtocolReady, VLC_SETUP_SH_URL, VLC_SETUP_URL } from "@/lib/externalPlayers";
 import { useAppPick } from "@/lib/store";
 import { kidsLevelOf } from "@/lib/kids";
 import { navigationSectionVisible, withNavigationSectionVisible } from "@/lib/navigationVisibility";
@@ -171,7 +171,7 @@ export function BrowserSection() {
       <Group title="Player">
         <Row id="default-player" label="Preferred player for manual sources" hint="Autoplay always plays in this browser. Choose external players manually from Sources." scope="web">
           <Select label="Preferred player" value={settings.defaultPlayer} onChange={(v) => set({ defaultPlayer: v })}
-            options={[["browser", "ARVIO player (browser)"], ["vlc", "VLC"], ["infuse", "Infuse"]]} />
+            options={[["browser", "ARVIO player (browser)"], ["vlc", "VLC"], ["infuse", "Infuse"], ...((mac || isAppleMobile() || settings.defaultPlayer === "movento") ? [["movento", "Movento"] as [typeof settings.defaultPlayer, string]] : [])]} />
         </Row>
         <Row id="smooth-scrolling" label="Smooth scrolling" scope="web">
           <Toggle label="Smooth scrolling" value={settings.smoothScrolling} onChange={(v) => set({ smoothScrolling: v })} />

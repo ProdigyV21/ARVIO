@@ -38,7 +38,7 @@ export function usePlaybackActions(store: StoreCore & Pick<ReturnType<typeof use
     // VLC/Infuse is not resumed automatically: iOS opens an app only from
     // inside the original tap, so the member presses Play again.
     const headedExternal = stream.addonId !== "arvio_youtube" && !stream.autoSelect && !options.forceBrowser && !options.forceRemux && !options.forceTranscode
-      && (settingsRef.current.defaultPlayer === "vlc" || settingsRef.current.defaultPlayer === "infuse");
+      && (settingsRef.current.defaultPlayer === "vlc" || settingsRef.current.defaultPlayer === "infuse" || settingsRef.current.defaultPlayer === "movento");
     if (!premiumAllows("play", headedExternal ? undefined : () => playStream(stream, options))) return;
     playbackPreparation.current?.abort();
     stopOwnedPlayback();
@@ -63,7 +63,7 @@ export function usePlaybackActions(store: StoreCore & Pick<ReturnType<typeof use
     // + save progress when the user returns. forceBrowser overrides (e.g. the
     // in-player source panel, which is already in the browser player).
     const preferredPlayer = settingsRef.current.defaultPlayer;
-    if (stream.addonId !== "arvio_youtube" && !stream.autoSelect && !options.forceBrowser && !options.forceRemux && !options.forceTranscode && (preferredPlayer === "vlc" || preferredPlayer === "infuse")) {
+    if (stream.addonId !== "arvio_youtube" && !stream.autoSelect && !options.forceBrowser && !options.forceRemux && !options.forceTranscode && (preferredPlayer === "vlc" || preferredPlayer === "infuse" || preferredPlayer === "movento")) {
       const externalItem = selected;
       const externalTitle = selected?.title ?? stream.source ?? "ARVIO stream";
       const preferredSub = settingsRef.current.defaultSubtitle;
@@ -77,7 +77,7 @@ export function usePlaybackActions(store: StoreCore & Pick<ReturnType<typeof use
       setToast(
         preferredPlayer === "vlc" && externalLaunchMode("vlc") === "playlist"
           ? "VLC playlist saved — open it from your downloads to play."
-          : `Opening in ${preferredPlayer.toUpperCase()}...`
+          : preferredPlayer === "movento" ? "Opening in Movento..." : `Opening in ${preferredPlayer.toUpperCase()}...`
       );
       createPendingExternalPlayback({
         player: preferredPlayer,
@@ -298,11 +298,13 @@ export function usePlaybackActions(store: StoreCore & Pick<ReturnType<typeof use
       return false;
     }
     const player = settingsRef.current.defaultPlayer;
-    if (player !== "vlc" && player !== "infuse") return false;
+    if (player !== "vlc" && player !== "infuse" && player !== "movento") return false;
     setToast(
       player === "infuse"
         ? "Opening in Infuse..."
-        : externalLaunchMode("vlc") === "playlist"
+        : player === "movento"
+          ? "Opening in Movento..."
+          : externalLaunchMode("vlc") === "playlist"
           ? "VLC playlist saved — open it from your downloads to play."
           : "Opening in VLC..."
     );
