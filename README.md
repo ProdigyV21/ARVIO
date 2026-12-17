@@ -233,7 +233,3 @@ The optional Kaptain collection import example retains credit to [Kaptain / ImKa
 - **Privacy and cloud data:** [Privacy policy](PRIVACY.md). Cloud account and synced-data deletion is available at [auth.arvio.tv/delete](https://auth.arvio.tv/delete).
 - **Content and copyright:** ARVIO does not host, sell or distribute movies, series, channels or streams. Metadata and artwork do not grant viewing rights or permission to reuse an image. Use sources you are authorized to access. Report concerns about ARVIO-controlled material or links through [COPYRIGHT.md](COPYRIGHT.md); independently hosted material may also need reporting to its provider.
 - **License:** [Apache License 2.0](LICENSE) for this project. Third-party components and assets retain their own terms.
-
-<p align="center">
-  <a href="https://trendshift.io/repositories/28671?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-28671"><img src="https://trendshift.io/api/badge/trendshift/repositories/28671/weekly?language=Kotlin" alt="ARVIO on Trendshift" width="250" height="55" /></a>
-</p>
