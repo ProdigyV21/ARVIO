@@ -374,7 +374,7 @@ data class SettingsUiState(
     val iptvHiddenGroups: List<String> = emptyList(),
     val iptvGroupOrder: List<String> = emptyList(),
     /** True while the open categories page belongs to a Stalker portal. */
-    val iptvSelectedIsStalkerPortal: Boolean = false,
+    val iptvSelectedHasCatalogTabs: Boolean = false,
     val iptvCategoryTab: StalkerCategoryTab = StalkerCategoryTab.LIVE,
     val iptvStalkerVodCategories: List<StalkerApi.StalkerCategory> = emptyList(),
     val iptvStalkerSeriesCategories: List<StalkerApi.StalkerCategory> = emptyList(),
@@ -1498,7 +1498,7 @@ class SettingsViewModel @Inject constructor(
             _uiState.value = _uiState.value.copy(
                 iptvSelectedPlaylistId = null,
                 iptvAvailableGroups = emptyList(),
-                iptvSelectedIsStalkerPortal = false,
+                iptvSelectedHasCatalogTabs = false,
                 iptvCategoryTab = StalkerCategoryTab.LIVE,
                 iptvStalkerVodCategories = emptyList(),
                 iptvStalkerSeriesCategories = emptyList(),
@@ -1513,12 +1513,21 @@ class SettingsViewModel @Inject constructor(
         _uiState.value = _uiState.value.copy(
             iptvSelectedPlaylistId = selectedPlaylistId,
             iptvAvailableGroups = emptyList(),
-            iptvSelectedIsStalkerPortal = _uiState.value.iptvStalkerPortals.any { it.id == selectedPlaylistId },
+            // Portals are known at once; an Xtream playlist (#1202) is
+            // confirmed below, once its login has been read from the link.
+            iptvSelectedHasCatalogTabs = _uiState.value.iptvStalkerPortals.any { it.id == selectedPlaylistId },
             iptvCategoryTab = StalkerCategoryTab.LIVE,
             iptvStalkerVodCategories = emptyList(),
             iptvStalkerSeriesCategories = emptyList(),
             iptvStalkerCategoriesLoaded = false
         )
+        viewModelScope.launch {
+            val hasTabs = runCatching { iptvRepository.hasCatalogCategoryTabs(selectedPlaylistId) }.getOrDefault(false)
+            if (_uiState.value.iptvSelectedPlaylistId == selectedPlaylistId &&
+                _uiState.value.iptvSelectedHasCatalogTabs != hasTabs) {
+                _uiState.value = _uiState.value.copy(iptvSelectedHasCatalogTabs = hasTabs)
+            }
+        }
         viewModelScope.launch {
             val groups = loadIptvGroupsForPlaylist(selectedPlaylistId)
             if (_uiState.value.iptvSelectedPlaylistId == selectedPlaylistId) {
@@ -1541,11 +1550,11 @@ class SettingsViewModel @Inject constructor(
         )
         val kind = tab.catalogKind() ?: return
         val portalId = _uiState.value.iptvSelectedPlaylistId.orEmpty()
-        if (portalId.isBlank() || !_uiState.value.iptvSelectedIsStalkerPortal) return
+        if (portalId.isBlank() || !_uiState.value.iptvSelectedHasCatalogTabs) return
 
         _uiState.value = _uiState.value.copy(isIptvStalkerCategoriesLoading = true)
         viewModelScope.launch {
-            val snapshot = runCatching { iptvRepository.stalkerCategories(portalId, kind) }
+            val snapshot = runCatching { iptvRepository.catalogCategories(portalId, kind) }
                 .getOrNull()
             // A slow portal response must not replace the newly selected tab.
             if (_uiState.value.iptvSelectedPlaylistId != portalId ||

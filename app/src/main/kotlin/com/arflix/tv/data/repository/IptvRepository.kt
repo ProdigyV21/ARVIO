@@ -7194,6 +7194,7 @@ class IptvRepository @Inject constructor(
         return withContext(Dispatchers.IO) {
             if (!isVodSearchEnabled()) return@withContext emptyList()
             val config = streamProviderConfig(observeConfig().first(), allowedProviderIds)
+            val hiddenMovieKeys = observeHiddenStalkerCategories(StalkerCatalogKind.MOVIES).first()
             val xtreamSources = xtreamProvidersForVodImport(config)
                 .flatMap { provider ->
                     runCatching {
@@ -7203,7 +7204,9 @@ class IptvRepository @Inject constructor(
                             year = year,
                             imdbId = imdbId,
                             tmdbId = tmdbId,
-                            allowNetwork = allowNetwork
+                            allowNetwork = allowNetwork,
+                            sourceId = provider.sourceId,
+                            hiddenCategoryKeys = hiddenMovieKeys
                         )
                     }.onFailure { error ->
                         if (error is kotlinx.coroutines.CancellationException) throw error
@@ -7241,16 +7244,26 @@ class IptvRepository @Inject constructor(
         year: Int?,
         imdbId: String?,
         tmdbId: Int?,
-        allowNetwork: Boolean
+        allowNetwork: Boolean,
+        sourceId: String = "",
+        hiddenCategoryKeys: Collection<String> = emptyList()
     ): List<StreamSource> {
         val credsFingerprint = xtreamDiskCacheHash(creds)
+        // The playlist's movie category selection (#1202), the Xtream twin of
+        // the Stalker one: same keys, same "empty means everything" rule, and
+        // the selection joins the cache key so a change shows at once.
+        val hiddenCategoryIds = hiddenCategoryIdsFor(sourceId, hiddenCategoryKeys)
+        val selectionTag = stalkerCategorySelectionTag(sourceId, hiddenCategoryKeys)
         val cacheKey = iptvMovieSourceCacheKey(
             profileIdHash = profileIdHash(),
             imdbId = imdbId,
             tmdbId = tmdbId,
             title = title,
             year = year
-        )
+        )?.let { base -> if (selectionTag.isEmpty()) base else "xc$selectionTag|$base" }
+        fun List<XtreamVodStream>.visible(): List<XtreamVodStream> =
+            if (hiddenCategoryIds.isEmpty()) this
+            else filter { isXtreamCategoryVisible(it.categoryId, hiddenCategoryIds) }
         if (cacheKey != null) {
             lookupCachedMovieSources(cacheKey, credsFingerprint)?.let { cached ->
                 return cached
@@ -7283,15 +7296,15 @@ class IptvRepository @Inject constructor(
         val idIndex = cachedVodIdIndex?.takeIf { it.items === vod }
             ?: buildVodIdIndex(vod).also { cachedVodIdIndex = it }
         if (!normalizedTmdb.isNullOrBlank()) {
-            val hits = idIndex.tmdbMap[normalizedTmdb].orEmpty()
+            val hits = idIndex.tmdbMap[normalizedTmdb].orEmpty().map { idIndex.items[it] }.visible()
             if (hits.isNotEmpty()) {
-                return finalizeIdMatches(hits.map { idIndex.items[it] }, normalizedTmdb)
+                return finalizeIdMatches(hits, normalizedTmdb)
             }
         }
         if (!normalizedImdb.isNullOrBlank()) {
-            val hits = idIndex.imdbMap[normalizedImdb].orEmpty()
+            val hits = idIndex.imdbMap[normalizedImdb].orEmpty().map { idIndex.items[it] }.visible()
             if (hits.isNotEmpty()) {
-                return finalizeIdMatches(hits.map { idIndex.items[it] }, normalizedImdb)
+                return finalizeIdMatches(hits, normalizedImdb)
             }
         }
 
@@ -7308,7 +7321,7 @@ class IptvRepository @Inject constructor(
             normalizedTmdb,
             normalizedImdb,
             inputYear
-        )
+        ).visible()
 
         if (matches.isEmpty()) return emptyList()
 
@@ -7840,6 +7853,69 @@ class IptvRepository @Inject constructor(
      * nothing until the cache expired. Empty for an untouched portal, so every
      * entry cached by an earlier version stays valid.
      */
+    /**
+     * The category ids switched off for one source (an Xtream playlist or a
+     * Stalker portal), out of the shared `sourceId|categoryId` keys.
+     */
+    internal fun hiddenCategoryIdsFor(sourceId: String, hiddenKeys: Collection<String>): Set<String> {
+        val trimmedSource = sourceId.trim()
+        if (trimmedSource.isEmpty() || hiddenKeys.isEmpty()) return emptySet()
+        return hiddenKeys
+            .asSequence()
+            .map { PlaylistGroupKey(it) }
+            .filter { it.playlistId == trimmedSource }
+            .map { it.groupName.trim() }
+            .filter { it.isNotEmpty() }
+            .toHashSet()
+    }
+
+    /** Same two rules as [filterStalkerCategorySelection]: no category id is kept. */
+    internal fun isXtreamCategoryVisible(categoryId: String?, hiddenCategoryIds: Set<String>): Boolean {
+        val id = categoryId?.trim().orEmpty()
+        return id.isEmpty() || id !in hiddenCategoryIds
+    }
+
+    /**
+     * Whether the categories page offers the movies and series tabs for this
+     * source: every Stalker portal, and a playlist that carries an Xtream login
+     * (#1202). A plain M3U has no VOD catalog to choose from.
+     */
+    suspend fun hasCatalogCategoryTabs(sourceId: String): Boolean = withContext(Dispatchers.IO) {
+        val trimmedId = sourceId.trim()
+        if (trimmedId.isEmpty()) return@withContext false
+        val config = observeConfig().first()
+        if (config.stalkerPortals.any { it.id == trimmedId }) return@withContext true
+        config.playlists.firstOrNull { it.id == trimmedId }?.let { resolveXtreamCredentials(it) } != null
+    }
+
+    /**
+     * Movie or series categories of one source for the settings screen: the
+     * Stalker portal's stored list, or the Xtream playlist's
+     * get_vod_categories / get_series_categories (cached like the catalog).
+     */
+    suspend fun catalogCategories(sourceId: String, kind: StalkerCatalogKind): StalkerCategorySnapshot {
+        val trimmedId = sourceId.trim()
+        val missing = StalkerCategorySnapshot(emptyList(), loaded = false)
+        if (trimmedId.isEmpty()) return missing
+        val config = observeConfig().first()
+        if (config.stalkerPortals.any { it.id == trimmedId }) return stalkerCategories(trimmedId, kind)
+        val creds = config.playlists.firstOrNull { it.id == trimmedId }
+            ?.let { resolveXtreamCredentials(it) } ?: return missing
+        return withContext(Dispatchers.IO) {
+            val categories = when (kind) {
+                StalkerCatalogKind.MOVIES -> loadXtreamVodCategoriesInternal(creds, allowNetwork = true)
+                    .mapNotNull { it.toInfoOrNull() }
+                    .map { com.arflix.tv.data.api.StalkerApi.StalkerCategory(it.categoryId, it.categoryName.ifBlank { it.categoryId }) }
+                StalkerCatalogKind.SERIES -> loadXtreamSeriesCategoriesInternal(creds, allowNetwork = true)
+                    .mapNotNull { it.toInfoOrNull() }
+                    .map { com.arflix.tv.data.api.StalkerApi.StalkerCategory(it.categoryId, it.categoryName.ifBlank { it.categoryId }) }
+            }
+            // The panel answered (or failed) either way; an empty answer reads
+            // as "no categories, everything is searched", never as pending.
+            StalkerCategorySnapshot(categories, loaded = true)
+        }
+    }
+
     internal fun stalkerCategorySelectionTag(portalId: String, hiddenKeys: Collection<String>): String {
         if (hiddenKeys.isEmpty()) return ""
         val trimmedPortal = portalId.trim()
@@ -8277,6 +8353,8 @@ class IptvRepository @Inject constructor(
         return withContext(Dispatchers.IO) {
             if (!isVodSearchEnabled()) return@withContext emptyList()
             val config = streamProviderConfig(observeConfig().first(), allowedProviderIds)
+            val hiddenSeriesKeys = observeHiddenStalkerCategories(StalkerCatalogKind.SERIES).first()
+            val hiddenMovieKeys = observeHiddenStalkerCategories(StalkerCatalogKind.MOVIES).first()
             val xtreamSources = xtreamProvidersForSeriesImport(config)
                 .flatMap { provider ->
                     runCatching {
@@ -8287,7 +8365,9 @@ class IptvRepository @Inject constructor(
                             episode = episode,
                             imdbId = imdbId,
                             tmdbId = tmdbId,
-                            allowNetwork = allowNetwork
+                            allowNetwork = allowNetwork,
+                            hiddenSeriesCategoryIds = hiddenCategoryIdsFor(provider.sourceId, hiddenSeriesKeys),
+                            hiddenMovieCategoryIds = hiddenCategoryIdsFor(provider.sourceId, hiddenMovieKeys)
                         )
                     }.onFailure { error ->
                         if (error is kotlinx.coroutines.CancellationException) throw error
@@ -8336,7 +8416,9 @@ class IptvRepository @Inject constructor(
         episode: Int,
         imdbId: String?,
         tmdbId: Int?,
-        allowNetwork: Boolean
+        allowNetwork: Boolean,
+        hiddenSeriesCategoryIds: Set<String> = emptySet(),
+        hiddenMovieCategoryIds: Set<String> = emptySet()
     ): List<StreamSource> {
         val normalizedTitle = normalizeLookupText(title)
         val normalizedImdb = normalizeImdbId(imdbId)
@@ -8346,6 +8428,23 @@ class IptvRepository @Inject constructor(
         }
         val activeProfileId = runCatching { profileManager.getProfileIdSync() }.getOrDefault("default")
         val providerKey = "$activeProfileId|${xtreamCacheKey(creds)}"
+
+        // Series switched off in the playlist's series category selection
+        // (#1202). Resolved episodes only know their series id, so the stored
+        // series list maps ids to categories; it is read without the network
+        // and only once a category is actually hidden.
+        var hiddenSeriesIds: Set<Int>? = null
+        suspend fun List<ResolverCachedResolvedEpisode>.visibleEpisodes(): List<ResolverCachedResolvedEpisode> {
+            if (hiddenSeriesCategoryIds.isEmpty() || isEmpty()) return this
+            val hidden = hiddenSeriesIds ?: getXtreamSeriesList(creds, allowNetwork = false)
+                .asSequence()
+                .filterNot { isXtreamCategoryVisible(it.categoryId, hiddenSeriesCategoryIds) }
+                .mapNotNull { it.seriesId }
+                .toHashSet()
+                .also { hiddenSeriesIds = it }
+            if (hidden.isEmpty()) return this
+            return filterNot { it.seriesId in hidden }
+        }
 
         fun List<ResolverCachedResolvedEpisode>.toSeriesVodSources(): List<StreamSource> {
             return map { resolved ->
@@ -8381,7 +8480,7 @@ class IptvRepository @Inject constructor(
             episode = episode,
             tmdbId = tmdbId,
             imdbId = imdbId
-        )
+        ).visibleEpisodes()
         if (fastResolved.isNotEmpty()) {
             return sortVodSources(fastResolved.toSeriesVodSources())
         }
@@ -8393,7 +8492,8 @@ class IptvRepository @Inject constructor(
             episode = episode,
             normalizedImdb = normalizedImdb,
             normalizedTmdb = normalizedTmdb,
-            allowNetwork = false
+            allowNetwork = false,
+            hiddenCategoryIds = hiddenMovieCategoryIds
         )
         if (cachedVodCatalogSources.isNotEmpty()) {
             return cachedVodCatalogSources
@@ -8409,7 +8509,7 @@ class IptvRepository @Inject constructor(
             imdbId = imdbId,
             year = parseYear(title),
             allowNetwork = false
-        ).toSeriesVodSources()
+        ).visibleEpisodes().toSeriesVodSources()
 
         if (!allowNetwork) {
             return sortVodSources(cachedSeriesSources)
@@ -8425,7 +8525,7 @@ class IptvRepository @Inject constructor(
             imdbId = imdbId,
             year = parseYear(title),
             allowNetwork = true
-        ).toSeriesVodSources()
+        ).visibleEpisodes().toSeriesVodSources()
         if (networkSeriesSources.isNotEmpty()) {
             return sortVodSources(networkSeriesSources)
         }
@@ -8437,7 +8537,8 @@ class IptvRepository @Inject constructor(
             episode = episode,
             normalizedImdb = normalizedImdb,
             normalizedTmdb = normalizedTmdb,
-            allowNetwork = true
+            allowNetwork = true,
+            hiddenCategoryIds = hiddenMovieCategoryIds
         )
         return sortVodSources(vodCatalogSources + cachedSeriesSources)
     }
@@ -8478,13 +8579,15 @@ class IptvRepository @Inject constructor(
         episode: Int,
         normalizedImdb: String?,
         normalizedTmdb: String?,
-        allowNetwork: Boolean
+        allowNetwork: Boolean,
+        hiddenCategoryIds: Set<String> = emptySet()
     ): List<StreamSource> {
         val normalizedTitle = normalizeLookupText(title)
         val vod = getXtreamVodStreams(creds, allowNetwork = allowNetwork, fast = true)
         if (vod.isEmpty()) return emptyList()
 
         val scored = vod.asSequence()
+            .filter { hiddenCategoryIds.isEmpty() || isXtreamCategoryVisible(it.categoryId, hiddenCategoryIds) }
             .mapNotNull { item ->
                 val streamId = item.streamId ?: return@mapNotNull null
                 val name = item.name?.trim().orEmpty()
@@ -13772,6 +13875,9 @@ class IptvRepository @Inject constructor(
     suspend fun vodLibraryCategories(sourceId: String, mediaType: MediaType): List<VodLibraryCategory> =
         withContext(Dispatchers.IO) {
             val config = observeConfig().first()
+            val kind = if (mediaType == MediaType.MOVIE) StalkerCatalogKind.MOVIES else StalkerCatalogKind.SERIES
+            // Categories switched off in Settings (#1202) are left out here too.
+            val hidden = hiddenCategoryIdsFor(vodLibraryRawId(sourceId), observeHiddenStalkerCategories(kind).first())
             vodLibraryXtreamCreds(config, sourceId)?.let { creds ->
                 return@withContext if (mediaType == MediaType.MOVIE) {
                     loadXtreamVodCategoriesInternal(creds, allowNetwork = true)
@@ -13781,14 +13887,18 @@ class IptvRepository @Inject constructor(
                     loadXtreamSeriesCategoriesInternal(creds, allowNetwork = true)
                         .mapNotNull { it.toInfoOrNull() }
                         .map { VodLibraryCategory(it.categoryId, it.categoryName.ifBlank { it.categoryId }) }
-                }
+                }.filter { it.id.trim() !in hidden }
             }
             val portal = vodLibraryPortal(config, sourceId) ?: return@withContext emptyList()
-            val kind = if (mediaType == MediaType.MOVIE) StalkerCatalogKind.MOVIES else StalkerCatalogKind.SERIES
             loadStalkerCategories(portal, kind).categories
                 .filter { it.id.isNotBlank() && it.id != com.arflix.tv.data.api.StalkerApi.ALL_CATEGORIES_ID }
+                .filter { it.id.trim() !in hidden }
                 .map { VodLibraryCategory(it.id, it.title.ifBlank { it.id }) }
         }
+
+    /** The playlist or portal id behind a library source id. */
+    private fun vodLibraryRawId(sourceId: String): String =
+        sourceId.removePrefix(VOD_LIBRARY_PLAYLIST_PREFIX).removePrefix(VOD_LIBRARY_STALKER_PREFIX)
 
     /**
      * One page of a source's titles as catalog seeds, newest first.
@@ -13807,11 +13917,18 @@ class IptvRepository @Inject constructor(
         val term = normalizeLookupText(query)
         val creds = vodLibraryXtreamCreds(config, sourceId)
         if (creds != null) {
+            val hidden = hiddenCategoryIdsFor(
+                vodLibraryRawId(sourceId),
+                observeHiddenStalkerCategories(
+                    if (mediaType == MediaType.MOVIE) StalkerCatalogKind.MOVIES else StalkerCatalogKind.SERIES
+                ).first()
+            )
             // Xtream answers with the whole catalog at once (cached on disk), so
             // category, search and paging all happen here.
             val seeds = if (mediaType == MediaType.MOVIE) {
                 getXtreamVodStreams(creds, allowNetwork = true, fast = true).mapNotNull { item ->
                     if (categoryId != null && item.categoryId?.trim() != categoryId) return@mapNotNull null
+                    if (!isXtreamCategoryVisible(item.categoryId, hidden)) return@mapNotNull null
                     val title = item.name?.trim().orEmpty()
                     if (title.isBlank() || (term.isNotEmpty() && !normalizeLookupText(title).contains(term))) return@mapNotNull null
                     VodCatalogSeed(
@@ -13827,6 +13944,7 @@ class IptvRepository @Inject constructor(
             } else {
                 getXtreamSeriesList(creds, allowNetwork = true, fast = true).mapNotNull { item ->
                     if (categoryId != null && item.categoryId?.trim() != categoryId) return@mapNotNull null
+                    if (!isXtreamCategoryVisible(item.categoryId, hidden)) return@mapNotNull null
                     val title = item.name?.trim().orEmpty()
                     if (title.isBlank() || (term.isNotEmpty() && !normalizeLookupText(title).contains(term))) return@mapNotNull null
                     VodCatalogSeed(
