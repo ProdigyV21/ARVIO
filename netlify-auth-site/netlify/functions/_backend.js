@@ -97,6 +97,19 @@ function assertAppRequest(event) {
   throw error;
 }
 
+// Non-throwing variant for endpoints that must not reject old app builds.
+// Returns "valid", "invalid", "missing" or "unconfigured".
+function appRequestKeyStatus(event) {
+  if (process.env.IS_LOCAL_DEV === "true") return "valid";
+  const expected = appAnonKey();
+  if (!expected) return "unconfigured";
+  const apiKey = getHeader(event.headers, "apikey").trim();
+  const auth = getHeader(event.headers, "authorization").trim();
+  const bearer = auth.match(/^Bearer\s+(.+)$/i)?.[1]?.trim() || "";
+  if (apiKey === expected || bearer === expected) return "valid";
+  return apiKey || bearer ? "invalid" : "missing";
+}
+
 function errorMessage(error) {
   return error instanceof Error ? error.message : String(error);
 }
@@ -3111,6 +3124,7 @@ module.exports = {
   options,
   parseBody,
   assertAppRequest,
+  appRequestKeyStatus,
   payloadMetrics,
   isExistingSnapshotRicher,
   applyAddonWipeGuard,
