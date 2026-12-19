@@ -176,7 +176,7 @@ class ArflixApplication : Application(), Configuration.Provider, ImageLoaderFact
                         "profile_${profileId}_${CustomPosterTemplate.PREF_NAME}"
                     )].orEmpty()
                 }.distinctUntilChanged().collect { template ->
-                    withContext(Dispatchers.Main) { CustomPosters.setTemplate(template) }
+                    withContext(Dispatchers.Main) { CustomPosters.applyTemplate(template) }
                 }
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e

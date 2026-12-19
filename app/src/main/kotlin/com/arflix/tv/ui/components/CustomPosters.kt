@@ -28,6 +28,7 @@ import java.util.concurrent.ConcurrentHashMap
 object CustomPosters {
     /** The active profile's template; "" when off. */
     var template by mutableStateOf("")
+        private set
 
     /** Installed by the repository; resolves (and caches) a title's IMDb id. */
     @Volatile var imdbResolver: (suspend (MediaType, Int) -> String?)? = null
@@ -43,7 +44,7 @@ object CustomPosters {
 
     private fun key(mediaType: MediaType, id: Int) = "${mediaType}_$id"
 
-    fun setTemplate(raw: String?) {
+    fun applyTemplate(raw: String?) {
         val normalized = CustomPosterTemplate.normalize(raw)
         if (normalized != template) {
             template = normalized
