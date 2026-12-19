@@ -136,29 +136,13 @@ class SimklSyncService @Inject constructor(
             val tempFile = File(parent ?: file.parentFile, "${file.name}.tmp")
             tempFile.writeText(gson.toJson(data))
             if (tempFile.exists()) {
-                val replaced = try {
-                    try {
-                        java.nio.file.Files.move(
-                            tempFile.toPath(),
-                            file.toPath(),
-                            java.nio.file.StandardCopyOption.REPLACE_EXISTING,
-                            java.nio.file.StandardCopyOption.ATOMIC_MOVE
-                        )
-                        true
-                    } catch (e: java.nio.file.AtomicMoveNotSupportedException) {
-                        java.nio.file.Files.move(
-                            tempFile.toPath(),
-                            file.toPath(),
-                            java.nio.file.StandardCopyOption.REPLACE_EXISTING
-                        )
-                        true
-                    }
-                } catch (e: Exception) {
-                    val fallback = tempFile.renameTo(file)
-                    if (!fallback) {
-                        AppLogger.w("SimklSyncService", "Atomic snapshot replacement failed: ${e.message}")
-                    }
-                    fallback
+                val replaced = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                    replaceSnapshotAtomically(tempFile, file)
+                } else {
+                    // java.nio.file (File.toPath) only exists from Android 8; on Android 7 Fire TV
+                    // sticks it threw NoSuchMethodError, an Error the catch below never saw, and
+                    // the app crashed a few seconds after start on every Simkl sync.
+                    (!file.exists() || file.delete()) && tempFile.renameTo(file)
                 }
                 if (!replaced && tempFile.exists()) {
                     tempFile.delete()
@@ -1456,5 +1440,31 @@ class SimklSyncService @Inject constructor(
             AppLogger.e("SimklSyncService", "Error deleting playback: ${e.message}")
             false
         }
+    }
+
+    @androidx.annotation.RequiresApi(android.os.Build.VERSION_CODES.O)
+    private fun replaceSnapshotAtomically(tempFile: File, file: File): Boolean = try {
+        try {
+            java.nio.file.Files.move(
+                tempFile.toPath(),
+                file.toPath(),
+                java.nio.file.StandardCopyOption.REPLACE_EXISTING,
+                java.nio.file.StandardCopyOption.ATOMIC_MOVE
+            )
+            true
+        } catch (e: java.nio.file.AtomicMoveNotSupportedException) {
+            java.nio.file.Files.move(
+                tempFile.toPath(),
+                file.toPath(),
+                java.nio.file.StandardCopyOption.REPLACE_EXISTING
+            )
+            true
+        }
+    } catch (e: Exception) {
+        val fallback = tempFile.renameTo(file)
+        if (!fallback) {
+            AppLogger.w("SimklSyncService", "Atomic snapshot replacement failed: ${e.message}")
+        }
+        fallback
     }
 }
