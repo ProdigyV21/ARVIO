@@ -1399,8 +1399,10 @@ internal fun DetailsContent(
             availableHeightDp = (maxHeight - navigationBottomPadding).coerceAtLeast(1.dp).value,
         ).dp
         // With a logo on top, use artwork that doesn't already print the title.
+        // The profile's own poster service (issue #1209) wins; it falls back here on an error.
+        val customPosterUrl = com.arflix.tv.ui.components.CustomPosters.urlFor(item, landscape = false)
         val artwork = mobileDetailsArtworkSource(
-            if (logoUrl == null) item.image
+            customPosterUrl ?: if (logoUrl == null) item.image
             else textlessPosterUrl ?: if (textlessBackdropUrl != null) null else item.image,
             (if (logoUrl != null) textlessBackdropUrl else null) ?: item.backdrop,
             maxWidth <= maxHeight,

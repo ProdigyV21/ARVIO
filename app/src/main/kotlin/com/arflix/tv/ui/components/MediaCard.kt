@@ -159,7 +159,13 @@ fun MediaCard(
     val isSportsCollectionTile = item.status?.startsWith("collection:sports_collection:") == true
     val showCollectionTitleOverlay = isCollectionTile && showTitle && !isSportsCollectionTile
     val isGenreCollectionTile = item.collectionGroup == CollectionGroupKind.GENRE
-    val rawImageUrl = if (visualFocused && enableFocusedImageSwap) {
+    // The profile's own poster service (issue #1209) replaces TMDB artwork on title cards;
+    // Continue Watching episode stills and collection/channel tiles keep their own art.
+    val customPosterUrl = if (!isCollectionTile && !isChannelLogo && artworkPainter == null &&
+        continueWatchingArtwork == null) {
+        CustomPosters.urlFor(item, isLandscape)
+    } else null
+    val rawImageUrl = customPosterUrl ?: if (visualFocused && enableFocusedImageSwap) {
         explicitFocusUrl ?: collectionFocusUrl ?: baseImageUrl
     } else {
         baseImageUrl
@@ -176,7 +182,7 @@ fun MediaCard(
         val widthPx = with(density) { width.roundToPx() }
         val heightPx = (widthPx / aspectRatio).toInt().coerceAtLeast(1)
         // Collection tiles and channel logos keep their own artwork rules.
-        val imageUrl = if (isCollectionTile || isChannelLogo) {
+        val imageUrl = if (isCollectionTile || isChannelLogo || rawImageUrl == customPosterUrl) {
             rawImageUrl
         } else {
             TmdbImageSizing.forSlot(
@@ -285,6 +291,8 @@ fun MediaCard(
                         onError = {
                             artworkIsOpaque = false
                             if (isChannelLogo) channelLogoFailed = true
+                            // A missing custom poster falls back to the TMDB artwork.
+                            customPosterUrl?.let(CustomPosters::markFailed)
                         },
                         onSuccess = {
                             if (isChannelLogo) channelLogoFailed = false

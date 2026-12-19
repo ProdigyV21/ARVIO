@@ -413,6 +413,8 @@ class CloudSyncRepository @Inject constructor(
         val seekThumbnailsEnabled: Boolean? = null,
         /** Second-choice audio language ("Off" = none). Null from older clients keeps the local choice. */
         val secondaryAudioLanguage: String? = null,
+        /** Custom poster URL template ("" = off). Null from older clients keeps the local value. */
+        val customPosterTemplate: String? = null,
         /** Switch to the next source when one fails (default on). Null from older clients keeps the local choice. */
         val autoSourceFailover: Boolean? = null,
         /** Open streams in another video app (default off). Null from older clients keeps the local choice. */
@@ -492,6 +494,8 @@ class CloudSyncRepository @Inject constructor(
         profileManager.profileBooleanKeyFor(profileId, "spoiler_blur")
     private fun seekThumbnailsKeyFor(profileId: String) =
         profileManager.profileBooleanKeyFor(profileId, com.arflix.tv.ui.screens.player.preview.SEEK_THUMBNAILS_PREF)
+    private fun customPosterTemplateKeyFor(profileId: String) =
+        profileManager.profileStringKeyFor(profileId, com.arflix.tv.util.CustomPosterTemplate.PREF_NAME)
     private fun secondaryAudioLanguageKeyFor(profileId: String) =
         profileManager.profileStringKeyFor(profileId, com.arflix.tv.ui.screens.player.SECONDARY_AUDIO_LANGUAGE_PREF)
     private fun autoSourceFailoverKeyFor(profileId: String) =
@@ -855,6 +859,7 @@ class CloudSyncRepository @Inject constructor(
                         showAddonStreamDetails = prefs[com.arflix.tv.util.addonStreamDetailsKey(profile.id)] ?: false,
                         seekThumbnailsEnabled = prefs[seekThumbnailsKeyFor(profile.id)] ?: true,
                         secondaryAudioLanguage = prefs[secondaryAudioLanguageKeyFor(profile.id)] ?: "Off",
+                        customPosterTemplate = prefs[customPosterTemplateKeyFor(profile.id)].orEmpty(),
                         autoSourceFailover = prefs[autoSourceFailoverKeyFor(profile.id)] ?: true,
                         externalPlayer = prefs[externalPlayerKeyFor(profile.id)] ?: false,
                         spoilerBlurEnabled = prefs[spoilerBlurKeyFor(profile.id)] ?: false,
@@ -1935,6 +1940,7 @@ class CloudSyncRepository @Inject constructor(
                         state.showAddonStreamDetails?.let { prefs[com.arflix.tv.util.addonStreamDetailsKey(profileId)] = it }
                         state.seekThumbnailsEnabled?.let { prefs[seekThumbnailsKeyFor(profileId)] = it }
                         state.secondaryAudioLanguage?.let { prefs[secondaryAudioLanguageKeyFor(profileId)] = it.ifBlank { "Off" } }
+                        state.customPosterTemplate?.let { prefs[customPosterTemplateKeyFor(profileId)] = it.trim() }
                         state.autoSourceFailover?.let { prefs[autoSourceFailoverKeyFor(profileId)] = it }
                         state.externalPlayer?.let { prefs[externalPlayerKeyFor(profileId)] = it }
                         prefs[spoilerBlurKeyFor(profileId)] = state.spoilerBlurEnabled

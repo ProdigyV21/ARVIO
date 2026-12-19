@@ -199,4 +199,9 @@
     <string name="player_audio_sync_pick_external">Kies eerst een online tekstondertitel</string>
     <string name="player_audio_sync_no_match">Audiosynchronisatie kon de timing niet bevestigen; de ondertitel houdt zijn eigen timing</string>
     <string name="player_audio_sync_stopped">Audiosynchronisatie gestopt</string>
+    <string name="custom_poster_template">Eigen posters</string>
+    <string name="custom_poster_template_desc">Gebruik je eigen posterdienst voor titelkaarten</string>
+    <string name="custom_poster_template_help">Poster-URL-sjabloon. Plaatshouders: {type} (movie/series), {shape} (poster/landscape), {id} of {tmdb} (TMDB-id), {imdb} (IMDb-id), {tmdbtype} (movie/tv). Ontbreekt een poster, dan wordt TMDB gebruikt. Laat leeg om uit te zetten.</string>
+    <string name="custom_poster_template_invalid">Vul een http(s)-URL in met {id}, {tmdb} of {imdb}.</string>
+    <string name="custom_poster_template_off">Uit</string>
 </resources>

@@ -35,6 +35,8 @@ internal fun MobileDetailsArtwork(
         }
         AsyncImage(request, null, imageLoader = imageLoader ?: context.imageLoader,
             modifier = Modifier.fillMaxSize(),
+            // Only custom poster URLs are ever checked against this list (issue #1209).
+            onError = { source?.url?.let(CustomPosters::markFailed) },
             contentScale = if (source?.isPoster == true) ContentScale.Fit else ContentScale.Crop,
             alignment = Alignment.TopCenter)
     }

@@ -399,6 +399,8 @@ internal const val SUBTITLE_OUTLINE_COLOR_ROW = 76
 internal const val HOME_BILLBOARD_ROW = 77
 /** Settings > Playback: storage overview (guide, channels, recordings, caches) with a clear button each. */
 internal const val STORAGE_ROW = 79
+/** Settings > Interface: custom poster URL template for title cards (issue #1209). */
+internal const val CUSTOM_POSTER_ROW = 88
 
 @Composable
 internal fun playbackBufferLabel(size: com.arflix.tv.ui.screens.player.PlaybackBufferSize): String = stringResource(
@@ -439,7 +441,7 @@ internal fun tvGeneralRowsForSection(section: String): List<Int> {
         "playback" -> listOf(10, 11, AUTO_SOURCE_FAILOVER_ROW, EXTERNAL_PLAYER_ROW, 12, 43, 44, 55, P2P_TORRENTS_ROW) +
             (if (com.arflix.tv.ui.screens.player.preview.SEEK_THUMBNAILS_AVAILABLE) listOf(SEEK_THUMBNAILS_ROW) else emptyList()) +
             listOf(13, 14, 34, 37, 16, 15, 40, 27, VOD_BUFFER_ROW, LIVE_BUFFER_ROW, LIVE_TIMESHIFT_ROW, ADDON_PUBLIC_GUIDE_ROW, 53, 54, 60, STORAGE_ROW)
-        "appearance" -> listOf(17, 49, HOME_BILLBOARD_ROW, 50, 18, 20, 21, 24, 23, 22, 41, 46, 36, 47, 56, 57) +
+        "appearance" -> listOf(17, CUSTOM_POSTER_ROW, 49, HOME_BILLBOARD_ROW, 50, 18, 20, 21, 24, 23, 22, 41, 46, 36, 47, 56, 57) +
             (if (com.arflix.tv.ui.components.KidsNavigation.hideLiveTv) emptyList() else listOf(58)) + 59
         // News: the tab switch, then what the tab shows. Kids profiles never get the section.
         "news" -> if (com.arflix.tv.ui.components.KidsNavigation.hideLiveTv) emptyList() else listOf(NEWS_TAB_ROW, 62, 63)
@@ -604,6 +606,14 @@ private fun SettingsMessage.localizedText(): String = when (this) {
         }
         stringResource(resourceId, *args.toTypedArray())
     }
+}
+
+/** Short preview of the poster template for a settings row: its host, or "Off". */
+@Composable
+private fun customPosterTemplatePreview(value: String, maxLength: Int): String {
+    if (value.isBlank()) return stringResource(R.string.custom_poster_template_off)
+    val host = value.substringAfter("://").substringBefore('/')
+    return if (host.length > maxLength) host.take(maxLength - 1) + "…" else host
 }
 
 @Composable
@@ -903,6 +913,7 @@ fun SettingsScreen(
     var showAiApiKeyDialog by remember { mutableStateOf(false) }
     var showBilingualSettingsDialog by remember { mutableStateOf(false) }
     var showHomeBillboardDialog by remember { mutableStateOf(false) }
+    var showCustomPosterDialog by remember { mutableStateOf(false) }
     var showCustomUserAgentDialog by remember { mutableStateOf(false) }
     var qualityFilterRegexPattern by remember { mutableStateOf("") }
     var showHomeServerInput by remember { mutableStateOf(false) }
@@ -1224,6 +1235,7 @@ fun SettingsScreen(
         showAiApiKeyDialog ||
         showBilingualSettingsDialog ||
         showHomeBillboardDialog ||
+        showCustomPosterDialog ||
         showCustomUserAgentDialog ||
         uiState.aiKeyServerState.isActive ||
         uiState.showCloudPairDialog ||
@@ -1707,6 +1719,7 @@ fun SettingsScreen(
                                                 37 -> viewModel.setTrailerInCards(!uiState.trailerInCards)
                                                 49 -> viewModel.cycleHomeStyle()
                                                 HOME_BILLBOARD_ROW -> showHomeBillboardDialog = true
+                                                CUSTOM_POSTER_ROW -> showCustomPosterDialog = true
                                                 50 -> viewModel.setWatchlistOnHome(!uiState.watchlistOnHome)
                                                 59 -> viewModel.setComingUpOnHome(!uiState.comingUpOnHome)
                                                 53 -> viewModel.cyclePlaybackCacheSize()
@@ -2197,6 +2210,7 @@ fun SettingsScreen(
                 onAddCustomAddonClick = { showCustomAddonInput = true },
                 onBrowseCommunityAddonsClick = { showCommunityAddons = true },
                 openCustomUserAgentDialog = { showCustomUserAgentDialog = true },
+                openCustomPosterDialog = { showCustomPosterDialog = true },
                 onNavigateToTelegram = onNavigateToTelegramSettings,
                 onDisconnectCloud = { showCloudDisconnectConfirm = true },
                 onDisconnectTrakt = { showTraktDisconnectConfirm = true }
@@ -2455,6 +2469,8 @@ fun SettingsScreen(
                             onSubtitleRemoveHearingImpairedToggle = { viewModel.setSubtitleRemoveHearingImpaired(it) },
                             onBilingualSubtitlesClick = { showBilingualSettingsDialog = true },
                             onHomeBillboardClick = { showHomeBillboardDialog = true },
+                            customPosterTemplate = uiState.customPosterTemplate,
+                            onCustomPosterClick = { showCustomPosterDialog = true },
                             onSubtitleAiApiKeyClick = { showAiApiKeyDialog = true },
                             onSubtitleAiQrClick = { viewModel.startAiKeyServer() },
                             customUserAgent = uiState.customUserAgent,
@@ -2524,6 +2540,15 @@ fun SettingsScreen(
                                     showAiApiKeyDialog = false
                                 },
                                 onDismiss = { showAiApiKeyDialog = false }
+                            )
+                        }
+                        if (showCustomPosterDialog) {
+                            CustomPosterTemplateDialog(
+                                currentValue = uiState.customPosterTemplate,
+                                onSave = { value ->
+                                    viewModel.setCustomPosterTemplate(value).also { if (it) showCustomPosterDialog = false }
+                                },
+                                onDismiss = { showCustomPosterDialog = false }
                             )
                         }
                         if (showCustomUserAgentDialog) {
@@ -3608,6 +3633,16 @@ fun SettingsScreen(
                     showAiApiKeyDialog = false
                 },
                 onDismiss = { showAiApiKeyDialog = false }
+            )
+        }
+
+        if (isTouchDevice && showCustomPosterDialog) {
+            CustomPosterTemplateDialog(
+                currentValue = uiState.customPosterTemplate,
+                onSave = { value ->
+                    viewModel.setCustomPosterTemplate(value).also { if (it) showCustomPosterDialog = false }
+                },
+                onDismiss = { showCustomPosterDialog = false }
             )
         }
 
@@ -5041,6 +5076,7 @@ private fun MobileSettingsLayout(
     onAddCustomAddonClick: () -> Unit,
     onBrowseCommunityAddonsClick: () -> Unit,
     openCustomUserAgentDialog: () -> Unit = {},
+    openCustomPosterDialog: () -> Unit = {},
     onNavigateToTelegram: () -> Unit = {},
     onDisconnectCloud: () -> Unit = {},
     onDisconnectTrakt: () -> Unit = {}
@@ -5299,6 +5335,7 @@ private fun MobileSettingsLayout(
                     onAddCustomAddonClick = onAddCustomAddonClick,
                     onBrowseCommunityAddonsClick = onBrowseCommunityAddonsClick,
                     openCustomUserAgentDialog = openCustomUserAgentDialog,
+                    openCustomPosterDialog = openCustomPosterDialog,
                     onConnectTrakt = { viewModel.startTraktAuth() },
                     onCancelTrakt = { viewModel.cancelTraktAuth() },
                     onDisconnectTrakt = onDisconnectTrakt,
@@ -5594,6 +5631,7 @@ private fun MobileSettingsSubPage(
     onAddCustomAddonClick: () -> Unit,
     onBrowseCommunityAddonsClick: () -> Unit,
     openCustomUserAgentDialog: () -> Unit = {},
+    openCustomPosterDialog: () -> Unit = {},
     // Tracking integrations
     onConnectTrakt: () -> Unit = {},
     onCancelTrakt: () -> Unit = {},
@@ -6249,6 +6287,14 @@ private fun MobileSettingsSubPage(
                         value = uiState.cardLayoutMode,
                         isFocused = false,
                         onClick = { viewModel.toggleCardLayoutMode() }
+                    )
+                    MobileSettingsRow(
+                        icon = Icons.Default.Image,
+                        title = stringResource(R.string.custom_poster_template),
+                        subtitle = stringResource(R.string.custom_poster_template_desc),
+                        value = customPosterTemplatePreview(uiState.customPosterTemplate, 18),
+                        isFocused = false,
+                        onClick = openCustomPosterDialog
                     )
                     MobileSettingsRow(
                         icon = Icons.Default.Palette,
@@ -7589,6 +7635,8 @@ private fun TvGeneralSettingsRows(
     onSubtitleRemoveHearingImpairedToggle: (Boolean) -> Unit = {},
     onBilingualSubtitlesClick: () -> Unit = {},
     onHomeBillboardClick: () -> Unit = {},
+    customPosterTemplate: String = "",
+    onCustomPosterClick: () -> Unit = {},
     onSubtitleAiApiKeyClick: () -> Unit = {},
     onSubtitleAiQrClick: () -> Unit = {},
     customUserAgent: String = "",
@@ -7837,6 +7885,17 @@ private fun TvGeneralSettingsRows(
                         ),
                         isFocused = focusedIndex == localIndex,
                         onClick = onHomeStyleCycle,
+                        modifier = Modifier.settingsFocusSlot(localIndex)
+                    )
+                }
+                CUSTOM_POSTER_ROW -> SettingsRecomposeScope {
+                    SettingsRow(
+                        icon = Icons.Default.Image,
+                        title = stringResource(R.string.custom_poster_template),
+                        subtitle = stringResource(R.string.custom_poster_template_desc),
+                        value = customPosterTemplatePreview(customPosterTemplate, 24),
+                        isFocused = focusedIndex == localIndex,
+                        onClick = onCustomPosterClick,
                         modifier = Modifier.settingsFocusSlot(localIndex)
                     )
                 }
@@ -8688,6 +8747,45 @@ private fun CustomUserAgentDialog(
     onSave: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
+    SettingsTextInputDialog(
+        title = stringResource(R.string.custom_user_agent),
+        description = stringResource(R.string.custom_user_agent_desc),
+        placeholder = OkHttpProvider.DEFAULT_USER_AGENT,
+        currentValue = currentValue,
+        onSave = onSave,
+        onDismiss = onDismiss,
+    )
+}
+
+/** Custom poster URL template (issue #1209); an invalid URL shows an error instead of saving. */
+@Composable
+private fun CustomPosterTemplateDialog(
+    currentValue: String,
+    onSave: (String) -> Boolean,
+    onDismiss: () -> Unit
+) {
+    var invalid by remember { mutableStateOf(false) }
+    SettingsTextInputDialog(
+        title = stringResource(R.string.custom_poster_template),
+        description = stringResource(R.string.custom_poster_template_help),
+        placeholder = "https://example.com/{type}/{shape}/{imdb}.jpg",
+        currentValue = currentValue,
+        error = if (invalid) stringResource(R.string.custom_poster_template_invalid) else null,
+        onSave = { value -> invalid = !onSave(value) },
+        onDismiss = onDismiss,
+    )
+}
+
+@Composable
+private fun SettingsTextInputDialog(
+    title: String,
+    description: String,
+    placeholder: String,
+    currentValue: String,
+    onSave: (String) -> Unit,
+    onDismiss: () -> Unit,
+    error: String? = null,
+) {
     val isMobile = LocalDeviceType.current.isTouchDevice()
     var value by remember(currentValue) { mutableStateOf(currentValue) }
     val inputFocusRequester = remember { FocusRequester() }
@@ -8707,10 +8805,10 @@ private fun CustomUserAgentDialog(
                 .background(BackgroundElevated)
         ) {
             Column(modifier = Modifier.fillMaxWidth().padding(24.dp)) {
-                Text(text = stringResource(R.string.custom_user_agent), style = ArflixTypography.sectionTitle, color = TextPrimary)
+                Text(text = title, style = ArflixTypography.sectionTitle, color = TextPrimary)
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = stringResource(R.string.custom_user_agent_desc),
+                    text = description,
                     style = ArflixTypography.caption,
                     color = TextSecondary
                 )
@@ -8718,16 +8816,23 @@ private fun CustomUserAgentDialog(
                 androidx.compose.material3.OutlinedTextField(
                     value = value,
                     onValueChange = { value = it },
-                    placeholder = { Text(OkHttpProvider.DEFAULT_USER_AGENT, color = TextSecondary.copy(alpha = 0.4f)) },
+                    placeholder = { Text(placeholder, color = TextSecondary.copy(alpha = 0.4f)) },
+                    isError = error != null,
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth().focusRequester(inputFocusRequester),
                     colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
                         focusedTextColor = TextPrimary,
                         unfocusedTextColor = TextPrimary,
+                        errorTextColor = TextPrimary,
+                        errorCursorColor = TextPrimary,
                         focusedBorderColor = Pink,
                         unfocusedBorderColor = TextSecondary.copy(alpha = 0.3f)
                     )
                 )
+                if (error != null) {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(text = error, style = ArflixTypography.caption, color = androidx.compose.ui.graphics.Color(0xFFFF6B6B))
+                }
                 Spacer(modifier = Modifier.height(20.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     val cancelFocus = remember { FocusRequester() }

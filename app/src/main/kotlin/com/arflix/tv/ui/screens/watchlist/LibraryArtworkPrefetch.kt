@@ -45,6 +45,8 @@ internal fun LibraryArtworkPrefetch(
                     async {
                         permits.withPermit {
                             val item = items[index]
+                            // Poster cards then load the custom poster service, not TMDB.
+                            if (poster && com.arflix.tv.ui.components.CustomPosters.template.isNotBlank()) return@withPermit
                             val raw = (if (poster) item.image else item.backdrop ?: item.image)
                                 .takeIf(String::isNotBlank) ?: return@withPermit
                             val url = TmdbImageSizing.forSlot(raw, widthPx, heightPx,
