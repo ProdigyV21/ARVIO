@@ -34,6 +34,12 @@ class PlaybackCacheSettingsRowsTest {
     }
 
     @Test
+    fun `unified AI picker keeps live subtitle actions and playback retains the torrent toggle`() {
+        assertEquals(listOf(28, 29, 30, 31) + LIVE_AI_SUBS_ROWS, tvGeneralRowsForSection("ai_subtitles"))
+        assertEquals(1, tvGeneralRowsForSection("playback").count { it == P2P_TORRENTS_ROW })
+    }
+
+    @Test
     fun `cache actions do not reuse live AI subtitle actions`() {
         val playback = tvGeneralRowsForSection("playback")
         val ai = tvGeneralRowsForSection("ai_subtitles")

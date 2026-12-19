@@ -67,6 +67,26 @@ class CustomAiTranslationServiceTest {
         }
     }
 
+    @Test fun badRequestWithThinkingEffortMediumRetriesWithoutThinkingControl() = runBlocking {
+        MockWebServer().use { server ->
+            server.enqueue(MockResponse().setResponseCode(400).setBody("""{"error":{"message":"Unsupported reasoning_effort"}}"""))
+            server.enqueue(chatReply("0: Bonjour"))
+            val service = SubtitleTranslationService(
+                apiKeyProvider = { "" },
+                customConfigProvider = {
+                    config.copy(
+                        baseUrl = server.url("/v1").toString(),
+                        thinkingEffort = ThinkingEffort.MEDIUM,
+                    )
+                },
+            )
+            val result = service.translateBatch(listOf("Hello"), "French")
+            assertTrue(result.success)
+            assertEquals(listOf("Bonjour"), result.lines)
+            assertEquals(2, server.requestCount)
+        }
+    }
+
     @Test fun truncatedChatBatchIsBisectedBeforeParsing() = runBlocking {
         MockWebServer().use { server ->
             server.enqueue(MockResponse().setBody("""{"choices":[{"finish_reason":"length","message":{"content":""}}]}"""))

@@ -36,4 +36,22 @@
     <string name="custom_ai_test_failed">连接测试失败：%1$s</string>
     <string name="custom_ai_rejected_key">API 密钥被拒绝（%1$s）。</string>
     <string name="custom_ai_not_found">请检查 API 地址和模型名称（%1$s）。</string>
+    <string name="custom_ai_gestures_hint">左滑可编辑或删除，长按并拖动可调整自定义服务的顺序</string>
+    <string name="custom_ai_delete_confirm_title">删除服务？</string>
+    <string name="custom_ai_delete_confirm_body">要从此设备移除“%1$s”及其保存的 API 密钥吗？</string>
+    <string name="custom_ai_max_tokens_hint">最多 262144（256k）</string>
+    <string name="custom_ai_thinking_effort">思考强度</string>
+    <string name="custom_ai_thinking_effort_desc">调整支持此功能的模型的推理深度。翻译字幕时，关闭思考速度最快，消耗的 Token 最少。</string>
+    <string name="custom_ai_thinking_default">默认</string>
+    <string name="custom_ai_thinking_off">关闭</string>
+    <string name="custom_ai_thinking_low">低</string>
+    <string name="custom_ai_thinking_medium">中</string>
+    <string name="custom_ai_thinking_high">高</string>
+    <string name="custom_ai_thinking_xhigh">极高</string>
+    <string name="custom_ai_thinking_max">最高</string>
+    <string name="custom_ai_using_service_builtin_note">已启用自定义服务。逐句比对仍使用内置模型（%1$s）。</string>
+    <string name="custom_ai_move_up">上移</string>
+    <string name="custom_ai_move_down">下移</string>
+    <string name="custom_ai_builtin_key_replaces_other">当前已保存 %1$s 的密钥（%2$s）。在此保存将替换现有的内置密钥。</string>
+    <string name="custom_ai_builtin_clear_key">清除密钥</string>
 </resources>
