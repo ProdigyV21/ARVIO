@@ -84,3 +84,25 @@ test("usage endpoint stores pseudonymous keys instead of raw identifiers", () =>
   assert.doesNotMatch(source, /\binstallId,\s*\n\s*userId:/);
   assert.doesNotMatch(source, /\bemail:\s*email/);
 });
+
+test("usage endpoint does not reject app builds with a different app key", () => {
+  const source = fs.readFileSync(
+    path.join(__dirname, "..", "netlify", "functions", "app-usage-event.js"),
+    "utf8"
+  );
+  assert.doesNotMatch(source, /assertAppRequest\(/);
+  assert.match(source, /appRequestKeyStatus\(event\)/);
+
+  const backend = require("../netlify/functions/_backend");
+  const previous = process.env.APP_ANON_KEY;
+  process.env.APP_ANON_KEY = "test-app-key";
+  try {
+    assert.equal(backend.appRequestKeyStatus({ headers: { apikey: "test-app-key" } }), "valid");
+    assert.equal(backend.appRequestKeyStatus({ headers: { Authorization: "Bearer test-app-key" } }), "valid");
+    assert.equal(backend.appRequestKeyStatus({ headers: { apikey: "old-key" } }), "invalid");
+    assert.equal(backend.appRequestKeyStatus({ headers: {} }), "missing");
+  } finally {
+    if (previous === undefined) delete process.env.APP_ANON_KEY;
+    else process.env.APP_ANON_KEY = previous;
+  }
+});
