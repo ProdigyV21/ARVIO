@@ -226,6 +226,8 @@ data class SettingsUiState(
     val subtitleOptions: List<String> = emptyList(),
     val defaultAudioLanguage: String = "Auto (Original)",
     val secondaryAudioLanguage: String = "Off",
+    /** Custom poster URL template for title cards (issue #1209); "" when off. */
+    val customPosterTemplate: String = "",
     val audioLanguageOptions: List<String> = emptyList(),
     val cardLayoutMode: String = CARD_LAYOUT_MODE_LANDSCAPE,
     val frameRateMatchingMode: String = "Off",
@@ -606,6 +608,7 @@ class SettingsViewModel @Inject constructor(
     private fun autoPlayNextKey() = profileManager.profileBooleanKey("auto_play_next")
     private fun seekThumbnailsKey() = profileManager.profileBooleanKey(SEEK_THUMBNAILS_PREF)
     private fun secondaryAudioLanguageKey() = profileManager.profileStringKey(SECONDARY_AUDIO_LANGUAGE_PREF)
+    private fun customPosterTemplateKey() = profileManager.profileStringKey(com.arflix.tv.util.CustomPosterTemplate.PREF_NAME)
     private fun autoSourceFailoverKey() = profileManager.profileBooleanKey(AUTO_SOURCE_FAILOVER_PREF)
     private fun externalPlayerKey() = profileManager.profileBooleanKey(com.arflix.tv.ui.screens.player.EXTERNAL_PLAYER_PREF)
     private fun autoPlayNextKeyFor(profileId: String) = profileManager.profileBooleanKeyFor(profileId, "auto_play_next")
@@ -952,6 +955,7 @@ class SettingsViewModel @Inject constructor(
             var autoPlay = prefs[autoPlayNextKey()] ?: true
             val seekThumbnailsEnabled = prefs[seekThumbnailsKey()] ?: true
             val secondaryAudio = prefs[secondaryAudioLanguageKey()]?.trim()?.takeIf { it.isNotBlank() } ?: "Off"
+            val customPosterTemplate = prefs[customPosterTemplateKey()]?.trim().orEmpty()
             val autoSourceFailover = prefs[autoSourceFailoverKey()] ?: true
             val externalPlayer = prefs[externalPlayerKey()] ?: false
             var autoPlaySingleSource = prefs[autoPlaySingleSourceKey()] ?: true
@@ -1093,6 +1097,7 @@ class SettingsViewModel @Inject constructor(
                 autoPlayNext = autoPlay,
                 seekThumbnailsEnabled = seekThumbnailsEnabled,
                 secondaryAudioLanguage = secondaryAudio,
+                customPosterTemplate = customPosterTemplate,
                 autoSourceFailover = autoSourceFailover,
                 externalPlayer = externalPlayer,
                 autoPlaySingleSource = autoPlaySingleSource,
@@ -2033,6 +2038,19 @@ class SettingsViewModel @Inject constructor(
         if (!canManage("playback")) return
         preferenceWriter.save(externalPlayerKey(), enabled, { it.externalPlayer },
             { state, value -> state.copy(externalPlayer = value) })
+    }
+
+    /**
+     * Saves the custom poster template; blank turns it off. Returns false (and saves nothing)
+     * for a value that is not an http(s) URL with an id placeholder.
+     */
+    fun setCustomPosterTemplate(template: String): Boolean {
+        if (!canManage("appearance")) return false
+        val value = template.trim()
+        if (value.isNotEmpty() && !com.arflix.tv.util.CustomPosterTemplate.isValid(value)) return false
+        preferenceWriter.save(customPosterTemplateKey(), value, { it.customPosterTemplate },
+            { state, saved -> state.copy(customPosterTemplate = saved) })
+        return true
     }
 
     fun setSecondaryAudioLanguage(language: String) {

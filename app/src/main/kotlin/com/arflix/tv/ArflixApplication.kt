@@ -45,6 +45,13 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import com.arflix.tv.util.settingsDataStore
+import com.arflix.tv.util.profilesDataStore
+import com.arflix.tv.data.repository.effectiveSettingsDataStore
+import com.arflix.tv.ui.components.CustomPosters
+import com.arflix.tv.util.CustomPosterTemplate
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.withContext
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 
@@ -153,6 +160,24 @@ class ArflixApplication : Application(), Configuration.Provider, ImageLoaderFact
 
             try {
                 OkHttpProvider.dns.lookup("image.tmdb.org")
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                AppLogger.recordException(e)
+            }
+        }
+
+        // The active profile's custom poster template (issue #1209), read by every title card.
+        appScope.launch {
+            val activeProfileKey = androidx.datastore.preferences.core.stringPreferencesKey("active_profile_id")
+            try {
+                combine(profilesDataStore.data, effectiveSettingsDataStore.data) { profiles, settings ->
+                    val profileId = profiles[activeProfileKey].orEmpty().ifBlank { "default" }
+                    settings[androidx.datastore.preferences.core.stringPreferencesKey(
+                        "profile_${profileId}_${CustomPosterTemplate.PREF_NAME}"
+                    )].orEmpty()
+                }.distinctUntilChanged().collect { template ->
+                    withContext(Dispatchers.Main) { CustomPosters.setTemplate(template) }
+                }
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
                 AppLogger.recordException(e)

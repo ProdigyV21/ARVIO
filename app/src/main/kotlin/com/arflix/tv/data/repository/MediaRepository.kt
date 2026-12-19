@@ -137,6 +137,8 @@ class MediaRepository @Inject constructor(
     init {
         // Phone cards everywhere show the same IMDb score as the hero and details page.
         com.arflix.tv.ui.components.CardRatings.fetcher = { type, id -> getImdbRating(type, id) }
+        // Custom poster templates with an {imdb} placeholder (issue #1209).
+        com.arflix.tv.ui.components.CustomPosters.imdbResolver = { type, id -> resolveImdbId(type, id) }
     }
     // Lazy so constructing the repository (tests do, with mocks) doesn't touch disk.
     private val addonNative by lazy { AddonNativeCatalog(context, streamRepository, gson) }
@@ -497,6 +499,7 @@ class MediaRepository @Inject constructor(
         if (imdbId.isBlank()) return
         val cacheKey = detailsCacheKey(mediaType, mediaId)
         imdbIdCache[cacheKey] = imdbId
+        com.arflix.tv.ui.components.CustomPosters.putImdbId(mediaType, mediaId, imdbId)
     }
 
     fun getCachedImdbId(mediaType: MediaType, mediaId: Int): String? {
@@ -2624,6 +2627,7 @@ class MediaRepository @Inject constructor(
         if (normalizedImdb.isBlank()) return null
 
         getAddonImdbLookupEntry(normalizedImdb)?.let { cached ->
+            cached.data?.let { (type, id) -> cacheImdbId(type, id, normalizedImdb) }
             return cached.data
         }
 
@@ -2661,6 +2665,7 @@ class MediaRepository @Inject constructor(
         }
 
         cacheAddonImdbLookup(normalizedImdb, resolved)
+        resolved?.let { (type, id) -> cacheImdbId(type, id, normalizedImdb) }
         return resolved
     }
 

@@ -1731,7 +1731,12 @@ internal fun rememberNetflixArtwork(
 ): Painter {
     val context = LocalContext.current
     val density = LocalDensity.current
-    val raw = if (landscape) netflixWideArt(item, watching) ?: item.image else item.image
+    // The profile's own poster service (issue #1209) on portrait title cards.
+    val customPoster = if (!landscape && item.status?.startsWith("collection:") != true &&
+        item.status?.startsWith("iptv:") != true) {
+        com.arflix.tv.ui.components.CustomPosters.urlFor(item, landscape = false)
+    } else null
+    val raw = customPoster ?: if (landscape) netflixWideArt(item, watching) ?: item.image else item.image
     var poster by remember(homeRowItemKey(item)) { mutableStateOf<Painter?>(null) }
     var backdrop by remember(homeRowItemKey(item)) { mutableStateOf<Painter?>(null) }
     if (raw.isBlank()) {
@@ -1743,6 +1748,10 @@ internal fun rememberNetflixArtwork(
     val painter = rememberAsyncImagePainter(request, imageLoader = imageLoader, onState = { state ->
         if (state is AsyncImagePainter.State.Success && state.result.request.memoryCacheKey == request.memoryCacheKey) {
             if (landscape) backdrop = state.painter else poster = state.painter
+        }
+        // A missing custom poster falls back to the TMDB artwork.
+        if (state is AsyncImagePainter.State.Error && customPoster != null) {
+            com.arflix.tv.ui.components.CustomPosters.markFailed(customPoster)
         }
     })
     val fade = remember(homeRowItemKey(item)) { Animatable(if (landscape) 1f else 0f) }

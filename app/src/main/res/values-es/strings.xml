@@ -2312,4 +2312,9 @@
     <string name="home_billboard_watch">Ver</string>
     <string name="addon_public_guide">Guía para canales de add-ons</string>
     <string name="addon_public_guide_desc">Rellena la guía de TV de los canales de add-ons que no tienen, a partir de una guía pública gratuita de su país. Tus propias guías siempre van primero.</string>
+    <string name="custom_poster_template">Pósteres propios</string>
+    <string name="custom_poster_template_desc">Usa tu propio servicio de pósteres en las tarjetas</string>
+    <string name="custom_poster_template_help">Plantilla de URL del póster. Marcadores: {type} (movie/series), {shape} (poster/landscape), {id} o {tmdb} (id de TMDB), {imdb} (id de IMDb), {tmdbtype} (movie/tv). Si falta un póster se usa el de TMDB. Déjalo vacío para desactivarlo.</string>
+    <string name="custom_poster_template_invalid">Introduce una URL http(s) con {id}, {tmdb} o {imdb}.</string>
+    <string name="custom_poster_template_off">Desactivado</string>
 </resources>

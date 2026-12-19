@@ -2371,4 +2371,9 @@
     <string name="home_billboard_watch">Watch</string>
     <string name="addon_public_guide">Guide for add-on channels</string>
     <string name="addon_public_guide_desc">Fills in the TV guide of add-on channels that have none, from a free public guide for their country. Your own guides always come first.</string>
+    <string name="custom_poster_template">Custom posters</string>
+    <string name="custom_poster_template_desc">Use your own poster service for title cards</string>
+    <string name="custom_poster_template_help">Poster URL template. Placeholders: {type} (movie/series), {shape} (poster/landscape), {id} or {tmdb} (TMDB id), {imdb} (IMDb id), {tmdbtype} (movie/tv). TMDB artwork is used when a poster is missing. Leave blank to turn off.</string>
+    <string name="custom_poster_template_invalid">Enter an http(s) URL that contains {id}, {tmdb} or {imdb}.</string>
+    <string name="custom_poster_template_off">Off</string>
 </resources>

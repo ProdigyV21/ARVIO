@@ -1291,4 +1291,9 @@
     <string name="home_billboard_watch">Regarder</string>
     <string name="addon_public_guide">Guide pour les chaînes d\'add-ons</string>
     <string name="addon_public_guide_desc">Remplit le guide TV des chaînes d\'add-ons qui n\'en ont pas, à partir d\'un guide public gratuit de leur pays. Vos propres guides passent toujours en premier.</string>
+    <string name="custom_poster_template">Affiches personnalisées</string>
+    <string name="custom_poster_template_desc">Utiliser votre propre service d’affiches pour les cartes</string>
+    <string name="custom_poster_template_help">Modèle d’URL d’affiche. Variables : {type} (movie/series), {shape} (poster/landscape), {id} ou {tmdb} (id TMDB), {imdb} (id IMDb), {tmdbtype} (movie/tv). L’affiche TMDB est utilisée si une image manque. Laissez vide pour désactiver.</string>
+    <string name="custom_poster_template_invalid">Saisissez une URL http(s) contenant {id}, {tmdb} ou {imdb}.</string>
+    <string name="custom_poster_template_off">Désactivé</string>
 </resources>

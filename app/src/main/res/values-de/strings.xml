@@ -2089,4 +2089,9 @@
     <string name="home_billboard_watch">Ansehen</string>
     <string name="addon_public_guide">Guide für Add-on-Sender</string>
     <string name="addon_public_guide_desc">Füllt den TV-Guide von Add-on-Sendern ohne eigenen Guide aus einem kostenlosen öffentlichen Guide ihres Landes. Deine eigenen Guides haben immer Vorrang.</string>
+    <string name="custom_poster_template">Eigene Poster</string>
+    <string name="custom_poster_template_desc">Eigenen Poster-Dienst für Titelkarten verwenden</string>
+    <string name="custom_poster_template_help">Poster-URL-Vorlage. Platzhalter: {type} (movie/series), {shape} (poster/landscape), {id} oder {tmdb} (TMDB-ID), {imdb} (IMDb-ID), {tmdbtype} (movie/tv). Fehlt ein Poster, wird TMDB verwendet. Leer lassen zum Ausschalten.</string>
+    <string name="custom_poster_template_invalid">Gib eine http(s)-URL mit {id}, {tmdb} oder {imdb} ein.</string>
+    <string name="custom_poster_template_off">Aus</string>
 </resources>
