@@ -8823,6 +8823,8 @@ private fun SettingsTextInputDialog(
                     colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
                         focusedTextColor = TextPrimary,
                         unfocusedTextColor = TextPrimary,
+                        errorTextColor = TextPrimary,
+                        errorCursorColor = TextPrimary,
                         focusedBorderColor = Pink,
                         unfocusedBorderColor = TextSecondary.copy(alpha = 0.3f)
                     )
