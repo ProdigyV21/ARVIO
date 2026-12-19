@@ -87,6 +87,12 @@
 -keep class com.arflix.tv.data.repository.AddonLiveStream { *; }
 -keep class com.arflix.tv.data.repository.AddonLiveStreamCache$Stored { *; }
 
+# Xtream VOD/series/category catalogues are read through Gson as XtreamDiskCache<T>
+# (TypeToken.getParameterized). R8 full mode drops the class Signature of a class that
+# is not kept, so Gson saw a class without type parameters and threw before any network
+# call: no IPTV movies or series at all in the Play 2.6 build (issue #1210).
+-keep,allowobfuscation class com.arflix.tv.data.repository.IptvRepository$XtreamDiskCache { *; }
+
 # Calendar's persisted schedule is read through Gson, including after app updates.
 -keep class com.arflix.tv.data.repository.CalendarTvSchedule { *; }
 
