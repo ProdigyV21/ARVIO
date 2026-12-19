@@ -920,7 +920,7 @@ fun SettingsScreen(
 
     // The categories page in one place, so the focus arithmetic below and the
     // page itself can never disagree about which list is on screen.
-    val iptvTabBarVisible = uiState.iptvSelectedIsStalkerPortal
+    val iptvTabBarVisible = uiState.iptvSelectedHasCatalogTabs
     val iptvCatalogKind = uiState.iptvCategoryTab.catalogKind()
     val iptvCatalogCategories = when (iptvCatalogKind) {
         StalkerCatalogKind.MOVIES -> uiState.iptvStalkerVodCategories
@@ -5633,7 +5633,7 @@ private fun MobileSettingsSubPage(
             onBulkToggle = { visible -> viewModel.setAllIptvGroupsVisible(categoriesPlaylistId, visible) },
             onMoveUp = { viewModel.moveIptvGroupUp(categoriesPlaylistId, it) },
             onMoveDown = { viewModel.moveIptvGroupDown(categoriesPlaylistId, it) },
-            showCategoryTabs = uiState.iptvSelectedIsStalkerPortal,
+            showCategoryTabs = uiState.iptvSelectedHasCatalogTabs,
             selectedTab = uiState.iptvCategoryTab,
             onSelectTab = { tab -> viewModel.setIptvCategoryTab(tab) },
             catalogCategories = when (uiState.iptvCategoryTab.catalogKind()) {
