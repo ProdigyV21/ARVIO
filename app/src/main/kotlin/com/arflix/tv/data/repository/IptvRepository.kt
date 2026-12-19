@@ -7205,6 +7205,9 @@ class IptvRepository @Inject constructor(
                             tmdbId = tmdbId,
                             allowNetwork = allowNetwork
                         )
+                    }.onFailure { error ->
+                        if (error is kotlinx.coroutines.CancellationException) throw error
+                        System.err.println("[VOD] Xtream movie lookup failed for ${provider.name}: $error")
                     }.getOrDefault(emptyList())
                         // Stamped here rather than deeper down on purpose: every
                         // source in this batch came from this one provider, and
@@ -8286,6 +8289,9 @@ class IptvRepository @Inject constructor(
                             tmdbId = tmdbId,
                             allowNetwork = allowNetwork
                         )
+                    }.onFailure { error ->
+                        if (error is kotlinx.coroutines.CancellationException) throw error
+                        System.err.println("[VOD] Xtream episode lookup failed for ${provider.name}: $error")
                     }.getOrDefault(emptyList())
                         .map { it.withIptvProvider(provider.name).copy(iptvSourceId = provider.sourceId) }
                 }
@@ -9516,7 +9522,9 @@ class IptvRepository @Inject constructor(
             if (segments.size >= 4 && knownPrefix in setOf("live", "movie", "series")) {
                 username = segments[1]
                 password = segments[2]
-            } else if (segments.size >= 3 && segments.last().substringBefore('.').toIntOrNull() != null) {
+            } else if (segments.size >= 3 && segments.last().substringBefore('.').toIntOrNull() != null &&
+                !isTvheadendStreamPath(segments)
+            ) {
                 username = segments[segments.size - 3]
                 password = segments[segments.size - 2]
             }
@@ -9541,6 +9549,16 @@ class IptvRepository @Inject constructor(
         }
         return XtreamCredentials(baseUrl, username, password)
     }
+
+    /**
+     * TVHeadend stream links (`/stream/channelid/<number>`, `/stream/channelnumber/<n>`) end in a
+     * number like an Xtream `/<user>/<pass>/<id>` link. Read as Xtream they gave every channel the
+     * login "stream"/"channelid", so Live TV sent player_api guide calls TVHeadend can't answer.
+     */
+    private fun isTvheadendStreamPath(segments: List<String>): Boolean =
+        segments.size >= 3 &&
+            segments[segments.size - 3].equals("stream", ignoreCase = true) &&
+            segments[segments.size - 2].lowercase(Locale.US) in setOf("channelid", "channelnumber", "channel", "service", "mux")
 
     private fun resolveXtreamCredentials(playlist: IptvPlaylistEntry): XtreamCredentials? {
         // The playlist's own login names the panel its streams (and VOD) live on.
