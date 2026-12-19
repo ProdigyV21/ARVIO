@@ -608,7 +608,6 @@ private fun SettingsMessage.localizedText(): String = when (this) {
     }
 }
 
-@Composable
 /** Short preview of the poster template for a settings row: its host, or "Off". */
 @Composable
 private fun customPosterTemplatePreview(value: String, maxLength: Int): String {
@@ -617,6 +616,7 @@ private fun customPosterTemplatePreview(value: String, maxLength: Int): String {
     return if (host.length > maxLength) host.take(maxLength - 1) + "…" else host
 }
 
+@Composable
 private fun formatUserAgentPreview(value: String?, maxLength: Int): String {
     val safeValue = value.orEmpty()
     val displayValue = safeValue.ifBlank { stringResource(R.string.settings_ua_default) }
