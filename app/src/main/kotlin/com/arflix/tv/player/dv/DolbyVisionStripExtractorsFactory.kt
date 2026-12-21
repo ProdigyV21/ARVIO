@@ -20,7 +20,8 @@ import com.arflix.tv.player.dvmkv.MatroskaExtractor as DvMatroskaExtractor
  * sample interception would only matter for a future RPU-conversion path, which is out of scope.
  *
  * Every non-MKV extractor passes through untouched, and a non-DV MKV pays only a per-sample
- * no-op transformer call — the vendored extractor is otherwise stock media3 1.9.0.
+ * no-op transformer call. With stripping off the vendored extractor still handles MKVs, without
+ * a transformer: it is stock media3 1.9.0 plus index-less seeking for files without Cues.
  */
 @UnstableApi
 class DolbyVisionStripExtractorsFactory(
@@ -49,14 +50,15 @@ class DolbyVisionStripExtractorsFactory(
         // vendored extractor consults it, and only this factory instantiates that extractor,
         // so refreshing it per created extractor keeps the flag coherent with the toggle.
         DolbyVisionCompatibility.setHdr10BaseLayerModeActive(enabled)
-        if (!enabled) return extractor
         // The DV7 RPU rides in Matroska BlockAdditional, which the stock MatroskaExtractor
-        // discards before any TrackOutput — swapping the extractor is the only seam.
+        // discards before any TrackOutput — swapping the extractor is the only seam. The
+        // vendored extractor is used for every MKV (with no DV hook when stripping is off)
+        // because it can also seek in files without Cues, which stock media3 snaps to 0:00.
         if (extractor.javaClass.name == STOCK_MATROSKA_EXTRACTOR) {
             return DvMatroskaExtractor(
                 DefaultSubtitleParserFactory(),
                 /* flags= */ 0,
-                DolbyVisionStripTransformer(stripHdr10PlusSei)
+                if (enabled) DolbyVisionStripTransformer(stripHdr10PlusSei) else null
             )
         }
         return extractor

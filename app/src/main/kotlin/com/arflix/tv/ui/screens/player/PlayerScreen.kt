@@ -1340,7 +1340,7 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                 "policy=${dvPolicy.decision} displayDv=${dvPolicy.displayDv} hdr10=${dvPolicy.displayHdr10} dvP7Decoder=${dvPolicy.codecSupportsDvheDtb} — DV strip available"
             )
             com.arflix.tv.player.dv.DolbyVisionStripExtractorsFactory(
-                androidx.media3.extractor.DefaultExtractorsFactory(),
+                seekFriendlyExtractorsFactory(),
                 enabledProvider = ::dvStripEnabledNow
             )
         }
@@ -1355,7 +1355,10 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
     val audioTapExtractorsFactory = remember(dvStripExtractorsFactory) {
         com.arflix.tv.ui.screens.player.subtitles.bilingual.SubtitleTextTapExtractorsFactory(
             com.arflix.tv.ui.screens.player.audiosync.AudioSyncTaps.wrapExtractors(
-                dvStripExtractorsFactory ?: androidx.media3.extractor.DefaultExtractorsFactory()
+                dvStripExtractorsFactory ?: com.arflix.tv.player.dv.DolbyVisionStripExtractorsFactory(
+                    seekFriendlyExtractorsFactory(),
+                    enabledProvider = { false },
+                )
             ) { latestUiState.selectedStreamUrl },
             embeddedSubtitleStore,
             currentSourceKey = { latestUiState.selectedStreamUrl },
