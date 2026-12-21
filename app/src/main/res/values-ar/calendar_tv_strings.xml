@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calendar_tv_on_tv">على التلفاز · %1$s</string>
+    <string name="calendar_tv_on_now">الآن · %1$s</string>
+    <string name="calendar_tv_title">%1$s على التلفاز</string>
+    <string name="calendar_tv_hint">من دليل البث المباشر. مع التذكير، ينتقل البث المباشر إلى القناة عند البدء.</string>
+    <string name="calendar_tv_remind">ذكّرني</string>
+    <string name="calendar_tv_reminder_on">التذكير مفعّل</string>
+    <string name="calendar_tv_watch">شاهد الآن</string>
+    <string name="calendar_tv_open_channel">افتح القناة</string>
+    <string name="calendar_tv_this_episode">هذه الحلقة</string>
+    <string name="calendar_tv_more_channels">+%1$d قنوات</string>
+    <string name="calendar_tv_close">إغلاق</string>
+</resources>

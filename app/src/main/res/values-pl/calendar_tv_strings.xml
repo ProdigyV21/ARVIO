@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calendar_tv_on_tv">W TV · %1$s</string>
+    <string name="calendar_tv_on_now">Teraz · %1$s</string>
+    <string name="calendar_tv_title">%1$s w TV</string>
+    <string name="calendar_tv_hint">Z Twojego przewodnika TV na żywo. Z przypomnieniem TV na żywo przełączy na kanał na początku.</string>
+    <string name="calendar_tv_remind">Przypomnij</string>
+    <string name="calendar_tv_reminder_on">Przypomnienie włączone</string>
+    <string name="calendar_tv_watch">Oglądaj teraz</string>
+    <string name="calendar_tv_open_channel">Otwórz kanał</string>
+    <string name="calendar_tv_this_episode">Ten odcinek</string>
+    <string name="calendar_tv_more_channels">+%1$d kanałów</string>
+    <string name="calendar_tv_close">Zamknij</string>
+</resources>

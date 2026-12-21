@@ -4488,6 +4488,30 @@ class IptvRepository @Inject constructor(
         visitor: (String, IptvProgram) -> Unit) =
         epgIndex.visitWindow(currentEpgIndexKey, channelIds, startMs, endMs, visitor)
 
+    /**
+     * Cached guide programmes whose title contains one of [patterns] (SQL LIKE), with their
+     * channels. Reads only the on-disk guide and channel index; no network. Empty when no IPTV source or guide is set up.
+     */
+    suspend fun findCachedGuideProgramsByTitle(
+        patterns: List<String>,
+        startMs: Long,
+        endMs: Long,
+    ): List<Pair<IptvChannel, IptvProgram>> = withContext(Dispatchers.IO) {
+        if (patterns.isEmpty()) return@withContext emptyList()
+        val config = runCatching { observeConfig().first() }.getOrNull() ?: return@withContext emptyList()
+        val key = runCatching { currentEpgIndexKey(config) }.getOrDefault("")
+        if (key.isBlank()) return@withContext emptyList()
+        val rows = runCatching { epgIndex.findProgramsByTitle(key, patterns, startMs, endMs) }.getOrElse {
+            if (it is kotlinx.coroutines.CancellationException) throw it
+            emptyList()
+        }
+        if (rows.isEmpty()) return@withContext emptyList()
+        val channels = runCatching { channelStore.getByIds(key, rows.mapTo(LinkedHashSet()) { it.first }) }
+            .getOrDefault(emptyList())
+            .associateBy { it.id }
+        rows.mapNotNull { (id, program) -> channels[id]?.let { it to program } }
+    }
+
     fun pagedChannelsByIds(ids: Collection<String>): List<IptvChannel> =
         runCatching { channelStore.getByIds(currentEpgIndexKey, ids) }.getOrDefault(emptyList())
 

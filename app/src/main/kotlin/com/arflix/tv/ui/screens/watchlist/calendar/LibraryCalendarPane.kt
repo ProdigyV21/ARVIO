@@ -72,9 +72,13 @@ internal fun LibraryCalendarRoute(
     modifier: Modifier = Modifier,
     onExitUp: () -> Unit = {},
     viewModel: ReleaseCalendarViewModel = hiltViewModel(),
-    onOpenRelease: ((CalendarRelease) -> Unit)? = null
+    onOpenRelease: ((CalendarRelease) -> Unit)? = null,
+    onOpenLiveTv: (() -> Unit)? = null,
+    tvViewModel: CalendarTvViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val tvAirings by tvViewModel.airings.collectAsStateWithLifecycle()
+    val remindedIds by tvViewModel.remindedIds.collectAsStateWithLifecycle()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(viewModel) { viewModel.onVisible() }
     DisposableEffect(lifecycle, viewModel) {
@@ -85,8 +89,24 @@ internal fun LibraryCalendarRoute(
         onDispose { lifecycle.removeObserver(observer) }
     }
     LibraryCalendarPane(state, viewModel::selectDate, viewModel::changeMonth,
-        viewModel::selectSource, viewModel::refresh, onOpenDetails, modifier, onExitUp, onOpenRelease)
+        viewModel::selectSource, viewModel::refresh, onOpenDetails, modifier, onExitUp, onOpenRelease,
+        tv = if (onOpenLiveTv == null) null else CalendarTvActions(
+            airings = tvAirings,
+            remindedIds = remindedIds,
+            lookup = tvViewModel::lookup,
+            toggleReminder = tvViewModel::toggleReminder,
+            watch = { release, airing -> tvViewModel.watch(release, airing); onOpenLiveTv() },
+        ))
 }
+
+/** Live TV guide showings for the calendar (issue #1207). Null hides the feature. */
+class CalendarTvActions(
+    val airings: Map<String, List<CalendarTvAiring>>,
+    val remindedIds: Set<String>,
+    val lookup: (List<CalendarRelease>) -> Unit,
+    val toggleReminder: (CalendarRelease, CalendarTvAiring) -> Unit,
+    val watch: (CalendarRelease, CalendarTvAiring) -> Unit,
+)
 
 /** A single, borderless month surface. Data and focus can be exercised without a network account. */
 @Composable
@@ -99,7 +119,8 @@ fun LibraryCalendarPane(
     onOpenDetails: (MediaType, Int) -> Unit,
     modifier: Modifier = Modifier,
     onExitUp: () -> Unit = {},
-    onOpenRelease: ((CalendarRelease) -> Unit)? = null
+    onOpenRelease: ((CalendarRelease) -> Unit)? = null,
+    tv: CalendarTvActions? = null,
 ) {
     val touch = LocalDeviceType.current.isTouchDevice()
     val language = LocalAppLanguage.current
@@ -124,6 +145,10 @@ fun LibraryCalendarPane(
     val currentMonth = rememberUpdatedState(state.month)
 
     LaunchedEffect(state.selectedDate, state.selectedSourceId) { releaseRail.scrollToItem(0) }
+    val selectedIds = selectedReleases.map { it.id }
+    LaunchedEffect(selectedIds, tv != null) { if (tv != null && selectedReleases.isNotEmpty()) tv.lookup(selectedReleases) }
+    var tvRelease by remember { mutableStateOf<CalendarRelease?>(null) }
+    val railHasTv = tv != null && selectedReleases.any { !tv.airings[it.id].isNullOrEmpty() }
     val openSelectedDay = rememberUpdatedState<() -> Unit> {
         if (selectedReleases.isEmpty()) {
             if (nextReleaseDate != null) emptyAction.requestFocus()
@@ -223,7 +248,8 @@ fun LibraryCalendarPane(
                 }
             }
             if (selectedReleases.isNotEmpty()) {
-                LazyRow(Modifier.fillMaxWidth().height(if (compact) 169.dp else 130.dp).testTag("calendar-release-rail"), state = releaseRail,
+                LazyRow(Modifier.fillMaxWidth().height((if (compact) 169.dp else 130.dp) + (if (railHasTv) (if (compact) 40.dp else 32.dp) else 0.dp))
+                    .testTag("calendar-release-rail"), state = releaseRail,
                     horizontalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(top = 2.dp, bottom = 2.dp)) {
                     itemsIndexed(selectedReleases, key = { _, item -> item.id }, contentType = { _, _ -> "LibraryCalendarPane.selectedReleases" }) { index, release ->
                         CalendarReleaseCard(release, state.timezone, locale, if (compact) 280.dp else (this@BoxWithConstraints.maxWidth / 3.28f),
@@ -232,7 +258,9 @@ fun LibraryCalendarPane(
                                     if (event.type == KeyEventType.KeyDown && event.key == Key.DirectionUp) {
                                         requesters[state.selectedDate]?.requestFocus(); true
                                     } else false
-                                }, onClick = { onOpenRelease?.invoke(release) ?: onOpenDetails(release.media.mediaType, release.media.id) })
+                                }, onClick = { onOpenRelease?.invoke(release) ?: onOpenDetails(release.media.mediaType, release.media.id) },
+                            airings = tv?.airings?.get(release.id).orEmpty(), remindedIds = tv?.remindedIds.orEmpty(),
+                            onTvClick = { tvRelease = release })
                     }
                 }
             } else {
@@ -264,6 +292,13 @@ fun LibraryCalendarPane(
                 .asPaddingValues().calculateBottomPadding()
             Spacer(Modifier.height(if (touch) 16.dp + maxOf(LocalBottomBarInset.current, navBarBottom) else 8.dp))
         }
+    }
+    val openTv = tvRelease
+    if (openTv != null && tv != null) {
+        CalendarTvDialog(openTv, tv.airings[openTv.id].orEmpty(), tv.remindedIds, locale,
+            onToggleReminder = { tv.toggleReminder(openTv, it) },
+            onWatch = { tvRelease = null; tv.watch(openTv, it) },
+            onDismiss = { tvRelease = null })
     }
     if (showSources) Dialog(
         onDismissRequest = { showSources = false },
@@ -547,6 +582,19 @@ private fun CalendarDay(date: LocalDate, month: YearMonth, releases: List<Calend
 
 @Composable
 private fun CalendarReleaseCard(release: CalendarRelease, timezone: ZoneId, locale: Locale, width: Dp,
+    compact: Boolean, modifier: Modifier, onClick: () -> Unit,
+    airings: List<CalendarTvAiring> = emptyList(), remindedIds: Set<String> = emptySet(), onTvClick: () -> Unit = {}) {
+    Column(Modifier.width(width)) {
+        CalendarReleaseCardBody(release, timezone, locale, width, compact, modifier, onClick)
+        if (airings.isNotEmpty()) {
+            CalendarOnTvPill(airings, remindedIds, timezone, locale, compact, onTvClick,
+                Modifier.padding(top = if (compact) 6.dp else 4.dp).testTag("calendar-on-tv-${release.id}"))
+        }
+    }
+}
+
+@Composable
+private fun CalendarReleaseCardBody(release: CalendarRelease, timezone: ZoneId, locale: Locale, width: Dp,
     compact: Boolean, modifier: Modifier, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     Column(modifier.width(width).testTag("calendar-release-${release.id}").onFocusChanged { focused = it.isFocused }

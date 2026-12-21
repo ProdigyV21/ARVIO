@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calendar_tv_on_tv">Op tv · %1$s</string>
+    <string name="calendar_tv_on_now">Nu op · %1$s</string>
+    <string name="calendar_tv_title">%1$s op tv</string>
+    <string name="calendar_tv_hint">Uit je Live TV-gids. Met een herinnering schakelt Live TV naar de zender zodra het begint.</string>
+    <string name="calendar_tv_remind">Herinner me</string>
+    <string name="calendar_tv_reminder_on">Herinnering aan</string>
+    <string name="calendar_tv_watch">Nu kijken</string>
+    <string name="calendar_tv_open_channel">Zender openen</string>
+    <string name="calendar_tv_this_episode">Deze aflevering</string>
+    <string name="calendar_tv_more_channels">+%1$d zenders</string>
+    <string name="calendar_tv_close">Sluiten</string>
+</resources>

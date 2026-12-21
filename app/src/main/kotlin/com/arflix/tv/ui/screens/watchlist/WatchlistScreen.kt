@@ -418,6 +418,7 @@ fun WatchlistScreen(
                     onRefresh = onCalendarRefresh, onOpenDetails = onNavigateToDetails, onOpenRelease = onCalendarOpenRelease,
                     modifier = Modifier.weight(1f).then(sectionMotion), onExitUp = { calendarTab.requestFocus() })
                 else LibraryCalendarRoute(onOpenDetails = onNavigateToDetails, onOpenRelease = onCalendarOpenRelease,
+                    onOpenLiveTv = onNavigateToTv,
                     modifier = Modifier.weight(1f).then(sectionMotion), onExitUp = { calendarTab.requestFocus() },
                     viewModel = calendarViewModel ?: hiltViewModel())
             } else {
