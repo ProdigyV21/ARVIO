@@ -15,7 +15,7 @@ import java.util.concurrent.FutureTask
  * its parallel range requests) don't download twice.
  */
 class SegmentFetcher(
-    private val pool: NntpPool,
+    private val pool: NntpArticleSource,
     private val executor: ExecutorService,
     private val cacheBudgetBytes: Long = 48L * 1024 * 1024
 ) {
@@ -243,7 +243,7 @@ class PreparedMedia(val fileName: String, val source: RandomAccessSource) {
  */
 class UsenetMediaPreparer(
     private val fetcher: SegmentFetcher,
-    private val pool: NntpPool,
+    private val pool: NntpArticleSource,
     private val readAhead: Int = 8
 ) {
     /**
@@ -395,7 +395,7 @@ class UsenetMediaPreparer(
         var missing = 0
         futures.forEach { f -> if (runCatching { f.get() }.getOrDefault(true) == false) missing++ }
         if (missing > 0) {
-            throw UsenetUnsupportedException("$missing of ${ids.size} checked articles are gone from your provider")
+            throw UsenetUnsupportedException("$missing of ${ids.size} checked articles are gone from your provider${if (pool is NntpProviderGroup && pool.pools.size > 1) "s" else ""}")
         }
         media.source.prefetch(0)
     }

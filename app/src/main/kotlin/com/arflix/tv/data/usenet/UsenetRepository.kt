@@ -45,10 +45,19 @@ import javax.inject.Singleton
 /** Everything the user set up for Usenet. Device-local: it holds a password and API keys. */
 data class UsenetSettings(
     val enabled: Boolean = true,
+    /** Single provider from before multi-provider support; read through [providers]. */
     val server: UsenetServerConfig? = null,
-    val indexers: List<NewznabIndexer> = emptyList()
+    val indexers: List<NewznabIndexer> = emptyList(),
+    /** Providers in priority order; backups (block accounts) are only asked for missing articles. */
+    val servers: List<UsenetServerConfig> = emptyList(),
+    val quality: UsenetQualityFilter = UsenetQualityFilter()
 ) {
-    val isReady: Boolean get() = enabled && server?.isComplete == true && indexers.any { it.enabled && it.url.isNotBlank() }
+    val providers: List<UsenetServerConfig> get() = servers.ifEmpty { listOfNotNull(server) }
+    val activeProviders: List<UsenetServerConfig> get() = providers.filter { it.isComplete }
+    val isReady: Boolean get() = enabled && activeProviders.isNotEmpty() && indexers.any { it.enabled && it.url.isNotBlank() }
+
+    /** The same settings with [list] as the providers, in the current format. */
+    fun withProviders(list: List<UsenetServerConfig>): UsenetSettings = copy(server = null, servers = list)
 }
 
 private val Context.usenetDataStore: DataStore<Preferences> by preferencesDataStore(name = "usenet_prefs")
@@ -110,7 +119,14 @@ class UsenetRepository @Inject constructor(
 
     private fun decode(json: String?): UsenetSettings =
         json?.let { runCatching { gson.fromJson(it, UsenetSettings::class.java) }.getOrNull() }
-            ?.let { s -> s.copy(indexers = s.indexers.orEmpty().filterNotNull()) } // Gson may leave nulls
+            ?.let { s ->
+                // Gson may leave nulls for lists and objects missing from older saved settings.
+                s.copy(
+                    indexers = s.indexers.orEmpty().filterNotNull(),
+                    servers = (s.servers ?: emptyList()).filterNotNull(),
+                    quality = s.quality ?: UsenetQualityFilter()
+                )
+            }
             ?: UsenetSettings()
 
     suspend fun currentSettings(): UsenetSettings = decode(context.usenetDataStore.data.first()[SETTINGS_KEY])
@@ -118,7 +134,7 @@ class UsenetRepository @Inject constructor(
     suspend fun saveSettings(settings: UsenetSettings) {
         context.usenetDataStore.edit { it[SETTINGS_KEY] = gson.toJson(settings) }
         synchronized(engineLock) {
-            if (engine?.config != settings.server) closeEngine()
+            if (engine?.configs != settings.activeProviders) closeEngine()
         }
         server?.reset()
     }
@@ -154,21 +170,19 @@ class UsenetRepository @Inject constructor(
                 }
             }.orEmpty()
         }
-        return results
-            .distinctBy { it.title.lowercase(Locale.US) + "|" + (it.sizeBytes / (1024 * 1024)) }
-            .sortedWith(
-                compareByDescending<NewznabResult> { qualityRank(UsenetReleaseMatch.quality(it.title)) }
-                    .thenByDescending { it.sizeBytes }
-            )
+        val filter = s.quality
+        val unique = results.distinctBy { it.title.lowercase(Locale.US) + "|" + (it.sizeBytes / (1024 * 1024)) }
+        val kept = unique.filter { filter.accepts(it.title, it.sizeBytes) }
+        if (kept.size < unique.size) Log.i(TAG, "Quality settings hid ${unique.size - kept.size} of ${unique.size} results")
+        return filter.sorted(kept, { it.title }, { it.sizeBytes })
             .take(MAX_RESULTS)
             .map { toStreamSource(it) }
     }
 
-    private fun qualityRank(q: String) = when (q) { "4K" -> 4; "1080p" -> 3; "720p" -> 2; "480p" -> 1; else -> 0 }
-
     private fun toStreamSource(r: NewznabResult): StreamSource {
         val token = register(r)
         val quality = UsenetReleaseMatch.quality(r.title).ifBlank { "Unknown" }
+        val releaseSource = UsenetReleaseMatch.source(r.title)
         return StreamSource(
             source = r.title,
             addonName = "$ADDON_NAME · ${r.indexerName}",
@@ -185,6 +199,7 @@ class UsenetRepository @Inject constructor(
             ),
             description = listOfNotNull(
                 r.indexerName,
+                releaseSource.ifBlank { null },
                 r.grabs?.let { "$it grabs" }
             ).joinToString(" · "),
             addonTitle = r.title
@@ -221,9 +236,12 @@ class UsenetRepository @Inject constructor(
 
     // ---- streaming engine -------------------------------------------------------------------
 
-    private class Engine(val config: UsenetServerConfig) {
-        val pool = NntpPool(config)
-        val executor: ExecutorService = Executors.newFixedThreadPool(config.connections.coerceIn(1, 50), daemonFactory("usenet-fetch"))
+    private class Engine(val configs: List<UsenetServerConfig>) {
+        val pool = NntpProviderGroup(configs.map { NntpPool(it) })
+        /** Connections of the main providers: they serve nearly every article. */
+        val mainConnections = pool.pools.filterNot { it.config.backup }.sumOf { it.config.connections }
+            .takeIf { it > 0 } ?: pool.pools.first().config.connections
+        val executor: ExecutorService = Executors.newFixedThreadPool(mainConnections.coerceIn(1, 50), daemonFactory("usenet-fetch"))
         val fetcher = SegmentFetcher(
             pool, executor,
             cacheBudgetBytes = minOf(64L * 1024 * 1024, Runtime.getRuntime().maxMemory() / 6)
@@ -246,10 +264,10 @@ class UsenetRepository @Inject constructor(
         engine = null
     }
 
-    private fun engineFor(config: UsenetServerConfig): Engine = synchronized(engineLock) {
-        engine?.takeIf { it.config == config } ?: run {
+    private fun engineFor(configs: List<UsenetServerConfig>): Engine = synchronized(engineLock) {
+        engine?.takeIf { it.configs == configs } ?: run {
             closeEngine()
-            Engine(config).also { engine = it }
+            Engine(configs).also { engine = it }
         }
     }
 
@@ -279,11 +297,11 @@ class UsenetRepository @Inject constructor(
     private fun prepare(token: String): PreparedMedia {
         val ref = lookup(token) ?: throw IOException("This Usenet source has expired; search again")
         val settings = kotlinx.coroutines.runBlocking { currentSettings() }
-        val config = settings.server?.takeIf { it.isComplete } ?: throw IOException("No Usenet provider set up")
+        val configs = settings.activeProviders.ifEmpty { throw IOException("No Usenet provider set up") }
         val nzb = synchronized(nzbCache) { nzbCache[token] } ?: downloadNzb(ref.nzbUrl).also { synchronized(nzbCache) { nzbCache[token] = it } }
-        val e = engineFor(config)
+        val e = engineFor(configs)
         val started = System.currentTimeMillis()
-        val media = UsenetMediaPreparer(e.fetcher, e.pool, readAhead = (config.connections * 2).coerceIn(4, 40)).prepare(nzb)
+        val media = UsenetMediaPreparer(e.fetcher, e.pool, readAhead = (e.mainConnections * 2).coerceIn(4, 40)).prepare(nzb)
         Log.i(TAG, "Prepared '${ref.title}' -> ${media.fileName} (${media.source.size} bytes) in ${System.currentTimeMillis() - started} ms")
         return media
     }

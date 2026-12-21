@@ -17,16 +17,27 @@ import javax.net.ssl.SSLPeerUnverifiedException
 import javax.net.ssl.SSLSocket
 import javax.net.ssl.SSLSocketFactory
 
-/** A Usenet provider (news server) account. */
+/**
+ * A Usenet provider (news server) account. [backup] marks a block/fill account: it is only asked
+ * for articles the other providers are missing, so it doesn't eat into a block account's data.
+ */
 data class UsenetServerConfig(
-    val host: String,
+    val host: String = "",
     val port: Int = 563,
     val ssl: Boolean = true,
     val username: String = "",
     val password: String = "",
-    val connections: Int = 8
+    val connections: Int = 8,
+    val backup: Boolean = false
 ) {
     val isComplete: Boolean get() = host.isNotBlank() && port in 1..65535
+}
+
+/** Where article bodies come from: one provider ([NntpPool]) or several ([NntpProviderGroup]). */
+interface NntpArticleSource : Closeable {
+    /** The article body; throws [NntpArticleMissingException] when no provider has it. */
+    fun body(messageId: String): ByteArray
+    fun stat(messageId: String): Boolean
 }
 
 open class NntpException(val code: Int, message: String) : IOException(message)
@@ -215,7 +226,7 @@ class NntpConnection(
 class NntpPool(
     val config: UsenetServerConfig,
     private val factory: () -> NntpConnection = { NntpConnection(config) }
-) : Closeable {
+) : NntpArticleSource {
     private val size = config.connections.coerceIn(1, 50)
     private val permits = Semaphore(size, true)
     private val idle = ArrayBlockingQueue<NntpConnection>(size)
@@ -243,9 +254,9 @@ class NntpPool(
     }
 
     /** Fetches one article body, retrying once on a fresh connection after a network error. */
-    fun body(messageId: String): ByteArray = retrying { it.body(messageId) }
+    override fun body(messageId: String): ByteArray = retrying { it.body(messageId) }
 
-    fun stat(messageId: String): Boolean = retrying { it.stat(messageId) }
+    override fun stat(messageId: String): Boolean = retrying { it.stat(messageId) }
 
     private fun <T> retrying(block: (NntpConnection) -> T): T {
         var last: IOException? = null
@@ -270,5 +281,60 @@ class NntpPool(
             val c = idle.poll() ?: break
             Thread { c.quit() }.start()
         }
+    }
+}
+
+/**
+ * Several providers used as one: each article is asked of the providers in order (main providers
+ * first, then backup/block accounts) until one has it. A provider that fails with a connection or
+ * login error is skipped for [downForMs] so a dead server doesn't slow every article down.
+ */
+class NntpProviderGroup(
+    pools: List<NntpPool>,
+    private val downForMs: Long = 60_000L,
+    private val clock: () -> Long = System::currentTimeMillis
+) : NntpArticleSource {
+    /** Main providers in the user's order, then the backups in theirs. */
+    val pools: List<NntpPool> = pools.filterNot { it.config.backup } + pools.filter { it.config.backup }
+    private val downUntil = LongArray(this.pools.size)
+
+    init {
+        require(this.pools.isNotEmpty()) { "No Usenet provider" }
+    }
+
+    override fun body(messageId: String): ByteArray = firstWith(messageId) { it.body(messageId) }
+
+    override fun stat(messageId: String): Boolean = try {
+        firstWith(messageId) { pool -> if (pool.stat(messageId)) true else throw NntpArticleMissingException(messageId) }
+    } catch (e: NntpArticleMissingException) {
+        false
+    }
+
+    private fun <T> firstWith(messageId: String, block: (NntpPool) -> T): T {
+        var error: IOException? = null
+        var tried = 0
+        val now = clock()
+        for (pass in 0..1) {
+            pools.forEachIndexed { i, pool ->
+                // Skip providers that just failed; only when every provider is down, try them anyway.
+                val down = synchronized(downUntil) { downUntil[i] > now }
+                if (down != (pass == 1)) return@forEachIndexed
+                tried++
+                try {
+                    return block(pool)
+                } catch (e: NntpArticleMissingException) {
+                    // Try the next provider.
+                } catch (e: IOException) {
+                    synchronized(downUntil) { downUntil[i] = clock() + downForMs }
+                    error = e
+                }
+            }
+            if (tried > 0) break
+        }
+        throw error ?: NntpArticleMissingException(messageId)
+    }
+
+    override fun close() {
+        pools.forEach { it.close() }
     }
 }
