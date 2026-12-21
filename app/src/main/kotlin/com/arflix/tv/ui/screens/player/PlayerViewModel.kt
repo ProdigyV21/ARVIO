@@ -1364,10 +1364,14 @@ class PlayerViewModel @Inject constructor(
                     _uiState.value = _uiState.value.copy(streamLoadPhase = PlayerMessage.Res(R.string.player_phase_preparing_stream))
                 }
                 val resolvedProvidedStream = preResolvedHubStream ?: providedStream?.let { stream ->
-                    runCatching { streamRepository.resolveStreamForPlayback(stream) }.getOrNull() ?: stream
+                    runCatching { streamRepository.resolveStreamForPlayback(stream) }.getOrNull()
+                        // An unresolved YouTube video is only an arvio-youtube:// marker, which the
+                        // player cannot open: it sat on a black screen with no error (#1216).
+                        ?: stream.takeUnless { YouTubeCollection.isStreamMarker(it.url) }
                 }
                 val resolvedProvidedUrl = resolvedProvidedStream?.url
-                    ?: if (isMagnet) null else effectiveProvidedStreamUrl
+                    ?: if (isMagnet || YouTubeCollection.isStreamMarker(effectiveProvidedStreamUrl)) null
+                    else effectiveProvidedStreamUrl
                 playbackDiag(
                     "providedStream resolved=${streamDiag(resolvedProvidedStream)} " +
                         "host=${hostFromUrl(resolvedProvidedUrl)}"
@@ -3574,6 +3578,8 @@ class PlayerViewModel @Inject constructor(
             val selection = when {
                 directResolvedStream != null -> ReachableStreamSelection(stream, directResolvedStream)
                 isHubCloudPageUrl(stream.url.orEmpty()) -> findFirstResolvableAlternative(stream)
+                // The marker of an unresolved YouTube video cannot play (#1216).
+                YouTubeCollection.isStreamMarker(stream.url) -> null
                 else -> ReachableStreamSelection(stream, stream)
             }
             if (selection == null) {
