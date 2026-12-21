@@ -132,6 +132,10 @@ data class DetailsUiState(
     val telegramSearchRow: TelegramSearchRow = TelegramSearchRow.HIDDEN,
     /** The "Search YouTube" source row (Settings > Sources > YouTube). */
     val youTubeSourceRow: YouTubeSourceRow = YouTubeSourceRow.HIDDEN,
+    /** The "Search your IPTV playlist" source row (#1218): an Xtream playlist can be searched by hand. */
+    val iptvVodSearchRow: Boolean = false,
+    /** The open manual playlist search, or null. */
+    val iptvVodSearch: IptvVodSearchUiState? = null,
     val hasStreamingAddons: Boolean = true,
     val addonOrderedIds: List<String> = emptyList(),
     val isInWatchlist: Boolean = false,
@@ -278,6 +282,17 @@ enum class TelegramSearchRow { HIDDEN, IDLE, SEARCHING, NONE }
  * viewer presses it, and only its videos of 5 minutes or more are listed (see YouTubeSource).
  */
 enum class YouTubeSourceRow { HIDDEN, IDLE, SEARCHING, NONE, FAILED }
+
+/** Manual search in the Xtream playlist's VOD (#1218): typing a title, then picking an entry. */
+data class IptvVodSearchUiState(
+    val query: String,
+    val editing: Boolean,
+    val isSeries: Boolean,
+    val isSearching: Boolean = false,
+    val searched: Boolean = false,
+    val hits: List<com.arflix.tv.data.repository.IptvVodSearchHit> = emptyList(),
+    val isLinking: Boolean = false
+)
 
 private fun Addon.isVodStreamingAddon(): Boolean =
     isEnabled &&
@@ -2390,6 +2405,107 @@ class DetailsViewModel @Inject constructor(
         }
     }
 
+    private var iptvVodSearchJob: Job? = null
+
+    /** The user selected "Search your IPTV playlist": opens the title input, prefilled. */
+    fun openIptvVodSearch() {
+        val item = _uiState.value.item ?: return
+        _uiState.value = _uiState.value.copy(
+            iptvVodSearch = IptvVodSearchUiState(
+                query = item.title,
+                editing = true,
+                isSeries = currentMediaType != MediaType.MOVIE
+            )
+        )
+    }
+
+    fun editIptvVodSearch() {
+        val search = _uiState.value.iptvVodSearch ?: return
+        iptvVodSearchJob?.cancel()
+        _uiState.value = _uiState.value.copy(iptvVodSearch = search.copy(editing = true, isSearching = false))
+    }
+
+    fun dismissIptvVodSearch() {
+        iptvVodSearchJob?.cancel()
+        _uiState.value = _uiState.value.copy(iptvVodSearch = null)
+    }
+
+    fun submitIptvVodSearch(query: String) {
+        val search = _uiState.value.iptvVodSearch ?: return
+        val trimmed = query.trim()
+        if (trimmed.isBlank()) {
+            dismissIptvVodSearch()
+            return
+        }
+        iptvVodSearchJob?.cancel()
+        _uiState.value = _uiState.value.copy(
+            iptvVodSearch = search.copy(
+                query = trimmed,
+                editing = false,
+                isSearching = true,
+                searched = false,
+                hits = emptyList()
+            )
+        )
+        iptvVodSearchJob = viewModelScope.launch {
+            val hits = try {
+                streamRepository.searchIptvVod(trimmed, search.isSeries)
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                Log.w(TAG, "[IPTV-VOD] manual search failed: ${e.message}")
+                emptyList()
+            }
+            val current = _uiState.value.iptvVodSearch ?: return@launch
+            _uiState.value = _uiState.value.copy(
+                iptvVodSearch = current.copy(isSearching = false, searched = true, hits = hits)
+            )
+        }
+    }
+
+    /** The user picked an entry: remember it for this title and offer it in the source list at once. */
+    fun linkIptvVodHit(hit: com.arflix.tv.data.repository.IptvVodSearchHit) {
+        val search = _uiState.value.iptvVodSearch ?: return
+        if (search.isLinking) return
+        val requestId = loadStreamsRequestId
+        val identity = _uiState.value.streamsEpisodeIdentity
+        val season = if (hit.isSeries) identity?.tmdbSeason ?: 1 else null
+        val episode = if (hit.isSeries) identity?.tmdbEpisode ?: 1 else null
+        _uiState.value = _uiState.value.copy(iptvVodSearch = search.copy(isLinking = true))
+        iptvVodSearchJob?.cancel()
+        iptvVodSearchJob = viewModelScope.launch {
+            val (saved, sources) = try {
+                streamRepository.linkIptvVod(
+                    hit = hit,
+                    tmdbId = currentMediaId.takeIf { it > 0 },
+                    imdbId = _uiState.value.imdbId,
+                    season = season,
+                    episode = episode
+                )
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                Log.w(TAG, "[IPTV-VOD] manual link failed: ${e.message}")
+                false to emptyList()
+            }
+            val playable = sources.filter { !it.url.isNullOrBlank() }
+            if (requestId == loadStreamsRequestId && playable.isNotEmpty()) {
+                val manualKeys = playable.map(::providerScopedStreamIdentity).toSet()
+                _uiState.value = _uiState.value.copy(
+                    streams = playable + _uiState.value.streams.filterNot {
+                        providerScopedStreamIdentity(it) in manualKeys
+                    }
+                )
+            }
+            _uiState.value = _uiState.value.copy(iptvVodSearch = null)
+            val message = when {
+                playable.isEmpty() && hit.isSeries ->
+                    context.getString(R.string.iptv_vod_search_episode_missing, season ?: 1, episode ?: 1)
+                !saved -> context.getString(R.string.iptv_vod_search_not_saved)
+                else -> context.getString(R.string.iptv_vod_search_linked)
+            }
+            showToast(message, if (playable.isEmpty()) ToastType.ERROR else ToastType.SUCCESS)
+        }
+    }
+
     fun loadStreams(imdbId: String?, identity: EpisodeIdentity? = null) {
         if (!canStartPlayback()) return
         val requestId = ++loadStreamsRequestId
@@ -2414,10 +2530,13 @@ class DetailsViewModel @Inject constructor(
             streamSearchStartTime = System.currentTimeMillis(),
             pluginScrapersLoading = false,
             telegramSearchRow = TelegramSearchRow.HIDDEN,
-            youTubeSourceRow = YouTubeSourceRow.HIDDEN
+            youTubeSourceRow = YouTubeSourceRow.HIDDEN,
+            iptvVodSearchRow = false,
+            iptvVodSearch = null
         )
         telegramSearchRequest = null
         youTubeSourceRequest = null
+        iptvVodSearchJob?.cancel()
         val requestMediaType = currentMediaType
         val requestMediaId = currentMediaId
 
@@ -2541,7 +2660,12 @@ class DetailsViewModel @Inject constructor(
                 // on, though - switched off, ARVIO does not search there at all.
                 val vodEnabled = !isYouTubeVideo && streamIntegrationRepository.isIntegrationEnabled(StreamIntegrationType.IPTV_VOD)
                 val hasIptvVodProviders = vodEnabled && streamRepository.hasIptvVodProviders()
+                val canSearchIptvVod = hasIptvVodProviders &&
+                    streamRepository.hasIptvManualVodSearch(isSeries = requestMediaType != MediaType.MOVIE)
                 if (!isCurrentRequest()) return@launch
+                if (canSearchIptvVod) {
+                    _uiState.value = _uiState.value.copy(iptvVodSearchRow = true)
+                }
                 if (hasHomeServerConnections) {
                     homeServerAppendJob = viewModelScope.launch {
                         try {
