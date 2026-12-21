@@ -7396,6 +7396,12 @@ class IptvRepository @Inject constructor(
         }.filter { it.itemId > 0 }
     }
 
+    /** The second line of a manually linked source: its playlist, then "Linked by you". */
+    private fun manualProviderLabel(providerName: String): String {
+        val label = manualVodLinkLabel()
+        return if (providerName.isBlank()) label else "${providerName.trim()} \u00b7 $label"
+    }
+
     private fun manualVodLinkLabel(): String =
         runCatching { context.getString(R.string.iptv_vod_manual_link_label) }.getOrDefault("Linked by you")
 
@@ -7418,7 +7424,7 @@ class IptvRepository @Inject constructor(
                 size = "",
                 url = "${creds.baseUrl}/movie/${creds.username}/${creds.password}/${link.itemId}.$ext",
                 description = label
-            ).withIptvProvider(provider.name).copy(iptvSourceId = provider.sourceId)
+            ).withIptvProvider(manualProviderLabel(provider.name)).copy(iptvSourceId = provider.sourceId)
         }
     }
 
@@ -7447,7 +7453,7 @@ class IptvRepository @Inject constructor(
         val provider = xtreamProvidersForSeriesImport(config).firstOrNull { it.sourceId == hit.sourceId }
             ?: return@withContext emptyList()
         linkedSeriesEpisodeSources(provider, listOf(link), season, episode, allowNetwork = true)
-            .map { it.withIptvProvider(provider.name).copy(iptvSourceId = provider.sourceId) }
+            .map { it.withIptvProvider(manualProviderLabel(provider.name)).copy(iptvSourceId = provider.sourceId) }
     }
 
     private suspend fun linkedSeriesEpisodeSources(
@@ -8623,7 +8629,7 @@ class IptvRepository @Inject constructor(
                     if (error is kotlinx.coroutines.CancellationException) throw error
                     System.err.println("[VOD] manual series link failed for ${provider.name}: $error")
                 }.getOrDefault(emptyList())
-                    .map { it.withIptvProvider(provider.name).copy(iptvSourceId = provider.sourceId) }
+                    .map { it.withIptvProvider(manualProviderLabel(provider.name)).copy(iptvSourceId = provider.sourceId) }
             }
             if (manualSources.isNotEmpty()) onSources(manualSources)
             val xtreamSources = xtreamProviders
