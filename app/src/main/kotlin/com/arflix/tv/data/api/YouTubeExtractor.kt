@@ -45,7 +45,9 @@ private data class YouTubeClient(
     val version: String,
     val userAgent: String,
     val context: Map<String, Any>,
-    val priority: Int
+    val priority: Int,
+    /** False when this client's combined (muxed) streams answer 403 without a PO token. */
+    val muxedPlayable: Boolean = true
 )
 
 private data class WatchConfig(
@@ -158,24 +160,27 @@ private val CLIENTS = listOf(
         priority = 0
     ),
     YouTubeClient(
+        // 1.56.21 now gets "Sign in to confirm you're not a bot" for most videos (Dec 2026).
         key = "android_vr",
         id = "28",
-        version = "1.56.21",
-        userAgent = "com.google.android.apps.youtube.vr.oculus/1.56.21 " +
-            "(Linux; U; Android 12; en_US; Quest 3; Build/SQ3A.220605.009.A1) gzip",
+        version = "1.65.10",
+        userAgent = "com.google.android.apps.youtube.vr.oculus/1.65.10 " +
+            "(Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip",
         context = mapOf(
             "clientName" to "ANDROID_VR",
-            "clientVersion" to "1.56.21",
+            "clientVersion" to "1.65.10",
             "deviceMake" to "Oculus",
             "deviceModel" to "Quest 3",
             "osName" to "Android",
-            "osVersion" to "12",
+            "osVersion" to "12L",
             "platform" to "MOBILE",
             "androidSdkVersion" to 32,
             "hl" to "en",
             "gl" to "US"
         ),
-        priority = 0
+        priority = 0,
+        // Its separate tracks play, but its combined 360p stream (itag 18) answers 403.
+        muxedPlayable = false
     ),
     YouTubeClient(
         key = "android",
@@ -303,6 +308,11 @@ class InAppYouTubeExtractor @Inject constructor() {
             }
 
             clientJobs.awaitAll().filterNotNull().forEach { (client, playerResponse) ->
+                val playability = playerResponse.mapValue("playabilityStatus")
+                val status = playability?.stringValue("status")
+                if (status != null && status != "OK") {
+                    Log.w(TAG, "[$videoId] ${client.key}: $status ${playability.stringValue("reason").orEmpty().take(80)}")
+                }
                 val streamingData = playerResponse.mapValue("streamingData") ?: return@forEach
                 val hlsManifestUrl = streamingData.stringValue("hlsManifestUrl")
                 if (!hlsManifestUrl.isNullOrBlank()) {
@@ -310,6 +320,7 @@ class InAppYouTubeExtractor @Inject constructor() {
                 }
 
                 for (format in streamingData.listMapValue("formats")) {
+                    if (!client.muxedPlayable) break
                     val url = format.stringValue("url") ?: continue
                     val mimeType = format.stringValue("mimeType").orEmpty()
                     if (!mimeType.contains("video/") && mimeType.isNotBlank()) continue
@@ -359,11 +370,13 @@ class InAppYouTubeExtractor @Inject constructor() {
             }
         }
 
-        // If hardcoded key was rejected and we got nothing, scrape a fresh key and retry once
+        // Nothing playable: retry once with a fresh session. A rejected key needs a key scraped
+        // from the watch page; otherwise a new logged-out visitor id usually clears YouTube's
+        // "confirm you're not a bot" answer, which is tied to the visitor id it was given.
         val noStreams = manifestUrls.isEmpty() && progressive.isEmpty() && adaptiveVideo.isEmpty()
-        if (noStreams && keyRejected && allowKeyRefresh) {
-            Log.w(TAG, "[$videoId] hardcoded key rejected with no streams — retrying with scraped key")
-            refreshWatchConfigFromPage(videoId)
+        if (noStreams && allowKeyRefresh) {
+            Log.w(TAG, "[$videoId] no streams (keyRejected=$keyRejected), retrying with a fresh session")
+            if (keyRejected) refreshWatchConfigFromPage(videoId) else forgetWatchConfig()
             return extractPlaybackSourceInternal(videoId, allowKeyRefresh = false)
         }
 
@@ -490,6 +503,13 @@ class InAppYouTubeExtractor @Inject constructor() {
             cachedWatchConfig = config
             watchConfigFetchedAt = now
             config
+        }
+    }
+
+    private suspend fun forgetWatchConfig() {
+        watchConfigMutex.withLock {
+            cachedWatchConfig = null
+            watchConfigFetchedAt = 0L
         }
     }
 
