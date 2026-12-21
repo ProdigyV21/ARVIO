@@ -2376,4 +2376,15 @@
     <string name="custom_poster_template_help">Poster URL template. Placeholders: {type} (movie/series), {shape} (poster/landscape), {id} or {tmdb} (TMDB id), {imdb} (IMDb id), {tmdbtype} (movie/tv). TMDB artwork is used when a poster is missing. Leave blank to turn off.</string>
     <string name="custom_poster_template_invalid">Enter an http(s) URL that contains {id}, {tmdb} or {imdb}.</string>
     <string name="custom_poster_template_off">Off</string>
+
+    <!-- Offline viewing (sideload builds only; the strings the shared Details/Player code uses) -->
+    <string name="download">Download</string>
+    <string name="downloads">Downloads</string>
+    <string name="downloads_select_source_title">Download</string>
+    <string name="downloads_select_source_subtitle">Choose a source to save for offline viewing</string>
+    <string name="downloads_toast_started">Saving %1$s for offline viewing</string>
+    <string name="downloads_toast_not_downloadable">This source can\'t be saved for offline viewing. Pick one that is a single video file (MP4 or MKV).</string>
+    <string name="downloads_toast_pick_episode">Pick an episode first, then choose Download.</string>
+    <string name="downloads_button_episode">Download S%1$dE%2$d</string>
+    <string name="downloads_error_missing">This download is missing or was deleted. Download it again.</string>
 </resources>

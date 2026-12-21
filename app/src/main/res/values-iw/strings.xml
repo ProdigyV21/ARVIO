@@ -2323,4 +2323,14 @@
     <string name="home_billboard_watch">צפה</string>
     <string name="addon_public_guide">מדריך לערוצי תוספים</string>
     <string name="addon_public_guide_desc">ממלא את מדריך הטלוויזיה של ערוצי תוספים שאין להם מדריך, ממדריך ציבורי חינמי של המדינה שלהם. המדריכים שלך תמיד קודמים.</string>
+    <!-- Offline viewing (sideload builds only) -->
+    <string name="download">הורדה</string>
+    <string name="downloads">הורדות</string>
+    <string name="downloads_select_source_title">הורדה</string>
+    <string name="downloads_select_source_subtitle">בחירת מקור לשמירה לצפייה ללא חיבור</string>
+    <string name="downloads_toast_started">שומר את %1$s לצפייה ללא חיבור</string>
+    <string name="downloads_toast_not_downloadable">אי אפשר לשמור את המקור הזה לצפייה ללא חיבור. יש לבחור מקור שהוא קובץ וידאו יחיד (MP4 או MKV).</string>
+    <string name="downloads_toast_pick_episode">יש לבחור פרק ואז ללחוץ על הורדה.</string>
+    <string name="downloads_button_episode">הורדת S%1$dE%2$d</string>
+    <string name="downloads_error_missing">ההורדה חסרה או נמחקה. יש להוריד אותה שוב.</string>
 </resources>
