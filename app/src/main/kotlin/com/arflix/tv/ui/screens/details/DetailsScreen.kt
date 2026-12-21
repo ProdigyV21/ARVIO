@@ -201,6 +201,9 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.input.key.onKeyEvent
 import com.arflix.tv.ui.components.ListPickerMenu
+import com.arflix.tv.ui.components.IptvVodSearchMenu
+import com.arflix.tv.ui.components.TextInputModal
+import com.arflix.tv.data.model.IptvVodSourceIds
 import com.arflix.tv.ui.components.Toast
 import com.arflix.tv.ui.components.topBarFocusedItem
 import com.arflix.tv.ui.components.topBarMaxIndex
@@ -1138,16 +1141,24 @@ fun DetailsScreen(
             YouTubeSourceRow.NONE -> stringResource(R.string.youtube_source_row_none)
             YouTubeSourceRow.FAILED -> stringResource(R.string.youtube_source_row_failed)
         }
+        // "Search your IPTV playlist" (#1218): fixes a title the automatic match missed.
+        val iptvVodSearchRowLabel = if (uiState.iptvVodSearchRow) {
+            stringResource(R.string.iptv_vod_search_row).touchTapWording(LocalDeviceType.current.isTouchDevice())
+        } else null
         // Addon messages (AIOStreams "[❌] Comet …") are display-only rows like the Telegram row.
-        val selectorStreams = remember(uiState.streams, uiState.addonNotices, telegramRowLabel, youTubeRowLabel) {
+        val selectorStreams = remember(uiState.streams, uiState.addonNotices, telegramRowLabel, youTubeRowLabel, iptvVodSearchRowLabel) {
             val withNotices = uiState.streams + uiState.addonNotices.mapIndexed(::addonNoticeRow)
             val withTelegram = if (telegramRowLabel == null) withNotices
             else withNotices + TELEGRAM_SEARCH_ROW.copy(source = telegramRowLabel)
-            if (youTubeRowLabel == null) withTelegram
+            val withYouTube = if (youTubeRowLabel == null) withTelegram
             else withTelegram + YOUTUBE_SEARCH_ROW.copy(source = youTubeRowLabel)
+            if (iptvVodSearchRowLabel == null) withYouTube
+            else withYouTube + IPTV_VOD_SEARCH_ROW.copy(source = iptvVodSearchRowLabel)
         }
         StreamSelector(
-            isVisible = showStreamSelector,
+            // Hidden while the playlist search is open, so that search owns the remote; reopening
+            // puts focus back on the list, where a linked entry now shows.
+            isVisible = showStreamSelector && uiState.iptvVodSearch == null,
             streams = selectorStreams,
             selectedStream = null,
             recentSource = uiState.recentSource,
@@ -1162,7 +1173,8 @@ fun DetailsScreen(
             preferredAudioLanguage = uiState.preferredAudioLanguage,
             mediaTitle = uiState.item?.title.orEmpty(),
             onFocusedStream = { stream ->
-                if (!isTelegramSearchRow(stream) && !isYouTubeSearchRow(stream) && !isAddonNoticeRow(stream)) {
+                if (!isTelegramSearchRow(stream) && !isYouTubeSearchRow(stream) && !isAddonNoticeRow(stream) &&
+                    !isIptvVodSearchRow(stream)) {
                     viewModel.prewarmStreamsAround(stream, uiState.streams)
                 }
             },
@@ -1175,6 +1187,10 @@ fun DetailsScreen(
                 }
                 if (isYouTubeSearchRow(stream)) {
                     viewModel.searchYouTubeSourceNow()
+                    return@StreamSelector
+                }
+                if (isIptvVodSearchRow(stream)) {
+                    viewModel.openIptvVodSearch()
                     return@StreamSelector
                 }
                 if (isAddonNoticeRow(stream)) {
@@ -1282,6 +1298,30 @@ fun DetailsScreen(
                 showSeasonContextMenu = false
             }
         )
+
+        uiState.iptvVodSearch?.let { search ->
+            if (search.editing) {
+                TextInputModal(
+                    isVisible = true,
+                    title = stringResource(R.string.iptv_vod_search_title),
+                    hint = stringResource(R.string.iptv_vod_search_hint),
+                    initialValue = search.query,
+                    onConfirm = viewModel::submitIptvVodSearch,
+                    onCancel = viewModel::dismissIptvVodSearch
+                )
+            } else {
+                IptvVodSearchMenu(
+                    query = search.query,
+                    isSearching = search.isSearching,
+                    searched = search.searched,
+                    isLinking = search.isLinking,
+                    hits = search.hits,
+                    onSearchAgain = viewModel::editIptvVodSearch,
+                    onPick = viewModel::linkIptvVodHit,
+                    onDismiss = viewModel::dismissIptvVodSearch
+                )
+            }
+        }
 
         listPicker?.let { picker ->
             ListPickerMenu(
@@ -4980,6 +5020,18 @@ private val YOUTUBE_SEARCH_ROW = StreamSource(
 )
 
 private fun isYouTubeSearchRow(stream: StreamSource): Boolean = stream.url == YOUTUBE_SEARCH_ROW.url
+
+/** The "Search your IPTV playlist" row's stand-in source: listed under IPTV, never played. */
+private val IPTV_VOD_SEARCH_ROW = StreamSource(
+    source = "",
+    addonName = "IPTV VOD",
+    addonId = IptvVodSourceIds.XTREAM,
+    quality = "",
+    size = "",
+    url = "arvio-iptv-vod-search://row"
+)
+
+private fun isIptvVodSearchRow(stream: StreamSource): Boolean = stream.url == IPTV_VOD_SEARCH_ROW.url
 
 /** The Details bookmark: the watchlist's bookmark, or a heart for a YouTube video's favorite. */
 private fun bookmarkIcon(saved: Boolean, isYouTubeVideo: Boolean) = when {

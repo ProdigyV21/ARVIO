@@ -2094,4 +2094,15 @@
     <string name="custom_poster_template_help">Poster-URL-Vorlage. Platzhalter: {type} (movie/series), {shape} (poster/landscape), {id} oder {tmdb} (TMDB-ID), {imdb} (IMDb-ID), {tmdbtype} (movie/tv). Fehlt ein Poster, wird TMDB verwendet. Leer lassen zum Ausschalten.</string>
     <string name="custom_poster_template_invalid">Gib eine http(s)-URL mit {id}, {tmdb} oder {imdb} ein.</string>
     <string name="custom_poster_template_off">Aus</string>
+    <string name="iptv_vod_manual_link_label">Von dir verknüpft</string>
+    <string name="iptv_vod_search_row">Klicken, um in deiner IPTV-Playlist zu suchen</string>
+    <string name="iptv_vod_search_title">In IPTV-Playlist suchen</string>
+    <string name="iptv_vod_search_hint">Titel, wie ihn deine Playlist nennt</string>
+    <string name="iptv_vod_search_again">Erneut suchen</string>
+    <string name="iptv_vod_search_searching">Playlist wird durchsucht…</string>
+    <string name="iptv_vod_search_none">Nichts gefunden. Versuche weniger oder andere Wörter.</string>
+    <string name="iptv_vod_search_pick">Wähle den richtigen Eintrag. ARVIO merkt ihn sich für diesen Titel.</string>
+    <string name="iptv_vod_search_linked">Verknüpft. Dieser Eintrag wird ab jetzt zuerst angeboten.</string>
+    <string name="iptv_vod_search_episode_missing">Verknüpft, aber diese Serie hat kein S%1$dE%2$d in deiner Playlist.</string>
+    <string name="iptv_vod_search_not_saved">Jetzt abspielbar, aber dieser Titel hat keine ID, um die Verknüpfung zu merken.</string>
 </resources>
