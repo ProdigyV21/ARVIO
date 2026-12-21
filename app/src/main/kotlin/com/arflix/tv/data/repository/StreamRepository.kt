@@ -3242,7 +3242,6 @@ class StreamRepository @Inject constructor(
         runCatching { homeServerRepository.hasUsableConnections() }.getOrDefault(false)
     }
 
-    /** Counterpart of [hasHomeServerConnections] for IPTV playlists and portals. */
     /** True when an Xtream playlist can be searched by hand for this kind of title (#1218). */
     suspend fun hasIptvManualVodSearch(isSeries: Boolean): Boolean = try {
         iptvRepository.hasXtreamVodSearchProviders(
@@ -3278,6 +3277,7 @@ class StreamRepository @Inject constructor(
         return saved to sources
     }
 
+    /** Counterpart of [hasHomeServerConnections] for IPTV playlists and portals. */
     suspend fun hasIptvVodProviders(): Boolean = withContext(Dispatchers.IO) {
         try {
             iptvRepository.hasVodSearchProviders(
