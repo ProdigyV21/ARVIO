@@ -1066,9 +1066,11 @@ class TvViewModel @Inject constructor(
         if (liveTvPlaybackActive == active) return
         liveTvPlaybackActive = active
         iptvRepository.setLiveTvInteractive(active)
-        // Bounded XMLTV batches can continue in the background. Keep unbounded
-        // per-channel API sweeps deferred while the video decoder is active.
-        if (active && !(isActiveLargeIptvList() && hasXmltvGuide(_uiState.value.config))) {
+        // An XMLTV guide is one bounded file download, so it keeps running in the
+        // background. Only per-channel API sweeps wait while the video decoder is active:
+        // the TV tab starts the mini player right away, so deferring XMLTV too left a
+        // fresh install with "No guide data matched" on every channel (#1208).
+        if (active && !hasXmltvGuide(_uiState.value.config)) {
             deferredCompleteEpgBackfillJob?.cancel()
             deferredCompleteEpgBackfillJob = null
             if (completeEpgBackfillJob?.isActive == true) {
@@ -1263,12 +1265,16 @@ class TvViewModel @Inject constructor(
             )
             return
         }
-        val streamingXmlBackfill = largeList && hasXmltvGuide(state.config)
+        val xmltvGuide = hasXmltvGuide(state.config)
+        val streamingXmlBackfill = largeList && xmltvGuide
+        // XMLTV is a single download, so it does not wait for playback to stop. Before
+        // #1208 it did, and the TV tab's mini player kept it waiting forever.
+        val runsDuringPlayback = xmltvGuide
         if (!force && streamingXmlBackfill && iptvRepository.completedFullGuideAgeMs() < 6 * 60 * 60_000L) {
             setEpgBackfillInProgress(false)
             return
         }
-        if (liveTvPlaybackActive && !streamingXmlBackfill) {
+        if (liveTvPlaybackActive && !runsDuringPlayback) {
             deferCompleteEpgBackfill(priorityChannelIds)
             return
         }
@@ -1359,7 +1365,7 @@ class TvViewModel @Inject constructor(
                 else -> 250L
             }
             delay(startupDelay)
-            if (liveTvPlaybackActive && !streamingXmlBackfill) {
+            if (liveTvPlaybackActive && !runsDuringPlayback) {
                 deferCompleteEpgBackfill(priorityChannelIds)
                 return@launch
             }
@@ -1373,7 +1379,9 @@ class TvViewModel @Inject constructor(
                         forcePlaylistReload = false,
                         forceEpgReload = true,
                         allowNetworkEpgFetch = true,
-                        allowBroadShortEpg = !largeList,
+                        // While playing, skip the per-channel short EPG sweep and let
+                        // the XMLTV file fill the guide.
+                        allowBroadShortEpg = !largeList && !liveTvPlaybackActive,
                         onProgress = { progress ->
                             System.err.println("[EPG-Complete] ${progress.message} ${progress.percent ?: ""}".trim())
                         }
