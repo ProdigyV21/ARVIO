@@ -4879,7 +4879,9 @@ class IptvRepository @Inject constructor(
             val parsed = runCatching {
                 guideRequestBudget.request(candidate.url) {
                     // A cold public guide download (a few MB) needs longer than a provider's.
-                    withTimeoutOrNull(if (candidate.addonGuide != null) 60_000L else 12_000L) {
+                    // 30 s for a provider guide: an 18 MB TVHeadend XMLTV can take longer
+                    // than 12 s to read on a slow TV box, and a cut-off read waits 5 minutes (#1208).
+                    withTimeoutOrNull(if (candidate.addonGuide != null) 60_000L else 30_000L) {
                         val jobContext = currentCoroutineContext()
                         runInterruptible(Dispatchers.IO) {
                             fetchAndParseEpg(
@@ -4982,7 +4984,10 @@ class IptvRepository @Inject constructor(
                 sourceKey = currentEpgIndexKey(config),
                 nowNext = nowNext,
                 updatedAtMs = updatedAtMs,
-                shouldAbort = liveTvInteractive::get
+                // Only a large guide gives way to Live TV. A small one is written quickly,
+                // and aborting it while the TV tab's mini player runs
+                // threw away the whole freshly parsed guide (#1208).
+                shouldAbort = { nowNext.size > LargeIptvListChannelCount && liveTvInteractive.get() }
             )
         }.onFailure { error ->
             if (error is kotlinx.coroutines.CancellationException) throw error
@@ -12820,19 +12825,9 @@ class IptvRepository @Inject constructor(
             .trim()
     }
 
-    private fun prepareInputStream(source: InputStream, url: String): InputStream {
-        val buffered = BufferedInputStream(source)
-        buffered.mark(4)
-        val b1 = buffered.read()
-        val b2 = buffered.read()
-        buffered.reset()
-        val isGzipMagic = b1 == 0x1f && b2 == 0x8b
-        return if (isGzipMagic || url.lowercase(Locale.US).endsWith(".gz")) {
-            GZIPInputStream(buffered)
-        } else {
-            buffered
-        }
-    }
+    /** Unpacks gzip (.gz) and XZ (.xz) playlists and guides; plain files pass through. */
+    private fun prepareInputStream(source: InputStream, url: String): InputStream =
+        com.arflix.tv.data.iptv.CompressedGuideStream.open(BufferedInputStream(source), url)
 
     private fun looksLikeM3u(source: InputStream): Boolean {
         source.mark(1024)

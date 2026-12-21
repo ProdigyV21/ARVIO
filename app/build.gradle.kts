@@ -488,6 +488,9 @@ ksp {
     // HTML parsing for catalog discovery.
     implementation("org.jsoup:jsoup:1.17.2")
 
+    // XZ-compressed XMLTV guides (.xml.xz). XZ for Java, 0BSD licence.
+    implementation("org.tukaani:xz:1.10")
+
     // Coroutines
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
 

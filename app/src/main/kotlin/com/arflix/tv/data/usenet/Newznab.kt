@@ -220,4 +220,90 @@ object UsenetReleaseMatch {
             else -> ""
         }
     }
+
+    /** Release source, best first: Remux, BluRay, WEB-DL, WEBRip, HDTV, DVD, CAM; "" when unknown. */
+    fun source(name: String): String {
+        val n = " " + name.lowercase(Locale.US).replace(Regex("[^a-z0-9]+"), " ") + " "
+        fun has(vararg words: String) = words.any { " $it " in n }
+        return when {
+            has("remux") -> UsenetSource.REMUX
+            has("bluray", "blu ray", "bdrip", "brrip", "bdremux", "uhd bluray") -> UsenetSource.BLURAY
+            has("web dl", "webdl", "amzn", "nf", "dsnp", "hmax", "atvp") && !has("webrip") -> UsenetSource.WEB_DL
+            has("webrip", "web rip", "web") -> UsenetSource.WEBRIP
+            has("hdtv", "pdtv", "dsr", "tvrip") -> UsenetSource.HDTV
+            has("dvdrip", "dvd", "dvdr", "dvd5", "dvd9") -> UsenetSource.DVD
+            has("cam", "camrip", "hdcam", "ts", "telesync", "hdts", "tc", "telecine", "scr", "screener") -> UsenetSource.CAM
+            else -> ""
+        }
+    }
+}
+
+object UsenetSource {
+    const val REMUX = "Remux"
+    const val BLURAY = "BluRay"
+    const val WEB_DL = "WEB-DL"
+    const val WEBRIP = "WEBRip"
+    const val HDTV = "HDTV"
+    const val DVD = "DVD"
+    const val CAM = "CAM"
+    val ALL = listOf(REMUX, BLURAY, WEB_DL, WEBRIP, HDTV, DVD, CAM)
+    fun rank(source: String): Int = when (source) {
+        REMUX -> 7; BLURAY -> 6; WEB_DL -> 5; WEBRIP -> 4; HDTV -> 3; DVD -> 2; "" -> 1; else -> 0 // CAM last
+    }
+}
+
+/**
+ * How Usenet results are filtered and ordered. Resolutions are "4K", "1080p", "720p", "SD" or ""
+ * (unknown); [minResolution]/[maxResolution] "" means no limit. Sizes in MB, 0 = no limit.
+ */
+data class UsenetQualityFilter(
+    val minResolution: String = "",
+    val maxResolution: String = "",
+    val preferredSource: String = "",
+    val hideCam: Boolean = true,
+    val minSizeMb: Int = 0,
+    val maxSizeMb: Int = 0,
+    val sort: String = SORT_QUALITY
+) {
+    companion object {
+        const val SORT_QUALITY = "quality"
+        const val SORT_SIZE_DESC = "size_desc"
+        const val SORT_SIZE_ASC = "size_asc"
+        val RESOLUTIONS = listOf("4K", "1080p", "720p", "SD")
+
+        fun resolutionRank(q: String) = when (q) { "4K" -> 4; "1080p" -> 3; "720p" -> 2; "SD" -> 1; else -> 0 }
+    }
+
+    fun accepts(title: String, sizeBytes: Long): Boolean {
+        val res = UsenetReleaseMatch.quality(title)
+        val rank = resolutionRank(res)
+        // An unknown resolution passes the limits: a wrong guess shouldn't hide a release.
+        if (res.isNotEmpty()) {
+            if (minResolution.isNotEmpty() && rank < resolutionRank(minResolution)) return false
+            if (maxResolution.isNotEmpty() && rank > resolutionRank(maxResolution)) return false
+        }
+        if (hideCam && UsenetReleaseMatch.source(title) == UsenetSource.CAM) return false
+        val mb = sizeBytes / (1024 * 1024)
+        if (sizeBytes > 0) {
+            if (minSizeMb > 0 && mb < minSizeMb) return false
+            if (maxSizeMb > 0 && mb > maxSizeMb) return false
+        }
+        return true
+    }
+
+    fun <T> sorted(items: List<T>, title: (T) -> String, size: (T) -> Long): List<T> {
+        val bySize = compareByDescending<T> { size(it) }
+        fun sourceScore(t: T): Int {
+            val src = UsenetReleaseMatch.source(title(t))
+            return if (preferredSource.isNotEmpty() && src == preferredSource) 100 else UsenetSource.rank(src)
+        }
+        val cmp = when (sort) {
+            SORT_SIZE_DESC -> bySize
+            SORT_SIZE_ASC -> compareBy<T> { size(it).takeIf { s -> s > 0 } ?: Long.MAX_VALUE }
+            else -> compareByDescending<T> { resolutionRank(UsenetReleaseMatch.quality(title(it))) }
+                .thenByDescending { sourceScore(it) }
+                .then(bySize)
+        }
+        return items.sortedWith(cmp)
+    }
 }

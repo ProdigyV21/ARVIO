@@ -3,6 +3,7 @@ package com.arflix.tv.ui.screens.settings.usenet
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.arflix.tv.data.usenet.NewznabIndexer
+import com.arflix.tv.data.usenet.UsenetQualityFilter
 import com.arflix.tv.data.usenet.UsenetRepository
 import com.arflix.tv.data.usenet.UsenetServerConfig
 import com.arflix.tv.data.usenet.UsenetSettings
@@ -29,25 +30,55 @@ class UsenetSettingsViewModel @Inject constructor(
 
     val settings: StateFlow<UsenetSettings> = repository.settings
 
-    private val _serverCheck = MutableStateFlow<UsenetCheck>(UsenetCheck.Idle)
-    val serverCheck: StateFlow<UsenetCheck> = _serverCheck.asStateFlow()
+    /** Connection test per provider, by its position in the list. */
+    private val _serverChecks = MutableStateFlow<Map<Int, UsenetCheck>>(emptyMap())
+    val serverChecks: StateFlow<Map<Int, UsenetCheck>> = _serverChecks.asStateFlow()
 
     private val _indexerChecks = MutableStateFlow<Map<String, UsenetCheck>>(emptyMap())
     val indexerChecks: StateFlow<Map<String, UsenetCheck>> = _indexerChecks.asStateFlow()
 
-    fun saveServer(config: UsenetServerConfig) {
+    /** Adds a provider ([index] null) or replaces the one at [index]; null [config] removes it. */
+    fun saveServer(index: Int?, config: UsenetServerConfig?, moveToTop: Boolean = false) {
         viewModelScope.launch {
-            repository.saveSettings(repository.currentSettings().copy(server = config))
-            testServer()
+            val current = repository.currentSettings()
+            val list = current.providers.toMutableList()
+            val at = index?.takeIf { it in list.indices }
+            when {
+                config == null -> if (at != null) list.removeAt(at)
+                at != null -> list[at] = config
+                else -> list += config
+            }
+            var savedAt = at ?: list.lastIndex
+            if (config != null && moveToTop && savedAt > 0) {
+                list.add(0, list.removeAt(savedAt))
+                savedAt = 0
+            }
+            repository.saveSettings(current.withProviders(list))
+            // Positions may have shifted: old results no longer belong to the rows they were for.
+            _serverChecks.value = emptyMap()
+            if (config != null) testServer(savedAt)
         }
     }
 
-    fun testServer() {
+    fun testServer(index: Int) {
         viewModelScope.launch {
-            val config = repository.currentSettings().server ?: return@launch
-            _serverCheck.value = UsenetCheck.Running
+            val config = repository.currentSettings().providers.getOrNull(index) ?: return@launch
+            _serverChecks.update { it + (index to UsenetCheck.Running) }
             val error = repository.testServer(config)
-            _serverCheck.value = if (error == null) UsenetCheck.Ok else UsenetCheck.Failed(error)
+            _serverChecks.update { it + (index to if (error == null) UsenetCheck.Ok else UsenetCheck.Failed(error)) }
+        }
+    }
+
+    fun testAllServers() {
+        viewModelScope.launch {
+            repository.currentSettings().providers.indices.forEach { testServer(it) }
+        }
+    }
+
+    fun updateQuality(change: (UsenetQualityFilter) -> UsenetQualityFilter) {
+        viewModelScope.launch {
+            val current = repository.currentSettings()
+            repository.saveSettings(current.copy(quality = change(current.quality)))
         }
     }
 
