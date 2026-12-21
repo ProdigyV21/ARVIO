@@ -3,7 +3,7 @@
     <string name="calendar_tv_on_tv">TV\'de · %1$s</string>
     <string name="calendar_tv_on_now">Şimdi · %1$s</string>
     <string name="calendar_tv_title">%1$s TV\'de</string>
-    <string name="calendar_tv_hint">Canlı TV rehberinden. Hatırlatıcı açıkken Canlı TV başladığında kanala geçer.</string>
+    <string name="calendar_tv_hint">Canlı TV rehberinden. Hatırlatıcı açıkken ARVIO başladığında kanala geçer. ARVIO açık olmalıdır.</string>
     <string name="calendar_tv_remind">Hatırlat</string>
     <string name="calendar_tv_reminder_on">Hatırlatıcı açık</string>
     <string name="calendar_tv_watch">Şimdi izle</string>

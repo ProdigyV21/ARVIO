@@ -148,7 +148,12 @@ fun LibraryCalendarPane(
     val selectedIds = selectedReleases.map { it.id }
     LaunchedEffect(selectedIds, tv != null) { if (tv != null && selectedReleases.isNotEmpty()) tv.lookup(selectedReleases) }
     var tvRelease by remember { mutableStateOf<CalendarRelease?>(null) }
-    val railHasTv = tv != null && selectedReleases.any { !tv.airings[it.id].isNullOrEmpty() }
+    // Results are kept for some minutes; leave out showings that ended since.
+    fun airingsOf(release: CalendarRelease): List<CalendarTvAiring> {
+        val now = System.currentTimeMillis()
+        return tv?.airings?.get(release.id).orEmpty().filter { it.program.endUtcMillis > now }
+    }
+    val railHasTv = selectedReleases.any { airingsOf(it).isNotEmpty() }
     val openSelectedDay = rememberUpdatedState<() -> Unit> {
         if (selectedReleases.isEmpty()) {
             if (nextReleaseDate != null) emptyAction.requestFocus()
@@ -259,7 +264,7 @@ fun LibraryCalendarPane(
                                         requesters[state.selectedDate]?.requestFocus(); true
                                     } else false
                                 }, onClick = { onOpenRelease?.invoke(release) ?: onOpenDetails(release.media.mediaType, release.media.id) },
-                            airings = tv?.airings?.get(release.id).orEmpty(), remindedIds = tv?.remindedIds.orEmpty(),
+                            airings = airingsOf(release), remindedIds = tv?.remindedIds.orEmpty(),
                             onTvClick = { tvRelease = release })
                     }
                 }
@@ -295,7 +300,9 @@ fun LibraryCalendarPane(
     }
     val openTv = tvRelease
     if (openTv != null && tv != null) {
-        CalendarTvDialog(openTv, tv.airings[openTv.id].orEmpty(), tv.remindedIds, locale,
+        val showings = airingsOf(openTv)
+        if (showings.isEmpty()) LaunchedEffect(openTv) { tvRelease = null }
+        else CalendarTvDialog(openTv, showings, tv.remindedIds, locale,
             onToggleReminder = { tv.toggleReminder(openTv, it) },
             onWatch = { tvRelease = null; tv.watch(openTv, it) },
             onDismiss = { tvRelease = null })

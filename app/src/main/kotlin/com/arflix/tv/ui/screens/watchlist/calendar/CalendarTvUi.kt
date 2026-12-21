@@ -102,7 +102,7 @@ internal fun CalendarOnTvPill(
     val first = airings.first()
     val now = System.currentTimeMillis()
     val live = first.isLive(now)
-    val reminded = airings.any { it.reminderId in remindedIds }
+    val reminded = airings.any { it.isReminded(remindedIds) }
     var focused by remember { mutableStateOf(false) }
     val label = if (live) stringResource(R.string.calendar_tv_on_now, first.channelName)
     else stringResource(R.string.calendar_tv_on_tv, airingStart(first, zone, locale) + " · " + first.channelName)
@@ -177,7 +177,7 @@ internal fun CalendarTvDialog(
                     CalendarTvAiringRow(
                         airing = airing,
                         showTitle = release.media.title,
-                        reminded = airing.reminderId in remindedIds,
+                        reminded = airing.isReminded(remindedIds),
                         live = airing.isLive(now),
                         zone = zone,
                         locale = locale,
@@ -203,7 +203,6 @@ private fun CalendarTvAiringRow(
     onToggleReminder: () -> Unit,
     onWatch: () -> Unit,
 ) {
-    val touch = LocalDeviceType.current.isTouchDevice()
     val end = Instant.ofEpochMilli(airing.program.endUtcMillis).atZone(zone).format(DateTimeFormatter.ofPattern(clockPattern(), locale))
     val start = Instant.ofEpochMilli(airing.program.startUtcMillis).atZone(zone)
     val day = if (start.toLocalDate() == LocalDate.now(zone)) stringResource(R.string.calendar_today)
@@ -248,7 +247,6 @@ private fun CalendarTvAiringRow(
                     modifier = Modifier.testTag("calendar-tv-open-channel"), onClick = onWatch)
             }
         }
-        if (touch) Spacer(Modifier.height(2.dp))
     }
 }
 

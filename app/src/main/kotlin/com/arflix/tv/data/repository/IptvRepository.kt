@@ -4490,7 +4490,8 @@ class IptvRepository @Inject constructor(
 
     /**
      * Cached guide programmes whose title contains one of [patterns] (SQL LIKE), with their
-     * channels. Reads only the on-disk guide and channel index; no network. Empty when no IPTV source or guide is set up.
+     * channels. Reads only the on-disk guide and channel index; no network. Empty when no IPTV source or guide is set up. Channels from
+     * hidden and PIN-locked groups are included: the caller has to filter them.
      */
     suspend fun findCachedGuideProgramsByTitle(
         patterns: List<String>,
@@ -4508,8 +4509,12 @@ class IptvRepository @Inject constructor(
         if (rows.isEmpty()) return@withContext emptyList()
         val channels = runCatching { channelStore.getByIds(key, rows.mapTo(LinkedHashSet()) { it.first }) }
             .getOrDefault(emptyList())
-            .associateBy { it.id }
-        rows.mapNotNull { (id, program) -> channels[id]?.let { it to program } }
+        val byId = channels.associateBy { it.id }
+        // Playlist order within one start time, so the same channel comes first on every lookup.
+        val order = channels.withIndex().associate { (index, channel) -> channel.id to index }
+        rows.filter { it.first in byId }
+            .sortedWith(compareBy({ it.second.startUtcMillis }, { order.getValue(it.first) }))
+            .map { (id, program) -> byId.getValue(id) to program }
     }
 
     fun pagedChannelsByIds(ids: Collection<String>): List<IptvChannel> =

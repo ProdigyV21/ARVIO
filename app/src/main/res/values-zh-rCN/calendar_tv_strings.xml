@@ -3,7 +3,7 @@
     <string name="calendar_tv_on_tv">电视播出 · %1$s</string>
     <string name="calendar_tv_on_now">正在播出 · %1$s</string>
     <string name="calendar_tv_title">%1$s 电视播出</string>
-    <string name="calendar_tv_hint">来自你的直播电视节目单。开启提醒后，开播时直播电视会切换到该频道。</string>
+    <string name="calendar_tv_hint">来自你的直播电视节目单。开启提醒后，开播时 ARVIO 会切换到该频道。ARVIO 需要保持打开。</string>
     <string name="calendar_tv_remind">提醒我</string>
     <string name="calendar_tv_reminder_on">已开启提醒</string>
     <string name="calendar_tv_watch">立即观看</string>

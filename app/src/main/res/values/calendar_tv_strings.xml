@@ -3,7 +3,7 @@
     <string name="calendar_tv_on_tv">On TV · %1$s</string>
     <string name="calendar_tv_on_now">On now · %1$s</string>
     <string name="calendar_tv_title">%1$s on TV</string>
-    <string name="calendar_tv_hint">From your Live TV guide. With a reminder on, Live TV switches to the channel when it starts.</string>
+    <string name="calendar_tv_hint">From your Live TV guide. With a reminder on, ARVIO switches to the channel when it starts. ARVIO has to be open.</string>
     <string name="calendar_tv_remind">Remind me</string>
     <string name="calendar_tv_reminder_on">Reminder on</string>
     <string name="calendar_tv_watch">Watch now</string>

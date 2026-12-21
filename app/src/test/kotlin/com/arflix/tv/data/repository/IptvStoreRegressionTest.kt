@@ -62,6 +62,23 @@ class IptvStoreRegressionTest {
     }
 
     @Test
+    fun titleSearchExpandsSharedGuideIdsAndIgnoresAccentsAndCase() {
+        val hour = 60 * 60_000L
+        fun show(title: String, inHours: Int) = IptvProgram(title, null, now + inHours * hour, now + (inHours + 1) * hour)
+        epg.replaceChannels(key, mapOf(
+            "@xml:one" to IptvNowNext(upcoming = listOf(show("POKÉMON Horizons", 2), show("Pokemon", 90), show("News", 3))),
+            "p:own" to IptvNowNext(upcoming = listOf(show("Pokémon", 1), show("Law and Order", 4))),
+        ), now, aliases = mapOf("@xml:one" to listOf("p:hd", "p:sd")))
+
+        val found = epg.findProgramsByTitle(key, listOf("%pok_mon%"), now, now + 48 * hour)
+        assertEquals(listOf("p:own" to "Pokémon", "p:hd" to "POKÉMON Horizons", "p:sd" to "POKÉMON Horizons"),
+            found.map { it.first to it.second.title }.sortedBy { it.second + it.first }.sortedBy { if (it.first == "p:own") 0 else 1 })
+        assertEquals(listOf("Law and Order"), epg.findProgramsByTitle(key, listOf("%law%order%"), now, now + 48 * hour).map { it.second.title })
+        assertEquals(0, epg.findProgramsByTitle("other", listOf("%pok_mon%"), now, now + 48 * hour).size)
+        assertEquals(0, epg.findProgramsByTitle(key, emptyList(), now, now + 48 * hour).size)
+    }
+
+    @Test
     fun savedChannelInAnotherGroupDoesNotAnchorAtEndOfSelectedGroup() {
         channels.replaceAll(key, sampleChannels(), now)
 

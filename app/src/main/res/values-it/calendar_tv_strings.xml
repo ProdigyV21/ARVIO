@@ -3,7 +3,7 @@
     <string name="calendar_tv_on_tv">In TV · %1$s</string>
     <string name="calendar_tv_on_now">Ora · %1$s</string>
     <string name="calendar_tv_title">%1$s in TV</string>
-    <string name="calendar_tv_hint">Dalla tua guida TV in diretta. Con un promemoria, la TV in diretta passa al canale all\'inizio.</string>
+    <string name="calendar_tv_hint">Dalla tua guida TV in diretta. Con un promemoria, ARVIO passa al canale all\'inizio. ARVIO deve essere aperto.</string>
     <string name="calendar_tv_remind">Ricordamelo</string>
     <string name="calendar_tv_reminder_on">Promemoria attivo</string>
     <string name="calendar_tv_watch">Guarda ora</string>

@@ -3,7 +3,7 @@
     <string name="calendar_tv_on_tv">En TV · %1$s</string>
     <string name="calendar_tv_on_now">Ahora · %1$s</string>
     <string name="calendar_tv_title">%1$s en TV</string>
-    <string name="calendar_tv_hint">De tu guía de TV en directo. Con un recordatorio, TV en directo cambia al canal cuando empiece.</string>
+    <string name="calendar_tv_hint">De tu guía de TV en directo. Con un recordatorio, ARVIO cambia al canal cuando empieza. ARVIO tiene que estar abierto.</string>
     <string name="calendar_tv_remind">Recordarme</string>
     <string name="calendar_tv_reminder_on">Recordatorio activado</string>
     <string name="calendar_tv_watch">Ver ahora</string>
