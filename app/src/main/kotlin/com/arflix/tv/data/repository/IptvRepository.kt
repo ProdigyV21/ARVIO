@@ -12791,19 +12791,9 @@ class IptvRepository @Inject constructor(
             .trim()
     }
 
-    private fun prepareInputStream(source: InputStream, url: String): InputStream {
-        val buffered = BufferedInputStream(source)
-        buffered.mark(4)
-        val b1 = buffered.read()
-        val b2 = buffered.read()
-        buffered.reset()
-        val isGzipMagic = b1 == 0x1f && b2 == 0x8b
-        return if (isGzipMagic || url.lowercase(Locale.US).endsWith(".gz")) {
-            GZIPInputStream(buffered)
-        } else {
-            buffered
-        }
-    }
+    /** Unpacks gzip (.gz) and XZ (.xz) playlists and guides; plain files pass through. */
+    private fun prepareInputStream(source: InputStream, url: String): InputStream =
+        com.arflix.tv.data.iptv.CompressedGuideStream.open(BufferedInputStream(source), url)
 
     private fun looksLikeM3u(source: InputStream): Boolean {
         source.mark(1024)
