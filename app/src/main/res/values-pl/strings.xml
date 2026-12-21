@@ -159,7 +159,7 @@
     <string name="usenet_add_provider_desc">Drugi dostawca lub konto blokowe uzupełnia artykuły brakujące u pierwszego</string>
     <string name="usenet_test_connections">Testuj połączenia</string>
     <string name="usenet_provider_remove_hint">Aby usunąć tego dostawcę, wyczyść serwer i zapisz.</string>
-    <string name="usenet_label_backup">Zapasowy / konto blokowe (tylko dla brakujących artykułów)</string>
+    <string name="usenet_label_backup">Zapasowy / konto blokowe (tylko gdy główny dostawca nie może dostarczyć)</string>
     <string name="usenet_label_move_top">Najpierw próbuj tego dostawcy</string>
     <string name="usenet_quality">Jakość</string>
     <string name="usenet_quality_desc">Które wyniki Usenet pojawiają się w Źródłach i w jakiej kolejności. Wydania bez jasnej rozdzielczości lub rozmiaru zostają.</string>

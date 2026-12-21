@@ -8,10 +8,12 @@ import java.io.InputStream
 import java.io.OutputStream
 import java.net.InetSocketAddress
 import java.net.Socket
+import java.net.SocketTimeoutException
 import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.Semaphore
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 import javax.net.ssl.HttpsURLConnection
 import javax.net.ssl.SSLPeerUnverifiedException
 import javax.net.ssl.SSLSocket
@@ -43,6 +45,9 @@ interface NntpArticleSource : Closeable {
 open class NntpException(val code: Int, message: String) : IOException(message)
 class NntpArticleMissingException(messageId: String) : NntpException(430, "Article missing: <$messageId>")
 class NntpAuthException(message: String) : NntpException(481, message)
+
+/** Replies that mean "this server doesn't have that article"; 451 is a takedown (DMCA). */
+private val MISSING_CODES = setOf(420, 423, 430, 451)
 
 /**
  * One NNTP connection (RFC 3977, AUTHINFO from RFC 4643). Blocking; use from an IO thread and from
@@ -110,7 +115,7 @@ class NntpConnection(
         val (code, text) = commandWithAuth("STAT <$messageId>")
         return when (code) {
             223 -> true
-            430, 423 -> false
+            in MISSING_CODES -> false
             else -> throw NntpException(code, "STAT failed: $text")
         }
     }
@@ -120,7 +125,7 @@ class NntpConnection(
         val (code, text) = commandWithAuth("BODY <$messageId>")
         return when (code) {
             222 -> readMultiline()
-            430, 423 -> throw NntpArticleMissingException(messageId)
+            in MISSING_CODES -> throw NntpArticleMissingException(messageId)
             else -> throw NntpException(code, "BODY failed: $text")
         }
     }
@@ -219,57 +224,124 @@ class NntpConnection(
     }
 }
 
+/** A new connection was refused while others of the same pool work: the account's limit is reached. */
+private class NntpConnectionLimitException(cause: IOException) : IOException(cause.message, cause)
+
+/** Opening a connection timed out; trying again right away would only wait as long once more. */
+private class NntpUnreachableException(host: String, cause: IOException) : IOException("$host does not respond", cause)
+
 /**
  * Up to [UsenetServerConfig.connections] connections, opened on demand and reused. [withConnection]
  * blocks while all are busy. A connection that failed mid-command is thrown away, not reused.
+ *
+ * When the server refuses one more connection while others work, the account allows fewer than the
+ * user filled in: the pool then makes do with the connections it has for [limitForMs].
  */
 class NntpPool(
     val config: UsenetServerConfig,
+    private val limitForMs: Long = 60_000L,
     private val factory: () -> NntpConnection = { NntpConnection(config) }
 ) : NntpArticleSource {
     private val size = config.connections.coerceIn(1, 50)
     private val permits = Semaphore(size, true)
     private val idle = ArrayBlockingQueue<NntpConnection>(size)
     private val closed = AtomicBoolean(false)
+    /** Logged-in connections, busy or idle. */
+    private val live = AtomicInteger(0)
+    /** Permits held back since [limitedAt] because the server allows fewer connections. */
+    private var heldBack = 0
+    private var limitedAt = 0L
 
-    fun <T> withConnection(block: (NntpConnection) -> T): T {
+    fun <T> withConnection(block: (NntpConnection) -> T): T = withConnection(fresh = false, block)
+
+    /** [fresh]: open a new connection in place of an idle one, which the server may have dropped. */
+    private fun <T> withConnection(fresh: Boolean, block: (NntpConnection) -> T): T {
         if (closed.get()) throw IOException("Usenet connection pool closed")
+        restoreLimit()
         if (!permits.tryAcquire(2, TimeUnit.MINUTES)) throw IOException("No free Usenet connection")
         var conn: NntpConnection? = null
+        var keepPermit = false
         try {
-            conn = idle.poll()?.takeIf { it.isOpen } ?: factory().also { it.connect() }
+            val reused = idle.poll()
+            if (reused != null && (fresh || !reused.isOpen)) drop(reused) else conn = reused
+            if (conn == null) {
+                val opened = factory()
+                try {
+                    opened.connect()
+                } catch (e: IOException) {
+                    opened.close()
+                    if (e is NntpException && live.get() > 0) {
+                        holdBackPermit()
+                        keepPermit = true
+                        throw NntpConnectionLimitException(e)
+                    }
+                    if (e is SocketTimeoutException) throw NntpUnreachableException(config.host, e)
+                    throw e
+                }
+                live.incrementAndGet()
+                conn = opened
+            }
             val result = block(conn)
-            if (!closed.get()) idle.offer(conn) else conn.quit()
+            if (!closed.get()) idle.offer(conn) else { live.decrementAndGet(); conn.quit() }
             conn = null
             return result
         } catch (e: NntpArticleMissingException) {
             // The connection itself is fine.
-            conn?.let { if (!closed.get()) idle.offer(it) else it.close() }
+            conn?.let { if (!closed.get()) idle.offer(it) else drop(it) }
             conn = null
             throw e
         } finally {
-            conn?.close()
-            permits.release()
+            conn?.let { drop(it) }
+            if (!keepPermit) permits.release()
         }
     }
 
-    /** Fetches one article body, retrying once on a fresh connection after a network error. */
+    private fun drop(conn: NntpConnection) {
+        live.decrementAndGet()
+        conn.close()
+    }
+
+    private fun holdBackPermit() = synchronized(this) {
+        heldBack++
+        limitedAt = System.nanoTime()
+    }
+
+    private fun restoreLimit() = synchronized(this) {
+        if (heldBack > 0 && System.nanoTime() - limitedAt > TimeUnit.MILLISECONDS.toNanos(limitForMs)) {
+            permits.release(heldBack)
+            heldBack = 0
+        }
+    }
+
+    /** Fetches one article body, retrying on a fresh connection after a network error. */
     override fun body(messageId: String): ByteArray = retrying { it.body(messageId) }
 
     override fun stat(messageId: String): Boolean = retrying { it.stat(messageId) }
 
     private fun <T> retrying(block: (NntpConnection) -> T): T {
         var last: IOException? = null
-        repeat(3) {
+        var failures = 0
+        var fresh = false
+        while (failures < 3) {
             try {
-                return withConnection(block)
+                return withConnection(fresh, block)
+            } catch (e: NntpConnectionLimitException) {
+                // Not a failure: wait for one of the working connections. Each round holds back a
+                // permit, so this ends.
+                last = e
+                fresh = false
             } catch (e: NntpArticleMissingException) {
                 throw e
             } catch (e: NntpAuthException) {
                 throw e
+            } catch (e: NntpUnreachableException) {
+                throw e
             } catch (e: IOException) {
                 if (closed.get()) throw e
                 last = e
+                failures++
+                // After a pause every idle connection may be dead: don't spend the retries on them.
+                fresh = true
             }
         }
         throw last ?: IOException("Usenet request failed")
@@ -279,6 +351,7 @@ class NntpPool(
         if (!closed.compareAndSet(false, true)) return
         while (true) {
             val c = idle.poll() ?: break
+            live.decrementAndGet()
             Thread { c.quit() }.start()
         }
     }
@@ -286,17 +359,26 @@ class NntpPool(
 
 /**
  * Several providers used as one: each article is asked of the providers in order (main providers
- * first, then backup/block accounts) until one has it. A provider that fails with a connection or
- * login error is skipped for [downForMs] so a dead server doesn't slow every article down.
+ * first, then backup/block accounts) until one has it. A provider that can't be reached is skipped
+ * for [downForMs], longer each time it fails again, so a dead server doesn't hold up every article.
  */
 class NntpProviderGroup(
     pools: List<NntpPool>,
     private val downForMs: Long = 60_000L,
     private val clock: () -> Long = System::currentTimeMillis
 ) : NntpArticleSource {
+    private class Provider(val pool: NntpPool) {
+        var downUntil = 0L
+        var failures = 0
+        /** One caller is trying the provider again after its time-out. */
+        var probing = false
+        var error: IOException? = null
+    }
+
     /** Main providers in the user's order, then the backups in theirs. */
     val pools: List<NntpPool> = pools.filterNot { it.config.backup } + pools.filter { it.config.backup }
-    private val downUntil = LongArray(this.pools.size)
+    private val providers = this.pools.map { Provider(it) }
+    private val onlyBackups = this.pools.all { it.config.backup }
 
     init {
         require(this.pools.isNotEmpty()) { "No Usenet provider" }
@@ -304,6 +386,7 @@ class NntpProviderGroup(
 
     override fun body(messageId: String): ByteArray = firstWith(messageId) { it.body(messageId) }
 
+    /** False only when every main provider answered that it is gone; throws when one can't be asked. */
     override fun stat(messageId: String): Boolean = try {
         firstWith(messageId) { pool -> if (pool.stat(messageId)) true else throw NntpArticleMissingException(messageId) }
     } catch (e: NntpArticleMissingException) {
@@ -311,27 +394,53 @@ class NntpProviderGroup(
     }
 
     private fun <T> firstWith(messageId: String, block: (NntpPool) -> T): T {
-        var error: IOException? = null
-        var tried = 0
-        val now = clock()
-        for (pass in 0..1) {
-            pools.forEachIndexed { i, pool ->
-                // Skip providers that just failed; only when every provider is down, try them anyway.
-                val down = synchronized(downUntil) { downUntil[i] > now }
-                if (down != (pass == 1)) return@forEachIndexed
-                tried++
-                try {
-                    return block(pool)
-                } catch (e: NntpArticleMissingException) {
-                    // Try the next provider.
-                } catch (e: IOException) {
-                    synchronized(downUntil) { downUntil[i] = clock() + downForMs }
-                    error = e
-                }
+        val usable = providers.filter { claim(it) }
+        var unreachable: IOException? = null
+        // With every provider down there is nothing to lose by asking them anyway.
+        for (p in usable.ifEmpty { providers }) {
+            try {
+                return block(p.pool).also { markUp(p) }
+            } catch (e: NntpArticleMissingException) {
+                markUp(p)
+            } catch (e: IOException) {
+                markDown(p, e)
+                if (blocksVerdict(p)) unreachable = unreachable ?: e
             }
-            if (tried > 0) break
         }
-        throw error ?: NntpArticleMissingException(messageId)
+        // "Missing" is only true if the main providers were asked; one that is being skipped may have it.
+        if (unreachable == null && usable.isNotEmpty()) {
+            unreachable = providers.filter { it !in usable && blocksVerdict(it) }
+                .firstNotNullOfOrNull { p -> synchronized(p) { p.error } }
+        }
+        throw unreachable ?: NntpArticleMissingException(messageId)
+    }
+
+    private fun blocksVerdict(p: Provider) = onlyBackups || !p.pool.config.backup
+
+    /** Whether to ask [p] now. When its time-out ends, one caller tries it; the rest keep skipping. */
+    private fun claim(p: Provider): Boolean = synchronized(p) {
+        if (p.failures == 0) return true
+        val now = clock()
+        if (now < p.downUntil) return false
+        p.downUntil = now + downForMs
+        p.probing = true
+        true
+    }
+
+    private fun markUp(p: Provider) = synchronized(p) {
+        p.failures = 0
+        p.probing = false
+        p.error = null
+    }
+
+    private fun markDown(p: Provider, e: IOException) = synchronized(p) {
+        // Parallel downloads that fail together count as one failure.
+        if (p.failures == 0 || p.probing) {
+            p.failures = (p.failures + 1).coerceAtMost(5)
+            p.probing = false
+            p.downUntil = clock() + downForMs * (1L shl (p.failures - 1))
+        }
+        p.error = e
     }
 
     override fun close() {

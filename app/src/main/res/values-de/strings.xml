@@ -2066,7 +2066,7 @@
     <string name="usenet_add_provider_desc">Ein zweiter Provider oder Block-Account ergänzt Artikel, die beim ersten fehlen</string>
     <string name="usenet_test_connections">Verbindungen testen</string>
     <string name="usenet_provider_remove_hint">Um diesen Provider zu entfernen, leere den Server und speichere.</string>
-    <string name="usenet_label_backup">Backup / Block-Account (nur für fehlende Artikel)</string>
+    <string name="usenet_label_backup">Backup / Block-Account (nur wenn der Hauptprovider nicht liefern kann)</string>
     <string name="usenet_label_move_top">Diesen Provider zuerst versuchen</string>
     <string name="usenet_quality">Qualität</string>
     <string name="usenet_quality_desc">Welche Usenet-Ergebnisse unter Quellen erscheinen und in welcher Reihenfolge. Releases ohne klare Auflösung oder Größe bleiben sichtbar.</string>

@@ -2330,7 +2330,7 @@
     <string name="usenet_add_provider_desc">A second provider or block account fills in articles the first one is missing</string>
     <string name="usenet_test_connections">Test connections</string>
     <string name="usenet_provider_remove_hint">To remove this provider, empty the server and save.</string>
-    <string name="usenet_label_backup">Backup / block account (only used for missing articles)</string>
+    <string name="usenet_label_backup">Backup / block account (only used when the main provider can\'t deliver)</string>
     <string name="usenet_label_move_top">Try this provider first</string>
     <string name="usenet_quality">Quality</string>
     <string name="usenet_quality_desc">Which Usenet results show under Sources and in what order. Releases without a clear resolution or size are kept.</string>

@@ -230,6 +230,88 @@ class UsenetEngineTest {
         assertTrue(group.stat(f.segments[0].messageId))
     }
 
+    private fun backupOf(server: FakeNntpServer) =
+        NntpPool(UsenetServerConfig("127.0.0.1", server.port, ssl = false, connections = 2, backup = true)).also { pools += it }
+
+    private fun fetchAll(source: NntpArticleSource, ids: List<String>, threads: Int) {
+        val ex = Executors.newFixedThreadPool(threads)
+        try {
+            ids.map { id -> ex.submit { Yenc.decode(source.body(id)) } }.forEach { it.get(30, TimeUnit.SECONDS) }
+        } finally {
+            ex.shutdownNow()
+        }
+    }
+
+    @Test fun idleConnectionsDroppedByTheServerDoNotCostBlockData() {
+        FakeNntpServer().use { backupServer ->
+            val f = UsenetTestKit.post(nntp, "a.mkv", video(40_000), 1000)
+            UsenetTestKit.post(backupServer, "a.mkv", video(40_000), 1000)
+            val group = NntpProviderGroup(listOf(pool(connections = 8), backupOf(backupServer)))
+            fetchAll(group, f.segments.map { it.messageId }, threads = 8)
+            nntp.dropConnections() // paused for a while
+            Thread.sleep(200)
+            fetchAll(group, f.segments.map { it.messageId }, threads = 8)
+            assertEquals(0, backupServer.bodyRequests.get())
+        }
+    }
+
+    @Test fun tooManyConnectionsConfiguredDoesNotCostBlockData() {
+        FakeNntpServer().use { backupServer ->
+            nntp.maxLogins = 3
+            val f = UsenetTestKit.post(nntp, "a.mkv", video(60_000), 1000)
+            UsenetTestKit.post(backupServer, "a.mkv", video(60_000), 1000)
+            val group = NntpProviderGroup(listOf(pool(connections = 12), backupOf(backupServer)))
+            Yenc.decode(group.body(f.segments[0].messageId))
+            fetchAll(group, f.segments.map { it.messageId }, threads = 12)
+            assertEquals(0, backupServer.bodyRequests.get())
+        }
+    }
+
+    @Test fun articleIsNotCalledGoneWhileAMainProviderIsUnreachable() {
+        val dead = java.net.ServerSocket(0).let { val port = it.localPort; it.close(); port }
+        val deadMain = NntpPool(UsenetServerConfig("127.0.0.1", dead, ssl = false)).also { pools += it }
+        val group = NntpProviderGroup(listOf(deadMain, pool()))
+        // The second time the dead provider is skipped; the answer must stay the same.
+        repeat(2) {
+            try { group.body("only-on-dead@test"); fail() } catch (e: java.io.IOException) {
+                assertFalse("$e", e is NntpArticleMissingException)
+            }
+        }
+        // An unreachable backup doesn't hold up the verdict of the main provider.
+        val deadBackup = NntpPool(UsenetServerConfig("127.0.0.1", dead, ssl = false, backup = true)).also { pools += it }
+        assertFalse(NntpProviderGroup(listOf(pool(), deadBackup)).stat("gone@test"))
+    }
+
+    @Test fun unreachableProviderIsTriedLessAndLess() {
+        var opened = 0
+        val broken = NntpPool(UsenetServerConfig("127.0.0.1", 1, ssl = false)) { opened++; throw java.net.SocketTimeoutException() }
+        val f = UsenetTestKit.post(nntp, "a.mkv", video(500), 500)
+        var now = 0L
+        val group = NntpProviderGroup(listOf(broken, pool()), downForMs = 60_000, clock = { now })
+        val attemptsAt = mutableListOf<Long>()
+        for (second in 0..600 step 10) {
+            now = second * 1000L
+            val before = opened
+            group.body(f.segments[0].messageId)
+            if (opened > before) attemptsAt += now / 1000
+        }
+        assertEquals(listOf(0L, 60L, 180L, 420L), attemptsAt)
+        // Reachable again: back in use at once after a successful try.
+        assertTrue(group.stat(f.segments[0].messageId))
+    }
+
+    @Test fun searchRevisionFollowsQualityAndIndexersOnly() {
+        val ready = UsenetSettings(
+            servers = listOf(UsenetServerConfig("news.example")),
+            indexers = listOf(NewznabIndexer("1", "a", "https://a.example", "secretkey"))
+        )
+        assertEquals("", UsenetSettings().searchRevision)
+        assertEquals("", ready.copy(enabled = false).searchRevision)
+        assertEquals(ready.searchRevision, ready.copy(servers = ready.servers + UsenetServerConfig("b.example")).searchRevision)
+        assertFalse(ready.searchRevision == ready.copy(quality = UsenetQualityFilter(maxResolution = "1080p")).searchRevision)
+        assertFalse(ready.searchRevision == ready.copy(indexers = ready.indexers + ready.indexers).searchRevision)
+    }
+
     @Test fun oldSingleProviderSettingsStillLoad() {
         val gson = com.google.gson.Gson()
         val old = gson.fromJson(
@@ -277,6 +359,18 @@ class UsenetEngineTest {
         assertEquals(UsenetSource.WEBRIP, UsenetReleaseMatch.source("Show.S01E01.1080p.WEBRip.x264"))
         assertEquals("", UsenetReleaseMatch.source("Movie.2020.1080p.DTS-HD.MA"))
         assertEquals("SD", UsenetReleaseMatch.quality("Movie.2004.DVDRip.XviD"))
+    }
+
+    @Test fun releaseSourceIgnoresTheTitle() {
+        fun src(s: String) = UsenetReleaseMatch.source(s)
+        assertEquals(UsenetSource.WEB_DL, src("Show.S01E01.1080p.WEB.H264-GRP"))
+        assertEquals(UsenetSource.WEB_DL, src("Show.S01E01E02.1080p.WEB.H264-GRP"))
+        assertEquals("", src("Cam.2018.1080p.x264-GRP"))
+        assertEquals("", src("Movie.2020.1080p.x264.ts"))
+        assertEquals(UsenetSource.CAM, src("Madame.Web.2024.HDTS.x264-GRP"))
+        assertEquals(UsenetSource.CAM, src("Movie.2024.1080p.HDCAM.x264"))
+        assertEquals(UsenetSource.BLURAY, src("Blade.Runner.2049.2017.2160p.UHD.BluRay.x265"))
+        assertEquals(UsenetSource.HDTV, src("Show.S02E05.The.Cam.720p.HDTV.x264"))
     }
 
     @Test fun httpServerServesRanges() {

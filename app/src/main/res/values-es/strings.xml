@@ -2289,7 +2289,7 @@
     <string name="usenet_add_provider_desc">Un segundo proveedor o cuenta de bloque completa los artículos que faltan en el primero</string>
     <string name="usenet_test_connections">Probar conexiones</string>
     <string name="usenet_provider_remove_hint">Para quitar este proveedor, vacía el servidor y guarda.</string>
-    <string name="usenet_label_backup">Respaldo / cuenta de bloque (solo para artículos que faltan)</string>
+    <string name="usenet_label_backup">Respaldo / cuenta de bloque (solo si el proveedor principal no puede entregar)</string>
     <string name="usenet_label_move_top">Probar este proveedor primero</string>
     <string name="usenet_quality">Calidad</string>
     <string name="usenet_quality_desc">Qué resultados de Usenet aparecen en Fuentes y en qué orden. Se conservan las publicaciones sin resolución o tamaño claros.</string>
