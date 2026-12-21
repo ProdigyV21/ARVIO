@@ -43,6 +43,8 @@ import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Text
 import com.arflix.tv.R
 import com.arflix.tv.data.usenet.NewznabIndexer
+import com.arflix.tv.data.usenet.UsenetQualityFilter
+import com.arflix.tv.data.usenet.UsenetSource
 import com.arflix.tv.data.usenet.UsenetServerConfig
 import com.arflix.tv.ui.screens.settings.InputField
 import com.arflix.tv.ui.screens.settings.InputModal
@@ -67,15 +69,16 @@ fun UsenetSettingsScreen(
     viewModel: UsenetSettingsViewModel = hiltViewModel()
 ) {
     val settings by viewModel.settings.collectAsState()
-    val serverCheck by viewModel.serverCheck.collectAsState()
+    val serverChecks by viewModel.serverChecks.collectAsState()
     val indexerChecks by viewModel.indexerChecks.collectAsState()
     val isMobile = LocalDeviceType.current.isTouchDevice()
 
-    var editServer by remember { mutableStateOf(false) }
+    // null = closed, -1 = new provider, else the index being edited.
+    var editServerIndex by remember { mutableStateOf<Int?>(null) }
     // null = closed, "" = new indexer, else the id being edited.
     var editIndexerId by remember { mutableStateOf<String?>(null) }
 
-    if (showHeader && !editServer && editIndexerId == null) BackHandler { onBack() }
+    if (showHeader && editServerIndex == null && editIndexerId == null) BackHandler { onBack() }
 
     val firstRow = remember { FocusRequester() }
     LaunchedEffect(Unit) { if (!isMobile) runCatching { firstRow.requestFocus() } }
@@ -120,27 +123,42 @@ fun UsenetSettingsScreen(
                 onClick = { viewModel.setEnabled(!settings.enabled) }
             )
 
-            SectionLabel(stringResource(R.string.usenet_provider))
-            val server = settings.server
-            UsenetRow(
-                title = server?.let { "${it.host}:${it.port}" } ?: stringResource(R.string.usenet_provider_not_set),
-                subtitle = server?.let {
-                    listOfNotNull(
-                        if (it.ssl) "SSL" else null,
-                        it.username.takeIf { u -> u.isNotBlank() },
-                        stringResource(R.string.usenet_connections_count, it.connections)
-                    ).joinToString(" · ")
-                }.orEmpty(),
-                value = stringResource(if (server == null) R.string.usenet_set_up else R.string.usenet_edit),
-                onClick = { editServer = true }
-            )
-            if (server != null) {
+            SectionLabel(stringResource(R.string.usenet_providers))
+            val providers = settings.providers
+            if (providers.isEmpty()) {
                 UsenetRow(
-                    title = stringResource(R.string.usenet_test_connection),
-                    subtitle = checkText(serverCheck),
-                    subtitleColor = checkColor(serverCheck),
+                    title = stringResource(R.string.usenet_provider_not_set),
+                    value = stringResource(R.string.usenet_set_up),
+                    onClick = { editServerIndex = -1 }
+                )
+            }
+            providers.forEachIndexed { index, server ->
+                val check = serverChecks[index] ?: UsenetCheck.Idle
+                val details = listOfNotNull(
+                    stringResource(if (server.backup) R.string.usenet_provider_backup_tag else R.string.usenet_provider_main_tag),
+                    if (server.ssl) "SSL" else null,
+                    server.username.takeIf { u -> u.isNotBlank() },
+                    stringResource(R.string.usenet_connections_count, server.connections)
+                ).joinToString(" · ")
+                UsenetRow(
+                    title = "${server.host}:${server.port}",
+                    subtitle = checkText(check).ifBlank { details },
+                    subtitleColor = checkColor(check),
+                    value = stringResource(R.string.usenet_edit),
+                    onClick = { editServerIndex = index }
+                )
+            }
+            if (providers.isNotEmpty()) {
+                UsenetRow(
+                    title = stringResource(R.string.usenet_add_provider),
+                    subtitle = stringResource(R.string.usenet_add_provider_desc),
+                    value = "+",
+                    onClick = { editServerIndex = -1 }
+                )
+                UsenetRow(
+                    title = stringResource(if (providers.size > 1) R.string.usenet_test_connections else R.string.usenet_test_connection),
                     value = "",
-                    onClick = { viewModel.testServer() }
+                    onClick = { viewModel.testAllServers() }
                 )
             }
 
@@ -161,6 +179,8 @@ fun UsenetSettingsScreen(
                 onClick = { editIndexerId = "" }
             )
 
+            QualitySection(settings.quality, viewModel::updateQuality)
+
             Spacer(Modifier.height(4.dp))
             Text(
                 text = stringResource(R.string.usenet_note_supported),
@@ -171,11 +191,18 @@ fun UsenetSettingsScreen(
             Spacer(Modifier.height(24.dp))
         }
 
-        if (editServer) ServerDialog(
-            initial = settings.server,
-            onSave = { viewModel.saveServer(it); editServer = false },
-            onDismiss = { editServer = false }
-        )
+        editServerIndex?.let { index ->
+            val existing = settings.providers.getOrNull(index)
+            ServerDialog(
+                initial = existing,
+                canMoveToTop = existing != null && index > 0,
+                onSave = { config, moveToTop ->
+                    viewModel.saveServer(index.takeIf { existing != null }, config, moveToTop)
+                    editServerIndex = null
+                },
+                onDismiss = { editServerIndex = null }
+            )
+        }
         editIndexerId?.let { id ->
             IndexerDialog(
                 initial = settings.indexers.firstOrNull { it.id == id },
@@ -204,16 +231,24 @@ private fun checkColor(check: UsenetCheck): Color = when (check) {
 }
 
 @Composable
-private fun ServerDialog(initial: UsenetServerConfig?, onSave: (UsenetServerConfig) -> Unit, onDismiss: () -> Unit) {
+private fun ServerDialog(
+    initial: UsenetServerConfig?,
+    canMoveToTop: Boolean,
+    onSave: (UsenetServerConfig?, Boolean) -> Unit,
+    onDismiss: () -> Unit
+) {
     var host by remember { mutableStateOf(initial?.host.orEmpty()) }
     var port by remember { mutableStateOf((initial?.port ?: 563).toString()) }
     var ssl by remember { mutableStateOf(initial?.ssl ?: true) }
     var user by remember { mutableStateOf(initial?.username.orEmpty()) }
     var pass by remember { mutableStateOf(initial?.password.orEmpty()) }
     var conns by remember { mutableStateOf((initial?.connections ?: 8).toString()) }
+    var backup by remember { mutableStateOf(initial?.backup ?: false) }
+    var moveToTop by remember { mutableStateOf(false) }
     InputModal(
         title = stringResource(R.string.usenet_provider),
-        supportingText = stringResource(R.string.usenet_provider_help),
+        supportingText = stringResource(R.string.usenet_provider_help) +
+            if (initial != null) "\n\n" + stringResource(R.string.usenet_provider_remove_hint) else "",
         phoneInput = true,
         fields = listOf(
             InputField(stringResource(R.string.usenet_label_host), host, placeholder = "news.example.com", onValueChange = { host = it }),
@@ -227,8 +262,11 @@ private fun ServerDialog(initial: UsenetServerConfig?, onSave: (UsenetServerConf
                 ssl = on
                 // Follow the usual ports when the user hasn't picked their own.
                 if (port == "563" && !on) port = "119" else if (port == "119" && on) port = "563"
-            }
-        ),
+            },
+            ToggleField(stringResource(R.string.usenet_label_backup), backup) { backup = it }
+        ) + if (canMoveToTop) listOf(
+            ToggleField(stringResource(R.string.usenet_label_move_top), moveToTop) { moveToTop = it }
+        ) else emptyList(),
         onConfirm = {
             val h = host.trim().removePrefix("nntps://").removePrefix("nntp://").substringBefore('/')
             if (h.isNotBlank()) {
@@ -239,10 +277,12 @@ private fun ServerDialog(initial: UsenetServerConfig?, onSave: (UsenetServerConf
                         ssl = ssl,
                         username = user.trim(),
                         password = pass,
-                        connections = (conns.toIntOrNull() ?: 8).coerceIn(1, 50)
-                    )
+                        connections = (conns.toIntOrNull() ?: 8).coerceIn(1, 50),
+                        backup = backup
+                    ),
+                    moveToTop
                 )
-            } else onDismiss()
+            } else if (initial != null) onSave(null, false) else onDismiss()
         },
         onDismiss = onDismiss
     )
@@ -268,6 +308,73 @@ private fun IndexerDialog(initial: NewznabIndexer?, onSave: (String, String, Str
         },
         onDismiss = onDismiss
     )
+}
+
+@Composable
+private fun QualitySection(quality: UsenetQualityFilter, update: ((UsenetQualityFilter) -> UsenetQualityFilter) -> Unit) {
+    val any = stringResource(R.string.usenet_quality_any)
+    val resolutions = listOf("") + UsenetQualityFilter.RESOLUTIONS.reversed() // "", SD, 720p, 1080p, 4K
+    fun <T> next(list: List<T>, current: T): T = list[(list.indexOf(current) + 1).mod(list.size)]
+
+    SectionLabel(stringResource(R.string.usenet_quality))
+    Text(
+        text = stringResource(R.string.usenet_quality_desc),
+        style = ArflixTypography.caption.copy(fontSize = 12.sp),
+        color = TextSecondary,
+        modifier = Modifier.widthIn(max = 720.dp).padding(bottom = 2.dp)
+    )
+    UsenetRow(
+        title = stringResource(R.string.usenet_quality_min_res),
+        value = quality.minResolution.ifBlank { any },
+        onClick = { update { it.copy(minResolution = next(resolutions, it.minResolution)) } }
+    )
+    UsenetRow(
+        title = stringResource(R.string.usenet_quality_max_res),
+        value = quality.maxResolution.ifBlank { any },
+        onClick = { update { it.copy(maxResolution = next(resolutions, it.maxResolution)) } }
+    )
+    val sources = listOf("") + UsenetSource.ALL.filterNot { it == UsenetSource.CAM }
+    UsenetRow(
+        title = stringResource(R.string.usenet_quality_source),
+        subtitle = stringResource(R.string.usenet_quality_source_desc),
+        value = quality.preferredSource.ifBlank { stringResource(R.string.usenet_quality_none) },
+        onClick = { update { it.copy(preferredSource = next(sources, it.preferredSource)) } }
+    )
+    val minSizes = listOf(0, 300, 1024, 2048, 5120)
+    UsenetRow(
+        title = stringResource(R.string.usenet_quality_min_size),
+        value = sizeLabel(quality.minSizeMb, any),
+        onClick = { update { it.copy(minSizeMb = next(minSizes, it.minSizeMb.takeIf { v -> v in minSizes } ?: 0)) } }
+    )
+    val maxSizes = listOf(0, 2048, 5120, 10240, 20480, 40960, 61440)
+    UsenetRow(
+        title = stringResource(R.string.usenet_quality_max_size),
+        value = sizeLabel(quality.maxSizeMb, any),
+        onClick = { update { it.copy(maxSizeMb = next(maxSizes, it.maxSizeMb.takeIf { v -> v in maxSizes } ?: 0)) } }
+    )
+    UsenetRow(
+        title = stringResource(R.string.usenet_quality_hide_cam),
+        value = stringResource(if (quality.hideCam) R.string.on else R.string.off),
+        onClick = { update { it.copy(hideCam = !it.hideCam) } }
+    )
+    val sorts = listOf(UsenetQualityFilter.SORT_QUALITY, UsenetQualityFilter.SORT_SIZE_DESC, UsenetQualityFilter.SORT_SIZE_ASC)
+    UsenetRow(
+        title = stringResource(R.string.usenet_quality_sort),
+        value = stringResource(
+            when (quality.sort) {
+                UsenetQualityFilter.SORT_SIZE_DESC -> R.string.usenet_quality_sort_largest
+                UsenetQualityFilter.SORT_SIZE_ASC -> R.string.usenet_quality_sort_smallest
+                else -> R.string.usenet_quality_sort_best
+            }
+        ),
+        onClick = { update { it.copy(sort = next(sorts, it.sort.takeIf { s -> s in sorts } ?: UsenetQualityFilter.SORT_QUALITY)) } }
+    )
+}
+
+private fun sizeLabel(mb: Int, any: String): String = when {
+    mb <= 0 -> any
+    mb < 1024 -> "$mb MB"
+    else -> "${mb / 1024} GB"
 }
 
 @OptIn(ExperimentalTvMaterial3Api::class)

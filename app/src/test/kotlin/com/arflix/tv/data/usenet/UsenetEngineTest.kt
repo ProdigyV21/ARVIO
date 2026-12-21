@@ -45,7 +45,7 @@ class UsenetEngineTest {
         return data
     }
 
-    private fun preparer(p: NntpPool, readAhead: Int = 4): UsenetMediaPreparer =
+    private fun preparer(p: NntpArticleSource, readAhead: Int = 4): UsenetMediaPreparer =
         UsenetMediaPreparer(SegmentFetcher(p, executor), p, readAhead)
 
     // ---- codecs ---------------------------------------------------------------------------------
@@ -190,6 +190,93 @@ class UsenetEngineTest {
         } catch (e: UsenetUnsupportedException) {
             assertTrue(e.message, e.message!!.contains("gone"))
         }
+    }
+
+    // ---- several providers ----------------------------------------------------------------------
+
+    @Test fun backupProviderFillsMissingArticles() {
+        FakeNntpServer().use { backupServer ->
+            val data = video(300_000, seed = 7)
+            val f = UsenetTestKit.post(nntp, "Movie.mkv", data, 20_000)
+            UsenetTestKit.post(backupServer, "Movie.mkv", data, 20_000)
+            val gone = listOf(f.segments[3].messageId, f.segments[7].messageId, f.segments.last().messageId)
+            gone.forEach { nntp.articles.remove(it) }
+            val backup = NntpPool(UsenetServerConfig("127.0.0.1", backupServer.port, ssl = false, connections = 2, backup = true)).also { pools += it }
+            // Backup listed first on purpose: it still comes after the main provider.
+            val group = NntpProviderGroup(listOf(backup, pool()))
+            assertEquals(nntp.port, group.pools.first().config.port)
+            val media = preparer(group).prepare(NzbParser.parse(UsenetTestKit.nzbXml(listOf(f))))
+            checkReads(media, data)
+            // The block account was only asked for the missing articles.
+            assertTrue("backup served ${backupServer.bodyRequests.get()}", backupServer.bodyRequests.get() in 1..gone.size)
+            assertTrue(group.stat(gone[0]))
+            assertFalse(group.stat("nowhere@test"))
+            try { group.body("nowhere@test"); fail() } catch (_: NntpArticleMissingException) { }
+        }
+    }
+
+    @Test fun deadProviderIsSkipped() {
+        val dead = java.net.ServerSocket(0).let { val port = it.localPort; it.close(); port }
+        val deadPool = NntpPool(UsenetServerConfig("127.0.0.1", dead, ssl = false, connections = 2)).also { pools += it }
+        val f = UsenetTestKit.post(nntp, "a.mkv", video(2000), 500)
+        var now = 0L
+        val group = NntpProviderGroup(listOf(deadPool, pool()), downForMs = 60_000, clock = { now })
+        Yenc.decode(group.body(f.segments[0].messageId))
+        // Marked down: the next articles go straight to the working provider.
+        val started = System.nanoTime()
+        f.segments.drop(1).forEach { Yenc.decode(group.body(it.messageId)) }
+        assertTrue(System.nanoTime() - started < TimeUnit.SECONDS.toNanos(5))
+        now = 61_000
+        assertTrue(group.stat(f.segments[0].messageId))
+    }
+
+    @Test fun oldSingleProviderSettingsStillLoad() {
+        val gson = com.google.gson.Gson()
+        val old = gson.fromJson(
+            """{"enabled":true,"server":{"host":"news.example","port":563,"ssl":true,"username":"u","password":"p","connections":20},"indexers":[]}""",
+            UsenetSettings::class.java
+        )
+        assertEquals(listOf("news.example"), old.providers.map { it.host })
+        assertFalse(old.providers.single().backup)
+        assertEquals(UsenetQualityFilter(), old.quality)
+        val migrated = old.withProviders(old.providers + UsenetServerConfig("block.example", backup = true))
+        val back = gson.fromJson(gson.toJson(migrated), UsenetSettings::class.java)
+        assertEquals(listOf("news.example", "block.example"), back.providers.map { it.host })
+        assertTrue(back.providers[1].backup)
+    }
+
+    @Test fun qualityFilterAndSort() {
+        val gb = 1L shl 30
+        val releases = listOf(
+            "Movie.2020.2160p.UHD.BluRay.REMUX.HEVC" to 60 * gb,
+            "Movie.2020.2160p.WEB-DL.DDP5.1" to 15 * gb,
+            "Movie.2020.1080p.BluRay.x264" to 10 * gb,
+            "Movie.2020.1080p.WEBRip.x265" to 2 * gb,
+            "Movie.2020.720p.HDTV" to 1 * gb,
+            "Movie.2020.HDCAM" to gb / 2,
+            "Movie.2020.Release" to 3 * gb
+        )
+        fun run(f: UsenetQualityFilter) = f.sorted(releases.filter { f.accepts(it.first, it.second) }, { it.first }, { it.second }).map { it.first }
+
+        val default = run(UsenetQualityFilter())
+        assertFalse(default.any { "HDCAM" in it })
+        assertEquals("Movie.2020.2160p.UHD.BluRay.REMUX.HEVC", default.first())
+        assertEquals("Movie.2020.Release", default.last()) // unknown resolution last, but kept
+
+        val capped = run(UsenetQualityFilter(maxResolution = "1080p", minResolution = "1080p"))
+        assertEquals(listOf("Movie.2020.1080p.BluRay.x264", "Movie.2020.1080p.WEBRip.x265", "Movie.2020.Release"), capped)
+
+        val web = run(UsenetQualityFilter(preferredSource = UsenetSource.WEB_DL))
+        assertEquals("Movie.2020.2160p.WEB-DL.DDP5.1", web.first())
+
+        val sized = run(UsenetQualityFilter(maxSizeMb = 20 * 1024, minSizeMb = 1024, sort = UsenetQualityFilter.SORT_SIZE_ASC))
+        assertEquals(listOf("Movie.2020.720p.HDTV", "Movie.2020.1080p.WEBRip.x265", "Movie.2020.Release", "Movie.2020.1080p.BluRay.x264", "Movie.2020.2160p.WEB-DL.DDP5.1"), sized)
+
+        assertEquals(UsenetSource.REMUX, UsenetReleaseMatch.source("Movie.2020.1080p.BluRay.REMUX.AVC"))
+        assertEquals(UsenetSource.WEB_DL, UsenetReleaseMatch.source("Show.S01E01.1080p.AMZN.WEB-DL.DDP5.1"))
+        assertEquals(UsenetSource.WEBRIP, UsenetReleaseMatch.source("Show.S01E01.1080p.WEBRip.x264"))
+        assertEquals("", UsenetReleaseMatch.source("Movie.2020.1080p.DTS-HD.MA"))
+        assertEquals("SD", UsenetReleaseMatch.quality("Movie.2004.DVDRip.XviD"))
     }
 
     @Test fun httpServerServesRanges() {
