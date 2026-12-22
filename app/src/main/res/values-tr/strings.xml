@@ -172,7 +172,7 @@
     <string name="usenet_add_provider_desc">İkinci bir sağlayıcı veya blok hesap, ilkinde eksik olan makaleleri tamamlar</string>
     <string name="usenet_test_connections">Bağlantıları test et</string>
     <string name="usenet_provider_remove_hint">Bu sağlayıcıyı kaldırmak için sunucuyu boşaltıp kaydedin.</string>
-    <string name="usenet_label_backup">Yedek / blok hesap (yalnızca eksik makaleler için)</string>
+    <string name="usenet_label_backup">Yedek / blok hesap (yalnızca ana sağlayıcı veremediğinde)</string>
     <string name="usenet_label_move_top">Önce bu sağlayıcıyı dene</string>
     <string name="usenet_quality">Kalite</string>
     <string name="usenet_quality_desc">Kaynaklar altında hangi Usenet sonuçlarının hangi sırayla görüneceği. Çözünürlüğü veya boyutu belirsiz sürümler korunur.</string>

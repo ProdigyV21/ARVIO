@@ -56,6 +56,12 @@ data class UsenetSettings(
     val activeProviders: List<UsenetServerConfig> get() = providers.filter { it.isComplete }
     val isReady: Boolean get() = enabled && activeProviders.isNotEmpty() && indexers.any { it.enabled && it.url.isNotBlank() }
 
+    /**
+     * Changes whenever a search would give another list, "" when Usenet is off: saved source lists
+     * carry it, so new quality settings apply right away. A hash, since the settings hold API keys.
+     */
+    val searchRevision: String get() = if (!isReady) "" else sha1("$indexers|$quality").take(16)
+
     /** The same settings with [list] as the providers, in the current format. */
     fun withProviders(list: List<UsenetServerConfig>): UsenetSettings = copy(server = null, servers = list)
 }
@@ -131,8 +137,13 @@ class UsenetRepository @Inject constructor(
 
     suspend fun currentSettings(): UsenetSettings = decode(context.usenetDataStore.data.first()[SETTINGS_KEY])
 
-    suspend fun saveSettings(settings: UsenetSettings) {
-        context.usenetDataStore.edit { it[SETTINGS_KEY] = gson.toJson(settings) }
+    /** Changes the saved settings in one step, so quick taps after each other all count. */
+    suspend fun updateSettings(change: (UsenetSettings) -> UsenetSettings) {
+        var settings = UsenetSettings()
+        context.usenetDataStore.edit { prefs ->
+            settings = change(decode(prefs[SETTINGS_KEY]))
+            prefs[SETTINGS_KEY] = gson.toJson(settings)
+        }
         synchronized(engineLock) {
             if (engine?.configs != settings.activeProviders) closeEngine()
         }
@@ -347,9 +358,6 @@ class UsenetRepository @Inject constructor(
         }
     }
 
-    private fun sha1(s: String): String =
-        MessageDigest.getInstance("SHA-1").digest(s.toByteArray()).joinToString("") { "%02x".format(it) }
-
     private fun formatBytes(bytes: Long): String = when {
         bytes <= 0 -> ""
         bytes >= 1L shl 30 -> String.format(Locale.US, "%.2f GB", bytes / (1L shl 30).toDouble())
@@ -357,6 +365,9 @@ class UsenetRepository @Inject constructor(
         else -> String.format(Locale.US, "%.0f KB", bytes / 1024.0)
     }
 }
+
+private fun sha1(s: String): String =
+    MessageDigest.getInstance("SHA-1").digest(s.toByteArray()).joinToString("") { "%02x".format(it) }
 
 private fun daemonFactory(name: String): ThreadFactory {
     val n = AtomicInteger()

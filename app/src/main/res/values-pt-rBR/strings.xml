@@ -1667,7 +1667,7 @@
     <string name="usenet_add_provider_desc">Um segundo provedor ou conta de bloco completa os artigos que faltam no primeiro</string>
     <string name="usenet_test_connections">Testar conexões</string>
     <string name="usenet_provider_remove_hint">Para remover este provedor, apague o servidor e salve.</string>
-    <string name="usenet_label_backup">Reserva / conta de bloco (só para artigos que faltam)</string>
+    <string name="usenet_label_backup">Reserva / conta de bloco (só quando o provedor principal não consegue entregar)</string>
     <string name="usenet_label_move_top">Tentar este provedor primeiro</string>
     <string name="usenet_quality">Qualidade</string>
     <string name="usenet_quality_desc">Quais resultados Usenet aparecem em Fontes e em que ordem. Lançamentos sem resolução ou tamanho claros são mantidos.</string>

@@ -2680,7 +2680,10 @@ class StreamRepository @Inject constructor(
 
     private suspend fun integrationCacheRevision(addons: List<Addon>): String {
         val enabled = streamIntegrationRepository.getUnifiedSourceOrderedIdsSync()
-        return streamAddonConfigurationRevision(addons) + ":integrations:" + enabled.joinToString("|")
+        // Usenet is not among [addons]; without this, saved lists ignored its settings until they expired.
+        val usenet = usenetRepository?.get()?.currentSettings()?.searchRevision.orEmpty()
+        return streamAddonConfigurationRevision(addons) + ":integrations:" + enabled.joinToString("|") +
+            if (usenet.isEmpty()) "" else ":usenet:$usenet"
     }
 
     private suspend fun prioritizeStreamingAddons(streamAddons: List<Addon>): List<Addon> {
@@ -3240,6 +3243,41 @@ class StreamRepository @Inject constructor(
 
     suspend fun hasHomeServerConnections(): Boolean = withContext(Dispatchers.IO) {
         runCatching { homeServerRepository.hasUsableConnections() }.getOrDefault(false)
+    }
+
+    /** True when an Xtream playlist can be searched by hand for this kind of title (#1218). */
+    suspend fun hasIptvManualVodSearch(isSeries: Boolean): Boolean = try {
+        iptvRepository.hasXtreamVodSearchProviders(
+            isSeries = isSeries,
+            allowedProviderIds = streamIntegrationRepository.enabledProviderIds(StreamIntegrationType.IPTV_VOD)
+        )
+    } catch (error: Exception) {
+        if (error is kotlinx.coroutines.CancellationException) throw error
+        false
+    }
+
+    /** Searches the Xtream playlists' movie or series catalogue for a title the user typed. */
+    suspend fun searchIptvVod(query: String, isSeries: Boolean): List<IptvVodSearchHit> =
+        iptvRepository.searchXtreamVod(
+            query = query,
+            isSeries = isSeries,
+            allowedProviderIds = streamIntegrationRepository.enabledProviderIds(StreamIntegrationType.IPTV_VOD)
+        )
+
+    /**
+     * Remembers [hit] for this title and returns its playable sources (for a
+     * series: the given episode in that series).
+     */
+    suspend fun linkIptvVod(
+        hit: IptvVodSearchHit,
+        tmdbId: Int?,
+        imdbId: String?,
+        season: Int? = null,
+        episode: Int? = null
+    ): Pair<Boolean, List<StreamSource>> {
+        val saved = iptvRepository.saveManualVodLink(hit.isSeries, tmdbId, imdbId, hit)
+        val sources = iptvRepository.sourcesForManualHit(hit, season, episode)
+        return saved to sources
     }
 
     /** Counterpart of [hasHomeServerConnections] for IPTV playlists and portals. */

@@ -1,5 +1,6 @@
 package com.arflix.tv.ui.screens.player
 
+import com.arflix.tv.ui.components.keepsOwnStreamOrder
 import com.arflix.tv.ui.screens.player.preview.SEEK_THUMBNAILS_AVAILABLE
 import com.arflix.tv.ui.screens.player.preview.SEEK_THUMBNAILS_PREF
 import android.content.Context
@@ -3362,14 +3363,6 @@ class PlayerViewModel @Inject constructor(
         )
     }
 
-    /** Aggregator addons (AIOStreams) sort results server-side per the user's own web config —
-     *  their streams keep the order the addon returned them in instead of being re-sorted. */
-    private fun keepsOwnStreamOrder(stream: StreamSource): Boolean =
-        stream.addonName.contains("aiostream", ignoreCase = true) ||
-            stream.addonId.contains("aiostream", ignoreCase = true) ||
-            // YouTube's relevance order (see StreamSelector.keepsOwnStreamOrder).
-            stream.addonId == YouTubeCollection.ADDON_ID
-
     private fun sortStreamsByQualityAndSize(
         streams: List<StreamSource>,
         preferredLanguage: String
@@ -3386,6 +3379,7 @@ class PlayerViewModel @Inject constructor(
                 // Streams stay grouped by addon order; within a group, self-ordered addons keep
                 // their original (arrival) order while everything else gets the quality sort.
                 compareBy<IndexedValue<StreamSource>> { addonOrderIndex(it.value) }
+                    .thenBy { keepsOwnStreamOrder(it.value) }
                     .then { a, b ->
                         if (keepsOwnStreamOrder(a.value) && keepsOwnStreamOrder(b.value)) {
                             a.index.compareTo(b.index)

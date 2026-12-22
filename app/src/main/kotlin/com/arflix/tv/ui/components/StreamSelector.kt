@@ -116,6 +116,7 @@ import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Text
 import com.arflix.tv.data.model.IptvVodSourceIds
 import com.arflix.tv.data.repository.YouTubeCollection
+import com.arflix.tv.data.usenet.UsenetRepository
 import com.arflix.tv.data.repository.isAddonNoticeRow
 import com.arflix.tv.data.model.RecentPlayedSource
 import com.arflix.tv.data.model.findRecentSourceMatch
@@ -495,7 +496,7 @@ fun StreamSelector(
     // Addon order first so "All Sources" groups by the user's installed-addon order.
     // Within each addon, best quality floats up (resolution → release → size) — EXCEPT
     // aggregator addons (AIOStreams): they sort server-side per the user's own web config, so
-    // their streams keep arrival order (same exemption as PlayerViewModel.keepsOwnStreamOrder;
+    // their streams keep arrival order (same exemption as in the player's source list;
     // re-sorting here silently overrode the user's configured order in the source menu).
     val orderedPresentations = remember(presentations, addonOrder, recentStream) {
         val qualityOrder = compareByDescending<IndexedValue<SourcePresentation>> { it.value.resolutionScore }
@@ -507,6 +508,11 @@ fun StreamSelector(
                 // Addon messages ("⚠️ Comet …") go last, so focus never opens on a row that can't play.
                 compareBy<IndexedValue<SourcePresentation>> { isAddonNoticeRow(it.value.stream) }
                     .thenBy { addonOrder[sourceTabId(it.value.stream)] ?: Int.MAX_VALUE }
+                    // "Search ..." rows (Telegram, YouTube, IPTV playlist) end their addon's group:
+                    // a source they found must sit above them, where focus lands.
+                    .thenBy { isSearchActionRow(it.value.stream) }
+                    // Two addons can share a position; keep the comparison consistent between them.
+                    .thenBy { keepsOwnStreamOrder(it.value.stream) }
                     .then { a, b ->
                     if (keepsOwnStreamOrder(a.value.stream) && keepsOwnStreamOrder(b.value.stream)) {
                         a.index.compareTo(b.index)
@@ -1340,14 +1346,21 @@ private object StreamRegexes {
     val MD_NOISE = Regex("""[`*_]{1,4}""")
 }
 
-/** Aggregator addons (AIOStreams) sort results server-side per the user's own web config —
- *  keep their arrival order instead of re-sorting. Mirror of PlayerViewModel.keepsOwnStreamOrder. */
-private fun keepsOwnStreamOrder(stream: StreamSource): Boolean =
+/** Sources that arrive in the order the user set up (AIOStreams on its website, Usenet in Settings)
+ *  keep it instead of being re-sorted. */
+internal fun keepsOwnStreamOrder(stream: StreamSource): Boolean =
     stream.addonName.contains("aiostream", ignoreCase = true) ||
         stream.addonId.contains("aiostream", ignoreCase = true) ||
         // YouTube videos come in YouTube's relevance order and have no resolution or size, so
         // re-sorting them would sort by title alone (A-Z) and bury the best match.
-        stream.addonId == YouTubeCollection.ADDON_ID
+        stream.addonId == YouTubeCollection.ADDON_ID ||
+        stream.addonId == UsenetRepository.ADDON_ID
+
+/** The stand-in rows Details adds to start a search on press ("arvio-telegram-search://row" etc.). */
+internal fun isSearchActionRow(stream: StreamSource): Boolean {
+    val url = stream.url ?: return false
+    return url.startsWith("arvio-") && url.endsWith("-search://row")
+}
 
 internal fun sourceTabId(stream: StreamSource): String {
     val baseName = stream.addonName.split(" - ").firstOrNull()?.trim() ?: stream.addonName

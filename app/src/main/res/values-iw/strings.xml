@@ -2287,7 +2287,7 @@
     <string name="usenet_add_provider_desc">ספק שני או חשבון בלוק משלים מאמרים שחסרים אצל הראשון</string>
     <string name="usenet_test_connections">בדיקת חיבורים</string>
     <string name="usenet_provider_remove_hint">כדי להסיר ספק זה, רוקנו את השרת ושמרו.</string>
-    <string name="usenet_label_backup">גיבוי / חשבון בלוק (רק למאמרים חסרים)</string>
+    <string name="usenet_label_backup">גיבוי / חשבון בלוק (רק כשהספק הראשי לא מצליח לספק)</string>
     <string name="usenet_label_move_top">לנסות את הספק הזה קודם</string>
     <string name="usenet_quality">איכות</string>
     <string name="usenet_quality_desc">אילו תוצאות Usenet מופיעות במקורות ובאיזה סדר. גרסאות ללא רזולוציה או גודל ברורים נשמרות.</string>

@@ -161,7 +161,7 @@
     <string name="usenet_add_provider_desc">مزود ثانٍ أو حساب باقة يكمل المقالات المفقودة لدى الأول</string>
     <string name="usenet_test_connections">اختبار الاتصالات</string>
     <string name="usenet_provider_remove_hint">لإزالة هذا المزود، امسح الخادم واحفظ.</string>
-    <string name="usenet_label_backup">احتياطي / حساب باقة (للمقالات المفقودة فقط)</string>
+    <string name="usenet_label_backup">احتياطي / حساب باقة (فقط عندما يتعذر على المزود الرئيسي التوفير)</string>
     <string name="usenet_label_move_top">جرّب هذا المزود أولاً</string>
     <string name="usenet_quality">الجودة</string>
     <string name="usenet_quality_desc">أي نتائج Usenet تظهر في المصادر وبأي ترتيب. تبقى الإصدارات التي لا تُعرف دقتها أو حجمها.</string>

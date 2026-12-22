@@ -93,6 +93,9 @@
 # call: no IPTV movies or series at all in the Play 2.6 build (issue #1210).
 -keep,allowobfuscation class com.arflix.tv.data.repository.IptvRepository$XtreamDiskCache { *; }
 
+# Manual Xtream VOD links (#1218) are stored as JSON and must read back after app updates.
+-keep class com.arflix.tv.data.repository.IptvManualVodLink { *; }
+
 # Calendar's persisted schedule is read through Gson, including after app updates.
 -keep class com.arflix.tv.data.repository.CalendarTvSchedule { *; }
 

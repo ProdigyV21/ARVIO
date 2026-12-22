@@ -160,8 +160,15 @@ object UsenetTestKit {
 /** A minimal NNTP server: greeting, AUTHINFO, STAT, BODY, QUIT. */
 class FakeNntpServer(
     private val username: String? = null,
-    private val password: String? = null
+    private val password: String? = null,
+    /** Logins the account allows at once; one more is refused with 502, like real providers do. */
+    @Volatile var maxLogins: Int = Int.MAX_VALUE
 ) : AutoCloseable {
+    private val sockets = ConcurrentHashMap.newKeySet<Socket>()
+
+    /** Hangs up on everyone, as servers do with connections that sat idle. */
+    fun dropConnections() = sockets.forEach { runCatching { it.close() } }
+
     val articles = ConcurrentHashMap<String, ByteArray>()
     val bodyRequests = AtomicInteger(0)
     val openConnections = AtomicInteger(0)
@@ -182,10 +189,12 @@ class FakeNntpServer(
     private fun handle(socket: Socket) {
         val now = openConnections.incrementAndGet()
         maxConnections.accumulateAndGet(now) { a, b -> maxOf(a, b) }
+        sockets += socket
         socket.use { s ->
             val input = BufferedReader(InputStreamReader(s.getInputStream(), Charsets.ISO_8859_1))
             val out = s.getOutputStream()
             fun send(line: String) { out.write((line + "\r\n").toByteArray(Charsets.ISO_8859_1)); out.flush() }
+            if (now > maxLogins) { send("502 too many connections"); return@use }
             send("200 fake news server ready")
             var user: String? = null
             var authed = username == null
@@ -222,6 +231,7 @@ class FakeNntpServer(
                 }
             }
         }
+        sockets -= socket
         openConnections.decrementAndGet()
     }
 
