@@ -529,7 +529,7 @@ fun isRestrictedPlaylistGroup(channel: IptvChannel, restrictedGroups: Set<String
     return playlistGroupKey(playlistId, channel.group) in restrictedGroups
 }
 
-private fun isHiddenPlaylistGroup(channel: IptvChannel, hiddenGroups: Set<String>): Boolean {
+internal fun isHiddenPlaylistGroup(channel: IptvChannel, hiddenGroups: Set<String>): Boolean {
     if (hiddenGroups.isEmpty()) return false
     val playlistId = channelPlaylistId(channel.id)
     return playlistGroupKey(playlistId, channel.group) in hiddenGroups

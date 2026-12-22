@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calendar_tv_on_tv">בטלוויזיה · %1$s</string>
+    <string name="calendar_tv_on_now">עכשיו · %1$s</string>
+    <string name="calendar_tv_title">%1$s בטלוויזיה</string>
+    <string name="calendar_tv_hint">מהמדריך של השידורים החיים. עם תזכורת, ARVIO יעבור לערוץ כשזה מתחיל. ARVIO צריך להיות פתוח.</string>
+    <string name="calendar_tv_remind">הזכר לי</string>
+    <string name="calendar_tv_reminder_on">תזכורת פעילה</string>
+    <string name="calendar_tv_watch">צפה עכשיו</string>
+    <string name="calendar_tv_open_channel">פתח ערוץ</string>
+    <string name="calendar_tv_this_episode">הפרק הזה</string>
+    <string name="calendar_tv_more_channels">+%1$d ערוצים</string>
+    <string name="calendar_tv_close">סגור</string>
+</resources>

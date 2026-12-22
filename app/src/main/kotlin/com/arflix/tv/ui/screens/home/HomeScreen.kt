@@ -3124,8 +3124,9 @@ internal fun HomeInputLayer(
     LaunchedEffect(Unit) {
         focusRequester.requestFocus()
     }
-    LaunchedEffect(rootHasFocus, isContextMenuOpen, isMobile) {
-        if (isMobile || isContextMenuOpen || rootHasFocus) return@LaunchedEffect
+    val reminderBannerOpen = com.arflix.tv.ui.screens.tv.live.ReminderBannerFocus.active
+    LaunchedEffect(rootHasFocus, isContextMenuOpen, isMobile, reminderBannerOpen) {
+        if (isMobile || isContextMenuOpen || rootHasFocus || reminderBannerOpen) return@LaunchedEffect
         delay(focusRecoveryDelayMs)
         if (!rootHasFocus && !isContextMenuOpen && homeView.findFocus() !is android.webkit.WebView) {
             runCatching { focusRequester.requestFocus() }

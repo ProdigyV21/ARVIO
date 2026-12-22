@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calendar_tv_on_tv">По ТВ · %1$s</string>
+    <string name="calendar_tv_on_now">Сейчас · %1$s</string>
+    <string name="calendar_tv_title">%1$s по ТВ</string>
+    <string name="calendar_tv_hint">Из вашей ТВ-программы. С напоминанием ARVIO переключится на канал в момент начала. ARVIO должно быть открыто.</string>
+    <string name="calendar_tv_remind">Напомнить</string>
+    <string name="calendar_tv_reminder_on">Напоминание включено</string>
+    <string name="calendar_tv_watch">Смотреть</string>
+    <string name="calendar_tv_open_channel">Открыть канал</string>
+    <string name="calendar_tv_this_episode">Эта серия</string>
+    <string name="calendar_tv_more_channels">+%1$d каналов</string>
+    <string name="calendar_tv_close">Закрыть</string>
+</resources>

@@ -1407,6 +1407,8 @@ fun LiveTvScreen(
     val focusedChannelObject = remember { arrayOfNulls<EnrichedChannel>(1) }
     var epgPrefetchAnchorId by rememberSaveable { mutableStateOf<String?>(resumeChannelId) }
     var startupChannelApplied by rememberSaveable(selectedProviderId) { mutableStateOf(false) }
+    // A reminder or the calendar chose the channel; the startup channel must not replace it.
+    var channelSwitchApplied by remember { mutableStateOf(false) }
     var playingCatchupProgram by remember { mutableStateOf<IptvProgram?>(null) }
     var catchupPlaybackOffsetMs by remember { mutableLongStateOf(0L) }
     var catchupReloadSignal by remember { mutableIntStateOf(0) }
@@ -1813,6 +1815,7 @@ fun LiveTvScreen(
     LaunchedEffect(filteredChannelsWindowKey, playingChannelId, initialChannelId, state.tvSession, state.snapshot.favoriteChannels, visibleEnrichedState.value.all.size, state.iptvPreferencesLoaded, state.tvSessionLoaded, selectedProviderId, startupChannelApplied) {
         val startupStateReady = state.iptvPreferencesLoaded && state.tvSessionLoaded
         val playingVisible = playingChannelId?.let { id -> id in visibleEnrichedState.value.index.byId } == true
+        if (!startupChannelApplied && channelSwitchApplied) startupChannelApplied = true
         if (!startupChannelApplied && filteredChannels.isNotEmpty() && (initialChannelId != null || startupStateReady)) {
             val savedId = state.tvSession.lastChannelId.takeIf { state.tvSession.lastOpenedAt > 0L && it.isNotBlank() }
             val savedChannel = if (savedId != null && savedId !in filteredChannelIndexById) {
@@ -1822,6 +1825,7 @@ fun LiveTvScreen(
                     isRestrictedPlaylistGroup(it, hiddenGroupSet + restrictedGroupSet)
                 }
             } else null
+            if (channelSwitchApplied) return@LaunchedEffect
             val startupChannelId = LiveTvStartup.chooseStartupChannelId(
                 availableChannelIds = filteredChannelIndexById.keys,
                 firstAvailableChannelId = filteredChannels.firstOrNull()?.id,
@@ -3086,6 +3090,7 @@ fun LiveTvScreen(
         val ordered = request.channelIds.mapNotNull { id -> found.firstOrNull { it.id == id } }
         val channel = ordered.firstOrNull()
         if (channel != null) {
+            channelSwitchApplied = true
             sportsFailover = SportsFailover(request.eventId, request.title, ordered)
             viewModel.sportsPreferences.setWatchingEvent(request.eventId.removePrefix("sportsdb:"))
             playLiveFullscreen(channel.enrich(0))

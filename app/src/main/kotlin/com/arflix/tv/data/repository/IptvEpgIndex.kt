@@ -340,6 +340,67 @@ internal class IptvEpgIndex(private val appContext: Context, databaseName: Strin
         readableDatabase.useQueryChunks(sourceKey, channelIds, startMs, endMs, visitor)
     }
 
+    /**
+     * Programmes in [startMs, endMs) whose title contains any of [patterns] (SQL LIKE,
+     * case-insensitive for ASCII), keyed by playlist channel id. XMLTV guide ids are
+     * expanded to every playlist channel that uses them. At most [limit] rows are read.
+     */
+    fun findProgramsByTitle(
+        sourceKey: String,
+        patterns: List<String>,
+        startMs: Long,
+        endMs: Long,
+        limit: Int = 400,
+    ): List<Pair<String, IptvProgram>> {
+        val likes = patterns.filter { it.isNotBlank() }.distinct().take(MAX_SQL_ARGS - 4)
+        if (sourceKey.isBlank() || likes.isEmpty() || startMs >= endMs) return emptyList()
+        val rows = ArrayList<Pair<String, IptvProgram>>()
+        val where = likes.joinToString(" OR ") { "title LIKE ? ESCAPE '\\'" }
+        readableDatabase.rawQuery(
+            """
+            SELECT channel_id, start_ms, end_ms, title, description, catchup_available, artwork_url, category
+            FROM epg_programs
+            WHERE source_key = ? AND end_ms > ? AND start_ms < ? AND ($where)
+            ORDER BY start_ms LIMIT $limit
+            """.trimIndent(),
+            (listOf(sourceKey, startMs.toString(), endMs.toString()) + likes).toTypedArray(),
+        ).use { cursor ->
+            while (cursor.moveToNext()) {
+                val channelId = cursor.getString(0).orEmpty()
+                val title = cursor.getString(3).orEmpty()
+                val start = cursor.getLong(1)
+                val end = cursor.getLong(2)
+                if (channelId.isBlank() || title.isBlank() || end <= start) continue
+                rows += channelId to IptvProgram(
+                    title = title,
+                    description = if (cursor.isNull(4)) null else cursor.getString(4)?.takeIf { it.isNotBlank() },
+                    startUtcMillis = start,
+                    endUtcMillis = end,
+                    catchupAvailable = if (cursor.isNull(5)) null else cursor.getInt(5) != 0,
+                    artworkUrl = cursor.getString(6),
+                    category = cursor.getString(7),
+                )
+            }
+        }
+        if (rows.isEmpty()) return rows
+        // Shared XMLTV rows belong to every playlist channel that points at them.
+        val guideIds = rows.mapTo(LinkedHashSet()) { it.first }
+        val aliases = HashMap<String, MutableList<String>>()
+        guideIds.toList().chunked(MAX_SQL_ARGS - 1).forEach { ids ->
+            val placeholders = ids.joinToString(",") { "?" }
+            readableDatabase.rawQuery(
+                "SELECT guide_id, channel_id FROM epg_channel_aliases WHERE source_key = ? AND guide_id IN ($placeholders)",
+                (listOf(sourceKey) + ids).toTypedArray(),
+            ).use { cursor ->
+                while (cursor.moveToNext()) aliases.getOrPut(cursor.getString(0)) { ArrayList() }.add(cursor.getString(1))
+            }
+        }
+        return rows.flatMap { (id, program) ->
+            val own = if (id.startsWith("@xml:")) emptyList() else listOf(id)
+            (own + aliases[id].orEmpty()).distinct().map { it to program }
+        }
+    }
+
     fun fullRefreshAtMs(sourceKey: String): Long = readableDatabase.rawQuery(
         "SELECT full_updated_ms FROM epg_sources WHERE source_key = ?", arrayOf(sourceKey),
     ).use { if (it.moveToFirst()) it.getLong(0) else 0L }

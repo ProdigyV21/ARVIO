@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -16,19 +17,18 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,11 +45,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.arflix.tv.R
 import com.arflix.tv.data.model.SportsReminder
 import com.arflix.tv.data.repository.SportsPreferencesRepository
 import com.arflix.tv.data.repository.SportsSwitchRequest
+import com.arflix.tv.ui.components.LocalBottomBarInset
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.delay
@@ -58,7 +60,19 @@ import kotlinx.coroutines.launch
 @HiltViewModel
 class SportsReminderViewModel @Inject constructor(
     val preferences: SportsPreferencesRepository,
-) : ViewModel()
+) : ViewModel() {
+    /** Saved outside the banner's own scope: the banner is gone before the write finishes. */
+    fun dismiss(eventId: String) {
+        viewModelScope.launch {
+            preferences.updateReminders { list -> list.map { if (it.eventId == eventId) it.copy(dismissed = true) else it } }
+        }
+    }
+}
+
+/** True while the banner holds the remote's focus. Home takes lost focus back and has to wait for it. */
+internal object ReminderBannerFocus {
+    var active by mutableStateOf(false)
+}
 
 /**
  * Shown over every screen a minute before a reminded game starts: a short
@@ -89,15 +103,10 @@ fun SportsReminderHost(
         }
     }
     val reminder = due ?: return
-    val scope = rememberCoroutineScope()
     fun finish() {
         handled = handled + reminder.eventId
         due = null
-        scope.launch {
-            preferences.updateReminders { list ->
-                list.map { if (it.eventId == reminder.eventId) it.copy(dismissed = true) else it }
-            }
-        }
+        viewModel.dismiss(reminder.eventId)
     }
     fun switchNow() {
         if (reminder.channelIds.isNotEmpty()) {
@@ -124,6 +133,10 @@ fun SportsReminderHost(
     BackHandler(onBack = ::finish)
     val touch = com.arflix.tv.util.LocalDeviceType.current.isTouchDevice()
     val cancelFocus = remember(reminder.eventId) { FocusRequester() }
+    DisposableEffect(touch) {
+        ReminderBannerFocus.active = !touch
+        onDispose { ReminderBannerFocus.active = false }
+    }
     LaunchedEffect(reminder.eventId) {
         if (!touch) {
             delay(50)
@@ -131,7 +144,9 @@ fun SportsReminderHost(
         }
     }
     val started = System.currentTimeMillis() >= reminder.startsAt
-    Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.navigationBars), contentAlignment = Alignment.BottomEnd) {
+    // Clear of the system bar and, on phones, of the app's own tab bar, which is drawn on top.
+    val bottomInset = maxOf(LocalBottomBarInset.current, WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding())
+    Box(Modifier.fillMaxSize().padding(bottom = bottomInset), contentAlignment = Alignment.BottomEnd) {
         Column(
             Modifier
                 .padding(24.dp)
