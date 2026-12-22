@@ -853,7 +853,8 @@ fun ArflixApp(
         when {
             // "Play your offline videos": no connectivity at launch, so go straight to the saved
             // library instead of a profile picker and a Home screen that cannot load a single row.
-            startOffline == true -> Screen.Downloads.route
+            // A PIN-locked profile still asks for its PIN first; Downloads is in the account menu.
+            startOffline == true && activeProfile?.isLocked != true -> Screen.Downloads.route
             selectedSessionProfileId != null -> Screen.Home.route
             else -> Screen.ProfileSelection.route
         }
@@ -1038,7 +1039,10 @@ fun ArflixApp(
                     preloadedLogoCache = preloadedLogoCache,
                     currentProfile = activeProfile,
                     isCloudConnected = authState is AuthState.Authenticated,
-                    offlineLaunch = startOffline == true,
+                    // From the saved start destination, not startOffline: after process death that is
+                    // decided again, while the restored back stack still has Downloads as its root.
+                    offlineLaunch = startDestination == Screen.Downloads.route,
+                    sessionProfileSelected = selectedSessionProfileId != null,
                     onProfileSelected = { profileId -> selectedSessionProfileId = profileId },
                     onSwitchProfile = switchProfile,
                     onTvFullscreenChanged = { fullscreen ->

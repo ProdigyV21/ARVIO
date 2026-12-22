@@ -249,6 +249,8 @@ fun AppNavigation(
     isCloudConnected: Boolean = false,
     /** True when the app started with no connectivity and opened straight into Downloads. */
     offlineLaunch: Boolean = false,
+    /** False until a profile was picked (or auto-selected) in this session, which is what checks its PIN. */
+    sessionProfileSelected: Boolean = true,
     onSwitchProfile: () -> Unit = {},
     onProfileSelected: (String) -> Unit = {},
     onTvFullscreenChanged: (Boolean) -> Unit = {},
@@ -569,8 +571,9 @@ fun AppNavigation(
                 },
                 onNavigateToHome = {
                     // Offline launch made Downloads the start destination, so leaving means
-                    // replacing it — and a profile still has to be chosen if none is active.
-                    val target = if (currentProfile != null) {
+                    // replacing it. The last used profile is still active then, but it was not
+                    // picked in this session, so go through the picker like a normal launch.
+                    val target = if (sessionProfileSelected) {
                         Screen.Home.route
                     } else {
                         Screen.ProfileSelection.route

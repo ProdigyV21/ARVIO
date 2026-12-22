@@ -8786,7 +8786,9 @@ class PlayerViewModel @Inject constructor(
             // Supabase-backed, so with no connectivity it is the only place progress can land.
             // The cloud/Trakt writes below still run when online, keeping both in sync.
             currentOfflineDownloadId?.let { id ->
-                runCatching { offlineDownloadManager?.saveResumePosition(id, position, duration) }
+                // A finished title starts from the beginning next time, not at its credits.
+                val resumeAt = if (completing) 0L else position
+                runCatching { offlineDownloadManager?.saveResumePosition(id, resumeAt, duration) }
             }
             val currentTime = System.currentTimeMillis()
             val progressFraction = (progressPercent / 100f).coerceIn(0f, 1f)

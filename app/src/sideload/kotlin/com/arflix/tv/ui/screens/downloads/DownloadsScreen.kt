@@ -551,8 +551,3 @@ private fun OfflineDownload.watchedFraction(): Float =
 
 private fun OfflineDownload.bytesOnDisk(): Long =
     if (status == DownloadStatus.COMPLETED) totalBytes.coerceAtLeast(bytesDownloaded) else bytesDownloaded
-
-/**
- * Isolates a left-to-right run (a size, "480p") so a right-to-left UI such as Hebrew keeps it
- * intact: without it, "423 MB · 3.2 GB" inside Hebrew text reorders into "MB · 3.2 GB 423".
- */

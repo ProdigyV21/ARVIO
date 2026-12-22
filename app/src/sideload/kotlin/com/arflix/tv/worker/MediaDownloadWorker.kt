@@ -24,6 +24,7 @@ import com.arflix.tv.data.model.Subtitle
 import com.arflix.tv.data.repository.ProfileManager
 import com.arflix.tv.data.repository.StreamRepository
 import com.arflix.tv.network.OkHttpProvider
+import com.arflix.tv.ui.screens.player.safePlaybackHeaders
 import com.arflix.tv.ui.screens.player.subtitles.SubtitleSyncMatcher
 import com.arflix.tv.util.appLocale
 import com.arflix.tv.util.normalizeLanguageCode
@@ -104,7 +105,8 @@ class MediaDownloadWorker @AssistedInject constructor(
 
             val target = File(dir, "video.${extensionFor(url, resolved ?: stream)}")
             val partial = File(dir, PARTIAL_NAME)
-            val totalBytes = downloadVideo(record, url, partial, target, stream?.sizeBytes ?: 0L)
+            val headers = (resolved ?: stream)?.behaviorHints?.proxyHeaders?.request.orEmpty().safePlaybackHeaders()
+            val totalBytes = downloadVideo(record, url, headers, partial, target, stream?.sizeBytes ?: 0L)
 
             store.update(id) { current ->
                 current.copy(
@@ -159,17 +161,25 @@ class MediaDownloadWorker @AssistedInject constructor(
     private suspend fun downloadVideo(
         record: OfflineDownload,
         url: String,
+        headers: Map<String, String>,
         partial: File,
         target: File,
         announcedBytes: Long
     ): Long {
         var have = if (partial.exists()) partial.length() else 0L
         val requestBuilder = Request.Builder().url(url)
+        // The same headers the player sends: some sources refuse a request without their own
+        // Referer or User-Agent. Identity keeps the byte counts those of the file itself.
+        headers.forEach { (name, value) -> requestBuilder.header(name, value) }
+        requestBuilder.header("Accept-Encoding", "identity")
         if (have > 0L) requestBuilder.header("Range", "bytes=$have-")
 
         val response = OkHttpProvider.playbackClient.newCall(requestBuilder.build()).execute()
         response.use { resp ->
             if (!resp.isSuccessful) {
+                // Nothing left after the partial file (or it is longer than the source): drop it,
+                // so the retry starts over instead of getting the same answer every time.
+                if (resp.code == 416 && have > 0L) partial.delete()
                 throw IllegalStateException("HTTP ${resp.code} from source")
             }
             // Direct files only: a playlist (HLS/DASH) or a web page would be saved as a few KB
