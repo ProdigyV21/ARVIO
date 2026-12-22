@@ -323,7 +323,8 @@ class DetailsViewModel @Inject constructor(
     private val kidsContentFilter: KidsContentFilter,
     private val idleReturnCoordinator: com.arflix.tv.data.repository.IdleReturnCoordinator,
     private val catalogRepository: dagger.Lazy<CatalogRepository>? = null,
-    private val youTubeSearchApi: YouTubeSearchApi = YouTubeSearchApi()
+    private val youTubeSearchApi: YouTubeSearchApi = YouTubeSearchApi(),
+    private val offlineDownloadManager: com.arflix.tv.data.download.OfflineDownloadManager? = null
 ) : ViewModel() {
 
     /** The YouTube video id of a native YouTube card, or null for anything else. */
@@ -335,10 +336,11 @@ class DetailsViewModel @Inject constructor(
     }
 
     /**
-     * A YouTube-favorite message in the app's language. [context] is the application context,
-     * which keeps the system language (English on most TVs) rather than the profile's.
+     * A message in the app's language (YouTube favorites, offline viewing). [context] is the
+     * application context, which keeps the system language (English on most TVs) rather than
+     * the profile's.
      */
-    private fun youTubeText(resId: Int, vararg args: Any): String = runCatching {
+    private fun appText(resId: Int, vararg args: Any): String = runCatching {
         val config = android.content.res.Configuration(context.resources.configuration).apply {
             setLocale(com.arflix.tv.util.appLocale(mediaRepository.contentLanguage))
         }
@@ -908,7 +910,7 @@ class DetailsViewModel @Inject constructor(
                 val genreNames = mergedItem.genreIds.mapNotNull { id ->
                     val res = if (mediaType == MediaType.TV) com.arflix.tv.ui.components.tvGenreNameRes(id)
                         else com.arflix.tv.ui.components.movieGenreNameRes(id)
-                    res?.let { youTubeText(it) } ?: genreMap[id]
+                    res?.let { appText(it) } ?: genreMap[id]
                 }.take(4)
 
                 // Get language name
@@ -1733,8 +1735,8 @@ class DetailsViewModel @Inject constructor(
         _uiState.value = _uiState.value.copy(
             isInWatchlist = newInWatchlist,
             toastMessage = when {
-                isYouTubeVideo && newInWatchlist -> youTubeText(R.string.youtube_favorite_added)
-                isYouTubeVideo -> youTubeText(R.string.youtube_favorite_removed)
+                isYouTubeVideo && newInWatchlist -> appText(R.string.youtube_favorite_added)
+                isYouTubeVideo -> appText(R.string.youtube_favorite_removed)
                 newInWatchlist -> context.getString(R.string.added_to_watchlist)
                 else -> context.getString(R.string.watchlist_toast_removed)
             },
@@ -1829,7 +1831,7 @@ class DetailsViewModel @Inject constructor(
         }
         result.onFailure { error ->
             youTubeFavoriteError = (error as? CatalogException)?.let {
-                youTubeText(it.messageRes, *it.formatArgs.toTypedArray())
+                appText(it.messageRes, *it.formatArgs.toTypedArray())
             }
             throw error
         }
@@ -1837,6 +1839,43 @@ class DetailsViewModel @Inject constructor(
 
     fun dismissToast() {
         _uiState.value = _uiState.value.copy(toastMessage = null)
+    }
+
+    /**
+     * Saves [stream] for offline playback of the current title (or [episode] for a show).
+     *
+     * Only http(s) sources can be fetched, so a magnet/infoHash-only pick is rejected with a
+     * toast rather than silently queueing a download that could never start.
+     */
+    fun downloadStream(stream: StreamSource, episode: Episode?) {
+        val item = _uiState.value.item ?: return
+        // A show download is always a download of one episode. Without one the record would be
+        // keyed on the series and play back as "the whole show", so refuse instead of guessing.
+        if (item.mediaType == MediaType.TV && episode == null) {
+            showToast(appText(R.string.downloads_toast_pick_episode), ToastType.ERROR)
+            return
+        }
+        viewModelScope.launch {
+            val queued = offlineDownloadManager?.enqueue(
+                item = item,
+                stream = stream,
+                imdbId = _uiState.value.imdbId,
+                season = episode?.identity?.displaySeason,
+                episode = episode?.identity?.displayEpisode,
+                tmdbSeason = episode?.identity?.tmdbSeason,
+                tmdbEpisode = episode?.identity?.tmdbEpisode,
+                episodeTitle = episode?.name,
+                logoUrl = _uiState.value.logoUrl
+            )
+            if (queued == null) {
+                showToast(
+                    appText(R.string.downloads_toast_not_downloadable),
+                    ToastType.ERROR
+                )
+            } else {
+                showToast(appText(R.string.downloads_toast_started, queued.title))
+            }
+        }
     }
 
     fun showToast(message: String, type: ToastType = ToastType.INFO) {

@@ -52,6 +52,7 @@ import com.arflix.tv.ui.screens.home.HomeScreen
 import com.arflix.tv.ui.screens.login.LoginScreen
 import com.arflix.tv.ui.screens.player.PlayerScreen
 import com.arflix.tv.ui.screens.collections.CollectionDetailsScreen
+import com.arflix.tv.ui.screens.downloads.DownloadsScreen
 import com.arflix.tv.ui.screens.search.SearchScreen
 import com.arflix.tv.ui.screens.settings.SettingsScreen
 import com.arflix.tv.ui.screens.settings.telegram.TelegramSettingsScreen
@@ -133,6 +134,7 @@ sealed class Screen(val route: String) {
             return if (params.isNotEmpty()) "$base?${params.joinToString("&")}" else base
         }
     }
+    data object Downloads : Screen("downloads")
     data object TelegramSettings : Screen("telegram_settings")
     data object UsenetSettings : Screen("usenet_settings")
     data object TelegramGroup : Screen("telegram_group/{chatId}?title={title}") {
@@ -158,7 +160,7 @@ sealed class Screen(val route: String) {
         }
     }
 
-    data object Player : Screen("player/{mediaType}/{mediaId}?seasonNumber={seasonNumber}&episodeNumber={episodeNumber}&tmdbSeasonNumber={tmdbSeasonNumber}&tmdbEpisodeNumber={tmdbEpisodeNumber}&kitsuId={kitsuId}&kitsuEpisodeNumber={kitsuEpisodeNumber}&imdbId={imdbId}&streamUrl={streamUrl}&preferredAddonId={preferredAddonId}&preferredSourceName={preferredSourceName}&preferredBingeGroup={preferredBingeGroup}&startPositionMs={startPositionMs}&isLiveStream={isLiveStream}&iptvSourceId={iptvSourceId}") {
+    data object Player : Screen("player/{mediaType}/{mediaId}?seasonNumber={seasonNumber}&episodeNumber={episodeNumber}&tmdbSeasonNumber={tmdbSeasonNumber}&tmdbEpisodeNumber={tmdbEpisodeNumber}&kitsuId={kitsuId}&kitsuEpisodeNumber={kitsuEpisodeNumber}&imdbId={imdbId}&streamUrl={streamUrl}&preferredAddonId={preferredAddonId}&preferredSourceName={preferredSourceName}&preferredBingeGroup={preferredBingeGroup}&startPositionMs={startPositionMs}&isLiveStream={isLiveStream}&iptvSourceId={iptvSourceId}&offlineId={offlineId}") {
         fun createRoute(
             mediaType: MediaType,
             mediaId: Int,
@@ -175,7 +177,8 @@ sealed class Screen(val route: String) {
             preferredBingeGroup: String? = null,
             startPositionMs: Long? = null,
             isLiveStream: Boolean = false,
-            iptvSourceId: String? = null
+            iptvSourceId: String? = null,
+            offlineId: String? = null
         ): String {
             val base = "player/${mediaType.name.lowercase()}/$mediaId"
             val params = mutableListOf<String>()
@@ -193,6 +196,7 @@ sealed class Screen(val route: String) {
             startPositionMs?.let { params.add("startPositionMs=$it") }
             if (isLiveStream) params.add("isLiveStream=true")
             iptvSourceId?.let { params.add("iptvSourceId=${android.net.Uri.encode(it)}") }
+            offlineId?.let { params.add("offlineId=${java.net.URLEncoder.encode(it, "UTF-8")}") }
             return if (params.isNotEmpty()) "$base?${params.joinToString("&")}" else base
         }
     }
@@ -243,6 +247,8 @@ fun AppNavigation(
     preloadedLogoCache: Map<String, String> = emptyMap(),
     currentProfile: Profile? = null,
     isCloudConnected: Boolean = false,
+    /** True when the app started with no connectivity and opened straight into Downloads. */
+    offlineLaunch: Boolean = false,
     onSwitchProfile: () -> Unit = {},
     onProfileSelected: (String) -> Unit = {},
     onTvFullscreenChanged: (Boolean) -> Unit = {},
@@ -279,6 +285,7 @@ fun AppNavigation(
     }
 
     SideEffect { com.arflix.tv.ui.components.NewsNavigation.open = { navigateTopLevel(Screen.News.route) } }
+    SideEffect { com.arflix.tv.ui.components.DownloadsNavigation.open = { navigateTopLevel(Screen.Downloads.route) } }
     SideEffect {
         com.arflix.tv.ui.components.MusicNavigation.open = {
             // The TV top bar's Music chip names the playing song, so it opens on that song.
@@ -534,6 +541,49 @@ fun AppNavigation(
                     onBack = { navigateHome() }
                 )
             }
+        }
+
+        // Downloads / offline library: sideload builds only, opened from the phone/tablet
+        // account menu or by an offline launch. The Play build never registers the route.
+        if (com.arflix.tv.BuildConfig.OFFLINE_DOWNLOADS_AVAILABLE) composable(Screen.Downloads.route) {
+            // Navigation 2.7.6 drops arguments supplied on the start destination, so the
+            // offline-launch case is recognised structurally instead: Downloads is the root of
+            // the back stack only when MainActivity made it the start destination.
+            val launchedOffline = offlineLaunch && navController.previousBackStackEntry == null
+            DownloadsScreen(
+                launchedOffline = launchedOffline,
+                onPlay = { download ->
+                    navController.navigate(
+                        Screen.Player.createRoute(
+                            mediaType = download.mediaType,
+                            mediaId = download.mediaId,
+                            seasonNumber = download.season,
+                            episodeNumber = download.episode,
+                            tmdbSeasonNumber = download.tmdbSeason ?: download.season,
+                            tmdbEpisodeNumber = download.tmdbEpisode ?: download.episode,
+                            imdbId = download.imdbId,
+                            streamUrl = download.videoUri,
+                            offlineId = download.id
+                        )
+                    )
+                },
+                onNavigateToHome = {
+                    // Offline launch made Downloads the start destination, so leaving means
+                    // replacing it — and a profile still has to be chosen if none is active.
+                    val target = if (currentProfile != null) {
+                        Screen.Home.route
+                    } else {
+                        Screen.ProfileSelection.route
+                    }
+                    navController.navigate(target) {
+                        popUpTo(navController.graph.startDestinationId) { inclusive = true }
+                        launchSingleTop = true
+                    }
+                },
+                // Launched offline, Downloads IS the start destination — Back has nothing to
+                // pop, so it leaves the app rather than silently doing nothing.
+                onBack = { if (launchedOffline) onExitApp() else navController.popBackStack() }
+            )
         }
 
         // TV screen
@@ -920,6 +970,10 @@ fun AppNavigation(
                     type = NavType.StringType
                     nullable = true
                     defaultValue = null
+                },
+                navArgument("offlineId") {
+                    type = NavType.StringType
+                    defaultValue = ""
                 }
             ),
             exitTransition = { ExitTransition.None },
@@ -943,6 +997,7 @@ fun AppNavigation(
             val startPositionMs = backStackEntry.arguments?.getLong("startPositionMs")?.takeIf { it >= 0L }
             val isLiveStream = backStackEntry.arguments?.getBoolean("isLiveStream") ?: false
             val iptvSourceId = backStackEntry.arguments?.getString("iptvSourceId")?.takeIf { it.isNotBlank() }
+            val offlineId = backStackEntry.arguments?.getString("offlineId")?.takeIf { it.isNotBlank() }
             val mediaType = if (mediaTypeStr == "tv") MediaType.TV else MediaType.MOVIE
 
             PlayerScreen(
@@ -962,6 +1017,7 @@ fun AppNavigation(
                 startPositionMs = startPositionMs,
                 isLiveStream = isLiveStream,
                 iptvSourceId = iptvSourceId,
+                offlineDownloadId = offlineId,
                 onBack = { navController.popBackStack() },
                 onOpenAddonSettings = { navigateTopLevel(Screen.Settings.createRoute(initialSection = "stremio")) },
                 onPlayNext = { nextIdentity, nextPreferredAddonId, nextPreferredSourceName, nextPreferredBingeGroup ->
@@ -1004,7 +1060,7 @@ fun AppNavigation(
 }
 
 /** The tab destinations; moving between them is a crossfade, never a zoom. */
-private val TopLevelRoutes = setOf("home", "search", "watchlist", "tv", "music", "news", "settings", "profile_selection", "player", "login")
+private val TopLevelRoutes = setOf("home", "search", "watchlist", "tv", "music", "news", "downloads", "settings", "profile_selection", "player", "login")
 
 internal fun isTopLevelRoute(route: String?): Boolean =
     route == null || route.substringBefore('?').substringBefore('/') in TopLevelRoutes

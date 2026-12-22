@@ -342,6 +342,9 @@ fun PlayerScreen(
     startPositionMs: Long? = null,
     isLiveStream: Boolean = false,
     iptvSourceId: String? = null,
+    // Set when playing a downloaded title: the ViewModel then serves everything from the local
+    // OfflineDownload record and skips all network work.
+    offlineDownloadId: String? = null,
     viewModel: PlayerViewModel = hiltViewModel(),
     onBack: () -> Unit = {},
     onPlayNext: (EpisodeIdentity, String?, String?, String?) -> Unit = { _, _, _, _ -> },
@@ -351,7 +354,7 @@ fun PlayerScreen(
         args = PlayerScreenArgs(
             mediaType, mediaId, seasonNumber, episodeNumber, tmdbSeasonNumber, tmdbEpisodeNumber,
             kitsuId, kitsuEpisodeNumber, imdbId, streamUrl, preferredAddonId, preferredSourceName,
-            preferredBingeGroup, startPositionMs, isLiveStream, iptvSourceId, onBack, onPlayNext, onOpenAddonSettings
+            preferredBingeGroup, startPositionMs, isLiveStream, iptvSourceId, offlineDownloadId, onBack, onPlayNext, onOpenAddonSettings
         ),
         viewModel = viewModel
     )
@@ -385,6 +388,7 @@ private data class PlayerScreenArgs(
     val startPositionMs: Long?,
     val isLiveStream: Boolean,
     val iptvSourceId: String?,
+    val offlineDownloadId: String?,
     val onBack: () -> Unit,
     val onPlayNext: (EpisodeIdentity, String?, String?, String?) -> Unit,
     val onOpenAddonSettings: (() -> Unit)? = null,
@@ -1039,7 +1043,7 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
     }
 
     // Load media
-    LaunchedEffect(args.mediaType, args.mediaId, args.seasonNumber, args.episodeNumber, args.tmdbSeasonNumber, args.tmdbEpisodeNumber, args.kitsuId, args.kitsuEpisodeNumber, args.imdbId, args.preferredAddonId, args.preferredSourceName, args.preferredBingeGroup, args.startPositionMs, args.isLiveStream) {
+    LaunchedEffect(args.mediaType, args.mediaId, args.seasonNumber, args.episodeNumber, args.tmdbSeasonNumber, args.tmdbEpisodeNumber, args.kitsuId, args.kitsuEpisodeNumber, args.imdbId, args.preferredAddonId, args.preferredSourceName, args.preferredBingeGroup, args.startPositionMs, args.isLiveStream, args.offlineDownloadId) {
         // Last line of the kids filter: whatever led here, an over-age or unrated title
         // does not play on a kids profile.
         if (!viewModel.isAllowedForKids(args.mediaType, args.mediaId)) {
@@ -1088,7 +1092,8 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
             preferredBingeGroup = args.preferredBingeGroup,
             startPositionMs = args.startPositionMs,
             isLiveStreamPlayback = args.isLiveStream,
-            providedIptvSourceId = args.iptvSourceId
+            providedIptvSourceId = args.iptvSourceId,
+            offlineDownloadId = args.offlineDownloadId
         )
     }
 
@@ -3153,7 +3158,13 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                 iptvVodGate.deferOpen(exoPlayer, uiState.savedPosition)
                 return@LaunchedEffect
             }
+            val isLocalFile = urlLower.startsWith("file:")
             val mediaSource: MediaSource = when {
+                // Offline playback of a downloaded file. Must come first: the heavy/4K branch
+                // below uses an OkHttp-only factory that cannot open a file:// URI, and the
+                // cached branch would copy a file that is already on disk into the disk cache.
+                // preloadMediaSourceFactory is file-capable, uncached and DV-strip aware.
+                isLocalFile -> preloadMediaSourceFactory.createMediaSource(mediaItem)
                 latestUiState.selectedStream?.addonId == com.arflix.tv.data.repository.YouTubeCollection.ADDON_ID ->
                     youTubeCollectionMediaSource(
                         context, audioTapExtractorsFactory, mediaItem, latestUiState.selectedStream?.youTubeAudioUrl

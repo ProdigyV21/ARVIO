@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Offline viewing: Hebrew for the sideload Downloads screen and download worker. -->
+<resources>
+    <string name="downloads_title">הורדות</string>
+    <string name="downloads_offline_title">צפייה ללא חיבור</string>
+    <string name="downloads_offline_subtitle">אין חיבור לאינטרנט. הכותרים האלה שמורים במכשיר.</string>
+    <string name="downloads_back_online">החיבור חזר. הכותרים האלה נשארים שמורים במכשיר.</string>
+    <string name="downloads_empty_title">עדיין לא נשמר כלום</string>
+    <string name="downloads_empty_subtitle">אפשר לשמור סרט או פרק ולצפות בו בלי חיבור, למשל בטיסה. פותחים אותו ולוחצים על הורדה.</string>
+    <string name="downloads_empty_offline">אין חיבור לאינטרנט ועדיין לא נשמר כלום במכשיר.</string>
+    <string name="downloads_section_in_progress">בשמירה</string>
+    <string name="downloads_section_available">מוכנים לצפייה ללא חיבור</string>
+    <string name="downloads_status_queued">ממתין</string>
+    <string name="downloads_status_downloading">מוריד</string>
+    <string name="downloads_status_paused">מושהה</string>
+    <string name="downloads_status_failed">נכשל</string>
+    <string name="downloads_action_pause">השהיה</string>
+    <string name="downloads_action_resume">המשך</string>
+    <string name="downloads_action_retry">ניסיון חוזר</string>
+    <string name="downloads_action_delete">מחיקה</string>
+    <string name="downloads_delete_title">למחוק את ההורדה?</string>
+    <string name="downloads_delete_message">%1$s יימחק מהמכשיר ויפנה %2$s.</string>
+    <string name="downloads_delete_all">מחיקת הכול</string>
+    <string name="downloads_delete_all_title">למחוק את כל ההורדות?</string>
+    <string name="downloads_delete_all_message">כל מה שנשמר לצפייה ללא חיבור יימחק מהמכשיר ויפנה %1$s.</string>
+    <string name="downloads_storage_used">הורדות תופסות %1$s</string>
+    <string name="downloads_storage_used_free">הורדות תופסות %1$s · %2$s פנויים</string>
+    <string name="downloads_subtitle_count">%1$d כתוביות</string>
+    <string name="downloads_go_online">מעבר למסך הבית</string>
+    <string name="downloads_error_not_direct_file">המקור הזה הוא רשימת השמעה של סטרימינג ולא קובץ וידאו יחיד. יש לבחור מקור MP4 או MKV.</string>
+    <string name="downloads_error_no_space">אין מספיק מקום: הקובץ צריך %1$s ופנויים %2$s. אפשר למחוק הורדות או לבחור מקור קטן יותר.</string>
+    <string name="downloads_error_placeholder">השירות שלח קטע זמני קצר במקום הסרטון, כנראה שהקובץ עוד לא מוכן אצלו. אפשר לנסות שוב מאוחר יותר או לבחור מקור אחר.</string>
+    <string name="downloads_notification_channel">הורדות</string>
+    <string name="downloads_notification_progress">מוריד… %1$d%%</string>
+    <string name="downloads_notification_complete">מוכן לצפייה ללא חיבור</string>
+</resources>

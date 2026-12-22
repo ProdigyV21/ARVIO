@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <application>
+        <!-- Offline viewing: a download runs as a long-running WorkManager job promoted to a
+             dataSync foreground service, so a large transfer survives the app leaving the
+             foreground. WorkManager declares no foregroundServiceType, and API 34+ rejects a
+             startForeground() whose type is not in the manifest. Sideload only: the Play
+             build has no downloader. -->
+        <service
+            android:name="androidx.work.impl.foreground.SystemForegroundService"
+            android:foregroundServiceType="dataSync"
+            tools:node="merge" />
+    </application>
+
+</manifest>

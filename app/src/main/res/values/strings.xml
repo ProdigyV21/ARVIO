@@ -2411,4 +2411,15 @@
     <string name="iptv_vod_search_linked">Linked. This entry is offered first from now on.</string>
     <string name="iptv_vod_search_episode_missing">Linked, but this series has no S%1$dE%2$d in your playlist.</string>
     <string name="iptv_vod_search_not_saved">Playing it now, but this title has no ID to remember the link by.</string>
+
+    <!-- Offline viewing (sideload builds only; the strings the shared Details/Player code uses) -->
+    <string name="download">Download</string>
+    <string name="downloads">Downloads</string>
+    <string name="downloads_select_source_title">Download</string>
+    <string name="downloads_select_source_subtitle">Choose a source to save for offline viewing</string>
+    <string name="downloads_toast_started">Saving %1$s for offline viewing</string>
+    <string name="downloads_toast_not_downloadable">This source can\'t be saved for offline viewing. Pick one that is a single video file (MP4 or MKV).</string>
+    <string name="downloads_toast_pick_episode">Pick an episode first, then choose Download.</string>
+    <string name="downloads_button_episode">Download S%1$dE%2$d</string>
+    <string name="downloads_error_missing">This download is missing or was deleted. Download it again.</string>
 </resources>

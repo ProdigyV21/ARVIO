@@ -52,6 +52,14 @@ class AppBottomBarResponsiveLayoutTest {
             MobileAccountAction.SWITCH_PROFILE, MobileAccountAction.NEWS, MobileAccountAction.SETTINGS).inOrder()
     }
 
+    @Test fun accountMenuListsDownloadsOnlyWhenTheBuildCanSaveForOfflineViewing() {
+        assertThat(mobileAccountActions(emptySet(), isKids = false, offlineDownloads = true)).containsExactly(
+            MobileAccountAction.SWITCH_PROFILE, MobileAccountAction.NEWS,
+            MobileAccountAction.DOWNLOADS, MobileAccountAction.SETTINGS).inOrder()
+        assertThat(mobileAccountActions(emptySet(), isKids = false, offlineDownloads = false))
+            .doesNotContain(MobileAccountAction.DOWNLOADS)
+    }
+
     @Test fun accountMenuHidesNewsWhenTheProfileHidesItOrIsAKid() {
         assertThat(mobileAccountActions(setOf("news"), isKids = false))
             .containsExactly(MobileAccountAction.SWITCH_PROFILE, MobileAccountAction.SETTINGS).inOrder()

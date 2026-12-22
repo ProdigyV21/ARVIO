@@ -36,6 +36,7 @@ import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Visibility
@@ -92,6 +93,7 @@ data class ContextAction(
 object ContextActions {
     val play = ContextAction("play", R.string.play, Icons.Default.PlayArrow, Pink)
     val selectSource = ContextAction("sources", R.string.stream_title_select_source, Icons.Default.Info, TextPrimary)
+    val download = ContextAction("download", R.string.download, Icons.Default.Download, TextPrimary)
     val markWatched = ContextAction("mark_watched", R.string.component_ctx_mark_watched, Icons.Default.Visibility, AccentGreen)
     val markUnwatched = ContextAction("mark_unwatched", R.string.component_ctx_mark_unwatched, Icons.Default.VisibilityOff, TextSecondary)
     val addWatchlist = ContextAction("add_watchlist", R.string.add_to_watchlist, Icons.Default.BookmarkBorder, Pink)
@@ -408,11 +410,14 @@ fun EpisodeContextMenu(
     onPlay: () -> Unit,
     onSelectSource: () -> Unit,
     onToggleWatched: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    /** Saves the episode for offline viewing; null hides the action (TV, and the Play build). */
+    onDownload: (() -> Unit)? = null,
 ) {
-    val actions = listOf(
+    val actions = listOfNotNull(
         ContextActions.play,
         ContextActions.selectSource,
+        ContextActions.download.takeIf { onDownload != null },
         if (isWatched) ContextActions.markUnwatched else ContextActions.markWatched
     )
 
@@ -425,6 +430,7 @@ fun EpisodeContextMenu(
             when (action.id) {
                 "play" -> onPlay()
                 "sources" -> onSelectSource()
+                "download" -> onDownload?.invoke()
                 "mark_watched", "mark_unwatched" -> onToggleWatched()
             }
             onDismiss()
