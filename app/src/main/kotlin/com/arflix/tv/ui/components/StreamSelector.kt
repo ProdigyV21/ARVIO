@@ -508,6 +508,9 @@ fun StreamSelector(
                 // Addon messages ("⚠️ Comet …") go last, so focus never opens on a row that can't play.
                 compareBy<IndexedValue<SourcePresentation>> { isAddonNoticeRow(it.value.stream) }
                     .thenBy { addonOrder[sourceTabId(it.value.stream)] ?: Int.MAX_VALUE }
+                    // "Search ..." rows (Telegram, YouTube, IPTV playlist) end their addon's group:
+                    // a source they found must sit above them, where focus lands.
+                    .thenBy { isSearchActionRow(it.value.stream) }
                     // Two addons can share a position; keep the comparison consistent between them.
                     .thenBy { keepsOwnStreamOrder(it.value.stream) }
                     .then { a, b ->
@@ -1352,6 +1355,12 @@ internal fun keepsOwnStreamOrder(stream: StreamSource): Boolean =
         // re-sorting them would sort by title alone (A-Z) and bury the best match.
         stream.addonId == YouTubeCollection.ADDON_ID ||
         stream.addonId == UsenetRepository.ADDON_ID
+
+/** The stand-in rows Details adds to start a search on press ("arvio-telegram-search://row" etc.). */
+internal fun isSearchActionRow(stream: StreamSource): Boolean {
+    val url = stream.url ?: return false
+    return url.startsWith("arvio-") && url.endsWith("-search://row")
+}
 
 internal fun sourceTabId(stream: StreamSource): String {
     val baseName = stream.addonName.split(" - ").firstOrNull()?.trim() ?: stream.addonName

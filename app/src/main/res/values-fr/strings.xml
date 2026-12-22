@@ -1320,4 +1320,15 @@
     <string name="custom_poster_template_help">Modèle d’URL d’affiche. Variables : {type} (movie/series), {shape} (poster/landscape), {id} ou {tmdb} (id TMDB), {imdb} (id IMDb), {tmdbtype} (movie/tv). L’affiche TMDB est utilisée si une image manque. Laissez vide pour désactiver.</string>
     <string name="custom_poster_template_invalid">Saisissez une URL http(s) contenant {id}, {tmdb} ou {imdb}.</string>
     <string name="custom_poster_template_off">Désactivé</string>
+    <string name="iptv_vod_manual_link_label">Associé par vous</string>
+    <string name="iptv_vod_search_row">Cliquez pour chercher dans votre playlist IPTV</string>
+    <string name="iptv_vod_search_title">Chercher dans la playlist IPTV</string>
+    <string name="iptv_vod_search_hint">Titre tel que votre playlist le nomme</string>
+    <string name="iptv_vod_search_again">Nouvelle recherche</string>
+    <string name="iptv_vod_search_searching">Recherche dans votre playlist…</string>
+    <string name="iptv_vod_search_none">Aucun résultat. Essayez moins de mots ou d\'autres mots.</string>
+    <string name="iptv_vod_search_pick">Choisissez la bonne entrée. ARVIO s\'en souviendra pour ce titre.</string>
+    <string name="iptv_vod_search_linked">Associé. Cette entrée sera proposée en premier.</string>
+    <string name="iptv_vod_search_episode_missing">Associé, mais cette série n\'a pas de S%1$dE%2$d dans votre playlist.</string>
+    <string name="iptv_vod_search_not_saved">Lecture possible, mais ce titre n\'a pas d\'ID pour mémoriser l\'association.</string>
 </resources>

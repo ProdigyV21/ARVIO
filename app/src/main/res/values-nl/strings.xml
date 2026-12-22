@@ -228,4 +228,15 @@
     <string name="custom_poster_template_help">Poster-URL-sjabloon. Plaatshouders: {type} (movie/series), {shape} (poster/landscape), {id} of {tmdb} (TMDB-id), {imdb} (IMDb-id), {tmdbtype} (movie/tv). Ontbreekt een poster, dan wordt TMDB gebruikt. Laat leeg om uit te zetten.</string>
     <string name="custom_poster_template_invalid">Vul een http(s)-URL in met {id}, {tmdb} of {imdb}.</string>
     <string name="custom_poster_template_off">Uit</string>
+    <string name="iptv_vod_manual_link_label">Door jou gekoppeld</string>
+    <string name="iptv_vod_search_row">Klik om in je IPTV-playlist te zoeken</string>
+    <string name="iptv_vod_search_title">Zoeken in IPTV-playlist</string>
+    <string name="iptv_vod_search_hint">Titel zoals je playlist hem noemt</string>
+    <string name="iptv_vod_search_again">Opnieuw zoeken</string>
+    <string name="iptv_vod_search_searching">Playlist doorzoeken…</string>
+    <string name="iptv_vod_search_none">Niets gevonden. Probeer minder of andere woorden.</string>
+    <string name="iptv_vod_search_pick">Kies de juiste titel. ARVIO onthoudt hem voor deze titel.</string>
+    <string name="iptv_vod_search_linked">Gekoppeld. Deze titel wordt voortaan als eerste aangeboden.</string>
+    <string name="iptv_vod_search_episode_missing">Gekoppeld, maar deze serie heeft geen S%1$dE%2$d in je playlist.</string>
+    <string name="iptv_vod_search_not_saved">Nu af te spelen, maar deze titel heeft geen ID om de koppeling te onthouden.</string>
 </resources>

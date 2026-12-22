@@ -2400,4 +2400,15 @@
     <string name="custom_poster_template_help">Poster URL template. Placeholders: {type} (movie/series), {shape} (poster/landscape), {id} or {tmdb} (TMDB id), {imdb} (IMDb id), {tmdbtype} (movie/tv). TMDB artwork is used when a poster is missing. Leave blank to turn off.</string>
     <string name="custom_poster_template_invalid">Enter an http(s) URL that contains {id}, {tmdb} or {imdb}.</string>
     <string name="custom_poster_template_off">Off</string>
+    <string name="iptv_vod_manual_link_label">Linked by you</string>
+    <string name="iptv_vod_search_row">Click to search your IPTV playlist</string>
+    <string name="iptv_vod_search_title">Search IPTV playlist</string>
+    <string name="iptv_vod_search_hint">Title as your playlist might list it</string>
+    <string name="iptv_vod_search_again">Search again</string>
+    <string name="iptv_vod_search_searching">Searching your playlist…</string>
+    <string name="iptv_vod_search_none">Nothing found. Try fewer or other words.</string>
+    <string name="iptv_vod_search_pick">Pick the right entry. ARVIO remembers it for this title.</string>
+    <string name="iptv_vod_search_linked">Linked. This entry is offered first from now on.</string>
+    <string name="iptv_vod_search_episode_missing">Linked, but this series has no S%1$dE%2$d in your playlist.</string>
+    <string name="iptv_vod_search_not_saved">Playing it now, but this title has no ID to remember the link by.</string>
 </resources>
