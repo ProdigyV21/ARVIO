@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -66,6 +67,11 @@ class SportsReminderViewModel @Inject constructor(
             preferences.updateReminders { list -> list.map { if (it.eventId == eventId) it.copy(dismissed = true) else it } }
         }
     }
+}
+
+/** True while the banner holds the remote's focus. Home takes lost focus back and has to wait for it. */
+internal object ReminderBannerFocus {
+    var active by mutableStateOf(false)
 }
 
 /**
@@ -127,6 +133,10 @@ fun SportsReminderHost(
     BackHandler(onBack = ::finish)
     val touch = com.arflix.tv.util.LocalDeviceType.current.isTouchDevice()
     val cancelFocus = remember(reminder.eventId) { FocusRequester() }
+    DisposableEffect(touch) {
+        ReminderBannerFocus.active = !touch
+        onDispose { ReminderBannerFocus.active = false }
+    }
     LaunchedEffect(reminder.eventId) {
         if (!touch) {
             delay(50)
