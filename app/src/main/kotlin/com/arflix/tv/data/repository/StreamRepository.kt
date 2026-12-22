@@ -2680,7 +2680,10 @@ class StreamRepository @Inject constructor(
 
     private suspend fun integrationCacheRevision(addons: List<Addon>): String {
         val enabled = streamIntegrationRepository.getUnifiedSourceOrderedIdsSync()
-        return streamAddonConfigurationRevision(addons) + ":integrations:" + enabled.joinToString("|")
+        // Usenet is not among [addons]; without this, saved lists ignored its settings until they expired.
+        val usenet = usenetRepository?.get()?.currentSettings()?.searchRevision.orEmpty()
+        return streamAddonConfigurationRevision(addons) + ":integrations:" + enabled.joinToString("|") +
+            if (usenet.isEmpty()) "" else ":usenet:$usenet"
     }
 
     private suspend fun prioritizeStreamingAddons(streamAddons: List<Addon>): List<Addon> {

@@ -221,21 +221,37 @@ object UsenetReleaseMatch {
         }
     }
 
-    /** Release source, best first: Remux, BluRay, WEB-DL, WEBRip, HDTV, DVD, CAM; "" when unknown. */
+    /**
+     * Release source, best first: Remux, BluRay, WEB-DL, WEBRip, HDTV, DVD, CAM; "" when unknown.
+     * Only the part after the title counts: "Cam (2018)" or "Madame Web" is not a source.
+     */
     fun source(name: String): String {
-        val n = " " + name.lowercase(Locale.US).replace(Regex("[^a-z0-9]+"), " ") + " "
+        val tags = name.lowercase(Locale.US).replace(EXTENSION, "").let { n -> n.substring(titleEnd(n)) }
+        val n = " " + tags.replace(Regex("[^a-z0-9]+"), " ").trim() + " "
         fun has(vararg words: String) = words.any { " $it " in n }
         return when {
-            has("remux") -> UsenetSource.REMUX
-            has("bluray", "blu ray", "bdrip", "brrip", "bdremux", "uhd bluray") -> UsenetSource.BLURAY
-            has("web dl", "webdl", "amzn", "nf", "dsnp", "hmax", "atvp") && !has("webrip") -> UsenetSource.WEB_DL
-            has("webrip", "web rip", "web") -> UsenetSource.WEBRIP
+            has("remux", "bdremux") -> UsenetSource.REMUX
+            has("bluray", "blu ray", "bdrip", "brrip") -> UsenetSource.BLURAY
+            has("webrip", "web rip") -> UsenetSource.WEBRIP
+            // Scene releases tag an untouched web download as plain "WEB".
+            has("web dl", "webdl", "web") -> UsenetSource.WEB_DL
             has("hdtv", "pdtv", "dsr", "tvrip") -> UsenetSource.HDTV
             has("dvdrip", "dvd", "dvdr", "dvd5", "dvd9") -> UsenetSource.DVD
-            has("cam", "camrip", "hdcam", "ts", "telesync", "hdts", "tc", "telecine", "scr", "screener") -> UsenetSource.CAM
+            has("cam", "camrip", "hdcam", "ts", "hdts", "telesync", "tsrip", "tc", "hdtc", "telecine", "scr", "screener", "dvdscr") -> UsenetSource.CAM
             else -> ""
         }
     }
+
+    /** Where the title stops and the release tags start: after SxxEyy, else the last year, else at the resolution. */
+    private fun titleEnd(n: String): Int =
+        (EPISODE.find(n) ?: YEAR.findAll(n).lastOrNull())?.let { it.range.last + 1 }
+            ?: RESOLUTION.find(n)?.range?.first
+            ?: 0
+
+    private val EPISODE = Regex("""(?<![a-z0-9])s\d{1,2}[ ._-]?e\d{1,3}(?:[ ._-]?e?\d{1,3})?(?![a-z0-9])""")
+    private val EXTENSION = Regex("""\.(mkv|mp4|avi|ts|m2ts)$""")
+    private val YEAR = Regex("""(?<![a-z0-9])(19|20)\d{2}(?![a-z0-9])""")
+    private val RESOLUTION = Regex("""(?<![a-z0-9])(2160p|1080[pi]|720p|576p|480p)(?![a-z0-9])""")
 }
 
 object UsenetSource {

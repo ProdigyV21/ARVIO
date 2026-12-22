@@ -40,20 +40,22 @@ class UsenetSettingsViewModel @Inject constructor(
     /** Adds a provider ([index] null) or replaces the one at [index]; null [config] removes it. */
     fun saveServer(index: Int?, config: UsenetServerConfig?, moveToTop: Boolean = false) {
         viewModelScope.launch {
-            val current = repository.currentSettings()
-            val list = current.providers.toMutableList()
-            val at = index?.takeIf { it in list.indices }
-            when {
-                config == null -> if (at != null) list.removeAt(at)
-                at != null -> list[at] = config
-                else -> list += config
+            var savedAt = 0
+            repository.updateSettings { current ->
+                val list = current.providers.toMutableList()
+                val at = index?.takeIf { it in list.indices }
+                when {
+                    config == null -> if (at != null) list.removeAt(at)
+                    at != null -> list[at] = config
+                    else -> list += config
+                }
+                savedAt = at ?: list.lastIndex
+                if (config != null && moveToTop && savedAt > 0) {
+                    list.add(0, list.removeAt(savedAt))
+                    savedAt = 0
+                }
+                current.withProviders(list)
             }
-            var savedAt = at ?: list.lastIndex
-            if (config != null && moveToTop && savedAt > 0) {
-                list.add(0, list.removeAt(savedAt))
-                savedAt = 0
-            }
-            repository.saveSettings(current.withProviders(list))
             // Positions may have shifted: old results no longer belong to the rows they were for.
             _serverChecks.value = emptyMap()
             if (config != null) testServer(savedAt)
@@ -77,19 +79,16 @@ class UsenetSettingsViewModel @Inject constructor(
 
     fun updateQuality(change: (UsenetQualityFilter) -> UsenetQualityFilter) {
         viewModelScope.launch {
-            val current = repository.currentSettings()
-            repository.saveSettings(current.copy(quality = change(current.quality)))
+            repository.updateSettings { it.copy(quality = change(it.quality)) }
         }
     }
 
     /** Adds or updates an indexer; an empty URL removes it. */
     fun saveIndexer(existingId: String?, name: String, url: String, apiKey: String) {
         viewModelScope.launch {
-            val current = repository.currentSettings()
             val id = existingId ?: UUID.randomUUID().toString().take(8)
-            val others = current.indexers.filterNot { it.id == id }
             if (url.isBlank()) {
-                repository.saveSettings(current.copy(indexers = others))
+                repository.updateSettings { s -> s.copy(indexers = s.indexers.filterNot { it.id == id }) }
                 _indexerChecks.update { it - id }
                 return@launch
             }
@@ -100,10 +99,12 @@ class UsenetSettingsViewModel @Inject constructor(
                 apiKey = apiKey.trim(),
                 enabled = true
             )
-            val list = current.indexers.toMutableList()
-            val at = list.indexOfFirst { it.id == id }
-            if (at >= 0) list[at] = indexer else list += indexer
-            repository.saveSettings(current.copy(indexers = list))
+            repository.updateSettings { s ->
+                val list = s.indexers.toMutableList()
+                val at = list.indexOfFirst { it.id == id }
+                if (at >= 0) list[at] = indexer else list += indexer
+                s.copy(indexers = list)
+            }
             testIndexer(indexer)
         }
     }
@@ -120,7 +121,7 @@ class UsenetSettingsViewModel @Inject constructor(
 
     fun setEnabled(enabled: Boolean) {
         viewModelScope.launch {
-            repository.saveSettings(repository.currentSettings().copy(enabled = enabled))
+            repository.updateSettings { it.copy(enabled = enabled) }
         }
     }
 

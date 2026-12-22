@@ -2174,7 +2174,7 @@
     <string name="usenet_add_provider_desc">第二个服务商或流量包账户可补全第一个缺失的文章</string>
     <string name="usenet_test_connections">测试连接</string>
     <string name="usenet_provider_remove_hint">要删除此服务商，请清空服务器并保存。</string>
-    <string name="usenet_label_backup">备用 / 流量包账户（仅用于缺失的文章）</string>
+    <string name="usenet_label_backup">备用 / 流量包账户（仅在主要服务商无法提供时使用）</string>
     <string name="usenet_label_move_top">优先使用此服务商</string>
     <string name="usenet_quality">画质</string>
     <string name="usenet_quality_desc">哪些 Usenet 结果显示在“来源”中以及显示顺序。分辨率或大小不明确的版本会保留。</string>

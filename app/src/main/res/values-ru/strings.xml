@@ -159,7 +159,7 @@
     <string name="usenet_add_provider_desc">Второй провайдер или блок-аккаунт докачивает статьи, которых нет у первого</string>
     <string name="usenet_test_connections">Проверить подключения</string>
     <string name="usenet_provider_remove_hint">Чтобы удалить этого провайдера, очистите поле сервера и сохраните.</string>
-    <string name="usenet_label_backup">Резерв / блок-аккаунт (только для отсутствующих статей)</string>
+    <string name="usenet_label_backup">Резерв / блок-аккаунт (только если основной провайдер не может отдать данные)</string>
     <string name="usenet_label_move_top">Сначала пробовать этого провайдера</string>
     <string name="usenet_quality">Качество</string>
     <string name="usenet_quality_desc">Какие результаты Usenet показываются в Источниках и в каком порядке. Релизы без явного разрешения или размера остаются.</string>

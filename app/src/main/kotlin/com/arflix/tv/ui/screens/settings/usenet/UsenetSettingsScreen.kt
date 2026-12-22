@@ -134,15 +134,15 @@ fun UsenetSettingsScreen(
             }
             providers.forEachIndexed { index, server ->
                 val check = serverChecks[index] ?: UsenetCheck.Idle
+                val role = stringResource(if (server.backup) R.string.usenet_provider_backup_tag else R.string.usenet_provider_main_tag)
                 val details = listOfNotNull(
-                    stringResource(if (server.backup) R.string.usenet_provider_backup_tag else R.string.usenet_provider_main_tag),
                     if (server.ssl) "SSL" else null,
                     server.username.takeIf { u -> u.isNotBlank() },
                     stringResource(R.string.usenet_connections_count, server.connections)
                 ).joinToString(" · ")
                 UsenetRow(
                     title = "${server.host}:${server.port}",
-                    subtitle = checkText(check).ifBlank { details },
+                    subtitle = "$role · " + checkText(check).ifBlank { details },
                     subtitleColor = checkColor(check),
                     value = stringResource(R.string.usenet_edit),
                     onClick = { editServerIndex = index }

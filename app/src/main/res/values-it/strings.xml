@@ -172,7 +172,7 @@
     <string name="usenet_add_provider_desc">Un secondo provider o un account a blocchi integra gli articoli mancanti nel primo</string>
     <string name="usenet_test_connections">Prova connessioni</string>
     <string name="usenet_provider_remove_hint">Per rimuovere questo provider, svuota il server e salva.</string>
-    <string name="usenet_label_backup">Backup / account a blocchi (solo per articoli mancanti)</string>
+    <string name="usenet_label_backup">Backup / account a blocchi (solo se il provider principale non può fornire)</string>
     <string name="usenet_label_move_top">Prova prima questo provider</string>
     <string name="usenet_quality">Qualità</string>
     <string name="usenet_quality_desc">Quali risultati Usenet compaiono in Fonti e in che ordine. Le release senza risoluzione o dimensione chiare restano visibili.</string>

@@ -106,7 +106,7 @@
     <string name="usenet_add_provider_desc">Een tweede provider of block-account vult artikelen aan die bij de eerste ontbreken</string>
     <string name="usenet_test_connections">Verbindingen testen</string>
     <string name="usenet_provider_remove_hint">Om deze provider te verwijderen, maak de server leeg en sla op.</string>
-    <string name="usenet_label_backup">Back-up / block-account (alleen voor ontbrekende artikelen)</string>
+    <string name="usenet_label_backup">Back-up / block-account (alleen als de hoofdprovider niet kan leveren)</string>
     <string name="usenet_label_move_top">Deze provider eerst proberen</string>
     <string name="usenet_quality">Kwaliteit</string>
     <string name="usenet_quality_desc">Welke Usenet-resultaten onder Bronnen verschijnen en in welke volgorde. Releases zonder duidelijke resolutie of grootte blijven zichtbaar.</string>

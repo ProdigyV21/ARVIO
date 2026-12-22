@@ -1268,7 +1268,7 @@
     <string name="usenet_add_provider_desc">Un second fournisseur ou un compte bloc complète les articles manquants chez le premier</string>
     <string name="usenet_test_connections">Tester les connexions</string>
     <string name="usenet_provider_remove_hint">Pour supprimer ce fournisseur, videz le serveur et enregistrez.</string>
-    <string name="usenet_label_backup">Secours / compte bloc (seulement pour les articles manquants)</string>
+    <string name="usenet_label_backup">Secours / compte bloc (seulement si le fournisseur principal ne peut pas livrer)</string>
     <string name="usenet_label_move_top">Essayer ce fournisseur en premier</string>
     <string name="usenet_quality">Qualité</string>
     <string name="usenet_quality_desc">Quels résultats Usenet apparaissent dans Sources et dans quel ordre. Les releases sans résolution ou taille claire sont conservées.</string>
