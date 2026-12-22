@@ -19,6 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.PlayCircleFilled
+import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material.icons.outlined.Movie
@@ -62,6 +63,8 @@ internal fun MobileDetailsActions(
     onToggleWatched: () -> Unit,
     onToggleWatchlist: () -> Unit,
     onAddToList: (() -> Unit)? = null,
+    downloadLabel: String? = null,
+    onDownload: (() -> Unit)? = null,
 ) {
     val buttonHeight = maxOf(52f, 40f * LocalDensity.current.fontScale + 12f).dp
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -107,6 +110,13 @@ internal fun MobileDetailsActions(
                         label = stringResource(R.string.list_add_to), icon = Icons.AutoMirrored.Filled.PlaylistAdd,
                         onClick = onAddToList,
                         modifier = Modifier.weight(1f).testTag("details_add_to_list"),
+                    )
+                }
+                if (onDownload != null && downloadLabel != null) {
+                    SecondaryDetailsAction(
+                        label = downloadLabel, icon = Icons.Outlined.Download,
+                        onClick = onDownload,
+                        modifier = Modifier.weight(1f).testTag("details_download"),
                     )
                 }
             }

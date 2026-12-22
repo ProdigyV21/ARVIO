@@ -341,6 +341,26 @@ fun DetailsScreen(
 
     // Stream Selector state
     var showStreamSelector by remember { mutableStateOf(false) }
+    // True while the source picker is open for "Download" rather than "Play": the same list of
+    // sources, but picking one queues it for offline viewing instead of starting playback.
+    var streamSelectorForDownload by remember { mutableStateOf(false) }
+    // The episode a queued download applies to. Resolved when the picker is opened (from the
+    // action button, or from one specific episode's context menu) so the source that gets picked
+    // can never land on a different episode than the one the user was looking at.
+    var downloadTargetEpisode by remember { mutableStateOf<Episode?>(null) }
+    // Android 13+: without this a download still runs, but shows no progress notification.
+    // Denying it changes nothing else, so the result is ignored.
+    val downloadNotificationPermission = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
+    ) { }
+    // Every route that closes the picker clears the mode, so a stale "download" flag can never
+    // turn a later Play into a silent download.
+    LaunchedEffect(showStreamSelector) {
+        if (!showStreamSelector) {
+            streamSelectorForDownload = false
+            downloadTargetEpisode = null
+        }
+    }
     var showTrailerPlayer by remember { mutableStateOf(false) }
     // Tell the app shell the trailer covers the screen, so the bottom bar stops
     // reserving its height. Reset on leaving, or the bar would stay hidden.
@@ -615,6 +635,15 @@ fun DetailsScreen(
                     selectedEp?.let { state.episodes.indexOf(it) }?.takeIf { it >= 0 } ?: currentEpIdx
                 )
                 4 -> viewModel.toggleWatchlist()
+                DOWNLOAD_ACTION_INDEX -> if (OFFLINE_DOWNLOADS_ENABLED) { // Download (phones/tablets)
+                    // Targets the selected/highlighted episode, which is also what the button
+                    // spells out ("Download S1E3") — so what you see is what gets saved.
+                    val ep = selectedEp ?: state.episodes.getOrNull(currentEpIdx)
+                    downloadTargetEpisode = ep
+                    streamSelectorForDownload = true
+                    showStreamSelector = true
+                    viewModel.loadStreams(state.imdbId, ep?.identity)
+                }
                 5 -> { // View Collection — scroll to and focus the collection row on this page
                     focusedSection = FocusSection.COLLECTION
                     collectionIndex = 0
@@ -1163,6 +1192,16 @@ fun DetailsScreen(
             selectedStream = null,
             recentSource = uiState.recentSource,
             isLoading = uiState.isLoadingStreams,
+            title = if (streamSelectorForDownload) {
+                stringResource(R.string.downloads_select_source_title)
+            } else {
+                ""
+            },
+            subtitle = if (streamSelectorForDownload) {
+                stringResource(R.string.downloads_select_source_subtitle)
+            } else {
+                ""
+            },
             hasStreamingAddons = uiState.hasStreamingAddons,
             addonOrderedIds = uiState.addonOrderedIds,
             completedAddons = uiState.completedAddons,
@@ -1205,6 +1244,24 @@ fun DetailsScreen(
                         context.getString(R.string.details_toast_debrid_downloading),
                         ToastType.ERROR
                     )
+                    return@StreamSelector
+                }
+                if (streamSelectorForDownload) {
+                    // Download mode: same source list, but the pick is queued for offline viewing
+                    // against the episode resolved when the picker was opened.
+                    val target = if (mediaType == MediaType.TV) downloadTargetEpisode else null
+                    showStreamSelector = false
+                    viewModel.downloadStream(stream, target)
+                    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU &&
+                        androidx.core.content.ContextCompat.checkSelfPermission(
+                            context,
+                            android.Manifest.permission.POST_NOTIFICATIONS
+                        ) != android.content.pm.PackageManager.PERMISSION_GRANTED
+                    ) {
+                        runCatching {
+                            downloadNotificationPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                        }
+                    }
                     return@StreamSelector
                 }
                 showStreamSelector = false
@@ -1271,6 +1328,17 @@ fun DetailsScreen(
                         viewModel.loadStreams(state.imdbId, episode.identity)
                     }
                 },
+                // Offline viewing is a phone/tablet feature: a touch long-press on an episode
+                // offers it here; TV's episode menu stays as it was.
+                onDownload = if (OFFLINE_DOWNLOADS_ENABLED && isMobile) {
+                    {
+                        showEpisodeContextMenu = false
+                        downloadTargetEpisode = episode
+                        streamSelectorForDownload = true
+                        showStreamSelector = true
+                        viewModel.loadStreams(uiState.imdbId, episode.identity)
+                    }
+                } else null,
                 onToggleWatched = {
                     viewModel.markEpisodeWatched(
                         episode.seasonNumber,
@@ -1760,6 +1828,8 @@ internal fun DetailsContent(
                         onToggleWatched = { onButtonClick(3) },
                         onToggleWatchlist = { onButtonClick(4) },
                         onAddToList = if (listButtonIndex >= 0) ({ onButtonClick(listButtonIndex) }) else null,
+                        downloadLabel = if (OFFLINE_DOWNLOADS_ENABLED) downloadActionLabel(item, episodes, episodeIndex) else null,
+                        onDownload = if (OFFLINE_DOWNLOADS_ENABLED) ({ onButtonClick(DOWNLOAD_ACTION_INDEX) }) else null,
                     )
 
                     Spacer(modifier = Modifier.height(18.dp))
@@ -5044,3 +5114,27 @@ private fun bookmarkIcon(saved: Boolean, isYouTubeVideo: Boolean) = when {
 /** Phones are tapped, not clicked: reword the English "Click to ..." source rows on touch. */
 internal fun String.touchTapWording(touch: Boolean): String =
     if (touch && startsWith("Click to ")) "Tap to " + removePrefix("Click to ") else this
+
+/** Saving titles for offline viewing exists only in sideload builds, never in the Play build. */
+private val OFFLINE_DOWNLOADS_ENABLED: Boolean get() = com.arflix.tv.BuildConfig.OFFLINE_DOWNLOADS_AVAILABLE
+
+/**
+ * Action id of the phone/tablet Download button. It has no place in the TV action row's focus
+ * order, so it uses an id far past every D-pad index instead of the next free slot.
+ */
+private const val DOWNLOAD_ACTION_INDEX = 100
+
+/**
+ * Label for the Download action. On a show it names the episode it would save
+ * ("Download S1E3") — the button acts on whichever episode is highlighted in the row below, and
+ * without the code there is no way to tell which one that is.
+ */
+@Composable
+private fun downloadActionLabel(item: MediaItem, episodes: List<Episode>, episodeIndex: Int): String {
+    val target = if (item.mediaType == MediaType.TV) episodes.getOrNull(episodeIndex) else null
+    return if (target != null) {
+        stringResource(R.string.downloads_button_episode, target.seasonNumber, target.episodeNumber)
+    } else {
+        stringResource(R.string.download)
+    }
+}

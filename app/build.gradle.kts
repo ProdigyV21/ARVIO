@@ -175,6 +175,8 @@ android {
             buildConfigField("Boolean", "YOUTUBE_SEARCH_AVAILABLE", "false")
             // No data-sync foreground service on Play (needs a Play Console declaration).
             buildConfigField("Boolean", "RECORDING_FOREGROUND_SERVICE", "false")
+            // Offline viewing (saving titles to the device) is sideload-only; Play has no downloader.
+            buildConfigField("Boolean", "OFFLINE_DOWNLOADS_AVAILABLE", "false")
         }
         create("sideload") {
             dimension = "distribution"
@@ -183,6 +185,7 @@ android {
             buildConfigField("Boolean", "AUDIO_SYNC_AVAILABLE", "true")
             buildConfigField("Boolean", "YOUTUBE_SEARCH_AVAILABLE", "true")
             buildConfigField("Boolean", "RECORDING_FOREGROUND_SERVICE", "true")
+            buildConfigField("Boolean", "OFFLINE_DOWNLOADS_AVAILABLE", "true")
             // Sideload keeps the original keep-everything R8 rules; Play optimizes app code.
             proguardFile("proguard-sideload-keep.pro")
         }

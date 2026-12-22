@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Newspaper
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.People
@@ -53,13 +54,23 @@ import com.arflix.tv.data.model.Profile
 import kotlinx.coroutines.launch
 
 /** Destinations that left the phone tab bar and now live behind the profile avatar. */
-internal enum class MobileAccountAction { SWITCH_PROFILE, NEWS, SETTINGS }
+internal enum class MobileAccountAction { SWITCH_PROFILE, NEWS, DOWNLOADS, SETTINGS }
 
-/** News stays out of the menu when the profile hid it or is a kids profile, like its old tab. */
-internal fun mobileAccountActions(hiddenSections: Collection<String>, isKids: Boolean): List<MobileAccountAction> =
+/**
+ * News stays out of the menu when the profile hid it or is a kids profile, like its old tab.
+ * Downloads only shows in builds that can save titles for offline viewing (sideload).
+ */
+internal fun mobileAccountActions(
+    hiddenSections: Collection<String>,
+    isKids: Boolean,
+    offlineDownloads: Boolean = false,
+): List<MobileAccountAction> =
     MobileAccountAction.entries.filter {
-        it != MobileAccountAction.NEWS ||
-            com.arflix.tv.util.isNavigationSectionVisible("news", hiddenSections, isKids)
+        when (it) {
+            MobileAccountAction.NEWS -> com.arflix.tv.util.isNavigationSectionVisible("news", hiddenSections, isKids)
+            MobileAccountAction.DOWNLOADS -> offlineDownloads
+            else -> true
+        }
     }
 
 /**
@@ -133,7 +144,11 @@ private fun MobileAccountSheet(
         }
     }
     val actions = remember(NavigationVisibility.hiddenSections, KidsNavigation.hideLiveTv) {
-        mobileAccountActions(NavigationVisibility.hiddenSections, KidsNavigation.hideLiveTv)
+        mobileAccountActions(
+            NavigationVisibility.hiddenSections,
+            KidsNavigation.hideLiveTv,
+            offlineDownloads = com.arflix.tv.BuildConfig.OFFLINE_DOWNLOADS_AVAILABLE,
+        )
     }
     // The sheet is its own window, whose LocalContext is the Activity again: its resources keep
     // the language the app started in. Hand it the app-language context the screen uses.
@@ -183,6 +198,9 @@ private fun MobileAccountSheet(
                         MobileAccountAction.NEWS -> AccountRow(
                             Icons.Filled.Newspaper, stringResource(R.string.nav_news),
                         ) { closeThen { NewsNavigation.open() } }
+                        MobileAccountAction.DOWNLOADS -> AccountRow(
+                            Icons.Filled.Download, stringResource(R.string.downloads),
+                        ) { closeThen { DownloadsNavigation.open() } }
                         MobileAccountAction.SETTINGS -> AccountRow(
                             Icons.Filled.Settings, stringResource(R.string.settings),
                         ) { closeThen(onOpenSettings) }

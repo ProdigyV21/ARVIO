@@ -31,6 +31,11 @@ object MusicNavigation {
     var open: () -> Unit = {}
 }
 
+/** Opens the offline Downloads page from the phone/tablet account menu, like [NewsNavigation]. */
+object DownloadsNavigation {
+    var open: () -> Unit = {}
+}
+
 /** Brings the phone tab bar back after it slid away on scroll, e.g. when a page switches tab. */
 object MobileTabBar {
     var reveal: () -> Unit = {}

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Offline viewing: strings only the sideload Downloads screen and download worker use. -->
+<resources>
+    <string name="downloads_title">Downloads</string>
+    <string name="downloads_offline_title">Watch offline</string>
+    <string name="downloads_offline_subtitle">You\'re offline. These titles are saved on this device.</string>
+    <string name="downloads_back_online">You\'re back online. These titles stay saved on this device.</string>
+    <string name="downloads_empty_title">Nothing saved yet</string>
+    <string name="downloads_empty_subtitle">Save a movie or episode to watch it without a connection, for example on a flight. Open it and tap Download.</string>
+    <string name="downloads_empty_offline">You\'re offline and nothing is saved on this device yet.</string>
+    <string name="downloads_section_in_progress">Saving</string>
+    <string name="downloads_section_available">Ready to watch offline</string>
+    <string name="downloads_status_queued">Waiting</string>
+    <string name="downloads_status_downloading">Downloading</string>
+    <string name="downloads_status_paused">Paused</string>
+    <string name="downloads_status_failed">Failed</string>
+    <string name="downloads_action_pause">Pause</string>
+    <string name="downloads_action_resume">Resume</string>
+    <string name="downloads_action_retry">Retry</string>
+    <string name="downloads_action_delete">Delete</string>
+    <string name="downloads_delete_title">Delete download?</string>
+    <string name="downloads_delete_message">%1$s will be removed from this device and frees %2$s.</string>
+    <string name="downloads_delete_all">Delete all</string>
+    <string name="downloads_delete_all_title">Delete all downloads?</string>
+    <string name="downloads_delete_all_message">Everything saved for offline viewing will be removed from this device and frees %1$s.</string>
+    <string name="downloads_storage_used">%1$s used by downloads</string>
+    <string name="downloads_storage_used_free">%1$s used by downloads · %2$s free</string>
+    <string name="downloads_subtitle_count">%1$d subtitles</string>
+    <string name="downloads_go_online">Go to Home</string>
+    <string name="downloads_error_not_direct_file">This source is a stream playlist, not a single video file. Pick an MP4 or MKV source.</string>
+    <string name="downloads_error_no_space">Not enough storage: this file needs %1$s and %2$s is free. Delete downloads or pick a smaller source.</string>
+    <string name="downloads_error_placeholder">The service sent a short placeholder instead of the video, so the file is probably not ready there yet. Try again later or pick another source.</string>
+    <string name="downloads_notification_channel">Downloads</string>
+    <string name="downloads_notification_progress">Downloading… %1$d%%</string>
+    <string name="downloads_notification_complete">Ready to watch offline</string>
+</resources>

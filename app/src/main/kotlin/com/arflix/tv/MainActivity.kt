@@ -228,6 +228,12 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var iptvRepository: Lazy<com.arflix.tv.data.repository.IptvRepository>
 
+    @Inject
+    lateinit var networkMonitor: Lazy<com.arflix.tv.network.NetworkMonitor>
+
+    @Inject
+    lateinit var offlineDownloadManager: Lazy<com.arflix.tv.data.download.OfflineDownloadManager>
+
     private var jankStats: JankStats? = null
     private var pendingLauncherRequest by mutableStateOf<LauncherContinueWatchingRequest?>(null)
     private var pendingInstallPackUrl by mutableStateOf<String?>(null)
@@ -347,12 +353,32 @@ class MainActivity : ComponentActivity() {
         // delayed fresh prefetch). Starting it here as well would serialize a
         // second disk read behind the same loadMutex for no benefit.
 
+        // A download killed by a force-stop leaves a DOWNLOADING record with no WorkManager job.
+        // Re-queue those on launch so they pick up where they left off.
+        if (BuildConfig.OFFLINE_DOWNLOADS_AVAILABLE) {
+            lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching { offlineDownloadManager.get().restoreInterrupted() }
+            }
+        }
+
         setContent {
             // Observe device mode override changes live from DataStore
             val deviceModeOverride by remember {
                 this@MainActivity.settingsDataStore.data.map { it[DEVICE_MODE_OVERRIDE_KEY] }
             }.collectAsStateWithLifecycle(initialValue = null)
             var skipProfileSelection by remember { mutableStateOf<Boolean?>(null) }
+            // Resolved once at launch: null = still deciding, true = start in the offline
+            // library. Only true when there is genuinely nothing to connect to AND there is
+            // something saved to watch, so a normal launch is never diverted. Phones and tablets
+            // only: offline viewing is not offered on TV.
+            var startOffline by remember { mutableStateOf<Boolean?>(null) }
+            LaunchedEffect(Unit) {
+                startOffline = BuildConfig.OFFLINE_DOWNLOADS_AVAILABLE &&
+                    initialDeviceType != DeviceType.TV &&
+                    deviceHasTouchScreen(this@MainActivity) &&
+                    !networkMonitor.get().isConnected &&
+                    offlineDownloadManager.get().snapshot().any { it.isPlayable }
+            }
             LaunchedEffect(Unit) {
                 val skipSelection =
                     this@MainActivity.settingsDataStore.data.first()[SKIP_PROFILE_SELECTION_KEY] ?: false
@@ -450,6 +476,7 @@ class MainActivity : ComponentActivity() {
                         launcherContinueWatchingRepository = launcherContinueWatchingRepository.get(),
                         oledBlackBackground = oledBlackBackground,
                         skipProfileSelection = skipProfileSelection,
+                        startOffline = startOffline,
                         pendingLauncherRequest = pendingLauncherRequest,
                         onConsumeLauncherRequest = { pendingLauncherRequest = null },
                         pendingInstallPackUrl = pendingInstallPackUrl,
@@ -763,6 +790,8 @@ fun ArflixApp(
     launcherContinueWatchingRepository: LauncherContinueWatchingRepository,
     oledBlackBackground: Boolean = false,
     skipProfileSelection: Boolean? = null,
+    /** Null while undecided; true when the app launched with no connectivity but has downloads. */
+    startOffline: Boolean? = null,
     pendingLauncherRequest: LauncherContinueWatchingRequest? = null,
     onConsumeLauncherRequest: () -> Unit = {},
     pendingInstallPackUrl: String? = null,
@@ -787,9 +816,12 @@ fun ArflixApp(
     }.collectAsStateWithLifecycle(initialValue = ActiveProfileLoadState.Loading)
     val activeProfile = (activeProfileState as? ActiveProfileLoadState.Loaded)?.profile
     com.arflix.tv.ui.components.ObserveNavigationVisibility(activeProfile?.id)
+    // Offline launch does not wait on the cloud auth check: with no network that call only
+    // burns its timeouts, and nothing on the offline path needs an account.
     val startupReady = skipProfileSelection != null &&
+        startOffline != null &&
         activeProfileState is ActiveProfileLoadState.Loaded &&
-        authState !is AuthState.Loading
+        (startOffline == true || authState !is AuthState.Loading)
 
     // Render content as soon as auth/profile/selection state resolves. The
     // previous fixed 1350ms minimum splash delay added over a second to every
@@ -818,7 +850,14 @@ fun ArflixApp(
         mutableStateOf(ProfileSessionGate.initialProfileId(skipProfileSelection == true, activeProfile))
     }
     val startDestination = rememberSaveable {
-        if (selectedSessionProfileId != null) Screen.Home.route else Screen.ProfileSelection.route
+        when {
+            // "Play your offline videos": no connectivity at launch, so go straight to the saved
+            // library instead of a profile picker and a Home screen that cannot load a single row.
+            // A PIN-locked profile still asks for its PIN first; Downloads is in the account menu.
+            startOffline == true && activeProfile?.isLocked != true -> Screen.Downloads.route
+            selectedSessionProfileId != null -> Screen.Home.route
+            else -> Screen.ProfileSelection.route
+        }
     }
     val canOpenPendingLink = ProfileSessionGate.canOpenLink(activeProfile?.id, selectedSessionProfileId)
 
@@ -1000,6 +1039,10 @@ fun ArflixApp(
                     preloadedLogoCache = preloadedLogoCache,
                     currentProfile = activeProfile,
                     isCloudConnected = authState is AuthState.Authenticated,
+                    // From the saved start destination, not startOffline: after process death that is
+                    // decided again, while the restored back stack still has Downloads as its root.
+                    offlineLaunch = startDestination == Screen.Downloads.route,
+                    sessionProfileSelected = selectedSessionProfileId != null,
                     onProfileSelected = { profileId -> selectedSessionProfileId = profileId },
                     onSwitchProfile = switchProfile,
                     onTvFullscreenChanged = { fullscreen ->
