@@ -44,7 +44,10 @@ class AiTitleSearch @Inject constructor(
         }.distinctUntilChanged()
     }
 
-    /** The model's titles for [request], or null when no model is set up or it gave no usable answer. */
+    /**
+     * The model's titles for [request]. Null only when the model could not be reached (no key, a
+     * wrong key, no network); a reply with no titles in it is an answer of "nothing found".
+     */
     suspend fun suggest(request: String): AiTitleSuggestions? {
         val prefs = context.settingsDataStore.data.first()
         val key = prefs[API_KEY].orEmpty().trim()
@@ -85,13 +88,18 @@ Rules:
 6. If the request names a specific title, put it first.
 """.trimIndent()
 
-/** Reads the model's JSON: bare, fenced in ```json, or with text around it. */
-internal fun parseAiTitleSuggestions(raw: String): AiTitleSuggestions? {
+/**
+ * Reads the model's JSON: bare, fenced in ```json, or with text around it. A reply without
+ * titles (an empty list, or prose such as "I don't know that") gives no titles: the model
+ * answered, it just found nothing.
+ */
+internal fun parseAiTitleSuggestions(raw: String): AiTitleSuggestions {
+    val none = AiTitleSuggestions("", emptyList())
     val start = raw.indexOf('{')
     val end = raw.lastIndexOf('}')
-    if (start < 0 || end <= start) return null
-    val json = runCatching { JSONObject(raw.substring(start, end + 1)) }.getOrNull() ?: return null
-    val array = json.optJSONArray("results") ?: json.optJSONArray("titles") ?: return null
+    if (start < 0 || end <= start) return none
+    val json = runCatching { JSONObject(raw.substring(start, end + 1)) }.getOrNull() ?: return none
+    val array = json.optJSONArray("results") ?: json.optJSONArray("titles") ?: return none
     val titles = ArrayList<AiTitleSuggestion>(array.length())
     for (i in 0 until array.length()) {
         val obj = array.optJSONObject(i) ?: continue
@@ -106,7 +114,6 @@ internal fun parseAiTitleSuggestions(raw: String): AiTitleSuggestions? {
         titles.add(AiTitleSuggestion(title, year, type))
     }
     val distinct = titles.distinctBy { Triple(it.title.lowercase(), it.year, it.type) }.take(AI_SEARCH_MAX_TITLES)
-    if (distinct.isEmpty()) return null
     return AiTitleSuggestions(json.optString("summary").trim(), distinct)
 }
 

@@ -14,7 +14,7 @@ class AiTitleSearchTest {
             """{"summary":"Werewolf movies","results":[
                 {"title":"An American Werewolf in London","year":1981,"type":"movie"},
                 {"title":"Teen Wolf","year":2011,"type":"tv"}]}"""
-        )!!
+        )
         assertEquals("Werewolf movies", parsed.summary)
         assertEquals(
             listOf(
@@ -32,7 +32,7 @@ class AiTitleSearchTest {
                 "{\"title\":\"Example Film\",\"year\":\"1960-05-01\",\"type\":\"Film\"}," +
                 "{\"title\":\"  \",\"year\":1960}," +
                 "{\"title\":\"Example Show\",\"type\":\"series\"}]}\n```"
-        )!!
+        )
         assertEquals("", parsed.summary)
         assertEquals(
             listOf(
@@ -44,16 +44,18 @@ class AiTitleSearchTest {
     }
 
     @Test
-    fun `no titles or no JSON is no answer`() {
-        assertNull(parseAiTitleSuggestions("Sorry, I can't help with that."))
-        assertNull(parseAiTitleSuggestions("""{"summary":"x","results":[]}"""))
-        assertNull(parseAiTitleSuggestions("""{"summary":"x""""))
+    fun `a reply without titles is an answer that found nothing`() {
+        assertEquals(emptyList<AiTitleSuggestion>(), parseAiTitleSuggestions("Sorry, I can't help with that.").titles)
+        assertEquals(emptyList<AiTitleSuggestion>(), parseAiTitleSuggestions("""{"summary":"x"""").titles)
+        val empty = parseAiTitleSuggestions("""{"summary":"Nothing matches","results":[]}""")
+        assertEquals("Nothing matches", empty.summary)
+        assertEquals(emptyList<AiTitleSuggestion>(), empty.titles)
     }
 
     @Test
     fun `keeps at most the title limit and drops repeats`() {
         val items = (1..30).joinToString(",") { """{"title":"Film $it","year":2000,"type":"movie"}""" }
-        val parsed = parseAiTitleSuggestions("""{"results":[{"title":"Film 1","year":2000,"type":"movie"},$items]}""")!!
+        val parsed = parseAiTitleSuggestions("""{"results":[{"title":"Film 1","year":2000,"type":"movie"},$items]}""")
         assertEquals(AI_SEARCH_MAX_TITLES, parsed.titles.size)
         assertEquals("Film 1", parsed.titles[0].title)
         assertEquals("Film 2", parsed.titles[1].title)
