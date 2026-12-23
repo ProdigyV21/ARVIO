@@ -40,6 +40,23 @@ data class IntroDbSegment(
 )
 
 /**
+ * IntroHater API: community skip times for shows, keyed by "imdbId:season:episode".
+ * Keyless reads, 300 per 15 minutes per IP. Data: ODbL v1.0, credit in About & Credits.
+ */
+interface IntroHaterApi {
+    @GET("segments/{videoId}")
+    suspend fun getSegments(@Path("videoId") videoId: String): List<IntroHaterSegment>
+}
+
+@Keep
+data class IntroHaterSegment(
+    @SerializedName("start") val start: Double? = null,
+    @SerializedName("end") val end: Double? = null,
+    @SerializedName("label") val label: String? = null,
+    @SerializedName("votes") val votes: Int? = null
+)
+
+/**
  * AniSkip API (anime OP/ED/recap skip times).
  */
 interface AniSkipApi {

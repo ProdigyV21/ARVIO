@@ -56,6 +56,7 @@ fun AboutCreditsDialog(onDismiss: () -> Unit) {
                     onClick = { runCatching { uriHandler.openUri("https://www.thesportsdb.com") } },
                     colors = ButtonDefaults.buttonColors(containerColor = Color.DarkGray, contentColor = Color.White)
                 ) { Text("TheSportsDB") }
+                Text(stringResource(R.string.introhater_attribution))
                 Text(stringResource(R.string.authorized_sources_notice))
                 Button(
                     onClick = { runCatching { uriHandler.openUri("https://arvio.tv/credits/") } },

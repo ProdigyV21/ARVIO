@@ -1,18 +1,19 @@
 // Skip intro / recap / credits, matching the Android app's SkipIntroRepository:
 //   1. IntroDB (https://api.introdb.app/segments?imdb_id&season&episode) for shows;
 //   2. otherwise AniSkip (https://api.aniskip.com/v2/skip-times/{malId}/{episode})
-//      after resolving IMDb → MyAnimeList through ARM (arm.haglund.dev).
+//      after resolving IMDb → MyAnimeList through ARM (arm.haglund.dev);
+//   3. otherwise IntroHater (https://introhater.com/api/v1/segments/{imdbId}:{season}:{episode}).
 // IntroDB only allows its own origin (CORS), so it goes through the app's
-// /api/proxy route; AniSkip and ARM answer browsers directly.
+// /api/proxy route; AniSkip, ARM and IntroHater answer browsers directly.
 // The button shows 1.2 s before a segment and hides 0.5 s before its end
 // (PlayerViewModel.updateActiveSkipInterval).
 
 export type SkipSegment = {
   startMs: number;
   endMs: number;
-  /** "intro" | "recap" | "outro" (IntroDB) or "op" | "ed" | "recap" | "mixed-op" | "mixed-ed" (AniSkip). */
+  /** "intro" | "recap" | "outro" (IntroDB, IntroHater) or "op" | "ed" | "recap" | "mixed-op" | "mixed-ed" (AniSkip). */
   type: string;
-  provider: "introdb" | "aniskip";
+  provider: "introdb" | "aniskip" | "introhater";
 };
 
 const SHOW_EARLY_MS = 1_200;
@@ -41,6 +42,26 @@ export function parseAniSkip(body: unknown): SkipSegment[] {
     const startMs = Math.round((result.interval?.startTime ?? 0) * 1000);
     const endMs = Math.round((result.interval?.endTime ?? 0) * 1000);
     return endMs > startMs && result.skipType ? [{ startMs, endMs, type: result.skipType, provider: "aniskip" as const }] : [];
+  }).sort((a, b) => a.startMs - b.startMs);
+}
+
+const INTROHATER_TYPES: Record<string, "intro" | "recap" | "outro"> = { intro: "intro", op: "intro", recap: "recap", outro: "outro", credits: "outro", ed: "outro" };
+const INTROHATER_MAX_MS = { intro: 180_000, recap: 300_000, outro: 900_000 };
+
+/**
+ * Same rules as introHaterIntervals in the Android app. Intros of exactly 90 seconds are left out:
+ * they are mostly a default length, and about half of them disagree with IntroDB.
+ */
+export function parseIntroHater(body: unknown): SkipSegment[] {
+  if (!Array.isArray(body)) return [];
+  return (body as Array<{ start?: number; end?: number; label?: string; votes?: number } | null>).flatMap((segment) => {
+    const type = INTROHATER_TYPES[String(segment?.label ?? "").toLowerCase()];
+    if (!segment || !type || typeof segment.start !== "number" || typeof segment.end !== "number") return [];
+    const startMs = Math.round(segment.start * 1000);
+    const endMs = Math.round(segment.end * 1000);
+    const length = endMs - startMs;
+    if (startMs < 0 || !(length >= 3_000 && length <= INTROHATER_MAX_MS[type]) || (type === "intro" && length === 90_000) || (segment.votes ?? 0) < 0) return [];
+    return [{ startMs, endMs, type, provider: "introhater" as const }];
   }).sort((a, b) => a.startMs - b.startMs);
 }
 
@@ -76,8 +97,11 @@ export async function fetchSkipSegments(
       .then(parseAniSkip).catch(() => [] as SkipSegment[]);
     if (aniSkip.length) { cache.set(key, aniSkip); return aniSkip; }
   }
-  if (!options.signal?.aborted) cache.set(key, []);
-  return [];
+  // A failed answer is not remembered, so the next playback asks again.
+  const introHater = await options.fetchJson(`https://introhater.com/api/v1/segments/${key}`, options.signal)
+    .then(parseIntroHater).catch(() => null);
+  if (introHater && !options.signal?.aborted) cache.set(key, introHater);
+  return introHater ?? [];
 }
 
 /** The segment whose skip button should show at this position, if any. */
