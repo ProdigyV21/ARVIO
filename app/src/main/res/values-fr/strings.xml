@@ -245,7 +245,15 @@
     <string name="ai_scan_qr_title">Scanner un QR code pour définir la clé</string>
     <string name="ai_scan_qr_desc">Ouvrez un navigateur sur votre téléphone pour saisir la clé API</string>
     <string name="ai_groq_disclaimer">Offre gratuite Groq : ~30 requêtes/min</string>
-    <string name="ai_gemini_disclaimer">Nécessite un compte Google avec facturation activée. Coût : moins de 0,01 $ par film</string>
+    <string name="ai_gemini_disclaimer">Nécessite un compte Google avec facturation activée. Coût : environ 0,05–0,10 $ par film</string>
+    <string name="ai_premium_model">Inclus avec ARVIO Premium</string>
+    <string name="ai_premium_model_note">Aucune clé API nécessaire · Pour les comptes ARVIO Premium</string>
+    <string name="ai_premium_usage">%1$s lignes de sous-titres utilisées sur %2$s ce mois-ci</string>
+    <string name="ai_premium_disclaimer">Les films, les séries et la TV en direct partagent un même quota mensuel. Si vous ajoutez votre propre clé API, elle prend le relais une fois le quota épuisé.</string>
+    <string name="player_ai_premium_sign_in">Sous-titres IA : connectez-vous à votre compte ARVIO pour utiliser ARVIO Premium</string>
+    <string name="player_ai_premium_required">Sous-titres IA : votre compte n\'a pas ARVIO Premium</string>
+    <string name="player_ai_premium_limit">Sous-titres IA : le quota ARVIO Premium de ce mois est épuisé</string>
+    <string name="player_ai_premium_unavailable">Sous-titres IA : la traduction ARVIO Premium est indisponible pour le moment</string>
     <string name="ai_key_not_set">Non définie</string>
     <string name="ai_model_dialog_subtitle">Choisissez le fournisseur et le modèle d’IA pour la traduction des sous-titres</string>
     <string name="ai_groq_model_note">Offre gratuite : 30 RPM / 500K RPD</string>

@@ -8,7 +8,9 @@
 // /stream-ticket-key, so no shared secret has to be copied anywhere.
 // v1 (legacy, only when STREAM_TICKET_SECRET is set): HMAC with a secret shared
 // with the worker. Both are valid 14 days.
-// The account tag is a short keyed hash for logs; it reveals no address.
+// The account tag is a short keyed hash for logs; it reveals no address. The
+// worker also counts AI subtitles per tag (resolver-worker/src/aiSubtitles.ts);
+// a trailing "r" marks the regional price, which includes half the allowance.
 const crypto = require("crypto");
 const { json, options, resolveIdentity, normalizeEmail, sha256, privacyHash } = require("./_backend");
 const { entitlementsStore, readEntitlement, evaluateEntitlement } = require("./_entitlements");
@@ -28,6 +30,10 @@ function ticketLifetime(state, now = Date.now()) {
   const deadline = Date.parse(state.graceEndsAt || state.expiresAt || "");
   if (!Number.isFinite(deadline)) return 0;
   return Math.max(0, Math.min(PARTNER_TICKET_TTL_SECONDS, Math.floor((deadline - now) / 1000)));
+}
+
+function accountTag(email, record) {
+  return `${privacyHash("stream-ticket", email).slice(0, 10)}${record && record.regional === true ? "r" : ""}`;
 }
 
 function ticketSecret() {
@@ -64,22 +70,26 @@ exports.handler = async (event) => {
   if (!email) return json(400, { error: "no_email_on_account" });
   try {
     const store = entitlementsStore(event);
-    const record = await readEntitlement(store, sha256(email));
+    let record = await readEntitlement(store, sha256(email));
     let state = evaluateEntitlement(record);
     if (!state.entitled && record && record.linkedFrom) {
-      state = evaluateEntitlement(await readEntitlement(store, sha256(normalizeEmail(record.linkedFrom))));
+      record = await readEntitlement(store, sha256(normalizeEmail(record.linkedFrom)));
+      state = evaluateEntitlement(record);
     }
-    if (!state.entitled) state = await partnerEntitlement(identity) || state;
+    if (!state.entitled) {
+      record = null;
+      state = await partnerEntitlement(identity) || state;
+    }
     if (!state.entitled) return json(403, { error: "premium_required" });
     const ttl = ticketLifetime(state);
     if (!ttl) return json(403, { error: "premium_required" });
-    const accountTag = privacyHash("stream-ticket", email).slice(0, 10);
-    if (secret) return json(200, signTicket(secret, accountTag, Math.floor(Date.now() / 1000), ttl));
-    return json(200, await signTicketV2(streamKeysStore(event), accountTag, ttl));
+    const tag = accountTag(email, record);
+    if (secret) return json(200, signTicket(secret, tag, Math.floor(Date.now() / 1000), ttl));
+    return json(200, await signTicketV2(streamKeysStore(event), tag, ttl));
   } catch (error) {
     console.error("stream-ticket failed", error && error.message);
     return json(500, { error: "stream_ticket_failed" });
   }
 };
 
-exports._test = { signTicket, verifyTicket, ticketLifetime, TICKET_TTL_SECONDS, PARTNER_TICKET_TTL_SECONDS };
+exports._test = { accountTag, signTicket, verifyTicket, ticketLifetime, TICKET_TTL_SECONDS, PARTNER_TICKET_TTL_SECONDS };

@@ -18,6 +18,7 @@ function memoryStore() {
 const store = (name) => { if (!stores.has(name)) stores.set(name, memoryStore()); return stores.get(name); };
 require.cache[require.resolve('@netlify/blobs')] = { id: '@netlify/blobs', filename: '@netlify/blobs', loaded: true, exports: { connectLambda() {}, getStore: (name) => store(name) } };
 delete process.env.STREAM_TICKET_SECRET;
+process.env.ARVIO_AUTH_SECRET = 'test-secret-'.repeat(4);
 
 const keys = require('../netlify/functions/_stream-keys');
 const keyEndpoint = require('../netlify/functions/stream-ticket-key');
@@ -69,4 +70,13 @@ test('the key endpoint publishes the public key with a cache header', async () =
   assert.equal(body.keys.length, 1);
   assert.equal('d' in body.keys[0], false);
   assert.match(res.headers['Cache-Control'], /max-age=300/);
+});
+
+test('the account tag marks the regional price and nothing else', () => {
+  const { accountTag } = require('../netlify/functions/stream-ticket')._test;
+  const full = accountTag('viewer@example.com', { plan: 'yearly' });
+  assert.match(full, /^[0-9a-f]{10}$/);
+  assert.equal(accountTag('viewer@example.com', null), full);
+  assert.equal(accountTag('viewer@example.com', { regional: false }), full);
+  assert.equal(accountTag('viewer@example.com', { regional: true }), `${full}r`);
 });

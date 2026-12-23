@@ -297,7 +297,15 @@
     <string name="ai_scan_qr_title">סריקת קוד QR להגדרת מפתח</string>
     <string name="ai_scan_qr_desc">פתיחת דפדפן בטלפון כדי להזין את מפתח ה-API</string>
     <string name="ai_groq_disclaimer">שכבה חינמית של Groq: כ-30 בקשות לדקה_</string>
-    <string name="ai_gemini_disclaimer">נדרש חשבון Google עם חיוב מופעל. עלות: פחות מ-$0.01 לסרט</string>
+    <string name="ai_gemini_disclaimer">נדרש חשבון Google עם חיוב מופעל. עלות: כ-$0.05–0.10 לסרט</string>
+    <string name="ai_premium_model">כלול ב-ARVIO Premium</string>
+    <string name="ai_premium_model_note">אין צורך במפתח API · לחשבונות ARVIO Premium</string>
+    <string name="ai_premium_usage">נוצלו %1$s מתוך %2$s שורות כתוביות החודש</string>
+    <string name="ai_premium_disclaimer">סרטים, סדרות וטלוויזיה חיה חולקים מכסה חודשית אחת. אם תוסיפו מפתח API משלכם, הוא ייכנס לפעולה כשהמכסה תיגמר.</string>
+    <string name="player_ai_premium_sign_in">כתוביות AI: יש להתחבר לחשבון ARVIO כדי להשתמש ב-ARVIO Premium</string>
+    <string name="player_ai_premium_required">כתוביות AI: אין ARVIO Premium בחשבון שלך</string>
+    <string name="player_ai_premium_limit">כתוביות AI: מכסת ARVIO Premium לחודש זה נוצלה</string>
+    <string name="player_ai_premium_unavailable">כתוביות AI: התרגום של ARVIO Premium אינו זמין כרגע</string>
     <string name="ai_key_not_set">לא הוגדר</string>
     <string name="ai_model_dialog_subtitle">בחירת ספק ה-AI והמודל לתרגום כתוביות</string>
     <string name="ai_groq_model_note">שכבה חינמית: 30 RPM / 500K RPD</string>

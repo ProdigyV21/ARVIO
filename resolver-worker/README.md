@@ -89,3 +89,25 @@ npx wrangler secret put STREAM_TICKET_SECRET
 ```
 
 ARVIO Web then fetches a short-lived signed ticket from the auth site (`/stream-ticket`, Premium accounts only) and adds it to `/media` URLs as `t`; playlists rewritten by the Worker carry it to every segment. Without the secret the relay behaves as before. Deploy order: auth site and web app first, then set the secret on the Worker.
+
+## AI subtitles for ARVIO Premium (optional)
+
+The Android app can translate subtitles and Live TV speech for ARVIO Premium accounts without a key on the device. The Worker checks the account's stream ticket (`/stream-ticket` on the auth site, sent as `Authorization: Bearer`), counts the lines and asks Gemini.
+
+| Route | Body | Reply |
+| --- | --- | --- |
+| `GET /ai/subtitles` | none | `available`, `used`, `limit`, `resetsAt` |
+| `POST /ai/subtitles` | `language`, `lines` (at most 40) | `text`: the model's reply, plus the count |
+| `POST /ai/live` | `language`, `context`, `audio` (base64 WAV, 16 kHz mono, at most 8 s) | same |
+
+Errors: 401 no valid ticket, 429 allowance used up, 502 Gemini failed (not counted), 503 switched off or out of Gemini quota.
+
+- `AI_SUBTITLE_MONTHLY_LINES` in `wrangler.toml` is the allowance per account and calendar month (UTC). A Live TV segment counts as 4 lines. Tickets of accounts on a regional price get half.
+- The count per account lives in the `AiUsage` Durable Object and is deleted 40 days after its last use. Subtitle text and audio are never stored or logged.
+- Without the secret below the routes answer 503 and the app falls back to the user's own key.
+
+```bash
+npx wrangler secret put GEMINI_API_KEY
+```
+
+Set a monthly spend cap on the key's project in Google AI Studio as well: it bounds the bill if anything here goes wrong. Run `npm test` for the request, limit and ticket tests.

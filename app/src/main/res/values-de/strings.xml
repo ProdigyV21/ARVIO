@@ -1290,7 +1290,15 @@
     <string name="ai_scan_qr_title">QR-Code scannen zum Setzen des Schlüssels</string>
     <string name="ai_scan_qr_desc">Browser auf dem Telefon öffnen, um den API-Schlüssel einzugeben</string>
     <string name="ai_groq_disclaimer">Groq Gratis-Tarif: ~30 Anfragen/Min_</string>
-    <string name="ai_gemini_disclaimer">Erfordert ein Google-Konto mit aktivierter Abrechnung. Kosten: unter 0,01 $ pro Film</string>
+    <string name="ai_gemini_disclaimer">Erfordert ein Google-Konto mit aktivierter Abrechnung. Kosten: etwa 0,05–0,10 $ pro Film</string>
+    <string name="ai_premium_model">In ARVIO Premium enthalten</string>
+    <string name="ai_premium_model_note">Kein API-Schlüssel nötig · Für Konten mit ARVIO Premium</string>
+    <string name="ai_premium_usage">%1$s von %2$s Untertitelzeilen in diesem Monat verwendet</string>
+    <string name="ai_premium_disclaimer">Filme, Serien und Live-TV teilen sich ein monatliches Kontingent. Wenn du einen eigenen API-Schlüssel hinzufügst, übernimmt er, sobald das Kontingent aufgebraucht ist.</string>
+    <string name="player_ai_premium_sign_in">KI-Untertitel: Melde dich bei deinem ARVIO-Konto an, um ARVIO Premium zu nutzen</string>
+    <string name="player_ai_premium_required">KI-Untertitel: Dein Konto hat kein ARVIO Premium</string>
+    <string name="player_ai_premium_limit">KI-Untertitel: Das ARVIO-Premium-Kontingent für diesen Monat ist aufgebraucht</string>
+    <string name="player_ai_premium_unavailable">KI-Untertitel: Die Übersetzung über ARVIO Premium ist gerade nicht verfügbar</string>
     <string name="ai_key_not_set">Nicht gesetzt</string>
     <string name="ai_model_dialog_subtitle">KI-Anbieter und Modell für die Untertitelübersetzung wählen</string>
     <string name="ai_groq_model_note">Gratis-Tarif: 30 RPM / 500K RPD</string>

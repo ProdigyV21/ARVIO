@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.arflix.tv.data.repository.effectiveSettingsDataStore as settingsDataStore
 import com.arflix.tv.ui.screens.player.subtitles.SubtitleAiModel
+import com.arflix.tv.ui.screens.player.subtitles.ai.SUBTITLE_AI_PREMIUM_KEY
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -22,8 +23,11 @@ internal data class LiveAiSubsSettings(
     val autoStart: Boolean = false,
     /** The AI subtitles key when that model is Gemini; blank otherwise. */
     val apiKey: String = "",
+    /** Runs on the allowance included with ARVIO Premium; [apiKey], if any, is the fallback. */
+    val premium: Boolean = false,
 ) {
-    val hasKey: Boolean get() = apiKey.isNotBlank()
+    /** Something to run on: ARVIO Premium or the user's own key. */
+    val hasKey: Boolean get() = premium || apiKey.isNotBlank()
 }
 
 /** Global (not per-profile) settings, next to the AI subtitle key and model, synced to the cloud. */
@@ -39,6 +43,7 @@ internal object LiveAiSubsPrefs {
             enabled = prefs[ENABLED] ?: false,
             autoStart = prefs[AUTO_START] ?: false,
             apiKey = if (isGemini) prefs[SHARED_API_KEY].orEmpty().trim() else "",
+            premium = prefs[SUBTITLE_AI_PREMIUM_KEY] ?: false,
         )
     }
 

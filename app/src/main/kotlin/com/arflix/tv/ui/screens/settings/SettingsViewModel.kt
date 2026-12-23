@@ -18,6 +18,8 @@ import com.arflix.tv.R
 import com.arflix.tv.server.AiKeyConfigServer
 import com.arflix.tv.ui.screens.player.SubtitleFontOption
 import com.arflix.tv.ui.screens.player.subtitles.SubtitleAiModel
+import com.arflix.tv.ui.screens.player.subtitles.ai.CustomAiConfigStore
+import com.arflix.tv.ui.screens.player.subtitles.ai.SUBTITLE_AI_PREMIUM_KEY
 import com.arflix.tv.util.AppLogger
 import com.arflix.tv.util.Constants
 import com.arflix.tv.util.DeviceIpAddress
@@ -2586,8 +2588,21 @@ class SettingsViewModel @Inject constructor(
 
     fun setSubtitleAiModel(model: SubtitleAiModel) {
         viewModelScope.launch {
-            context.settingsDataStore.edit { it[subtitleAiModelKey] = model.name }
+            context.settingsDataStore.edit {
+                it[subtitleAiModelKey] = model.name
+                it[SUBTITLE_AI_PREMIUM_KEY] = false
+            }
             _uiState.value = _uiState.value.copy(subtitleAiModel = model)
+            syncLocalStateToCloud(silent = true)
+        }
+    }
+
+    /** Translate with the allowance included in ARVIO Premium; the model and key stay as fallback. */
+    fun setSubtitleAiPremium() {
+        viewModelScope.launch {
+            context.settingsDataStore.edit { it[SUBTITLE_AI_PREMIUM_KEY] = true }
+            // A custom service goes before everything else, so choosing Premium turns it off.
+            withContext(Dispatchers.IO) { CustomAiConfigStore.from(context).activate(null) }
             syncLocalStateToCloud(silent = true)
         }
     }

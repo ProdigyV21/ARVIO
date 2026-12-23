@@ -1,5 +1,7 @@
 package com.arflix.tv.ui.screens.player.subtitles
 
+import com.arflix.tv.ui.screens.player.subtitles.ai.PremiumAiError
+import com.arflix.tv.ui.screens.player.subtitles.ai.PremiumAiSubtitles
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
@@ -94,6 +96,8 @@ class SubtitleTranslationManager(
     private val inFlight = ConcurrentHashMap<String, CompletableDeferred<String>>()
     private val pendingCount = AtomicInteger(0)
     private var hideTranslatingJob: Job? = null
+    /** ARVIO Premium said no and that answer stands for a while: lines pass through untranslated. */
+    @Volatile private var premiumRefused = false
 
     private data class PendingItem(val text: String, val deferred: CompletableDeferred<String>)
     private val queue = Channel<PendingItem>(Channel.UNLIMITED)
@@ -108,12 +112,23 @@ class SubtitleTranslationManager(
         apiKey: String,
         model: SubtitleAiModel,
         customConfigProvider: () -> com.arflix.tv.ui.screens.player.subtitles.ai.CustomAiConfig? = { null },
+        premiumProvider: () -> com.arflix.tv.ui.screens.player.subtitles.ai.PremiumAi? = { null },
     ) {
         service = SubtitleTranslationService(
             apiKeyProvider = { apiKey },
             modelProvider = { model },
             customConfigProvider = customConfigProvider,
+            premiumProvider = premiumProvider,
         )
+    }
+
+    private fun reportBatch(result: TranslationResult) {
+        premiumRefused = !result.success && PremiumAiSubtitles.isRemembered(PremiumAiError.of(result.errorMessage))
+        if (premiumRefused && isTranslating) {
+            isTranslating = false
+            onTranslatingChanged?.invoke(false)
+        }
+        onBatchResult?.invoke(result.success, result.errorMessage.takeUnless { result.success })
     }
 
     private suspend fun processBatches() {
@@ -146,7 +161,7 @@ class SubtitleTranslationManager(
                 )
             }
             if (!result.success) {
-                onBatchResult?.invoke(false, result.errorMessage)
+                reportBatch(result)
                 // On error: complete deferreds with original text so the caller doesn't hang,
                 // but do NOT cache — the next render will retry rather than permanently show English.
                 batch.forEachIndexed { i, item ->
@@ -154,10 +169,12 @@ class SubtitleTranslationManager(
                     item.deferred.complete(item.text)
                 }
                 batch.clear()
-                delay(5_000L)
+                // Lines stay hidden while they wait here. A remembered refusal costs no request, so
+                // there is nothing to back off from and the original lines must keep coming.
+                if (!premiumRefused) delay(5_000L)
                 continue
             }
-            onBatchResult?.invoke(true, null)
+            reportBatch(result)
             batch.forEachIndexed { i, item ->
                 val translated = result.lines.getOrElse(i) { item.text }
                 cache[item.text] = translated
@@ -197,7 +214,7 @@ class SubtitleTranslationManager(
         val deferred = CompletableDeferred<String>()
         inFlight[text] = deferred
         val depth = pendingCount.getAndIncrement()
-        if (depth == 0) {
+        if (depth == 0 && !premiumRefused) {
             isTranslating = true
             onTranslatingChanged?.invoke(true)
         }
@@ -246,13 +263,11 @@ class SubtitleTranslationManager(
             try {
                 val r = service.translateBatch(chunk, targetLanguage)
                 first = r
+                reportBatch(r)
                 if (r.success) {
-                    onBatchResult?.invoke(true, null)
                     chunk.forEachIndexed { i, text ->
                         cache[text] = r.lines.getOrElse(i) { text }
                     }
-                } else {
-                    onBatchResult?.invoke(false, r.errorMessage)
                 }
             } finally {
                 // Waiters get the first-pass translation, or on failure/cancellation the original

@@ -13,6 +13,9 @@ import androidx.compose.ui.res.stringResource
 import com.arflix.tv.R
 import com.arflix.tv.ui.components.MobileSettingsRow
 import com.arflix.tv.ui.components.SettingsToggleRow
+import com.arflix.tv.ui.screens.player.subtitles.ai.PremiumAiError
+import com.arflix.tv.ui.screens.player.subtitles.ai.PremiumAiStatus
+import com.arflix.tv.ui.screens.player.subtitles.ai.PremiumAiSubtitles
 import com.arflix.tv.ui.screens.tv.live.aisubs.GeminiSegmentEngine
 import com.arflix.tv.ui.screens.tv.live.aisubs.LiveAiSubsPrefs
 import com.arflix.tv.ui.screens.tv.live.aisubs.LiveAiSubsSettings
@@ -49,10 +52,21 @@ internal fun onLiveAiSubsRowClick(context: Context, index: Int) {
     }
 }
 
-/** Validates the AI subtitles Gemini key with a cheap call before turning the feature on. */
+/** Checks ARVIO Premium or the AI subtitles Gemini key with a cheap call before turning the feature on. */
 private suspend fun enableAfterKeyCheck(context: Context, settings: LiveAiSubsSettings) {
     if (!settings.hasKey) {
         toast(context, R.string.live_ai_subs_needs_key)
+        return
+    }
+    if (settings.premium) {
+        val status = PremiumAiSubtitles.from(context).status()
+        if (status is PremiumAiStatus.NotReady) {
+            // Not a member: nothing to run on, unless the own key can take over.
+            val refused = status.error == PremiumAiError.SIGNED_OUT || status.error == PremiumAiError.NO_PREMIUM
+            toast(context, premiumAiErrorText(status.error))
+            if (refused && settings.apiKey.isBlank()) return
+        }
+        LiveAiSubsPrefs.setEnabled(context, true)
         return
     }
     when (GeminiSegmentEngine(apiKey = { settings.apiKey }).validateKey(settings.apiKey)) {
