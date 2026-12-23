@@ -283,6 +283,9 @@ class PremiumAiSubtitles internal constructor(
             PremiumAiError.UNAVAILABLE to 60_000L,
         )
 
+        /** True when the next request gets the same answer without asking the server. */
+        fun isRemembered(error: PremiumAiError?): Boolean = error in REFUSAL_MS
+
         /** For code outside Hilt (composables). */
         fun from(context: Context): PremiumAiSubtitles =
             EntryPointAccessors.fromApplication(context.applicationContext, Access::class.java).premiumAiSubtitles()

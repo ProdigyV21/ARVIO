@@ -1,7 +1,11 @@
 package com.arflix.tv.ui.screens.player.subtitles.ai
 
+import com.arflix.tv.ui.screens.player.subtitles.SubtitleTranslationManager
 import com.arflix.tv.ui.screens.player.subtitles.SubtitleTranslationService
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.currentTime
+import kotlinx.coroutines.test.runTest
 import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
@@ -162,6 +166,30 @@ class PremiumAiSubtitlesTest {
         val service = SubtitleTranslationService(apiKeyProvider = { "" }, premiumProvider = { premium })
         assertEquals(listOf("ok0", "ok1", "ok0", "ok1"), service.translateBatch(long, "French").lines)
         assertEquals(listOf(4, 2, 2), batches)
+    }
+
+    /** The player hides a line until its answer is in, so a standing "no" must not hold up the lines after it. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test fun originalLinesKeepComingAfterARefusal() = runTest {
+        val refusing = object : PremiumAi {
+            override suspend fun translate(lines: List<String>, targetLanguage: String) =
+                PremiumAiReply.Failed(PremiumAiError.MONTHLY_LIMIT)
+            override suspend fun subtitleSpeech(wavBase64: String, context: List<String>, targetLanguage: String) =
+                error("not used")
+        }
+        val manager = SubtitleTranslationManager(
+            SubtitleTranslationService(apiKeyProvider = { "" }, premiumProvider = { refusing }), "French", backgroundScope,
+        ).apply { isEnabled = true }
+        assertEquals("line 0", manager.translate("line 0"))
+        val badge = mutableListOf<Boolean>()
+        manager.onTranslatingChanged = { badge += it }
+        repeat(3) {
+            val asked = currentTime
+            assertEquals("next $it", manager.translate("next $it"))
+            assertTrue("line held back ${currentTime - asked} ms", currentTime - asked < 1_000)
+        }
+        assertFalse(manager.isTranslating)
+        assertFalse(true in badge)
     }
 
     private companion object {
