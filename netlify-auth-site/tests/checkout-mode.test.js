@@ -23,12 +23,13 @@ const planFrom = context.planFrom;
 test("plan buttons on arvio.tv open the account step in checkout mode", () => {
   assert.equal(planFrom("https://web.arvio.tv/?premium_plan=monthly&premium_intent_at=1795950000000"), "monthly");
   assert.equal(planFrom("https://web.arvio.tv/?premium_plan=yearly&utm_source=arvio.tv"), "yearly");
+  assert.equal(planFrom("https://web.arvio.tv/?premium_plan=lifetime"), "lifetime");
 });
 
 test("other sign-ins keep the normal account page", () => {
   assert.equal(planFrom(""), "");
   assert.equal(planFrom("https://web.arvio.tv/"), "");
-  assert.equal(planFrom("https://web.arvio.tv/?premium_plan=lifetime"), "");
+  assert.equal(planFrom("https://web.arvio.tv/?premium_plan=weekly"), "");
   assert.equal(planFrom("https://example.com/?premium_plan=monthly"), "");
 });
 

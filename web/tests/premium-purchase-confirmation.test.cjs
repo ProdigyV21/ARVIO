@@ -62,8 +62,10 @@ function confirmationFixture(options = {}) {
     '@/lib/entitlement': {
       cachedEntitlement: () => options.cached ?? null,
       fetchEntitlement: async () => { calls.requests++; return options.fetch ? options.fetch(calls.requests) : options.state ?? unpaid; },
+      kofiLifetimeUrl: () => 'https://ko-fi.com/s/lifetime',
       kofiYearlyUrl: () => options.yearlyMissing ? '' : regional ? 'https://ko-fi.com/arvio/link/ARVIOREGION50' : 'https://ko-fi.com/s/373de24a07'
     },
+    '@/lib/entitlementPolicy': policy,
     '@/lib/premiumAnalytics': { capturePremiumAttribution() { calls.attribution++; } },
     '@/lib/premiumPurchaseIntent': intent ? { ...intent, consumePremiumPurchaseIntent() { calls.consumed++; return intent.consumePremiumPurchaseIntent(); } } : {},
     '@/lib/premiumPurchaseOffer': offer,
@@ -122,7 +124,7 @@ test('annual handoff checks account before payment and displays the matching reg
     const checkout = ui.checkout()[0];
     assert.equal(checkout.props.entry, 'website_yearly');
     assert.equal(checkout.props.href, regional ? 'https://ko-fi.com/arvio/link/ARVIOREGION50' : 'https://ko-fi.com/s/373de24a07');
-    assert.match(ui.text(), regional ? /\$10/ : /\$20/);
+    assert.match(ui.text(), regional ? /\$10/ : /\$25/);
     assert.match(ui.text(), /12 monthly payments of \$2\.99 \(\$35\.88\)/);
     assert.match(ui.text(), /no automatic renewal/);
     assert.equal(checkout.props.showEmailHint, true);
@@ -155,6 +157,28 @@ test('existing paid members and annual holders receive access continuation witho
     assert.equal(ui.calls.closes, 1);
     ui.unmount();
   }
+});
+
+test('lifetime opens its own checkout, also for a monthly member, who is told to cancel that membership', async () => {
+  const monthly = { ...paid, plan: 'monthly' };
+  for (const state of [unpaid, monthly]) {
+    const ui = confirmationFixture({ plan: 'lifetime', regional: true, state });
+    await ui.flush();
+    const checkout = ui.checkout()[0];
+    assert.equal(checkout.props.entry, 'website_lifetime');
+    assert.equal(checkout.props.href, 'https://ko-fi.com/s/lifetime');
+    assert.match(ui.text(), /\$69/);
+    assert.match(ui.text(), /for as long as ARVIO Web exists/);
+    assert.equal(/cancel your monthly membership/.test(ui.text()), state === monthly);
+    // The access a monthly member already has is not proof of this payment.
+    assert.equal(checkout.props.activeWhen(monthly), false);
+    assert.equal(checkout.props.activeWhen({ ...paid, plan: 'lifetime', expiresAt: null }), true);
+    ui.unmount();
+  }
+  const owner = confirmationFixture({ plan: 'lifetime', state: { ...paid, plan: 'lifetime', expiresAt: null } });
+  await owner.flush();
+  assert.equal(owner.checkout().length, 0);
+  owner.unmount();
 });
 
 test('signed-out visitors see selected total and sign-in, with no anonymous payment link', async () => {

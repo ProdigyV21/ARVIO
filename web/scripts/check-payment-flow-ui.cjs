@@ -50,7 +50,7 @@ const assert = require('node:assert/strict');
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   if (serveOnly) {
     console.log(`Isolated payment fixture: http://127.0.0.1:${server.address().port}/?case=purchase-yearly`);
-    console.log('Other cases: purchase-monthly, purchase-paid, purchase-signedout. Use a fresh tab/session for country=BR. No real billing or account writes.');
+    console.log('Other cases: purchase-monthly, purchase-lifetime, offer-guest, purchase-paid, purchase-signedout. Use a fresh tab/session for country=BR. No real billing or account writes.');
     return;
   }
   // A second, fail-closed network barrier covers native browser requests that
@@ -85,7 +85,7 @@ const assert = require('node:assert/strict');
     if (regionalOnly) {
       const preview = page.locator('.web-preview-hero-cta');
       await context.route('**/api/geo', route => route.fulfill({ json: { country: new URL(page.url()).searchParams.get('country') } }));
-      for (const [country, price, destination] of [['BR', '$10', regionalUrl], ['US', '$20', yearlyUrl]]) {
+      for (const [country, price, destination] of [['BR', '$10', regionalUrl], ['US', '$25', yearlyUrl]]) {
         await page.goto(`${base}/?case=preview-signedout&country=${country}`);
         await preview.getByText(`12-month pass · ${price}`, { exact: false }).waitFor();
         assert.match(await preview.innerText(), /Monthly · \$2\.99/);

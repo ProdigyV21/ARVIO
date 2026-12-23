@@ -6,10 +6,11 @@ import { useEffect, useId, useRef, useState } from "react";
 import { ArrowRight, Cast, Download, ExternalLink, Loader2, Music, RefreshCw, Server, Trophy, Tv, Users, X } from "lucide-react";
 import { useTranslation } from "@/lib/i18n";
 import { authClient, useAppPick } from "@/lib/store";
-import { EXIT_REASONS, fetchEntitlement, kofiYearlyUrl, submitExitSurvey, type EntitlementState, type ExitReason } from "@/lib/entitlement";
+import { EXIT_REASONS, fetchEntitlement, kofiLifetimeUrl, kofiYearlyUrl, submitExitSurvey, type EntitlementState, type ExitReason } from "@/lib/entitlement";
 import type { PremiumIntent } from "@/lib/premiumGate";
 import { config } from "@/lib/config";
 import { prepareGuestSignIn } from "@/lib/guestBrowsing";
+import type { PremiumPurchasePlan } from "@/lib/premiumPurchaseIntent";
 import { MembershipCheckout } from "./MembershipCheckout";
 import { AndroidAppNote, isTvClassBrowser, PayOnPhone, PremiumPlans } from "./PremiumPlans";
 
@@ -165,6 +166,9 @@ export function PremiumOffer({ intent, state, status, account, onClose, onRetry,
         ? <MembershipCheckout className="paywall-primary" entry={`explore_${intent}_yearly`} href={yearly} onEntitled={onEntitled} showEmailHint>
             {translateUi("Get the 12-month pass")} <ExternalLink size={15} />
           </MembershipCheckout>
+        : plan === "lifetime" ? <MembershipCheckout className="paywall-trial" entry={`explore_${intent}_lifetime`} href={kofiLifetimeUrl()} onEntitled={onEntitled} showEmailHint>
+            {translateUi("Get lifetime Premium")} <ExternalLink size={15} />
+          </MembershipCheckout>
         : <MembershipCheckout className={yearly ? "paywall-trial" : "paywall-primary"} entry={`explore_${intent}_monthly`} onEntitled={onEntitled} showEmailHint>
             {translateUi("Subscribe monthly")} <ExternalLink size={15} />
           </MembershipCheckout>} />
@@ -191,7 +195,7 @@ export function GuestPremiumOffer({ intent, onClose }: { intent: PremiumIntent; 
   const title = intent === "play" ? selected?.title?.trim() || null : null;
   const artwork = intent === "play" ? selected?.backdrop || selected?.image || null : null;
   const heading = useHeadline(intent, title);
-  const continueTo = (plan?: "monthly" | "yearly") => {
+  const continueTo = (plan?: PremiumPurchasePlan) => {
     prepareGuestSignIn(selected ?? null, plan);
     goToLogin();
   };
@@ -230,6 +234,7 @@ export function GuestPremiumOffer({ intent, onClose }: { intent: PremiumIntent; 
     </ul>
     <PremiumPlans action={(plan) => plan === "yearly"
       ? <button type="button" className="paywall-primary" onClick={() => continueTo("yearly")}>{translateUi("Get the 12-month pass")} <ArrowRight size={15} /></button>
+      : plan === "lifetime" ? <button type="button" className="paywall-trial" onClick={() => continueTo("lifetime")}>{translateUi("Get lifetime Premium")} <ArrowRight size={15} /></button>
       : <button type="button" className={kofiYearlyUrl() ? "paywall-trial" : "paywall-primary"} onClick={() => continueTo("monthly")}>{translateUi("Subscribe monthly")} <ArrowRight size={15} /></button>} />
     <button type="button" className="premium-offer-signin" onClick={() => continueTo()}>{translateUi("Already have an account? Sign in")}</button>
     <AndroidAppNote />

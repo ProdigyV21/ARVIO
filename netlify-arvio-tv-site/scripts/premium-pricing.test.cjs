@@ -22,6 +22,14 @@ test('Public offers use the same country eligibility as the hosted app',()=>{
   }
   for(const value of [null,undefined,'BR?coupon=x','br','US',''])assert.equal(api.regionalCountry(value),false);
 });
+test('The website shows the same prices as the hosted app',()=>{
+  const {load}=require('../../web/tests/load.cjs');
+  const app=load('lib/premiumPrices.ts');
+  const page=fs.readFileSync(path.join(__dirname,'../premium/index.html'),'utf8');
+  assert.match(code,new RegExp(`regional \\? '\\${app.REGIONAL_YEARLY_PRICE}' : '\\${app.STANDARD_YEARLY_PRICE}'`));
+  for(const price of [app.MONTHLY_PRICE,app.LIFETIME_PRICE])assert.ok(page.includes(`<strong>${price}</strong>`),price);
+  assert.ok(page.includes(`Best value · save ${app.STANDARD_YEARLY_SAVING}`));
+});
 test('Unavailable geolocation never guesses a discount from browser language or timezone',async()=>{
   const {api,requests}=run({fail:true,language:'pt-BR'});
   const country=await api.loadCountry();
@@ -38,11 +46,11 @@ test('Storage failure does not prevent country lookup and concurrent readers sha
 test('Language changes preserve exact amounts and distinguish the two savings comparisons',()=>{
   const elements=new Map();
   const document={querySelectorAll(selector){if(!elements.has(selector))elements.set(selector,[{}]);return elements.get(selector);}};
-  const copy={yearlyBadge:'Best value',regionalBadge:'Regional',yearlySaving:'44% versus $35.88',regionalSaving:'50% off $20; 72% versus $35.88',fromPrice:'$2.99 / $20',regionalFromPrice:'$2.99 / $10'};
+  const copy={yearlyBadge:'Best value',regionalBadge:'Regional',yearlySaving:'30% versus $35.88',regionalSaving:'60% off $25; 72% versus $35.88',fromPrice:'$2.99 / $25',regionalFromPrice:'$2.99 / $10'};
   const {api}=run();api.apply(copy,true,document);
   assert.equal(elements.get('[data-yearly-price]')[0].textContent,'$10');assert.equal(elements.get('[data-yearly-was]')[0].hidden,false);
   assert.equal(elements.get('[data-yearly-saving]')[0].textContent,copy.regionalSaving);
   api.apply(copy,false,document);
-  assert.equal(elements.get('[data-yearly-price]')[0].textContent,'$20');assert.equal(elements.get('[data-yearly-was]')[0].hidden,true);
+  assert.equal(elements.get('[data-yearly-price]')[0].textContent,'$25');assert.equal(elements.get('[data-yearly-was]')[0].hidden,true);
   assert.equal(elements.get('[data-plan-price-summary]')[0].textContent,copy.fromPrice);
 });

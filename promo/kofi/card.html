@@ -1,0 +1,27 @@
+<!doctype html>
+<!-- Ko-fi Shop listing images. No prices: Ko-fi shows those itself, with any
+     regional discount. Render with: node promo/kofi/render.cjs -->
+<meta charset="utf-8">
+<style>
+@font-face{font-family:Inter;src:url(../public/fonts/inter.woff2);font-weight:100 900}
+*{box-sizing:border-box;margin:0}
+body{width:1600px;height:900px;padding:88px 100px;display:flex;flex-direction:column;font-family:Inter,sans-serif;color:#f5f7f8;background:radial-gradient(circle at 72% 50%,#123c2c 0,#0c1a16 34%,#090b0e 66%)}
+.brand{display:flex;align-items:center;gap:22px}.brand img:first-child{height:64px}.brand img:last-child{height:34px}
+h1{margin-top:104px;font-size:132px;font-weight:700;letter-spacing:-.035em;line-height:1.05}
+.accent{margin-top:18px;font-size:84px;font-weight:650;letter-spacing:-.025em;color:#3ad29f}
+.note{margin-top:24px;font-size:42px;color:#b4bcc3}
+.foot{margin-top:auto;font-size:44px;font-weight:600}.foot span{display:block;margin-top:10px;font-size:36px;font-weight:400;color:#8b949c}
+</style>
+<div class="brand"><img src="../public/brand/arvio-logo.svg" alt=""><img src="../public/brand/arvio-wordmark.svg" alt=""></div>
+<h1></h1><p class="accent"></p><p class="note"></p>
+<p class="foot">ARVIO Web on iPhone, iPad, Mac and PC<span>No server to run · web.arvio.tv</span></p>
+<script>
+const cards = {
+  pass: ["12-month pass", "One payment", "No automatic renewal."],
+  lifetime: ["Lifetime Premium", "One payment", "No renewal, for as long as ARVIO Web exists."]
+};
+const [title, accent, note] = cards[new URLSearchParams(location.search).get("card")] || cards.pass;
+document.querySelector("h1").textContent = title;
+document.querySelector(".accent").textContent = accent;
+document.querySelector(".note").textContent = note;
+</script>

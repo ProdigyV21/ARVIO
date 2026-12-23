@@ -1,13 +1,14 @@
 "use client";
 import { useTranslation } from "@/lib/i18n";
-import { REGIONAL_YEARLY_PRICE, STANDARD_YEARLY_PRICE, useRegionalYearly } from "@/lib/regionalPricing";
+import { LIFETIME_PRICE, REGIONAL_YEARLY_PRICE, STANDARD_YEARLY_PRICE } from "@/lib/premiumPrices";
+import { useRegionalYearly } from "@/lib/regionalPricing";
 
 import { BadgeCheck, Copy, ExternalLink, Gift } from "lucide-react";
 import { useEffect, useState } from "react";
 import { authClient, useAppPick } from "@/lib/store";
 import { useEntitlement } from "@/lib/entitlementContext";
-import { ENTITLEMENT_REFRESH_EVENT, fetchReferralStatus, kofiYearlyUrl, type EntitlementState, type ReferralStatus } from "@/lib/entitlement";
-import { accessEndsAt } from "@/lib/entitlementPolicy";
+import { ENTITLEMENT_REFRESH_EVENT, fetchReferralStatus, kofiLifetimeUrl, kofiYearlyUrl, type EntitlementState, type ReferralStatus } from "@/lib/entitlement";
+import { accessEndsAt, hasLifetime } from "@/lib/entitlementPolicy";
 import { config } from "@/lib/config";
 import { WHATS_NEW } from "@/lib/whatsNew";
 import { MembershipCheckout } from "./MembershipCheckout";
@@ -56,7 +57,9 @@ export function PremiumAccount() {
   const regional = useRegionalYearly();
   if (!config.paywallEnabled || !auth) return null;
   const paid = Boolean(state?.entitled);
-  const yearly = kofiYearlyUrl();
+  const forever = hasLifetime(state);
+  const yearly = forever ? "" : kofiYearlyUrl();
+  const lifetime = forever ? "" : kofiLifetimeUrl();
   const yearlyPrice = regional ? REGIONAL_YEARLY_PRICE : STANDARD_YEARLY_PRICE;
   const end = accessEndsAt(state);
   const applied = (next: EntitlementState) => {
@@ -67,22 +70,27 @@ export function PremiumAccount() {
   };
   return <section className="premium-account" aria-labelledby="premium-account-title">
     <h2 id="premium-account-title"><BadgeCheck size={20} /> {translateUi(" ARVIO Web Premium")}</h2>
-    <p className="premium-account-status">{paid ? translateUi(state?.plan === "yearly" ? "12-month pass active" : "Membership active") : translateUi("Not a member yet")}</p>
+    <p className="premium-account-status">{paid ? translateUi(forever ? "Lifetime Premium active" : state?.plan === "yearly" ? "12-month pass active" : "Membership active") : translateUi("Not a member yet")}</p>
     <p className="premium-account-email">{auth.email}</p>
     {state?.reason === "grace" && state.graceEndsAt && <p>{translateUi("Your renewal hasn't come through yet. Access continues until {date}.", { date: new Date(state.graceEndsAt).toLocaleDateString(uiLocales()) })}</p>}
     {paid && end && <p>{translateUi("Access until")}: {new Date(end).toLocaleString(uiLocales())}</p>}
     <p>{translateUi("Browser access on iPhone, iPad, Windows, Mac and Linux. The Android app and Cloud dashboard remain free.")}</p>
-    <div className="premium-account-actions">
+    {!forever && <div className="premium-account-actions">
       {yearly && state?.plan !== "yearly" && <MembershipCheckout className="paywall-primary" entry="account_settings_yearly" href={yearly} onEntitled={applied} activeWhen={paid ? (next) => next.plan === "yearly" : undefined}>
         {translateUi("Get the 12-month pass")} · {yearlyPrice} <ExternalLink size={15} />
       </MembershipCheckout>}
       {!paid && <MembershipCheckout className={yearly ? "paywall-trial" : "paywall-primary"} entry="account_settings" onEntitled={applied} showEmailHint>
         {translateUi("Keep Premium - $2.99/month ")}<ExternalLink size={15} />
       </MembershipCheckout>}
-    </div>
+      {lifetime && <MembershipCheckout className="paywall-trial" entry="account_settings_lifetime" href={lifetime} onEntitled={applied} activeWhen={hasLifetime}>
+        {translateUi("Get lifetime Premium")} · {LIFETIME_PRICE} <ExternalLink size={15} />
+      </MembershipCheckout>}
+    </div>}
+    {lifetime && <p className="premium-account-note">{translateUi("One payment, for as long as ARVIO Web exists. First 200 members only.")} {paid && state?.plan !== "yearly" && translateUi("After buying lifetime, cancel your monthly membership on Ko-fi. It does not stop by itself.")}</p>}
     {paid && yearly && state?.plan !== "yearly" && <p className="premium-account-note">{translateUi("Your remaining time is added on top. After buying the pass, cancel your monthly membership on Ko-fi.")}</p>}
     {message && <p role="status">{translateUi(message)}</p>}
-    <InviteFriends />
+    {/* The reward is a free month, which adds nothing to lifetime. */}
+    {!forever && <InviteFriends />}
     <div className="premium-whats-new">
       <h3>{translateUi("What's new in Premium")}</h3>
       <ul>{WHATS_NEW.slice(0, 3).map((entry) => <li key={entry.id}><strong>{translateUi(entry.title)}</strong> {translateUi(entry.body)}</li>)}</ul>

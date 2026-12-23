@@ -1,10 +1,21 @@
 import type { EntitlementState } from "./entitlement";
-import { currentEntitlement } from "./entitlementPolicy";
+import { currentEntitlement, hasLifetime } from "./entitlementPolicy";
+import {
+  LIFETIME_PRICE, MONTHLY_PRICE, REGIONAL_YEARLY_PER_MONTH, REGIONAL_YEARLY_PRICE, REGIONAL_YEARLY_SAVING,
+  STANDARD_YEARLY_PER_MONTH, STANDARD_YEARLY_PRICE, STANDARD_YEARLY_SAVING
+} from "./premiumPrices";
 import type { PremiumPurchasePlan } from "./premiumPurchaseIntent";
 
 /** A selection is only a checkout preference. It can never grant access. */
 export function premiumPurchaseOffer(plan: PremiumPurchasePlan, regional: boolean, state: EntitlementState | null, now = Date.now()) {
-  const active = Boolean(currentEntitlement(state, now)?.entitled);
-  if (plan === "monthly") return { active, plan, total: "$2.99", period: "/ month", saving: null, monthlyEquivalent: null } as const;
-  return { active, plan, total: regional ? "$10" : "$20", period: "/ 12 months", saving: regional ? "72%" : "44%", monthlyEquivalent: regional ? "$0.83" : "$1.67" } as const;
+  const current = currentEntitlement(state, now);
+  // A monthly or 12-month member can still buy lifetime.
+  if (plan === "lifetime") return { active: hasLifetime(current), plan, total: LIFETIME_PRICE, period: "once", saving: null, monthlyEquivalent: null } as const;
+  const active = Boolean(current?.entitled);
+  if (plan === "monthly") return { active, plan, total: MONTHLY_PRICE, period: "/ month", saving: null, monthlyEquivalent: null } as const;
+  return {
+    active, plan, total: regional ? REGIONAL_YEARLY_PRICE : STANDARD_YEARLY_PRICE, period: "/ 12 months",
+    saving: regional ? REGIONAL_YEARLY_SAVING : STANDARD_YEARLY_SAVING,
+    monthlyEquivalent: regional ? REGIONAL_YEARLY_PER_MONTH : STANDARD_YEARLY_PER_MONTH
+  } as const;
 }

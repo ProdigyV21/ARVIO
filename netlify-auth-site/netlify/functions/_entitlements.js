@@ -8,6 +8,7 @@
 //     status: "active" | "expired" | "cancelled",
 //     source: "kofi" | "manual" | "trial",
 //     tier: string | null,
+//     plan: "monthly" | "yearly" | "lifetime" | null,
 //     startedAt: ISO string,
 //     expiresAt: ISO string | null,   // null = lifetime
 //     trialUsed: boolean,             // retained historical trial marker
@@ -153,23 +154,55 @@ function addMonths(timestamp, months) {
   return date.getTime();
 }
 
+// Paid access without an end date: Lifetime Premium or a manual lifetime grant.
+function isLifetime(record) {
+  return Boolean(record) && record.status === "active" && record.source !== "trial" && record.expiresAt === null;
+}
+
+// How far a record reaches; used to compare an account with its billing email.
+function paidEnd(record) {
+  return isLifetime(record) ? Infinity : Date.parse(record?.expiresAt || "") || 0;
+}
+
+// Take Lifetime Premium back (a refund). Time that was already paid for before
+// the lifetime purchase is restored; otherwise access ends now.
+function undoLifetime(record, { event, now = Date.now() } = {}) {
+  const previous = record?.beforeLifetime || null;
+  const remaining = Date.parse(previous?.expiresAt || "") > now;
+  const { beforeLifetime, lifetimePayment, ...rest } = record || {};
+  return {
+    ...rest,
+    status: remaining ? "active" : "cancelled",
+    source: (remaining && previous.source) || rest.source || "manual",
+    tier: remaining ? previous.tier || null : rest.tier || null,
+    plan: remaining ? previous.plan || null : rest.plan || null,
+    expiresAt: remaining ? previous.expiresAt : new Date(now).toISOString(),
+    regional: remaining && previous.regional === true,
+    lastEvent: event || null,
+    updatedAt: new Date(now).toISOString()
+  };
+}
+
 // Grant/renew paid access for `months` (calendar months, so a monthly
 // membership stays in step with Ko-fi's billing date) or `days` (or lifetime
 // when both are null), added on top of any paid time still ahead. Merges onto
 // any existing record so history (startedAt, linkedFrom, payments) is kept.
 function buildPaidRecord(existing, { source, tier, days, months, event, plan, now = Date.now() }) {
   const nowDate = new Date(now);
-  const lifetime = existing && existing.status === "active" && existing.source !== "trial" && existing.expiresAt === null;
+  const lifetime = isLifetime(existing);
   const base = paidTimeBase(existing, now);
   const expiresAt = lifetime || (days == null && !months)
     ? null
     : new Date(months ? addMonths(base, months) : base + days * DAY_MS).toISOString();
+  // A monthly renewal or bonus after a lifetime purchase changes nothing, and
+  // access with an end date is never called lifetime (after a refund).
+  const nextPlan = (lifetime && plan !== "lifetime" ? existing.plan : plan || (existing && existing.plan)) || null;
   return {
     ...(existing || {}),
     status: "active",
-    source: source || "kofi",
-    tier: tier || (existing && existing.tier) || null,
-    plan: plan || (existing && existing.plan) || null,
+    source: (lifetime && existing.source) || source || "kofi",
+    tier: (lifetime && existing.tier) || tier || (existing && existing.tier) || null,
+    plan: nextPlan === "lifetime" && expiresAt !== null ? null : nextPlan,
     startedAt: (existing && existing.source !== "trial" && existing.startedAt) || nowDate.toISOString(),
     expiresAt,
     trialUsed: existing ? existing.trialUsed === true : false,
@@ -187,6 +220,9 @@ module.exports = {
   writeEntitlementIfUnchanged,
   updateEntitlement,
   paidTimeBase,
+  isLifetime,
+  paidEnd,
+  undoLifetime,
   TRIAL_MS,
   TRIAL_DAYS,
   entitlementsStore,

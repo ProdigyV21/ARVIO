@@ -8,6 +8,7 @@
 // in again restores them through the normal new-device path.
 import { config } from "./config";
 import { loadStored } from "./storage";
+import type { PremiumPurchasePlan } from "./premiumPurchaseIntent";
 import type { MediaItem, NavSection } from "./types";
 
 const PROFILES_OWNER_KEY = "arvio.web.profilesOwner";
@@ -58,7 +59,7 @@ export function guestBrowsingAvailable(signedIn: boolean): boolean {
  * validated title link, see partnerLinks) and, when a plan was picked, the
  * bounded Premium selection that opens the payment step after sign-in.
  */
-export function prepareGuestSignIn(item: Pick<MediaItem, "id" | "mediaType"> | null, plan?: "monthly" | "yearly", now = Date.now()) {
+export function prepareGuestSignIn(item: Pick<MediaItem, "id" | "mediaType"> | null, plan?: PremiumPurchasePlan, now = Date.now()) {
   if (typeof window === "undefined") return;
   try {
     const url = new URL(window.location.href);

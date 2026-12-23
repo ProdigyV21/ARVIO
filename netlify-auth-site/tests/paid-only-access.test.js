@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
-const { evaluateEntitlement, buildPaidRecord } = require('../netlify/functions/_entitlements');
+const { evaluateEntitlement, buildPaidRecord, paidEnd } = require('../netlify/functions/_entitlements');
 const trialEmails = require('../netlify/functions/_trial-emails');
 
 function fixture(record = null, managed = null) {
@@ -21,7 +21,8 @@ function fixture(record = null, managed = null) {
       entitlementsStore: () => records,
       readEntitlement: async (_store, key) => records.get(key) || null,
       writeEntitlement: async (_store, key, value) => { writes++; records.set(key, value); },
-      evaluateEntitlement
+      evaluateEntitlement,
+      paidEnd
     },
     './_premium-funnel': { recordPremiumEvent: async (_event, value) => events.push(value) },
     './_partner-entitlement': { partnerEntitlement: async () => managed },
@@ -154,6 +155,23 @@ test('a linked account follows an on-time renewal or a new pass right away, with
   assert.equal(result.body.plan, 'yearly');
   assert.equal(result.body.expiresAt, '2099-01-01');
   assert.equal(f.records.get('account@example.test').linkedFrom, 'billing@example.test');
+});
+
+test('a pass or lifetime bought with the ARVIO email is never replaced by a linked monthly membership', async () => {
+  const month = new Date(Date.now() + 20 * 86400000).toISOString();
+  const billing = { status: 'active', source: 'kofi', plan: 'monthly', startedAt: '2026-01-01', expiresAt: month };
+  for (const own of [{ plan: 'lifetime', expiresAt: null }, { plan: 'yearly', expiresAt: '2099-01-01' }]) {
+    const f = fixture({ ...billing, ...own, linkedFrom: 'billing@example.test' });
+    f.records.set('billing@example.test', billing);
+    const { body } = await f.request();
+    assert.deepEqual([body.plan, body.expiresAt], [own.plan, own.expiresAt]);
+    assert.equal(f.writes(), 0);
+  }
+  // The other way around, lifetime bought with the linked billing email arrives.
+  const f = fixture({ ...billing, linkedFrom: 'billing@example.test' });
+  f.records.set('billing@example.test', { ...billing, plan: 'lifetime', expiresAt: null });
+  const { body } = await f.request();
+  assert.deepEqual([body.entitled, body.plan, body.expiresAt], [true, 'lifetime', null]);
 });
 
 test('legacy callers cannot queue trial emails, even without mail-provider credentials', async () => {
