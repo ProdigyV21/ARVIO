@@ -321,6 +321,38 @@ test('IntroDB first (through the app proxy), AniSkip via ARM for anime, cached p
   assert.deepEqual(plain(skip.parseIntroDb({ intro: { start_sec: 60, end_sec: 120 }, outro: { start_ms: 3431000, end_ms: 3500000 } })).map((s) => s.type), ['intro', 'outro']);
 });
 
+test('IntroHater answers only when IntroDB and AniSkip have nothing; a failure is asked again', async () => {
+  const requested = [];
+  let fail = true;
+  const fetchJson = async (url) => {
+    requested.push(url);
+    if (url.startsWith('proxy:')) return { intro: null, recap: null, outro: null };
+    if (url.includes('arm.haglund.dev')) return [{ myanimelist: null }];
+    if (fail) throw new Error('503');
+    return [{ label: 'Outro', start: 1931, end: 1992, votes: 1 }, { label: 'Recap', start: 0, end: 72, votes: 1 }];
+  };
+  const run = () => skip.fetchSkipSegments({ imdbId: 'tt4288182', season: 3, episode: 2 }, { fetchJson, introDbUrl: (url) => `proxy:${url}` });
+  assert.deepEqual(plain(await run()), []);
+  fail = false;
+  assert.deepEqual(plain(await run()).map((s) => [s.type, s.startMs, s.endMs, s.provider]), [['recap', 0, 72000, 'introhater'], ['outro', 1931000, 1992000, 'introhater']]);
+  assert.equal(requested.at(-1), 'https://introhater.com/api/v1/segments/tt4288182:3:2');
+  const count = requested.length;
+  await run();
+  assert.equal(requested.length, count, 'cached once answered');
+});
+
+test('IntroHater times that are guesses or implausible are left out', () => {
+  const kept = (segment) => plain(skip.parseIntroHater([{ votes: 1, ...segment }])).length;
+  assert.equal(kept({ label: 'Intro', start: 43, end: 133 }), 0, 'exactly 90 s is a default length');
+  assert.equal(kept({ label: 'Intro', start: 43, end: 132 }), 1);
+  assert.equal(kept({ label: 'Outro', start: 1300, end: 1390 }), 1, 'only intros are guessed');
+  assert.equal(kept({ label: 'Intro', start: 237, end: 618 }), 0, 'too long for an intro');
+  assert.equal(kept({ label: 'Intro', start: 50, end: 51 }), 0);
+  assert.equal(kept({ label: 'Intro', start: 60, end: 100, votes: -2 }), 0);
+  assert.equal(kept({ label: 'Preview', start: 60, end: 100 }), 0);
+  assert.deepEqual(plain(skip.parseIntroHater({ error: 'x' })), []);
+});
+
 test('skip button timing follows Android (1.2 s early, hidden 0.5 s before the end); Up next appears at the credits', () => {
   const segments = [{ startMs: 60000, endMs: 120000, type: 'intro', provider: 'introdb' }, { startMs: 2500000, endMs: 2560000, type: 'outro', provider: 'introdb' }];
   assert.equal(skip.activeSkipSegment(segments, 58700), null);

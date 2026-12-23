@@ -12,6 +12,7 @@
     <string name="about_credits">About &amp; Credits</string>
     <string name="about_credits_description">Metadata attribution and copyright information</string>
     <string name="tmdb_attribution" translatable="false">This product uses the TMDB API but is not endorsed or certified by TMDB.</string>
+    <string name="introhater_attribution" translatable="false">Contains skip times from IntroHater (introhater.com), available under the ODbL.</string>
     <string name="authorized_sources_notice">ARVIO is a media hub for sources you configure. A catalog entry does not grant viewing rights. Connect only services and media you are authorized to use.</string>
     <string name="credits_and_copyright">Credits &amp; copyright reports</string>
     <string name="thesportsdb_attribution">Sports data and artwork provided by TheSportsDB.</string>
