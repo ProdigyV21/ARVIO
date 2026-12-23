@@ -17,3 +17,5 @@
 5. Deploy the auth site. Verify with a signed-in existing paid account and a Discord identity already in the server. Also verify that an unpaid account cannot start linking, a different Discord account cannot overwrite an existing link, and an identity outside the server receives the join prompt. The production `discord-premium-reconcile` function runs every 15 minutes and picks up pending links, retries failures and removes managed badges when eligibility ends.
 
 Links contain only the ARVIO account ID, its email hash and its Discord user ID. No Discord OAuth access or refresh token is retained. If a linked user deletes their ARVIO account, the worker removes the managed role before deleting its link, so transient Discord failures can still be retried.
+
+`discord-premium-reconcile` and `discord-premium-callback` must stay modern functions (`.mjs`, default export). Netlify does not provide `NETLIFY_DB_URL` to Lambda-compatible handlers, so there every database call fails. When a run fails, the function log shows the cause.
