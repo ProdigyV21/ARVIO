@@ -34,7 +34,7 @@
     const text = (selector, value) => {
       if (typeof value === 'string') document.querySelectorAll(selector).forEach(element => { element.textContent = value; });
     };
-    text('[data-yearly-price]', regional ? '$10' : '$20');
+    text('[data-yearly-price]', regional ? '$10' : '$25');
     document.querySelectorAll('[data-yearly-was]').forEach(element => { element.hidden = !regional; });
     text('[data-yearly-badge]', regional ? copy.regionalBadge : copy.yearlyBadge);
     text('[data-yearly-saving]', regional ? copy.regionalSaving : copy.yearlySaving);

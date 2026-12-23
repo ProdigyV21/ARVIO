@@ -1,19 +1,16 @@
 // Regional price for the 12-month pass: visitors from lower-income countries
-// get Ko-fi's 50% discount link ($10 instead of $20). The monthly membership
-// can't be discounted on Ko-fi and stays $2.99 everywhere.
+// get Ko-fi's 60% discount link ($10 instead of $25). The monthly membership
+// can't be discounted on Ko-fi and lifetime is one price everywhere.
 //
 // The visitor's country comes from /api/geo (the CDN's IP lookup). Nothing is
 // stored server-side; the browser keeps the answer for the session.
 import { useEffect, useState } from "react";
 
+// The code still says 50: older open tabs use this link, and it is only a name.
 export const REGIONAL_YEARLY_URL = "https://ko-fi.com/arvio/link/ARVIOREGION50";
-export const STANDARD_YEARLY_PRICE = "$20";
-export const REGIONAL_YEARLY_PRICE = "$10";
-export const REGIONAL_YEARLY_PER_MONTH = "$0.83";
-export const REGIONAL_YEARLY_SAVING = "72%";
 
 // World Bank low and lower-middle income economies plus upper-middle ones
-// where $20 is a lot of money; countries where Ko-fi payments don't work are
+// where the full price is a lot of money; countries where Ko-fi payments don't work are
 // left out.
 export const REGIONAL_COUNTRIES = new Set([
   "AR", "BD", "BO", "BR", "CI", "CM", "CO", "DO", "DZ", "EC", "EG", "ET", "GE", "GH", "GT", "HN",

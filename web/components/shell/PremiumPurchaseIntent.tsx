@@ -4,7 +4,8 @@ import { useEffect, useId, useRef, useState } from "react";
 import { ArrowRight, BadgeCheck, Check, Loader2, ShieldCheck, X } from "lucide-react";
 import { authClient, useAppPick } from "@/lib/store";
 import { config } from "@/lib/config";
-import { cachedEntitlement, fetchEntitlement, kofiYearlyUrl, type EntitlementState } from "@/lib/entitlement";
+import { cachedEntitlement, fetchEntitlement, kofiLifetimeUrl, kofiYearlyUrl, type EntitlementState } from "@/lib/entitlement";
+import { hasLifetime } from "@/lib/entitlementPolicy";
 import { capturePremiumAttribution } from "@/lib/premiumAnalytics";
 import { capturePremiumPurchaseIntent, clearPremiumPurchaseIntent, consumePremiumPurchaseIntent, type PremiumPurchasePlan } from "@/lib/premiumPurchaseIntent";
 import { premiumPurchaseOffer } from "@/lib/premiumPurchaseOffer";
@@ -43,6 +44,13 @@ function PurchaseIntentSession() {
   }} />;
 }
 
+const PLAN_NAMES: Record<PremiumPurchasePlan, string> = { yearly: "12-month pass", monthly: "Monthly membership", lifetime: "Lifetime Premium" };
+const PLAN_TERMS: Record<PremiumPurchasePlan, string> = {
+  yearly: "One payment, no automatic renewal. About {value0} a month.",
+  monthly: "Monthly membership. Cancel anytime through Ko-fi.",
+  lifetime: "One payment, for as long as ARVIO Web exists. First 200 members only."
+};
+
 /** Also used by the isolated payment fixture: identity and transport stay mocked. */
 export function PremiumPurchaseConfirmation({ plan, onSignIn, onClose }: {
   plan: PremiumPurchasePlan; onSignIn: () => void; onClose: () => void;
@@ -51,15 +59,15 @@ export function PremiumPurchaseConfirmation({ plan, onSignIn, onClose }: {
   const { auth } = useAppPick("auth");
   const accountId = auth?.userId;
   const regional = useRegionalYearly();
-  const [priceReady, setPriceReady] = useState(plan === "monthly");
+  const [priceReady, setPriceReady] = useState(plan !== "yearly");
   const [state, setState] = useState<EntitlementState | null>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "error">(accountId ? "loading" : "ready");
   const [attempt, setAttempt] = useState(0);
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const offer = premiumPurchaseOffer(plan, regional, state);
-  const yearlyUrl = kofiYearlyUrl();
-  const unavailable = plan === "yearly" && !yearlyUrl;
+  const checkoutUrl = plan === "yearly" ? kofiYearlyUrl() : plan === "lifetime" ? kofiLifetimeUrl() : undefined;
+  const unavailable = checkoutUrl === "";
 
   useEffect(() => {
     if (plan !== "yearly") return;
@@ -124,12 +132,13 @@ export function PremiumPurchaseConfirmation({ plan, onSignIn, onClose }: {
       <h2 id={titleId}>{translateUi(auth ? "Finish your membership" : "Your selected Premium plan")}</h2>
       <p className="premium-purchase-lead">{translateUi(auth ? "Your plan is ready. Complete payment securely on Ko-fi, then return here." : "Sign in or create your ARVIO account, then complete payment on Ko-fi.")}</p>
       <section className="premium-purchase-plan" aria-label={translateUi("Your selected plan")}>
-        <span className="premium-purchase-plan-name">{translateUi(plan === "yearly" ? "12-month pass" : "Monthly membership")}</span>
+        <span className="premium-purchase-plan-name">{translateUi(PLAN_NAMES[plan])}</span>
         {!priceReady ? <p className="premium-purchase-checking" role="status"><Loader2 size={17} className="paywall-spinner" />{translateUi("Checking your price…")}</p> : <>
           <p className="premium-purchase-total"><strong>{offer.total}</strong><span>{translateUi(offer.period)}</span><small>USD</small></p>
-          <p className="premium-purchase-terms">{translateUi(plan === "yearly" ? "One payment, no automatic renewal. About {value0} a month." : "Monthly membership. Cancel anytime through Ko-fi.", { value0: offer.monthlyEquivalent ?? "" })}</p>
+          <p className="premium-purchase-terms">{translateUi(PLAN_TERMS[plan], { value0: offer.monthlyEquivalent ?? "" })}</p>
           {offer.saving && <p className="premium-purchase-saving">{translateUi("Save {value0} vs. 12 monthly payments of $2.99 ($35.88).", { value0: offer.saving })}</p>}
         </>}
+        {plan === "lifetime" && state?.entitled && state.plan !== "yearly" && <p className="premium-purchase-terms">{translateUi("After buying lifetime, cancel your monthly membership on Ko-fi. It does not stop by itself.")}</p>}
         <p className="premium-purchase-benefits">{translateUi("24/7 hosted ARVIO Web for your supported browsers.")}</p>
       </section>
       {auth && <div className="premium-purchase-account"><span>{translateUi("Your ARVIO account")}</span><strong>{auth.email}</strong></div>}
@@ -139,7 +148,7 @@ export function PremiumPurchaseConfirmation({ plan, onSignIn, onClose }: {
         <button type="button" className="paywall-primary" data-purchase-focus onClick={() => { setStatus("loading"); setAttempt(value => value + 1); }}>{translateUi("Check payment status")}</button>
       </> : unavailable ? <p role="status">{translateUi("This plan is unavailable right now. Please try again shortly.")}</p>
         : !auth ? <button type="button" className="paywall-primary" data-purchase-focus disabled={!priceReady} onClick={onSignIn}>{translateUi("Sign in to continue")} <ArrowRight size={17} /></button>
-          : status === "ready" && priceReady && <MembershipCheckout entry={`website_${plan}`} className="paywall-primary" href={plan === "yearly" ? yearlyUrl : undefined} showEmailHint
+          : status === "ready" && priceReady && <MembershipCheckout entry={`website_${plan}`} className="paywall-primary" href={checkoutUrl} showEmailHint activeWhen={plan === "lifetime" ? hasLifetime : undefined}
             onEntitled={next => { if (authClient.session?.userId === accountId) setState(next); }}>
             {translateUi("Continue to Ko-fi · {value0}", { value0: offer.total })} <ArrowRight size={17} />
           </MembershipCheckout>}

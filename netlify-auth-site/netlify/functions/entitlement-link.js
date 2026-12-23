@@ -139,6 +139,11 @@ exports.handler = async (event) => {
         merged.expiresAt = existing.expiresAt;
         merged.source = existing.source;
         merged.tier = existing.tier;
+        merged.plan = existing.plan || null;
+        merged.regional = existing.regional === true;
+        // Whose lifetime purchase this is, so refunding one never ends another.
+        merged.lifetimePayment = existing.lifetimePayment;
+        merged.beforeLifetime = existing.beforeLifetime;
       }
       merged.trialUsed = existing.trialUsed === true || kofiRecord.trialUsed === true;
     }

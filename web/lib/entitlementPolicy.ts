@@ -19,6 +19,11 @@ export function accessEndsAt(state: EntitlementState | null): string | null {
   return (state.reason === "grace" || state.reason === "partner") && state.graceEndsAt ? state.graceEndsAt : state.expiresAt;
 }
 
+/** Paid access without an end date: lifetime Premium. */
+export function hasLifetime(state: EntitlementState | null): boolean {
+  return Boolean(state?.entitled) && state?.reason === "subscription" && state.expiresAt === null;
+}
+
 // Recheck expiry even if the tab stays focused for the whole trial. Cap long
 // deadlines to avoid overflowing browser timers and to notice paid renewals.
 export function entitlementCheckDelay(state: EntitlementState | null, now = Date.now()): number | null {

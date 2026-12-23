@@ -1,5 +1,6 @@
 // Emails to paying members: the first-month tips, the yearly-pass offer, pass
-// renewal reminders and referral rewards. Jobs are queued by the Ko-fi webhook
+// renewal reminders, referral rewards and, for monthly members who bought
+// lifetime, how to stop the monthly payments. Jobs are queued by the Ko-fi webhook
 // (and referral rewards) and delivered by the scheduled email worker.
 //
 // Privacy: a job stores the address encrypted (AES-256-GCM, key derived from
@@ -8,12 +9,16 @@
 const crypto = require("crypto");
 const { connectLambda, getStore } = require("@netlify/blobs");
 const { privacyHash, sendTransactionalEmail } = require("./_backend");
-const { entitlementsStore, readEntitlement, evaluateEntitlement, DAY_MS } = require("./_entitlements");
+const { entitlementsStore, readEntitlement, evaluateEntitlement, isLifetime, DAY_MS } = require("./_entitlements");
 
 const JOB_RETENTION_MS = 30 * DAY_MS;
 const MAX_ATTEMPTS = 5;
-const TYPES = ["tips_day7", "yearly_day20", "pass_ends_14", "pass_ends_3", "referral_reward"];
+const TYPES = ["tips_day7", "yearly_day20", "pass_ends_14", "pass_ends_3", "referral_reward", "lifetime_stop_monthly"];
 const WEB_URL = "https://web.arvio.tv/";
+const YEARLY_PRICE = "$25";
+const YEARLY_PER_MONTH = "$2.08";
+const KOFI_ACCOUNT_URL = "https://ko-fi.com/account/";
+const PAYPAL_AUTOPAY_URL = "https://www.paypal.com/myaccount/autopay/";
 
 function memberEmailStore(event) {
   connectLambda(event);
@@ -117,8 +122,8 @@ function memberEmailContent(type, { accountKey, targetEnd } = {}) {
   }
   if (type === "yearly_day20") {
     const url = tracked(yearlyUrl(), type);
-    return compose("Keep ARVIO Web for a year for $20", [
-      ["You can switch to the 12-month pass: one payment of $20, no automatic renewal, about $1.67 a month.", "<p>You can switch to the <strong>12-month pass</strong>: one payment of $20, no automatic renewal, about $1.67 a month.</p>"],
+    return compose(`Keep ARVIO Web for a year for ${YEARLY_PRICE}`, [
+      [`You can switch to the 12-month pass: one payment of ${YEARLY_PRICE}, no automatic renewal, about ${YEARLY_PER_MONTH} a month.`, `<p>You can switch to the <strong>12-month pass</strong>: one payment of ${YEARLY_PRICE}, no automatic renewal, about ${YEARLY_PER_MONTH} a month.</p>`],
       ["The time you have left is added on top, so nothing is lost. After buying, cancel your monthly membership on Ko-fi.", "<p>The time you have left is added on top, so nothing is lost. After buying, cancel your monthly membership on Ko-fi.</p>"],
       [`Get the 12-month pass: ${url}`, `<p><a href="${escapeHtml(url)}">Get the 12-month pass</a></p>`]
     ], accountKey);
@@ -130,7 +135,7 @@ function memberEmailContent(type, { accountKey, targetEnd } = {}) {
     return compose(type === "pass_ends_3" ? `Your ARVIO Premium pass ends on ${end}` : `Your ARVIO Premium pass ends in two weeks`, [
       [`Your 12-month pass ends on ${end}. It does not renew automatically.`, `<p>Your 12-month pass ends on <strong>${escapeHtml(end)}</strong>. It does not renew automatically.</p>`],
       yearly
-        ? [`Renew for another year for $20: ${yearly}\nOr continue monthly for $2.99: ${monthly}`, `<p><a href="${escapeHtml(yearly)}">Renew for another year for $20</a> or <a href="${escapeHtml(monthly)}">continue monthly for $2.99</a>.</p>`]
+        ? [`Renew for another year for ${YEARLY_PRICE}: ${yearly}\nOr continue monthly for $2.99: ${monthly}`, `<p><a href="${escapeHtml(yearly)}">Renew for another year for ${YEARLY_PRICE}</a> or <a href="${escapeHtml(monthly)}">continue monthly for $2.99</a>.</p>`]
         : [`Continue for $2.99 a month: ${monthly}`, `<p><a href="${escapeHtml(monthly)}">Continue for $2.99 a month</a>.</p>`],
       ["Renewing before the end date adds the new time on top of what is left.", "<p>Renewing before the end date adds the new time on top of what is left.</p>"]
     ], accountKey);
@@ -139,6 +144,15 @@ function memberEmailContent(type, { accountKey, targetEnd } = {}) {
     return compose("You got a free month of ARVIO Premium", [
       ["Someone you invited just joined ARVIO Premium, so we added 31 days to your membership. Thank you for sharing ARVIO.", "<p>Someone you invited just joined ARVIO Premium, so we added <strong>31 days</strong> to your membership. Thank you for sharing ARVIO.</p>"],
       [`Your invite link is in ARVIO Web under Settings, Premium: ${web(type)}`, `<p>Your invite link is in ARVIO Web under Settings, Premium. <a href="${escapeHtml(web(type))}">Open ARVIO Web</a></p>`]
+    ], accountKey);
+  }
+  if (type === "lifetime_stop_monthly") {
+    return compose("Stop your monthly ARVIO payments: you have Lifetime Premium", [
+      ["Thank you for buying Lifetime Premium. Your access no longer has an end date.", "<p>Thank you for buying <strong>Lifetime Premium</strong>. Your access no longer has an end date.</p>"],
+      ["Your monthly membership on Ko-fi does not stop by itself. If you have not cancelled it yet, please do so now, or you keep paying each month for something you already have.", "<p>Your monthly membership on Ko-fi <strong>does not stop by itself</strong>. If you have not cancelled it yet, please do so now, or you keep paying each month for something you already have.</p>"],
+      [`On Ko-fi: open ${KOFI_ACCOUNT_URL}, scroll to Subscriptions, click the three dots next to ARVIO and choose "Don't Renew".\nPaid with PayPal and no Ko-fi account? Open ${PAYPAL_AUTOPAY_URL}, select Ko-fi and cancel the automatic payment.`,
+        `<ul><li><strong>On Ko-fi:</strong> open <a href="${KOFI_ACCOUNT_URL}">your Ko-fi account</a>, scroll to Subscriptions, click the three dots next to ARVIO and choose "Don't Renew".</li><li><strong>Paid with PayPal and no Ko-fi account?</strong> Open <a href="${PAYPAL_AUTOPAY_URL}">PayPal automatic payments</a>, select Ko-fi and cancel the automatic payment.</li></ul>`],
+      ["Cancelling the monthly membership does not affect your Lifetime Premium.", "<p>Cancelling the monthly membership does not affect your Lifetime Premium.</p>"]
     ], accountKey);
   }
   throw new Error(`Unknown member email type ${type}`);
@@ -192,10 +206,14 @@ async function queueMemberEmail(event, { email, emailHash, type, dueAt, targetEn
 }
 
 // Jobs for a payment: the first-month emails after a first monthly payment,
-// and the two renewal reminders for a 12-month pass.
-async function queueForPayment(event, { email, emailHash, plan, firstPayment, record, now = Date.now() }) {
+// the two renewal reminders for a 12-month pass, and how to stop the monthly
+// payments when a monthly member bought lifetime (again after every monthly
+// payment that still comes in).
+async function queueForPayment(event, { email, emailHash, plan, firstPayment, monthlyBesideLifetime = false, record, now = Date.now() }) {
   const store = memberEmailStore(event);
   const queued = [];
+  if (monthlyBesideLifetime && await queueMemberEmail(event, { email, emailHash, type: "lifetime_stop_monthly", dueAt: now, targetEnd: new Date(now).toISOString() }, store)) queued.push("lifetime_stop_monthly");
+  if (isLifetime(record)) return queued;
   if (plan === "monthly" && firstPayment) {
     if (await queueMemberEmail(event, { email, emailHash, type: "tips_day7", dueAt: now + 7 * DAY_MS }, store)) queued.push("tips_day7");
     if (await queueMemberEmail(event, { email, emailHash, type: "yearly_day20", dueAt: now + 20 * DAY_MS }, store)) queued.push("yearly_day20");
@@ -217,7 +235,8 @@ function stillRelevant(job, record, now = Date.now()) {
   if (job.type === "referral_reward") return true;
   if (!state.entitled) return false;
   if (job.type === "tips_day7") return true;
-  if (job.type === "yearly_day20") return Boolean(yearlyUrl()) && record?.plan !== "yearly";
+  if (job.type === "yearly_day20") return Boolean(yearlyUrl()) && record?.plan !== "yearly" && !isLifetime(record);
+  if (job.type === "lifetime_stop_monthly") return isLifetime(record);
   if (job.type === "pass_ends_14" || job.type === "pass_ends_3") {
     const target = Date.parse(job.targetEnd || "");
     const current = Date.parse(record?.expiresAt || "");

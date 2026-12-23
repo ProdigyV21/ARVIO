@@ -1,14 +1,19 @@
-// POST /entitlement-admin  { email, action, days?, tier? }
+// POST /entitlement-admin  { email, action, days?, tier?, plan? }
 // Manually grant/revoke web access — founder deals, lifetime perks, comp'd
 // accounts, testing. Protected by ADMIN_SECRET (sent as x-admin-secret header).
-// action: "grant" (days=null → lifetime), "revoke", or "get".
+// action: "grant" (days=null → lifetime), "revoke", "undo-lifetime" or "get".
+// "undo-lifetime" is for a refunded Lifetime Premium: it goes back to the paid
+// time from before the purchase, or ends access. An ARVIO account that linked
+// this billing email holds a copy, which is taken back too.
 const { json, options, normalizeEmail, sha256 } = require("./_backend");
 const {
   entitlementsStore,
   readEntitlement,
   writeEntitlement,
   evaluateEntitlement,
-  buildPaidRecord
+  buildPaidRecord,
+  isLifetime,
+  undoLifetime
 } = require("./_entitlements");
 
 exports.handler = async (event) => {
@@ -35,6 +40,22 @@ exports.handler = async (event) => {
     if (action === "get") {
       return json(200, { email, ...evaluateEntitlement(existing) });
     }
+    if (action === "undo-lifetime") {
+      if (!isLifetime(existing)) return json(409, { error: "not_lifetime", email, ...evaluateEntitlement(existing) });
+      const record = undoLifetime(existing, { event: "admin-lifetime-undone" });
+      await writeEntitlement(store, emailHash, record);
+      const owner = await store.get(`link-owner/${emailHash}`, { type: "json" }).catch(() => null);
+      let linkedAccountUpdated = false;
+      if (owner?.accountHash && owner.accountHash !== emailHash) {
+        const copy = await readEntitlement(store, owner.accountHash);
+        // Only a copy of this purchase; the account may own lifetime itself.
+        if (isLifetime(copy) && existing.lifetimePayment && copy.lifetimePayment === existing.lifetimePayment) {
+          await writeEntitlement(store, owner.accountHash, { ...record, linkedFrom: copy.linkedFrom, trialUsed: copy.trialUsed === true });
+          linkedAccountUpdated = true;
+        }
+      }
+      return json(200, { email, linkedAccountUpdated, ...evaluateEntitlement(record) });
+    }
     if (action === "revoke") {
       const record = {
         ...(existing || {}),
@@ -55,6 +76,7 @@ exports.handler = async (event) => {
         source: body.source || "manual",
         tier: body.tier || null,
         days,
+        plan: body.plan || (days === null ? "lifetime" : undefined),
         event: "admin-granted"
       });
       await writeEntitlement(store, emailHash, record);

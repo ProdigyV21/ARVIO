@@ -14,7 +14,7 @@
 const crypto = require("crypto");
 const { connectLambda, getStore } = require("@netlify/blobs");
 const { normalizeEmail, sha256 } = require("./_backend");
-const { entitlementsStore, readEntitlement, updateEntitlement, evaluateEntitlement, buildPaidRecord, DAY_MS } = require("./_entitlements");
+const { entitlementsStore, readEntitlement, updateEntitlement, evaluateEntitlement, buildPaidRecord, isLifetime, DAY_MS } = require("./_entitlements");
 const { queueMemberEmail, _test: memberEmailInternals } = require("./_member-emails");
 
 const REWARD_DAYS = 31;
@@ -177,10 +177,11 @@ async function rewardReferralIfDue(event, { emailHash, payerHash = emailHash, no
   const ownerUpdate = { ...owner, joined: Number(owner.joined || 0) + 1 };
   let inviterRewarded = false;
   if (rewardsInLastYear(owner, now) < MAX_REWARDS_PER_YEAR) {
-    await addBonus(entitlementStore, await bonusTarget(entitlementStore, referred.ownerHash), "referral-bonus-inviter", now);
+    const { record: ownerRecord } = await addBonus(entitlementStore, await bonusTarget(entitlementStore, referred.ownerHash), "referral-bonus-inviter", now);
     ownerUpdate.rewards = [...(owner.rewards || []), new Date(now).toISOString()].slice(-24);
     inviterRewarded = true;
-    if (owner.sealedEmail) {
+    // "We added 31 days" means nothing to a lifetime member.
+    if (owner.sealedEmail && !isLifetime(ownerRecord)) {
       try {
         const inviterEmail = memberEmailInternals.openEmail(owner.sealedEmail);
         await queueMemberEmail(event, { email: inviterEmail, emailHash: referred.ownerHash, type: "referral_reward", dueAt: now, targetEnd: new Date(now).toISOString() });

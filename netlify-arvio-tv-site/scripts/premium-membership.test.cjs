@@ -27,8 +27,8 @@ test('Premium leads with hosted ARVIO Web and sends every plan to the web app', 
   const open = anchors.find(link => link.placement === 'hero-membership');
   assert.equal(open.href, web);
   assert.ok(open.classes.includes('button') && open.classes.includes('preview-button'));
-  for (const placement of ['plan-monthly', 'plan-yearly', 'support-membership']) {
-    const expected = placement === 'support-membership' ? web : web + '?premium_plan=' + (placement === 'plan-monthly' ? 'monthly' : 'yearly');
+  for (const placement of ['plan-monthly', 'plan-yearly', 'plan-lifetime', 'support-membership']) {
+    const expected = placement === 'support-membership' ? web : web + '?premium_plan=' + placement.slice('plan-'.length);
     assert.equal(anchors.find(link => link.placement === placement)?.href, expected, placement);
   }
   // Ko-fi is only a secondary management link, never a button.
@@ -37,8 +37,8 @@ test('Premium leads with hosted ARVIO Web and sends every plan to the web app', 
     assert.ok(!link.classes.includes('button'));
   }
   assert.match(premium, /<strong>\$2\.99<\/strong>/u);
-  assert.match(premium, /<strong data-yearly-price>\$20<\/strong>/u);
-  assert.match(premium, /Best value · save 44%/u);
+  assert.match(premium, /<strong data-yearly-price>\$25<\/strong>/u);
+  assert.match(premium, /Best value · save 30%/u);
   assert.match(premium, /One payment, no automatic renewal/u);
   assert.match(premium, /Message us within 7 days for a full refund\./u);
   assert.match(premium, /href="https:\/\/discord\.gg\/UavuEYMfQ4"/u);
@@ -51,12 +51,12 @@ test('Premium leads with hosted ARVIO Web and sends every plan to the web app', 
 });
 
 test('The 12-month pass saving matches the monthly price', () => {
-  assert.equal(Math.round((1 - 20 / (2.99 * 12)) * 100), 44);
+  assert.equal(Math.round((1 - 25 / (2.99 * 12)) * 100), 30);
 });
 
 test('Premium remains usable in English without JavaScript or translated-copy requests', () => {
   assert.equal(links(premium).filter(link => link.href === '#plans' && link.classes.includes('membership-button')).length, 2);
-  assert.equal(links(premium).filter(link => link.href?.startsWith(web + '?premium_plan=')).length, 2);
+  assert.equal(links(premium).filter(link => link.href?.startsWith(web + '?premium_plan=')).length, 3);
   for (const key of new Set([...premium.matchAll(/data-copy="([A-Za-z]+)"/gu)].map(match => match[1]))) {
     for (const [locale, copy] of Object.entries(copies)) assert.ok(copy[key]?.trim(), `${locale}: ${key}`);
   }
@@ -107,13 +107,13 @@ test('Legacy Premium and membership redirects open ARVIO Web without requesting 
   assert.equal(premiumDestination('/go/membership/hero'), null);
 });
 
-test('English, Spanish and Portuguese homepages send Premium CTAs to ARVIO Web and show both plans', () => {
+test('English, Spanish and Portuguese homepages send Premium CTAs to ARVIO Web and show every plan', () => {
   for (const file of ['index.html', 'es/index.html', 'pt-br/index.html']) {
     const html = read(file);
     const anchors = links(html);
-    for (const placement of ['header-membership', 'hero-membership', 'premium-section', 'premium-yearly']) {
+    for (const placement of ['header-membership', 'hero-membership', 'premium-section', 'premium-yearly', 'premium-lifetime']) {
       const link = anchors.find(anchor => anchor.placement === placement);
-      const expected = placement === 'premium-section' ? web + '?premium_plan=monthly' : placement === 'premium-yearly' ? web + '?premium_plan=yearly' : web;
+      const expected = placement === 'premium-section' ? web + '?premium_plan=monthly' : placement === 'premium-yearly' ? web + '?premium_plan=yearly' : placement === 'premium-lifetime' ? web + '?premium_plan=lifetime' : web;
       assert.equal(link?.href, expected, `${file}: ${placement}`);
       assert.ok(link.classes.includes('button'), file);
       assert.ok(link.text, file);
@@ -125,7 +125,7 @@ test('English, Spanish and Portuguese homepages send Premium CTAs to ARVIO Web a
     // English links /premium/; the localized homepages link their own-language Premium page.
     if (file === 'index.html') assert.match(details?.href, /^\/premium\//u);
     else assert.equal(details?.href, `/${file.split('/')[0]}/premium/`, file);
-    assert.equal((html.match(/class="plan(?: plan-best)?"/gu) || []).length, 2, file);
+    assert.equal((html.match(/class="plan(?: plan-best| plan-lifetime)?"/gu) || []).length, 3, file);
     assert.match(html, /class="plan plan-best"/u);
     assert.match(html, /href="https:\/\/discord\.gg\/UavuEYMfQ4">[^<]+<\/a> [^<]*7/u, file);
     // The client translation map legitimately contains English keys; check visible markup only.
@@ -181,7 +181,7 @@ test('Homepage hero puts the free app first by default and swaps for iPhone, iPa
 
 test('Homepage and Premium placements measure web clicks and the secondary Ko-fi link without blocking navigation', async () => {
   for (const url of ['https://arvio.tv/', 'https://arvio.tv/premium/?lang=nl-NL']) {
-    for (const placement of ['header-membership', 'hero-membership', 'premium-section', 'premium-yearly', 'plan-monthly', 'plan-yearly', 'support-membership']) {
+    for (const placement of ['header-membership', 'hero-membership', 'premium-section', 'premium-yearly', 'premium-lifetime', 'plan-monthly', 'plan-yearly', 'plan-lifetime', 'support-membership']) {
       const result = run({ url, fetchFails: true, destinations: [{ href: web, placement }] });
       assert.equal(new URL(result.activate(0)).origin, 'https://web.arvio.tv');
       await Promise.resolve();

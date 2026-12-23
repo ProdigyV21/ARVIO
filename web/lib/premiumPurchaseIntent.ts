@@ -1,6 +1,6 @@
 import { config } from "./config";
 
-export type PremiumPurchasePlan = "monthly" | "yearly";
+export type PremiumPurchasePlan = "monthly" | "yearly" | "lifetime";
 export type PremiumPurchaseIntent = { plan: PremiumPurchasePlan; createdAt: number };
 
 export const PREMIUM_PURCHASE_INTENT_TTL = 30 * 60 * 1000;
@@ -13,7 +13,7 @@ let initialized = false;
 let capturedQuery = "";
 
 function isPlan(value: unknown): value is PremiumPurchasePlan {
-  return value === "monthly" || value === "yearly";
+  return value === "monthly" || value === "yearly" || value === "lifetime";
 }
 
 function validIntent(value: unknown, now: number): value is PremiumPurchaseIntent {

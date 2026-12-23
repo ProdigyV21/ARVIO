@@ -1,5 +1,5 @@
 // Regional price for the 12-month pass: visitors from lower-income countries
-// get the Ko-fi 50% discount link; everyone else keeps the $20 pass.
+// get the Ko-fi discount link; everyone else pays the full price for the pass.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -33,21 +33,25 @@ test('the country is fetched once per session and remembered', async () => {
   assert.equal(h.session.get('arvio.visitorCountry.v1'), 'IN');
 });
 
-test('the Ko-fi link is the 50% discount on the 12-month pass', () => {
+test('the Ko-fi link is the discount on the 12-month pass', () => {
   const { mod } = pricing('BR');
   assert.equal(mod.REGIONAL_YEARLY_URL, 'https://ko-fi.com/arvio/link/ARVIOREGION50');
-  assert.equal(mod.REGIONAL_YEARLY_PRICE, '$10');
+  const prices = load('lib/premiumPrices.ts');
+  assert.deepEqual([prices.REGIONAL_YEARLY_PRICE, prices.STANDARD_YEARLY_PRICE, prices.LIFETIME_PRICE], ['$10', '$25', '$69']);
 });
 
 test('kofiYearlyUrl swaps to the regional link only for regional visitors', () => {
   const entitlement = (regional, yearly = 'https://ko-fi.com/s/pass') => load('lib/entitlement.ts', {
     './storage': { loadStored: (_, f) => f, saveStored() {}, removeStored() {} }, './entitlementPolicy': {}, './http': { jsonRequest() {}, HttpError: class extends Error {} },
     './config': { config: { kofiYearlyUrl: yearly } },
+    './premiumPrices': { LIFETIME_URL: 'https://ko-fi.com/s/lifetime' },
     './regionalPricing': { REGIONAL_YEARLY_URL: 'https://ko-fi.com/arvio/link/ARVIOREGION50', regionalYearly: () => regional }
   });
   assert.equal(entitlement(true).kofiYearlyUrl(), 'https://ko-fi.com/arvio/link/ARVIOREGION50');
   assert.equal(entitlement(false).kofiYearlyUrl(), 'https://ko-fi.com/s/pass');
   assert.equal(entitlement(true, '').kofiYearlyUrl(), '', 'no yearly plan configured, no regional link');
+  assert.equal(entitlement(true).kofiLifetimeUrl(), 'https://ko-fi.com/s/lifetime', 'one price everywhere');
+  assert.equal(entitlement(false, '').kofiLifetimeUrl(), '');
 });
 
 test('/api/geo returns only the two-letter country and allows arvio.tv', () => {

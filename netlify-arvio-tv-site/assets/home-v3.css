@@ -135,6 +135,7 @@ p,h1,h2,h3,ul,figure{margin:0}
 .door-visual img{width:100%}
 .plans{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .plan{display:flex;flex-direction:column;gap:6px;padding:22px;border-radius:20px;background:#ffffff08;border:1px solid var(--line-2)}
+.plan-lifetime{grid-column:1/-1}
 .plan-best{background:#ffd88a12;border-color:#ffd88a59}
 .plan-badge{align-self:flex-start;font-size:12px;font-weight:600;color:#1b1406;background:var(--amber);padding:4px 10px;border-radius:999px;margin-bottom:4px}
 .plan-name{font-size:14px;color:var(--soft)}

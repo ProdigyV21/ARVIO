@@ -1,4 +1,5 @@
 import { AuthClient } from "./auth";
+import { LIFETIME_URL } from "./premiumPrices";
 import { REGIONAL_YEARLY_URL, regionalYearly } from "./regionalPricing";
 import { config } from "./config";
 import { jsonRequest } from "./http";
@@ -20,7 +21,7 @@ export interface EntitlementState {
   status: string;
   source: string | null;
   tier?: string | null;
-  plan?: "monthly" | "yearly" | "partner" | null;
+  plan?: "monthly" | "yearly" | "lifetime" | "partner" | null;
   organizationName?: string;
   expiresAt: string | null;
   graceEndsAt?: string | null;
@@ -140,10 +141,15 @@ export function fetchStreamTicket(auth: AuthClient): Promise<{ ticket: string; e
 }
 
 // The 12-month pass on Ko-fi Shop; empty when the yearly plan is not set up.
-// Visitors from regional-price countries get the 50% discount link instead.
+// Visitors from regional-price countries get the discount link instead.
 export function kofiYearlyUrl(): string {
   if (!config.kofiYearlyUrl) return "";
   return regionalYearly() ? REGIONAL_YEARLY_URL : config.kofiYearlyUrl;
+}
+
+// Lifetime Premium on Ko-fi Shop; sold alongside the 12-month pass only.
+export function kofiLifetimeUrl(): string {
+  return config.kofiYearlyUrl ? LIFETIME_URL : "";
 }
 
 // URL the paywall's subscribe button opens. Set NEXT_PUBLIC_KOFI_URL to your

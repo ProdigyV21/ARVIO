@@ -5,7 +5,8 @@ import { useState, type ReactNode } from "react";
 import { ArrowRight, Check, Cloud, Download, Layers, LockKeyhole, LogOut, Monitor, Server, ShieldCheck, Tv } from "lucide-react";
 import { kofiYearlyUrl } from "@/lib/entitlement";
 import { useTranslation } from "@/lib/i18n";
-import { REGIONAL_YEARLY_PRICE, STANDARD_YEARLY_PRICE, useRegionalYearly } from "@/lib/regionalPricing";
+import { REGIONAL_YEARLY_PRICE, STANDARD_YEARLY_PRICE } from "@/lib/premiumPrices";
+import { useRegionalYearly } from "@/lib/regionalPricing";
 import { AndroidAppNote, PremiumPlans } from "./PremiumPlans";
 
 // A public product preview, not a second app mode. Only static screenshots and

@@ -4,17 +4,16 @@ const fs = require('node:fs');
 const path = require('node:path');
 const read = (file) => fs.readFileSync(path.resolve(__dirname, '..', file), 'utf8');
 
-test('landing page and offer share one two-plan card with the refund line', () => {
+test('landing page and offer share one plan card with the refund line', () => {
   const plans = read('components/shell/PremiumPlans.tsx');
-  assert.match(plans, /\$20/);
-  assert.match(plans, /\$2\.99/);
-  assert.match(plans, /save 44%/);
+  for (const plan of ['yearly', 'monthly', 'lifetime']) assert.match(plans, new RegExp(`action\\?\\.\\("${plan}"\\)`));
+  assert.match(plans, /First 200 members only/);
   assert.match(plans, /within 7 days for a full refund/);
   assert.match(read('components/shell/WebFeaturePreview.tsx'), /<PremiumPlans compact \/>/);
   const offer = read('components/shell/PremiumOffer.tsx');
   assert.match(offer, /<PremiumPlans action=/);
-  // "Use this email at checkout" appears under both plans.
-  assert.equal((offer.match(/showEmailHint>/g) ?? []).length, 2);
+  // "Use this email at checkout" appears under every plan.
+  assert.equal((offer.match(/showEmailHint>/g) ?? []).length, 3);
 });
 
 test('the play-blocking offer has no exit survey; lapsed members get it as a notice', () => {

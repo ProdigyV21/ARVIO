@@ -9,7 +9,8 @@ const {
   entitlementsStore,
   readEntitlement,
   writeEntitlement,
-  evaluateEntitlement
+  evaluateEntitlement,
+  paidEnd
 } = require("./_entitlements");
 const { recordPremiumEvent } = require("./_premium-funnel");
 const { rewardReferralIfDue } = require("./_referrals");
@@ -77,9 +78,11 @@ exports.handler = async (event) => {
 
     // Renewal sync for linked Ko-fi emails. The Ko-fi webhook renews the record
     // under the KO-FI email; an account that linked a different email holds a
-    // COPY. On every read, take the billing record when it reaches further or
-    // its plan changed (a renewal, a 12-month pass, a referral bonus), so a
-    // linked member never sees "payment not received" after paying on time.
+    // COPY. On every read, take the billing record when it reaches further, or
+    // equally far with another plan (a renewal, a pass, lifetime, a referral
+    // bonus), so a linked member never sees "payment not received" after paying
+    // on time. A pass or lifetime bought with the ARVIO email itself reaches
+    // further than the billing record and is never replaced by it.
     let state = evaluateEntitlement(record);
     let payerHash = emailHash;
     if (record && record.linkedFrom) {
@@ -88,8 +91,9 @@ exports.handler = async (event) => {
         payerHash = sha256(sourceEmail);
         const source = await readEntitlement(store, payerHash);
         const sourceState = evaluateEntitlement(source);
-        const end = (value) => (value && value.expiresAt === null ? Infinity : Date.parse(value?.expiresAt || "") || 0);
-        if (sourceState.entitled && (!state.entitled || end(source) > end(record) || (source.plan || null) !== (record.plan || null))) {
+        const sourceEnd = paidEnd(source);
+        const recordEnd = paidEnd(record);
+        if (sourceState.entitled && (!state.entitled || sourceEnd > recordEnd || (sourceEnd === recordEnd && (source.plan || null) !== (record.plan || null)))) {
           record = {
             ...source,
             linkedFrom: sourceEmail,

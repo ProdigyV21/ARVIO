@@ -363,7 +363,7 @@ const locales = {
         stepsTitle: "Comece pelo navegador.",
         steps: [
           ["Conecte sua conta", "Entre com a mesma conta ARVIO usada nos dispositivos Android."],
-          ["Escolha um plano ao apertar Play", "Explore e configure de graça. Ao apertar Play, você escolhe um plano: US$ 2,99/mês ou US$ 20 por 12 meses."],
+          ["Escolha um plano ao apertar Play", "Explore e configure de graça. Ao apertar Play, você escolhe um plano: US$ 2,99/mês ou US$ 25 por 12 meses."],
           ["Abra seus serviços", "Navegue pelos perfis, bibliotecas e integrações autorizadas sincronizadas."]
         ],
         faq: [
@@ -707,7 +707,7 @@ const locales = {
         stepsTitle: "Empieza desde el navegador.",
         steps: [
           ["Conecta tu cuenta", "Inicia sesión con la misma cuenta ARVIO utilizada en tus dispositivos Android."],
-          ["Elige un plan al pulsar Play", "Explora y configura gratis. Al pulsar Play eliges un plan: 2,99 $/mes o 20 $ por 12 meses."],
+          ["Elige un plan al pulsar Play", "Explora y configura gratis. Al pulsar Play eliges un plan: 2,99 $/mes o 25 $ por 12 meses."],
           ["Abre tus servicios", "Explora perfiles, bibliotecas e integraciones autorizadas sincronizadas."]
         ],
         faq: [
@@ -1018,7 +1018,7 @@ function renderDirectory(localeKey, isHome = false) {
   <script type="application/ld+json">${json}</script>
   ${isHome ? languageRedirectScript() : ""}
   <script defer src="/assets/premium-journey.js?v=2"></script>
-  <script defer src="/assets/support-nudge.js?v=1"></script>${premiumHome ? '\n  <script defer src="/assets/premium-pricing.js?v=1"></script>' : ""}
+  <script defer src="/assets/support-nudge.js?v=1"></script>${premiumHome ? '\n  <script defer src="/assets/premium-pricing.js?v=2"></script>' : ""}
 </head>
 <body>
   ${header(localeKey, key)}

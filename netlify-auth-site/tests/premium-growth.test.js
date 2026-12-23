@@ -104,6 +104,127 @@ test('a 12-month pass grants 366 days, stacks on a membership and schedules two 
   assert.deepEqual(types, ['pass_ends_14', 'pass_ends_3', 'tips_day7', 'yearly_day20']);
 });
 
+const LIFETIME = webhook._test.LIFETIME_ITEM_CODE;
+const memberJobs = () => [...store('premium-member-emails').data.values()];
+const admin = require('../netlify/functions/entitlement-admin');
+process.env.ADMIN_SECRET = 'admin-secret';
+const adminCall = async (body) => {
+  const response = await admin.handler({ httpMethod: 'POST', headers: { 'x-admin-secret': 'admin-secret' }, body: JSON.stringify(body) });
+  return { ...JSON.parse(response.body), status: response.statusCode };
+};
+const buyLifetime = (email, id, extra = {}) => kofi({ type: 'Shop Order', email, kofi_transaction_id: id, amount: '69.00', shop_items: [{ direct_link_code: LIFETIME.toUpperCase(), quantity: 1 }], ...extra });
+
+test('Lifetime Premium: a new buyer gets access without an end date, once', async () => {
+  reset();
+  const response = JSON.parse((await buyLifetime('life@example.test', 'l1')).body);
+  assert.deepEqual([response.plan, response.expiresAt, response.entitled], ['lifetime', null, true]);
+  const record = entitlement('life@example.test');
+  assert.deepEqual([record.plan, record.tier, record.source, record.expiresAt], ['lifetime', 'Lifetime', 'kofi', null]);
+  const state = evaluateEntitlement(record, NOW + 40 * 366 * DAY_MS);
+  assert.deepEqual([state.entitled, state.reason, state.plan], [true, 'subscription', 'lifetime']);
+  assert.equal(memberJobs().length, 0, 'no reminders, offers or stop-monthly mail for a new lifetime member');
+  assert.equal(JSON.parse((await buyLifetime('life@example.test', 'l1')).body).duplicate, true);
+  assert.equal(store('entitlements').data.has('unmatched-shop-orders/l1.json'), false);
+  // An order with a pass and lifetime is lifetime.
+  await kofi({ type: 'Shop Order', email: 'both@example.test', kofi_transaction_id: 'l2', shop_items: [{ direct_link_code: 'abc123def' }, { direct_link_code: LIFETIME }] });
+  assert.equal(entitlement('both@example.test').expiresAt, null);
+});
+
+test('Lifetime Premium: a monthly member is told to stop the monthly payments, again after each one', async () => {
+  reset();
+  const monthly = (id, first = false) => kofi({ type: 'Subscription', email: 'switch@example.test', is_subscription_payment: true, is_first_subscription_payment: first, kofi_transaction_id: id, tier_name: 'Premium' });
+  await monthly('m1', true);
+  const monthlyEnd = entitlement('switch@example.test').expiresAt;
+  await buyLifetime('switch@example.test', 'l1');
+  const stops = () => memberJobs().filter((job) => job.type === 'lifetime_stop_monthly');
+  assert.equal(stops().length, 1);
+  assert.equal(entitlement('switch@example.test').beforeLifetime.expiresAt, monthlyEnd);
+
+  // Ko-fi keeps charging until the member cancels: lifetime stays lifetime.
+  const key = [...store('premium-member-emails').data.keys()].find((name) => name.includes('lifetime_stop_monthly'));
+  store('premium-member-emails').data.delete(key);
+  await monthly('m2');
+  const record = entitlement('switch@example.test');
+  assert.deepEqual([record.plan, record.tier, record.expiresAt], ['lifetime', 'Lifetime', null]);
+  assert.equal(stops().length, 1, 'a later monthly payment repeats the explanation');
+
+  const { memberEmailContent, stillRelevant } = memberEmails._test;
+  assert.equal(stillRelevant(stops()[0], record), true);
+  assert.equal(stillRelevant({ type: 'yearly_day20' }, record), false, 'no pass offer for a lifetime member');
+  const mail = memberEmailContent('lifetime_stop_monthly', { accountKey: stops()[0].accountKey });
+  assert.match(mail.text, /does not stop by itself/);
+  assert.match(mail.text, /https:\/\/ko-fi\.com\/account\//);
+  assert.match(mail.text, /paypal\.com\/myaccount\/autopay/);
+});
+
+test('Lifetime Premium: a pass holder upgrades without a stop-monthly mail or renewal reminders', async () => {
+  reset();
+  await kofi({ type: 'Shop Order', email: 'pass@example.test', kofi_transaction_id: 's1', shop_items: [{ direct_link_code: 'abc123def' }] });
+  await buyLifetime('pass@example.test', 'l1');
+  assert.equal(memberJobs().some((job) => job.type === 'lifetime_stop_monthly'), false);
+  for (const job of memberJobs()) assert.equal(memberEmails._test.stillRelevant(job, entitlement('pass@example.test')), false, job.type);
+});
+
+test('Lifetime Premium: a refund goes back to the time paid before, or ends access', async () => {
+  reset();
+  await buyLifetime('new@example.test', 'l1');
+  const ended = await adminCall({ email: 'new@example.test', action: 'undo-lifetime' });
+  assert.deepEqual([ended.status, ended.entitled], [200, false]);
+  assert.equal((await adminCall({ email: 'new@example.test', action: 'undo-lifetime' })).status, 409);
+  // Paying again afterwards works, and is not called lifetime.
+  await kofi({ type: 'Subscription', email: 'new@example.test', is_subscription_payment: true, kofi_transaction_id: 'm9' });
+  assert.equal(entitlement('new@example.test').plan, 'monthly');
+  assert.ok(entitlement('new@example.test').expiresAt);
+
+  await kofi({ type: 'Shop Order', email: 'pass@example.test', kofi_transaction_id: 's1', shop_items: [{ direct_link_code: 'abc123def' }] });
+  const passEnd = entitlement('pass@example.test').expiresAt;
+  await buyLifetime('pass@example.test', 'l2');
+  // An ARVIO account that linked this billing email holds a copy.
+  const account = sha256('account@example.test');
+  store('entitlements').data.set(`link-owner/${sha256('pass@example.test')}`, { accountHash: account });
+  store('entitlements').data.set(`email/${account}.json`, { ...entitlement('pass@example.test'), linkedFrom: 'pass@example.test' });
+  const undone = await adminCall({ email: 'pass@example.test', action: 'undo-lifetime' });
+  assert.deepEqual([undone.entitled, undone.plan, undone.expiresAt, undone.linkedAccountUpdated], [true, 'yearly', passEnd, true]);
+  assert.equal(entitlement('account@example.test').expiresAt, passEnd);
+  assert.equal(entitlement('account@example.test').linkedFrom, 'pass@example.test');
+
+  // A lifetime the account bought itself is never taken back with it.
+  await buyLifetime('pass@example.test', 'l3');
+  await buyLifetime('account@example.test', 'l4');
+  assert.equal((await adminCall({ email: 'pass@example.test', action: 'undo-lifetime' })).linkedAccountUpdated, false);
+  assert.equal(entitlement('account@example.test').expiresAt, null);
+});
+
+test('regional pass: the record says so until a full-price payment comes in', async () => {
+  const email = 'regional@example.test';
+  const pass = (id, amount, extra = {}) => kofi({ type: 'Shop Order', email, kofi_transaction_id: id, amount, currency: 'USD', shop_items: [{ direct_link_code: 'abc123def', quantity: 1 }], ...extra });
+  await pass('r1', '10.00');
+  assert.equal(entitlement(email).regional, true);
+  await pass('r2', '20.00', { shop_items: [{ direct_link_code: 'abc123def', quantity: 2 }] });
+  assert.equal(entitlement(email).regional, true, 'two regional passes in one order');
+  await pass('r3', '25.00');
+  assert.equal(entitlement(email).regional, false);
+  await pass('r4', '10.00');
+  await buyLifetime(email, 'r5');
+  assert.deepEqual([entitlement(email).regional, entitlement(email).beforeLifetime.regional], [false, true]);
+  await pass('r6', '10.00');
+  assert.equal(entitlement(email).regional, false, 'lifetime stays full price');
+  await adminCall({ email, action: 'undo-lifetime' });
+  assert.equal(entitlement(email).regional, true);
+});
+
+test('Lifetime Premium: invites reward the inviter; a lifetime inviter gets no "31 days" mail', async () => {
+  reset();
+  const owner = { email: 'inviter@example.test', emailHash: sha256('inviter@example.test') };
+  await buyLifetime(owner.email, 'l1');
+  const { code } = await referrals.referralStatus({}, owner);
+  await referrals.claimReferral({}, { emailHash: sha256('friend@example.test'), code });
+  await buyLifetime('friend@example.test', 'l2');
+  assert.equal(entitlement('friend@example.test').expiresAt, null);
+  assert.deepEqual([entitlement(owner.email).expiresAt, entitlement(owner.email).plan], [null, 'lifetime']);
+  assert.equal(memberJobs().some((job) => job.type === 'referral_reward'), false);
+});
+
 test('tips and other shop items never unlock Premium', async () => {
   reset();
   const tip = await kofi({ type: 'Donation', email: 'tip@example.test', kofi_transaction_id: 'd1' });
@@ -209,7 +330,7 @@ test('an invited annual buyer receives the bonus before expiry reminders are sch
   assert.equal(entitlement(ownerEmail).source, 'referral');
 });
 
-test('grace is for late monthly Ko-fi renewals only, and an unmatched $20 order is recorded', async () => {
+test('grace is for late monthly Ko-fi renewals only, and an unmatched pass order is recorded', async () => {
   const ended = new Date(NOW - DAY_MS).toISOString();
   assert.equal(evaluateEntitlement({ status: 'active', source: 'kofi', plan: 'monthly', startedAt: '2026-01-01', expiresAt: ended }, NOW).reason, 'grace');
   assert.equal(evaluateEntitlement({ status: 'active', source: 'kofi', startedAt: '2026-01-01', expiresAt: ended }, NOW).reason, 'grace', 'legacy monthly records');

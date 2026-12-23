@@ -18,10 +18,11 @@ function fixture({ url = 'https://web.arvio.tv/?premium_plan=yearly&utm_source=d
   return { module, location, values, advance: ms => { clock += ms; } };
 }
 
-test('only exact monthly/yearly values are accepted, with bounded nonfuture timestamps', () => {
+test('only exact plan names are accepted, with bounded nonfuture timestamps', () => {
   const f = fixture();
   assert.equal(f.module.parsePremiumPurchaseIntent('?premium_plan=monthly', START).plan, 'monthly');
   assert.equal(f.module.parsePremiumPurchaseIntent('?premium_plan=yearly', START).plan, 'yearly');
+  assert.equal(f.module.parsePremiumPurchaseIntent('?premium_plan=lifetime', START).plan, 'lifetime');
   for (const search of ['?premium_plan=Monthly', '?premium_plan=annual', '?premium_plan=', '?premium_plan=yearly&premium_plan=monthly',
     '?premium_plan=https://evil.invalid', '?premium_plan=yearly&premium_intent_at=', '?premium_plan=yearly&premium_intent_at=1e12',
     `?premium_plan=yearly&premium_intent_at=${START + 1}`, `?premium_plan=yearly&premium_intent_at=${START - 30 * 60 * 1000}`,

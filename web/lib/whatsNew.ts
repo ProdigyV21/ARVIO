@@ -4,6 +4,12 @@ export interface WhatsNewEntry { id: string; date: string; title: string; body: 
 
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    id: "2026-12-lifetime",
+    date: "2026-12-23",
+    title: "Lifetime Premium",
+    body: "One payment, for as long as ARVIO Web exists. First 200 members only."
+  },
+  {
     id: "2026-11-explore-yearly",
     date: "2026-11-01",
     title: "A 12-month pass and invites",
