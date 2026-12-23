@@ -101,6 +101,8 @@ import com.arflix.tv.ui.screens.player.subtitles.AiVerdict
 import com.arflix.tv.ui.screens.player.subtitles.mayRememberMatch
 import com.arflix.tv.ui.screens.player.subtitles.verdict
 import com.arflix.tv.ui.screens.player.subtitles.SubtitleAiModel
+import com.arflix.tv.ui.screens.player.subtitles.ai.PremiumAiError
+import com.arflix.tv.ui.screens.settings.premiumAiErrorText
 import com.arflix.tv.ui.screens.player.subtitles.RETIMED_SUBTITLE_ID_SUFFIX
 import com.arflix.tv.ui.screens.player.subtitles.SubtitleAutoSync
 import com.arflix.tv.ui.screens.player.subtitles.SubtitleSyncMatcher
@@ -367,7 +369,8 @@ class PlayerViewModel @Inject constructor(
     private val kidsContentFilter: KidsContentFilter,
     val idleReturnCoordinator: com.arflix.tv.data.repository.IdleReturnCoordinator,
     private val homeServerSessionReporter: com.arflix.tv.data.repository.HomeServerSessionReporter? = null,
-    private val offlineDownloadManager: com.arflix.tv.data.download.OfflineDownloadManager? = null
+    private val offlineDownloadManager: com.arflix.tv.data.download.OfflineDownloadManager? = null,
+    private val premiumAiSubtitles: com.arflix.tv.ui.screens.player.subtitles.ai.PremiumAiSubtitles? = null
 ) : ViewModel() {
 
     /** Whether the active profile may play this title; always true outside a kids profile. */
@@ -555,11 +558,18 @@ class PlayerViewModel @Inject constructor(
         customAiStore?.current
     }
 
+    /** "Included with ARVIO Premium" is chosen as the AI model (read once per video load). */
+    @Volatile private var premiumAiEnabled = false
+    private val premiumAiProvider: () -> com.arflix.tv.ui.screens.player.subtitles.ai.PremiumAi? = {
+        premiumAiSubtitles?.takeIf { premiumAiEnabled }
+    }
+
     /** Shared with [translationManager]; also used directly for AI subtitle line-matching. */
     private val translationService = SubtitleTranslationService(
         apiKeyProvider = { aiApiKey },
         modelProvider = { aiModel },
         customConfigProvider = customAiProvider,
+        premiumProvider = premiumAiProvider,
     )
 
     val translationManager: SubtitleTranslationManager = SubtitleTranslationManager(
@@ -593,6 +603,8 @@ class PlayerViewModel @Inject constructor(
                 val msg = when {
                     errorMessage == "API key missing" -> PlayerMessage.Res(R.string.player_ai_no_key)
                     errorMessage == "RATE_LIMITED"    -> PlayerMessage.Res(R.string.player_ai_rate_limited)
+                    PremiumAiError.of(errorMessage) != null ->
+                        PlayerMessage.Res(premiumAiErrorText(PremiumAiError.of(errorMessage)!!))
                     errorMessage?.startsWith("HTTP 401") == true ||
                         (errorMessage == "HTTP 403" && customAiProvider()?.isActive == true) ->
                         PlayerMessage.Res(R.string.player_ai_invalid_key)
@@ -1239,11 +1251,13 @@ class PlayerViewModel @Inject constructor(
             aiModel = runCatching {
                 SubtitleAiModel.valueOf(prefs[aiModelKey] ?: SubtitleAiModel.GROQ_LLAMA_70B.name)
             }.getOrDefault(SubtitleAiModel.GROQ_LLAMA_70B)
+            premiumAiEnabled = prefs[com.arflix.tv.ui.screens.player.subtitles.ai.SUBTITLE_AI_PREMIUM_KEY] ?: false
             aiRemoveHearingImpaired = prefs[aiRemoveHearingImpairedKey] ?: true
             translationManager.updateService(
                 apiKey = aiApiKey,
                 model = aiModel,
                 customConfigProvider = customAiProvider,
+                premiumProvider = premiumAiProvider,
             )
             translationManager.removeHearingImpaired = aiRemoveHearingImpaired
             translationManager.isEnabled = false

@@ -2516,7 +2516,7 @@ fun SettingsScreen(
                             AiModelDialog(
                                 currentModel = uiState.subtitleAiModel,
                                 onModelSelected = { model ->
-                                    viewModel.setSubtitleAiModel(model)
+                                    if (model == null) viewModel.setSubtitleAiPremium() else viewModel.setSubtitleAiModel(model)
                                     showAiModelDialog = false
                                 },
                                 onDismiss = { showAiModelDialog = false }
@@ -3617,7 +3617,7 @@ fun SettingsScreen(
             AiModelDialog(
                 currentModel = uiState.subtitleAiModel,
                 onModelSelected = { model ->
-                    viewModel.setSubtitleAiModel(model)
+                    if (model == null) viewModel.setSubtitleAiPremium() else viewModel.setSubtitleAiModel(model)
                     showAiModelDialog = false
                 },
                 onDismiss = { showAiModelDialog = false }
@@ -6095,13 +6095,9 @@ private fun MobileSettingsSubPage(
                         title = stringResource(
                             if (activeCustomService == null) R.string.ai_model_title else R.string.custom_ai_builtin_matching
                         ),
-                        subtitle = if (activeCustomService == null) stringResource(R.string.ai_model_desc)
+                        subtitle = if (activeCustomService == null) aiModelSubtitle()
                         else stringResource(R.string.custom_ai_using_service, activeCustomService.displayName),
-                        value = when (uiState.subtitleAiModel) {
-                            com.arflix.tv.ui.screens.player.subtitles.SubtitleAiModel.GROQ_LLAMA_70B -> "Groq - GPT-OSS 120B"
-                            com.arflix.tv.ui.screens.player.subtitles.SubtitleAiModel.GEMINI_FLASH_25 -> "Google - Gemini 3.5 Flash Lite"
-                            com.arflix.tv.ui.screens.player.subtitles.SubtitleAiModel.CLAUDE_HAIKU -> "Anthropic - Claude Haiku 5.5"
-                        },
+                        value = aiModelLabel(uiState.subtitleAiModel),
                         isFocused = false,
                         onClick = onSubtitleAiModelClick
                     )
@@ -6152,14 +6148,7 @@ private fun MobileSettingsSubPage(
                     LiveAiSubsMobileRows()
                     if (uiState.subtitleAiEnabled && activeCustomService == null) {
                         Text(
-                            text = when (uiState.subtitleAiModel) {
-                                com.arflix.tv.ui.screens.player.subtitles.SubtitleAiModel.GROQ_LLAMA_70B ->
-                                    stringResource(R.string.ai_groq_disclaimer)
-                                com.arflix.tv.ui.screens.player.subtitles.SubtitleAiModel.GEMINI_FLASH_25 ->
-                                    stringResource(R.string.ai_gemini_disclaimer)
-                                com.arflix.tv.ui.screens.player.subtitles.SubtitleAiModel.CLAUDE_HAIKU ->
-                                    stringResource(R.string.ai_claude_disclaimer)
-                            },
+                            text = aiModelDisclaimer(uiState.subtitleAiModel),
                             style = ArflixTypography.caption.copy(fontSize = 11.sp),
                             color = TextSecondary.copy(alpha = 0.5f),
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
@@ -7841,12 +7830,8 @@ private fun TvGeneralSettingsRows(
                 29 -> SettingsRecomposeScope { SettingsRow(
                     icon = Icons.Default.AutoAwesome,
                     title = stringResource(R.string.ai_model_title),
-                    subtitle = stringResource(R.string.ai_model_desc),
-                    value = when (subtitleAiModel) {
-                        com.arflix.tv.ui.screens.player.subtitles.SubtitleAiModel.GROQ_LLAMA_70B -> "Groq - GPT-OSS 120B"
-                        com.arflix.tv.ui.screens.player.subtitles.SubtitleAiModel.GEMINI_FLASH_25 -> "Google - Gemini 3.5 Flash Lite"
-                        com.arflix.tv.ui.screens.player.subtitles.SubtitleAiModel.CLAUDE_HAIKU -> "Anthropic - Claude Haiku 5.5"
-                    },
+                    subtitle = aiModelSubtitle(),
+                    value = aiModelLabel(subtitleAiModel),
                     isFocused = focusedIndex == localIndex,
                     onClick = onSubtitleAiModelClick,
                     modifier = Modifier.settingsFocusSlot(localIndex).alpha(if (subtitleAiEnabled) 1f else 0.4f)
@@ -8474,12 +8459,8 @@ private fun GeneralSettings(
         SettingsRow(
             icon = Icons.Default.AutoAwesome,
             title = stringResource(R.string.ai_model_title),
-            subtitle = stringResource(R.string.ai_model_desc),
-            value = when (subtitleAiModel) {
-                com.arflix.tv.ui.screens.player.subtitles.SubtitleAiModel.GROQ_LLAMA_70B -> "Groq – GPT-OSS 120B"
-                com.arflix.tv.ui.screens.player.subtitles.SubtitleAiModel.GEMINI_FLASH_25 -> "Google – Gemini 3.5 Flash Lite"
-                com.arflix.tv.ui.screens.player.subtitles.SubtitleAiModel.CLAUDE_HAIKU -> "Anthropic – Claude Haiku 5.5"
-            },
+            subtitle = aiModelSubtitle(),
+            value = aiModelLabel(subtitleAiModel),
             isFocused = focusedIndex == 29,
             onClick = onSubtitleAiModelClick,
             modifier = Modifier.settingsFocusSlot(29).alpha(if (subtitleAiEnabled) 1f else 0.4f)
@@ -8525,14 +8506,7 @@ private fun GeneralSettings(
         if (subtitleAiEnabled) {
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = when (subtitleAiModel) {
-                    com.arflix.tv.ui.screens.player.subtitles.SubtitleAiModel.GROQ_LLAMA_70B ->
-                        stringResource(R.string.ai_groq_disclaimer)
-                    com.arflix.tv.ui.screens.player.subtitles.SubtitleAiModel.GEMINI_FLASH_25 ->
-                        stringResource(R.string.ai_gemini_disclaimer)
-                    com.arflix.tv.ui.screens.player.subtitles.SubtitleAiModel.CLAUDE_HAIKU ->
-                        stringResource(R.string.ai_claude_disclaimer)
-                },
+                text = aiModelDisclaimer(subtitleAiModel),
                 style = ArflixTypography.caption.copy(fontSize = 11.sp),
                 color = TextSecondary.copy(alpha = 0.4f),
                 modifier = Modifier.padding(start = 4.dp, top = 4.dp, bottom = 8.dp)
@@ -8558,11 +8532,14 @@ private fun maskAiApiKey(key: String, notSetLabel: String = "Not set"): String {
 @Composable
 private fun AiModelDialog(
     currentModel: com.arflix.tv.ui.screens.player.subtitles.SubtitleAiModel,
-    onModelSelected: (com.arflix.tv.ui.screens.player.subtitles.SubtitleAiModel) -> Unit,
+    /** null: included with ARVIO Premium. */
+    onModelSelected: (com.arflix.tv.ui.screens.player.subtitles.SubtitleAiModel?) -> Unit,
     onDismiss: () -> Unit
 ) {
     val isMobile = LocalDeviceType.current.isTouchDevice()
+    val premiumSelected = rememberPremiumAiSelected()
     val options = listOf(
+        Triple(null, stringResource(R.string.ai_premium_model), stringResource(R.string.ai_premium_model_note)),
         Triple(com.arflix.tv.ui.screens.player.subtitles.SubtitleAiModel.GROQ_LLAMA_70B, "Groq – GPT-OSS 120B", stringResource(R.string.ai_groq_model_note)),
         Triple(com.arflix.tv.ui.screens.player.subtitles.SubtitleAiModel.GEMINI_FLASH_25, "Google – Gemini 3.5 Flash Lite", stringResource(R.string.ai_gemini_model_note)),
         Triple(com.arflix.tv.ui.screens.player.subtitles.SubtitleAiModel.CLAUDE_HAIKU, "Anthropic – Claude Haiku 5.5", stringResource(R.string.ai_claude_model_note))
@@ -8593,7 +8570,7 @@ private fun AiModelDialog(
                 Spacer(modifier = Modifier.height(16.dp))
                 options.forEach { (model, label, note) ->
                     val focusRequester = remember { FocusRequester() }
-                    val isSelected = model == currentModel
+                    val isSelected = if (premiumSelected) model == null else model == currentModel
                     Surface(
                         onClick = { onModelSelected(model) },
                         modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)

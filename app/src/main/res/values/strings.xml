@@ -298,7 +298,15 @@
     <string name="ai_scan_qr_title">Scan QR Code to Set Key</string>
     <string name="ai_scan_qr_desc">Open a browser on your phone to enter the API key</string>
     <string name="ai_groq_disclaimer">Groq free tier: ~30 requests/min_</string>
-    <string name="ai_gemini_disclaimer">Requires a billing-enabled Google account. Cost: under $0.01 per movie</string>
+    <string name="ai_gemini_disclaimer">Requires a billing-enabled Google account. Cost: about $0.05–0.10 per movie</string>
+    <string name="ai_premium_model">Included with ARVIO Premium</string>
+    <string name="ai_premium_model_note">No API key needed · For ARVIO Premium accounts</string>
+    <string name="ai_premium_usage">%1$s of %2$s subtitle lines used this month</string>
+    <string name="ai_premium_disclaimer">Movies, shows and live TV share one monthly allowance. If you add your own API key, it takes over when the allowance runs out.</string>
+    <string name="player_ai_premium_sign_in">AI subtitles: sign in to your ARVIO account to use ARVIO Premium</string>
+    <string name="player_ai_premium_required">AI subtitles: your account doesn\'t have ARVIO Premium</string>
+    <string name="player_ai_premium_limit">AI subtitles: this month\'s ARVIO Premium allowance is used up</string>
+    <string name="player_ai_premium_unavailable">AI subtitles: ARVIO Premium translation isn\'t available right now</string>
     <string name="ai_key_not_set">Not set</string>
     <string name="ai_model_dialog_subtitle">Select the AI provider and model for subtitle translation</string>
     <string name="ai_groq_model_note">Free tier: 30 RPM / 500K RPD</string>

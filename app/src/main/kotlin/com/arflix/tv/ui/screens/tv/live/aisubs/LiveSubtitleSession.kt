@@ -2,6 +2,9 @@ package com.arflix.tv.ui.screens.tv.live.aisubs
 
 import android.content.Context
 import android.os.SystemClock
+import com.arflix.tv.R
+import com.arflix.tv.ui.screens.player.subtitles.ai.PremiumAiError
+import com.arflix.tv.ui.screens.settings.premiumAiErrorText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
@@ -20,10 +23,26 @@ import kotlinx.coroutines.sync.withPermit
 
 /** What the viewer should be told about Live TV AI subtitles. */
 internal sealed interface LiveAiSubsStatus {
+    /** AI can't run on this channel until the user changes something. */
+    val blocked: Boolean get() = this is NoKey || this is InvalidKey || this is PremiumRefused || this is Unsupported
+
+    /** What to tell the viewer when this status starts. */
+    val messageRes: Int?
+        get() = when (this) {
+            Off, Running -> null
+            NoKey -> R.string.live_ai_subs_no_key
+            InvalidKey -> R.string.live_ai_subs_invalid_key
+            is PremiumRefused -> premiumAiErrorText(error)
+            is QuotaPaused -> R.string.live_ai_subs_quota
+            Offline -> R.string.live_ai_subs_offline
+            is Unsupported -> R.string.live_ai_subs_unsupported
+        }
+
     data object Off : LiveAiSubsStatus
     data object Running : LiveAiSubsStatus
     data object NoKey : LiveAiSubsStatus
     data object InvalidKey : LiveAiSubsStatus
+    data class PremiumRefused(val error: PremiumAiError) : LiveAiSubsStatus
     /** HTTP 429: sending pauses until [untilMs] (elapsed realtime). */
     data class QuotaPaused(val untilMs: Long) : LiveAiSubsStatus
     data object Offline : LiveAiSubsStatus
@@ -123,8 +142,7 @@ internal class LiveSubtitleSession(
             }
             startWorker()
         }
-        pipeline.active = capture && _status.value !is LiveAiSubsStatus.InvalidKey &&
-            _status.value !is LiveAiSubsStatus.Unsupported
+        pipeline.active = capture && !_status.value.blocked
     }
 
     /** A new channel (or a re-prepared source): nothing from before may show. */
@@ -138,9 +156,9 @@ internal class LiveSubtitleSession(
         if (_status.value is LiveAiSubsStatus.Unsupported) setStatus(if (running) LiveAiSubsStatus.Running else LiveAiSubsStatus.Off)
     }
 
-    /** The key was changed in settings: try again. */
+    /** The key, or the choice for ARVIO Premium, was changed in settings: try again. */
     fun onKeyChanged() {
-        if (_status.value is LiveAiSubsStatus.InvalidKey || _status.value is LiveAiSubsStatus.NoKey) {
+        if (_status.value.blocked && _status.value !is LiveAiSubsStatus.Unsupported) {
             setStatus(if (running) LiveAiSubsStatus.Running else LiveAiSubsStatus.Off)
         }
     }
@@ -226,7 +244,7 @@ internal class LiveSubtitleSession(
         // The channel's captions cover this stretch: no need to listen to its audio.
         if (work is LiveWork.Audio && startUs <= captionsUntilUs) return false
         val status = _status.value
-        if (status is LiveAiSubsStatus.InvalidKey || status is LiveAiSubsStatus.Unsupported) return false
+        if (status.blocked) return false
         val now = SystemClock.elapsedRealtime()
         if (status is LiveAiSubsStatus.QuotaPaused && now < status.untilMs) return false
         if (status is LiveAiSubsStatus.Offline && now < pausedUntilMs) return false
@@ -248,6 +266,7 @@ internal class LiveSubtitleSession(
                 }
             }
             LiveEngineResult.InvalidKey -> setStatus(LiveAiSubsStatus.InvalidKey)
+            is LiveEngineResult.PremiumRefused -> setStatus(LiveAiSubsStatus.PremiumRefused(result.error))
             LiveEngineResult.QuotaExceeded -> {
                 setStatus(LiveAiSubsStatus.QuotaPaused(SystemClock.elapsedRealtime() + quotaBackoffMs))
                 quotaBackoffMs = (quotaBackoffMs * 2).coerceAtMost(QUOTA_BACKOFF_MAX_MS)

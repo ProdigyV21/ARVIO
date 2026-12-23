@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Last updated: October 14, 2026**
+**Last updated: December 23, 2026**
 
 ## 1. Scope And Controller
 
@@ -27,6 +27,12 @@ Creating an ARVIO Cloud account processes:
 ARVIO stores a one-way password hash, not your plain-text password. ARVIO Cloud is optional; the Android app can be used without an ARVIO Cloud account.
 
 The legal basis for account authentication and requested cloud sync is performance of the service you request (GDPR Article 6(1)(b)). Security, abuse prevention, reliability, and limited operational logging are based on ARVIO's legitimate interests in operating and protecting the service (Article 6(1)(f)).
+
+### AI subtitles included with ARVIO Premium
+
+When you choose **Included with ARVIO Premium** as the AI model in Settings, the app sends the subtitle lines to translate, or for Live TV a few seconds of the channel's audio at a time together with the last few subtitle lines, to ARVIO's server on Cloudflare. That server passes them to the Google Gemini API and returns the translation. ARVIO does not store or log the lines, the audio or the translations, and does not send Google your account, email address or the title you are watching. A signed pass shows that the account has Premium; it contains a pseudonymous account value, not your email address. ARVIO stores only how many lines that pseudonymous account used in the current month, to apply the monthly allowance.
+
+Nothing is sent this way unless you make this choice. It is part of the Premium service you request (GDPR Article 6(1)(b)). If you use your own AI key instead, the app contacts the AI provider you chose directly and ARVIO's server is not involved.
 
 ## 4. Diagnostics And Usage Measurement
 
@@ -72,6 +78,8 @@ Data is also sent to services you deliberately use or connect:
 | TMDB | Movie and TV metadata and images | [themoviedb.org/privacy-policy](https://www.themoviedb.org/privacy-policy) |
 | Trakt.tv | Optional watch history, progress, ratings, and watchlist sync | [trakt.tv/privacy](https://trakt.tv/privacy) |
 | Discord | Optional Rich Presence login and the title/playback status you choose to display | [discord.com/privacy](https://discord.com/privacy) |
+| Cloudflare | ARVIO's server for ARVIO Web streams and Premium AI subtitles | [cloudflare.com/privacypolicy](https://www.cloudflare.com/privacypolicy/) |
+| Google Gemini API | Optional AI subtitle translation, through ARVIO Premium or with your own key | [policies.google.com/privacy](https://policies.google.com/privacy) |
 | Ko-fi | Optional ARVIO Web membership verification | [ko-fi.com/privacy](https://ko-fi.com/privacy) |
 | User-configured services | Addons, IPTV providers, Plex, Jellyfin, Emby, debrid services, and URLs you add | Governed by the provider you configure |
 
@@ -85,6 +93,7 @@ ARVIO sends only the data needed for the requested integration. Third-party serv
 - Pseudonymous Premium funnel events are retained for up to 90 days.
 - Public Premium navigation events are removed after a 30-day calendar window, and measurement rate-limit records after two days. Cleanup runs periodically.
 - Retired Premium trial email jobs are suppressed without sending; encrypted delivery addresses are removed during suppression. Completed or suppressed audit records are removed after 14 days by periodic cleanup.
+- The Premium AI subtitle line count is removed about 40 days after its last use.
 - Password-reset and device-pairing codes expire after a short operational period.
 - Crash diagnostics follow Firebase retention; historical Sentry reports remain subject to its retention. Analytics follows the configured Google Analytics retention. Data is kept only as long as needed to investigate stability and service usage.
 - Infrastructure security logs follow the hosting provider's operational retention schedule.

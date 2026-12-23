@@ -107,6 +107,8 @@ android {
         buildConfigField("String", "TELEGRAM_API_HASH", "\"${escapeBuildConfigString(localSecretValue("TELEGRAM_API_HASH"))}\"")
         // Public endpoint override for isolated preview testing; never a provider API key.
         buildConfigField("String", "SPORTS_METADATA_URL", "\"${escapeBuildConfigString(localSecretValue("SPORTS_METADATA_URL"))}\"")
+        // Server that translates subtitles for ARVIO Premium accounts; it holds the AI key itself.
+        buildConfigField("String", "PREMIUM_AI_URL", "\"${escapeBuildConfigString(localSecretValue("PREMIUM_AI_URL"))}\"")
         // Emergency Supabase cost guard. Keep high-volume public metadata and
         // idle realtime polling off Supabase unless explicitly re-enabled.
         buildConfigField("Boolean", "ENABLE_TMDB_EDGE_PROXY", "false")

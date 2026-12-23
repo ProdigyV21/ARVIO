@@ -1,6 +1,12 @@
 import { audiusAddon, isAudiusAddonPath } from "./musicAudius";
+import { aiSubtitles, type AiEnv, type AiKind } from "./aiSubtitles";
+import type { AiUsage } from "./aiUsage";
 
-type Env = {
+export { AiUsage } from "./aiUsage";
+
+type Env = AiEnv & {
+  /** Subtitle lines per Premium account per month (see aiUsage.ts). */
+  AI_USAGE?: DurableObjectNamespace<AiUsage>;
   RESOLVER_KV?: KVNamespace;
   ALLOWED_ORIGINS?: string;
   SOURCE_CACHE_TTL_SECONDS?: string;
@@ -107,6 +113,31 @@ async function mediaTicketAllowed(env: Env, ticket: string | null) {
   if (!required) return true;
   if (legacy && (await validStreamTicket(secret, ticket))) return true;
   return validStreamTicketV2(env, ticket);
+}
+
+/**
+ * The account tag of a valid Premium ticket, or null. Unlike /media this is
+ * never optional: AI translation costs money per request.
+ */
+async function premiumAccountTag(request: Request, env: Env): Promise<string | null> {
+  const ticket = (request.headers.get("authorization") ?? "").match(/^Bearer\s+(v[12]\.[\w.-]{10,400})$/i)?.[1] ?? null;
+  if (!ticket) return null;
+  const secret = env.STREAM_TICKET_SECRET ?? "";
+  const valid = (secret.length >= 32 && (await validStreamTicket(secret, ticket))) || (await validStreamTicketV2(env, ticket));
+  return valid ? ticket.split(".")[2] : null;
+}
+
+// AI subtitles included with ARVIO Premium (see aiSubtitles.ts).
+async function premiumAiSubtitles(request: Request, env: Env, kind: AiKind): Promise<Response> {
+  if (!env.AI_USAGE) return json({ error: "not_available" }, request, env, 503);
+  const account = await premiumAccountTag(request, env);
+  if (!account) return json({ error: "premium_required" }, request, env, 401);
+  // "r": bought at the regional price, half the allowance (see stream-ticket.js).
+  // The counter itself is the account's, whichever ticket a device still holds.
+  const regional = /^[0-9a-f]{10}r$/.test(account);
+  const counter = env.AI_USAGE.get(env.AI_USAGE.idFromName(regional ? account.slice(0, -1) : account));
+  const reply = await aiSubtitles(request, env, counter, { kind, share: regional ? 0.5 : 1 });
+  return json(reply.body, request, env, reply.status);
 }
 
 // "View on Trakt": redirect to the title's Trakt page, found by its IMDb or
@@ -314,6 +345,12 @@ export default {
       }
       if (url.pathname === "/launch" && request.method === "GET") {
         return launchPage(request, env);
+      }
+      if (url.pathname === "/ai/subtitles" && (request.method === "GET" || request.method === "POST")) {
+        return await premiumAiSubtitles(request, env, "subtitles");
+      }
+      if (url.pathname === "/ai/live" && request.method === "POST") {
+        return await premiumAiSubtitles(request, env, "live");
       }
       if (url.pathname === "/trakt/link" && request.method === "GET") {
         return traktLink(url, env);

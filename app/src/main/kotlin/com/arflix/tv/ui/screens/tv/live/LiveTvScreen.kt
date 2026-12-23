@@ -127,17 +127,15 @@ import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.DefaultLoadControl
 import com.arflix.tv.ui.screens.tv.live.aisubs.AudioTapHlsExtractorFactory
 import com.arflix.tv.ui.screens.player.subtitles.RTL_LANGUAGES
-import com.arflix.tv.ui.screens.tv.live.aisubs.GeminiCaptionTranslator
-import com.arflix.tv.ui.screens.tv.live.aisubs.GeminiSegmentEngine
 import com.arflix.tv.ui.screens.tv.live.aisubs.LiveTapExtractorsFactory
 import com.arflix.tv.ui.screens.tv.live.aisubs.LiveTapSinks
 import com.arflix.tv.ui.screens.tv.live.aisubs.LiveAiSubsPrefs
 import com.arflix.tv.ui.screens.tv.live.aisubs.LiveAiSubsSettings
 import com.arflix.tv.ui.screens.tv.live.aisubs.LiveAiSubsStatus
 import com.arflix.tv.ui.screens.tv.live.aisubs.LiveAiSubtitleOverlay
-import com.arflix.tv.ui.screens.tv.live.aisubs.LiveSubtitleSession
 import com.arflix.tv.ui.screens.tv.live.aisubs.LiveSubtitleStyle
 import com.arflix.tv.ui.screens.tv.live.aisubs.autoLiveAiSubsDelayMs
+import com.arflix.tv.ui.screens.tv.live.aisubs.createLiveSubtitleSession
 import com.arflix.tv.ui.screens.tv.live.aisubs.SubtitleLookaheadLoadControl
 import com.arflix.tv.ui.screens.player.withSize
 import androidx.media3.exoplayer.ExoPlayer
@@ -3512,14 +3510,8 @@ fun LiveTvScreen(
     // are shown by the player's position, never by when the answer came.
     val liveAiSubsSettings by remember(context) { LiveAiSubsPrefs.flow(context.applicationContext) }
         .collectAsState(initial = LiveAiSubsSettings())
-    val liveAiKey = rememberUpdatedState(liveAiSubsSettings.apiKey)
-    val liveAiSession = remember(context) {
-        LiveSubtitleSession(
-            context,
-            GeminiSegmentEngine(apiKey = { liveAiKey.value }),
-            GeminiCaptionTranslator(apiKey = { liveAiKey.value }),
-        )
-    }
+    val liveAiSettingsState = rememberUpdatedState(liveAiSubsSettings)
+    val liveAiSession = remember(context) { createLiveSubtitleSession(context) { liveAiSettingsState.value } }
     DisposableEffect(liveAiSession) { onDispose { liveAiSession.release() } }
     // The profile's subtitle language: what AI subtitles translate into.
     var liveAiTargetCode by remember { mutableStateOf<String?>(null) }
@@ -3534,10 +3526,9 @@ fun LiveTvScreen(
         (liveAiSubsChoices[playingChannelId] ?: (liveAiSubsSettings.autoStart && !liveChannelHasTargetSubs))
     val liveAiCue by liveAiSession.cue.collectAsState()
     val liveAiStatus by liveAiSession.status.collectAsState()
-    // On, but unable to run on this channel (no or rejected key, audio that cannot be decoded):
+    // On, but unable to run on this channel (no usable key or Premium, audio that cannot be decoded):
     // no hold, and the channel's own subtitles show instead.
-    val liveAiBlocked = !liveAiSubsSettings.hasKey || liveAiStatus is LiveAiSubsStatus.NoKey ||
-        liveAiStatus is LiveAiSubsStatus.InvalidKey || liveAiStatus is LiveAiSubsStatus.Unsupported
+    val liveAiBlocked = !liveAiSubsSettings.hasKey || liveAiStatus.blocked
     val liveAiHolds = liveAiSubsOn && !liveAiBlocked
     // A quota or connection pause is temporary: the hold stays (so playback does not stall when
     // AI comes back), but the channel's own subtitles fill in meanwhile.
@@ -3557,7 +3548,7 @@ fun LiveTvScreen(
             .ifBlank { "English" }
         liveAiSession.setTargetLanguage(name, name.lowercase(java.util.Locale.ROOT) in RTL_LANGUAGES)
     }
-    LaunchedEffect(liveAiSubsSettings.apiKey) { liveAiSession.onKeyChanged() }
+    LaunchedEffect(liveAiSubsSettings.apiKey, liveAiSubsSettings.premium) { liveAiSession.onKeyChanged() }
     // Capture whenever AI subtitles are on for the channel, the mini player included: the audio
     // buffered during the start-up hold is what the first lines are made from.
     val liveAiCapture = liveAiSubsOn && playerPlayWhenReady
@@ -3625,15 +3616,7 @@ fun LiveTvScreen(
     }
     LaunchedEffect(liveAiSession) {
         liveAiSession.status.collect { status ->
-            val message = when (status) {
-                LiveAiSubsStatus.NoKey -> R.string.live_ai_subs_no_key
-                LiveAiSubsStatus.InvalidKey -> R.string.live_ai_subs_invalid_key
-                is LiveAiSubsStatus.QuotaPaused -> R.string.live_ai_subs_quota
-                LiveAiSubsStatus.Offline -> R.string.live_ai_subs_offline
-                is LiveAiSubsStatus.Unsupported -> R.string.live_ai_subs_unsupported
-                else -> null
-            }
-            message?.let {
+            status.messageRes?.let {
                 android.widget.Toast.makeText(context, context.getString(it), android.widget.Toast.LENGTH_LONG).show()
             }
         }

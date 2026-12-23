@@ -4,6 +4,7 @@ import com.arflix.tv.ui.screens.player.subtitles.BLOCKED_FINISH_REASONS
 import com.arflix.tv.ui.screens.player.subtitles.GEMINI_MAX_TRANSIENT_RETRIES
 import com.arflix.tv.ui.screens.player.subtitles.GEMINI_RETRYABLE_HTTP
 import com.arflix.tv.ui.screens.player.subtitles.GEMINI_RETRY_BASE_DELAY_MS
+import com.arflix.tv.ui.screens.player.subtitles.ai.PremiumAiError
 import com.arflix.tv.ui.screens.player.subtitles.extractJsonArray
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -34,6 +35,9 @@ internal sealed interface LiveEngineResult {
 
     /** Nothing more will work until the user fixes it (wrong key). */
     data object InvalidKey : LiveEngineResult
+
+    /** ARVIO Premium can't be used: signed out, no Premium, or this month's allowance is used up. */
+    data class PremiumRefused(val error: PremiumAiError) : LiveEngineResult
 
     /** Quota or rate limit (HTTP 429): pause and back off. */
     data object QuotaExceeded : LiveEngineResult

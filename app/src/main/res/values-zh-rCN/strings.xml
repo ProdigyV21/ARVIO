@@ -258,7 +258,15 @@
     <string name="ai_scan_qr_title">扫描二维码设置密钥</string>
     <string name="ai_scan_qr_desc">在手机浏览器中打开以输入 API 密钥</string>
     <string name="ai_groq_disclaimer">Groq 免费额度：约 30 次请求/分钟_</string>
-    <string name="ai_gemini_disclaimer">需要已开通结算的 Google 账号。费用：每部电影不到 0.01 美元</string>
+    <string name="ai_gemini_disclaimer">需要已开通结算的 Google 账号。费用：每部电影约 0.05–0.10 美元</string>
+    <string name="ai_premium_model">ARVIO Premium 已包含</string>
+    <string name="ai_premium_model_note">无需 API 密钥 · 适用于 ARVIO Premium 账号</string>
+    <string name="ai_premium_usage">本月已使用 %1$s / %2$s 行字幕</string>
+    <string name="ai_premium_disclaimer">电影、剧集和电视直播共用每月额度。如果添加了你自己的 API 密钥，额度用完后会自动改用该密钥。</string>
+    <string name="player_ai_premium_sign_in">AI 字幕：请登录 ARVIO 账号以使用 ARVIO Premium</string>
+    <string name="player_ai_premium_required">AI 字幕：你的账号没有 ARVIO Premium</string>
+    <string name="player_ai_premium_limit">AI 字幕：本月的 ARVIO Premium 额度已用完</string>
+    <string name="player_ai_premium_unavailable">AI 字幕：ARVIO Premium 翻译暂时不可用</string>
     <string name="ai_key_not_set">未设置</string>
     <string name="ai_model_dialog_subtitle">选择用于字幕翻译的 AI 服务商和模型</string>
     <string name="ai_groq_model_note">免费额度：30 次/分钟 / 50 万次/天</string>

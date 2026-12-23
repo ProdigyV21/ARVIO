@@ -108,11 +108,13 @@ class SubtitleTranslationManager(
         apiKey: String,
         model: SubtitleAiModel,
         customConfigProvider: () -> com.arflix.tv.ui.screens.player.subtitles.ai.CustomAiConfig? = { null },
+        premiumProvider: () -> com.arflix.tv.ui.screens.player.subtitles.ai.PremiumAi? = { null },
     ) {
         service = SubtitleTranslationService(
             apiKeyProvider = { apiKey },
             modelProvider = { model },
             customConfigProvider = customConfigProvider,
+            premiumProvider = premiumProvider,
         )
     }
 

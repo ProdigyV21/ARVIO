@@ -280,7 +280,15 @@
     <string name="ai_scan_qr_title">Scan QR-code om sleutel in te stellen</string>
     <string name="ai_scan_qr_desc">Open een browser op je telefoon om de API-sleutel in te voeren</string>
     <string name="ai_groq_disclaimer">Groq gratis niveau: ~30 verzoeken/min_</string>
-    <string name="ai_gemini_disclaimer">Vereist een Google-account met facturering. Kosten: minder dan $0,01 per film</string>
+    <string name="ai_gemini_disclaimer">Vereist een Google-account met facturering. Kosten: circa $0,05–0,10 per film</string>
+    <string name="ai_premium_model">Inbegrepen bij ARVIO Premium</string>
+    <string name="ai_premium_model_note">Geen API-sleutel nodig · Voor accounts met ARVIO Premium</string>
+    <string name="ai_premium_usage">%1$s van %2$s ondertitelregels gebruikt deze maand</string>
+    <string name="ai_premium_disclaimer">Films, series en live tv delen één maandtegoed. Als je een eigen API-sleutel toevoegt, neemt die het over zodra het tegoed op is.</string>
+    <string name="player_ai_premium_sign_in">AI-ondertiteling: log in op je ARVIO-account om ARVIO Premium te gebruiken</string>
+    <string name="player_ai_premium_required">AI-ondertiteling: je account heeft geen ARVIO Premium</string>
+    <string name="player_ai_premium_limit">AI-ondertiteling: het maandtegoed van ARVIO Premium is op</string>
+    <string name="player_ai_premium_unavailable">AI-ondertiteling: vertalen via ARVIO Premium is nu niet beschikbaar</string>
     <string name="ai_key_not_set">Niet ingesteld</string>
     <string name="ai_model_dialog_subtitle">Selecteer de AI-provider en het model voor ondertitelvertaling</string>
     <string name="ai_groq_model_note">Gratis niveau: 30 RPM / 500K RPD</string>

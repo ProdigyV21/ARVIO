@@ -3,6 +3,9 @@ package com.arflix.tv.ui.screens.player.subtitles
 import android.util.Log
 import com.arflix.tv.ui.screens.player.subtitles.ai.CustomAiConfig
 import com.arflix.tv.ui.screens.player.subtitles.ai.CustomAiWire
+import com.arflix.tv.ui.screens.player.subtitles.ai.PremiumAi
+import com.arflix.tv.ui.screens.player.subtitles.ai.PremiumAiError
+import com.arflix.tv.ui.screens.player.subtitles.ai.PremiumAiReply
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -122,12 +125,15 @@ class SubtitleTranslationService(
     private val modelProvider: () -> SubtitleAiModel = { SubtitleAiModel.GROQ_LLAMA_70B },
     /** Active custom endpoint, when the user configured one. Replaces the built-in models. */
     private val customConfigProvider: () -> CustomAiConfig? = { null },
+    /** ARVIO Premium's included translation, when the user chose it; the key above then steps in if it can't run. */
+    private val premiumProvider: () -> PremiumAi? = { null },
 ) {
 
     private fun activeCustom(): CustomAiConfig? = customConfigProvider()?.takeIf { it.isActive }
 
-    /** True when either a custom endpoint or a built-in key can translate. */
-    fun isConfigured(): Boolean = activeCustom() != null || apiKeyProvider().isNotBlank()
+    /** True when a custom endpoint, ARVIO Premium or a built-in key can translate. */
+    fun isConfigured(): Boolean =
+        activeCustom() != null || premiumProvider() != null || apiKeyProvider().isNotBlank()
 
     fun canMatchSubtitleLines(): Boolean = apiKeyProvider().isNotBlank()
 
@@ -347,20 +353,25 @@ class SubtitleTranslationService(
     ): TranslationResult {
         if (lines.isEmpty()) return TranslationResult(lines, true)
         val custom = activeCustom()
+        val premium = if (custom == null) premiumProvider() else null
         val apiKey = apiKeyProvider()
-        if (custom == null && apiKey.isBlank()) {
+        if (custom == null && premium == null && apiKey.isBlank()) {
             Log.e(TAG, "API key is blank — translation skipped")
             return TranslationResult(lines, false, "API key missing")
         }
 
         val result = if (custom != null) {
             translateCustom(custom, lines, targetLanguage)
-        } else {
-            when (modelProvider()) {
-                SubtitleAiModel.GROQ_LLAMA_70B -> translateGroq(lines, targetLanguage, apiKey)
-                SubtitleAiModel.GEMINI_FLASH_25 -> translateGemini(lines, targetLanguage, apiKey)
-                SubtitleAiModel.CLAUDE_HAIKU -> translateClaude(lines, targetLanguage, apiKey)
+        } else if (premium != null) {
+            val included = translatePremium(premium, lines, targetLanguage)
+            // No Premium, allowance used up, or the server is down: the user's own key still works.
+            if (apiKey.isNotBlank() && PremiumAiError.of(included.errorMessage).let { it != null && it != PremiumAiError.TOO_LARGE }) {
+                translateWithKey(lines, targetLanguage, apiKey)
+            } else {
+                included
             }
+        } else {
+            translateWithKey(lines, targetLanguage, apiKey)
         }
 
         // A content-policy block poisons the whole window because of (usually) one line.
@@ -369,7 +380,8 @@ class SubtitleTranslationService(
         // calls bounded (window → halves → quarters). A Claude reply cut off at max_tokens is
         // bisected the same way: half the lines fit where the whole batch did not.
         if (!result.success &&
-            (result.errorMessage == TRANSLATION_ERROR_CONTENT_BLOCKED || result.errorMessage == CLAUDE_ERROR_MAX_TOKENS) &&
+            (result.errorMessage == TRANSLATION_ERROR_CONTENT_BLOCKED || result.errorMessage == CLAUDE_ERROR_MAX_TOKENS ||
+                result.errorMessage == PremiumAiError.TOO_LARGE.code) &&
             lines.size >= 2 && depth < 2
         ) {
             Log.w(TAG, "Content-blocked batch of ${lines.size} — bisecting (depth=$depth)")
@@ -382,6 +394,44 @@ class SubtitleTranslationService(
             return TranslationResult(left.lines + right.lines, true, untranslated = untranslated)
         }
         return result
+    }
+
+    private suspend fun translateWithKey(lines: List<String>, targetLanguage: String, apiKey: String): TranslationResult =
+        when (modelProvider()) {
+            SubtitleAiModel.GROQ_LLAMA_70B -> translateGroq(lines, targetLanguage, apiKey)
+            SubtitleAiModel.GEMINI_FLASH_25 -> translateGemini(lines, targetLanguage, apiKey)
+            SubtitleAiModel.CLAUDE_HAIKU -> translateClaude(lines, targetLanguage, apiKey)
+        }
+
+    /** Same prompt (built on ARVIO's server), indexed batch, parser and retry rules as Gemini. */
+    private suspend fun translatePremium(
+        premium: PremiumAi,
+        lines: List<String>,
+        targetLanguage: String,
+        attempt: Int = 0,
+        transientAttempt: Int = 0,
+    ): TranslationResult = when (val reply = premium.translate(lines, targetLanguage)) {
+        is PremiumAiReply.Failed ->
+            if (reply.error == PremiumAiError.TRANSIENT && transientAttempt < GEMINI_MAX_TRANSIENT_RETRIES) {
+                geminiBackoff(transientAttempt)
+                translatePremium(premium, lines, targetLanguage, attempt, transientAttempt + 1)
+            } else {
+                TranslationResult(lines, false, reply.error.code)
+            }
+        is PremiumAiReply.Text -> {
+            val blocked = reply.blockReason.isNotBlank() || reply.finishReason in BLOCKED_FINISH_REASONS
+            val parsed = if (reply.text.isBlank()) {
+                TranslationResult(lines, false, "Empty candidate (finish=${reply.finishReason})")
+            } else {
+                parseTranslationResult(lines, targetLanguage, reply.text, "⏎")
+            }
+            when {
+                parsed.success -> parsed
+                blocked -> TranslationResult(lines, false, TRANSLATION_ERROR_CONTENT_BLOCKED)
+                attempt == 0 -> translatePremium(premium, lines, targetLanguage, attempt = 1, transientAttempt)
+                else -> parsed
+            }
+        }
     }
 
     /** One-line smoke test used by the settings editor's "Test connection" button. */
