@@ -1169,6 +1169,11 @@
     <string name="search_voice_no_match">לא נקלט. יש לנסות שוב.</string>
     <string name="search_voice_network">חיפוש קולי דורש חיבור לאינטרנט.</string>
     <string name="search_voice_permission">יש לאפשר שימוש במיקרופון כדי לחפש בקול.</string>
+    <string name="search_ai_row_title">AI</string>
+    <string name="search_ai_button">חיפוש עם AI</string>
+    <string name="search_ai_for">עבור \"%1$s\"</string>
+    <string name="search_ai_failed">חיפוש ה-AI לא ענה. כדאי לבדוק את מפתח ה-AI בהגדרות או לנסות שוב.</string>
+    <string name="search_ai_no_results">ה-AI לא מצא כותרים עבור \"%1$s\"</string>
     <string name="search_filter_panel_hint">הרשת מתעדכנת עם כל סימון · חזרה סוגרת את הלוח</string>
     <string name="search_filter_age_movies_only">סרטים בלבד — ל-TMDB אין מסנן גיל לסדרות</string>
     <string name="search_filter_language_hint">השפה שבה הכותרת נוצרה — לא שפת האפליקציה</string>

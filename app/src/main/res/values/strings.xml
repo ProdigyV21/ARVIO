@@ -1173,6 +1173,11 @@
     <string name="search_voice_no_match">Didn\'t catch that. Try again.</string>
     <string name="search_voice_network">Voice search needs an internet connection.</string>
     <string name="search_voice_permission">Allow the microphone to search by voice.</string>
+    <string name="search_ai_row_title">AI</string>
+    <string name="search_ai_button">Search with AI</string>
+    <string name="search_ai_for">for \"%1$s\"</string>
+    <string name="search_ai_failed">AI search didn\'t answer. Check the AI key in Settings, or try again.</string>
+    <string name="search_ai_no_results">AI found no titles for \"%1$s\"</string>
     <string name="search_filter_panel_hint">The grid updates as you tick · BACK closes the panel</string>
     <string name="search_filter_age_movies_only">Movies only — TMDB has no age filter for series</string>
     <string name="search_filter_language_hint">The language a title was made in — not the language of the app</string>

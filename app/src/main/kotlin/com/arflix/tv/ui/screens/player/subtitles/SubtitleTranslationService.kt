@@ -210,7 +210,7 @@ class SubtitleTranslationService(
         return matches.filter { seenRef.add(it.referenceIndex) && seenCand.add(it.candidateIndex) }
     }
 
-    private suspend fun matchGroq(systemPrompt: String, payload: String, apiKey: String): String? {
+    private suspend fun matchGroq(systemPrompt: String, payload: String, apiKey: String, label: String = "matchSubtitleLines"): String? {
         val body = JSONObject().apply {
             put("model", GROQ_MODEL_ID)
             put("temperature", 0)
@@ -232,7 +232,7 @@ class SubtitleTranslationService(
                 client.newCall(request).execute().use { response ->
                     val responseBody = response.body?.string()
                     if (!response.isSuccessful || responseBody == null) {
-                        Log.w(TAG, "matchSubtitleLines groq HTTP ${response.code}")
+                        Log.w(TAG, "$label groq HTTP ${response.code}")
                         return@use null
                     }
                     JSONObject(responseBody).getJSONArray("choices").getJSONObject(0)
@@ -240,12 +240,12 @@ class SubtitleTranslationService(
                 }
             }.onFailure {
                 if (it is kotlinx.coroutines.CancellationException) throw it
-                Log.w(TAG, "matchSubtitleLines groq failed: ${it.message}")
+                Log.w(TAG, "$label groq failed: ${it.message}")
             }.getOrNull()
         }
     }
 
-    private suspend fun matchGemini(systemPrompt: String, payload: String, apiKey: String): String? {
+    private suspend fun matchGemini(systemPrompt: String, payload: String, apiKey: String, label: String = "matchSubtitleLines"): String? {
         val body = JSONObject().apply {
             put("system_instruction", JSONObject().apply {
                 put("parts", JSONArray().apply { put(JSONObject().apply { put("text", systemPrompt) }) })
@@ -283,7 +283,7 @@ class SubtitleTranslationService(
                 client.newCall(request).execute().use { response ->
                     val responseBody = response.body?.string()
                     if (!response.isSuccessful || responseBody == null) {
-                        Log.w(TAG, "matchSubtitleLines gemini HTTP ${response.code}")
+                        Log.w(TAG, "$label gemini HTTP ${response.code}")
                         return@use null
                     }
                     JSONObject(responseBody).getJSONArray("candidates").getJSONObject(0)
@@ -292,20 +292,73 @@ class SubtitleTranslationService(
                 }
             }.onFailure {
                 if (it is kotlinx.coroutines.CancellationException) throw it
-                Log.w(TAG, "matchSubtitleLines gemini failed: ${it.message}")
+                Log.w(TAG, "$label gemini failed: ${it.message}")
             }.getOrNull()
         }
     }
 
-    private suspend fun matchClaude(systemPrompt: String, payload: String, apiKey: String): String? =
+    private suspend fun matchClaude(systemPrompt: String, payload: String, apiKey: String, label: String = "matchSubtitleLines"): String? =
         when (val reply = claudeMessagesCall(client, apiKey, systemPrompt, payload)) {
             is ClaudeReply.Text -> reply.text
             is ClaudeReply.Refused -> null
             is ClaudeReply.Failed -> {
-                Log.w(TAG, "matchSubtitleLines claude failed: ${reply.message}")
+                Log.w(TAG, "$label claude failed: ${reply.message}")
                 null
             }
         }
+
+    // ── Free-form requests (AI search) ──────────────────────────────────────────
+
+    /**
+     * One request to the user's model outside subtitles: the active custom endpoint when there is
+     * one, otherwise the built-in model of the saved key. Returns the reply text, or null when no
+     * model is set up or the call failed.
+     */
+    suspend fun complete(systemPrompt: String, userText: String): String? {
+        activeCustom()?.let { return completeCustom(it, systemPrompt, userText) }
+        val apiKey = apiKeyProvider()
+        if (apiKey.isBlank()) return null
+        return when (modelProvider()) {
+            SubtitleAiModel.GROQ_LLAMA_70B -> matchGroq(systemPrompt, userText, apiKey, label = "complete")
+            SubtitleAiModel.GEMINI_FLASH_25 -> matchGemini(systemPrompt, userText, apiKey, label = "complete")
+            SubtitleAiModel.CLAUDE_HAIKU -> matchClaude(systemPrompt, userText, apiKey, label = "complete")
+        }
+    }
+
+    private suspend fun completeCustom(
+        config: CustomAiConfig,
+        system: String,
+        user: String,
+        withThinkingControl: Boolean = true,
+    ): String? = withContext(Dispatchers.IO) {
+        try {
+            val body = CustomAiWire.buildBody(config, system, user, jsonMode = false, withThinkingControl).toString()
+            val request = Request.Builder()
+                .url(config.endpointUrl())
+                .post(body.toRequestBody("application/json".toMediaType()))
+                .apply { CustomAiWire.headers(config).forEach { (key, value) -> addHeader(key, value) } }
+                .build()
+            val (code, text) = customClient.newCall(request).execute().use { response ->
+                response.code to response.body?.string().orEmpty()
+            }
+            if (code !in 200..299) {
+                // Same retry as translation: some servers answer 400 to the "thinking off" field.
+                if (code == 400 && withThinkingControl && config.disableThinking &&
+                    CustomAiWire.thinkingOff(config).isNotEmpty()
+                ) {
+                    return@withContext completeCustom(config, system, user, withThinkingControl = false)
+                }
+                Log.w(TAG, "complete custom HTTP $code")
+                return@withContext null
+            }
+            CustomAiWire.extractText(config.protocol, text)?.let(CustomAiWire::stripThinking)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "complete custom failed (${e.javaClass.simpleName})")
+            null
+        }
+    }
 
     suspend fun translateBatch(lines: List<String>, targetLanguage: String): TranslationResult =
         translateBatchInternal(lines, targetLanguage, depth = 0)
