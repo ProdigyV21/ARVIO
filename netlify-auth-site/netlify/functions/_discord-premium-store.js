@@ -1,4 +1,5 @@
 const { getPool } = require("./_backend");
+const { failureDetails } = require("./_discord-premium");
 
 const CHECK_AFTER = {
   linked: "6 hours",
@@ -84,7 +85,8 @@ async function reconcileDiscordBadges(options) {
     const status = await withLockedLink(pool, accountId, true, async (client, link) => {
       try {
         return await synchronizeLink(client, link, options);
-      } catch {
+      } catch (error) {
+        console.warn("Discord Premium link check failed", failureDetails(error));
         // Leave the existing Discord role alone if eligibility could not be
         // checked. Retry temporary storage, network and Discord errors.
         await scheduleNextCheck(client, accountId, "retry");

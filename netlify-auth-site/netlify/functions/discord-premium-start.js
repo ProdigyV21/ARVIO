@@ -1,6 +1,6 @@
 const { json, normalizeEmail, sha256, resolveIdentity } = require("./_backend");
 const {
-  SITE, discordBadgeConfigured, eligibleForDiscordBadge, createState, badgeCookie, authorizeUrl
+  SITE, discordBadgeConfigured, eligibleForDiscordBadge, createState, badgeCookie, authorizeUrl, failureDetails
 } = require("./_discord-premium");
 
 exports.handler = async (event) => {
@@ -31,8 +31,8 @@ exports.handler = async (event) => {
       ...response,
       headers: { ...response.headers, "Cache-Control": "no-store", "Set-Cookie": badgeCookie(state) }
     };
-  } catch {
-    console.error("Discord Premium badge start failed");
+  } catch (error) {
+    console.error("Discord Premium badge start failed", failureDetails(error));
     return json(503, { error: "discord_badge_unavailable" });
   }
 };

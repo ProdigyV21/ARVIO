@@ -54,12 +54,31 @@ function badgeCookie(state) {
     (state ? TTL_SECONDS : 0);
 }
 
+// Lambda-compatible functions cannot do strong reads. Without this fallback
+// every eligibility check failed there, so nobody could start linking.
+async function readJson(store, key) {
+  try {
+    return await store.get(key, { type: "json", consistency: "strong" });
+  } catch (error) {
+    if (String(error?.message || "").includes("uncachedEdgeURL")) return store.get(key, { type: "json" });
+    throw error;
+  }
+}
+
+function failureDetails(error) {
+  return {
+    code: error?.code || error?.name || null,
+    status: error?.status || null,
+    message: String(error?.message || "").slice(0, 200)
+  };
+}
+
+// event is null in modern functions, which have Blobs configured already.
 async function eligibleForDiscordBadge(event, emailHash, accountId) {
-  connectLambda(event);
-  const lookup = { type: "json", consistency: "strong" };
-  const account = await getStore("arvio-auth").get("accounts/email/" + emailHash + ".json", lookup);
+  if (event) connectLambda(event);
+  const account = await readJson(getStore("arvio-auth"), "accounts/email/" + emailHash + ".json");
   if (!account || String(account.accountId) !== accountId) return "deleted";
-  const revoked = await getStore("account-deletion-jobs").get("revoked/account/" + sha256(accountId) + ".json", lookup);
+  const revoked = await readJson(getStore("account-deletion-jobs"), "revoked/account/" + sha256(accountId) + ".json");
   if (revoked) return "deleted";
 
   const store = entitlementsStore(event);
@@ -67,7 +86,7 @@ async function eligibleForDiscordBadge(event, emailHash, accountId) {
   if (record) {
     const sourceEmail = normalizeEmail(record.linkedFrom);
     const sourceHash = sourceEmail ? sha256(sourceEmail) : emailHash;
-    const billingOwner = await store.get("link-owner/" + sourceHash, lookup);
+    const billingOwner = await readJson(store, "link-owner/" + sourceHash);
     if (!billingOwner || billingOwner.accountHash === emailHash || (!sourceEmail && record.source !== "kofi")) {
       // A linked Ko-fi record is a snapshot. Check the live payment, including cancellations.
       const current = sourceHash !== emailHash && record.source === "kofi"
@@ -144,5 +163,5 @@ async function setDiscordBadge(discordId, desired, request = fetch) {
 
 module.exports = {
   SITE, CALLBACK, discordBadgeConfigured, eligibleForDiscordBadge, createState, readState,
-  badgeCookie, authorizeUrl, discordIdentity, setDiscordBadge
+  badgeCookie, authorizeUrl, discordIdentity, setDiscordBadge, failureDetails
 };

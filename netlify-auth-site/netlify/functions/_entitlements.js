@@ -21,8 +21,9 @@ const { connectLambda, getStore } = require("@netlify/blobs");
 const TRIAL_DAYS = 0;
 const TRIAL_MS = 0;
 
+// Modern functions pass null: Netlify already configured Blobs for them.
 function entitlementsStore(event) {
-  connectLambda(event);
+  if (event) connectLambda(event);
   return getStore("entitlements");
 }
 
