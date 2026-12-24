@@ -1115,6 +1115,11 @@
     <string name="search_voice_no_match">没听清，请再试一次。</string>
     <string name="search_voice_network">语音搜索需要网络连接。</string>
     <string name="search_voice_permission">请允许麦克风权限以使用语音搜索。</string>
+    <string name="search_ai_row_title">AI</string>
+    <string name="search_ai_button">用 AI 搜索</string>
+    <string name="search_ai_for">搜索 \"%1$s\"</string>
+    <string name="search_ai_failed">AI 搜索没有响应。请在设置中检查 AI 密钥，或重试。</string>
+    <string name="search_ai_no_results">AI 未找到与 \"%1$s\" 相关的影片</string>
     <string name="search_filter_panel_hint">勾选后网格会立即更新 · 按返回键关闭面板</string>
     <string name="search_filter_age_movies_only">仅限电影 — TMDB 不支持按年龄分级筛选剧集</string>
     <string name="search_filter_language_hint">影片的原始语言，而不是应用的语言</string>

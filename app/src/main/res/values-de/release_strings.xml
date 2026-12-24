@@ -205,6 +205,11 @@
     <string name="search_voice_no_match">Nicht verstanden. Versuche es erneut.</string>
     <string name="search_voice_network">Die Sprachsuche benötigt eine Internetverbindung.</string>
     <string name="search_voice_permission">Erlaube das Mikrofon, um per Sprache zu suchen.</string>
+    <string name="search_ai_row_title">KI</string>
+    <string name="search_ai_button">Mit KI suchen</string>
+    <string name="search_ai_for">nach \"%1$s\"</string>
+    <string name="search_ai_failed">Die KI-Suche hat nicht geantwortet. Prüfe den KI-Schlüssel in den Einstellungen oder versuche es erneut.</string>
+    <string name="search_ai_no_results">Die KI hat keine Titel für \"%1$s\" gefunden</string>
     <string name="syncing_progress">Fortschritt wird synchronisiert…</string>
     <string name="details_progress_refresh_failed">Wiedergabefortschritt konnte nicht aktualisiert werden. Der gespeicherte Fortschritt wird angezeigt.</string>
     <string name="settings_community_addons_clear_filters">Suche &amp; Filter zurücksetzen</string>
