@@ -259,7 +259,7 @@
     <string name="subtitle_vertical_position">Verticale positie</string>
     <string name="ai_subtitles_section">AI-ondertitels</string>
     <string name="ai_subtitle_translation_title">AI-ondertitelvertaling</string>
-    <string name="ai_subtitle_translation_desc">Vertaal ondertitels in realtime met Groq of Gemini</string>
+    <string name="ai_subtitle_translation_desc">Vertaal ondertitels in realtime</string>
     <string name="ai_model_title">AI-model</string>
     <string name="ai_model_desc">Selecteer vertaalprovider en model</string>
     <string name="ai_auto_select_title">AI-vertaling automatisch selecteren</string>

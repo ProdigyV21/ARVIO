@@ -510,7 +510,7 @@
     <string name="subtitle_vertical_position">Położenie w pionie</string>
     <string name="ai_subtitles_section">Napisy AI</string>
     <string name="ai_subtitle_translation_title">Tłumaczenie napisów AI</string>
-    <string name="ai_subtitle_translation_desc">Tłumacz napisy na żywo przez Groq lub Gemini</string>
+    <string name="ai_subtitle_translation_desc">Tłumacz napisy na żywo</string>
     <string name="ai_model_title">Model AI</string>
     <string name="ai_model_desc">Wybierz dostawcę tłumaczenia i model</string>
     <string name="ai_auto_select_title">Automatyczne tłumaczenie AI</string>

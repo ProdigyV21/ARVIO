@@ -510,7 +510,7 @@
     <string name="subtitle_vertical_position">Posizione verticale</string>
     <string name="ai_subtitles_section">Sottotitoli IA</string>
     <string name="ai_subtitle_translation_title">Traduzione sottotitoli IA</string>
-    <string name="ai_subtitle_translation_desc">Traduci i sottotitoli in tempo reale con Groq o Gemini</string>
+    <string name="ai_subtitle_translation_desc">Traduci i sottotitoli in tempo reale</string>
     <string name="ai_model_title">Modello IA</string>
     <string name="ai_model_desc">Seleziona provider e modello di traduzione</string>
     <string name="ai_auto_select_title">Selezione automatica traduzione IA</string>

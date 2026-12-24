@@ -39,7 +39,7 @@ function world(reply, tmdb = {}) {
   const fetcher = async (input, init) => {
     const url = new URL(typeof input === "string" ? input : input.url ?? input);
     calls.push({ url, body: init?.body ? JSON.parse(init.body) : null, headers: new Headers(init?.headers) });
-    if (url.hostname === "api.anthropic.com") return typeof reply === "function" ? reply() : claude(reply);
+    if (url.hostname === "api.anthropic.com") return typeof reply === "function" ? reply(calls.at(-1)) : claude(reply);
     if (url.hostname === "api.agregarr.org") return Response.json(url.searchParams.getAll("id").flatMap((id) => (id === "tt3" ? [] : [{ imdbId: id, rating: { tt1: 7.1, tt2: 8.6 }[id] ?? 5 }])));
     const path = url.pathname.replace("/3", "");
     const value = tmdb[path] ?? (path.endsWith("/external_ids") ? { imdb_id: `tt${path.split("/")[2]}` } : { results: [] });
@@ -194,6 +194,25 @@ test("failed requests are given back", async () => {
     assert.deepEqual([result.status, result.body.error, result.body.used], [status, error, 3]);
     assert.equal(all.budget.used, cost);
   }
+});
+
+test("a key for the whole organization runs in the default workspace", async () => {
+  const { fetcher, calls } = world(({ url, headers }) => {
+    if (url.pathname === "/v1/organizations/workspaces") {
+      assert.equal(url.searchParams.get("include_default"), "true");
+      assert.equal(headers.get("anthropic-workspace-id"), null);
+      return Response.json({ data: [{ id: "wrkspc_other", name: "Bot" }, { id: "wrkspc_default", name: "Default" }], has_more: false, first_id: null, last_id: null });
+    }
+    if (headers.get("anthropic-workspace-id") === "wrkspc_default") return claude(answer({}));
+    return Response.json({ type: "error", error: { type: "invalid_request_error", message: "This API key is not scoped to a workspace, so this request must include the anthropic-workspace-id header with the ID of the workspace to use." } }, { status: 400 });
+  });
+  const all = counters();
+  assert.equal((await assistant(post(GUIDE), ENV, all, { now: NOW, fetcher })).status, 200);
+  assert.equal(calls.length, 3);
+  // The next question already knows the workspace.
+  assert.equal((await assistant(post(GUIDE), ENV, all, { now: NOW, fetcher })).status, 200);
+  assert.equal(calls.length, 4);
+  assert.equal(all.requests.used, 2);
 });
 
 test("off without keys, and strict about what it reads", async () => {

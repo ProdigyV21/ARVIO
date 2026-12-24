@@ -278,7 +278,7 @@
     <!-- AI Subtitles -->
     <string name="ai_subtitles_section">AI Subtitles</string>
     <string name="ai_subtitle_translation_title">AI Subtitle Translation</string>
-    <string name="ai_subtitle_translation_desc">Translate subtitles in real time using Groq or Gemini</string>
+    <string name="ai_subtitle_translation_desc">Translate subtitles in real time</string>
     <string name="ai_model_title">AI Model</string>
     <string name="ai_model_desc">Select translation provider and model</string>
     <string name="ai_auto_select_title">Auto-Select AI Translation</string>
