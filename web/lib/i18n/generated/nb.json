@@ -1580,5 +1580,18 @@
   "One payment, for as long as ARVIO Web exists. First 200 members only.": "Én betaling, så lenge ARVIO Web finnes. Kun for de første 200 medlemmene.",
   "Get lifetime Premium": "Få livstids-Premium",
   "Lifetime Premium active": "Livstids-Premium er aktivt",
-  "After buying lifetime, cancel your monthly membership on Ko-fi. It does not stop by itself.": "Når du har kjøpt livstids-Premium, må du si opp det månedlige medlemskapet på Ko-fi. Det stopper ikke av seg selv."
+  "After buying lifetime, cancel your monthly membership on Ko-fi. It does not stop by itself.": "Når du har kjøpt livstids-Premium, må du si opp det månedlige medlemskapet på Ko-fi. Det stopper ikke av seg selv.",
+  "Lightning-fast AI live subtitles, about {value0} hours a month": "Lynraske AI-undertekster i sanntid, omtrent {value0} timer i måneden",
+  "Lightning-fast AI live subtitles": "Lynraske AI-undertekster i sanntid",
+  "Films, series and live TV, translated into your language while you watch. More than 45 languages, no API key needed.": "Filmer, serier og direkte-TV, oversatt til ditt språk mens du ser. Over 45 språk, ingen API-nøkkel nødvendig.",
+  "On live TV in the Android and TV app, speech becomes subtitles. That uses your hours faster: up to about {value0} hours of speech a month.": "På direkte-TV i Android- og TV-appen blir tale til undertekster. Det bruker timene dine raskere: opptil omtrent {value0} timer med tale i måneden.",
+  "Works on Android and Android TV, and for films and series in ARVIO Web. Just sign in with your Premium account.": "Fungerer på Android og Android TV, og for filmer og serier i ARVIO Web. Bare logg inn med Premium-kontoen din.",
+  "Films and series need existing text subtitles to translate from. In ARVIO Web these must be English.": "Filmer og serier trenger eksisterende tekstundertekster å oversette fra. I ARVIO Web må de være på engelsk.",
+  "The regional 12-month pass includes half of these hours.": "Det regionale 12-månederspasset inneholder halvparten av disse timene.",
+  "Included with ARVIO Premium": "Inkludert i ARVIO Premium",
+  "No API key needed · For ARVIO Premium accounts": "Ingen API-nøkkel nødvendig · For ARVIO Premium-kontoer",
+  "{value0} of {value1} hours used this month": "{value0} av {value1} timer brukt denne måneden",
+  "When a film has English subtitles but none in your language, ARVIO can translate them as you watch.": "Når en film har engelske undertekster, men ingen på ditt språk, kan ARVIO oversette dem mens du ser på.",
+  "Movies, shows and live TV share one monthly allowance. If you add your own API key, it takes over when the allowance runs out.": "Filmer, serier og direkte-TV deler samme månedskvote. Hvis du legger til din egen API-nøkkel, tar den over når kvoten er brukt opp.",
+  "AI subtitles: this month's ARVIO Premium allowance is used up": "AI-undertekster: månedens ARVIO Premium-kvote er brukt opp"
 }

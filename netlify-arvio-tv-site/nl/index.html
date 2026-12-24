@@ -46,9 +46,10 @@
 
   <title>ARVIO — Gratis mediaspeler voor Android TV en APK</title>
   <link rel="stylesheet" href="/assets/home-v3.css?v=10">
+  <link rel="stylesheet" href="/assets/ai-subtitles.css?v=1">
 <script defer src="/assets/premium-journey.js?v=2"></script>
 <script defer src="/assets/support-nudge.js?v=1"></script>
-<script defer src="/assets/premium-pricing.js?v=2"></script>
+<script defer src="/assets/premium-pricing.js?v=3"></script>
 </head>
 <body>
 <a class="skip" href="#main">Naar de inhoud</a>
@@ -115,10 +116,34 @@
       <p class="door-selfhost">ARVIO Web zelf is ook gratis en open source. Host het gratis op je eigen server: <a href="https://github.com/ProdigyV21/ARVIO/tree/main/web#readme">de code staat op GitHub</a>. Met Premium betaal je voor onze hosting, niet voor de webapp.</p>
       <div class="plans" role="list" aria-label="ARVIO Premium-abonnementen"><div class="plan" role="listitem"><p class="plan-name">Maandelijks</p><p class="plan-price"><strong>$2,99</strong> <span>/ maand</span></p><p class="plan-note">Maandelijks lidmaatschap. Altijd opzegbaar via Ko-fi.</p><a class="button glass plan-button" href="https://web.arvio.tv/?premium_plan=monthly" data-premium-placement="premium-section">Kies maandelijks</a></div><div class="plan plan-best" role="listitem"><p class="plan-badge" data-yearly-badge>Beste deal · bespaar 30%</p><p class="plan-name">Pas voor 12 maanden</p><p class="plan-price"><s data-yearly-was hidden>$25</s> <strong data-yearly-price>$25</strong> <span>eenmalig</span></p><p class="plan-note">Eén betaling, geen automatische verlenging</p><a class="button mint-button plan-button" href="https://web.arvio.tv/?premium_plan=yearly" data-premium-placement="premium-yearly">Neem 12 maanden</a></div><div class="plan plan-lifetime" role="listitem"><p class="plan-name">Levenslang Premium</p><p class="plan-price"><strong>$69</strong> <span>eenmalig</span></p><p class="plan-note">Eén betaling, zolang ARVIO Web bestaat. Alleen voor de eerste 200 leden.</p><a class="button glass plan-button" href="https://web.arvio.tv/?premium_plan=lifetime" data-premium-placement="premium-lifetime">Neem levenslang Premium</a></div></div>
       <p class="plan-saving" data-yearly-saving>Bespaar 30% ten opzichte van 12 maandbetalingen ($35,88).</p>
-      <ul class="door-points web-points"><li>Rondkijken is gratis. Voor afspelen heb je Premium nodig.</li><li>Werkt het niet op je apparaat? <a href="https://discord.gg/UavuEYMfQ4">Stuur ons een bericht</a> binnen 7 dagen en je krijgt je geld volledig terug.</li><li>Volgende stap: maak een gratis ARVIO-account of log in, en betaal daarna op Ko-fi met hetzelfde e-mailadres.</li></ul>
+      <ul class="door-points web-points"><li><a href="#ai-subtitles" data-copy="benefitAi">Bliksemsnelle live AI-ondertitels, ongeveer 30 uur per maand</a></li><li>Rondkijken is gratis. Voor afspelen heb je Premium nodig.</li><li>Werkt het niet op je apparaat? <a href="https://discord.gg/UavuEYMfQ4">Stuur ons een bericht</a> binnen 7 dagen en je krijgt je geld volledig terug.</li><li>Volgende stap: maak een gratis ARVIO-account of log in, en betaal daarna op Ko-fi met hetzelfde e-mailadres.</li></ul>
       <p class="membership-terms">Al lid? <a href="https://ko-fi.com/arvio/tiers" data-premium-placement="manage-membership">Lidmaatschap beheren op Ko-fi</a> · <a href="/nl/premium/" data-premium-placement="hero-details">Bekijk alles wat erbij zit</a></p>
     </article>
   </div>
+    <section class="ai-subs reveal" id="ai-subtitles" aria-labelledby="ai-subtitles-title">
+      <div class="ai-subs-copy">
+        <p class="ai-subs-badge" data-copy="aiBadge">Inbegrepen bij elk Premium-abonnement</p>
+        <h2 id="ai-subtitles-title" data-copy="aiTitle">Bliksemsnelle live AI-ondertitels</h2>
+        <p class="ai-subs-lead" data-copy="aiLead">Films, series en live-tv, vertaald naar jouw taal terwijl je kijkt. Meer dan 45 talen, zonder API-sleutel.</p>
+        <ul class="ai-subs-facts">
+          <li class="ai-subs-hours" data-copy="aiHours">Ongeveer 30 uur films en series per maand</li>
+          <li data-copy="aiLive">Bij live-tv in de Android- en tv-app wordt spraak omgezet in ondertitels. Dat verbruikt je uren sneller: tot ongeveer 5 uur spraak per maand.</li>
+          <li data-copy="aiWhere">Werkt op Android en Android TV, en voor films en series in ARVIO Web. Log gewoon in met je Premium-account.</li>
+        </ul>
+        <p class="ai-subs-note"><span data-copy="aiSource">Films en series hebben bestaande tekstondertitels nodig om te vertalen. In ARVIO Web moeten die Engels zijn.</span> <span data-copy="aiRegional" data-regional-only hidden>De regionale pas voor 12 maanden bevat de helft van deze uren.</span></p>
+      </div>
+      <div class="ai-subs-player" aria-hidden="true">
+        <div class="ai-subs-chips"><span class="ai-subs-chip"><i></i>LIVE</span><span class="ai-subs-chip"><b>AI</b>ARVIO</span></div>
+        <div class="ai-subs-voice"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <ul class="ai-subs-lines">
+          <li lang="nl"><span>Nederlands</span><strong>Goedenavond en welkom bij de show.</strong></li>
+          <li lang="es"><span>Español</span><strong>Buenas noches y bienvenidos al programa.</strong></li>
+          <li lang="de"><span>Deutsch</span><strong>Guten Abend und willkommen zur Show.</strong></li>
+          <li lang="ar" dir="rtl"><span>العربية</span><strong>مساء الخير وأهلاً بكم في البرنامج.</strong></li>
+          <li lang="fr"><span>Français</span><strong>Bonsoir et bienvenue dans l'émission.</strong></li>
+        </ul>
+      </div>
+    </section>
   <p class="fineprint centered">Afbeeldingen van telefoon en tablet gebruiken demobibliotheken en -zenders. Je lidmaatschap steunt de ontwikkeling; de code blijft open source.</p>
 </section>
 <span id="features" aria-hidden="true"></span><section id="experience" class="section wrap">

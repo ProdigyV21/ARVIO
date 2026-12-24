@@ -2,9 +2,10 @@
 import "@/app/premium.css";
 
 import { useState, type ReactNode } from "react";
-import { ArrowRight, Check, Cloud, Download, Layers, LockKeyhole, LogOut, Monitor, Server, ShieldCheck, Tv } from "lucide-react";
+import { ArrowRight, Captions, Check, Cloud, Download, Layers, LockKeyhole, LogOut, Monitor, Server, ShieldCheck, Tv } from "lucide-react";
 import { kofiYearlyUrl } from "@/lib/entitlement";
 import { useTranslation } from "@/lib/i18n";
+import { PREMIUM_AI_LIVE_HOURS } from "@/lib/premiumAi";
 import { REGIONAL_YEARLY_PRICE, STANDARD_YEARLY_PRICE } from "@/lib/premiumPrices";
 import { useRegionalYearly } from "@/lib/regionalPricing";
 import { AndroidAppNote, PremiumPlans } from "./PremiumPlans";
@@ -62,6 +63,10 @@ export function WebFeaturePreview({ checkout, isSignedIn, expired = false, onCon
         </section>
 
         <section className="web-preview-features" aria-label={translateUi("ARVIO Web benefits")}>
+          <article className="is-wide"><Captions size={22} /><h2>{translateUi("Lightning-fast AI live subtitles")}</h2>
+            <p>{translateUi("Films, series and live TV, translated into your language while you watch. More than 45 languages, no API key needed.")} {translateUi("Films and series need existing text subtitles to translate from. In ARVIO Web these must be English.")}</p>
+            <p>{translateUi("On live TV in the Android and TV app, speech becomes subtitles. That uses your hours faster: up to about {value0} hours of speech a month.", { value0: PREMIUM_AI_LIVE_HOURS })}</p>
+          </article>
           <article><Tv size={22} /><h2>{translateUi("Live TV")}</h2><p>{translateUi("Bring your own IPTV service. Browse the programme guide and play supported channels right in ARVIO Web.")}</p></article>
           <article><Server size={22} /><h2>Jellyfin · Plex · Emby</h2><p>{translateUi("Bring your Jellyfin, Plex, Emby or Silo library into the same familiar interface.")}</p></article>
           <article><Layers size={22} /><h2>{translateUi("Addons")}</h2><p>{translateUi("Connect the services and addons you already use.")}</p></article>

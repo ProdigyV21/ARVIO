@@ -10,6 +10,7 @@ import type { PlaybackHandle, PlaybackTracks } from "@/lib/player";
 import type { LiveFailure, LiveReconnects } from "@/lib/liveTvPlayback";
 import { isIptvSource } from "@/lib/iptvConnections";
 import { subtitleLanguageName, SubtitleTranslator } from "@/lib/subtitleAi";
+import { premiumAiOffered } from "@/lib/premiumAi";
 import { trackLanguageName, languageCode } from "@/lib/languages";
 import { trackPremiumAttempt, trackPremiumDaily, trackPremiumMilestone, trackPremiumEvent } from "@/lib/premiumAnalytics";
 import { playbackAttemptDetail } from "@/lib/playbackTelemetry";
@@ -141,7 +142,7 @@ export function VideoPlayer({
   // most every 20 s) instead of silently leaving cues untranslated.
   const [aiError, setAiError] = useState<string | null>(null);
   const aiTargetName = subtitleLanguageName(trackLanguageName(settings.defaultSubtitle) || settings.defaultSubtitle);
-  const aiAvailable = settings.aiSubtitlesEnabled && Boolean(settings.aiApiKey) && Boolean(aiTargetName) && Boolean(languageCode(settings.defaultSubtitle)) && languageCode(settings.defaultSubtitle) !== "en";
+  const aiAvailable = settings.aiSubtitlesEnabled && (Boolean(settings.aiApiKey) || (settings.aiPremium && premiumAiOffered())) && Boolean(aiTargetName) && Boolean(languageCode(settings.defaultSubtitle)) && languageCode(settings.defaultSubtitle) !== "en";
   const translatorRef = useRef<SubtitleTranslator | null>(null);
   const [playbackRate, setPlaybackRateState] = useState(1);
   const setPlaybackRate = useCallback((rate: number) => {

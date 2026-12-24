@@ -1,11 +1,13 @@
 "use client";
 import { ExternalLink, Eye, EyeOff, KeyRound, Plus, Trash2 } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "@/lib/i18n";
 import { CONTENT_LANGUAGE_OPTIONS } from "@/lib/i18n/languageOptions";
 import { languageCode, TRACK_LANGUAGES, trackLanguageName } from "@/lib/languages";
+import { premiumAiHours, premiumAiOffered, premiumAiUsage, type PremiumAiUsage } from "@/lib/premiumAi";
 import { useApp, useAppPick } from "@/lib/store";
 import type { AppSettings, QualityFilterConfig } from "@/lib/types";
+import { uiLocales } from "@/lib/uiLocale";
 import { Group, Row, SecretInput, Segmented, Select, SectionHeader, Slider, Status, Swatches, Toggle, safeArray } from "../ui";
 
 type Set = (patch: Partial<AppSettings>) => void;
@@ -306,6 +308,25 @@ async function testKey(provider: "groq" | "gemini", key: string): Promise<"ok" |
   }
 }
 
+/** "12 of 30 hours used this month", with the small print of the allowance. */
+function PremiumAiAllowance() {
+  const translateUi = useTranslation();
+  const [usage, setUsage] = useState<PremiumAiUsage | null>(null);
+  useEffect(() => {
+    let active = true;
+    void premiumAiUsage().then((next) => { if (active) setUsage(next); });
+    return () => { active = false; };
+  }, []);
+  const hours = usage && premiumAiHours(usage);
+  return <>
+    {hours && <div className="st-allowance">
+      <p>{translateUi("{value0} of {value1} hours used this month", { value0: hours.used.toLocaleString(uiLocales()), value1: hours.total })}</p>
+      <progress value={Math.min(usage.used, usage.limit)} max={usage.limit} aria-label={translateUi("AI subtitles")} />
+    </div>}
+    <p className="st-note">{translateUi("Movies, shows and live TV share one monthly allowance. If you add your own API key, it takes over when the allowance runs out.")}</p>
+  </>;
+}
+
 export function AiSubtitlesSection({ openSection }: { openSection: (id: string) => void }) {
   const translateUi = useTranslation();
   const [settings, set] = useSettings();
@@ -316,12 +337,16 @@ export function AiSubtitlesSection({ openSection }: { openSection: (id: string) 
   const target = trackLanguageName(settings.defaultSubtitle);
   const targetCode = languageCode(settings.defaultSubtitle);
   const info = PROVIDERS[provider];
+  const offered = premiumAiOffered();
+  const premium = offered && settings.aiPremium;
   return (
     <>
-      <SectionHeader title="AI subtitles" description="When a film has English subtitles but none in your language, ARVIO can translate them as you watch. It uses your own free API key, so there's nothing to pay." />
+      <SectionHeader title="AI subtitles" description={offered ? "When a film has English subtitles but none in your language, ARVIO can translate them as you watch." : "When a film has English subtitles but none in your language, ARVIO can translate them as you watch. It uses your own free API key, so there's nothing to pay."} />
       <Group>
-        <Row id="ai-enabled" label="AI subtitle translation" hint="Translate subtitles in real time using Groq or Gemini." scope="all">
-          <Toggle label="AI subtitle translation" value={settings.aiSubtitlesEnabled} onChange={(v) => set({ aiSubtitlesEnabled: v, ...(settings.aiSubtitleModel === "off" ? { aiSubtitleModel: "groq" } : {}) })} />
+        <Row id="ai-enabled" label="AI subtitle translation" hint={premium ? "Included with ARVIO Premium" : "Translate subtitles in real time using Groq or Gemini."} scope="all">
+          <Toggle label="AI subtitle translation" value={settings.aiSubtitlesEnabled} onChange={(v) => set({ aiSubtitlesEnabled: v, ...(settings.aiSubtitleModel === "off" ? { aiSubtitleModel: "groq" } : {}),
+            // Without a key of their own, members start on what Premium includes.
+            ...(v && offered && !settings.aiApiKey ? { aiPremium: true } : {}) })} />
         </Row>
         <Row id="ai-target" label="Translate into" scope="all"
           hint={!targetCode ? "Choose a subtitle language first." : targetCode === "en" ? "Your subtitle language is English, so there's nothing to translate. Pick another language to use this." : "Your subtitle language. Change it in Languages."}>
@@ -330,16 +355,21 @@ export function AiSubtitlesSection({ openSection }: { openSection: (id: string) 
         </Row>
       </Group>
 
-      <Group title="Provider and key" description="Both providers have a free tier. Create a key, paste it here, and it's used on ARVIO Web and your Android and TV app.">
+      <Group title={premium ? "AI provider" : "Provider and key"} description={premium ? undefined : "Both providers have a free tier. Create a key, paste it here, and it's used on ARVIO Web and your Android and TV app."}>
         <div className="st-choice" role="radiogroup" aria-label={translateUi("AI provider")}>
+          {offered && <button type="button" role="radio" aria-checked={premium} className={premium ? "is-active" : ""} onClick={() => set({ aiPremium: true })}>
+            <strong>{translateUi("Included with ARVIO Premium")}{premium && <Status tone="ok">{translateUi("Selected")}</Status>}</strong>
+            <span>{translateUi("No API key needed · For ARVIO Premium accounts")}</span>
+          </button>}
           {(Object.keys(PROVIDERS) as Array<keyof typeof PROVIDERS>).map((id) => (
-            <button key={id} type="button" role="radio" aria-checked={provider === id} className={provider === id ? "is-active" : ""}
-              onClick={() => { set({ aiSubtitleModel: id }); checkRun.current++; setCheck(null); }}>
-              <strong>{PROVIDERS[id].name}{provider === id && <Status tone="ok">{translateUi("Selected")}</Status>}</strong>
+            <button key={id} type="button" role="radio" aria-checked={!premium && provider === id} className={!premium && provider === id ? "is-active" : ""}
+              onClick={() => { set({ aiSubtitleModel: id, aiPremium: false }); checkRun.current++; setCheck(null); }}>
+              <strong>{PROVIDERS[id].name}{!premium && provider === id && <Status tone="ok">{translateUi("Selected")}</Status>}</strong>
               <span>{translateUi(PROVIDERS[id].note)}</span>
             </button>
           ))}
         </div>
+        {premium && <PremiumAiAllowance />}
         <Row id="ai-key" label={`${info.name} API key`} stack scope="all"
           hint={<>{translateUi("Free from")} <a className="st-link" href={info.keyUrl} target="_blank" rel="noreferrer">{info.keyUrl.replace("https://", "")} <ExternalLink size={12} /></a>. {translateUi("The key is stored in your ARVIO account so your TV can use it too.")}</>}>
           <SecretInput label={`${info.name} API key`} value={settings.aiApiKey} placeholder="Paste your key" onChange={(v) => { set({ aiApiKey: v }); checkRun.current++; setCheck(null); }} />

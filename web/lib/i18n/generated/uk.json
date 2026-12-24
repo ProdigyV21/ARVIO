@@ -1579,5 +1579,18 @@
   "Get lifetime Premium": "Отримати Premium назавжди",
   "Lifetime Premium active": "Premium назавжди активний",
   "After buying lifetime, cancel your monthly membership on Ko-fi. It does not stop by itself.": "Після купівлі Premium назавжди скасуйте щомісячну підписку на Ko-fi. Сама вона не зупиниться.",
-  "12-month pass": "Пропуск на 12 місяців"
+  "12-month pass": "Пропуск на 12 місяців",
+  "Lightning-fast AI live subtitles, about {value0} hours a month": "Блискавичні ШІ-субтитри наживо, близько {value0} годин на місяць",
+  "Lightning-fast AI live subtitles": "Блискавичні ШІ-субтитри наживо",
+  "Films, series and live TV, translated into your language while you watch. More than 45 languages, no API key needed.": "Фільми, серіали та прямий ефір з перекладом вашою мовою під час перегляду. Понад 45 мов, ключ API не потрібен.",
+  "On live TV in the Android and TV app, speech becomes subtitles. That uses your hours faster: up to about {value0} hours of speech a month.": "У прямому ефірі в застосунку для Android і ТБ мовлення перетворюється на субтитри. Години при цьому витрачаються швидше: приблизно до {value0} годин мовлення на місяць.",
+  "Works on Android and Android TV, and for films and series in ARVIO Web. Just sign in with your Premium account.": "Працює на Android і Android TV, а для фільмів і серіалів також в ARVIO Web. Просто увійдіть у свій акаунт Premium.",
+  "Films and series need existing text subtitles to translate from. In ARVIO Web these must be English.": "Для перекладу фільми та серіали повинні мати готові текстові субтитри. В ARVIO Web вони мають бути англійською.",
+  "The regional 12-month pass includes half of these hours.": "Регіональний доступ на 12 місяців містить половину цих годин.",
+  "Included with ARVIO Premium": "Входить до ARVIO Premium",
+  "No API key needed · For ARVIO Premium accounts": "Ключ API не потрібен · Для облікових записів ARVIO Premium",
+  "{value0} of {value1} hours used this month": "Використано годин цього місяця: {value0} з {value1}",
+  "When a film has English subtitles but none in your language, ARVIO can translate them as you watch.": "Якщо фільм має англійські субтитри, але не має вашою мовою, ARVIO може перекладати їх під час перегляду.",
+  "Movies, shows and live TV share one monthly allowance. If you add your own API key, it takes over when the allowance runs out.": "Фільми, серіали та пряма трансляція ТБ мають спільний місячний ліміт. Якщо додати власний ключ API, він працюватиме після вичерпання ліміту.",
+  "AI subtitles: this month's ARVIO Premium allowance is used up": "Субтитри ШІ: ліміт ARVIO Premium на цей місяць вичерпано"
 }

@@ -46,9 +46,10 @@
 
   <title>ARVIO — 免费的 Android TV 媒体播放器和 APK</title>
   <link rel="stylesheet" href="/assets/home-v3.css?v=10">
+  <link rel="stylesheet" href="/assets/ai-subtitles.css?v=1">
 <script defer src="/assets/premium-journey.js?v=2"></script>
 <script defer src="/assets/support-nudge.js?v=1"></script>
-<script defer src="/assets/premium-pricing.js?v=2"></script>
+<script defer src="/assets/premium-pricing.js?v=3"></script>
 </head>
 <body>
 <a class="skip" href="#main">跳到正文</a>
@@ -115,10 +116,34 @@
       <p class="door-selfhost">ARVIO Web 本身也免费且开源。你可以免费部署在自己的服务器上： <a href="https://github.com/ProdigyV21/ARVIO/tree/main/web#readme">代码在 GitHub 上</a>。Premium 付的是我们的托管费用，而不是网页版本身。</p>
       <div class="plans" role="list" aria-label="ARVIO Premium 方案"><div class="plan" role="listitem"><p class="plan-name">按月</p><p class="plan-price"><strong>$2.99</strong> <span>/ 月</span></p><p class="plan-note">按月会员，可随时通过 Ko-fi 取消。</p><a class="button glass plan-button" href="https://web.arvio.tv/?premium_plan=monthly" data-premium-placement="premium-section">选择按月</a></div><div class="plan plan-best" role="listitem"><p class="plan-badge" data-yearly-badge>最划算 · 节省 30%</p><p class="plan-name">12 个月通行证</p><p class="plan-price"><s data-yearly-was hidden>$25</s> <strong data-yearly-price>$25</strong> <span>一次性</span></p><p class="plan-note">一次付款，不自动续费</p><a class="button mint-button plan-button" href="https://web.arvio.tv/?premium_plan=yearly" data-premium-placement="premium-yearly">获取 12 个月</a></div><div class="plan plan-lifetime" role="listitem"><p class="plan-name">终身 Premium</p><p class="plan-price"><strong>$69</strong> <span>一次性</span></p><p class="plan-note">一次付款，只要 ARVIO Web 存在就能一直使用。仅限前 200 名会员。</p><a class="button glass plan-button" href="https://web.arvio.tv/?premium_plan=lifetime" data-premium-placement="premium-lifetime">获取终身 Premium</a></div></div>
       <p class="plan-saving" data-yearly-saving>与按月支付 12 次（$35.88）相比节省 30%。</p>
-      <ul class="door-points web-points"><li>免费随便看看，播放需要 Premium。</li><li>在你的设备上无法使用？ <a href="https://discord.gg/UavuEYMfQ4">联系我们</a> 7 天内可全额退款。</li><li>下一步：创建免费的 ARVIO 账号或登录，然后用同一邮箱在 Ko-fi 上付款。</li></ul>
+      <ul class="door-points web-points"><li><a href="#ai-subtitles" data-copy="benefitAi">极速 AI 实时字幕，每月约 30 小时</a></li><li>免费随便看看，播放需要 Premium。</li><li>在你的设备上无法使用？ <a href="https://discord.gg/UavuEYMfQ4">联系我们</a> 7 天内可全额退款。</li><li>下一步：创建免费的 ARVIO 账号或登录，然后用同一邮箱在 Ko-fi 上付款。</li></ul>
       <p class="membership-terms">已经是会员？ <a href="https://ko-fi.com/arvio/tiers" data-premium-placement="manage-membership">在 Ko-fi 上管理会员</a> · <a href="/zh/premium/" data-premium-placement="hero-details">查看包含的全部内容</a></p>
     </article>
   </div>
+    <section class="ai-subs reveal" id="ai-subtitles" aria-labelledby="ai-subtitles-title">
+      <div class="ai-subs-copy">
+        <p class="ai-subs-badge" data-copy="aiBadge">所有 Premium 方案均包含</p>
+        <h2 id="ai-subtitles-title" data-copy="aiTitle">极速 AI 实时字幕</h2>
+        <p class="ai-subs-lead" data-copy="aiLead">电影、剧集和电视直播，边看边翻译成你的语言。支持 45 种以上语言，无需 API 密钥。</p>
+        <ul class="ai-subs-facts">
+          <li class="ai-subs-hours" data-copy="aiHours">每月约 30 小时的电影和剧集</li>
+          <li data-copy="aiLive">在 Android 和电视应用中观看直播时，语音会转成字幕。这样会更快消耗时长：每月最多约 5 小时语音。</li>
+          <li data-copy="aiWhere">适用于 Android 和 Android TV，电影和剧集也可在 ARVIO Web 中使用。只需登录你的 Premium 账户。</li>
+        </ul>
+        <p class="ai-subs-note"><span data-copy="aiSource">电影和剧集需要已有的文本字幕才能翻译。在 ARVIO Web 中必须是英文字幕。</span> <span data-copy="aiRegional" data-regional-only hidden>地区价 12 个月通行证包含上述时长的一半。</span></p>
+      </div>
+      <div class="ai-subs-player" aria-hidden="true">
+        <div class="ai-subs-chips"><span class="ai-subs-chip"><i></i>LIVE</span><span class="ai-subs-chip"><b>AI</b>ARVIO</span></div>
+        <div class="ai-subs-voice"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <ul class="ai-subs-lines">
+          <li lang="nl"><span>Nederlands</span><strong>Goedenavond en welkom bij de show.</strong></li>
+          <li lang="es"><span>Español</span><strong>Buenas noches y bienvenidos al programa.</strong></li>
+          <li lang="de"><span>Deutsch</span><strong>Guten Abend und willkommen zur Show.</strong></li>
+          <li lang="ar" dir="rtl"><span>العربية</span><strong>مساء الخير وأهلاً بكم في البرنامج.</strong></li>
+          <li lang="fr"><span>Français</span><strong>Bonsoir et bienvenue dans l'émission.</strong></li>
+        </ul>
+      </div>
+    </section>
   <p class="fineprint centered">手机和平板截图使用演示媒体库和频道。你的会员支持开发；代码始终开源。</p>
 </section>
 <span id="features" aria-hidden="true"></span><section id="experience" class="section wrap">

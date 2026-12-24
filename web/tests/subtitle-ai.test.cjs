@@ -59,3 +59,76 @@ test('transient Gemini errors retry before failing, and content blocks stay quie
   assert.equal(await blocked.instance.translate('Line'), 'Line');
   assert.equal(blocked.errors.length, 0, 'a content-policy block is not actionable (same as Android)');
 });
+
+function premiumTranslator(responses, { key = '', ticket = 'ticket-1' } = {}) {
+  const requests = [];
+  const queue = [...responses];
+  const fetch = async (url, init) => {
+    const body = JSON.parse(init.body);
+    requests.push({ url, init, body });
+    const next = queue.shift() ?? { status: 500, body: {} };
+    return { ok: next.status >= 200 && next.status < 300, status: next.status, json: async () => typeof next.body === 'function' ? next.body(body) : next.body };
+  };
+  const mocks = { './streamTicket': { currentStreamTicket: () => ticket }, './config': { config: { resolverUrl: 'https://resolve.test/', paywallEnabled: true } } };
+  const module = load('lib/subtitleAi.ts', mocks, { fetch, Math, JSON });
+  const instance = new module.SubtitleTranslator(key, 'gemini', 'Dutch', true);
+  const errors = [];
+  instance.onError = (error) => errors.push(error);
+  return { instance, requests, errors };
+}
+const premiumOk = { status: 200, body: ({ lines }) => ({ text: JSON.stringify(lines.map((line, i) => `${i}: nl ${line}`)), used: lines.length, limit: 25000 }) };
+
+test('Premium translates through the ARVIO server with the member ticket and no API key', async () => {
+  const h = premiumTranslator([premiumOk]);
+  assert.deepEqual(await Promise.all([h.instance.translate('Hello'), h.instance.translate('Bye')]), ['nl Hello', 'nl Bye']);
+  assert.equal(h.requests.length, 1);
+  assert.equal(h.requests[0].url, 'https://resolve.test/ai/subtitles');
+  assert.equal(h.requests[0].init.headers.authorization, 'Bearer ticket-1');
+  assert.deepEqual(plain(h.requests[0].body), { language: 'Dutch', lines: ['Hello', 'Bye'] });
+  assert.equal(h.errors.length, 0);
+});
+
+test('Premium starts with a small batch and then bundles up to 40 lines', async () => {
+  const h = premiumTranslator(Array(4).fill(premiumOk));
+  await Promise.all(Array.from({ length: 70 }, (_, i) => h.instance.translate(`Line ${i}`)));
+  assert.deepEqual(h.requests.map((r) => r.body.lines.length), [12, 40, 18]);
+});
+
+test('a used-up Premium month stops asking, and says so once', async () => {
+  const h = premiumTranslator([{ status: 429, body: { error: 'monthly_limit' } }]);
+  assert.equal(await h.instance.translate('Hello'), 'Hello');
+  assert.equal(await h.instance.translate('Again'), 'Again');
+  assert.equal(h.requests.length, 1);
+  assert.equal(h.errors.length, 1);
+  assert.equal(h.errors[0].message, "AI subtitles: this month's ARVIO Premium allowance is used up");
+});
+
+test('an own key takes over when the Premium month is used up', async () => {
+  const h = premiumTranslator([{ status: 429, body: {} }, geminiOk(['Hallo']), geminiOk(['Dag'])], { key: 'own-key' });
+  assert.equal(await h.instance.translate('Hello'), 'Hallo');
+  assert.equal(await h.instance.translate('Bye'), 'Dag');
+  assert.deepEqual(h.requests.map((r) => new URL(r.url).host), ['resolve.test', 'generativelanguage.googleapis.com', 'generativelanguage.googleapis.com']);
+  assert.equal(h.errors.length, 0);
+});
+
+test('one line the content filter stops does not cost the others their translation', async () => {
+  const filter = { status: 200, body: ({ lines }) => lines.includes('bad') ? { text: '', blockReason: 'PROHIBITED_CONTENT' } : premiumOk.body({ lines }) };
+  const h = premiumTranslator(Array(9).fill(filter));
+  assert.deepEqual(await Promise.all(['a', 'b', 'bad', 'c'].map((line) => h.instance.translate(line))), ['nl a', 'nl b', 'bad', 'nl c']);
+  assert.equal(h.errors.length, 0);
+});
+
+test('without a Premium ticket nothing is sent', async () => {
+  const h = premiumTranslator([], { ticket: null });
+  assert.equal(await h.instance.translate('Hello'), 'Hello');
+  assert.equal(h.requests.length, 0);
+  assert.equal(h.errors.length, 1);
+});
+
+test('the allowance is shown in hours, and a regional pass has half', () => {
+  const { premiumAiHours } = load('lib/premiumAi.ts', { './streamTicket': {}, './config': { config: {} } });
+  assert.deepEqual(plain(premiumAiHours({ used: 0, limit: 25000 })), { used: 0, total: 30 });
+  assert.deepEqual(plain(premiumAiHours({ used: 2000, limit: 25000 })), { used: 2.4, total: 30 });
+  assert.deepEqual(plain(premiumAiHours({ used: 10000, limit: 25000 })), { used: 12, total: 30 });
+  assert.deepEqual(plain(premiumAiHours({ used: 12500, limit: 12500 })), { used: 15, total: 15 });
+});

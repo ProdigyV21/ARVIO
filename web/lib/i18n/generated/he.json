@@ -1542,5 +1542,14 @@
   "One payment, for as long as ARVIO Web exists. First 200 members only.": "תשלום אחד, כל עוד ARVIO Web קיים. ל-200 החברים הראשונים בלבד.",
   "Get lifetime Premium": "קבלת Premium לכל החיים",
   "Lifetime Premium active": "Premium לכל החיים פעיל",
-  "After buying lifetime, cancel your monthly membership on Ko-fi. It does not stop by itself.": "אחרי רכישת Premium לכל החיים, יש לבטל את המינוי החודשי ב-Ko-fi. הוא לא נעצר מעצמו."
+  "After buying lifetime, cancel your monthly membership on Ko-fi. It does not stop by itself.": "אחרי רכישת Premium לכל החיים, יש לבטל את המינוי החודשי ב-Ko-fi. הוא לא נעצר מעצמו.",
+  "Lightning-fast AI live subtitles, about {value0} hours a month": "כתוביות AI חיות במהירות הבזק, כ-{value0} שעות בחודש",
+  "Lightning-fast AI live subtitles": "כתוביות AI חיות במהירות הבזק",
+  "Films, series and live TV, translated into your language while you watch. More than 45 languages, no API key needed.": "סרטים, סדרות וטלוויזיה חיה, מתורגמים לשפה שלך בזמן הצפייה. יותר מ-45 שפות, ללא צורך במפתח API.",
+  "On live TV in the Android and TV app, speech becomes subtitles. That uses your hours faster: up to about {value0} hours of speech a month.": "בטלוויזיה חיה באפליקציה ל-Android ולטלוויזיה, הדיבור הופך לכתוביות. זה מנצל את השעות מהר יותר: עד כ-{value0} שעות דיבור בחודש.",
+  "Works on Android and Android TV, and for films and series in ARVIO Web. Just sign in with your Premium account.": "עובד ב-Android וב-Android TV, ובסרטים וסדרות גם ב-ARVIO Web. פשוט מתחברים עם חשבון ה-Premium.",
+  "Films and series need existing text subtitles to translate from. In ARVIO Web these must be English.": "לסרטים ולסדרות נדרשות כתוביות טקסט קיימות שמהן מתרגמים. ב-ARVIO Web הן חייבות להיות באנגלית.",
+  "The regional 12-month pass includes half of these hours.": "הכרטיס האזורי ל-12 חודשים כולל מחצית מהשעות האלה.",
+  "{value0} of {value1} hours used this month": "נוצלו {value0} מתוך {value1} שעות החודש",
+  "When a film has English subtitles but none in your language, ARVIO can translate them as you watch.": "כשלסרט יש כתוביות באנגלית אבל לא בשפה שלך, ARVIO יכול לתרגם אותן בזמן הצפייה."
 }

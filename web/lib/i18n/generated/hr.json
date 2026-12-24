@@ -1607,5 +1607,18 @@
   "Get lifetime Premium": "Nabavi doživotni Premium",
   "Lifetime Premium active": "Doživotni Premium je aktivan",
   "After buying lifetime, cancel your monthly membership on Ko-fi. It does not stop by itself.": "Nakon kupnje doživotnog Premiuma otkaži mjesečno članstvo na Ko-fiju. Ne prestaje samo od sebe.",
-  "12-month pass": "Propusnica za 12 mjeseci"
+  "12-month pass": "Propusnica za 12 mjeseci",
+  "Lightning-fast AI live subtitles, about {value0} hours a month": "Munjeviti AI titlovi uživo, oko {value0} sati mjesečno",
+  "Lightning-fast AI live subtitles": "Munjeviti AI titlovi uživo",
+  "Films, series and live TV, translated into your language while you watch. More than 45 languages, no API key needed.": "Filmovi, serije i TV uživo, prevedeni na vaš jezik dok gledate. Više od 45 jezika, bez API ključa.",
+  "On live TV in the Android and TV app, speech becomes subtitles. That uses your hours faster: up to about {value0} hours of speech a month.": "Kod TV-a uživo u aplikaciji za Android i TV govor postaje titl. Tako se sati troše brže: do oko {value0} sati govora mjesečno.",
+  "Works on Android and Android TV, and for films and series in ARVIO Web. Just sign in with your Premium account.": "Radi na Androidu i Android TV-u, a za filmove i serije i u ARVIO Webu. Samo se prijavite svojim Premium računom.",
+  "Films and series need existing text subtitles to translate from. In ARVIO Web these must be English.": "Filmovi i serije trebaju postojeće tekstualne titlove za prijevod. U ARVIO Webu moraju biti na engleskom.",
+  "The regional 12-month pass includes half of these hours.": "Regionalna propusnica za 12 mjeseci uključuje polovicu tih sati.",
+  "Included with ARVIO Premium": "Uključeno u ARVIO Premium",
+  "No API key needed · For ARVIO Premium accounts": "Nije potreban API ključ · Za ARVIO Premium račune",
+  "{value0} of {value1} hours used this month": "Iskorišteno sati ovaj mjesec: {value0} od {value1}",
+  "When a film has English subtitles but none in your language, ARVIO can translate them as you watch.": "Kad film ima engleske titlove, ali ne i na vašem jeziku, ARVIO ih može prevoditi dok gledate.",
+  "Movies, shows and live TV share one monthly allowance. If you add your own API key, it takes over when the allowance runs out.": "Filmovi, serije i TV uživo dijele istu mjesečnu kvotu. Ako dodate vlastiti API ključ, on se koristi kad se kvota potroši.",
+  "AI subtitles: this month's ARVIO Premium allowance is used up": "AI titlovi: ARVIO Premium kvota za ovaj mjesec je potrošena"
 }

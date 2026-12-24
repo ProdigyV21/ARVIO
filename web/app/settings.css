@@ -455,6 +455,9 @@ html.is-tv .st-shell .st-nav-item:focus { box-shadow: 0 0 0 3px var(--st-accent)
 .st-status-busy { color: var(--st-muted); background: rgba(255, 255, 255, 0.06); }
 .st-empty { margin: 0; padding: 14px 20px; color: var(--st-muted); font-size: 13.5px; line-height: 1.5; }
 .st-note { margin: 0; padding: 12px 20px; color: var(--st-muted); font-size: 13px; line-height: 1.5; }
+.st-allowance { padding: 14px 20px 0; font-size: 14px; }
+.st-allowance p { margin: 0 0 8px; }
+.st-allowance progress { display: block; width: 100%; height: 6px; accent-color: var(--accent); }
 .st-note + .st-row { border-top: 1px solid var(--st-line); }
 .st-error { margin: 0 20px 12px; padding: 10px 12px; border-radius: 10px; background: rgba(255, 107, 107, 0.08); border: 1px solid rgba(255, 107, 107, 0.25); color: #ffb3b3; font-size: 13px; }
 .st-form { display: flex; flex-wrap: wrap; gap: 10px; padding: 4px 20px 16px; }
@@ -504,7 +507,7 @@ html.is-tv .st-shell .st-nav-item:focus { box-shadow: 0 0 0 3px var(--st-accent)
 /* AI provider choice */
 .st-choice { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; padding: 8px 20px 16px; }
 .st-choice button { text-align: start; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--st-line-strong); background: var(--st-card-2); color: var(--st-text); font: inherit; cursor: pointer; display: flex; flex-direction: column; gap: 4px; }
-.st-choice button strong { font-size: 14.5px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.st-choice button strong { font-size: 14.5px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 .st-choice button span { color: var(--st-muted); font-size: 12.5px; line-height: 1.45; }
 .st-choice button.is-active { border-color: var(--st-accent); box-shadow: inset 0 0 0 1px var(--st-accent); }
 

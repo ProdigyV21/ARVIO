@@ -500,7 +500,7 @@
      ],
      [
       "Valinnainen tekoälykäännös",
-      "Käytä omaa yhteensopivaa tiliäsi tekstin kääntämiseen; ARVIO ei sisällä tekoälytilausta."
+      "ARVIO Premium sisältää noin 30 tuntia tekoälytekstityksiä kuukaudessa. Ilmaisessa sovelluksessa voit käyttää sen sijaan omaa yhteensopivaa tiliäsi."
      ],
      [
       "TV:lle sopivat ohjaimet",
@@ -523,13 +523,13 @@
      ],
      [
       "Käytä tekoälyä tarvittaessa",
-      "Määritä oma yhteensopiva tunnuksesi ja käännä vain silloin, kun siitä on hyötyä."
+      "Valitse ARVIO Premium tai määritä oma yhteensopiva tunnuksesi ja käännä vain silloin, kun siitä on hyötyä."
      ]
     ],
     "faq": [
      [
       "Sisältääkö ARVIO maksullisen tekoälypalvelun?",
-      "Ei. Tekoälytyökalut ovat valinnaisia ja vaativat oman yhteensopivan tilisi."
+      "Kyllä, ARVIO Premiumissa: noin 30 tuntia tekoälytekstityksiä elokuviin ja sarjoihin kuukaudessa ilman API-avainta. Ilmaisessa sovelluksessa tekoälytyökalut ovat valinnaisia ja vaativat oman yhteensopivan tilisi."
      ],
      [
       "Tarjoavatko kaikki lähteet tekstityksiä?",

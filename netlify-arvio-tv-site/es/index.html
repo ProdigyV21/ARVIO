@@ -46,9 +46,10 @@
 
   <title>ARVIO — Reproductor gratis para Android TV y APK</title>
   <link rel="stylesheet" href="/assets/home-v3.css?v=10">
+  <link rel="stylesheet" href="/assets/ai-subtitles.css?v=1">
 <script defer src="/assets/premium-journey.js?v=2"></script>
 <script defer src="/assets/support-nudge.js?v=1"></script>
-<script defer src="/assets/premium-pricing.js?v=2"></script>
+<script defer src="/assets/premium-pricing.js?v=3"></script>
 </head>
 <body>
 <a class="skip" href="#main">Saltar al contenido</a>
@@ -115,10 +116,34 @@
       <p class="door-selfhost">ARVIO Web también es gratuito y de código abierto. Alójalo en tu propio servidor sin coste: <a href="https://github.com/ProdigyV21/ARVIO/tree/main/web#readme">el código está en GitHub</a>. Con Premium pagas por nuestro alojamiento, no por la app web.</p>
       <div class="plans" role="list" aria-label="Planes de ARVIO Premium"><div class="plan" role="listitem"><p class="plan-name">Mensual</p><p class="plan-price"><strong>2,99 $</strong> <span>/ mes</span></p><p class="plan-note">Suscripción mensual. Cancela cuando quieras a través de Ko-fi.</p><a class="button glass plan-button" href="https://web.arvio.tv/?premium_plan=monthly" data-premium-placement="premium-section">Elegir plan mensual</a></div><div class="plan plan-best" role="listitem"><p class="plan-badge" data-yearly-badge>Mejor precio · ahorra un 30 %</p><p class="plan-name">Pase de 12 meses</p><p class="plan-price"><s data-yearly-was hidden>25 $</s> <strong data-yearly-price>25 $</strong> <span>pago único</span></p><p class="plan-note">Un solo pago, sin renovación automática</p><a class="button mint-button plan-button" href="https://web.arvio.tv/?premium_plan=yearly" data-premium-placement="premium-yearly">Obtener 12 meses</a></div><div class="plan plan-lifetime" role="listitem"><p class="plan-name">Premium de por vida</p><p class="plan-price"><strong>$69</strong> <span>pago único</span></p><p class="plan-note">Un solo pago, mientras exista ARVIO Web. Solo para los primeros 200 miembros.</p><a class="button glass plan-button" href="https://web.arvio.tv/?premium_plan=lifetime" data-premium-placement="premium-lifetime">Consigue Premium de por vida</a></div></div>
       <p class="plan-saving" data-yearly-saving>Ahorra un 30 % frente a 12 pagos mensuales (35,88 $).</p>
-      <ul class="door-points web-points"><li>Explora gratis. Se necesita Premium para reproducir.</li><li>¿No funciona en tu dispositivo? <a href="https://discord.gg/UavuEYMfQ4">Escríbenos</a> en un plazo de 7 días y te devolvemos el importe íntegro.</li><li>Siguiente paso: crea una cuenta gratuita de ARVIO o inicia sesión, y paga en Ko-fi con el mismo correo electrónico.</li></ul>
+      <ul class="door-points web-points"><li><a href="#ai-subtitles" data-copy="benefitAi">Subtítulos en vivo con IA ultrarrápidos, unas 30 horas al mes</a></li><li>Explora gratis. Se necesita Premium para reproducir.</li><li>¿No funciona en tu dispositivo? <a href="https://discord.gg/UavuEYMfQ4">Escríbenos</a> en un plazo de 7 días y te devolvemos el importe íntegro.</li><li>Siguiente paso: crea una cuenta gratuita de ARVIO o inicia sesión, y paga en Ko-fi con el mismo correo electrónico.</li></ul>
       <p class="membership-terms">¿Ya eres miembro? <a href="https://ko-fi.com/arvio/tiers" data-premium-placement="manage-membership">Gestionar la suscripción en Ko-fi</a> · <a href="/es/premium/" data-premium-placement="hero-details">Mira todo lo que incluye</a></p>
     </article>
   </div>
+    <section class="ai-subs reveal" id="ai-subtitles" aria-labelledby="ai-subtitles-title">
+      <div class="ai-subs-copy">
+        <p class="ai-subs-badge" data-copy="aiBadge">Incluido en todos los planes Premium</p>
+        <h2 id="ai-subtitles-title" data-copy="aiTitle">Subtítulos en vivo con IA ultrarrápidos</h2>
+        <p class="ai-subs-lead" data-copy="aiLead">Películas, series y TV en vivo, traducidas a tu idioma mientras las ves. Más de 45 idiomas, sin clave de API.</p>
+        <ul class="ai-subs-facts">
+          <li class="ai-subs-hours" data-copy="aiHours">Unas 30 horas de películas y series al mes</li>
+          <li data-copy="aiLive">En la TV en vivo de la app para Android y TV, la voz se convierte en subtítulos. Eso gasta tus horas más rápido: hasta unas 5 horas de voz al mes.</li>
+          <li data-copy="aiWhere">Funciona en Android y Android TV, y con películas y series en ARVIO Web. Solo tienes que iniciar sesión con tu cuenta Premium.</li>
+        </ul>
+        <p class="ai-subs-note"><span data-copy="aiSource">Las películas y series necesitan subtítulos de texto ya existentes para traducirlos. En ARVIO Web deben estar en inglés.</span> <span data-copy="aiRegional" data-regional-only hidden>El pase regional de 12 meses incluye la mitad de estas horas.</span></p>
+      </div>
+      <div class="ai-subs-player" aria-hidden="true">
+        <div class="ai-subs-chips"><span class="ai-subs-chip"><i></i>LIVE</span><span class="ai-subs-chip"><b>AI</b>ARVIO</span></div>
+        <div class="ai-subs-voice"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <ul class="ai-subs-lines">
+          <li lang="nl"><span>Nederlands</span><strong>Goedenavond en welkom bij de show.</strong></li>
+          <li lang="es"><span>Español</span><strong>Buenas noches y bienvenidos al programa.</strong></li>
+          <li lang="de"><span>Deutsch</span><strong>Guten Abend und willkommen zur Show.</strong></li>
+          <li lang="ar" dir="rtl"><span>العربية</span><strong>مساء الخير وأهلاً بكم في البرنامج.</strong></li>
+          <li lang="fr"><span>Français</span><strong>Bonsoir et bienvenue dans l'émission.</strong></li>
+        </ul>
+      </div>
+    </section>
   <p class="fineprint centered">Las imágenes de móvil y tableta usan bibliotecas y canales de demostración. Tu membresía apoya el desarrollo; el código sigue siendo abierto.</p>
 </section>
 <span id="features" aria-hidden="true"></span><section id="experience" class="section wrap">

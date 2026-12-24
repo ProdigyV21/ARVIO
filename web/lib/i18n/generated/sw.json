@@ -1579,5 +1579,18 @@
   "Get lifetime Premium": "Pata Premium ya maisha",
   "Lifetime Premium active": "Premium ya maisha inatumika",
   "After buying lifetime, cancel your monthly membership on Ko-fi. It does not stop by itself.": "Baada ya kununua Premium ya maisha, ghairi uanachama wako wa kila mwezi kwenye Ko-fi. Hausimami wenyewe.",
-  "12-month pass": "Pasi ya miezi 12"
+  "12-month pass": "Pasi ya miezi 12",
+  "Lightning-fast AI live subtitles, about {value0} hours a month": "Manukuu ya AI ya moja kwa moja yenye kasi ya umeme, takriban saa {value0} kwa mwezi",
+  "Lightning-fast AI live subtitles": "Manukuu ya AI ya moja kwa moja yenye kasi ya umeme",
+  "Films, series and live TV, translated into your language while you watch. More than 45 languages, no API key needed.": "Filamu, mfululizo na TV ya moja kwa moja, zinatafsiriwa kwa lugha yako unapotazama. Zaidi ya lugha 45, bila ufunguo wa API.",
+  "On live TV in the Android and TV app, speech becomes subtitles. That uses your hours faster: up to about {value0} hours of speech a month.": "Kwenye TV ya moja kwa moja katika programu ya Android na TV, maneno yanayosemwa huwa manukuu. Hii hutumia saa zako haraka zaidi: hadi takriban saa {value0} za maneno kwa mwezi.",
+  "Works on Android and Android TV, and for films and series in ARVIO Web. Just sign in with your Premium account.": "Inafanya kazi kwenye Android na Android TV, na kwa filamu na mfululizo katika ARVIO Web. Ingia tu kwa akaunti yako ya Premium.",
+  "Films and series need existing text subtitles to translate from. In ARVIO Web these must be English.": "Filamu na mfululizo zinahitaji manukuu ya maandishi yaliyopo ili kutafsiriwa. Katika ARVIO Web lazima yawe ya Kiingereza.",
+  "The regional 12-month pass includes half of these hours.": "Pasi ya kikanda ya miezi 12 inajumuisha nusu ya saa hizi.",
+  "Included with ARVIO Premium": "Imejumuishwa katika ARVIO Premium",
+  "No API key needed · For ARVIO Premium accounts": "Hakuna ufunguo wa API unaohitajika · Kwa akaunti za ARVIO Premium",
+  "{value0} of {value1} hours used this month": "Saa {value0} kati ya {value1} zimetumika mwezi huu",
+  "When a film has English subtitles but none in your language, ARVIO can translate them as you watch.": "Filamu ikiwa na manukuu ya Kiingereza lakini si ya lugha yako, ARVIO inaweza kuyatafsiri unapotazama.",
+  "Movies, shows and live TV share one monthly allowance. If you add your own API key, it takes over when the allowance runs out.": "Filamu, tamthilia na TV ya moja kwa moja hutumia kiasi kimoja cha kila mwezi. Ukiongeza ufunguo wako wa API, utatumika kiasi hicho kikiisha.",
+  "AI subtitles: this month's ARVIO Premium allowance is used up": "Manukuu ya AI: kiasi cha ARVIO Premium cha mwezi huu kimeisha"
 }

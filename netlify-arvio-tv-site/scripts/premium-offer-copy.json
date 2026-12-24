@@ -42,7 +42,16 @@
     "startStep2": "Add your own Plex, Jellyfin or Emby server, an IPTV playlist from your provider, or add-ons you're authorized to use.",
     "startStep3Title": "Press Play",
     "startStep3": "Pick a film, episode or channel and press Play. Your progress syncs across your devices.",
-    "startSync": "Already use ARVIO on Android or TV? Sign in with the same account and your profiles and sources come along automatically."
+    "startSync": "Already use ARVIO on Android or TV? Sign in with the same account and your profiles and sources come along automatically.",
+    "benefitAi": "Lightning-fast AI live subtitles, about {hours} hours a month",
+    "aiBadge": "Included with every Premium plan",
+    "aiTitle": "Lightning-fast AI live subtitles",
+    "aiLead": "Films, series and live TV, translated into your language while you watch. More than 45 languages, no API key needed.",
+    "aiHours": "About {hours} hours of films and series every month",
+    "aiLive": "On live TV in the Android and TV app, speech becomes subtitles. That uses your hours faster: up to about {liveHours} hours of speech a month.",
+    "aiWhere": "Works on Android and Android TV, and for films and series in ARVIO Web. Just sign in with your Premium account.",
+    "aiSource": "Films and series need existing text subtitles to translate from. In ARVIO Web these must be English.",
+    "aiRegional": "The regional 12-month pass includes half of these hours."
   },
   "es": {
     "headline": "ARVIO en tu iPhone, iPad y portátil.",
@@ -87,7 +96,16 @@
     "startStep2": "Añade tu propio servidor Plex, Jellyfin o Emby, una lista IPTV de tu proveedor o complementos que tengas permiso para usar.",
     "startStep3Title": "Pulsa Reproducir",
     "startStep3": "Elige una película, un episodio o un canal y pulsa Reproducir. Tu progreso se sincroniza en todos tus dispositivos.",
-    "startSync": "¿Ya usas ARVIO en Android o TV? Inicia sesión con la misma cuenta y tus perfiles y fuentes se añaden automáticamente."
+    "startSync": "¿Ya usas ARVIO en Android o TV? Inicia sesión con la misma cuenta y tus perfiles y fuentes se añaden automáticamente.",
+    "benefitAi": "Subtítulos en vivo con IA ultrarrápidos, unas {hours} horas al mes",
+    "aiBadge": "Incluido en todos los planes Premium",
+    "aiTitle": "Subtítulos en vivo con IA ultrarrápidos",
+    "aiLead": "Películas, series y TV en vivo, traducidas a tu idioma mientras las ves. Más de 45 idiomas, sin clave de API.",
+    "aiHours": "Unas {hours} horas de películas y series al mes",
+    "aiLive": "En la TV en vivo de la app para Android y TV, la voz se convierte en subtítulos. Eso gasta tus horas más rápido: hasta unas {liveHours} horas de voz al mes.",
+    "aiWhere": "Funciona en Android y Android TV, y con películas y series en ARVIO Web. Solo tienes que iniciar sesión con tu cuenta Premium.",
+    "aiSource": "Las películas y series necesitan subtítulos de texto ya existentes para traducirlos. En ARVIO Web deben estar en inglés.",
+    "aiRegional": "El pase regional de 12 meses incluye la mitad de estas horas."
   },
   "pt-BR": {
     "headline": "O ARVIO no seu iPhone, iPad e notebook.",
@@ -132,7 +150,16 @@
     "startStep2": "Adicione seu próprio servidor Plex, Jellyfin ou Emby, uma lista IPTV do seu provedor ou complementos que você tem permissão para usar.",
     "startStep3Title": "Aperte Play",
     "startStep3": "Escolha um filme, episódio ou canal e aperte Play. Seu progresso é sincronizado em todos os seus dispositivos.",
-    "startSync": "Já usa o ARVIO no Android ou na TV? Entre com a mesma conta e seus perfis e fontes vêm junto automaticamente."
+    "startSync": "Já usa o ARVIO no Android ou na TV? Entre com a mesma conta e seus perfis e fontes vêm junto automaticamente.",
+    "benefitAi": "Legendas ao vivo com IA ultrarrápidas, cerca de {hours} horas por mês",
+    "aiBadge": "Incluído em todos os planos Premium",
+    "aiTitle": "Legendas ao vivo com IA ultrarrápidas",
+    "aiLead": "Filmes, séries e TV ao vivo, traduzidos para o seu idioma enquanto você assiste. Mais de 45 idiomas, sem chave de API.",
+    "aiHours": "Cerca de {hours} horas de filmes e séries por mês",
+    "aiLive": "Na TV ao vivo do app para Android e TV, a fala vira legenda. Isso gasta suas horas mais rápido: até cerca de {liveHours} horas de fala por mês.",
+    "aiWhere": "Funciona no Android e na Android TV, e para filmes e séries no ARVIO Web. Basta entrar com sua conta Premium.",
+    "aiSource": "Filmes e séries precisam de legendas de texto já existentes para traduzir. No ARVIO Web, elas devem estar em inglês.",
+    "aiRegional": "O passe regional de 12 meses inclui metade dessas horas."
   },
   "pt-PT": {
     "headline": "O ARVIO no teu iPhone, iPad e portátil.",
@@ -177,7 +204,16 @@
     "startStep2": "Adicione o seu próprio servidor Plex, Jellyfin ou Emby, uma lista IPTV do seu fornecedor ou extras que está autorizado a usar.",
     "startStep3Title": "Carregue em Reproduzir",
     "startStep3": "Escolha um filme, episódio ou canal e carregue em Reproduzir. O seu progresso é sincronizado em todos os dispositivos.",
-    "startSync": "Já usa o ARVIO no Android ou na TV? Inicie sessão com a mesma conta e os seus perfis e fontes acompanham-no automaticamente."
+    "startSync": "Já usa o ARVIO no Android ou na TV? Inicie sessão com a mesma conta e os seus perfis e fontes acompanham-no automaticamente.",
+    "benefitAi": "Legendas em direto com IA ultrarrápidas, cerca de {hours} horas por mês",
+    "aiBadge": "Incluído em todos os planos Premium",
+    "aiTitle": "Legendas em direto com IA ultrarrápidas",
+    "aiLead": "Filmes, séries e TV em direto, traduzidos para o seu idioma enquanto vê. Mais de 45 idiomas, sem chave de API.",
+    "aiHours": "Cerca de {hours} horas de filmes e séries por mês",
+    "aiLive": "Na TV em direto da aplicação para Android e TV, a fala é convertida em legendas. Isso gasta as suas horas mais depressa: até cerca de {liveHours} horas de fala por mês.",
+    "aiWhere": "Funciona no Android e na Android TV, e para filmes e séries no ARVIO Web. Basta iniciar sessão com a sua conta Premium.",
+    "aiSource": "Os filmes e séries precisam de legendas de texto já existentes para traduzir. No ARVIO Web, têm de estar em inglês.",
+    "aiRegional": "O passe regional de 12 meses inclui metade destas horas."
   },
   "nl": {
     "headline": "ARVIO op je iPhone, iPad en laptop.",
@@ -222,7 +258,16 @@
     "startStep2": "Voeg je eigen Plex-, Jellyfin- of Emby-server toe, een IPTV-playlist van je aanbieder, of add-ons die je mag gebruiken.",
     "startStep3Title": "Druk op Afspelen",
     "startStep3": "Kies een film, aflevering of zender en druk op Afspelen. Je voortgang synchroniseert met al je apparaten.",
-    "startSync": "Gebruik je ARVIO al op Android of tv? Log in met hetzelfde account en je profielen en bronnen komen automatisch mee."
+    "startSync": "Gebruik je ARVIO al op Android of tv? Log in met hetzelfde account en je profielen en bronnen komen automatisch mee.",
+    "benefitAi": "Bliksemsnelle live AI-ondertitels, ongeveer {hours} uur per maand",
+    "aiBadge": "Inbegrepen bij elk Premium-abonnement",
+    "aiTitle": "Bliksemsnelle live AI-ondertitels",
+    "aiLead": "Films, series en live-tv, vertaald naar jouw taal terwijl je kijkt. Meer dan 45 talen, zonder API-sleutel.",
+    "aiHours": "Ongeveer {hours} uur films en series per maand",
+    "aiLive": "Bij live-tv in de Android- en tv-app wordt spraak omgezet in ondertitels. Dat verbruikt je uren sneller: tot ongeveer {liveHours} uur spraak per maand.",
+    "aiWhere": "Werkt op Android en Android TV, en voor films en series in ARVIO Web. Log gewoon in met je Premium-account.",
+    "aiSource": "Films en series hebben bestaande tekstondertitels nodig om te vertalen. In ARVIO Web moeten die Engels zijn.",
+    "aiRegional": "De regionale pas voor 12 maanden bevat de helft van deze uren."
   },
   "de": {
     "headline": "ARVIO auf iPhone, iPad und Laptop.",
@@ -267,7 +312,16 @@
     "startStep2": "Füge deinen eigenen Plex-, Jellyfin- oder Emby-Server hinzu, eine IPTV-Playlist deines Anbieters oder Add-ons, die du nutzen darfst.",
     "startStep3Title": "Auf Play drücken",
     "startStep3": "Wähle einen Film, eine Folge oder einen Sender und drücke auf Play. Dein Fortschritt wird auf allen Geräten synchronisiert.",
-    "startSync": "Du nutzt ARVIO schon auf Android oder TV? Melde dich mit demselben Konto an, und deine Profile und Quellen kommen automatisch mit."
+    "startSync": "Du nutzt ARVIO schon auf Android oder TV? Melde dich mit demselben Konto an, und deine Profile und Quellen kommen automatisch mit.",
+    "benefitAi": "Blitzschnelle KI-Live-Untertitel, rund {hours} Stunden im Monat",
+    "aiBadge": "In jedem Premium-Tarif enthalten",
+    "aiTitle": "Blitzschnelle KI-Live-Untertitel",
+    "aiLead": "Filme, Serien und Live-TV, während des Schauens in deine Sprache übersetzt. Über 45 Sprachen, kein API-Schlüssel nötig.",
+    "aiHours": "Rund {hours} Stunden Filme und Serien pro Monat",
+    "aiLive": "Bei Live-TV in der Android- und TV-App wird Sprache zu Untertiteln. Das verbraucht deine Stunden schneller: bis zu etwa {liveHours} Stunden Sprache im Monat.",
+    "aiWhere": "Funktioniert auf Android und Android TV sowie für Filme und Serien in ARVIO Web. Melde dich einfach mit deinem Premium-Konto an.",
+    "aiSource": "Filme und Serien brauchen vorhandene Textuntertitel als Vorlage. In ARVIO Web müssen diese englisch sein.",
+    "aiRegional": "Der regionale 12-Monats-Pass enthält die Hälfte dieser Stunden."
   },
   "fr": {
     "headline": "ARVIO sur votre iPhone, iPad et ordinateur portable.",
@@ -312,7 +366,16 @@
     "startStep2": "Ajoutez votre propre serveur Plex, Jellyfin ou Emby, une playlist IPTV de votre fournisseur ou des add-ons que vous êtes autorisé à utiliser.",
     "startStep3Title": "Appuyez sur Lecture",
     "startStep3": "Choisissez un film, un épisode ou une chaîne et appuyez sur Lecture. Votre progression se synchronise sur tous vos appareils.",
-    "startSync": "Vous utilisez déjà ARVIO sur Android ou TV ? Connectez-vous avec le même compte : vos profils et vos sources suivent automatiquement."
+    "startSync": "Vous utilisez déjà ARVIO sur Android ou TV ? Connectez-vous avec le même compte : vos profils et vos sources suivent automatiquement.",
+    "benefitAi": "Sous-titres IA en direct ultra-rapides, environ {hours} heures par mois",
+    "aiBadge": "Inclus dans chaque formule Premium",
+    "aiTitle": "Sous-titres IA en direct ultra-rapides",
+    "aiLead": "Films, séries et TV en direct, traduits dans votre langue pendant que vous regardez. Plus de 45 langues, sans clé API.",
+    "aiHours": "Environ {hours} heures de films et de séries par mois",
+    "aiLive": "Pour la TV en direct dans l'application Android et TV, la parole devient des sous-titres. Vos heures sont alors utilisées plus vite : jusqu'à environ {liveHours} heures de parole par mois.",
+    "aiWhere": "Fonctionne sur Android et Android TV, et pour les films et séries dans ARVIO Web. Connectez-vous simplement avec votre compte Premium.",
+    "aiSource": "Les films et séries doivent déjà avoir des sous-titres texte à traduire. Dans ARVIO Web, ils doivent être en anglais.",
+    "aiRegional": "Le pass régional de 12 mois comprend la moitié de ces heures."
   },
   "it": {
     "headline": "ARVIO su iPhone, iPad e portatile.",
@@ -357,7 +420,16 @@
     "startStep2": "Aggiungi il tuo server Plex, Jellyfin o Emby, una playlist IPTV del tuo fornitore o add-on che sei autorizzato a usare.",
     "startStep3Title": "Premi Play",
     "startStep3": "Scegli un film, un episodio o un canale e premi Play. I tuoi progressi si sincronizzano su tutti i dispositivi.",
-    "startSync": "Usi già ARVIO su Android o TV? Accedi con lo stesso account e profili e fonti arrivano automaticamente."
+    "startSync": "Usi già ARVIO su Android o TV? Accedi con lo stesso account e profili e fonti arrivano automaticamente.",
+    "benefitAi": "Sottotitoli IA in tempo reale velocissimi, circa {hours} ore al mese",
+    "aiBadge": "Incluso in ogni piano Premium",
+    "aiTitle": "Sottotitoli IA in tempo reale velocissimi",
+    "aiLead": "Film, serie e TV in diretta, tradotti nella tua lingua mentre guardi. Oltre 45 lingue, senza chiave API.",
+    "aiHours": "Circa {hours} ore di film e serie al mese",
+    "aiLive": "Con la TV in diretta nell'app per Android e TV, il parlato diventa sottotitoli. Così le ore si consumano più in fretta: fino a circa {liveHours} ore di parlato al mese.",
+    "aiWhere": "Funziona su Android e Android TV, e per film e serie in ARVIO Web. Basta accedere con il tuo account Premium.",
+    "aiSource": "Film e serie devono avere già sottotitoli di testo da tradurre. In ARVIO Web devono essere in inglese.",
+    "aiRegional": "Il pass regionale di 12 mesi include la metà di queste ore."
   },
   "pl": {
     "headline": "ARVIO na iPhonie, iPadzie i laptopie.",
@@ -402,7 +474,16 @@
     "startStep2": "Dodaj własny serwer Plex, Jellyfin lub Emby, playlistę IPTV od swojego dostawcy albo dodatki, z których masz prawo korzystać.",
     "startStep3Title": "Naciśnij Odtwórz",
     "startStep3": "Wybierz film, odcinek lub kanał i naciśnij Odtwórz. Postęp synchronizuje się na wszystkich urządzeniach.",
-    "startSync": "Używasz już ARVIO na Androidzie lub TV? Zaloguj się tym samym kontem, a profile i źródła pojawią się automatycznie."
+    "startSync": "Używasz już ARVIO na Androidzie lub TV? Zaloguj się tym samym kontem, a profile i źródła pojawią się automatycznie.",
+    "benefitAi": "Błyskawiczne napisy AI na żywo, około {hours} godzin miesięcznie",
+    "aiBadge": "W każdym planie Premium",
+    "aiTitle": "Błyskawiczne napisy AI na żywo",
+    "aiLead": "Filmy, seriale i telewizja na żywo tłumaczone na Twój język podczas oglądania. Ponad 45 języków, bez klucza API.",
+    "aiHours": "Około {hours} godzin filmów i seriali miesięcznie",
+    "aiLive": "W telewizji na żywo w aplikacji na Androida i TV mowa zamienia się w napisy. To szybciej zużywa godziny: do około {liveHours} godzin mowy miesięcznie.",
+    "aiWhere": "Działa na Androidzie i Android TV oraz dla filmów i seriali w ARVIO Web. Wystarczy zalogować się na konto Premium.",
+    "aiSource": "Filmy i seriale muszą mieć już napisy tekstowe do przetłumaczenia. W ARVIO Web muszą to być napisy angielskie.",
+    "aiRegional": "Regionalny karnet na 12 miesięcy obejmuje połowę tych godzin."
   },
   "tr": {
     "headline": "ARVIO iPhone, iPad ve dizüstü bilgisayarınızda.",
@@ -447,7 +528,16 @@
     "startStep2": "Kendi Plex, Jellyfin veya Emby sunucunuzu, sağlayıcınızdan bir IPTV listesini ya da kullanma izniniz olan eklentileri ekleyin.",
     "startStep3Title": "Oynat'a basın",
     "startStep3": "Bir film, bölüm veya kanal seçip Oynat'a basın. İlerlemeniz tüm cihazlarınızda senkronize olur.",
-    "startSync": "ARVIO'yu zaten Android'de veya TV'de mi kullanıyorsunuz? Aynı hesapla giriş yapın; profilleriniz ve kaynaklarınız otomatik olarak gelir."
+    "startSync": "ARVIO'yu zaten Android'de veya TV'de mi kullanıyorsunuz? Aynı hesapla giriş yapın; profilleriniz ve kaynaklarınız otomatik olarak gelir.",
+    "benefitAi": "Işık hızında canlı yapay zekâ altyazıları, ayda yaklaşık {hours} saat",
+    "aiBadge": "Her Premium planına dahil",
+    "aiTitle": "Işık hızında canlı yapay zekâ altyazıları",
+    "aiLead": "Filmler, diziler ve canlı TV, siz izlerken dilinize çevrilir. 45'ten fazla dil, API anahtarı gerekmez.",
+    "aiHours": "Her ay yaklaşık {hours} saat film ve dizi",
+    "aiLive": "Android ve TV uygulamasındaki canlı TV'de konuşma altyazıya dönüşür. Bu, saatlerinizi daha hızlı kullanır: ayda yaklaşık {liveHours} saate kadar konuşma.",
+    "aiWhere": "Android ve Android TV'de, ayrıca ARVIO Web'de film ve dizilerde çalışır. Premium hesabınızla oturum açmanız yeterli.",
+    "aiSource": "Film ve dizilerde çeviri için mevcut metin altyazıları gerekir. ARVIO Web'de bunlar İngilizce olmalıdır.",
+    "aiRegional": "Bölgesel 12 aylık paket bu saatlerin yarısını içerir."
   },
   "ru": {
     "headline": "ARVIO на iPhone, iPad и ноутбуке.",
@@ -492,7 +582,16 @@
     "startStep2": "Добавьте свой сервер Plex, Jellyfin или Emby, IPTV-плейлист от вашего провайдера или дополнения, которые вам разрешено использовать.",
     "startStep3Title": "Нажмите «Смотреть»",
     "startStep3": "Выберите фильм, серию или канал и нажмите «Смотреть». Прогресс синхронизируется на всех устройствах.",
-    "startSync": "Уже пользуетесь ARVIO на Android или ТВ? Войдите в тот же аккаунт — профили и источники подтянутся автоматически."
+    "startSync": "Уже пользуетесь ARVIO на Android или ТВ? Войдите в тот же аккаунт — профили и источники подтянутся автоматически.",
+    "benefitAi": "Молниеносные ИИ-субтитры в реальном времени, около {hours} часов в месяц",
+    "aiBadge": "Входит в каждый план Premium",
+    "aiTitle": "Молниеносные ИИ-субтитры в реальном времени",
+    "aiLead": "Фильмы, сериалы и прямой эфир с переводом на ваш язык во время просмотра. Более 45 языков, ключ API не нужен.",
+    "aiHours": "Около {hours} часов фильмов и сериалов в месяц",
+    "aiLive": "В прямом эфире в приложении для Android и ТВ речь превращается в субтитры. Часы при этом расходуются быстрее: примерно до {liveHours} часов речи в месяц.",
+    "aiWhere": "Работает на Android и Android TV, а для фильмов и сериалов и в ARVIO Web. Просто войдите в свой аккаунт Premium.",
+    "aiSource": "Для перевода у фильмов и сериалов должны быть готовые текстовые субтитры. В ARVIO Web они должны быть на английском.",
+    "aiRegional": "Региональный доступ на 12 месяцев включает половину этих часов."
   },
   "uk": {
     "headline": "ARVIO на iPhone, iPad і ноутбуці.",
@@ -537,7 +636,16 @@
     "startStep2": "Додайте власний сервер Plex, Jellyfin або Emby, IPTV-плейлист від вашого провайдера чи доповнення, якими ви маєте право користуватися.",
     "startStep3Title": "Натисніть «Відтворити»",
     "startStep3": "Виберіть фільм, серію чи канал і натисніть «Відтворити». Прогрес синхронізується на всіх пристроях.",
-    "startSync": "Уже користуєтеся ARVIO на Android чи ТБ? Увійдіть у той самий обліковий запис — профілі та джерела з’являться автоматично."
+    "startSync": "Уже користуєтеся ARVIO на Android чи ТБ? Увійдіть у той самий обліковий запис — профілі та джерела з’являться автоматично.",
+    "benefitAi": "Блискавичні ШІ-субтитри наживо, близько {hours} годин на місяць",
+    "aiBadge": "Входить до кожного плану Premium",
+    "aiTitle": "Блискавичні ШІ-субтитри наживо",
+    "aiLead": "Фільми, серіали та прямий ефір з перекладом вашою мовою під час перегляду. Понад 45 мов, ключ API не потрібен.",
+    "aiHours": "Близько {hours} годин фільмів і серіалів на місяць",
+    "aiLive": "У прямому ефірі в застосунку для Android і ТБ мовлення перетворюється на субтитри. Години при цьому витрачаються швидше: приблизно до {liveHours} годин мовлення на місяць.",
+    "aiWhere": "Працює на Android і Android TV, а для фільмів і серіалів також в ARVIO Web. Просто увійдіть у свій акаунт Premium.",
+    "aiSource": "Для перекладу фільми та серіали повинні мати готові текстові субтитри. В ARVIO Web вони мають бути англійською.",
+    "aiRegional": "Регіональний доступ на 12 місяців містить половину цих годин."
   },
   "ja": {
     "headline": "iPhone、iPad、ノートPCでARVIOを。",
@@ -582,7 +690,16 @@
     "startStep2": "ご自身の Plex・Jellyfin・Emby サーバー、プロバイダーの IPTV プレイリスト、または利用が許可されたアドオンを追加します。",
     "startStep3Title": "再生を押す",
     "startStep3": "映画・エピソード・チャンネルを選んで再生を押します。視聴の進行状況はすべてのデバイスで同期されます。",
-    "startSync": "Android や TV で ARVIO をお使いですか？同じアカウントでサインインすれば、プロフィールとソースが自動で引き継がれます。"
+    "startSync": "Android や TV で ARVIO をお使いですか？同じアカウントでサインインすれば、プロフィールとソースが自動で引き継がれます。",
+    "benefitAi": "超高速AIライブ字幕、月に約{hours}時間",
+    "aiBadge": "すべてのPremiumプランに含まれます",
+    "aiTitle": "超高速AIライブ字幕",
+    "aiLead": "映画、シリーズ、ライブTVを、視聴しながらあなたの言語に翻訳。45以上の言語に対応、APIキーは不要です。",
+    "aiHours": "毎月約{hours}時間分の映画とシリーズ",
+    "aiLive": "Android・TVアプリのライブTVでは、音声が字幕になります。その場合は時間の消費が早く、音声で月に最大約{liveHours}時間です。",
+    "aiWhere": "AndroidとAndroid TVで利用でき、映画とシリーズはARVIO Webでも使えます。Premiumアカウントでログインするだけです。",
+    "aiSource": "映画とシリーズの翻訳には、既存のテキスト字幕が必要です。ARVIO Webでは英語字幕に限ります。",
+    "aiRegional": "地域価格の12か月パスに含まれるのは、この時間の半分です。"
   },
   "ko": {
     "headline": "iPhone, iPad, 노트북에서 ARVIO를.",
@@ -627,7 +744,16 @@
     "startStep2": "직접 운영하는 Plex, Jellyfin 또는 Emby 서버, 제공업체의 IPTV 재생목록, 또는 사용 권한이 있는 애드온을 추가하세요.",
     "startStep3Title": "재생 누르기",
     "startStep3": "영화, 에피소드 또는 채널을 고르고 재생을 누르세요. 시청 기록은 모든 기기에서 동기화됩니다.",
-    "startSync": "이미 Android나 TV에서 ARVIO를 쓰고 있나요? 같은 계정으로 로그인하면 프로필과 소스가 자동으로 따라옵니다."
+    "startSync": "이미 Android나 TV에서 ARVIO를 쓰고 있나요? 같은 계정으로 로그인하면 프로필과 소스가 자동으로 따라옵니다.",
+    "benefitAi": "초고속 AI 실시간 자막, 월 약 {hours}시간",
+    "aiBadge": "모든 Premium 요금제에 포함",
+    "aiTitle": "초고속 AI 실시간 자막",
+    "aiLead": "영화, 시리즈, 실시간 TV를 보는 동안 내 언어로 번역합니다. 45개 이상의 언어를 지원하며 API 키가 필요 없습니다.",
+    "aiHours": "매월 약 {hours}시간 분량의 영화와 시리즈",
+    "aiLive": "Android 및 TV 앱의 실시간 TV에서는 음성이 자막으로 바뀝니다. 이때는 시간이 더 빨리 소모되어 음성 기준 월 최대 약 {liveHours}시간입니다.",
+    "aiWhere": "Android와 Android TV에서 사용할 수 있고, 영화와 시리즈는 ARVIO Web에서도 됩니다. Premium 계정으로 로그인하기만 하면 됩니다.",
+    "aiSource": "영화와 시리즈는 번역할 텍스트 자막이 이미 있어야 합니다. ARVIO Web에서는 영어 자막이어야 합니다.",
+    "aiRegional": "지역 요금 12개월 이용권에는 이 시간의 절반이 포함됩니다."
   },
   "zh-CN": {
     "headline": "在 iPhone、iPad 和笔记本电脑上使用 ARVIO。",
@@ -672,7 +798,16 @@
     "startStep2": "添加你自己的 Plex、Jellyfin 或 Emby 服务器、服务商提供的 IPTV 播放列表，或你有权使用的插件。",
     "startStep3Title": "点击播放",
     "startStep3": "选择一部电影、一集或一个频道，然后点击播放。观看进度会在所有设备间同步。",
-    "startSync": "已经在 Android 或电视上使用 ARVIO？用同一账户登录，你的个人资料和来源会自动同步过来。"
+    "startSync": "已经在 Android 或电视上使用 ARVIO？用同一账户登录，你的个人资料和来源会自动同步过来。",
+    "benefitAi": "极速 AI 实时字幕，每月约 {hours} 小时",
+    "aiBadge": "所有 Premium 方案均包含",
+    "aiTitle": "极速 AI 实时字幕",
+    "aiLead": "电影、剧集和电视直播，边看边翻译成你的语言。支持 45 种以上语言，无需 API 密钥。",
+    "aiHours": "每月约 {hours} 小时的电影和剧集",
+    "aiLive": "在 Android 和电视应用中观看直播时，语音会转成字幕。这样会更快消耗时长：每月最多约 {liveHours} 小时语音。",
+    "aiWhere": "适用于 Android 和 Android TV，电影和剧集也可在 ARVIO Web 中使用。只需登录你的 Premium 账户。",
+    "aiSource": "电影和剧集需要已有的文本字幕才能翻译。在 ARVIO Web 中必须是英文字幕。",
+    "aiRegional": "地区价 12 个月通行证包含上述时长的一半。"
   },
   "zh-TW": {
     "headline": "在 iPhone、iPad 和筆電上使用 ARVIO。",
@@ -717,7 +852,16 @@
     "startStep2": "新增你自己的 Plex、Jellyfin 或 Emby 伺服器、業者提供的 IPTV 播放清單，或你有權使用的外掛。",
     "startStep3Title": "按下播放",
     "startStep3": "選擇一部電影、一集或一個頻道，然後按下播放。觀看進度會在所有裝置間同步。",
-    "startSync": "已經在 Android 或電視上使用 ARVIO？用同一帳戶登入，你的個人檔案和來源會自動帶過來。"
+    "startSync": "已經在 Android 或電視上使用 ARVIO？用同一帳戶登入，你的個人檔案和來源會自動帶過來。",
+    "benefitAi": "極速 AI 即時字幕，每月約 {hours} 小時",
+    "aiBadge": "所有 Premium 方案均包含",
+    "aiTitle": "極速 AI 即時字幕",
+    "aiLead": "電影、影集和電視直播，邊看邊翻譯成你的語言。支援 45 種以上語言，無需 API 金鑰。",
+    "aiHours": "每月約 {hours} 小時的電影和影集",
+    "aiLive": "在 Android 和電視應用程式中觀看直播時，語音會轉成字幕。這會更快消耗時數：每月最多約 {liveHours} 小時語音。",
+    "aiWhere": "適用於 Android 和 Android TV，電影和影集也可在 ARVIO Web 中使用。只要登入你的 Premium 帳戶。",
+    "aiSource": "電影和影集需要已有的文字字幕才能翻譯。在 ARVIO Web 中必須是英文字幕。",
+    "aiRegional": "地區價 12 個月通行證包含上述時數的一半。"
   },
   "id": {
     "headline": "ARVIO di iPhone, iPad, dan laptop Anda.",
@@ -762,7 +906,16 @@
     "startStep2": "Tambahkan server Plex, Jellyfin, atau Emby milik Anda, playlist IPTV dari penyedia Anda, atau add-on yang boleh Anda gunakan.",
     "startStep3Title": "Tekan Putar",
     "startStep3": "Pilih film, episode, atau saluran lalu tekan Putar. Progres Anda tersinkron di semua perangkat.",
-    "startSync": "Sudah memakai ARVIO di Android atau TV? Masuk dengan akun yang sama, dan profil serta sumber Anda ikut otomatis."
+    "startSync": "Sudah memakai ARVIO di Android atau TV? Masuk dengan akun yang sama, dan profil serta sumber Anda ikut otomatis.",
+    "benefitAi": "Subtitle langsung AI secepat kilat, sekitar {hours} jam per bulan",
+    "aiBadge": "Termasuk dalam setiap paket Premium",
+    "aiTitle": "Subtitle langsung AI secepat kilat",
+    "aiLead": "Film, serial, dan TV langsung, diterjemahkan ke bahasa Anda saat menonton. Lebih dari 45 bahasa, tanpa kunci API.",
+    "aiHours": "Sekitar {hours} jam film dan serial setiap bulan",
+    "aiLive": "Pada TV langsung di aplikasi Android dan TV, ucapan diubah menjadi subtitle. Ini memakai jam Anda lebih cepat: hingga sekitar {liveHours} jam ucapan per bulan.",
+    "aiWhere": "Berfungsi di Android dan Android TV, serta untuk film dan serial di ARVIO Web. Cukup masuk dengan akun Premium Anda.",
+    "aiSource": "Film dan serial memerlukan subtitle teks yang sudah ada untuk diterjemahkan. Di ARVIO Web, subtitle itu harus berbahasa Inggris.",
+    "aiRegional": "Paket regional 12 bulan mencakup setengah dari jam ini."
   },
   "sv": {
     "headline": "ARVIO på din iPhone, iPad och laptop.",
@@ -807,7 +960,16 @@
     "startStep2": "Lägg till din egen Plex-, Jellyfin- eller Emby-server, en IPTV-spellista från din leverantör eller tillägg som du har rätt att använda.",
     "startStep3Title": "Tryck på Spela",
     "startStep3": "Välj en film, ett avsnitt eller en kanal och tryck på Spela. Dina framsteg synkas mellan dina enheter.",
-    "startSync": "Använder du redan ARVIO på Android eller tv? Logga in med samma konto så följer dina profiler och källor med automatiskt."
+    "startSync": "Använder du redan ARVIO på Android eller tv? Logga in med samma konto så följer dina profiler och källor med automatiskt.",
+    "benefitAi": "Blixtsnabba AI-undertexter i realtid, cirka {hours} timmar i månaden",
+    "aiBadge": "Ingår i alla Premium-planer",
+    "aiTitle": "Blixtsnabba AI-undertexter i realtid",
+    "aiLead": "Filmer, serier och direktsänd tv, översatta till ditt språk medan du tittar. Över 45 språk, ingen API-nyckel behövs.",
+    "aiHours": "Cirka {hours} timmar film och serier varje månad",
+    "aiLive": "För direktsänd tv i Android- och tv-appen blir tal till undertexter. Då går timmarna åt snabbare: upp till cirka {liveHours} timmar tal i månaden.",
+    "aiWhere": "Fungerar på Android och Android TV, och för filmer och serier i ARVIO Web. Logga bara in med ditt Premium-konto.",
+    "aiSource": "Filmer och serier behöver befintliga textundertexter att översätta från. I ARVIO Web måste de vara på engelska.",
+    "aiRegional": "Det regionala 12-månaderspasset innehåller hälften av timmarna."
   },
   "da": {
     "headline": "ARVIO på din iPhone, iPad og bærbare.",
@@ -852,7 +1014,16 @@
     "startStep2": "Tilføj din egen Plex-, Jellyfin- eller Emby-server, en IPTV-playliste fra din udbyder eller tilføjelser, du har ret til at bruge.",
     "startStep3Title": "Tryk på Afspil",
     "startStep3": "Vælg en film, et afsnit eller en kanal, og tryk på Afspil. Dine fremskridt synkroniseres på tværs af dine enheder.",
-    "startSync": "Bruger du allerede ARVIO på Android eller tv? Log ind med den samme konto, så følger dine profiler og kilder automatisk med."
+    "startSync": "Bruger du allerede ARVIO på Android eller tv? Log ind med den samme konto, så følger dine profiler og kilder automatisk med.",
+    "benefitAi": "Lynhurtige AI-undertekster i realtid, cirka {hours} timer om måneden",
+    "aiBadge": "Inkluderet i alle Premium-planer",
+    "aiTitle": "Lynhurtige AI-undertekster i realtid",
+    "aiLead": "Film, serier og live-tv, oversat til dit sprog, mens du ser. Mere end 45 sprog, ingen API-nøgle nødvendig.",
+    "aiHours": "Cirka {hours} timers film og serier hver måned",
+    "aiLive": "På live-tv i Android- og tv-appen bliver tale til undertekster. Det bruger dine timer hurtigere: op til cirka {liveHours} timers tale om måneden.",
+    "aiWhere": "Virker på Android og Android TV og til film og serier i ARVIO Web. Log blot ind med din Premium-konto.",
+    "aiSource": "Film og serier skal have eksisterende tekstundertekster at oversætte fra. I ARVIO Web skal de være på engelsk.",
+    "aiRegional": "Det regionale 12-måneders pas indeholder halvdelen af disse timer."
   },
   "nb": {
     "headline": "ARVIO på iPhone, iPad og bærbar PC.",
@@ -897,7 +1068,16 @@
     "startStep2": "Legg til din egen Plex-, Jellyfin- eller Emby-server, en IPTV-spilleliste fra leverandøren din eller tillegg du har lov til å bruke.",
     "startStep3Title": "Trykk på Spill av",
     "startStep3": "Velg en film, en episode eller en kanal og trykk på Spill av. Fremdriften synkroniseres på alle enhetene dine.",
-    "startSync": "Bruker du allerede ARVIO på Android eller TV? Logg inn med samme konto, så blir profilene og kildene dine med automatisk."
+    "startSync": "Bruker du allerede ARVIO på Android eller TV? Logg inn med samme konto, så blir profilene og kildene dine med automatisk.",
+    "benefitAi": "Lynraske AI-undertekster i sanntid, omtrent {hours} timer i måneden",
+    "aiBadge": "Inkludert i alle Premium-planer",
+    "aiTitle": "Lynraske AI-undertekster i sanntid",
+    "aiLead": "Filmer, serier og direkte-TV, oversatt til ditt språk mens du ser. Over 45 språk, ingen API-nøkkel nødvendig.",
+    "aiHours": "Omtrent {hours} timer med film og serier hver måned",
+    "aiLive": "På direkte-TV i Android- og TV-appen blir tale til undertekster. Det bruker timene dine raskere: opptil omtrent {liveHours} timer med tale i måneden.",
+    "aiWhere": "Fungerer på Android og Android TV, og for filmer og serier i ARVIO Web. Bare logg inn med Premium-kontoen din.",
+    "aiSource": "Filmer og serier trenger eksisterende tekstundertekster å oversette fra. I ARVIO Web må de være på engelsk.",
+    "aiRegional": "Det regionale 12-månederspasset inneholder halvparten av disse timene."
   },
   "fi": {
     "headline": "ARVIO iPhonessa, iPadissa ja kannettavassa.",
@@ -942,7 +1122,16 @@
     "startStep2": "Lisää oma Plex-, Jellyfin- tai Emby-palvelimesi, palveluntarjoajasi IPTV-soittolista tai lisäosia, joiden käyttöön sinulla on oikeus.",
     "startStep3Title": "Paina Toista",
     "startStep3": "Valitse elokuva, jakso tai kanava ja paina Toista. Katseluedistyminen synkronoituu kaikille laitteillesi.",
-    "startSync": "Käytätkö ARVIOta jo Androidilla tai televisiolla? Kirjaudu samalla tilillä, niin profiilisi ja lähteesi siirtyvät automaattisesti."
+    "startSync": "Käytätkö ARVIOta jo Androidilla tai televisiolla? Kirjaudu samalla tilillä, niin profiilisi ja lähteesi siirtyvät automaattisesti.",
+    "benefitAi": "Salamannopeat tekoälytekstitykset reaaliajassa, noin {hours} tuntia kuukaudessa",
+    "aiBadge": "Sisältyy jokaiseen Premium-tilaukseen",
+    "aiTitle": "Salamannopeat tekoälytekstitykset reaaliajassa",
+    "aiLead": "Elokuvat, sarjat ja suora TV käännettyinä omalle kielellesi katselun aikana. Yli 45 kieltä, API-avainta ei tarvita.",
+    "aiHours": "Noin {hours} tuntia elokuvia ja sarjoja joka kuukausi",
+    "aiLive": "Suorassa TV:ssä Android- ja TV-sovelluksessa puhe muuttuu tekstitykseksi. Se kuluttaa tunteja nopeammin: enintään noin {liveHours} tuntia puhetta kuukaudessa.",
+    "aiWhere": "Toimii Androidissa ja Android TV:ssä sekä elokuvissa ja sarjoissa ARVIO Webissä. Kirjaudu vain sisään Premium-tililläsi.",
+    "aiSource": "Elokuvat ja sarjat tarvitsevat valmiin tekstimuotoisen tekstityksen, josta kääntää. ARVIO Webissä sen on oltava englanninkielinen.",
+    "aiRegional": "Alueellinen 12 kuukauden passi sisältää puolet näistä tunneista."
   },
   "cs": {
     "headline": "ARVIO na iPhonu, iPadu i notebooku.",
@@ -987,7 +1176,16 @@
     "startStep2": "Přidejte vlastní server Plex, Jellyfin nebo Emby, IPTV playlist od svého poskytovatele nebo doplňky, které smíte používat.",
     "startStep3Title": "Stiskněte Přehrát",
     "startStep3": "Vyberte film, epizodu nebo kanál a stiskněte Přehrát. Průběh sledování se synchronizuje mezi všemi zařízeními.",
-    "startSync": "Už používáte ARVIO na Androidu nebo TV? Přihlaste se stejným účtem a profily i zdroje se přenesou automaticky."
+    "startSync": "Už používáte ARVIO na Androidu nebo TV? Přihlaste se stejným účtem a profily i zdroje se přenesou automaticky.",
+    "benefitAi": "Bleskové AI titulky v reálném čase, asi {hours} hodin měsíčně",
+    "aiBadge": "Součástí každého plánu Premium",
+    "aiTitle": "Bleskové AI titulky v reálném čase",
+    "aiLead": "Filmy, seriály a živé vysílání přeložené do vašeho jazyka během sledování. Více než 45 jazyků, bez klíče API.",
+    "aiHours": "Asi {hours} hodin filmů a seriálů každý měsíc",
+    "aiLive": "U živého vysílání v aplikaci pro Android a TV se řeč mění na titulky. To spotřebovává hodiny rychleji: nejvýše asi {liveHours} hodin řeči měsíčně.",
+    "aiWhere": "Funguje na Androidu a Android TV a u filmů a seriálů i v ARVIO Web. Stačí se přihlásit účtem Premium.",
+    "aiSource": "Filmy a seriály musí mít existující textové titulky, ze kterých se překládá. V ARVIO Web musí být anglické.",
+    "aiRegional": "Regionální předplatné na 12 měsíců obsahuje polovinu těchto hodin."
   },
   "ro": {
     "headline": "ARVIO pe iPhone, iPad și laptop.",
@@ -1032,7 +1230,16 @@
     "startStep2": "Adaugă propriul server Plex, Jellyfin sau Emby, o listă IPTV de la furnizorul tău sau add-on-uri pe care ai dreptul să le folosești.",
     "startStep3Title": "Apasă Redare",
     "startStep3": "Alege un film, un episod sau un canal și apasă Redare. Progresul se sincronizează pe toate dispozitivele tale.",
-    "startSync": "Folosești deja ARVIO pe Android sau TV? Conectează-te cu același cont, iar profilurile și sursele vin automat."
+    "startSync": "Folosești deja ARVIO pe Android sau TV? Conectează-te cu același cont, iar profilurile și sursele vin automat.",
+    "benefitAi": "Subtitrări AI live, rapide ca fulgerul, circa {hours} de ore pe lună",
+    "aiBadge": "Incluse în fiecare plan Premium",
+    "aiTitle": "Subtitrări AI live, rapide ca fulgerul",
+    "aiLead": "Filme, seriale și TV în direct, traduse în limba ta în timp ce te uiți. Peste 45 de limbi, fără cheie API.",
+    "aiHours": "Circa {hours} de ore de filme și seriale în fiecare lună",
+    "aiLive": "La TV în direct în aplicația pentru Android și TV, vorbirea devine subtitrare. Astfel orele se consumă mai repede: până la circa {liveHours} ore de vorbire pe lună.",
+    "aiWhere": "Funcționează pe Android și Android TV, iar pentru filme și seriale și în ARVIO Web. Conectează-te cu contul tău Premium.",
+    "aiSource": "Filmele și serialele au nevoie de subtitrări text existente din care să se traducă. În ARVIO Web acestea trebuie să fie în engleză.",
+    "aiRegional": "Abonamentul regional de 12 luni include jumătate din aceste ore."
   },
   "hu": {
     "headline": "ARVIO iPhone-on, iPaden és laptopon.",
@@ -1077,7 +1284,16 @@
     "startStep2": "Add hozzá saját Plex-, Jellyfin- vagy Emby-szerveredet, a szolgáltatód IPTV-lejátszási listáját vagy olyan bővítményeket, amelyek használatára jogosult vagy.",
     "startStep3Title": "Nyomd meg a Lejátszást",
     "startStep3": "Válassz egy filmet, epizódot vagy csatornát, és nyomd meg a Lejátszás gombot. A haladásod minden eszközön szinkronizálódik.",
-    "startSync": "Már használod az ARVIO-t Androidon vagy tévén? Jelentkezz be ugyanazzal a fiókkal, és a profiljaid és forrásaid automatikusan átkerülnek."
+    "startSync": "Már használod az ARVIO-t Androidon vagy tévén? Jelentkezz be ugyanazzal a fiókkal, és a profiljaid és forrásaid automatikusan átkerülnek.",
+    "benefitAi": "Villámgyors élő AI-feliratok, havonta körülbelül {hours} óra",
+    "aiBadge": "Minden Premium csomag tartalmazza",
+    "aiTitle": "Villámgyors élő AI-feliratok",
+    "aiLead": "Filmek, sorozatok és élő tévé, nézés közben a saját nyelvedre fordítva. Több mint 45 nyelv, API-kulcs nélkül.",
+    "aiHours": "Havonta körülbelül {hours} óra film és sorozat",
+    "aiLive": "Élő tévénél az Android- és TV-alkalmazásban a beszédből felirat lesz. Ez gyorsabban fogyasztja az órákat: havonta legfeljebb körülbelül {liveHours} óra beszéd.",
+    "aiWhere": "Működik Androidon és Android TV-n, filmeknél és sorozatoknál az ARVIO Weben is. Csak jelentkezz be a Premium-fiókoddal.",
+    "aiSource": "A filmekhez és sorozatokhoz meglévő szöveges felirat kell, amelyből fordítani lehet. Az ARVIO Weben ennek angolnak kell lennie.",
+    "aiRegional": "A regionális 12 hónapos bérlet ezeknek az óráknak a felét tartalmazza."
   },
   "el": {
     "headline": "Το ARVIO στο iPhone, το iPad και το laptop σας.",
@@ -1122,7 +1338,16 @@
     "startStep2": "Προσθέστε τον δικό σας διακομιστή Plex, Jellyfin ή Emby, μια λίστα IPTV από τον πάροχό σας ή πρόσθετα που έχετε δικαίωμα να χρησιμοποιείτε.",
     "startStep3Title": "Πατήστε Αναπαραγωγή",
     "startStep3": "Επιλέξτε ταινία, επεισόδιο ή κανάλι και πατήστε Αναπαραγωγή. Η πρόοδός σας συγχρονίζεται σε όλες τις συσκευές σας.",
-    "startSync": "Χρησιμοποιείτε ήδη το ARVIO σε Android ή τηλεόραση; Συνδεθείτε με τον ίδιο λογαριασμό και τα προφίλ και οι πηγές σας έρχονται αυτόματα."
+    "startSync": "Χρησιμοποιείτε ήδη το ARVIO σε Android ή τηλεόραση; Συνδεθείτε με τον ίδιο λογαριασμό και τα προφίλ και οι πηγές σας έρχονται αυτόματα.",
+    "benefitAi": "Αστραπιαίοι ζωντανοί υπότιτλοι AI, περίπου {hours} ώρες τον μήνα",
+    "aiBadge": "Περιλαμβάνεται σε κάθε πρόγραμμα Premium",
+    "aiTitle": "Αστραπιαίοι ζωντανοί υπότιτλοι AI",
+    "aiLead": "Ταινίες, σειρές και ζωντανή τηλεόραση, μεταφρασμένες στη γλώσσα σας ενώ παρακολουθείτε. Πάνω από 45 γλώσσες, χωρίς κλειδί API.",
+    "aiHours": "Περίπου {hours} ώρες ταινιών και σειρών κάθε μήνα",
+    "aiLive": "Στη ζωντανή τηλεόραση της εφαρμογής για Android και TV, η ομιλία γίνεται υπότιτλοι. Έτσι οι ώρες καταναλώνονται πιο γρήγορα: έως περίπου {liveHours} ώρες ομιλίας τον μήνα.",
+    "aiWhere": "Λειτουργεί σε Android και Android TV, καθώς και για ταινίες και σειρές στο ARVIO Web. Απλώς συνδεθείτε με τον λογαριασμό σας Premium.",
+    "aiSource": "Οι ταινίες και οι σειρές χρειάζονται υπάρχοντες υπότιτλους κειμένου για μετάφραση. Στο ARVIO Web πρέπει να είναι στα αγγλικά.",
+    "aiRegional": "Το περιφερειακό πάσο 12 μηνών περιλαμβάνει τις μισές από αυτές τις ώρες."
   },
   "ar": {
     "headline": "ARVIO على iPhone وiPad والكمبيوتر المحمول.",
@@ -1167,7 +1392,16 @@
     "startStep2": "أضف خادم Plex أو Jellyfin أو Emby الخاص بك، أو قائمة IPTV من مزوّدك، أو إضافات مسموح لك باستخدامها.",
     "startStep3Title": "اضغط تشغيل",
     "startStep3": "اختر فيلمًا أو حلقة أو قناة واضغط تشغيل. يُزامَن تقدّمك على جميع أجهزتك.",
-    "startSync": "هل تستخدم ARVIO على Android أو التلفاز؟ سجّل الدخول بالحساب نفسه وستنتقل ملفاتك الشخصية ومصادرك تلقائيًا."
+    "startSync": "هل تستخدم ARVIO على Android أو التلفاز؟ سجّل الدخول بالحساب نفسه وستنتقل ملفاتك الشخصية ومصادرك تلقائيًا.",
+    "benefitAi": "ترجمة فورية فائقة السرعة بالذكاء الاصطناعي، نحو {hours} ساعة شهريًا",
+    "aiBadge": "مشمولة في كل باقات Premium",
+    "aiTitle": "ترجمة فورية فائقة السرعة بالذكاء الاصطناعي",
+    "aiLead": "أفلام ومسلسلات وبث تلفزيوني مباشر، مترجمة إلى لغتك أثناء المشاهدة. أكثر من 45 لغة، دون الحاجة إلى مفتاح API.",
+    "aiHours": "نحو {hours} ساعة من الأفلام والمسلسلات كل شهر",
+    "aiLive": "في البث المباشر داخل تطبيق Android والتلفزيون، يتحول الكلام إلى ترجمة مكتوبة. هذا يستهلك ساعاتك أسرع: حتى نحو {liveHours} ساعات من الكلام شهريًا.",
+    "aiWhere": "تعمل على Android وAndroid TV، وللأفلام والمسلسلات في ARVIO Web. ما عليك سوى تسجيل الدخول بحساب Premium.",
+    "aiSource": "تحتاج الأفلام والمسلسلات إلى ترجمة نصية موجودة للترجمة منها. وفي ARVIO Web يجب أن تكون بالإنجليزية.",
+    "aiRegional": "تشمل البطاقة الإقليمية لمدة 12 شهرًا نصف هذه الساعات."
   },
   "he": {
     "headline": "ARVIO ב-iPhone, ב-iPad ובמחשב הנייד.",
@@ -1212,7 +1446,16 @@
     "startStep2": "הוסיפו שרת Plex, Jellyfin או Emby משלכם, רשימת IPTV מהספק שלכם או תוספים שמותר לכם להשתמש בהם.",
     "startStep3Title": "לחצו על הפעלה",
     "startStep3": "בחרו סרט, פרק או ערוץ ולחצו על הפעלה. ההתקדמות שלכם מסונכרנת בכל המכשירים.",
-    "startSync": "כבר משתמשים ב-ARVIO באנדרואיד או בטלוויזיה? התחברו עם אותו חשבון והפרופילים והמקורות שלכם יגיעו אוטומטית."
+    "startSync": "כבר משתמשים ב-ARVIO באנדרואיד או בטלוויזיה? התחברו עם אותו חשבון והפרופילים והמקורות שלכם יגיעו אוטומטית.",
+    "benefitAi": "כתוביות AI חיות במהירות הבזק, כ-{hours} שעות בחודש",
+    "aiBadge": "כלול בכל תוכנית Premium",
+    "aiTitle": "כתוביות AI חיות במהירות הבזק",
+    "aiLead": "סרטים, סדרות וטלוויזיה חיה, מתורגמים לשפה שלך בזמן הצפייה. יותר מ-45 שפות, ללא צורך במפתח API.",
+    "aiHours": "כ-{hours} שעות של סרטים וסדרות בכל חודש",
+    "aiLive": "בטלוויזיה חיה באפליקציה ל-Android ולטלוויזיה, הדיבור הופך לכתוביות. זה מנצל את השעות מהר יותר: עד כ-{liveHours} שעות דיבור בחודש.",
+    "aiWhere": "עובד ב-Android וב-Android TV, ובסרטים וסדרות גם ב-ARVIO Web. פשוט מתחברים עם חשבון ה-Premium.",
+    "aiSource": "לסרטים ולסדרות נדרשות כתוביות טקסט קיימות שמהן מתרגמים. ב-ARVIO Web הן חייבות להיות באנגלית.",
+    "aiRegional": "הכרטיס האזורי ל-12 חודשים כולל מחצית מהשעות האלה."
   },
   "hi": {
     "headline": "आपके iPhone, iPad और लैपटॉप पर ARVIO।",
@@ -1257,7 +1500,16 @@
     "startStep2": "अपना Plex, Jellyfin या Emby सर्वर, अपने प्रदाता की IPTV प्लेलिस्ट, या वे ऐड-ऑन जोड़ें जिन्हें इस्तेमाल करने की आपको अनुमति है।",
     "startStep3Title": "प्ले दबाएँ",
     "startStep3": "कोई फ़िल्म, एपिसोड या चैनल चुनें और प्ले दबाएँ। आपकी प्रगति सभी डिवाइस पर सिंक होती है।",
-    "startSync": "Android या TV पर पहले से ARVIO इस्तेमाल करते हैं? उसी खाते से साइन इन करें, आपकी प्रोफ़ाइल और स्रोत अपने आप आ जाएँगे।"
+    "startSync": "Android या TV पर पहले से ARVIO इस्तेमाल करते हैं? उसी खाते से साइन इन करें, आपकी प्रोफ़ाइल और स्रोत अपने आप आ जाएँगे।",
+    "benefitAi": "बिजली जैसे तेज़ AI लाइव सबटाइटल, हर महीने लगभग {hours} घंटे",
+    "aiBadge": "हर Premium प्लान में शामिल",
+    "aiTitle": "बिजली जैसे तेज़ AI लाइव सबटाइटल",
+    "aiLead": "फ़िल्में, सीरीज़ और लाइव टीवी, देखते-देखते आपकी भाषा में अनुवादित। 45 से ज़्यादा भाषाएँ, API कुंजी की ज़रूरत नहीं।",
+    "aiHours": "हर महीने लगभग {hours} घंटे की फ़िल्में और सीरीज़",
+    "aiLive": "Android और TV ऐप के लाइव टीवी में बोली गई बात सबटाइटल बन जाती है। इसमें आपके घंटे तेज़ी से खर्च होते हैं: हर महीने लगभग {liveHours} घंटे तक की बातचीत।",
+    "aiWhere": "Android और Android TV पर काम करता है, और फ़िल्मों व सीरीज़ के लिए ARVIO Web में भी। बस अपने Premium खाते से साइन इन करें।",
+    "aiSource": "फ़िल्मों और सीरीज़ में अनुवाद के लिए पहले से टेक्स्ट सबटाइटल होने चाहिए। ARVIO Web में ये अंग्रेज़ी में होने चाहिए।",
+    "aiRegional": "क्षेत्रीय 12 महीने के पास में इन घंटों का आधा हिस्सा शामिल है।"
   },
   "vi": {
     "headline": "ARVIO trên iPhone, iPad và laptop của bạn.",
@@ -1302,7 +1554,16 @@
     "startStep2": "Thêm máy chủ Plex, Jellyfin hoặc Emby của bạn, danh sách IPTV từ nhà cung cấp, hoặc tiện ích bổ sung bạn được phép sử dụng.",
     "startStep3Title": "Nhấn Phát",
     "startStep3": "Chọn phim, tập hoặc kênh rồi nhấn Phát. Tiến trình xem được đồng bộ trên mọi thiết bị.",
-    "startSync": "Đã dùng ARVIO trên Android hoặc TV? Đăng nhập cùng tài khoản, hồ sơ và nguồn của bạn sẽ tự động có sẵn."
+    "startSync": "Đã dùng ARVIO trên Android hoặc TV? Đăng nhập cùng tài khoản, hồ sơ và nguồn của bạn sẽ tự động có sẵn.",
+    "benefitAi": "Phụ đề AI trực tiếp nhanh như chớp, khoảng {hours} giờ mỗi tháng",
+    "aiBadge": "Có trong mọi gói Premium",
+    "aiTitle": "Phụ đề AI trực tiếp nhanh như chớp",
+    "aiLead": "Phim, series và TV trực tiếp, được dịch sang ngôn ngữ của bạn ngay khi xem. Hơn 45 ngôn ngữ, không cần khóa API.",
+    "aiHours": "Khoảng {hours} giờ phim và series mỗi tháng",
+    "aiLive": "Với TV trực tiếp trong ứng dụng Android và TV, lời nói được chuyển thành phụ đề. Cách này dùng hết giờ nhanh hơn: tối đa khoảng {liveHours} giờ lời nói mỗi tháng.",
+    "aiWhere": "Hoạt động trên Android và Android TV, và với phim, series trong ARVIO Web. Chỉ cần đăng nhập bằng tài khoản Premium.",
+    "aiSource": "Phim và series cần có sẵn phụ đề dạng văn bản để dịch. Trong ARVIO Web, phụ đề đó phải là tiếng Anh.",
+    "aiRegional": "Gói khu vực 12 tháng gồm một nửa số giờ này."
   },
   "th": {
     "headline": "ใช้ ARVIO บน iPhone, iPad และแล็ปท็อป",
@@ -1347,7 +1608,16 @@
     "startStep2": "เพิ่มเซิร์ฟเวอร์ Plex, Jellyfin หรือ Emby ของคุณ เพลย์ลิสต์ IPTV จากผู้ให้บริการ หรือส่วนเสริมที่คุณได้รับอนุญาตให้ใช้",
     "startStep3Title": "กดเล่น",
     "startStep3": "เลือกภาพยนตร์ ตอน หรือช่อง แล้วกดเล่น ความคืบหน้าจะซิงค์ในทุกอุปกรณ์",
-    "startSync": "ใช้ ARVIO บน Android หรือทีวีอยู่แล้ว? ลงชื่อเข้าใช้ด้วยบัญชีเดิม โปรไฟล์และแหล่งของคุณจะตามมาโดยอัตโนมัติ"
+    "startSync": "ใช้ ARVIO บน Android หรือทีวีอยู่แล้ว? ลงชื่อเข้าใช้ด้วยบัญชีเดิม โปรไฟล์และแหล่งของคุณจะตามมาโดยอัตโนมัติ",
+    "benefitAi": "ซับไตเติล AI สดเร็วดุจสายฟ้า ประมาณ {hours} ชั่วโมงต่อเดือน",
+    "aiBadge": "รวมอยู่ในทุกแผน Premium",
+    "aiTitle": "ซับไตเติล AI สดเร็วดุจสายฟ้า",
+    "aiLead": "ภาพยนตร์ ซีรีส์ และทีวีสด แปลเป็นภาษาของคุณขณะรับชม มากกว่า 45 ภาษา ไม่ต้องใช้คีย์ API",
+    "aiHours": "ภาพยนตร์และซีรีส์ประมาณ {hours} ชั่วโมงทุกเดือน",
+    "aiLive": "สำหรับทีวีสดในแอป Android และทีวี เสียงพูดจะกลายเป็นซับไตเติล ซึ่งใช้ชั่วโมงของคุณเร็วขึ้น: สูงสุดประมาณ {liveHours} ชั่วโมงของเสียงพูดต่อเดือน",
+    "aiWhere": "ใช้ได้บน Android และ Android TV รวมถึงภาพยนตร์และซีรีส์ใน ARVIO Web เพียงลงชื่อเข้าใช้ด้วยบัญชี Premium ของคุณ",
+    "aiSource": "ภาพยนตร์และซีรีส์ต้องมีซับไตเติลแบบข้อความอยู่แล้วเพื่อใช้แปล ใน ARVIO Web ต้องเป็นภาษาอังกฤษ",
+    "aiRegional": "แพ็กเกจ 12 เดือนราคาตามภูมิภาครวมชั่วโมงเหล่านี้ครึ่งหนึ่ง"
   },
   "bn": {
     "headline": "আপনার iPhone, iPad ও ল্যাপটপে ARVIO।",
@@ -1392,7 +1662,16 @@
     "startStep2": "আপনার নিজের Plex, Jellyfin বা Emby সার্ভার, আপনার প্রদানকারীর IPTV প্লেলিস্ট, অথবা যে অ্যাড-অন ব্যবহারের অনুমতি আপনার আছে সেগুলো যোগ করুন।",
     "startStep3Title": "প্লে চাপুন",
     "startStep3": "একটি সিনেমা, পর্ব বা চ্যানেল বেছে নিয়ে প্লে চাপুন। আপনার অগ্রগতি সব ডিভাইসে সিঙ্ক হয়।",
-    "startSync": "Android বা TV-তে আগে থেকেই ARVIO ব্যবহার করেন? একই অ্যাকাউন্টে সাইন ইন করুন, আপনার প্রোফাইল ও উৎস স্বয়ংক্রিয়ভাবে চলে আসবে।"
+    "startSync": "Android বা TV-তে আগে থেকেই ARVIO ব্যবহার করেন? একই অ্যাকাউন্টে সাইন ইন করুন, আপনার প্রোফাইল ও উৎস স্বয়ংক্রিয়ভাবে চলে আসবে।",
+    "benefitAi": "বিদ্যুৎগতির AI লাইভ সাবটাইটেল, মাসে প্রায় {hours} ঘণ্টা",
+    "aiBadge": "প্রতিটি Premium প্ল্যানে অন্তর্ভুক্ত",
+    "aiTitle": "বিদ্যুৎগতির AI লাইভ সাবটাইটেল",
+    "aiLead": "সিনেমা, সিরিজ ও লাইভ টিভি, দেখার সময়ই আপনার ভাষায় অনূদিত। ৪৫টির বেশি ভাষা, API কী লাগবে না।",
+    "aiHours": "প্রতি মাসে প্রায় {hours} ঘণ্টার সিনেমা ও সিরিজ",
+    "aiLive": "Android ও TV অ্যাপের লাইভ টিভিতে কথা সাবটাইটেলে পরিণত হয়। এতে আপনার ঘণ্টা দ্রুত খরচ হয়: মাসে প্রায় {liveHours} ঘণ্টা পর্যন্ত কথা।",
+    "aiWhere": "Android ও Android TV-তে কাজ করে, আর সিনেমা ও সিরিজের জন্য ARVIO Web-এও। শুধু আপনার Premium অ্যাকাউন্ট দিয়ে সাইন ইন করুন।",
+    "aiSource": "সিনেমা ও সিরিজে অনুবাদের জন্য আগে থেকে টেক্সট সাবটাইটেল থাকতে হবে। ARVIO Web-এ সেটি ইংরেজি হতে হবে।",
+    "aiRegional": "আঞ্চলিক ১২ মাসের পাসে এই ঘণ্টার অর্ধেক অন্তর্ভুক্ত।"
   },
   "ur": {
     "headline": "آپ کے iPhone، iPad اور لیپ ٹاپ پر ARVIO۔",
@@ -1437,6 +1716,15 @@
     "startStep2": "اپنا Plex، Jellyfin یا Emby سرور، اپنے فراہم کنندہ کی IPTV پلے لسٹ، یا وہ ایڈ آنز شامل کریں جنہیں استعمال کرنے کی آپ کو اجازت ہے۔",
     "startStep3Title": "پلے دبائیں",
     "startStep3": "کوئی فلم، قسط یا چینل چنیں اور پلے دبائیں۔ آپ کی پیش رفت تمام آلات پر ہم آہنگ ہوتی ہے۔",
-    "startSync": "پہلے سے Android یا TV پر ARVIO استعمال کرتے ہیں؟ اسی اکاؤنٹ سے سائن ان کریں، آپ کی پروفائلز اور ذرائع خود بخود آ جائیں گے۔"
+    "startSync": "پہلے سے Android یا TV پر ARVIO استعمال کرتے ہیں؟ اسی اکاؤنٹ سے سائن ان کریں، آپ کی پروفائلز اور ذرائع خود بخود آ جائیں گے۔",
+    "benefitAi": "بجلی جیسے تیز AI لائیو سب ٹائٹلز، ماہانہ تقریباً {hours} گھنٹے",
+    "aiBadge": "ہر Premium پلان میں شامل",
+    "aiTitle": "بجلی جیسے تیز AI لائیو سب ٹائٹلز",
+    "aiLead": "فلمیں، سیریز اور لائیو ٹی وی، دیکھتے ہوئے آپ کی زبان میں ترجمہ۔ 45 سے زیادہ زبانیں، API کلید کی ضرورت نہیں۔",
+    "aiHours": "ہر ماہ تقریباً {hours} گھنٹے کی فلمیں اور سیریز",
+    "aiLive": "Android اور TV ایپ کے لائیو ٹی وی میں گفتگو سب ٹائٹلز بن جاتی ہے۔ اس میں آپ کے گھنٹے تیزی سے خرچ ہوتے ہیں: ماہانہ تقریباً {liveHours} گھنٹے تک کی گفتگو۔",
+    "aiWhere": "Android اور Android TV پر کام کرتا ہے، اور فلموں اور سیریز کے لیے ARVIO Web میں بھی۔ بس اپنے Premium اکاؤنٹ سے سائن ان کریں۔",
+    "aiSource": "فلموں اور سیریز میں ترجمے کے لیے پہلے سے ٹیکسٹ سب ٹائٹلز ہونا ضروری ہیں۔ ARVIO Web میں یہ انگریزی میں ہونے چاہییں۔",
+    "aiRegional": "علاقائی 12 ماہ کے پاس میں ان گھنٹوں کا نصف شامل ہے۔"
   }
 }

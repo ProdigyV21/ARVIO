@@ -1579,5 +1579,18 @@
   "Get lifetime Premium": "รับ Premium ตลอดชีพ",
   "Lifetime Premium active": "Premium ตลอดชีพใช้งานอยู่",
   "After buying lifetime, cancel your monthly membership on Ko-fi. It does not stop by itself.": "หลังจากซื้อ Premium ตลอดชีพ ให้ยกเลิกสมาชิกรายเดือนบน Ko-fi ระบบจะไม่หยุดให้เอง",
-  "12-month pass": "แพ็กเกจ 12 เดือน"
+  "12-month pass": "แพ็กเกจ 12 เดือน",
+  "Lightning-fast AI live subtitles, about {value0} hours a month": "ซับไตเติล AI สดเร็วดุจสายฟ้า ประมาณ {value0} ชั่วโมงต่อเดือน",
+  "Lightning-fast AI live subtitles": "ซับไตเติล AI สดเร็วดุจสายฟ้า",
+  "Films, series and live TV, translated into your language while you watch. More than 45 languages, no API key needed.": "ภาพยนตร์ ซีรีส์ และทีวีสด แปลเป็นภาษาของคุณขณะรับชม มากกว่า 45 ภาษา ไม่ต้องใช้คีย์ API",
+  "On live TV in the Android and TV app, speech becomes subtitles. That uses your hours faster: up to about {value0} hours of speech a month.": "สำหรับทีวีสดในแอป Android และทีวี เสียงพูดจะกลายเป็นซับไตเติล ซึ่งใช้ชั่วโมงของคุณเร็วขึ้น: สูงสุดประมาณ {value0} ชั่วโมงของเสียงพูดต่อเดือน",
+  "Works on Android and Android TV, and for films and series in ARVIO Web. Just sign in with your Premium account.": "ใช้ได้บน Android และ Android TV รวมถึงภาพยนตร์และซีรีส์ใน ARVIO Web เพียงลงชื่อเข้าใช้ด้วยบัญชี Premium ของคุณ",
+  "Films and series need existing text subtitles to translate from. In ARVIO Web these must be English.": "ภาพยนตร์และซีรีส์ต้องมีซับไตเติลแบบข้อความอยู่แล้วเพื่อใช้แปล ใน ARVIO Web ต้องเป็นภาษาอังกฤษ",
+  "The regional 12-month pass includes half of these hours.": "แพ็กเกจ 12 เดือนราคาตามภูมิภาครวมชั่วโมงเหล่านี้ครึ่งหนึ่ง",
+  "Included with ARVIO Premium": "รวมอยู่ใน ARVIO Premium",
+  "No API key needed · For ARVIO Premium accounts": "ไม่ต้องใช้คีย์ API · สำหรับบัญชี ARVIO Premium",
+  "{value0} of {value1} hours used this month": "ใช้ไปแล้ว {value0} จาก {value1} ชั่วโมงในเดือนนี้",
+  "When a film has English subtitles but none in your language, ARVIO can translate them as you watch.": "เมื่อภาพยนตร์มีคำบรรยายภาษาอังกฤษแต่ไม่มีภาษาของคุณ ARVIO สามารถแปลให้ขณะที่คุณรับชมได้",
+  "Movies, shows and live TV share one monthly allowance. If you add your own API key, it takes over when the allowance runs out.": "ภาพยนตร์ ซีรีส์ และทีวีสดใช้โควตารายเดือนเดียวกัน หากคุณเพิ่มคีย์ API ของตัวเอง ระบบจะใช้คีย์นั้นเมื่อโควตาหมด",
+  "AI subtitles: this month's ARVIO Premium allowance is used up": "คำบรรยาย AI: ใช้โควตา ARVIO Premium ของเดือนนี้หมดแล้ว"
 }

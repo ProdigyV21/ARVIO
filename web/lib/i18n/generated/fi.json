@@ -1580,5 +1580,18 @@
   "One payment, for as long as ARVIO Web exists. First 200 members only.": "Yksi maksu, niin kauan kuin ARVIO Web on olemassa. Vain 200 ensimmäiselle jäsenelle.",
   "Get lifetime Premium": "Hanki elinikäinen Premium",
   "Lifetime Premium active": "Elinikäinen Premium on aktiivinen",
-  "After buying lifetime, cancel your monthly membership on Ko-fi. It does not stop by itself.": "Kun olet ostanut elinikäisen Premiumin, peruuta kuukausijäsenyytesi Ko-fissa. Se ei lopu itsestään."
+  "After buying lifetime, cancel your monthly membership on Ko-fi. It does not stop by itself.": "Kun olet ostanut elinikäisen Premiumin, peruuta kuukausijäsenyytesi Ko-fissa. Se ei lopu itsestään.",
+  "Lightning-fast AI live subtitles, about {value0} hours a month": "Salamannopeat tekoälytekstitykset reaaliajassa, noin {value0} tuntia kuukaudessa",
+  "Lightning-fast AI live subtitles": "Salamannopeat tekoälytekstitykset reaaliajassa",
+  "Films, series and live TV, translated into your language while you watch. More than 45 languages, no API key needed.": "Elokuvat, sarjat ja suora TV käännettyinä omalle kielellesi katselun aikana. Yli 45 kieltä, API-avainta ei tarvita.",
+  "On live TV in the Android and TV app, speech becomes subtitles. That uses your hours faster: up to about {value0} hours of speech a month.": "Suorassa TV:ssä Android- ja TV-sovelluksessa puhe muuttuu tekstitykseksi. Se kuluttaa tunteja nopeammin: enintään noin {value0} tuntia puhetta kuukaudessa.",
+  "Works on Android and Android TV, and for films and series in ARVIO Web. Just sign in with your Premium account.": "Toimii Androidissa ja Android TV:ssä sekä elokuvissa ja sarjoissa ARVIO Webissä. Kirjaudu vain sisään Premium-tililläsi.",
+  "Films and series need existing text subtitles to translate from. In ARVIO Web these must be English.": "Elokuvat ja sarjat tarvitsevat valmiin tekstimuotoisen tekstityksen, josta kääntää. ARVIO Webissä sen on oltava englanninkielinen.",
+  "The regional 12-month pass includes half of these hours.": "Alueellinen 12 kuukauden passi sisältää puolet näistä tunneista.",
+  "Included with ARVIO Premium": "Sisältyy ARVIO Premiumiin",
+  "No API key needed · For ARVIO Premium accounts": "API-avainta ei tarvita · ARVIO Premium -tileille",
+  "{value0} of {value1} hours used this month": "{value0}/{value1} tuntia käytetty tässä kuussa",
+  "When a film has English subtitles but none in your language, ARVIO can translate them as you watch.": "Kun elokuvassa on englanninkielinen tekstitys mutta ei omallasi kielellä, ARVIO voi kääntää sen katselun aikana.",
+  "Movies, shows and live TV share one monthly allowance. If you add your own API key, it takes over when the allowance runs out.": "Elokuvilla, sarjoilla ja live-TV:llä on yhteinen kuukausikiintiö. Jos lisäät oman API-avaimen, sitä käytetään, kun kiintiö loppuu.",
+  "AI subtitles: this month's ARVIO Premium allowance is used up": "Tekoälytekstitys: tämän kuun ARVIO Premium -kiintiö on käytetty"
 }

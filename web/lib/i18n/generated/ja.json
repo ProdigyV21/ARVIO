@@ -1579,5 +1579,18 @@
   "Get lifetime Premium": "永久Premiumを購入",
   "Lifetime Premium active": "永久Premiumが有効です",
   "After buying lifetime, cancel your monthly membership on Ko-fi. It does not stop by itself.": "永久Premiumの購入後は、Ko-fiで月額メンバーシップを解約してください。自動では停止しません。",
-  "12-month pass": "12か月パス"
+  "12-month pass": "12か月パス",
+  "Lightning-fast AI live subtitles, about {value0} hours a month": "超高速AIライブ字幕、月に約{value0}時間",
+  "Lightning-fast AI live subtitles": "超高速AIライブ字幕",
+  "Films, series and live TV, translated into your language while you watch. More than 45 languages, no API key needed.": "映画、シリーズ、ライブTVを、視聴しながらあなたの言語に翻訳。45以上の言語に対応、APIキーは不要です。",
+  "On live TV in the Android and TV app, speech becomes subtitles. That uses your hours faster: up to about {value0} hours of speech a month.": "Android・TVアプリのライブTVでは、音声が字幕になります。その場合は時間の消費が早く、音声で月に最大約{value0}時間です。",
+  "Works on Android and Android TV, and for films and series in ARVIO Web. Just sign in with your Premium account.": "AndroidとAndroid TVで利用でき、映画とシリーズはARVIO Webでも使えます。Premiumアカウントでログインするだけです。",
+  "Films and series need existing text subtitles to translate from. In ARVIO Web these must be English.": "映画とシリーズの翻訳には、既存のテキスト字幕が必要です。ARVIO Webでは英語字幕に限ります。",
+  "The regional 12-month pass includes half of these hours.": "地域価格の12か月パスに含まれるのは、この時間の半分です。",
+  "Included with ARVIO Premium": "ARVIO Premium に含まれています",
+  "No API key needed · For ARVIO Premium accounts": "API キー不要 · ARVIO Premium アカウント向け",
+  "{value0} of {value1} hours used this month": "今月は {value1} 時間中 {value0} 時間を使用",
+  "When a film has English subtitles but none in your language, ARVIO can translate them as you watch.": "映画に英語字幕はあるものの自分の言語の字幕がない場合、ARVIO が視聴中に翻訳します。",
+  "Movies, shows and live TV share one monthly allowance. If you add your own API key, it takes over when the allowance runs out.": "映画、シリーズ、ライブ TV は同じ月間利用枠を共有します。自分の API キーを追加すると、枠を使い切った後はそのキーが使われます。",
+  "AI subtitles: this month's ARVIO Premium allowance is used up": "AI 字幕: 今月の ARVIO Premium の利用枠を使い切りました"
 }

@@ -33,7 +33,8 @@
   <meta property="og:image" content="https://arvio.tv/premium/images/home.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="/premium/premium.css?v=11">
-  <script defer src="/assets/premium-pricing.js?v=2"></script>
+  <link rel="stylesheet" href="/assets/ai-subtitles.css?v=1">
+  <script defer src="/assets/premium-pricing.js?v=3"></script>
   <script defer src="/premium/premium.js?v=6"></script>
 <script defer src="/assets/premium-journey.js?v=2"></script>
 <script defer src="/assets/support-nudge.js?v=1"></script>
@@ -48,6 +49,7 @@
         <ul class="hero-benefits">
           <li data-copy="benefitSync">प्रोफ़ाइल, वॉचलिस्ट और प्रगति ARVIO Cloud से सिंक</li>
           <li data-copy="benefitLive">कार्यक्रम गाइड के साथ लाइव टीवी</li>
+          <li data-copy="benefitAi">बिजली जैसे तेज़ AI लाइव सबटाइटल, हर महीने लगभग 30 घंटे</li>
           <li data-copy="benefitDownloads">कंप्यूटर पर डाउनलोड</li>
           <li data-copy="benefitExplore">ARVIO Web को मुफ़्त में एक्सप्लोर करें। प्लेबैक के लिए Premium ज़रूरी है।</li>
         </ul>
@@ -65,6 +67,7 @@
     <section class="plans-section" id="plans" aria-labelledby="plans-title">
       <h2 id="plans-title" data-copy="plansTitle">तीन प्लान। वही ARVIO Web।</h2>
       <p class="plan-intro" data-copy="planIntro">सभी प्लान में होस्ट किया गया ARVIO Web शामिल है। अपने स्रोत कनेक्ट करें; मीडिया सामग्री शामिल नहीं है।</p>
+      <p class="plan-ai"><a href="#ai-subtitles" data-copy="benefitAi">बिजली जैसे तेज़ AI लाइव सबटाइटल, हर महीने लगभग 30 घंटे</a></p>
       <div class="plans">
         <article class="plan">
           <h3 data-copy="monthly">मासिक</h3>
@@ -93,6 +96,30 @@
       <p class="manage"><a href="https://ko-fi.com/arvio/tiers" data-premium-placement="manage-membership" data-copy="manage">Ko-fi पर सदस्यता प्रबंधित करें</a></p>
       <p class="free-note"><span data-copy="free">Android और टीवी ऐप मुफ़्त रहेगा, और सेल्फ़-होस्टिंग भी मुफ़्त रहेगी।</span> <a href="https://github.com/ProdigyV21/ARVIO/blob/main/web/README.md" data-copy="selfHost">ARVIO Web को स्वयं मुफ़्त में होस्ट करें।</a></p>
       <p class="supports" data-copy="supports">आपकी सदस्यता विकास में मदद करती है।</p>
+    </section>
+    <section class="ai-subs" id="ai-subtitles" aria-labelledby="ai-subtitles-title">
+      <div class="ai-subs-copy">
+        <p class="ai-subs-badge" data-copy="aiBadge">हर Premium प्लान में शामिल</p>
+        <h2 id="ai-subtitles-title" data-copy="aiTitle">बिजली जैसे तेज़ AI लाइव सबटाइटल</h2>
+        <p class="ai-subs-lead" data-copy="aiLead">फ़िल्में, सीरीज़ और लाइव टीवी, देखते-देखते आपकी भाषा में अनुवादित। 45 से ज़्यादा भाषाएँ, API कुंजी की ज़रूरत नहीं।</p>
+        <ul class="ai-subs-facts">
+          <li class="ai-subs-hours" data-copy="aiHours">हर महीने लगभग 30 घंटे की फ़िल्में और सीरीज़</li>
+          <li data-copy="aiLive">Android और TV ऐप के लाइव टीवी में बोली गई बात सबटाइटल बन जाती है। इसमें आपके घंटे तेज़ी से खर्च होते हैं: हर महीने लगभग 5 घंटे तक की बातचीत।</li>
+          <li data-copy="aiWhere">Android और Android TV पर काम करता है, और फ़िल्मों व सीरीज़ के लिए ARVIO Web में भी। बस अपने Premium खाते से साइन इन करें।</li>
+        </ul>
+        <p class="ai-subs-note"><span data-copy="aiSource">फ़िल्मों और सीरीज़ में अनुवाद के लिए पहले से टेक्स्ट सबटाइटल होने चाहिए। ARVIO Web में ये अंग्रेज़ी में होने चाहिए।</span> <span data-copy="aiRegional" data-regional-only hidden>क्षेत्रीय 12 महीने के पास में इन घंटों का आधा हिस्सा शामिल है।</span></p>
+      </div>
+      <div class="ai-subs-player" aria-hidden="true">
+        <div class="ai-subs-chips"><span class="ai-subs-chip"><i></i>LIVE</span><span class="ai-subs-chip"><b>AI</b>ARVIO</span></div>
+        <div class="ai-subs-voice"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <ul class="ai-subs-lines">
+          <li lang="nl"><span>Nederlands</span><strong>Goedenavond en welkom bij de show.</strong></li>
+          <li lang="es"><span>Español</span><strong>Buenas noches y bienvenidos al programa.</strong></li>
+          <li lang="de"><span>Deutsch</span><strong>Guten Abend und willkommen zur Show.</strong></li>
+          <li lang="ar" dir="rtl"><span>العربية</span><strong>مساء الخير وأهلاً بكم في البرنامج.</strong></li>
+          <li lang="fr"><span>Français</span><strong>Bonsoir et bienvenue dans l'émission.</strong></li>
+        </ul>
+      </div>
     </section>
     <section class="start-section" id="start-watching" aria-labelledby="start-title">
       <h2 id="start-title" data-copy="startTitle">भुगतान के बाद: तीन चरणों में देखना शुरू करें</h2>

@@ -46,9 +46,10 @@
 
   <title>ARVIO — Gratis medieafspiller til Android TV og APK</title>
   <link rel="stylesheet" href="/assets/home-v3.css?v=10">
+  <link rel="stylesheet" href="/assets/ai-subtitles.css?v=1">
 <script defer src="/assets/premium-journey.js?v=2"></script>
 <script defer src="/assets/support-nudge.js?v=1"></script>
-<script defer src="/assets/premium-pricing.js?v=2"></script>
+<script defer src="/assets/premium-pricing.js?v=3"></script>
 </head>
 <body>
 <a class="skip" href="#main">Spring til indhold</a>
@@ -115,10 +116,34 @@
       <p class="door-selfhost">ARVIO Web er også gratis og open source. Host det gratis på din egen server: <a href="https://github.com/ProdigyV21/ARVIO/tree/main/web#readme">koden ligger på GitHub</a>. Med Premium betaler du for vores hosting, ikke for webappen.</p>
       <div class="plans" role="list" aria-label="ARVIO Premium-abonnementer"><div class="plan" role="listitem"><p class="plan-name">Månedlig</p><p class="plan-price"><strong>$2,99</strong> <span>/ måned</span></p><p class="plan-note">Månedligt medlemskab. Opsig når som helst via Ko-fi.</p><a class="button glass plan-button" href="https://web.arvio.tv/?premium_plan=monthly" data-premium-placement="premium-section">Vælg månedlig</a></div><div class="plan plan-best" role="listitem"><p class="plan-badge" data-yearly-badge>Bedste værdi · spar 30 %</p><p class="plan-name">12-måneders pas</p><p class="plan-price"><s data-yearly-was hidden>$25</s> <strong data-yearly-price>$25</strong> <span>én gang</span></p><p class="plan-note">Én betaling, ingen automatisk fornyelse</p><a class="button mint-button plan-button" href="https://web.arvio.tv/?premium_plan=yearly" data-premium-placement="premium-yearly">Få 12 måneder</a></div><div class="plan plan-lifetime" role="listitem"><p class="plan-name">Livstids-Premium</p><p class="plan-price"><strong>$69</strong> <span>én gang</span></p><p class="plan-note">Én betaling, så længe ARVIO Web findes. Kun for de første 200 medlemmer.</p><a class="button glass plan-button" href="https://web.arvio.tv/?premium_plan=lifetime" data-premium-placement="premium-lifetime">Få livstids-Premium</a></div></div>
       <p class="plan-saving" data-yearly-saving>Spar 30 % i forhold til 12 månedlige betalinger ($35,88).</p>
-      <ul class="door-points web-points"><li>Kig dig omkring gratis. Premium kræves for at afspille.</li><li>Virker det ikke på din enhed? <a href="https://discord.gg/UavuEYMfQ4">Skriv til os</a> inden for 7 dage, og få alle pengene tilbage.</li><li>Næste skridt: opret en gratis ARVIO-konto eller log ind, og betal derefter på Ko-fi med den samme e-mail.</li></ul>
+      <ul class="door-points web-points"><li><a href="#ai-subtitles" data-copy="benefitAi">Lynhurtige AI-undertekster i realtid, cirka 30 timer om måneden</a></li><li>Kig dig omkring gratis. Premium kræves for at afspille.</li><li>Virker det ikke på din enhed? <a href="https://discord.gg/UavuEYMfQ4">Skriv til os</a> inden for 7 dage, og få alle pengene tilbage.</li><li>Næste skridt: opret en gratis ARVIO-konto eller log ind, og betal derefter på Ko-fi med den samme e-mail.</li></ul>
       <p class="membership-terms">Allerede medlem? <a href="https://ko-fi.com/arvio/tiers" data-premium-placement="manage-membership">Administrer medlemskab på Ko-fi</a> · <a href="/da/premium/" data-premium-placement="hero-details">Se alt, hvad der er inkluderet</a></p>
     </article>
   </div>
+    <section class="ai-subs reveal" id="ai-subtitles" aria-labelledby="ai-subtitles-title">
+      <div class="ai-subs-copy">
+        <p class="ai-subs-badge" data-copy="aiBadge">Inkluderet i alle Premium-planer</p>
+        <h2 id="ai-subtitles-title" data-copy="aiTitle">Lynhurtige AI-undertekster i realtid</h2>
+        <p class="ai-subs-lead" data-copy="aiLead">Film, serier og live-tv, oversat til dit sprog, mens du ser. Mere end 45 sprog, ingen API-nøgle nødvendig.</p>
+        <ul class="ai-subs-facts">
+          <li class="ai-subs-hours" data-copy="aiHours">Cirka 30 timers film og serier hver måned</li>
+          <li data-copy="aiLive">På live-tv i Android- og tv-appen bliver tale til undertekster. Det bruger dine timer hurtigere: op til cirka 5 timers tale om måneden.</li>
+          <li data-copy="aiWhere">Virker på Android og Android TV og til film og serier i ARVIO Web. Log blot ind med din Premium-konto.</li>
+        </ul>
+        <p class="ai-subs-note"><span data-copy="aiSource">Film og serier skal have eksisterende tekstundertekster at oversætte fra. I ARVIO Web skal de være på engelsk.</span> <span data-copy="aiRegional" data-regional-only hidden>Det regionale 12-måneders pas indeholder halvdelen af disse timer.</span></p>
+      </div>
+      <div class="ai-subs-player" aria-hidden="true">
+        <div class="ai-subs-chips"><span class="ai-subs-chip"><i></i>LIVE</span><span class="ai-subs-chip"><b>AI</b>ARVIO</span></div>
+        <div class="ai-subs-voice"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <ul class="ai-subs-lines">
+          <li lang="nl"><span>Nederlands</span><strong>Goedenavond en welkom bij de show.</strong></li>
+          <li lang="es"><span>Español</span><strong>Buenas noches y bienvenidos al programa.</strong></li>
+          <li lang="de"><span>Deutsch</span><strong>Guten Abend und willkommen zur Show.</strong></li>
+          <li lang="ar" dir="rtl"><span>العربية</span><strong>مساء الخير وأهلاً بكم في البرنامج.</strong></li>
+          <li lang="fr"><span>Français</span><strong>Bonsoir et bienvenue dans l'émission.</strong></li>
+        </ul>
+      </div>
+    </section>
   <p class="fineprint centered">Billeder fra mobil og tablet bruger demobiblioteker og -kanaler. Dit medlemskab støtter udviklingen; koden forbliver open source.</p>
 </section>
 <span id="features" aria-hidden="true"></span><section id="experience" class="section wrap">

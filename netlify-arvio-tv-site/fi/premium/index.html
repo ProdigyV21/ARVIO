@@ -33,7 +33,8 @@
   <meta property="og:image" content="https://arvio.tv/premium/images/home.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="/premium/premium.css?v=11">
-  <script defer src="/assets/premium-pricing.js?v=2"></script>
+  <link rel="stylesheet" href="/assets/ai-subtitles.css?v=1">
+  <script defer src="/assets/premium-pricing.js?v=3"></script>
   <script defer src="/premium/premium.js?v=6"></script>
 <script defer src="/assets/premium-journey.js?v=2"></script>
 <script defer src="/assets/support-nudge.js?v=1"></script>
@@ -48,6 +49,7 @@
         <ul class="hero-benefits">
           <li data-copy="benefitSync">Profiilit, katselulista ja edistyminen synkronoidaan ARVIO Cloudin kautta</li>
           <li data-copy="benefitLive">Live-TV ja ohjelmaopas</li>
+          <li data-copy="benefitAi">Salamannopeat tekoälytekstitykset reaaliajassa, noin 30 tuntia kuukaudessa</li>
           <li data-copy="benefitDownloads">Lataukset tietokoneella</li>
           <li data-copy="benefitExplore">Tutustu ARVIO Webiin ilmaiseksi. Toisto edellyttää Premiumia.</li>
         </ul>
@@ -65,6 +67,7 @@
     <section class="plans-section" id="plans" aria-labelledby="plans-title">
       <h2 id="plans-title" data-copy="plansTitle">Kolme vaihtoehtoa. Sama ARVIO Web.</h2>
       <p class="plan-intro" data-copy="planIntro">Kaikki vaihtoehdot sisältävät ylläpidetyn ARVIO Webin. Yhdistä omat lähteesi; mediasisältöä ei ole mukana.</p>
+      <p class="plan-ai"><a href="#ai-subtitles" data-copy="benefitAi">Salamannopeat tekoälytekstitykset reaaliajassa, noin 30 tuntia kuukaudessa</a></p>
       <div class="plans">
         <article class="plan">
           <h3 data-copy="monthly">Kuukausittain</h3>
@@ -93,6 +96,30 @@
       <p class="manage"><a href="https://ko-fi.com/arvio/tiers" data-premium-placement="manage-membership" data-copy="manage">Hallinnoi jäsenyyttä Ko-fissa</a></p>
       <p class="free-note"><span data-copy="free">Android- ja TV-sovellus pysyy ilmaisena. Myös omalla palvelimella ajaminen pysyy ilmaisena.</span> <a href="https://github.com/ProdigyV21/ARVIO/blob/main/web/README.md" data-copy="selfHost">Ylläpidä ARVIO Webiä itse ilmaiseksi.</a></p>
       <p class="supports" data-copy="supports">Jäsenyytesi tukee kehitystä.</p>
+    </section>
+    <section class="ai-subs" id="ai-subtitles" aria-labelledby="ai-subtitles-title">
+      <div class="ai-subs-copy">
+        <p class="ai-subs-badge" data-copy="aiBadge">Sisältyy jokaiseen Premium-tilaukseen</p>
+        <h2 id="ai-subtitles-title" data-copy="aiTitle">Salamannopeat tekoälytekstitykset reaaliajassa</h2>
+        <p class="ai-subs-lead" data-copy="aiLead">Elokuvat, sarjat ja suora TV käännettyinä omalle kielellesi katselun aikana. Yli 45 kieltä, API-avainta ei tarvita.</p>
+        <ul class="ai-subs-facts">
+          <li class="ai-subs-hours" data-copy="aiHours">Noin 30 tuntia elokuvia ja sarjoja joka kuukausi</li>
+          <li data-copy="aiLive">Suorassa TV:ssä Android- ja TV-sovelluksessa puhe muuttuu tekstitykseksi. Se kuluttaa tunteja nopeammin: enintään noin 5 tuntia puhetta kuukaudessa.</li>
+          <li data-copy="aiWhere">Toimii Androidissa ja Android TV:ssä sekä elokuvissa ja sarjoissa ARVIO Webissä. Kirjaudu vain sisään Premium-tililläsi.</li>
+        </ul>
+        <p class="ai-subs-note"><span data-copy="aiSource">Elokuvat ja sarjat tarvitsevat valmiin tekstimuotoisen tekstityksen, josta kääntää. ARVIO Webissä sen on oltava englanninkielinen.</span> <span data-copy="aiRegional" data-regional-only hidden>Alueellinen 12 kuukauden passi sisältää puolet näistä tunneista.</span></p>
+      </div>
+      <div class="ai-subs-player" aria-hidden="true">
+        <div class="ai-subs-chips"><span class="ai-subs-chip"><i></i>LIVE</span><span class="ai-subs-chip"><b>AI</b>ARVIO</span></div>
+        <div class="ai-subs-voice"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <ul class="ai-subs-lines">
+          <li lang="nl"><span>Nederlands</span><strong>Goedenavond en welkom bij de show.</strong></li>
+          <li lang="es"><span>Español</span><strong>Buenas noches y bienvenidos al programa.</strong></li>
+          <li lang="de"><span>Deutsch</span><strong>Guten Abend und willkommen zur Show.</strong></li>
+          <li lang="ar" dir="rtl"><span>العربية</span><strong>مساء الخير وأهلاً بكم في البرنامج.</strong></li>
+          <li lang="fr"><span>Français</span><strong>Bonsoir et bienvenue dans l'émission.</strong></li>
+        </ul>
+      </div>
     </section>
     <section class="start-section" id="start-watching" aria-labelledby="start-title">
       <h2 id="start-title" data-copy="startTitle">Maksun jälkeen: aloita katselu kolmessa vaiheessa</h2>

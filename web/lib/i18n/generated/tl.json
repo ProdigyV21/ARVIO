@@ -1634,5 +1634,18 @@
   "Get lifetime Premium": "Kunin ang panghabambuhay na Premium",
   "Lifetime Premium active": "Aktibo ang panghabambuhay na Premium",
   "After buying lifetime, cancel your monthly membership on Ko-fi. It does not stop by itself.": "Pagkabili ng panghabambuhay na Premium, kanselahin ang buwanang membership mo sa Ko-fi. Hindi ito kusang humihinto.",
-  "12-month pass": "12-buwang pass"
+  "12-month pass": "12-buwang pass",
+  "Lightning-fast AI live subtitles, about {value0} hours a month": "Napakabilis na live AI subtitles, humigit-kumulang {value0} oras bawat buwan",
+  "Lightning-fast AI live subtitles": "Napakabilis na live AI subtitles",
+  "Films, series and live TV, translated into your language while you watch. More than 45 languages, no API key needed.": "Mga pelikula, serye at live TV, isinasalin sa iyong wika habang nanonood ka. Mahigit 45 wika, hindi kailangan ng API key.",
+  "On live TV in the Android and TV app, speech becomes subtitles. That uses your hours faster: up to about {value0} hours of speech a month.": "Sa live TV sa Android at TV app, nagiging subtitles ang pagsasalita. Mas mabilis nitong nauubos ang iyong oras: hanggang humigit-kumulang {value0} oras ng pagsasalita bawat buwan.",
+  "Works on Android and Android TV, and for films and series in ARVIO Web. Just sign in with your Premium account.": "Gumagana sa Android at Android TV, at para sa mga pelikula at serye sa ARVIO Web. Mag-sign in lang gamit ang iyong Premium account.",
+  "Films and series need existing text subtitles to translate from. In ARVIO Web these must be English.": "Kailangang may text subtitles na ang mga pelikula at serye para maisalin. Sa ARVIO Web, dapat Ingles ang mga ito.",
+  "The regional 12-month pass includes half of these hours.": "Kasama sa regional na 12-buwang pass ang kalahati ng mga oras na ito.",
+  "Included with ARVIO Premium": "Kasama sa ARVIO Premium",
+  "No API key needed · For ARVIO Premium accounts": "Hindi kailangan ng API key · Para sa mga ARVIO Premium account",
+  "{value0} of {value1} hours used this month": "{value0} sa {value1} oras ang nagamit ngayong buwan",
+  "When a film has English subtitles but none in your language, ARVIO can translate them as you watch.": "Kapag may English subtitle ang pelikula pero wala sa wika mo, kayang isalin ng ARVIO ang mga ito habang nanonood ka.",
+  "Movies, shows and live TV share one monthly allowance. If you add your own API key, it takes over when the allowance runs out.": "Iisang buwanang allowance ang gamit ng mga pelikula, serye at live TV. Kung magdadagdag ka ng sarili mong API key, iyon ang gagamitin kapag naubos ang allowance.",
+  "AI subtitles: this month's ARVIO Premium allowance is used up": "Mga AI subtitle: ubos na ang ARVIO Premium allowance ngayong buwan"
 }

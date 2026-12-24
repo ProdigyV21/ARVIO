@@ -1577,5 +1577,18 @@
   "Get lifetime Premium": "دریافت Premium مادام‌العمر",
   "Lifetime Premium active": "Premium مادام‌العمر فعال است",
   "After buying lifetime, cancel your monthly membership on Ko-fi. It does not stop by itself.": "پس از خرید Premium مادام‌العمر، عضویت ماهانه خود را در Ko-fi لغو کنید. خودبه‌خود متوقف نمی‌شود.",
-  "12-month pass": "اشتراک ۱۲ ماهه"
+  "12-month pass": "اشتراک ۱۲ ماهه",
+  "Lightning-fast AI live subtitles, about {value0} hours a month": "زیرنویس زندهٔ هوش مصنوعی با سرعت برق، حدود {value0} ساعت در ماه",
+  "Lightning-fast AI live subtitles": "زیرنویس زندهٔ هوش مصنوعی با سرعت برق",
+  "Films, series and live TV, translated into your language while you watch. More than 45 languages, no API key needed.": "فیلم، سریال و تلویزیون زنده، هنگام تماشا به زبان شما ترجمه می‌شود. بیش از ۴۵ زبان، بدون نیاز به کلید API.",
+  "On live TV in the Android and TV app, speech becomes subtitles. That uses your hours faster: up to about {value0} hours of speech a month.": "در تلویزیون زندهٔ برنامهٔ Android و TV، گفتار به زیرنویس تبدیل می‌شود. این کار ساعت‌های شما را سریع‌تر مصرف می‌کند: تا حدود {value0} ساعت گفتار در ماه.",
+  "Works on Android and Android TV, and for films and series in ARVIO Web. Just sign in with your Premium account.": "روی Android و Android TV کار می‌کند و برای فیلم و سریال در ARVIO Web هم در دسترس است. فقط با حساب Premium خود وارد شوید.",
+  "Films and series need existing text subtitles to translate from. In ARVIO Web these must be English.": "فیلم‌ها و سریال‌ها برای ترجمه به زیرنویس متنی موجود نیاز دارند. در ARVIO Web این زیرنویس باید انگلیسی باشد.",
+  "The regional 12-month pass includes half of these hours.": "اشتراک منطقه‌ای ۱۲ماهه نیمی از این ساعت‌ها را شامل می‌شود.",
+  "Included with ARVIO Premium": "شامل در ARVIO Premium",
+  "No API key needed · For ARVIO Premium accounts": "بدون نیاز به کلید API · برای حساب‌های ARVIO Premium",
+  "{value0} of {value1} hours used this month": "{value0} از {value1} ساعت در این ماه استفاده شده",
+  "When a film has English subtitles but none in your language, ARVIO can translate them as you watch.": "وقتی فیلمی زیرنویس انگلیسی دارد ولی به زبان شما ندارد، ARVIO می‌تواند هنگام تماشا آن را ترجمه کند.",
+  "Movies, shows and live TV share one monthly allowance. If you add your own API key, it takes over when the allowance runs out.": "فیلم‌ها، سریال‌ها و تلویزیون زنده از یک سهمیه ماهانه مشترک استفاده می‌کنند. اگر کلید API خودتان را اضافه کنید، پس از تمام شدن سهمیه از آن استفاده می‌شود.",
+  "AI subtitles: this month's ARVIO Premium allowance is used up": "زیرنویس هوش مصنوعی: سهمیه ARVIO Premium این ماه تمام شده است"
 }

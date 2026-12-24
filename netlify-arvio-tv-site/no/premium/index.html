@@ -33,7 +33,8 @@
   <meta property="og:image" content="https://arvio.tv/premium/images/home.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="/premium/premium.css?v=11">
-  <script defer src="/assets/premium-pricing.js?v=2"></script>
+  <link rel="stylesheet" href="/assets/ai-subtitles.css?v=1">
+  <script defer src="/assets/premium-pricing.js?v=3"></script>
   <script defer src="/premium/premium.js?v=6"></script>
 <script defer src="/assets/premium-journey.js?v=2"></script>
 <script defer src="/assets/support-nudge.js?v=1"></script>
@@ -48,6 +49,7 @@
         <ul class="hero-benefits">
           <li data-copy="benefitSync">Profiler, Se senere-listen og fremdrift synkronisert via ARVIO Cloud</li>
           <li data-copy="benefitLive">Direkte TV med programoversikt</li>
+          <li data-copy="benefitAi">Lynraske AI-undertekster i sanntid, omtrent 30 timer i måneden</li>
           <li data-copy="benefitDownloads">Nedlastinger på datamaskinen</li>
           <li data-copy="benefitExplore">Utforsk ARVIO Web gratis. Premium kreves for avspilling.</li>
         </ul>
@@ -65,6 +67,7 @@
     <section class="plans-section" id="plans" aria-labelledby="plans-title">
       <h2 id="plans-title" data-copy="plansTitle">Tre alternativer. Samme ARVIO Web.</h2>
       <p class="plan-intro" data-copy="planIntro">Alle alternativene inkluderer driftet ARVIO Web. Koble til dine egne kilder; medieinnhold er ikke inkludert.</p>
+      <p class="plan-ai"><a href="#ai-subtitles" data-copy="benefitAi">Lynraske AI-undertekster i sanntid, omtrent 30 timer i måneden</a></p>
       <div class="plans">
         <article class="plan">
           <h3 data-copy="monthly">Månedlig</h3>
@@ -93,6 +96,30 @@
       <p class="manage"><a href="https://ko-fi.com/arvio/tiers" data-premium-placement="manage-membership" data-copy="manage">Administrer medlemskap på Ko-fi</a></p>
       <p class="free-note"><span data-copy="free">Appen for Android og TV er fortsatt gratis – og det samme er selvhosting.</span> <a href="https://github.com/ProdigyV21/ARVIO/blob/main/web/README.md" data-copy="selfHost">Host ARVIO Web selv gratis.</a></p>
       <p class="supports" data-copy="supports">Medlemskapet ditt støtter utviklingen.</p>
+    </section>
+    <section class="ai-subs" id="ai-subtitles" aria-labelledby="ai-subtitles-title">
+      <div class="ai-subs-copy">
+        <p class="ai-subs-badge" data-copy="aiBadge">Inkludert i alle Premium-planer</p>
+        <h2 id="ai-subtitles-title" data-copy="aiTitle">Lynraske AI-undertekster i sanntid</h2>
+        <p class="ai-subs-lead" data-copy="aiLead">Filmer, serier og direkte-TV, oversatt til ditt språk mens du ser. Over 45 språk, ingen API-nøkkel nødvendig.</p>
+        <ul class="ai-subs-facts">
+          <li class="ai-subs-hours" data-copy="aiHours">Omtrent 30 timer med film og serier hver måned</li>
+          <li data-copy="aiLive">På direkte-TV i Android- og TV-appen blir tale til undertekster. Det bruker timene dine raskere: opptil omtrent 5 timer med tale i måneden.</li>
+          <li data-copy="aiWhere">Fungerer på Android og Android TV, og for filmer og serier i ARVIO Web. Bare logg inn med Premium-kontoen din.</li>
+        </ul>
+        <p class="ai-subs-note"><span data-copy="aiSource">Filmer og serier trenger eksisterende tekstundertekster å oversette fra. I ARVIO Web må de være på engelsk.</span> <span data-copy="aiRegional" data-regional-only hidden>Det regionale 12-månederspasset inneholder halvparten av disse timene.</span></p>
+      </div>
+      <div class="ai-subs-player" aria-hidden="true">
+        <div class="ai-subs-chips"><span class="ai-subs-chip"><i></i>LIVE</span><span class="ai-subs-chip"><b>AI</b>ARVIO</span></div>
+        <div class="ai-subs-voice"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <ul class="ai-subs-lines">
+          <li lang="nl"><span>Nederlands</span><strong>Goedenavond en welkom bij de show.</strong></li>
+          <li lang="es"><span>Español</span><strong>Buenas noches y bienvenidos al programa.</strong></li>
+          <li lang="de"><span>Deutsch</span><strong>Guten Abend und willkommen zur Show.</strong></li>
+          <li lang="ar" dir="rtl"><span>العربية</span><strong>مساء الخير وأهلاً بكم في البرنامج.</strong></li>
+          <li lang="fr"><span>Français</span><strong>Bonsoir et bienvenue dans l'émission.</strong></li>
+        </ul>
+      </div>
     </section>
     <section class="start-section" id="start-watching" aria-labelledby="start-title">
       <h2 id="start-title" data-copy="startTitle">Etter betaling: kom i gang i tre steg</h2>

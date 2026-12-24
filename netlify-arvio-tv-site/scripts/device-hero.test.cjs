@@ -17,7 +17,7 @@ for (const [key, dir] of Object.entries(homes)) {
       const html = fs.readFileSync(path.join(root, dir, 'index.html'), 'utf8');
       assert.ok(!html.includes('href="/guides/guide.css"'), 'not the directory template');
       assert.ok(html.includes("setAttribute('data-device',d)"), 'device-aware hero script kept');
-      assert.match(html, /<script defer src="\/assets\/premium-pricing\.js\?v=2"><\/script>/, 'shared country-based pricing is loaded');
+      assert.match(html, /<script defer src="\/assets\/premium-pricing\.js\?v=3"><\/script>/, 'shared country-based pricing is loaded');
       assert.ok(html.includes(`href="/${dir}/premium/"`), 'Premium link stays in the page language');
     });
     continue;
@@ -28,7 +28,7 @@ for (const [key, dir] of Object.entries(homes)) {
     assert.match(html, /<div class="actions" id="hero-actions"><a class="button hero-apk" href="https:\/\/play\.google\.com\//);
     assert.match(html, new RegExp(`<a class="button secondary hero-web" href="/${dir}/premium/" data-premium-placement="hero-membership">`));
     assert.ok(html.includes(`<p class="hero-price-note" data-premium-pricing-home data-device-price-summary hidden>${locale.priceNote}</p>`), 'regional price summary retains the page language and starts hidden');
-    assert.match(html, /<script defer src="\/assets\/premium-pricing\.js\?v=2"><\/script>/, 'shared country-based pricing is loaded');
+    assert.match(html, /<script defer src="\/assets\/premium-pricing\.js\?v=3"><\/script>/, 'shared country-based pricing is loaded');
     assert.match(html, /if\(\/Android\/i\.test\(u\+' '\+p\)\)return;/, 'Android keeps the app first');
     assert.match(html, /a\.insertBefore\(web,apk\)/);
   });

@@ -33,7 +33,8 @@
   <meta property="og:image" content="https://arvio.tv/premium/images/home.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="/premium/premium.css?v=11">
-  <script defer src="/assets/premium-pricing.js?v=2"></script>
+  <link rel="stylesheet" href="/assets/ai-subtitles.css?v=1">
+  <script defer src="/assets/premium-pricing.js?v=3"></script>
   <script defer src="/premium/premium.js?v=6"></script>
 <script defer src="/assets/premium-journey.js?v=2"></script>
 <script defer src="/assets/support-nudge.js?v=1"></script>
@@ -48,6 +49,7 @@
         <ul class="hero-benefits">
           <li data-copy="benefitSync">פרופילים, רשימת צפייה והתקדמות מסונכרנים דרך ARVIO Cloud</li>
           <li data-copy="benefitLive">טלוויזיה בשידור חי עם לוח שידורים</li>
+          <li data-copy="benefitAi">כתוביות AI חיות במהירות הבזק, כ-30 שעות בחודש</li>
           <li data-copy="benefitDownloads">הורדות במחשב</li>
           <li data-copy="benefitExplore">אפשר להתרשם מ-ARVIO Web בחינם. להפעלה נדרש Premium.</li>
         </ul>
@@ -65,6 +67,7 @@
     <section class="plans-section" id="plans" aria-labelledby="plans-title">
       <h2 id="plans-title" data-copy="plansTitle">שלושה מסלולים. אותו ARVIO Web.</h2>
       <p class="plan-intro" data-copy="planIntro">כל האפשרויות כוללות את ARVIO Web באירוח שלנו. חברו מקורות משלכם; לא כלול תוכן מדיה.</p>
+      <p class="plan-ai"><a href="#ai-subtitles" data-copy="benefitAi">כתוביות AI חיות במהירות הבזק, כ-30 שעות בחודש</a></p>
       <div class="plans">
         <article class="plan">
           <h3 data-copy="monthly">חודשי</h3>
@@ -93,6 +96,30 @@
       <p class="manage"><a href="https://ko-fi.com/arvio/tiers" data-premium-placement="manage-membership" data-copy="manage">ניהול המנוי ב-Ko-fi</a></p>
       <p class="free-note"><span data-copy="free">Android ואפליקציית הטלוויזיה נותרה חינמית לחלוטין</span> <a href="https://github.com/ProdigyV21/ARVIO/blob/main/web/README.md" data-copy="selfHost">ארחו את ARVIO Web בעצמכם בחינם.</a></p>
       <p class="supports" data-copy="supports">המנוי שלכם תומך בפיתוח.</p>
+    </section>
+    <section class="ai-subs" id="ai-subtitles" aria-labelledby="ai-subtitles-title">
+      <div class="ai-subs-copy">
+        <p class="ai-subs-badge" data-copy="aiBadge">כלול בכל תוכנית Premium</p>
+        <h2 id="ai-subtitles-title" data-copy="aiTitle">כתוביות AI חיות במהירות הבזק</h2>
+        <p class="ai-subs-lead" data-copy="aiLead">סרטים, סדרות וטלוויזיה חיה, מתורגמים לשפה שלך בזמן הצפייה. יותר מ-45 שפות, ללא צורך במפתח API.</p>
+        <ul class="ai-subs-facts">
+          <li class="ai-subs-hours" data-copy="aiHours">כ-30 שעות של סרטים וסדרות בכל חודש</li>
+          <li data-copy="aiLive">בטלוויזיה חיה באפליקציה ל-Android ולטלוויזיה, הדיבור הופך לכתוביות. זה מנצל את השעות מהר יותר: עד כ-5 שעות דיבור בחודש.</li>
+          <li data-copy="aiWhere">עובד ב-Android וב-Android TV, ובסרטים וסדרות גם ב-ARVIO Web. פשוט מתחברים עם חשבון ה-Premium.</li>
+        </ul>
+        <p class="ai-subs-note"><span data-copy="aiSource">לסרטים ולסדרות נדרשות כתוביות טקסט קיימות שמהן מתרגמים. ב-ARVIO Web הן חייבות להיות באנגלית.</span> <span data-copy="aiRegional" data-regional-only hidden>הכרטיס האזורי ל-12 חודשים כולל מחצית מהשעות האלה.</span></p>
+      </div>
+      <div class="ai-subs-player" aria-hidden="true">
+        <div class="ai-subs-chips"><span class="ai-subs-chip"><i></i>LIVE</span><span class="ai-subs-chip"><b>AI</b>ARVIO</span></div>
+        <div class="ai-subs-voice"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <ul class="ai-subs-lines">
+          <li lang="nl"><span>Nederlands</span><strong>Goedenavond en welkom bij de show.</strong></li>
+          <li lang="es"><span>Español</span><strong>Buenas noches y bienvenidos al programa.</strong></li>
+          <li lang="de"><span>Deutsch</span><strong>Guten Abend und willkommen zur Show.</strong></li>
+          <li lang="ar" dir="rtl"><span>العربية</span><strong>مساء الخير وأهلاً بكم في البرنامج.</strong></li>
+          <li lang="fr"><span>Français</span><strong>Bonsoir et bienvenue dans l'émission.</strong></li>
+        </ul>
+      </div>
     </section>
     <section class="start-section" id="start-watching" aria-labelledby="start-title">
       <h2 id="start-title" data-copy="startTitle">אחרי התשלום: מתחילים לצפות בשלושה צעדים</h2>

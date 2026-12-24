@@ -284,7 +284,7 @@ const locales = {
           ["Pesquisa de legendas", "Consulte provedores compatíveis e escolha idioma e versão adequados ao arquivo."],
           ["Estilo personalizável", "Ajuste tamanho, cor, fundo e posição para diferentes telas e preferências."],
           ["Áreas pretas e enquadramento", "Quando o player permite, posicione a legenda em relação à tela e não apenas ao quadro do vídeo."],
-          ["Tradução opcional com IA", "Use sua própria conta compatível para traduzir texto sem incluir uma assinatura de IA no ARVIO."],
+          ["Tradução opcional com IA", "O ARVIO Premium inclui cerca de 30 horas de legendas com IA por mês. No app gratuito, você pode usar sua própria conta compatível."],
           ["Controles para TV", "Altere a faixa e as preferências sem menus difíceis de navegar com o controle remoto."],
           ["Compatibilidade por formato", "SRT, WebVTT, legendas incorporadas e outros formatos dependem do player e da fonte."]
         ],
@@ -292,10 +292,10 @@ const locales = {
         steps: [
           ["Escolha uma faixa", "Durante a reprodução no Android TV, abra os controles do player e selecione o ícone CC para escolher a faixa de legenda."],
           ["Ajuste o tamanho e a posição", "Ao lado do ícone CC, abra Configurações de legenda. Selecione Tamanho ou Posição vertical e use as setas esquerda e direita do controle remoto para ajustar."],
-          ["Use IA quando necessário", "Configure sua própria credencial compatível e traduza somente quando esse recurso for útil."]
+          ["Use IA quando necessário", "Escolha o ARVIO Premium ou configure sua própria credencial compatível e traduza somente quando esse recurso for útil."]
         ],
         faq: [
-          ["O ARVIO inclui um serviço pago de IA?", "Não. As ferramentas de IA são opcionais e exigem sua própria conta compatível."],
+          ["O ARVIO inclui um serviço pago de IA?", "Sim, no ARVIO Premium: cerca de 30 horas de legendas com IA para filmes e séries por mês, sem chave de API. No app gratuito, as ferramentas de IA são opcionais e exigem sua própria conta compatível."],
           ["Todas as fontes oferecem legendas?", "Não. A disponibilidade depende da mídia, do addon, do servidor e dos provedores de legendas configurados."],
           ["Posso mudar a posição das legendas?", "Sim, nos players e formatos compatíveis, junto com tamanho, cor e fundo."]
         ],
@@ -628,7 +628,7 @@ const locales = {
           ["Búsqueda de subtítulos", "Consulta proveedores compatibles y elige idioma y versión apropiados para el archivo."],
           ["Estilo personalizable", "Ajusta tamaño, color, fondo y posición para distintas pantallas y preferencias."],
           ["Barras negras y encuadre", "Cuando el reproductor lo permite, posiciona los subtítulos respecto a la pantalla y no solo al vídeo."],
-          ["Traducción opcional con IA", "Utiliza tu propia cuenta compatible para traducir texto sin incluir una suscripción de IA en ARVIO."],
+          ["Traducción opcional con IA", "ARVIO Premium incluye unas 30 horas de subtítulos con IA al mes. En la app gratuita puedes usar tu propia cuenta compatible."],
           ["Controles para TV", "Cambia de pista y ajusta preferencias sin menús difíciles de usar con el mando."],
           ["Compatibilidad por formato", "SRT, WebVTT, subtítulos integrados y otros formatos dependen del reproductor y la fuente."]
         ],
@@ -636,10 +636,10 @@ const locales = {
         steps: [
           ["Abre Subtítulos", "Durante la reproducción, abre el selector y consulta las pistas disponibles."],
           ["Elige idioma y estilo", "Selecciona la pista y aplica las preferencias visuales del perfil."],
-          ["Usa IA cuando la necesites", "Configura tu credencial compatible y traduce únicamente cuando resulte útil."]
+          ["Usa IA cuando la necesites", "Elige ARVIO Premium o configura tu credencial compatible, y traduce únicamente cuando resulte útil."]
         ],
         faq: [
-          ["¿ARVIO incluye un servicio de IA de pago?", "No. Las herramientas de IA son opcionales y requieren tu propia cuenta compatible."],
+          ["¿ARVIO incluye un servicio de IA de pago?", "Sí, en ARVIO Premium: unas 30 horas de subtítulos con IA para películas y series al mes, sin clave API. En la app gratuita, las herramientas de IA son opcionales y requieren tu propia cuenta compatible."],
           ["¿Todas las fuentes ofrecen subtítulos?", "No. La disponibilidad depende del contenido, addon, servidor y proveedores configurados."],
           ["¿Puedo cambiar la posición de los subtítulos?", "Sí, en reproductores y formatos compatibles, además del tamaño, color y fondo."]
         ],
@@ -1018,7 +1018,7 @@ function renderDirectory(localeKey, isHome = false) {
   <script type="application/ld+json">${json}</script>
   ${isHome ? languageRedirectScript() : ""}
   <script defer src="/assets/premium-journey.js?v=2"></script>
-  <script defer src="/assets/support-nudge.js?v=1"></script>${premiumHome ? '\n  <script defer src="/assets/premium-pricing.js?v=2"></script>' : ""}
+  <script defer src="/assets/support-nudge.js?v=1"></script>${premiumHome ? '\n  <script defer src="/assets/premium-pricing.js?v=3"></script>' : ""}
 </head>
 <body>
   ${header(localeKey, key)}

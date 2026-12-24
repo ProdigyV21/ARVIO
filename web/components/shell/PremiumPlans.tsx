@@ -2,9 +2,10 @@
 import "./premium-plans.css";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { Smartphone } from "lucide-react";
+import { Captions, Smartphone } from "lucide-react";
 import { useTranslation } from "@/lib/i18n";
 import { kofiLifetimeUrl, kofiSubscribeUrl, kofiYearlyUrl } from "@/lib/entitlement";
+import { PREMIUM_AI_HOURS } from "@/lib/premiumAi";
 import { isTvBrowser } from "@/lib/tvNav";
 import {
   LIFETIME_PRICE, MONTHLY_PRICE, REGIONAL_YEARLY_PER_MONTH, REGIONAL_YEARLY_PRICE, REGIONAL_YEARLY_SAVING,
@@ -46,6 +47,10 @@ export function PremiumPlans({ action, compact = false }: { action?: (plan: Prem
         {action?.("lifetime")}
       </div>}
     </div>
+    <p className="premium-offer-ai"><Captions size={18} aria-hidden="true" /><span>
+      <strong>{translateUi("Lightning-fast AI live subtitles, about {value0} hours a month", { value0: PREMIUM_AI_HOURS })}</strong>
+      {regional && yearly && <small>{translateUi("The regional 12-month pass includes half of these hours.")}</small>}
+    </span></p>
     <p className="premium-offer-refund">{translateUi("Doesn't work on your device? Message us within 7 days for a full refund.")} <a href={DISCORD_URL} target="_blank" rel="noopener noreferrer">Discord</a></p>
   </div>;
 }

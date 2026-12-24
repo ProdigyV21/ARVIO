@@ -1577,5 +1577,14 @@
   "Get lifetime Premium": "احصل على Premium مدى الحياة",
   "Lifetime Premium active": "Premium مدى الحياة نشط",
   "After buying lifetime, cancel your monthly membership on Ko-fi. It does not stop by itself.": "بعد شراء Premium مدى الحياة، ألغِ عضويتك الشهرية على Ko-fi. فهي لا تتوقف تلقائيًا.",
-  "12-month pass": "اشتراك 12 شهرًا"
+  "12-month pass": "اشتراك 12 شهرًا",
+  "Lightning-fast AI live subtitles, about {value0} hours a month": "ترجمة فورية فائقة السرعة بالذكاء الاصطناعي، نحو {value0} ساعة شهريًا",
+  "Lightning-fast AI live subtitles": "ترجمة فورية فائقة السرعة بالذكاء الاصطناعي",
+  "Films, series and live TV, translated into your language while you watch. More than 45 languages, no API key needed.": "أفلام ومسلسلات وبث تلفزيوني مباشر، مترجمة إلى لغتك أثناء المشاهدة. أكثر من 45 لغة، دون الحاجة إلى مفتاح API.",
+  "On live TV in the Android and TV app, speech becomes subtitles. That uses your hours faster: up to about {value0} hours of speech a month.": "في البث المباشر داخل تطبيق Android والتلفزيون، يتحول الكلام إلى ترجمة مكتوبة. هذا يستهلك ساعاتك أسرع: حتى نحو {value0} ساعات من الكلام شهريًا.",
+  "Works on Android and Android TV, and for films and series in ARVIO Web. Just sign in with your Premium account.": "تعمل على Android وAndroid TV، وللأفلام والمسلسلات في ARVIO Web. ما عليك سوى تسجيل الدخول بحساب Premium.",
+  "Films and series need existing text subtitles to translate from. In ARVIO Web these must be English.": "تحتاج الأفلام والمسلسلات إلى ترجمة نصية موجودة للترجمة منها. وفي ARVIO Web يجب أن تكون بالإنجليزية.",
+  "The regional 12-month pass includes half of these hours.": "تشمل البطاقة الإقليمية لمدة 12 شهرًا نصف هذه الساعات.",
+  "{value0} of {value1} hours used this month": "تم استخدام {value0} من {value1} ساعة هذا الشهر",
+  "When a film has English subtitles but none in your language, ARVIO can translate them as you watch.": "عندما يحتوي الفيلم على ترجمة إنجليزية دون ترجمة بلغتك، يمكن لـ ARVIO ترجمتها أثناء المشاهدة."
 }

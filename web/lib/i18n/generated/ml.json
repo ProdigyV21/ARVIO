@@ -1631,5 +1631,18 @@
   "Get lifetime Premium": "ആജീവനാന്ത Premium നേടുക",
   "Lifetime Premium active": "ആജീവനാന്ത Premium സജീവമാണ്",
   "After buying lifetime, cancel your monthly membership on Ko-fi. It does not stop by itself.": "ആജീവനാന്ത Premium വാങ്ങിയ ശേഷം Ko-fi-യിലെ നിങ്ങളുടെ പ്രതിമാസ അംഗത്വം റദ്ദാക്കുക. അത് തനിയെ നിലയ്ക്കില്ല.",
-  "12-month pass": "12 മാസ പാസ്"
+  "12-month pass": "12 മാസ പാസ്",
+  "Lightning-fast AI live subtitles, about {value0} hours a month": "മിന്നൽ വേഗത്തിലുള്ള AI തത്സമയ സബ്‌ടൈറ്റിലുകൾ, മാസം ഏകദേശം {value0} മണിക്കൂർ",
+  "Lightning-fast AI live subtitles": "മിന്നൽ വേഗത്തിലുള്ള AI തത്സമയ സബ്‌ടൈറ്റിലുകൾ",
+  "Films, series and live TV, translated into your language while you watch. More than 45 languages, no API key needed.": "സിനിമകൾ, സീരീസുകൾ, തത്സമയ ടിവി, കാണുമ്പോൾ തന്നെ നിങ്ങളുടെ ഭാഷയിലേക്ക് വിവർത്തനം. 45-ലധികം ഭാഷകൾ, API കീ ആവശ്യമില്ല.",
+  "On live TV in the Android and TV app, speech becomes subtitles. That uses your hours faster: up to about {value0} hours of speech a month.": "Android, TV ആപ്പിലെ തത്സമയ ടിവിയിൽ സംസാരം സബ്‌ടൈറ്റിലായി മാറുന്നു. ഇത് നിങ്ങളുടെ മണിക്കൂറുകൾ വേഗത്തിൽ ഉപയോഗിക്കുന്നു: മാസം ഏകദേശം {value0} മണിക്കൂർ വരെ സംസാരം.",
+  "Works on Android and Android TV, and for films and series in ARVIO Web. Just sign in with your Premium account.": "Android, Android TV എന്നിവയിലും സിനിമകൾക്കും സീരീസുകൾക്കും ARVIO Web-ലും പ്രവർത്തിക്കുന്നു. നിങ്ങളുടെ Premium അക്കൗണ്ട് ഉപയോഗിച്ച് സൈൻ ഇൻ ചെയ്താൽ മതി.",
+  "Films and series need existing text subtitles to translate from. In ARVIO Web these must be English.": "സിനിമകൾക്കും സീരീസുകൾക്കും വിവർത്തനം ചെയ്യാൻ നിലവിൽ ടെക്സ്റ്റ് സബ്‌ടൈറ്റിലുകൾ വേണം. ARVIO Web-ൽ അവ ഇംഗ്ലീഷിലായിരിക്കണം.",
+  "The regional 12-month pass includes half of these hours.": "പ്രാദേശിക 12 മാസ പാസിൽ ഈ മണിക്കൂറുകളുടെ പകുതി ഉൾപ്പെടുന്നു.",
+  "Included with ARVIO Premium": "ARVIO Premium-ൽ ഉൾപ്പെടുന്നു",
+  "No API key needed · For ARVIO Premium accounts": "API കീ ആവശ്യമില്ല · ARVIO Premium അക്കൗണ്ടുകൾക്ക്",
+  "{value0} of {value1} hours used this month": "ഈ മാസം {value1} മണിക്കൂറിൽ {value0} ഉപയോഗിച്ചു",
+  "When a film has English subtitles but none in your language, ARVIO can translate them as you watch.": "ഒരു സിനിമയ്ക്ക് ഇംഗ്ലീഷ് സബ്ടൈറ്റിൽ ഉണ്ടെങ്കിലും നിങ്ങളുടെ ഭാഷയിൽ ഇല്ലെങ്കിൽ, നിങ്ങൾ കാണുമ്പോൾ തന്നെ ARVIO അവ വിവർത്തനം ചെയ്യും.",
+  "Movies, shows and live TV share one monthly allowance. If you add your own API key, it takes over when the allowance runs out.": "സിനിമകളും പരമ്പരകളും ലൈവ് ടിവിയും ഒരേ പ്രതിമാസ പരിധി പങ്കിടുന്നു. നിങ്ങളുടെ സ്വന്തം API കീ ചേർത്താൽ, പരിധി തീരുമ്പോൾ അത് ഉപയോഗിക്കും.",
+  "AI subtitles: this month's ARVIO Premium allowance is used up": "AI സബ്ടൈറ്റിലുകൾ: ഈ മാസത്തെ ARVIO Premium പരിധി തീർന്നു"
 }

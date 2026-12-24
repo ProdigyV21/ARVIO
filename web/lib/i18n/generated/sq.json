@@ -1607,5 +1607,18 @@
   "Get lifetime Premium": "Merr Premium përjetë",
   "Lifetime Premium active": "Premium përjetë është aktiv",
   "After buying lifetime, cancel your monthly membership on Ko-fi. It does not stop by itself.": "Pasi të blesh Premium përjetë, anulo anëtarësimin mujor në Ko-fi. Ai nuk ndalet vetë.",
-  "12-month pass": "Leje 12-mujore"
+  "12-month pass": "Leje 12-mujore",
+  "Lightning-fast AI live subtitles, about {value0} hours a month": "Titra të drejtpërdrejtë me AI, të shpejtë si rrufeja, rreth {value0} orë në muaj",
+  "Lightning-fast AI live subtitles": "Titra të drejtpërdrejtë me AI, të shpejtë si rrufeja",
+  "Films, series and live TV, translated into your language while you watch. More than 45 languages, no API key needed.": "Filma, seriale dhe TV drejtpërdrejt, të përkthyera në gjuhën tuaj ndërsa shikoni. Mbi 45 gjuhë, pa çelës API.",
+  "On live TV in the Android and TV app, speech becomes subtitles. That uses your hours faster: up to about {value0} hours of speech a month.": "Në TV drejtpërdrejt te aplikacioni për Android dhe TV, e folura kthehet në titra. Kjo i harxhon orët më shpejt: deri në rreth {value0} orë të folur në muaj.",
+  "Works on Android and Android TV, and for films and series in ARVIO Web. Just sign in with your Premium account.": "Funksionon në Android dhe Android TV, si dhe për filma e seriale në ARVIO Web. Thjesht hyni me llogarinë tuaj Premium.",
+  "Films and series need existing text subtitles to translate from. In ARVIO Web these must be English.": "Filmat dhe serialet duhet të kenë tashmë titra në tekst për t'u përkthyer. Në ARVIO Web ata duhet të jenë në anglisht.",
+  "The regional 12-month pass includes half of these hours.": "Abonimi rajonal 12-mujor përfshin gjysmën e këtyre orëve.",
+  "Included with ARVIO Premium": "Përfshirë në ARVIO Premium",
+  "No API key needed · For ARVIO Premium accounts": "Nuk duhet çelës API · Për llogaritë ARVIO Premium",
+  "{value0} of {value1} hours used this month": "{value0} nga {value1} orë të përdorura këtë muaj",
+  "When a film has English subtitles but none in your language, ARVIO can translate them as you watch.": "Kur një film ka titra në anglisht, por jo në gjuhën tënde, ARVIO mund t'i përkthejë ndërsa shikon.",
+  "Movies, shows and live TV share one monthly allowance. If you add your own API key, it takes over when the allowance runs out.": "Filmat, serialet dhe TV-ja live ndajnë të njëjtën kuotë mujore. Nëse shton çelësin tënd API, ai merr përsipër kur kuota mbaron.",
+  "AI subtitles: this month's ARVIO Premium allowance is used up": "Titrat me AI: kuota e ARVIO Premium për këtë muaj ka mbaruar"
 }

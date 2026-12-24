@@ -1,7 +1,9 @@
 // AI subtitle translation — web port of the Android app's
 // SubtitleTranslationService/Manager: same providers (Groq gpt-oss-120b /
 // Gemini), same prompt, same ⏎ line-break sentinel, batched with a
-// short window, cached per cue text, 5s backoff on 429.
+// short window, cached per cue text, 5s backoff on 429. With ARVIO Premium the
+// lines go to ARVIO's own server instead (premiumAi.ts).
+import { PremiumAiError, premiumAiTranslate, premiumBatchSize } from "./premiumAi";
 
 // llama-3.3-70b-versatile was decommissioned by Groq (August 16, 2026); gpt-oss-120b is the
 // recommended replacement — faster, same 30 RPM free tier. It always reasons: "low" is the floor,
@@ -62,6 +64,7 @@ export function geminiResponseText(payload: unknown): string {
   return parts.filter((part) => part && part.thought !== true && typeof part.text === "string").map((part) => part.text as string).join("");
 }
 const NL = "⏎";
+const BATCH_LINES = 12;
 const BATCH_WINDOW_MS = 150;
 
 function systemPrompt(targetLanguage: string) {
@@ -99,6 +102,7 @@ export class SubtitleTranslator {
   private timer: ReturnType<typeof setTimeout> | null = null;
   private busy = false;
   private backoffUntil = 0;
+  private exhausted = false;
   onTranslatingChanged?: (translating: boolean) => void;
   /** Called when a batch could not be translated; its cues keep the original text. */
   onError?: (error: SubtitleTranslationError) => void;
@@ -106,7 +110,9 @@ export class SubtitleTranslator {
   constructor(
     private apiKey: string,
     private model: "groq" | "gemini",
-    private targetLanguage: string
+    private targetLanguage: string,
+    /** Use the allowance included with ARVIO Premium; the key, if any, takes over when it can't. */
+    private premium = false
   ) {}
 
   get translatedCount() {
@@ -116,7 +122,7 @@ export class SubtitleTranslator {
   /** Translate one cue text; resolves with the original on failure. */
   translate(text: string): Promise<string> {
     const key = text.trim();
-    if (!key) return Promise.resolve(text);
+    if (!key || this.exhausted) return Promise.resolve(text);
     const cached = this.cache.get(key);
     if (cached) return Promise.resolve(cached);
     return new Promise((resolve) => {
@@ -139,16 +145,16 @@ export class SubtitleTranslator {
   private async flush() {
     this.timer = null;
     if (this.busy) return;
-    const batch = this.queue.splice(0, 12);
+    // Every Premium request carries the same fixed prompt, so it takes many lines
+    // at once; only the first batch stays small, because the viewer waits for it.
+    const batch = this.queue.splice(0, this.premium && this.cache.size ? premiumBatchSize(this.queue) : BATCH_LINES);
     if (!batch.length) return;
     this.busy = true;
     this.onTranslatingChanged?.(true);
     try {
       if (Date.now() < this.backoffUntil) await new Promise((r) => setTimeout(r, this.backoffUntil - Date.now()));
       const encoded = batch.map((line) => line.replace(/\n/g, NL));
-      const translated = this.model === "gemini"
-        ? await this.callGemini(encoded)
-        : await this.callGroq(encoded);
+      const translated = await this.callProvider(encoded);
       if (!translated) throw new SubtitleTranslationError("AI subtitles returned an unreadable translation — showing the original line.", "response");
       batch.forEach((key, index) => {
         const value = (translated[index] ?? key).replace(new RegExp(NL, "g"), "\n");
@@ -166,11 +172,36 @@ export class SubtitleTranslator {
       // A content-policy block hits one line, is not actionable and must not
       // nag (same rule as Android); everything else is shown to the viewer.
       if (failure.kind !== "blocked") this.onError?.(failure);
+      if (this.exhausted) {
+        this.pending.forEach((waiters, key) => waiters.forEach((resolve) => resolve(key)));
+        this.pending.clear();
+        this.queue = [];
+      }
     } finally {
       this.busy = false;
       this.onTranslatingChanged?.(false);
       if (this.queue.length) this.timer = setTimeout(() => void this.flush(), 40);
     }
+  }
+
+  private async callProvider(lines: string[]): Promise<Array<string | null> | null> {
+    if (this.premium) {
+      try {
+        return await premiumAiTranslate(lines, this.targetLanguage);
+      } catch (error) {
+        const reason = error instanceof PremiumAiError ? error.reason : "unavailable";
+        // A used-up month does not change within this viewing; anything else may.
+        const usedUp = reason === "limit";
+        if (this.apiKey) {
+          if (usedUp) this.premium = false;
+        } else {
+          if (usedUp) this.exhausted = true;
+          else this.backoffUntil = Date.now() + 5000;
+          throw new SubtitleTranslationError(new PremiumAiError(reason).message, usedUp ? "rate_limited" : "network");
+        }
+      }
+    }
+    return this.model === "gemini" ? this.callGemini(lines) : this.callGroq(lines);
   }
 
   private async callGroq(lines: string[]): Promise<string[] | null> {

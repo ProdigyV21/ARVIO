@@ -33,7 +33,8 @@
   <meta property="og:image" content="https://arvio.tv/premium/images/home.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="/premium/premium.css?v=11">
-  <script defer src="/assets/premium-pricing.js?v=2"></script>
+  <link rel="stylesheet" href="/assets/ai-subtitles.css?v=1">
+  <script defer src="/assets/premium-pricing.js?v=3"></script>
   <script defer src="/premium/premium.js?v=6"></script>
 <script defer src="/assets/premium-journey.js?v=2"></script>
 <script defer src="/assets/support-nudge.js?v=1"></script>
@@ -48,6 +49,7 @@
         <ul class="hero-benefits">
           <li data-copy="benefitSync">Профили, список и прогресс синхронизируются через ARVIO Cloud</li>
           <li data-copy="benefitLive">Прямой эфир с телепрограммой</li>
+          <li data-copy="benefitAi">Молниеносные ИИ-субтитры в реальном времени, около 30 часов в месяц</li>
           <li data-copy="benefitDownloads">Загрузки на компьютере</li>
           <li data-copy="benefitExplore">Бесплатно ознакомьтесь с ARVIO Web. Для воспроизведения нужен Premium.</li>
         </ul>
@@ -65,6 +67,7 @@
     <section class="plans-section" id="plans" aria-labelledby="plans-title">
       <h2 id="plans-title" data-copy="plansTitle">Три тарифа. Один и тот же ARVIO Web.</h2>
       <p class="plan-intro" data-copy="planIntro">Все варианты включают ARVIO Web на нашем хостинге. Подключите свои источники; медиаконтент не включён.</p>
+      <p class="plan-ai"><a href="#ai-subtitles" data-copy="benefitAi">Молниеносные ИИ-субтитры в реальном времени, около 30 часов в месяц</a></p>
       <div class="plans">
         <article class="plan">
           <h3 data-copy="monthly">Помесячно</h3>
@@ -93,6 +96,30 @@
       <p class="manage"><a href="https://ko-fi.com/arvio/tiers" data-premium-placement="manage-membership" data-copy="manage">Управлять подпиской на Ko-fi</a></p>
       <p class="free-note"><span data-copy="free">Android и ТВ-приложение остаётся полностью бесплатным</span> <a href="https://github.com/ProdigyV21/ARVIO/blob/main/web/README.md" data-copy="selfHost">Размещайте ARVIO Web на своём сервере бесплатно.</a></p>
       <p class="supports" data-copy="supports">Ваша подписка поддерживает разработку.</p>
+    </section>
+    <section class="ai-subs" id="ai-subtitles" aria-labelledby="ai-subtitles-title">
+      <div class="ai-subs-copy">
+        <p class="ai-subs-badge" data-copy="aiBadge">Входит в каждый план Premium</p>
+        <h2 id="ai-subtitles-title" data-copy="aiTitle">Молниеносные ИИ-субтитры в реальном времени</h2>
+        <p class="ai-subs-lead" data-copy="aiLead">Фильмы, сериалы и прямой эфир с переводом на ваш язык во время просмотра. Более 45 языков, ключ API не нужен.</p>
+        <ul class="ai-subs-facts">
+          <li class="ai-subs-hours" data-copy="aiHours">Около 30 часов фильмов и сериалов в месяц</li>
+          <li data-copy="aiLive">В прямом эфире в приложении для Android и ТВ речь превращается в субтитры. Часы при этом расходуются быстрее: примерно до 5 часов речи в месяц.</li>
+          <li data-copy="aiWhere">Работает на Android и Android TV, а для фильмов и сериалов и в ARVIO Web. Просто войдите в свой аккаунт Premium.</li>
+        </ul>
+        <p class="ai-subs-note"><span data-copy="aiSource">Для перевода у фильмов и сериалов должны быть готовые текстовые субтитры. В ARVIO Web они должны быть на английском.</span> <span data-copy="aiRegional" data-regional-only hidden>Региональный доступ на 12 месяцев включает половину этих часов.</span></p>
+      </div>
+      <div class="ai-subs-player" aria-hidden="true">
+        <div class="ai-subs-chips"><span class="ai-subs-chip"><i></i>LIVE</span><span class="ai-subs-chip"><b>AI</b>ARVIO</span></div>
+        <div class="ai-subs-voice"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <ul class="ai-subs-lines">
+          <li lang="nl"><span>Nederlands</span><strong>Goedenavond en welkom bij de show.</strong></li>
+          <li lang="es"><span>Español</span><strong>Buenas noches y bienvenidos al programa.</strong></li>
+          <li lang="de"><span>Deutsch</span><strong>Guten Abend und willkommen zur Show.</strong></li>
+          <li lang="ar" dir="rtl"><span>العربية</span><strong>مساء الخير وأهلاً بكم في البرنامج.</strong></li>
+          <li lang="fr"><span>Français</span><strong>Bonsoir et bienvenue dans l'émission.</strong></li>
+        </ul>
+      </div>
     </section>
     <section class="start-section" id="start-watching" aria-labelledby="start-title">
       <h2 id="start-title" data-copy="startTitle">После оплаты: начните смотреть за три шага</h2>

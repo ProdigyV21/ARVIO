@@ -1632,5 +1632,18 @@
   "Get lifetime Premium": "ಜೀವಮಾನದ Premium ಪಡೆಯಿರಿ",
   "Lifetime Premium active": "ಜೀವಮಾನದ Premium ಸಕ್ರಿಯವಾಗಿದೆ",
   "After buying lifetime, cancel your monthly membership on Ko-fi. It does not stop by itself.": "ಜೀವಮಾನದ Premium ಖರೀದಿಸಿದ ನಂತರ Ko-fi ನಲ್ಲಿ ನಿಮ್ಮ ಮಾಸಿಕ ಸದಸ್ಯತ್ವವನ್ನು ರದ್ದುಮಾಡಿ. ಅದು ತಾನಾಗಿಯೇ ನಿಲ್ಲುವುದಿಲ್ಲ.",
-  "12-month pass": "12 ತಿಂಗಳ ಪಾಸ್"
+  "12-month pass": "12 ತಿಂಗಳ ಪಾಸ್",
+  "Lightning-fast AI live subtitles, about {value0} hours a month": "ಮಿಂಚಿನ ವೇಗದ AI ಲೈವ್ ಸಬ್‌ಟೈಟಲ್‌ಗಳು, ತಿಂಗಳಿಗೆ ಸುಮಾರು {value0} ಗಂಟೆಗಳು",
+  "Lightning-fast AI live subtitles": "ಮಿಂಚಿನ ವೇಗದ AI ಲೈವ್ ಸಬ್‌ಟೈಟಲ್‌ಗಳು",
+  "Films, series and live TV, translated into your language while you watch. More than 45 languages, no API key needed.": "ಚಲನಚಿತ್ರಗಳು, ಸರಣಿಗಳು ಮತ್ತು ಲೈವ್ ಟಿವಿ, ನೀವು ನೋಡುತ್ತಿರುವಾಗಲೇ ನಿಮ್ಮ ಭಾಷೆಗೆ ಅನುವಾದ. 45ಕ್ಕೂ ಹೆಚ್ಚು ಭಾಷೆಗಳು, API ಕೀ ಬೇಕಿಲ್ಲ.",
+  "On live TV in the Android and TV app, speech becomes subtitles. That uses your hours faster: up to about {value0} hours of speech a month.": "Android ಮತ್ತು TV ಆ್ಯಪ್‌ನ ಲೈವ್ ಟಿವಿಯಲ್ಲಿ ಮಾತು ಸಬ್‌ಟೈಟಲ್ ಆಗುತ್ತದೆ. ಇದು ನಿಮ್ಮ ಗಂಟೆಗಳನ್ನು ವೇಗವಾಗಿ ಬಳಸುತ್ತದೆ: ತಿಂಗಳಿಗೆ ಸುಮಾರು {value0} ಗಂಟೆಗಳ ಮಾತಿನವರೆಗೆ.",
+  "Works on Android and Android TV, and for films and series in ARVIO Web. Just sign in with your Premium account.": "Android ಮತ್ತು Android TVಯಲ್ಲಿ, ಹಾಗೂ ಚಲನಚಿತ್ರ ಮತ್ತು ಸರಣಿಗಳಿಗೆ ARVIO Webನಲ್ಲಿ ಕೆಲಸ ಮಾಡುತ್ತದೆ. ನಿಮ್ಮ Premium ಖಾತೆಯಿಂದ ಸೈನ್ ಇನ್ ಮಾಡಿ.",
+  "Films and series need existing text subtitles to translate from. In ARVIO Web these must be English.": "ಚಲನಚಿತ್ರ ಮತ್ತು ಸರಣಿಗಳಿಗೆ ಅನುವಾದಿಸಲು ಈಗಾಗಲೇ ಪಠ್ಯ ಸಬ್‌ಟೈಟಲ್‌ಗಳು ಇರಬೇಕು. ARVIO Webನಲ್ಲಿ ಅವು ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿರಬೇಕು.",
+  "The regional 12-month pass includes half of these hours.": "ಪ್ರಾದೇಶಿಕ 12 ತಿಂಗಳ ಪಾಸ್‌ನಲ್ಲಿ ಈ ಗಂಟೆಗಳ ಅರ್ಧದಷ್ಟು ಸೇರಿದೆ.",
+  "Included with ARVIO Premium": "ARVIO Premium ನಲ್ಲಿ ಸೇರಿದೆ",
+  "No API key needed · For ARVIO Premium accounts": "API ಕೀ ಅಗತ್ಯವಿಲ್ಲ · ARVIO Premium ಖಾತೆಗಳಿಗೆ",
+  "{value0} of {value1} hours used this month": "ಈ ತಿಂಗಳು {value1} ಗಂಟೆಗಳಲ್ಲಿ {value0} ಬಳಸಲಾಗಿದೆ",
+  "When a film has English subtitles but none in your language, ARVIO can translate them as you watch.": "ಚಿತ್ರಕ್ಕೆ ಇಂಗ್ಲಿಷ್ ಉಪಶೀರ್ಷಿಕೆಗಳಿದ್ದು ನಿಮ್ಮ ಭಾಷೆಯಲ್ಲಿ ಇಲ್ಲದಿದ್ದರೆ, ನೀವು ನೋಡುತ್ತಿರುವಾಗಲೇ ARVIO ಅವುಗಳನ್ನು ಅನುವಾದಿಸಬಲ್ಲದು.",
+  "Movies, shows and live TV share one monthly allowance. If you add your own API key, it takes over when the allowance runs out.": "ಚಲನಚಿತ್ರಗಳು, ಸರಣಿಗಳು ಮತ್ತು ಲೈವ್ ಟಿವಿ ಒಂದೇ ಮಾಸಿಕ ಮಿತಿಯನ್ನು ಹಂಚಿಕೊಳ್ಳುತ್ತವೆ. ನಿಮ್ಮ ಸ್ವಂತ API ಕೀ ಸೇರಿಸಿದರೆ, ಮಿತಿ ಮುಗಿದಾಗ ಅದನ್ನು ಬಳಸಲಾಗುತ್ತದೆ.",
+  "AI subtitles: this month's ARVIO Premium allowance is used up": "AI ಉಪಶೀರ್ಷಿಕೆಗಳು: ಈ ತಿಂಗಳ ARVIO Premium ಮಿತಿ ಮುಗಿದಿದೆ"
 }

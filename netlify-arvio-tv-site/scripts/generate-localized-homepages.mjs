@@ -6,6 +6,8 @@ const siteRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."
 const source = fs.readFileSync(path.join(siteRoot, "index.html"), "utf8");
 const newCopy = JSON.parse(fs.readFileSync(path.join(siteRoot, "scripts/homepage-copy-v2.json"), "utf8"));
 
+const premiumCopy = JSON.parse(fs.readFileSync(path.join(siteRoot, "premium/languages.json"), "utf8"));
+
 const locales = {
   pt: {
     directory: "pt-br",
@@ -410,7 +412,11 @@ function render(localeKey) {
   const valueIndex = localeKey === "pt" ? 1 : 2;
   const translations = extra ? new Map(Object.entries(extra.strings)) : new Map([...copy, ...newCopy].map((entry) => [entry[0], entry[valueIndex]]));
   const attributeTranslations = extra ? translations : new Map([...attributes, ...newCopy].map((entry) => [entry[0], entry[valueIndex]]));
-  let html = replaceTextNodes(source, translations);
+  // Premium copy shared with the Premium page (scripts/build-premium.py runs first).
+  const premium = premiumCopy[Object.keys(premiumCopy).find((code) => code === locale.lang || code.split("-")[0] === locale.lang.replace(/^nb$/u, "no"))];
+  let html = source.replace(/(<([a-z0-9]+)\b[^>]*\bdata-copy="([A-Za-z]+)"[^>]*>)[^<]*(<\/\2>)/gu, (match, open, tag, key, close) =>
+    premium?.[key] ? open + premium[key].replaceAll("&", "&amp;").replaceAll("<", "&lt;") + close : match);
+  html = replaceTextNodes(html, translations);
   const releaseLabel = extra ? extra.meta.releaseLabel : localeKey === "pt" ? "ÚLTIMA VERSÃO" : "ÚLTIMA VERSIÓN";
   html = html.replace('data-release-label="LATEST RELEASE"', `data-release-label="${releaseLabel}"`);
 

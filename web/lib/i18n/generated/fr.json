@@ -1470,5 +1470,14 @@
   "One payment, for as long as ARVIO Web exists. First 200 members only.": "Un seul paiement, tant qu'ARVIO Web existe. Réservé aux 200 premiers membres.",
   "Get lifetime Premium": "Obtenir Premium à vie",
   "Lifetime Premium active": "Premium à vie actif",
-  "After buying lifetime, cancel your monthly membership on Ko-fi. It does not stop by itself.": "Après avoir acheté Premium à vie, résiliez votre abonnement mensuel sur Ko-fi. Il ne s'arrête pas tout seul."
+  "After buying lifetime, cancel your monthly membership on Ko-fi. It does not stop by itself.": "Après avoir acheté Premium à vie, résiliez votre abonnement mensuel sur Ko-fi. Il ne s'arrête pas tout seul.",
+  "Lightning-fast AI live subtitles, about {value0} hours a month": "Sous-titres IA en direct ultra-rapides, environ {value0} heures par mois",
+  "Lightning-fast AI live subtitles": "Sous-titres IA en direct ultra-rapides",
+  "Films, series and live TV, translated into your language while you watch. More than 45 languages, no API key needed.": "Films, séries et TV en direct, traduits dans votre langue pendant que vous regardez. Plus de 45 langues, sans clé API.",
+  "On live TV in the Android and TV app, speech becomes subtitles. That uses your hours faster: up to about {value0} hours of speech a month.": "Pour la TV en direct dans l'application Android et TV, la parole devient des sous-titres. Vos heures sont alors utilisées plus vite : jusqu'à environ {value0} heures de parole par mois.",
+  "Works on Android and Android TV, and for films and series in ARVIO Web. Just sign in with your Premium account.": "Fonctionne sur Android et Android TV, et pour les films et séries dans ARVIO Web. Connectez-vous simplement avec votre compte Premium.",
+  "Films and series need existing text subtitles to translate from. In ARVIO Web these must be English.": "Les films et séries doivent déjà avoir des sous-titres texte à traduire. Dans ARVIO Web, ils doivent être en anglais.",
+  "The regional 12-month pass includes half of these hours.": "Le pass régional de 12 mois comprend la moitié de ces heures.",
+  "{value0} of {value1} hours used this month": "{value0} heures utilisées sur {value1} ce mois-ci",
+  "When a film has English subtitles but none in your language, ARVIO can translate them as you watch.": "Quand un film a des sous-titres anglais mais pas dans ta langue, ARVIO peut les traduire pendant que tu regardes."
 }

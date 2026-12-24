@@ -33,7 +33,8 @@
   <meta property="og:image" content="https://arvio.tv/premium/images/home.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="/premium/premium.css?v=11">
-  <script defer src="/assets/premium-pricing.js?v=2"></script>
+  <link rel="stylesheet" href="/assets/ai-subtitles.css?v=1">
+  <script defer src="/assets/premium-pricing.js?v=3"></script>
   <script defer src="/premium/premium.js?v=6"></script>
 <script defer src="/assets/premium-journey.js?v=2"></script>
 <script defer src="/assets/support-nudge.js?v=1"></script>
@@ -48,6 +49,7 @@
         <ul class="hero-benefits">
           <li data-copy="benefitSync">Profielen, kijklijst en voortgang gesynchroniseerd via ARVIO Cloud</li>
           <li data-copy="benefitLive">Live-tv met tv-gids</li>
+          <li data-copy="benefitAi">Bliksemsnelle live AI-ondertitels, ongeveer 30 uur per maand</li>
           <li data-copy="benefitDownloads">Downloads op je computer</li>
           <li data-copy="benefitExplore">Bekijk ARVIO Web gratis. Voor afspelen heb je Premium nodig.</li>
         </ul>
@@ -65,6 +67,7 @@
     <section class="plans-section" id="plans" aria-labelledby="plans-title">
       <h2 id="plans-title" data-copy="plansTitle">Drie opties. Dezelfde ARVIO Web.</h2>
       <p class="plan-intro" data-copy="planIntro">Alle opties bieden gehost ARVIO Web. Koppel je eigen bronnen; media zijn niet inbegrepen.</p>
+      <p class="plan-ai"><a href="#ai-subtitles" data-copy="benefitAi">Bliksemsnelle live AI-ondertitels, ongeveer 30 uur per maand</a></p>
       <div class="plans">
         <article class="plan">
           <h3 data-copy="monthly">Maandelijks</h3>
@@ -93,6 +96,30 @@
       <p class="manage"><a href="https://ko-fi.com/arvio/tiers" data-premium-placement="manage-membership" data-copy="manage">Lidmaatschap beheren op Ko-fi</a></p>
       <p class="free-note"><span data-copy="free">Android en tv blijven gratis. Zelf hosten ook.</span> <a href="https://github.com/ProdigyV21/ARVIO/blob/main/web/README.md" data-copy="selfHost">Host ARVIO Web zelf gratis.</a></p>
       <p class="supports" data-copy="supports">Je lidmaatschap steunt de ontwikkeling.</p>
+    </section>
+    <section class="ai-subs" id="ai-subtitles" aria-labelledby="ai-subtitles-title">
+      <div class="ai-subs-copy">
+        <p class="ai-subs-badge" data-copy="aiBadge">Inbegrepen bij elk Premium-abonnement</p>
+        <h2 id="ai-subtitles-title" data-copy="aiTitle">Bliksemsnelle live AI-ondertitels</h2>
+        <p class="ai-subs-lead" data-copy="aiLead">Films, series en live-tv, vertaald naar jouw taal terwijl je kijkt. Meer dan 45 talen, zonder API-sleutel.</p>
+        <ul class="ai-subs-facts">
+          <li class="ai-subs-hours" data-copy="aiHours">Ongeveer 30 uur films en series per maand</li>
+          <li data-copy="aiLive">Bij live-tv in de Android- en tv-app wordt spraak omgezet in ondertitels. Dat verbruikt je uren sneller: tot ongeveer 5 uur spraak per maand.</li>
+          <li data-copy="aiWhere">Werkt op Android en Android TV, en voor films en series in ARVIO Web. Log gewoon in met je Premium-account.</li>
+        </ul>
+        <p class="ai-subs-note"><span data-copy="aiSource">Films en series hebben bestaande tekstondertitels nodig om te vertalen. In ARVIO Web moeten die Engels zijn.</span> <span data-copy="aiRegional" data-regional-only hidden>De regionale pas voor 12 maanden bevat de helft van deze uren.</span></p>
+      </div>
+      <div class="ai-subs-player" aria-hidden="true">
+        <div class="ai-subs-chips"><span class="ai-subs-chip"><i></i>LIVE</span><span class="ai-subs-chip"><b>AI</b>ARVIO</span></div>
+        <div class="ai-subs-voice"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <ul class="ai-subs-lines">
+          <li lang="nl"><span>Nederlands</span><strong>Goedenavond en welkom bij de show.</strong></li>
+          <li lang="es"><span>Español</span><strong>Buenas noches y bienvenidos al programa.</strong></li>
+          <li lang="de"><span>Deutsch</span><strong>Guten Abend und willkommen zur Show.</strong></li>
+          <li lang="ar" dir="rtl"><span>العربية</span><strong>مساء الخير وأهلاً بكم في البرنامج.</strong></li>
+          <li lang="fr"><span>Français</span><strong>Bonsoir et bienvenue dans l'émission.</strong></li>
+        </ul>
+      </div>
     </section>
     <section class="start-section" id="start-watching" aria-labelledby="start-title">
       <h2 id="start-title" data-copy="startTitle">Na betalen: in drie stappen kijken</h2>

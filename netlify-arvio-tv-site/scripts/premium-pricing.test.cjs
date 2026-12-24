@@ -54,3 +54,15 @@ test('Language changes preserve exact amounts and distinguish the two savings co
   assert.equal(elements.get('[data-yearly-price]')[0].textContent,'$25');assert.equal(elements.get('[data-yearly-was]')[0].hidden,true);
   assert.equal(elements.get('[data-plan-price-summary]')[0].textContent,copy.fromPrice);
 });
+test('Included AI subtitle hours match the web app everywhere they are promised',()=>{
+  const {load}=require('../../web/tests/load.cjs');
+  const app=load('lib/premiumAi.ts',{'./streamTicket':{},'./config':{config:{}}});
+  const {hours,liveHours}=require('./premium-ai-subtitles.json');
+  assert.deepEqual([hours,liveHours],[app.PREMIUM_AI_HOURS,app.PREMIUM_AI_LIVE_HOURS]);
+  const site=path.join(__dirname,'..');
+  assert.match(fs.readFileSync(path.join(site,'premium/index.html'),'utf8'),new RegExp(`About ${hours} hours of films and series`));
+  // Every version of the AI subtitle guide names the same number.
+  const guides=[...fs.readFileSync(path.join(site,'ai-subtitles-android-tv/index.html'),'utf8').matchAll(/hreflang="[^"]+" href="https:\/\/arvio\.tv([^"]+)"/g)].map(match=>match[1]);
+  assert.ok(guides.length>12);
+  for(const guide of guides)assert.match(fs.readFileSync(path.join(site,guide,'index.html'),'utf8'),new RegExp(`\\b${hours}\\b`),guide);
+});

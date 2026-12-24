@@ -1,6 +1,7 @@
 """Build the public Premium guide using the app's existing translations."""
 import json
 import re
+from html import escape
 from pathlib import Path
 
 site = Path(__file__).resolve().parents[1]
@@ -26,6 +27,11 @@ membership_terms = json.loads((site / 'scripts/premium-membership-terms.json').r
 # Product copy for hosted ARVIO Web (plans, refund promise, explore mode). Locales without
 # a translation fall back per key to English; 'open' falls back to the localized 'explore'.
 offer_copy = json.loads((site / 'scripts/premium-offer-copy.json').read_text(encoding='utf-8'))
+# What the AI subtitle allowance is worth in hours; {hours} and {liveHours} in the copy.
+ai_hours = json.loads((site / 'scripts/premium-ai-subtitles.json').read_text(encoding='utf-8'))
+for locale_copy in offer_copy.values():
+    for key, text in locale_copy.items():
+        locale_copy[key] = text.replace('{hours}', str(ai_hours['hours'])).replace('{liveHours}', str(ai_hours['liveHours']))
 manifest = json.loads((root / 'web/lib/i18n/manifest.json').read_text())
 languages = json.loads((root / 'web/lib/i18n/languages.json').read_text(encoding='utf-8'))
 languages.append({'code': 'en-GB', 'label': 'English (UK)'})
@@ -153,6 +159,13 @@ for entry in languages:
     # Reviewed native copy for the localized Premium pages wins over everything above.
     translations.update(native_copy.get(code, {}))
     data[code] = {'label': entry['label'], **translations}
+# The two English pages carry the AI subtitle copy in their HTML; keep it in step.
+for page in (site / 'index.html', out / 'index.html'):
+    html = re.sub(
+        r'(<([a-z0-9]+)\b[^>]*\bdata-copy="(benefitAi|ai[A-Z]\w*)"[^>]*>)[^<]*(</\2>)',
+        lambda match: match[1] + escape(offer_copy['en'][match[3]], quote=False) + match[4],
+        page.read_text(encoding='utf-8'))
+    page.write_text(html, encoding='utf-8')
 required_copy = set(re.findall(r'data-copy="([A-Za-z]+)"', (out / 'index.html').read_text(encoding='utf-8')))
 for code, copy in data.items():
     for key in required_copy:
