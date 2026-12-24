@@ -123,6 +123,11 @@ class SubtitleSlotsTest {
                 runUntil("subtitle $name on screen") { shown.lastOrNull() == name }
             }
 
+            // A subtitle that can't be read may not stop the video either.
+            select(player, slots, File(folder.root, "missing.srt"))
+            val missingPickedAt = player.currentPosition
+            runUntil("playing past the missing subtitle") { player.currentPosition > missingPickedAt + 5_000 }
+
             assertEquals("the player stopped to load", emptyList<Int>(), statesAfterStart)
             assertEquals("the video was opened again", opensBefore, videoOpens.get())
         } finally {

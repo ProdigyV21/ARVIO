@@ -1,6 +1,7 @@
 package com.arflix.tv.ui.screens.player.engine.exoplayer
 
 import android.net.Uri
+import android.util.Log
 import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -9,6 +10,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.TransferListener
+import java.io.IOException
 
 /**
  * Lets a subtitle file join a video that is already playing.
@@ -81,7 +83,12 @@ internal class SubtitleSlots {
     }
 }
 
-/** Reads slots from the file they point at through [subtitles], and everything else through [media]. */
+/**
+ * Reads slots from the file they point at through [subtitles], and everything else through [media].
+ *
+ * A subtitle file that can't be read counts as an empty one: media3 halts the video at a selected
+ * text track whose file keeps failing.
+ */
 @OptIn(UnstableApi::class)
 internal class SubtitleSlotDataSource(
     private val media: DataSource,
@@ -113,12 +120,30 @@ internal class SubtitleSlotDataSource(
         }
         // An empty slot reads as an empty file.
         val file = slot.file ?: return 0L
-        opened = subtitles
-        return subtitles.open(dataSpec.withUri(file))
+        repeat(OPEN_ATTEMPTS) {
+            try {
+                val length = subtitles.open(dataSpec.withUri(file))
+                opened = subtitles
+                return length
+            } catch (e: IOException) {
+                Log.w("SubtitleSlots", "subtitle file not readable: ${e.javaClass.simpleName}")
+                closeQuietly(subtitles)
+            }
+        }
+        return 0L
     }
 
-    override fun read(buffer: ByteArray, offset: Int, length: Int): Int =
-        opened?.read(buffer, offset, length) ?: if (length == 0) 0 else C.RESULT_END_OF_INPUT
+    override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
+        if (length == 0) return 0
+        val source = opened ?: return C.RESULT_END_OF_INPUT
+        if (source === media) return source.read(buffer, offset, length)
+        return try {
+            source.read(buffer, offset, length)
+        } catch (e: IOException) {
+            Log.w("SubtitleSlots", "subtitle file broke off: ${e.javaClass.simpleName}")
+            C.RESULT_END_OF_INPUT
+        }
+    }
 
     override fun getUri(): Uri? = opened?.uri
 
@@ -127,6 +152,17 @@ internal class SubtitleSlotDataSource(
     override fun close() {
         val source = opened
         opened = null
-        source?.close()
+        if (source === subtitles) closeQuietly(source) else source?.close()
+    }
+
+    private fun closeQuietly(source: DataSource) {
+        try {
+            source.close()
+        } catch (_: IOException) {
+        }
+    }
+
+    private companion object {
+        const val OPEN_ATTEMPTS = 2
     }
 }
