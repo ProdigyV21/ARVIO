@@ -19,13 +19,15 @@ object LiveTvGuideSources {
      * Explicit guides and standard Xtream logins both provide an XMLTV endpoint, and so does
      * a playlist that names its own guide in its `#EXTM3U` line ([playlistDeclaredGuides]).
      * Large-list backfill uses this single feed, not a per-channel API sweep.
+     * A list with its guide or its Live TV switched off never gets a guide download, so it
+     * does not count: the backfill would otherwise wait for a load that cannot complete.
      */
     fun hasXmltvSource(config: IptvConfig, playlistDeclaredGuides: Collection<String> = emptyList()): Boolean {
         if (config.epgUrl.isNotBlank()) return true
         if (playlistDeclaredGuides.any { it.isNotBlank() }) return true
         if (config.playlists.isEmpty() && hasXtreamLogin(config.m3uUrl)) return true
         return config.playlists.any { playlist ->
-            playlist.enabled &&
+            playlist.enabled && playlist.epgEnabled != false && playlist.importLiveTv != false &&
                 (playlist.epgUrl.isNotBlank() || playlist.epgUrls.any { it.isNotBlank() } || hasXtreamLogin(playlist.m3uUrl))
         }
     }
