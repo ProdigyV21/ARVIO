@@ -55,3 +55,21 @@ test('collection follows release order and invalid IDs do not request anything',
   assert.equal((await api.loadCatalog(catalog('tmdb:list:0:'), 'en', [])).items.length, 0);
   assert.equal(calls.length, 0);
 });
+
+test('rows made by the assistant: a live list with its limit, films and series in turns, and fixed titles in order', async () => {
+  const { api, calls } = fixture(url => {
+    const page = Number(url.searchParams.get('page') ?? 1), tv = url.pathname.endsWith('/tv');
+    if (url.pathname.includes('/discover/')) {
+      return { results: Array.from({ length: 20 }, (_, i) => ({ id: (tv ? 5000 : 1000) + page * 100 + i, title: 'Title', name: 'Title' })), total_pages: 9 };
+    }
+    return { id: Number(url.pathname.split('/').pop()), title: 'Title', name: 'Title' };
+  });
+  const live = await api.loadCatalog(catalog('tmdb:discover:movie?limit=30&with_genres=10749&sort_by=vote_average.desc|tv?with_keywords=9840'), 'en', []);
+  assert.equal(live.items.length, 30);
+  assert.deepEqual(Array.from(live.items.slice(0, 4), x => `${x.mediaType}:${x.id}`), ['movie:1100', 'tv:5100', 'movie:1101', 'tv:5101']);
+  assert.ok(calls.some(url => url.includes('/discover/movie') && url.includes('with_genres=10749') && url.includes('sort_by=vote_average.desc')));
+  const home = await api.loadCatalog(catalog('tmdb:discover:tv?with_keywords=9840'), 'en', [], [], { limit: 20 });
+  assert.deepEqual([home.items.length, home.hasMore], [20, true]);
+  const fixed = await api.loadCatalog(catalog('tmdb:titles:t1399,m603,t66732'), 'en', []);
+  assert.deepEqual(Array.from(fixed.items, x => `${x.mediaType}:${x.id}`), ['tv:1399', 'movie:603', 'tv:66732']);
+});

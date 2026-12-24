@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="assistant_title">Assistent</string>
+    <string name="assistant_desc">Sag, was du sehen möchtest. Der Assistent erstellt den Katalog oder richtet Live-TV für dich ein.</string>
+    <string name="assistant_open_desc">Erstelle Kataloge und ordne Kategorien, Sender und den TV-Guide mit deinen eigenen Worten.</string>
+    <string name="assistant_usage">%1$d von %2$d Anfragen diesen Monat genutzt</string>
+    <string name="assistant_hint">Was möchtest du?</string>
+    <string name="assistant_ask">Fragen</string>
+    <string name="assistant_speak">Sprechen</string>
+    <string name="assistant_examples">Zum Beispiel</string>
+    <string name="assistant_example_1">Liebesserien von 2010 bis 2014, am besten bewertete zuerst</string>
+    <string name="assistant_example_2">Die 20 besten Thriller unter zwei Stunden</string>
+    <string name="assistant_example_3">Nur die Kategorien Sport und Nachrichten anzeigen</string>
+    <string name="assistant_example_4">Verschiebe den Guide meiner Playlist um eine Stunde nach hinten</string>
+    <string name="assistant_working">Wird bearbeitet…</string>
+    <string name="assistant_apply">Anwenden</string>
+    <string name="assistant_undo">Rückgängig</string>
+    <string name="assistant_undone">Alles ist wieder wie vorher</string>
+    <string name="assistant_count">Titel: %1$d</string>
+    <string name="assistant_live">Aktualisiert sich selbst</string>
+    <string name="assistant_not_found">Nicht gefunden: %1$s</string>
+    <string name="assistant_more">%1$s +%2$d</string>
+    <string name="assistant_usage_own_key">Du nutzt deinen eigenen KI-Schlüssel</string>
+    <string name="assistant_error_own_key">Dein eigener KI-Schlüssel hat nicht geantwortet. Prüfe ihn unter Einstellungen, %1$s.</string>
+    <string name="assistant_error_premium">In ARVIO Premium enthalten, siehe arvio.tv. Ohne Premium kannst du deinen eigenen KI-Schlüssel nutzen: Füge ihn unter Einstellungen, %1$s hinzu.</string>
+    <string name="assistant_error_limit">Du hast alle Anfragen dieses Monats genutzt. Nächsten Monat gibt es neue, oder füge unter Einstellungen, %1$s deinen eigenen KI-Schlüssel hinzu.</string>
+    <string name="assistant_error_unavailable">Der Assistent ist gerade nicht verfügbar. Versuche es später noch einmal.</string>
+    <string name="assistant_error_offline">Keine Internetverbindung.</string>
+    <string name="assistant_error_failed">Das hat nicht geklappt. Versuche es noch einmal.</string>
+    <string name="assistant_change_group_hide">Ausblenden: %1$s</string>
+    <string name="assistant_change_group_show">Einblenden: %1$s</string>
+    <string name="assistant_change_group_show_only">Nur anzeigen: %1$s</string>
+    <string name="assistant_change_rename">%1$s umbenennen in %2$s</string>
+    <string name="assistant_change_remove">Entfernen: %1$s</string>
+    <string name="assistant_change_move">%1$s auf Platz %2$d verschieben</string>
+    <string name="assistant_change_first">An den Anfang: %1$s</string>
+    <string name="assistant_change_favorite">Zu Favoriten hinzufügen: %1$s</string>
+    <string name="assistant_change_unfavorite">Aus Favoriten entfernen: %1$s</string>
+    <string name="assistant_change_guide_use">%1$s: Guide von %2$s verwenden</string>
+    <string name="assistant_change_guide_none">Kein Guide für: %1$s</string>
+    <string name="assistant_change_guide_reset">Ursprünglicher Guide für: %1$s</string>
+    <string name="assistant_change_guide_offset">Guide von %1$s verschieben: %2$s</string>
+</resources>

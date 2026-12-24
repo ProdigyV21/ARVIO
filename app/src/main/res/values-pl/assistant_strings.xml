@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="assistant_title">Asystent</string>
+    <string name="assistant_desc">Powiedz, co chcesz zobaczyć. Asystent utworzy katalog lub uporządkuje telewizję na żywo za ciebie.</string>
+    <string name="assistant_open_desc">Twórz katalogi i porządkuj kategorie, kanały i przewodnik własnymi słowami.</string>
+    <string name="assistant_usage">Wykorzystane prośby w tym miesiącu: %1$d z %2$d</string>
+    <string name="assistant_hint">Czego potrzebujesz?</string>
+    <string name="assistant_ask">Zapytaj</string>
+    <string name="assistant_speak">Mów</string>
+    <string name="assistant_examples">Na przykład</string>
+    <string name="assistant_example_1">Seriale romantyczne z lat 2010–2014, od najwyżej ocenianych</string>
+    <string name="assistant_example_2">20 najlepszych thrillerów poniżej dwóch godzin</string>
+    <string name="assistant_example_3">Pokaż tylko kategorie sport i wiadomości</string>
+    <string name="assistant_example_4">Przesuń przewodnik mojej playlisty o godzinę później</string>
+    <string name="assistant_working">Pracuję nad tym…</string>
+    <string name="assistant_apply">Zastosuj</string>
+    <string name="assistant_undo">Cofnij</string>
+    <string name="assistant_undone">Wszystko jest znowu jak wcześniej</string>
+    <string name="assistant_count">Tytuły: %1$d</string>
+    <string name="assistant_live">Aktualizuje się samo</string>
+    <string name="assistant_not_found">Nie znaleziono: %1$s</string>
+    <string name="assistant_more">%1$s +%2$d</string>
+    <string name="assistant_usage_own_key">Używasz własnego klucza AI</string>
+    <string name="assistant_error_own_key">Twój klucz AI nie odpowiedział. Sprawdź go w Ustawieniach, %1$s.</string>
+    <string name="assistant_error_premium">Zawarte w ARVIO Premium, zobacz arvio.tv. Bez Premium możesz użyć własnego klucza AI: dodaj go w Ustawieniach, %1$s.</string>
+    <string name="assistant_error_limit">Wykorzystano wszystkie prośby w tym miesiącu. Nowe będą w przyszłym miesiącu, możesz też dodać własny klucz AI w Ustawieniach, %1$s.</string>
+    <string name="assistant_error_unavailable">Asystent jest teraz niedostępny. Spróbuj później.</string>
+    <string name="assistant_error_offline">Brak połączenia z internetem.</string>
+    <string name="assistant_error_failed">Nie udało się. Spróbuj ponownie.</string>
+    <string name="assistant_change_group_hide">Ukryj: %1$s</string>
+    <string name="assistant_change_group_show">Pokaż: %1$s</string>
+    <string name="assistant_change_group_show_only">Pokaż tylko: %1$s</string>
+    <string name="assistant_change_rename">Zmień nazwę %1$s na %2$s</string>
+    <string name="assistant_change_remove">Usuń: %1$s</string>
+    <string name="assistant_change_move">Przenieś %1$s na miejsce %2$d</string>
+    <string name="assistant_change_first">Ustaw jako pierwsze: %1$s</string>
+    <string name="assistant_change_favorite">Dodaj do ulubionych: %1$s</string>
+    <string name="assistant_change_unfavorite">Usuń z ulubionych: %1$s</string>
+    <string name="assistant_change_guide_use">%1$s: użyj przewodnika kanału %2$s</string>
+    <string name="assistant_change_guide_none">Bez przewodnika: %1$s</string>
+    <string name="assistant_change_guide_reset">Oryginalny przewodnik: %1$s</string>
+    <string name="assistant_change_guide_offset">Przesuń przewodnik %1$s: %2$s</string>
+</resources>

@@ -10,7 +10,7 @@ The hours come from `web/lib/premiumAi.ts`; change them here too when they chang
 Films, series and live TV, translated into your language while you watch. More than 45 languages, no API key needed.
 
 - About 30 hours of films and series every month
-- Live TV in the Android and TV app: speech becomes subtitles. That uses your hours faster, up to about 5 hours of speech a month
+- Live TV in the Android and TV app: speech becomes subtitles. That uses your hours faster, up to about 6 hours of speech a month
 - Works in the Android and TV app, and for films and series in ARVIO Web
 
 Films and series need existing text subtitles to translate from. In ARVIO Web these must be English.
@@ -25,7 +25,7 @@ Lightning-fast AI live subtitles, about 30 hours a month
 
 Your Premium now includes AI subtitles, at no extra cost. Films, series and live TV are translated into your language while you watch, in more than 45 languages. No API key, no setup with another service.
 
-You get about 30 hours of films and series every month. Live TV works in the Android and TV app and uses your hours faster, up to about 5 hours of speech a month.
+You get about 30 hours of films and series every month. Live TV works in the Android and TV app and uses your hours faster, up to about 6 hours of speech a month.
 
 How to turn it on: update the ARVIO app, sign in with your Premium account, open Settings, then AI Subtitles, and choose "Included with ARVIO Premium". In ARVIO Web it is in the same place in Settings.
 

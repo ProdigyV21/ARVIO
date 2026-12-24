@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.edit
 import com.arflix.tv.data.api.TraktApi
 import com.arflix.tv.data.model.Addon
 import com.arflix.tv.data.model.AddonCatalog
+import com.arflix.tv.data.model.AssistantCatalogRef
 import com.arflix.tv.data.model.AddonType
 import com.arflix.tv.data.model.CatalogConfig
 import com.arflix.tv.data.model.CatalogKind
@@ -1278,6 +1279,44 @@ class CatalogRepository @Inject constructor(
             )
         }
         if (added.isNotEmpty()) saveCatalogs(current + added, targetProfileId = profileId)
+    }
+
+    /** The active profile's rows as Settings lists them, without the ones a partner manages. */
+    suspend fun getEditableCatalogs(): List<CatalogConfig> =
+        getPersonalCatalogs().filter { isVisibleCatalogInSettings(it) }
+
+    /** Adds rows the Premium assistant made (title to `sourceRef`), above the profile's own rows. */
+    suspend fun addAssistantCatalogs(rows: List<Pair<String, String>>): Boolean {
+        val added = rows.filter { (title, ref) -> title.isNotBlank() && AssistantCatalogRef.isAssistantRef(ref) }.map { (title, ref) ->
+            CatalogConfig(
+                id = "custom_assistant_${java.util.UUID.randomUUID().toString().replace("-", "").take(12)}",
+                title = title.trim(),
+                sourceType = CatalogSourceType.TMDB,
+                sourceRef = ref,
+                isPreinstalled = false
+            )
+        }
+        return added.isNotEmpty() && saveCatalogs(added + getPersonalCatalogs())
+    }
+
+    /** The active profile's catalog settings before a change, for [restoreCatalogs]. */
+    class CatalogBackup internal constructor(internal val profileId: String, internal val fields: Map<String, String>)
+
+    suspend fun backupCatalogs(): CatalogBackup {
+        val profileId = activeProfileId()
+        val prefs = context.settingsDataStore.data.first()
+        val fields = CatalogCloudFields.fields.associateWith { prefs[catalogFieldKey(profileId, it)] ?: "[]" }
+        // Rows that were never saved are the built-in ones; an empty list would remove those.
+        return CatalogBackup(profileId, if (prefs[catalogFieldKey(profileId, "catalogsByProfile")] == null) fields - "catalogsByProfile" else fields)
+    }
+
+    /** Puts [backup] back as a new edit, so other devices follow it too. */
+    suspend fun restoreCatalogs(backup: CatalogBackup) {
+        if (managedDelivery()?.permissions?.editCatalogs == false) return
+        context.settingsDataStore.edit { prefs ->
+            backup.fields.forEach { (field, json) -> writeCatalogField(prefs, backup.profileId, field, json) }
+        }
+        invalidationBus.markDirty(CloudSyncScope.CATALOGS, backup.profileId, "undo assistant change")
     }
 
     suspend fun updateCustomCatalog(catalogId: String, rawUrl: String): Result<CatalogConfig> {

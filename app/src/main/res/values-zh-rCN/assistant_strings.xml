@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="assistant_title">助手</string>
+    <string name="assistant_desc">说出你想看的内容，助手会为你创建目录或整理电视直播。</string>
+    <string name="assistant_open_desc">用你自己的话创建目录，整理分类、频道和节目指南。</string>
+    <string name="assistant_usage">本月已使用 %1$d/%2$d 次请求</string>
+    <string name="assistant_hint">你想要什么？</string>
+    <string name="assistant_ask">提问</string>
+    <string name="assistant_speak">说话</string>
+    <string name="assistant_examples">例如</string>
+    <string name="assistant_example_1">2010 到 2014 年的爱情剧，评分高的在前</string>
+    <string name="assistant_example_2">两小时以内最好的 20 部惊悚片</string>
+    <string name="assistant_example_3">只显示体育和新闻分类</string>
+    <string name="assistant_example_4">把我的播放列表的节目指南推后一小时</string>
+    <string name="assistant_working">正在处理…</string>
+    <string name="assistant_apply">应用</string>
+    <string name="assistant_undo">撤销</string>
+    <string name="assistant_undone">已恢复原样</string>
+    <string name="assistant_count">作品数：%1$d</string>
+    <string name="assistant_live">自动更新</string>
+    <string name="assistant_not_found">未找到：%1$s</string>
+    <string name="assistant_more">%1$s +%2$d</string>
+    <string name="assistant_usage_own_key">正在使用你自己的 AI 密钥</string>
+    <string name="assistant_error_own_key">你自己的 AI 密钥没有响应。请在“设置”的“%1$s”中检查。</string>
+    <string name="assistant_error_premium">包含在 ARVIO Premium 中，详见 arvio.tv。没有 Premium 也可以使用自己的 AI 密钥：在“设置”的“%1$s”中添加。</string>
+    <string name="assistant_error_limit">本月的请求已全部用完，下个月会重新开始。也可以在“设置”的“%1$s”中添加自己的 AI 密钥。</string>
+    <string name="assistant_error_unavailable">助手目前不可用，请稍后再试。</string>
+    <string name="assistant_error_offline">没有网络连接。</string>
+    <string name="assistant_error_failed">没有成功，请再试一次。</string>
+    <string name="assistant_change_group_hide">隐藏：%1$s</string>
+    <string name="assistant_change_group_show">显示：%1$s</string>
+    <string name="assistant_change_group_show_only">仅显示：%1$s</string>
+    <string name="assistant_change_rename">将 %1$s 重命名为 %2$s</string>
+    <string name="assistant_change_remove">移除：%1$s</string>
+    <string name="assistant_change_move">将 %1$s 移到第 %2$d 位</string>
+    <string name="assistant_change_first">放在最前：%1$s</string>
+    <string name="assistant_change_favorite">添加到收藏：%1$s</string>
+    <string name="assistant_change_unfavorite">从收藏中移除：%1$s</string>
+    <string name="assistant_change_guide_use">%1$s：使用 %2$s 的节目指南</string>
+    <string name="assistant_change_guide_none">不使用节目指南：%1$s</string>
+    <string name="assistant_change_guide_reset">恢复原节目指南：%1$s</string>
+    <string name="assistant_change_guide_offset">调整 %1$s 的节目指南：%2$s</string>
+</resources>

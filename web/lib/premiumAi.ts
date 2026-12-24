@@ -8,7 +8,7 @@ import { currentStreamTicket } from "./streamTicket";
 // What the monthly allowance is worth, measured on popular films and series.
 // arvio.tv shows the same numbers (scripts/premium-ai-subtitles.json).
 export const PREMIUM_AI_HOURS = 30;
-export const PREMIUM_AI_LIVE_HOURS = 5;
+export const PREMIUM_AI_LIVE_HOURS = 6;
 const FULL_MONTHLY_LINES = 25_000;
 
 // Limits of the server for one request.

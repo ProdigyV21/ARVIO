@@ -1,4 +1,5 @@
 import { dedupeReleases } from "./releaseName";
+import { MAX_ASSISTANT_TITLES, parseAssistantCatalogRef, type AssistantCatalogRef } from "./assistantCatalogRef";
 import { addonServesOwnMeta, findAddonServingOwnMeta, getNativeDetails, getNativeSeasonEpisodes, isAddonNative, registerNativeItem } from "./addonNative";
 import { isYouTubeItem, youTubeCatalogItems, youTubeDetails } from "./youtubeCollection";
 import { config } from "./config";
@@ -420,7 +421,23 @@ function isCollectionCatalog(catalog: CatalogConfig) {
 }
 
 // Android stores TMDB page catalogs as a source reference, without a web endpoint.
+/** A row the assistant made (lib/assistantCatalogRef.ts): fixed titles, or a live TMDB list. */
+async function loadAssistantCatalog(ref: AssistantCatalogRef, language: string, limit?: number): Promise<MediaItem[]> {
+  // One extra title past a Home limit tells the row that "View all" has more.
+  const cap = limit ? limit + 1 : MAX_ASSISTANT_TITLES;
+  if (ref.kind === "titles") return hydrateRefs(ref.refs.slice(0, cap), language, cap, MAX_ASSISTANT_TITLES);
+  const count = Math.min(cap, ref.limit ?? MAX_ASSISTANT_TITLES);
+  const batches = await Promise.all(ref.parts.map(({ mediaType, sortBy, params }) => loadCollectionSource(
+    { kind: "TMDB_DISCOVER", mediaType, sortBy, discoverParams: params }, language, [], [], { page: 1, pageLimit: Math.ceil(count / 20) })));
+  const longest = Math.max(0, ...batches.map((batch) => batch.length));
+  // Films and series take turns, as in the assistant's preview.
+  const items = Array.from({ length: longest }, (_, index) => batches.flatMap((batch) => batch[index] ?? [])).flat();
+  return dedupeItems(items).slice(0, count);
+}
+
 async function loadTmdbPageCatalog(catalog: CatalogConfig, language: string, limit?: number): Promise<MediaItem[]> {
+  const assistantRef = parseAssistantCatalogRef(catalog.sourceRef);
+  if (assistantRef) return loadAssistantCatalog(assistantRef, language, limit);
   const kinds = new Set(["list", "collection", "company", "network", "person", "keyword", "genre"]);
   let parts = /^tmdb:([a-z]+):(\d+):(movie|tv)?$/i.exec(catalog.sourceRef ?? "");
   if (!parts && catalog.sourceUrl) {
@@ -727,9 +744,9 @@ async function loadTmdbCatalogPages(catalog: CatalogConfig, language: string, li
   };
 }
 
-async function hydrateRefs(refs: Array<{ type: MediaType; id: number }>, language: string, limit?: number) {
+async function hydrateRefs(refs: Array<{ type: MediaType; id: number }>, language: string, limit?: number, max = CATALOG_FIRST_PAINT_LIMIT) {
   const output: MediaItem[] = [];
-  const firstPaintRefs = refs.slice(0, limit ? Math.min(limit, CATALOG_FIRST_PAINT_LIMIT) : CATALOG_FIRST_PAINT_LIMIT);
+  const firstPaintRefs = refs.slice(0, limit ? Math.min(limit, max) : max);
   for (let index = 0; index < firstPaintRefs.length; index += HYDRATE_BATCH_SIZE) {
     const chunk = firstPaintRefs.slice(index, index + HYDRATE_BATCH_SIZE);
     const details = await Promise.all(chunk.map((item) => getBasicItem(item.type, item.id, language).catch(() => null)));
