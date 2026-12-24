@@ -14,7 +14,7 @@ import type { AppSettings, CatalogConfig, IptvChannel } from "./types";
  * (resolver-worker/src/assistant.ts) turns that into a proposal, and assistantPatch() makes it a
  * settings change that syncs like any other. The Android app's version is data/assistant.
  *
- * The server is told names only: catalog titles, TV categories and, when it asks, channel names,
+ * The server is told names only: catalog titles and the kind of source behind them, TV categories and, when it asks, channel names,
  * each under a short reference. Playlist addresses, logins and provider ids stay in the browser,
  * and categories behind the parental PIN are left out altogether.
  */
@@ -37,7 +37,7 @@ interface Playlist { ref: string; id: string; name: string }
 interface Group { ref: string; playlistId: string; key: string; label: string; count: number }
 interface Channel { ref: string; id: string; aliases: string[]; name: string; groupKey: string; guide: boolean }
 export interface AssistantContext {
-  catalogs: Array<{ ref: string; id: string; title: string }>;
+  catalogs: Array<{ ref: string; id: string; title: string; source: string }>;
   playlists: Playlist[];
   /** In the order the member sees them. */
   groups: Group[];
@@ -149,7 +149,7 @@ export async function askAssistant({ auth, settings, channels, hasGuide, message
     message: message.slice(0, MAX_ASSISTANT_MESSAGE),
     locale: settings.language,
     turns: earlier.slice(-MAX_TURNS).map((turn) => ({ user: turn.message, memo: turn.memo })),
-    catalogs: context.catalogs.slice(0, MAX_CATALOGS).map(({ ref, title }) => ({ ref, title })),
+    catalogs: context.catalogs.slice(0, MAX_CATALOGS).map(({ ref, title, source }) => ({ ref, title, source })),
     playlists: context.playlists.map(({ ref, id, name }) => ({ ref, name, offset: settings.iptvGuideOffsets?.[id] ?? 0 })),
     groups: groupsBody(context, settings)
   };
@@ -175,6 +175,29 @@ function homeRows(settings: AppSettings) {
 }
 const isRow = (catalog: CatalogConfig) => String(catalog.kind).toUpperCase() !== "COLLECTION";
 
+/** Where a row's titles come from, in words the server knows; a list's name, never its address or maker. */
+function sourceOf(catalog: CatalogConfig): string {
+  const ref = catalog.sourceRef ?? "";
+  const list = catalog.sourceUrl?.split(/[?#]/)[0].replace(/\/+$/, "").split("/").pop() ?? "";
+  if (ref.startsWith("tmdb:titles:")) return "fixed list";
+  if (ref.startsWith("tmdb:discover:")) return `live TMDB list ${ref.slice("tmdb:discover:".length)}`;
+  if (catalog.kind === "COLLECTION_RAIL") return "folder of collections";
+  switch (catalog.sourceType) {
+    case "mdblist": return `MDBList list ${list}`;
+    case "trakt": return `Trakt list ${list}`;
+    case "simkl": return "Simkl list";
+    case "tmdb": return "TMDB page";
+    case "addon": return `add-on ${catalog.addonName ?? ""}`.trim();
+    case "home-server": return "the member's home server";
+    case "youtube": return "YouTube videos the member added";
+    default: return BUILT_IN[catalog.id] ?? "built into ARVIO";
+  }
+}
+const BUILT_IN: Record<string, string> = {
+  favorite_tv: "the member's favourite Live TV channels",
+  home_based_on_watched: "picked by ARVIO from what the member watched"
+};
+
 export function assistantContext(settings: AppSettings, channels: IptvChannel[]): AssistantContext {
   const counts = new Map<string, Map<string, number>>();
   for (const channel of channels) {
@@ -198,7 +221,7 @@ export function assistantContext(settings: AppSettings, channels: IptvChannel[])
     .sort(([a], [b]) => rank(a) - rank(b))
     .map(([key, count]) => ({ playlistId: id, key, label: groupDisplayName(settings.iptvGroupNames, key), count })));
   return {
-    catalogs: homeRows(settings).filter(isRow).map((catalog, index) => ({ ref: `c${index + 1}`, id: catalog.id, title: catalog.name })),
+    catalogs: homeRows(settings).filter(isRow).map((catalog, index) => ({ ref: `c${index + 1}`, id: catalog.id, title: catalog.name, source: sourceOf(catalog) })),
     playlists,
     groups: groups.map((group, index) => ({ ...group, ref: `g${index + 1}` })),
     channels: null

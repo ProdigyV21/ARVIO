@@ -57,7 +57,7 @@ const MAX_ANSWER_CHARS = 40_000;
 const TIMEOUT_MS = 60_000;
 const MAX_CHANGES = 20;
 
-export const LIMITS = { message: 600, turns: 4, memo: 6_000, catalogs: 200, playlists: 30, groups: 600, channels: 500, name: 80 };
+export const LIMITS = { message: 600, turns: 4, memo: 6_000, catalogs: 200, playlists: 30, groups: 600, channels: 500, name: 80, source: 300, reply: 1_500 };
 
 export const CHANGE_TYPES = [
   "catalog_rename", "catalog_remove", "catalog_move",
@@ -75,7 +75,8 @@ export type AssistantRequest = {
   message: string;
   turns: Array<{ user: string; memo: string }>;
   locale: string;
-  catalogs: Array<{ ref: string; title: string }>;
+  /** `source` says in a few words where the row's titles come from; older apps leave it out. */
+  catalogs: Array<{ ref: string; title: string; source: string }>;
   playlists: Array<{ ref: string; name: string; offset: number }>;
   groups: Group[];
   /** Null until the app has answered a lookup. */
@@ -125,9 +126,11 @@ const REPLY_SCHEMA = object({
   lookup: object({ words: strings, groups: strings })
 });
 
-const SYSTEM = `You are the assistant inside ARVIO, a media app. You help one member with two things: catalogs (rows of films or series on their Home screen) and their Live TV guide (categories, channels, guide data). You propose; the app shows your proposal and applies it only when the member confirms. So never say that something has been done; say what you propose.
+const SYSTEM = `You are the assistant inside ARVIO, a media app. You do two things for one member:
+1. You answer their questions: about their catalogs and TV guide, about what you proposed and why, about ARVIO, and about films, series, anime, actors and what to watch.
+2. You propose changes to their catalogs (rows of films or series on their Home screen) and their Live TV guide (categories, channels, guide data). The app shows your proposal and applies it only when the member confirms. So never say that something has been done; say what you propose.
 
-Write "reply" in the language of the member's last message: one or two short plain sentences, no lists, no markdown, and never mention references such as g12 or field names. If they ask for something other than catalogs or the TV guide, say in one sentence what you can do and propose nothing. If a request is unclear in a way that changes the result, ask one short question and propose nothing; otherwise choose the likely meaning.
+Write "reply" in the language of the member's last message, in plain sentences without lists, markdown, references such as g12, field names or raw filters. With a proposal: one or two short sentences. For a question: answer it first and directly, in at most five sentences, and leave catalogs and changes empty unless they also ask for a change; a question is not a request for a new row. Never answer a question with only an offer to make a row. Do not say that you cannot see or explain something that the data block, your earlier answers or HOW ROWS WORK below tell you. When you really do not know, say so in one sentence and name what you do know; never invent facts, and add that your knowledge may be out of date when they ask about recent releases or news. Something unrelated to ARVIO, films, series or TV: say in one sentence what you can help with. If a request is unclear in a way that changes the result, ask one short question and propose nothing; otherwise choose the likely meaning.
 
 Always fill every field. Unused: empty string, empty list, or 0.
 
@@ -141,9 +144,20 @@ One entry in "catalogs" per row to create (at most 3). The app fetches the title
 - people: full names of actors or directors. companies: studios ("Studio Ghibli"). networks: channels or streaming services that made the series ("HBO", "Netflix").
 - language: ISO 639-1 code of the original language ("ko"); country: ISO 3166-1 code ("KR"). Only when asked for ("Korean series": language "ko").
 - year_from and year_to are inclusive. min_rating is 0 to 10.
+- sort: "trending_today" when they say trending, hot, "right now" or "today"; "trending_week" for this week. That is TMDB's own trending list, renewed every day. It can only be narrowed by genres, exclude_genres, language, years and min_rating, so do not add years unless they ask for them. With keywords, people, companies, networks or country, or for series tagged romance, horror, thriller, history or music, there is no trending list: use "popularity" and say that this row follows popularity instead.
+- Anime: genres "animation" with language "ja".
 - sort: "imdb_rating" when they say IMDb, or "best" or "highest rated" without naming a source; "popularity" when they name no order; "newest", "oldest", "most_votes", "tmdb_rating" when asked for.
 - limit: only when they name a number (at most 100), otherwise 0.
 - titles: use this instead of the filters when filters cannot describe the wish ("films like Inception", "best heist films with a twist"). List up to ${MAX_NAMED_TITLES} real titles with their original release year, best first, sort "as_listed". Leave the filters empty then.
+
+HOW ROWS WORK (use this to explain a row; the text after a catalog's name in the data block says where it comes from)
+- TMDB, The Movie Database, is a public film and series database. "Trending" there is what its visitors look at most today or this week. "Popularity" is TMDB's lasting score from daily views, votes, favourites and watchlist adds, total votes, release or episode dates and the day before. Neither counts streams on Netflix or other services, and ARVIO does not measure what its members watch.
+- "live TMDB list": loaded from TMDB again and again, so it changes by itself. sort_by is the order (trending.day, trending.week, popularity, vote_average, vote_count, a release date); the rest are the filters. "fixed list": titles picked once, in the order chosen then; it does not change.
+- IMDb order: the best known matching titles on TMDB, sorted by their IMDb rating when the row was made; a fixed list.
+- MDBList, Trakt and Simkl lists are public lists that someone keeps on that website; the maker decides what is in them and in which order, and ARVIO follows the list. The list's name often tells what it is; what the maker's exact rules are you do not know.
+- Add-on rows and home server rows: the add-on or the member's own server decides titles and order.
+- What you proposed yourself you can always explain: your earlier answers hold the filters, and "made" holds the first titles, the number and the source.
+In ARVIO's settings the member can also add a list by its address, reorder, rename or hide rows, install add-ons, add TV playlists, and connect Trakt or Simkl.
 
 When the member refines an earlier proposal ("only from 2012", "make it 20"), return the complete new version.
 
@@ -202,7 +216,7 @@ export async function assistant(
       max_tokens: MAX_TOKENS,
       system: [{ type: "text", text: SYSTEM, cache_control: { type: "ephemeral" } }],
       messages: conversation(input, now),
-      output_config: { effort: "low", format: { type: "json_schema", schema: REPLY_SCHEMA } }
+      output_config: { effort: "medium", format: { type: "json_schema", schema: REPLY_SCHEMA } }
     }, { headers }));
   } catch (error) {
     await counters.budget.refund(month, RESERVED_MICROS).catch(() => undefined);
@@ -293,10 +307,20 @@ async function proposal(answer: ModelReply, input: AssistantRequest, env: Assist
   return {
     reply: answer.reply.trim(),
     // Sent back with the next message, so "make it 20" knows what "it" is.
-    memo: JSON.stringify(answer).slice(0, LIMITS.memo),
+    // What came of it goes along too, so it can say where a row comes from and what is in it.
+    memo: JSON.stringify({ made: catalogs.map(madeOf), ...answer }).slice(0, LIMITS.memo),
     catalogs: catalogs satisfies ResolvedCatalog[],
     changes: lookup ? [] : cleanChanges(answer.changes, input),
     lookup
+  };
+}
+
+function madeOf(catalog: ResolvedCatalog) {
+  return {
+    title: catalog.title,
+    count: catalog.count,
+    source: catalog.live ? catalog.sourceRef.replace("tmdb:discover:", "live TMDB list ").slice(0, LIMITS.source) : "fixed list",
+    first: catalog.preview.map((item) => `${item.title} (${item.year || "?"}, ${item.rating})`)
   };
 }
 
@@ -329,7 +353,7 @@ export function readReply(text: string): ModelReply | null {
   if (typeof value?.reply !== "string") return null;
   const rows = (raw: unknown): any[] => (Array.isArray(raw) ? raw.filter((row) => row && typeof row === "object") : []);
   return {
-    reply: value.reply.slice(0, 1_000),
+    reply: value.reply.slice(0, LIMITS.reply),
     catalogs: rows(value.catalogs).map((row): CatalogSpec => ({
       title: clean(row.title, LIMITS.name),
       media: oneOf(row.media, ["movie", "tv", "both"], "both"),
@@ -377,7 +401,7 @@ function conversation(input: AssistantRequest, now: Date): Anthropic.MessagePara
 
 function dataBlock({ catalogs, playlists, groups, channels }: AssistantRequest, now: Date) {
   const lines = [`Today: ${now.toISOString().slice(0, 10)}`];
-  lines.push(catalogs.length ? "Catalogs:" : "Catalogs: none", ...catalogs.map((row) => `${row.ref} ${row.title}`));
+  lines.push(catalogs.length ? "Catalogs:" : "Catalogs: none", ...catalogs.map((row) => `${row.ref} ${row.title}${row.source ? ` [${row.source}]` : ""}`));
   for (const playlist of playlists) {
     lines.push(`Playlist ${playlist.ref} ${playlist.name}${playlist.offset ? ` (guide offset ${playlist.offset} minutes)` : ""}, categories with number of channels:`);
     for (const group of groups.filter((row) => row.playlist === playlist.ref)) {
@@ -443,7 +467,7 @@ export function parseAssistantRequest(text: string): AssistantRequest | null {
       return user && memo ? [{ user, memo }] : [];
     }),
     locale: /^[a-z]{2}(-[A-Z]{2})?$/.test(value.locale) ? value.locale : "en-US",
-    catalogs: list(value.catalogs, "c", LIMITS.catalogs).map((row) => ({ ref: row.ref, title: clean(row.title, LIMITS.name) })),
+    catalogs: list(value.catalogs, "c", LIMITS.catalogs).map((row) => ({ ref: row.ref, title: clean(row.title, LIMITS.name), source: clean(row.source, LIMITS.source) })),
     playlists: list(value.playlists, "p", LIMITS.playlists).map((row) => ({ ref: row.ref, name: clean(row.name, LIMITS.name), offset: Number.isInteger(row.offset) ? row.offset : 0 })),
     groups: list(value.groups, "g", LIMITS.groups).map((row) => ({
       ref: row.ref,

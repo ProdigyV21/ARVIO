@@ -7,7 +7,8 @@ import type { MediaType } from "./types";
  *  - `tmdb:titles:t1399,m603`: these titles in this order (t = series, m = film)
  *  - `tmdb:discover:tv?with_genres=18&sort_by=popularity.desc`: a live TMDB list. Film and series
  *    parts are joined by "|"; `limit` on the first part caps the whole list and the date "today"
- *    means the day it is loaded.
+ *    means the day it is loaded. `sort_by=trending.day` (or `.week`) is TMDB's trending list
+ *    instead; TMDB cannot filter that one, so `keepsTrending` does.
  *
  * Written by resolver-worker/src/assistantCatalogs.ts and read by the Android app too
  * (data/model/AssistantCatalogRef.kt).
@@ -47,13 +48,35 @@ export function parseAssistantCatalogRef(sourceRef: string | undefined, today = 
     const sortBy = query.get("sort_by") ?? "";
     parts.push({
       mediaType,
-      sortBy: /^[a-z_]+\.(asc|desc)$/.test(sortBy) ? sortBy : "popularity.desc",
+      sortBy: /^([a-z_]+\.(asc|desc)|trending\.(day|week))$/.test(sortBy) ? sortBy : "popularity.desc",
       params: Object.fromEntries([...query]
         .filter(([key, value]) => PARAMS.has(key) && value.trim())
         .map(([key, value]) => [key, value === "today" && key.endsWith("_date.lte") ? today : value]))
     });
   }
   return { kind: "discover", parts, limit };
+}
+
+/** TMDB ranks about this many pages before its trending list becomes noise; the server looks as far. */
+export const TRENDING_PAGES = 25;
+
+interface TrendingTitle { genre_ids?: number[]; original_language?: string; release_date?: string; first_air_date?: string; vote_average?: number; vote_count?: number }
+
+/** The filters of a trending list, applied by hand as the server did for the preview (keeps() there). */
+export function keepsTrending(title: TrendingTitle, params: Record<string, string>): boolean {
+  const list = (value: string) => value.split(/[,|]/).map(Number);
+  const { with_genres: genres, without_genres: excluded, with_original_language: language } = params;
+  const has = (id: number) => title.genre_ids?.includes(id) ?? false;
+  const date = title.release_date || title.first_air_date || "";
+  const from = params["primary_release_date.gte"] ?? params["first_air_date.gte"];
+  const to = params["primary_release_date.lte"] ?? params["first_air_date.lte"];
+  return (!genres || (genres.includes("|") ? list(genres).some(has) : list(genres).every(has))) &&
+    (!excluded || !list(excluded).some(has)) &&
+    (!language || title.original_language === language) &&
+    (!from || date >= from) &&
+    (!to || (date !== "" && date <= to)) &&
+    (title.vote_average ?? 0) >= Number(params["vote_average.gte"] ?? 0) &&
+    (title.vote_count ?? 0) >= Number(params["vote_count.gte"] ?? 0);
 }
 
 function localDate() {

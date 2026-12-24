@@ -1,5 +1,8 @@
 package com.arflix.tv.data.assistant
 
+import com.arflix.tv.data.model.CatalogConfig
+import com.arflix.tv.data.model.CatalogKind
+import com.arflix.tv.data.model.CatalogSourceType
 import com.arflix.tv.data.model.IptvChannel
 import com.arflix.tv.data.model.PlaylistGroupKey
 import com.arflix.tv.data.repository.CatalogRepository
@@ -52,7 +55,7 @@ data class AssistantProposal(
         tv.group(ref)?.label ?: tv.channel(ref)?.name ?: tv.playlist(ref)?.name ?: catalogRows[ref]?.title ?: ref
 }
 
-data class AssistantCatalogRow(val id: String, val title: String)
+data class AssistantCatalogRow(val id: String, val title: String, val source: String)
 
 /** Requests used this month, or the member's own AI key ([ownKey]), which has no limit of ours. */
 data class AssistantUsage(val used: Int, val limit: Int, val ownKey: Boolean = false)
@@ -78,7 +81,7 @@ class AssistantUndo internal constructor(
  * into a proposal, and [apply] makes the change in the active profile, from where it syncs like
  * any other edit.
  *
- * The server is told names only: catalog titles, TV categories and, when it asks, channel names,
+ * The server is told names only: catalog titles and the kind of source behind them, TV categories and, when it asks, channel names,
  * each under a short reference. Playlist addresses, logins and provider ids stay on the device,
  * and categories behind the parental PIN are left out altogether.
  */
@@ -138,14 +141,14 @@ class ArvioAssistant @Inject constructor(
         val profileId = profileManager.getProfileIdSync()
         val arrangement = iptvRepository.readTvArrangement()
         val rows = catalogRepository.getEditableCatalogs().mapIndexed { index, catalog ->
-            "c${index + 1}" to AssistantCatalogRow(catalog.id, catalog.title)
+            "c${index + 1}" to AssistantCatalogRow(catalog.id, catalog.title, sourceOf(catalog))
         }.toMap()
         var tv = tvContext(arrangement)
         val body = JSONObject()
             .put("message", message.take(MAX_MESSAGE_CHARS))
             .put("locale", mediaRepository.contentLanguage)
             .put("turns", JSONArray(earlier.takeLast(MAX_TURNS).map { JSONObject().put("user", it.message).put("memo", it.memo) }))
-            .put("catalogs", JSONArray(rows.entries.take(MAX_CATALOGS).map { (ref, row) -> JSONObject().put("ref", ref).put("title", row.title) }))
+            .put("catalogs", JSONArray(rows.entries.take(MAX_CATALOGS).map { (ref, row) -> JSONObject().put("ref", ref).put("title", row.title).put("source", row.source) }))
             .put("playlists", JSONArray(tv.playlists.map {
                 JSONObject().put("ref", it.ref).put("name", it.name).put("offset", arrangement.guideOffsets[it.id] ?: 0)
             }))
@@ -320,6 +323,29 @@ class ArvioAssistant @Inject constructor(
         private const val MAX_CHANNELS = 500
         private const val MIN_CHANNELS_PER_SEARCH = 20
         private const val GUIDE_WINDOW_MS = 6 * 60 * 60 * 1000L
+
+        /** Where a row's titles come from, in words the server knows; a list's name, never its address or maker. */
+        internal fun sourceOf(catalog: CatalogConfig): String {
+            val ref = catalog.sourceRef.orEmpty()
+            val list = catalog.sourceUrl.orEmpty().substringBefore('?').substringBefore('#').trimEnd('/').substringAfterLast('/')
+            return when {
+                ref.startsWith("tmdb:titles:") -> "fixed list"
+                ref.startsWith("tmdb:discover:") -> "live TMDB list ${ref.removePrefix("tmdb:discover:")}"
+                catalog.kind == CatalogKind.COLLECTION_RAIL -> "folder of collections"
+                catalog.id == "favorite_tv" -> "the member's favourite Live TV channels"
+                catalog.id == MediaRepository.BASED_ON_WATCHED_CATALOG_ID -> "picked by ARVIO from what the member watched"
+                else -> when (catalog.sourceType) {
+                    CatalogSourceType.MDBLIST -> "MDBList list $list"
+                    CatalogSourceType.TRAKT -> "Trakt list $list"
+                    CatalogSourceType.SIMKL -> "Simkl list"
+                    CatalogSourceType.TMDB -> "TMDB page"
+                    CatalogSourceType.ADDON -> "add-on ${catalog.addonName.orEmpty()}".trim()
+                    CatalogSourceType.HOME_SERVER -> "the member's home server"
+                    CatalogSourceType.YOUTUBE -> "YouTube videos the member added"
+                    CatalogSourceType.PREINSTALLED -> "built into ARVIO"
+                }
+            }
+        }
 
         internal fun usageOf(json: JSONObject) = AssistantUsage(json.optInt("used"), json.optInt("limit"))
 

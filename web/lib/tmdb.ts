@@ -1,5 +1,5 @@
 import { dedupeReleases } from "./releaseName";
-import { MAX_ASSISTANT_TITLES, parseAssistantCatalogRef, type AssistantCatalogRef } from "./assistantCatalogRef";
+import { MAX_ASSISTANT_TITLES, TRENDING_PAGES, keepsTrending, parseAssistantCatalogRef, type AssistantCatalogRef } from "./assistantCatalogRef";
 import { addonServesOwnMeta, findAddonServingOwnMeta, getNativeDetails, getNativeSeasonEpisodes, isAddonNative, registerNativeItem } from "./addonNative";
 import { isYouTubeItem, youTubeCatalogItems, youTubeDetails } from "./youtubeCollection";
 import { config } from "./config";
@@ -71,6 +71,7 @@ type MdblistItem = Record<string, unknown>;
 
 const TMDB_CATALOG_PAGE_LIMIT = 10;
 const HYDRATE_BATCH_SIZE = 24;
+const TRENDING_BATCH = 5;
 const CATALOG_FIRST_PAINT_LIMIT = 96;
 /**
  * Home rows show this many titles and end in a "View all" tile that opens the
@@ -427,12 +428,30 @@ async function loadAssistantCatalog(ref: AssistantCatalogRef, language: string, 
   const cap = limit ? limit + 1 : MAX_ASSISTANT_TITLES;
   if (ref.kind === "titles") return hydrateRefs(ref.refs.slice(0, cap), language, cap, MAX_ASSISTANT_TITLES);
   const count = Math.min(cap, ref.limit ?? MAX_ASSISTANT_TITLES);
-  const batches = await Promise.all(ref.parts.map(({ mediaType, sortBy, params }) => loadCollectionSource(
-    { kind: "TMDB_DISCOVER", mediaType, sortBy, discoverParams: params }, language, [], [], { page: 1, pageLimit: Math.ceil(count / 20) })));
+  const batches = await Promise.all(ref.parts.map(({ mediaType, sortBy, params }) => sortBy.startsWith("trending.")
+    ? loadTrending(mediaType, sortBy.slice("trending.".length), params, language, count)
+    : loadCollectionSource(
+      { kind: "TMDB_DISCOVER", mediaType, sortBy, discoverParams: params }, language, [], [], { page: 1, pageLimit: Math.ceil(count / 20) })));
   const longest = Math.max(0, ...batches.map((batch) => batch.length));
   // Films and series take turns, as in the assistant's preview.
   const items = Array.from({ length: longest }, (_, index) => batches.flatMap((batch) => batch[index] ?? [])).flat();
   return dedupeItems(items).slice(0, count);
+}
+
+/** What is trending on TMDB in this window ("day" or "week") and matches `params`, a few pages at a time. */
+async function loadTrending(mediaType: MediaType, window: string, params: Record<string, string>, language: string, count: number): Promise<MediaItem[]> {
+  let found: TmdbItem[] = [];
+  for (let page = 1; page <= TRENDING_PAGES && found.length < count; page += TRENDING_BATCH) {
+    const pages = await Promise.all(Array.from({ length: TRENDING_BATCH }, (_, index) =>
+      tmdb<TmdbList>(`trending/${mediaType}/${window}`, { language, page: page + index }).catch((error) => {
+        // Without the first page there is no row; a later one that fails only leaves a gap.
+        if (page + index === 1) throw error;
+        return { results: [] } as TmdbList;
+      })));
+    // The list shifts while its pages are read, so a title can be on two of them.
+    found = dedupeTmdbItems([...found, ...pages.flatMap((result) => result.results ?? []).filter((item) => keepsTrending(item, params))]);
+  }
+  return found.map((item) => mapTmdbItem(item, mediaType));
 }
 
 async function loadTmdbPageCatalog(catalog: CatalogConfig, language: string, limit?: number): Promise<MediaItem[]> {

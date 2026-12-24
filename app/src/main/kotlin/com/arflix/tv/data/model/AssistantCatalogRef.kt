@@ -1,5 +1,6 @@
 package com.arflix.tv.data.model
 
+import com.arflix.tv.data.api.TmdbMediaItem
 import java.net.URLDecoder
 import java.time.LocalDate
 
@@ -10,21 +11,41 @@ import java.time.LocalDate
  *  - `tmdb:titles:t1399,m603`: these titles in this order (t = series, m = film)
  *  - `tmdb:discover:tv?with_genres=18&sort_by=popularity.desc`: a live TMDB list. Film and series
  *    parts are joined by "|"; `limit` on the first part caps the whole list and the date "today"
- *    means the day it is loaded.
+ *    means the day it is loaded. `sort_by=trending.day` (or `.week`) is TMDB's trending list
+ *    instead; TMDB cannot filter that one, so [Part.keeps] does.
  *
  * Written by resolver-worker/src/assistantCatalogs.ts and read by ARVIO Web too (lib/assistantCatalogRef.ts).
  */
 sealed interface AssistantCatalogRef {
     data class Titles(val refs: List<Pair<MediaType, Int>>) : AssistantCatalogRef
     data class Discover(val parts: List<Part>, val limit: Int?) : AssistantCatalogRef
-    data class Part(val mediaType: String, val sortBy: String, val params: Map<String, String>)
+    data class Part(val mediaType: String, val sortBy: String, val params: Map<String, String>) {
+        /** "day" or "week" for a trending list. */
+        val trendingWindow: String? get() = sortBy.removePrefix("trending.").takeIf { it != sortBy }
+
+        /** The filters of a trending list, applied by hand as the server did for the preview (keeps() there). */
+        fun keeps(title: TmdbMediaItem): Boolean {
+            fun ids(key: String) = params[key]?.split(',', '|')?.mapNotNull { it.toIntOrNull() }.orEmpty()
+            val genres = ids("with_genres")
+            val date = title.releaseDate?.ifBlank { null } ?: title.firstAirDate.orEmpty()
+            val from = params["primary_release_date.gte"] ?: params["first_air_date.gte"]
+            val to = params["primary_release_date.lte"] ?: params["first_air_date.lte"]
+            return (genres.isEmpty() || if ('|' in params.getValue("with_genres")) genres.any { it in title.genreIds } else title.genreIds.containsAll(genres)) &&
+                ids("without_genres").none { it in title.genreIds } &&
+                params["with_original_language"].let { it == null || it == title.originalLanguage } &&
+                (from == null || date >= from) &&
+                (to == null || (date.isNotEmpty() && date <= to)) &&
+                title.voteAverage >= (params["vote_average.gte"]?.toFloatOrNull() ?: 0f) &&
+                title.voteCount >= (params["vote_count.gte"]?.toIntOrNull() ?: 0)
+        }
+    }
 
     companion object {
         private const val TITLES = "tmdb:titles:"
         private const val DISCOVER = "tmdb:discover:"
         private const val MAX_TITLES = 200
         private val TITLE = Regex("([tm])([1-9]\\d{0,8})")
-        private val SORT = Regex("[a-z_]+\\.(asc|desc)")
+        private val SORT = Regex("[a-z_]+\\.(asc|desc)|trending\\.(day|week)")
         /** The only TMDB filters a synced reference may set. */
         private val PARAMS = setOf(
             "include_adult", "with_genres", "without_genres", "with_keywords", "with_companies", "with_networks",

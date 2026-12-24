@@ -1,5 +1,6 @@
 package com.arflix.tv.data.model
 
+import com.arflix.tv.data.api.TmdbMediaItem
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -31,6 +32,23 @@ class AssistantCatalogRefTest {
             ),
             AssistantCatalogRef.parse(ref, today),
         )
+    }
+
+    @Test
+    fun aTrendingListIsFilteredByHand() {
+        val ref = "tmdb:discover:tv?sort_by=trending.day&with_genres=16%2C10765&with_original_language=ja&first_air_date.lte=today"
+        val part = (AssistantCatalogRef.parse(ref, today) as AssistantCatalogRef.Discover).parts.single()
+        assertEquals("day", part.trendingWindow)
+        assertNull(part.copy(sortBy = "popularity.desc").trendingWindow)
+        val anime = TmdbMediaItem(id = 1, genreIds = listOf(16, 10765), originalLanguage = "ja", firstAirDate = "2026-10-01", voteAverage = 8f, voteCount = 3)
+        assertTrue(part.keeps(anime))
+        assertFalse(part.keeps(anime.copy(genreIds = listOf(16))))
+        assertFalse(part.keeps(anime.copy(originalLanguage = "en")))
+        assertFalse(part.keeps(anime.copy(firstAirDate = "2027-01-01")))
+        assertFalse(part.keeps(anime.copy(firstAirDate = "")))
+        assertTrue(part.copy(params = mapOf("with_genres" to "18|16", "without_genres" to "99")).keeps(anime))
+        assertFalse(part.copy(params = mapOf("without_genres" to "16")).keeps(anime))
+        assertFalse(part.copy(params = mapOf("vote_average.gte" to "8.5")).keeps(anime))
     }
 
     @Test

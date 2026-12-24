@@ -809,6 +809,9 @@ class MediaRepository @Inject constructor(
 
         /** Upper bound for a TMDB page used as a catalog row (discover pages are endless). */
         private const val TMDB_CATALOG_MAX_ITEMS = 200
+        // TMDB ranks about this many pages before its trending list becomes noise; the server looks as far.
+        private const val TRENDING_PAGES = 25
+        private const val TRENDING_BATCH = 5
 
         /**
          * Build the full preinstalled catalog list for a fresh profile:
@@ -3863,7 +3866,7 @@ class MediaRepository @Inject constructor(
                 val limit = catalog.limit ?: TMDB_CATALOG_MAX_ITEMS
                 val results = catalog.parts.map { part ->
                     async {
-                        resolveCollectionSourceRefs(
+                        part.trendingWindow?.let { window -> loadTrendingRefs(part, window, limit) } ?: resolveCollectionSourceRefs(
                             CollectionSourceConfig(
                                 kind = CollectionSourceKind.TMDB_DISCOVER,
                                 mediaType = part.mediaType,
@@ -3883,6 +3886,34 @@ class MediaRepository @Inject constructor(
                 }
             }
         }
+    }
+
+    /** Trending titles that match the row, a few pages at a time until there are enough. */
+    private suspend fun loadTrendingRefs(part: AssistantCatalogRef.Part, window: String, limit: Int): CollectionSourceRefs = coroutineScope {
+        val requestLanguage = contentLanguage
+        val type = if (part.mediaType == "tv") MediaType.TV else MediaType.MOVIE
+        val refs = LinkedHashSet<Pair<MediaType, Int>>()
+        var failed = false
+        for (pages in (1..TRENDING_PAGES).chunked(TRENDING_BATCH)) {
+            val responses = pages.map { page ->
+                async {
+                    try {
+                        tmdbApi.getTrending(part.mediaType, window, apiKey, language = requestLanguage, page = page)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        null
+                    }
+                }
+            }.awaitAll()
+            failed = failed || null in responses
+            responses.filterNotNull().flatMap { it.results }.filter(part::keeps).forEach {
+                cacheCollectionPreview(it, type, requestLanguage)
+                refs.add(type to it.id)
+            }
+            if (refs.size >= limit || responses.all { it == null }) break
+        }
+        CollectionSourceRefs(refs.take(limit), failed)
     }
 
     private fun tmdbMediaScopes(mediaType: String?): List<String> = when (mediaType) {
