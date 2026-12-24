@@ -135,4 +135,4 @@ Errors: 401 no Premium, 429 allowance used up, 400/413 bad or too large request,
 npx wrangler secret put ANTHROPIC_API_KEY
 ```
 
-Use a key from its own Console workspace with a monthly spend limit. Without the secret the route answers 503 and the apps say the assistant isn't available.
+Use a key from its own Console workspace with a monthly spend limit. A key for the whole organization works too: the Worker then looks up the default workspace and runs there. Without the secret the route answers 503 and the apps say the assistant isn't available.

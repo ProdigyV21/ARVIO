@@ -197,18 +197,18 @@ export async function assistant(
   let message: Anthropic.Message;
   try {
     const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, fetch: fetcher, maxRetries: 1, timeout: TIMEOUT_MS });
-    message = await client.messages.create({
+    message = await inWorkspace(client, (headers) => client.messages.create({
       model: ASSISTANT_MODEL,
       max_tokens: MAX_TOKENS,
       system: [{ type: "text", text: SYSTEM, cache_control: { type: "ephemeral" } }],
       messages: conversation(input, now),
       output_config: { effort: "low", format: { type: "json_schema", schema: REPLY_SCHEMA } }
-    });
+    }, { headers }));
   } catch (error) {
     await counters.budget.refund(month, RESERVED_MICROS).catch(() => undefined);
     const status = error instanceof Anthropic.APIError ? error.status : undefined;
-    // The status alone; the error may repeat what was sent.
-    console.error("ai-assistant upstream", status ?? "unreachable");
+    // The status and kind alone; the error may repeat what was sent.
+    console.error("ai-assistant upstream", status ?? "unreachable", errorKind(error));
     // Our own key, credit or rate limit: nothing the member can fix by trying again at once.
     return status && status < 500 ? failed(503, "not_available") : failed(502, "upstream_error");
   }
@@ -222,6 +222,33 @@ export async function assistant(
   const answer = message.stop_reason === "end_turn" ? readReply(text) : null;
   if (!answer) return failed(502, message.stop_reason === "refusal" ? "refused" : "upstream_error");
   return { status: 200, body: { ...(await proposal(answer, input, env, fetcher)), ...meter(await usedNow()) } };
+}
+
+// The workspace that requests run in, once a key turned out to need one.
+let workspaceId = "";
+
+/**
+ * A key for the whole organization must name a workspace with every request; a key for one
+ * workspace needn't. So the first refusal looks up the organization's default workspace.
+ */
+async function inWorkspace<T>(client: Anthropic, send: (headers: Record<string, string>) => Promise<T>): Promise<T> {
+  const headers = (): Record<string, string> => (workspaceId ? { "anthropic-workspace-id": workspaceId } : {});
+  try {
+    return await send(headers());
+  } catch (error) {
+    if (errorKind(error) !== "workspace") throw error;
+    const { data } = await client.beta.organization.workspaces.list({ include_default: true, limit: 100 });
+    const found = (data.find((workspace) => workspace.name === "Default") ?? data[0])?.id ?? "";
+    if (!found || found === workspaceId) throw error;
+    workspaceId = found;
+    return send(headers());
+  }
+}
+
+function errorKind(error: unknown): string {
+  if (!(error instanceof Anthropic.APIError)) return "";
+  if (error.status === 400 && error.message.includes("anthropic-workspace-id")) return "workspace";
+  return error.message.includes("credit balance") ? "credit" : error.type ?? "";
 }
 
 /** The assistant on someone's own AI key: first what to ask their model, then what its answer means. */
