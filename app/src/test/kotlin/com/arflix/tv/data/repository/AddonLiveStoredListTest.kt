@@ -142,8 +142,10 @@ class AddonLiveStoredListTest {
         second.iptv.loadSnapshot(allowBroadShortEpg = false)
         second.assertHolds(300, total)
 
+        // Memory holds the first 240 rows of the playlist; the other 60 must survive this.
         installed.value = emptyList()
-        second.iptv.loadSnapshot(allowBroadShortEpg = false)
+        val without = second.iptv.loadSnapshot(allowBroadShortEpg = false)
+        assertEquals(300, without.channels.size)
         assertEquals(300, second.iptv.pagedChannelStoreCount())
         assertEquals(0, second.iptv.pagedChannelCount(source, null))
     }
