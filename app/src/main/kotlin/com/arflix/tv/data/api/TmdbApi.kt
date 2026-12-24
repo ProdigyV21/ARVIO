@@ -431,12 +431,10 @@ data class TmdbEpisode(
     @SerializedName("air_date") val airDate: String? = null
 )
 
-@Keep
 data class TmdbKeywordsResponse(
     @SerializedName("keywords") val keywords: List<TmdbKeyword>? = null
 )
 
-@Keep
 data class TmdbKeyword(
     @SerializedName("name") val name: String? = null
 )
