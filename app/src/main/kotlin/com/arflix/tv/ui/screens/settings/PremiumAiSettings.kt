@@ -2,13 +2,18 @@ package com.arflix.tv.ui.screens.settings
 
 import android.content.Context
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.tv.material3.Text
 import com.arflix.tv.R
 import com.arflix.tv.data.repository.effectiveSettingsDataStore
 import com.arflix.tv.ui.screens.player.subtitles.SubtitleAiModel
@@ -18,6 +23,8 @@ import com.arflix.tv.ui.screens.player.subtitles.ai.PremiumAiStatus
 import com.arflix.tv.ui.screens.player.subtitles.ai.PremiumAiSubtitles
 import com.arflix.tv.ui.screens.player.subtitles.ai.SUBTITLE_AI_PREMIUM_KEY
 import com.arflix.tv.ui.screens.player.subtitles.ai.premiumAiHours
+import com.arflix.tv.ui.theme.ArflixTypography
+import com.arflix.tv.ui.theme.TextSecondary
 import kotlinx.coroutines.flow.map
 import java.text.NumberFormat
 
@@ -79,6 +86,18 @@ internal fun aiModelDisclaimer(model: SubtitleAiModel): String = if (rememberPre
         else -> R.string.ai_claude_disclaimer
     }
 )
+
+/** The Premium small print under the "AI Model" row on TV, where the other models have none. */
+@Composable
+internal fun PremiumAiTvNote() {
+    if (!rememberPremiumAiSelected()) return
+    Text(
+        text = stringResource(R.string.ai_premium_disclaimer, PREMIUM_AI_LIVE_TV_FACTOR),
+        style = ArflixTypography.caption.copy(fontSize = 11.sp),
+        color = TextSecondary.copy(alpha = 0.7f),
+        modifier = Modifier.padding(start = 4.dp, top = 6.dp, end = 4.dp)
+    )
+}
 
 @StringRes
 internal fun premiumAiErrorText(error: PremiumAiError): Int = when (error) {

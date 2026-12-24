@@ -576,10 +576,9 @@ private const val MIN_READY_LINES = 8
 
 /**
  * The lines of [buffered] (in playback order) to ask a translation for now; empty while enough of
- * them are ready. Each request carries the full prompt, and the buffer moves on by about one line
- * per check, so asking for every new line at once would pay for that prompt again and again.
- * Waiting until half the buffer is used up fills a request, and still leaves minutes of lead when
- * the whole subtitle file is buffered.
+ * them are ready. Each request carries the full prompt. While a video loads at about the speed it
+ * plays, the buffer gains about one line per check, and asking for each at once would pay for that
+ * prompt again and again. Waiting until half the buffer is used up puts more lines in a request.
  */
 internal fun nextLinesToTranslate(buffered: List<String>, isReady: (String) -> Boolean): List<String> {
     val ready = buffered.indexOfFirst { !isReady(it) }

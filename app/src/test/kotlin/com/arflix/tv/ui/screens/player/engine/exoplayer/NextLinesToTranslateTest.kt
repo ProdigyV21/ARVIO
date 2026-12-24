@@ -32,18 +32,18 @@ class NextLinesToTranslateTest {
         assertEquals(listOf("line 3"), next(window, window - "line 3"))
     }
 
-    /** A whole film's subtitles buffered, watched from start to end: full requests, none missed. */
-    @Test fun aFilmIsTranslatedInFullRequests() {
+    /** 20 lines buffered at a time, watched from start to end: fewer requests, no line too late. */
+    @Test fun aFilmIsTranslatedInBundles() {
         val film = (1..1_250).map { "line $it" }
         val ready = HashSet<String>()
-        val requests = mutableListOf<Int>()
+        var requests = 0
         for (position in film.indices) {
-            val asked = next(film.drop(position).take(80), ready)
-            if (asked.isNotEmpty()) requests += asked.size
+            val asked = next(film.drop(position).take(20), ready)
+            if (asked.isNotEmpty()) requests++
             ready += asked
             assertTrue(film[position] in ready)
         }
         assertEquals(film.size, ready.size)
-        assertTrue("requests: ${requests.size}", requests.size <= 35)
+        assertTrue("requests: $requests", requests <= 130)
     }
 }
