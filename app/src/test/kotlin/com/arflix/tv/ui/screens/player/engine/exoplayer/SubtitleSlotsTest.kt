@@ -164,7 +164,11 @@ class SubtitleSlotsTest {
     }
 
     private fun srtFile(text: String): File = folder.newFile("$text.srt").apply {
-        writeText("1\n00:00:00,000 --> 00:02:00,000\n$text\n\n")
+        // The later line matters: media3 doesn't read a text track again past its last line.
+        writeText(
+            "1\n00:00:00,000 --> 00:01:50,000\n$text\n\n" +
+                "2\n00:01:55,000 --> 00:02:00,000\nend\n\n"
+        )
     }
 
     /** Silence, as the simplest file the player can play without a decoder. */
