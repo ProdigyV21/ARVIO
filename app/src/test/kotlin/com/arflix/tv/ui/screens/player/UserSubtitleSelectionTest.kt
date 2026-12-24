@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.preferencesOf
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.lifecycle.ViewModelStore
 import com.arflix.tv.data.model.Subtitle
@@ -195,7 +196,23 @@ class UserSubtitleSelectionTest {
         assertEquals(english, model.uiState.value.selectedSubtitle)
         assertTrue(model.uiState.value.isAiTranslating)
         assertTrue(model.translationManager.isEnabled)
-        assertFalse(field("userPickedSubtitle").getBoolean(model))
+        assertTrue(field("userPickedSubtitle").getBoolean(model))
+    }
+
+    @Test fun embeddedPreferredTrackDisplacesAutomaticAiButNotAiPickedInTheMenu() = runTest(dispatcher) {
+        every { any<Context>().settingsDataStore } returns object : DataStore<Preferences> {
+            override val data = MutableStateFlow(preferencesOf(stringPreferencesKey("default_subtitle") to "Hebrew"))
+            override suspend fun updateData(transform: suspend (Preferences) -> Preferences): Preferences = data.value
+        }
+        val hebrew = english.copy(id = "he", lang = "he", label = "Hebrew", groupIndex = 1)
+        for (picked in listOf(false, true)) {
+            state().value = PlayerUiState(subtitles = listOf(english, hebrew))
+            model.activateAiTranslation(isUserAction = picked)
+            model.updatePlayerTextTracks(listOf(english, hebrew))
+            runCurrent()
+            assertEquals(picked, model.uiState.value.isAiTranslating)
+            assertEquals(if (picked) "en" else "he", model.uiState.value.selectedSubtitle?.lang)
+        }
     }
 
     @Test fun cachedExternalSourceCannotActivateAi() {

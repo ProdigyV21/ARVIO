@@ -428,7 +428,7 @@ class PlayerViewModel @Inject constructor(
     private var hasMarkedWatched: Boolean = false
     private var hasScrobbledIntermediateStop: Boolean = false
     private var hasManualSubtitleSelection: Boolean = false
-    // True only when the user explicitly picked a subtitle track from the menu (not AI/auto-match).
+    // True only when the user explicitly picked a subtitle or AI from the menu (not automatic AI/auto-match).
     // A late-arriving embedded preferred-language track overrides auto selections but never this.
     private var userPickedSubtitle: Boolean = false
     // provider|base-id of the user's menu pick, including while its local copy downloads.
@@ -4607,8 +4607,8 @@ class PlayerViewModel @Inject constructor(
         aiSourceSubtitle = source
         cancelSubtitleLocalization()
         hasManualSubtitleSelection = true
-        // A late preferred-language embedded track can still displace automatic AI.
-        userPickedSubtitle = false
+        // An embedded preferred-language track displaces automatic AI, never AI picked in the menu.
+        userPickedSubtitle = isUserAction
         // The silent-scan path never populates aiTargetLanguageName (it's set only when a source
         // existed at scan start) — resolve from the preferred-language code so a late activation
         // doesn't hand the manager a BLANK target (which silently translates to nothing).
