@@ -180,6 +180,8 @@ import com.arflix.tv.ui.screens.player.tv.TvSkipIntroButton as SkipIntroButton
 import com.arflix.tv.ui.screens.player.engine.exoplayer.FullViewportSubtitlePlayerView
 import com.arflix.tv.ui.screens.player.engine.exoplayer.requiresVideoFrameSubtitleViewport
 import com.arflix.tv.ui.screens.player.engine.exoplayer.AiSubtitleRenderersFactory
+import com.arflix.tv.ui.screens.player.engine.exoplayer.RedirectPinningDataSource
+import com.arflix.tv.ui.screens.player.engine.exoplayer.RedirectPins
 import com.arflix.tv.ui.screens.player.engine.PlayerEngine
 import com.arflix.tv.ui.screens.player.engine.PlayerEngineFactory
 import com.arflix.tv.ui.screens.player.engine.PlayerEngineType
@@ -1307,11 +1309,17 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
             .setUserAgent(OkHttpProvider.userAgent)
             .setDefaultRequestProperties(baseRequestHeaders)
     }
+    // Files are opened several times (header, index, resume position, seeks): follow an add-on
+    // link's redirect once per playback instead of on every open.
+    val redirectPins = remember { RedirectPins() }
+    val pinnedHttpDataSourceFactory = remember(httpDataSourceFactory) {
+        RedirectPinningDataSource.Factory(httpDataSourceFactory, redirectPins)
+    }
     // Wrap the OkHttp factory so file:// URIs also work — matched subtitles are served from a
     // local cache file (already downloaded by the scan) instead of re-fetching addon servers.
     // http/https still routes through the same OkHttp client as before.
-    val fileCapableDataSourceFactory = remember(httpDataSourceFactory) {
-        androidx.media3.datasource.DefaultDataSource.Factory(context, httpDataSourceFactory)
+    val fileCapableDataSourceFactory = remember(pinnedHttpDataSourceFactory) {
+        androidx.media3.datasource.DefaultDataSource.Factory(context, pinnedHttpDataSourceFactory)
     }
     val cacheDataSourceFactory = remember(fileCapableDataSourceFactory, mediaCache) {
         CacheDataSource.Factory()
@@ -1373,13 +1381,13 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
 
     // Non-cached factory for heavy/debrid progressive streams to avoid disk I/O bottleneck.
     // The DV variant only differs by the rewriting ExtractorsFactory (MKV-only inside).
-    val directProgressiveFactory = remember(httpDataSourceFactory, progressiveRetry) {
-        ProgressiveMediaSource.Factory(httpDataSourceFactory, audioTapExtractorsFactory)
+    val directProgressiveFactory = remember(pinnedHttpDataSourceFactory, progressiveRetry) {
+        ProgressiveMediaSource.Factory(pinnedHttpDataSourceFactory, audioTapExtractorsFactory)
             .also { factory -> progressiveRetry?.let { factory.setLoadErrorHandlingPolicy(it) } }
     }
-    val directProgressiveDvFactory = remember(httpDataSourceFactory, dvStripExtractorsFactory, progressiveRetry) {
+    val directProgressiveDvFactory = remember(pinnedHttpDataSourceFactory, dvStripExtractorsFactory, progressiveRetry) {
         dvStripExtractorsFactory?.let {
-            ProgressiveMediaSource.Factory(httpDataSourceFactory, audioTapExtractorsFactory)
+            ProgressiveMediaSource.Factory(pinnedHttpDataSourceFactory, audioTapExtractorsFactory)
                 .also { factory -> progressiveRetry?.let { factory.setLoadErrorHandlingPolicy(it) } }
         }
     }
@@ -2604,6 +2612,7 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                 pendingNextBingeGroup = selected?.behaviorHints?.bingeGroup?.takeIf { it.isNotBlank() }
                 nextEpisodePromptButton = 0
                 showNextEpisodePrompt = true
+                viewModel.prefetchNextEpisode(next)
             } else {
                 finishPlayback()
             }
@@ -3086,6 +3095,8 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                 }
             }
             httpDataSourceFactory.setDefaultRequestProperties(baseRequestHeaders + streamHeaders)
+            // Credentials for the add-on's host may not follow a redirect to another one.
+            redirectPins.startPlayback(enabled = streamHeaders.keys.none { it.equals("Authorization", ignoreCase = true) })
 
             // Track when stream was selected
             // (Moved up before frame rate probe)
@@ -7932,11 +7943,10 @@ private fun subtitleTrackId(subtitle: Subtitle): String {
 }
 
 // "Preload Subtitles" prepare gate: max time the initial prepare waits for the ViewModel to
-// finish downloading preferred-language subs. The primary bound is the 10s addon-fetch soft
-// deadline (slow addons get dropped there); this cap only covers IMDb-id resolution plus the
-// file downloads on top of it, and stays below the player's hard startup timeout so a slow
-// subtitle pipeline can never trigger source failover (the gate also re-anchors the clock).
-private const val SUBTITLE_PRELOAD_GATE_TIMEOUT_MS = 14_000L
+// finish downloading preferred-language subs. The subtitle lookup starts together with the source
+// search, so normally the files are there before a source is picked. A slow addon may not keep the
+// video waiting: subs that land later are attached to the running video (a short reload).
+private const val SUBTITLE_PRELOAD_GATE_TIMEOUT_MS = 3_000L
 
 private fun audioTrackKey(track: AudioTrackInfo): String {
     return listOf(

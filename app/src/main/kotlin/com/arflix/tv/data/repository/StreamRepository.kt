@@ -54,8 +54,10 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.combine
@@ -344,6 +346,14 @@ private object StreamRepoRegexes {
         }
     }
 }
+
+/** How long a source search outlives the page that started it, for the next screen to take over. */
+private const val SOURCE_SEARCH_LINGER_MS = 3_000L
+/** Subtitle lists change slowly, but some addons hand out links that expire. */
+private const val SUBTITLE_LIST_TTL_MS = 5 * 60_000L
+/** An empty answer is often an addon that was still waking up: ask again soon. */
+private const val SUBTITLE_EMPTY_LIST_TTL_MS = 15_000L
+
 @Singleton
 class StreamRepository @Inject constructor(
     @ApplicationContext private val context: Context,
@@ -443,6 +453,10 @@ class StreamRepository @Inject constructor(
     )
     private val playbackHostHealth = ConcurrentHashMap<String, PlaybackHostHealth>()
     private val repositoryScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val sourceSearches = SharedSearches<ProgressiveStreamResult>(repositoryScope, SOURCE_SEARCH_LINGER_MS)
+    private val subtitleLookups = SharedLookup<List<Subtitle>>(repositoryScope) { found ->
+        if (found.isEmpty()) SUBTITLE_EMPTY_LIST_TTL_MS else SUBTITLE_LIST_TTL_MS
+    }
     @Volatile private var addonHealthLoadedProfileId: String? = null
 
     // Precompiled quality filters cached in memory to avoid DataStore reads and regex compilation in hot path
@@ -2800,6 +2814,38 @@ class StreamRepository @Inject constructor(
         forceRefresh: Boolean = false,
         sequential: Boolean = false,
         nativeType: String? = null
+    ): Flow<ProgressiveStreamResult> = shareSourceSearch(
+        key = listOf("movie", imdbId, nativeType),
+        shareable = !forceRefresh && !sequential
+    ) {
+        searchMovieStreams(imdbId, title, year, forceRefresh, sequential, nativeType)
+    }
+
+    /**
+     * Joins the search the previous screen already started for the same title. Not with Telegram
+     * on: starting playback stops the details page's Telegram search, so its list is incomplete.
+     */
+    private fun shareSourceSearch(
+        key: List<Any?>,
+        shareable: Boolean,
+        search: () -> Flow<ProgressiveStreamResult>
+    ): Flow<ProgressiveStreamResult> = flow {
+        val telegram = telegramSourceResolver.isEnabled() &&
+            streamIntegrationRepository.isIntegrationEnabled(StreamIntegrationType.TELEGRAM)
+        if (!shareable || telegram) {
+            emitAll(search())
+        } else {
+            emitAll(sourceSearches.join(key + profileManager.getProfileIdSync(), search))
+        }
+    }
+
+    private fun searchMovieStreams(
+        imdbId: String,
+        title: String,
+        year: Int?,
+        forceRefresh: Boolean,
+        sequential: Boolean,
+        nativeType: String?
     ): Flow<ProgressiveStreamResult> = callbackFlow {
         // A YouTube collection video has exactly one source and no addon to ask.
         YouTubeCollection.videoIdFromMetaId(imdbId)?.let { videoId ->
@@ -3589,6 +3635,30 @@ class StreamRepository @Inject constructor(
         sequential: Boolean = false,
         // A native addon item's own type ("Podcasts"), for addon selection and /meta, /stream.
         nativeType: String? = null
+    ): Flow<ProgressiveStreamResult> = shareSourceSearch(
+        key = listOf("episode", imdbId, season, episode, animeQueryOverride, nativeType),
+        shareable = !forceRefresh && !sequential
+    ) {
+        searchEpisodeStreams(
+            imdbId, season, episode, tmdbId, tvdbId, genreIds, originalLanguage, title,
+            forceRefresh, animeQueryOverride, airDate, sequential, nativeType
+        )
+    }
+
+    private fun searchEpisodeStreams(
+        imdbId: String,
+        season: Int,
+        episode: Int,
+        tmdbId: Int?,
+        tvdbId: Int?,
+        genreIds: List<Int>,
+        originalLanguage: String?,
+        title: String,
+        forceRefresh: Boolean,
+        animeQueryOverride: String?,
+        airDate: String?,
+        sequential: Boolean,
+        nativeType: String?
     ): Flow<ProgressiveStreamResult> = callbackFlow {
         // Native addon items carry a negative stand-in id, which no addon knows as TMDB.
         val tmdbId = tmdbId?.takeIf { it > 0 }
@@ -4031,9 +4101,11 @@ class StreamRepository @Inject constructor(
      */
     /**
      * @param softDeadlineMs When set, don't let slow addons hold the merged list hostage: after
-     *   this long, harvest the addons that finished and CANCEL the rest (their subs are dropped
-     *   for this fetch). Used by the subtitle-preload prepare gate, where every extra second is
-     *   startup delay. Null = classic behavior (wait for all, each capped by [SUBTITLE_TIMEOUT_MS]).
+     *   this long, harvest the addons that finished and stop waiting for the rest (a later call
+     *   joins their requests). Used by the subtitle-preload prepare gate, where every extra second
+     *   is startup delay. Null = classic behavior (wait for all, each capped by [SUBTITLE_TIMEOUT_MS]).
+     * @param graceMs With [isUsable]: once an addon delivered a usable subtitle, wait at most this
+     *   much longer for the others.
      * @param onPendingAddons Reports the names of addons still in flight whenever the set changes
      *   (and finally an empty list) — surfaces WHICH addon is slow on the loading screen.
      */
@@ -4044,6 +4116,8 @@ class StreamRepository @Inject constructor(
         episode: Int?,
         stream: StreamSource?,
         softDeadlineMs: Long? = null,
+        graceMs: Long? = null,
+        isUsable: ((Subtitle) -> Boolean)? = null,
         onPendingAddons: ((List<String>) -> Unit)? = null
     ): List<Subtitle> = withContext(Dispatchers.IO) {
         // A YouTube video (trailer, review, clip) is not the title's release: the title's
@@ -4097,19 +4171,21 @@ class StreamRepository @Inject constructor(
         // Query addons in parallel — with a generous timeout, sequential fetches would stack
         // each slow addon's latency onto the total.
         val jobs = subtitleAddons.map { addon ->
-            addon.name to async {
+            val url = addon.url?.let { addonUrl ->
+                val (baseUrl, queryParams) = getAddonBaseUrl(addonUrl)
+                buildSubtitlesUrl(
+                    baseUrl = baseUrl,
+                    type = type,
+                    id = contentId,
+                    addonQueryParams = queryParams,
+                    videoHash = videoHash,
+                    videoSize = videoSize
+                )
+            }
+            addon.name to subtitleLookups.lookup("${addon.id}|$url") {
                 suspend fun attempt(): List<Subtitle> = runCatching {
                     withTimeout(SUBTITLE_TIMEOUT_MS) {
-                        val addonUrl = addon.url ?: return@withTimeout emptyList<Subtitle>()
-                        val (baseUrl, queryParams) = getAddonBaseUrl(addonUrl)
-                        val url = buildSubtitlesUrl(
-                            baseUrl = baseUrl,
-                            type = type,
-                            id = contentId,
-                            addonQueryParams = queryParams,
-                            videoHash = videoHash,
-                            videoSize = videoSize
-                        )
+                        if (url == null) return@withTimeout emptyList<Subtitle>()
                         val response = streamApi.getSubtitles(url)
                         response.subtitles?.mapIndexed { index, sub ->
                             val normalizedLang = normalizeLanguageCode(sub.lang)
@@ -4145,6 +4221,7 @@ class StreamRepository @Inject constructor(
         }
 
         val deadlineAt = softDeadlineMs?.let { System.currentTimeMillis() + it }
+        var graceEndsAt: Long? = null
         var lastPending: List<String>? = null
         while (true) {
             val pending = jobs.filter { !it.second.isCompleted }.map { it.first }
@@ -4153,20 +4230,33 @@ class StreamRepository @Inject constructor(
                 onPendingAddons?.invoke(pending)
             }
             if (pending.isEmpty()) break
-            if (deadlineAt != null && System.currentTimeMillis() >= deadlineAt) {
-                Log.w(
-                    "StreamRepository",
-                    "subtitle fetch soft deadline (${softDeadlineMs}ms) — dropping slow addons: $pending"
-                )
-                jobs.forEach { (_, job) -> if (!job.isCompleted) job.cancel() }
+            val now = System.currentTimeMillis()
+            if (graceEndsAt == null && graceMs != null && isUsable != null &&
+                jobs.any { (_, job) -> job.isCompleted && !job.isCancelled && job.await().any(isUsable) }
+            ) {
+                graceEndsAt = now + graceMs
+            }
+            if (now >= minOf(deadlineAt ?: Long.MAX_VALUE, graceEndsAt ?: Long.MAX_VALUE)) {
+                Log.i("StreamRepository", "subtitle fetch: not waiting any longer for $pending")
                 break
             }
-            delay(150)
+            delay(50)
         }
         onPendingAddons?.invoke(emptyList())
         jobs.mapNotNull { (_, job) ->
             if (job.isCompleted && !job.isCancelled) job.await() else null
         }.flatten()
+    }
+
+    /**
+     * Starts the subtitle requests playback is about to need, so they run while the source is
+     * still being picked or opened. [fetchSubtitlesForSelectedStream] joins them.
+     */
+    fun warmSubtitles(mediaType: MediaType, imdbId: String?, season: Int?, episode: Int?, stream: StreamSource? = null) {
+        if (imdbId.isNullOrBlank() || YouTubeCollection.videoIdFromMetaId(imdbId) != null) return
+        repositoryScope.launch {
+            runCatching { fetchSubtitlesForSelectedStream(mediaType, imdbId, season, episode, stream) }
+        }
     }
 
     private fun buildSubtitlesUrl(
