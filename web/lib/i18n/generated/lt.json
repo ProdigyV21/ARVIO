@@ -1579,5 +1579,16 @@
   "Get lifetime Premium": "Gauti Premium visam laikui",
   "Lifetime Premium active": "Premium visam laikui aktyvus",
   "After buying lifetime, cancel your monthly membership on Ko-fi. It does not stop by itself.": "Įsigiję Premium visam laikui, atšaukite mėnesinę narystę Ko-fi. Ji pati nesustoja.",
-  "12-month pass": "12 mėnesių leidimas"
+  "12-month pass": "12 mėnesių leidimas",
+  "Assistant": "Asistentas",
+  "Say what you want to see. The assistant makes the catalog or arranges Live TV for you.": "Pasakykite, ką norite matyti. Asistentas sudarys katalogą arba sutvarkys tiesioginę TV už jus.",
+  "What would you like?": "Ko norėtumėte?",
+  "Romance series from 2010 to 2014, highest rated first": "Romantiniai serialai nuo 2010 iki 2014 m., geriausiai įvertinti pirmi",
+  "Only show the sports and news categories": "Rodyti tik sporto ir naujienų kategorijas",
+  "Undo": "Anuliuoti",
+  "Show only: %1$s": "Rodyti tik: %1$s",
+  "Not found: %1$s": "Nerasta: %1$s",
+  "%1$d of %2$d requests used this month": "Šį mėnesį panaudota %1$d iš %2$d užklausų",
+  "Using your own AI key": "Naudojamas jūsų DI raktas",
+  "Included with ARVIO Premium, see arvio.tv. Without Premium you can use your own AI key: add it in Settings, %1$s.": "Įtraukta į ARVIO Premium, žr. arvio.tv. Be Premium galite naudoti savo DI raktą: pridėkite jį skiltyje Nustatymai, %1$s."
 }

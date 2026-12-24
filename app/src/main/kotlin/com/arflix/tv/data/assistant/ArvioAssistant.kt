@@ -72,7 +72,8 @@ class AssistantUndo internal constructor(
 )
 
 /**
- * The assistant: included with ARVIO Premium, and for everyone else on their own AI key. You say in their own words which catalog they
+ * The assistant: included with ARVIO Premium, and for everyone else on their own AI key. Someone says
+ * in their own words which catalog they
  * want or how Live TV should look, ARVIO's server (resolver-worker/src/assistant.ts) turns that
  * into a proposal, and [apply] makes the change in the active profile, from where it syncs like
  * any other edit.

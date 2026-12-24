@@ -1579,5 +1579,16 @@
   "Get lifetime Premium": "Eskuratu bizitza osorako Premium",
   "Lifetime Premium active": "Bizitza osorako Premium aktibo dago",
   "After buying lifetime, cancel your monthly membership on Ko-fi. It does not stop by itself.": "Bizitza osorako Premium erosi ondoren, utzi bertan behera hileko kidetza Ko-fi-n. Ez da berez gelditzen.",
-  "12-month pass": "12 hilabeteko txartela"
+  "12-month pass": "12 hilabeteko txartela",
+  "Assistant": "Laguntzailea",
+  "Say what you want to see. The assistant makes the catalog or arranges Live TV for you.": "Esan zer ikusi nahi duzun. Laguntzaileak katalogoa egiten du edo zuzeneko telebista antolatzen dizu.",
+  "What would you like?": "Zer nahiko zenuke?",
+  "Romance series from 2010 to 2014, highest rated first": "2010etik 2014ra bitarteko telesail erromantikoak, balorazio onenekoak lehenik",
+  "Only show the sports and news categories": "Erakutsi kirol eta albiste kategoriak bakarrik",
+  "Undo": "Desegin",
+  "Show only: %1$s": "Erakutsi hauek bakarrik: %1$s",
+  "Not found: %1$s": "Ez da aurkitu: %1$s",
+  "%1$d of %2$d requests used this month": "Hilabete honetan %2$d eskaeratik %1$d erabilita",
+  "Using your own AI key": "Zure AI gakoa erabiltzen",
+  "Included with ARVIO Premium, see arvio.tv. Without Premium you can use your own AI key: add it in Settings, %1$s.": "ARVIO Premium-ekin barne, ikusi arvio.tv. Premium gabe zure AI gakoa erabil dezakezu: gehitu Ezarpenak, %1$s atalean."
 }

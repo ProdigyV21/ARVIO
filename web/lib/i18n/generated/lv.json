@@ -1580,5 +1580,16 @@
   "Get lifetime Premium": "Iegūt mūža Premium",
   "Lifetime Premium active": "Mūža Premium ir aktīvs",
   "After buying lifetime, cancel your monthly membership on Ko-fi. It does not stop by itself.": "Pēc mūža Premium iegādes atceliet ikmēneša dalību Ko-fi. Tā neapstājas pati.",
-  "12-month pass": "12 mēnešu caurlaide"
+  "12-month pass": "12 mēnešu caurlaide",
+  "Assistant": "Asistents",
+  "Say what you want to see. The assistant makes the catalog or arranges Live TV for you.": "Pasakiet, ko vēlaties redzēt. Asistents izveido katalogu vai sakārto tiešraides TV jūsu vietā.",
+  "What would you like?": "Ko jūs vēlētos?",
+  "Romance series from 2010 to 2014, highest rated first": "Romantiskie seriāli no 2010. līdz 2014. gadam, augstāk vērtētie vispirms",
+  "Only show the sports and news categories": "Rādīt tikai sporta un ziņu kategorijas",
+  "Undo": "Atsaukt",
+  "Show only: %1$s": "Rādīt tikai: %1$s",
+  "Not found: %1$s": "Nav atrasts: %1$s",
+  "%1$d of %2$d requests used this month": "Šomēnes izmantoti %1$d no %2$d pieprasījumiem",
+  "Using your own AI key": "Tiek izmantota jūsu MI atslēga",
+  "Included with ARVIO Premium, see arvio.tv. Without Premium you can use your own AI key: add it in Settings, %1$s.": "Iekļauts ARVIO Premium, skatiet arvio.tv. Bez Premium varat izmantot savu MI atslēgu: pievienojiet to sadaļā Iestatījumi, %1$s."
 }

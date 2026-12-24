@@ -1603,5 +1603,16 @@
   "Get lifetime Premium": "Hangi eluaegne Premium",
   "Lifetime Premium active": "Eluaegne Premium on aktiivne",
   "After buying lifetime, cancel your monthly membership on Ko-fi. It does not stop by itself.": "Pärast eluaegse Premiumi ostmist tühista oma igakuine liikmesus Ko-fis. See ei lõpe iseenesest.",
-  "12-month pass": "12 kuu pass"
+  "12-month pass": "12 kuu pass",
+  "Assistant": "Assistent",
+  "Say what you want to see. The assistant makes the catalog or arranges Live TV for you.": "Ütle, mida soovid näha. Assistent koostab kataloogi või korrastab sinu eest otse-TV.",
+  "What would you like?": "Mida sa sooviksid?",
+  "Romance series from 2010 to 2014, highest rated first": "Romantilised sarjad aastatest 2010–2014, parima hinnanguga enne",
+  "Only show the sports and news categories": "Näita ainult spordi- ja uudistekategooriaid",
+  "Undo": "Võta tagasi",
+  "Show only: %1$s": "Näita ainult: %1$s",
+  "Not found: %1$s": "Ei leitud: %1$s",
+  "%1$d of %2$d requests used this month": "Sel kuul kasutatud %1$d päringut %2$d-st",
+  "Using your own AI key": "Kasutusel on sinu oma AI-võti",
+  "Included with ARVIO Premium, see arvio.tv. Without Premium you can use your own AI key: add it in Settings, %1$s.": "Sisaldub ARVIO Premiumis, vaata arvio.tv. Ilma Premiumita saad kasutada oma AI-võtit: lisa see jaotises Seaded, %1$s."
 }

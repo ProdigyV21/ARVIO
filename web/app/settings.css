@@ -464,6 +464,28 @@ html.is-tv .st-shell .st-nav-item:focus { box-shadow: 0 0 0 3px var(--st-accent)
 .st-form > .st-row-hint { flex: 1 0 100%; }
 .st-tabs { display: flex; gap: 6px; padding: 12px 20px 4px; flex-wrap: wrap; }
 
+/* assistant */
+.st-assistant { display: flex; flex-direction: column; gap: 16px; padding: 16px 20px 20px; }
+.st-assistant p { margin: 0; line-height: 1.5; font-size: 14.5px; }
+.st-assistant-log, .st-assistant-log article { display: flex; flex-direction: column; gap: 12px; }
+.st-assistant-log:empty { display: none; }
+.st-assistant-log article + article { padding-top: 16px; border-top: 1px solid var(--st-line); }
+.st-assistant .st-assistant-asked { align-self: flex-end; max-width: 85%; padding: 9px 14px; border-radius: 16px; background: var(--st-card-2); overflow-wrap: anywhere; }
+.st-assistant-soft { color: var(--st-muted); font-size: 13px; }
+.st-assistant-card { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 14px; border: 1px solid var(--st-line); border-radius: 12px; list-style: none; font-size: 14px; line-height: 1.45; }
+.st-assistant-titles { display: flex; gap: 10px; margin: 4px 0 0; padding: 0 0 6px; list-style: none; overflow-x: auto; overscroll-behavior-x: contain; }
+.st-assistant-titles li { flex: 0 0 92px; min-width: 0; display: flex; flex-direction: column; gap: 3px; font-size: 12px; }
+.st-assistant-titles img, .st-assistant-poster { width: 92px; height: 138px; border-radius: 8px; object-fit: cover; background: var(--st-card-2); margin-bottom: 2px; }
+.st-assistant-titles li > span:not(.st-assistant-poster) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-assistant-titles small { color: var(--st-muted); }
+.st-assistant-actions, .st-assistant-examples { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.st-assistant-examples > span { flex: 1 0 100%; }
+.st-assistant-examples .st-btn { height: auto; min-height: 40px; padding: 8px 14px; font-weight: 500; white-space: normal; text-align: start; }
+.st-assistant-blocked { display: flex; flex-direction: column; gap: 12px; }
+.st-assistant-form { display: flex; gap: 10px; }
+.st-assistant-form .st-btn svg { flex: 0 0 auto; }
+.st-assistant-form .st-input { flex: 1 1 auto; width: auto; min-width: 0; }
+
 /* list rows (servers, playlists, addons, catalogs, filters) */
 .st-list { padding: 0; margin: 0; list-style: none; }
 .st-item { display: flex; align-items: center; gap: 12px; padding: 12px 20px; min-height: 60px; }
