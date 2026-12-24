@@ -6,6 +6,10 @@
   command = "echo Static site ready"
   publish = "."
 
+# Only /apk (newest APK, used by the Downloader code) needs a function.
+[functions]
+  directory = "netlify/functions"
+
 [[plugins]]
   package = "./plugins/indexnow"
 

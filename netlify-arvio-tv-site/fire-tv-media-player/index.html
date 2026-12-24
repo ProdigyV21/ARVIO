@@ -30,14 +30,14 @@
   <meta property="og:description" content="Install ARVIO on compatible Fire TV devices with the official signed APK. Check Fire OS vs Vega OS, follow sideload steps and fix common install problems.">
   <meta property="og:url" content="https://arvio.tv/fire-tv-media-player/">
   <meta property="og:image" content="https://arvio.tv/assets/screenshots-v2/tv/01-home.webp">
-  <meta property="article:modified_time" content="2026-10-04">
+  <meta property="article:modified_time" content="2026-12-24">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Install ARVIO on Fire TV: APK &amp; Fire OS Setup Guide">
   <meta name="twitter:description" content="Install ARVIO on compatible Fire TV devices with the official signed APK. Check Fire OS vs Vega OS, follow sideload steps and fix common install problems.">
   <meta name="twitter:image" content="https://arvio.tv/assets/screenshots-v2/tv/01-home.webp">
   <script type="application/ld+json">
   {"@context":"https://schema.org","@graph":[
-    {"@type":"TechArticle","headline":"Install ARVIO on Fire TV.","description":"Install ARVIO on compatible Fire TV devices with the official signed APK. Check Fire OS vs Vega OS, follow sideload steps and fix common install problems.","dateModified":"2026-10-04","inLanguage":"en","author":{"@type":"Organization","name":"ARVIO"},"url":"https://arvio.tv/fire-tv-media-player/","image":"https://arvio.tv/assets/screenshots-v2/tv/01-home.webp"},
+    {"@type":"TechArticle","headline":"Install ARVIO on Fire TV.","description":"Install ARVIO on compatible Fire TV devices with the official signed APK. Check Fire OS vs Vega OS, follow sideload steps and fix common install problems.","dateModified":"2026-12-24","inLanguage":"en","author":{"@type":"Organization","name":"ARVIO"},"url":"https://arvio.tv/fire-tv-media-player/","image":"https://arvio.tv/assets/screenshots-v2/tv/01-home.webp"},
     {"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"ARVIO","item":"https://arvio.tv/"},{"@type":"ListItem","position":2,"name":"Guides","item":"https://arvio.tv/guides/"},{"@type":"ListItem","position":3,"name":"Fire TV setup","item":"https://arvio.tv/fire-tv-media-player/"}]},
     {"@type":"FAQPage","mainEntity":[
       {"@type":"Question","name":"Is this a dedicated Amazon Appstore build?","acceptedAnswer":{"@type":"Answer","text":"No. This guide installs ARVIO's general Android sideload APK from the official GitHub releases. It is not a dedicated Amazon Appstore build, and compatibility depends on your Fire OS device and the release requirements."}},
@@ -57,9 +57,9 @@
       <p class="eyebrow">Official Android APK · Compatible Fire OS devices</p>
       <h1>Install ARVIO on Fire TV.</h1>
       <p class="lead">Sideload the free ARVIO Android APK on a compatible Fire TV Stick, Cube or television running Fire OS. Check your operating system first: the APK cannot be installed locally on Vega OS.</p>
-      <div class="actions"><a class="button" href="#compatibility">Check compatibility</a><a class="button secondary" href="https://github.com/ProdigyV21/ARVIO/releases/latest">Official APK release</a></div>
+      <div class="actions"><a class="button" href="#compatibility">Check compatibility</a><a class="button secondary" href="#install">Get the Downloader code</a></div>
       <nav class="guide-jump" aria-label="On this page"><a href="#compatibility">Fire OS or Vega OS?</a><a href="#install">Install the APK</a><a href="#first-run">First playback</a><a href="#updates">Updates</a><a href="#help">Troubleshooting</a><a href="#faq">FAQ</a></nav>
-      <p class="guide-updated">Updated <time datetime="2026-10-04">4 October 2026</time> · By the ARVIO project</p>
+      <p class="guide-updated">Updated <time datetime="2026-12-24">24 December 2026</time> · By the ARVIO project</p>
     </div></section>
 
     <section class="section compact" id="compatibility"><div class="shell guide-reading">
@@ -77,15 +77,16 @@
       <p class="eyebrow">Step by step · Fire OS only</p>
       <h2>Sideload the official signed APK.</h2>
       <p>You need a compatible Fire OS device, an internet connection and enough free storage for the download and installation. These steps use an on-device installer; ADB debugging is not required.</p>
+      <div class="tv-install"><p class="tv-install-title">Install on your TV</p><p class="tv-code" dir="ltr">2513172</p><p class="tv-install-how">Open the free Downloader app on your Fire TV and enter this code.</p><p class="tv-install-alt"><span>Or type</span> <strong dir="ltr">arvio.tv/apk</strong></p></div>
       <ol class="setup-list">
         <li><h3>Install a downloader you trust.</h3><p>On Fire TV, use Find or Search to locate an APK-capable downloader or file manager in the Amazon Appstore. One option, where available, is <a href="https://www.aftvnews.com/downloader/">Downloader by AFTVnews</a>. Check the app's publisher, install it and open it once.</p></li>
         <li><h3>Find Developer options if needed.</h3><p>Go to <strong>Settings → My Fire TV → Developer Options</strong>. If the entry is hidden, open <strong>About</strong>, highlight the device name and press the remote's centre/select button seven times, then press Back. Amazon documents this reveal step for <a href="https://developer.amazon.com/docs/fire-tv/connecting-adb-to-device.html">some software versions</a>; menu names and availability can vary.</p></li>
         <li><h3>Allow installation for your chosen app.</h3><p>Open <strong>Install unknown apps</strong> and enable permission only for the downloader or file manager you selected. Older Fire OS menus may use <strong>Apps from Unknown Sources</strong> instead. Follow the installation prompt for your version. Leave <strong>ADB Debugging</strong> off; it is not part of this method.</p></li>
-        <li><h3>Open the official GitHub release.</h3><p>In the downloader's URL field, enter <a href="https://github.com/ProdigyV21/ARVIO/releases/latest"><code>https://github.com/ProdigyV21/ARVIO/releases/latest</code></a>. Expand <strong>Assets</strong> and select the file ending in <code>-sideload-release.apk</code>. Choose the APK, not a source-code ZIP or an AAB store bundle. Use the release page directly rather than an unverified mirror or numeric download code.</p></li>
+        <li><h3>Enter the ARVIO code.</h3><p>In Downloader, type <strong class="tv-code-inline">2513172</strong> in the URL field and choose <strong>Go</strong>. The code opens <code>arvio.tv/apk</code>, which always downloads the newest signed APK from ARVIO's <a href="https://github.com/ProdigyV21/ARVIO/releases/latest">official GitHub releases</a>. Any other app with an address field works too: enter <code>arvio.tv/apk</code>. This is ARVIO's only official code; do not use codes from other sites.</p></li>
         <li><h3>Install and open ARVIO.</h3><p>When the download finishes, open the APK from the downloader's files list if the system installer does not open automatically. Confirm the app is ARVIO, choose <strong>Install</strong>, then <strong>Open</strong>. If installation fails, keep the error message and use the checks below.</p></li>
         <li><h3>Finish the installation.</h3><p>After ARVIO opens successfully, remove the downloaded APK if you need the storage; removing that installer file does not remove the installed app. Return to the installation-permission menu and turn off permission for the downloader until you need it again.</p></li>
       </ol>
-      <p>If GitHub does not load in your downloader, download the same official APK on a computer or phone and transfer it over your home network with a file-transfer app you trust. Open it with your chosen Fire TV file manager and grant that app installation permission when prompted.</p>
+      <p>If the download does not start in your downloader, download the same official APK on a computer or phone and transfer it over your home network with a file-transfer app you trust. Open it with your chosen Fire TV file manager and grant that app installation permission when prompted.</p>
     </div></section>
 
     <section class="screen-band"><div class="shell"><figure class="guide-capture"><img src="/assets/screenshots-v2/tv/01-home.webp" alt="ARVIO's TV interface with media artwork and library navigation" width="1920" height="1080" loading="lazy"><figcaption>ARVIO's Android TV interface. This is an app screenshot, not a Fire OS settings screen. Libraries and services shown are examples and are not included.</figcaption></figure></div></section>
@@ -98,7 +99,7 @@
 
     <section class="section compact" id="updates"><div class="shell guide-reading">
       <h2>Update without removing your setup.</h2>
-      <p>To update manually, return to the <a href="https://github.com/ProdigyV21/ARVIO/releases/latest">official release page</a> and install the newer signed sideload APK over the existing app. A normal update requires a compatible package, matching signing certificate and a newer version. Re-enable permission for your chosen installer only when needed.</p>
+      <p>To update manually, enter the same code again (it always gives the newest version) or open the <a href="https://github.com/ProdigyV21/ARVIO/releases/latest">official release page</a>, and install the newer signed sideload APK over the existing app. A normal update requires a compatible package, matching signing certificate and a newer version. Re-enable permission for your chosen installer only when needed.</p>
       <p>If the update is rejected, check its version and download source before changing anything. Keep your existing installation while seeking help: uninstalling ARVIO or choosing Clear Data can remove local profiles and settings.</p>
     </div></section>
 
