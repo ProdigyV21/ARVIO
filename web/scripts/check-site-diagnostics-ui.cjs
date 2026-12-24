@@ -96,7 +96,6 @@ async function main() {
           if (!releaseAvailable) return route.fulfill({ status: 429, headers, json: { message: 'Rate limited' } });
           return route.fulfill({ headers, json: { tag_name: 'v9.9.9', html_url: 'https://github.com/ProdigyV21/ARVIO/releases/tag/v9.9.9' } });
         }
-        if (url.href === 'https://web.arvio.tv/api/geo') return route.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: { country: 'IN' } });
         if (![new URL(site).origin, new URL(web).origin].includes(url.origin)) return route.abort();
         return route.continue();
       });

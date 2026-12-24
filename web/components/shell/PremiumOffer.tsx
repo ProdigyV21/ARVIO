@@ -1,6 +1,5 @@
 "use client";
 import "@/app/premium.css";
-import { useRegionalYearly } from "@/lib/regionalPricing";
 
 import { useEffect, useId, useRef, useState } from "react";
 import { ArrowRight, Cast, Download, ExternalLink, Loader2, Music, RefreshCw, Server, Trophy, Tv, Users, X } from "lucide-react";
@@ -96,7 +95,6 @@ export function PremiumOffer({ intent, state, status, account, onClose, onRetry,
   const { auth, selected } = useAppPick("auth", "selected");
   const dialog = useRef<HTMLDialogElement>(null);
   const id = useId();
-  useRegionalYearly(); // re-render with the regional link once the country is known
   const yearly = kofiYearlyUrl();
   const lapsed = Boolean(state?.everPaid) && !state?.entitled;
   const [tv] = useState(() => isTvClassBrowser());
@@ -191,7 +189,6 @@ export function GuestPremiumOffer({ intent, onClose }: { intent: PremiumIntent; 
   const { selected, goToLogin } = useAppPick("selected", "goToLogin");
   const dialog = useRef<HTMLDialogElement>(null);
   const id = useId();
-  useRegionalYearly();
   const title = intent === "play" ? selected?.title?.trim() || null : null;
   const artwork = intent === "play" ? selected?.backdrop || selected?.image || null : null;
   const heading = useHeadline(intent, title);

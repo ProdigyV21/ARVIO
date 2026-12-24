@@ -110,7 +110,6 @@
 @media(max-width:850px){.hero-downloads{margin-inline:auto}}
 
 /* A quiet business invitation below the main product experience. */
-.plan-price s{font-size:16px;color:var(--muted);text-decoration-thickness:1px;margin-inline-end:4px}
 .plan-price [hidden]{display:none}
 #premium .premium-copy>.plan-saving{color:var(--mint);font-size:12px;line-height:1.6;max-width:480px;margin:0 0 12px}
 #premium .premium-copy>.checkout-next{color:#c9d6ce;font-size:12px;line-height:1.6;max-width:480px;margin:0 0 12px}

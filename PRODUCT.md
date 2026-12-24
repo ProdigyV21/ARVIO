@@ -25,7 +25,7 @@ ARVIO brings libraries, live TV and discovery from the user's own sources into o
 ## Operating Context
 
 - Traffic is mostly from Android phones and TVs, then Windows, iPhone and Mac. Spanish, Brazilian Portuguese and French audiences are significant, and the site is localized into many languages.
-- Payment runs through Ko-fi: $2.99/month, $25 for 12 months or $69 once for lifetime (first 200 members), with a regional $10 pass in eligible countries. Sign-in runs via auth.arvio.tv (ARVIO Cloud). The 7-day refund applies if it doesn't work on the visitor's device.
+- Payment runs through Ko-fi: $2.99/month, $25 for 12 months or $69 once for lifetime (first 200 members). Sign-in runs via auth.arvio.tv (ARVIO Cloud). The 7-day refund applies if it doesn't work on the visitor's device.
 - Hosted Web is paid-only, with no trial. Signed-in users can explore; the paywall appears at Play.
 - Hosting: Netlify (arvio.tv is static, web.arvio.tv is Next.js, auth.arvio.tv runs functions). Netlify credits are limited: batch changes and deploy rarely.
 
