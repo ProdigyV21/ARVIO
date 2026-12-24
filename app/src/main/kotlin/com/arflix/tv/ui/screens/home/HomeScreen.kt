@@ -1730,10 +1730,11 @@ fun HomeScreen(
                             // The card Home's rows sit on the backdrop's lower half: darken it.
                             val rowsScrim = if (cinematicHome) Brush.verticalGradient(
                                 colorStops = arrayOf(
-                                    0.0f to Color.Black.copy(alpha = 0.18f),
-                                    0.42f to Color.Black.copy(alpha = 0.28f),
-                                    0.62f to Color.Black.copy(alpha = 0.62f),
-                                    1.0f to Color.Black.copy(alpha = 0.92f)
+                                    0.0f to Color.Black.copy(alpha = 0.10f),
+                                    0.30f to Color.Black.copy(alpha = 0.16f),
+                                    0.46f to Color.Black.copy(alpha = 0.52f),
+                                    0.62f to Color.Black.copy(alpha = 0.86f),
+                                    1.0f to Color.Black.copy(alpha = 0.96f)
                                 ),
                                 startY = 0f,
                                 endY = height
@@ -4511,6 +4512,7 @@ internal fun ContentRow(
     startPadding: androidx.compose.ui.unit.Dp = 12.dp,
     categoryHasMore: Boolean = false,
     smoothScrolling: Boolean = true,
+    heroShowsTitle: Boolean = false,
     onLoadMore: () -> Unit = {},
     showViewAll: Boolean = false,
     onViewAll: () -> Unit = {},
@@ -4688,19 +4690,23 @@ internal fun ContentRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text(
-                text = localizedCategoryTitle(category),
-                style = ArflixTypography.sectionTitle.copy(
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
-                    shadow = Shadow(
-                        color = Color.Black.copy(alpha = 0.8f),
-                        offset = androidx.compose.ui.geometry.Offset(1f, 1f),
-                        blurRadius = 4f
-                    )
-                ),
-                color = Color.White
-            )
+            if (heroShowsTitle) {
+                CinematicRowTitle(localizedCategoryTitle(category), isCurrentRow)
+            } else {
+                Text(
+                    text = localizedCategoryTitle(category),
+                    style = ArflixTypography.sectionTitle.copy(
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        shadow = Shadow(
+                            color = Color.Black.copy(alpha = 0.8f),
+                            offset = androidx.compose.ui.geometry.Offset(1f, 1f),
+                            blurRadius = 4f
+                        )
+                    ),
+                    color = Color.White
+                )
+            }
         }
 
         // Cards row - clipped to hide previous items when scrolling

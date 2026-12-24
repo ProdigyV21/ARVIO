@@ -607,8 +607,8 @@ internal fun NetflixTvHomeRowsLayer(
                     .height(rowsTop)
                     .padding(start = contentStartPadding + 4.dp, end = contentStartPadding, bottom = 8.dp)
             ) {
-                // Sits on the focused row and grows upwards: a long title or a two-line overview
-                // moves the hero up under the top bar's fade instead of cutting its last line.
+                // Sits on the focused row at a fixed height, so the logo never moves between titles.
+                // Larger system text grows it upwards under the top bar's fade instead of cutting its last line.
                 CinematicHomeHero(
                     content = cinematic,
                     textWidth = CINEMATIC_HERO_TEXT_WIDTH,
@@ -693,6 +693,7 @@ internal fun NetflixTvHomeRowsLayer(
                                 startPadding = contentStartPadding,
                                 categoryHasMore = rowHasMore,
                                 smoothScrolling = smoothScrolling,
+                                heroShowsTitle = cinematic != null,
                                 onLoadMore = onRowLoadMore,
                                 showViewAll = viewAllIndex >= 0,
                                 onViewAll = onRowViewAll,
@@ -737,7 +738,7 @@ internal fun NetflixTvHomeRowsLayer(
                             trailerKey = if (rowIsFocused) netflix.cardTrailerKey else null,
                             trailerDelayMs = netflix.cardTrailerDelayMs,
                             trailerVolume = netflix.trailerVolume,
-                            showDescription = cinematic == null,
+                            heroShowsTitle = cinematic != null,
                             onLoadMore = onRowLoadMore,
                             onViewAll = onRowViewAll,
                             onItemClick = onItemClick
@@ -1119,8 +1120,8 @@ private fun NetflixContentRow(
     trailerKey: String?,
     trailerDelayMs: Long,
     trailerVolume: Float,
-    /** False on the card Home with a hero background: the hero above the rows describes the title. */
-    showDescription: Boolean = true,
+    /** True on the card Home with a hero background: the hero above the rows names and describes the title. */
+    heroShowsTitle: Boolean = false,
     onLoadMore: () -> Unit,
     onViewAll: () -> Unit,
     onItemClick: (MediaItem) -> Unit
@@ -1274,16 +1275,21 @@ private fun NetflixContentRow(
     Column(modifier = Modifier.padding(bottom = 6.dp)
         .netflixRowRenderCache(cacheInactiveRow && cacheSettled, renderCacheReady)
         .testTag("netflix_row_${category.id}")) {
-        Text(
-            text = localizedCategoryTitle(category),
-            style = ArflixTypography.sectionTitle.copy(
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold,
-                shadow = NetflixTextShadow
-            ),
-            color = Color.White,
-            modifier = Modifier.padding(start = startPadding, bottom = 8.dp)
-        )
+        val titleModifier = Modifier.padding(start = startPadding, bottom = 8.dp)
+        if (heroShowsTitle) {
+            CinematicRowTitle(localizedCategoryTitle(category), isCurrentRow, titleModifier)
+        } else {
+            Text(
+                text = localizedCategoryTitle(category),
+                style = ArflixTypography.sectionTitle.copy(
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold,
+                    shadow = NetflixTextShadow
+                ),
+                color = Color.White,
+                modifier = titleModifier
+            )
+        }
         LazyRow(
             state = rowState,
             modifier = Modifier.testTag("home_rail_${category.id}"),
@@ -1362,7 +1368,8 @@ private fun NetflixContentRow(
                                 trailerVolume = trailerVolume,
                                 // A closing card must not move the channel preview.
                                 onChannelCardPlaced = if (isOpen) onChannelCardPlaced else { _ -> },
-                                artworkPainter = artwork
+                                artworkPainter = artwork,
+                                showTitle = !heroShowsTitle
                             )
                         }
                     } else {
@@ -1420,7 +1427,7 @@ private fun NetflixContentRow(
                 }
             }
         }
-        if (!showDescription) return@Column
+        if (heroShowsTitle) return@Column
         // Every row reserves the description's height, so focusing a row never moves the rows
         // below it. Only the focused row composes the text, and it fades in and out.
         val descriptionAlpha = animateFloatAsState(
@@ -1785,7 +1792,8 @@ private fun NetflixFeaturedCard(
     trailerDelayMs: Long,
     trailerVolume: Float,
     onChannelCardPlaced: (LayoutCoordinates) -> Unit = {},
-    artworkPainter: Painter? = null
+    artworkPainter: Painter? = null,
+    showTitle: Boolean = true
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
@@ -1849,17 +1857,20 @@ private fun NetflixFeaturedCard(
                 // The trailer carries its own title cards: the logo steps aside while it plays.
                 val titleAlpha = animateFloatAsState(if (trailerPlaying) 0f else 1f,
                     tween(400), label = "netflixCardTitleAlpha")
-                Box(
-                    Modifier
-                        .fillMaxSize()
-                        .background(
-                            Brush.verticalGradient(
-                                0.5f to Color.Transparent,
-                                1f to Color.Black.copy(alpha = 0.65f)
+                if (showTitle) {
+                    Box(
+                        Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.verticalGradient(
+                                    0.5f to Color.Transparent,
+                                    1f to Color.Black.copy(alpha = 0.65f)
+                                )
                             )
-                        )
-                )
-                if (!logoUrl.isNullOrBlank()) {
+                    )
+                }
+                // Without a title here, the hero above the row carries the logo.
+                if (showTitle && !logoUrl.isNullOrBlank()) {
                     CardClearLogo(
                         url = logoUrl,
                         width = width * NETFLIX_CARD_LOGO_WIDTH_FRACTION,
@@ -1870,7 +1881,7 @@ private fun NetflixFeaturedCard(
                             .graphicsLayer { alpha = titleAlpha.value }
                             .testTag("netflix_logo_${item.mediaType}_${item.id}")
                     )
-                } else {
+                } else if (showTitle) {
                     Text(
                         text = item.title,
                         style = ArflixTypography.sectionTitle.copy(
