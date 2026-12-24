@@ -57,6 +57,40 @@ data class IntroHaterSegment(
 )
 
 /**
+ * SkipDB API: community skip times, used for movies only. The duration (whole seconds) picks the
+ * times that belong to this cut of the movie. Keyless reads, 120 per minute per IP. An unknown
+ * movie is a normal answer without segments. Data: ODbL v1.0, credit in About & Credits.
+ */
+interface SkipDbApi {
+    @GET("segments")
+    suspend fun getMovieSegments(
+        @Query("imdb_id") imdbId: String,
+        @Query("duration") durationSeconds: Long
+    ): SkipDbResponse
+}
+
+@Keep
+data class SkipDbResponse(
+    @SerializedName("segments") val segments: SkipDbSegments? = null
+)
+
+@Keep
+data class SkipDbSegments(
+    @SerializedName("intro") val intro: SkipDbSegment? = null,
+    @SerializedName("recap") val recap: SkipDbSegment? = null,
+    @SerializedName("outro") val outro: SkipDbSegment? = null,
+    @SerializedName("preview") val preview: SkipDbSegment? = null
+)
+
+@Keep
+data class SkipDbSegment(
+    @SerializedName("start_ms") val startMs: Long? = null,
+    @SerializedName("end_ms") val endMs: Long? = null,
+    // "exact" (within 2 s of the stored length), "shifted" (within 15 s), "out-of-range" or "agnostic"
+    @SerializedName("match") val match: String? = null
+)
+
+/**
  * AniSkip API (anime OP/ED/recap skip times).
  */
 interface AniSkipApi {
