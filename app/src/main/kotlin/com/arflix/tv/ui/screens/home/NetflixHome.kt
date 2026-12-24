@@ -4,7 +4,6 @@ import android.os.SystemClock
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
@@ -15,7 +14,6 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.background
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
@@ -549,37 +547,31 @@ internal fun NetflixTvHomeRowsLayer(
         val focusedRowId = if (focusState.isHeroFocused) null else categories.getOrNull(focusState.currentRowIndex)?.id
         var appliedTarget by remember { mutableIntStateOf(-1) }
         var appliedScrollReset by rememberSaveable { mutableIntStateOf(0) }
-        val verticalOffset = remember { Animatable(0f) }
+        val verticalGlide = remember { RailGlide() }
         val verticalAnimation = remember { mutableStateOf(false) }
         var verticalAnimating by verticalAnimation
-        LaunchedEffect(targetIndex, focusedRowId, focusState.scrollResetRequest) {
+        val verticalHold = focusState.verticalHold
+        LaunchedEffect(targetIndex, focusedRowId, focusState.scrollResetRequest, verticalHold) {
             val previousTarget = appliedTarget
             val reset = appliedScrollReset != focusState.scrollResetRequest
             appliedTarget = targetIndex
             appliedScrollReset = focusState.scrollResetRequest
-            var target = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == targetIndex }
-            if (!reset && previousTarget >= 0 && target == null &&
-                targetIndex == listState.firstVisibleItemIndex - 1 && listState.firstVisibleItemScrollOffset <= 1
-            ) {
-                // Reveal the row just above the viewport before measuring it. This also
-                // keeps returning from the first rail to the billboard animated.
-                listState.scrollBy(-1f)
-                target = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == targetIndex }
-            }
-            if (!reset && previousTarget >= 0 && target != null && abs(targetIndex - previousTarget) <= 4) {
+            // A row just outside the screen is laid out first, so a held key never outruns the list.
+            val target = if (!reset && previousTarget >= 0 && abs(targetIndex - previousTarget) <= 4) {
+                listState.revealItem(targetIndex)
+            } else null
+            if (target != null) {
+                // Stays set when a newer step cancels this one: that step's glide clears it.
                 verticalAnimating = true
-                try {
-                    verticalOffset.snapTo(target.offset.toFloat())
-                    listState.requestScrollToItem(targetIndex, -verticalOffset.value.roundToInt())
-                    verticalOffset.animateTo(0f, tween(NETFLIX_RAIL_MORPH_MS, easing = NetflixMotionEasing)) {
-                        listState.requestScrollToItem(targetIndex, -value.roundToInt())
-                    }
-                } finally {
-                    verticalAnimating = false
+                verticalGlide.run(target.distance, verticalHold) { distance ->
+                    listState.requestScrollToItem(targetIndex, -distance.roundToInt())
                 }
             } else {
+                verticalGlide.stop()
                 listState.scrollToItem(targetIndex)
             }
+            // While the key is down the next row follows: no card opens until it is released.
+            verticalAnimating = verticalHold
         }
         // Rows inserted or removed above the focused one (late catalog / channel loads)
         // shift the list under a keyed LazyColumn: re-anchor to the focused row.
@@ -1176,30 +1168,25 @@ private fun NetflixContentRow(
     // The focused title always sits in the first slot; a resting row keeps its position.
     val anchorIndex = (if (isCurrentRow) focusedItemIndex else restingItemIndex)
         .coerceIn(0, (items.size - 1 + if (hasViewAllCard) 1 else 0).coerceAtLeast(0))
-    val latestHolding by rememberUpdatedState(holdingHorizontal)
     var lastAnchor by remember { mutableIntStateOf(-1) }
     var appliedScrollReset by rememberSaveable { mutableIntStateOf(0) }
-    val railOffset = remember { Animatable(0f) }
-    LaunchedEffect(anchorIndex, isCurrentRow, scrollResetRequest) {
+    val railGlide = remember { RailGlide() }
+    LaunchedEffect(anchorIndex, isCurrentRow, scrollResetRequest, holdingHorizontal) {
         val previousAnchor = lastAnchor
         val reset = appliedScrollReset != scrollResetRequest
-        val visibleAnchor = rowState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == anchorIndex }
         lastAnchor = anchorIndex
         appliedScrollReset = scrollResetRequest
-        if (!reset && isCurrentRow && previousAnchor >= 0 &&
-            abs(anchorIndex - previousAnchor) <= 3 && visibleAnchor != null
-        ) {
+        // A row that loses focus in the middle of a glide still finishes it.
+        val glides = !reset && (isCurrentRow || railGlide.moving) &&
+            previousAnchor >= 0 && abs(anchorIndex - previousAnchor) <= 3
+        val anchor = if (glides) rowState.revealItem(anchorIndex) else null
+        if (anchor != null) {
             // Cards never change width, so this is a pure translation of the rail.
-            railOffset.snapTo(visibleAnchor.offset.toFloat())
-            rowState.requestScrollToItem(anchorIndex, -railOffset.value.roundToInt())
-            // A held key moves the rail at a constant speed so successive steps join into
-            // one glide; a single press eases in and out.
-            val glide = if (latestHolding) tween<Float>(NETFLIX_HOLD_STEP_MS.toInt(), easing = LinearEasing)
-                else tween(NETFLIX_RAIL_MORPH_MS, easing = NetflixMotionEasing)
-            railOffset.animateTo(0f, glide) {
-                rowState.requestScrollToItem(anchorIndex, -value.roundToInt())
+            railGlide.run(anchor.distance, holdingHorizontal) { distance ->
+                rowState.requestScrollToItem(anchorIndex, -distance.roundToInt())
             }
         } else {
+            railGlide.stop()
             rowState.scrollToItem(if (reset) 0 else anchorIndex)
         }
     }

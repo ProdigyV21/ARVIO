@@ -291,6 +291,8 @@ internal class HomeFocusState(
     var lastNavEventTime by mutableLongStateOf(0L)
     // Left or Right is held down (key repeat): the Netflix rail glides without opening cards.
     var horizontalHold by mutableStateOf(false)
+    /** The same for Up or Down: the rows glide on without a card opening on the way. */
+    var verticalHold by mutableStateOf(false)
     var userHasNavigated by mutableStateOf(false)
     var scrollResetRequest by mutableIntStateOf(0)
     var preferredCategoryId: String? = null
@@ -3112,8 +3114,9 @@ internal fun HomeInputLayer(
     val focusRecoveryDelayMs = 180L
     val dpadRepeatGate = rememberArvioDpadRepeatGate(
         // The Netflix rail glides one card per held step; a faster repeat would outrun the glide.
-        horizontalMinRepeatIntervalMs = if (netflix != null) NETFLIX_HOLD_STEP_MS else 80L,
-        verticalMinRepeatIntervalMs = 112L
+        // Slightly under the step: repeats come every 50 ms and one may be a little early.
+        horizontalMinRepeatIntervalMs = if (netflix != null) NETFLIX_HOLD_STEP_MS - 10L else 80L,
+        verticalMinRepeatIntervalMs = if (netflix != null) NETFLIX_HOLD_STEP_MS - 10L else 112L
     )
     // Profile avatar is always shown when a profile exists (clickable, opens
     // profile switcher). Focus navigation includes it as the first focusable item.
@@ -3171,6 +3174,11 @@ internal fun HomeInputLayer(
         Modifier // No D-pad key handling on mobile
     } else {
         Modifier.onPreviewKeyEvent { event ->
+            if (event.type == KeyEventType.KeyUp && isArvioDpadNavigationKey(event.key)) {
+                dpadRepeatGate.reset()
+                focusState.horizontalHold = false
+                focusState.verticalHold = false
+            }
             if (isContextMenuOpen || homeView.findFocus() is android.webkit.WebView) {
                 return@onPreviewKeyEvent false
             }
@@ -3195,10 +3203,6 @@ internal fun HomeInputLayer(
                 }
                 return@onPreviewKeyEvent true
             }
-            if (event.type == KeyEventType.KeyUp && isArvioDpadNavigationKey(event.key)) {
-                dpadRepeatGate.reset()
-                focusState.horizontalHold = false
-            }
             if (
                 event.type == KeyEventType.KeyDown &&
                 isArvioDpadNavigationKey(event.key) &&
@@ -3212,7 +3216,9 @@ internal fun HomeInputLayer(
             }
             if (event.type == KeyEventType.KeyDown && isArvioDpadNavigationKey(event.key)) {
                 val horizontal = event.key == Key.DirectionLeft || event.key == Key.DirectionRight
-                focusState.horizontalHold = netflix != null && horizontal && event.nativeKeyEvent.repeatCount > 0
+                val held = netflix != null && event.nativeKeyEvent.repeatCount > 0
+                focusState.horizontalHold = held && horizontal
+                focusState.verticalHold = held && !horizontal
             }
 
             // The trailing "View all" card is a virtual slot one past the row's last title.
