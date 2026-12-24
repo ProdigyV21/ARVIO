@@ -440,12 +440,13 @@ function render(localeKey) {
     "/jellyfin-android-tv/": { pt: "/pt-br/jellyfin-android-tv/", es: "/es/jellyfin-android-tv/" },
     "/plex-emby-jellyfin/": { pt: "/pt-br/plex-emby-jellyfin/", es: "/es/plex-emby-jellyfin/" },
     "/trakt-simkl-sync/": { pt: "/pt-br/sincronizacao-trakt-simkl/", es: "/es/sincronizacion-trakt-simkl/" },
-    "/live-tv-epg/": { pt: "/pt-br/tv-ao-vivo-epg/", es: "/es/tv-en-vivo-epg/" }
+    "/live-tv-epg/": { pt: "/pt-br/tv-ao-vivo-epg/", es: "/es/tv-en-vivo-epg/" },
+    "/fire-tv-media-player/": { pt: "/pt-br/arvio-fire-tv/", es: "/es/arvio-fire-tv/" }
   };
-  const guideKeys = { "/jellyfin-android-tv/": "jellyfin", "/plex-emby-jellyfin/": "servers", "/trakt-simkl-sync/": "tracking", "/live-tv-epg/": "live" };
+  const guideKeys = { "/jellyfin-android-tv/": "jellyfin", "/plex-emby-jellyfin/": "servers", "/trakt-simkl-sync/": "tracking", "/live-tv-epg/": "live", "/fire-tv-media-player/": "firetv" };
   for (const [route, localized] of Object.entries(serviceRoutes)) {
     const target = extra ? locale.slugs[guideKeys[route]] : localized[localeKey];
-    if (target) html = html.replaceAll(`href="${route}"`, `href="${target}"`);
+    if (target) html = html.replaceAll(`href="${route}" hreflang="en"`, `href="${target}"`).replaceAll(`href="${route}"`, `href="${target}"`);
   }
   html = html.replaceAll('src="assets/', 'src="/assets/');
   html = html.replaceAll('url("assets/', 'url("/assets/');

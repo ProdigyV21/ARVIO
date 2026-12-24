@@ -52,6 +52,8 @@
 | Android TV, Google TV, Fire TV, Android phones and tablets | **Free app.** Install from Google Play where available, or download the signed APK from [GitHub Releases](https://github.com/ProdigyV21/ARVIO/releases/latest). |
 | Your own computer or server | **Free self-hosting.** Run the web app with Docker Compose or Node.js and your own integration credentials. [Setup instructions](web/README.md). |
 
+**On Fire TV, or a TV without Google Play:** open the free [Downloader](https://www.aftvnews.com/downloader/) app and enter code **`0000000`**, or type `arvio.tv/apk`. Both always give the newest signed APK. [Fire TV guide](https://arvio.tv/fire-tv-media-player/).
+
 The GitHub APK supports Android 6.0+; the Play build requires Android 7.0+. The standard APK contains ARMv7 and ARM64 builds. Device, codec and service support can vary.
 
 For GitHub updates through Obtainium, add `https://github.com/ProdigyV21/ARVIO` as the app source. The [Obtainium guide](docs/distribution/OBTAINIUM.md) includes an import file and APK filtering instructions.
