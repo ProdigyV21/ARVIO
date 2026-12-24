@@ -7,6 +7,9 @@
 //                                 a live TMDB list; film and series parts joined by "|",
 //                                 "limit=20" on the first part caps the whole list and
 //                                 the date "today" means the day it is loaded
+//   tmdb:discover:tv?with_genres=16&sort_by=trending.day
+//                                 what is trending on TMDB today (or trending.week). TMDB cannot
+//                                 filter that list, so whoever loads it keeps what matches (keeps())
 //
 // The model only names things (genres, people, keywords); every id comes from TMDB.
 
@@ -30,7 +33,7 @@ export type CatalogSpec = {
   titles: Array<{ title: string; year: number; media: "movie" | "tv" }>;
 };
 
-export const CATALOG_SORTS = ["popularity", "imdb_rating", "tmdb_rating", "most_votes", "newest", "oldest", "as_listed"] as const;
+export const CATALOG_SORTS = ["trending_today", "trending_week", "popularity", "imdb_rating", "tmdb_rating", "most_votes", "newest", "oldest", "as_listed"] as const;
 export type CatalogSort = (typeof CATALOG_SORTS)[number];
 
 type Media = "movie" | "tv";
@@ -45,6 +48,7 @@ type Item = {
   popularity: number;
   date: string;
   genres: number[];
+  language: string;
   imdb?: number;
 };
 
@@ -73,6 +77,8 @@ export const MAX_CATALOG_TITLES = 100;
 export const DEFAULT_IMDB_LOOKUPS = 100;
 // The apps load at most this many titles of one TMDB catalog.
 const MAX_LIVE_TITLES = 200;
+// TMDB ranks about this many titles before the trending list becomes noise; the apps look as far.
+export const TRENDING_PAGES = 25;
 const PREVIEW_TITLES = 12;
 const TMDB = "https://api.themoviedb.org/3";
 const IMDB_RATINGS = "https://api.agregarr.org/api/ratings";
@@ -95,6 +101,8 @@ export const GENRES = [...new Set([...Object.keys(MOVIE_GENRES), ...Object.keys(
 // Written into a live list instead of a date, so "newest" keeps moving; the apps fill it in too.
 const TODAY = "today";
 const TALK = [10767, 10763];
+// Filters a trending list cannot have, because its rows do not say.
+const NOT_IN_TRENDING = ["with_keywords", "with_companies", "with_networks", "with_people", "with_origin_country"];
 
 export async function resolveCatalog(spec: CatalogSpec, deps: CatalogDeps): Promise<ResolvedCatalog> {
   const notFound: string[] = [];
@@ -155,6 +163,10 @@ async function find(spec: CatalogSpec, media: Media, deps: CatalogDeps, notFound
   if (!params) return { media, items: [], query: "", total: 0 };
 
   const query = new URLSearchParams(params);
+  if (params.sort_by.startsWith("trending.")) {
+    const items = (await trending(media, params.sort_by.slice("trending.".length), deps)).filter((item) => keeps(item, params));
+    return { media, items, query: query.toString(), total: items.length };
+  }
   if (spec.sort === "imdb_rating") query.set("sort_by", "vote_count.desc");
   const wanted = spec.sort === "imdb_rating" ? (deps.imdbLookups ?? DEFAULT_IMDB_LOOKUPS) / (spec.media === "both" ? 2 : 1) : clamp(spec.limit || 20, 1, MAX_CATALOG_TITLES);
   const pages = Math.ceil(wanted / 20);
@@ -162,6 +174,27 @@ async function find(spec: CatalogSpec, media: Media, deps: CatalogDeps, notFound
     Array.from({ length: pages }, (_, index) => tmdb(`/discover/${media}`, { ...Object.fromEntries(query), page: String(index + 1) }, deps))
   );
   return { media, items: results.flatMap((page) => rows(page?.results, media)), query: query.toString(), total: Number(results[0]?.total_results) || 0 };
+}
+
+/** Everything trending on TMDB in this window ("day" or "week"), most looked at first. */
+async function trending(media: Media, window: string, deps: CatalogDeps): Promise<Item[]> {
+  const pages = await Promise.all(Array.from({ length: TRENDING_PAGES }, (_, index) => tmdb(`/trending/${media}/${window}`, { page: String(index + 1) }, deps)));
+  return pages.flatMap((page) => rows(page?.results, media));
+}
+
+/** The filters of a live list, applied by hand. The apps do the same for a trending row. */
+function keeps(item: Item, params: Record<string, string>): boolean {
+  const list = (value: string) => value.split(/[,|]/).map(Number);
+  const { with_genres: genres, without_genres: excluded, with_original_language: language } = params;
+  const from = params["primary_release_date.gte"] ?? params["first_air_date.gte"];
+  const to = params["primary_release_date.lte"] ?? params["first_air_date.lte"];
+  return (!genres || list(genres)[genres.includes("|") ? "some" : "every"]((id) => item.genres.includes(id))) &&
+    (!excluded || !list(excluded).some((id) => item.genres.includes(id))) &&
+    (!language || item.language === language) &&
+    (!from || item.date >= from) &&
+    (!to || (item.date !== "" && item.date <= to)) &&
+    item.tmdb >= Number(params["vote_average.gte"] ?? 0) &&
+    item.votes >= Number(params["vote_count.gte"] ?? 0);
 }
 
 /** TMDB discover parameters, or null when a name that defines the catalog does not exist on TMDB. */
@@ -189,6 +222,8 @@ async function discoverParams(spec: CatalogSpec, media: Media, deps: CatalogDeps
   const params: Record<string, string> = {
     include_adult: "false",
     sort_by: {
+      trending_today: "trending.day",
+      trending_week: "trending.week",
       popularity: "popularity.desc",
       imdb_rating: "vote_count.desc",
       as_listed: "popularity.desc",
@@ -213,8 +248,9 @@ async function discoverParams(spec: CatalogSpec, media: Media, deps: CatalogDeps
   else if (spec.sort === "newest") params[`${date}.lte`] = TODAY;
   if (spec.min_rating && spec.sort !== "imdb_rating") params["vote_average.gte"] = String(spec.min_rating);
   // Without a floor, "best rated" is a list of titles with a single vote.
-  const floor = { tmdb_rating: 200, imdb_rating: 10, newest: 5, oldest: 20, popularity: 0, most_votes: 0, as_listed: 0 }[spec.sort];
+  const floor = { tmdb_rating: 200, imdb_rating: 10, newest: 5, oldest: 20, popularity: 0, most_votes: 0, as_listed: 0, trending_today: 0, trending_week: 0 }[spec.sort];
   if (floor || spec.min_rating) params["vote_count.gte"] = String(Math.max(floor, spec.min_rating ? 20 : 0));
+  if (params.sort_by.startsWith("trending.") && NOT_IN_TRENDING.some((name) => params[name])) params.sort_by = "popularity.desc";
   return params;
 }
 
@@ -279,6 +315,9 @@ async function byImdbRating(items: Item[], deps: CatalogDeps): Promise<Item[]> {
 function sorted(items: Item[], sort: CatalogSort): Item[] {
   if (sort === "as_listed") return items;
   const key: (item: Item) => number = {
+    // Only a fixed list gets here: a trending one is live and keeps TMDB's order.
+    trending_today: (item: Item) => item.popularity,
+    trending_week: (item: Item) => item.popularity,
     popularity: (item: Item) => item.popularity,
     imdb_rating: (item: Item) => item.imdb ?? 0,
     tmdb_rating: (item: Item) => item.tmdb,
@@ -350,7 +389,8 @@ function rows(value: unknown, media: Media): Item[] {
       tmdb: Number(row.vote_average) || 0,
       popularity: Number(row.popularity) || 0,
       date,
-      genres: Array.isArray(row.genre_ids) ? row.genre_ids : []
+      genres: Array.isArray(row.genre_ids) ? row.genre_ids : [],
+      language: String(row.original_language ?? "")
     }];
   });
 }

@@ -86,6 +86,20 @@ class TmdbCatalogLoadingTest {
         assertTrue(runCatching { repository.loadCustomCatalogPage(catalog("list"), 0, 40) }.exceptionOrNull() is CancellationException)
     }
 
+    @Test fun `a trending row looks past pages without a match and survives one that fails`() = runTest {
+        val api = mockk<TmdbApi>()
+        coEvery { api.getTrending("tv", "day", any(), any(), any()) } returns TmdbListResponse()
+        coEvery { api.getTrending("tv", "day", any(), any(), 1) } returns TmdbListResponse(
+            results = listOf(TmdbMediaItem(id = 501, name = "Drama", genreIds = listOf(18)), TmdbMediaItem(id = 502, name = "Anime", genreIds = listOf(16)))
+        )
+        coEvery { api.getTrending("tv", "day", any(), any(), 2) } throws IOException("offline")
+        coEvery { api.getTrending("tv", "day", any(), any(), 7) } returns TmdbListResponse(
+            results = listOf(TmdbMediaItem(id = 503, name = "Other anime", genreIds = listOf(16)))
+        )
+        val row = catalog("").copy(sourceRef = "tmdb:discover:tv?sort_by=trending.day&with_genres=16")
+        assertEquals(listOf(502, 503), repository(api).loadCustomCatalogPage(row, 0, 40).items.map { it.id })
+    }
+
     private fun catalog(kind: String, type: String = "") = CatalogConfig(
         id = "tmdb-test", title = "TMDB", sourceType = CatalogSourceType.TMDB, sourceRef = "tmdb:$kind:1:$type"
     )

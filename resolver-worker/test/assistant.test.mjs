@@ -73,7 +73,7 @@ test("the romance example becomes a fixed list, best IMDb rating first", async (
   const sent = calls.find((call) => call.url.hostname === "api.anthropic.com");
   assert.equal(sent.headers.get("authorization"), "Bearer test-key");
   assert.equal(sent.body.model, "claude-haiku-5-5");
-  assert.equal(sent.body.output_config.effort, "low");
+  assert.equal(sent.body.output_config.effort, "medium");
   assert.deepEqual([reply.body.used, reply.body.limit, reply.body.resetsAt], [1, 30, "2027-01-01T00:00:00.000Z"]);
   // 2,000 tokens in and 400 out: 400 millionths of a dollar, and nothing of the reservation left behind.
   assert.equal(all.budget.used, 400);
@@ -92,6 +92,42 @@ test("other orders stay live, with the limit in the reference", async () => {
   assert.match(newest.sourceRef, /primary_release_date\.lte=today/);
   assert.match(tmdb().at(-1).url.searchParams.get("primary_release_date.lte"), /^\d{4}-\d\d-\d\d$/);
   assert.match(capped.sourceRef, /^tmdb:discover:movie\?limit=10&include_adult=.*\|tv\?include_adult=/);
+});
+
+const ANIME = { ...SPEC, title: "Trending anime", genres: ["animation"], exclude_genres: [], language: "ja", year_from: 0, year_to: 0, sort: "trending_today" };
+const trendingPages = (url) => ({
+  results: {
+    1: [show(1, "Drama"), show(2, "Anime", { genre_ids: [16, 10765], original_language: "ja" }), show(3, "Cartoon", { genre_ids: [16], original_language: "en" })],
+    25: [show(4, "Deep down", { genre_ids: [16], original_language: "ja", first_air_date: "" })]
+  }[url.searchParams.get("page")] ?? []
+});
+
+test("trending is TMDB's own list of today, narrowed by hand", async () => {
+  const { fetcher, tmdb } = world(null, { "/trending/tv/day": trendingPages });
+  const found = await resolveCatalog(ANIME, { tmdbKey: "k", fetcher });
+  assert.equal(found.sourceRef, "tmdb:discover:tv?include_adult=false&sort_by=trending.day&with_genres=16&with_original_language=ja");
+  assert.deepEqual([found.live, found.count, found.preview.map((title) => title.id)], [true, 2, [2, 4]]);
+  assert.ok(tmdb().every((call) => call.url.pathname === "/3/trending/tv/day"));
+  const week = await resolveCatalog({ ...ANIME, sort: "trending_week", year_from: 2012, limit: 1 }, { tmdbKey: "k", fetcher: world(null, { "/trending/tv/week": trendingPages }).fetcher });
+  assert.match(week.sourceRef, /limit=1&.*sort_by=trending\.week.*first_air_date\.gte=2012-01-01/);
+  assert.deepEqual(week.preview.map((title) => title.id), [2]);
+});
+
+test("what TMDB's trending list cannot be narrowed by follows popularity", async () => {
+  const { fetcher } = world(null, { "/search/keyword": { results: [{ id: 9840, name: "romance" }] }, "/discover/tv": onePage([show(1, "One")]) });
+  const found = await resolveCatalog({ ...SPEC, sort: "trending_today" }, { tmdbKey: "k", fetcher });
+  assert.match(found.sourceRef, /sort_by=popularity\.desc/);
+  assert.equal(found.count, 1);
+});
+
+test("the assistant knows where rows come from, and what it made before", async () => {
+  const { fetcher, calls } = world(answer({ catalogs: [ANIME] }), { "/trending/tv/day": trendingPages });
+  const first = await assistant(post({ message: "trending anime", catalogs: [{ ref: "c1", title: "Trending in Shows", source: "MDBList list trakt-s-trending-shows" }, { ref: "c2", title: "Old app" }] }), ENV, counters(), { now: NOW, fetcher });
+  assert.match(calls[0].body.messages[0].content, /c1 Trending in Shows \[MDBList list trakt-s-trending-shows\]\nc2 Old app\n/);
+  assert.deepEqual(JSON.parse(first.body.memo).made, [{
+    title: "Trending anime", count: 2, source: "live TMDB list tv?include_adult=false&sort_by=trending.day&with_genres=16&with_original_language=ja",
+    first: ["Anime (2012, 7.0)", "Deep down (?, 7.0)"]
+  }]);
 });
 
 test("series with a person come from their credits, without talk shows", async () => {

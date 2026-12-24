@@ -34,6 +34,16 @@ interface TmdbApi {
         @Query("page") page: Int = 1
     ): TmdbListResponse
 
+    /** What is trending in this window ("day" or "week"); TMDB takes no filters here. */
+    @GET("trending/{media_type}/{window}")
+    suspend fun getTrending(
+        @Path("media_type") mediaType: String,
+        @Path("window") window: String,
+        @Query("api_key") apiKey: String,
+        @Query("language") language: String? = null,
+        @Query("page") page: Int = 1
+    ): TmdbListResponse
+
     @GET("discover/tv")
     suspend fun discoverTv(
         @Query("api_key") apiKey: String,

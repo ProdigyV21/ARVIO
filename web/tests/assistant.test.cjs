@@ -18,6 +18,19 @@ test('a synced reference reads like the Android app reads it', () => {
   for (const other of ['tmdb:discover:person?x=1', 'tmdb:list:12:', undefined, 'mdblist:1']) assert.equal(parse(other), null);
 });
 
+test('a trending row keeps the titles that match, like the server and the Android app', () => {
+  const { parts: [part] } = parse('tmdb:discover:tv?sort_by=trending.day&with_genres=16%2C10765&with_original_language=ja&first_air_date.lte=today', '2026-12-24');
+  assert.equal(part.sortBy, 'trending.day');
+  assert.equal(parse('tmdb:discover:tv?sort_by=trending.year').parts[0].sortBy, 'popularity.desc');
+  const { keepsTrending } = load('lib/assistantCatalogRef.ts');
+  const anime = { genre_ids: [16, 10765], original_language: 'ja', first_air_date: '2026-10-01', vote_average: 8, vote_count: 3 };
+  assert.equal(keepsTrending(anime, part.params), true);
+  for (const other of [{ genre_ids: [16] }, { original_language: 'en' }, { first_air_date: '2027-01-01' }, { first_air_date: '' }]) assert.equal(keepsTrending({ ...anime, ...other }, part.params), false);
+  assert.equal(keepsTrending(anime, { with_genres: '18|16', without_genres: '99' }), true);
+  assert.equal(keepsTrending(anime, { without_genres: '16' }), false);
+  assert.equal(keepsTrending(anime, { 'vote_average.gte': '8.5' }), false);
+});
+
 const settings = (extra = {}) => ({
   language: 'nl-NL', aiApiKey: '', aiSubtitleModel: 'groq',
   catalogs: [
@@ -68,6 +81,9 @@ test('the server gets names only: no addresses, no ids, nothing behind the PIN',
   assert.equal(calls.length, 2);
   assert.equal(calls[0].url, 'https://resolver.test/ai/assistant');
   assert.equal(calls[0].headers.Authorization, 'Bearer v2.ticket');
+  assert.deepEqual(calls[0].body.catalogs, [
+    { ref: 'c1', title: 'Trending', source: 'built into ARVIO' }, { ref: 'c2', title: 'My list', source: 'MDBList list b' }, { ref: 'c3', title: 'Other list', source: 'MDBList list c' }
+  ]);
   assert.deepEqual(calls[0].body.playlists, [{ ref: 'p1', name: 'Playlist 1', offset: 0 }]);
   assert.deepEqual(calls[0].body.groups.map((g) => [g.ref, g.name, g.count, g.hidden]), [['g1', 'Sport', 1, false], ['g2', 'NL', 2, false], ['g3', 'Kids', 1, true]]);
   assert.equal(calls[0].body.channels, undefined);
