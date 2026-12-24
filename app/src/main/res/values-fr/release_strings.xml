@@ -356,7 +356,7 @@
     <string name="subtitle_hearing_sync_desc">Si aucun sous-titre ne correspond, en synchronise un avec l\'audio (télécharge une seule fois un modèle vocal de 74 Mo)</string>
     <string name="subtitle_hearing_sync_desc_low_memory">Si aucun sous-titre ne correspond, en synchronise un avec l\'audio (modèle vocal de 74 Mo, téléchargé une seule fois). Désactivé par défaut sur les appareils à faible mémoire</string>
     <string name="subtitle_preload_title">Précharger les sous-titres</string>
-    <string name="subtitle_preload_desc">Attend les sous-titres avant de lancer la vidéo pour que le changement soit instantané</string>
+    <string name="subtitle_preload_desc">Télécharge vos sous-titres en arrière-plan pour que le changement soit instantané</string>
     <string name="dv_compat_title">Compatibilité Dolby Vision</string>
     <string name="dv_compat_desc">Lit les versions Dolby Vision en HDR10 lorsque cet appareil ne peut pas les décoder</string>
     <string name="ai_api_key_dialog_subtitle_claude">Saisissez votre clé API Anthropic</string>

@@ -521,7 +521,7 @@
     <string name="subtitle_hearing_sync_desc">Se nessun sottotitolo corrisponde, ne sincronizza uno con l\'audio (scarica una volta un modello vocale da 74 MB)</string>
     <string name="subtitle_hearing_sync_desc_low_memory">Se nessun sottotitolo corrisponde, ne sincronizza uno con l\'audio (modello vocale da 74 MB, scaricato una volta). Disattivato di default sui dispositivi con poca memoria</string>
     <string name="subtitle_preload_title">Precarica sottotitoli</string>
-    <string name="subtitle_preload_desc">Attende i sottotitoli prima di avviare il video, così il cambio è istantaneo</string>
+    <string name="subtitle_preload_desc">Scarica i sottotitoli in background, così il cambio è istantaneo</string>
     <string name="dv_compat_title">Compatibilità Dolby Vision</string>
     <string name="dv_compat_desc">Riproduce le release Dolby Vision come HDR10 quando questo dispositivo non può decodificarle</string>
     <string name="ai_remove_hi_title">Rimuovi testo per non udenti</string>

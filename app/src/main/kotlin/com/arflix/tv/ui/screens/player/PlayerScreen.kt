@@ -180,6 +180,10 @@ import com.arflix.tv.ui.screens.player.tv.TvSkipIntroButton as SkipIntroButton
 import com.arflix.tv.ui.screens.player.engine.exoplayer.FullViewportSubtitlePlayerView
 import com.arflix.tv.ui.screens.player.engine.exoplayer.requiresVideoFrameSubtitleViewport
 import com.arflix.tv.ui.screens.player.engine.exoplayer.AiSubtitleRenderersFactory
+import com.arflix.tv.ui.screens.player.engine.exoplayer.RedirectPinningDataSource
+import com.arflix.tv.ui.screens.player.engine.exoplayer.RedirectPins
+import com.arflix.tv.ui.screens.player.engine.exoplayer.SubtitleSlotDataSource
+import com.arflix.tv.ui.screens.player.engine.exoplayer.SubtitleSlots
 import com.arflix.tv.ui.screens.player.engine.PlayerEngine
 import com.arflix.tv.ui.screens.player.engine.PlayerEngineFactory
 import com.arflix.tv.ui.screens.player.engine.PlayerEngineType
@@ -1307,11 +1311,17 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
             .setUserAgent(OkHttpProvider.userAgent)
             .setDefaultRequestProperties(baseRequestHeaders)
     }
+    // Files are opened several times (header, index, resume position, seeks): follow an add-on
+    // link's redirect once per playback instead of on every open.
+    val redirectPins = remember { RedirectPins() }
+    val pinnedHttpDataSourceFactory = remember(httpDataSourceFactory) {
+        RedirectPinningDataSource.Factory(httpDataSourceFactory, redirectPins)
+    }
     // Wrap the OkHttp factory so file:// URIs also work — matched subtitles are served from a
     // local cache file (already downloaded by the scan) instead of re-fetching addon servers.
     // http/https still routes through the same OkHttp client as before.
-    val fileCapableDataSourceFactory = remember(httpDataSourceFactory) {
-        androidx.media3.datasource.DefaultDataSource.Factory(context, httpDataSourceFactory)
+    val fileCapableDataSourceFactory = remember(pinnedHttpDataSourceFactory) {
+        androidx.media3.datasource.DefaultDataSource.Factory(context, pinnedHttpDataSourceFactory)
     }
     val cacheDataSourceFactory = remember(fileCapableDataSourceFactory, mediaCache) {
         CacheDataSource.Factory()
@@ -1373,13 +1383,13 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
 
     // Non-cached factory for heavy/debrid progressive streams to avoid disk I/O bottleneck.
     // The DV variant only differs by the rewriting ExtractorsFactory (MKV-only inside).
-    val directProgressiveFactory = remember(httpDataSourceFactory, progressiveRetry) {
-        ProgressiveMediaSource.Factory(httpDataSourceFactory, audioTapExtractorsFactory)
+    val directProgressiveFactory = remember(pinnedHttpDataSourceFactory, progressiveRetry) {
+        ProgressiveMediaSource.Factory(pinnedHttpDataSourceFactory, audioTapExtractorsFactory)
             .also { factory -> progressiveRetry?.let { factory.setLoadErrorHandlingPolicy(it) } }
     }
-    val directProgressiveDvFactory = remember(httpDataSourceFactory, dvStripExtractorsFactory, progressiveRetry) {
+    val directProgressiveDvFactory = remember(pinnedHttpDataSourceFactory, dvStripExtractorsFactory, progressiveRetry) {
         dvStripExtractorsFactory?.let {
-            ProgressiveMediaSource.Factory(httpDataSourceFactory, audioTapExtractorsFactory)
+            ProgressiveMediaSource.Factory(pinnedHttpDataSourceFactory, audioTapExtractorsFactory)
                 .also { factory -> progressiveRetry?.let { factory.setLoadErrorHandlingPolicy(it) } }
         }
     }
@@ -1403,13 +1413,23 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
             .setDataSourceFactory(cacheDataSourceFactory)
             .also { factory -> adaptiveRetry?.let { factory.setLoadErrorHandlingPolicy(it) } }
     }
-    // "Preload Subtitles" mode: sidecar subtitle configs only merge through a
-    // DefaultMediaSourceFactory, but the cached one above would route heavy/debrid video through
-    // the disk cache (I/O bottleneck). This variant keeps file:// support for the local subtitle
-    // copies while streaming video uncached, like directProgressiveFactory.
-    val preloadMediaSourceFactory = remember(fileCapableDataSourceFactory, adaptiveRetry) {
+    // Every video starts with a few empty subtitle tracks, so an add-on subtitle that arrives
+    // later can be shown without reloading the video.
+    val subtitleSlots = remember { SubtitleSlots() }
+    var subtitleSlotsAttached by remember { mutableStateOf(false) }
+    val withSubtitleSlots = remember(httpDataSourceFactory, subtitleSlots) {
+        val subtitleFiles = androidx.media3.datasource.DefaultDataSource.Factory(context, httpDataSourceFactory)
+        val wrap: (androidx.media3.datasource.DataSource.Factory) -> androidx.media3.datasource.DataSource.Factory =
+            { media -> SubtitleSlotDataSource.Factory(media, subtitleFiles, subtitleSlots) }
+        wrap
+    }
+    // Sidecar subtitle configs only merge through a DefaultMediaSourceFactory, but the cached one
+    // above would route heavy/debrid video through the disk cache (I/O bottleneck). This variant
+    // keeps file:// support for local subtitle copies while streaming video uncached, like
+    // directProgressiveFactory.
+    val sidecarMediaSourceFactory = remember(fileCapableDataSourceFactory, withSubtitleSlots, adaptiveRetry) {
         DefaultMediaSourceFactory(context, audioTapExtractorsFactory)
-            .setDataSourceFactory(fileCapableDataSourceFactory)
+            .setDataSourceFactory(withSubtitleSlots(fileCapableDataSourceFactory))
             .also { factory -> adaptiveRetry?.let { factory.setLoadErrorHandlingPolicy(it) } }
     }
 
@@ -2060,6 +2080,8 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                                 for (i in 0 until group.length) {
                                     val format = group.getTrackFormat(i)
                                     val formatTrackId = format.id?.trim().orEmpty()
+                                    // Slots show subtitles that are in the menu already.
+                                    if (SubtitleSlots.isSlotTrack(formatTrackId)) continue
                                     // A track we side-loaded carries the addon prefix (ExoPlayer may
                                     // prepend "{periodIndex}:" → e.g. "0:arvio-addon-sub:prov|id").
                                     // Anything WITHOUT the prefix is a genuine muxed/built-in track —
@@ -2604,6 +2626,7 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                 pendingNextBingeGroup = selected?.behaviorHints?.bingeGroup?.takeIf { it.isNotBlank() }
                 nextEpisodePromptButton = 0
                 showNextEpisodePrompt = true
+                viewModel.prefetchNextEpisode(next)
             } else {
                 finishPlayback()
             }
@@ -3086,6 +3109,8 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                 }
             }
             httpDataSourceFactory.setDefaultRequestProperties(baseRequestHeaders + streamHeaders)
+            // Credentials for the add-on's host may not follow a redirect to another one.
+            redirectPins.startPlayback(enabled = streamHeaders.keys.none { it.equals("Authorization", ignoreCase = true) })
 
             // Track when stream was selected
             // (Moved up before frame rate probe)
@@ -3096,8 +3121,17 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
             // override — no MediaItem rebuild, no visible reload. Only local file:// copies are
             // attached: the historical "never preload all subs" revert was about ExoPlayer eagerly
             // fetching every REMOTE side-loaded config at prepare.
-            var preloadedSubtitleConfigs = emptyList<MediaItem.SubtitleConfiguration>()
-            if (latestUiState.subtitlePreloadEnabled) {
+            // Only for sources that can't have subtitle slots; everything else starts right away
+            // and shows its subtitle when it arrives. DASH can have several periods, which don't
+            // merge with side-loaded tracks, and live streams have no subtitle files.
+            val isHlsStream = isLikelyHlsPlaybackUrl(url, latestUiState.selectedStream)
+            val urlLower = url.lowercase()
+            val isDashStream = isDashPlaybackUrl(urlLower)
+            val useSubtitleSlots = !args.isLiveStream && (isHlsStream || !isDashStream)
+            subtitleSlots.clear()
+            subtitleSlotsAttached = useSubtitleSlots
+            var sidecarSubtitles = if (useSubtitleSlots) subtitleSlots.configurations() else emptyList()
+            if (latestUiState.subtitlePreloadEnabled && !useSubtitleSlots) {
                 if (!latestUiState.subtitlePreloadComplete) {
                     startupPhase = R.string.player_phase_loading_subtitles
                 }
@@ -3105,12 +3139,12 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                 val gateReady = withTimeoutOrNull(SUBTITLE_PRELOAD_GATE_TIMEOUT_MS) {
                     snapshotFlow { latestUiState.subtitlePreloadComplete }.first { it }
                 } != null
-                preloadedSubtitleConfigs = buildExternalSubtitleConfigurations(
+                sidecarSubtitles = buildExternalSubtitleConfigurations(
                     latestUiState.preloadedSubtitles.filter { it.url.startsWith("file:") }
                 )
                 playbackStartupDiag(
                     "subtitle preload gate ${if (gateReady) "ready" else "TIMEOUT"} " +
-                        "waitMs=${System.currentTimeMillis() - gateStartMs} attached=${preloadedSubtitleConfigs.size}"
+                        "waitMs=${System.currentTimeMillis() - gateStartMs} attached=${sidecarSubtitles.size}"
                 )
                 // Startup watchdog bills elapsed time from streamSelectedTime — don't charge the
                 // gate to it, or slow subtitle addons would trigger source failover.
@@ -3121,15 +3155,12 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
             // Only add the selected subtitle to ExoPlayer (not all 30+).
             // Loading all external subs slows down preparation and causes non-UTF8 subs to fail.
             // (Preloaded LOCAL copies above are the exception — reading them at prepare is free.)
-            val isHlsStream = isLikelyHlsPlaybackUrl(url, latestUiState.selectedStream)
-            val urlLower = url.lowercase()
-            val isDashStream = isDashPlaybackUrl(urlLower)
             val mediaItemBuilder = MediaItem.Builder().setUri(Uri.parse(url))
             if (isHlsStream) {
                 mediaItemBuilder.setMimeType(MimeTypes.APPLICATION_M3U8)
             }
-            if (preloadedSubtitleConfigs.isNotEmpty()) {
-                mediaItemBuilder.setSubtitleConfigurations(preloadedSubtitleConfigs)
+            if (sidecarSubtitles.isNotEmpty()) {
+                mediaItemBuilder.setSubtitleConfigurations(sidecarSubtitles)
                 // DefaultMediaSourceFactory infers DASH from an explicit MIME type, not from the
                 // "/dash"/"format=dash" URL shapes the dedicated-factory routing recognizes.
                 if (isDashStream && !isHlsStream) {
@@ -3163,22 +3194,24 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                 // Offline playback of a downloaded file. Must come first: the heavy/4K branch
                 // below uses an OkHttp-only factory that cannot open a file:// URI, and the
                 // cached branch would copy a file that is already on disk into the disk cache.
-                // preloadMediaSourceFactory is file-capable, uncached and DV-strip aware.
-                isLocalFile -> preloadMediaSourceFactory.createMediaSource(mediaItem)
+                // sidecarMediaSourceFactory is file-capable, uncached and DV-strip aware.
+                isLocalFile -> sidecarMediaSourceFactory.createMediaSource(mediaItem)
                 latestUiState.selectedStream?.addonId == com.arflix.tv.data.repository.YouTubeCollection.ADDON_ID ->
                     youTubeCollectionMediaSource(
-                        context, audioTapExtractorsFactory, mediaItem, latestUiState.selectedStream?.youTubeAudioUrl
+                        context, audioTapExtractorsFactory, mediaItem, latestUiState.selectedStream?.youTubeAudioUrl,
+                        withSubtitleSlots
                     )
                 iptvVodSession != null -> iptvVodMediaSources.create(
                     iptvVodSession, baseRequestHeaders + streamHeaders, mediaItem,
-                    isHlsStream, isDashStream, hasSidecars = preloadedSubtitleConfigs.isNotEmpty(),
-                    panelCheckAllowed = iptvVodGate.panelCheckAllowed
+                    isHlsStream, isDashStream, hasSidecars = sidecarSubtitles.isNotEmpty(),
+                    panelCheckAllowed = iptvVodGate.panelCheckAllowed,
+                    wrapSidecarData = withSubtitleSlots
                 )
                 // Sidecar subtitle configs only merge through a DefaultMediaSourceFactory; the
-                // preload variant streams video uncached (like directProgressiveFactory) and
+                // sidecar variant streams video uncached (like directProgressiveFactory) and
                 // resolves HLS/DASH from the MIME hints set above.
-                preloadedSubtitleConfigs.isNotEmpty() ->
-                    preloadMediaSourceFactory.apply {
+                sidecarSubtitles.isNotEmpty() ->
+                    sidecarMediaSourceFactory.apply {
                         if (vodPolicyEnabled) setLoadErrorHandlingPolicy(
                             if (isHlsStream || isDashStream) adaptiveRetry!! else progressiveRetry!!
                         )
@@ -3376,8 +3409,51 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
             }
         }
 
+        // Put it in a free subtitle slot: the video plays on and the text appears once its file
+        // is read.
+        if (subtitleSlotsAttached && subtitle.url.isNotBlank()) {
+            // The downloaded copy has its text encoding fixed; wait for it while it is on its way.
+            fun localCopy() = latestUiState.preloadedSubtitles.firstOrNull {
+                it.url.startsWith("file:") && it.provider == subtitle.provider && it.id == subtitle.id
+            }
+            val served = when {
+                subtitle.url.startsWith("file:") || !latestUiState.subtitlePreloadEnabled -> subtitle
+                else -> withTimeoutOrNull(SUBTITLE_COPY_WAIT_MS) {
+                    snapshotFlow { localCopy() ?: subtitle.takeIf { latestUiState.subtitlePreloadComplete } }
+                        .first { it != null }
+                } ?: subtitle
+            }
+            val config = buildExternalSubtitleConfigurations(listOf(served)).firstOrNull()
+            // The track list can lag right after playback starts.
+            repeat(10) {
+                val slotGroups = exoPlayer.currentTracks.groups.filter { group ->
+                    group.type == C.TRACK_TYPE_TEXT && group.length > 0 &&
+                        SubtitleSlots.isSlotTrack(group.getTrackFormat(0).id)
+                }
+                if (slotGroups.isNotEmpty() && config != null) {
+                    val slot = subtitleSlots.assign(config.uri, config.mimeType.orEmpty())
+                    val group = slotGroups.firstOrNull { slot != null && slot.isTrack(it.getTrackFormat(0).id) }
+                    if (group != null) {
+                        exoPlayer.trackSelectionParameters = exoPlayer.trackSelectionParameters
+                            .buildUpon()
+                            .clearOverridesOfType(C.TRACK_TYPE_TEXT)
+                            .setPreferredTextLanguage(null)
+                            .setOverrideForType(TrackSelectionOverride(group.mediaTrackGroup, 0))
+                            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
+                            .build()
+                        return@LaunchedEffect
+                    }
+                    // No slot left, or a format without slots (TTML): rebuild below.
+                    subtitleSlotsAttached = false
+                    return@repeat
+                }
+                if (subtitleSlotsAttached) delay(300)
+            }
+        }
+
         // External subtitle: rebuild MediaItem with just this one subtitle
         if (subtitle.url.isNotBlank() && exoPlayer.playbackState != Player.STATE_IDLE) {
+            subtitleSlotsAttached = false
             val currentPosition = exoPlayer.currentPosition
             val wasPlaying = exoPlayer.isPlaying
             // In preload mode keep the local preloaded tracks attached across the rebuild —
@@ -7821,7 +7897,8 @@ private fun youTubeCollectionMediaSource(
     context: Context,
     extractorsFactory: androidx.media3.extractor.ExtractorsFactory,
     mediaItem: MediaItem,
-    audioUrl: String?
+    audioUrl: String?,
+    wrapSidecarData: (androidx.media3.datasource.DataSource.Factory) -> androidx.media3.datasource.DataSource.Factory = { it }
 ): MediaSource {
     val web = if (!audioUrl.isNullOrBlank()) {
         com.arflix.tv.data.api.YoutubeChunkedDataSourceFactory()
@@ -7832,7 +7909,7 @@ private fun youTubeCollectionMediaSource(
     // The same source also loads side-loaded subtitles, which are local files (Preload Subtitles):
     // DefaultDataSource reads file:// and content:// itself and hands only web URLs to [web].
     val factory = DefaultMediaSourceFactory(context, extractorsFactory)
-        .setDataSourceFactory(androidx.media3.datasource.DefaultDataSource.Factory(context, web))
+        .setDataSourceFactory(wrapSidecarData(androidx.media3.datasource.DefaultDataSource.Factory(context, web)))
     val videoSource = factory.createMediaSource(mediaItem)
     if (audioUrl.isNullOrBlank()) return videoSource
     return androidx.media3.exoplayer.source.MergingMediaSource(
@@ -7932,11 +8009,13 @@ private fun subtitleTrackId(subtitle: Subtitle): String {
 }
 
 // "Preload Subtitles" prepare gate: max time the initial prepare waits for the ViewModel to
-// finish downloading preferred-language subs. The primary bound is the 10s addon-fetch soft
-// deadline (slow addons get dropped there); this cap only covers IMDb-id resolution plus the
-// file downloads on top of it, and stays below the player's hard startup timeout so a slow
-// subtitle pipeline can never trigger source failover (the gate also re-anchors the clock).
-private const val SUBTITLE_PRELOAD_GATE_TIMEOUT_MS = 14_000L
+// finish downloading preferred-language subs. The subtitle lookup starts together with the source
+// search, so normally the files are there before a source is picked. A slow addon may not keep the
+// video waiting: subs that land later are attached to the running video (a short reload).
+private const val SUBTITLE_PRELOAD_GATE_TIMEOUT_MS = 3_000L
+
+// A picked add-on subtitle waits this long for its downloaded copy before its own link is used.
+private const val SUBTITLE_COPY_WAIT_MS = 5_000L
 
 private fun audioTrackKey(track: AudioTrackInfo): String {
     return listOf(

@@ -289,7 +289,7 @@
     <string name="subtitle_hearing_sync_desc">When no subtitle matches, sync one to the audio (downloads a 74 MB speech model once)</string>
     <string name="subtitle_hearing_sync_desc_low_memory">When no subtitle matches, sync one to the audio (74 MB speech model, downloaded once). Off by default on low-memory devices</string>
     <string name="subtitle_preload_title">Preload Subtitles</string>
-    <string name="subtitle_preload_desc">Wait for subtitles before starting the video so switching them is instant</string>
+    <string name="subtitle_preload_desc">Download your subtitles in the background so switching them is instant</string>
     <string name="dv_compat_title">Dolby Vision Compatibility</string>
     <string name="dv_compat_desc">Play Dolby Vision releases as HDR10 when this device can\'t decode them</string>
     <string name="ai_remove_hi_title">Remove Hearing Impaired Text</string>

@@ -8,6 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
+import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.dash.DashMediaSource
@@ -299,6 +300,7 @@ internal class IptvVodMediaSources(
         isDash: Boolean,
         hasSidecars: Boolean,
         panelCheckAllowed: Boolean = false,
+        wrapSidecarData: (DataSource.Factory) -> DataSource.Factory = { it },
     ): MediaSource {
         val http = OkHttpDataSource.Factory(session.callFactory(client))
             .setUserAgent(userAgent)
@@ -307,7 +309,7 @@ internal class IptvVodMediaSources(
         return when {
             // Sidecar subtitle configs only merge through a DefaultMediaSourceFactory.
             hasSidecars -> DefaultMediaSourceFactory(context, extractors)
-                .setDataSourceFactory(DefaultDataSource.Factory(context, http))
+                .setDataSourceFactory(wrapSidecarData(DefaultDataSource.Factory(context, http)))
                 .setLoadErrorHandlingPolicy(policy)
                 .createMediaSource(mediaItem)
             isHls -> HlsMediaSource.Factory(http)

@@ -287,7 +287,7 @@
     <string name="subtitle_hearing_sync_desc">כשאין כתוביות מתאימות, סנכרון כתוביות לשמע (מוריד מודל זיהוי דיבור של 74 MB פעם אחת)</string>
     <string name="subtitle_hearing_sync_desc_low_memory">כשאין כתוביות מתאימות, סנכרון כתוביות לשמע (מודל זיהוי דיבור של 74 MB, מורד פעם אחת). כבוי כברירת מחדל במכשירים עם זיכרון נמוך</string>
     <string name="subtitle_preload_title">טעינה מראש של כתוביות</string>
-    <string name="subtitle_preload_desc">המתנה לכתוביות לפני תחילת הווידאו, כך שהחלפתן תהיה מיידית</string>
+    <string name="subtitle_preload_desc">הורדת הכתוביות ברקע, כך שהחלפתן תהיה מיידית</string>
     <string name="dv_compat_title">תאימות Dolby Vision</string>
     <string name="dv_compat_desc">הפעלת מהדורות Dolby Vision כ-HDR10 כשהמכשיר אינו יכול לפענח אותן</string>
     <string name="ai_remove_hi_title">הסרת טקסט לכבדי שמיעה</string>

@@ -11,7 +11,7 @@ import com.arflix.tv.data.model.findRecentSourceMatch
  *
  * Armed before any lookup starts. While it holds, autoplay may start the recent source and
  * nothing else. It releases when the recent source arrives (even if the autoplay settings then
- * filter it out), when the search is over, or after [waitMs].
+ * filter it out), when its addon answered without it, when the search is over, or after [waitMs].
  */
 internal class RecentSourceAutoplayGate(
     private val waitMs: Long = RECENT_SOURCE_AUTOPLAY_WAIT_MS,
@@ -33,9 +33,15 @@ internal class RecentSourceAutoplayGate(
         released = true
     }
 
-    /** Releases once [streams], everything found so far, include the recent source. */
-    fun onStreams(streams: List<StreamSource>) {
-        if (!released && findRecentSourceMatch(streams, recent) != null) released = true
+    /**
+     * Releases once [streams], everything found so far, include the recent source.
+     *
+     * [answeredAddonIds] are addons whose complete answer is in this search's results: when the
+     * recent source's addon is one of them and no longer lists it, waiting longer is pointless.
+     */
+    fun onStreams(streams: List<StreamSource>, answeredAddonIds: Set<String> = emptySet()) {
+        if (released) return
+        if (findRecentSourceMatch(streams, recent) != null || recent?.addonId in answeredAddonIds) released = true
     }
 
     fun isHolding(nowMs: Long): Boolean = !released && nowMs < deadlineMs

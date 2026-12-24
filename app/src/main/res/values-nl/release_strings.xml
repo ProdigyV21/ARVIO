@@ -270,7 +270,7 @@
     <string name="subtitle_hearing_sync_desc">Als geen ondertitel past, synchroniseer er een met de audio (downloadt eenmalig een spraakmodel van 74 MB)</string>
     <string name="subtitle_hearing_sync_desc_low_memory">Als geen ondertitel past, synchroniseer er een met de audio (spraakmodel van 74 MB, eenmalig gedownload). Standaard uit op apparaten met weinig geheugen</string>
     <string name="subtitle_preload_title">Ondertitels vooraf laden</string>
-    <string name="subtitle_preload_desc">Wacht op ondertitels voordat de video start, zodat wisselen direct gaat</string>
+    <string name="subtitle_preload_desc">Downloadt je ondertitels op de achtergrond, zodat wisselen direct gaat</string>
     <string name="dv_compat_title">Dolby Vision-compatibiliteit</string>
     <string name="dv_compat_desc">Speel Dolby Vision-releases af als HDR10 wanneer dit apparaat ze niet kan decoderen</string>
     <string name="ai_remove_hi_title">Tekst voor slechthorenden verwijderen</string>

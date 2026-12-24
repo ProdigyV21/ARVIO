@@ -521,7 +521,7 @@
     <string name="subtitle_hearing_sync_desc">Если подходящих субтитров нет, синхронизировать их со звуком (однократно загружается модель речи 74 МБ)</string>
     <string name="subtitle_hearing_sync_desc_low_memory">Если подходящих субтитров нет, синхронизировать их со звуком (модель речи 74 МБ, загружается один раз). На устройствах с малым объёмом памяти по умолчанию выключено</string>
     <string name="subtitle_preload_title">Предзагрузка субтитров</string>
-    <string name="subtitle_preload_desc">Ждать субтитры перед началом видео, чтобы переключение было мгновенным</string>
+    <string name="subtitle_preload_desc">Загружать субтитры в фоне, чтобы переключение было мгновенным</string>
     <string name="dv_compat_title">Совместимость с Dolby Vision</string>
     <string name="dv_compat_desc">Воспроизводить релизы Dolby Vision как HDR10, если устройство не может их декодировать</string>
     <string name="ai_remove_hi_title">Убирать пометки для слабослышащих</string>

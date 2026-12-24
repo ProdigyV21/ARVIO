@@ -52,6 +52,19 @@ class RecentSourceAutoplayGateTest {
     }
 
     @Test
+    fun releasesWhenItsAddonAnsweredWithoutIt() {
+        val gate = RecentSourceAutoplayGate()
+        gate.arm(recent, nowMs = 0L)
+
+        gate.onStreams(listOf(iptvStream), answeredAddonIds = setOf("iptv_vod"))
+        assertThat(gate.isHolding(300L)).isTrue()
+
+        val other = stream(addonId = "torrentio", url = "https://torrentio/play/other")
+        gate.onStreams(listOf(iptvStream, other), answeredAddonIds = setOf("iptv_vod", "torrentio"))
+        assertThat(gate.isHolding(300L)).isFalse()
+    }
+
+    @Test
     fun releasesWhenTheRecentSourceArrivesButAutoplaySettingsFilterItOut() {
         val gate = RecentSourceAutoplayGate()
         gate.arm(recent, nowMs = 0L)

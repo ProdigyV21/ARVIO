@@ -521,7 +521,7 @@
     <string name="subtitle_hearing_sync_desc">Gdy żadne napisy nie pasują, zsynchronizuj je z dźwiękiem (jednorazowo pobiera model mowy 74 MB)</string>
     <string name="subtitle_hearing_sync_desc_low_memory">Gdy żadne napisy nie pasują, zsynchronizuj je z dźwiękiem (model mowy 74 MB, pobierany raz). Domyślnie wyłączone na urządzeniach z małą pamięcią</string>
     <string name="subtitle_preload_title">Wczytuj napisy wcześniej</string>
-    <string name="subtitle_preload_desc">Czekaj na napisy przed startem wideo, aby ich zmiana była natychmiastowa</string>
+    <string name="subtitle_preload_desc">Pobiera napisy w tle, aby ich zmiana była natychmiastowa</string>
     <string name="dv_compat_title">Zgodność z Dolby Vision</string>
     <string name="dv_compat_desc">Odtwarzaj wydania Dolby Vision jako HDR10, gdy urządzenie nie potrafi ich zdekodować</string>
     <string name="ai_remove_hi_title">Usuń opisy dla niesłyszących</string>
