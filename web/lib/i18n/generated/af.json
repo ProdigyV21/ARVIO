@@ -1616,5 +1616,19 @@
   "Not found: %1$s": "Nie gevind nie: %1$s",
   "%1$d of %2$d requests used this month": "%1$d van %2$d versoeke hierdie maand gebruik",
   "Using your own AI key": "Gebruik jou eie KI-sleutel",
-  "Included with ARVIO Premium, see arvio.tv. Without Premium you can use your own AI key: add it in Settings, %1$s.": "Ingesluit by ARVIO Premium, sien arvio.tv. Sonder Premium kan jy jou eie KI-sleutel gebruik: voeg dit by in Instellings, %1$s."
+  "Included with ARVIO Premium, see arvio.tv. Without Premium you can use your own AI key: add it in Settings, %1$s.": "Ingesluit by ARVIO Premium, sien arvio.tv. Sonder Premium kan jy jou eie KI-sleutel gebruik: voeg dit by in Instellings, %1$s.",
+  "Lightning-fast AI live subtitles": "Blitsvinnige lewendige KI-onderskrifte",
+  "Films, series and live TV, translated into your language while you watch. More than 45 languages, no API key needed.": "Flieks, reekse en regstreekse TV, in jou taal vertaal terwyl jy kyk. Meer as 45 tale, geen API-sleutel nodig nie.",
+  "On live TV in the Android and TV app, speech becomes subtitles. That uses your hours faster: up to about {value0} hours of speech a month.": "By regstreekse TV in die Android- en TV-app word spraak onderskrifte. Dit gebruik jou ure vinniger: tot sowat {value0} uur spraak per maand.",
+  "Films and series need existing text subtitles to translate from. In ARVIO Web these must be English.": "Flieks en reekse het bestaande teksonderskrifte nodig om van te vertaal. In ARVIO Web moet dit Engels wees.",
+  "Included with ARVIO Premium": "Ingesluit by ARVIO Premium",
+  "No API key needed · For ARVIO Premium accounts": "Geen API-sleutel nodig nie · Vir ARVIO Premium-rekeninge",
+  "{value0} of {value1} hours used this month": "{value0} van {value1} uur vandeesmaand gebruik",
+  "When a film has English subtitles but none in your language, ARVIO can translate them as you watch.": "Wanneer 'n fliek Engelse onderskrifte het maar nie in jou taal nie, kan ARVIO dit vertaal terwyl jy kyk.",
+  "Movies, shows and live TV share one monthly allowance. If you add your own API key, it takes over when the allowance runs out.": "Flieks, reekse en regstreekse TV deel een maandelikse toelae. As jy jou eie API-sleutel byvoeg, neem dit oor wanneer die toelae op is.",
+  "AI subtitles: this month's ARVIO Premium allowance is used up": "KI-onderskrifte: vandeesmaand se ARVIO Premium-toelae is op",
+  "Your own AI assistant": "Jou eie KI-assistent",
+  "Up to {value0} hours of films and series every month": "Tot {value0} uur flieks en reekse elke maand",
+  "In ARVIO Web now. In the Android and TV app with the next update.": "Nou in ARVIO Web. In die Android- en TV-app met die volgende opdatering.",
+  "{value0} requests a month": "{value0} versoeke per maand"
 }

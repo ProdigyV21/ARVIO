@@ -33,6 +33,7 @@
   <meta property="og:image" content="https://arvio.tv/premium/images/home.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="/premium/premium.css?v=11">
+  <link rel="stylesheet" href="/assets/ai-subtitles.css?v=2">
   <script defer src="/premium/premium.js?v=7"></script>
 <script defer src="/assets/premium-journey.js?v=2"></script>
 <script defer src="/assets/support-nudge.js?v=1"></script>
@@ -47,6 +48,8 @@
         <ul class="hero-benefits">
           <li data-copy="benefitSync">Profili, lista e avanzamento sincronizzati con ARVIO Cloud</li>
           <li data-copy="benefitLive">TV in diretta con guida ai programmi</li>
+          <li data-copy="benefitAi">Sottotitoli IA in tempo reale velocissimi, fino a 30 ore al mese</li>
+          <li data-copy="aiBotTitle">Il tuo assistente IA personale</li>
           <li data-copy="benefitDownloads">Download sul computer</li>
           <li data-copy="benefitExplore">Esplora ARVIO Web gratuitamente. Per la riproduzione è necessario Premium.</li>
         </ul>
@@ -64,6 +67,7 @@
     <section class="plans-section" id="plans" aria-labelledby="plans-title">
       <h2 id="plans-title" data-copy="plansTitle">Tre piani. Lo stesso ARVIO Web.</h2>
       <p class="plan-intro" data-copy="planIntro">Tutti i piani includono ARVIO Web ospitato per te. Collega le tue fonti; non sono inclusi contenuti multimediali.</p>
+      <p class="plan-ai"><a href="#ai-subtitles" data-copy="benefitAi">Sottotitoli IA in tempo reale velocissimi, fino a 30 ore al mese</a> <span aria-hidden="true">+</span> <a href="#ai-assistant" data-copy="aiBotTitle">Il tuo assistente IA personale</a></p>
       <div class="plans">
         <article class="plan">
           <h3 data-copy="monthly">Mensile</h3>
@@ -92,6 +96,47 @@
       <p class="manage"><a href="https://ko-fi.com/arvio/tiers" data-premium-placement="manage-membership" data-copy="manage">Gestisci l’abbonamento su Ko-fi</a></p>
       <p class="free-note"><span data-copy="free">L'app per Android e TV resta gratuita. Anche il self-hosting resta gratuito.</span> <a href="https://github.com/ProdigyV21/ARVIO/blob/main/web/README.md" data-copy="selfHost">Ospita ARVIO Web gratuitamente sul tuo server.</a></p>
       <p class="supports" data-copy="supports">Il tuo abbonamento sostiene lo sviluppo.</p>
+    </section>
+    <section class="ai-subs" id="ai-subtitles" aria-labelledby="ai-subtitles-title">
+      <div class="ai-subs-copy">
+        <p class="ai-subs-badge" data-copy="aiBadge">Incluso in ogni piano Premium</p>
+        <h2 id="ai-subtitles-title" data-copy="aiTitle">Sottotitoli IA in tempo reale velocissimi</h2>
+        <p class="ai-subs-lead" data-copy="aiLead">Film, serie e TV in diretta, tradotti nella tua lingua mentre guardi. Oltre 45 lingue, senza chiave API.</p>
+        <ul class="ai-subs-facts">
+          <li class="ai-subs-hours" data-copy="aiHours">Fino a 30 ore di film e serie al mese</li>
+          <li data-copy="aiWhere">Già disponibile in ARVIO Web. Nell'app per Android e TV con il prossimo aggiornamento.</li>
+          <li data-copy="aiLive">Con la TV in diretta nell'app per Android e TV, il parlato diventa sottotitoli. Così le ore si consumano più in fretta: fino a circa 6 ore di parlato al mese.</li>
+        </ul>
+        <p class="ai-subs-note"><span data-copy="aiSource">Film e serie devono avere già sottotitoli di testo da tradurre. In ARVIO Web devono essere in inglese.</span></p>
+      </div>
+      <div class="ai-subs-player" aria-hidden="true">
+        <div class="ai-subs-chips"><span class="ai-subs-chip"><i></i>LIVE</span><span class="ai-subs-chip"><b>AI</b>ARVIO</span></div>
+        <div class="ai-subs-voice"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <ul class="ai-subs-lines">
+          <li lang="nl"><span>Nederlands</span><strong>Goedenavond en welkom bij de show.</strong></li>
+          <li lang="es"><span>Español</span><strong>Buenas noches y bienvenidos al programa.</strong></li>
+          <li lang="de"><span>Deutsch</span><strong>Guten Abend und willkommen zur Show.</strong></li>
+          <li lang="ar" dir="rtl"><span>العربية</span><strong>مساء الخير وأهلاً بكم في البرنامج.</strong></li>
+          <li lang="fr"><span>Français</span><strong>Bonsoir et bienvenue dans l'émission.</strong></li>
+        </ul>
+      </div>
+    </section>
+    <section class="ai-subs ai-bot" id="ai-assistant" aria-labelledby="ai-assistant-title">
+      <div class="ai-subs-copy">
+        <p class="ai-subs-badge" data-copy="aiBadge">Incluso in ogni piano Premium</p>
+        <h2 id="ai-assistant-title" data-copy="aiBotTitle">Il tuo assistente IA personale</h2>
+        <p class="ai-subs-lead" data-copy="aiBotLead">Di' cosa vuoi vedere. L'assistente crea il catalogo o organizza la TV in diretta per te.</p>
+        <ul class="ai-subs-facts">
+          <li class="ai-subs-hours" data-copy="aiBotLimit">30 richieste al mese</li>
+          <li data-copy="aiWhere">Già disponibile in ARVIO Web. Nell'app per Android e TV con il prossimo aggiornamento.</li>
+        </ul>
+      </div>
+      <div class="ai-bot-chat" aria-hidden="true">
+        <p class="ai-bot-ask" data-copy="aiBotAsk">Serie romantiche dal 2010 al 2014, prima le più votate</p>
+        <div class="ai-bot-answer"><div class="ai-bot-row"><i></i><i></i><i></i><i></i><i></i></div><span class="ai-bot-ok"></span></div>
+        <p class="ai-bot-ask" data-copy="aiBotAskTv">Mostra solo le categorie sport e notizie</p>
+        <div class="ai-bot-answer"><div class="ai-bot-list"><i></i><i></i><i></i></div><span class="ai-bot-ok"></span></div>
+      </div>
     </section>
     <section class="start-section" id="start-watching" aria-labelledby="start-title">
       <h2 id="start-title" data-copy="startTitle">Dopo il pagamento: inizia a guardare in tre passi</h2>

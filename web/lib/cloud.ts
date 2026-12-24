@@ -580,6 +580,7 @@ function settingsFromAndroidProfile(value: unknown): Partial<AppSettings> {
   if ("subtitleAiAutoSelect" in state) partial.aiAutoSelect = Boolean(state.subtitleAiAutoSelect);
   if ("subtitleAiApiKey" in state) partial.aiApiKey = String(state.subtitleAiApiKey || "");
   if ("subtitleAiModel" in state) partial.aiSubtitleModel = webAiModel(state.subtitleAiModel);
+  if ("subtitleAiPremium" in state) partial.aiPremium = Boolean(state.subtitleAiPremium);
   if ("subtitleStylized" in state) partial.subtitleStylized = Boolean(state.subtitleStylized);
   if ("subtitleFont" in state && typeof state.subtitleFont === "string" && state.subtitleFont.trim()) partial.subtitleFont = state.subtitleFont.trim();
   if ("useForcedSubtitles" in state) partial.useForcedSubtitles = Boolean(state.useForcedSubtitles);
@@ -974,6 +975,7 @@ export async function pullCloudPayload(auth: AuthClient, profileId?: string | nu
   if ("subtitleAiApiKey" in root) globalSettings.aiApiKey = String(root.subtitleAiApiKey ?? "");
   // Android stores GROQ_LLAMA_70B / GEMINI_FLASH_25; older web builds wrote groq/gemini/off.
   if ("subtitleAiModel" in root) globalSettings.aiSubtitleModel = webAiModel(root.subtitleAiModel);
+  if ("subtitleAiPremium" in root) globalSettings.aiPremium = Boolean(root.subtitleAiPremium);
   if ("subtitleAiFindBestMatch" in root) globalSettings.aiFindBestMatch = Boolean(root.subtitleAiFindBestMatch);
   if ("subtitlePreloadEnabled" in root) globalSettings.subtitlePreload = root.subtitlePreloadEnabled !== false;
   if ("dolbyVisionCompatEnabled" in root) globalSettings.dolbyVisionCompat = root.dolbyVisionCompatEnabled !== false;
@@ -1389,6 +1391,7 @@ export async function saveCloudSettings(
       ["subtitleAiAutoSelect", settings.aiAutoSelect, baseline?.aiAutoSelect],
       ["subtitleAiApiKey", settings.aiApiKey, baseline?.aiApiKey],
       ["subtitleAiModel", androidAiModel(settings.aiSubtitleModel), baseline ? androidAiModel(baseline.aiSubtitleModel) : undefined],
+      ["subtitleAiPremium", settings.aiPremium, baseline?.aiPremium],
       ["subtitleAiFindBestMatch", settings.aiFindBestMatch, baseline?.aiFindBestMatch],
       ["subtitlePreloadEnabled", settings.subtitlePreload, baseline?.subtitlePreload],
       ["dolbyVisionCompatEnabled", settings.dolbyVisionCompat, baseline?.dolbyVisionCompat],

@@ -1616,5 +1616,19 @@
   "Not found: %1$s": "Non atopado: %1$s",
   "%1$d of %2$d requests used this month": "%1$d de %2$d peticións usadas este mes",
   "Using your own AI key": "Usando a túa propia clave de IA",
-  "Included with ARVIO Premium, see arvio.tv. Without Premium you can use your own AI key: add it in Settings, %1$s.": "Incluído en ARVIO Premium, consulta arvio.tv. Sen Premium podes usar a túa propia clave de IA: engádea en Axustes, %1$s."
+  "Included with ARVIO Premium, see arvio.tv. Without Premium you can use your own AI key: add it in Settings, %1$s.": "Incluído en ARVIO Premium, consulta arvio.tv. Sen Premium podes usar a túa propia clave de IA: engádea en Axustes, %1$s.",
+  "Lightning-fast AI live subtitles": "Subtítulos en directo con IA rapidísimos",
+  "Films, series and live TV, translated into your language while you watch. More than 45 languages, no API key needed.": "Películas, series e TV en directo, traducidas á túa lingua mentres as ves. Máis de 45 idiomas, sen clave de API.",
+  "On live TV in the Android and TV app, speech becomes subtitles. That uses your hours faster: up to about {value0} hours of speech a month.": "Na TV en directo da aplicación para Android e TV, a voz convértese en subtítulos. Iso gasta as horas máis rápido: ata unhas {value0} horas de voz ao mes.",
+  "Films and series need existing text subtitles to translate from. In ARVIO Web these must be English.": "As películas e series precisan subtítulos de texto xa existentes para traducir. En ARVIO Web deben estar en inglés.",
+  "Included with ARVIO Premium": "Incluído con ARVIO Premium",
+  "No API key needed · For ARVIO Premium accounts": "Non fai falta clave API · Para contas ARVIO Premium",
+  "{value0} of {value1} hours used this month": "{value0} de {value1} horas usadas este mes",
+  "When a film has English subtitles but none in your language, ARVIO can translate them as you watch.": "Cando unha película ten subtítulos en inglés pero non na túa lingua, ARVIO pode traducilos mentres a ves.",
+  "Movies, shows and live TV share one monthly allowance. If you add your own API key, it takes over when the allowance runs out.": "As películas, as series e a TV en directo comparten a mesma cota mensual. Se engades a túa propia clave API, úsase cando se esgote a cota.",
+  "AI subtitles: this month's ARVIO Premium allowance is used up": "Subtítulos con IA: esgotouse a cota de ARVIO Premium deste mes",
+  "Your own AI assistant": "O teu propio asistente de IA",
+  "Up to {value0} hours of films and series every month": "Ata {value0} horas de películas e series cada mes",
+  "In ARVIO Web now. In the Android and TV app with the next update.": "Xa en ARVIO Web. Na app para Android e TV coa próxima actualización.",
+  "{value0} requests a month": "{value0} peticións ao mes"
 }

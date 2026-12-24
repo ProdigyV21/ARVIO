@@ -1590,5 +1590,19 @@
   "Not found: %1$s": "Không tìm thấy: %1$s",
   "%1$d of %2$d requests used this month": "Đã dùng %1$d trên %2$d yêu cầu trong tháng này",
   "Using your own AI key": "Đang dùng khóa AI của riêng bạn",
-  "Included with ARVIO Premium, see arvio.tv. Without Premium you can use your own AI key: add it in Settings, %1$s.": "Có trong ARVIO Premium, xem arvio.tv. Không có Premium, bạn có thể dùng khóa AI của riêng mình: thêm trong Cài đặt, %1$s."
+  "Included with ARVIO Premium, see arvio.tv. Without Premium you can use your own AI key: add it in Settings, %1$s.": "Có trong ARVIO Premium, xem arvio.tv. Không có Premium, bạn có thể dùng khóa AI của riêng mình: thêm trong Cài đặt, %1$s.",
+  "Lightning-fast AI live subtitles": "Phụ đề AI trực tiếp nhanh như chớp",
+  "Films, series and live TV, translated into your language while you watch. More than 45 languages, no API key needed.": "Phim, series và TV trực tiếp, được dịch sang ngôn ngữ của bạn ngay khi xem. Hơn 45 ngôn ngữ, không cần khóa API.",
+  "On live TV in the Android and TV app, speech becomes subtitles. That uses your hours faster: up to about {value0} hours of speech a month.": "Với TV trực tiếp trong ứng dụng Android và TV, lời nói được chuyển thành phụ đề. Cách này dùng hết giờ nhanh hơn: tối đa khoảng {value0} giờ lời nói mỗi tháng.",
+  "Films and series need existing text subtitles to translate from. In ARVIO Web these must be English.": "Phim và series cần có sẵn phụ đề dạng văn bản để dịch. Trong ARVIO Web, phụ đề đó phải là tiếng Anh.",
+  "Included with ARVIO Premium": "Bao gồm trong ARVIO Premium",
+  "No API key needed · For ARVIO Premium accounts": "Không cần khóa API · Dành cho tài khoản ARVIO Premium",
+  "{value0} of {value1} hours used this month": "Đã dùng {value0} trên {value1} giờ trong tháng này",
+  "When a film has English subtitles but none in your language, ARVIO can translate them as you watch.": "Khi phim có phụ đề tiếng Anh nhưng không có ngôn ngữ của bạn, ARVIO có thể dịch ngay khi bạn xem.",
+  "Movies, shows and live TV share one monthly allowance. If you add your own API key, it takes over when the allowance runs out.": "Phim, loạt phim và TV trực tiếp dùng chung một hạn mức hằng tháng. Nếu bạn thêm khóa API của mình, khóa đó sẽ được dùng khi hết hạn mức.",
+  "AI subtitles: this month's ARVIO Premium allowance is used up": "Phụ đề AI: đã dùng hết hạn mức ARVIO Premium của tháng này",
+  "Your own AI assistant": "Trợ lý AI của riêng bạn",
+  "Up to {value0} hours of films and series every month": "Tối đa {value0} giờ phim và loạt phim mỗi tháng",
+  "In ARVIO Web now. In the Android and TV app with the next update.": "Hiện có trên ARVIO Web. Trên ứng dụng Android và TV trong bản cập nhật tiếp theo.",
+  "{value0} requests a month": "{value0} yêu cầu mỗi tháng"
 }

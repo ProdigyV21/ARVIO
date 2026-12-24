@@ -46,6 +46,7 @@
 
   <title>ARVIO — Gratis mediaspelare för Android TV och APK</title>
   <link rel="stylesheet" href="/assets/home-v3.css?v=11">
+  <link rel="stylesheet" href="/assets/ai-subtitles.css?v=2">
 <script defer src="/assets/premium-journey.js?v=2"></script>
 <script defer src="/assets/support-nudge.js?v=1"></script>
 </head>
@@ -115,10 +116,51 @@
       <p class="door-selfhost">ARVIO Web är också gratis och har öppen källkod. Kör det gratis på din egen server: <a href="https://github.com/ProdigyV21/ARVIO/tree/main/web#readme">koden finns på GitHub</a>. Med Premium betalar du för vår hosting, inte för webbappen.</p>
       <div class="plans" role="list" aria-label="ARVIO Premium-planer"><div class="plan" role="listitem"><p class="plan-name">Månadsvis</p><p class="plan-price"><strong>$2,99</strong> <span>/ månad</span></p><p class="plan-note">Månadsmedlemskap. Avsluta när du vill via Ko-fi.</p><a class="button glass plan-button" href="https://web.arvio.tv/?premium_plan=monthly" data-premium-placement="premium-section">Välj månadsvis</a></div><div class="plan plan-best" role="listitem"><p class="plan-badge">Bäst värde · spara 30 %</p><p class="plan-name">12-månaderspass</p><p class="plan-price"><strong>$25</strong> <span>en gång</span></p><p class="plan-note">En betalning, ingen automatisk förnyelse</p><a class="button mint-button plan-button" href="https://web.arvio.tv/?premium_plan=yearly" data-premium-placement="premium-yearly">Skaffa 12 månader</a></div><div class="plan plan-lifetime" role="listitem"><p class="plan-name">Livstids-Premium</p><p class="plan-price"><strong>$69</strong> <span>en gång</span></p><p class="plan-note">En betalning, så länge ARVIO Web finns. Endast för de första 200 medlemmarna.</p><a class="button glass plan-button" href="https://web.arvio.tv/?premium_plan=lifetime" data-premium-placement="premium-lifetime">Skaffa livstids-Premium</a></div></div>
       <p class="plan-saving">Spara 30 % jämfört med 12 månadsbetalningar ($35,88).</p>
-      <ul class="door-points web-points"><li>Titta runt gratis. Premium krävs för uppspelning.</li><li>Fungerar det inte på din enhet? <a href="https://discord.gg/UavuEYMfQ4">Skriv till oss</a> inom 7 dagar för full återbetalning.</li><li>Nästa steg: skapa ett gratis ARVIO-konto eller logga in, och betala sedan på Ko-fi med samma e-postadress.</li></ul>
+      <ul class="door-points web-points"><li><a href="#ai-subtitles" data-copy="benefitAi">Blixtsnabba AI-undertexter i realtid, upp till 30 timmar i månaden</a></li><li><a href="#ai-assistant" data-copy="aiBotTitle">Din egen AI-assistent</a></li><li>Titta runt gratis. Premium krävs för uppspelning.</li><li>Fungerar det inte på din enhet? <a href="https://discord.gg/UavuEYMfQ4">Skriv till oss</a> inom 7 dagar för full återbetalning.</li><li>Nästa steg: skapa ett gratis ARVIO-konto eller logga in, och betala sedan på Ko-fi med samma e-postadress.</li></ul>
       <p class="membership-terms">Redan medlem? <a href="https://ko-fi.com/arvio/tiers" data-premium-placement="manage-membership">Hantera medlemskap på Ko-fi</a> · <a href="/sv/premium/" data-premium-placement="hero-details">Se allt som ingår</a></p>
     </article>
   </div>
+    <section class="ai-subs reveal" id="ai-subtitles" aria-labelledby="ai-subtitles-title">
+      <div class="ai-subs-copy">
+        <p class="ai-subs-badge" data-copy="aiBadge">Ingår i alla Premium-planer</p>
+        <h2 id="ai-subtitles-title" data-copy="aiTitle">Blixtsnabba AI-undertexter i realtid</h2>
+        <p class="ai-subs-lead" data-copy="aiLead">Filmer, serier och direktsänd tv, översatta till ditt språk medan du tittar. Över 45 språk, ingen API-nyckel behövs.</p>
+        <ul class="ai-subs-facts">
+          <li class="ai-subs-hours" data-copy="aiHours">Upp till 30 timmar filmer och serier varje månad</li>
+          <li data-copy="aiWhere">Nu i ARVIO Web. I Android- och tv-appen med nästa uppdatering.</li>
+          <li data-copy="aiLive">För direktsänd tv i Android- och tv-appen blir tal till undertexter. Då går timmarna åt snabbare: upp till cirka 6 timmar tal i månaden.</li>
+        </ul>
+        <p class="ai-subs-note"><span data-copy="aiSource">Filmer och serier behöver befintliga textundertexter att översätta från. I ARVIO Web måste de vara på engelska.</span></p>
+      </div>
+      <div class="ai-subs-player" aria-hidden="true">
+        <div class="ai-subs-chips"><span class="ai-subs-chip"><i></i>LIVE</span><span class="ai-subs-chip"><b>AI</b>ARVIO</span></div>
+        <div class="ai-subs-voice"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <ul class="ai-subs-lines">
+          <li lang="nl"><span>Nederlands</span><strong>Goedenavond en welkom bij de show.</strong></li>
+          <li lang="es"><span>Español</span><strong>Buenas noches y bienvenidos al programa.</strong></li>
+          <li lang="de"><span>Deutsch</span><strong>Guten Abend und willkommen zur Show.</strong></li>
+          <li lang="ar" dir="rtl"><span>العربية</span><strong>مساء الخير وأهلاً بكم في البرنامج.</strong></li>
+          <li lang="fr"><span>Français</span><strong>Bonsoir et bienvenue dans l'émission.</strong></li>
+        </ul>
+      </div>
+    </section>
+    <section class="ai-subs ai-bot reveal" id="ai-assistant" aria-labelledby="ai-assistant-title">
+      <div class="ai-subs-copy">
+        <p class="ai-subs-badge" data-copy="aiBadge">Ingår i alla Premium-planer</p>
+        <h2 id="ai-assistant-title" data-copy="aiBotTitle">Din egen AI-assistent</h2>
+        <p class="ai-subs-lead" data-copy="aiBotLead">Säg vad du vill se. Assistenten gör katalogen eller ordnar live-tv åt dig.</p>
+        <ul class="ai-subs-facts">
+          <li class="ai-subs-hours" data-copy="aiBotLimit">30 förfrågningar i månaden</li>
+          <li data-copy="aiWhere">Nu i ARVIO Web. I Android- och tv-appen med nästa uppdatering.</li>
+        </ul>
+      </div>
+      <div class="ai-bot-chat" aria-hidden="true">
+        <p class="ai-bot-ask" data-copy="aiBotAsk">Romantiska serier från 2010 till 2014, högst betyg först</p>
+        <div class="ai-bot-answer"><div class="ai-bot-row"><i></i><i></i><i></i><i></i><i></i></div><span class="ai-bot-ok"></span></div>
+        <p class="ai-bot-ask" data-copy="aiBotAskTv">Visa bara kategorierna sport och nyheter</p>
+        <div class="ai-bot-answer"><div class="ai-bot-list"><i></i><i></i><i></i></div><span class="ai-bot-ok"></span></div>
+      </div>
+    </section>
   <p class="fineprint centered">Bilder från mobil och surfplatta använder demobibliotek och demokanaler. Ditt medlemskap stödjer utvecklingen; koden förblir öppen källkod.</p>
 </section>
 <span id="features" aria-hidden="true"></span><section id="experience" class="section wrap">

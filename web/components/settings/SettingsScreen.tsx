@@ -34,6 +34,7 @@ import { config, hasResolverConfig } from "@/lib/config";
 import { stalkerPortalsOf } from "@/lib/stalkerPortals";
 import { trackLanguageName } from "@/lib/languages";
 import { useEntitlement } from "@/lib/entitlementContext";
+import { premiumAiOffered } from "@/lib/premiumAi";
 import { useAppPick } from "@/lib/store";
 import { clearSourceSettingsRequest, requestedSourceSettings, SOURCE_SETTINGS_EVENT } from "@/lib/sourceSetup";
 import { SETTINGS_INDEX, type SettingsSectionId } from "./settingsIndex";
@@ -98,7 +99,7 @@ function useSummaries(): Partial<Record<SectionId, string>> {
       profiles: activeProfile?.name,
       services: services || translateUi("None"),
       language: subtitle ? `${translateUi("Subtitles")}: ${subtitle}` : undefined,
-      ai: settings.aiSubtitlesEnabled ? `${translateUi("On")} · ${settings.aiSubtitleModel === "gemini" ? "Gemini" : "Groq"}` : translateUi("Off"),
+      ai: settings.aiSubtitlesEnabled ? `${translateUi("On")} · ${settings.aiPremium && premiumAiOffered() ? "Premium" : settings.aiSubtitleModel === "gemini" ? "Gemini" : "Groq"}` : translateUi("Off"),
       addons: String(addons.length),
       tv: tvCount ? String(tvCount) : undefined,
       homeserver: settings.homeServers.length ? String(settings.homeServers.length) : undefined,

@@ -1,0 +1,69 @@
+/* "Lightning-fast AI live subtitles": the Premium panel on the homepage and the Premium pages.
+   The player is drawn in CSS; one spoken line stays the same while its subtitle changes language. */
+.ai-subs{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:center;gap:clamp(28px,4vw,72px);padding:clamp(26px,3.4vw,60px);border:1px solid #9efbd52e;border-radius:28px;background:linear-gradient(130deg,#11271f,#0a100e 62%);text-align:start;scroll-margin-top:96px}
+.ai-subs-copy{min-width:0}
+.ai-subs p,.ai-subs h2,.ai-subs ul{margin:0}
+.ai-subs-badge{display:inline-block;padding:5px 12px;border-radius:999px;background:#b8f5d9;color:#0a2116;font-size:13px;font-weight:650;line-height:1.4}
+.ai-subs h2{margin:18px 0 16px;font-size:clamp(32px,3.6vw,64px);line-height:1.05;letter-spacing:-.03em;font-weight:620;color:#f3f7f5;text-wrap:balance}
+.ai-subs-lead{max-width:560px;font-size:17px;line-height:1.55;color:#c9d4cf}
+.ai-subs-facts{display:grid;gap:12px;margin:24px 0 0!important;padding:0;list-style:none;max-width:560px;font-size:15px;line-height:1.55;color:#c9d4cf}
+.ai-subs-facts li{position:relative;padding-inline-start:28px}
+.ai-subs-facts li::before{content:"";position:absolute;inset-inline-start:3px;top:.48em;width:12px;height:6px;border-left:2px solid #9efbd5;border-bottom:2px solid #9efbd5;transform:rotate(-45deg)}
+.ai-subs-facts .ai-subs-hours{font-size:19px;font-weight:620;line-height:1.4;color:#f3f7f5}
+.ai-subs-facts .ai-subs-hours::before{top:.5em}
+.ai-subs-note{max-width:560px;margin-top:18px!important;font-size:13px;line-height:1.6;color:#9aa8a2}
+.ai-subs [hidden]{display:none}
+
+.ai-subs-player{position:relative;aspect-ratio:16/10;min-width:0;overflow:hidden;border-radius:18px;box-shadow:inset 0 0 0 1px #ffffff24;background:radial-gradient(circle at 74% 30%,#ffd9a3 0 5%,#ffb87733 5.4%,transparent 26%),linear-gradient(180deg,#16283a 0,#3b4256 38%,#8a5f56 58%,#24201f 58.3%,#0b0d0e 100%)}
+.ai-subs-player::before{content:"";position:absolute;inset:auto -5% 34% -5%;height:34%;background:#141a20;clip-path:polygon(0 100%,0 62%,12% 40%,24% 58%,37% 18%,52% 56%,63% 38%,78% 66%,90% 44%,100% 60%,100% 100%)}
+.ai-subs-player::after{content:"";position:absolute;inset:40% 0 0;background:linear-gradient(180deg,transparent,#060808e6 78%)}
+.ai-subs-chips{position:absolute;z-index:1;inset:16px 16px auto;display:flex;justify-content:space-between;gap:10px;direction:ltr}
+.ai-subs-chip{display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border-radius:999px;background:#070b0ad9;color:#eef5f2;font-size:13px;font-weight:600;line-height:1.2}
+.ai-subs-chip b{padding:2px 6px;border-radius:5px;background:#9efbd5;color:#04150f;font-size:11px;font-weight:800}
+.ai-subs-chip i{width:8px;height:8px;border-radius:50%;background:#ff5d5d}
+.ai-subs-voice{position:absolute;z-index:1;inset:auto 0 31%;display:flex;justify-content:center;align-items:center;gap:4px;height:30px}
+.ai-subs-voice i{width:4px;height:30%;border-radius:4px;background:#9efbd5;animation:ai-subs-voice 1.1s ease-in-out infinite alternate}
+.ai-subs-voice i:nth-child(2n){height:80%;animation-delay:-.35s}
+.ai-subs-voice i:nth-child(3n){height:55%;animation-delay:-.7s}
+.ai-subs-voice i:nth-child(5n){height:100%;animation-delay:-.9s}
+.ai-subs-lines{position:absolute;z-index:1;inset:auto 5% 8%;display:grid;justify-items:center;align-items:end;margin:0;padding:0;list-style:none;text-align:center}
+.ai-subs-lines li{grid-area:1/1;display:grid;gap:8px;justify-items:center;opacity:0;animation:ai-subs-line 15s infinite}
+.ai-subs-lines li:nth-child(2){animation-delay:3s}
+.ai-subs-lines li:nth-child(3){animation-delay:6s}
+.ai-subs-lines li:nth-child(4){animation-delay:9s}
+.ai-subs-lines li:nth-child(5){animation-delay:12s}
+.ai-subs-lines span{font-size:12px;font-weight:600;color:#9efbd5}
+.ai-subs-lines strong{padding:4px 12px;border-radius:6px;background:#000000b8;color:#fff;font-size:clamp(17px,1.7vw,28px);font-weight:600;line-height:1.35}
+@keyframes ai-subs-line{0%{opacity:0;transform:translateY(6px)}2%,18.5%{opacity:1;transform:none}20%,100%{opacity:0;transform:none}}
+@keyframes ai-subs-voice{to{transform:scaleY(.35)}}
+@media(max-width:1000px){.ai-subs{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.ai-subs{padding:24px 20px 20px;border-radius:22px;gap:26px}.ai-subs-lead{font-size:16px}.ai-subs-facts .ai-subs-hours{font-size:17px}.ai-subs-chips{inset:12px 12px auto}.ai-subs-chip{font-size:12px;padding:6px 10px}.ai-subs-voice{inset:auto 0 52%}}
+@media(prefers-reduced-motion:reduce){.ai-subs-voice i,.ai-subs-lines li{animation:none}.ai-subs-lines li:first-child{opacity:1}}
+
+/* Homepage: under the two doors. */
+.doors+.ai-subs{margin-top:clamp(16px,1.6vw,28px)}
+.doors+.ai-subs h2{font-family:var(--display)}
+/* Premium pages: between the plans and the first steps. */
+.plan-ai{max-width:640px;margin:-22px auto 36px;color:#b8f5d9;font-size:15px;font-weight:600;line-height:1.6}
+.plan-ai a{text-decoration:underline;text-underline-offset:4px}
+main>.ai-subs{margin:0 0 72px}
+
+/* "Your own AI assistant": the same panel with a small conversation. */
+.ai-subs+.ai-bot{margin-top:clamp(16px,1.6vw,28px)}
+main>.ai-subs:has(+.ai-bot){margin-bottom:0}
+.ai-bot{background:linear-gradient(130deg,#14202b,#0a0e12 62%);border-color:#9ed6fb2e}
+.ai-bot-chat{display:grid;gap:14px;min-width:0;padding:clamp(18px,2vw,32px);border-radius:18px;background:#070b0e;box-shadow:inset 0 0 0 1px #ffffff1f}
+.ai-subs .ai-bot-ask{justify-self:end;max-width:88%;padding:11px 16px;border-radius:18px;border-end-end-radius:5px;background:#b8f5d9;color:#0a2116;font-size:clamp(15px,1.15vw,19px);font-weight:600;line-height:1.4}
+.ai-bot-answer{display:flex;align-items:center;gap:16px;width:88%;padding:14px;border-radius:18px;border-end-start-radius:5px;background:#141c22}
+.ai-bot-row{flex:1;min-width:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.ai-bot-row i{aspect-ratio:2/3;border-radius:7px;background:linear-gradient(160deg,#f0a58f,#6d3450)}
+.ai-bot-row i:nth-child(2){background:linear-gradient(160deg,#f4cf8e,#8a4a35)}
+.ai-bot-row i:nth-child(3){background:linear-gradient(160deg,#a9c4f2,#3b3f74)}
+.ai-bot-row i:nth-child(4){background:linear-gradient(160deg,#e9a7c9,#58306b)}
+.ai-bot-row i:nth-child(5){background:linear-gradient(160deg,#9fe0cf,#23525c)}
+.ai-bot-list{flex:1;display:grid;gap:9px}
+.ai-bot-list i{height:12px;width:72%;border-radius:6px;background:#9efbd5}
+.ai-bot-list i:nth-child(2){width:54%}
+.ai-bot-list i:nth-child(3){width:64%;background:#ffffff1f}
+.ai-bot-ok{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:#9efbd5}
+.ai-bot-ok::before{content:"";width:14px;height:7px;margin-top:-4px;border-left:3px solid #04150f;border-bottom:3px solid #04150f;transform:rotate(-45deg)}

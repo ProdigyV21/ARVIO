@@ -3283,6 +3283,8 @@ html { background: #000; }
 [dir="rtl"] .web-preview-image-label { left: 10px; right: auto; }
 .web-preview-features { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 30px 32px; }
 .web-preview-features article { min-width: 0; }
+.web-preview-features article.is-wide { grid-column: 1 / -1; }
+.web-preview-features article p + p { margin-top: 8px; }
 .web-preview-features article > svg { color: #7dbda9; margin-bottom: 12px; stroke-width: 1.5; }
 .web-preview-features h2 { color: #e9ecee; font-size: 15px; font-weight: 550; margin: 0 0 9px; }
 .web-preview-features p, .web-preview-source-note { color: #929aa2; font-size: 12px; line-height: 1.75; margin: 0; overflow-wrap: anywhere; }

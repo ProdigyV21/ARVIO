@@ -1588,5 +1588,19 @@
   "Not found: %1$s": "Δεν βρέθηκε: %1$s",
   "%1$d of %2$d requests used this month": "Χρησιμοποιήθηκαν %1$d από %2$d αιτήματα αυτόν τον μήνα",
   "Using your own AI key": "Χρησιμοποιείται το δικό σας κλειδί AI",
-  "Included with ARVIO Premium, see arvio.tv. Without Premium you can use your own AI key: add it in Settings, %1$s.": "Περιλαμβάνεται στο ARVIO Premium, δείτε το arvio.tv. Χωρίς Premium μπορείτε να χρησιμοποιήσετε δικό σας κλειδί AI: προσθέστε το στις Ρυθμίσεις, %1$s."
+  "Included with ARVIO Premium, see arvio.tv. Without Premium you can use your own AI key: add it in Settings, %1$s.": "Περιλαμβάνεται στο ARVIO Premium, δείτε το arvio.tv. Χωρίς Premium μπορείτε να χρησιμοποιήσετε δικό σας κλειδί AI: προσθέστε το στις Ρυθμίσεις, %1$s.",
+  "Lightning-fast AI live subtitles": "Αστραπιαίοι ζωντανοί υπότιτλοι AI",
+  "Films, series and live TV, translated into your language while you watch. More than 45 languages, no API key needed.": "Ταινίες, σειρές και ζωντανή τηλεόραση, μεταφρασμένες στη γλώσσα σας ενώ παρακολουθείτε. Πάνω από 45 γλώσσες, χωρίς κλειδί API.",
+  "On live TV in the Android and TV app, speech becomes subtitles. That uses your hours faster: up to about {value0} hours of speech a month.": "Στη ζωντανή τηλεόραση της εφαρμογής για Android και TV, η ομιλία γίνεται υπότιτλοι. Έτσι οι ώρες καταναλώνονται πιο γρήγορα: έως περίπου {value0} ώρες ομιλίας τον μήνα.",
+  "Films and series need existing text subtitles to translate from. In ARVIO Web these must be English.": "Οι ταινίες και οι σειρές χρειάζονται υπάρχοντες υπότιτλους κειμένου για μετάφραση. Στο ARVIO Web πρέπει να είναι στα αγγλικά.",
+  "Included with ARVIO Premium": "Περιλαμβάνεται στο ARVIO Premium",
+  "No API key needed · For ARVIO Premium accounts": "Δεν χρειάζεται κλειδί API · Για λογαριασμούς ARVIO Premium",
+  "{value0} of {value1} hours used this month": "{value0} από {value1} ώρες χρησιμοποιήθηκαν αυτόν τον μήνα",
+  "When a film has English subtitles but none in your language, ARVIO can translate them as you watch.": "Όταν μια ταινία έχει αγγλικούς υπότιτλους αλλά όχι στη γλώσσα σου, το ARVIO μπορεί να τους μεταφράζει ενώ παρακολουθείς.",
+  "Movies, shows and live TV share one monthly allowance. If you add your own API key, it takes over when the allowance runs out.": "Οι ταινίες, οι σειρές και η ζωντανή τηλεόραση μοιράζονται το ίδιο μηνιαίο όριο. Αν προσθέσεις το δικό σου κλειδί API, αναλαμβάνει όταν εξαντληθεί το όριο.",
+  "AI subtitles: this month's ARVIO Premium allowance is used up": "Υπότιτλοι AI: το όριο ARVIO Premium αυτού του μήνα εξαντλήθηκε",
+  "Your own AI assistant": "Ο δικός σου βοηθός AI",
+  "Up to {value0} hours of films and series every month": "Έως {value0} ώρες ταινιών και σειρών κάθε μήνα",
+  "In ARVIO Web now. In the Android and TV app with the next update.": "Τώρα στο ARVIO Web. Στην εφαρμογή Android και τηλεόρασης με την επόμενη ενημέρωση.",
+  "{value0} requests a month": "{value0} αιτήματα τον μήνα"
 }

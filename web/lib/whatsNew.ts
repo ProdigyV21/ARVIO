@@ -4,6 +4,18 @@ export interface WhatsNewEntry { id: string; date: string; title: string; body: 
 
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    id: "2026-12-assistant",
+    date: "2026-12-24",
+    title: "Your own AI assistant",
+    body: "Say what you want to see. The assistant makes the catalog or arranges Live TV for you."
+  },
+  {
+    id: "2026-12-ai-subtitles",
+    date: "2026-12-24",
+    title: "Lightning-fast AI live subtitles",
+    body: "Films, series and live TV, translated into your language while you watch. More than 45 languages, no API key needed."
+  },
+  {
     id: "2026-12-lifetime",
     date: "2026-12-23",
     title: "Lifetime Premium",

@@ -1586,5 +1586,19 @@
   "Not found: %1$s": "కనుగొనబడలేదు: %1$s",
   "%1$d of %2$d requests used this month": "ఈ నెల %2$dలో %1$d అభ్యర్థనలు ఉపయోగించారు",
   "Using your own AI key": "మీ స్వంత AI కీ ఉపయోగించబడుతోంది",
-  "Included with ARVIO Premium, see arvio.tv. Without Premium you can use your own AI key: add it in Settings, %1$s.": "ARVIO Premiumలో చేర్చబడింది, arvio.tv చూడండి. Premium లేకుండా మీ స్వంత AI కీని ఉపయోగించవచ్చు: సెట్టింగ్‌లు, %1$sలో జోడించండి."
+  "Included with ARVIO Premium, see arvio.tv. Without Premium you can use your own AI key: add it in Settings, %1$s.": "ARVIO Premiumలో చేర్చబడింది, arvio.tv చూడండి. Premium లేకుండా మీ స్వంత AI కీని ఉపయోగించవచ్చు: సెట్టింగ్‌లు, %1$sలో జోడించండి.",
+  "Lightning-fast AI live subtitles": "మెరుపు వేగపు AI లైవ్ సబ్‌టైటిల్స్",
+  "Films, series and live TV, translated into your language while you watch. More than 45 languages, no API key needed.": "సినిమాలు, సిరీస్‌లు, లైవ్ టీవీ మీరు చూస్తుండగానే మీ భాషలోకి అనువాదం. 45కు పైగా భాషలు, API కీ అవసరం లేదు.",
+  "On live TV in the Android and TV app, speech becomes subtitles. That uses your hours faster: up to about {value0} hours of speech a month.": "Android, TV యాప్‌లోని లైవ్ టీవీలో మాటలు సబ్‌టైటిల్స్‌గా మారతాయి. ఇది మీ గంటలను వేగంగా వాడుతుంది: నెలకు సుమారు {value0} గంటల మాటల వరకు.",
+  "Films and series need existing text subtitles to translate from. In ARVIO Web these must be English.": "సినిమాలు, సిరీస్‌లను అనువదించడానికి ఇప్పటికే టెక్స్ట్ సబ్‌టైటిల్స్ ఉండాలి. ARVIO Webలో అవి ఇంగ్లీషులో ఉండాలి.",
+  "Included with ARVIO Premium": "ARVIO Premium లో చేర్చబడింది",
+  "No API key needed · For ARVIO Premium accounts": "API కీ అవసరం లేదు · ARVIO Premium ఖాతాల కోసం",
+  "{value0} of {value1} hours used this month": "ఈ నెల {value1} గంటల్లో {value0} ఉపయోగించారు",
+  "When a film has English subtitles but none in your language, ARVIO can translate them as you watch.": "సినిమాకు ఇంగ్లీష్ సబ్‌టైటిల్స్ ఉండి మీ భాషలో లేకపోతే, మీరు చూస్తున్నప్పుడే ARVIO వాటిని అనువదించగలదు.",
+  "Movies, shows and live TV share one monthly allowance. If you add your own API key, it takes over when the allowance runs out.": "సినిమాలు, సిరీస్‌లు మరియు లైవ్ టీవీ ఒకే నెలవారీ పరిమితిని పంచుకుంటాయి. మీరు మీ స్వంత API కీని జోడిస్తే, పరిమితి ముగిసినప్పుడు అది ఉపయోగించబడుతుంది.",
+  "AI subtitles: this month's ARVIO Premium allowance is used up": "AI సబ్‌టైటిల్స్: ఈ నెల ARVIO Premium పరిమితి ముగిసింది",
+  "Your own AI assistant": "మీ సొంత AI అసిస్టెంట్",
+  "Up to {value0} hours of films and series every month": "ప్రతి నెల {value0} గంటల వరకు సినిమాలు మరియు సిరీస్‌లు",
+  "In ARVIO Web now. In the Android and TV app with the next update.": "ఇప్పుడు ARVIO Web లో. Android మరియు టీవీ యాప్‌లో తదుపరి అప్‌డేట్‌తో.",
+  "{value0} requests a month": "నెలకు {value0} అభ్యర్థనలు"
 }

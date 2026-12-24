@@ -1588,5 +1588,19 @@
   "Not found: %1$s": "கிடைக்கவில்லை: %1$s",
   "%1$d of %2$d requests used this month": "இந்த மாதம் %2$d இல் %1$d கோரிக்கைகள் பயன்படுத்தப்பட்டன",
   "Using your own AI key": "உங்கள் சொந்த AI விசை பயன்படுத்தப்படுகிறது",
-  "Included with ARVIO Premium, see arvio.tv. Without Premium you can use your own AI key: add it in Settings, %1$s.": "ARVIO Premium இல் அடங்கும், arvio.tv ஐப் பார்க்கவும். Premium இல்லாமல் உங்கள் சொந்த AI விசையைப் பயன்படுத்தலாம்: அமைப்புகள், %1$s இல் சேர்க்கவும்."
+  "Included with ARVIO Premium, see arvio.tv. Without Premium you can use your own AI key: add it in Settings, %1$s.": "ARVIO Premium இல் அடங்கும், arvio.tv ஐப் பார்க்கவும். Premium இல்லாமல் உங்கள் சொந்த AI விசையைப் பயன்படுத்தலாம்: அமைப்புகள், %1$s இல் சேர்க்கவும்.",
+  "Lightning-fast AI live subtitles": "மின்னல் வேக AI நேரலை வசனங்கள்",
+  "Films, series and live TV, translated into your language while you watch. More than 45 languages, no API key needed.": "திரைப்படங்கள், தொடர்கள், நேரலை டிவி ஆகியவை நீங்கள் பார்க்கும்போதே உங்கள் மொழியில். 45க்கும் மேற்பட்ட மொழிகள், API விசை தேவையில்லை.",
+  "On live TV in the Android and TV app, speech becomes subtitles. That uses your hours faster: up to about {value0} hours of speech a month.": "Android, TV செயலியின் நேரலை டிவியில் பேச்சு வசனங்களாக மாறும். இது உங்கள் மணிநேரங்களை வேகமாகப் பயன்படுத்தும்: மாதம் சுமார் {value0} மணிநேரப் பேச்சு வரை.",
+  "Films and series need existing text subtitles to translate from. In ARVIO Web these must be English.": "திரைப்படங்கள், தொடர்களில் மொழிபெயர்க்க ஏற்கனவே உரை வசனங்கள் இருக்க வேண்டும். ARVIO Web இல் அவை ஆங்கிலத்தில் இருக்க வேண்டும்.",
+  "Included with ARVIO Premium": "ARVIO Premium இல் அடங்கும்",
+  "No API key needed · For ARVIO Premium accounts": "API விசை தேவையில்லை · ARVIO Premium கணக்குகளுக்கு",
+  "{value0} of {value1} hours used this month": "இந்த மாதம் {value1} மணிநேரத்தில் {value0} பயன்படுத்தப்பட்டது",
+  "When a film has English subtitles but none in your language, ARVIO can translate them as you watch.": "ஒரு படத்திற்கு ஆங்கில வசனங்கள் இருந்து உங்கள் மொழியில் இல்லையெனில், நீங்கள் பார்க்கும்போதே ARVIO அவற்றை மொழிபெயர்க்கும்.",
+  "Movies, shows and live TV share one monthly allowance. If you add your own API key, it takes over when the allowance runs out.": "திரைப்படங்கள், தொடர்கள் மற்றும் நேரலை டிவி ஒரே மாதாந்திர ஒதுக்கீட்டைப் பகிர்கின்றன. உங்கள் சொந்த API விசையைச் சேர்த்தால், ஒதுக்கீடு முடிந்ததும் அது பயன்படுத்தப்படும்.",
+  "AI subtitles: this month's ARVIO Premium allowance is used up": "AI வசனங்கள்: இந்த மாதத்திற்கான ARVIO Premium ஒதுக்கீடு முடிந்துவிட்டது",
+  "Your own AI assistant": "உங்கள் சொந்த AI உதவியாளர்",
+  "Up to {value0} hours of films and series every month": "ஒவ்வொரு மாதமும் {value0} மணிநேரம் வரை திரைப்படங்கள் மற்றும் தொடர்கள்",
+  "In ARVIO Web now. In the Android and TV app with the next update.": "இப்போது ARVIO Web-இல். Android மற்றும் டிவி செயலியில் அடுத்த புதுப்பிப்புடன்.",
+  "{value0} requests a month": "மாதம் {value0} கோரிக்கைகள்"
 }

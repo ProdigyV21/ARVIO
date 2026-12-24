@@ -51,6 +51,7 @@ export const defaultSettings: AppSettings = {
   aiSubtitleModel: "groq",
   aiAutoSelect: false,
   aiApiKey: "",
+  aiPremium: false,
   aiFindBestMatch: false,
   dolbyVisionCompat: true,
   telegramSearchOnClickOnly: true,

@@ -46,6 +46,7 @@
 
   <title>ARVIO — Player gratuito para Android TV e APK</title>
   <link rel="stylesheet" href="/assets/home-v3.css?v=11">
+  <link rel="stylesheet" href="/assets/ai-subtitles.css?v=2">
 <script defer src="/assets/premium-journey.js?v=2"></script>
 <script defer src="/assets/support-nudge.js?v=1"></script>
 </head>
@@ -115,10 +116,51 @@
       <p class="door-selfhost">O ARVIO Web também é gratuito e de código aberto. Hospede no seu próprio servidor sem custo: <a href="https://github.com/ProdigyV21/ARVIO/tree/main/web#readme">o código está no GitHub</a>. Com o Premium você paga pela nossa hospedagem, não pelo web app.</p>
       <div class="plans" role="list" aria-label="Planos do ARVIO Premium"><div class="plan" role="listitem"><p class="plan-name">Mensal</p><p class="plan-price"><strong>US$ 2,99</strong> <span>/ mês</span></p><p class="plan-note">Assinatura mensal. Cancele a qualquer momento pelo Ko-fi.</p><a class="button glass plan-button" href="https://web.arvio.tv/?premium_plan=monthly" data-premium-placement="premium-section">Escolher plano mensal</a></div><div class="plan plan-best" role="listitem"><p class="plan-badge">Melhor custo-benefício · economize 30%</p><p class="plan-name">Passe de 12 meses</p><p class="plan-price"><strong>US$ 25</strong> <span>pagamento único</span></p><p class="plan-note">Um pagamento, sem renovação automática</p><a class="button mint-button plan-button" href="https://web.arvio.tv/?premium_plan=yearly" data-premium-placement="premium-yearly">Obter 12 meses</a></div><div class="plan plan-lifetime" role="listitem"><p class="plan-name">Premium vitalício</p><p class="plan-price"><strong>$69</strong> <span>pagamento único</span></p><p class="plan-note">Um único pagamento, enquanto o ARVIO Web existir. Só para os primeiros 200 membros.</p><a class="button glass plan-button" href="https://web.arvio.tv/?premium_plan=lifetime" data-premium-placement="premium-lifetime">Obter Premium vitalício</a></div></div>
       <p class="plan-saving">Economize 30% em relação a 12 pagamentos mensais (US$ 35,88).</p>
-      <ul class="door-points web-points"><li>Explore de graça. O Premium é necessário para reproduzir.</li><li>Não funciona no seu aparelho? <a href="https://discord.gg/UavuEYMfQ4">Fale com a gente</a> em até 7 dias e devolvemos todo o valor.</li><li>Próximo passo: crie uma conta grátis no ARVIO ou entre, e pague no Ko-fi usando o mesmo e-mail.</li></ul>
+      <ul class="door-points web-points"><li><a href="#ai-subtitles" data-copy="benefitAi">Legendas ao vivo com IA ultrarrápidas, até 30 horas por mês</a></li><li><a href="#ai-assistant" data-copy="aiBotTitle">Seu próprio assistente de IA</a></li><li>Explore de graça. O Premium é necessário para reproduzir.</li><li>Não funciona no seu aparelho? <a href="https://discord.gg/UavuEYMfQ4">Fale com a gente</a> em até 7 dias e devolvemos todo o valor.</li><li>Próximo passo: crie uma conta grátis no ARVIO ou entre, e pague no Ko-fi usando o mesmo e-mail.</li></ul>
       <p class="membership-terms">Já é membro? <a href="https://ko-fi.com/arvio/tiers" data-premium-placement="manage-membership">Gerenciar assinatura no Ko-fi</a> · <a href="/pt-br/premium/" data-premium-placement="hero-details">Veja tudo o que está incluído</a></p>
     </article>
   </div>
+    <section class="ai-subs reveal" id="ai-subtitles" aria-labelledby="ai-subtitles-title">
+      <div class="ai-subs-copy">
+        <p class="ai-subs-badge" data-copy="aiBadge">Incluído em todos os planos Premium</p>
+        <h2 id="ai-subtitles-title" data-copy="aiTitle">Legendas ao vivo com IA ultrarrápidas</h2>
+        <p class="ai-subs-lead" data-copy="aiLead">Filmes, séries e TV ao vivo, traduzidos para o seu idioma enquanto você assiste. Mais de 45 idiomas, sem chave de API.</p>
+        <ul class="ai-subs-facts">
+          <li class="ai-subs-hours" data-copy="aiHours">Até 30 horas de filmes e séries por mês</li>
+          <li data-copy="aiWhere">Já no ARVIO Web. No app para Android e TV com a próxima atualização.</li>
+          <li data-copy="aiLive">Na TV ao vivo do app para Android e TV, a fala vira legenda. Isso gasta suas horas mais rápido: até cerca de 6 horas de fala por mês.</li>
+        </ul>
+        <p class="ai-subs-note"><span data-copy="aiSource">Filmes e séries precisam de legendas de texto já existentes para traduzir. No ARVIO Web, elas devem estar em inglês.</span></p>
+      </div>
+      <div class="ai-subs-player" aria-hidden="true">
+        <div class="ai-subs-chips"><span class="ai-subs-chip"><i></i>LIVE</span><span class="ai-subs-chip"><b>AI</b>ARVIO</span></div>
+        <div class="ai-subs-voice"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <ul class="ai-subs-lines">
+          <li lang="nl"><span>Nederlands</span><strong>Goedenavond en welkom bij de show.</strong></li>
+          <li lang="es"><span>Español</span><strong>Buenas noches y bienvenidos al programa.</strong></li>
+          <li lang="de"><span>Deutsch</span><strong>Guten Abend und willkommen zur Show.</strong></li>
+          <li lang="ar" dir="rtl"><span>العربية</span><strong>مساء الخير وأهلاً بكم في البرنامج.</strong></li>
+          <li lang="fr"><span>Français</span><strong>Bonsoir et bienvenue dans l'émission.</strong></li>
+        </ul>
+      </div>
+    </section>
+    <section class="ai-subs ai-bot reveal" id="ai-assistant" aria-labelledby="ai-assistant-title">
+      <div class="ai-subs-copy">
+        <p class="ai-subs-badge" data-copy="aiBadge">Incluído em todos os planos Premium</p>
+        <h2 id="ai-assistant-title" data-copy="aiBotTitle">Seu próprio assistente de IA</h2>
+        <p class="ai-subs-lead" data-copy="aiBotLead">Diga o que você quer ver. O assistente cria o catálogo ou organiza a TV ao vivo para você.</p>
+        <ul class="ai-subs-facts">
+          <li class="ai-subs-hours" data-copy="aiBotLimit">30 pedidos por mês</li>
+          <li data-copy="aiWhere">Já no ARVIO Web. No app para Android e TV com a próxima atualização.</li>
+        </ul>
+      </div>
+      <div class="ai-bot-chat" aria-hidden="true">
+        <p class="ai-bot-ask" data-copy="aiBotAsk">Séries românticas de 2010 a 2014, as mais bem avaliadas primeiro</p>
+        <div class="ai-bot-answer"><div class="ai-bot-row"><i></i><i></i><i></i><i></i><i></i></div><span class="ai-bot-ok"></span></div>
+        <p class="ai-bot-ask" data-copy="aiBotAskTv">Mostrar só as categorias de esportes e notícias</p>
+        <div class="ai-bot-answer"><div class="ai-bot-list"><i></i><i></i><i></i></div><span class="ai-bot-ok"></span></div>
+      </div>
+    </section>
   <p class="fineprint centered">As imagens de celular e tablet usam bibliotecas e canais de demonstração. Sua assinatura apoia o desenvolvimento; o código continua aberto.</p>
 </section>
 <span id="features" aria-hidden="true"></span><section id="experience" class="section wrap">

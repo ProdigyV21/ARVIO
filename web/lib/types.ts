@@ -560,6 +560,8 @@ export interface AppSettings {
   aiSubtitleModel: "off" | "groq" | "gemini";
   aiAutoSelect: boolean;
   aiApiKey: string;
+  /** Translate with the allowance included in ARVIO Premium; the key takes over when it runs out. */
+  aiPremium: boolean;
   /** Android/TV: let AI pick the best-synced subtitle from your addons. */
   aiFindBestMatch: boolean;
   /** Android/TV: play Dolby Vision releases as HDR10 where the device can't decode them. */

@@ -55,6 +55,14 @@ test('AI model and accent colour sync as the names Android understands', async (
   }
 });
 
+test('the choice for AI subtitles included with Premium syncs with the Android app', async () => {
+  const h = cloudHarness({ subtitleAiPremium: false, profileSettingsById: { p1: {} } });
+  const base = webDefaults();
+  await h.cloud.saveCloudSettings(h.auth, { ...base, aiPremium: true }, [], 'p1', [], base);
+  assert.equal(h.remote().subtitleAiPremium, true);
+  assert.equal((await h.cloud.pullCloudPayload(h.auth, 'p1')).settings.aiPremium, true);
+});
+
 test('a newer Android accent colour survives a web save of an unrelated setting', async () => {
   const h = cloudHarness({ accentColor: 'Teal', focusBorderColor: 'Teal', profileSettingsById: { p1: {} } });
   const pulled = await h.cloud.pullCloudPayload(h.auth, 'p1');

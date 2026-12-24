@@ -25,7 +25,7 @@ const routes = [
   { route: '/music-guide/', updated: '2026-11-26' },
   { route: '/live-sports/', updated: '2026-11-26' },
   { route: '/profiles-sync-personalize/', updated: '2026-11-26' },
-  { route: '/ai-subtitles-android-tv/', pt: '/pt-br/legendas-ia-android-tv/', es: '/es/subtitulos-ia-android-tv/', updated: '2026-10-05' }
+  { route: '/ai-subtitles-android-tv/', pt: '/pt-br/legendas-ia-android-tv/', es: '/es/subtitulos-ia-android-tv/', updated: '2026-12-24' }
 ];
 const entities = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', ndash: '–', mdash: '—', lsquo: '‘', rsquo: '’', ldquo: '“', rdquo: '”', copy: '©', hellip: '…' };
 

@@ -1,6 +1,7 @@
 // Part of the player overlay (see components/player/PlayerOverlay.tsx).
 import { useEffect, useState, type Dispatch, type SetStateAction, type RefObject } from "react";
 import { SubtitleTranslator } from "@/lib/subtitleAi";
+import { PREMIUM_AI_MAX_LINES, premiumAiOffered } from "@/lib/premiumAi";
 import { embeddedTextTracks, attachExternalSubtitle, loadTitleSubtitleDelay, saveTitleSubtitleDelay, type SubtitleLoadState } from "@/lib/playerSubtitles";
 import { resolverSubtitleUrl } from "@/lib/resolver";
 import type { AppSettings, StreamSource, MediaItem } from "@/lib/types";
@@ -16,7 +17,8 @@ export function useAiSubtitleTranslation({ activeSubtitle, aiAvailable, aiSubsAc
     const video = videoRef.current;
     const track = subtitleState.track;
     if (!video || !track) return undefined;
-    const translator = new SubtitleTranslator(settings.aiApiKey, settings.aiSubtitleModel === "gemini" ? "gemini" : "groq", aiTargetName);
+    const premium = settings.aiPremium && premiumAiOffered();
+    const translator = new SubtitleTranslator(settings.aiApiKey, settings.aiSubtitleModel === "gemini" ? "gemini" : "groq", aiTargetName, premium);
     translator.onTranslatingChanged = setAiTranslating;
     let lastErrorToast = 0;
     translator.onError = (failure) => {
@@ -44,6 +46,13 @@ export function useAiSubtitleTranslation({ activeSubtitle, aiAvailable, aiSubsAc
       // Pre-warm the next handful of cues.
       const all = [...(track.cues ?? [])] as VTTCue[];
       const now = video.currentTime;
+      if (premium) {
+        // Look further ahead, but only once half of that is used up: one
+        // request for many lines instead of one request for every new line.
+        const ahead = all.filter((cue) => cue.startTime > now && cue.startTime < now + 300).slice(0, PREMIUM_AI_MAX_LINES);
+        if (ahead.slice(0, PREMIUM_AI_MAX_LINES / 2).some((cue) => !originals.has(cue))) ahead.forEach(applyToCue);
+        return;
+      }
       translator.prefetch(
         all.filter((cue) => cue.startTime > now && cue.startTime < now + 30).slice(0, 8)
           .map((cue) => originals.get(cue) ?? cue.text)
@@ -57,7 +66,7 @@ export function useAiSubtitleTranslation({ activeSubtitle, aiAvailable, aiSubsAc
       setAiTranslating(false);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [aiSubsActive, aiAvailable, activeSubtitle, subtitleState.track, stream.url, settings.aiApiKey, settings.aiSubtitleModel, aiTargetName]);
+  }, [aiSubsActive, aiAvailable, activeSubtitle, subtitleState.track, stream.url, settings.aiApiKey, settings.aiSubtitleModel, settings.aiPremium, aiTargetName]);
 }
 
 /** Embedded text tracks, the external subtitle download and the per-title subtitle delay. */
