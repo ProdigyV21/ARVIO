@@ -5,4 +5,6 @@
     <string name="title_colors_desc">Satırların arkasında yumuşak ışık ve seçili yapımın renginde odak çerçevesi</string>
     <string name="light_mode">Hafif mod</string>
     <string name="light_mode_desc">Daha yavaş TV kutuları için: otomatik fragman, sayfa geçişlerinde yakınlaştırma ve renkli ışık yok</string>
+    <!-- Heading of a group of settings: colours, subtitle style -->
+    <string name="settings_group_look">Görünüm</string>
 </resources>

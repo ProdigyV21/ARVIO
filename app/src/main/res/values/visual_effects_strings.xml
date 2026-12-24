@@ -5,4 +5,6 @@
     <string name="title_colors_desc">Soft light behind the rows and a focus frame in the colour of the title you are on</string>
     <string name="light_mode">Lite mode</string>
     <string name="light_mode_desc">For slower TV boxes: no automatic trailers, zoom between pages or coloured light</string>
+    <!-- Heading of a group of settings: colours, subtitle style -->
+    <string name="settings_group_look">Look</string>
 </resources>

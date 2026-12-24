@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.datastore.preferences.core.mutablePreferencesOf
 import com.arflix.tv.data.repository.CloudSyncRepository.CloudProfileSettings
 import com.arflix.tv.ui.screens.settings.navigationSectionForRow
+import com.arflix.tv.ui.screens.settings.tvGeneralRowGroups
 import com.arflix.tv.ui.screens.settings.tvGeneralRowsForSection
 import com.arflix.tv.util.*
 import com.google.gson.Gson
@@ -83,9 +84,10 @@ class NavigationVisibilityTest {
 
     @Test fun appearanceRowsHaveUniqueIdsWithoutChangingExistingSettingsSlots() {
         val appearance = tvGeneralRowsForSection("appearance")
-        // Row 59 was appended after the existing appearance slots; the Music tab switch (68) moved
-        // to the Music section.
-        assertEquals(listOf(56, 57, 58, 59), appearance.takeLast(4))
+        // The optional tabs share one card; the Music tab switch (68) moved to the Music section.
+        val navigation = tvGeneralRowGroups("appearance").single { 56 in it.rows }
+        assertEquals(listOf(56, 57, 58), navigation.rows)
+        assertEquals(1, appearance.count { it == 59 })
         assertFalse(appearance.contains(68))
         // The News switch opens its own section, followed by the topics and sources pickers.
         assertEquals(listOf(61, 62, 63), tvGeneralRowsForSection("news"))

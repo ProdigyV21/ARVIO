@@ -5,4 +5,6 @@
     <string name="title_colors_desc">ضوء ناعم خلف الصفوف وإطار تحديد بلون العنوان المحدد</string>
     <string name="light_mode">الوضع الخفيف</string>
     <string name="light_mode_desc">لأجهزة التلفزيون الأبطأ: بدون عروض دعائية تلقائية أو تكبير بين الصفحات أو ضوء ملون</string>
+    <!-- Heading of a group of settings: colours, subtitle style -->
+    <string name="settings_group_look">المظهر</string>
 </resources>

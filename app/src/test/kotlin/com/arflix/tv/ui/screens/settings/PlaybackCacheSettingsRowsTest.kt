@@ -18,8 +18,9 @@ class PlaybackCacheSettingsRowsTest {
         val playback = tvGeneralRowsForSection("playback")
         assertEquals(1, playback.count { it == 55 })
         assertTrue(playback.indexOf(55) > playback.indexOf(44))
-        // Playback compatibility (60), then the storage overview, were appended after the cache actions.
-        assertEquals(listOf(53, 54, 60, STORAGE_ROW), playback.takeLast(4))
+        // The storage card closes the section: the cache actions, then the storage overview.
+        assertEquals(listOf(53, 54, STORAGE_ROW), playback.takeLast(3))
+        assertEquals(1, playback.count { it == 60 })
     }
 
     @Test
@@ -37,8 +38,9 @@ class PlaybackCacheSettingsRowsTest {
     fun `cache actions do not reuse live AI subtitle actions`() {
         val playback = tvGeneralRowsForSection("playback")
         val ai = tvGeneralRowsForSection("ai_subtitles")
-        // Playback compatibility (60), then the storage overview, were appended after the cache actions.
-        assertEquals(listOf(53, 54, 60, STORAGE_ROW), playback.takeLast(4))
+        // The storage card closes the section: the cache actions, then the storage overview.
+        assertEquals(listOf(53, 54, STORAGE_ROW), playback.takeLast(3))
+        assertEquals(1, playback.count { it == 60 })
         assertTrue(ai.containsAll(LIVE_AI_SUBS_ROWS))
         val all = listOf("language", "subtitles", "ai_subtitles", "playback", "appearance", "profiles", "network")
             .flatMap(::tvGeneralRowsForSection)

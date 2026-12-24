@@ -25,7 +25,7 @@ class PlaybackCacheSettingsDeviceTest {
                 SettingsScreen(viewModel = model, initialSection = "playback")
             }
         }
-        repeat(tvGeneralRowsForSection("playback").size - 2) {
+        repeat(tvGeneralRowsForSection("playback").indexOf(53)) {
             compose.onRoot().performKeyInput { pressKey(Key.DirectionDown) }
         }
         compose.onNodeWithText("Playback Cache Size").assertIsDisplayed()

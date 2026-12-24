@@ -5,4 +5,6 @@
     <string name="title_colors_desc">Zacht licht achter de rijen en een focusrand in de kleur van de titel waar je op staat</string>
     <string name="light_mode">Lichte modus</string>
     <string name="light_mode_desc">Voor tragere tv-boxen: geen automatische trailers, zoom tussen pagina\'s of kleurlicht</string>
+    <!-- Heading of a group of settings: colours, subtitle style -->
+    <string name="settings_group_look">Uiterlijk</string>
 </resources>
