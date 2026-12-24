@@ -1042,15 +1042,15 @@ internal fun NetflixBillboardButton(
 
 /** "Series • Drama • 2026 • 16+": the Netflix metadata line. */
 @Composable
-internal fun NetflixMetaLine(item: MediaItem, fontSize: Int, upcomingDate: String? = null) {
+internal fun NetflixMetaLine(item: MediaItem, fontSize: Int, upcomingDate: String? = null, showAge: Boolean = true) {
     val context = LocalContext.current
-    val parts = remember(item.id, item.mediaType, item.genreIds, item.year, item.duration, item.contentRating, context, upcomingDate) {
+    val parts = remember(item.id, item.mediaType, item.genreIds, item.year, item.duration, item.contentRating, context, upcomingDate, showAge) {
         buildList {
             add(context.getString(if (item.mediaType == MediaType.TV) R.string.series else R.string.movie))
             context.genreNames(item.mediaType, item.genreIds).firstOrNull()?.let(::add)
             (upcomingDate ?: item.year).takeIf { it.isNotBlank() }?.let(::add)
             item.duration.takeIf { it.isNotBlank() && it != "0m" }?.let(::add)
-            item.contentRating?.takeIf { it.isNotBlank() }?.let(::add)
+            item.contentRating?.takeIf { showAge && it.isNotBlank() }?.let(::add)
         }
     }
     // The IMDb rating comes with the title's details, which can land after the card. It is

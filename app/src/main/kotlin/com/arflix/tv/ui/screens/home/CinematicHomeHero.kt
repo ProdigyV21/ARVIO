@@ -103,7 +103,8 @@ internal fun CinematicHomeHero(
             Spacer(Modifier.height(9.dp))
             if (item.status?.startsWith("iptv:") == true) {
                 if (item.subtitle.isNotBlank()) CinematicMetaText(item.subtitle, Modifier.widthIn(max = textWidth))
-            } else {
+            } else if (item.status?.startsWith("collection:") != true) {
+                // A service, genre or franchise is no title: its name says it all.
                 CinematicMetaLine(item, textWidth)
             }
             val overview = content.overview?.takeIf { it.isNotBlank() } ?: item.overview

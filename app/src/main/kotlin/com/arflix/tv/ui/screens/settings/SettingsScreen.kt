@@ -1137,12 +1137,15 @@ fun SettingsScreen(
         }
     }
 
-    LaunchedEffect(activeZone, sections.size) {
-        if (isTouchDevice || activeZone != Zone.SECTION) return@LaunchedEffect
+    // Also while focus is elsewhere: leaving the column in the middle of a held key must not leave
+    // the selected section out of view.
+    LaunchedEffect(sections.size) {
+        if (isTouchDevice) return@LaunchedEffect
         snapshotFlow { sectionIndex }.collectLatest { index ->
             androidx.compose.runtime.withFrameNanos { }
             sectionFocusTracker.revealDelta(index, revealMargin)?.let { delta ->
-                val target = (sectionScrollState.value + delta).toInt().coerceIn(0, sectionScrollState.maxValue)
+                val target = if (index == 0) 0
+                    else (sectionScrollState.value + delta).toInt().coerceIn(0, sectionScrollState.maxValue)
                 if (target != sectionScrollState.value) sectionScrollState.animateScrollTo(target, tween(100, easing = FastOutSlowInEasing))
                 return@collectLatest
             }
@@ -7874,7 +7877,9 @@ private fun TvGeneralSettingsRows(
                         isFocused = focusedIndex == localIndex,
                         onClick = onSubtitleAiModelClick,
                         modifier = Modifier.settingsFocusSlot(localIndex).alpha(if (subtitleAiEnabled) 1f else 0.4f)
-                    ) }
+                    )
+                        if (subtitleAiEnabled) PremiumAiTvNote()
+                    }
                     30 -> SettingsRecomposeScope(placement) { SettingsToggleRow(stringResource(R.string.ai_auto_select_title), stringResource(R.string.ai_auto_select_desc), subtitleAiAutoSelect, focusedIndex == localIndex, onSubtitleAiAutoSelectToggle, Modifier.settingsFocusSlot(localIndex).alpha(if (subtitleAiEnabled) 1f else 0.4f)) }
                     // AI-independent: the timing-based match scan needs no API key.
                     38 -> SettingsRecomposeScope(placement) { SettingsToggleRow(stringResource(R.string.ai_find_best_match_title), stringResource(R.string.ai_find_best_match_desc), subtitleAiFindBestMatch, focusedIndex == localIndex, onSubtitleAiFindBestMatchToggle, Modifier.settingsFocusSlot(localIndex)) }

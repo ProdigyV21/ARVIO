@@ -261,8 +261,8 @@
     <string name="ai_gemini_disclaimer">需要已开通结算的 Google 账号。费用：每部电影约 0.05–0.10 美元</string>
     <string name="ai_premium_model">ARVIO Premium 已包含</string>
     <string name="ai_premium_model_note">无需 API 密钥 · 适用于 ARVIO Premium 账号</string>
-    <string name="ai_premium_usage">本月已使用 %1$s / %2$s 行字幕</string>
-    <string name="ai_premium_disclaimer">电影、剧集和电视直播共用每月额度。如果添加了你自己的 API 密钥，额度用完后会自动改用该密钥。</string>
+    <string name="ai_premium_usage">本月已使用 %1$s / %2$s 小时</string>
+    <string name="ai_premium_disclaimer">电影、剧集和电视直播共用每月额度。小时数按平均对白量计算，电视直播的消耗速度约为 %1$d 倍。如果添加了你自己的 API 密钥，额度用完后会自动改用该密钥。</string>
     <string name="player_ai_premium_sign_in">AI 字幕：请登录 ARVIO 账号以使用 ARVIO Premium</string>
     <string name="player_ai_premium_required">AI 字幕：你的账号没有 ARVIO Premium</string>
     <string name="player_ai_premium_limit">AI 字幕：本月的 ARVIO Premium 额度已用完</string>

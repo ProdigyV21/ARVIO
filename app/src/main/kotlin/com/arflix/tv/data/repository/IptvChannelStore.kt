@@ -248,6 +248,20 @@ internal class IptvChannelStore(private val appContext: Context) : SQLiteOpenHel
         }
     }
 
+    /** The stored rows whose id starts with [idPrefix], in list order. */
+    fun channelsWithPrefix(sourceKey: String, idPrefix: String): List<IptvChannel> {
+        if (sourceKey.isBlank() || idPrefix.isEmpty()) return emptyList()
+        return readableDatabase.rawQuery(
+            "SELECT * FROM channels WHERE source_key = ? AND id >= ? AND id < ? ORDER BY ord",
+            arrayOf(sourceKey, idPrefix, idPrefix + Char.MAX_VALUE)
+        ).use { cursor ->
+            val out = ArrayList<IptvChannel>()
+            val cols = ColumnIndices(cursor)
+            while (cursor.moveToNext()) out.add(readChannel(cursor, cols))
+            out
+        }
+    }
+
     /**
      * Swaps only the rows whose id starts with [idPrefix] for [channels], keeping every other
      * row where it is. Used when the add-on channels change while the app holds only a

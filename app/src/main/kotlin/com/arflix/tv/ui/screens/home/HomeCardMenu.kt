@@ -285,7 +285,8 @@ private fun CardMenuHeader(title: String, item: MediaItem?, logoUrl: String?) {
         Modifier.padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 4.dp),
         verticalArrangement = Arrangement.spacedBy(5.dp)
     ) {
-        NetflixMetaLine(item, fontSize = 11)
+        // The narrow card has no room for the age rating next to the IMDb score.
+        NetflixMetaLine(item, fontSize = 11, showAge = false)
         if (item.overview.isNotBlank()) {
             Text(
                 text = item.overview,

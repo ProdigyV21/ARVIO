@@ -2,6 +2,11 @@ package com.arflix.tv.data.repository
 
 import com.arflix.tv.data.model.Addon
 import com.arflix.tv.data.model.AddonCatalog
+import com.arflix.tv.data.model.IptvChannel
+import com.arflix.tv.data.api.StremioMetaPreview
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import java.net.URLDecoder
 import java.net.URLEncoder
 import java.util.Locale
@@ -17,6 +22,12 @@ import java.util.Locale
  * and expire, so the stream is asked from the add-on only when the channel is tuned.
  */
 data class AddonLiveSource(val id: String, val name: String)
+
+/** A channel from an add-on catalog; [hasOwnGroup] is false when its group is the catalog's name. */
+internal class AddonCatalogChannel(val channel: IptvChannel, val hasOwnGroup: Boolean)
+
+/** What one catalog gave so far. */
+internal class AddonCatalogChannels(val items: List<AddonCatalogChannel>)
 
 /** One stream the add-on answered for a channel. */
 data class AddonLiveStream(val name: String, val url: String, val headers: Map<String, String>)
@@ -123,6 +134,87 @@ internal object AddonLiveChannels {
     fun groupFor(genres: List<String>?, catalog: AddonCatalog): String =
         genres.orEmpty().firstOrNull { it.isNotBlank() }?.let(::cleanName)?.takeIf { it.isNotBlank() }
             ?: catalogLabel(catalog)
+
+    /** True when the add-on itself names a group for the item (see [groupFor]). */
+    fun hasOwnGroup(genres: List<String>?): Boolean =
+        genres.orEmpty().firstOrNull { it.isNotBlank() }?.let(::cleanName)?.isNotBlank() == true
+
+    /**
+     * One list out of an add-on's catalogs, in catalog order and without doubles. A channel
+     * without a group of its own that sits in several catalogs is filed under the smallest
+     * one: an "all channels" catalog says less about it than "Sport".
+     */
+    fun mergeCatalogs(catalogs: List<AddonCatalogChannels>, limit: Int): List<IptvChannel> {
+        val result = LinkedHashMap<String, IptvChannel>()
+        val namedByCatalogOfSize = HashMap<String, Int>()
+        for (catalog in catalogs) {
+            for (item in catalog.items) {
+                val id = item.channel.id
+                val known = result[id]
+                if (known == null) {
+                    if (result.size >= limit) continue
+                    result[id] = item.channel
+                    if (!item.hasOwnGroup) namedByCatalogOfSize[id] = catalog.items.size
+                } else {
+                    val size = namedByCatalogOfSize[id] ?: continue
+                    if (!item.hasOwnGroup && catalog.items.size < size) {
+                        result[id] = known.copy(group = item.channel.group)
+                        namedByCatalogOfSize[id] = catalog.items.size
+                    }
+                }
+            }
+        }
+        return result.values.toList()
+    }
+
+    /**
+     * [loaded] from a load that is still running or missed pages, completed with the channels
+     * of the [previous] list it did not get to. Groups of catalogs that did load completely
+     * ([finishedGroups]) are taken from [loaded] alone, so channels that left them go.
+     */
+    fun keepMissing(loaded: List<IptvChannel>, previous: List<IptvChannel>, finishedGroups: Set<String>): List<IptvChannel> {
+        if (previous.isEmpty()) return loaded
+        val ids = loaded.mapTo(HashSet(loaded.size * 2)) { it.id }
+        return loaded + previous.filter { it.id !in ids && it.group !in finishedGroups }
+    }
+
+    /**
+     * Reads one catalog page by page until the add-on has no more. [page] answers null when a
+     * request failed; [onItems] receives the items not seen before and returns how many
+     * channels the catalog holds so far. True when every page answered, false when some are
+     * missing, null when the add-on did not answer at all.
+     */
+    suspend fun readCatalog(
+        paginated: Boolean,
+        limit: Int,
+        pagesAtOnce: Int,
+        page: suspend (skip: Int?) -> List<StremioMetaPreview>?,
+        onItems: (List<StremioMetaPreview>) -> Int,
+    ): Boolean? = coroutineScope {
+        val first = page(if (paginated) 0 else null) ?: return@coroutineScope null
+        var count = onItems(first)
+        // A catalog of games and events: leave it to the Sports hub.
+        if (count == 0 || !paginated) return@coroutineScope true
+        val seen = first.mapNotNullTo(HashSet()) { it.id }
+        val pageSize = first.size
+        var nextPage = 1
+        var complete = true
+        while (count < limit) {
+            val pages = (nextPage until nextPage + pagesAtOnce).map { index -> async { page(index * pageSize) } }.awaitAll()
+            nextPage += pagesAtOnce
+            if (pages.all { it == null }) return@coroutineScope false
+            for (metas in pages) {
+                // One lost page does not end the list; the channels after it still show.
+                if (metas == null) { complete = false; continue }
+                val fresh = metas.filter { it.id != null && seen.add(it.id) }
+                // Past the end, or an add-on that ignores paging and repeats itself. A page
+                // that is merely short is not the end: add-ons drop items from a page.
+                if (fresh.isEmpty()) return@coroutineScope complete
+                count = onItems(fresh)
+            }
+        }
+        complete
+    }
 
     fun qualityLabel(name: String): String? {
         val upper = name.uppercase(Locale.ROOT)

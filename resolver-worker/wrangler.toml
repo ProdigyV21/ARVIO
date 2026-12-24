@@ -16,8 +16,9 @@ ADDON_TIMEOUT_MS = "15000"
 ADDON_EXTENDED_TIMEOUT_MS = "35000"
 # Premium-only relay: /media serves only valid ARVIO Premium stream tickets.
 STREAM_TICKET_MODE = "required"
-# AI subtitles for Premium: subtitle lines per account per month (about 20
-# films). Needs the GEMINI_API_KEY secret; without it the feature stays off.
+# AI subtitles for Premium: subtitle lines per account per month (about 30
+# hours of films and series; the app shows it in hours). Needs the
+# GEMINI_API_KEY secret; without it the feature stays off.
 AI_SUBTITLE_MONTHLY_LINES = "25000"
 # Premium assistant (own catalogs and TV guide): requests per account per month,
 # and what all accounts together may cost per month before it pauses. Needs the

@@ -534,8 +534,8 @@
     <string name="ai_gemini_disclaimer">Faturalandırması etkin bir Google hesabı gerekir. Maliyet: film başına yaklaşık 0,05–0,10 $</string>
     <string name="ai_premium_model">ARVIO Premium\'a dahil</string>
     <string name="ai_premium_model_note">API anahtarı gerekmez · ARVIO Premium hesapları için</string>
-    <string name="ai_premium_usage">Bu ay %2$s altyazı satırından %1$s tanesi kullanıldı</string>
-    <string name="ai_premium_disclaimer">Filmler, diziler ve canlı TV aynı aylık kotayı paylaşır. Kendi API anahtarınızı eklerseniz kota bittiğinde o devreye girer.</string>
+    <string name="ai_premium_usage">Bu ay %2$s saatin %1$s saati kullanıldı</string>
+    <string name="ai_premium_disclaimer">Filmler, diziler ve canlı TV bu aylık kotayı paylaşır. Saatler ortalama diyalog miktarına göre hesaplanır; canlı TV bunları yaklaşık %1$d kat hızlı tüketir. Kendi API anahtarınızı eklerseniz kota bittiğinde o devreye girer.</string>
     <string name="player_ai_premium_sign_in">Yapay zekâ altyazıları: ARVIO Premium\'u kullanmak için ARVIO hesabınıza giriş yapın</string>
     <string name="player_ai_premium_required">Yapay zekâ altyazıları: hesabınızda ARVIO Premium yok</string>
     <string name="player_ai_premium_limit">Yapay zekâ altyazıları: bu ayki ARVIO Premium kotası doldu</string>
