@@ -5,6 +5,7 @@ import com.arflix.tv.data.api.AniSkipApi
 import com.arflix.tv.data.api.ArmApi
 import com.arflix.tv.data.api.IntroDbApi
 import com.arflix.tv.data.api.IntroHaterApi
+import com.arflix.tv.data.api.SkipDbApi
 import com.arflix.tv.data.api.StreamApi
 import com.arflix.tv.data.api.SupabaseApi
 import com.arflix.tv.data.api.TmdbApi
@@ -215,7 +216,7 @@ object AppModule {
             .create(StreamApi::class.java)
     }
 
-    // Skip intro providers (IntroDB + AniSkip + ARM + IntroHater).
+    // Skip intro providers (IntroDB + AniSkip + ARM + IntroHater, SkipDB for movies).
 
     @Provides
     @Singleton
@@ -284,6 +285,18 @@ object AppModule {
             .addConverterFactory(GsonConverterFactory.create())
             .build()
             .create(IntroHaterApi::class.java)
+    }
+
+    @Provides
+    @Singleton
+    @JvmStatic
+    fun provideSkipDbApi(okHttpClient: OkHttpClient): SkipDbApi {
+        return Retrofit.Builder()
+            .baseUrl("https://api.skipdb.tv/api/")
+            .client(okHttpClient)
+            .addConverterFactory(GsonConverterFactory.create())
+            .build()
+            .create(SkipDbApi::class.java)
     }
 
     @Provides

@@ -353,6 +353,34 @@ test('IntroHater times that are guesses or implausible are left out', () => {
   assert.deepEqual(plain(skip.parseIntroHater({ error: 'x' })), []);
 });
 
+test('SkipDB movie times: only for this cut of the movie, stopping at a scene inside the credits', async () => {
+  const body = (segments) => ({ imdb_id: 'tt1', segments: { intro: null, recap: null, outro: null, preview: null, ...segments } });
+  const parse = (segments, seconds = 8700) => plain(skip.parseSkipDb(body(segments), seconds)).map((s) => [s.type, s.startMs, s.endMs]);
+  const outro = { start_ms: 8129000, end_ms: 8700000, match: 'exact' };
+  assert.deepEqual(parse({ outro }), [['outro', 8129000, 8700000]]);
+  assert.deepEqual(parse({ outro, preview: { start_ms: 8662000, end_ms: 8701000, match: 'exact' } }), [['outro', 8129000, 8662000]]);
+  assert.deepEqual(parse({ outro, preview: { start_ms: 8000000, end_ms: 8100000, match: 'exact' } }), [['outro', 8129000, 8700000]], 'a scene before the credits');
+  assert.deepEqual(parse({ outro: { ...outro, match: 'out-of-range' } }), [], 'another cut');
+  assert.deepEqual(parse({ outro: { ...outro, match: 'agnostic' } }), []);
+  assert.deepEqual(parse({ outro: { ...outro, end_ms: null } }), [['outro', 8129000, 8700000]], 'no end: runs to the end');
+  assert.deepEqual(parse({ outro: { start_ms: 0, end_ms: 0, match: 'exact' } }), [], 'confirmed: none');
+  assert.deepEqual(parse({ intro: { start_ms: -11000, end_ms: 67000, match: 'shifted' } }), [['intro', 0, 67000]]);
+  assert.deepEqual(parse({ outro: { start_ms: 60000, end_ms: 200000, match: 'exact' } }), [], 'credits in the first half');
+  assert.deepEqual(plain(skip.parseSkipDb({ error: 'x' }, 8700)), []);
+
+  const requested = [];
+  let fail = true;
+  const fetchJson = async (url) => { requested.push(url); if (fail) throw new Error('503'); return body({ outro }); };
+  const run = (durationSeconds, imdbId = 'tt22084616') => skip.fetchMovieSkipSegments({ imdbId, durationSeconds }, { fetchJson });
+  assert.deepEqual(plain(await run(8700.2)), []);
+  fail = false;
+  assert.equal((await run(8700.2)).length, 1, 'a failure is asked again');
+  await run(8700.2);
+  assert.deepEqual(requested, Array(2).fill('https://api.skipdb.tv/api/segments?imdb_id=tt22084616&duration=8700'));
+  await run(600); await run(Infinity); await run(8700, null);
+  assert.equal(requested.length, 2, 'no lookup for clips, live streams or unknown movies');
+});
+
 test('skip button timing follows Android (1.2 s early, hidden 0.5 s before the end); Up next appears at the credits', () => {
   const segments = [{ startMs: 60000, endMs: 120000, type: 'intro', provider: 'introdb' }, { startMs: 2500000, endMs: 2560000, type: 'outro', provider: 'introdb' }];
   assert.equal(skip.activeSkipSegment(segments, 58700), null);

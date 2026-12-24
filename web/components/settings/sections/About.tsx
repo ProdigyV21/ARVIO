@@ -16,6 +16,7 @@ export function AboutSection() {
         </Row>
         <Row label="TheSportsDB" hint={<>{translateUi("Sports data and artwork provided by ")}<a className="st-link" href="https://www.thesportsdb.com" target="_blank" rel="noopener noreferrer">{translateUi("TheSportsDB")}</a>.</>} />
         <Row label="IntroHater" hint="Contains skip times from IntroHater (introhater.com), available under the ODbL." />
+        <Row label="SkipDB" hint="Contains movie skip times from SkipDB (skipdb.tv), available under the Open Database License (opendatacommons.org/licenses/odbl/1-0)." />
       </Group>
       <Group>
         <div className="st-group-foot" style={{ borderTop: 0 }}>

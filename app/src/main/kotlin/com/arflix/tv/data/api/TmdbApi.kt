@@ -111,6 +111,12 @@ interface TmdbApi {
         @Query("api_key") apiKey: String
     ): TmdbReleaseDatesResponse
 
+    @GET("movie/{movie_id}/keywords")
+    suspend fun getMovieKeywords(
+        @Path("movie_id") movieId: Int,
+        @Query("api_key") apiKey: String
+    ): TmdbKeywordsResponse
+
     @GET("tv/{tv_id}/content_ratings")
     suspend fun getTvContentRatings(
         @Path("tv_id") tvId: Int,
@@ -423,6 +429,14 @@ data class TmdbEpisode(
     @SerializedName("vote_average") val voteAverage: Float = 0f,
     val runtime: Int? = null,
     @SerializedName("air_date") val airDate: String? = null
+)
+
+data class TmdbKeywordsResponse(
+    @SerializedName("keywords") val keywords: List<TmdbKeyword>? = null
+)
+
+data class TmdbKeyword(
+    @SerializedName("name") val name: String? = null
 )
 
 /**
