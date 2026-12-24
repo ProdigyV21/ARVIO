@@ -1579,5 +1579,16 @@
   "One payment, for as long as ARVIO Web exists. First 200 members only.": "Yksi maksu, niin kauan kuin ARVIO Web on olemassa. Vain 200 ensimmäiselle jäsenelle.",
   "Get lifetime Premium": "Hanki elinikäinen Premium",
   "Lifetime Premium active": "Elinikäinen Premium on aktiivinen",
-  "After buying lifetime, cancel your monthly membership on Ko-fi. It does not stop by itself.": "Kun olet ostanut elinikäisen Premiumin, peruuta kuukausijäsenyytesi Ko-fissa. Se ei lopu itsestään."
+  "After buying lifetime, cancel your monthly membership on Ko-fi. It does not stop by itself.": "Kun olet ostanut elinikäisen Premiumin, peruuta kuukausijäsenyytesi Ko-fissa. Se ei lopu itsestään.",
+  "Assistant": "Avustaja",
+  "Say what you want to see. The assistant makes the catalog or arranges Live TV for you.": "Kerro, mitä haluat nähdä. Avustaja tekee luettelon tai järjestää live-TV:n puolestasi.",
+  "What would you like?": "Mitä haluaisit?",
+  "Romance series from 2010 to 2014, highest rated first": "Romanttiset sarjat vuosilta 2010–2014, parhaiksi arvioidut ensin",
+  "Only show the sports and news categories": "Näytä vain urheilu- ja uutisluokat",
+  "Undo": "Kumoa",
+  "Show only: %1$s": "Näytä vain: %1$s",
+  "Not found: %1$s": "Ei löytynyt: %1$s",
+  "%1$d of %2$d requests used this month": "%1$d/%2$d pyyntöä käytetty tässä kuussa",
+  "Using your own AI key": "Käytössä oma tekoälyavaimesi",
+  "Included with ARVIO Premium, see arvio.tv. Without Premium you can use your own AI key: add it in Settings, %1$s.": "Sisältyy ARVIO Premiumiin, katso arvio.tv. Ilman Premiumia voit käyttää omaa tekoälyavaintasi: lisää se kohdassa Asetukset, %1$s."
 }

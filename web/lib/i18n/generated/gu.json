@@ -1630,5 +1630,16 @@
   "Get lifetime Premium": "આજીવન Premium મેળવો",
   "Lifetime Premium active": "આજીવન Premium સક્રિય છે",
   "After buying lifetime, cancel your monthly membership on Ko-fi. It does not stop by itself.": "આજીવન Premium ખરીદ્યા પછી Ko-fi પર તમારું માસિક સભ્યપદ રદ કરો. તે આપમેળે બંધ થતું નથી.",
-  "12-month pass": "12 મહિનાનો પાસ"
+  "12-month pass": "12 મહિનાનો પાસ",
+  "Assistant": "સહાયક",
+  "Say what you want to see. The assistant makes the catalog or arranges Live TV for you.": "તમે શું જોવા માંગો છો તે કહો. સહાયક તમારા માટે કેટલોગ બનાવે છે અથવા લાઇવ ટીવી ગોઠવે છે.",
+  "What would you like?": "તમને શું ગમશે?",
+  "Romance series from 2010 to 2014, highest rated first": "2010 થી 2014 ની રોમાન્સ સિરીઝ, સૌથી ઊંચું રેટિંગ પહેલા",
+  "Only show the sports and news categories": "ફક્ત રમતગમત અને સમાચાર શ્રેણીઓ બતાવો",
+  "Undo": "પૂર્વવત્ કરો",
+  "Show only: %1$s": "ફક્ત બતાવો: %1$s",
+  "Not found: %1$s": "મળ્યું નહીં: %1$s",
+  "%1$d of %2$d requests used this month": "આ મહિને %2$d માંથી %1$d વિનંતીઓ વપરાઈ",
+  "Using your own AI key": "તમારી પોતાની AI કી વપરાય છે",
+  "Included with ARVIO Premium, see arvio.tv. Without Premium you can use your own AI key: add it in Settings, %1$s.": "ARVIO Premium માં સામેલ, arvio.tv જુઓ. Premium વિના તમે તમારી પોતાની AI કી વાપરી શકો છો: સેટિંગ્સ, %1$s માં ઉમેરો."
 }

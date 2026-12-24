@@ -1605,5 +1605,16 @@
   "Get lifetime Premium": "Consegue Premium de por vida",
   "Lifetime Premium active": "Premium de por vida activo",
   "After buying lifetime, cancel your monthly membership on Ko-fi. It does not stop by itself.": "Despois de mercar Premium de por vida, cancela a túa subscrición mensual en Ko-fi. Non se detén soa.",
-  "12-month pass": "Pase de 12 meses"
+  "12-month pass": "Pase de 12 meses",
+  "Assistant": "Asistente",
+  "Say what you want to see. The assistant makes the catalog or arranges Live TV for you.": "Di o que queres ver. O asistente fai o catálogo ou organiza a TV en directo por ti.",
+  "What would you like?": "Que che gustaría?",
+  "Romance series from 2010 to 2014, highest rated first": "Series románticas de 2010 a 2014, as mellor valoradas primeiro",
+  "Only show the sports and news categories": "Mostrar só as categorías de deportes e noticias",
+  "Undo": "Desfacer",
+  "Show only: %1$s": "Mostrar só: %1$s",
+  "Not found: %1$s": "Non atopado: %1$s",
+  "%1$d of %2$d requests used this month": "%1$d de %2$d peticións usadas este mes",
+  "Using your own AI key": "Usando a túa propia clave de IA",
+  "Included with ARVIO Premium, see arvio.tv. Without Premium you can use your own AI key: add it in Settings, %1$s.": "Incluído en ARVIO Premium, consulta arvio.tv. Sen Premium podes usar a túa propia clave de IA: engádea en Axustes, %1$s."
 }

@@ -1,4 +1,4 @@
-import type { CatalogConfig } from "./types";
+import type { AppSettings, CatalogConfig } from "./types";
 import { isYouTubeCatalogRef } from "./youtubeCollection";
 import bundledDefaults from "./defaultCatalogs.json";
 
@@ -210,4 +210,23 @@ export function updateHiddenCatalogIds(catalogs: CatalogConfig[], hiddenIds: str
     ...hiddenIds.filter(id => !present.has(id)),
     ...catalogs.filter(catalog => !catalog.enabled).map(catalog => catalog.id)
   ])];
+}
+
+/** The settings to save for a new list of Home rows, with what is hidden kept in step. */
+export function catalogsPatch(
+  settings: Pick<AppSettings, "hiddenCatalogIds" | "hiddenAddonCatalogIds" | "hiddenHomeServerCatalogIds">,
+  next: CatalogConfig[],
+  hiddenIds = settings.hiddenCatalogIds
+): Pick<AppSettings, "catalogs" | "hiddenCatalogIds" | "hiddenAddonCatalogIds" | "hiddenHomeServerCatalogIds"> {
+  const homeServer = next.filter((catalog) => catalog.sourceType === "home-server");
+  const standard = next.filter((catalog) => catalog.sourceType !== "home-server");
+  const clearedDefaultsMarker = next.some((catalog) => isDefaultCollection(catalog) && catalog.enabled)
+    ? hiddenIds.filter((id) => id !== DEFAULT_COLLECTIONS_DISABLED)
+    : hiddenIds;
+  return {
+    catalogs: next,
+    hiddenCatalogIds: updateHiddenCatalogIds(standard, clearedDefaultsMarker),
+    hiddenAddonCatalogIds: updateHiddenCatalogIds(standard.filter((catalog) => catalog.sourceType === "addon"), settings.hiddenAddonCatalogIds),
+    hiddenHomeServerCatalogIds: updateHiddenCatalogIds(homeServer, settings.hiddenHomeServerCatalogIds)
+  };
 }

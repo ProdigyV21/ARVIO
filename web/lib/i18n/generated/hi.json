@@ -1577,5 +1577,16 @@
   "One payment, for as long as ARVIO Web exists. First 200 members only.": "एक ही भुगतान, जब तक ARVIO Web मौजूद है। केवल पहले 200 सदस्यों के लिए।",
   "Get lifetime Premium": "आजीवन Premium लें",
   "Lifetime Premium active": "आजीवन Premium सक्रिय है",
-  "After buying lifetime, cancel your monthly membership on Ko-fi. It does not stop by itself.": "आजीवन Premium खरीदने के बाद Ko-fi पर अपनी मासिक सदस्यता रद्द करें। यह अपने आप बंद नहीं होती।"
+  "After buying lifetime, cancel your monthly membership on Ko-fi. It does not stop by itself.": "आजीवन Premium खरीदने के बाद Ko-fi पर अपनी मासिक सदस्यता रद्द करें। यह अपने आप बंद नहीं होती।",
+  "Assistant": "सहायक",
+  "Say what you want to see. The assistant makes the catalog or arranges Live TV for you.": "बताएँ कि आप क्या देखना चाहते हैं। सहायक आपके लिए कैटलॉग बनाता है या लाइव टीवी व्यवस्थित करता है।",
+  "What would you like?": "आप क्या चाहेंगे?",
+  "Romance series from 2010 to 2014, highest rated first": "2010 से 2014 की रोमांस सीरीज़, सबसे ऊँची रेटिंग पहले",
+  "Only show the sports and news categories": "सिर्फ़ खेल और समाचार श्रेणियाँ दिखाएँ",
+  "Undo": "पूर्ववत करें",
+  "Show only: %1$s": "सिर्फ़ दिखाएँ: %1$s",
+  "Not found: %1$s": "नहीं मिला: %1$s",
+  "%1$d of %2$d requests used this month": "इस महीने %2$d में से %1$d अनुरोध इस्तेमाल हुए",
+  "Using your own AI key": "आपकी अपनी AI कुंजी इस्तेमाल हो रही है",
+  "Included with ARVIO Premium, see arvio.tv. Without Premium you can use your own AI key: add it in Settings, %1$s.": "ARVIO Premium में शामिल, arvio.tv देखें। Premium के बिना आप अपनी AI कुंजी इस्तेमाल कर सकते हैं: इसे सेटिंग्स, %1$s में जोड़ें।"
 }

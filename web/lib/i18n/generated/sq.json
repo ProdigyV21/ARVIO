@@ -1606,5 +1606,16 @@
   "Get lifetime Premium": "Merr Premium përjetë",
   "Lifetime Premium active": "Premium përjetë është aktiv",
   "After buying lifetime, cancel your monthly membership on Ko-fi. It does not stop by itself.": "Pasi të blesh Premium përjetë, anulo anëtarësimin mujor në Ko-fi. Ai nuk ndalet vetë.",
-  "12-month pass": "Leje 12-mujore"
+  "12-month pass": "Leje 12-mujore",
+  "Assistant": "Asistenti",
+  "Say what you want to see. The assistant makes the catalog or arranges Live TV for you.": "Thuaj çfarë dëshiron të shohësh. Asistenti bën katalogun ose rregullon TV-në direkt për ty.",
+  "What would you like?": "Çfarë do të doje?",
+  "Romance series from 2010 to 2014, highest rated first": "Seriale romantike nga 2010 deri në 2014, më të vlerësuarat të parat",
+  "Only show the sports and news categories": "Shfaq vetëm kategoritë sport dhe lajme",
+  "Undo": "Zhbëj",
+  "Show only: %1$s": "Shfaq vetëm: %1$s",
+  "Not found: %1$s": "Nuk u gjet: %1$s",
+  "%1$d of %2$d requests used this month": "%1$d nga %2$d kërkesa të përdorura këtë muaj",
+  "Using your own AI key": "Përdoret çelësi yt i AI",
+  "Included with ARVIO Premium, see arvio.tv. Without Premium you can use your own AI key: add it in Settings, %1$s.": "Përfshirë në ARVIO Premium, shiko arvio.tv. Pa Premium mund të përdorësh çelësin tënd të AI: shtoje te Cilësimet, %1$s."
 }

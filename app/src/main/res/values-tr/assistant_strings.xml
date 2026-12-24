@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="assistant_title">Asistan</string>
+    <string name="assistant_desc">Ne görmek istediğini söyle. Asistan kataloğu oluşturur veya canlı TV\'yi senin için düzenler.</string>
+    <string name="assistant_open_desc">Katalog oluştur; kategorileri, kanalları ve rehberi kendi sözlerinle düzenle.</string>
+    <string name="assistant_usage">Bu ay kullanılan istek: %1$d / %2$d</string>
+    <string name="assistant_hint">Ne istersin?</string>
+    <string name="assistant_ask">Sor</string>
+    <string name="assistant_speak">Konuş</string>
+    <string name="assistant_examples">Örneğin</string>
+    <string name="assistant_example_1">2010–2014 arası romantik diziler, en yüksek puanlılar önce</string>
+    <string name="assistant_example_2">İki saatten kısa en iyi 20 gerilim filmi</string>
+    <string name="assistant_example_3">Yalnızca spor ve haber kategorilerini göster</string>
+    <string name="assistant_example_4">Listemin rehberini bir saat ileri al</string>
+    <string name="assistant_working">Üzerinde çalışılıyor…</string>
+    <string name="assistant_apply">Uygula</string>
+    <string name="assistant_undo">Geri al</string>
+    <string name="assistant_undone">Her şey eski hâline döndü</string>
+    <string name="assistant_count">Yapım: %1$d</string>
+    <string name="assistant_live">Kendiliğinden güncellenir</string>
+    <string name="assistant_not_found">Bulunamadı: %1$s</string>
+    <string name="assistant_more">%1$s +%2$d</string>
+    <string name="assistant_usage_own_key">Kendi yapay zeka anahtarını kullanıyorsun</string>
+    <string name="assistant_error_own_key">Kendi yapay zeka anahtarın yanıt vermedi. Ayarlar, %1$s bölümünden kontrol et.</string>
+    <string name="assistant_error_premium">ARVIO Premium\'a dahildir, arvio.tv adresine bak. Premium olmadan kendi yapay zeka anahtarını kullanabilirsin: Ayarlar, %1$s bölümünden ekle.</string>
+    <string name="assistant_error_limit">Bu ayın tüm isteklerini kullandın. Gelecek ay yenilenir veya Ayarlar, %1$s bölümünden kendi yapay zeka anahtarını ekle.</string>
+    <string name="assistant_error_unavailable">Asistan şu anda kullanılamıyor. Daha sonra tekrar dene.</string>
+    <string name="assistant_error_offline">İnternet bağlantısı yok.</string>
+    <string name="assistant_error_failed">Bu olmadı. Tekrar dene.</string>
+    <string name="assistant_change_group_hide">Gizle: %1$s</string>
+    <string name="assistant_change_group_show">Göster: %1$s</string>
+    <string name="assistant_change_group_show_only">Yalnızca göster: %1$s</string>
+    <string name="assistant_change_rename">%1$s adını %2$s yap</string>
+    <string name="assistant_change_remove">Kaldır: %1$s</string>
+    <string name="assistant_change_move">%1$s, %2$d. sıraya taşınsın</string>
+    <string name="assistant_change_first">En başa al: %1$s</string>
+    <string name="assistant_change_favorite">Favorilere ekle: %1$s</string>
+    <string name="assistant_change_unfavorite">Favorilerden çıkar: %1$s</string>
+    <string name="assistant_change_guide_use">%1$s: %2$s rehberini kullan</string>
+    <string name="assistant_change_guide_none">Rehber olmasın: %1$s</string>
+    <string name="assistant_change_guide_reset">Özgün rehber: %1$s</string>
+    <string name="assistant_change_guide_offset">%1$s rehberini kaydır: %2$s</string>
+</resources>

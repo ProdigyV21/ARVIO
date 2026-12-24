@@ -3,17 +3,19 @@
 //   2. otherwise AniSkip (https://api.aniskip.com/v2/skip-times/{malId}/{episode})
 //      after resolving IMDb → MyAnimeList through ARM (arm.haglund.dev);
 //   3. otherwise IntroHater (https://introhater.com/api/v1/segments/{imdbId}:{season}:{episode}).
+// Movies use SkipDB (https://api.skipdb.tv/api/segments?imdb_id&duration) with the length of the
+// playing file, because times differ per cut.
 // IntroDB only allows its own origin (CORS), so it goes through the app's
-// /api/proxy route; AniSkip, ARM and IntroHater answer browsers directly.
+// /api/proxy route; AniSkip, ARM, IntroHater and SkipDB answer browsers directly.
 // The button shows 1.2 s before a segment and hides 0.5 s before its end
 // (PlayerViewModel.updateActiveSkipInterval).
 
 export type SkipSegment = {
   startMs: number;
   endMs: number;
-  /** "intro" | "recap" | "outro" (IntroDB, IntroHater) or "op" | "ed" | "recap" | "mixed-op" | "mixed-ed" (AniSkip). */
+  /** "intro" | "recap" | "outro" (IntroDB, IntroHater, SkipDB) or "op" | "ed" | "recap" | "mixed-op" | "mixed-ed" (AniSkip). */
   type: string;
-  provider: "introdb" | "aniskip" | "introhater";
+  provider: "introdb" | "aniskip" | "introhater" | "skipdb";
 };
 
 const SHOW_EARLY_MS = 1_200;
@@ -65,6 +67,31 @@ export function parseIntroHater(body: unknown): SkipSegment[] {
   }).sort((a, b) => a.startMs - b.startMs);
 }
 
+type SkipDbSegment = { start_ms?: number | null; end_ms?: number | null; match?: string } | null | undefined;
+const SKIPDB_MIN_MOVIE_SECONDS = 20 * 60;
+const SKIPDB_MAX_MS = { intro: 300_000, recap: 300_000, outro: 900_000 };
+
+/**
+ * Same rules as skipDbIntervals in the Android app: only times that belong to a file of this
+ * length ("exact" or "shifted"), and credits stop where a scene inside them ("preview") starts.
+ */
+export function parseSkipDb(body: unknown, durationSeconds: number): SkipSegment[] {
+  const data = ((body ?? {}) as { segments?: Record<string, SkipDbSegment> | null }).segments ?? {};
+  const durationMs = Math.round(durationSeconds * 1000);
+  const fits = (segment: SkipDbSegment) => segment?.match === "exact" || segment?.match === "shifted";
+  const scene = data.preview;
+  const sceneStart = fits(scene) && typeof scene?.start_ms === "number" && scene.start_ms > (data.outro?.start_ms ?? 0) ? scene.start_ms : durationMs;
+  return (["intro", "recap", "outro"] as const).flatMap((type) => {
+    const segment = data[type];
+    if (!segment || !fits(segment) || typeof segment.start_ms !== "number") return [];
+    const startMs = Math.max(0, segment.start_ms);
+    const endMs = Math.min(segment.end_ms ?? (type === "outro" ? durationMs : 0), durationMs, type === "outro" ? sceneStart : durationMs);
+    const length = endMs - startMs;
+    if (length < 5_000 || length > SKIPDB_MAX_MS[type] || (type === "outro" && startMs < durationMs / 2)) return [];
+    return [{ startMs, endMs, type, provider: "skipdb" as const }];
+  }).sort((a, b) => a.startMs - b.startMs);
+}
+
 export type SkipFetchJson = (url: string, signal?: AbortSignal) => Promise<unknown>;
 
 const cache = new Map<string, SkipSegment[]>();
@@ -102,6 +129,23 @@ export async function fetchSkipSegments(
     .then(parseIntroHater).catch(() => null);
   if (introHater && !options.signal?.aborted) cache.set(key, introHater);
   return introHater ?? [];
+}
+
+/** Skip times for a movie file of this length. A failed answer is not remembered. */
+export async function fetchMovieSkipSegments(
+  target: { imdbId: string | null | undefined; durationSeconds: number },
+  options: { fetchJson: SkipFetchJson; signal?: AbortSignal }
+): Promise<SkipSegment[]> {
+  const { imdbId, durationSeconds } = target;
+  if (!imdbId || !/^tt\d+$/.test(imdbId) || !Number.isFinite(durationSeconds) || durationSeconds < SKIPDB_MIN_MOVIE_SECONDS) return [];
+  const seconds = Math.round(durationSeconds);
+  const key = `${imdbId}:movie:${seconds}`;
+  const hit = cache.get(key);
+  if (hit) return hit;
+  const segments = await options.fetchJson(`https://api.skipdb.tv/api/segments?imdb_id=${imdbId}&duration=${seconds}`, options.signal)
+    .then((body) => parseSkipDb(body, durationSeconds)).catch(() => null);
+  if (segments && !options.signal?.aborted) cache.set(key, segments);
+  return segments ?? [];
 }
 
 /** The segment whose skip button should show at this position, if any. */

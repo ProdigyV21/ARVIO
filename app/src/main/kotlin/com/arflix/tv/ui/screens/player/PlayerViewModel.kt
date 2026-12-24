@@ -953,10 +953,13 @@ class PlayerViewModel @Inject constructor(
     private var lastActiveSkipType: String? = null
     private var skipIntervalsJob: kotlinx.coroutines.Job? = null
     private var activeSkipRequestKey: String? = null
+    private var movieSkipDurationMs = 0L
 
     private val SKIP_INTERVAL_SHOW_EARLY_MS = 1_200L
     private val SKIP_INTERVAL_END_GUARD_MS = 500L
     private val SKIP_INTERVAL_MIN_VISIBLE_MS = 250L
+    private val MOVIE_SKIP_DURATION_SETTLE_MS = 2_000L
+    private val MOVIE_SKIP_SAME_DURATION_MS = 2_000L
 
     private val SCROBBLE_UPDATE_INTERVAL_MS = 20_000L
     private val FIRST_SCROBBLE_HEARTBEAT_DELAY_MS = 5_000L
@@ -2519,11 +2522,40 @@ class PlayerViewModel @Inject constructor(
         skipIntervalsJob = viewModelScope.launch {
             val intervals = skipIntroRepository.getSkipIntervals(imdbId, season, episode)
             if (activeSkipRequestKey != requestKey) return@launch
-            skipIntervals = intervals
-            // Force a recompute on the next position tick.
-            lastActiveSkipType = null
-            _uiState.value = _uiState.value.copy(activeSkipInterval = null, skipIntervals = intervals, skipIntervalDismissed = false)
+            applySkipIntervals(intervals)
         }
+    }
+
+    /** Movies need the length of the playing file, so they are looked up once playback knows it. */
+    private fun fetchMovieSkipIntervals(durationMs: Long) {
+        if (currentMediaType != MediaType.MOVIE || currentIsLiveStreamPlayback || isYouTubeVideo()) return
+        val mediaId = currentMediaId
+        if (activeSkipRequestKey?.startsWith("movie:") == true &&
+            kotlin.math.abs(durationMs - movieSkipDurationMs) <= MOVIE_SKIP_SAME_DURATION_MS
+        ) return
+        val requestKey = "movie:$mediaId:$durationMs"
+        activeSkipRequestKey = requestKey
+        movieSkipDurationMs = durationMs
+        skipIntervalsJob?.cancel()
+        // Another source of the same movie can be another cut: its times no longer apply.
+        applySkipIntervals(emptyList())
+        skipIntervalsJob = viewModelScope.launch {
+            // Some files only settle on their real length after a moment.
+            delay(MOVIE_SKIP_DURATION_SETTLE_MS)
+            val imdbId = currentImdbId
+                ?: mediaRepository.getCachedImdbId(MediaType.MOVIE, mediaId)
+                ?: resolveExternalIds(MediaType.MOVIE, mediaId).imdbId
+            val intervals = skipIntroRepository.getMovieSkipIntervals(imdbId, mediaId, durationMs)
+            if (activeSkipRequestKey == requestKey) applySkipIntervals(intervals)
+        }
+    }
+
+    private fun applySkipIntervals(intervals: List<SkipInterval>) {
+        if (intervals.isEmpty() && skipIntervals.isEmpty()) return
+        skipIntervals = intervals
+        // Force a recompute on the next position tick.
+        lastActiveSkipType = null
+        _uiState.value = _uiState.value.copy(activeSkipInterval = null, skipIntervals = intervals, skipIntervalDismissed = false)
     }
 
     /**
@@ -2537,8 +2569,10 @@ class PlayerViewModel @Inject constructor(
         playerTextTracksResolved = false
     }
 
-    fun onPlaybackPosition(positionMs: Long) {
+    /** [durationMs] is the length of the file that is playing, 0 while unknown or for a live stream. */
+    fun onPlaybackPosition(positionMs: Long, durationMs: Long = 0L) {
         lastKnownPositionMs = positionMs
+        if (durationMs > 0L) fetchMovieSkipIntervals(durationMs)
         updateActiveSkipInterval(positionMs)
     }
 

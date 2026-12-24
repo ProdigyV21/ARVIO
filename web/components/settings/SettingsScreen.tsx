@@ -23,13 +23,14 @@ import {
   Search,
   Send,
   Server,
+  Sparkles,
   Tv,
   User,
   X,
 } from "lucide-react";
 import { Component, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "@/lib/i18n";
-import { config } from "@/lib/config";
+import { config, hasResolverConfig } from "@/lib/config";
 import { stalkerPortalsOf } from "@/lib/stalkerPortals";
 import { trackLanguageName } from "@/lib/languages";
 import { useEntitlement } from "@/lib/entitlementContext";
@@ -42,6 +43,7 @@ import { AddonsSection, CatalogsSection, HomeServerSection, LiveTvSection, Metad
 import { TelegramSection } from "./sections/Telegram";
 import { AndroidTvSection, AppearanceSection, BrowserSection } from "./sections/Devices";
 import { AboutSection } from "./sections/About";
+import { AssistantSection } from "./sections/Assistant";
 import { ScopeBadge } from "./ui";
 
 const SECTIONS = [
@@ -55,6 +57,7 @@ const SECTIONS = [
   { id: "ai", group: "Watching", label: "AI subtitles", icon: Bot },
   { id: "addons", group: "Sources", label: "Addons", icon: Puzzle },
   { id: "catalogs", group: "Sources", label: "Home rows", icon: ListVideo },
+  { id: "assistant", group: "Sources", label: "Assistant", icon: Sparkles },
   { id: "tv", group: "Sources", label: "Live TV", icon: Tv },
   { id: "homeserver", group: "Sources", label: "Home server", icon: Server },
   { id: "telegram", group: "Sources", label: "Telegram", icon: Send },
@@ -66,7 +69,7 @@ const SECTIONS = [
 ] as const;
 
 const VISIBLE_SECTIONS = SECTIONS.filter(section =>
-  (config.telegramEnabled || section.id !== "telegram") && (config.paywallEnabled || section.id !== "premium"));
+  (config.telegramEnabled || section.id !== "telegram") && (hasResolverConfig() || section.id !== "assistant") && (config.paywallEnabled || section.id !== "premium"));
 
 type SectionId = (typeof SECTIONS)[number]["id"];
 const GROUPS = ["Account", "Watching", "Sources", "Devices"] as const;
@@ -105,7 +108,10 @@ function useSummaries(): Partial<Record<SectionId, string>> {
 
 export function SettingsScreen() {
   const translateUi = useTranslation();
-  const { settingsSyncState, auth, managedStatus } = useAppPick("settingsSyncState", "auth", "managedStatus");
+  const { settingsSyncState, auth, managedStatus, activeProfile } = useAppPick("settingsSyncState", "auth", "managedStatus", "activeProfile");
+  // Rows and channels of a child or a managed account are not theirs to rearrange.
+  const noAssistant = Boolean(activeProfile?.isKidsProfile || managedStatus?.managed);
+  const sections = useMemo(() => VISIBLE_SECTIONS.filter((item) => item.id !== "assistant" || !noAssistant), [noAssistant]);
   const requested = requestedSourceSettings();
   const [section, setSectionState] = useState<SectionId>(() => requested ?? "account");
   // Phones show the list of sections first; a deep link opens its section.
@@ -174,13 +180,13 @@ export function SettingsScreen() {
   const results = useMemo(() => {
     const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
     if (!words.length) return null;
-    return SETTINGS_INDEX.filter((entry) => isSection(entry.section)).filter((entry) => {
+    return SETTINGS_INDEX.filter((entry) => sections.some((item) => item.id === entry.section)).filter((entry) => {
       const text = `${entry.label} ${translateUi(entry.label)} ${entry.keywords ?? ""} ${labelOf(entry.section)} ${translateUi(labelOf(entry.section))}`.toLowerCase();
       return words.every((word) => text.includes(word));
     }).slice(0, 40);
-  }, [query, translateUi]);
+  }, [query, translateUi, sections]);
 
-  const active = VISIBLE_SECTIONS.find((s) => s.id === section) ?? VISIBLE_SECTIONS[0];
+  const active = sections.find((s) => s.id === section) ?? sections[0];
   const sync = !auth ? { tone: "", text: config.selfHosted ? "Saved in this browser" : "Not signed in — changes stay in this browser" }
     : settingsSyncState === "saved" ? { tone: "is-saved", text: "Synced with your ARVIO apps" }
     : settingsSyncState === "pending" ? { tone: "is-pending", text: "Saving…" }
@@ -206,7 +212,7 @@ export function SettingsScreen() {
         </div>
         <nav className="st-nav">
           {GROUPS.map((group) => {
-            const items = VISIBLE_SECTIONS.filter((s) => s.group === group);
+            const items = sections.filter((s) => s.group === group);
             if (!items.length) return null;
             return (
               <div className="st-nav-group" key={group} role="group" aria-label={translateUi(group)}>
@@ -322,6 +328,7 @@ function SectionBody({ section, open }: { section: SectionId; open: (id: string,
     case "ai": return <AiSubtitlesSection openSection={(id) => open(id, id === "language" ? "subtitle-language" : undefined)} />;
     case "addons": return <AddonsSection />;
     case "catalogs": return <CatalogsSection />;
+    case "assistant": return <AssistantSection openSection={open} />;
     case "tv": return <LiveTvSection />;
     case "homeserver": return <HomeServerSection />;
     case "telegram":

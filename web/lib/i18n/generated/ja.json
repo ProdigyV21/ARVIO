@@ -1578,5 +1578,16 @@
   "Get lifetime Premium": "永久Premiumを購入",
   "Lifetime Premium active": "永久Premiumが有効です",
   "After buying lifetime, cancel your monthly membership on Ko-fi. It does not stop by itself.": "永久Premiumの購入後は、Ko-fiで月額メンバーシップを解約してください。自動では停止しません。",
-  "12-month pass": "12か月パス"
+  "12-month pass": "12か月パス",
+  "Assistant": "アシスタント",
+  "Say what you want to see. The assistant makes the catalog or arranges Live TV for you.": "見たいものを伝えてください。アシスタントがカタログを作ったり、ライブTVを整理したりします。",
+  "What would you like?": "何をお望みですか？",
+  "Romance series from 2010 to 2014, highest rated first": "2010年から2014年の恋愛シリーズ、評価の高い順",
+  "Only show the sports and news categories": "スポーツとニュースのカテゴリだけ表示",
+  "Undo": "元に戻す",
+  "Show only: %1$s": "これだけ表示: %1$s",
+  "Not found: %1$s": "見つかりません: %1$s",
+  "%1$d of %2$d requests used this month": "今月のリクエスト: %2$d件中%1$d件使用",
+  "Using your own AI key": "自分のAIキーを使用中",
+  "Included with ARVIO Premium, see arvio.tv. Without Premium you can use your own AI key: add it in Settings, %1$s.": "ARVIO Premiumに含まれています。arvio.tvをご覧ください。Premiumがなくても自分のAIキーを使えます。設定の「%1$s」で追加してください。"
 }

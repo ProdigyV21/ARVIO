@@ -21,6 +21,7 @@ import com.arflix.tv.data.api.TraktPublicListItem
 import com.arflix.tv.data.api.StremioMetaPreview
 import com.arflix.tv.data.model.Addon
 import com.arflix.tv.data.model.AddonCatalog
+import com.arflix.tv.data.model.AssistantCatalogRef
 import com.arflix.tv.data.model.CastMember
 import com.arflix.tv.data.model.CatalogConfig
 import com.arflix.tv.data.model.CatalogKind
@@ -3774,6 +3775,7 @@ class MediaRepository @Inject constructor(
         sourceUrl: String?,
         sourceRef: String?
     ): List<Pair<MediaType, Int>> = coroutineScope {
+        if (AssistantCatalogRef.isAssistantRef(sourceRef)) return@coroutineScope loadAssistantCatalogRefs(sourceRef.orEmpty())
         val parsed = parseTmdbCatalogRef(sourceRef)
             ?: sourceUrl?.let { CatalogUrlParser.parseTmdb(it) }
             ?: return@coroutineScope emptyList()
@@ -3833,15 +3835,52 @@ class MediaRepository @Inject constructor(
                 resolveCollectionSourceRefs(source, offset = 0, limit = limit, mediaType = type)
             }
         }.map { it.await() }
-        // Interleave movies and series so a mixed page doesn't start with 100 movies.
-        val queues = perSource.map { ArrayDeque(it.refs) }
+        interleaveRefs(perSource.map { it.refs }, limit).also { result ->
+            if (perSource.none { it.failed } && requestLanguage == contentLanguage) {
+                tmdbCatalogRefsCache[cacheKey] = CacheEntry(result, System.currentTimeMillis())
+            }
+        }
+    }
+
+    /** Takes from each list in turn, so a mixed movie and series row doesn't start with 100 movies. */
+    private fun interleaveRefs(lists: List<List<Pair<MediaType, Int>>>, limit: Int): List<Pair<MediaType, Int>> {
+        val queues = lists.map { ArrayDeque(it) }
         val refs = LinkedHashSet<Pair<MediaType, Int>>()
         while (queues.any { it.isNotEmpty() } && refs.size < limit) {
             queues.forEach { queue -> if (queue.isNotEmpty() && refs.size < limit) refs.add(queue.removeFirst()) }
         }
-        refs.toList().also { result ->
-            if (perSource.none { it.failed } && requestLanguage == contentLanguage) {
-                tmdbCatalogRefsCache[cacheKey] = CacheEntry(result, System.currentTimeMillis())
+        return refs.toList()
+    }
+
+    /** Titles of a row the Premium assistant made: a fixed list, or a live TMDB one. */
+    private suspend fun loadAssistantCatalogRefs(sourceRef: String): List<Pair<MediaType, Int>> = coroutineScope {
+        val requestLanguage = contentLanguage
+        val cacheKey = "$requestLanguage:$sourceRef"
+        when (val catalog = AssistantCatalogRef.parse(sourceRef)) {
+            null -> emptyList()
+            is AssistantCatalogRef.Titles -> catalog.refs
+            is AssistantCatalogRef.Discover -> getFromCache(tmdbCatalogRefsCache, cacheKey) ?: run {
+                val limit = catalog.limit ?: TMDB_CATALOG_MAX_ITEMS
+                val results = catalog.parts.map { part ->
+                    async {
+                        resolveCollectionSourceRefs(
+                            CollectionSourceConfig(
+                                kind = CollectionSourceKind.TMDB_DISCOVER,
+                                mediaType = part.mediaType,
+                                sortBy = part.sortBy,
+                                discoverParams = part.params,
+                            ),
+                            offset = 0,
+                            limit = limit,
+                            mediaType = null,
+                        )
+                    }
+                }.map { it.await() }
+                interleaveRefs(results.map { it.refs }, limit).also { refs ->
+                    if (results.none { it.failed } && requestLanguage == contentLanguage) {
+                        tmdbCatalogRefsCache[cacheKey] = CacheEntry(refs, System.currentTimeMillis())
+                    }
+                }
             }
         }
     }

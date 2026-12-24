@@ -1577,5 +1577,16 @@
   "Get lifetime Premium": "வாழ்நாள் Premium பெறுங்கள்",
   "Lifetime Premium active": "வாழ்நாள் Premium செயலில் உள்ளது",
   "After buying lifetime, cancel your monthly membership on Ko-fi. It does not stop by itself.": "வாழ்நாள் Premium வாங்கிய பிறகு, Ko-fi இல் உங்கள் மாதாந்திர உறுப்பினர் திட்டத்தை ரத்து செய்யுங்கள். அது தானாக நிற்காது.",
-  "12-month pass": "12 மாத பாஸ்"
+  "12-month pass": "12 மாத பாஸ்",
+  "Assistant": "உதவியாளர்",
+  "Say what you want to see. The assistant makes the catalog or arranges Live TV for you.": "நீங்கள் எதைப் பார்க்க விரும்புகிறீர்கள் என்று சொல்லுங்கள். உதவியாளர் பட்டியலை உருவாக்கும் அல்லது நேரலை டிவியை ஒழுங்குபடுத்தும்.",
+  "What would you like?": "உங்களுக்கு என்ன வேண்டும்?",
+  "Romance series from 2010 to 2014, highest rated first": "2010 முதல் 2014 வரையிலான காதல் தொடர்கள், அதிக மதிப்பீடு முதலில்",
+  "Only show the sports and news categories": "விளையாட்டு மற்றும் செய்தி வகைகளை மட்டும் காட்டு",
+  "Undo": "செயல்தவிர்",
+  "Show only: %1$s": "இவற்றை மட்டும் காட்டு: %1$s",
+  "Not found: %1$s": "கிடைக்கவில்லை: %1$s",
+  "%1$d of %2$d requests used this month": "இந்த மாதம் %2$d இல் %1$d கோரிக்கைகள் பயன்படுத்தப்பட்டன",
+  "Using your own AI key": "உங்கள் சொந்த AI விசை பயன்படுத்தப்படுகிறது",
+  "Included with ARVIO Premium, see arvio.tv. Without Premium you can use your own AI key: add it in Settings, %1$s.": "ARVIO Premium இல் அடங்கும், arvio.tv ஐப் பார்க்கவும். Premium இல்லாமல் உங்கள் சொந்த AI விசையைப் பயன்படுத்தலாம்: அமைப்புகள், %1$s இல் சேர்க்கவும்."
 }

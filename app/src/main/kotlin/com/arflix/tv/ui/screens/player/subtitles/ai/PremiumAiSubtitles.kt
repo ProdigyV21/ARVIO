@@ -145,6 +145,8 @@ class PremiumAiSubtitles internal constructor(
     /** A Live TV line is useless once its moment has passed. */
     private val liveClient = client.newBuilder().callTimeout(15, TimeUnit.SECONDS).build()
 
+    private val slowClient = client.newBuilder().readTimeout(100, TimeUnit.SECONDS).build()
+
     private data class Refusal(val account: String, val error: PremiumAiError, val untilMs: Long)
 
     @Volatile private var refusal: Refusal? = null
@@ -203,24 +205,38 @@ class PremiumAiSubtitles internal constructor(
         }
     }
 
-    private sealed interface Answer {
+    /**
+     * One request to another Premium feature on the same server ([body] null is a GET), with this
+     * account's ticket. Writing a proposal can take the assistant a minute.
+     */
+    internal suspend fun request(path: String, body: JSONObject?): Answer = send(slowClient, path, body)
+
+    /** The same for what the server offers without Premium. */
+    internal suspend fun requestWithoutTicket(path: String, body: JSONObject): Answer = send(slowClient, path, body, withTicket = false)
+
+    internal sealed interface Answer {
         data class Ok(val json: JSONObject) : Answer
         data class Failed(val error: PremiumAiError) : Answer
     }
 
     /** POSTs [body], or GETs when null. A ticket the server refuses is replaced once. */
-    private suspend fun send(client: OkHttpClient, path: String, body: JSONObject?): Answer = withContext(Dispatchers.IO) {
+    private suspend fun send(
+        client: OkHttpClient,
+        path: String,
+        body: JSONObject?,
+        withTicket: Boolean = true,
+    ): Answer = withContext(Dispatchers.IO) {
         if (serverUrl.isBlank()) return@withContext Answer.Failed(PremiumAiError.UNAVAILABLE)
         try {
             var refused: String? = null
             repeat(2) {
-                val ticket = when (val result = ticket(refused)) {
+                val ticket = if (!withTicket) null else when (val result = ticket(refused)) {
                     is Ticket.Valid -> result.value
                     is Ticket.None -> return@withContext Answer.Failed(result.error)
                 }
                 val request = Request.Builder()
                     .url("$serverUrl$path")
-                    .header("Authorization", "Bearer $ticket")
+                    .apply { if (ticket != null) header("Authorization", "Bearer $ticket") }
                     .apply { if (body != null) post(body.toString().toRequestBody(JSON_MEDIA_TYPE)) }
                     .build()
                 client.newCall(request).execute().use { response ->

@@ -7,7 +7,7 @@
 import { ChevronDown, ChevronUp, Download, Eye, EyeOff, Image as PosterIcon, Plus, RectangleHorizontal, RotateCcw, Search, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "@/lib/i18n";
-import { DEFAULT_COLLECTIONS_DISABLED, addMissingDefaultCollections, defaultCatalogs, isDefaultCollection, mergeCatalogs, setDefaultCollectionsEnabled, updateHiddenCatalogIds } from "@/lib/catalogs";
+import { addMissingDefaultCollections, catalogsPatch, defaultCatalogs, isDefaultCollection, mergeCatalogs, setDefaultCollectionsEnabled } from "@/lib/catalogs";
 import { parseCustomCollections, mergeImportedCollections } from "@/lib/customCollections";
 import { loadSimklCustomList, parseSimklListUrl, searchSimklCustomLists, type SimklCustomList } from "@/lib/simklLists";
 import { textRequest, proxiedUrl } from "@/lib/http";
@@ -51,18 +51,7 @@ export function CatalogsSection() {
   }, [settings.catalogs, settings.hiddenHomeServerCatalogIds, settings.homeServers]);
 
   const updateCatalogs = (next: CatalogConfig[], hiddenIds = settings.hiddenCatalogIds, extra: Partial<AppSettings> = {}) => {
-    const homeServer = next.filter((catalog) => catalog.sourceType === "home-server");
-    const standard = next.filter((catalog) => catalog.sourceType !== "home-server");
-    const clearedDefaultsMarker = next.some((catalog) => isDefaultCollection(catalog) && catalog.enabled)
-      ? hiddenIds.filter((id) => id !== DEFAULT_COLLECTIONS_DISABLED)
-      : hiddenIds;
-    updateSettings({
-      catalogs: next,
-      hiddenCatalogIds: updateHiddenCatalogIds(standard, clearedDefaultsMarker),
-      hiddenAddonCatalogIds: updateHiddenCatalogIds(standard.filter((catalog) => catalog.sourceType === "addon"), settings.hiddenAddonCatalogIds),
-      hiddenHomeServerCatalogIds: updateHiddenCatalogIds(homeServer, settings.hiddenHomeServerCatalogIds),
-      ...extra,
-    });
+    updateSettings({ ...catalogsPatch(settings, next, hiddenIds), ...extra });
   };
   const patchCatalog = (id: string, patch: Partial<CatalogConfig>, extra?: Partial<AppSettings>) =>
     updateCatalogs(catalogs.map((c) => c.id === id ? { ...c, ...patch } : c), settings.hiddenCatalogIds, extra);

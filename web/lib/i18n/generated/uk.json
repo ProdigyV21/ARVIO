@@ -1578,5 +1578,16 @@
   "Get lifetime Premium": "Отримати Premium назавжди",
   "Lifetime Premium active": "Premium назавжди активний",
   "After buying lifetime, cancel your monthly membership on Ko-fi. It does not stop by itself.": "Після купівлі Premium назавжди скасуйте щомісячну підписку на Ko-fi. Сама вона не зупиниться.",
-  "12-month pass": "Пропуск на 12 місяців"
+  "12-month pass": "Пропуск на 12 місяців",
+  "Assistant": "Помічник",
+  "Say what you want to see. The assistant makes the catalog or arranges Live TV for you.": "Скажіть, що хочете дивитися. Помічник створить каталог або впорядкує ефірне ТБ за вас.",
+  "What would you like?": "Чого б ви хотіли?",
+  "Romance series from 2010 to 2014, highest rated first": "Романтичні серіали з 2010 по 2014 рік, спершу з найвищою оцінкою",
+  "Only show the sports and news categories": "Показувати лише категорії спорт і новини",
+  "Undo": "Скасувати дію",
+  "Show only: %1$s": "Показувати лише: %1$s",
+  "Not found: %1$s": "Не знайдено: %1$s",
+  "%1$d of %2$d requests used this month": "Цього місяця використано %1$d з %2$d запитів",
+  "Using your own AI key": "Використовується ваш ключ ШІ",
+  "Included with ARVIO Premium, see arvio.tv. Without Premium you can use your own AI key: add it in Settings, %1$s.": "Входить до ARVIO Premium, див. arvio.tv. Без Premium можна використовувати власний ключ ШІ: додайте його в розділі Налаштування, %1$s."
 }

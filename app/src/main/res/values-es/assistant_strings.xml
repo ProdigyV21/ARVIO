@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="assistant_title">Asistente</string>
+    <string name="assistant_desc">Di qué quieres ver. El asistente crea el catálogo u organiza la TV en directo por ti.</string>
+    <string name="assistant_open_desc">Crea catálogos y organiza categorías, canales y la guía con tus propias palabras.</string>
+    <string name="assistant_usage">%1$d de %2$d peticiones usadas este mes</string>
+    <string name="assistant_hint">¿Qué te gustaría?</string>
+    <string name="assistant_ask">Preguntar</string>
+    <string name="assistant_speak">Hablar</string>
+    <string name="assistant_examples">Por ejemplo</string>
+    <string name="assistant_example_1">Series románticas de 2010 a 2014, las mejor valoradas primero</string>
+    <string name="assistant_example_2">Los 20 mejores thrillers de menos de dos horas</string>
+    <string name="assistant_example_3">Mostrar solo las categorías de deportes y noticias</string>
+    <string name="assistant_example_4">Retrasa una hora la guía de mi lista</string>
+    <string name="assistant_working">Trabajando en ello…</string>
+    <string name="assistant_apply">Aplicar</string>
+    <string name="assistant_undo">Deshacer</string>
+    <string name="assistant_undone">Todo vuelve a estar como antes</string>
+    <string name="assistant_count">Títulos: %1$d</string>
+    <string name="assistant_live">Se actualiza solo</string>
+    <string name="assistant_not_found">No encontrado: %1$s</string>
+    <string name="assistant_more">%1$s +%2$d</string>
+    <string name="assistant_usage_own_key">Usas tu propia clave de IA</string>
+    <string name="assistant_error_own_key">Tu propia clave de IA no respondió. Compruébala en Ajustes, %1$s.</string>
+    <string name="assistant_error_premium">Incluido en ARVIO Premium, consulta arvio.tv. Sin Premium puedes usar tu propia clave de IA: añádela en Ajustes, %1$s.</string>
+    <string name="assistant_error_limit">Has usado todas las peticiones de este mes. El mes que viene tendrás más, o añade tu propia clave de IA en Ajustes, %1$s.</string>
+    <string name="assistant_error_unavailable">El asistente no está disponible ahora. Inténtalo más tarde.</string>
+    <string name="assistant_error_offline">Sin conexión a internet.</string>
+    <string name="assistant_error_failed">No ha funcionado. Inténtalo de nuevo.</string>
+    <string name="assistant_change_group_hide">Ocultar: %1$s</string>
+    <string name="assistant_change_group_show">Mostrar: %1$s</string>
+    <string name="assistant_change_group_show_only">Mostrar solo: %1$s</string>
+    <string name="assistant_change_rename">Cambiar el nombre de %1$s a %2$s</string>
+    <string name="assistant_change_remove">Eliminar: %1$s</string>
+    <string name="assistant_change_move">Mover %1$s al puesto %2$d</string>
+    <string name="assistant_change_first">Poner primero: %1$s</string>
+    <string name="assistant_change_favorite">Añadir a favoritos: %1$s</string>
+    <string name="assistant_change_unfavorite">Quitar de favoritos: %1$s</string>
+    <string name="assistant_change_guide_use">%1$s: usar la guía de %2$s</string>
+    <string name="assistant_change_guide_none">Sin guía para: %1$s</string>
+    <string name="assistant_change_guide_reset">Guía original para: %1$s</string>
+    <string name="assistant_change_guide_offset">Desplazar la guía de %1$s: %2$s</string>
+</resources>
