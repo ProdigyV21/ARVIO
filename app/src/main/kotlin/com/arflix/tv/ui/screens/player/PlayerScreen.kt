@@ -2645,7 +2645,7 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
             if (isIntro && uiState.autoSkipIntro && currentPosition in skip.startMs..skip.endMs) {
                 playerEngine.seekTo((skip.endMs + 500L).coerceAtLeast(0L))
                 viewModel.dismissSkipInterval()
-            } else if (isOutro && uiState.autoSkipOutro && currentPosition in skip.startMs..skip.endMs) {
+            } else if (isOutro && skip.autoSkip && uiState.autoSkipOutro && currentPosition in skip.startMs..skip.endMs) {
                 playerEngine.seekTo((skip.endMs + 500L).coerceAtLeast(0L))
                 viewModel.dismissSkipInterval()
             }
@@ -3724,7 +3724,9 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                 }
             }
 
-            if (playingCheckedRealSource()) viewModel.onPlaybackPosition(currentPosition)
+            if (playingCheckedRealSource()) {
+                viewModel.onPlaybackPosition(currentPosition, if (currentSourceIsLive) 0L else duration)
+            }
             if (hasPlaybackStarted && playingCheckedRealSource() && confirmedSource != checkedSource) {
                 confirmedSource = checkedSource
                 viewModel.onSelectedSourceConfirmed()
