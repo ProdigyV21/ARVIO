@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
@@ -22,6 +23,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.arflix.tv.ui.theme.ArflixTypography
+import com.arflix.tv.ui.theme.InterHeadingFontFamily
 
 /** Where a TV settings row sits in the card it shares with the rows around it. */
 @Immutable
@@ -42,9 +44,7 @@ internal fun Modifier.settingsRowSurface(isFocused: Boolean, placement: Settings
             .settingsFocusOutline(isFocused)
             .padding(horizontal = 16.dp, vertical = 14.dp)
     }
-    val top = if (placement.first) GroupCorner else 0.dp
-    val bottom = if (placement.last) GroupCorner else 0.dp
-    return background(Color.White.copy(alpha = 0.05f), RoundedCornerShape(top, top, bottom, bottom))
+    return background(Color.White.copy(alpha = 0.05f), placement.shape())
         .then(
             when {
                 isFocused -> Modifier.background(Color.White.copy(alpha = 0.05f), RoundedCornerShape(GroupCorner))
@@ -64,12 +64,26 @@ internal fun Modifier.settingsRowSurface(isFocused: Boolean, placement: Settings
         .padding(horizontal = 15.dp, vertical = 8.dp)
 }
 
+private fun SettingsRowPlacement.shape(): RoundedCornerShape {
+    val top = if (first) GroupCorner else 0.dp
+    val bottom = if (last) GroupCorner else 0.dp
+    return RoundedCornerShape(top, top, bottom, bottom)
+}
+
+/** Dims a row that has no effect right now, while the card it shares with its neighbours stays even. */
+@Composable
+internal fun Modifier.dimmedSettingsRow(dimmed: Boolean): Modifier {
+    if (!dimmed) return this
+    val placement = LocalSettingsRowPlacement.current ?: return alpha(0.4f)
+    return background(Color.White.copy(alpha = 0.03f), placement.shape()).alpha(0.4f)
+}
+
 /** Heading above a card of settings rows. */
 @Composable
 internal fun SettingsGroupTitle(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
-        style = ArflixTypography.caption.copy(fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp),
+        style = ArflixTypography.caption.copy(fontFamily = InterHeadingFontFamily, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp),
         color = Color.White.copy(alpha = 0.5f),
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,

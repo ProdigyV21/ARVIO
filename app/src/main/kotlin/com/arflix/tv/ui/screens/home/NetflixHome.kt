@@ -605,7 +605,7 @@ internal fun NetflixTvHomeRowsLayer(
                 Modifier
                     .fillMaxWidth()
                     .height(rowsTop)
-                    .padding(start = contentStartPadding + 4.dp, end = contentStartPadding, bottom = 8.dp)
+                    .padding(start = contentStartPadding, end = contentStartPadding, bottom = 8.dp)
             ) {
                 // Sits on the focused row at a fixed height, so the logo never moves between titles.
                 // Larger system text grows it upwards under the top bar's fade instead of cutting its last line.

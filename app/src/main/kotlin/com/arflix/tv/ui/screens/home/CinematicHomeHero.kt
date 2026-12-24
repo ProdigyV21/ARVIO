@@ -51,6 +51,7 @@ import com.arflix.tv.data.model.MediaItem
 import com.arflix.tv.data.model.MediaType
 import com.arflix.tv.ui.components.ImdbSvgRatingBadge
 import com.arflix.tv.ui.theme.ArflixTypography
+import com.arflix.tv.ui.theme.InterHeadingFontFamily
 import com.arflix.tv.ui.theme.Motion
 import com.arflix.tv.util.isInCinema
 import com.arflix.tv.util.parseRatingValue
@@ -134,6 +135,7 @@ private fun CinematicHeroLogo(item: MediaItem, logoUrl: String?) {
             Text(
                 text = item.title,
                 style = ArflixTypography.heroTitle.copy(
+                    fontFamily = InterHeadingFontFamily,
                     fontSize = 32.sp,
                     fontWeight = FontWeight.Bold,
                     shadow = NetflixTextShadow
@@ -219,7 +221,7 @@ private fun CinematicMetaLine(item: MediaItem, width: Dp) {
         if (statusRes != null) {
             Text(
                 text = stringResource(statusRes),
-                style = ArflixTypography.caption.copy(fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold),
+                style = ArflixTypography.caption.copy(fontFamily = InterHeadingFontFamily, fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold),
                 color = Color.White,
                 maxLines = 1,
                 modifier = Modifier
@@ -248,6 +250,7 @@ private fun CinematicMetaText(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
         style = ArflixTypography.caption.copy(
+            fontFamily = InterHeadingFontFamily,
             fontSize = 13.sp,
             fontWeight = FontWeight.Medium,
             shadow = NetflixTextShadow
@@ -359,6 +362,7 @@ internal fun CinematicRowTitle(text: String, isCurrentRow: Boolean, modifier: Mo
     Text(
         text = text,
         style = ArflixTypography.sectionTitle.copy(
+            fontFamily = InterHeadingFontFamily,
             fontSize = 16.sp,
             fontWeight = FontWeight.SemiBold,
             letterSpacing = 0.sp,

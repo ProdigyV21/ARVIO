@@ -244,6 +244,7 @@ import com.arflix.tv.ui.components.SettingsRow
 import com.arflix.tv.ui.components.SettingsRowPlacement
 import com.arflix.tv.ui.components.SettingsToggleRow
 import com.arflix.tv.ui.components.settingsFocusOutline
+import com.arflix.tv.ui.components.dimmedSettingsRow
 import com.arflix.tv.ui.components.scrollEdgeFade
 import com.arflix.tv.ui.components.LocalSettingsRowPlacement
 import com.arflix.tv.ui.components.SettingsGroupTitle
@@ -290,6 +291,7 @@ import com.arflix.tv.ui.focus.rememberArvioDpadRepeatGate
 import com.arflix.tv.ui.skin.resolveAccentColor
 import com.arflix.tv.ui.theme.AccentGreen
 import com.arflix.tv.ui.theme.ArflixTypography
+import com.arflix.tv.ui.theme.InterHeadingFontFamily
 import com.arflix.tv.ui.theme.appBackgroundDark
 import com.arflix.tv.ui.theme.BackgroundElevated
 import com.arflix.tv.ui.theme.ErrorRed
@@ -6995,7 +6997,7 @@ private fun tvSettingsSidebarGroup(section: String): String {
 private fun SettingsSectionGroupLabel(label: String, isFirst: Boolean) {
     Text(
         text = label,
-        style = ArflixTypography.caption.copy(fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp),
+        style = ArflixTypography.caption.copy(fontFamily = InterHeadingFontFamily, fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp),
         color = Color.White.copy(alpha = 0.42f),
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
@@ -7036,6 +7038,7 @@ private fun SettingsSectionItem(
         Text(
             text = title,
             style = ArflixTypography.body.copy(
+                fontFamily = InterHeadingFontFamily,
                 fontSize = 14.sp,
                 fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal
             ),
@@ -7064,6 +7067,8 @@ private fun TvSettingsSectionHeader(
                 Text(
                     text = tvSettingsSectionTitle(section),
                     style = ArflixTypography.sectionTitle.copy(
+                        fontFamily = InterHeadingFontFamily,
+                        letterSpacing = (-0.2).sp,
                         fontSize = if (isStreamIntegrations) 28.sp else 24.sp,
                         fontWeight = if (isStreamIntegrations) FontWeight.Bold else FontWeight.SemiBold
                     ),
@@ -7876,19 +7881,19 @@ private fun TvGeneralSettingsRows(
                         value = aiModelLabel(subtitleAiModel),
                         isFocused = focusedIndex == localIndex,
                         onClick = onSubtitleAiModelClick,
-                        modifier = Modifier.settingsFocusSlot(localIndex).alpha(if (subtitleAiEnabled) 1f else 0.4f)
+                        modifier = Modifier.settingsFocusSlot(localIndex).dimmedSettingsRow(!subtitleAiEnabled)
                     )
                         if (subtitleAiEnabled) PremiumAiTvNote()
                     }
-                    30 -> SettingsRecomposeScope(placement) { SettingsToggleRow(stringResource(R.string.ai_auto_select_title), stringResource(R.string.ai_auto_select_desc), subtitleAiAutoSelect, focusedIndex == localIndex, onSubtitleAiAutoSelectToggle, Modifier.settingsFocusSlot(localIndex).alpha(if (subtitleAiEnabled) 1f else 0.4f)) }
+                    30 -> SettingsRecomposeScope(placement) { SettingsToggleRow(stringResource(R.string.ai_auto_select_title), stringResource(R.string.ai_auto_select_desc), subtitleAiAutoSelect, focusedIndex == localIndex, onSubtitleAiAutoSelectToggle, Modifier.settingsFocusSlot(localIndex).dimmedSettingsRow(!subtitleAiEnabled)) }
                     // AI-independent: the timing-based match scan needs no API key.
                     38 -> SettingsRecomposeScope(placement) { SettingsToggleRow(stringResource(R.string.ai_find_best_match_title), stringResource(R.string.ai_find_best_match_desc), subtitleAiFindBestMatch, focusedIndex == localIndex, onSubtitleAiFindBestMatchToggle, Modifier.settingsFocusSlot(localIndex)) }
                     48 -> SettingsRecomposeScope(placement) { SettingsToggleRow(stringResource(R.string.subtitle_hearing_sync_title), stringResource(if (subtitleHearingSyncLowMemory) R.string.subtitle_hearing_sync_desc_low_memory else R.string.subtitle_hearing_sync_desc), subtitleHearingSync, focusedIndex == localIndex, onSubtitleHearingSyncToggle, Modifier.settingsFocusSlot(localIndex)) }
                     39 -> SettingsRecomposeScope(placement) { SettingsToggleRow(stringResource(R.string.subtitle_preload_title), stringResource(R.string.subtitle_preload_desc), subtitlePreloadEnabled, focusedIndex == localIndex, onSubtitlePreloadToggle, Modifier.settingsFocusSlot(localIndex)) }
                     40 -> SettingsRecomposeScope(placement) { SettingsToggleRow(stringResource(R.string.dv_compat_title), stringResource(R.string.dv_compat_desc), dolbyVisionCompatEnabled, focusedIndex == localIndex, onDolbyVisionCompatToggle, Modifier.settingsFocusSlot(localIndex)) }
-                    31 -> SettingsRecomposeScope(placement) { SettingsToggleRow(stringResource(R.string.ai_remove_hi_title), stringResource(R.string.ai_remove_hi_desc), subtitleRemoveHearingImpaired, focusedIndex == localIndex, onSubtitleRemoveHearingImpairedToggle, Modifier.settingsFocusSlot(localIndex).alpha(if (subtitleAiEnabled) 1f else 0.4f)) }
-                    32 -> SettingsRecomposeScope(placement) { SettingsRow(Icons.Default.VpnKey, stringResource(R.string.ai_api_key_title), stringResource(R.string.ai_api_key_desc), maskAiApiKey(subtitleAiApiKey, stringResource(R.string.ai_key_not_set)), focusedIndex == localIndex, onSubtitleAiApiKeyClick, Modifier.settingsFocusSlot(localIndex).alpha(if (subtitleAiEnabled) 1f else 0.4f)) }
-                    33 -> SettingsRecomposeScope(placement) { SettingsRow(Icons.Default.QrCode, stringResource(R.string.ai_scan_qr_title), stringResource(R.string.ai_scan_qr_desc), "", focusedIndex == localIndex, onSubtitleAiQrClick, Modifier.settingsFocusSlot(localIndex).alpha(if (subtitleAiEnabled) 1f else 0.4f)) }
+                    31 -> SettingsRecomposeScope(placement) { SettingsToggleRow(stringResource(R.string.ai_remove_hi_title), stringResource(R.string.ai_remove_hi_desc), subtitleRemoveHearingImpaired, focusedIndex == localIndex, onSubtitleRemoveHearingImpairedToggle, Modifier.settingsFocusSlot(localIndex).dimmedSettingsRow(!subtitleAiEnabled)) }
+                    32 -> SettingsRecomposeScope(placement) { SettingsRow(Icons.Default.VpnKey, stringResource(R.string.ai_api_key_title), stringResource(R.string.ai_api_key_desc), maskAiApiKey(subtitleAiApiKey, stringResource(R.string.ai_key_not_set)), focusedIndex == localIndex, onSubtitleAiApiKeyClick, Modifier.settingsFocusSlot(localIndex).dimmedSettingsRow(!subtitleAiEnabled)) }
+                    33 -> SettingsRecomposeScope(placement) { SettingsRow(Icons.Default.QrCode, stringResource(R.string.ai_scan_qr_title), stringResource(R.string.ai_scan_qr_desc), "", focusedIndex == localIndex, onSubtitleAiQrClick, Modifier.settingsFocusSlot(localIndex).dimmedSettingsRow(!subtitleAiEnabled)) }
                     34 -> SettingsRecomposeScope(placement) { SettingsRow(Icons.Default.Schedule, stringResource(R.string.trailer_delay), stringResource(R.string.trailer_delay_desc), "${trailerDelaySeconds}s", focusedIndex == localIndex, onTrailerDelayClick, Modifier.settingsFocusSlot(localIndex)) }
                     47 -> SettingsRecomposeScope(placement) { SettingsRow(Icons.Default.TableRows, stringResource(R.string.guide_rows), stringResource(R.string.guide_rows_desc), if (guideRowCount == 0) stringResource(R.string.auto) else "$guideRowCount", focusedIndex == localIndex, onGuideRowCountClick, Modifier.settingsFocusSlot(localIndex)) }
                     35 -> SettingsRecomposeScope(placement) { SettingsRow(Icons.Default.Language, stringResource(R.string.custom_user_agent), stringResource(R.string.custom_user_agent_desc), formatUserAgentPreview(customUserAgent, 30), focusedIndex == localIndex, onCustomUserAgentClick, Modifier.settingsFocusSlot(localIndex)) }
@@ -7922,7 +7927,7 @@ private fun TvGeneralSettingsRows(
                             value = com.arflix.tv.ui.screens.home.homeBillboardSummary(billboard),
                             isFocused = focusedIndex == localIndex,
                             onClick = onHomeBillboardClick,
-                            modifier = Modifier.settingsFocusSlot(localIndex).alpha(if (netflixHomeStyle && !netflixHomeBackdrop) 1f else 0.4f)
+                            modifier = Modifier.settingsFocusSlot(localIndex).dimmedSettingsRow(!(netflixHomeStyle && !netflixHomeBackdrop))
                         )
                     }
                     50 -> SettingsRecomposeScope(placement) { SettingsToggleRow(stringResource(R.string.watchlist_on_home), stringResource(R.string.watchlist_on_home_desc), watchlistOnHome, focusedIndex == localIndex, onWatchlistOnHomeToggle, Modifier.settingsFocusSlot(localIndex)) }

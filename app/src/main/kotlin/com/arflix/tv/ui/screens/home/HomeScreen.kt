@@ -4525,6 +4525,8 @@ internal fun ContentRow(
     onItemFocused: (MediaItem, Int) -> Unit
 ) {
     val isCollectionRow = category.id.startsWith("collection_row_")
+    // The hero names the focused service; on the tile the name would cover the service's own logo.
+    val logoNamesTile = heroShowsTitle && category.id == "collection_row_service"
     // Group cards are chat pictures, not titles with a logo: they need their name under them.
     val isTelegramRow = category.id == TELEGRAM_GROUPS_ROW_ID
     val effectiveCategoryHasMore = !isCollectionRow && categoryHasMore
@@ -4798,7 +4800,7 @@ internal fun ContentRow(
                                 showLogoImage = true,
                                 raiseOnFocus = !isFastScrolling,
                                 showProgress = false,
-                                showTitle = (isCollectionRow && !item.collectionHideTitle) || isTelegramRow,
+                                showTitle = (isCollectionRow && !item.collectionHideTitle && !logoNamesTile) || isTelegramRow,
                                 showSubtitle = !isTelegramRow,
                                 isFocusedOverride = itemIsFocused && !railFocusOverlayActive,
                                 focusedScale = 1f,
@@ -4853,7 +4855,7 @@ internal fun ContentRow(
                             showLogoImage = true,
                             raiseOnFocus = !isFastScrolling,
                             showProgress = isContinueWatching,
-                            showTitle = (isCollectionRow && !item.collectionHideTitle) || isTelegramRow,
+                            showTitle = (isCollectionRow && !item.collectionHideTitle && !logoNamesTile) || isTelegramRow,
                             showSubtitle = !isTelegramRow,
                             isFocusedOverride = itemIsFocused && !railFocusOverlayActive,
                             focusedScale = 1f,

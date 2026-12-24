@@ -249,7 +249,7 @@ fun SettingsRow(
                     style = ArflixTypography.body.copy(fontSize = if (grouped) 13.sp else 14.sp),
                     color = secondary,
                     modifier = Modifier.widthIn(max = 220.dp),
-                    maxLines = 2,
+                    maxLines = if (grouped) 1 else 2,
                     overflow = TextOverflow.Ellipsis
                 )
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = secondary, modifier = Modifier.size(20.dp))

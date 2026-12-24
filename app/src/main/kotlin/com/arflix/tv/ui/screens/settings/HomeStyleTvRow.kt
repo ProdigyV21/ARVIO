@@ -40,6 +40,7 @@ import com.arflix.tv.ui.components.SettingsRow
 import com.arflix.tv.ui.components.settingsRowSurface
 import com.arflix.tv.ui.screens.home.TvHomeStyle
 import com.arflix.tv.ui.theme.ArflixTypography
+import com.arflix.tv.ui.theme.InterHeadingFontFamily
 import com.arflix.tv.ui.theme.SuccessGreen
 import com.arflix.tv.ui.theme.TextPrimary
 
@@ -115,6 +116,7 @@ internal fun HomeStyleTvRow(style: TvHomeStyle, isFocused: Boolean, onClick: () 
                     Text(
                         text = stringResource(option.label()),
                         style = ArflixTypography.caption.copy(
+                            fontFamily = InterHeadingFontFamily,
                             fontSize = 11.5.sp,
                             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
                         ),
