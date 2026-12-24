@@ -9,6 +9,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableFloatState
 import androidx.compose.runtime.State
@@ -18,6 +19,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.window.DialogProperties
 import coil.decode.DataSource
 import coil.request.SuccessResult
@@ -115,6 +117,10 @@ fun Modifier.motionEnter(): Modifier = composed {
 /**
  * Drop-in for [androidx.compose.ui.window.Dialog] that opens with [motionEnter]. Files import
  * it as `MotionDialog as Dialog`, so call sites stay unchanged.
+ *
+ * A dialog is a window of its own, whose LocalContext is the Activity again: after a rotation
+ * its resources are back in the language the app started in. So the content keeps the screen's
+ * context, which holds the app language.
  */
 @Composable
 fun MotionDialog(
@@ -122,8 +128,11 @@ fun MotionDialog(
     properties: DialogProperties = DialogProperties(),
     content: @Composable () -> Unit,
 ) {
+    val appContext = LocalContext.current
     androidx.compose.ui.window.Dialog(onDismissRequest = onDismissRequest, properties = properties) {
-        Box(Modifier.motionEnter(), propagateMinConstraints = true) { content() }
+        CompositionLocalProvider(LocalContext provides appContext) {
+            Box(Modifier.motionEnter(), propagateMinConstraints = true) { content() }
+        }
     }
 }
 
