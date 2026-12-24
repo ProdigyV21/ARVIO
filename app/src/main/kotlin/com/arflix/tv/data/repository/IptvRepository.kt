@@ -858,6 +858,10 @@ class IptvRepository @Inject constructor(
     @Volatile
     private var cachedEpgAt: Long = 0L
 
+    // When an XMLTV load for a list of up to 10,000 channels last parsed nothing (#701).
+    @Volatile
+    private var smallListXmltvFailedAt: Long = 0L
+
     private val discoveredM3uEpgUrls = java.util.concurrent.CopyOnWriteArraySet<String>()
     // Playlists whose #EXTM3U header was already read for a guide address this session.
     private val embeddedEpgHeadersRead = java.util.concurrent.CopyOnWriteArraySet<String>()
@@ -3877,6 +3881,9 @@ class IptvRepository @Inject constructor(
                             }
                         }
                     }
+                    if (!largePersistedPlaylist && completedXmlUrls.isEmpty()) {
+                        smallListXmltvFailedAt = System.currentTimeMillis()
+                    }
                     if (resolved) {
                         shortEpgResult?.let { mergedXmlNowNext.putAll(it) } // Short EPG wins for channels it covers
                         resolvedNowNext = mergedXmlNowNext
@@ -3895,6 +3902,13 @@ class IptvRepository @Inject constructor(
                             persistEpgIndexAll(config, mergedXmlNowNext, refreshedAt)
                         } else {
                             System.err.println("[EPG] Skipping persistEpgIndexAll because XMLTV index is unchanged")
+                        }
+                        if (!largePersistedPlaylist && completedXmlUrls.isNotEmpty()) {
+                            // Small lists record the completed XMLTV load too, after the index
+                            // write so the source row exists. Short EPG refreshes keep this
+                            // time, so the full guide reloads once it is 24 hours old (#701).
+                            runCatching { epgIndex.markFullRefreshComplete(currentEpgIndexKey(config), refreshedAt) }
+                                .onFailure { System.err.println("[EPG-Index] Failed to record full guide load: ${it.message}") }
                         }
                         cachedNowNext = mergedXmlNowNext
                         cachedEpgAt = refreshedAt
@@ -5184,6 +5198,7 @@ class IptvRepository @Inject constructor(
         cachedNowNext = ConcurrentHashMap()
         cachedPlaylistAt = 0L
         cachedEpgAt = 0L
+        smallListXmltvFailedAt = 0L
         visibleXmlEpgKnownMissingUntil.clear()
         stalkerEpgCache.clear()
         stalkerShortEpgCache.clear()
@@ -5887,6 +5902,12 @@ class IptvRepository @Inject constructor(
         if (key.isBlank()) return Long.MAX_VALUE
         val completedAt = runCatching { epgIndex.fullRefreshAtMs(key) }.getOrDefault(0L)
         return if (completedAt > 0L) (System.currentTimeMillis() - completedAt).coerceAtLeast(0L) else Long.MAX_VALUE
+    }
+
+    /** Time since an XMLTV load for a list of up to 10,000 channels last parsed nothing. */
+    fun smallListXmltvFailureAgeMs(): Long {
+        val at = smallListXmltvFailedAt
+        return if (at > 0L) (System.currentTimeMillis() - at).coerceAtLeast(0L) else Long.MAX_VALUE
     }
 
     /**
