@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
@@ -139,31 +140,34 @@ internal fun AssistantDialog(viewModel: AssistantViewModel = hiltViewModel(), on
     ) {
         if (!touch && !typing) FocusNextStep(state, focus)
         Box(Modifier.fillMaxSize().background(appBackgroundDark()), contentAlignment = Alignment.TopCenter) {
-            Column(
+            BoxWithConstraints(
                 modifier = Modifier
                     .widthIn(max = 860.dp)
                     .fillMaxHeight()
                     .systemBarsPadding()
                     .imePadding()
                     .padding(horizontal = if (touch) 16.dp else 32.dp, vertical = if (touch) 12.dp else 24.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                AssistantHeader(state, onClose = onDismiss.takeIf { touch })
-                AssistantConversation(
-                    state = state,
-                    actionFocus = focus.action,
-                    onExample = { draft = it; typing = !touch },
-                    onApply = viewModel::apply,
-                    onUndo = viewModel::undo,
-                    modifier = Modifier.weight(1f),
-                )
-                if (state.working) LinearProgressIndicator(Modifier.fillMaxWidth(), color = resolveAccentColor(Pink), trackColor = Color.White.copy(alpha = 0.1f))
-                val blocked = state.blocked
-                val speak = voice::toggle.takeIf { voice.isAvailable }
-                when {
-                    blocked != null -> AssistantBlocked(blocked, focus.input, onRetry = viewModel::refresh, onClose = onDismiss)
-                    touch -> AssistantTouchInput(draft, { draft = it }, { ask(draft) }, speak, voice.isListening)
-                    else -> AssistantTvInput(draft, focus.input, onType = { typing = true }, onPhone = ask, speak, voice.isListening)
+                val roomForHeader = maxHeight >= 200.dp
+                Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    // A phone on its side with the keyboard open has room for little more than the question.
+                    if (roomForHeader) AssistantHeader(state, onClose = onDismiss.takeIf { touch })
+                    AssistantConversation(
+                        state = state,
+                        actionFocus = focus.action,
+                        onExample = { draft = it; typing = !touch },
+                        onApply = viewModel::apply,
+                        onUndo = viewModel::undo,
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (state.working) LinearProgressIndicator(Modifier.fillMaxWidth(), color = resolveAccentColor(Pink), trackColor = Color.White.copy(alpha = 0.1f))
+                    val blocked = state.blocked
+                    val speak = voice::toggle.takeIf { voice.isAvailable }
+                    when {
+                        blocked != null -> AssistantBlocked(blocked, focus.input, onRetry = viewModel::refresh, onClose = onDismiss)
+                        touch -> AssistantTouchInput(draft, { draft = it }, { ask(draft) }, speak, voice.isListening)
+                        else -> AssistantTvInput(draft, focus.input, onType = { typing = true }, onPhone = ask, speak, voice.isListening)
+                    }
                 }
             }
             if (!touch) TextInputModal(
