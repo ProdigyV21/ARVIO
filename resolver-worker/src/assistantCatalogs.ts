@@ -164,7 +164,8 @@ async function find(spec: CatalogSpec, media: Media, deps: CatalogDeps, notFound
 
   const query = new URLSearchParams(params);
   if (params.sort_by.startsWith("trending.")) {
-    const items = (await trending(media, params.sort_by.slice("trending.".length), deps)).filter((item) => keeps(item, params));
+    // The list shifts while its pages are read, so a title can be on two of them.
+    const items = unique(await trending(media, params.sort_by.slice("trending.".length), deps)).filter((item) => keeps(item, params));
     return { media, items, query: query.toString(), total: items.length };
   }
   if (spec.sort === "imdb_rating") query.set("sort_by", "vote_count.desc");

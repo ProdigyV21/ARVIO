@@ -98,7 +98,7 @@ const ANIME = { ...SPEC, title: "Trending anime", genres: ["animation"], exclude
 const trendingPages = (url) => ({
   results: {
     1: [show(1, "Drama"), show(2, "Anime", { genre_ids: [16, 10765], original_language: "ja" }), show(3, "Cartoon", { genre_ids: [16], original_language: "en" })],
-    25: [show(4, "Deep down", { genre_ids: [16], original_language: "ja", first_air_date: "" })]
+    25: [show(2, "Anime", { genre_ids: [16, 10765], original_language: "ja" }), show(4, "Deep down", { genre_ids: [16], original_language: "ja", first_air_date: "" })]
   }[url.searchParams.get("page")] ?? []
 });
 

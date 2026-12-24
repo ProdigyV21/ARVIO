@@ -440,7 +440,7 @@ async function loadAssistantCatalog(ref: AssistantCatalogRef, language: string, 
 
 /** What is trending on TMDB in this window ("day" or "week") and matches `params`, a few pages at a time. */
 async function loadTrending(mediaType: MediaType, window: string, params: Record<string, string>, language: string, count: number): Promise<MediaItem[]> {
-  const found: TmdbItem[] = [];
+  let found: TmdbItem[] = [];
   for (let page = 1; page <= TRENDING_PAGES && found.length < count; page += TRENDING_BATCH) {
     const pages = await Promise.all(Array.from({ length: TRENDING_BATCH }, (_, index) =>
       tmdb<TmdbList>(`trending/${mediaType}/${window}`, { language, page: page + index }).catch((error) => {
@@ -448,7 +448,8 @@ async function loadTrending(mediaType: MediaType, window: string, params: Record
         if (page + index === 1) throw error;
         return { results: [] } as TmdbList;
       })));
-    found.push(...pages.flatMap((result) => result.results ?? []).filter((item) => keepsTrending(item, params)));
+    // The list shifts while its pages are read, so a title can be on two of them.
+    found = dedupeTmdbItems([...found, ...pages.flatMap((result) => result.results ?? []).filter((item) => keepsTrending(item, params))]);
   }
   return found.map((item) => mapTmdbItem(item, mediaType));
 }
