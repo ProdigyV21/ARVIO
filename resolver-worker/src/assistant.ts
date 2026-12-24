@@ -144,8 +144,8 @@ One entry in "catalogs" per row to create (at most 3). The app fetches the title
 - people: full names of actors or directors. companies: studios ("Studio Ghibli"). networks: channels or streaming services that made the series ("HBO", "Netflix").
 - language: ISO 639-1 code of the original language ("ko"); country: ISO 3166-1 code ("KR"). Only when asked for ("Korean series": language "ko").
 - year_from and year_to are inclusive. min_rating is 0 to 10.
-- sort: "trending_today" when they say trending, hot, "right now" or "today"; "trending_week" for this week. That is TMDB's own trending list, renewed every day. It can only be narrowed by genres, exclude_genres, language, years and min_rating, so do not add years unless they ask for them. With keywords, people, companies, networks or country, or for series tagged romance, horror, thriller, history or music, there is no trending list: use "popularity" and say that this row follows popularity instead.
-- Anime: genres "animation" with language "ja".
+- sort: "trending_today" when they say trending, hot, "right now" or "today"; "trending_week" for this week. That is TMDB's own trending list, renewed every day. It can only be narrowed by genres, exclude_genres, language, years and min_rating, so do not add years unless they ask for them. With keywords, people, companies, networks or country, or for series tagged romance, horror, thriller, history or music, there is no trending list: use "popularity" with year_from set to last year (unless they name years), and say that it shows popular recent titles instead.
+- Anime: genres "animation" with language "ja", and media "tv" unless they ask for films.
 - sort: "imdb_rating" when they say IMDb, or "best" or "highest rated" without naming a source; "popularity" when they name no order; "newest", "oldest", "most_votes", "tmdb_rating" when asked for.
 - limit: only when they name a number (at most 100), otherwise 0.
 - titles: use this instead of the filters when filters cannot describe the wish ("films like Inception", "best heist films with a twist"). List up to ${MAX_NAMED_TITLES} real titles with their original release year, best first, sort "as_listed". Leave the filters empty then.
@@ -305,7 +305,7 @@ async function proposal(answer: ModelReply, input: AssistantRequest, env: Assist
       fetcher
     })));
   return {
-    reply: answer.reply.trim(),
+    reply: withoutRefs(answer.reply, input),
     // Sent back with the next message, so "make it 20" knows what "it" is.
     // What came of it goes along too, so it can say where a row comes from and what is in it.
     memo: JSON.stringify({ made: catalogs.map(madeOf), ...answer }).slice(0, LIMITS.memo),
@@ -313,6 +313,12 @@ async function proposal(answer: ModelReply, input: AssistantRequest, env: Assist
     changes: lookup ? [] : cleanChanges(answer.changes, input),
     lookup
   };
+}
+
+/** The member never sees references, so one the model wrote behind a name ("Trending (c4)") goes. */
+function withoutRefs(reply: string, input: AssistantRequest) {
+  const known = new Set([...input.catalogs, ...input.playlists, ...input.groups, ...(input.channels ?? [])].map((row) => row.ref));
+  return reply.replace(/\s*[([]([cpgh]\d{1,5}(?:,\s*[cpgh]\d{1,5})*)[)\]]/g, (text, refs: string) => (refs.split(/,\s*/).every((ref) => known.has(ref)) ? "" : text)).trim();
 }
 
 function madeOf(catalog: ResolvedCatalog) {

@@ -201,6 +201,12 @@ test("a channel lookup is one request, not two", async () => {
   assert.match(content, /h1 NPO 1 \[NL \| Algemeen\] no guide/);
 });
 
+test("references behind a name are left out of the reply", async () => {
+  const { fetcher } = world(answer({ reply: "Trending (c1) staat boven NL | Algemeen (g1, g2). Kijk (h264) of (c9) na." }));
+  const { body } = await assistant(post(GUIDE), ENV, counters(), { now: NOW, fetcher });
+  assert.equal(body.reply, "Trending staat boven NL | Algemeen. Kijk (h264) of (c9) na.");
+});
+
 test("earlier turns go along", async () => {
   const { fetcher, calls } = world(answer({}));
   await assistant(post({ message: "Maak er 20 van", turns: [{ user: "Komedies", memo: "{\"reply\":\"x\"}" }, { user: "zonder antwoord" }] }), ENV, counters(), { now: NOW, fetcher });
