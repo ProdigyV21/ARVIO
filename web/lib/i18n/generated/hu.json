@@ -1603,5 +1603,16 @@
   "Get lifetime Premium": "Örökös Premium vásárlása",
   "Lifetime Premium active": "Az örökös Premium aktív",
   "After buying lifetime, cancel your monthly membership on Ko-fi. It does not stop by itself.": "Az örökös Premium megvásárlása után mondd le a havi tagságodat a Ko-fi oldalán. Magától nem áll le.",
-  "12-month pass": "12 hónapos bérlet"
+  "12-month pass": "12 hónapos bérlet",
+  "Assistant": "Asszisztens",
+  "Say what you want to see. The assistant makes the catalog or arranges Live TV for you.": "Mondd el, mit szeretnél látni. Az asszisztens elkészíti a katalógust, vagy elrendezi az élő TV-t.",
+  "What would you like?": "Mit szeretnél?",
+  "Romance series from 2010 to 2014, highest rated first": "Romantikus sorozatok 2010-től 2014-ig, a legjobbra értékeltek elöl",
+  "Only show the sports and news categories": "Csak a sport és hírek kategóriák látszódjanak",
+  "Undo": "Visszavonás",
+  "Show only: %1$s": "Csak ezek látszódjanak: %1$s",
+  "Not found: %1$s": "Nem található: %1$s",
+  "%1$d of %2$d requests used this month": "%1$d/%2$d kérés felhasználva ebben a hónapban",
+  "Using your own AI key": "A saját AI-kulcsodat használja",
+  "Included with ARVIO Premium, see arvio.tv. Without Premium you can use your own AI key: add it in Settings, %1$s.": "Az ARVIO Premium része, lásd arvio.tv. Premium nélkül a saját AI-kulcsodat használhatod: add hozzá itt: Beállítások, %1$s."
 }

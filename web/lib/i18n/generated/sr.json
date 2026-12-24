@@ -1578,5 +1578,16 @@
   "Get lifetime Premium": "Узми доживотни Premium",
   "Lifetime Premium active": "Доживотни Premium је активан",
   "After buying lifetime, cancel your monthly membership on Ko-fi. It does not stop by itself.": "После куповине доживотног Premium-а откажи месечно чланство на Ko-fi. Не престаје само од себе.",
-  "12-month pass": "Пропусница за 12 месеци"
+  "12-month pass": "Пропусница за 12 месеци",
+  "Assistant": "Асистент",
+  "Say what you want to see. The assistant makes the catalog or arranges Live TV for you.": "Реците шта желите да гледате. Асистент прави каталог или уређује ТВ уживо за вас.",
+  "What would you like?": "Шта бисте желели?",
+  "Romance series from 2010 to 2014, highest rated first": "Романтичне серије од 2010. до 2014, најбоље оцењене прво",
+  "Only show the sports and news categories": "Прикажи само категорије спорт и вести",
+  "Undo": "Опозови",
+  "Show only: %1$s": "Прикажи само: %1$s",
+  "Not found: %1$s": "Није пронађено: %1$s",
+  "%1$d of %2$d requests used this month": "Овог месеца искоришћено %1$d од %2$d захтева",
+  "Using your own AI key": "Користи се ваш AI кључ",
+  "Included with ARVIO Premium, see arvio.tv. Without Premium you can use your own AI key: add it in Settings, %1$s.": "Укључено у ARVIO Premium, погледајте arvio.tv. Без Premium-а можете користити сопствени AI кључ: додајте га у Подешавања, %1$s."
 }

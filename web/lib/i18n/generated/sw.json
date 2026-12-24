@@ -1578,5 +1578,16 @@
   "Get lifetime Premium": "Pata Premium ya maisha",
   "Lifetime Premium active": "Premium ya maisha inatumika",
   "After buying lifetime, cancel your monthly membership on Ko-fi. It does not stop by itself.": "Baada ya kununua Premium ya maisha, ghairi uanachama wako wa kila mwezi kwenye Ko-fi. Hausimami wenyewe.",
-  "12-month pass": "Pasi ya miezi 12"
+  "12-month pass": "Pasi ya miezi 12",
+  "Assistant": "Msaidizi",
+  "Say what you want to see. The assistant makes the catalog or arranges Live TV for you.": "Sema unachotaka kuona. Msaidizi hutengeneza katalogi au hupanga TV ya moja kwa moja kwa ajili yako.",
+  "What would you like?": "Ungependa nini?",
+  "Romance series from 2010 to 2014, highest rated first": "Mfululizo wa mapenzi kutoka 2010 hadi 2014, wenye alama za juu kwanza",
+  "Only show the sports and news categories": "Onyesha kategoria za michezo na habari pekee",
+  "Undo": "Tendua",
+  "Show only: %1$s": "Onyesha pekee: %1$s",
+  "Not found: %1$s": "Haikupatikana: %1$s",
+  "%1$d of %2$d requests used this month": "Maombi %1$d kati ya %2$d yametumika mwezi huu",
+  "Using your own AI key": "Inatumia ufunguo wako wa AI",
+  "Included with ARVIO Premium, see arvio.tv. Without Premium you can use your own AI key: add it in Settings, %1$s.": "Imejumuishwa katika ARVIO Premium, tazama arvio.tv. Bila Premium unaweza kutumia ufunguo wako wa AI: uongeze kwenye Mipangilio, %1$s."
 }

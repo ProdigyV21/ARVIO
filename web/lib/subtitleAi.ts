@@ -1,3 +1,5 @@
+import type { AppSettings } from "./types";
+
 // AI subtitle translation — web port of the Android app's
 // SubtitleTranslationService/Manager: same providers (Groq gpt-oss-120b /
 // Gemini), same prompt, same ⏎ line-break sentinel, batched with a
@@ -230,5 +232,51 @@ export function subtitleLanguageName(codeOrName: string): string {
     return new Intl.DisplayNames(["en"], { type: "language" }).of(value.toLowerCase()) ?? value;
   } catch {
     return value;
+  }
+}
+
+export interface OwnAiKey { provider: "groq" | "gemini"; key: string }
+
+/** The key saved under AI subtitles. Its prefix wins over the provider setting, as on Android. */
+export function ownAiKey(settings: Pick<AppSettings, "aiApiKey" | "aiSubtitleModel">): OwnAiKey | null {
+  const key = settings.aiApiKey?.trim();
+  // The apps can also use a Claude key; ARVIO Web can't.
+  if (!key || key.startsWith("sk-ant-")) return null;
+  const provider = key.startsWith("gsk_") ? "groq" : key.startsWith("AIza") ? "gemini" : settings.aiSubtitleModel === "gemini" ? "gemini" : "groq";
+  return { provider, key };
+}
+
+/** One free-form request on the user's own key; the reply text, or null when it failed. */
+export async function completeWithOwnKey({ provider, key }: OwnAiKey, system: string, user: string): Promise<string | null> {
+  try {
+    const signal = AbortSignal.timeout(90_000);
+    if (provider === "gemini") {
+      const response = await fetch(GEMINI_URL, {
+        method: "POST",
+        signal,
+        headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+        body: JSON.stringify({
+          system_instruction: { parts: [{ text: system }] },
+          contents: [{ parts: [{ text: user }] }],
+          generationConfig: { temperature: 0, responseMimeType: "application/json", thinkingConfig: { thinkingLevel: "minimal" } }
+        })
+      });
+      return response.ok ? geminiResponseText(await response.json()) || null : null;
+    }
+    const response = await fetch(GROQ_URL, {
+      method: "POST",
+      signal,
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+      body: JSON.stringify({
+        model: GROQ_MODEL_ID,
+        temperature: 0,
+        reasoning_effort: GROQ_REASONING_EFFORT,
+        reasoning_format: GROQ_REASONING_FORMAT,
+        messages: [{ role: "system", content: system }, { role: "user", content: user }]
+      })
+    });
+    return response.ok ? (await response.json())?.choices?.[0]?.message?.content || null : null;
+  } catch {
+    return null;
   }
 }

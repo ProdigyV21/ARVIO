@@ -1578,5 +1578,16 @@
   "Get lifetime Premium": "รับ Premium ตลอดชีพ",
   "Lifetime Premium active": "Premium ตลอดชีพใช้งานอยู่",
   "After buying lifetime, cancel your monthly membership on Ko-fi. It does not stop by itself.": "หลังจากซื้อ Premium ตลอดชีพ ให้ยกเลิกสมาชิกรายเดือนบน Ko-fi ระบบจะไม่หยุดให้เอง",
-  "12-month pass": "แพ็กเกจ 12 เดือน"
+  "12-month pass": "แพ็กเกจ 12 เดือน",
+  "Assistant": "ผู้ช่วย",
+  "Say what you want to see. The assistant makes the catalog or arranges Live TV for you.": "บอกว่าคุณอยากดูอะไร ผู้ช่วยจะสร้างแคตตาล็อกหรือจัดทีวีสดให้คุณ",
+  "What would you like?": "คุณต้องการอะไร",
+  "Romance series from 2010 to 2014, highest rated first": "ซีรีส์โรแมนติกปี 2010 ถึง 2014 เรียงจากคะแนนสูงสุด",
+  "Only show the sports and news categories": "แสดงเฉพาะหมวดกีฬาและข่าว",
+  "Undo": "เลิกทำ",
+  "Show only: %1$s": "แสดงเฉพาะ: %1$s",
+  "Not found: %1$s": "ไม่พบ: %1$s",
+  "%1$d of %2$d requests used this month": "ใช้คำขอไป %1$d จาก %2$d ครั้งในเดือนนี้",
+  "Using your own AI key": "กำลังใช้คีย์ AI ของคุณเอง",
+  "Included with ARVIO Premium, see arvio.tv. Without Premium you can use your own AI key: add it in Settings, %1$s.": "รวมอยู่ใน ARVIO Premium ดูที่ arvio.tv หากไม่มี Premium คุณใช้คีย์ AI ของตัวเองได้ โดยเพิ่มในการตั้งค่า, %1$s"
 }

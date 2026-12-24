@@ -1576,5 +1576,16 @@
   "Get lifetime Premium": "دریافت Premium مادام‌العمر",
   "Lifetime Premium active": "Premium مادام‌العمر فعال است",
   "After buying lifetime, cancel your monthly membership on Ko-fi. It does not stop by itself.": "پس از خرید Premium مادام‌العمر، عضویت ماهانه خود را در Ko-fi لغو کنید. خودبه‌خود متوقف نمی‌شود.",
-  "12-month pass": "اشتراک ۱۲ ماهه"
+  "12-month pass": "اشتراک ۱۲ ماهه",
+  "Assistant": "دستیار",
+  "Say what you want to see. The assistant makes the catalog or arranges Live TV for you.": "بگویید چه می‌خواهید ببینید. دستیار کاتالوگ را می‌سازد یا تلویزیون زنده را برایتان مرتب می‌کند.",
+  "What would you like?": "چه می‌خواهید؟",
+  "Romance series from 2010 to 2014, highest rated first": "سریال‌های عاشقانه ۲۰۱۰ تا ۲۰۱۴، بالاترین امتیاز اول",
+  "Only show the sports and news categories": "فقط دسته‌های ورزش و خبر را نشان بده",
+  "Undo": "واگرد",
+  "Show only: %1$s": "فقط نمایش: %1$s",
+  "Not found: %1$s": "پیدا نشد: %1$s",
+  "%1$d of %2$d requests used this month": "%1$d از %2$d درخواست این ماه استفاده شده",
+  "Using your own AI key": "از کلید هوش مصنوعی خودتان استفاده می‌شود",
+  "Included with ARVIO Premium, see arvio.tv. Without Premium you can use your own AI key: add it in Settings, %1$s.": "در ARVIO Premium موجود است، arvio.tv را ببینید. بدون Premium می‌توانید از کلید هوش مصنوعی خودتان استفاده کنید: آن را در تنظیمات، %1$s اضافه کنید."
 }

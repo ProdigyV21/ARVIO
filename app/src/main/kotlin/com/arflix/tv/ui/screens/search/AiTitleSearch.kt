@@ -1,19 +1,9 @@
 package com.arflix.tv.ui.screens.search
 
-import android.content.Context
-import androidx.datastore.preferences.core.stringPreferencesKey
 import com.arflix.tv.data.model.MediaItem
 import com.arflix.tv.data.model.MediaType
-import com.arflix.tv.ui.screens.player.subtitles.SubtitleAiModel
-import com.arflix.tv.ui.screens.player.subtitles.SubtitleTranslationService
-import com.arflix.tv.ui.screens.player.subtitles.ai.CustomAiConfigStore
-import com.arflix.tv.ui.screens.player.subtitles.subtitleAiModelForKey
-import com.arflix.tv.util.settingsDataStore
-import dagger.hilt.android.qualifiers.ApplicationContext
+import com.arflix.tv.ui.screens.player.subtitles.ai.OwnAiModel
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.first
 import org.json.JSONObject
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -32,44 +22,16 @@ data class AiTitleSuggestions(val summary: String, val titles: List<AiTitleSugge
  * Nothing is sent until the viewer presses "Search with AI": typing never reaches the model.
  */
 @Singleton
-class AiTitleSearch @Inject constructor(
-    @ApplicationContext private val context: Context
-) {
-    private val customStore by lazy { CustomAiConfigStore.from(context) }
-
+class AiTitleSearch @Inject constructor(private val model: OwnAiModel) {
     /** True while a built-in key or an enabled custom endpoint is saved. */
-    val isAvailable: Flow<Boolean> by lazy {
-        combine(context.settingsDataStore.data, customStore.config) { prefs, custom ->
-            !prefs[API_KEY].isNullOrBlank() || custom.isActive
-        }.distinctUntilChanged()
-    }
+    val isAvailable: Flow<Boolean> get() = model.isAvailable
 
     /**
      * The model's titles for [request]. Null only when the model could not be reached (no key, a
      * wrong key, no network); a reply with no titles in it is an answer of "nothing found".
      */
-    suspend fun suggest(request: String): AiTitleSuggestions? {
-        val prefs = context.settingsDataStore.data.first()
-        val key = prefs[API_KEY].orEmpty().trim()
-        // The key's own prefix wins: a Gemini key saved while the model setting still says Groq
-        // (its default) would otherwise go to Groq and fail with HTTP 401.
-        val model = subtitleAiModelForKey(key)
-            ?: runCatching { SubtitleAiModel.valueOf(prefs[MODEL] ?: "") }
-                .getOrDefault(SubtitleAiModel.GROQ_LLAMA_70B)
-        val service = SubtitleTranslationService(
-            apiKeyProvider = { key },
-            modelProvider = { model },
-            customConfigProvider = { customStore.current },
-        )
-        val reply = service.complete(SYSTEM_PROMPT, request.trim()) ?: return null
-        return parseAiTitleSuggestions(reply)
-    }
-
-    private companion object {
-        // Global (device-wide) keys, the ones Settings → AI subtitles writes.
-        val API_KEY = stringPreferencesKey("subtitle_ai_api_key")
-        val MODEL = stringPreferencesKey("subtitle_ai_model")
-    }
+    suspend fun suggest(request: String): AiTitleSuggestions? =
+        model.complete(SYSTEM_PROMPT, request.trim())?.let(::parseAiTitleSuggestions)
 }
 
 internal const val AI_SEARCH_MAX_TITLES = 20

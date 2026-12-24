@@ -1606,5 +1606,16 @@
   "One payment, for as long as ARVIO Web exists. First 200 members only.": "Én betaling, så længe ARVIO Web findes. Kun for de første 200 medlemmer.",
   "Get lifetime Premium": "Få livstids-Premium",
   "Lifetime Premium active": "Livstids-Premium er aktivt",
-  "After buying lifetime, cancel your monthly membership on Ko-fi. It does not stop by itself.": "Når du har købt livstids-Premium, skal du opsige dit månedlige medlemskab på Ko-fi. Det stopper ikke af sig selv."
+  "After buying lifetime, cancel your monthly membership on Ko-fi. It does not stop by itself.": "Når du har købt livstids-Premium, skal du opsige dit månedlige medlemskab på Ko-fi. Det stopper ikke af sig selv.",
+  "Assistant": "Assistent",
+  "Say what you want to see. The assistant makes the catalog or arranges Live TV for you.": "Sig, hvad du vil se. Assistenten laver kataloget eller ordner live-tv for dig.",
+  "What would you like?": "Hvad kunne du tænke dig?",
+  "Romance series from 2010 to 2014, highest rated first": "Romantiske serier fra 2010 til 2014, højest bedømte først",
+  "Only show the sports and news categories": "Vis kun kategorierne sport og nyheder",
+  "Undo": "Fortryd",
+  "Show only: %1$s": "Vis kun: %1$s",
+  "Not found: %1$s": "Ikke fundet: %1$s",
+  "%1$d of %2$d requests used this month": "%1$d af %2$d forespørgsler brugt denne måned",
+  "Using your own AI key": "Bruger din egen AI-nøgle",
+  "Included with ARVIO Premium, see arvio.tv. Without Premium you can use your own AI key: add it in Settings, %1$s.": "Inkluderet i ARVIO Premium, se arvio.tv. Uden Premium kan du bruge din egen AI-nøgle: tilføj den i Indstillinger, %1$s."
 }

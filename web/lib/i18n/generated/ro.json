@@ -1607,5 +1607,16 @@
   "Get lifetime Premium": "Obține Premium pe viață",
   "Lifetime Premium active": "Premium pe viață activ",
   "After buying lifetime, cancel your monthly membership on Ko-fi. It does not stop by itself.": "După ce cumperi Premium pe viață, anulează abonamentul lunar pe Ko-fi. Nu se oprește singur.",
-  "12-month pass": "Acces pe 12 luni"
+  "12-month pass": "Acces pe 12 luni",
+  "Assistant": "Asistent",
+  "Say what you want to see. The assistant makes the catalog or arranges Live TV for you.": "Spune ce vrei să vezi. Asistentul face catalogul sau aranjează TV live pentru tine.",
+  "What would you like?": "Ce ți-ar plăcea?",
+  "Romance series from 2010 to 2014, highest rated first": "Seriale romantice din 2010 până în 2014, cele mai bine cotate primele",
+  "Only show the sports and news categories": "Arată doar categoriile sport și știri",
+  "Undo": "Anulează",
+  "Show only: %1$s": "Arată doar: %1$s",
+  "Not found: %1$s": "Negăsit: %1$s",
+  "%1$d of %2$d requests used this month": "%1$d din %2$d cereri folosite luna aceasta",
+  "Using your own AI key": "Se folosește propria cheie AI",
+  "Included with ARVIO Premium, see arvio.tv. Without Premium you can use your own AI key: add it in Settings, %1$s.": "Inclus în ARVIO Premium, vezi arvio.tv. Fără Premium poți folosi propria cheie AI: adaug-o în Setări, %1$s."
 }
