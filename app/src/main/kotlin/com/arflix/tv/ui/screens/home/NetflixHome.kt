@@ -1991,7 +1991,7 @@ private fun NetflixChannelCard(
         modifier = Modifier
             .width(width)
             .height(height)
-            .netflixFocusRing()
+            .netflixFocusRing(focusRingColor())
             .padding(4.dp)
             .onGloballyPositioned(onMediaPlaced)
             .clip(RoundedCornerShape(7.dp))
