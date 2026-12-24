@@ -180,7 +180,10 @@ import com.arflix.tv.ui.screens.player.tv.TvSkipIntroButton as SkipIntroButton
 import com.arflix.tv.ui.screens.player.engine.exoplayer.FullViewportSubtitlePlayerView
 import com.arflix.tv.ui.screens.player.engine.exoplayer.requiresVideoFrameSubtitleViewport
 import com.arflix.tv.ui.screens.player.engine.exoplayer.AiSubtitleRenderersFactory
+import com.arflix.tv.ui.screens.player.engine.exoplayer.HeavyFilmLoadControl
+import com.arflix.tv.ui.screens.player.engine.exoplayer.ParallelDownloadDataSource
 import com.arflix.tv.ui.screens.player.engine.exoplayer.RedirectPinningDataSource
+import com.arflix.tv.ui.screens.player.engine.exoplayer.SelectedBitmapSubtitles
 import com.arflix.tv.ui.screens.player.engine.exoplayer.RedirectPins
 import com.arflix.tv.ui.screens.player.engine.exoplayer.SubtitleSlotDataSource
 import com.arflix.tv.ui.screens.player.engine.exoplayer.SubtitleSlots
@@ -1317,6 +1320,11 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
     val pinnedHttpDataSourceFactory = remember(httpDataSourceFactory) {
         RedirectPinningDataSource.Factory(httpDataSourceFactory, redirectPins)
     }
+    // Films, not HLS/DASH segments: a heavy one is fetched over several connections.
+    val parallelDownload = remember { ParallelDownloadDataSource.Shared() }
+    val filmDataSourceFactory = remember(pinnedHttpDataSourceFactory) {
+        ParallelDownloadDataSource.Factory(pinnedHttpDataSourceFactory, parallelDownload)
+    }
     // Wrap the OkHttp factory so file:// URIs also work — matched subtitles are served from a
     // local cache file (already downloaded by the scan) instead of re-fetching addon servers.
     // http/https still routes through the same OkHttp client as before.
@@ -1356,6 +1364,7 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
             )
             com.arflix.tv.player.dv.DolbyVisionStripExtractorsFactory(
                 seekFriendlyExtractorsFactory(),
+                subtitleParserFactory = SelectedBitmapSubtitles(),
                 enabledProvider = ::dvStripEnabledNow
             )
         }
@@ -1372,6 +1381,7 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
             com.arflix.tv.ui.screens.player.audiosync.AudioSyncTaps.wrapExtractors(
                 dvStripExtractorsFactory ?: com.arflix.tv.player.dv.DolbyVisionStripExtractorsFactory(
                     seekFriendlyExtractorsFactory(),
+                    subtitleParserFactory = SelectedBitmapSubtitles(),
                     enabledProvider = { false },
                 )
             ) { latestUiState.selectedStreamUrl },
@@ -1383,13 +1393,13 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
 
     // Non-cached factory for heavy/debrid progressive streams to avoid disk I/O bottleneck.
     // The DV variant only differs by the rewriting ExtractorsFactory (MKV-only inside).
-    val directProgressiveFactory = remember(pinnedHttpDataSourceFactory, progressiveRetry) {
-        ProgressiveMediaSource.Factory(pinnedHttpDataSourceFactory, audioTapExtractorsFactory)
+    val directProgressiveFactory = remember(filmDataSourceFactory, progressiveRetry) {
+        ProgressiveMediaSource.Factory(filmDataSourceFactory, audioTapExtractorsFactory)
             .also { factory -> progressiveRetry?.let { factory.setLoadErrorHandlingPolicy(it) } }
     }
-    val directProgressiveDvFactory = remember(pinnedHttpDataSourceFactory, dvStripExtractorsFactory, progressiveRetry) {
+    val directProgressiveDvFactory = remember(filmDataSourceFactory, dvStripExtractorsFactory, progressiveRetry) {
         dvStripExtractorsFactory?.let {
-            ProgressiveMediaSource.Factory(pinnedHttpDataSourceFactory, audioTapExtractorsFactory)
+            ProgressiveMediaSource.Factory(filmDataSourceFactory, audioTapExtractorsFactory)
                 .also { factory -> progressiveRetry?.let { factory.setLoadErrorHandlingPolicy(it) } }
         }
     }
@@ -1427,9 +1437,11 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
     // above would route heavy/debrid video through the disk cache (I/O bottleneck). This variant
     // keeps file:// support for local subtitle copies while streaming video uncached, like
     // directProgressiveFactory.
-    val sidecarMediaSourceFactory = remember(fileCapableDataSourceFactory, withSubtitleSlots, adaptiveRetry) {
+    val sidecarMediaSourceFactory = remember(filmDataSourceFactory, withSubtitleSlots, adaptiveRetry) {
         DefaultMediaSourceFactory(context, audioTapExtractorsFactory)
-            .setDataSourceFactory(withSubtitleSlots(fileCapableDataSourceFactory))
+            .setDataSourceFactory(
+                withSubtitleSlots(androidx.media3.datasource.DefaultDataSource.Factory(context, filmDataSourceFactory))
+            )
             .also { factory -> adaptiveRetry?.let { factory.setLoadErrorHandlingPolicy(it) } }
     }
 
@@ -1525,7 +1537,7 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                     // Enable fallback decoders for any format issues
                     .setEnableDecoderFallback(true)
             )
-            .setLoadControl(loadControl)
+            .setLoadControl(HeavyFilmLoadControl(loadControl, parallelDownload, playbackBufferProfile.targetBufferBytes))
             // Configure track selection for maximum compatibility
             .setTrackSelector(
                 androidx.media3.exoplayer.trackselection.DefaultTrackSelector(context).apply {
@@ -3110,7 +3122,9 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
             }
             httpDataSourceFactory.setDefaultRequestProperties(baseRequestHeaders + streamHeaders)
             // Credentials for the add-on's host may not follow a redirect to another one.
-            redirectPins.startPlayback(enabled = streamHeaders.keys.none { it.equals("Authorization", ignoreCase = true) })
+            val redirectsAllowed = streamHeaders.keys.none { it.equals("Authorization", ignoreCase = true) }
+            redirectPins.startPlayback(enabled = redirectsAllowed)
+            parallelDownload.startPlayback(redirectsAllowed)
 
             // Track when stream was selected
             // (Moved up before frame rate probe)

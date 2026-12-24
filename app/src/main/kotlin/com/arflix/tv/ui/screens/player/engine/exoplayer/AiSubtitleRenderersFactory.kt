@@ -192,6 +192,8 @@ class AiSubtitleRenderersFactory(
         super.buildTextRenderers(context, translatingOutput, outputLooper, extensionRendererMode, out)
         offsetRenderers.clear()
         for (index in startIndex until out.size) {
+            // Picture subtitles arrive undecoded, see SelectedBitmapSubtitles.
+            (out[index] as? androidx.media3.exoplayer.text.TextRenderer)?.experimentalSetLegacyDecodingEnabled(true)
             val offsetRenderer = SubtitleOffsetRenderer(
                 baseRenderer = out[index],
                 translationManager = translationManager,
