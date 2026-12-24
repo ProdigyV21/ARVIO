@@ -97,7 +97,8 @@ test("live TV: a short segment counts as a few lines", async () => {
   assert.equal(reply.status, 200);
   assert.equal(usage.used, LIVE_SEGMENT_LINES);
   assert.equal(gemini.last.body.contents[0].parts[0].inline_data.mime_type, "audio/wav");
-  assert.match(gemini.last.body.contents[0].parts[1].text, /- Eerder\.\nSubtitle this audio in Dutch\.$/);
+  assert.match(gemini.last.body.contents[0].parts[1].text, /- Eerder\.\nTranslate this audio into Dutch subtitles\.$/);
+  assert.equal(gemini.last.body.generationConfig.responseSchema.propertyOrdering[0], "sourceLanguage");
 });
 
 test("live TV: only short 16 kHz mono WAV", () => {

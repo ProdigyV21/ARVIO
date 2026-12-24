@@ -276,7 +276,7 @@
     <!-- AI Subtitles -->
     <string name="ai_subtitles_section">כתוביות AI</string>
     <string name="ai_subtitle_translation_title">תרגום כתוביות באמצעות AI</string>
-    <string name="ai_subtitle_translation_desc">תרגום כתוביות בזמן אמת באמצעות Groq או Gemini</string>
+    <string name="ai_subtitle_translation_desc">תרגום כתוביות בזמן אמת</string>
     <string name="ai_model_title">מודל AI</string>
     <string name="ai_model_desc">בחירת ספק ומודל לתרגום</string>
     <string name="ai_auto_select_title">בחירה אוטומטית של תרגום AI</string>

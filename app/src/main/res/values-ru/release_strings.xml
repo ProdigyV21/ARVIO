@@ -510,7 +510,7 @@
     <string name="subtitle_vertical_position">Положение по вертикали</string>
     <string name="ai_subtitles_section">ИИ-субтитры</string>
     <string name="ai_subtitle_translation_title">ИИ-перевод субтитров</string>
-    <string name="ai_subtitle_translation_desc">Перевод субтитров в реальном времени через Groq или Gemini</string>
+    <string name="ai_subtitle_translation_desc">Перевод субтитров в реальном времени</string>
     <string name="ai_model_title">ИИ-модель</string>
     <string name="ai_model_desc">Выберите сервис перевода и модель</string>
     <string name="ai_auto_select_title">Автовыбор ИИ-перевода</string>
