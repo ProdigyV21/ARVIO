@@ -72,8 +72,11 @@ sealed interface PremiumAiStatus {
  */
 private const val LINES_PER_HOUR = 833.0
 
-/** How many times as fast an hour of Live TV speech uses the allowance as an hour of film. */
-const val PREMIUM_AI_LIVE_TV_FACTOR = 6
+/**
+ * How many times as fast an hour of Live TV uses the allowance as an hour of film. Measured
+ * 24 Dec 2026 on a news channel: 504 lines in about 8 minutes, so some 3,900 an hour.
+ */
+const val PREMIUM_AI_LIVE_TV_FACTOR = 5
 
 /** The monthly allowance as the viewer sees it. */
 data class PremiumAiHours(val used: Double, val included: Int)
