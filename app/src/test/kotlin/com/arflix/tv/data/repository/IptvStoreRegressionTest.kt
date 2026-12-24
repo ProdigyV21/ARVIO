@@ -50,6 +50,7 @@ class IptvStoreRegressionTest {
         assertEquals(now + 1, channels.updatedAtMs(key))
         assertEquals(addon.map { it.id }.toSet(), channels.idsWithPrefix(key, AddonLiveChannels.SOURCE_PREFIX))
         assertEquals(playlist.map { it.id } + addon.map { it.id }, channels.loadAll(key).map { it.id })
+        assertEquals(addon.map { it.id }, channels.channelsWithPrefix(key, "addon~pengu:").map { it.id })
         assertEquals(5, channels.playlistGroupCounts(key).first { it.first == "addon~pengu" && it.second == "Netherlands" }.third)
 
         channels.replaceChannelsWithPrefix(key, AddonLiveChannels.SOURCE_PREFIX, addon.take(2), now + 2)

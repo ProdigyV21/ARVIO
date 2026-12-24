@@ -37,9 +37,14 @@ class AddonLiveChannelRepository @Inject constructor(
 ) {
     private companion object {
         const val PAGE_WAVE = 4
-        /** Per catalog. A catalog past this is an "everything" dump; its first pages still show. */
-        const val MAX_CATALOG_CHANNELS = 5_000
-        const val MAX_ADDON_CHANNELS = 12_000
+        const val PAGE_ATTEMPTS = 3
+        /**
+         * Only there to stop an add-on whose catalog never ends. Real lists run to 70,000+
+         * channels, as long as the largest IPTV playlists, and are shown completely.
+         */
+        const val MAX_ADDON_CHANNELS = 150_000
+        /** Live TV waits this long for an add-on; what a long list has by then shows first. */
+        const val FIRST_PART_MS = 15_000L
         const val CACHE_MS = 6 * 60 * 60_000L
         /** Background stream lookups at once; a tune never waits on these. */
         const val PREFETCH_PARALLEL = 2
@@ -67,10 +72,16 @@ class AddonLiveChannelRepository @Inject constructor(
         channelCountsVersion.update { it + 1 }
     }
 
+    /** Shortened by tests. */
+    internal var firstPartMs = FIRST_PART_MS
+
     private val permits = Semaphore(5)
     private val loadMutex = Mutex()
-    private data class Cached(val signature: String, val at: Long, val channels: List<IptvChannel>, val complete: Boolean)
+    /** [channels] is null when the channel store holds the list and memory does not. */
+    private class Cached(val signature: String, val at: Long, val channels: List<IptvChannel>?, val complete: Boolean)
     private val cache = java.util.concurrent.ConcurrentHashMap<String, Cached>()
+    // Guarded by itself.
+    private val running = HashMap<String, RunningLoad>()
 
     // Stream answers per channel, kept on disk so the last channels start at once after a restart.
     private val streamCache = AddonLiveStreamCache()
@@ -124,53 +135,133 @@ class AddonLiveChannelRepository @Inject constructor(
      * Channels of every add-on source. A result younger than [maxAgeMs] is reused, so the
      * add-ons are not asked again on every Live TV load. An add-on that fails keeps its
      * last channels.
+     *
+     * A long list does not hold this up: after [FIRST_PART_MS] the channels that are in are
+     * returned, completed with the last known ones, and the rest keeps loading. [listsChanged]
+     * turns true when it is done; calling this or [peekChannels] then gives the whole list.
+     *
+     * [stored] reads a source's channels back from the channel store; lists that are kept
+     * there are not held in memory (see [releaseStored]).
      */
-    suspend fun loadChannels(maxAgeMs: Long = CACHE_MS): List<IptvChannel> = withContext(Dispatchers.IO) {
+    suspend fun loadChannels(
+        maxAgeMs: Long = CACHE_MS,
+        stored: (sourceId: String) -> List<IptvChannel> = { emptyList() },
+    ): List<IptvChannel> = withContext(Dispatchers.IO) {
+        listsChanged.value = false
         val sources = candidates(streams.installedAddons.first()).filterNot { (_, addon) -> knownWithoutChannels(addon) }
         if (sources.isEmpty()) return@withContext emptyList()
         loadMutex.withLock {
             coroutineScope {
-                sources.map { (sourceId, addon) -> async {
-                    val signature = signature(addon)
-                    val now = System.currentTimeMillis()
-                    val cached = cache[sourceId]?.takeIf { it.signature == signature }
-                    val maxAge = if (cached?.complete == false) minOf(maxAgeMs, INCOMPLETE_CACHE_MS) else maxAgeMs
-                    if (cached != null && now - cached.at in 0..maxAge) return@async cached.channels
-                    val startedAt = android.os.SystemClock.elapsedRealtime()
-                    val loaded = runCatching { loadAddon(sourceId, addon) }.getOrElse { error ->
-                        if (error is CancellationException) throw error
-                        System.err.println("[AddonLive] ${addon.id} failed: ${error.message}")
-                        null
-                    }
-                    System.err.println("[AddonLive] ${addon.id} channels=${loaded?.channels?.size} complete=${loaded?.complete} elapsed=${android.os.SystemClock.elapsedRealtime() - startedAt}ms")
-                    if (loaded == null) return@async cached?.channels ?: cache[sourceId]?.channels.orEmpty()
-                    // Catalogs that did not answer this time keep their channels from the last load.
-                    val previous = cache[sourceId]?.channels.orEmpty()
-                    val channels = if (loaded.complete || previous.isEmpty()) loaded.channels else {
-                        val ids = loaded.channels.mapTo(HashSet()) { it.id }
-                        loaded.channels + previous.filter { it.id !in ids && it.group !in loaded.groups }
-                    }
-                    cache[sourceId] = Cached(signature, now, channels, loaded.complete)
-                    if (loaded.complete) {
-                        rememberChannelCount(addon, channels.size)
-                        sourcesWithChannels.update { if (channels.isEmpty()) it - sourceId else it + sourceId }
-                    } else if (channels.isNotEmpty()) {
-                        sourcesWithChannels.update { it + sourceId }
-                    }
-                    channels
-                } }.awaitAll().flatten()
+                sources.map { (sourceId, addon) -> async { loadSource(sourceId, addon, maxAgeMs, stored) } }.awaitAll().flatten()
             }
         }
     }
+
+    private suspend fun loadSource(
+        sourceId: String,
+        addon: Addon,
+        maxAgeMs: Long,
+        stored: (String) -> List<IptvChannel>,
+    ): List<IptvChannel> {
+        val signature = signature(addon)
+        val cached = cache[sourceId]?.takeIf { it.signature == signature }
+        val maxAge = if (cached?.complete == false) minOf(maxAgeMs, INCOMPLETE_CACHE_MS) else maxAgeMs
+        if (cached != null && System.currentTimeMillis() - cached.at in 0..maxAge) {
+            (cached.channels ?: stored(sourceId)).takeIf { it.isNotEmpty() || cached.channels != null }?.let { return it }
+        }
+        fun previous() = cache[sourceId]?.channels ?: stored(sourceId)
+        val load = synchronized(running) {
+            running[sourceId]?.takeIf { it.signature == signature && it.job.isActive } ?: run {
+                running.remove(sourceId)?.job?.cancel()
+                RunningLoad(signature, AddonLiveChannels.channelCatalogs(addon)).also { load ->
+                    load.job = backgroundScope.async { finishLoad(sourceId, addon, load, ::previous) }
+                    running[sourceId] = load
+                }
+            }
+        }
+        withTimeoutOrNull(firstPartMs) { load.job.join() }
+        // Nothing in yet: an empty Live TV helps nobody, so wait for the first channels.
+        if (load.job.isActive) {
+            kotlinx.coroutines.selects.select<Unit> {
+                load.job.onJoin { }
+                load.hasChannels.onJoin { }
+            }
+        }
+        val partial = synchronized(load) {
+            if (load.finished || !load.job.isActive) null else {
+                load.handedOutPart = true
+                load.progress()
+            }
+        }
+        if (partial == null) {
+            return cache[sourceId]?.takeIf { it.signature == signature }?.channels ?: previous()
+        }
+        System.err.println("[AddonLive] ${addon.id} first part=${partial.channels.size}, loading the rest")
+        sourcesWithChannels.update { it + sourceId }
+        return AddonLiveChannels.keepMissing(partial.channels, previous(), partial.finishedGroups)
+    }
+
+    /** Runs a load to its end, independent of the screen that asked for it. */
+    private suspend fun finishLoad(sourceId: String, addon: Addon, load: RunningLoad, previous: () -> List<IptvChannel>) {
+        val startedAt = android.os.SystemClock.elapsedRealtime()
+        val loaded = try {
+            loadAddon(sourceId, addon, load)
+        } catch (error: Exception) {
+            if (error is CancellationException) throw error
+            System.err.println("[AddonLive] ${addon.id} failed: ${error.message}")
+            null
+        }
+        System.err.println("[AddonLive] ${addon.id} channels=${loaded?.channels?.size} complete=${loaded?.complete} elapsed=${android.os.SystemClock.elapsedRealtime() - startedAt}ms")
+        if (loaded != null) {
+            // Catalogs that did not answer this time keep their channels from the last load.
+            val channels = if (loaded.complete) loaded.channels
+                else AddonLiveChannels.keepMissing(loaded.channels, previous(), loaded.finishedGroups)
+            cache[sourceId] = Cached(load.signature, System.currentTimeMillis(), channels, loaded.complete)
+            if (loaded.complete) {
+                rememberChannelCount(addon, channels.size)
+                sourcesWithChannels.update { if (channels.isEmpty()) it - sourceId else it + sourceId }
+            } else if (channels.isNotEmpty()) {
+                sourcesWithChannels.update { it + sourceId }
+            }
+        }
+        val announce = synchronized(load) { load.finished = true; load.handedOutPart }
+        synchronized(running) { if (running[sourceId] === load) running.remove(sourceId) }
+        if (announce && loaded != null) listsChanged.value = true
+    }
+
+    /** True once a list that was handed out in part has loaded further; false after the next [loadChannels]. */
+    val listsChanged = kotlinx.coroutines.flow.MutableStateFlow(false)
 
     /**
      * The last loaded channels of [sourceIds] while all of them are younger than
      * [CACHE_MS], without asking any add-on; null when one is missing or old.
      */
-    fun peekChannels(sourceIds: Set<String>): List<IptvChannel>? {
+    fun peekChannels(sourceIds: Set<String>, stored: (sourceId: String) -> List<IptvChannel> = { emptyList() }): List<IptvChannel>? {
+        listsChanged.value = false
         val now = System.currentTimeMillis()
-        return sourceIds.flatMap { id ->
-            cache[id]?.takeIf { now - it.at in 0..CACHE_MS }?.channels ?: return null
+        val fresh = sourceIds.map { id -> cache[id]?.takeIf { now - it.at in 0..CACHE_MS } ?: return null }
+        return sourceIds.zip(fresh).flatMap { (id, cached) -> cached.channels ?: stored(id) }
+    }
+
+    /** True when the channel store holds the latest list of all [sourceIds], so there is nothing to compare. */
+    fun areStored(sourceIds: Set<String>): Boolean {
+        val now = System.currentTimeMillis()
+        return sourceIds.isNotEmpty() && sourceIds.all { id ->
+            cache[id]?.let { it.channels == null && now - it.at in 0..CACHE_MS } == true
+        }
+    }
+
+    /** Drops lists from memory that the channel store holds completely ([storedIds]). */
+    fun releaseStored(storedIds: Set<String>) {
+        for ((sourceId, cached) in cache) {
+            val channels = cached.channels
+            if (channels == null) {
+                // Its rows were replaced, e.g. by another profile's add-ons: load it again.
+                if (storedIds.none { it.startsWith("$sourceId:") }) cache.remove(sourceId, cached)
+                continue
+            }
+            if (!cached.complete || channels.isEmpty() || channels.any { it.id !in storedIds }) continue
+            cache.replace(sourceId, cached, Cached(cached.signature, cached.at, null, true))
         }
     }
 
@@ -180,63 +271,74 @@ class AddonLiveChannelRepository @Inject constructor(
         return cache.values.any { !it.complete && now - it.at > INCOMPLETE_CACHE_MS }
     }
 
-    private class AddonLoad(val channels: List<IptvChannel>, val complete: Boolean, val groups: Set<String>)
+    private class AddonLoad(val channels: List<IptvChannel>, val complete: Boolean, val finishedGroups: Set<String>)
 
-    private suspend fun loadAddon(sourceId: String, addon: Addon): AddonLoad? = coroutineScope {
-        val catalogs = AddonLiveChannels.channelCatalogs(addon)
-        var anyAnswered = false
-        var allAnswered = true
-        val perCatalog = catalogs.map { catalog -> async { loadCatalog(addon, catalog) } }.awaitAll()
-        val result = LinkedHashMap<String, IptvChannel>()
-        perCatalog.forEachIndexed { index, metas ->
-            if (metas == null) { allAnswered = false; return@forEachIndexed }
-            anyAnswered = true
-            val catalog = catalogs[index]
-            for (meta in metas) {
-                if (result.size >= MAX_ADDON_CHANNELS) break
-                val channel = meta.toChannel(sourceId, addon, catalog) ?: continue
-                result.putIfAbsent(channel.id, channel)
+    /** A load in progress; its catalogs fill up page by page. */
+    private inner class RunningLoad(val signature: String, val catalogs: List<AddonCatalog>) {
+        lateinit var job: kotlinx.coroutines.Deferred<Unit>
+        val hasChannels = kotlinx.coroutines.Job()
+        // Guarded by this load.
+        var finished = false
+        var handedOutPart = false
+        private val items = List(catalogs.size) { ArrayList<AddonCatalogChannel>() }
+        private val answers = arrayOfNulls<Boolean>(catalogs.size)
+        private val groupNames = HashMap<String, String>()
+
+        fun add(catalog: Int, channels: List<AddonCatalogChannel>): Int = synchronized(this) {
+            for (item in channels) {
+                // A long list has few groups: share their names instead of keeping one per channel.
+                val group = groupNames.getOrPut(item.channel.group) { item.channel.group }
+                items[catalog] += if (group === item.channel.group) item else AddonCatalogChannel(item.channel.copy(group = group), item.hasOwnGroup)
             }
+            if (channels.isNotEmpty()) hasChannels.complete()
+            items[catalog].size
         }
-        if (!anyAnswered && catalogs.isNotEmpty()) null
-        else AddonLoad(result.values.toList(), allAnswered, result.values.mapTo(HashSet()) { it.group })
+
+        fun answered(catalog: Int, complete: Boolean) = synchronized(this) { answers[catalog] = complete }
+
+        fun progress(): AddonLoad = synchronized(this) {
+            val done = catalogs.indices.filter { answers[it] == true }
+            AddonLoad(
+                channels = AddonLiveChannels.mergeCatalogs(items.map { AddonCatalogChannels(it) }, MAX_ADDON_CHANNELS),
+                complete = done.size == catalogs.size,
+                finishedGroups = done.flatMapTo(HashSet()) { index -> items[index].map { it.channel.group } } -
+                    (catalogs.indices - done.toSet()).flatMapTo(HashSet()) { index -> items[index].map { it.channel.group } },
+            )
+        }
     }
 
-    /** Channel items of one catalog; null when the add-on did not answer at all. */
-    private suspend fun loadCatalog(addon: Addon, catalog: AddonCatalog): List<StremioMetaPreview>? {
-        val paginated = catalog.extra.orEmpty().any { it.name == "skip" }
-        suspend fun page(skip: Int?): List<StremioMetaPreview>? {
-            val url = AddonLiveChannels.addonUrl(addon, "catalog", catalog.type, catalog.id, skip) ?: return emptyList()
-            return permits.withPermit {
+    private suspend fun loadAddon(sourceId: String, addon: Addon, load: RunningLoad): AddonLoad? = coroutineScope {
+        val answers = load.catalogs.mapIndexed { index, catalog -> async {
+            AddonLiveChannels.readCatalog(
+                paginated = catalog.extra.orEmpty().any { it.name == "skip" },
+                limit = MAX_ADDON_CHANNELS,
+                pagesAtOnce = PAGE_WAVE,
+                page = { skip -> catalogPage(addon, catalog, skip) },
+                onItems = { metas -> load.add(index, metas.mapNotNull { it.toCatalogChannel(sourceId, addon, catalog) }) },
+            ).also { load.answered(index, it == true) }
+        } }.awaitAll()
+        if (load.catalogs.isNotEmpty() && answers.all { it == null }) null else load.progress()
+    }
+
+    private suspend fun catalogPage(addon: Addon, catalog: AddonCatalog, skip: Int?): List<StremioMetaPreview>? {
+        val url = AddonLiveChannels.addonUrl(addon, "catalog", catalog.type, catalog.id, skip) ?: return emptyList()
+        // A long list takes hundreds of requests: one that fails is asked again before its
+        // channels are given up. The first page is not, or a dead add-on would take twice as long.
+        repeat(if ((skip ?: 0) > 0) PAGE_ATTEMPTS else 1) { attempt ->
+            if (attempt > 0) kotlinx.coroutines.delay(1_000L * attempt)
+            val response = permits.withPermit {
                 // Slow add-ons build big catalogs on demand: the first page can take a while.
                 try { withTimeoutOrNull(25_000) { api.getAddonCatalog(url) } }
                 catch (e: CancellationException) { throw e } catch (_: Exception) { null }
-            }?.let { it.metas ?: it.items ?: emptyList() }
-        }
-        fun channelsOf(metas: List<StremioMetaPreview>) = metas.filter {
-            AddonLiveChannels.isChannelItem(it.id, it.name, it.releaseInfo, it.released, it.description)
-        }
-        val first = page(if (paginated) 0 else null) ?: return null
-        val channels = channelsOf(first).toMutableList()
-        // A catalog of games and events: leave it to the Sports hub.
-        if (channels.isEmpty() || !paginated || first.isEmpty()) return channels
-        val seen = first.mapNotNullTo(HashSet()) { it.id }
-        val pageSize = first.size
-        var nextPage = 1
-        var more = true
-        while (more && channels.size < MAX_CATALOG_CHANNELS) {
-            val wave = (nextPage until nextPage + PAGE_WAVE).toList()
-            val pages = coroutineScope { wave.map { index -> async { page(index * pageSize) } }.awaitAll() }
-            nextPage += wave.size
-            for (metas in pages) {
-                if (metas == null || metas.isEmpty()) { more = false; break }
-                val fresh = metas.filter { it.id != null && seen.add(it.id) }
-                if (fresh.isEmpty()) { more = false; break }
-                channels += channelsOf(fresh)
-                if (metas.size < pageSize) { more = false; break }
             }
+            if (response != null) return response.metas ?: response.items ?: emptyList()
         }
-        return channels.take(MAX_CATALOG_CHANNELS)
+        return null
+    }
+
+    private fun StremioMetaPreview.toCatalogChannel(sourceId: String, addon: Addon, catalog: AddonCatalog): AddonCatalogChannel? {
+        if (!AddonLiveChannels.isChannelItem(id, name, releaseInfo, released, description)) return null
+        return toChannel(sourceId, addon, catalog)?.let { AddonCatalogChannel(it, AddonLiveChannels.hasOwnGroup(genres)) }
     }
 
     private fun StremioMetaPreview.toChannel(sourceId: String, addon: Addon, catalog: AddonCatalog): IptvChannel? {

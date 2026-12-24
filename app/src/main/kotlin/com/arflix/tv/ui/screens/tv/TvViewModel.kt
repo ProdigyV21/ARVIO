@@ -354,6 +354,7 @@ class TvViewModel @Inject constructor(
         observeConfigAndFavorites()
         observeTvSession()
         observeEpgVodActionsPreference()
+        observeAddonListsChanged()
         viewModelScope.launch {
             try {
                 val cached = iptvRepository.getMemoryCachedSnapshot()
@@ -445,6 +446,19 @@ class TvViewModel @Inject constructor(
                 .collect { enabled ->
                     setUiState(_uiState.value.copy(epgVodActionsEnabled = enabled))
                 }
+        }
+    }
+
+    /** A long add-on list shows in part first; bring the rest in when it has loaded. */
+    private fun observeAddonListsChanged() {
+        viewModelScope.launch {
+            iptvRepository.observeAddonListsChanged().collect { changed ->
+                if (!changed) return@collect
+                while (!initialCacheLoadComplete) delay(250L)
+                // A load that is still running may have read the shorter list.
+                refreshJob?.join()
+                refresh(force = false, showLoading = false, forceEpg = false)
+            }
         }
     }
 
