@@ -148,6 +148,8 @@ data class SearchUiState(
     val aiInterpretation: String? = null,
     val aiResults: List<MediaItem> = EMPTY_MEDIA_ITEMS,
     val isAiSearch: Boolean = false,
+    /** The last "Search with AI" got no answer from the model (no key, network, bad reply). */
+    val aiSearchFailed: Boolean = false,
     /** The YouTube row of the current query; it only searches when its button is pressed. */
     val youTube: YouTubeSearch = YouTubeSearch()
 ) {
@@ -175,8 +177,61 @@ class SearchViewModel @Inject constructor(
     private val traktRepository: TraktRepository,
     private val recentSearchRepository: RecentSearchRepository,
     private val kidsContentFilter: KidsContentFilter,
-    private val youTubeSearchApi: YouTubeSearchApi = YouTubeSearchApi()
+    private val youTubeSearchApi: YouTubeSearchApi = YouTubeSearchApi(),
+    /** Null in tests that build the view model by hand: the AI card then never shows. */
+    private val aiTitleSearch: AiTitleSearch? = null
 ) : ViewModel() {
+
+    /** True while an AI key or custom AI endpoint is saved: the "Search with AI" card shows. */
+    val aiSearchAvailable: StateFlow<Boolean> = aiTitleSearch?.isAvailable
+        ?.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+        ?: MutableStateFlow(false).asStateFlow()
+
+    /**
+     * Asks the user's AI model for titles matching the query in free text ("Disney movies from
+     * 1960"), then finds each one on TMDB. Only runs when the viewer presses the AI card.
+     */
+    fun searchWithAi() {
+        val search = aiTitleSearch ?: return
+        val query = _uiState.value.query.trim()
+        if (query.isEmpty()) return
+        if (_uiState.value.isAiSearch && _uiState.value.isLoading && activeSearchQuery == query) return
+        searchJob?.cancel()
+        activeSearchQuery = query
+        pendingRecentSearch = query
+        searchJob = viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, isAiSearch = true, aiSearchFailed = false,
+                aiInterpretation = null, aiResults = EMPTY_MEDIA_ITEMS, error = null,
+                movieResults = EMPTY_MEDIA_ITEMS, tvResults = EMPTY_MEDIA_ITEMS, personResults = EMPTY_CATEGORIES) }
+            val suggestions = try {
+                search.suggest(query)
+            } catch (e: CancellationException) { throw e }
+            catch (_: Exception) { null }
+            if (suggestions == null) {
+                _uiState.update { it.copy(isLoading = false, aiSearchFailed = true) }
+                return@launch
+            }
+            val slots = Semaphore(AI_LOOKUP_PARALLELISM)
+            val found = coroutineScope {
+                suggestions.titles.map { suggestion ->
+                    async {
+                        slots.withPermit {
+                            try {
+                                withTimeoutOrNull(AI_LOOKUP_TIMEOUT_MS) {
+                                    withContext(Dispatchers.IO) { mediaRepository.search(suggestion.title) }
+                                }?.let { pickAiMatch(suggestion, it) }
+                            } catch (e: CancellationException) { throw e }
+                            catch (_: Exception) { null }
+                        }
+                    }
+                }.awaitAll()
+            }.filterNotNull().distinctBy { it.mediaType to it.id }
+            val marked = markWatched(found, watchedMatcher())
+            _uiState.update { it.copy(isLoading = false, aiResults = marked,
+                aiInterpretation = suggestions.summary.ifBlank { query }) }
+            if (found.isNotEmpty()) savePendingRecentSearch(query)
+        }
+    }
 
     /** False in Play builds: the YouTube button never shows there. */
     val youTubeSearchAvailable: Boolean = BuildConfig.YOUTUBE_SEARCH_AVAILABLE
@@ -875,7 +930,7 @@ class SearchViewModel @Inject constructor(
         searchJob?.cancel()
         activeSearchQuery = null
         resetYouTubeFor(newQuery)
-        _uiState.update { it.copy(query = newQuery, isAiSearch = false, aiInterpretation = null, aiResults = EMPTY_MEDIA_ITEMS) }
+        _uiState.update { it.copy(query = newQuery, isAiSearch = false, aiSearchFailed = false, aiInterpretation = null, aiResults = EMPTY_MEDIA_ITEMS) }
         if (newQuery.trim().isEmpty()) {
             clearSearch()
             return
@@ -1085,7 +1140,7 @@ class SearchViewModel @Inject constructor(
         cachedPeopleQuery = ""; cachedPeopleResults = EMPTY_CATEGORIES
         _uiState.value = _uiState.value.copy(query = "", isLoading = false, isGridLoading = false, isGridLoadingMore = false, results = EMPTY_MEDIA_ITEMS,
             movieResults = EMPTY_MEDIA_ITEMS, tvResults = EMPTY_MEDIA_ITEMS, personResults = EMPTY_CATEGORIES,
-            cardLogoUrls = EMPTY_LOGO_URLS, error = null, isAiSearch = false, aiInterpretation = null, aiResults = EMPTY_MEDIA_ITEMS)
+            cardLogoUrls = EMPTY_LOGO_URLS, error = null, isAiSearch = false, aiSearchFailed = false, aiInterpretation = null, aiResults = EMPTY_MEDIA_ITEMS)
         val state = _uiState.value
         if (state.hasDiscoverFilters) {
             if (state.discoverGridItems.isEmpty()) loadDiscoverGrid()
@@ -1099,6 +1154,10 @@ class SearchViewModel @Inject constructor(
 
 /** A single letter is a search still being typed, not one worth offering again. */
 private const val MIN_RECENT_SEARCH_LENGTH = 2
+
+/** TMDB lookups of the AI's titles at once, and the longest one may take. */
+private const val AI_LOOKUP_PARALLELISM = 6
+private const val AI_LOOKUP_TIMEOUT_MS = 5_000L
 
 private object SearchRegexes {
     val LIKE_MATCH_REGEX = Regex("(?:movies?|shows?|series|films?)\\s+like\\s+(.+)", RegexOption.IGNORE_CASE)

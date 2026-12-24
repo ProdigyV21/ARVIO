@@ -84,6 +84,7 @@ import com.arflix.tv.R
 
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -170,6 +171,7 @@ fun SearchScreen(
         viewModel.applyKidsFilter(rawUiState, kidsFilterState)
     }
     val recentSearches by viewModel.recentSearches.collectAsStateWithLifecycle()
+    val aiSearchAvailable by viewModel.aiSearchAvailable.collectAsStateWithLifecycle()
     val aiUsePosterCards = rememberCatalogueRowLayoutMode("search:ai") == CardLayoutMode.POSTER
     val configuration = LocalConfiguration.current
     val isCompactHeight = configuration.screenHeightDp <= 780
@@ -189,14 +191,23 @@ fun SearchScreen(
         isKidsProfile = kidsFilterState.isActive,
         hasSearchResults = hasSearchResults
     )
+    // "Search with AI": first on phones, where a typed sentence rarely matches a title; on TV
+    // after the top results, so a plain title search still opens on its results.
+    val aiRow = aiSearchCategory(
+        state = uiState,
+        available = aiSearchAvailable,
+        hasSearchResults = hasSearchResults
+    )
 
     // Determine which categories to show in rows (filter out empty ones)
     val activeCategories: List<Category> = when {
-        hasSearchResults || youTubeRow != null -> {
+        hasSearchResults || youTubeRow != null || aiRow != null -> {
             val list = mutableListOf<Category>()
             val topResultsTitle = if (isTouchDevice) stringResource(R.string.search_top_results)
                 else "${stringResource(R.string.search_top_results)} (${searchTopResults.size})"
+            if (isTouchDevice) aiRow?.let(list::add)
             if (searchTopResults.isNotEmpty()) list.add(Category("s_all", topResultsTitle, searchTopResults))
+            if (!isTouchDevice) aiRow?.let(list::add)
             // On TV the YouTube row follows the top results, so the real results open first.
             if (!isTouchDevice) youTubeRow?.let(list::add)
             if (uiState.movieResults.isNotEmpty()) list.add(Category("s_m", "${stringResource(R.string.movies)} (${uiState.movieResults.size})", uiState.movieResults))
@@ -429,8 +440,11 @@ fun SearchScreen(
     // Opening a title from the results keeps the query among the recent searches.
     val openSearchResult: (MediaItem) -> Unit = { item ->
         viewModel.rememberSearch()
-        if (item.isYouTubeSearchAction()) viewModel.searchYouTube()
-        else onNavigateToDetails(item.mediaType, item.id)
+        when {
+            item.isYouTubeSearchAction() -> viewModel.searchYouTube()
+            item.isAiSearchAction() -> viewModel.searchWithAi()
+            else -> onNavigateToDetails(item.mediaType, item.id)
+        }
     }
     fun focusRecent() {
         focusZone = FocusZone.RECENT
@@ -924,7 +938,9 @@ fun SearchScreen(
                     onMic = voiceSearch::toggle,
                     searchFocusRequester = searchFocusRequester,
                     textInputFocusRequester = textInputFocusRequester,
-                    onQueryChange = { enterResultsOnLoad = false; viewModel.updateQuery(it) },
+                    // Typing takes over from the mic: a late voice result would overwrite the text.
+                    // (Spoken words arrive through VoiceSearch's callbacks, not through here.)
+                    onQueryChange = { voiceSearch.cancelIfListening(); enterResultsOnLoad = false; viewModel.updateQuery(it) },
                     onSearch = {
                         viewModel.search()
                         viewModel.rememberSearch()
@@ -1019,10 +1035,30 @@ fun SearchScreen(
                         Icon(Icons.Default.AutoAwesome, null, tint = AccentGreen, modifier = Modifier.size(16.dp)); Spacer(Modifier.width(6.dp))
                         Text(uiState.aiInterpretation ?: "", style = ArflixTypography.body.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium), color = Color.White.copy(alpha = 0.85f))
                     }
-                    ContentGrid(items = uiState.aiResults, usePosterCards = aiUsePosterCards, isLoading = false, isTouchDevice = isTouchDevice, onItemClick = openSearchResult, onLoadMore = {})
+                    // Phones get the filter grid's posters, several to a row; one full-width card
+                    // per row made twenty AI titles a long scroll.
+                    if (isTouchDevice) {
+                        ContentGrid(items = uiState.aiResults, usePosterCards = true, isLoading = false, isTouchDevice = true,
+                            onItemClick = openSearchResult, onLoadMore = {}, columns = gridColumns, cardWidth = gridCardWidth, titleMaxLines = 1)
+                    } else {
+                        ContentGrid(items = uiState.aiResults, usePosterCards = aiUsePosterCards, isLoading = false, isTouchDevice = false, onItemClick = openSearchResult, onLoadMore = {})
+                    }
                 }
 
-                uiState.query.isNotEmpty() && !uiState.isAiSearch && !hasSearchResults && youTubeRow == null -> {
+                // The AI answered nothing usable, or found none of its titles.
+                uiState.isAiSearch && uiState.aiResults.isEmpty() -> {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text(
+                            if (uiState.aiSearchFailed) stringResource(R.string.search_ai_failed)
+                            else stringResource(R.string.search_ai_no_results, uiState.query.trim()),
+                            style = ArflixTypography.body, color = TextSecondary,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(horizontal = 24.dp)
+                        )
+                    }
+                }
+
+                uiState.query.isNotEmpty() && !uiState.isAiSearch && !hasSearchResults && youTubeRow == null && aiRow == null -> {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Text(if (uiState.error != null) stringResource(R.string.error_loading)
                             else "${stringResource(R.string.no_results_for)} \"${uiState.query}\"",
@@ -1153,21 +1189,55 @@ private fun SearchInputBar(
         OutlinedTextField(
             value = query,
             onValueChange = onQueryChange,
-            placeholder = { Text(stringResource(R.string.search), style = ArflixTypography.body, color = TextSecondary) },
+            placeholder = {
+                Text(
+                    stringResource(if (isListening) R.string.search_voice_listening else R.string.search),
+                    style = ArflixTypography.body,
+                    color = if (isListening) TextPrimary else TextSecondary
+                )
+            },
             leadingIcon = { Icon(Icons.Default.Search, null, tint = if (isFocused) Pink else TextSecondary, modifier = Modifier.size(22.dp)) },
-            trailingIcon = if (query.isNotEmpty()) {
+            trailingIcon = if (query.isNotEmpty() || showMic) {
                 {
-                    Icon(
-                        Icons.Default.Close,
-                        contentDescription = stringResource(R.string.search_clear_query),
-                        tint = TextSecondary,
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(CircleShape)
-                            .clickable(onClick = onClear)
-                            .padding(9.dp)
-                            .testTag("search-clear")
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(end = 4.dp)) {
+                        if (query.isNotEmpty()) {
+                            Icon(
+                                Icons.Default.Close,
+                                contentDescription = stringResource(R.string.search_clear_query),
+                                tint = TextSecondary,
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .clip(CircleShape)
+                                    .clickable(onClick = onClear)
+                                    .padding(9.dp)
+                                    .testTag("search-clear")
+                            )
+                        }
+                        if (showMic) {
+                            // Filled and pulsing while it listens, as on TV; a second tap stops early.
+                            val pulse = if (isListening) {
+                                rememberInfiniteTransition(label = "voice").animateFloat(
+                                    initialValue = 1f, targetValue = 1.15f,
+                                    animationSpec = infiniteRepeatable(tween(600), RepeatMode.Reverse),
+                                    label = "voicePulse"
+                                ).value
+                            } else 1f
+                            Icon(
+                                Icons.Default.Mic,
+                                contentDescription = stringResource(R.string.search_voice),
+                                // Pink is the theme's white accent, so the live icon is black on it.
+                                tint = if (isListening) Color.Black else TextSecondary,
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .graphicsLayer { scaleX = pulse; scaleY = pulse }
+                                    .clip(CircleShape)
+                                    .background(if (isListening) Pink else Color.Transparent)
+                                    .clickable(onClick = onMic)
+                                    .padding(9.dp)
+                                    .testTag("search-voice")
+                            )
+                        }
+                    }
                 }
             } else null,
             textStyle = ArflixTypography.body.copy(color = TextPrimary),
@@ -1310,7 +1380,7 @@ private fun SearchInputBar(
                         Icons.Default.Mic,
                         contentDescription = stringResource(R.string.search_voice),
                         tint = when {
-                            isListening -> Color.White
+                            isListening -> Color.Black
                             isMicFocused -> Color.Black
                             else -> TextSecondary
                         },
@@ -1493,7 +1563,7 @@ private fun RowsLayer(
                                     subtitleMaxLines = 1,
                                     isFocusedOverride = itemIsFocused,
                                     enableSystemFocus = false,
-                                    artworkPainter = youTubeSearchCardPainter(item),
+                                    artworkPainter = youTubeSearchCardPainter(item) ?: aiSearchCardPainter(item),
                                     onFocused = {},
                                     onClick = { onItemClick(item) },
                                     modifier = Modifier.testTag("search-card-${category.id}-${item.mediaType}-${item.id}")
@@ -1663,7 +1733,7 @@ private fun buildCardTitle(item: MediaItem): String {
 @Composable
 private fun buildCardSubtitle(item: MediaItem): String {
     // YouTube cards show their channel and length; "Movie" would only be the storage type.
-    if (item.isYouTubeVideo() || item.isYouTubeSearchAction()) return item.subtitle
+    if (item.isYouTubeVideo() || item.isYouTubeSearchAction() || item.isAiSearchAction()) return item.subtitle
     val mediaLabel = when (item.mediaType) {
         MediaType.TV -> stringResource(R.string.series)
         MediaType.MOVIE -> stringResource(R.string.movie)
