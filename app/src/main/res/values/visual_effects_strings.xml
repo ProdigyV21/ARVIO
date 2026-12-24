@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings > Interface: visual effects -->
+    <string name="title_colors">Title colours</string>
+    <string name="title_colors_desc">Soft light behind the rows and a focus frame in the colour of the title you are on</string>
+    <string name="light_mode">Lite mode</string>
+    <string name="light_mode_desc">For slower TV boxes: no automatic trailers, zoom between pages or coloured light</string>
+</resources>

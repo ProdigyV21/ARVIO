@@ -401,6 +401,10 @@ internal const val HOME_BILLBOARD_ROW = 77
 internal const val STORAGE_ROW = 79
 /** Settings > Interface: custom poster URL template for title cards (issue #1209). */
 internal const val CUSTOM_POSTER_ROW = 88
+/** Settings > Interface: light behind the rows and a focus ring in the focused title's colours. */
+internal const val TITLE_COLORS_ROW = 89
+/** Settings > Interface: one switch for slow boxes, see [com.arflix.tv.ui.theme.VisualEffects]. */
+internal const val LIGHT_MODE_ROW = 90
 
 @Composable
 internal fun playbackBufferLabel(size: com.arflix.tv.ui.screens.player.PlaybackBufferSize): String = stringResource(
@@ -441,7 +445,7 @@ internal fun tvGeneralRowsForSection(section: String): List<Int> {
         "playback" -> listOf(10, 11, AUTO_SOURCE_FAILOVER_ROW, EXTERNAL_PLAYER_ROW, 12, 43, 44, 55, P2P_TORRENTS_ROW) +
             (if (com.arflix.tv.ui.screens.player.preview.SEEK_THUMBNAILS_AVAILABLE) listOf(SEEK_THUMBNAILS_ROW) else emptyList()) +
             listOf(13, 14, 34, 37, 16, 15, 40, 27, VOD_BUFFER_ROW, LIVE_BUFFER_ROW, LIVE_TIMESHIFT_ROW, ADDON_PUBLIC_GUIDE_ROW, 53, 54, 60, STORAGE_ROW)
-        "appearance" -> listOf(17, CUSTOM_POSTER_ROW, 49, HOME_BILLBOARD_ROW, 50, 18, 20, 21, 24, 23, 22, 41, 46, 36, 47, 56, 57) +
+        "appearance" -> listOf(17, CUSTOM_POSTER_ROW, 49, HOME_BILLBOARD_ROW, 50, 18, 20, 21, 24, TITLE_COLORS_ROW, 23, 22, 41, 46, 36, LIGHT_MODE_ROW, 47, 56, 57) +
             (if (com.arflix.tv.ui.components.KidsNavigation.hideLiveTv) emptyList() else listOf(58)) + 59
         // News: the tab switch, then what the tab shows. Kids profiles never get the section.
         "news" -> if (com.arflix.tv.ui.components.KidsNavigation.hideLiveTv) emptyList() else listOf(NEWS_TAB_ROW, 62, 63)
@@ -1725,6 +1729,8 @@ fun SettingsScreen(
                                                 49 -> viewModel.cycleHomeStyle()
                                                 HOME_BILLBOARD_ROW -> showHomeBillboardDialog = true
                                                 CUSTOM_POSTER_ROW -> showCustomPosterDialog = true
+                                                TITLE_COLORS_ROW -> com.arflix.tv.ui.theme.VisualEffects.toggleTitleColors(context)
+                                                LIGHT_MODE_ROW -> com.arflix.tv.ui.theme.VisualEffects.toggleLightMode(context)
                                                 50 -> viewModel.setWatchlistOnHome(!uiState.watchlistOnHome)
                                                 59 -> viewModel.setComingUpOnHome(!uiState.comingUpOnHome)
                                                 53 -> viewModel.cyclePlaybackCacheSize()
@@ -7423,7 +7429,11 @@ private fun tvSettingsFocusedHelp(section: String, focusedIndex: Int): TvSetting
             ADDON_PUBLIC_GUIDE_ROW -> TvSettingsHelp(stringResource(R.string.addon_public_guide), stringResource(R.string.addon_public_guide_desc))
             else -> TvSettingsHelp(stringResource(R.string.playback), stringResource(R.string.settings_help_playback_desc))
         }
-        "appearance" -> TvSettingsHelp(stringResource(R.string.interface_label), stringResource(R.string.settings_help_interface_desc))
+        "appearance" -> when (tvGeneralRowsForSection(section).getOrNull(focusedIndex)) {
+            TITLE_COLORS_ROW -> TvSettingsHelp(stringResource(R.string.title_colors), stringResource(R.string.title_colors_desc))
+            LIGHT_MODE_ROW -> TvSettingsHelp(stringResource(R.string.light_mode), stringResource(R.string.light_mode_desc))
+            else -> TvSettingsHelp(stringResource(R.string.interface_label), stringResource(R.string.settings_help_interface_desc))
+        }
         "news" -> when (focusedIndex) {
             1 -> TvSettingsHelp(stringResource(R.string.news_topics_section), stringResource(R.string.news_topics_desc))
             2 -> TvSettingsHelp(stringResource(R.string.news_sources_section), stringResource(R.string.news_sources_desc))
@@ -7973,12 +7983,30 @@ private fun TvGeneralSettingsRows(
                     stringResource(R.string.playback_compatibility_desc), "",
                     focusedIndex == localIndex, onPlaybackCompatibilityClick, Modifier.settingsFocusSlot(localIndex)
                 ) }
+                TITLE_COLORS_ROW, LIGHT_MODE_ROW -> SettingsRecomposeScope {
+                    VisualEffectTvRow(rowId, focusedIndex == localIndex, Modifier.settingsFocusSlot(localIndex))
+                }
                 in LIVE_AI_SUBS_ROWS -> SettingsRecomposeScope { LiveAiSubsTvRow(rowId, focusedIndex == localIndex, Modifier.settingsFocusSlot(localIndex)) }
                 in DEVICE_ROWS -> SettingsRecomposeScope {
                     DeviceTvRow(rowId, focusedIndex == localIndex, onClick = { onDeviceRow(rowId) }, modifier = Modifier.settingsFocusSlot(localIndex))
                 }
             }
         }
+    }
+}
+
+/** The two switches of [com.arflix.tv.ui.theme.VisualEffects]; light mode overrules the title colours. */
+@Composable
+private fun VisualEffectTvRow(rowId: Int, focused: Boolean, modifier: Modifier) {
+    val context = LocalContext.current
+    val effects = com.arflix.tv.ui.theme.VisualEffects
+    if (rowId == LIGHT_MODE_ROW) {
+        SettingsToggleRow(stringResource(R.string.light_mode), stringResource(R.string.light_mode_desc),
+            com.arflix.tv.ui.theme.isLightMode(), focused, { effects.toggleLightMode(context) }, modifier)
+    } else {
+        val on by effects.titleColors(context).collectAsStateWithLifecycle()
+        SettingsToggleRow(stringResource(R.string.title_colors), stringResource(R.string.title_colors_desc),
+            on, focused, { effects.toggleTitleColors(context) }, modifier)
     }
 }
 

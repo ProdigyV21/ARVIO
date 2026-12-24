@@ -856,8 +856,11 @@ fun HomeScreen(
     val rawHomeWatchlistItems by viewModel.homeWatchlistItems.collectAsStateWithLifecycle()
     val kidsFilterState by viewModel.kidsFilterState.collectAsStateWithLifecycle()
     // A kids profile sees Home age-filtered; any other profile gets the state unchanged.
-    val uiState = remember(rawUiState, kidsFilterState) {
+    val lightMode = com.arflix.tv.ui.theme.isLightMode()
+    val uiState = remember(rawUiState, kidsFilterState, lightMode) {
         viewModel.applyKidsFilter(rawUiState, kidsFilterState)
+            // Light mode starts no trailers by itself, whatever the profile's trailer settings say.
+            .let { if (lightMode && it.trailerAutoPlay) it.copy(trailerAutoPlay = false) else it }
     }
     val homeWatchlistItems = remember(rawHomeWatchlistItems, kidsFilterState) {
         viewModel.filterForKids(rawHomeWatchlistItems, kidsFilterState)
@@ -1202,6 +1205,7 @@ fun HomeScreen(
     }
 
     // Context menu state (Menu button only, no long-press)
+    val focusedCardPosition = remember { com.arflix.tv.ui.skin.FocusedCardPosition() }
     var showContextMenu by remember { mutableStateOf(false) }
     var contextMenuItem by remember { mutableStateOf<MediaItem?>(null) }
     var contextMenuIsContinueWatching by remember { mutableStateOf(false) }
@@ -1253,7 +1257,6 @@ fun HomeScreen(
 
     BackHandler(enabled = showContextMenu) {
         showContextMenu = false
-        contextMenuItem = null
         contextMenuIsContinueWatching = false
     }
 
@@ -1793,7 +1796,17 @@ fun HomeScreen(
         }
 
         Box(modifier = Modifier.fillMaxSize()) {
-        CompositionLocalProvider(LocalBasedOnWatchedBecause provides basedOnWatchedRow.because) {
+        CompositionLocalProvider(
+            LocalBasedOnWatchedBecause provides basedOnWatchedRow.because,
+            com.arflix.tv.ui.skin.LocalFocusedCardPosition provides focusedCardPosition
+        ) {
+        val colorItem = if (focusState.isHeroFocused) billboardItem else focusedHomeItem
+        HomeTitleLight(
+            item = colorItem,
+            logoUrl = colorItem?.let { cardLogoUrls["${it.mediaType}_${it.id}"] },
+            enabled = !isMobile,
+            showLight = heroVideoUrl == null && !isTrailerPlaying
+        ) {
         HomeInputLayer(
             categories = displayCategories,
             cardLogoUrls = cardLogoUrls,
@@ -1923,6 +1936,7 @@ fun HomeScreen(
             }
         )
         }
+        }
         } // end trailer-dim wrapper
 
         if (showCinematicHomeLayer && !netflixHome) {
@@ -1988,6 +2002,9 @@ fun HomeScreen(
                 MediaContextMenu(
                     isVisible = showContextMenu,
                     title = item.title,
+                    item = item,
+                    logoUrl = cardLogoUrls["${item.mediaType}_${item.id}"],
+                    cardBounds = { if (focusState.isHeroFocused) null else focusedCardPosition.bounds },
                     isInWatchlist = contextMenuIsInWatchlist,
                     isWatched = item.isWatched,
                     isContinueWatching = contextMenuIsContinueWatching,
@@ -2022,9 +2039,8 @@ fun HomeScreen(
                         { viewModel.openListPicker(item) }
                     } else null,
                     onDismiss = {
+                        // The item stays, so the menu can fade out with its content.
                         showContextMenu = false
-                        contextMenuItem = null
-                        contextMenuIsContinueWatching = false
                     }
                 )
             }

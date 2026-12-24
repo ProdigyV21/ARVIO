@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings > Interface: visual effects -->
+    <string name="title_colors">Colores del título</string>
+    <string name="title_colors_desc">Luz suave detrás de las filas y un marco de selección con el color del título seleccionado</string>
+    <string name="light_mode">Modo ligero</string>
+    <string name="light_mode_desc">Para TV box más lentos: sin tráileres automáticos, zoom entre páginas ni luz de color</string>
+</resources>

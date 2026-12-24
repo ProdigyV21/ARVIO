@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings > Interface: visual effects -->
+    <string name="title_colors">Yapım renkleri</string>
+    <string name="title_colors_desc">Satırların arkasında yumuşak ışık ve seçili yapımın renginde odak çerçevesi</string>
+    <string name="light_mode">Hafif mod</string>
+    <string name="light_mode_desc">Daha yavaş TV kutuları için: otomatik fragman, sayfa geçişlerinde yakınlaştırma ve renkli ışık yok</string>
+</resources>

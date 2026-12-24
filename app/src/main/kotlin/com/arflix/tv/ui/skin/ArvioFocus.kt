@@ -65,6 +65,7 @@ fun Modifier.arvioFocusable(
     val interactionSource = remember { MutableInteractionSource() }
     // Allow the user's "Accent Color" setting to override the default
     val resolvedOutlineColor = LocalAccentColorOverride.current ?: outlineColor
+    val focusedRingColor = focusRingColor(outlineColor)
     val isPressed by interactionSource.collectIsPressedAsState()
 
     var isFocused by remember { mutableStateOf(false) }
@@ -182,12 +183,12 @@ fun Modifier.arvioFocusable(
             val borderWidth = if (highlightAlpha > 0f) outlineWidth.toPx() else 0.5.dp.toPx()
             val glowStrokeWidth = glowWidth.toPx()
             val drawGlow = highlightAlpha > 0.3f && glowStrokeWidth > 0.01f && glowAlpha > 0.01f
-            val glowColor = resolvedOutlineColor.copy(alpha = highlightAlpha * glowAlpha)
 
             onDrawWithContent {
                 drawContent()
+                val glowColor = focusedRingColor().copy(alpha = highlightAlpha * glowAlpha)
                 val ringAlpha = if (highlightAlpha > 0f) highlightAlpha else restBorderAlpha.value * 0.5f
-                val ringColor = resolvedOutlineColor.copy(alpha = ringAlpha)
+                val ringColor = (if (highlightAlpha > 0f) focusedRingColor() else resolvedOutlineColor).copy(alpha = ringAlpha)
                 when (outline) {
                     is Outline.Rounded -> {
                         val radius = outline.roundRect.topLeftCornerRadius
@@ -228,6 +229,7 @@ fun Modifier.arvioFocusable(
         .then(focusModifier)
         .then(layerModifier)
         .then(borderModifier)
+        .trackFocusedCard(visualFocused)
         .then(clickable)
         .then(systemFocusable)
 }

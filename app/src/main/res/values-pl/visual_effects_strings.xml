@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings > Interface: visual effects -->
+    <string name="title_colors">Kolory tytułu</string>
+    <string name="title_colors_desc">Delikatne światło za rzędami i ramka zaznaczenia w kolorze wybranego tytułu</string>
+    <string name="light_mode">Tryb lekki</string>
+    <string name="light_mode_desc">Dla wolniejszych przystawek TV: bez automatycznych zwiastunów, powiększania między stronami i kolorowego światła</string>
+</resources>

@@ -130,6 +130,8 @@ import com.arflix.tv.ui.components.WatchedBadge
 import com.arflix.tv.ui.components.MediaCard
 import com.arflix.tv.ui.components.rememberCatalogueRowLayoutMode
 import com.arflix.tv.ui.components.timeRemainingBadgeLabel
+import com.arflix.tv.ui.skin.focusRingColor
+import com.arflix.tv.ui.skin.trackFocusedCard
 import com.arflix.tv.ui.theme.ArflixTypography
 import com.arflix.tv.util.Constants
 import com.arflix.tv.util.TmdbImageSizing
@@ -796,16 +798,27 @@ private fun NetflixBillboard(
     val context = LocalContext.current
     val density = LocalDensity.current
     val shape = RoundedCornerShape(16.dp)
-    val borderAlpha by animateFloatAsState(
+    val borderAlpha = animateFloatAsState(
         targetValue = if (isFocused) 0.85f else 0.12f,
         animationSpec = tween(160),
         label = "netflix-billboard-border"
     )
+    val ringColor = focusRingColor()
     Box(modifier = modifier.padding(horizontal = horizontalPadding).testTag("netflix_billboard")) {
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
-                .border(2.dp, Color.White.copy(alpha = borderAlpha), shape)
+                .drawWithContent {
+                    drawContent()
+                    val stroke = 2.dp.toPx()
+                    drawRoundRect(
+                        (if (isFocused) ringColor() else Color.White).copy(alpha = borderAlpha.value),
+                        Offset(stroke / 2f, stroke / 2f),
+                        Size(size.width - stroke, size.height - stroke),
+                        androidx.compose.ui.geometry.CornerRadius(16.dp.toPx() - stroke / 2f),
+                        style = androidx.compose.ui.graphics.drawscope.Stroke(stroke)
+                    )
+                }
                 // The border stays outside the media, which must not be covered.
                 .padding(3.dp)
                 .clip(RoundedCornerShape(13.dp))
@@ -1028,7 +1041,7 @@ internal fun NetflixBillboardButton(
 
 /** "Series • Drama • 2026 • 16+": the Netflix metadata line. */
 @Composable
-private fun NetflixMetaLine(item: MediaItem, fontSize: Int, upcomingDate: String? = null) {
+internal fun NetflixMetaLine(item: MediaItem, fontSize: Int, upcomingDate: String? = null) {
     val context = LocalContext.current
     val parts = remember(item.id, item.mediaType, item.genreIds, item.year, item.duration, item.contentRating, context, upcomingDate) {
         buildList {
@@ -1214,6 +1227,7 @@ private fun NetflixContentRow(
         }
     }
     val latestHoldingState = rememberUpdatedState(holdingHorizontal)
+    val ringColor = focusRingColor()
 
     // The focused poster opens into a wide card. Every card keeps its poster-sized slot in the
     // rail's layout: the wide card is measured once at its full width, drawn past its slot and
@@ -1334,7 +1348,8 @@ private fun NetflixContentRow(
                         Box(
                             Modifier
                                 .netflixWideSlot(wideWidth, cardHeight)
-                                .netflixReveal(cardWidth, wideWidth, progress::value, ring = isOpen)
+                                .netflixReveal(cardWidth, wideWidth, progress::value, ring = isOpen, ringColor = ringColor)
+                                .trackFocusedCard(isOpen && focused)
                         ) {
                             NetflixFeaturedCard(
                                 item = item,
@@ -1354,7 +1369,8 @@ private fun NetflixContentRow(
                         Box(
                             Modifier
                                 .matchParentSize()
-                                .then(if (focused) Modifier.netflixFocusRing() else Modifier),
+                                .then(if (focused) Modifier.netflixFocusRing(ringColor) else Modifier)
+                                .trackFocusedCard(focused),
                             propagateMinConstraints = true
                         ) {
                             MediaCard(
@@ -1463,7 +1479,7 @@ private fun Modifier.netflixWideSlot(width: Dp, height: Dp): Modifier =
  * card's own graphics layer, and draws the focus ring around the revealed part. Only the draw
  * phase reads [progress], so opening never re-measures anything.
  */
-private fun Modifier.netflixReveal(closedWidth: Dp, openWidth: Dp, progress: () -> Float, ring: Boolean): Modifier =
+private fun Modifier.netflixReveal(closedWidth: Dp, openWidth: Dp, progress: () -> Float, ring: Boolean, ringColor: () -> Color): Modifier =
     graphicsLayer {
         val closed = closedWidth.toPx()
         val revealed = closed + (openWidth.toPx() - closed) * progress().coerceIn(0f, 1f)
@@ -1478,7 +1494,7 @@ private fun Modifier.netflixReveal(closedWidth: Dp, openWidth: Dp, progress: () 
         val stroke = 2.dp.toPx()
         val left = if (layoutDirection == LayoutDirection.Rtl) size.width - revealed else 0f
         drawRoundRect(
-            Color.White,
+            ringColor(),
             androidx.compose.ui.geometry.Offset(left + stroke / 2f, stroke / 2f),
             androidx.compose.ui.geometry.Size(revealed - stroke, size.height - stroke),
             androidx.compose.ui.geometry.CornerRadius(10.dp.toPx() - stroke / 2f),
@@ -2077,17 +2093,17 @@ private class NetflixNextRowPrefetchStrategy : LazyListPrefetchStrategy {
 }
 
 /**
- * The focused card's frame: a thin white ring hugging the card's edge, concentric with its
+ * The focused card's frame: a thin ring hugging the card's edge, concentric with its
  * rounded corners. It overlaps the artwork by half a pixel, so no dark seam shows between the
  * ring and the picture. Drawn outside the card's layout, so the morph keeps the card's size.
  */
-private fun Modifier.netflixFocusRing(): Modifier = drawWithContent {
+private fun Modifier.netflixFocusRing(ringColor: () -> Color): Modifier = drawWithContent {
     drawContent()
     val stroke = 2.dp.toPx()
     val inset = stroke / 2f - 0.5f
     val radius = androidx.compose.ui.geometry.CornerRadius(10.dp.toPx() + inset)
     drawRoundRect(
-        Color.White,
+        ringColor(),
         androidx.compose.ui.geometry.Offset(-inset, -inset),
         androidx.compose.ui.geometry.Size(size.width + inset * 2, size.height + inset * 2),
         radius,
