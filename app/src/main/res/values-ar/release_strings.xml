@@ -1367,6 +1367,11 @@
     <string name="search_voice_no_match">لم أفهم ذلك. حاول مرة أخرى.</string>
     <string name="search_voice_network">يحتاج البحث الصوتي إلى اتصال بالإنترنت.</string>
     <string name="search_voice_permission">اسمح بالميكروفون للبحث الصوتي.</string>
+    <string name="search_ai_row_title">الذكاء الاصطناعي</string>
+    <string name="search_ai_button">البحث بالذكاء الاصطناعي</string>
+    <string name="search_ai_for">عن \"%1$s\"</string>
+    <string name="search_ai_failed">لم يستجب بحث الذكاء الاصطناعي. تحقق من مفتاح الذكاء الاصطناعي في الإعدادات أو حاول مرة أخرى.</string>
+    <string name="search_ai_no_results">لم يجد الذكاء الاصطناعي أي عناوين لـ \"%1$s\"</string>
     <string name="search_filter_panel_hint">يتحدّث الجدول أثناء التحديد · رجوع يغلق اللوحة</string>
     <string name="search_filter_age_movies_only">الأفلام فقط — لا يوفّر TMDB مرشح عمر للمسلسلات</string>
     <string name="search_filter_language_hint">لغة إنتاج العنوان — وليست لغة التطبيق</string>

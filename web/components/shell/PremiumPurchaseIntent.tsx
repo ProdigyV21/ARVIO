@@ -9,7 +9,6 @@ import { hasLifetime } from "@/lib/entitlementPolicy";
 import { capturePremiumAttribution } from "@/lib/premiumAnalytics";
 import { capturePremiumPurchaseIntent, clearPremiumPurchaseIntent, consumePremiumPurchaseIntent, type PremiumPurchasePlan } from "@/lib/premiumPurchaseIntent";
 import { premiumPurchaseOffer } from "@/lib/premiumPurchaseOffer";
-import { loadVisitorCountry, useRegionalYearly } from "@/lib/regionalPricing";
 import { useTranslation } from "@/lib/i18n";
 import { MembershipCheckout } from "./MembershipCheckout";
 import { DISCORD_URL } from "./PremiumPlans";
@@ -58,26 +57,14 @@ export function PremiumPurchaseConfirmation({ plan, onSignIn, onClose }: {
   const translateUi = useTranslation();
   const { auth } = useAppPick("auth");
   const accountId = auth?.userId;
-  const regional = useRegionalYearly();
-  const [priceReady, setPriceReady] = useState(plan !== "yearly");
   const [state, setState] = useState<EntitlementState | null>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "error">(accountId ? "loading" : "ready");
   const [attempt, setAttempt] = useState(0);
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
-  const offer = premiumPurchaseOffer(plan, regional, state);
+  const offer = premiumPurchaseOffer(plan, state);
   const checkoutUrl = plan === "yearly" ? kofiYearlyUrl() : plan === "lifetime" ? kofiLifetimeUrl() : undefined;
   const unavailable = checkoutUrl === "";
-
-  useEffect(() => {
-    if (plan !== "yearly") return;
-    let active = true;
-    // A failed or unusually slow geo lookup falls back to the standard offer.
-    // The displayed total and destination always re-render together if it arrives later.
-    const timer = window.setTimeout(() => { if (active) setPriceReady(true); }, 6000);
-    void loadVisitorCountry().then(() => { if (active) setPriceReady(true); });
-    return () => { active = false; window.clearTimeout(timer); };
-  }, [plan]);
 
   useEffect(() => {
     const element = dialog.current;
@@ -91,11 +78,11 @@ export function PremiumPurchaseConfirmation({ plan, onSignIn, onClose }: {
   }, []);
 
   useEffect(() => {
-    if (status !== "ready" || (!offer.active && !priceReady)) return;
-    // The payment action mounts after the access/price checks, so a keyboard
+    if (status !== "ready") return;
+    // The payment action mounts after the access check, so a keyboard
     // or TV remote lands on the next step rather than the close button.
     dialog.current?.querySelector<HTMLElement>(".paywall-primary")?.focus({ preventScroll: true });
-  }, [status, priceReady, offer.active]);
+  }, [status, offer.active]);
 
   useEffect(() => {
     if (!accountId) { setState(null); setStatus("ready"); return; }
@@ -133,11 +120,9 @@ export function PremiumPurchaseConfirmation({ plan, onSignIn, onClose }: {
       <p className="premium-purchase-lead">{translateUi(auth ? "Your plan is ready. Complete payment securely on Ko-fi, then return here." : "Sign in or create your ARVIO account, then complete payment on Ko-fi.")}</p>
       <section className="premium-purchase-plan" aria-label={translateUi("Your selected plan")}>
         <span className="premium-purchase-plan-name">{translateUi(PLAN_NAMES[plan])}</span>
-        {!priceReady ? <p className="premium-purchase-checking" role="status"><Loader2 size={17} className="paywall-spinner" />{translateUi("Checking your price…")}</p> : <>
-          <p className="premium-purchase-total"><strong>{offer.total}</strong><span>{translateUi(offer.period)}</span><small>USD</small></p>
-          <p className="premium-purchase-terms">{translateUi(PLAN_TERMS[plan], { value0: offer.monthlyEquivalent ?? "" })}</p>
-          {offer.saving && <p className="premium-purchase-saving">{translateUi("Save {value0} vs. 12 monthly payments of $2.99 ($35.88).", { value0: offer.saving })}</p>}
-        </>}
+        <p className="premium-purchase-total"><strong>{offer.total}</strong><span>{translateUi(offer.period)}</span><small>USD</small></p>
+        <p className="premium-purchase-terms">{translateUi(PLAN_TERMS[plan], { value0: offer.monthlyEquivalent ?? "" })}</p>
+        {offer.saving && <p className="premium-purchase-saving">{translateUi("Save {value0} vs. 12 monthly payments of $2.99 ($35.88).", { value0: offer.saving })}</p>}
         {plan === "lifetime" && state?.entitled && state.plan !== "yearly" && <p className="premium-purchase-terms">{translateUi("After buying lifetime, cancel your monthly membership on Ko-fi. It does not stop by itself.")}</p>}
         <p className="premium-purchase-benefits">{translateUi("24/7 hosted ARVIO Web for your supported browsers.")}</p>
       </section>
@@ -147,8 +132,8 @@ export function PremiumPurchaseConfirmation({ plan, onSignIn, onClose }: {
         <p className="premium-purchase-error" role="status">{translateUi("Could not check access. Your payment status has not changed; please retry.")}</p>
         <button type="button" className="paywall-primary" data-purchase-focus onClick={() => { setStatus("loading"); setAttempt(value => value + 1); }}>{translateUi("Check payment status")}</button>
       </> : unavailable ? <p role="status">{translateUi("This plan is unavailable right now. Please try again shortly.")}</p>
-        : !auth ? <button type="button" className="paywall-primary" data-purchase-focus disabled={!priceReady} onClick={onSignIn}>{translateUi("Sign in to continue")} <ArrowRight size={17} /></button>
-          : status === "ready" && priceReady && <MembershipCheckout entry={`website_${plan}`} className="paywall-primary" href={checkoutUrl} showEmailHint activeWhen={plan === "lifetime" ? hasLifetime : undefined}
+        : !auth ? <button type="button" className="paywall-primary" data-purchase-focus onClick={onSignIn}>{translateUi("Sign in to continue")} <ArrowRight size={17} /></button>
+          : status === "ready" && <MembershipCheckout entry={`website_${plan}`} className="paywall-primary" href={checkoutUrl} showEmailHint activeWhen={plan === "lifetime" ? hasLifetime : undefined}
             onEntitled={next => { if (authClient.session?.userId === accountId) setState(next); }}>
             {translateUi("Continue to Ko-fi · {value0}", { value0: offer.total })} <ArrowRight size={17} />
           </MembershipCheckout>}

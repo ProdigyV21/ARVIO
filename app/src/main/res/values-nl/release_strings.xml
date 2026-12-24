@@ -1117,6 +1117,11 @@
     <string name="search_voice_no_match">Niet verstaan. Probeer het opnieuw.</string>
     <string name="search_voice_network">Spraakzoeken heeft een internetverbinding nodig.</string>
     <string name="search_voice_permission">Sta de microfoon toe om met spraak te zoeken.</string>
+    <string name="search_ai_row_title">AI</string>
+    <string name="search_ai_button">Zoeken met AI</string>
+    <string name="search_ai_for">naar \"%1$s\"</string>
+    <string name="search_ai_failed">AI-zoeken gaf geen antwoord. Controleer de AI-sleutel in Instellingen of probeer het opnieuw.</string>
+    <string name="search_ai_no_results">AI vond geen titels voor \"%1$s\"</string>
     <string name="search_filter_panel_hint">Het raster wordt bijgewerkt terwijl je aanvinkt · TERUG sluit het paneel</string>
     <string name="search_filter_age_movies_only">Alleen films — TMDB heeft geen leeftijdsfilter voor series</string>
     <string name="search_filter_language_hint">De taal waarin een titel is gemaakt — niet de taal van de app</string>

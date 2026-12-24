@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Artwork of the "Search with AI" card on the Search screen: a magnifier with a spark inside. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp"
+    android:height="180dp"
+    android:viewportWidth="320"
+    android:viewportHeight="180">
+    <path
+        android:fillColor="#FF1C1C1E"
+        android:pathData="M0,0h320v180h-320z" />
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="10"
+        android:fillColor="#00000000"
+        android:pathData="M108,82a42,42 0,1 0,84 0a42,42 0,1 0,-84 0" />
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="14"
+        android:strokeLineCap="round"
+        android:pathData="M182,114L212,144" />
+    <!-- Four-pointed spark, centred in the lens. -->
+    <path
+        android:fillColor="#FF34C759"
+        android:pathData="M150,56C153,74 156,79 174,82C156,85 153,90 150,108C147,90 144,85 126,82C144,79 147,74 150,56Z" />
+    <path
+        android:fillColor="#FF34C759"
+        android:pathData="M226,40C227.5,47 229,48.5 236,50C229,51.5 227.5,53 226,60C224.5,53 223,51.5 216,50C223,48.5 224.5,47 226,40Z" />
+</vector>

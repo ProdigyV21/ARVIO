@@ -1369,6 +1369,11 @@
     <string name="search_voice_no_match">Не расслышал. Повторите.</string>
     <string name="search_voice_network">Для голосового поиска нужен интернет.</string>
     <string name="search_voice_permission">Разрешите доступ к микрофону для голосового поиска.</string>
+    <string name="search_ai_row_title">ИИ</string>
+    <string name="search_ai_button">Искать с ИИ</string>
+    <string name="search_ai_for">по запросу \"%1$s\"</string>
+    <string name="search_ai_failed">ИИ-поиск не ответил. Проверьте ключ ИИ в настройках или повторите попытку.</string>
+    <string name="search_ai_no_results">ИИ не нашёл ничего по запросу \"%1$s\"</string>
     <string name="search_filter_panel_hint">Сетка обновляется по мере выбора · НАЗАД закрывает панель</string>
     <string name="search_filter_age_movies_only">Только фильмы — у TMDB нет возрастного фильтра для сериалов</string>
     <string name="search_filter_language_hint">Язык, на котором снят фильм или сериал, а не язык приложения</string>
