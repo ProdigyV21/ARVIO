@@ -3787,13 +3787,6 @@ class PlayerViewModel @Inject constructor(
                 return@launch
             }
 
-            // Subtitles matched to this exact file may still be on their way. The first source waits
-            // for them (briefly, see loadAddonSubtitles): attaching one later reloads the video.
-            val waitForFileSubtitles = preparedStream == null && subtitlePreloadEnabled &&
-                targetSubtitleLangCode.isNotBlank() && !currentImdbId.isNullOrBlank() &&
-                resolvedStream.addonId != YouTubeCollection.ADDON_ID &&
-                resolvedStream.behaviorHints.let { !it?.videoHash.isNullOrBlank() || (it?.videoSize ?: 0L) > 0L }
-
             // Direct URL - use immediately (ExoPlayer handles redirects)
             _uiState.value = _uiState.value.copy(
                 selectedStream = resolvedStream,
@@ -3804,7 +3797,6 @@ class PlayerViewModel @Inject constructor(
                 selectedSubtitle = null,
                 isAiTranslating = false,
                 subtitleSelectionNonce = _uiState.value.subtitleSelectionNonce + 1,
-                subtitlePreloadComplete = _uiState.value.subtitlePreloadComplete && !waitForFileSubtitles,
                 isLoading = false,
                 isLoadingStreams = false,
                 streamProgress = null,
@@ -8150,8 +8142,7 @@ class PlayerViewModel @Inject constructor(
      * Fetches the title's addon subtitles, hands them to the player and, with [select], picks one.
      * [stream] adds the file's own hash and size, for addons that match on those.
      *
-     * In preload mode the player holds the video back for the first usable subtitles, so slow
-     * addons are not waited for: theirs join the menu when they arrive.
+     * In preload mode slow addons are not waited for: theirs join the menu when they arrive.
      */
     private suspend fun loadAddonSubtitles(imdbId: String, stream: StreamSource? = null, select: Boolean = true) {
         val mediaType = currentMediaType
@@ -8161,9 +8152,6 @@ class PlayerViewModel @Inject constructor(
         val isUsable = { sub: Subtitle ->
             !sub.isBitmap && sub.url.isNotBlank() && subtitleLanguageServes(normalizeLanguage(sub.lang), target)
         }
-
-        // Subtitles are ready already; this call only looks for better ones for this file.
-        val haveUsable = _uiState.value.preloadedSubtitles.isNotEmpty()
 
         suspend fun fetch(hinted: StreamSource?, waitForAll: Boolean): List<Subtitle> = try {
             if (waitForAll) {
@@ -8175,8 +8163,8 @@ class PlayerViewModel @Inject constructor(
                     season = season,
                     episode = episode,
                     stream = hinted,
-                    softDeadlineMs = if (haveUsable) SUBTITLE_REFINE_DEADLINE_MS else SUBTITLE_FETCH_SOFT_DEADLINE_MS,
-                    graceMs = if (haveUsable) SUBTITLE_REFINE_GRACE_MS else SUBTITLE_FETCH_GRACE_MS,
+                    softDeadlineMs = SUBTITLE_FETCH_SOFT_DEADLINE_MS,
+                    graceMs = SUBTITLE_FETCH_GRACE_MS,
                     isUsable = isUsable,
                     onPendingAddons = pendingSubtitleAddonsReporter()
                 )
@@ -9594,9 +9582,6 @@ class PlayerViewModel @Inject constructor(
         private const val SUBTITLE_FETCH_SOFT_DEADLINE_MS = 10_000L
         // Once one addon delivered subtitles in the preferred language, the rest get this long.
         private const val SUBTITLE_FETCH_GRACE_MS = 1_000L
-        // The same two waits when subtitles are ready and only file-matched ones are still missing.
-        private const val SUBTITLE_REFINE_DEADLINE_MS = 1_000L
-        private const val SUBTITLE_REFINE_GRACE_MS = 300L
         private const val MATCH_TRACK_SWITCH_SETTLE_MS = 1_500L // let the reference-track switch reach the renderer
         private const val MATCH_BUFFERED_REF_INTERVALS = 12  // max upcoming cues to read from the buffer per poll
         private const val MATCH_EMBEDDED_WAIT_MS = 8_000L    // grace period for async embedded tracks

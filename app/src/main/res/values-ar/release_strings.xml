@@ -521,7 +521,7 @@
     <string name="subtitle_hearing_sync_desc">عند عدم وجود ترجمة مطابقة، تتم مزامنة واحدة مع الصوت (ينزّل نموذج كلام بحجم 74 MB مرة واحدة)</string>
     <string name="subtitle_hearing_sync_desc_low_memory">عند عدم وجود ترجمة مطابقة، تتم مزامنة واحدة مع الصوت (نموذج كلام بحجم 74 MB، يُنزَّل مرة واحدة). معطّل افتراضيًا على الأجهزة ذات الذاكرة المنخفضة</string>
     <string name="subtitle_preload_title">تحميل الترجمات مسبقًا</string>
-    <string name="subtitle_preload_desc">انتظار الترجمات قبل بدء الفيديو ليكون التبديل بينها فوريًا</string>
+    <string name="subtitle_preload_desc">تنزيل الترجمات في الخلفية ليكون التبديل بينها فوريًا</string>
     <string name="dv_compat_title">توافق Dolby Vision</string>
     <string name="dv_compat_desc">تشغيل إصدارات Dolby Vision بصيغة HDR10 عندما لا يستطيع هذا الجهاز فك ترميزها</string>
     <string name="ai_remove_hi_title">إزالة نصوص ضعاف السمع</string>

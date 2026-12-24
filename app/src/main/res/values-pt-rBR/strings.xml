@@ -245,7 +245,7 @@
     <string name="ai_find_best_match_title">Localizar melhor sincronia de legenda</string>
     <string name="ai_find_best_match_desc">Escolher automaticamente a legenda mais sincronizada dos seus add-ons</string>
     <string name="subtitle_preload_title">Pré-carregar legendas</string>
-    <string name="subtitle_preload_desc">Aguardar o download das legendas antes de iniciar o vídeo para troca instantânea</string>
+    <string name="subtitle_preload_desc">Baixa as legendas em segundo plano para troca instantânea</string>
     <string name="dv_compat_title">Compatibilidade com Dolby Vision</string>
     <string name="dv_compat_desc">Reproduzir versões em Dolby Vision como HDR10 se o dispositivo não puder decodificá-las</string>
     <string name="ai_remove_hi_title">Remover descrições para deficientes auditivos</string>

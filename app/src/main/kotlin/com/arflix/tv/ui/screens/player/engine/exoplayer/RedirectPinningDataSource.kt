@@ -29,7 +29,8 @@ internal class RedirectPins {
     fun targetOf(url: String): Uri? = targets[url]
 
     fun remember(url: String, target: Uri) {
-        if (enabled && url !in unpinnable) targets[url] = target
+        // A film is one link; HLS brings a new one per segment, which are not opened twice.
+        if (enabled && url !in unpinnable && targets.size < MAX_PINS) targets[url] = target
     }
 
     fun drop(url: String) {
@@ -47,6 +48,10 @@ internal class RedirectPins {
         this.enabled = enabled
         targets.clear()
         unpinnable.clear()
+    }
+
+    private companion object {
+        const val MAX_PINS = 16
     }
 }
 

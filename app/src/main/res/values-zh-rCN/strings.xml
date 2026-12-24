@@ -248,7 +248,7 @@
     <string name="subtitle_hearing_sync_desc">没有字幕匹配时，按音频同步一条字幕（首次需下载 74 MB 语音模型）</string>
     <string name="subtitle_hearing_sync_desc_low_memory">没有字幕匹配时，按音频同步一条字幕（74 MB 语音模型，仅下载一次）。低内存设备默认关闭</string>
     <string name="subtitle_preload_title">预加载字幕</string>
-    <string name="subtitle_preload_desc">开始播放前先等待字幕加载完成，切换字幕即可瞬间生效</string>
+    <string name="subtitle_preload_desc">在后台下载字幕，切换字幕即可瞬间生效</string>
     <string name="dv_compat_title">杜比视界兼容</string>
     <string name="dv_compat_desc">此设备无法解码杜比视界时，以 HDR10 播放杜比视界片源</string>
     <string name="ai_remove_hi_title">移除听障提示文字</string>

@@ -521,7 +521,7 @@
     <string name="subtitle_hearing_sync_desc">Eşleşen altyazı yoksa birini sese göre eşitle (74 MB konuşma modeli bir kez indirilir)</string>
     <string name="subtitle_hearing_sync_desc_low_memory">Eşleşen altyazı yoksa birini sese göre eşitle (74 MB konuşma modeli, bir kez indirilir). Düşük belleğli cihazlarda varsayılan olarak kapalı</string>
     <string name="subtitle_preload_title">Altyazıları Önceden Yükle</string>
-    <string name="subtitle_preload_desc">Altyazı değiştirmenin anında olması için videoyu başlatmadan önce altyazıları bekle</string>
+    <string name="subtitle_preload_desc">Altyazıları arka planda indirir, böylece değiştirmek anında olur</string>
     <string name="dv_compat_title">Dolby Vision Uyumluluğu</string>
     <string name="dv_compat_desc">Bu cihaz çözemediğinde Dolby Vision sürümlerini HDR10 olarak oynat</string>
     <string name="ai_remove_hi_title">İşitme Engelli Metinlerini Kaldır</string>
