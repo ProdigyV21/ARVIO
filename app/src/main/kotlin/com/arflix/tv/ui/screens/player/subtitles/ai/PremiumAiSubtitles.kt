@@ -30,6 +30,8 @@ import java.time.Instant
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.math.floor
+import kotlin.math.roundToInt
 
 /** Device-wide (and cloud-synced): translate with the allowance included in ARVIO Premium. */
 val SUBTITLE_AI_PREMIUM_KEY = booleanPreferencesKey("subtitle_ai_premium")
@@ -61,6 +63,33 @@ sealed interface PremiumAiReply {
 sealed interface PremiumAiStatus {
     data class Ready(val used: Int, val limit: Int) : PremiumAiStatus
     data class NotReady(val error: PremiumAiError) : PremiumAiStatus
+}
+
+/**
+ * Subtitle lines in an average hour of film or series, to show the allowance in hours. Measured
+ * 24 Dec 2026 on the English subtitles of 58 popular films (710 different lines an hour) and 55
+ * series (908).
+ */
+private const val LINES_PER_HOUR = 833.0
+
+/** How many times as fast an hour of Live TV speech uses the allowance as an hour of film. */
+const val PREMIUM_AI_LIVE_TV_FACTOR = 6
+
+/** The monthly allowance as the viewer sees it. */
+data class PremiumAiHours(val used: Double, val included: Int)
+
+/** Tenths of an hour below ten hours, whole hours above, rounded down: never "all used" too early. */
+fun premiumAiHours(status: PremiumAiStatus.Ready): PremiumAiHours {
+    val included = (status.limit / LINES_PER_HOUR).roundToInt()
+    val hours = status.used / LINES_PER_HOUR
+    val used = when {
+        // Too little left for a full request, so the server already refuses.
+        status.limit - status.used < PremiumAiSubtitles.MAX_LINES -> included.toDouble()
+        status.used <= 0 -> 0.0
+        hours < 10 -> (floor(hours * 10) / 10).coerceAtLeast(0.1)
+        else -> floor(hours)
+    }
+    return PremiumAiHours(used.coerceAtMost(included.toDouble()), included)
 }
 
 /** AI subtitles through ARVIO's own server; an interface so the translation code can be tested. */

@@ -301,8 +301,8 @@
     <string name="ai_gemini_disclaimer">Requires a billing-enabled Google account. Cost: about $0.05–0.10 per movie</string>
     <string name="ai_premium_model">Included with ARVIO Premium</string>
     <string name="ai_premium_model_note">No API key needed · For ARVIO Premium accounts</string>
-    <string name="ai_premium_usage">%1$s of %2$s subtitle lines used this month</string>
-    <string name="ai_premium_disclaimer">Movies, shows and live TV share one monthly allowance. If you add your own API key, it takes over when the allowance runs out.</string>
+    <string name="ai_premium_usage">%1$s of %2$s hours used this month</string>
+    <string name="ai_premium_disclaimer">Movies, shows and live TV share this monthly allowance. Hours are based on average dialogue, and live TV uses them about %1$d times as fast. If you add your own API key, it takes over when the allowance runs out.</string>
     <string name="player_ai_premium_sign_in">AI subtitles: sign in to your ARVIO account to use ARVIO Premium</string>
     <string name="player_ai_premium_required">AI subtitles: your account doesn\'t have ARVIO Premium</string>
     <string name="player_ai_premium_limit">AI subtitles: this month\'s ARVIO Premium allowance is used up</string>

@@ -517,7 +517,7 @@ private class SubtitleOffsetRenderer(
         if (allTexts.isEmpty()) return
         lastLookaheadMs = now
         if (isFreshSeek) pendingSeek = false
-        val toTranslate = allTexts.filter { translationManager.getCached(it) == null }.take(WINDOW_CUES)
+        val toTranslate = nextLinesToTranslate(allTexts) { translationManager.getCached(it) != null }
         if (toTranslate.isEmpty()) return
         launchPreTranslation(toTranslate)
     }
@@ -537,7 +537,7 @@ private class SubtitleOffsetRenderer(
         }
         val allTexts = extractAllCueTexts()
         if (allTexts.isEmpty()) return
-        val toTranslate = allTexts.filter { translationManager.getCached(it) == null }.take(WINDOW_CUES)
+        val toTranslate = nextLinesToTranslate(allTexts) { translationManager.getCached(it) != null }
         if (toTranslate.isEmpty()) return
         preTranslatedUpToUs = currentPositionUs + WINDOW_US
         lastLookaheadMs = System.currentTimeMillis()
@@ -569,6 +569,22 @@ private class SubtitleOffsetRenderer(
 
     fun extractBufferedTimedCues(maxCount: Int): List<SubtitleSyncMatcher.TimedCue> =
         BufferedCueReader.timedCues(baseRenderer, maxCount)
+}
+
+/** With fewer translated lines than this ahead of the playhead, the next ones are asked for at once. */
+private const val MIN_READY_LINES = 8
+
+/**
+ * The lines of [buffered] (in playback order) to ask a translation for now; empty while enough of
+ * them are ready. Each request carries the full prompt, and the buffer moves on by about one line
+ * per check, so asking for every new line at once would pay for that prompt again and again.
+ * Waiting until half the buffer is used up fills a request, and still leaves minutes of lead when
+ * the whole subtitle file is buffered.
+ */
+internal fun nextLinesToTranslate(buffered: List<String>, isReady: (String) -> Boolean): List<String> {
+    val ready = buffered.indexOfFirst { !isReady(it) }
+    if (ready < 0 || (ready >= MIN_READY_LINES && ready * 2 > buffered.size)) return emptyList()
+    return buffered.filterNot(isReady)
 }
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
