@@ -9,6 +9,7 @@ import com.arflix.tv.data.repository.IptvTvArrangement
 import com.arflix.tv.data.repository.MediaRepository
 import com.arflix.tv.data.repository.ProfileManager
 import com.arflix.tv.data.repository.guidePlaylistIdOf
+import com.arflix.tv.ui.screens.player.subtitles.ai.OwnAiModel
 import com.arflix.tv.ui.screens.player.subtitles.ai.PremiumAiError
 import com.arflix.tv.ui.screens.player.subtitles.ai.PremiumAiSubtitles
 import kotlinx.coroutines.Dispatchers
@@ -53,11 +54,14 @@ data class AssistantProposal(
 
 data class AssistantCatalogRow(val id: String, val title: String)
 
-data class AssistantUsage(val available: Boolean, val used: Int, val limit: Int)
+/** Requests used this month, or the member's own AI key ([ownKey]), which has no limit of ours. */
+data class AssistantUsage(val used: Int, val limit: Int, val ownKey: Boolean = false)
+
+enum class AssistantError { SIGNED_OUT, NO_PREMIUM, MONTHLY_LIMIT, UNAVAILABLE, OFFLINE, OWN_KEY_FAILED, FAILED }
 
 sealed interface AssistantResult<out T> {
     data class Ok<T>(val value: T, val usage: AssistantUsage) : AssistantResult<T>
-    data class Failed(val error: PremiumAiError) : AssistantResult<Nothing>
+    data class Failed(val error: AssistantError) : AssistantResult<Nothing>
 }
 
 /** What to put back when the member taps Undo. */
@@ -68,7 +72,7 @@ class AssistantUndo internal constructor(
 )
 
 /**
- * The assistant included with ARVIO Premium: a member says in their own words which catalog they
+ * The assistant: included with ARVIO Premium, and for everyone else on their own AI key. You say in their own words which catalog they
  * want or how Live TV should look, ARVIO's server (resolver-worker/src/assistant.ts) turns that
  * into a proposal, and [apply] makes the change in the active profile, from where it syncs like
  * any other edit.
@@ -79,17 +83,54 @@ class AssistantUndo internal constructor(
  */
 @Singleton
 class ArvioAssistant @Inject constructor(
-    private val premium: PremiumAiSubtitles,
+    private val server: PremiumAiSubtitles,
+    private val ownModel: OwnAiModel,
     private val catalogRepository: CatalogRepository,
     private val iptvRepository: IptvRepository,
     private val mediaRepository: MediaRepository,
     private val profileManager: ProfileManager,
 ) {
-    suspend fun usage(): AssistantResult<Unit> = when (val answer = premium.request(PATH, null)) {
-        is PremiumAiSubtitles.Answer.Failed -> AssistantResult.Failed(answer.error)
-        is PremiumAiSubtitles.Answer.Ok ->
-            if (answer.json.optBoolean("available")) AssistantResult.Ok(Unit, usageOf(answer.json))
-            else AssistantResult.Failed(PremiumAiError.UNAVAILABLE)
+    suspend fun usage(): AssistantResult<Unit> {
+        val answer = server.request(PATH, null)
+        val error = when {
+            answer is PremiumAiSubtitles.Answer.Failed -> answer.error
+            answer is PremiumAiSubtitles.Answer.Ok && answer.json.optBoolean("available") -> {
+                val usage = usageOf(answer.json)
+                if (usage.used < usage.limit) return AssistantResult.Ok(Unit, usage)
+                PremiumAiError.MONTHLY_LIMIT
+            }
+            else -> PremiumAiError.UNAVAILABLE
+        }
+        return if (error in OWN_KEY_INSTEAD && ownModel.isAvailable.first()) AssistantResult.Ok(Unit, OWN_KEY_USAGE)
+        else AssistantResult.Failed(errorOf(error))
+    }
+
+    private sealed interface Reply {
+        data class Ok(val json: JSONObject, val usage: AssistantUsage) : Reply
+        data class Failed(val error: AssistantError) : Reply
+    }
+
+    /** Asks on Premium, or on the member's own key when Premium can't: not a member, used up, or down. */
+    private suspend fun send(body: JSONObject): Reply = when (val answer = server.request(PATH, body)) {
+        is PremiumAiSubtitles.Answer.Ok -> Reply.Ok(answer.json, usageOf(answer.json))
+        is PremiumAiSubtitles.Answer.Failed ->
+            if (answer.error in OWN_KEY_INSTEAD && ownModel.isAvailable.first()) sendOnOwnKey(body)
+            else Reply.Failed(errorOf(answer.error))
+    }
+
+    /** The server writes the question and reads the answer; the key and the call to its provider stay here. */
+    private suspend fun sendOnOwnKey(body: JSONObject): Reply {
+        val question = when (val answer = server.requestWithoutTicket(OWN_KEY_PATH, body)) {
+            is PremiumAiSubtitles.Answer.Ok -> answer.json
+            is PremiumAiSubtitles.Answer.Failed -> return Reply.Failed(ownKeyErrorOf(answer.error))
+        }
+        val reply = ownModel.complete(question.optString("system"), question.optString("user"))
+            ?: return Reply.Failed(AssistantError.OWN_KEY_FAILED)
+        val withAnswer = JSONObject(body.toString()).put("answer", reply)
+        return when (val answer = server.requestWithoutTicket(OWN_KEY_PATH, withAnswer)) {
+            is PremiumAiSubtitles.Answer.Ok -> Reply.Ok(answer.json, OWN_KEY_USAGE)
+            is PremiumAiSubtitles.Answer.Failed -> Reply.Failed(ownKeyErrorOf(answer.error))
+        }
     }
 
     suspend fun ask(message: String, earlier: List<AssistantProposal>): AssistantResult<AssistantProposal> = withContext(Dispatchers.Default) {
@@ -109,18 +150,19 @@ class ArvioAssistant @Inject constructor(
             }))
             .put("groups", groupsJson(tv, arrangement))
 
-        var json = when (val answer = premium.request(PATH, body)) {
-            is PremiumAiSubtitles.Answer.Failed -> return@withContext AssistantResult.Failed(answer.error)
-            is PremiumAiSubtitles.Answer.Ok -> answer.json
+        var answer = when (val reply = send(body)) {
+            is Reply.Failed -> return@withContext AssistantResult.Failed(reply.error)
+            is Reply.Ok -> reply
         }
-        json.optJSONObject("lookup")?.let { lookup ->
+        answer.json.optJSONObject("lookup")?.let { lookup ->
             tv = tv.copy(channels = findChannels(lookup.strings("words"), lookup.strings("groups"), tv, arrangement))
             body.put("channels", channelsJson(tv, arrangement))
-            json = when (val answer = premium.request(PATH, body)) {
-                is PremiumAiSubtitles.Answer.Failed -> return@withContext AssistantResult.Failed(answer.error)
-                is PremiumAiSubtitles.Answer.Ok -> answer.json
+            answer = when (val reply = send(body)) {
+                is Reply.Failed -> return@withContext AssistantResult.Failed(reply.error)
+                is Reply.Ok -> reply
             }
         }
+        val json = answer.json
         AssistantResult.Ok(
             AssistantProposal(
                 message = message,
@@ -132,7 +174,7 @@ class ArvioAssistant @Inject constructor(
                 tv = tv,
                 catalogRows = rows,
             ),
-            usageOf(json),
+            answer.usage,
         )
     }
 
@@ -264,6 +306,10 @@ class ArvioAssistant @Inject constructor(
 
     companion object {
         private const val PATH = "/ai/assistant"
+        private const val OWN_KEY_PATH = "/ai/assistant/own"
+        private val OWN_KEY_USAGE = AssistantUsage(used = 0, limit = 0, ownKey = true)
+        private val OWN_KEY_INSTEAD =
+            setOf(PremiumAiError.SIGNED_OUT, PremiumAiError.NO_PREMIUM, PremiumAiError.MONTHLY_LIMIT, PremiumAiError.UNAVAILABLE)
         // The server's limits (resolver-worker/src/assistant.ts).
         const val MAX_MESSAGE_CHARS = 600
         private const val MAX_TURNS = 4
@@ -274,8 +320,20 @@ class ArvioAssistant @Inject constructor(
         private const val MIN_CHANNELS_PER_SEARCH = 20
         private const val GUIDE_WINDOW_MS = 6 * 60 * 60 * 1000L
 
-        internal fun usageOf(json: JSONObject) =
-            AssistantUsage(json.optBoolean("available", true), json.optInt("used"), json.optInt("limit"))
+        internal fun usageOf(json: JSONObject) = AssistantUsage(json.optInt("used"), json.optInt("limit"))
+
+        private fun errorOf(error: PremiumAiError) = when (error) {
+            PremiumAiError.SIGNED_OUT -> AssistantError.SIGNED_OUT
+            PremiumAiError.NO_PREMIUM -> AssistantError.NO_PREMIUM
+            PremiumAiError.MONTHLY_LIMIT -> AssistantError.MONTHLY_LIMIT
+            PremiumAiError.UNAVAILABLE -> AssistantError.UNAVAILABLE
+            PremiumAiError.OFFLINE -> AssistantError.OFFLINE
+            PremiumAiError.TOO_LARGE, PremiumAiError.TRANSIENT -> AssistantError.FAILED
+        }
+
+        /** Without Premium the server only limits the pace: "used up this month" does not exist there. */
+        private fun ownKeyErrorOf(error: PremiumAiError) =
+            if (error == PremiumAiError.MONTHLY_LIMIT) AssistantError.FAILED else errorOf(error)
 
         internal fun catalogOf(json: JSONObject) = AssistantCatalog(
             title = json.optString("title"),

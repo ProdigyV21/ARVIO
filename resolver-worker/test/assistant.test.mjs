@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { assistant, cleanChanges, costMicros, parseAssistantRequest } from "../src/assistant.ts";
+import { assistant, cleanChanges, costMicros, ownKeyAssistant, parseAssistantRequest, readReply } from "../src/assistant.ts";
 import { resolveCatalog } from "../src/assistantCatalogs.ts";
 
 const NOW = new Date("2026-12-24T12:00:00Z");
@@ -208,4 +208,35 @@ test("off without keys, and strict about what it reads", async () => {
 test("long prompts are priced at the higher rate", () => {
   assert.equal(costMicros({ input_tokens: 100_000, output_tokens: 0 }), 10_000);
   assert.equal(costMicros({ input_tokens: 100_001, output_tokens: 0 }), 50_001);
+});
+
+test("on an own key the app gets the question first and the proposal after the model's answer", async () => {
+  const { fetcher, calls } = world(null, {
+    "/search/keyword": { results: [{ id: 9840, name: "romance" }] },
+    "/discover/tv": onePage([show(1, "One"), show(2, "Two")])
+  });
+  const env = { TMDB_API_KEY: "tmdb-key" };
+  const question = { message: "romance series", locale: "nl-NL", turns: [{ user: "eerder", memo: "{}" }], groups: [{ ref: "g1", playlist: "p1", name: "NL" }], playlists: [{ ref: "p1", name: "Thuis" }] };
+  const first = await ownKeyAssistant(post(question), env, { now: NOW, fetcher });
+  assert.equal(first.status, 200);
+  assert.match(first.body.system, /JSON schema/);
+  assert.match(first.body.user, /Member: eerder[\s\S]*Today: 2026-12-24[\s\S]*g1 NL[\s\S]*romance series$/);
+  assert.equal(calls.length, 0);
+
+  const second = await ownKeyAssistant(post({ ...question, answer: `Sure!\n\`\`\`json\n${JSON.stringify(answer({ catalogs: [SPEC], changes: [{ type: "group_hide", targets: ["g1", "g9"] }] }))}\n\`\`\`` }), env, { now: NOW, fetcher });
+  assert.equal(second.body.catalogs[0].sourceRef, "tmdb:titles:t2,t1");
+  assert.deepEqual(second.body.changes, [{ type: "group_hide", targets: ["g1"], name: "", position: 0, minutes: 0, source: "" }]);
+  assert.equal(second.body.used, undefined);
+  assert.ok(calls.every((call) => call.url.hostname !== "api.anthropic.com"));
+  assert.equal((await ownKeyAssistant(post({ ...question, answer: "I can't do that" }), env, { fetcher })).status, 422);
+  assert.equal((await ownKeyAssistant(post(question), {}, { fetcher })).status, 503);
+});
+
+test("a sloppy answer is read field by field", () => {
+  const reply = readReply(JSON.stringify({ reply: "Ok", catalogs: [{ title: "X", genres: ["Romance", "Heist"], year_from: "2010", media: "series" }, "nonsense"], changes: [{ type: "format_disk", targets: ["g1"] }] }));
+  assert.equal(reply.catalogs.length, 1);
+  const [spec] = reply.catalogs;
+  assert.deepEqual([spec.media, spec.genres, spec.keywords, spec.year_from, spec.year_to, spec.sort, spec.titles], ["both", ["romance"], ["Heist"], 2010, 0, "popularity", []]);
+  assert.deepEqual([reply.changes, reply.lookup], [[], { words: [], groups: [] }]);
+  assert.equal(readReply("no json"), null);
 });

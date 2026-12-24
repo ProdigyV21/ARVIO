@@ -69,13 +69,13 @@ import com.arflix.tv.R
 import com.arflix.tv.data.assistant.ArvioAssistant
 import com.arflix.tv.data.assistant.AssistantCatalog
 import com.arflix.tv.data.assistant.AssistantChange
+import com.arflix.tv.data.assistant.AssistantError
 import com.arflix.tv.data.assistant.AssistantProposal
 import com.arflix.tv.server.PhoneInputServer
 import com.arflix.tv.ui.components.PhoneInputButton
 import com.arflix.tv.ui.components.PhoneInputPanel
 import com.arflix.tv.ui.components.SettingsRow
 import com.arflix.tv.ui.components.TextInputModal
-import com.arflix.tv.ui.screens.player.subtitles.ai.PremiumAiError
 import com.arflix.tv.ui.screens.search.rememberVoiceSearch
 import com.arflix.tv.ui.skin.resolveAccentColor
 import com.arflix.tv.ui.theme.ArflixTypography
@@ -108,7 +108,7 @@ internal fun AssistantSettings(isFocused: Boolean, onOpen: () -> Unit) {
 }
 
 /**
- * The Premium assistant: say which catalog you want or how Live TV should look, see what it
+ * The assistant: say which catalog you want or how Live TV should look, see what it
  * proposes, and only then add it. On a TV the words come from the on-screen keyboard, the
  * microphone or the phone.
  */
@@ -202,8 +202,9 @@ private fun AssistantHeader(state: AssistantUiState, onClose: (() -> Unit)?) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(stringResource(R.string.assistant_title), style = ArflixTypography.sectionTitle.copy(fontSize = 24.sp), color = TextPrimary)
-            state.usage?.takeIf { it.limit > 0 }?.let { usage ->
-                Text(stringResource(R.string.assistant_usage, usage.used, usage.limit), style = ArflixTypography.caption, color = TextSecondary)
+            state.usage?.let { usage ->
+                val text = if (usage.ownKey) stringResource(R.string.assistant_usage_own_key) else stringResource(R.string.assistant_usage, usage.used, usage.limit)
+                Text(text, style = ArflixTypography.caption, color = TextSecondary)
             }
         }
         if (onClose != null) AssistantIconButton(Icons.Default.Close, stringResource(R.string.close), onClose)
@@ -355,10 +356,10 @@ private fun AssistantCard(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun AssistantBlocked(error: PremiumAiError, focus: FocusRequester, onRetry: () -> Unit, onClose: () -> Unit) {
+private fun AssistantBlocked(error: AssistantError, focus: FocusRequester, onRetry: () -> Unit, onClose: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(assistantErrorText(error), style = ArflixTypography.body, color = TextPrimary)
-        val nothingToRetry = error == PremiumAiError.MONTHLY_LIMIT
+        val nothingToRetry = error == AssistantError.MONTHLY_LIMIT
         AssistantButton(
             text = stringResource(if (nothingToRetry) R.string.close else R.string.retry),
             onClick = if (nothingToRetry) onClose else onRetry,
@@ -482,16 +483,14 @@ private fun AssistantButton(
 }
 
 @Composable
-private fun assistantErrorText(error: PremiumAiError): String = stringResource(
-    when (error) {
-        PremiumAiError.SIGNED_OUT -> R.string.assistant_error_sign_in
-        PremiumAiError.NO_PREMIUM -> R.string.assistant_error_premium
-        PremiumAiError.MONTHLY_LIMIT -> R.string.assistant_error_limit
-        PremiumAiError.UNAVAILABLE -> R.string.assistant_error_unavailable
-        PremiumAiError.OFFLINE -> R.string.assistant_error_offline
-        PremiumAiError.TOO_LARGE, PremiumAiError.TRANSIENT -> R.string.assistant_error_failed
-    }
-)
+private fun assistantErrorText(error: AssistantError): String = when (error) {
+    AssistantError.SIGNED_OUT, AssistantError.NO_PREMIUM -> stringResource(R.string.assistant_error_premium, stringResource(R.string.ai_subtitles_section))
+    AssistantError.OWN_KEY_FAILED -> stringResource(R.string.assistant_error_own_key, stringResource(R.string.ai_subtitles_section))
+    AssistantError.MONTHLY_LIMIT -> stringResource(R.string.assistant_error_limit, stringResource(R.string.ai_subtitles_section))
+    AssistantError.UNAVAILABLE -> stringResource(R.string.assistant_error_unavailable)
+    AssistantError.OFFLINE -> stringResource(R.string.assistant_error_offline)
+    AssistantError.FAILED -> stringResource(R.string.assistant_error_failed)
+}
 
 /** One proposed change in words, with the names the member knows. */
 @Composable

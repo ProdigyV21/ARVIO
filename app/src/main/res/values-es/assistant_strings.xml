@@ -20,9 +20,10 @@
     <string name="assistant_live">Se actualiza solo</string>
     <string name="assistant_not_found">No encontrado: %1$s</string>
     <string name="assistant_more">%1$s +%2$d</string>
-    <string name="assistant_error_sign_in">Inicia sesión en tu cuenta de ARVIO para usar el asistente.</string>
-    <string name="assistant_error_premium">El asistente forma parte de ARVIO Premium, consulta arvio.tv.</string>
-    <string name="assistant_error_limit">Has usado todas las peticiones de este mes. El mes que viene tendrás más.</string>
+    <string name="assistant_usage_own_key">Usas tu propia clave de IA</string>
+    <string name="assistant_error_own_key">Tu propia clave de IA no respondió. Compruébala en Ajustes, %1$s.</string>
+    <string name="assistant_error_premium">Incluido en ARVIO Premium, consulta arvio.tv. Sin Premium puedes usar tu propia clave de IA: añádela en Ajustes, %1$s.</string>
+    <string name="assistant_error_limit">Has usado todas las peticiones de este mes. El mes que viene tendrás más, o añade tu propia clave de IA en Ajustes, %1$s.</string>
     <string name="assistant_error_unavailable">El asistente no está disponible ahora. Inténtalo más tarde.</string>
     <string name="assistant_error_offline">Sin conexión a internet.</string>
     <string name="assistant_error_failed">No ha funcionado. Inténtalo de nuevo.</string>

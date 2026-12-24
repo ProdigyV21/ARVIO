@@ -20,9 +20,10 @@
     <string name="assistant_live">מתעדכן לבד</string>
     <string name="assistant_not_found">לא נמצא: %1$s</string>
     <string name="assistant_more">%1$s +%2$d</string>
-    <string name="assistant_error_sign_in">יש להתחבר לחשבון ARVIO כדי להשתמש בעוזר.</string>
-    <string name="assistant_error_premium">העוזר הוא חלק מ-ARVIO Premium, ראו arvio.tv.</string>
-    <string name="assistant_error_limit">ניצלתם את כל הבקשות של החודש. הן יתחדשו בחודש הבא.</string>
+    <string name="assistant_usage_own_key">בשימוש: מפתח ה-AI שלך</string>
+    <string name="assistant_error_own_key">מפתח ה-AI שלך לא הגיב. אפשר לבדוק אותו בהגדרות, %1$s.</string>
+    <string name="assistant_error_premium">כלול ב-ARVIO Premium, ראו arvio.tv. בלי Premium אפשר להשתמש במפתח AI משלכם: הוסיפו אותו בהגדרות, %1$s.</string>
+    <string name="assistant_error_limit">ניצלתם את כל הבקשות של החודש. הן יתחדשו בחודש הבא, או הוסיפו מפתח AI משלכם בהגדרות, %1$s.</string>
     <string name="assistant_error_unavailable">העוזר אינו זמין כרגע. נסו שוב מאוחר יותר.</string>
     <string name="assistant_error_offline">אין חיבור לאינטרנט.</string>
     <string name="assistant_error_failed">זה לא הצליח. נסו שוב.</string>

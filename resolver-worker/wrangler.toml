@@ -37,3 +37,9 @@ class_name = "AiUsage"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["AiUsage"]
+
+# The assistant on someone's own AI key: requests per IP address per minute (one question takes two to four).
+[[ratelimits]]
+name = "ASSISTANT_OWN_LIMIT"
+namespace_id = "1001"
+simple = { limit = 20, period = 60 }

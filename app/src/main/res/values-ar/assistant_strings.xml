@@ -20,9 +20,10 @@
     <string name="assistant_live">تتحدّث تلقائيًا</string>
     <string name="assistant_not_found">لم يُعثر على: %1$s</string>
     <string name="assistant_more">%1$s +%2$d</string>
-    <string name="assistant_error_sign_in">سجّل الدخول إلى حساب ARVIO لاستخدام المساعد.</string>
-    <string name="assistant_error_premium">المساعد جزء من ARVIO Premium، راجع arvio.tv.</string>
-    <string name="assistant_error_limit">استخدمت كل طلبات هذا الشهر. تتجدد الشهر القادم.</string>
+    <string name="assistant_usage_own_key">تستخدم مفتاح الذكاء الاصطناعي الخاص بك</string>
+    <string name="assistant_error_own_key">لم يستجب مفتاح الذكاء الاصطناعي الخاص بك. تحقق منه في الإعدادات، %1$s.</string>
+    <string name="assistant_error_premium">متضمَّن في ARVIO Premium، راجع arvio.tv. بدون Premium يمكنك استخدام مفتاحك الخاص: أضفه في الإعدادات، %1$s.</string>
+    <string name="assistant_error_limit">استخدمت كل طلبات هذا الشهر. تتجدد الشهر القادم، أو أضف مفتاحك الخاص في الإعدادات، %1$s.</string>
     <string name="assistant_error_unavailable">المساعد غير متاح الآن. حاول لاحقًا.</string>
     <string name="assistant_error_offline">لا يوجد اتصال بالإنترنت.</string>
     <string name="assistant_error_failed">لم ينجح ذلك. حاول مرة أخرى.</string>

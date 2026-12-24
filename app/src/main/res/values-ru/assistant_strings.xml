@@ -20,9 +20,10 @@
     <string name="assistant_live">Обновляется само</string>
     <string name="assistant_not_found">Не найдено: %1$s</string>
     <string name="assistant_more">%1$s +%2$d</string>
-    <string name="assistant_error_sign_in">Войдите в аккаунт ARVIO, чтобы пользоваться помощником.</string>
-    <string name="assistant_error_premium">Помощник входит в ARVIO Premium, см. arvio.tv.</string>
-    <string name="assistant_error_limit">Все запросы этого месяца использованы. Новые появятся в следующем месяце.</string>
+    <string name="assistant_usage_own_key">Используется ваш ключ ИИ</string>
+    <string name="assistant_error_own_key">Ваш ключ ИИ не ответил. Проверьте его: Настройки, %1$s.</string>
+    <string name="assistant_error_premium">Входит в ARVIO Premium, см. arvio.tv. Без Premium можно использовать свой ключ ИИ: добавьте его в разделе Настройки, %1$s.</string>
+    <string name="assistant_error_limit">Все запросы этого месяца использованы. Новые появятся в следующем месяце, или добавьте свой ключ ИИ: Настройки, %1$s.</string>
     <string name="assistant_error_unavailable">Помощник сейчас недоступен. Попробуйте позже.</string>
     <string name="assistant_error_offline">Нет подключения к интернету.</string>
     <string name="assistant_error_failed">Не получилось. Попробуйте ещё раз.</string>

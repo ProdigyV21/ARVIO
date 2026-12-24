@@ -21,9 +21,10 @@
     <string name="assistant_live">Updates itself</string>
     <string name="assistant_not_found">Not found: %1$s</string>
     <string name="assistant_more">%1$s +%2$d</string>
-    <string name="assistant_error_sign_in">Sign in to your ARVIO account to use the assistant.</string>
-    <string name="assistant_error_premium">The assistant is part of ARVIO Premium, see arvio.tv.</string>
-    <string name="assistant_error_limit">You\'ve used all of this month\'s requests. They start again next month.</string>
+    <string name="assistant_usage_own_key">Using your own AI key</string>
+    <string name="assistant_error_own_key">Your own AI key didn\'t answer. Check it in Settings, %1$s.</string>
+    <string name="assistant_error_premium">Included with ARVIO Premium, see arvio.tv. Without Premium you can use your own AI key: add it in Settings, %1$s.</string>
+    <string name="assistant_error_limit">You\'ve used all of this month\'s requests. They start again next month, or add your own AI key in Settings, %1$s.</string>
     <string name="assistant_error_unavailable">The assistant isn\'t available right now. Try again later.</string>
     <string name="assistant_error_offline">No internet connection.</string>
     <string name="assistant_error_failed">That didn\'t work. Try again.</string>

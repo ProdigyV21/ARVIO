@@ -20,9 +20,10 @@
     <string name="assistant_live">自动更新</string>
     <string name="assistant_not_found">未找到：%1$s</string>
     <string name="assistant_more">%1$s +%2$d</string>
-    <string name="assistant_error_sign_in">请登录 ARVIO 账号以使用助手。</string>
-    <string name="assistant_error_premium">助手包含在 ARVIO Premium 中，详见 arvio.tv。</string>
-    <string name="assistant_error_limit">本月的请求已全部用完，下个月会重新开始。</string>
+    <string name="assistant_usage_own_key">正在使用你自己的 AI 密钥</string>
+    <string name="assistant_error_own_key">你自己的 AI 密钥没有响应。请在“设置”的“%1$s”中检查。</string>
+    <string name="assistant_error_premium">包含在 ARVIO Premium 中，详见 arvio.tv。没有 Premium 也可以使用自己的 AI 密钥：在“设置”的“%1$s”中添加。</string>
+    <string name="assistant_error_limit">本月的请求已全部用完，下个月会重新开始。也可以在“设置”的“%1$s”中添加自己的 AI 密钥。</string>
     <string name="assistant_error_unavailable">助手目前不可用，请稍后再试。</string>
     <string name="assistant_error_offline">没有网络连接。</string>
     <string name="assistant_error_failed">没有成功，请再试一次。</string>

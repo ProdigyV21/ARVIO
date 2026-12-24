@@ -3,11 +3,11 @@ package com.arflix.tv.ui.screens.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.arflix.tv.data.assistant.ArvioAssistant
+import com.arflix.tv.data.assistant.AssistantError
 import com.arflix.tv.data.assistant.AssistantProposal
 import com.arflix.tv.data.assistant.AssistantResult
 import com.arflix.tv.data.assistant.AssistantUndo
 import com.arflix.tv.data.assistant.AssistantUsage
-import com.arflix.tv.ui.screens.player.subtitles.ai.PremiumAiError
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,7 +21,7 @@ import javax.inject.Inject
 data class AssistantExchange(
     val message: String,
     val proposal: AssistantProposal? = null,
-    val error: PremiumAiError? = null,
+    val error: AssistantError? = null,
     val step: Step = Step.PROPOSED,
     val undo: AssistantUndo? = null,
 ) {
@@ -34,7 +34,7 @@ data class AssistantUiState(
     val working: Boolean = false,
     val usage: AssistantUsage? = null,
     /** Why the assistant can't be asked anything at all. */
-    val blocked: PremiumAiError? = null,
+    val blocked: AssistantError? = null,
 ) {
     /** The answer the Add/Apply and Undo buttons are for; an older one is history. */
     val current: AssistantExchange? get() = exchanges.lastOrNull { it.proposal != null }
@@ -45,18 +45,18 @@ class AssistantViewModel @Inject constructor(private val assistant: ArvioAssista
     private val _state = MutableStateFlow(AssistantUiState())
     val state: StateFlow<AssistantUiState> = _state.asStateFlow()
 
-    /** Asks the server how many requests are left; also right after buying Premium. */
-    fun refresh() = work {
-        when (val result = assistant.usage()) {
-            is AssistantResult.Failed -> _state.update { it.copy(blocked = result.error) }
-            is AssistantResult.Ok -> showUsage(result.usage)
-        }
+    /** Asks what this person can use, so it is right just after buying Premium or saving a key. */
+    fun refresh() = work { checkAccess() }
+
+    private suspend fun checkAccess() = when (val result = assistant.usage()) {
+        is AssistantResult.Failed -> _state.update { it.copy(blocked = result.error) }
+        is AssistantResult.Ok -> _state.update { it.copy(usage = result.usage, blocked = null) }
     }
 
     fun ask(text: String) {
         val message = text.trim().take(ArvioAssistant.MAX_MESSAGE_CHARS)
         if (message.isEmpty()) return
-        work(failed = { updateLast { it.copy(error = PremiumAiError.TRANSIENT) } }) {
+        work(failed = { updateLast { it.copy(error = AssistantError.FAILED) } }) {
             val earlier = _state.value.exchanges.mapNotNull { it.proposal }
             // A question that failed makes way for the next one.
             _state.update { state -> state.copy(exchanges = state.exchanges.filter { it.error == null } + AssistantExchange(message)) }
@@ -67,7 +67,9 @@ class AssistantViewModel @Inject constructor(private val assistant: ArvioAssista
                 }
                 is AssistantResult.Ok -> {
                     updateLast { it.copy(proposal = result.value) }
-                    showUsage(result.usage)
+                    _state.update { it.copy(usage = result.usage) }
+                    // That was the last one this month: their own key takes over, if they have one.
+                    if (result.usage.limit in 1..result.usage.used) checkAccess()
                 }
             }
         }
@@ -76,10 +78,10 @@ class AssistantViewModel @Inject constructor(private val assistant: ArvioAssista
     fun apply() {
         val exchange = _state.value.current?.takeIf { it.step != AssistantExchange.Step.APPLIED } ?: return
         val proposal = exchange.proposal ?: return
-        work(failed = { replace(exchange) { it.copy(error = PremiumAiError.TRANSIENT) } }) {
+        work(failed = { replace(exchange) { it.copy(error = AssistantError.FAILED) } }) {
             val undo = assistant.apply(proposal)
             replace(exchange) {
-                if (undo == null) it.copy(error = PremiumAiError.TRANSIENT)
+                if (undo == null) it.copy(error = AssistantError.FAILED)
                 else it.copy(step = AssistantExchange.Step.APPLIED, undo = undo, error = null)
             }
         }
@@ -92,10 +94,6 @@ class AssistantViewModel @Inject constructor(private val assistant: ArvioAssista
             assistant.undo(undo)
             replace(exchange) { it.copy(step = AssistantExchange.Step.UNDONE, undo = null) }
         }
-    }
-
-    private fun showUsage(usage: AssistantUsage) = _state.update {
-        it.copy(usage = usage, blocked = PremiumAiError.MONTHLY_LIMIT.takeIf { usage.limit in 1..usage.used })
     }
 
     private fun updateLast(change: (AssistantExchange) -> AssistantExchange) {
@@ -123,6 +121,6 @@ class AssistantViewModel @Inject constructor(private val assistant: ArvioAssista
     }
 
     private companion object {
-        val BLOCKING = setOf(PremiumAiError.SIGNED_OUT, PremiumAiError.NO_PREMIUM, PremiumAiError.MONTHLY_LIMIT, PremiumAiError.UNAVAILABLE)
+        val BLOCKING = setOf(AssistantError.SIGNED_OUT, AssistantError.NO_PREMIUM, AssistantError.MONTHLY_LIMIT, AssistantError.UNAVAILABLE)
     }
 }

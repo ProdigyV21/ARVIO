@@ -112,18 +112,20 @@ npx wrangler secret put GEMINI_API_KEY
 
 Set a monthly spend cap on the key's project in Google AI Studio as well: it bounds the bill if anything here goes wrong. Run `npm test` for the request, limit and ticket tests.
 
-## Assistant for ARVIO Premium (optional)
+## Assistant (optional)
 
-Settings, Assistant in the apps: a member writes which catalog they want or how Live TV should look, and the Worker (`src/assistant.ts`) turns that into a proposal with Claude Haiku 5.5. It changes nothing itself: the app shows the proposal and makes the change after a tap. The same stream ticket as for AI subtitles is needed.
+Settings, Assistant in the apps, included with ARVIO Premium: a member writes which catalog they want or how Live TV should look, and the Worker (`src/assistant.ts`) turns that into a proposal with Claude Haiku 5.5. It changes nothing itself: the app shows the proposal and makes the change after a tap. The same stream ticket as for AI subtitles is needed.
 
 | Route | Body | Reply |
 | --- | --- | --- |
 | `GET /ai/assistant` | none | `available`, `used`, `limit`, `resetsAt` |
 | `POST /ai/assistant` | `message`, `locale`, `turns`, `catalogs`, `playlists`, `groups` and, after a `lookup`, `channels` | `reply`, `memo`, `catalogs`, `changes`, `lookup`, plus the count |
 
+Without Premium the assistant runs on the person's own AI key, the one they saved for AI subtitles. The app calls their provider itself, so the key never reaches this Worker. `POST /ai/assistant/own` takes the same body and answers with `system` and `user`, the question for their model; the same body plus `answer` (what the model wrote) gives the normal reply without a count. It needs `TMDB_API_KEY` but no account and no `ANTHROPIC_API_KEY`, and is limited per IP address by the `ASSISTANT_OWN_LIMIT` rate limit in `wrangler.toml`.
+
 Catalogs come back as an ordinary TMDB `sourceRef` (`src/assistantCatalogs.ts`), looked up on TMDB and, to sort by rating, on the ratings service the apps already use. The Worker sees names only, each under a short reference: no playlist addresses, logins or provider ids. Nothing of it is stored or logged, only the counts.
 
-Errors: 401 no Premium, 429 allowance used up, 400/413 bad or too large request, 502 Claude failed (not counted), 503 switched off or this month's budget spent.
+Errors: 401 no Premium, 429 allowance used up, 400/413 bad or too large request, 422 unreadable `answer`, 502 Claude failed (not counted), 503 switched off or this month's budget spent.
 
 - `ASSISTANT_MONTHLY_REQUESTS` is the allowance per account and calendar month (UTC).
 - `ASSISTANT_MONTHLY_BUDGET_USD` caps what all accounts together may cost in a month.

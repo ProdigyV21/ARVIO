@@ -6,7 +6,15 @@
 //   GET  /ai/assistant  → { available, used, limit, resetsAt }
 //   POST /ai/assistant  AssistantRequest → { reply, memo, catalogs, changes, lookup, used, limit, resetsAt }
 //
-// Needs `Authorization: Bearer <stream ticket>` like the AI subtitles. The app
+// Needs `Authorization: Bearer <stream ticket>` like the AI subtitles.
+//
+// Without Premium the same assistant runs on the person's own AI key. The app
+// asks their provider itself, so the key never comes here:
+//
+//   POST /ai/assistant/own  AssistantRequest               → { system, user }: what to ask the model
+//   POST /ai/assistant/own  AssistantRequest + { answer }  → the reply above, without the count
+//
+// The app
 // refers to its own things by short references ("g12" is a TV category) and
 // never sends playlist addresses, logins or provider ids. Nothing of a request
 // is stored or logged; only counts per account and the month's total cost are.
@@ -45,6 +53,7 @@ const MAX_TOKENS = 8_000;
 // Set aside before the call and settled after it, so calls at the same moment cannot pass the budget together.
 const RESERVED_MICROS = 20_000;
 const MAX_BODY_BYTES = 160 * 1024;
+const MAX_ANSWER_CHARS = 40_000;
 const TIMEOUT_MS = 60_000;
 const MAX_CHANGES = 20;
 
@@ -166,10 +175,9 @@ export async function assistant(
 
   if (request.method === "GET") return { status: 200, body: { available, ...meter(await counters.requests.read(month)) } };
   if (!available) return { status: 503, body: { error: "not_available" } };
-  if (Number(request.headers.get("content-length") ?? 0) > MAX_BODY_BYTES) return { status: 413, body: { error: "too_large" } };
-  const text = await request.text().catch(() => "");
-  if (text.length > MAX_BODY_BYTES) return { status: 413, body: { error: "too_large" } };
-  const input = parseAssistantRequest(text);
+  const body = await readBody(request);
+  if (body === null) return { status: 413, body: { error: "too_large" } };
+  const input = parseAssistantRequest(body);
   if (!input) return { status: 400, body: { error: "invalid_request" } };
 
   // The answer to a lookup finishes a request that was already counted. It has
@@ -210,9 +218,42 @@ export async function assistant(
     : counters.budget.reserve(month, cost - RESERVED_MICROS, Number.MAX_SAFE_INTEGER)
   ).catch(() => undefined);
 
-  const answer = message.stop_reason === "end_turn" ? readReply(message) : null;
+  const text = message.content.flatMap((block) => (block.type === "text" ? [block.text] : [])).join("");
+  const answer = message.stop_reason === "end_turn" ? readReply(text) : null;
   if (!answer) return failed(502, message.stop_reason === "refusal" ? "refused" : "upstream_error");
+  return { status: 200, body: { ...(await proposal(answer, input, env, fetcher)), ...meter(await usedNow()) } };
+}
 
+/** The assistant on someone's own AI key: first what to ask their model, then what its answer means. */
+export async function ownKeyAssistant(
+  request: Request,
+  env: AssistantEnv,
+  { now = new Date(), fetcher = fetch }: { now?: Date; fetcher?: typeof fetch } = {}
+): Promise<Reply> {
+  if (!env.TMDB_API_KEY) return { status: 503, body: { error: "not_available" } };
+  const body = await readBody(request);
+  if (body === null) return { status: 413, body: { error: "too_large" } };
+  const input = parseAssistantRequest(body);
+  if (!input) return { status: 400, body: { error: "invalid_request" } };
+  const given = (JSON.parse(body) as { answer?: unknown }).answer;
+  if (typeof given !== "string") return { status: 200, body: ownKeyPrompt(input, now) };
+  const answer = given.length <= MAX_ANSWER_CHARS ? readReply(given) : null;
+  if (!answer) return { status: 422, body: { error: "unreadable_answer" } };
+  return { status: 200, body: await proposal(answer, input, env, fetcher) };
+}
+
+/** The same instructions for any model: one system and one user text, and the reply format in words. */
+function ownKeyPrompt(input: AssistantRequest, now: Date) {
+  const turns = conversation(input, now);
+  const earlier = turns.slice(0, -1).map((turn) => `${turn.role === "user" ? "Member" : "You"}: ${turn.content}`);
+  return {
+    system: `${SYSTEM}\n\nFORMAT\nAnswer with one JSON object and nothing else, no markdown. It follows this JSON schema:\n${JSON.stringify(REPLY_SCHEMA)}`,
+    user: [...(earlier.length ? [`Earlier in this conversation:\n${earlier.join("\n")}\n`] : []), turns[turns.length - 1].content].join("\n")
+  };
+}
+
+/** What the app shows: the model's answer with every catalog looked up and every reference checked. */
+async function proposal(answer: ModelReply, input: AssistantRequest, env: AssistantEnv, fetcher: typeof fetch) {
   const lookup = input.channels ? null : cleanLookup(answer.lookup, input);
   const catalogs = lookup
     ? []
@@ -223,16 +264,12 @@ export async function assistant(
       fetcher
     })));
   return {
-    status: 200,
-    body: {
-      reply: answer.reply.trim(),
-      // Sent back with the next message, so "make it 20" knows what "it" is.
-      memo: JSON.stringify(answer).slice(0, LIMITS.memo),
-      catalogs: catalogs satisfies ResolvedCatalog[],
-      changes: lookup ? [] : cleanChanges(answer.changes, input),
-      lookup,
-      ...meter(await usedNow())
-    }
+    reply: answer.reply.trim(),
+    // Sent back with the next message, so "make it 20" knows what "it" is.
+    memo: JSON.stringify(answer).slice(0, LIMITS.memo),
+    catalogs: catalogs satisfies ResolvedCatalog[],
+    changes: lookup ? [] : cleanChanges(answer.changes, input),
+    lookup
   };
 }
 
@@ -245,15 +282,63 @@ export function costMicros(usage: Pick<Anthropic.Usage, "input_tokens" | "output
   return Math.ceil(cost * (usage.input_tokens + written + read > 100_000 ? 5 : 1));
 }
 
-function readReply(message: Anthropic.Message): ModelReply | null {
-  const text = message.content.flatMap((block) => (block.type === "text" ? [block.text] : [])).join("");
+async function readBody(request: Request): Promise<string | null> {
+  if (Number(request.headers.get("content-length") ?? 0) > MAX_BODY_BYTES) return null;
+  const text = await request.text().catch(() => "");
+  return text.length > MAX_BODY_BYTES ? null : text;
+}
+
+/**
+ * The model's JSON, or null. A model on someone's own key may put text around it, leave fields
+ * out or get a type wrong, so every field is read on its own terms.
+ */
+export function readReply(text: string): ModelReply | null {
+  let value: any;
   try {
-    const value = JSON.parse(text) as ModelReply;
-    return typeof value?.reply === "string" && Array.isArray(value.catalogs) && Array.isArray(value.changes) ? value : null;
+    value = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
   } catch {
     return null;
   }
+  if (typeof value?.reply !== "string") return null;
+  const rows = (raw: unknown): any[] => (Array.isArray(raw) ? raw.filter((row) => row && typeof row === "object") : []);
+  return {
+    reply: value.reply.slice(0, 1_000),
+    catalogs: rows(value.catalogs).map((row): CatalogSpec => ({
+      title: clean(row.title, LIMITS.name),
+      media: oneOf(row.media, ["movie", "tv", "both"], "both"),
+      genres: genres(row.genres),
+      genre_match: oneOf(row.genre_match, ["all", "any"], "all"),
+      exclude_genres: genres(row.exclude_genres),
+      // A genre we don't know may well be a TMDB keyword; dropping it would widen the row.
+      keywords: [...words(row.keywords), ...words(row.genres).filter((name) => !GENRES.includes(name.toLowerCase()))],
+      people: words(row.people),
+      companies: words(row.companies),
+      networks: words(row.networks),
+      language: /^[a-z]{2}$/.test(row.language) ? row.language : "",
+      country: /^[A-Z]{2}$/.test(row.country) ? row.country : "",
+      year_from: whole(row.year_from),
+      year_to: whole(row.year_to),
+      min_rating: Number(row.min_rating) || 0,
+      sort: oneOf(row.sort, CATALOG_SORTS, "popularity"),
+      limit: whole(row.limit),
+      titles: rows(row.titles).map((title) => ({ title: clean(title.title, 200), year: whole(title.year), media: oneOf(title.media, ["movie", "tv"], "movie") })).filter((title) => title.title)
+    })).filter((row) => row.title),
+    changes: rows(value.changes).filter((row) => CHANGE_TYPES.includes(row.type)).map((row) => ({
+      type: row.type,
+      targets: words(row.targets),
+      name: clean(row.name, LIMITS.name),
+      position: whole(row.position),
+      minutes: whole(row.minutes),
+      source: clean(row.source, 10)
+    })),
+    lookup: { words: words(value.lookup?.words), groups: words(value.lookup?.groups) }
+  };
 }
+
+const words = (value: unknown): string[] => (Array.isArray(value) ? value : []).slice(0, 600).map((word) => clean(word, 200)).filter(Boolean);
+const genres = (value: unknown) => words(value).map((name) => name.toLowerCase()).filter((name) => GENRES.includes(name));
+const whole = (value: unknown) => Math.round(Number(value)) || 0;
+const oneOf = <T extends string>(value: unknown, allowed: readonly T[], fallback: T): T => (allowed.includes(value as T) ? (value as T) : fallback);
 
 function conversation(input: AssistantRequest, now: Date): Anthropic.MessageParam[] {
   const turns = input.turns.flatMap((turn): Anthropic.MessageParam[] => [

@@ -179,24 +179,32 @@ class PremiumAiSubtitles internal constructor(
      */
     internal suspend fun request(path: String, body: JSONObject?): Answer = send(slowClient, path, body)
 
+    /** The same for what the server offers without Premium. */
+    internal suspend fun requestWithoutTicket(path: String, body: JSONObject): Answer = send(slowClient, path, body, withTicket = false)
+
     internal sealed interface Answer {
         data class Ok(val json: JSONObject) : Answer
         data class Failed(val error: PremiumAiError) : Answer
     }
 
     /** POSTs [body], or GETs when null. A ticket the server refuses is replaced once. */
-    private suspend fun send(client: OkHttpClient, path: String, body: JSONObject?): Answer = withContext(Dispatchers.IO) {
+    private suspend fun send(
+        client: OkHttpClient,
+        path: String,
+        body: JSONObject?,
+        withTicket: Boolean = true,
+    ): Answer = withContext(Dispatchers.IO) {
         if (serverUrl.isBlank()) return@withContext Answer.Failed(PremiumAiError.UNAVAILABLE)
         try {
             var refused: String? = null
             repeat(2) {
-                val ticket = when (val result = ticket(refused)) {
+                val ticket = if (!withTicket) null else when (val result = ticket(refused)) {
                     is Ticket.Valid -> result.value
                     is Ticket.None -> return@withContext Answer.Failed(result.error)
                 }
                 val request = Request.Builder()
                     .url("$serverUrl$path")
-                    .header("Authorization", "Bearer $ticket")
+                    .apply { if (ticket != null) header("Authorization", "Bearer $ticket") }
                     .apply { if (body != null) post(body.toString().toRequestBody(JSON_MEDIA_TYPE)) }
                     .build()
                 client.newCall(request).execute().use { response ->
