@@ -11,15 +11,14 @@ const assert = require('node:assert/strict');
 (async () => {
   const root = path.resolve(__dirname, '..');
   const fixture = name => path.join(root, 'tests/fixtures', name);
-  const regionalOnly = process.env.PAYMENT_UI_ONLY === 'regional-pricing';
+  const yearlyOnly = process.env.PAYMENT_UI_ONLY === 'yearly';
   const attributionOnly = process.env.PAYMENT_UI_ONLY === 'attribution';
   const serveOnly = process.argv.includes('--serve');
   const yearlyUrl = 'https://ko-fi.com/s/373de24a07';
-  const regionalUrl = 'https://ko-fi.com/arvio/link/ARVIOREGION50';
   const result = await esbuild.build({
     entryPoints: [fixture('premium-ui.tsx')], bundle: true, write: false, outdir: 'payment-fixture', jsx: 'automatic',
     define: { 'process.env': '{}', 'process.env.NODE_ENV': '"development"', 'process.env.NEXT_PUBLIC_PAYWALL_ENABLED': '"true"', 'process.env.NEXT_PUBLIC_KOFI_URL': '"https://ko-fi.com/arvio/tiers"',
-      'process.env.NEXT_PUBLIC_KOFI_YEARLY_URL': JSON.stringify(regionalOnly || serveOnly ? yearlyUrl : '') },
+      'process.env.NEXT_PUBLIC_KOFI_YEARLY_URL': JSON.stringify(yearlyOnly || serveOnly ? yearlyUrl : '') },
     plugins: [{ name: 'local-only-payment-transport', setup(build) {
       build.onResolve({ filter: /^@\// }, args => ({ path: args.path === '@/lib/store' ? fixture('premium-store.ts') : ['.tsx', '.ts', '/index.tsx', '/index.ts', ''].map(ext => path.join(root, args.path.slice(2) + ext)).find(file => fs.existsSync(file)) }));
       build.onResolve({ filter: /(^|\/)http$/ }, () => ({ path: fixture('premium-http.ts') }));
@@ -30,12 +29,6 @@ const assert = require('node:assert/strict');
   const server = http.createServer((req, res) => {
     const url = new URL(req.url, 'http://localhost');
     res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'");
-    if (url.pathname === '/api/geo') {
-      let country = 'US';
-      try { if (new URL(req.headers.referer).searchParams.get('country') === 'BR') country = 'BR'; } catch { /* fixture default */ }
-      res.setHeader('content-type', 'application/json');
-      return res.end(JSON.stringify({ country }));
-    }
     if (url.pathname === '/bundle.js' || url.pathname === '/bundle.css') {
       res.setHeader('content-type', url.pathname.endsWith('js') ? 'text/javascript' : 'text/css');
       return res.end(url.pathname.endsWith('js') ? js : css);
@@ -50,7 +43,7 @@ const assert = require('node:assert/strict');
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   if (serveOnly) {
     console.log(`Isolated payment fixture: http://127.0.0.1:${server.address().port}/?case=purchase-yearly`);
-    console.log('Other cases: purchase-monthly, purchase-lifetime, offer-guest, purchase-paid, purchase-signedout. Use a fresh tab/session for country=BR. No real billing or account writes.');
+    console.log('Other cases: purchase-monthly, purchase-lifetime, offer-guest, purchase-paid, purchase-signedout. No real billing or account writes.');
     return;
   }
   // A second, fail-closed network barrier covers native browser requests that
@@ -82,37 +75,29 @@ const assert = require('node:assert/strict');
     const events = name => page.evaluate(name => window.__premiumFixture.events.filter(event => event.event_name === name), name);
     const waitEvent = name => page.waitForFunction(name => window.__premiumFixture.events.some(event => event.event_name === name), name);
     const go = async scenario => { await page.goto(`${base}/?case=${scenario}`); await page.getByRole('link', { name: /Keep Premium|Subscribe on Ko-fi/ }).first().waitFor(); };
-    if (regionalOnly) {
+    if (yearlyOnly) {
       const preview = page.locator('.web-preview-hero-cta');
-      await context.route('**/api/geo', route => route.fulfill({ json: { country: new URL(page.url()).searchParams.get('country') } }));
-      for (const [country, price, destination] of [['BR', '$10', regionalUrl], ['US', '$25', yearlyUrl]]) {
-        await page.goto(`${base}/?case=preview-signedout&country=${country}`);
-        await preview.getByText(`12-month pass · ${price}`, { exact: false }).waitFor();
-        assert.match(await preview.innerText(), /Monthly · \$2\.99/);
-        if (country === 'BR') {
-          await page.getByText('Regional price · save 72% vs. 12 monthly payments', { exact: true }).waitFor();
-          assert.doesNotMatch(await preview.innerText(), /\$20/);
-        }
-        await page.goto(`${base}/?case=preview-paid&country=${country}`);
-        await page.getByText('Membership active', { exact: true }).waitFor();
-        const offer = page.getByRole('link', { name: `Get the 12-month pass · ${price}`, exact: true });
-        await offer.waitFor();
-        assert.equal(await offer.getAttribute('href'), destination);
-        const opened = context.waitForEvent('page');
-        await offer.click();
-        await (await opened).close();
-        await waitEvent('checkout_opened');
-        const recovery = page.getByRole('dialog', { name: 'Finish your membership' });
-        await recovery.getByRole('link', { name: 'Return to Ko-fi' }).waitFor();
-        assert.equal(await recovery.getByRole('link', { name: 'Return to Ko-fi' }).getAttribute('href'), destination);
-        await recovery.getByText(/Payment has not arrived yet/).waitFor();
-        await page.evaluate(() => window.__premiumFixture.markYearlyPaid());
-        await recovery.getByRole('button', { name: 'Check payment status', exact: true }).click();
-        await page.getByText('12-month pass active', { exact: true }).waitFor();
-        await page.evaluate(() => sessionStorage.removeItem('arvio.visitorCountry.v1'));
-      }
+      await page.goto(`${base}/?case=preview-signedout`);
+      await preview.getByText('12-month pass · $25', { exact: false }).waitFor();
+      assert.match(await preview.innerText(), /Monthly · \$2\.99/);
+      await page.goto(`${base}/?case=preview-paid`);
+      await page.getByText('Membership active', { exact: true }).waitFor();
+      const offer = page.getByRole('link', { name: 'Get the 12-month pass · $25', exact: true });
+      await offer.waitFor();
+      assert.equal(await offer.getAttribute('href'), yearlyUrl);
+      const opened = context.waitForEvent('page');
+      await offer.click();
+      await (await opened).close();
+      await waitEvent('checkout_opened');
+      const recovery = page.getByRole('dialog', { name: 'Finish your membership' });
+      await recovery.getByRole('link', { name: 'Return to Ko-fi' }).waitFor();
+      assert.equal(await recovery.getByRole('link', { name: 'Return to Ko-fi' }).getAttribute('href'), yearlyUrl);
+      await recovery.getByText(/Payment has not arrived yet/).waitFor();
+      await page.evaluate(() => window.__premiumFixture.markYearlyPaid());
+      await recovery.getByRole('button', { name: 'Check payment status', exact: true }).click();
+      await page.getByText('12-month pass active', { exact: true }).waitFor();
       assert.deepEqual(errors, []);
-      console.log('Regional and standard prices, checkout destinations and annual activation passed.');
+      console.log('12-month price, checkout destination and activation passed.');
       return;
     }
     const handoff = async (link, button = 'left') => {

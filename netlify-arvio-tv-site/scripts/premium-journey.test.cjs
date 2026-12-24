@@ -266,7 +266,7 @@ test('published localized guides all use the same bounded editorial labels', () 
 });
 
 test('landing attribution and journey IDs never decorate Ko-fi shop or membership links', () => {
-  const destinations = ['https://ko-fi.com/arvio/tiers', 'https://ko-fi.com/s/373de24a07', 'https://ko-fi.com/arvio/link/ARVIOREGION50'];
+  const destinations = ['https://ko-fi.com/arvio/tiers', 'https://ko-fi.com/s/373de24a07', 'https://ko-fi.com/s/fae621d1b0'];
   const result = run({ url: 'https://arvio.tv/premium/?arvio_landing=jellyfin&utm_source=google', destinations });
   for (let index = 0; index < destinations.length; index++) assert.equal(result.activate(index), destinations[index]);
 });

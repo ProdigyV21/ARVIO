@@ -63,9 +63,7 @@ async function main() {
     browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || 'chrome', headless: true });
     for (const width of widths) {
       const context = await browser.newContext({ viewport: { width, height: 900 }, locale: 'en-US', reducedMotion: 'reduce' });
-      // Keep pricing deterministic; no live geo lookup or account calls are needed.
       await context.addInitScript(() => {
-        sessionStorage.setItem('arvio.visitorCountry.v1', 'NL');
         Object.defineProperty(navigator, 'doNotTrack', { value: '1' });
       });
       const page = await context.newPage();
@@ -91,7 +89,6 @@ async function main() {
 
     for (const javaScriptEnabled of [true, false]) {
       const context = await browser.newContext({ viewport: { width: 320, height: 900 }, javaScriptEnabled, locale: 'en-US', reducedMotion: 'reduce' });
-      await context.addInitScript(() => sessionStorage.setItem('arvio.visitorCountry.v1', 'NL'));
       const page = await context.newPage();
       await page.goto(`${base}/he/premium/`, { waitUntil: 'domcontentloaded' });
       await page.evaluate(() => document.fonts.ready);

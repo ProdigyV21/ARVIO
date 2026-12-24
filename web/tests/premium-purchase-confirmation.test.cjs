@@ -52,7 +52,6 @@ function confirmationFixture(options = {}) {
       effects.push(() => { slots[index].cleanup?.(); slots[index].cleanup = effect(); });
     }
   };
-  const regional = Boolean(options.regional);
   const mocks = {
     react,
     'react/jsx-runtime': { jsx: (type, props) => ({ type, props }), jsxs: (type, props) => ({ type, props }) },
@@ -63,13 +62,12 @@ function confirmationFixture(options = {}) {
       cachedEntitlement: () => options.cached ?? null,
       fetchEntitlement: async () => { calls.requests++; return options.fetch ? options.fetch(calls.requests) : options.state ?? unpaid; },
       kofiLifetimeUrl: () => 'https://ko-fi.com/s/lifetime',
-      kofiYearlyUrl: () => options.yearlyMissing ? '' : regional ? 'https://ko-fi.com/arvio/link/ARVIOREGION50' : 'https://ko-fi.com/s/373de24a07'
+      kofiYearlyUrl: () => options.yearlyMissing ? '' : 'https://ko-fi.com/s/373de24a07'
     },
     '@/lib/entitlementPolicy': policy,
     '@/lib/premiumAnalytics': { capturePremiumAttribution() { calls.attribution++; } },
     '@/lib/premiumPurchaseIntent': intent ? { ...intent, consumePremiumPurchaseIntent() { calls.consumed++; return intent.consumePremiumPurchaseIntent(); } } : {},
     '@/lib/premiumPurchaseOffer': offer,
-    '@/lib/regionalPricing': { useRegionalYearly: () => regional, loadVisitorCountry: () => Promise.resolve(regional ? 'BR' : 'US') },
     '@/lib/i18n': { useTranslation: () => (text, values = {}) => text.replace(/\{(\w+)\}/g, (_, key) => values[key] ?? '') },
     './MembershipCheckout': { MembershipCheckout },
     './PremiumPlans': { DISCORD_URL: 'https://discord.gg/test' },
@@ -116,25 +114,23 @@ function confirmationFixture(options = {}) {
   };
 }
 
-test('annual handoff checks account before payment and displays the matching regional total and trusted destination', async () => {
-  for (const regional of [false, true]) {
-    const ui = confirmationFixture({ regional });
-    assert.equal(ui.checkout().length, 0, 'no payment link while membership check is unresolved');
-    await ui.flush();
-    const checkout = ui.checkout()[0];
-    assert.equal(checkout.props.entry, 'website_yearly');
-    assert.equal(checkout.props.href, regional ? 'https://ko-fi.com/arvio/link/ARVIOREGION50' : 'https://ko-fi.com/s/373de24a07');
-    assert.match(ui.text(), regional ? /\$10/ : /\$25/);
-    assert.match(ui.text(), /12 monthly payments of \$2\.99 \(\$35\.88\)/);
-    assert.match(ui.text(), /no automatic renewal/);
-    assert.equal(checkout.props.showEmailHint, true);
-    assert.match(ui.text(), /a@example\.test/);
-    ui.unmount();
-  }
+test('annual handoff checks account before payment and displays the matching total and trusted destination', async () => {
+  const ui = confirmationFixture();
+  assert.equal(ui.checkout().length, 0, 'no payment link while membership check is unresolved');
+  await ui.flush();
+  const checkout = ui.checkout()[0];
+  assert.equal(checkout.props.entry, 'website_yearly');
+  assert.equal(checkout.props.href, 'https://ko-fi.com/s/373de24a07');
+  assert.match(ui.text(), /\$25/);
+  assert.match(ui.text(), /12 monthly payments of \$2\.99 \(\$35\.88\)/);
+  assert.match(ui.text(), /no automatic renewal/);
+  assert.equal(checkout.props.showEmailHint, true);
+  assert.match(ui.text(), /a@example\.test/);
+  ui.unmount();
 });
 
 test('monthly selection stays monthly; payment is only requested on a user action through existing checkout', async () => {
-  const ui = confirmationFixture({ plan: 'monthly', regional: true });
+  const ui = confirmationFixture({ plan: 'monthly' });
   await ui.flush();
   assert.equal(ui.checkout().length, 1);
   assert.equal(ui.checkout()[0].props.entry, 'website_monthly');
@@ -162,7 +158,7 @@ test('existing paid members and annual holders receive access continuation witho
 test('lifetime opens its own checkout, also for a monthly member, who is told to cancel that membership', async () => {
   const monthly = { ...paid, plan: 'monthly' };
   for (const state of [unpaid, monthly]) {
-    const ui = confirmationFixture({ plan: 'lifetime', regional: true, state });
+    const ui = confirmationFixture({ plan: 'lifetime', state });
     await ui.flush();
     const checkout = ui.checkout()[0];
     assert.equal(checkout.props.entry, 'website_lifetime');

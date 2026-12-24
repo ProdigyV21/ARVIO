@@ -141,7 +141,6 @@ p,h1,h2,h3,ul,figure{margin:0}
 .plan-name{font-size:14px;color:var(--soft)}
 .plan-price{font-size:15px;color:var(--muted)}
 .plan-price strong{font-family:var(--display);font-weight:600;font-size:38px;color:var(--ink);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
-.plan-price s{color:var(--muted);margin-right:4px}
 .plan-note{font-size:13px;color:var(--muted);flex:1}
 .plan-button{margin-top:12px;width:100%}
 .plan-best .mint-button{background:var(--amber);color:#1b1406}
