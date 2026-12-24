@@ -1943,6 +1943,51 @@ class IptvRepository @Inject constructor(
         invalidationBus.markDirty(CloudSyncScope.IPTV, profileManager.getProfileIdSync(), "guide offset")
     }
 
+    /** What the active profile changed about its Live TV categories, channels and guide. */
+    suspend fun readTvArrangement(): IptvTvArrangement = decodeTvArrangement(context.settingsDataStore.data.first())
+
+    /** Changes the arrangement in one go; returns what it was before, to put back with the same call. */
+    suspend fun editTvArrangement(reason: String, transform: (IptvTvArrangement) -> IptvTvArrangement): IptvTvArrangement {
+        var before = IptvTvArrangement()
+        editLocalIptvSettings { prefs ->
+            before = decodeTvArrangement(prefs)
+            val after = transform(before)
+            fun save(key: Preferences.Key<String>, changed: Boolean, isEmpty: Boolean, value: Any) {
+                if (!changed) return
+                if (isEmpty) prefs.remove(key) else prefs[key] = gson.toJson(value)
+            }
+            save(hiddenGroupsKey(), after.hiddenGroups != before.hiddenGroups, after.hiddenGroups.isEmpty(), after.hiddenGroups)
+            save(favoriteGroupsKey(), after.favoriteGroups != before.favoriteGroups, after.favoriteGroups.isEmpty(), after.favoriteGroups)
+            save(favoriteChannelsKey(), after.favoriteChannels != before.favoriteChannels, after.favoriteChannels.isEmpty(), after.favoriteChannels)
+            save(channelOrderKey(), after.channelOrder != before.channelOrder, after.channelOrder.isEmpty(), after.channelOrder)
+            save(groupNamesKey(), after.groupNames != before.groupNames, after.groupNames.isEmpty(), after.groupNames)
+            save(guideSourcesKey(), after.guideSources != before.guideSources, after.guideSources.isEmpty(), after.guideSources)
+            save(guideOffsetsKey(), after.guideOffsets != before.guideOffsets, after.guideOffsets.isEmpty(), after.guideOffsets)
+            if (after.groupOrder != before.groupOrder) {
+                prefs[groupOrderKey()] = gson.toJson(after.groupOrder)
+                prefs[groupOrderSchemaKey()] = IPTV_GROUP_ORDER_SCHEMA.toString()
+                groupOrderLocallyDirty = true
+            }
+        }
+        invalidationBus.markDirty(CloudSyncScope.IPTV, profileManager.getProfileIdSync(), reason)
+        return before
+    }
+
+    private fun decodeTvArrangement(prefs: Preferences): IptvTvArrangement {
+        val fixes = decodeGuideFixes(prefs[guideSourcesKey()].orEmpty(), prefs[guideOffsetsKey()].orEmpty())
+        return IptvTvArrangement(
+            hiddenGroups = decodeHiddenGroups(prefs),
+            lockedGroups = decodeLockedGroups(prefs),
+            favoriteGroups = decodeFavoriteGroups(prefs),
+            groupOrder = decodeGroupOrder(prefs),
+            groupNames = decodeGroupNames(prefs[groupNamesKey()].orEmpty()),
+            channelOrder = decodeChannelOrder(prefs[channelOrderKey()].orEmpty()),
+            favoriteChannels = decodeFavoriteChannels(prefs),
+            guideSources = fixes.sources,
+            guideOffsets = fixes.offsetMinutes,
+        )
+    }
+
     fun observeStartLastChannel(): Flow<Boolean> =
         profileManager.activeProfileId.combine(context.settingsDataStore.data) { _, prefs ->
             prefs[startLastChannelKey()] == "true"

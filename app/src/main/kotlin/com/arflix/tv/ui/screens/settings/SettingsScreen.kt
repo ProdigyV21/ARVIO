@@ -705,6 +705,10 @@ fun SettingsScreen(
     if (showDeviceDetails) {
         DeviceDetailsDialog { showDeviceDetails = false }
     }
+    var showAssistant by remember { mutableStateOf(false) }
+    if (showAssistant) {
+        AssistantDialog { showAssistant = false }
+    }
     var showDeviceMedia by remember { mutableStateOf(false) }
     if (showDeviceMedia) {
         MediaSupportDialog { showDeviceMedia = false }
@@ -729,6 +733,7 @@ fun SettingsScreen(
             add("iptv")
             add("stremio")
             add("catalogs")
+            if (ASSISTANT_AVAILABLE && !com.arflix.tv.ui.components.KidsNavigation.hideLiveTv) add("assistant")
             add("home_server")
             if (BuildConfig.FEATURE_PLUGINS_ENABLED) {
                 add("plugins")
@@ -1229,7 +1234,7 @@ fun SettingsScreen(
         newsDialog != null ||
         showMusicSources ||
         showQualityFilterEditor ||
-        showCredits || showPlaybackCompatibility || showStorage ||
+        showCredits || showPlaybackCompatibility || showStorage || showAssistant ||
         addonConfigureTarget != null ||
         showAiModelDialog ||
         showAiApiKeyDialog ||
@@ -1963,6 +1968,7 @@ fun SettingsScreen(
                                                 uiState.homeServerConnections.size + 3 -> viewModel.disconnectHomeServer()
                                             }
                                         }
+                                        "assistant" -> showAssistant = true
                                         "catalogs" -> {
                                             if (contentFocusIndex == 0) {
                                                 showCatalogInput = true
@@ -2274,29 +2280,12 @@ fun SettingsScreen(
                                     "iptv" -> Icons.Default.LiveTv
                                     "home_server" -> Icons.Default.Cloud
                                     "catalogs" -> Icons.Default.Widgets
+                                    "assistant" -> Icons.Default.AutoAwesome
                                     "stremio" -> Icons.Default.Extension
                                     "accounts" -> Icons.Default.Person
                                     else -> Icons.Default.Settings
                                 },
-                                title = when (section) {
-                                    "language" -> stringResource(R.string.language_and_audio)
-                                    "subtitles" -> stringResource(R.string.subtitles)
-                                    "ai_subtitles" -> stringResource(R.string.ai_subtitles_section)
-                                    "playback" -> stringResource(R.string.playback)
-                                    "appearance" -> stringResource(R.string.interface_label)
-                                    "news" -> stringResource(R.string.nav_news)
-                                    "music" -> stringResource(R.string.nav_music)
-                                    "profiles" -> stringResource(R.string.profiles)
-                                    "network" -> stringResource(R.string.network)
-                                    DEVICE_SECTION -> stringResource(R.string.device_section)
-                                    "stream_integrations" -> stringResource(R.string.settings_stream_integrations)
-                                    "iptv" -> stringResource(R.string.iptv)
-                                    "home_server" -> stringResource(R.string.settings_home_server)
-                                    "catalogs" -> stringResource(R.string.catalogs)
-                                    "stremio" -> stringResource(R.string.addons)
-                                    "accounts" -> stringResource(R.string.accounts)
-                                    else -> section.replaceFirstChar { it.uppercase() }
-                                },
+                                title = tvSettingsSectionTitle(section),
                                 isSelected = sectionIndex == index,
                                 isFocused = activeZone == Zone.SECTION && sectionIndex == index,
                                 onClick = {
@@ -2791,6 +2780,7 @@ fun SettingsScreen(
                             onTest = { viewModel.testHomeServerConnection() },
                             onDisconnect = { viewModel.disconnectHomeServer() }
                         )
+                        "assistant" -> AssistantSettings(isFocused = activeZone == Zone.CONTENT) { showAssistant = true }
                         "catalogs" -> CatalogsSettings(
                             catalogs = uiState.catalogs,
                             header = {
@@ -5366,6 +5356,7 @@ private fun mobileCategoryTitle(page: String): String = when (page) {
     "Addons" -> stringResource(R.string.addons)
     "Plugins & Extensions" -> stringResource(R.string.settings_cat_plugins_extensions)
     "Catalogs" -> stringResource(R.string.catalogs)
+    "Assistant" -> stringResource(R.string.assistant_title)
     "TV" -> stringResource(R.string.iptv)
     "Home Server" -> stringResource(R.string.settings_home_server)
     "Tracking Integrations" -> stringResource(R.string.settings_tracking_integrations)
@@ -5391,6 +5382,10 @@ private fun MobileSettingsMainPage(
     onNavigateToTelegram: () -> Unit = {}
 ) {
     val context = LocalContext.current
+    var showAssistant by remember { mutableStateOf(false) }
+    if (showAssistant) {
+        AssistantDialog { showAssistant = false }
+    }
     var showCredits by remember { mutableStateOf(false) }
     if (showCredits) {
         com.arflix.tv.ui.components.AboutCreditsDialog { showCredits = false }
@@ -5465,6 +5460,7 @@ private fun MobileSettingsMainPage(
                         add("Plugins & Extensions" to Icons.Default.Apps)
                     }
                     add("Catalogs" to Icons.Default.Widgets)
+                    if (ASSISTANT_AVAILABLE && !uiState.isKidsProfile) add("Assistant" to Icons.Default.AutoAwesome)
                     add("TV" to Icons.Default.LiveTv)
                     add("Home Server" to Icons.Default.Cloud)
                     add("Device" to Icons.Default.Memory)
@@ -5474,7 +5470,7 @@ private fun MobileSettingsMainPage(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable { onNavigate(name) }
+                                .clickable { if (name == "Assistant") showAssistant = true else onNavigate(name) }
                                 .heightIn(min = 52.dp)
                                 .padding(horizontal = 4.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically
@@ -6937,7 +6933,7 @@ private fun tvSettingsSidebarGroup(section: String): String {
     return when (section) {
         "accounts", "profiles" -> stringResource(R.string.settings_group_profile)
         "playback", "language", "subtitles", "ai_subtitles" -> stringResource(R.string.playback)
-        "iptv", "stremio", "catalogs", "home_server", "stream_integrations" -> stringResource(R.string.sources)
+        "iptv", "stremio", "catalogs", "assistant", "home_server", "stream_integrations" -> stringResource(R.string.sources)
         else -> stringResource(R.string.settings_group_system)
     }
 }
@@ -7225,6 +7221,7 @@ private fun tvSettingsSectionTitle(section: String): String {
         "iptv" -> stringResource(R.string.iptv)
         "home_server" -> stringResource(R.string.settings_home_server)
         "catalogs" -> stringResource(R.string.catalogs)
+        "assistant" -> stringResource(R.string.assistant_title)
         "stremio" -> stringResource(R.string.addons)
         "accounts" -> stringResource(R.string.accounts)
         else -> section.replaceFirstChar { it.uppercase() }
@@ -7248,6 +7245,7 @@ private fun tvSettingsSectionDescription(section: String): String {
         "iptv" -> stringResource(R.string.settings_desc_iptv)
         "home_server" -> stringResource(R.string.settings_desc_home_server)
         "catalogs" -> stringResource(R.string.settings_desc_catalogs)
+        "assistant" -> stringResource(R.string.assistant_open_desc)
         "stremio" -> stringResource(R.string.settings_desc_stremio)
         "accounts" -> stringResource(R.string.settings_desc_accounts)
         else -> stringResource(R.string.settings_desc_default)
@@ -7456,6 +7454,7 @@ private fun tvSettingsFocusedHelp(section: String, focusedIndex: Int): TvSetting
             1 -> TvSettingsHelp(stringResource(R.string.settings_help_stalker), stringResource(R.string.settings_help_stalker_desc))
             else -> TvSettingsHelp(stringResource(R.string.settings_help_iptv_playlist), stringResource(R.string.settings_help_iptv_playlist_desc))
         }
+        "assistant" -> TvSettingsHelp(stringResource(R.string.assistant_title), stringResource(R.string.assistant_desc))
         "home_server" -> when (focusedIndex) {
             0 -> TvSettingsHelp(stringResource(R.string.settings_help_add_server), stringResource(R.string.settings_help_add_server_desc))
             1 -> TvSettingsHelp(stringResource(R.string.settings_connect_with_code), stringResource(R.string.settings_help_connect_code_desc))

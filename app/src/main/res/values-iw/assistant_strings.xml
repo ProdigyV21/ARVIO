@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="assistant_title">עוזר</string>
+    <string name="assistant_desc">אמרו מה תרצו לראות, והעוזר ייצור את הקטלוג או יסדר את השידורים החיים בשבילכם.</string>
+    <string name="assistant_open_desc">יצירת קטלוגים וסידור קטגוריות, ערוצים ולוח השידורים במילים שלכם.</string>
+    <string name="assistant_usage">נוצלו %1$d מתוך %2$d בקשות החודש</string>
+    <string name="assistant_hint">מה תרצו?</string>
+    <string name="assistant_ask">שאלה</string>
+    <string name="assistant_speak">דיבור</string>
+    <string name="assistant_examples">לדוגמה</string>
+    <string name="assistant_example_1">סדרות רומנטיות מ-2010 עד 2014, המדורגות ביותר קודם</string>
+    <string name="assistant_example_2">20 המותחנים הטובים ביותר באורך של פחות משעתיים</string>
+    <string name="assistant_example_3">הצג רק את קטגוריות הספורט והחדשות</string>
+    <string name="assistant_example_4">הזז את לוח השידורים של הרשימה שלי שעה קדימה</string>
+    <string name="assistant_working">בעבודה…</string>
+    <string name="assistant_apply">החלה</string>
+    <string name="assistant_undo">ביטול הפעולה</string>
+    <string name="assistant_undone">הכול חזר לקדמותו</string>
+    <string name="assistant_count">כותרים: %1$d</string>
+    <string name="assistant_live">מתעדכן לבד</string>
+    <string name="assistant_not_found">לא נמצא: %1$s</string>
+    <string name="assistant_more">%1$s +%2$d</string>
+    <string name="assistant_error_sign_in">יש להתחבר לחשבון ARVIO כדי להשתמש בעוזר.</string>
+    <string name="assistant_error_premium">העוזר הוא חלק מ-ARVIO Premium, ראו arvio.tv.</string>
+    <string name="assistant_error_limit">ניצלתם את כל הבקשות של החודש. הן יתחדשו בחודש הבא.</string>
+    <string name="assistant_error_unavailable">העוזר אינו זמין כרגע. נסו שוב מאוחר יותר.</string>
+    <string name="assistant_error_offline">אין חיבור לאינטרנט.</string>
+    <string name="assistant_error_failed">זה לא הצליח. נסו שוב.</string>
+    <string name="assistant_change_group_hide">הסתרה: %1$s</string>
+    <string name="assistant_change_group_show">הצגה: %1$s</string>
+    <string name="assistant_change_group_show_only">הצגה רק של: %1$s</string>
+    <string name="assistant_change_rename">שינוי השם של %1$s ל-%2$s</string>
+    <string name="assistant_change_remove">הסרה: %1$s</string>
+    <string name="assistant_change_move">העברת %1$s למקום %2$d</string>
+    <string name="assistant_change_first">העברה להתחלה: %1$s</string>
+    <string name="assistant_change_favorite">הוספה למועדפים: %1$s</string>
+    <string name="assistant_change_unfavorite">הסרה מהמועדפים: %1$s</string>
+    <string name="assistant_change_guide_use">%1$s: שימוש בלוח השידורים של %2$s</string>
+    <string name="assistant_change_guide_none">ללא לוח שידורים: %1$s</string>
+    <string name="assistant_change_guide_reset">לוח השידורים המקורי: %1$s</string>
+    <string name="assistant_change_guide_offset">הזזת לוח השידורים של %1$s: %2$s</string>
+</resources>

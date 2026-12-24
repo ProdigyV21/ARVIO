@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="assistant_title">Assistant</string>
+    <string name="assistant_desc">Dites ce que vous voulez voir. L\'assistant crée le catalogue ou organise la TV en direct pour vous.</string>
+    <string name="assistant_open_desc">Créez des catalogues et organisez les catégories, les chaînes et le guide avec vos propres mots.</string>
+    <string name="assistant_usage">%1$d demandes sur %2$d utilisées ce mois-ci</string>
+    <string name="assistant_hint">Que souhaitez-vous ?</string>
+    <string name="assistant_ask">Demander</string>
+    <string name="assistant_speak">Parler</string>
+    <string name="assistant_examples">Par exemple</string>
+    <string name="assistant_example_1">Séries romantiques de 2010 à 2014, les mieux notées d\'abord</string>
+    <string name="assistant_example_2">Les 20 meilleurs thrillers de moins de deux heures</string>
+    <string name="assistant_example_3">Afficher seulement les catégories sport et infos</string>
+    <string name="assistant_example_4">Décale le guide de ma playlist d\'une heure plus tard</string>
+    <string name="assistant_working">En cours…</string>
+    <string name="assistant_apply">Appliquer</string>
+    <string name="assistant_undo">Annuler</string>
+    <string name="assistant_undone">Tout est revenu comme avant</string>
+    <string name="assistant_count">Titres : %1$d</string>
+    <string name="assistant_live">Se met à jour tout seul</string>
+    <string name="assistant_not_found">Introuvable : %1$s</string>
+    <string name="assistant_more">%1$s +%2$d</string>
+    <string name="assistant_error_sign_in">Connectez-vous à votre compte ARVIO pour utiliser l\'assistant.</string>
+    <string name="assistant_error_premium">L\'assistant fait partie d\'ARVIO Premium, voir arvio.tv.</string>
+    <string name="assistant_error_limit">Vous avez utilisé toutes les demandes de ce mois-ci. Elles reviennent le mois prochain.</string>
+    <string name="assistant_error_unavailable">L\'assistant n\'est pas disponible pour le moment. Réessayez plus tard.</string>
+    <string name="assistant_error_offline">Pas de connexion internet.</string>
+    <string name="assistant_error_failed">Cela n\'a pas fonctionné. Réessayez.</string>
+    <string name="assistant_change_group_hide">Masquer : %1$s</string>
+    <string name="assistant_change_group_show">Afficher : %1$s</string>
+    <string name="assistant_change_group_show_only">Afficher seulement : %1$s</string>
+    <string name="assistant_change_rename">Renommer %1$s en %2$s</string>
+    <string name="assistant_change_remove">Supprimer : %1$s</string>
+    <string name="assistant_change_move">Déplacer %1$s à la place %2$d</string>
+    <string name="assistant_change_first">Mettre en premier : %1$s</string>
+    <string name="assistant_change_favorite">Ajouter aux favoris : %1$s</string>
+    <string name="assistant_change_unfavorite">Retirer des favoris : %1$s</string>
+    <string name="assistant_change_guide_use">%1$s : utiliser le guide de %2$s</string>
+    <string name="assistant_change_guide_none">Pas de guide pour : %1$s</string>
+    <string name="assistant_change_guide_reset">Guide d\'origine pour : %1$s</string>
+    <string name="assistant_change_guide_offset">Décaler le guide de %1$s : %2$s</string>
+</resources>

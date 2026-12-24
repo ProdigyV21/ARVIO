@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="assistant_title">Assistente</string>
+    <string name="assistant_desc">Di\' cosa vuoi vedere. L\'assistente crea il catalogo o organizza la TV in diretta per te.</string>
+    <string name="assistant_open_desc">Crea cataloghi e organizza categorie, canali e guida con parole tue.</string>
+    <string name="assistant_usage">%1$d richieste su %2$d usate questo mese</string>
+    <string name="assistant_hint">Cosa desideri?</string>
+    <string name="assistant_ask">Chiedi</string>
+    <string name="assistant_speak">Parla</string>
+    <string name="assistant_examples">Ad esempio</string>
+    <string name="assistant_example_1">Serie romantiche dal 2010 al 2014, prima le più votate</string>
+    <string name="assistant_example_2">I 20 migliori thriller sotto le due ore</string>
+    <string name="assistant_example_3">Mostra solo le categorie sport e notizie</string>
+    <string name="assistant_example_4">Sposta la guida della mia playlist un\'ora più tardi</string>
+    <string name="assistant_working">Sto lavorando…</string>
+    <string name="assistant_apply">Applica</string>
+    <string name="assistant_undo">Annulla</string>
+    <string name="assistant_undone">Tutto è tornato com\'era</string>
+    <string name="assistant_count">Titoli: %1$d</string>
+    <string name="assistant_live">Si aggiorna da solo</string>
+    <string name="assistant_not_found">Non trovato: %1$s</string>
+    <string name="assistant_more">%1$s +%2$d</string>
+    <string name="assistant_error_sign_in">Accedi al tuo account ARVIO per usare l\'assistente.</string>
+    <string name="assistant_error_premium">L\'assistente fa parte di ARVIO Premium, vedi arvio.tv.</string>
+    <string name="assistant_error_limit">Hai usato tutte le richieste di questo mese. Il mese prossimo ne avrai altre.</string>
+    <string name="assistant_error_unavailable">L\'assistente non è disponibile ora. Riprova più tardi.</string>
+    <string name="assistant_error_offline">Nessuna connessione a internet.</string>
+    <string name="assistant_error_failed">Non ha funzionato. Riprova.</string>
+    <string name="assistant_change_group_hide">Nascondi: %1$s</string>
+    <string name="assistant_change_group_show">Mostra: %1$s</string>
+    <string name="assistant_change_group_show_only">Mostra solo: %1$s</string>
+    <string name="assistant_change_rename">Rinomina %1$s in %2$s</string>
+    <string name="assistant_change_remove">Rimuovi: %1$s</string>
+    <string name="assistant_change_move">Sposta %1$s al posto %2$d</string>
+    <string name="assistant_change_first">Metti per primi: %1$s</string>
+    <string name="assistant_change_favorite">Aggiungi ai preferiti: %1$s</string>
+    <string name="assistant_change_unfavorite">Rimuovi dai preferiti: %1$s</string>
+    <string name="assistant_change_guide_use">%1$s: usa la guida di %2$s</string>
+    <string name="assistant_change_guide_none">Nessuna guida per: %1$s</string>
+    <string name="assistant_change_guide_reset">Guida originale per: %1$s</string>
+    <string name="assistant_change_guide_offset">Sposta la guida di %1$s: %2$s</string>
+</resources>

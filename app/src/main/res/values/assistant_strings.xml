@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The Premium assistant (ui/screens/settings/AssistantScreen.kt). -->
+    <string name="assistant_title">Assistant</string>
+    <string name="assistant_desc">Say what you want to see. The assistant makes the catalog or arranges Live TV for you.</string>
+    <string name="assistant_open_desc">Make catalogs and arrange categories, channels and the guide in your own words.</string>
+    <string name="assistant_usage">%1$d of %2$d requests used this month</string>
+    <string name="assistant_hint">What would you like?</string>
+    <string name="assistant_ask">Ask</string>
+    <string name="assistant_speak">Speak</string>
+    <string name="assistant_examples">For example</string>
+    <string name="assistant_example_1">Romance series from 2010 to 2014, highest rated first</string>
+    <string name="assistant_example_2">The 20 best thrillers under two hours</string>
+    <string name="assistant_example_3">Only show the sports and news categories</string>
+    <string name="assistant_example_4">Move the guide of my playlist one hour later</string>
+    <string name="assistant_working">Working on it…</string>
+    <string name="assistant_apply">Apply</string>
+    <string name="assistant_undo">Undo</string>
+    <string name="assistant_undone">Put back the way it was</string>
+    <string name="assistant_count">Titles: %1$d</string>
+    <string name="assistant_live">Updates itself</string>
+    <string name="assistant_not_found">Not found: %1$s</string>
+    <string name="assistant_more">%1$s +%2$d</string>
+    <string name="assistant_error_sign_in">Sign in to your ARVIO account to use the assistant.</string>
+    <string name="assistant_error_premium">The assistant is part of ARVIO Premium, see arvio.tv.</string>
+    <string name="assistant_error_limit">You\'ve used all of this month\'s requests. They start again next month.</string>
+    <string name="assistant_error_unavailable">The assistant isn\'t available right now. Try again later.</string>
+    <string name="assistant_error_offline">No internet connection.</string>
+    <string name="assistant_error_failed">That didn\'t work. Try again.</string>
+    <string name="assistant_change_group_hide">Hide: %1$s</string>
+    <string name="assistant_change_group_show">Show: %1$s</string>
+    <string name="assistant_change_group_show_only">Show only: %1$s</string>
+    <string name="assistant_change_rename">Rename %1$s to %2$s</string>
+    <string name="assistant_change_remove">Remove: %1$s</string>
+    <string name="assistant_change_move">Move %1$s to place %2$d</string>
+    <string name="assistant_change_first">Put first: %1$s</string>
+    <string name="assistant_change_favorite">Add to favorites: %1$s</string>
+    <string name="assistant_change_unfavorite">Remove from favorites: %1$s</string>
+    <string name="assistant_change_guide_use">%1$s: use the guide of %2$s</string>
+    <string name="assistant_change_guide_none">No guide for: %1$s</string>
+    <string name="assistant_change_guide_reset">Original guide for: %1$s</string>
+    <string name="assistant_change_guide_offset">Shift the guide of %1$s: %2$s</string>
+</resources>

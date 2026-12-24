@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="assistant_title">Помощник</string>
+    <string name="assistant_desc">Скажите, что хотите посмотреть. Помощник создаст каталог или настроит ТВ за вас.</string>
+    <string name="assistant_open_desc">Создавайте каталоги и настраивайте категории, каналы и программу передач своими словами.</string>
+    <string name="assistant_usage">Использовано запросов в этом месяце: %1$d из %2$d</string>
+    <string name="assistant_hint">Что вы хотите?</string>
+    <string name="assistant_ask">Спросить</string>
+    <string name="assistant_speak">Сказать</string>
+    <string name="assistant_examples">Например</string>
+    <string name="assistant_example_1">Романтические сериалы 2010–2014 годов, сначала с высоким рейтингом</string>
+    <string name="assistant_example_2">20 лучших триллеров короче двух часов</string>
+    <string name="assistant_example_3">Показывать только категории спорта и новостей</string>
+    <string name="assistant_example_4">Сдвинь программу моего плейлиста на час позже</string>
+    <string name="assistant_working">Выполняется…</string>
+    <string name="assistant_apply">Применить</string>
+    <string name="assistant_undo">Отменить</string>
+    <string name="assistant_undone">Всё снова как было</string>
+    <string name="assistant_count">Названий: %1$d</string>
+    <string name="assistant_live">Обновляется само</string>
+    <string name="assistant_not_found">Не найдено: %1$s</string>
+    <string name="assistant_more">%1$s +%2$d</string>
+    <string name="assistant_error_sign_in">Войдите в аккаунт ARVIO, чтобы пользоваться помощником.</string>
+    <string name="assistant_error_premium">Помощник входит в ARVIO Premium, см. arvio.tv.</string>
+    <string name="assistant_error_limit">Все запросы этого месяца использованы. Новые появятся в следующем месяце.</string>
+    <string name="assistant_error_unavailable">Помощник сейчас недоступен. Попробуйте позже.</string>
+    <string name="assistant_error_offline">Нет подключения к интернету.</string>
+    <string name="assistant_error_failed">Не получилось. Попробуйте ещё раз.</string>
+    <string name="assistant_change_group_hide">Скрыть: %1$s</string>
+    <string name="assistant_change_group_show">Показать: %1$s</string>
+    <string name="assistant_change_group_show_only">Показывать только: %1$s</string>
+    <string name="assistant_change_rename">Переименовать %1$s в %2$s</string>
+    <string name="assistant_change_remove">Удалить: %1$s</string>
+    <string name="assistant_change_move">Переместить %1$s на место %2$d</string>
+    <string name="assistant_change_first">Поставить первыми: %1$s</string>
+    <string name="assistant_change_favorite">Добавить в избранное: %1$s</string>
+    <string name="assistant_change_unfavorite">Убрать из избранного: %1$s</string>
+    <string name="assistant_change_guide_use">%1$s: взять программу канала %2$s</string>
+    <string name="assistant_change_guide_none">Без программы: %1$s</string>
+    <string name="assistant_change_guide_reset">Исходная программа: %1$s</string>
+    <string name="assistant_change_guide_offset">Сдвинуть программу %1$s: %2$s</string>
+</resources>

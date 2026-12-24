@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="assistant_title">Assistent</string>
+    <string name="assistant_desc">Zeg wat je wilt zien. De assistent maakt de catalogus of richt live-tv voor je in.</string>
+    <string name="assistant_open_desc">Maak catalogi en richt categorieën, zenders en de tv-gids in met je eigen woorden.</string>
+    <string name="assistant_usage">%1$d van %2$d verzoeken gebruikt deze maand</string>
+    <string name="assistant_hint">Wat wil je?</string>
+    <string name="assistant_ask">Vragen</string>
+    <string name="assistant_speak">Spreken</string>
+    <string name="assistant_examples">Bijvoorbeeld</string>
+    <string name="assistant_example_1">Romantische series van 2010 tot 2014, hoogste beoordeling eerst</string>
+    <string name="assistant_example_2">De 20 beste thrillers van minder dan twee uur</string>
+    <string name="assistant_example_3">Toon alleen de categorieën sport en nieuws</string>
+    <string name="assistant_example_4">Zet de gids van mijn afspeellijst een uur later</string>
+    <string name="assistant_working">Bezig…</string>
+    <string name="assistant_apply">Toepassen</string>
+    <string name="assistant_undo">Ongedaan maken</string>
+    <string name="assistant_undone">Alles staat weer zoals het was</string>
+    <string name="assistant_count">Titels: %1$d</string>
+    <string name="assistant_live">Wordt vanzelf bijgewerkt</string>
+    <string name="assistant_not_found">Niet gevonden: %1$s</string>
+    <string name="assistant_more">%1$s +%2$d</string>
+    <string name="assistant_error_sign_in">Log in op je ARVIO-account om de assistent te gebruiken.</string>
+    <string name="assistant_error_premium">De assistent hoort bij ARVIO Premium, zie arvio.tv.</string>
+    <string name="assistant_error_limit">Je hebt alle verzoeken van deze maand gebruikt. Volgende maand krijg je nieuwe.</string>
+    <string name="assistant_error_unavailable">De assistent is nu niet beschikbaar. Probeer het later opnieuw.</string>
+    <string name="assistant_error_offline">Geen internetverbinding.</string>
+    <string name="assistant_error_failed">Dat is niet gelukt. Probeer het opnieuw.</string>
+    <string name="assistant_change_group_hide">Verbergen: %1$s</string>
+    <string name="assistant_change_group_show">Tonen: %1$s</string>
+    <string name="assistant_change_group_show_only">Alleen tonen: %1$s</string>
+    <string name="assistant_change_rename">%1$s hernoemen naar %2$s</string>
+    <string name="assistant_change_remove">Verwijderen: %1$s</string>
+    <string name="assistant_change_move">%1$s naar plaats %2$d</string>
+    <string name="assistant_change_first">Vooraan zetten: %1$s</string>
+    <string name="assistant_change_favorite">Toevoegen aan favorieten: %1$s</string>
+    <string name="assistant_change_unfavorite">Verwijderen uit favorieten: %1$s</string>
+    <string name="assistant_change_guide_use">%1$s: gebruik de gids van %2$s</string>
+    <string name="assistant_change_guide_none">Geen gids voor: %1$s</string>
+    <string name="assistant_change_guide_reset">Oorspronkelijke gids voor: %1$s</string>
+    <string name="assistant_change_guide_offset">Gids van %1$s verschuiven: %2$s</string>
+</resources>

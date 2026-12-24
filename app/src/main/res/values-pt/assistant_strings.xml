@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="assistant_title">Assistente</string>
+    <string name="assistant_desc">Diga o que quer ver. O assistente cria o catálogo ou organiza a TV em direto por si.</string>
+    <string name="assistant_open_desc">Crie catálogos e organize categorias, canais e o guia por palavras suas.</string>
+    <string name="assistant_usage">%1$d de %2$d pedidos usados este mês</string>
+    <string name="assistant_hint">O que gostaria?</string>
+    <string name="assistant_ask">Perguntar</string>
+    <string name="assistant_speak">Falar</string>
+    <string name="assistant_examples">Por exemplo</string>
+    <string name="assistant_example_1">Séries românticas de 2010 a 2014, as mais bem avaliadas primeiro</string>
+    <string name="assistant_example_2">Os 20 melhores thrillers com menos de duas horas</string>
+    <string name="assistant_example_3">Mostrar apenas as categorias de desporto e notícias</string>
+    <string name="assistant_example_4">Atrasa o guia da minha lista uma hora</string>
+    <string name="assistant_working">A tratar disso…</string>
+    <string name="assistant_apply">Aplicar</string>
+    <string name="assistant_undo">Anular</string>
+    <string name="assistant_undone">Está tudo como antes</string>
+    <string name="assistant_count">Títulos: %1$d</string>
+    <string name="assistant_live">Atualiza-se sozinho</string>
+    <string name="assistant_not_found">Não encontrado: %1$s</string>
+    <string name="assistant_more">%1$s +%2$d</string>
+    <string name="assistant_error_sign_in">Inicie sessão na sua conta ARVIO para usar o assistente.</string>
+    <string name="assistant_error_premium">O assistente faz parte do ARVIO Premium, veja arvio.tv.</string>
+    <string name="assistant_error_limit">Já usou todos os pedidos deste mês. No próximo mês terá mais.</string>
+    <string name="assistant_error_unavailable">O assistente não está disponível agora. Tente mais tarde.</string>
+    <string name="assistant_error_offline">Sem ligação à internet.</string>
+    <string name="assistant_error_failed">Não funcionou. Tente novamente.</string>
+    <string name="assistant_change_group_hide">Ocultar: %1$s</string>
+    <string name="assistant_change_group_show">Mostrar: %1$s</string>
+    <string name="assistant_change_group_show_only">Mostrar apenas: %1$s</string>
+    <string name="assistant_change_rename">Mudar o nome de %1$s para %2$s</string>
+    <string name="assistant_change_remove">Remover: %1$s</string>
+    <string name="assistant_change_move">Mover %1$s para o lugar %2$d</string>
+    <string name="assistant_change_first">Pôr em primeiro: %1$s</string>
+    <string name="assistant_change_favorite">Adicionar aos favoritos: %1$s</string>
+    <string name="assistant_change_unfavorite">Remover dos favoritos: %1$s</string>
+    <string name="assistant_change_guide_use">%1$s: usar o guia de %2$s</string>
+    <string name="assistant_change_guide_none">Sem guia para: %1$s</string>
+    <string name="assistant_change_guide_reset">Guia original para: %1$s</string>
+    <string name="assistant_change_guide_offset">Deslocar o guia de %1$s: %2$s</string>
+</resources>

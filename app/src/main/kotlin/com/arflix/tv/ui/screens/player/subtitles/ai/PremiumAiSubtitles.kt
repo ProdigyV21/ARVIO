@@ -113,6 +113,8 @@ class PremiumAiSubtitles internal constructor(
     /** A Live TV line is useless once its moment has passed. */
     private val liveClient = client.newBuilder().callTimeout(15, TimeUnit.SECONDS).build()
 
+    private val slowClient = client.newBuilder().readTimeout(100, TimeUnit.SECONDS).build()
+
     private data class Refusal(val account: String, val error: PremiumAiError, val untilMs: Long)
 
     @Volatile private var refusal: Refusal? = null
@@ -171,7 +173,13 @@ class PremiumAiSubtitles internal constructor(
         }
     }
 
-    private sealed interface Answer {
+    /**
+     * One request to another Premium feature on the same server ([body] null is a GET), with this
+     * account's ticket. Writing a proposal can take the assistant a minute.
+     */
+    internal suspend fun request(path: String, body: JSONObject?): Answer = send(slowClient, path, body)
+
+    internal sealed interface Answer {
         data class Ok(val json: JSONObject) : Answer
         data class Failed(val error: PremiumAiError) : Answer
     }

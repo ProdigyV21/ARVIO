@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="assistant_title">المساعد</string>
+    <string name="assistant_desc">قل ما تريد مشاهدته، وسينشئ المساعد القائمة أو يرتّب البث المباشر لك.</string>
+    <string name="assistant_open_desc">أنشئ القوائم ورتّب الفئات والقنوات والدليل بكلماتك.</string>
+    <string name="assistant_usage">استُخدم %1$d من %2$d طلبات هذا الشهر</string>
+    <string name="assistant_hint">ماذا تريد؟</string>
+    <string name="assistant_ask">اسأل</string>
+    <string name="assistant_speak">تحدّث</string>
+    <string name="assistant_examples">مثلاً</string>
+    <string name="assistant_example_1">مسلسلات رومانسية من 2010 إلى 2014، الأعلى تقييمًا أولاً</string>
+    <string name="assistant_example_2">أفضل 20 فيلم إثارة أقل من ساعتين</string>
+    <string name="assistant_example_3">اعرض فئتي الرياضة والأخبار فقط</string>
+    <string name="assistant_example_4">أخّر دليل قائمتي ساعة واحدة</string>
+    <string name="assistant_working">جارٍ العمل…</string>
+    <string name="assistant_apply">تطبيق</string>
+    <string name="assistant_undo">تراجع</string>
+    <string name="assistant_undone">عاد كل شيء كما كان</string>
+    <string name="assistant_count">العناوين: %1$d</string>
+    <string name="assistant_live">تتحدّث تلقائيًا</string>
+    <string name="assistant_not_found">لم يُعثر على: %1$s</string>
+    <string name="assistant_more">%1$s +%2$d</string>
+    <string name="assistant_error_sign_in">سجّل الدخول إلى حساب ARVIO لاستخدام المساعد.</string>
+    <string name="assistant_error_premium">المساعد جزء من ARVIO Premium، راجع arvio.tv.</string>
+    <string name="assistant_error_limit">استخدمت كل طلبات هذا الشهر. تتجدد الشهر القادم.</string>
+    <string name="assistant_error_unavailable">المساعد غير متاح الآن. حاول لاحقًا.</string>
+    <string name="assistant_error_offline">لا يوجد اتصال بالإنترنت.</string>
+    <string name="assistant_error_failed">لم ينجح ذلك. حاول مرة أخرى.</string>
+    <string name="assistant_change_group_hide">إخفاء: %1$s</string>
+    <string name="assistant_change_group_show">إظهار: %1$s</string>
+    <string name="assistant_change_group_show_only">إظهار فقط: %1$s</string>
+    <string name="assistant_change_rename">إعادة تسمية %1$s إلى %2$s</string>
+    <string name="assistant_change_remove">إزالة: %1$s</string>
+    <string name="assistant_change_move">نقل %1$s إلى الموضع %2$d</string>
+    <string name="assistant_change_first">وضعها أولاً: %1$s</string>
+    <string name="assistant_change_favorite">إضافة إلى المفضلة: %1$s</string>
+    <string name="assistant_change_unfavorite">إزالة من المفضلة: %1$s</string>
+    <string name="assistant_change_guide_use">%1$s: استخدام دليل %2$s</string>
+    <string name="assistant_change_guide_none">بدون دليل: %1$s</string>
+    <string name="assistant_change_guide_reset">الدليل الأصلي: %1$s</string>
+    <string name="assistant_change_guide_offset">إزاحة دليل %1$s: %2$s</string>
+</resources>
