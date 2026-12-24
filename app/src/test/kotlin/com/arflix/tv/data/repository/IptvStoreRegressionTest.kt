@@ -155,6 +155,19 @@ class IptvStoreRegressionTest {
     }
 
     @Test
+    fun firstFullGuideLoadIsRecordedOnlyOnceTheSourceRowExists() {
+        // A small list records its full XMLTV load after the first index write (#701).
+        val guide = mapOf("channel" to IptvNowNext(now = IptvProgram("Live",
+            startUtcMillis = now, endUtcMillis = now + quarterHour)))
+        epg.markFullRefreshComplete(key, now)
+        assertEquals(0L, epg.fullRefreshAtMs(key))
+        epg.replaceAll(key, guide, now)
+        epg.markFullRefreshComplete(key, now)
+        epg.replaceChannels(key, guide, now + 1000)
+        assertEquals(now, epg.fullRefreshAtMs(key))
+    }
+
+    @Test
     fun savedChannelInAnotherProviderIsNotAnAnchor() {
         channels.replaceAll(key, sampleChannels(), now)
 

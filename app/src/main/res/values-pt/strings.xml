@@ -237,7 +237,7 @@
     <!-- AI Subtitles -->
     <string name="ai_subtitles_section">Legendas por IA</string>
     <string name="ai_subtitle_translation_title">Tradução de legendas por IA</string>
-    <string name="ai_subtitle_translation_desc">Traduzir legendas em tempo real usando Groq ou Gemini</string>
+    <string name="ai_subtitle_translation_desc">Traduzir legendas em tempo real</string>
     <string name="ai_model_title">Modelo de IA</string>
     <string name="ai_model_desc">Selecione o provedor de tradução e o modelo</string>
     <string name="ai_auto_select_title">Seleção automática de tradução por IA</string>

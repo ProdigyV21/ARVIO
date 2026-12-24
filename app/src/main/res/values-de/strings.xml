@@ -1271,7 +1271,7 @@
     <string name="view_collection">Collection ansehen</string>
     <string name="ai_subtitles_section">KI-Untertitel</string>
     <string name="ai_subtitle_translation_title">KI-Untertitelübersetzung</string>
-    <string name="ai_subtitle_translation_desc">Untertitel in Echtzeit übersetzen mit Groq oder Gemini</string>
+    <string name="ai_subtitle_translation_desc">Untertitel in Echtzeit übersetzen</string>
     <string name="ai_model_title">KI-Modell</string>
     <string name="ai_model_desc">Übersetzungsanbieter und Modell wählen</string>
     <string name="ai_auto_select_title">KI-Übersetzung automatisch wählen</string>

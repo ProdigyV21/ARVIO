@@ -920,6 +920,17 @@ function structuredData(localeKey, key, page) {
   });
 }
 
+// The Downloader box on the Fire TV guide: same code and translated copy as the homepage.
+function tvInstallBox(localeKey) {
+  const homepage = fs.readFileSync(path.join(siteRoot, "index.html"), "utf8");
+  const box = homepage.match(/<div class="tv-install">.*?<\/div>/u)[0].replace(/ <span aria-hidden="true">·<\/span> <a [^>]*>[^<]*<\/a>/u, "");
+  const column = { pt: 1, es: 2 }[localeKey];
+  const strings = column
+    ? Object.fromEntries(JSON.parse(fs.readFileSync(path.join(siteRoot, "scripts/homepage-copy-v2.json"), "utf8")).map((entry) => [entry[0], entry[column]]))
+    : JSON.parse(fs.readFileSync(path.join(siteRoot, `scripts/homepage-locales/${localeKey}.json`), "utf8")).strings;
+  return box.replace(/>([^<>]+)</gu, (match, text) => strings[text] ? `>${strings[text]}<` : match);
+}
+
 function renderFeaturePage(localeKey, key) {
   const locale = locales[localeKey];
   const page = locale.pageData[key];
@@ -954,7 +965,7 @@ function renderFeaturePage(localeKey, key) {
     <section class="hero"><img class="hero-media" src="/assets/${images[key]}" alt="${page.crumb} - ARVIO"><div class="hero-shade" aria-hidden="true"></div><div class="hero-content"><nav class="breadcrumb" aria-label="${locale.breadcrumb}"><a href="${pageMap.home[localeKey]}">ARVIO</a><span aria-hidden="true">/</span><a href="${pageMap.guides[localeKey]}">${locale.guides}</a><span aria-hidden="true">/</span><span>${page.crumb}</span></nav><p class="eyebrow">${page.eyebrow}</p><h1>${page.h1}</h1><p class="hero-copy">${page.hero}</p><div class="actions"><a class="button" href="${primaryHref}">${primaryLabel}</a><a class="button secondary" href="${pageMap.guides[localeKey]}">${locale.guides}</a></div></div></section>
 
     <section class="section"><div class="shell"><div class="section-head"><p class="eyebrow">${page.sectionEyebrow}</p><h2>${page.sectionTitle}</h2><p>${page.sectionCopy}</p></div><div class="feature-list">${features}</div></div></section>
-    <section class="section"><div class="shell"><div class="section-head"><h2>${page.stepsTitle}</h2></div><div class="steps">${steps}</div></div></section>
+    <section class="section"><div class="shell"><div class="section-head"><h2>${page.stepsTitle}</h2></div><div class="steps">${steps}</div>${key === "firetv" ? tvInstallBox(localeKey) : ""}</div></section>
     <section class="section compact"><div class="shell"><div class="note"><h2>${page.noteTitle}</h2><p>${page.note}</p></div></div></section>
     <section class="section"><div class="shell"><div class="section-head"><p class="eyebrow">${locale.questions}</p><h2>${page.crumb}: FAQ</h2></div><div class="faq-list">${faq}</div></div></section>
     <section class="section"><div class="shell"><div class="section-head"><p class="eyebrow">${locale.related}</p><h2>${locale.guides}</h2></div><div class="related-grid">${relatedCards}</div></div></section>

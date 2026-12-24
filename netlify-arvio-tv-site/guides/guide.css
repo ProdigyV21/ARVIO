@@ -901,3 +901,10 @@ h1 {
 @media(max-width:640px){.step-row,.glossary,.quick-answers,.topic-grid{grid-template-columns:1fr}.device-grid{grid-template-columns:1fr 1fr;gap:10px}.device-tile{padding:16px}.start-card{padding:22px;gap:22px}.hub-intro{padding:120px 0 40px}.topic-head{display:block}.topic-head p{margin-top:6px}.help-box{padding:20px}.callout{padding:16px 18px}}
 .sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .flow .step-num{color:#04110e;font-size:15px;line-height:1}
+
+/* Downloader code for Fire TV and other sideloads */
+.tv-install{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:4px 24px;max-width:600px;margin:28px 0;padding:18px 22px;border:1px solid var(--line);border-radius:16px;background:var(--surface)}
+.tv-install p{margin:0;color:inherit;font-size:14px;line-height:1.5}
+.tv-install .tv-install-title{grid-column:1/-1;font-weight:600}
+.tv-install p.tv-code{grid-row:2/4;font-size:40px;line-height:1.1;font-weight:700;letter-spacing:.02em;font-variant-numeric:tabular-nums;color:var(--accent-strong);user-select:all}
+@media (max-width:600px){.tv-install{grid-template-columns:1fr;gap:6px}.tv-install p.tv-code{grid-row:auto}}

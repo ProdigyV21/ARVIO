@@ -510,7 +510,7 @@
     <string name="subtitle_vertical_position">الموضع العمودي</string>
     <string name="ai_subtitles_section">ترجمات الذكاء الاصطناعي</string>
     <string name="ai_subtitle_translation_title">ترجمة الترجمات بالذكاء الاصطناعي</string>
-    <string name="ai_subtitle_translation_desc">ترجمة الترجمات فورًا باستخدام Groq أو Gemini</string>
+    <string name="ai_subtitle_translation_desc">ترجمة الترجمات فورًا</string>
     <string name="ai_model_title">نموذج الذكاء الاصطناعي</string>
     <string name="ai_model_desc">اختر مزوّد الترجمة والنموذج</string>
     <string name="ai_auto_select_title">اختيار ترجمة الذكاء الاصطناعي تلقائيًا</string>

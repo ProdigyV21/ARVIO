@@ -276,7 +276,7 @@
     <!-- AI Subtitles -->
     <string name="ai_subtitles_section">Subtítulos con IA</string>
     <string name="ai_subtitle_translation_title">Traducción de subtítulos con IA</string>
-    <string name="ai_subtitle_translation_desc">Traduce subtítulos en tiempo real usando Groq o Gemini</string>
+    <string name="ai_subtitle_translation_desc">Traduce subtítulos en tiempo real</string>
     <string name="ai_model_title">Modelo de IA</string>
     <string name="ai_model_desc">Selecciona el proveedor y modelo de traducción</string>
     <string name="ai_auto_select_title">Selección automática de traducción por IA</string>
