@@ -237,7 +237,7 @@
     <string name="subtitle_vertical_position">垂直位置</string>
     <string name="ai_subtitles_section">AI 字幕</string>
     <string name="ai_subtitle_translation_title">AI 字幕翻译</string>
-    <string name="ai_subtitle_translation_desc">使用 Groq 或 Gemini 实时翻译字幕</string>
+    <string name="ai_subtitle_translation_desc">实时翻译字幕</string>
     <string name="ai_model_title">AI 模型</string>
     <string name="ai_model_desc">选择翻译服务商和模型</string>
     <string name="ai_auto_select_title">自动启用 AI 翻译</string>

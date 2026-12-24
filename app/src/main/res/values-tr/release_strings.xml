@@ -510,7 +510,7 @@
     <string name="subtitle_vertical_position">Dikey Konum</string>
     <string name="ai_subtitles_section">Yapay Zeka Altyazıları</string>
     <string name="ai_subtitle_translation_title">Yapay Zeka Altyazı Çevirisi</string>
-    <string name="ai_subtitle_translation_desc">Groq veya Gemini ile altyazıları gerçek zamanlı çevir</string>
+    <string name="ai_subtitle_translation_desc">Altyazıları gerçek zamanlı çevir</string>
     <string name="ai_model_title">Yapay Zeka Modeli</string>
     <string name="ai_model_desc">Çeviri sağlayıcısını ve modelini seçin</string>
     <string name="ai_auto_select_title">Yapay Zeka Çevirisini Otomatik Seç</string>

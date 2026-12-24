@@ -167,18 +167,28 @@ internal class GeminiSegmentEngine(
 internal object GeminiLiveProtocol {
 
     fun systemPrompt(targetLanguageName: String): String = """
-        You write live TV subtitles. The audio is a few seconds of a TV broadcast.
-        Transcribe what is said and translate it into $targetLanguageName. If the speech is
-        already in $targetLanguageName, return the transcription.
-        Write natural, idiomatic $targetLanguageName as a professional subtitler would: short
-        lines, correct grammatical gender, keep names as they are spoken.
+        You write live TV subtitles in $targetLanguageName. The audio is a few seconds of a TV broadcast and
+        may start or stop in the middle of a sentence or word.
+        Listen, then translate everything that is said into $targetLanguageName. Every "text" must be $targetLanguageName, also
+        for half sentences, single words and unclear endings: never write a line in the spoken language.
+        Only names stay as they are spoken.
+        Write natural, idiomatic $targetLanguageName as a professional subtitler would: short lines, correct
+        grammatical gender.
         Split the text into subtitle lines of at most about 42 characters, in spoken order.
         For each line give startOffsetMs, the time from the start of the audio when it begins.
         If there is no intelligible speech (music, noise), return an empty "lines" array.
         Never describe sounds, never add notes or explanations.
-        Reply with JSON only:
-        {"lines":[{"text":"...","startOffsetMs":0}],"sourceLanguage":"en"}
+        Reply with JSON only, first the language that is spoken, then the $targetLanguageName lines:
+        {"sourceLanguage":"en","lines":[{"text":"$targetLanguageName translation","startOffsetMs":0}]}
     """.trimIndent()
+
+    /** Naming the spoken language before the first line keeps the model from writing lines in it. */
+    private const val REPLY_SCHEMA = """{"type":"OBJECT","properties":{
+        "sourceLanguage":{"type":"STRING"},
+        "lines":{"type":"ARRAY","items":{"type":"OBJECT","properties":{
+            "text":{"type":"STRING"},"startOffsetMs":{"type":"INTEGER"}},
+            "required":["text","startOffsetMs"],"propertyOrdering":["text","startOffsetMs"]}}},
+        "required":["sourceLanguage","lines"],"propertyOrdering":["sourceLanguage","lines"]}"""
 
     fun requestBody(segment: SpeechSegment, context: List<String>, targetLanguageName: String): String {
         val wav = android.util.Base64.encodeToString(wav16kMono(segment.pcm16k), android.util.Base64.NO_WRAP)
@@ -187,7 +197,7 @@ internal object GeminiLiveProtocol {
                 append("Previous subtitles, for context only (do not repeat them):\n")
                 context.forEach { append("- ").append(it).append('\n') }
             }
-            append("Subtitle this audio in ").append(targetLanguageName).append('.')
+            append("Translate this audio into ").append(targetLanguageName).append(" subtitles.")
         }
         return JSONObject().apply {
             put("system_instruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", systemPrompt(targetLanguageName)))))
@@ -207,6 +217,7 @@ internal object GeminiLiveProtocol {
                 JSONObject()
                     .put("temperature", 0.2)
                     .put("responseMimeType", "application/json")
+                    .put("responseSchema", JSONObject(REPLY_SCHEMA))
                     .put("thinkingConfig", JSONObject().put("thinkingLevel", "minimal")),
             )
             put(
@@ -263,13 +274,23 @@ internal object GeminiLiveProtocol {
             when (item) {
                 is JSONObject -> {
                     val line = cleanLine(item.optString("text"))
-                    val offset = if (item.has("startOffsetMs")) item.optLong("startOffsetMs", -1L).takeIf { it >= 0 } else null
+                    val offset = if (item.has("startOffsetMs")) offsetMs(item.optLong("startOffsetMs", -1L)) else null
                     if (line.isNotEmpty()) raw += line to offset
                 }
                 is String -> cleanLine(item).takeIf { it.isNotEmpty() }?.let { raw += it to null }
             }
         }
         return LiveEngineResult.Cues(timeLines(raw, segment, rtl), language)
+    }
+
+    /**
+     * Now and then the model answers in whole seconds ("2" for 2000). Taken as milliseconds, the
+     * next line would start at once and the one before it would never show.
+     */
+    private fun offsetMs(value: Long): Long? = when {
+        value < 0 -> null
+        value in 1..9 -> value * 1_000
+        else -> value
     }
 
     /**
