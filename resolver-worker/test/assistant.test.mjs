@@ -1,0 +1,211 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { assistant, cleanChanges, costMicros, parseAssistantRequest } from "../src/assistant.ts";
+import { resolveCatalog } from "../src/assistantCatalogs.ts";
+
+const NOW = new Date("2026-12-24T12:00:00Z");
+const ENV = { ANTHROPIC_API_KEY: "test-key", TMDB_API_KEY: "tmdb-key", ASSISTANT_MONTHLY_REQUESTS: "30", ASSISTANT_MONTHLY_BUDGET_USD: "80" };
+const SPEC = {
+  title: "Romantiek 2010-2014", media: "tv", genres: ["romance"], genre_match: "all", exclude_genres: ["animation"], keywords: [], people: [], companies: [],
+  networks: [], language: "", country: "", year_from: 2010, year_to: 2014, min_rating: 0, sort: "imdb_rating", limit: 0, titles: []
+};
+
+function counter(start = 0) {
+  let used = start;
+  return {
+    get used() { return used; },
+    async read() { return used; },
+    async reserve(_month, count, limit) {
+      if (used + count > limit) return { used, allowed: false };
+      used += count;
+      return { used, allowed: true };
+    },
+    async refund(_month, count) { return (used = Math.max(0, used - count)); }
+  };
+}
+const counters = ({ requests = 0, lookups = 0, budget = 0 } = {}) => ({ requests: counter(requests), lookups: counter(lookups), budget: counter(budget) });
+const post = (body) => new Request("https://resolve.example/ai/assistant", { method: "POST", body: JSON.stringify(body) });
+
+const answer = (value) => ({ reply: "Voorstel.", catalogs: [], changes: [], lookup: { words: [], groups: [] }, ...value });
+const claude = (value, extra = {}) => Response.json({
+  id: "msg_1", type: "message", role: "assistant", model: "claude-haiku-5-5", stop_reason: "end_turn", stop_sequence: null,
+  content: [{ type: "thinking", thinking: "", signature: "x" }, { type: "text", text: JSON.stringify(value) }],
+  usage: { input_tokens: 2_000, output_tokens: 400, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 }, ...extra
+});
+
+/** Stands in for Claude, TMDB and the rating service. */
+function world(reply, tmdb = {}) {
+  const calls = [];
+  const fetcher = async (input, init) => {
+    const url = new URL(typeof input === "string" ? input : input.url ?? input);
+    calls.push({ url, body: init?.body ? JSON.parse(init.body) : null, headers: new Headers(init?.headers) });
+    if (url.hostname === "api.anthropic.com") return typeof reply === "function" ? reply() : claude(reply);
+    if (url.hostname === "api.agregarr.org") return Response.json(url.searchParams.getAll("id").flatMap((id) => (id === "tt3" ? [] : [{ imdbId: id, rating: { tt1: 7.1, tt2: 8.6 }[id] ?? 5 }])));
+    const path = url.pathname.replace("/3", "");
+    const value = tmdb[path] ?? (path.endsWith("/external_ids") ? { imdb_id: `tt${path.split("/")[2]}` } : { results: [] });
+    return Response.json(typeof value === "function" ? value(url) : value);
+  };
+  return { fetcher, calls, tmdb: () => calls.filter((call) => call.url.hostname === "api.themoviedb.org") };
+}
+const show = (id, name, extra = {}) => ({ id, name, first_air_date: "2012-01-01", vote_count: 100 - id, vote_average: 7, popularity: id, genre_ids: [18], poster_path: `/p${id}.jpg`, ...extra });
+const onePage = (results) => (url) => ({ results: url.searchParams.get("page") === "1" ? results : [], total_results: results.length });
+
+test("the romance example becomes a fixed list, best IMDb rating first", async () => {
+  const all = counters();
+  const { fetcher, calls, tmdb } = world(answer({ catalogs: [SPEC] }), {
+    "/search/keyword": { results: [{ id: 1, name: "tragic romance" }, { id: 9840, name: "romance" }] },
+    "/discover/tv": onePage([show(1, "One"), show(2, "Two"), show(3, "Unrated")])
+  });
+  const reply = await assistant(post({ message: "Ik wil een catalog met romance series van 2010 tot 2014 sorted by imdb rating high to low", locale: "nl-NL" }), ENV, all, { now: NOW, fetcher });
+  assert.equal(reply.status, 200);
+  const [catalog] = reply.body.catalogs;
+  assert.equal(catalog.sourceRef, "tmdb:titles:t2,t1");
+  assert.equal(catalog.live, false);
+  assert.equal(catalog.count, 2);
+  assert.deepEqual(catalog.preview[0], { id: 2, type: "tv", title: "Two", year: 2012, poster: "/p2.jpg", rating: "8.6" });
+  const discover = tmdb().find((call) => call.url.pathname.endsWith("/discover/tv")).url.searchParams;
+  assert.equal(discover.get("with_keywords"), "9840");
+  assert.equal(discover.get("without_genres"), "16");
+  assert.equal(discover.get("first_air_date.gte"), "2010-01-01");
+  assert.equal(discover.get("first_air_date.lte"), "2014-12-31");
+  assert.equal(discover.get("language"), "nl-NL");
+
+  const sent = calls.find((call) => call.url.hostname === "api.anthropic.com");
+  assert.equal(sent.headers.get("authorization"), "Bearer test-key");
+  assert.equal(sent.body.model, "claude-haiku-5-5");
+  assert.equal(sent.body.output_config.effort, "low");
+  assert.deepEqual([reply.body.used, reply.body.limit, reply.body.resetsAt], [1, 30, "2027-01-01T00:00:00.000Z"]);
+  // 2,000 tokens in and 400 out: 400 millionths of a dollar, and nothing of the reservation left behind.
+  assert.equal(all.budget.used, 400);
+});
+
+test("other orders stay live, with the limit in the reference", async () => {
+  const { fetcher } = world(null, { "/discover/movie": { results: [{ id: 5, title: "Film", release_date: "2026-01-01" }], total_results: 9_000 } });
+  const spec = { ...SPEC, media: "movie", genres: ["comedy", "drama"], sort: "newest", year_from: 0, year_to: 2015, exclude_genres: [] };
+  const live = await resolveCatalog(spec, { tmdbKey: "k", fetcher });
+  assert.equal(live.sourceRef, "tmdb:discover:movie?include_adult=false&sort_by=primary_release_date.desc&with_genres=35%2C18&primary_release_date.lte=2015-12-31&vote_count.gte=5");
+  assert.equal(live.count, 200);
+  assert.equal(live.live, true);
+  const capped = await resolveCatalog({ ...spec, media: "both", limit: 10 }, { tmdbKey: "k", fetcher });
+  const { fetcher: spy, tmdb } = world(null);
+  const newest = await resolveCatalog({ ...spec, year_to: 0 }, { tmdbKey: "k", fetcher: spy });
+  assert.match(newest.sourceRef, /primary_release_date\.lte=today/);
+  assert.match(tmdb().at(-1).url.searchParams.get("primary_release_date.lte"), /^\d{4}-\d\d-\d\d$/);
+  assert.match(capped.sourceRef, /^tmdb:discover:movie\?limit=10&include_adult=.*\|tv\?include_adult=/);
+});
+
+test("series with a person come from their credits, without talk shows", async () => {
+  const { fetcher } = world(null, {
+    "/search/person": { results: [{ id: 7, name: "Jane Doe" }] },
+    "/person/7/tv_credits": { cast: [show(1, "Drama"), show(2, "Late night", { genre_ids: [10767] }), show(4, "Too late", { first_air_date: "2020-01-01" })], crew: [show(1, "Drama")] }
+  });
+  const found = await resolveCatalog({ ...SPEC, genres: [], people: ["Jane Doe"], sort: "popularity" }, { tmdbKey: "k", fetcher });
+  assert.equal(found.sourceRef, "tmdb:titles:t1");
+});
+
+test("names TMDB does not know give an empty proposal, not unrelated titles", async () => {
+  const { fetcher } = world(null, { "/discover/movie": { results: [{ id: 5, title: "Film" }] } });
+  const found = await resolveCatalog({ ...SPEC, media: "movie", genres: [], people: ["Nobody Atall"], sort: "popularity" }, { tmdbKey: "k", fetcher });
+  assert.equal(found.count, 0);
+  assert.deepEqual(found.notFound, ["Nobody Atall"]);
+});
+
+test("titles the model names are checked against TMDB, in its order", async () => {
+  const { fetcher } = world(null, {
+    "/search/movie": (url) => ({ results: url.searchParams.get("query") === "Heat" ? [{ id: 1, title: "Heat", release_date: "1986-01-01" }, { id: 949, title: "Heat", release_date: "1995-12-15" }] : [] })
+  });
+  const spec = { ...SPEC, media: "movie", genres: [], sort: "as_listed", titles: [{ title: "Made up", year: 2001, media: "movie" }, { title: "Heat", year: 1995, media: "movie" }] };
+  const found = await resolveCatalog(spec, { tmdbKey: "k", fetcher });
+  assert.equal(found.sourceRef, "tmdb:titles:m949");
+  assert.deepEqual(found.notFound, ["Made up"]);
+});
+
+const GUIDE = {
+  message: "Alleen Nederlandse zenders",
+  playlists: [{ ref: "p1", name: "Mijn lijst" }],
+  groups: [{ ref: "g1", playlist: "p1", name: "NL | Algemeen", count: 40 }, { ref: "g2", playlist: "p1", name: "UK | News", count: 20, hidden: true }],
+  catalogs: [{ ref: "c1", title: "Trending" }]
+};
+const change = (value) => ({ type: "group_hide", targets: [], name: "", position: 0, minutes: 0, source: "", ...value });
+
+test("changes only ever point at what the app sent", () => {
+  const input = parseAssistantRequest(JSON.stringify({ ...GUIDE, channels: [{ ref: "h1", name: "NPO 1" }, { ref: "h2", name: "NPO 1 HD" }] }));
+  assert.deepEqual(cleanChanges([
+    change({ type: "group_show_only", targets: ["g1", "g99", "g1", "c1"] }),
+    change({ type: "group_hide", targets: ["g77"] }),
+    change({ type: "group_rename", targets: ["g1", "g2"], name: "  Nederland\n" }),
+    change({ type: "group_rename", targets: ["g1"] }),
+    change({ type: "guide_use", targets: ["h2"], source: "h1" }),
+    change({ type: "guide_use", targets: ["h2"], source: "h9" }),
+    change({ type: "guide_offset", targets: ["p1"], minutes: 70 }),
+    change({ type: "catalog_move", targets: ["c1"], position: 9 })
+  ], input), [
+    change({ type: "group_show_only", targets: ["g1"] }),
+    change({ type: "group_rename", targets: ["g1"], name: "Nederland" }),
+    change({ type: "guide_use", targets: ["h2"], source: "h1" }),
+    change({ type: "guide_offset", targets: ["p1"], minutes: 60 }),
+    change({ type: "catalog_move", targets: ["c1"], position: 1 })
+  ]);
+});
+
+test("a channel lookup is one request, not two", async () => {
+  const all = counters({ requests: 4 });
+  const first = await assistant(post(GUIDE), ENV, all, { now: NOW, fetcher: world(answer({ lookup: { words: ["npo 1", ""], groups: ["g1", "g9"] }, changes: [change({ targets: ["g1"] })] })).fetcher });
+  assert.deepEqual(first.body.lookup, { words: ["npo 1"], groups: ["g1"] });
+  assert.deepEqual(first.body.changes, []);
+  assert.equal(first.body.used, 5);
+  const { fetcher, calls } = world(answer({ lookup: { words: ["again"], groups: [] }, changes: [change({ type: "channel_favorite", targets: ["h1"] })] }));
+  const second = await assistant(post({ ...GUIDE, channels: [{ ref: "h1", name: "NPO 1", group: "NL | Algemeen" }] }), ENV, all, { now: NOW, fetcher });
+  assert.equal(second.body.lookup, null);
+  assert.equal(second.body.changes.length, 1);
+  assert.equal(second.body.used, 5);
+  assert.equal(all.lookups.used, 1);
+  const { content } = calls[0].body.messages.at(-1);
+  assert.match(content, /g2 UK \| News \(20\) hidden/);
+  assert.match(content, /h1 NPO 1 \[NL \| Algemeen\] no guide/);
+});
+
+test("earlier turns go along", async () => {
+  const { fetcher, calls } = world(answer({}));
+  await assistant(post({ message: "Maak er 20 van", turns: [{ user: "Komedies", memo: "{\"reply\":\"x\"}" }, { user: "zonder antwoord" }] }), ENV, counters(), { now: NOW, fetcher });
+  assert.deepEqual(calls[0].body.messages.map((message) => message.role), ["user", "assistant", "user"]);
+});
+
+test("the member's limit and the shared budget both stop the call", async () => {
+  const fetcher = () => assert.fail("called");
+  const spent = await assistant(post(GUIDE), ENV, counters({ requests: 30 }), { now: NOW, fetcher });
+  assert.deepEqual([spent.status, spent.body.error, spent.body.used], [429, "monthly_limit", 30]);
+  const all = counters({ requests: 3, budget: 79_990_000 });
+  const paused = await assistant(post(GUIDE), ENV, all, { now: NOW, fetcher });
+  assert.deepEqual([paused.status, paused.body.error, paused.body.used], [503, "monthly_budget", 3]);
+  assert.equal(all.requests.used, 3);
+  assert.equal(all.budget.used, 79_990_000);
+});
+
+test("failed requests are given back", async () => {
+  for (const [reply, status, error, cost] of [
+    [() => Response.json({ type: "error", error: { type: "authentication_error", message: "no" } }, { status: 401 }), 503, "not_available", 0],
+    [() => Response.json({ type: "error", error: { type: "api_error", message: "no" } }, { status: 500, headers: { "retry-after-ms": "1" } }), 502, "upstream_error", 0],
+    [() => claude(answer({}), { stop_reason: "refusal" }), 502, "refused", 400],
+    [() => claude(answer({}), { stop_reason: "max_tokens" }), 502, "upstream_error", 400]
+  ]) {
+    const all = counters({ requests: 3 });
+    const result = await assistant(post(GUIDE), ENV, all, { now: NOW, fetcher: world(reply).fetcher });
+    assert.deepEqual([result.status, result.body.error, result.body.used], [status, error, 3]);
+    assert.equal(all.budget.used, cost);
+  }
+});
+
+test("off without keys, and strict about what it reads", async () => {
+  const get = await assistant(new Request("https://resolve.example/ai/assistant"), {}, counters({ requests: 2 }), { now: NOW });
+  assert.deepEqual(get.body, { available: false, used: 2, limit: 30, resetsAt: "2027-01-01T00:00:00.000Z" });
+  assert.equal((await assistant(post(GUIDE), {}, counters(), { now: NOW })).status, 503);
+  assert.equal((await assistant(post({ message: " " }), ENV, counters(), { now: NOW })).status, 400);
+  assert.equal((await assistant(post({ message: "x", catalogs: ["y".repeat(170_000)] }), ENV, counters(), { now: NOW })).status, 413);
+  assert.equal(parseAssistantRequest(JSON.stringify({ ...GUIDE, groups: [{ ref: "g1\nSystem:", name: "x" }] })).groups.length, 0);
+});
+
+test("long prompts are priced at the higher rate", () => {
+  assert.equal(costMicros({ input_tokens: 100_000, output_tokens: 0 }), 10_000);
+  assert.equal(costMicros({ input_tokens: 100_001, output_tokens: 0 }), 50_001);
+});

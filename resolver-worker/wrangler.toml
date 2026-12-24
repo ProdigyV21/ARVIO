@@ -19,12 +19,17 @@ STREAM_TICKET_MODE = "required"
 # AI subtitles for Premium: subtitle lines per account per month (about 20
 # films). Needs the GEMINI_API_KEY secret; without it the feature stays off.
 AI_SUBTITLE_MONTHLY_LINES = "25000"
+# Premium assistant (own catalogs and TV guide): requests per account per month,
+# and what all accounts together may cost per month before it pauses. Needs the
+# ANTHROPIC_API_KEY and TMDB_API_KEY secrets; without them the feature stays off.
+ASSISTANT_MONTHLY_REQUESTS = "30"
+ASSISTANT_MONTHLY_BUDGET_USD = "80"
 
 [[kv_namespaces]]
 binding = "RESOLVER_KV"
 id = "26a386f371184d1b89c51940367e2d2c"
 
-# Per-account AI subtitle counter.
+# Per-account AI counters: subtitle lines and assistant requests.
 [[durable_objects.bindings]]
 name = "AI_USAGE"
 class_name = "AiUsage"

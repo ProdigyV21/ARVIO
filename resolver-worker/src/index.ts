@@ -1,10 +1,11 @@
 import { audiusAddon, isAudiusAddonPath } from "./musicAudius";
 import { aiSubtitles, type AiEnv, type AiKind } from "./aiSubtitles";
 import type { AiUsage } from "./aiUsage";
+import { assistant, type AssistantEnv } from "./assistant";
 
 export { AiUsage } from "./aiUsage";
 
-type Env = AiEnv & {
+type Env = AiEnv & AssistantEnv & {
   /** Subtitle lines per Premium account per month (see aiUsage.ts). */
   AI_USAGE?: DurableObjectNamespace<AiUsage>;
   RESOLVER_KV?: KVNamespace;
@@ -137,6 +138,21 @@ async function premiumAiSubtitles(request: Request, env: Env, kind: AiKind): Pro
   const regional = /^[0-9a-f]{10}r$/.test(account);
   const counter = env.AI_USAGE.get(env.AI_USAGE.idFromName(regional ? account.slice(0, -1) : account));
   const reply = await aiSubtitles(request, env, counter, { kind, share: regional ? 0.5 : 1 });
+  return json(reply.body, request, env, reply.status);
+}
+
+// The assistant for own catalogs and the TV guide (see assistant.ts).
+async function premiumAssistant(request: Request, env: Env): Promise<Response> {
+  if (!env.AI_USAGE) return json({ error: "not_available" }, request, env, 503);
+  const account = (await premiumAccountTag(request, env))?.replace(/^([0-9a-f]{10})r$/, "$1");
+  if (!account) return json({ error: "premium_required" }, request, env, 401);
+  const counters = env.AI_USAGE;
+  const counter = (name: string) => counters.get(counters.idFromName(name));
+  const reply = await assistant(request, env, {
+    requests: counter(`assistant:${account}`),
+    lookups: counter(`assistant-lookup:${account}`),
+    budget: counter("assistant-budget")
+  });
   return json(reply.body, request, env, reply.status);
 }
 
@@ -351,6 +367,9 @@ export default {
       }
       if (url.pathname === "/ai/live" && request.method === "POST") {
         return await premiumAiSubtitles(request, env, "live");
+      }
+      if (url.pathname === "/ai/assistant" && (request.method === "GET" || request.method === "POST")) {
+        return await premiumAssistant(request, env);
       }
       if (url.pathname === "/trakt/link" && request.method === "GET") {
         return traktLink(url, env);
