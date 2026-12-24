@@ -3431,12 +3431,8 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                         SubtitleSlots.isSlotTrack(group.getTrackFormat(0).id)
                 }
                 if (slotGroups.isNotEmpty() && config != null) {
-                    val slot = subtitleSlots.assign(
-                        file = config.uri,
-                        mimeType = config.mimeType.orEmpty(),
-                        onScreenId = slotGroups.firstOrNull { it.isSelected }?.getTrackFormat(0)?.id
-                    )
-                    val group = slotGroups.firstOrNull { slot != null && it.getTrackFormat(0).id?.endsWith(slot.id) == true }
+                    val slot = subtitleSlots.assign(config.uri, config.mimeType.orEmpty())
+                    val group = slotGroups.firstOrNull { slot != null && slot.isTrack(it.getTrackFormat(0).id) }
                     if (group != null) {
                         exoPlayer.trackSelectionParameters = exoPlayer.trackSelectionParameters
                             .buildUpon()
@@ -3447,7 +3443,7 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                             .build()
                         return@LaunchedEffect
                     }
-                    // A format without slots (TTML): rebuild below.
+                    // No slot left, or a format without slots (TTML): rebuild below.
                     subtitleSlotsAttached = false
                     return@repeat
                 }

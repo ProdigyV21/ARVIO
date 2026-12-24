@@ -16,7 +16,6 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -42,24 +41,25 @@ class SubtitleSlotsTest {
 
     private val srt = MimeTypes.APPLICATION_SUBRIP
 
-    @Test fun `the slot on screen is never reused and the longest unused one goes first`() {
+    @Test fun `a slot serves one file until the next video`() {
         val slots = SubtitleSlots()
-        val a = slots.assign(Uri.parse("file:///a.srt"), srt, null)!!
-        val b = slots.assign(Uri.parse("file:///b.srt"), srt, "1:${a.id}")!!
-        val c = slots.assign(Uri.parse("file:///c.srt"), srt, "2:${b.id}")!!
-        assertEquals(3, setOf(a.id, b.id, c.id).size)
+        val capacity = slots.configurations().count { it.mimeType == srt }
+        val used = List(capacity) { slots.assign(Uri.parse("file:///$it.srt"), srt)!!.id }
 
-        assertEquals(a.id, slots.assign(Uri.parse("file:///d.srt"), srt, "3:${c.id}")!!.id)
-        assertNotEquals(b.id, slots.assign(Uri.parse("file:///e.srt"), srt, "2:${b.id}")!!.id)
+        assertEquals(capacity, used.toSet().size)
+        assertNull(slots.assign(Uri.parse("file:///one-more.srt"), srt))
+        slots.clear()
+        assertEquals(used.first(), slots.assign(Uri.parse("file:///one-more.srt"), srt)!!.id)
     }
 
     @Test fun `a file that has a slot keeps it, and an unknown format gets none`() {
         val slots = SubtitleSlots()
         val file = Uri.parse("file:///a.srt")
-        val first = slots.assign(file, srt, null)!!
+        val first = slots.assign(file, srt)!!
 
-        assertEquals(first.id, slots.assign(file, srt, "1:${first.id}")!!.id)
-        assertNull(slots.assign(Uri.parse("file:///a.ttml"), MimeTypes.APPLICATION_TTML, null))
+        assertEquals(first.id, slots.assign(file, srt)!!.id)
+        assertTrue(first.isTrack("3:${first.id}"))
+        assertNull(slots.assign(Uri.parse("file:///a.ttml"), MimeTypes.APPLICATION_TTML))
     }
 
     @Test fun `only slot tracks are recognised`() {
@@ -75,9 +75,9 @@ class SubtitleSlotsTest {
         val video = wav(seconds = 120)
         val slots = SubtitleSlots()
         val videoOpens = AtomicInteger()
-        val files = DefaultDataSource.Factory(context)
+        val storage = DefaultDataSource.Factory(context)
         val media = DataSource.Factory {
-            val file = files.createDataSource()
+            val file = storage.createDataSource()
             object : DataSource by file {
                 override fun open(dataSpec: DataSpec): Long {
                     videoOpens.incrementAndGet()
@@ -88,7 +88,7 @@ class SubtitleSlotsTest {
         val player = ExoPlayer.Builder(context)
             .setMediaSourceFactory(
                 DefaultMediaSourceFactory(context)
-                    .setDataSourceFactory(SubtitleSlotDataSource.Factory(media, files, slots))
+                    .setDataSourceFactory(SubtitleSlotDataSource.Factory(media, storage, slots))
             )
             .build()
         val shown = mutableListOf<String>()
@@ -117,16 +117,22 @@ class SubtitleSlotsTest {
             statesAfterStart.clear()
             val opensBefore = videoOpens.get()
 
-            // More files than slots, so slots are used again with another file.
-            for (name in listOf("one", "two", "three", "four", "five")) {
-                select(player, slots, srtFile(name))
-                runUntil("subtitle $name on screen") { shown.lastOrNull() == name }
+            val files = listOf("one", "two", "three", "four").associateWith(::srtFile)
+            for (name in files.keys + "again") {
+                // Back to the first one at the end.
+                val text = if (name == "again") "one" else name
+                select(player, slots, files.getValue(text))
+                runUntil("subtitle $name on screen") { shown.lastOrNull() == text }
             }
 
-            // A subtitle that can't be read may not stop the video either.
-            select(player, slots, File(folder.root, "missing.srt"))
+            // A subtitle that can't be read may not stop the video, and can be picked again later.
+            val late = File(folder.root, "late.srt")
+            select(player, slots, late)
             val missingPickedAt = player.currentPosition
             runUntil("playing past the missing subtitle") { player.currentPosition > missingPickedAt + 5_000 }
+            srtFile("late")
+            select(player, slots, late)
+            runUntil("late subtitle on screen") { shown.lastOrNull() == "late" }
 
             assertEquals("the player stopped to load", emptyList<Int>(), statesAfterStart)
             assertEquals("the video was opened again", opensBefore, videoOpens.get())
@@ -139,11 +145,8 @@ class SubtitleSlotsTest {
         player.currentTracks.groups.filter { it.length > 0 && SubtitleSlots.isSlotTrack(it.getTrackFormat(0).id) }
 
     private fun select(player: Player, slots: SubtitleSlots, file: File) {
-        val groups = slotGroups(player)
-        val slot = slots.assign(
-            Uri.fromFile(file), srt, groups.firstOrNull { it.isSelected }?.getTrackFormat(0)?.id
-        )!!
-        val group = groups.first { it.getTrackFormat(0).id!!.endsWith(slot.id) }
+        val slot = slots.assign(Uri.fromFile(file), srt)!!
+        val group = slotGroups(player).first { slot.isTrack(it.getTrackFormat(0).id) }
         player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
             .clearOverridesOfType(C.TRACK_TYPE_TEXT)
             .setOverrideForType(TrackSelectionOverride(group.mediaTrackGroup, 0))

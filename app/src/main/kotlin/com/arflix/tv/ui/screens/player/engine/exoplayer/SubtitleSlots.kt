@@ -20,21 +20,24 @@ import java.io.IOException
  * opens the file of a side-loaded track when the track is selected, not before: when a subtitle is
  * picked, a free slot is pointed at its file and selected, and the video plays on.
  *
- * The subtitle format is fixed per track, hence a few slots for each. A slot that is on screen is
- * never reused, because its file has been read already.
+ * Media3 keeps what it read from a track for as long as the video is open, so a slot serves one
+ * file per video. The subtitle format is fixed per track, hence a number of slots for each.
  */
 @OptIn(UnstableApi::class)
 internal class SubtitleSlots {
     class Slot internal constructor(val id: String, val mimeType: String) {
         internal val address: Uri = Uri.parse("$SCHEME://$id")
         @Volatile internal var file: Uri? = null
-        internal var usedAt = 0L
+        /** The file could not be read; the track stays empty, so a new pick needs another slot. */
+        @Volatile internal var failed = false
+
+        /** ExoPlayer puts "{source index}:" in front of the id. */
+        fun isTrack(formatId: String?): Boolean = formatId?.substringAfterLast(':') == id
     }
 
     private val slots = SLOTS_PER_TYPE.flatMap { (mimeType, count) ->
         List(count) { mimeType }
     }.mapIndexed { index, mimeType -> Slot("$ID_PREFIX$index", mimeType) }
-    private var uses = 0L
 
     /** The empty tracks to build a video's media item with. */
     fun configurations(): List<MediaItem.SubtitleConfiguration> = slots.map { slot ->
@@ -49,20 +52,19 @@ internal class SubtitleSlots {
     }
 
     /** A new video starts: its slots are empty. */
-    fun clear() = slots.forEach { it.file = null }
+    fun clear() = slots.forEach {
+        it.file = null
+        it.failed = false
+    }
 
     /**
-     * Points a slot at [file] and returns it for selection, or null when none takes [mimeType].
-     * [onScreenId] is the track id the player shows now, when it is a slot.
+     * The slot that shows [file], for selection: the one it already has or a free one. Null when
+     * all slots for [mimeType] are taken, or there are none.
      */
-    fun assign(file: Uri, mimeType: String, onScreenId: String?): Slot? {
+    fun assign(file: Uri, mimeType: String): Slot? {
         val fitting = slots.filter { it.mimeType == mimeType }
-        val slot = fitting.firstOrNull { it.file == file }
-            ?: fitting.filter { onScreenId == null || !onScreenId.endsWith(it.id) }.minByOrNull { it.usedAt }
-            ?: return null
-        slot.file = file
-        slot.usedAt = ++uses
-        return slot
+        return fitting.firstOrNull { it.file == file && !it.failed }
+            ?: fitting.firstOrNull { it.file == null }?.also { it.file = file }
     }
 
     internal fun slotAt(address: Uri): Slot? =
@@ -72,13 +74,13 @@ internal class SubtitleSlots {
         private const val SCHEME = "arvio-subtitle"
         private const val ID_PREFIX = "slot-"
         private val SLOTS_PER_TYPE = listOf(
-            MimeTypes.APPLICATION_SUBRIP to 3,
-            MimeTypes.TEXT_VTT to 2,
+            MimeTypes.APPLICATION_SUBRIP to 10,
+            MimeTypes.TEXT_VTT to 4,
             MimeTypes.TEXT_SSA to 2,
         )
         private val TRACK_ID = Regex("(?:\\d+:)*$ID_PREFIX\\d+")
 
-        /** True for a slot's track; ExoPlayer puts "{source index}:" in front of the id. */
+        /** True for any slot's track. */
         fun isSlotTrack(formatId: String?): Boolean = formatId != null && TRACK_ID.matches(formatId)
     }
 }
@@ -106,6 +108,7 @@ internal class SubtitleSlotDataSource(
     }
 
     private var opened: DataSource? = null
+    private var openedSlot: SubtitleSlots.Slot? = null
 
     override fun addTransferListener(transferListener: TransferListener) {
         media.addTransferListener(transferListener)
@@ -124,12 +127,14 @@ internal class SubtitleSlotDataSource(
             try {
                 val length = subtitles.open(dataSpec.withUri(file))
                 opened = subtitles
+                openedSlot = slot
                 return length
             } catch (e: IOException) {
                 Log.w("SubtitleSlots", "subtitle file not readable: ${e.javaClass.simpleName}")
                 closeQuietly(subtitles)
             }
         }
+        slot.failed = true
         return 0L
     }
 
@@ -141,6 +146,7 @@ internal class SubtitleSlotDataSource(
             source.read(buffer, offset, length)
         } catch (e: IOException) {
             Log.w("SubtitleSlots", "subtitle file broke off: ${e.javaClass.simpleName}")
+            openedSlot?.failed = true
             C.RESULT_END_OF_INPUT
         }
     }
@@ -152,6 +158,7 @@ internal class SubtitleSlotDataSource(
     override fun close() {
         val source = opened
         opened = null
+        openedSlot = null
         if (source === subtitles) closeQuietly(source) else source?.close()
     }
 
