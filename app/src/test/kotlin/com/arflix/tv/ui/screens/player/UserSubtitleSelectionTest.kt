@@ -213,7 +213,7 @@ class UserSubtitleSelectionTest {
 
     private fun TestScope.tracksRefreshedAfterAi(isUserAction: Boolean): PlayerUiState {
         val preferences = MutableStateFlow(preferencesOf(stringPreferencesKey("default_subtitle") to "Hebrew"))
-        every { any<Context>().settingsDataStore } returns object : DataStore<Preferences> {
+        every { any<Context>().effectiveSettingsDataStore } returns object : DataStore<Preferences> {
             override val data = preferences
             override suspend fun updateData(transform: suspend (Preferences) -> Preferences): Preferences = data.value
         }
