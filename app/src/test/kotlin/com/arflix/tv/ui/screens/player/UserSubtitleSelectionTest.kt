@@ -199,20 +199,30 @@ class UserSubtitleSelectionTest {
         assertTrue(field("userPickedSubtitle").getBoolean(model))
     }
 
-    @Test fun embeddedPreferredTrackDisplacesAutomaticAiButNotAiPickedInTheMenu() = runTest(dispatcher) {
+    @Test fun embeddedPreferredTrackDisplacesAutomaticAi() = runTest(dispatcher) {
+        val after = tracksRefreshedAfterAi(isUserAction = false)
+        assertEquals("$after", "he", after.selectedSubtitle?.lang)
+        assertFalse("$after", after.isAiTranslating)
+    }
+
+    @Test fun aiPickedInTheMenuStaysWhenTheFileHasAnEmbeddedPreferredTrack() = runTest(dispatcher) {
+        val after = tracksRefreshedAfterAi(isUserAction = true)
+        assertEquals("$after", "en", after.selectedSubtitle?.lang)
+        assertTrue("$after", after.isAiTranslating)
+    }
+
+    private fun TestScope.tracksRefreshedAfterAi(isUserAction: Boolean): PlayerUiState {
+        val preferences = MutableStateFlow(preferencesOf(stringPreferencesKey("default_subtitle") to "Hebrew"))
         every { any<Context>().settingsDataStore } returns object : DataStore<Preferences> {
-            override val data = MutableStateFlow(preferencesOf(stringPreferencesKey("default_subtitle") to "Hebrew"))
+            override val data = preferences
             override suspend fun updateData(transform: suspend (Preferences) -> Preferences): Preferences = data.value
         }
-        val hebrew = english.copy(id = "he", lang = "he", label = "Hebrew", groupIndex = 1)
-        for (picked in listOf(false, true)) {
-            state().value = PlayerUiState(subtitles = listOf(english, hebrew))
-            model.activateAiTranslation(isUserAction = picked)
-            model.updatePlayerTextTracks(listOf(english, hebrew))
-            runCurrent()
-            assertEquals(picked, model.uiState.value.isAiTranslating)
-            assertEquals(if (picked) "en" else "he", model.uiState.value.selectedSubtitle?.lang)
-        }
+        val tracks = listOf(english, english.copy(id = "he", lang = "he", label = "Hebrew", groupIndex = 1))
+        state().value = PlayerUiState(subtitles = tracks)
+        model.activateAiTranslation(isUserAction)
+        model.updatePlayerTextTracks(tracks)
+        runCurrent()
+        return model.uiState.value
     }
 
     @Test fun cachedExternalSourceCannotActivateAi() {
