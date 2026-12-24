@@ -1,6 +1,5 @@
 import { AuthClient } from "./auth";
 import { LIFETIME_URL } from "./premiumPrices";
-import { REGIONAL_YEARLY_URL, regionalYearly } from "./regionalPricing";
 import { config } from "./config";
 import { jsonRequest } from "./http";
 import { loadStored, saveStored } from "./storage";
@@ -141,10 +140,8 @@ export function fetchStreamTicket(auth: AuthClient): Promise<{ ticket: string; e
 }
 
 // The 12-month pass on Ko-fi Shop; empty when the yearly plan is not set up.
-// Visitors from regional-price countries get the discount link instead.
 export function kofiYearlyUrl(): string {
-  if (!config.kofiYearlyUrl) return "";
-  return regionalYearly() ? REGIONAL_YEARLY_URL : config.kofiYearlyUrl;
+  return config.kofiYearlyUrl;
 }
 
 // Lifetime Premium on Ko-fi Shop; sold alongside the 12-month pass only.

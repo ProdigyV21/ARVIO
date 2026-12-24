@@ -37,7 +37,7 @@ test('Premium leads with hosted ARVIO Web and sends every plan to the web app', 
     assert.ok(!link.classes.includes('button'));
   }
   assert.match(premium, /<strong>\$2\.99<\/strong>/u);
-  assert.match(premium, /<strong data-yearly-price>\$25<\/strong>/u);
+  assert.match(premium, /<strong>\$25<\/strong>/u);
   assert.match(premium, /Best value · save 30%/u);
   assert.match(premium, /One payment, no automatic renewal/u);
   assert.match(premium, /Message us within 7 days for a full refund\./u);
