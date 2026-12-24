@@ -125,7 +125,7 @@ test('without a Premium ticket nothing is sent', async () => {
   assert.equal(h.errors.length, 1);
 });
 
-test('the allowance is shown in hours, and a regional pass has half', () => {
+test('the allowance is shown in hours, and an old regional pass has half', () => {
   const { premiumAiHours } = load('lib/premiumAi.ts', { './streamTicket': {}, './config': { config: {} } });
   assert.deepEqual(plain(premiumAiHours({ used: 0, limit: 25000 })), { used: 0, total: 30 });
   assert.deepEqual(plain(premiumAiHours({ used: 2000, limit: 25000 })), { used: 2.4, total: 30 });

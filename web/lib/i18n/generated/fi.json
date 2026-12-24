@@ -1587,7 +1587,6 @@
   "On live TV in the Android and TV app, speech becomes subtitles. That uses your hours faster: up to about {value0} hours of speech a month.": "Suorassa TV:ssä Android- ja TV-sovelluksessa puhe muuttuu tekstitykseksi. Se kuluttaa tunteja nopeammin: enintään noin {value0} tuntia puhetta kuukaudessa.",
   "Works on Android and Android TV, and for films and series in ARVIO Web. Just sign in with your Premium account.": "Toimii Androidissa ja Android TV:ssä sekä elokuvissa ja sarjoissa ARVIO Webissä. Kirjaudu vain sisään Premium-tililläsi.",
   "Films and series need existing text subtitles to translate from. In ARVIO Web these must be English.": "Elokuvat ja sarjat tarvitsevat valmiin tekstimuotoisen tekstityksen, josta kääntää. ARVIO Webissä sen on oltava englanninkielinen.",
-  "The regional 12-month pass includes half of these hours.": "Alueellinen 12 kuukauden passi sisältää puolet näistä tunneista.",
   "Included with ARVIO Premium": "Sisältyy ARVIO Premiumiin",
   "No API key needed · For ARVIO Premium accounts": "API-avainta ei tarvita · ARVIO Premium -tileille",
   "{value0} of {value1} hours used this month": "{value0}/{value1} tuntia käytetty tässä kuussa",

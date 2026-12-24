@@ -1586,7 +1586,6 @@
   "On live TV in the Android and TV app, speech becomes subtitles. That uses your hours faster: up to about {value0} hours of speech a month.": "Kwenye TV ya moja kwa moja katika programu ya Android na TV, maneno yanayosemwa huwa manukuu. Hii hutumia saa zako haraka zaidi: hadi takriban saa {value0} za maneno kwa mwezi.",
   "Works on Android and Android TV, and for films and series in ARVIO Web. Just sign in with your Premium account.": "Inafanya kazi kwenye Android na Android TV, na kwa filamu na mfululizo katika ARVIO Web. Ingia tu kwa akaunti yako ya Premium.",
   "Films and series need existing text subtitles to translate from. In ARVIO Web these must be English.": "Filamu na mfululizo zinahitaji manukuu ya maandishi yaliyopo ili kutafsiriwa. Katika ARVIO Web lazima yawe ya Kiingereza.",
-  "The regional 12-month pass includes half of these hours.": "Pasi ya kikanda ya miezi 12 inajumuisha nusu ya saa hizi.",
   "Included with ARVIO Premium": "Imejumuishwa katika ARVIO Premium",
   "No API key needed · For ARVIO Premium accounts": "Hakuna ufunguo wa API unaohitajika · Kwa akaunti za ARVIO Premium",
   "{value0} of {value1} hours used this month": "Saa {value0} kati ya {value1} zimetumika mwezi huu",

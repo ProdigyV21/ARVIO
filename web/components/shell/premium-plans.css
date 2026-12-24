@@ -7,7 +7,6 @@
 .premium-offer-ai { display: flex; align-items: flex-start; gap: 9px; margin: 14px 0 0; padding: 11px 13px; border: 1px solid #2f4a3e; border-radius: 10px; background: #14201b; color: #b9c6c0; font-size: 13px; line-height: 1.5; }
 .premium-offer-ai svg { flex: none; margin-top: 1px; color: #9adebf; }
 .premium-offer-ai strong { color: #e9f3ee; font-weight: 600; }
-.premium-offer-ai small { display: block; margin-top: 3px; font-size: 12px; }
 .premium-plans.is-compact .premium-offer-refund { margin-top: 12px; }
 
 .premium-pay-on-phone { display: flex; gap: 18px; align-items: center; margin: 0 0 16px; padding: 16px; border: 1px solid #5fbf9c; border-radius: 12px; background: #14201b; }

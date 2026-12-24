@@ -1018,7 +1018,7 @@ function renderDirectory(localeKey, isHome = false) {
   <script type="application/ld+json">${json}</script>
   ${isHome ? languageRedirectScript() : ""}
   <script defer src="/assets/premium-journey.js?v=2"></script>
-  <script defer src="/assets/support-nudge.js?v=1"></script>${premiumHome ? '\n  <script defer src="/assets/premium-pricing.js?v=3"></script>' : ""}
+  <script defer src="/assets/support-nudge.js?v=1"></script>${premiumHome ? '\n  <script defer src="/assets/premium-pricing.js?v=2"></script>' : ""}
 </head>
 <body>
   ${header(localeKey, key)}

@@ -15,10 +15,6 @@ Films, series and live TV, translated into your language while you watch. More t
 
 Films and series need existing text subtitles to translate from. In ARVIO Web these must be English.
 
-## Add to the 12-month pass only
-
-With the regional discount, the pass includes half of these hours (about 15).
-
 ## One line for the membership tier's benefits list
 
 Lightning-fast AI live subtitles, about 30 hours a month

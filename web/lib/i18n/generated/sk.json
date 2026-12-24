@@ -1613,7 +1613,6 @@
   "On live TV in the Android and TV app, speech becomes subtitles. That uses your hours faster: up to about {value0} hours of speech a month.": "Pri živom vysielaní v aplikácii pre Android a TV sa reč mení na titulky. Hodiny sa tak míňajú rýchlejšie: najviac asi {value0} hodín reči mesačne.",
   "Works on Android and Android TV, and for films and series in ARVIO Web. Just sign in with your Premium account.": "Funguje v systéme Android a Android TV a pri filmoch a seriáloch aj v ARVIO Web. Stačí sa prihlásiť účtom Premium.",
   "Films and series need existing text subtitles to translate from. In ARVIO Web these must be English.": "Filmy a seriály musia mať existujúce textové titulky, z ktorých sa prekladá. V ARVIO Web musia byť anglické.",
-  "The regional 12-month pass includes half of these hours.": "Regionálny 12-mesačný prístup obsahuje polovicu týchto hodín.",
   "Included with ARVIO Premium": "Zahrnuté v ARVIO Premium",
   "No API key needed · For ARVIO Premium accounts": "Netreba kľúč API · Pre účty ARVIO Premium",
   "{value0} of {value1} hours used this month": "Tento mesiac využité hodiny: {value0} z {value1}",

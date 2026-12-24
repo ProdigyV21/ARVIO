@@ -1615,7 +1615,6 @@
   "On live TV in the Android and TV app, speech becomes subtitles. That uses your hours faster: up to about {value0} hours of speech a month.": "La TV în direct în aplicația pentru Android și TV, vorbirea devine subtitrare. Astfel orele se consumă mai repede: până la circa {value0} ore de vorbire pe lună.",
   "Works on Android and Android TV, and for films and series in ARVIO Web. Just sign in with your Premium account.": "Funcționează pe Android și Android TV, iar pentru filme și seriale și în ARVIO Web. Conectează-te cu contul tău Premium.",
   "Films and series need existing text subtitles to translate from. In ARVIO Web these must be English.": "Filmele și serialele au nevoie de subtitrări text existente din care să se traducă. În ARVIO Web acestea trebuie să fie în engleză.",
-  "The regional 12-month pass includes half of these hours.": "Abonamentul regional de 12 luni include jumătate din aceste ore.",
   "Included with ARVIO Premium": "Inclus în ARVIO Premium",
   "No API key needed · For ARVIO Premium accounts": "Nu este nevoie de cheie API · Pentru conturile ARVIO Premium",
   "{value0} of {value1} hours used this month": "{value0} din {value1} ore folosite luna aceasta",

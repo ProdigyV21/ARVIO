@@ -1586,7 +1586,6 @@
   "On live TV in the Android and TV app, speech becomes subtitles. That uses your hours faster: up to about {value0} hours of speech a month.": "Android ve TV uygulamasındaki canlı TV'de konuşma altyazıya dönüşür. Bu, saatlerinizi daha hızlı kullanır: ayda yaklaşık {value0} saate kadar konuşma.",
   "Works on Android and Android TV, and for films and series in ARVIO Web. Just sign in with your Premium account.": "Android ve Android TV'de, ayrıca ARVIO Web'de film ve dizilerde çalışır. Premium hesabınızla oturum açmanız yeterli.",
   "Films and series need existing text subtitles to translate from. In ARVIO Web these must be English.": "Film ve dizilerde çeviri için mevcut metin altyazıları gerekir. ARVIO Web'de bunlar İngilizce olmalıdır.",
-  "The regional 12-month pass includes half of these hours.": "Bölgesel 12 aylık paket bu saatlerin yarısını içerir.",
   "{value0} of {value1} hours used this month": "Bu ay {value1} saatin {value0} saati kullanıldı",
   "When a film has English subtitles but none in your language, ARVIO can translate them as you watch.": "Bir filmin İngilizce altyazısı var ama senin dilinde yoksa ARVIO izlerken çevirebilir."
 }

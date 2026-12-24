@@ -50,7 +50,7 @@ export async function premiumAiUsage(): Promise<PremiumAiUsage | null> {
   }
 }
 
-/** The allowance in hours of films and series; a regional pass has half. */
+/** The allowance in hours of films and series; an old regional pass has half. */
 export function premiumAiHours({ used, limit }: PremiumAiUsage) {
   const total = Math.max(1, Math.round((limit / FULL_MONTHLY_LINES) * PREMIUM_AI_HOURS));
   const hours = Math.min(1, used / limit) * total;

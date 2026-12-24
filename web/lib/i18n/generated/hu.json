@@ -1611,7 +1611,6 @@
   "On live TV in the Android and TV app, speech becomes subtitles. That uses your hours faster: up to about {value0} hours of speech a month.": "Élő tévénél az Android- és TV-alkalmazásban a beszédből felirat lesz. Ez gyorsabban fogyasztja az órákat: havonta legfeljebb körülbelül {value0} óra beszéd.",
   "Works on Android and Android TV, and for films and series in ARVIO Web. Just sign in with your Premium account.": "Működik Androidon és Android TV-n, filmeknél és sorozatoknál az ARVIO Weben is. Csak jelentkezz be a Premium-fiókoddal.",
   "Films and series need existing text subtitles to translate from. In ARVIO Web these must be English.": "A filmekhez és sorozatokhoz meglévő szöveges felirat kell, amelyből fordítani lehet. Az ARVIO Weben ennek angolnak kell lennie.",
-  "The regional 12-month pass includes half of these hours.": "A regionális 12 hónapos bérlet ezeknek az óráknak a felét tartalmazza.",
   "Included with ARVIO Premium": "Az ARVIO Premium része",
   "No API key needed · For ARVIO Premium accounts": "Nem kell API-kulcs · ARVIO Premium-fiókokhoz",
   "{value0} of {value1} hours used this month": "{value0} / {value1} óra felhasználva ebben a hónapban",

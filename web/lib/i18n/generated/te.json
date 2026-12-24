@@ -1583,7 +1583,6 @@
   "On live TV in the Android and TV app, speech becomes subtitles. That uses your hours faster: up to about {value0} hours of speech a month.": "Android, TV యాప్‌లోని లైవ్ టీవీలో మాటలు సబ్‌టైటిల్స్‌గా మారతాయి. ఇది మీ గంటలను వేగంగా వాడుతుంది: నెలకు సుమారు {value0} గంటల మాటల వరకు.",
   "Works on Android and Android TV, and for films and series in ARVIO Web. Just sign in with your Premium account.": "Android, Android TVలో పనిచేస్తుంది, సినిమాలు, సిరీస్‌లకు ARVIO Webలో కూడా పనిచేస్తుంది. మీ Premium ఖాతాతో సైన్ ఇన్ చేస్తే చాలు.",
   "Films and series need existing text subtitles to translate from. In ARVIO Web these must be English.": "సినిమాలు, సిరీస్‌లను అనువదించడానికి ఇప్పటికే టెక్స్ట్ సబ్‌టైటిల్స్ ఉండాలి. ARVIO Webలో అవి ఇంగ్లీషులో ఉండాలి.",
-  "The regional 12-month pass includes half of these hours.": "ప్రాంతీయ 12 నెలల పాస్‌లో ఈ గంటల్లో సగం ఉంటాయి.",
   "Included with ARVIO Premium": "ARVIO Premium లో చేర్చబడింది",
   "No API key needed · For ARVIO Premium accounts": "API కీ అవసరం లేదు · ARVIO Premium ఖాతాల కోసం",
   "{value0} of {value1} hours used this month": "ఈ నెల {value1} గంటల్లో {value0} ఉపయోగించారు",

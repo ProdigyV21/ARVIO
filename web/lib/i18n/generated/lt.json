@@ -1587,7 +1587,6 @@
   "On live TV in the Android and TV app, speech becomes subtitles. That uses your hours faster: up to about {value0} hours of speech a month.": "Žiūrint tiesioginę TV Android ir TV programėlėje, kalba virsta subtitrais. Taip valandos naudojamos greičiau: iki maždaug {value0} valandų kalbos per mėnesį.",
   "Works on Android and Android TV, and for films and series in ARVIO Web. Just sign in with your Premium account.": "Veikia Android ir Android TV, o filmams ir serialams ir ARVIO Web. Tiesiog prisijunkite su savo Premium paskyra.",
   "Films and series need existing text subtitles to translate from. In ARVIO Web these must be English.": "Filmai ir serialai turi turėti esamus tekstinius subtitrus, iš kurių verčiama. ARVIO Web jie turi būti anglų kalba.",
-  "The regional 12-month pass includes half of these hours.": "Į regioninį 12 mėnesių leidimą įeina pusė šių valandų.",
   "Included with ARVIO Premium": "Įtraukta į ARVIO Premium",
   "No API key needed · For ARVIO Premium accounts": "API rakto nereikia · ARVIO Premium paskyroms",
   "{value0} of {value1} hours used this month": "Šį mėnesį panaudota valandų: {value0} iš {value1}",

@@ -1612,7 +1612,6 @@
   "On live TV in the Android and TV app, speech becomes subtitles. That uses your hours faster: up to about {value0} hours of speech a month.": "A la TV en directe de l'aplicació per a Android i TV, la veu es converteix en subtítols. Això gasta les hores més de pressa: fins a unes {value0} hores de veu al mes.",
   "Works on Android and Android TV, and for films and series in ARVIO Web. Just sign in with your Premium account.": "Funciona a Android i Android TV, i per a pel·lícules i sèries a ARVIO Web. Només cal iniciar sessió amb el teu compte Premium.",
   "Films and series need existing text subtitles to translate from. In ARVIO Web these must be English.": "Les pel·lícules i sèries necessiten subtítols de text existents per traduir. A ARVIO Web han de ser en anglès.",
-  "The regional 12-month pass includes half of these hours.": "El passi regional de 12 mesos inclou la meitat d'aquestes hores.",
   "Included with ARVIO Premium": "Inclòs amb ARVIO Premium",
   "No API key needed · For ARVIO Premium accounts": "No cal cap clau API · Per a comptes ARVIO Premium",
   "{value0} of {value1} hours used this month": "{value0} de {value1} hores utilitzades aquest mes",

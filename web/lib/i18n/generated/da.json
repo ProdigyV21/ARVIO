@@ -1614,7 +1614,6 @@
   "On live TV in the Android and TV app, speech becomes subtitles. That uses your hours faster: up to about {value0} hours of speech a month.": "På live-tv i Android- og tv-appen bliver tale til undertekster. Det bruger dine timer hurtigere: op til cirka {value0} timers tale om måneden.",
   "Works on Android and Android TV, and for films and series in ARVIO Web. Just sign in with your Premium account.": "Virker på Android og Android TV og til film og serier i ARVIO Web. Log blot ind med din Premium-konto.",
   "Films and series need existing text subtitles to translate from. In ARVIO Web these must be English.": "Film og serier skal have eksisterende tekstundertekster at oversætte fra. I ARVIO Web skal de være på engelsk.",
-  "The regional 12-month pass includes half of these hours.": "Det regionale 12-måneders pas indeholder halvdelen af disse timer.",
   "Included with ARVIO Premium": "Inkluderet i ARVIO Premium",
   "No API key needed · For ARVIO Premium accounts": "Ingen API-nøgle nødvendig · Til ARVIO Premium-konti",
   "{value0} of {value1} hours used this month": "{value0} af {value1} timer brugt denne måned",

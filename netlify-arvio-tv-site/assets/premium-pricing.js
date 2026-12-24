@@ -36,7 +36,6 @@
     };
     text('[data-yearly-price]', regional ? '$10' : '$25');
     document.querySelectorAll('[data-yearly-was]').forEach(element => { element.hidden = !regional; });
-    document.querySelectorAll('[data-regional-only]').forEach(element => { element.hidden = !regional; });
     text('[data-yearly-badge]', regional ? copy.regionalBadge : copy.yearlyBadge);
     text('[data-yearly-saving]', regional ? copy.regionalSaving : copy.yearlySaving);
     text('[data-plan-price-summary]', regional ? copy.regionalFromPrice : copy.fromPrice);

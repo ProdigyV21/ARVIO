@@ -1586,7 +1586,6 @@
   "On live TV in the Android and TV app, speech becomes subtitles. That uses your hours faster: up to about {value0} hours of speech a month.": "Android・TVアプリのライブTVでは、音声が字幕になります。その場合は時間の消費が早く、音声で月に最大約{value0}時間です。",
   "Works on Android and Android TV, and for films and series in ARVIO Web. Just sign in with your Premium account.": "AndroidとAndroid TVで利用でき、映画とシリーズはARVIO Webでも使えます。Premiumアカウントでログインするだけです。",
   "Films and series need existing text subtitles to translate from. In ARVIO Web these must be English.": "映画とシリーズの翻訳には、既存のテキスト字幕が必要です。ARVIO Webでは英語字幕に限ります。",
-  "The regional 12-month pass includes half of these hours.": "地域価格の12か月パスに含まれるのは、この時間の半分です。",
   "Included with ARVIO Premium": "ARVIO Premium に含まれています",
   "No API key needed · For ARVIO Premium accounts": "API キー不要 · ARVIO Premium アカウント向け",
   "{value0} of {value1} hours used this month": "今月は {value1} 時間中 {value0} 時間を使用",

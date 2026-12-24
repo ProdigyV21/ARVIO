@@ -1584,7 +1584,6 @@
   "On live TV in the Android and TV app, speech becomes subtitles. That uses your hours faster: up to about {value0} hours of speech a month.": "在 Android 和电视应用中观看直播时，语音会转成字幕。这样会更快消耗时长：每月最多约 {value0} 小时语音。",
   "Works on Android and Android TV, and for films and series in ARVIO Web. Just sign in with your Premium account.": "适用于 Android 和 Android TV，电影和剧集也可在 ARVIO Web 中使用。只需登录你的 Premium 账户。",
   "Films and series need existing text subtitles to translate from. In ARVIO Web these must be English.": "电影和剧集需要已有的文本字幕才能翻译。在 ARVIO Web 中必须是英文字幕。",
-  "The regional 12-month pass includes half of these hours.": "地区价 12 个月通行证包含上述时长的一半。",
   "{value0} of {value1} hours used this month": "本月已使用 {value0} / {value1} 小时",
   "When a film has English subtitles but none in your language, ARVIO can translate them as you watch.": "当影片有英文字幕但没有你的语言时，ARVIO 可以在你观看时即时翻译。"
 }

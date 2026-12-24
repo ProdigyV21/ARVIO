@@ -1585,7 +1585,6 @@
   "On live TV in the Android and TV app, speech becomes subtitles. That uses your hours faster: up to about {value0} hours of speech a month.": "Android और TV ऐप के लाइव टीवी में बोली गई बात सबटाइटल बन जाती है। इसमें आपके घंटे तेज़ी से खर्च होते हैं: हर महीने लगभग {value0} घंटे तक की बातचीत।",
   "Works on Android and Android TV, and for films and series in ARVIO Web. Just sign in with your Premium account.": "Android और Android TV पर काम करता है, और फ़िल्मों व सीरीज़ के लिए ARVIO Web में भी। बस अपने Premium खाते से साइन इन करें।",
   "Films and series need existing text subtitles to translate from. In ARVIO Web these must be English.": "फ़िल्मों और सीरीज़ में अनुवाद के लिए पहले से टेक्स्ट सबटाइटल होने चाहिए। ARVIO Web में ये अंग्रेज़ी में होने चाहिए।",
-  "The regional 12-month pass includes half of these hours.": "क्षेत्रीय 12 महीने के पास में इन घंटों का आधा हिस्सा शामिल है।",
   "Included with ARVIO Premium": "ARVIO Premium में शामिल",
   "No API key needed · For ARVIO Premium accounts": "API कुंजी की ज़रूरत नहीं · ARVIO Premium खातों के लिए",
   "{value0} of {value1} hours used this month": "इस महीने {value1} में से {value0} घंटे इस्तेमाल हुए",

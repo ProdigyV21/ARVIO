@@ -1449,7 +1449,6 @@
   "On live TV in the Android and TV app, speech becomes subtitles. That uses your hours faster: up to about {value0} hours of speech a month.": "Na TV em direto da aplicação para Android e TV, a fala é convertida em legendas. Isso gasta as suas horas mais depressa: até cerca de {value0} horas de fala por mês.",
   "Works on Android and Android TV, and for films and series in ARVIO Web. Just sign in with your Premium account.": "Funciona no Android e na Android TV, e para filmes e séries no ARVIO Web. Basta iniciar sessão com a sua conta Premium.",
   "Films and series need existing text subtitles to translate from. In ARVIO Web these must be English.": "Os filmes e séries precisam de legendas de texto já existentes para traduzir. No ARVIO Web, têm de estar em inglês.",
-  "The regional 12-month pass includes half of these hours.": "O passe regional de 12 meses inclui metade destas horas.",
   "{value0} of {value1} hours used this month": "{value0} de {value1} horas usadas este mês",
   "When a film has English subtitles but none in your language, ARVIO can translate them as you watch.": "Quando um filme tem legendas em inglês mas não no teu idioma, o ARVIO pode traduzi-las enquanto vês."
 }
