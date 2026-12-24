@@ -237,7 +237,7 @@
     <!-- AI Subtitles -->
     <string name="ai_subtitles_section">Legendas por IA</string>
     <string name="ai_subtitle_translation_title">Tradução de legendas por IA</string>
-    <string name="ai_subtitle_translation_desc">Traduzir legendas em tempo real usando Groq ou Gemini</string>
+    <string name="ai_subtitle_translation_desc">Traduzir legendas em tempo real</string>
     <string name="ai_model_title">Modelo de IA</string>
     <string name="ai_model_desc">Selecione o provedor de tradução e o modelo</string>
     <string name="ai_auto_select_title">Seleção automática de tradução por IA</string>
@@ -258,8 +258,8 @@
     <string name="ai_gemini_disclaimer">Requer uma conta Google com faturamento ativado. Custo: cerca de US$ 0,05–0,10 por filme</string>
     <string name="ai_premium_model">Incluído no ARVIO Premium</string>
     <string name="ai_premium_model_note">Não precisa de chave de API · Para contas ARVIO Premium</string>
-    <string name="ai_premium_usage">%1$s de %2$s linhas de legendas usadas neste mês</string>
-    <string name="ai_premium_disclaimer">Filmes, séries e TV ao vivo compartilham a mesma cota mensal. Se você adicionar sua própria chave de API, ela assume quando a cota acabar.</string>
+    <string name="ai_premium_usage">%1$s de %2$s horas usadas neste mês</string>
+    <string name="ai_premium_disclaimer">Filmes, séries e TV ao vivo compartilham esta cota mensal. As horas consideram uma quantidade média de diálogo, e a TV ao vivo as consome cerca de %1$d vezes mais rápido. Se você adicionar sua própria chave de API, ela assume quando a cota acabar.</string>
     <string name="player_ai_premium_sign_in">Legendas com IA: entre na sua conta ARVIO para usar o ARVIO Premium</string>
     <string name="player_ai_premium_required">Legendas com IA: sua conta não tem ARVIO Premium</string>
     <string name="player_ai_premium_limit">Legendas com IA: a cota do ARVIO Premium deste mês acabou</string>

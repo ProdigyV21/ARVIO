@@ -1617,16 +1617,18 @@
   "%1$d of %2$d requests used this month": "Tento mesiac využité %1$d z %2$d požiadaviek",
   "Using your own AI key": "Používa sa váš vlastný kľúč AI",
   "Included with ARVIO Premium, see arvio.tv. Without Premium you can use your own AI key: add it in Settings, %1$s.": "Súčasť ARVIO Premium, pozrite arvio.tv. Bez Premium môžete použiť vlastný kľúč AI: pridajte ho v Nastaveniach, %1$s.",
-  "Lightning-fast AI live subtitles, about {value0} hours a month": "Bleskové AI titulky v reálnom čase, asi {value0} hodín mesačne",
   "Lightning-fast AI live subtitles": "Bleskové AI titulky v reálnom čase",
   "Films, series and live TV, translated into your language while you watch. More than 45 languages, no API key needed.": "Filmy, seriály a živé vysielanie preložené do vášho jazyka počas sledovania. Viac ako 45 jazykov, bez kľúča API.",
   "On live TV in the Android and TV app, speech becomes subtitles. That uses your hours faster: up to about {value0} hours of speech a month.": "Pri živom vysielaní v aplikácii pre Android a TV sa reč mení na titulky. Hodiny sa tak míňajú rýchlejšie: najviac asi {value0} hodín reči mesačne.",
-  "Works on Android and Android TV, and for films and series in ARVIO Web. Just sign in with your Premium account.": "Funguje v systéme Android a Android TV a pri filmoch a seriáloch aj v ARVIO Web. Stačí sa prihlásiť účtom Premium.",
   "Films and series need existing text subtitles to translate from. In ARVIO Web these must be English.": "Filmy a seriály musia mať existujúce textové titulky, z ktorých sa prekladá. V ARVIO Web musia byť anglické.",
   "Included with ARVIO Premium": "Zahrnuté v ARVIO Premium",
   "No API key needed · For ARVIO Premium accounts": "Netreba kľúč API · Pre účty ARVIO Premium",
   "{value0} of {value1} hours used this month": "Tento mesiac využité hodiny: {value0} z {value1}",
   "When a film has English subtitles but none in your language, ARVIO can translate them as you watch.": "Keď má film anglické titulky, ale žiadne vo vašom jazyku, ARVIO ich môže prekladať počas pozerania.",
   "Movies, shows and live TV share one monthly allowance. If you add your own API key, it takes over when the allowance runs out.": "Filmy, seriály a živá TV majú spoločný mesačný limit. Ak pridáte vlastný kľúč API, použije sa po vyčerpaní limitu.",
-  "AI subtitles: this month's ARVIO Premium allowance is used up": "AI titulky: limit ARVIO Premium na tento mesiac je vyčerpaný"
+  "AI subtitles: this month's ARVIO Premium allowance is used up": "AI titulky: limit ARVIO Premium na tento mesiac je vyčerpaný",
+  "Your own AI assistant": "Váš vlastný AI asistent",
+  "Up to {value0} hours of films and series every month": "Až {value0} hodín filmov a seriálov každý mesiac",
+  "In ARVIO Web now. In the Android and TV app with the next update.": "Už teraz v ARVIO Web. V aplikácii pre Android a TV s ďalšou aktualizáciou.",
+  "{value0} requests a month": "{value0} požiadaviek mesačne"
 }

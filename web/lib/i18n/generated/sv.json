@@ -1592,16 +1592,18 @@
   "%1$d of %2$d requests used this month": "%1$d av %2$d förfrågningar använda den här månaden",
   "Using your own AI key": "Använder din egen AI-nyckel",
   "Included with ARVIO Premium, see arvio.tv. Without Premium you can use your own AI key: add it in Settings, %1$s.": "Ingår i ARVIO Premium, se arvio.tv. Utan Premium kan du använda din egen AI-nyckel: lägg till den i Inställningar, %1$s.",
-  "Lightning-fast AI live subtitles, about {value0} hours a month": "Blixtsnabba AI-undertexter i realtid, cirka {value0} timmar i månaden",
   "Lightning-fast AI live subtitles": "Blixtsnabba AI-undertexter i realtid",
   "Films, series and live TV, translated into your language while you watch. More than 45 languages, no API key needed.": "Filmer, serier och direktsänd tv, översatta till ditt språk medan du tittar. Över 45 språk, ingen API-nyckel behövs.",
   "On live TV in the Android and TV app, speech becomes subtitles. That uses your hours faster: up to about {value0} hours of speech a month.": "För direktsänd tv i Android- och tv-appen blir tal till undertexter. Då går timmarna åt snabbare: upp till cirka {value0} timmar tal i månaden.",
-  "Works on Android and Android TV, and for films and series in ARVIO Web. Just sign in with your Premium account.": "Fungerar på Android och Android TV, och för filmer och serier i ARVIO Web. Logga bara in med ditt Premium-konto.",
   "Films and series need existing text subtitles to translate from. In ARVIO Web these must be English.": "Filmer och serier behöver befintliga textundertexter att översätta från. I ARVIO Web måste de vara på engelska.",
   "Included with ARVIO Premium": "Ingår i ARVIO Premium",
   "No API key needed · For ARVIO Premium accounts": "Ingen API-nyckel behövs · För ARVIO Premium-konton",
   "{value0} of {value1} hours used this month": "{value0} av {value1} timmar använda den här månaden",
   "When a film has English subtitles but none in your language, ARVIO can translate them as you watch.": "När en film har engelska undertexter men inga på ditt språk kan ARVIO översätta dem medan du tittar.",
   "Movies, shows and live TV share one monthly allowance. If you add your own API key, it takes over when the allowance runs out.": "Filmer, serier och live-tv delar på samma månadskvot. Om du lägger till en egen API-nyckel tar den över när kvoten är slut.",
-  "AI subtitles: this month's ARVIO Premium allowance is used up": "AI-undertexter: månadens ARVIO Premium-kvot är slut"
+  "AI subtitles: this month's ARVIO Premium allowance is used up": "AI-undertexter: månadens ARVIO Premium-kvot är slut",
+  "Your own AI assistant": "Din egen AI-assistent",
+  "Up to {value0} hours of films and series every month": "Upp till {value0} timmar filmer och serier varje månad",
+  "In ARVIO Web now. In the Android and TV app with the next update.": "Nu i ARVIO Web. I Android- och tv-appen med nästa uppdatering.",
+  "{value0} requests a month": "{value0} förfrågningar i månaden"
 }

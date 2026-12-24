@@ -4,9 +4,6 @@
 .premium-plans.is-compact .premium-offer-plans { grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .premium-plans.is-compact .premium-offer-plan { padding: 14px; }
 .premium-plans.is-compact .premium-offer-price strong { font-size: 34px; }
-.premium-offer-ai { display: flex; align-items: flex-start; gap: 9px; margin: 14px 0 0; padding: 11px 13px; border: 1px solid #2f4a3e; border-radius: 10px; background: #14201b; color: #b9c6c0; font-size: 13px; line-height: 1.5; }
-.premium-offer-ai svg { flex: none; margin-top: 1px; color: #9adebf; }
-.premium-offer-ai strong { color: #e9f3ee; font-weight: 600; }
 .premium-plans.is-compact .premium-offer-refund { margin-top: 12px; }
 
 .premium-pay-on-phone { display: flex; gap: 18px; align-items: center; margin: 0 0 16px; padding: 16px; border: 1px solid #5fbf9c; border-radius: 12px; background: #14201b; }
@@ -40,3 +37,22 @@
 }
 .web-preview-hero .premium-android-note { margin: 0 0 22px; }
 .premium-pay-currency { margin-top: 6px; color: rgba(255, 255, 255, 0.62); font-size: 12px; line-height: 1.45; }
+
+.premium-ai { position: relative; margin: 0 0 18px; padding: 18px; border: 1px solid #5fbf9c66; border-radius: 16px; background: linear-gradient(135deg, #17382b, #111b22 62%); text-align: start; }
+.premium-ai p { margin: 0; }
+.premium-ai-badge { display: inline-block; padding: 3px 10px; border-radius: 999px; background: #9efbd5; color: #0a2116; font-size: 12px; font-weight: 650; line-height: 1.5; }
+.premium-ai ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 14px 0 0; padding: 0; list-style: none; }
+.premium-ai li { display: flex; gap: 12px; min-width: 0; }
+.premium-ai li > div { min-width: 0; }
+.premium-ai-icon { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 11px; background: #9efbd524; color: #9efbd5; }
+.premium-ai-icon.is-assistant { background: #9ed6fb24; color: #9ed6fb; }
+.premium-ai strong { display: block; color: #f4f8f6; font-size: 15px; font-weight: 650; line-height: 1.35; text-wrap: balance; }
+.premium-ai li p { margin-top: 4px; color: #bccac4; font-size: 13px; line-height: 1.5; }
+.premium-ai-limit { display: block; color: #8fa39b; }
+.premium-ai-note { padding-top: 12px; margin-top: 14px !important; border-top: 1px solid #ffffff14; color: #9fb0a9; font-size: 12px; line-height: 1.5; }
+.premium-plans.is-compact .premium-ai { margin-top: 18px; padding: 16px; }
+.premium-plans.is-compact .premium-ai ul { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 560px) {
+  .premium-ai { padding: 15px; }
+  .premium-ai ul { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+}

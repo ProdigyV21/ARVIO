@@ -1579,12 +1579,14 @@
   "Lifetime Premium active": "Premium навсегда активен",
   "After buying lifetime, cancel your monthly membership on Ko-fi. It does not stop by itself.": "После покупки Premium навсегда отмените ежемесячную подписку на Ko-fi. Сама она не остановится.",
   "12-month pass": "Пропуск на 12 месяцев",
-  "Lightning-fast AI live subtitles, about {value0} hours a month": "Молниеносные ИИ-субтитры в реальном времени, около {value0} часов в месяц",
   "Lightning-fast AI live subtitles": "Молниеносные ИИ-субтитры в реальном времени",
   "Films, series and live TV, translated into your language while you watch. More than 45 languages, no API key needed.": "Фильмы, сериалы и прямой эфир с переводом на ваш язык во время просмотра. Более 45 языков, ключ API не нужен.",
   "On live TV in the Android and TV app, speech becomes subtitles. That uses your hours faster: up to about {value0} hours of speech a month.": "В прямом эфире в приложении для Android и ТВ речь превращается в субтитры. Часы при этом расходуются быстрее: примерно до {value0} часов речи в месяц.",
-  "Works on Android and Android TV, and for films and series in ARVIO Web. Just sign in with your Premium account.": "Работает на Android и Android TV, а для фильмов и сериалов и в ARVIO Web. Просто войдите в свой аккаунт Premium.",
   "Films and series need existing text subtitles to translate from. In ARVIO Web these must be English.": "Для перевода у фильмов и сериалов должны быть готовые текстовые субтитры. В ARVIO Web они должны быть на английском.",
   "{value0} of {value1} hours used this month": "Использовано часов в этом месяце: {value0} из {value1}",
-  "When a film has English subtitles but none in your language, ARVIO can translate them as you watch.": "Если у фильма есть английские субтитры, но нет на вашем языке, ARVIO может переводить их во время просмотра."
+  "When a film has English subtitles but none in your language, ARVIO can translate them as you watch.": "Если у фильма есть английские субтитры, но нет на вашем языке, ARVIO может переводить их во время просмотра.",
+  "Your own AI assistant": "Ваш собственный ИИ-ассистент",
+  "Up to {value0} hours of films and series every month": "До {value0} часов фильмов и сериалов каждый месяц",
+  "In ARVIO Web now. In the Android and TV app with the next update.": "Уже в ARVIO Web. В приложении для Android и ТВ со следующим обновлением.",
+  "{value0} requests a month": "{value0} запросов в месяц"
 }

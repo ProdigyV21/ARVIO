@@ -1588,16 +1588,18 @@
   "%1$d of %2$d requests used this month": "本月已使用 %1$d / %2$d 次請求",
   "Using your own AI key": "正在使用你自己的 AI 金鑰",
   "Included with ARVIO Premium, see arvio.tv. Without Premium you can use your own AI key: add it in Settings, %1$s.": "包含在 ARVIO Premium 中，詳見 arvio.tv。沒有 Premium 也可以使用自己的 AI 金鑰：在「設定」的「%1$s」中新增。",
-  "Lightning-fast AI live subtitles, about {value0} hours a month": "極速 AI 即時字幕，每月約 {value0} 小時",
   "Lightning-fast AI live subtitles": "極速 AI 即時字幕",
   "Films, series and live TV, translated into your language while you watch. More than 45 languages, no API key needed.": "電影、影集和電視直播，邊看邊翻譯成你的語言。支援 45 種以上語言，無需 API 金鑰。",
   "On live TV in the Android and TV app, speech becomes subtitles. That uses your hours faster: up to about {value0} hours of speech a month.": "在 Android 和電視應用程式中觀看直播時，語音會轉成字幕。這會更快消耗時數：每月最多約 {value0} 小時語音。",
-  "Works on Android and Android TV, and for films and series in ARVIO Web. Just sign in with your Premium account.": "適用於 Android 和 Android TV，電影和影集也可在 ARVIO Web 中使用。只要登入你的 Premium 帳戶。",
   "Films and series need existing text subtitles to translate from. In ARVIO Web these must be English.": "電影和影集需要已有的文字字幕才能翻譯。在 ARVIO Web 中必須是英文字幕。",
   "Included with ARVIO Premium": "ARVIO Premium 已包含",
   "No API key needed · For ARVIO Premium accounts": "不需要 API 金鑰 · 適用於 ARVIO Premium 帳號",
   "{value0} of {value1} hours used this month": "本月已使用 {value0} / {value1} 小時",
   "When a film has English subtitles but none in your language, ARVIO can translate them as you watch.": "當影片有英文字幕但沒有你的語言時，ARVIO 可以在你觀看時即時翻譯。",
   "Movies, shows and live TV share one monthly allowance. If you add your own API key, it takes over when the allowance runs out.": "電影、影集和電視直播共用同一個每月額度。如果你加入自己的 API 金鑰，額度用完後會改用該金鑰。",
-  "AI subtitles: this month's ARVIO Premium allowance is used up": "AI 字幕：本月的 ARVIO Premium 額度已用完"
+  "AI subtitles: this month's ARVIO Premium allowance is used up": "AI 字幕：本月的 ARVIO Premium 額度已用完",
+  "Your own AI assistant": "你的專屬 AI 助理",
+  "Up to {value0} hours of films and series every month": "每月最多 {value0} 小時電影和影集",
+  "In ARVIO Web now. In the Android and TV app with the next update.": "現已在 ARVIO Web 推出。Android 和電視應用程式將於下次更新加入。",
+  "{value0} requests a month": "每月 {value0} 次請求"
 }

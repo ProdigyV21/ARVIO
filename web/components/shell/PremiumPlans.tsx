@@ -2,16 +2,37 @@
 import "./premium-plans.css";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { Captions, Smartphone } from "lucide-react";
+import { Captions, Smartphone, Sparkles } from "lucide-react";
 import { useTranslation } from "@/lib/i18n";
 import { kofiLifetimeUrl, kofiSubscribeUrl, kofiYearlyUrl } from "@/lib/entitlement";
-import { PREMIUM_AI_HOURS } from "@/lib/premiumAi";
+import { PREMIUM_AI_HOURS, PREMIUM_ASSISTANT_REQUESTS } from "@/lib/premiumAi";
 import { isTvBrowser } from "@/lib/tvNav";
 import { LIFETIME_PRICE, MONTHLY_PRICE, YEARLY_PER_MONTH, YEARLY_PRICE, YEARLY_SAVING } from "@/lib/premiumPrices";
 import type { PremiumPurchasePlan } from "@/lib/premiumPurchaseIntent";
 
 export const DISCORD_URL = "https://discord.gg/UavuEYMfQ4";
 export const ANDROID_APP_URL = "https://arvio.tv/";
+
+/** The AI features every plan includes, shown right above the prices. */
+function PremiumAiHighlights() {
+  const translateUi = useTranslation();
+  return <section className="premium-ai" aria-label={translateUi("Included with ARVIO Premium")}>
+    <p className="premium-ai-badge">{translateUi("Included with ARVIO Premium")}</p>
+    <ul>
+      <li>
+        <span className="premium-ai-icon"><Captions size={20} aria-hidden /></span>
+        <div><strong>{translateUi("Lightning-fast AI live subtitles")}</strong>
+          <p>{translateUi("Up to {value0} hours of films and series every month", { value0: PREMIUM_AI_HOURS })}</p></div>
+      </li>
+      <li>
+        <span className="premium-ai-icon is-assistant"><Sparkles size={20} aria-hidden /></span>
+        <div><strong>{translateUi("Your own AI assistant")}</strong>
+          <p>{translateUi("Say what you want to see. The assistant makes the catalog or arranges Live TV for you.")} <span className="premium-ai-limit">{translateUi("{value0} requests a month", { value0: PREMIUM_ASSISTANT_REQUESTS })}</span></p></div>
+      </li>
+    </ul>
+    <p className="premium-ai-note">{translateUi("In ARVIO Web now. In the Android and TV app with the next update.")}</p>
+  </section>;
+}
 
 /**
  * The one plan card used by the landing page and the Premium offer: the
@@ -23,6 +44,7 @@ export function PremiumPlans({ action, compact = false }: { action?: (plan: Prem
   const translateUi = useTranslation();
   const yearly = Boolean(kofiYearlyUrl());
   return <div className={`premium-plans${compact ? " is-compact" : ""}`}>
+    <PremiumAiHighlights />
     <div className={`premium-offer-plans${yearly ? "" : " single"}`}>
       {yearly && <div className="premium-offer-plan best">
         <p className="premium-offer-badge">{translateUi("Best value · save {value0}", { value0: YEARLY_SAVING })}</p>
@@ -42,9 +64,6 @@ export function PremiumPlans({ action, compact = false }: { action?: (plan: Prem
         {action?.("lifetime")}
       </div>}
     </div>
-    <p className="premium-offer-ai"><Captions size={18} aria-hidden="true" />
-      <strong>{translateUi("Lightning-fast AI live subtitles, about {value0} hours a month", { value0: PREMIUM_AI_HOURS })}</strong>
-    </p>
     <p className="premium-offer-refund">{translateUi("Doesn't work on your device? Message us within 7 days for a full refund.")} <a href={DISCORD_URL} target="_blank" rel="noopener noreferrer">Discord</a></p>
   </div>;
 }

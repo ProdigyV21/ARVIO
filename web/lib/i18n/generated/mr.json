@@ -1639,16 +1639,18 @@
   "%1$d of %2$d requests used this month": "या महिन्यात %2$d पैकी %1$d विनंत्या वापरल्या",
   "Using your own AI key": "तुमची स्वतःची AI की वापरली जात आहे",
   "Included with ARVIO Premium, see arvio.tv. Without Premium you can use your own AI key: add it in Settings, %1$s.": "ARVIO Premium मध्ये समाविष्ट, arvio.tv पहा. Premium शिवाय तुम्ही तुमची स्वतःची AI की वापरू शकता: सेटिंग्ज, %1$s मध्ये जोडा.",
-  "Lightning-fast AI live subtitles, about {value0} hours a month": "विजेच्या वेगाची AI लाइव्ह सबटायटल्स, दरमहा सुमारे {value0} तास",
   "Lightning-fast AI live subtitles": "विजेच्या वेगाची AI लाइव्ह सबटायटल्स",
   "Films, series and live TV, translated into your language while you watch. More than 45 languages, no API key needed.": "चित्रपट, मालिका आणि लाइव्ह टीव्ही, पाहताना तुमच्या भाषेत भाषांतरित. 45 पेक्षा जास्त भाषा, API की लागत नाही.",
   "On live TV in the Android and TV app, speech becomes subtitles. That uses your hours faster: up to about {value0} hours of speech a month.": "Android आणि TV अ‍ॅपमधील लाइव्ह टीव्हीवर बोलणे सबटायटल्समध्ये बदलते. यात तुमचे तास लवकर वापरले जातात: दरमहा सुमारे {value0} तासांपर्यंत बोलणे.",
-  "Works on Android and Android TV, and for films and series in ARVIO Web. Just sign in with your Premium account.": "Android आणि Android TV वर चालते, आणि चित्रपट व मालिकांसाठी ARVIO Web मध्येही. फक्त तुमच्या Premium खात्याने साइन इन करा.",
   "Films and series need existing text subtitles to translate from. In ARVIO Web these must be English.": "चित्रपट आणि मालिकांना भाषांतरासाठी आधीपासून मजकूर सबटायटल्स असणे आवश्यक आहे. ARVIO Web मध्ये ती इंग्रजीत असावीत.",
   "Included with ARVIO Premium": "ARVIO Premium मध्ये समाविष्ट",
   "No API key needed · For ARVIO Premium accounts": "API की आवश्यक नाही · ARVIO Premium खात्यांसाठी",
   "{value0} of {value1} hours used this month": "या महिन्यात {value1} पैकी {value0} तास वापरले",
   "When a film has English subtitles but none in your language, ARVIO can translate them as you watch.": "एखाद्या चित्रपटाला इंग्रजी सबटायटल्स असतील पण तुमच्या भाषेत नसतील, तर ARVIO तुम्ही पाहत असताना त्यांचे भाषांतर करू शकते.",
   "Movies, shows and live TV share one monthly allowance. If you add your own API key, it takes over when the allowance runs out.": "चित्रपट, मालिका आणि लाइव्ह टीव्ही एकच मासिक मर्यादा वापरतात. तुम्ही स्वतःची API की जोडल्यास, मर्यादा संपल्यावर ती वापरली जाते.",
-  "AI subtitles: this month's ARVIO Premium allowance is used up": "AI सबटायटल्स: या महिन्याची ARVIO Premium मर्यादा संपली आहे"
+  "AI subtitles: this month's ARVIO Premium allowance is used up": "AI सबटायटल्स: या महिन्याची ARVIO Premium मर्यादा संपली आहे",
+  "Your own AI assistant": "तुमचा स्वतःचा AI सहाय्यक",
+  "Up to {value0} hours of films and series every month": "दर महिन्याला {value0} तासांपर्यंत चित्रपट आणि मालिका",
+  "In ARVIO Web now. In the Android and TV app with the next update.": "आता ARVIO Web मध्ये. Android आणि टीव्ही अ‍ॅपमध्ये पुढील अपडेटसह.",
+  "{value0} requests a month": "महिन्याला {value0} विनंत्या"
 }

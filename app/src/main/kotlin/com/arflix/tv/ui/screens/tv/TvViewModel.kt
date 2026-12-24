@@ -354,6 +354,7 @@ class TvViewModel @Inject constructor(
         observeConfigAndFavorites()
         observeTvSession()
         observeEpgVodActionsPreference()
+        observeAddonListsChanged()
         viewModelScope.launch {
             try {
                 val cached = iptvRepository.getMemoryCachedSnapshot()
@@ -445,6 +446,19 @@ class TvViewModel @Inject constructor(
                 .collect { enabled ->
                     setUiState(_uiState.value.copy(epgVodActionsEnabled = enabled))
                 }
+        }
+    }
+
+    /** A long add-on list shows in part first; bring the rest in when it has loaded. */
+    private fun observeAddonListsChanged() {
+        viewModelScope.launch {
+            iptvRepository.observeAddonListsChanged().collect { changed ->
+                if (!changed) return@collect
+                while (!initialCacheLoadComplete) delay(250L)
+                // A load that is still running may have read the shorter list.
+                refreshJob?.join()
+                refresh(force = false, showLoading = false, forceEpg = false)
+            }
         }
     }
 
@@ -1311,16 +1325,28 @@ class TvViewModel @Inject constructor(
             hasCurrentEpgData(state.snapshot, System.currentTimeMillis())
         val hasGuideData = hasAnyEpgData(state.snapshot) && guideStillCurrent
         val ageMs = iptvRepository.cachedEpgAgeMs()
+        // Short EPG refreshes reset the cached EPG age, so a small list with XMLTV goes by
+        // the time of its last completed XMLTV load instead (#701).
+        val guideAgeMs = if (largeList) {
+            ageMs
+        } else {
+            SmallListGuideAge.ageMs(
+                xmltvGuide = xmltvGuide,
+                cachedEpgAgeMs = ageMs,
+                fullGuideAgeMs = if (xmltvGuide) iptvRepository.completedFullGuideAgeMs() else Long.MAX_VALUE,
+                xmltvFailureAgeMs = iptvRepository.smallListXmltvFailureAgeMs()
+            )
+        }
         if (
             !force &&
             !streamingXmlBackfill &&
             hasGuideData &&
-            ageMs < 24 * 60 * 60_000L &&
+            guideAgeMs < 24 * 60 * 60_000L &&
             (!largeList || indexedCoverage >= LargeListCompleteGuideCoverageTarget)
         ) {
             setEpgBackfillInProgress(false)
             System.err.println(
-                "[EPG-Complete] Keeping cached guide; age=${ageMs / 1000}s " +
+                "[EPG-Complete] Keeping cached guide; age=${guideAgeMs / 1000}s " +
                     "index=$indexedGuideChannels/$indexedGuidePrograms"
             )
             return
@@ -1329,7 +1355,7 @@ class TvViewModel @Inject constructor(
         val cacheLooksComplete = guideStillCurrent && if (largeList) {
             !streamingXmlBackfill && indexedCoverage >= LargeListCompleteGuideCoverageTarget && ageMs < 24 * 60 * 60_000L
         } else {
-            coverage >= 0.98f && ageMs < 6 * 60 * 60_000L
+            coverage >= 0.98f && guideAgeMs < 6 * 60 * 60_000L
         }
         if (!force && cacheLooksComplete) return
         if (completeEpgBackfillJob?.isActive == true) return

@@ -156,4 +156,13 @@ class LiveTvGuideSourcesTest {
             )
         ).isFalse()
     }
+
+    @Test
+    fun playlistWithItsGuideOrLiveTvSwitchedOffIsNoXmltvSource() {
+        val entry = playlist(epgUrl = "https://example.test/epg.xml.gz")
+
+        assertThat(LiveTvGuideSources.hasXmltvSource(IptvConfig(playlists = listOf(entry.copy(epgEnabled = false))))).isFalse()
+        assertThat(LiveTvGuideSources.hasXmltvSource(IptvConfig(playlists = listOf(entry.copy(importLiveTv = false))))).isFalse()
+        assertThat(LiveTvGuideSources.hasXmltvSource(IptvConfig(playlists = listOf(entry.copy(epgEnabled = false), entry)))).isTrue()
+    }
 }

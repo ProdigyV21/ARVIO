@@ -140,28 +140,49 @@ export function parseLiveRequest(value: unknown): { audio: string; context: stri
   return { audio, context: context as string[], language };
 }
 
+// Naming the spoken language before the first line keeps the model from writing lines in it.
+const LIVE_REPLY = {
+  type: "OBJECT",
+  properties: {
+    sourceLanguage: { type: "STRING" },
+    lines: {
+      type: "ARRAY",
+      items: {
+        type: "OBJECT",
+        properties: { text: { type: "STRING" }, startOffsetMs: { type: "INTEGER" } },
+        required: ["text", "startOffsetMs"],
+        propertyOrdering: ["text", "startOffsetMs"]
+      }
+    }
+  },
+  required: ["sourceLanguage", "lines"],
+  propertyOrdering: ["sourceLanguage", "lines"]
+};
+
 /** Same prompt as the app's own Live TV request (GeminiLiveProtocol). */
 export function geminiLiveBody(audio: string, context: string[], language: string) {
   const system = [
-    "You write live TV subtitles. The audio is a few seconds of a TV broadcast.",
-    `Transcribe what is said and translate it into ${language}. If the speech is`,
-    `already in ${language}, return the transcription.`,
-    `Write natural, idiomatic ${language} as a professional subtitler would: short`,
-    "lines, correct grammatical gender, keep names as they are spoken.",
+    `You write live TV subtitles in ${language}. The audio is a few seconds of a TV broadcast and`,
+    "may start or stop in the middle of a sentence or word.",
+    `Listen, then translate everything that is said into ${language}. Every "text" must be ${language}, also`,
+    "for half sentences, single words and unclear endings: never write a line in the spoken language.",
+    "Only names stay as they are spoken.",
+    `Write natural, idiomatic ${language} as a professional subtitler would: short lines, correct`,
+    "grammatical gender.",
     "Split the text into subtitle lines of at most about 42 characters, in spoken order.",
     "For each line give startOffsetMs, the time from the start of the audio when it begins.",
     "If there is no intelligible speech (music, noise), return an empty \"lines\" array.",
     "Never describe sounds, never add notes or explanations.",
-    "Reply with JSON only:",
-    '{"lines":[{"text":"...","startOffsetMs":0}],"sourceLanguage":"en"}'
+    `Reply with JSON only, first the language that is spoken, then the ${language} lines:`,
+    `{"sourceLanguage":"en","lines":[{"text":"${language} translation","startOffsetMs":0}]}`
   ].join("\n");
   const previous = context.length
     ? `Previous subtitles, for context only (do not repeat them):\n${context.map((line) => `- ${line}\n`).join("")}`
     : "";
   return {
     system_instruction: { parts: [{ text: system }] },
-    contents: [{ parts: [{ inline_data: { mime_type: "audio/wav", data: audio } }, { text: `${previous}Subtitle this audio in ${language}.` }] }],
-    generationConfig: generationConfig(0.2, 1024),
+    contents: [{ parts: [{ inline_data: { mime_type: "audio/wav", data: audio } }, { text: `${previous}Translate this audio into ${language} subtitles.` }] }],
+    generationConfig: { ...generationConfig(0.2, 1024), responseSchema: LIVE_REPLY },
     safetySettings: SAFETY_OFF
   };
 }

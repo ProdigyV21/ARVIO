@@ -33,7 +33,7 @@
   <meta property="og:image" content="https://arvio.tv/premium/images/home.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="/premium/premium.css?v=11">
-  <link rel="stylesheet" href="/assets/ai-subtitles.css?v=1">
+  <link rel="stylesheet" href="/assets/ai-subtitles.css?v=2">
   <script defer src="/premium/premium.js?v=7"></script>
 <script defer src="/assets/premium-journey.js?v=2"></script>
 <script defer src="/assets/support-nudge.js?v=1"></script>
@@ -48,7 +48,8 @@
         <ul class="hero-benefits">
           <li data-copy="benefitSync">个人资料、片单和观看进度通过 ARVIO Cloud 同步</li>
           <li data-copy="benefitLive">带节目指南的电视直播</li>
-          <li data-copy="benefitAi">极速 AI 实时字幕，每月约 30 小时</li>
+          <li data-copy="benefitAi">极速 AI 实时字幕，每月最多 30 小时</li>
+          <li data-copy="aiBotTitle">你的专属 AI 助手</li>
           <li data-copy="benefitDownloads">在电脑上下载</li>
           <li data-copy="benefitExplore">免费浏览 ARVIO Web。播放需要 Premium。</li>
         </ul>
@@ -66,7 +67,7 @@
     <section class="plans-section" id="plans" aria-labelledby="plans-title">
       <h2 id="plans-title" data-copy="plansTitle">三种方案，同一个 ARVIO Web。</h2>
       <p class="plan-intro" data-copy="planIntro">所有方案均包含托管版 ARVIO Web。请连接您自己的来源；不包含媒体内容。</p>
-      <p class="plan-ai"><a href="#ai-subtitles" data-copy="benefitAi">极速 AI 实时字幕，每月约 30 小时</a></p>
+      <p class="plan-ai"><a href="#ai-subtitles" data-copy="benefitAi">极速 AI 实时字幕，每月最多 30 小时</a> <span aria-hidden="true">+</span> <a href="#ai-assistant" data-copy="aiBotTitle">你的专属 AI 助手</a></p>
       <div class="plans">
         <article class="plan">
           <h3 data-copy="monthly">按月</h3>
@@ -102,9 +103,9 @@
         <h2 id="ai-subtitles-title" data-copy="aiTitle">极速 AI 实时字幕</h2>
         <p class="ai-subs-lead" data-copy="aiLead">电影、剧集和电视直播，边看边翻译成你的语言。支持 45 种以上语言，无需 API 密钥。</p>
         <ul class="ai-subs-facts">
-          <li class="ai-subs-hours" data-copy="aiHours">每月约 30 小时的电影和剧集</li>
+          <li class="ai-subs-hours" data-copy="aiHours">每月最多 30 小时电影和剧集</li>
+          <li data-copy="aiWhere">现已在 ARVIO Web 上线。Android 和电视应用将在下次更新中加入。</li>
           <li data-copy="aiLive">在 Android 和电视应用中观看直播时，语音会转成字幕。这样会更快消耗时长：每月最多约 6 小时语音。</li>
-          <li data-copy="aiWhere">适用于 Android 和 Android TV，电影和剧集也可在 ARVIO Web 中使用。只需登录你的 Premium 账户。</li>
         </ul>
         <p class="ai-subs-note"><span data-copy="aiSource">电影和剧集需要已有的文本字幕才能翻译。在 ARVIO Web 中必须是英文字幕。</span></p>
       </div>
@@ -118,6 +119,23 @@
           <li lang="ar" dir="rtl"><span>العربية</span><strong>مساء الخير وأهلاً بكم في البرنامج.</strong></li>
           <li lang="fr"><span>Français</span><strong>Bonsoir et bienvenue dans l'émission.</strong></li>
         </ul>
+      </div>
+    </section>
+    <section class="ai-subs ai-bot" id="ai-assistant" aria-labelledby="ai-assistant-title">
+      <div class="ai-subs-copy">
+        <p class="ai-subs-badge" data-copy="aiBadge">所有 Premium 方案均包含</p>
+        <h2 id="ai-assistant-title" data-copy="aiBotTitle">你的专属 AI 助手</h2>
+        <p class="ai-subs-lead" data-copy="aiBotLead">说出你想看的内容，助手会为你创建目录或整理电视直播。</p>
+        <ul class="ai-subs-facts">
+          <li class="ai-subs-hours" data-copy="aiBotLimit">每月 30 次请求</li>
+          <li data-copy="aiWhere">现已在 ARVIO Web 上线。Android 和电视应用将在下次更新中加入。</li>
+        </ul>
+      </div>
+      <div class="ai-bot-chat" aria-hidden="true">
+        <p class="ai-bot-ask" data-copy="aiBotAsk">2010 到 2014 年的爱情剧，评分高的在前</p>
+        <div class="ai-bot-answer"><div class="ai-bot-row"><i></i><i></i><i></i><i></i><i></i></div><span class="ai-bot-ok"></span></div>
+        <p class="ai-bot-ask" data-copy="aiBotAskTv">只显示体育和新闻分类</p>
+        <div class="ai-bot-answer"><div class="ai-bot-list"><i></i><i></i><i></i></div><span class="ai-bot-ok"></span></div>
       </div>
     </section>
     <section class="start-section" id="start-watching" aria-labelledby="start-title">

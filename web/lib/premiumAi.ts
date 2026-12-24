@@ -9,6 +9,8 @@ import { currentStreamTicket } from "./streamTicket";
 // arvio.tv shows the same numbers (scripts/premium-ai-subtitles.json).
 export const PREMIUM_AI_HOURS = 30;
 export const PREMIUM_AI_LIVE_HOURS = 6;
+// The assistant (lib/assistant.ts): ASSISTANT_MONTHLY_REQUESTS of the server.
+export const PREMIUM_ASSISTANT_REQUESTS = 30;
 const FULL_MONTHLY_LINES = 25_000;
 
 // Limits of the server for one request.

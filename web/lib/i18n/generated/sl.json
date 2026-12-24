@@ -1590,16 +1590,18 @@
   "%1$d of %2$d requests used this month": "Ta mesec porabljenih %1$d od %2$d zahtev",
   "Using your own AI key": "Uporablja se vaš ključ AI",
   "Included with ARVIO Premium, see arvio.tv. Without Premium you can use your own AI key: add it in Settings, %1$s.": "Vključeno v ARVIO Premium, glejte arvio.tv. Brez Premiuma lahko uporabite svoj ključ AI: dodajte ga v Nastavitve, %1$s.",
-  "Lightning-fast AI live subtitles, about {value0} hours a month": "Bliskoviti podnapisi AI v živo, približno {value0} ur na mesec",
   "Lightning-fast AI live subtitles": "Bliskoviti podnapisi AI v živo",
   "Films, series and live TV, translated into your language while you watch. More than 45 languages, no API key needed.": "Filmi, serije in TV v živo, med gledanjem prevedeni v vaš jezik. Več kot 45 jezikov, brez ključa API.",
   "On live TV in the Android and TV app, speech becomes subtitles. That uses your hours faster: up to about {value0} hours of speech a month.": "Pri TV v živo v aplikaciji za Android in TV se govor spremeni v podnapise. Tako se ure porabijo hitreje: do približno {value0} ur govora na mesec.",
-  "Works on Android and Android TV, and for films and series in ARVIO Web. Just sign in with your Premium account.": "Deluje v sistemih Android in Android TV, za filme in serije pa tudi v ARVIO Web. Samo prijavite se s svojim računom Premium.",
   "Films and series need existing text subtitles to translate from. In ARVIO Web these must be English.": "Filmi in serije potrebujejo obstoječe besedilne podnapise za prevajanje. V ARVIO Web morajo biti v angleščini.",
   "Included with ARVIO Premium": "Vključeno v ARVIO Premium",
   "No API key needed · For ARVIO Premium accounts": "Ključ API ni potreben · Za račune ARVIO Premium",
   "{value0} of {value1} hours used this month": "Porabljene ure ta mesec: {value0} od {value1}",
   "When a film has English subtitles but none in your language, ARVIO can translate them as you watch.": "Kadar ima film angleške podnapise, a ne v vašem jeziku, jih ARVIO lahko prevaja med gledanjem.",
   "Movies, shows and live TV share one monthly allowance. If you add your own API key, it takes over when the allowance runs out.": "Filmi, serije in TV v živo si delijo isto mesečno kvoto. Če dodate svoj ključ API, se uporabi, ko kvota poide.",
-  "AI subtitles: this month's ARVIO Premium allowance is used up": "AI podnapisi: kvota ARVIO Premium za ta mesec je porabljena"
+  "AI subtitles: this month's ARVIO Premium allowance is used up": "AI podnapisi: kvota ARVIO Premium za ta mesec je porabljena",
+  "Your own AI assistant": "Vaš lastni AI pomočnik",
+  "Up to {value0} hours of films and series every month": "Do {value0} ur filmov in serij vsak mesec",
+  "In ARVIO Web now. In the Android and TV app with the next update.": "Zdaj v ARVIO Web. V aplikaciji za Android in TV z naslednjo posodobitvijo.",
+  "{value0} requests a month": "{value0} zahtev na mesec"
 }

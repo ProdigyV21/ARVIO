@@ -1619,16 +1619,18 @@
   "%1$d of %2$d requests used this month": "%1$d din %2$d cereri folosite luna aceasta",
   "Using your own AI key": "Se folosește propria cheie AI",
   "Included with ARVIO Premium, see arvio.tv. Without Premium you can use your own AI key: add it in Settings, %1$s.": "Inclus în ARVIO Premium, vezi arvio.tv. Fără Premium poți folosi propria cheie AI: adaug-o în Setări, %1$s.",
-  "Lightning-fast AI live subtitles, about {value0} hours a month": "Subtitrări AI live, rapide ca fulgerul, circa {value0} de ore pe lună",
   "Lightning-fast AI live subtitles": "Subtitrări AI live, rapide ca fulgerul",
   "Films, series and live TV, translated into your language while you watch. More than 45 languages, no API key needed.": "Filme, seriale și TV în direct, traduse în limba ta în timp ce te uiți. Peste 45 de limbi, fără cheie API.",
   "On live TV in the Android and TV app, speech becomes subtitles. That uses your hours faster: up to about {value0} hours of speech a month.": "La TV în direct în aplicația pentru Android și TV, vorbirea devine subtitrare. Astfel orele se consumă mai repede: până la circa {value0} ore de vorbire pe lună.",
-  "Works on Android and Android TV, and for films and series in ARVIO Web. Just sign in with your Premium account.": "Funcționează pe Android și Android TV, iar pentru filme și seriale și în ARVIO Web. Conectează-te cu contul tău Premium.",
   "Films and series need existing text subtitles to translate from. In ARVIO Web these must be English.": "Filmele și serialele au nevoie de subtitrări text existente din care să se traducă. În ARVIO Web acestea trebuie să fie în engleză.",
   "Included with ARVIO Premium": "Inclus în ARVIO Premium",
   "No API key needed · For ARVIO Premium accounts": "Nu este nevoie de cheie API · Pentru conturile ARVIO Premium",
   "{value0} of {value1} hours used this month": "{value0} din {value1} ore folosite luna aceasta",
   "When a film has English subtitles but none in your language, ARVIO can translate them as you watch.": "Când un film are subtitrări în engleză, dar nu și în limba ta, ARVIO le poate traduce în timp ce te uiți.",
   "Movies, shows and live TV share one monthly allowance. If you add your own API key, it takes over when the allowance runs out.": "Filmele, serialele și TV-ul live împart aceeași limită lunară. Dacă adaugi propria cheie API, aceasta este folosită când limita se termină.",
-  "AI subtitles: this month's ARVIO Premium allowance is used up": "Subtitrări AI: limita ARVIO Premium pentru luna aceasta s-a terminat"
+  "AI subtitles: this month's ARVIO Premium allowance is used up": "Subtitrări AI: limita ARVIO Premium pentru luna aceasta s-a terminat",
+  "Your own AI assistant": "Propriul tău asistent AI",
+  "Up to {value0} hours of films and series every month": "Până la {value0} de ore de filme și seriale în fiecare lună",
+  "In ARVIO Web now. In the Android and TV app with the next update.": "Acum în ARVIO Web. În aplicația pentru Android și TV, odată cu următoarea actualizare.",
+  "{value0} requests a month": "{value0} de cereri pe lună"
 }

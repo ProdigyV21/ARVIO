@@ -1616,16 +1616,18 @@
   "%1$d of %2$d requests used this month": "%1$d de %2$d peticions usades aquest mes",
   "Using your own AI key": "S'usa la teva pròpia clau d'IA",
   "Included with ARVIO Premium, see arvio.tv. Without Premium you can use your own AI key: add it in Settings, %1$s.": "Inclòs amb ARVIO Premium, consulta arvio.tv. Sense Premium pots usar la teva pròpia clau d'IA: afegeix-la a Configuració, %1$s.",
-  "Lightning-fast AI live subtitles, about {value0} hours a month": "Subtítols en directe amb IA rapidíssims, unes {value0} hores al mes",
   "Lightning-fast AI live subtitles": "Subtítols en directe amb IA rapidíssims",
   "Films, series and live TV, translated into your language while you watch. More than 45 languages, no API key needed.": "Pel·lícules, sèries i TV en directe, traduïdes a la teva llengua mentre mires. Més de 45 idiomes, sense clau d'API.",
   "On live TV in the Android and TV app, speech becomes subtitles. That uses your hours faster: up to about {value0} hours of speech a month.": "A la TV en directe de l'aplicació per a Android i TV, la veu es converteix en subtítols. Això gasta les hores més de pressa: fins a unes {value0} hores de veu al mes.",
-  "Works on Android and Android TV, and for films and series in ARVIO Web. Just sign in with your Premium account.": "Funciona a Android i Android TV, i per a pel·lícules i sèries a ARVIO Web. Només cal iniciar sessió amb el teu compte Premium.",
   "Films and series need existing text subtitles to translate from. In ARVIO Web these must be English.": "Les pel·lícules i sèries necessiten subtítols de text existents per traduir. A ARVIO Web han de ser en anglès.",
   "Included with ARVIO Premium": "Inclòs amb ARVIO Premium",
   "No API key needed · For ARVIO Premium accounts": "No cal cap clau API · Per a comptes ARVIO Premium",
   "{value0} of {value1} hours used this month": "{value0} de {value1} hores utilitzades aquest mes",
   "When a film has English subtitles but none in your language, ARVIO can translate them as you watch.": "Quan una pel·lícula té subtítols en anglès però no en la teva llengua, ARVIO els pot traduir mentre la mires.",
   "Movies, shows and live TV share one monthly allowance. If you add your own API key, it takes over when the allowance runs out.": "Les pel·lícules, les sèries i la TV en directe comparteixen la mateixa quota mensual. Si afegeixes la teva pròpia clau API, s'utilitza quan s'esgota la quota.",
-  "AI subtitles: this month's ARVIO Premium allowance is used up": "Subtítols amb IA: s'ha esgotat la quota d'ARVIO Premium d'aquest mes"
+  "AI subtitles: this month's ARVIO Premium allowance is used up": "Subtítols amb IA: s'ha esgotat la quota d'ARVIO Premium d'aquest mes",
+  "Your own AI assistant": "El teu propi assistent d'IA",
+  "Up to {value0} hours of films and series every month": "Fins a {value0} hores de pel·lícules i sèries cada mes",
+  "In ARVIO Web now. In the Android and TV app with the next update.": "Ja disponible a ARVIO Web. A l'app per a Android i TV amb la propera actualització.",
+  "{value0} requests a month": "{value0} peticions al mes"
 }

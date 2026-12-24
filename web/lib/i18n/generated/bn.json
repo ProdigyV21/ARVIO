@@ -1588,16 +1588,18 @@
   "%1$d of %2$d requests used this month": "এই মাসে %2$d-এর মধ্যে %1$d অনুরোধ ব্যবহৃত",
   "Using your own AI key": "আপনার নিজের AI কী ব্যবহৃত হচ্ছে",
   "Included with ARVIO Premium, see arvio.tv. Without Premium you can use your own AI key: add it in Settings, %1$s.": "ARVIO Premium-এ অন্তর্ভুক্ত, arvio.tv দেখুন। Premium ছাড়া নিজের AI কী ব্যবহার করতে পারেন: সেটিংস, %1$s-এ যোগ করুন।",
-  "Lightning-fast AI live subtitles, about {value0} hours a month": "বিদ্যুৎগতির AI লাইভ সাবটাইটেল, মাসে প্রায় {value0} ঘণ্টা",
   "Lightning-fast AI live subtitles": "বিদ্যুৎগতির AI লাইভ সাবটাইটেল",
   "Films, series and live TV, translated into your language while you watch. More than 45 languages, no API key needed.": "সিনেমা, সিরিজ ও লাইভ টিভি, দেখার সময়ই আপনার ভাষায় অনূদিত। ৪৫টির বেশি ভাষা, API কী লাগবে না।",
   "On live TV in the Android and TV app, speech becomes subtitles. That uses your hours faster: up to about {value0} hours of speech a month.": "Android ও TV অ্যাপের লাইভ টিভিতে কথা সাবটাইটেলে পরিণত হয়। এতে আপনার ঘণ্টা দ্রুত খরচ হয়: মাসে প্রায় {value0} ঘণ্টা পর্যন্ত কথা।",
-  "Works on Android and Android TV, and for films and series in ARVIO Web. Just sign in with your Premium account.": "Android ও Android TV-তে কাজ করে, আর সিনেমা ও সিরিজের জন্য ARVIO Web-এও। শুধু আপনার Premium অ্যাকাউন্ট দিয়ে সাইন ইন করুন।",
   "Films and series need existing text subtitles to translate from. In ARVIO Web these must be English.": "সিনেমা ও সিরিজে অনুবাদের জন্য আগে থেকে টেক্সট সাবটাইটেল থাকতে হবে। ARVIO Web-এ সেটি ইংরেজি হতে হবে।",
   "Included with ARVIO Premium": "ARVIO Premium-এ অন্তর্ভুক্ত",
   "No API key needed · For ARVIO Premium accounts": "API কী লাগবে না · ARVIO Premium অ্যাকাউন্টের জন্য",
   "{value0} of {value1} hours used this month": "এই মাসে {value1} ঘণ্টার মধ্যে {value0} ঘণ্টা ব্যবহৃত",
   "When a film has English subtitles but none in your language, ARVIO can translate them as you watch.": "কোনো সিনেমার ইংরেজি সাবটাইটেল থাকলেও আপনার ভাষায় না থাকলে, আপনি দেখার সময় ARVIO সেগুলো অনুবাদ করতে পারে।",
   "Movies, shows and live TV share one monthly allowance. If you add your own API key, it takes over when the allowance runs out.": "সিনেমা, সিরিজ ও লাইভ টিভি একই মাসিক বরাদ্দ ব্যবহার করে। আপনি নিজের API কী যোগ করলে বরাদ্দ শেষ হলে সেটি ব্যবহৃত হবে।",
-  "AI subtitles: this month's ARVIO Premium allowance is used up": "AI সাবটাইটেল: এই মাসের ARVIO Premium বরাদ্দ শেষ হয়ে গেছে"
+  "AI subtitles: this month's ARVIO Premium allowance is used up": "AI সাবটাইটেল: এই মাসের ARVIO Premium বরাদ্দ শেষ হয়ে গেছে",
+  "Your own AI assistant": "আপনার নিজের AI সহকারী",
+  "Up to {value0} hours of films and series every month": "প্রতি মাসে সর্বোচ্চ {value0} ঘণ্টা সিনেমা ও সিরিজ",
+  "In ARVIO Web now. In the Android and TV app with the next update.": "এখনই ARVIO Web-এ। Android ও টিভি অ্যাপে পরের আপডেটে।",
+  "{value0} requests a month": "মাসে {value0}টি অনুরোধ"
 }

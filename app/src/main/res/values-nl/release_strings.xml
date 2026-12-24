@@ -259,7 +259,7 @@
     <string name="subtitle_vertical_position">Verticale positie</string>
     <string name="ai_subtitles_section">AI-ondertitels</string>
     <string name="ai_subtitle_translation_title">AI-ondertitelvertaling</string>
-    <string name="ai_subtitle_translation_desc">Vertaal ondertitels in realtime met Groq of Gemini</string>
+    <string name="ai_subtitle_translation_desc">Vertaal ondertitels in realtime</string>
     <string name="ai_model_title">AI-model</string>
     <string name="ai_model_desc">Selecteer vertaalprovider en model</string>
     <string name="ai_auto_select_title">AI-vertaling automatisch selecteren</string>
@@ -283,8 +283,8 @@
     <string name="ai_gemini_disclaimer">Vereist een Google-account met facturering. Kosten: circa $0,05–0,10 per film</string>
     <string name="ai_premium_model">Inbegrepen bij ARVIO Premium</string>
     <string name="ai_premium_model_note">Geen API-sleutel nodig · Voor accounts met ARVIO Premium</string>
-    <string name="ai_premium_usage">%1$s van %2$s ondertitelregels gebruikt deze maand</string>
-    <string name="ai_premium_disclaimer">Films, series en live tv delen één maandtegoed. Als je een eigen API-sleutel toevoegt, neemt die het over zodra het tegoed op is.</string>
+    <string name="ai_premium_usage">%1$s van %2$s uur gebruikt deze maand</string>
+    <string name="ai_premium_disclaimer">Films, series en live tv delen dit maandtegoed. De uren gaan uit van gemiddeld veel dialoog, en live tv verbruikt ze ongeveer %1$d keer zo snel. Als je een eigen API-sleutel toevoegt, neemt die het over zodra het tegoed op is.</string>
     <string name="player_ai_premium_sign_in">AI-ondertiteling: log in op je ARVIO-account om ARVIO Premium te gebruiken</string>
     <string name="player_ai_premium_required">AI-ondertiteling: je account heeft geen ARVIO Premium</string>
     <string name="player_ai_premium_limit">AI-ondertiteling: het maandtegoed van ARVIO Premium is op</string>

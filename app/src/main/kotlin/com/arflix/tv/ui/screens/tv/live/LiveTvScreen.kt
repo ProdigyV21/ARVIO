@@ -767,8 +767,9 @@ fun LiveTvScreen(
                 attempt++
             }
         }
-        if (pagedTotal > 10_000) {
-            lastKnownPagedTotal = pagedTotal
+        if (pagedTotal > 0) {
+            // 0 when the list got short, e.g. after removing an add-on with a long one.
+            lastKnownPagedTotal = if (pagedTotal > 10_000) pagedTotal else 0
         } else if (lastKnownPagedTotal > 10_000) {
             // The paged channel store can briefly report "not ready" during a
             // category switch even though the full IPTV index was already shown.

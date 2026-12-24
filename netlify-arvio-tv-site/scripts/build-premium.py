@@ -27,11 +27,11 @@ membership_terms = json.loads((site / 'scripts/premium-membership-terms.json').r
 # Product copy for hosted ARVIO Web (plans, refund promise, explore mode). Locales without
 # a translation fall back per key to English; 'open' falls back to the localized 'explore'.
 offer_copy = json.loads((site / 'scripts/premium-offer-copy.json').read_text(encoding='utf-8'))
-# What the AI subtitle allowance is worth in hours; {hours} and {liveHours} in the copy.
+# What Premium includes of the AI features: {hours}, {liveHours} and {requests} in the copy.
 ai_hours = json.loads((site / 'scripts/premium-ai-subtitles.json').read_text(encoding='utf-8'))
 for locale_copy in offer_copy.values():
     for key, text in locale_copy.items():
-        locale_copy[key] = text.replace('{hours}', str(ai_hours['hours'])).replace('{liveHours}', str(ai_hours['liveHours']))
+        locale_copy[key] = text.replace('{hours}', str(ai_hours['hours'])).replace('{liveHours}', str(ai_hours['liveHours'])).replace('{requests}', str(ai_hours['assistantRequests']))
 manifest = json.loads((root / 'web/lib/i18n/manifest.json').read_text())
 languages = json.loads((root / 'web/lib/i18n/languages.json').read_text(encoding='utf-8'))
 languages.append({'code': 'en-GB', 'label': 'English (UK)'})

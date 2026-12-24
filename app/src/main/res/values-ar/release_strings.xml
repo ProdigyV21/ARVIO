@@ -510,7 +510,7 @@
     <string name="subtitle_vertical_position">الموضع العمودي</string>
     <string name="ai_subtitles_section">ترجمات الذكاء الاصطناعي</string>
     <string name="ai_subtitle_translation_title">ترجمة الترجمات بالذكاء الاصطناعي</string>
-    <string name="ai_subtitle_translation_desc">ترجمة الترجمات فورًا باستخدام Groq أو Gemini</string>
+    <string name="ai_subtitle_translation_desc">ترجمة الترجمات فورًا</string>
     <string name="ai_model_title">نموذج الذكاء الاصطناعي</string>
     <string name="ai_model_desc">اختر مزوّد الترجمة والنموذج</string>
     <string name="ai_auto_select_title">اختيار ترجمة الذكاء الاصطناعي تلقائيًا</string>
@@ -534,8 +534,8 @@
     <string name="ai_gemini_disclaimer">يتطلب حساب Google مفعّل الفوترة. التكلفة: نحو 0.05–0.10 دولار للفيلم</string>
     <string name="ai_premium_model">مضمّن مع ARVIO Premium</string>
     <string name="ai_premium_model_note">لا حاجة إلى مفتاح API · لحسابات ARVIO Premium</string>
-    <string name="ai_premium_usage">تم استخدام %1$s من %2$s سطر ترجمة هذا الشهر</string>
-    <string name="ai_premium_disclaimer">تتشارك الأفلام والمسلسلات والبث المباشر حصة شهرية واحدة. إذا أضفت مفتاح API خاصًا بك، فسيُستخدم عند نفاد الحصة.</string>
+    <string name="ai_premium_usage">تم استخدام %1$s من %2$s ساعة هذا الشهر</string>
+    <string name="ai_premium_disclaimer">تتشارك الأفلام والمسلسلات والبث المباشر هذه الحصة الشهرية. تُحسب الساعات وفق متوسط كمية الحوار، ويستهلكها البث المباشر أسرع بنحو %1$d مرات. إذا أضفت مفتاح API خاصًا بك، فسيُستخدم عند نفاد الحصة.</string>
     <string name="player_ai_premium_sign_in">ترجمة الذكاء الاصطناعي: سجّل الدخول إلى حساب ARVIO لاستخدام ARVIO Premium</string>
     <string name="player_ai_premium_required">ترجمة الذكاء الاصطناعي: لا يتضمن حسابك ARVIO Premium</string>
     <string name="player_ai_premium_limit">ترجمة الذكاء الاصطناعي: نفدت حصة ARVIO Premium لهذا الشهر</string>

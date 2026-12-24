@@ -1271,7 +1271,7 @@
     <string name="view_collection">Collection ansehen</string>
     <string name="ai_subtitles_section">KI-Untertitel</string>
     <string name="ai_subtitle_translation_title">KI-Untertitelübersetzung</string>
-    <string name="ai_subtitle_translation_desc">Untertitel in Echtzeit übersetzen mit Groq oder Gemini</string>
+    <string name="ai_subtitle_translation_desc">Untertitel in Echtzeit übersetzen</string>
     <string name="ai_model_title">KI-Modell</string>
     <string name="ai_model_desc">Übersetzungsanbieter und Modell wählen</string>
     <string name="ai_auto_select_title">KI-Übersetzung automatisch wählen</string>
@@ -1293,8 +1293,8 @@
     <string name="ai_gemini_disclaimer">Erfordert ein Google-Konto mit aktivierter Abrechnung. Kosten: etwa 0,05–0,10 $ pro Film</string>
     <string name="ai_premium_model">In ARVIO Premium enthalten</string>
     <string name="ai_premium_model_note">Kein API-Schlüssel nötig · Für Konten mit ARVIO Premium</string>
-    <string name="ai_premium_usage">%1$s von %2$s Untertitelzeilen in diesem Monat verwendet</string>
-    <string name="ai_premium_disclaimer">Filme, Serien und Live-TV teilen sich ein monatliches Kontingent. Wenn du einen eigenen API-Schlüssel hinzufügst, übernimmt er, sobald das Kontingent aufgebraucht ist.</string>
+    <string name="ai_premium_usage">%1$s von %2$s Stunden in diesem Monat verwendet</string>
+    <string name="ai_premium_disclaimer">Filme, Serien und Live-TV teilen sich dieses monatliche Kontingent. Die Stunden gehen von durchschnittlich viel Dialog aus, und Live-TV verbraucht sie etwa %1$d-mal so schnell. Wenn du einen eigenen API-Schlüssel hinzufügst, übernimmt er, sobald das Kontingent aufgebraucht ist.</string>
     <string name="player_ai_premium_sign_in">KI-Untertitel: Melde dich bei deinem ARVIO-Konto an, um ARVIO Premium zu nutzen</string>
     <string name="player_ai_premium_required">KI-Untertitel: Dein Konto hat kein ARVIO Premium</string>
     <string name="player_ai_premium_limit">KI-Untertitel: Das ARVIO-Premium-Kontingent für diesen Monat ist aufgebraucht</string>

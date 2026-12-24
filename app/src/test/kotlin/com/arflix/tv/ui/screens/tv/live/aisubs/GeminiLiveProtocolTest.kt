@@ -51,6 +51,17 @@ class GeminiLiveProtocolTest {
         assertTrue(cues.all { it.startUs in segment.startUs until segment.endUs })
     }
 
+    @Test fun offsetsInWholeSecondsDoNotHideTheLineBefore() {
+        val cues = cues(
+            GeminiLiveProtocol.parseLines(
+                """{"sourceLanguage":"en","lines":[{"text":"a","startOffsetMs":0},{"text":"b","startOffsetMs":2}]}""",
+                segment, rtl = false,
+            ),
+        )
+        assertEquals(102_000_000L, cues[0].endUs)
+        assertEquals(102_000_000L, cues[1].startUs)
+    }
+
     @Test fun emptyLinesMeanNoSpeech() {
         assertTrue(cues(GeminiLiveProtocol.parseLines("""{"lines":[]}""", segment, rtl = false)).isEmpty())
     }
@@ -112,6 +123,8 @@ class GeminiLiveProtocolTest {
         assertTrue(parts.getJSONObject(1).getString("text").contains("previous line"))
         val config = body.getJSONObject("generationConfig")
         assertEquals("application/json", config.getString("responseMimeType"))
+        // The spoken language comes first, so that the lines after it are not written in it.
+        assertEquals("sourceLanguage", config.getJSONObject("responseSchema").getJSONArray("propertyOrdering").getString(0))
         assertEquals("minimal", config.getJSONObject("thinkingConfig").getString("thinkingLevel"))
         assertTrue(body.getJSONObject("system_instruction").toString().contains("Hebrew"))
     }

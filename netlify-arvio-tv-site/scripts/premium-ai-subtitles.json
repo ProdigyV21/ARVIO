@@ -1,4 +1,5 @@
 {
   "hours": 30,
-  "liveHours": 6
+  "liveHours": 6,
+  "assistantRequests": 30
 }

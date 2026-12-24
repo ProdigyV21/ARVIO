@@ -510,7 +510,7 @@
     <string name="subtitle_vertical_position">Положение по вертикали</string>
     <string name="ai_subtitles_section">ИИ-субтитры</string>
     <string name="ai_subtitle_translation_title">ИИ-перевод субтитров</string>
-    <string name="ai_subtitle_translation_desc">Перевод субтитров в реальном времени через Groq или Gemini</string>
+    <string name="ai_subtitle_translation_desc">Перевод субтитров в реальном времени</string>
     <string name="ai_model_title">ИИ-модель</string>
     <string name="ai_model_desc">Выберите сервис перевода и модель</string>
     <string name="ai_auto_select_title">Автовыбор ИИ-перевода</string>
@@ -534,8 +534,8 @@
     <string name="ai_gemini_disclaimer">Нужен аккаунт Google с включённой оплатой. Стоимость: около $0,05–0,10 за фильм</string>
     <string name="ai_premium_model">Входит в ARVIO Premium</string>
     <string name="ai_premium_model_note">Ключ API не нужен · Для аккаунтов с ARVIO Premium</string>
-    <string name="ai_premium_usage">Использовано строк субтитров в этом месяце: %1$s из %2$s</string>
-    <string name="ai_premium_disclaimer">Для фильмов, сериалов и прямого эфира действует общий месячный лимит. Если добавить свой ключ API, он будет использоваться, когда лимит закончится.</string>
+    <string name="ai_premium_usage">Использовано часов в этом месяце: %1$s из %2$s</string>
+    <string name="ai_premium_disclaimer">Для фильмов, сериалов и прямого эфира действует общий месячный лимит. Часы рассчитаны по среднему количеству диалогов, а прямой эфир расходует их быстрее примерно в %1$d раз. Если добавить свой ключ API, он будет использоваться, когда лимит закончится.</string>
     <string name="player_ai_premium_sign_in">Субтитры ИИ: войдите в аккаунт ARVIO, чтобы использовать ARVIO Premium</string>
     <string name="player_ai_premium_required">Субтитры ИИ: в вашем аккаунте нет ARVIO Premium</string>
     <string name="player_ai_premium_limit">Субтитры ИИ: лимит ARVIO Premium на этот месяц исчерпан</string>

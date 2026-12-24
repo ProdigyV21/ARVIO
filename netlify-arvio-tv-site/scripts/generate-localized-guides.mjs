@@ -284,7 +284,7 @@ const locales = {
           ["Pesquisa de legendas", "Consulte provedores compatíveis e escolha idioma e versão adequados ao arquivo."],
           ["Estilo personalizável", "Ajuste tamanho, cor, fundo e posição para diferentes telas e preferências."],
           ["Áreas pretas e enquadramento", "Quando o player permite, posicione a legenda em relação à tela e não apenas ao quadro do vídeo."],
-          ["Tradução opcional com IA", "O ARVIO Premium inclui cerca de 30 horas de legendas com IA por mês. No app gratuito, você pode usar sua própria conta compatível."],
+          ["Tradução opcional com IA", "O ARVIO Premium inclui até 30 horas de legendas com IA por mês. No app gratuito, você pode usar sua própria conta compatível. Já no ARVIO Web. No app para Android e TV com a próxima atualização."],
           ["Controles para TV", "Altere a faixa e as preferências sem menus difíceis de navegar com o controle remoto."],
           ["Compatibilidade por formato", "SRT, WebVTT, legendas incorporadas e outros formatos dependem do player e da fonte."]
         ],
@@ -295,7 +295,7 @@ const locales = {
           ["Use IA quando necessário", "Escolha o ARVIO Premium ou configure sua própria credencial compatível e traduza somente quando esse recurso for útil."]
         ],
         faq: [
-          ["O ARVIO inclui um serviço pago de IA?", "Sim, no ARVIO Premium: cerca de 30 horas de legendas com IA para filmes e séries por mês, sem chave de API. No app gratuito, as ferramentas de IA são opcionais e exigem sua própria conta compatível."],
+          ["O ARVIO inclui um serviço pago de IA?", "Sim, no ARVIO Premium: até 30 horas de legendas com IA para filmes e séries por mês, sem chave de API. No app gratuito, as ferramentas de IA são opcionais e exigem sua própria conta compatível. Já no ARVIO Web. No app para Android e TV com a próxima atualização."],
           ["Todas as fontes oferecem legendas?", "Não. A disponibilidade depende da mídia, do addon, do servidor e dos provedores de legendas configurados."],
           ["Posso mudar a posição das legendas?", "Sim, nos players e formatos compatíveis, junto com tamanho, cor e fundo."]
         ],
@@ -628,7 +628,7 @@ const locales = {
           ["Búsqueda de subtítulos", "Consulta proveedores compatibles y elige idioma y versión apropiados para el archivo."],
           ["Estilo personalizable", "Ajusta tamaño, color, fondo y posición para distintas pantallas y preferencias."],
           ["Barras negras y encuadre", "Cuando el reproductor lo permite, posiciona los subtítulos respecto a la pantalla y no solo al vídeo."],
-          ["Traducción opcional con IA", "ARVIO Premium incluye unas 30 horas de subtítulos con IA al mes. En la app gratuita puedes usar tu propia cuenta compatible."],
+          ["Traducción opcional con IA", "ARVIO Premium incluye hasta 30 horas de subtítulos con IA al mes. En la app gratuita puedes usar tu propia cuenta compatible. Ya en ARVIO Web. En la app para Android y TV con la próxima actualización."],
           ["Controles para TV", "Cambia de pista y ajusta preferencias sin menús difíciles de usar con el mando."],
           ["Compatibilidad por formato", "SRT, WebVTT, subtítulos integrados y otros formatos dependen del reproductor y la fuente."]
         ],
@@ -639,7 +639,7 @@ const locales = {
           ["Usa IA cuando la necesites", "Elige ARVIO Premium o configura tu credencial compatible, y traduce únicamente cuando resulte útil."]
         ],
         faq: [
-          ["¿ARVIO incluye un servicio de IA de pago?", "Sí, en ARVIO Premium: unas 30 horas de subtítulos con IA para películas y series al mes, sin clave API. En la app gratuita, las herramientas de IA son opcionales y requieren tu propia cuenta compatible."],
+          ["¿ARVIO incluye un servicio de IA de pago?", "Sí, en ARVIO Premium: hasta 30 horas de subtítulos con IA para películas y series al mes, sin clave API. En la app gratuita, las herramientas de IA son opcionales y requieren tu propia cuenta compatible. Ya en ARVIO Web. En la app para Android y TV con la próxima actualización."],
           ["¿Todas las fuentes ofrecen subtítulos?", "No. La disponibilidad depende del contenido, addon, servidor y proveedores configurados."],
           ["¿Puedo cambiar la posición de los subtítulos?", "Sí, en reproductores y formatos compatibles, además del tamaño, color y fondo."]
         ],
@@ -920,6 +920,17 @@ function structuredData(localeKey, key, page) {
   });
 }
 
+// The Downloader box on the Fire TV guide: same code and translated copy as the homepage.
+function tvInstallBox(localeKey) {
+  const homepage = fs.readFileSync(path.join(siteRoot, "index.html"), "utf8");
+  const box = homepage.match(/<div class="tv-install">.*?<\/div>/u)[0].replace(/ <span aria-hidden="true">·<\/span> <a [^>]*>[^<]*<\/a>/u, "");
+  const column = { pt: 1, es: 2 }[localeKey];
+  const strings = column
+    ? Object.fromEntries(JSON.parse(fs.readFileSync(path.join(siteRoot, "scripts/homepage-copy-v2.json"), "utf8")).map((entry) => [entry[0], entry[column]]))
+    : JSON.parse(fs.readFileSync(path.join(siteRoot, `scripts/homepage-locales/${localeKey}.json`), "utf8")).strings;
+  return box.replace(/>([^<>]+)</gu, (match, text) => strings[text] ? `>${strings[text]}<` : match);
+}
+
 function renderFeaturePage(localeKey, key) {
   const locale = locales[localeKey];
   const page = locale.pageData[key];
@@ -954,7 +965,7 @@ function renderFeaturePage(localeKey, key) {
     <section class="hero"><img class="hero-media" src="/assets/${images[key]}" alt="${page.crumb} - ARVIO"><div class="hero-shade" aria-hidden="true"></div><div class="hero-content"><nav class="breadcrumb" aria-label="${locale.breadcrumb}"><a href="${pageMap.home[localeKey]}">ARVIO</a><span aria-hidden="true">/</span><a href="${pageMap.guides[localeKey]}">${locale.guides}</a><span aria-hidden="true">/</span><span>${page.crumb}</span></nav><p class="eyebrow">${page.eyebrow}</p><h1>${page.h1}</h1><p class="hero-copy">${page.hero}</p><div class="actions"><a class="button" href="${primaryHref}">${primaryLabel}</a><a class="button secondary" href="${pageMap.guides[localeKey]}">${locale.guides}</a></div></div></section>
 
     <section class="section"><div class="shell"><div class="section-head"><p class="eyebrow">${page.sectionEyebrow}</p><h2>${page.sectionTitle}</h2><p>${page.sectionCopy}</p></div><div class="feature-list">${features}</div></div></section>
-    <section class="section"><div class="shell"><div class="section-head"><h2>${page.stepsTitle}</h2></div><div class="steps">${steps}</div></div></section>
+    <section class="section"><div class="shell"><div class="section-head"><h2>${page.stepsTitle}</h2></div><div class="steps">${steps}</div>${key === "firetv" ? tvInstallBox(localeKey) : ""}</div></section>
     <section class="section compact"><div class="shell"><div class="note"><h2>${page.noteTitle}</h2><p>${page.note}</p></div></div></section>
     <section class="section"><div class="shell"><div class="section-head"><p class="eyebrow">${locale.questions}</p><h2>${page.crumb}: FAQ</h2></div><div class="faq-list">${faq}</div></div></section>
     <section class="section"><div class="shell"><div class="section-head"><p class="eyebrow">${locale.related}</p><h2>${locale.guides}</h2></div><div class="related-grid">${relatedCards}</div></div></section>

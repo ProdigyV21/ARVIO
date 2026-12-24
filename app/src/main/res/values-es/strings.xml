@@ -276,7 +276,7 @@
     <!-- AI Subtitles -->
     <string name="ai_subtitles_section">Subtítulos con IA</string>
     <string name="ai_subtitle_translation_title">Traducción de subtítulos con IA</string>
-    <string name="ai_subtitle_translation_desc">Traduce subtítulos en tiempo real usando Groq o Gemini</string>
+    <string name="ai_subtitle_translation_desc">Traduce subtítulos en tiempo real</string>
     <string name="ai_model_title">Modelo de IA</string>
     <string name="ai_model_desc">Selecciona el proveedor y modelo de traducción</string>
     <string name="ai_auto_select_title">Selección automática de traducción por IA</string>
@@ -300,8 +300,8 @@
     <string name="ai_gemini_disclaimer">Requiere una cuenta de Google con facturación activada. Coste: unos $0.05–0.10 por película</string>
     <string name="ai_premium_model">Incluido con ARVIO Premium</string>
     <string name="ai_premium_model_note">Sin clave API · Para cuentas con ARVIO Premium</string>
-    <string name="ai_premium_usage">%1$s de %2$s líneas de subtítulos usadas este mes</string>
-    <string name="ai_premium_disclaimer">Las películas, las series y la TV en vivo comparten un mismo cupo mensual. Si añades tu propia clave API, se usará cuando se agote el cupo.</string>
+    <string name="ai_premium_usage">%1$s de %2$s horas usadas este mes</string>
+    <string name="ai_premium_disclaimer">Las películas, las series y la TV en vivo comparten este cupo mensual. Las horas se calculan con una cantidad media de diálogo, y la TV en vivo las consume unas %1$d veces más rápido. Si añades tu propia clave API, se usará cuando se agote el cupo.</string>
     <string name="player_ai_premium_sign_in">Subtítulos con IA: inicia sesión en tu cuenta de ARVIO para usar ARVIO Premium</string>
     <string name="player_ai_premium_required">Subtítulos con IA: tu cuenta no tiene ARVIO Premium</string>
     <string name="player_ai_premium_limit">Subtítulos con IA: se ha agotado el cupo de ARVIO Premium de este mes</string>

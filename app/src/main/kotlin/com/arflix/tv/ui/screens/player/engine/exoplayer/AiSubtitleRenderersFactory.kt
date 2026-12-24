@@ -474,6 +474,8 @@ private class SubtitleOffsetRenderer(
 
     @Volatile private var preTranslatedUpToUs = Long.MIN_VALUE
     private var currentPositionUs = 0L
+    /** Where the base renderer is: the position with the subtitle offset applied. */
+    private var subtitlePositionUs = 0L
     @Volatile private var lastLookaheadMs = 0L
     @Volatile private var pendingSeek = false
     private var lastSeekRetryMs = 0L
@@ -488,6 +490,7 @@ private class SubtitleOffsetRenderer(
         // driven at t = p - offset. This runs on every render tick — keep it to one subtraction.
         val offset = syncOffsetUs.get() + (autoSync.get()?.offsetUs ?: 0L)
         val adjustedUs = if (offset != 0L) (positionUs - offset).coerceAtLeast(0L) else positionUs
+        subtitlePositionUs = adjustedUs
         baseRenderer.render(adjustedUs, elapsedRealtimeUs)
 
         // Detect seeks (> 5 s jump) and reset the translation window to the new position
@@ -517,7 +520,7 @@ private class SubtitleOffsetRenderer(
         if (allTexts.isEmpty()) return
         lastLookaheadMs = now
         if (isFreshSeek) pendingSeek = false
-        val toTranslate = allTexts.filter { translationManager.getCached(it) == null }.take(WINDOW_CUES)
+        val toTranslate = linesToTranslateNow(allTexts)
         if (toTranslate.isEmpty()) return
         launchPreTranslation(toTranslate)
     }
@@ -537,12 +540,21 @@ private class SubtitleOffsetRenderer(
         }
         val allTexts = extractAllCueTexts()
         if (allTexts.isEmpty()) return
-        val toTranslate = allTexts.filter { translationManager.getCached(it) == null }.take(WINDOW_CUES)
+        val toTranslate = linesToTranslateNow(allTexts)
         if (toTranslate.isEmpty()) return
         preTranslatedUpToUs = currentPositionUs + WINDOW_US
         lastLookaheadMs = System.currentTimeMillis()
         launchPreTranslation(toTranslate)
     }
+
+    private fun linesToTranslateNow(buffered: List<String>): List<String> =
+        nextLinesToTranslate(
+            buffered,
+            isReady = { translationManager.getCached(it) != null },
+            msUntilShown = {
+                BufferedCueReader.msUntilShown(baseRenderer, it, translationManager.removeHearingImpaired, subtitlePositionUs)
+            },
+        )
 
     private fun launchPreTranslation(texts: List<String>) {
         lookaheadJob = translationScope.launch {
@@ -569,6 +581,30 @@ private class SubtitleOffsetRenderer(
 
     fun extractBufferedTimedCues(maxCount: Int): List<SubtitleSyncMatcher.TimedCue> =
         BufferedCueReader.timedCues(baseRenderer, maxCount)
+}
+
+/** A request takes a few seconds and the buffer is checked every five, so ask this long before a line appears. */
+private const val TRANSLATE_AHEAD_MS = 15_000L
+
+/** As many lines as one request takes: no reason to wait for more. */
+private const val FULL_REQUEST_LINES = 40
+
+/**
+ * The lines of [buffered] (in playback order) to ask a translation for now, or none while that can
+ * wait. Each request carries the full prompt. While a video loads at about the speed it plays, the
+ * buffer gains about one line per check, and asking for each at once would pay for that prompt
+ * again and again. So lines are saved up until the first of them is nearly due or a request is
+ * full. [msUntilShown] is null when a line's time is not known; then nothing waits.
+ */
+internal fun nextLinesToTranslate(
+    buffered: List<String>,
+    isReady: (String) -> Boolean,
+    msUntilShown: (String) -> Long?,
+): List<String> {
+    val waiting = buffered.filterNot(isReady)
+    if (waiting.isEmpty() || waiting.size >= FULL_REQUEST_LINES) return waiting
+    val lead = msUntilShown(waiting.first()) ?: return waiting
+    return if (lead > TRANSLATE_AHEAD_MS) emptyList() else waiting
 }
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)

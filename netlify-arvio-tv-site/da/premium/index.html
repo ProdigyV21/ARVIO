@@ -33,7 +33,7 @@
   <meta property="og:image" content="https://arvio.tv/premium/images/home.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="/premium/premium.css?v=11">
-  <link rel="stylesheet" href="/assets/ai-subtitles.css?v=1">
+  <link rel="stylesheet" href="/assets/ai-subtitles.css?v=2">
   <script defer src="/premium/premium.js?v=7"></script>
 <script defer src="/assets/premium-journey.js?v=2"></script>
 <script defer src="/assets/support-nudge.js?v=1"></script>
@@ -48,7 +48,8 @@
         <ul class="hero-benefits">
           <li data-copy="benefitSync">Profiler, watchlist og fremskridt synkroniseret via ARVIO Cloud</li>
           <li data-copy="benefitLive">Live-tv med programoversigt</li>
-          <li data-copy="benefitAi">Lynhurtige AI-undertekster i realtid, cirka 30 timer om måneden</li>
+          <li data-copy="benefitAi">Lynhurtige AI-undertekster i realtid, op til 30 timer om måneden</li>
+          <li data-copy="aiBotTitle">Din egen AI-assistent</li>
           <li data-copy="benefitDownloads">Downloads på computeren</li>
           <li data-copy="benefitExplore">Udforsk ARVIO Web gratis. Premium er påkrævet for afspilning.</li>
         </ul>
@@ -66,7 +67,7 @@
     <section class="plans-section" id="plans" aria-labelledby="plans-title">
       <h2 id="plans-title" data-copy="plansTitle">Tre muligheder. Samme ARVIO Web.</h2>
       <p class="plan-intro" data-copy="planIntro">Alle muligheder inkluderer hostet ARVIO Web. Tilslut dine egne kilder; medieindhold er ikke inkluderet.</p>
-      <p class="plan-ai"><a href="#ai-subtitles" data-copy="benefitAi">Lynhurtige AI-undertekster i realtid, cirka 30 timer om måneden</a></p>
+      <p class="plan-ai"><a href="#ai-subtitles" data-copy="benefitAi">Lynhurtige AI-undertekster i realtid, op til 30 timer om måneden</a> <span aria-hidden="true">+</span> <a href="#ai-assistant" data-copy="aiBotTitle">Din egen AI-assistent</a></p>
       <div class="plans">
         <article class="plan">
           <h3 data-copy="monthly">Månedlig</h3>
@@ -102,9 +103,9 @@
         <h2 id="ai-subtitles-title" data-copy="aiTitle">Lynhurtige AI-undertekster i realtid</h2>
         <p class="ai-subs-lead" data-copy="aiLead">Film, serier og live-tv, oversat til dit sprog, mens du ser. Mere end 45 sprog, ingen API-nøgle nødvendig.</p>
         <ul class="ai-subs-facts">
-          <li class="ai-subs-hours" data-copy="aiHours">Cirka 30 timers film og serier hver måned</li>
+          <li class="ai-subs-hours" data-copy="aiHours">Op til 30 timers film og serier hver måned</li>
+          <li data-copy="aiWhere">Nu i ARVIO Web. I Android- og tv-appen med den næste opdatering.</li>
           <li data-copy="aiLive">På live-tv i Android- og tv-appen bliver tale til undertekster. Det bruger dine timer hurtigere: op til cirka 6 timers tale om måneden.</li>
-          <li data-copy="aiWhere">Virker på Android og Android TV og til film og serier i ARVIO Web. Log blot ind med din Premium-konto.</li>
         </ul>
         <p class="ai-subs-note"><span data-copy="aiSource">Film og serier skal have eksisterende tekstundertekster at oversætte fra. I ARVIO Web skal de være på engelsk.</span></p>
       </div>
@@ -118,6 +119,23 @@
           <li lang="ar" dir="rtl"><span>العربية</span><strong>مساء الخير وأهلاً بكم في البرنامج.</strong></li>
           <li lang="fr"><span>Français</span><strong>Bonsoir et bienvenue dans l'émission.</strong></li>
         </ul>
+      </div>
+    </section>
+    <section class="ai-subs ai-bot" id="ai-assistant" aria-labelledby="ai-assistant-title">
+      <div class="ai-subs-copy">
+        <p class="ai-subs-badge" data-copy="aiBadge">Inkluderet i alle Premium-planer</p>
+        <h2 id="ai-assistant-title" data-copy="aiBotTitle">Din egen AI-assistent</h2>
+        <p class="ai-subs-lead" data-copy="aiBotLead">Sig, hvad du vil se. Assistenten laver kataloget eller ordner live-tv for dig.</p>
+        <ul class="ai-subs-facts">
+          <li class="ai-subs-hours" data-copy="aiBotLimit">30 forespørgsler om måneden</li>
+          <li data-copy="aiWhere">Nu i ARVIO Web. I Android- og tv-appen med den næste opdatering.</li>
+        </ul>
+      </div>
+      <div class="ai-bot-chat" aria-hidden="true">
+        <p class="ai-bot-ask" data-copy="aiBotAsk">Romantiske serier fra 2010 til 2014, højest bedømte først</p>
+        <div class="ai-bot-answer"><div class="ai-bot-row"><i></i><i></i><i></i><i></i><i></i></div><span class="ai-bot-ok"></span></div>
+        <p class="ai-bot-ask" data-copy="aiBotAskTv">Vis kun kategorierne sport og nyheder</p>
+        <div class="ai-bot-answer"><div class="ai-bot-list"><i></i><i></i><i></i></div><span class="ai-bot-ok"></span></div>
       </div>
     </section>
     <section class="start-section" id="start-watching" aria-labelledby="start-title">

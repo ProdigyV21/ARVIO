@@ -50,6 +50,7 @@ class IptvStoreRegressionTest {
         assertEquals(now + 1, channels.updatedAtMs(key))
         assertEquals(addon.map { it.id }.toSet(), channels.idsWithPrefix(key, AddonLiveChannels.SOURCE_PREFIX))
         assertEquals(playlist.map { it.id } + addon.map { it.id }, channels.loadAll(key).map { it.id })
+        assertEquals(addon.map { it.id }, channels.channelsWithPrefix(key, "addon~pengu:").map { it.id })
         assertEquals(5, channels.playlistGroupCounts(key).first { it.first == "addon~pengu" && it.second == "Netherlands" }.third)
 
         channels.replaceChannelsWithPrefix(key, AddonLiveChannels.SOURCE_PREFIX, addon.take(2), now + 2)
@@ -151,6 +152,19 @@ class IptvStoreRegressionTest {
         epg = IptvEpgIndex(RuntimeEnvironment.getApplication())
         assertEquals(now, epg.fullRefreshAtMs(key))
         assertEquals(0L, epg.fullRefreshAtMs("different-provider"))
+    }
+
+    @Test
+    fun firstFullGuideLoadIsRecordedOnlyOnceTheSourceRowExists() {
+        // A small list records its full XMLTV load after the first index write (#701).
+        val guide = mapOf("channel" to IptvNowNext(now = IptvProgram("Live",
+            startUtcMillis = now, endUtcMillis = now + quarterHour)))
+        epg.markFullRefreshComplete(key, now)
+        assertEquals(0L, epg.fullRefreshAtMs(key))
+        epg.replaceAll(key, guide, now)
+        epg.markFullRefreshComplete(key, now)
+        epg.replaceChannels(key, guide, now + 1000)
+        assertEquals(now, epg.fullRefreshAtMs(key))
     }
 
     @Test
