@@ -1428,7 +1428,6 @@
   "The provider refused this channel",
   "The provider says this channel isn't available right now (HTTP {value0}). It may be offline or moved; try again later or refresh the playlist in Settings.",
   "The provider sent a web page (often a login or error page) instead of a playlist. Check your username, password and subscription.",
-  "The regional 12-month pass includes half of these hours.",
   "The source could not be opened. Its network access, browser permissions or media format may be unsupported. Try another source or an external player.",
   "The source did not respond. Please try again or choose another source.",
   "This account has no profiles yet. Importing from Nuvio will create them.",
