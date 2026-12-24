@@ -7,12 +7,12 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.arflix.tv.R
 import com.arflix.tv.ui.components.MobileSettingsRow
 import com.arflix.tv.ui.components.SettingsToggleRow
+import com.arflix.tv.ui.components.dimmedSettingsRow
 import com.arflix.tv.ui.screens.player.subtitles.ai.PremiumAiError
 import com.arflix.tv.ui.screens.player.subtitles.ai.PremiumAiStatus
 import com.arflix.tv.ui.screens.player.subtitles.ai.PremiumAiSubtitles
@@ -115,7 +115,7 @@ internal fun LiveAiSubsTvRow(index: Int, isFocused: Boolean, modifier: Modifier)
             isEnabled = settings.enabled && settings.autoStart,
             isFocused = isFocused,
             onToggle = { onLiveAiSubsRowClick(context, 52) },
-            modifier = if (settings.enabled) modifier else modifier.alpha(0.4f),
+            modifier = modifier.dimmedSettingsRow(!settings.enabled),
         )
     }
 }

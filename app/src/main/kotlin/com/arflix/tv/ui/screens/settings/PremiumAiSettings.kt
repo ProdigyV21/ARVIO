@@ -2,6 +2,8 @@ package com.arflix.tv.ui.screens.settings
 
 import android.content.Context
 import androidx.annotation.StringRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -9,6 +11,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -95,7 +98,11 @@ internal fun PremiumAiTvNote() {
         text = stringResource(R.string.ai_premium_disclaimer, PREMIUM_AI_LIVE_TV_FACTOR),
         style = ArflixTypography.caption.copy(fontSize = 11.sp),
         color = TextSecondary.copy(alpha = 0.7f),
-        modifier = Modifier.padding(start = 4.dp, top = 6.dp, end = 4.dp)
+        // Continues the card it shares with the rows above and below.
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(Color.White.copy(alpha = 0.05f))
+            .padding(start = 15.dp, top = 4.dp, end = 15.dp, bottom = 10.dp)
     )
 }
 

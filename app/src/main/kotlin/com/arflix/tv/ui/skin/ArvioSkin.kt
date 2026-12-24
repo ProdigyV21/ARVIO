@@ -3,8 +3,14 @@ package com.arflix.tv.ui.skin
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onPlaced
 import com.arflix.tv.ui.theme.AccentGreen
 import com.arflix.tv.ui.theme.AccentYellow
 import com.arflix.tv.ui.theme.ErrorRed
@@ -18,6 +24,49 @@ val LocalArvioSkinTokens = staticCompositionLocalOf { ArvioSkinTokens.defaults()
  * composable uses this colour instead of [ArvioColorTokens.focusOutline].
  */
 val LocalAccentColorOverride = staticCompositionLocalOf<Color?> { null }
+
+/**
+ * Colour of the title in focus, for the focus ring of the cards around it. Read in the draw phase,
+ * so a new title redraws the ring without recomposing the card. Null outside the TV Home.
+ */
+val LocalTitleRingColor = staticCompositionLocalOf<(() -> Color)?> { null }
+
+/**
+ * Colour of a card's focus ring: the user's own "Accent Color", else the focused title's, else
+ * [fallback]. White is the setting's default, so it counts as "no own choice".
+ */
+@Composable
+fun focusRingColor(fallback: Color = Color.White): () -> Color {
+    val accent = LocalAccentColorOverride.current
+    val title = LocalTitleRingColor.current
+    return when {
+        accent != null && accent != Color.White -> remember(accent) { { accent } }
+        title != null -> title
+        else -> remember(accent, fallback) { { accent ?: fallback } }
+    }
+}
+
+/** Where the focused card is on screen, so its menu can open beside it. Plain, not state. */
+class FocusedCardPosition {
+    private var card: LayoutCoordinates? = null
+
+    /** The card's bounds in the window's root, or null when it has left the screen. */
+    val bounds: Rect? get() = card?.takeIf { it.isAttached }?.boundsInRoot()?.takeUnless { it.isEmpty }
+
+    fun track(coordinates: LayoutCoordinates) {
+        card = coordinates
+    }
+}
+
+/** Set by a screen whose cards have a menu; null elsewhere. */
+val LocalFocusedCardPosition = staticCompositionLocalOf<FocusedCardPosition?> { null }
+
+/** Reports this card as the focused one to [LocalFocusedCardPosition]. */
+@Composable
+fun Modifier.trackFocusedCard(focused: Boolean): Modifier {
+    val position = LocalFocusedCardPosition.current
+    return if (focused && position != null) onPlaced(position::track) else this
+}
 
 /**
  * Resolves the effective accent colour for a component that draws its

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings > Interface: visual effects -->
+    <string name="title_colors">צבעי הכותר</string>
+    <string name="title_colors_desc">אור רך מאחורי השורות ומסגרת בחירה בצבע של הכותר הנבחר</string>
+    <string name="light_mode">מצב קל</string>
+    <string name="light_mode_desc">לסטרימרים איטיים: בלי טריילרים אוטומטיים, זום בין דפים או אור צבעוני</string>
+    <!-- Heading of a group of settings: colours, subtitle style -->
+    <string name="settings_group_look">מראה</string>
+</resources>

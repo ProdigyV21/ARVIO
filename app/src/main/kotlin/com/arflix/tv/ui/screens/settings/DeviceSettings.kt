@@ -83,6 +83,8 @@ import com.arflix.tv.device.SpeedVerdict
 import com.arflix.tv.device.VideoFormat
 import com.arflix.tv.ui.components.MobileSettingsCategory
 import com.arflix.tv.ui.components.MobileSettingsRow
+import com.arflix.tv.ui.components.LocalSettingsRowPlacement
+import com.arflix.tv.ui.components.settingsRowSurface
 import com.arflix.tv.ui.components.settingsFocusOutline
 import com.arflix.tv.ui.theme.ArflixTypography
 import com.arflix.tv.ui.theme.BackgroundElevated
@@ -407,9 +409,7 @@ private fun DeviceStatRow(content: DeviceRowContent, isFocused: Boolean, onClick
             .fillMaxWidth()
             .graphicsLayer()
             .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
-            .background(Color.White.copy(alpha = 0.05f), RoundedCornerShape(8.dp))
-            .settingsFocusOutline(isFocused)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .settingsRowSurface(isFocused, LocalSettingsRowPlacement.current),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(content.icon, contentDescription = null, tint = secondary, modifier = Modifier.size(19.dp))

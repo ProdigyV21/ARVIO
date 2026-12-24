@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -185,8 +186,12 @@ fun SettingsRow(
     value: String?,
     isFocused: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** Shown as a dot before the value, for a setting that is a colour. */
+    valueColor: Color? = null
 ) {
+    val placement = LocalSettingsRowPlacement.current
+    val grouped = placement != null
     val interactionSource = remember { MutableInteractionSource() }
     val foreground = TextPrimary
     val secondary = if (isFocused) Color.White.copy(alpha = 0.8f) else TextSecondary
@@ -199,35 +204,30 @@ fun SettingsRow(
                 indication = null,
                 onClick = onClick
             )
-            .background(
-                Color.White.copy(alpha = 0.05f),
-                RoundedCornerShape(8.dp)
-            )
-            .settingsFocusOutline(isFocused)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .settingsRowSurface(isFocused, placement),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-            if (icon != null) Icon(
+            if (icon != null && !grouped) Icon(
                 imageVector = icon,
                 contentDescription = null,
                 tint = secondary,
                 modifier = Modifier.size(19.dp)
             )
-            if (icon != null) Spacer(modifier = Modifier.width(12.dp))
+            if (icon != null && !grouped) Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
-                    style = ArflixTypography.cardTitle.copy(fontSize = 16.sp),
+                    style = ArflixTypography.cardTitle.copy(fontSize = if (grouped) 14.5.sp else 16.sp),
                     color = foreground,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                if (subtitle.isNotEmpty()) {
+                if (subtitle.isNotEmpty() && (!grouped || isFocused)) {
                     Text(
                         text = subtitle,
-                        style = ArflixTypography.caption.copy(fontSize = 13.sp, lineHeight = 17.sp),
+                        style = ArflixTypography.caption.copy(fontSize = if (grouped) 12.sp else 13.sp, lineHeight = if (grouped) 16.sp else 17.sp),
                         color = secondary,
                         maxLines = 3,
                         overflow = TextOverflow.Ellipsis
@@ -243,12 +243,13 @@ fun SettingsRow(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                if (valueColor != null) Box(Modifier.size(13.dp).background(valueColor, CircleShape))
                 Text(
                     text = localizeSettingValue(safeValue),
-                    style = ArflixTypography.body.copy(fontSize = 14.sp),
+                    style = ArflixTypography.body.copy(fontSize = if (grouped) 13.sp else 14.sp),
                     color = secondary,
                     modifier = Modifier.widthIn(max = 220.dp),
-                    maxLines = 2,
+                    maxLines = if (grouped) 1 else 2,
                     overflow = TextOverflow.Ellipsis
                 )
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = secondary, modifier = Modifier.size(20.dp))
@@ -267,6 +268,8 @@ fun SettingsToggleRow(
     onToggle: (Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val placement = LocalSettingsRowPlacement.current
+    val grouped = placement != null
     val interactionSource = remember { MutableInteractionSource() }
     val foreground = TextPrimary
     val secondary = if (isFocused) Color.White.copy(alpha = 0.8f) else TextSecondary
@@ -283,27 +286,22 @@ fun SettingsToggleRow(
                 onValueChange = onToggle
             )
             .semantics { stateDescription = toggleDescription }
-            .background(
-                Color.White.copy(alpha = 0.05f),
-                RoundedCornerShape(8.dp)
-            )
-            .settingsFocusOutline(isFocused)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .settingsRowSurface(isFocused, placement),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                style = ArflixTypography.cardTitle.copy(fontSize = 16.sp),
+                style = ArflixTypography.cardTitle.copy(fontSize = if (grouped) 14.5.sp else 16.sp),
                 color = foreground,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            if (subtitle.isNotEmpty()) {
+            if (subtitle.isNotEmpty() && (!grouped || isFocused)) {
                 Text(
                     text = subtitle,
-                    style = ArflixTypography.caption.copy(fontSize = 13.sp, lineHeight = 17.sp),
+                    style = ArflixTypography.caption.copy(fontSize = if (grouped) 12.sp else 13.sp, lineHeight = if (grouped) 16.sp else 17.sp),
                     color = secondary,
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis

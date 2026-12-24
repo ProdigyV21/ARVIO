@@ -47,7 +47,7 @@ class WatchlistOnHomeSettingsDeviceTest {
             }
         }
         compose.waitForIdle()
-        repeat(2) { compose.onRoot().performKeyInput { pressKey(Key.DirectionDown) } }
+        repeat(tvGeneralRowsForSection("appearance").indexOf(50)) { compose.onRoot().performKeyInput { pressKey(Key.DirectionDown) } }
         compose.onNodeWithText("Show watchlist on home").assertIsDisplayed()
         compose.onRoot().performKeyInput { pressKey(Key.DirectionCenter) }
         compose.runOnIdle { assertTrue(state.value.watchlistOnHome) }

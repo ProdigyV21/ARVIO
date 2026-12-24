@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings > Interface: visual effects -->
+    <string name="title_colors">Цвета фильма</string>
+    <string name="title_colors_desc">Мягкий свет за рядами и рамка выбора в цвет выбранного фильма или сериала</string>
+    <string name="light_mode">Облегчённый режим</string>
+    <string name="light_mode_desc">Для медленных ТВ-приставок: без автоматических трейлеров, увеличения при переходах и цветного света</string>
+    <!-- Heading of a group of settings: colours, subtitle style -->
+    <string name="settings_group_look">Внешний вид</string>
+</resources>

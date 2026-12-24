@@ -318,6 +318,7 @@ fun AppNavigation(
 
     com.arflix.tv.ui.components.PlayReviewPromptEffect(navController)
     val touchNav = com.arflix.tv.util.LocalDeviceType.current.isTouchDevice()
+    val tvZoom = !touchNav && !com.arflix.tv.ui.theme.isLightMode()
     Box(Modifier.fillMaxSize()) {
     NavHost(
         navController = navController,
@@ -326,10 +327,13 @@ fun AppNavigation(
         // Netflix TV uses ~250ms fade; this is tuned for Android TV's 60fps.
         // Pure crossfade — no horizontal slides (those feel mobile, not TV).
         // Netflix TV uses ~250ms crossfade for all screen transitions.
-        // TV: plain crossfade. Phones: tabs crossfade, while opening a page (details, a list,
+        // TV: crossfade; opening a title also grows it in from 96%, and Back settles it away again
+        // (not in light mode, nor between a title and the player). Phones: tabs crossfade, while opening a page (details, a list,
         // a settings section) gently grows in from 96% and returning settles it back.
         enterTransition = {
             if (touchNav && !isTopLevelRoute(targetState.destination.route)) {
+                fadeIn(Motion.enter(Motion.STANDARD)) + androidx.compose.animation.scaleIn(Motion.enter(Motion.EMPHASIS), initialScale = 0.96f)
+            } else if (tvZoom && targetState.destination.route == Screen.Details.route && initialState.destination.route != Screen.Player.route) {
                 fadeIn(Motion.enter(Motion.STANDARD)) + androidx.compose.animation.scaleIn(Motion.enter(Motion.EMPHASIS), initialScale = 0.96f)
             } else fadeIn(Motion.enter(Motion.STANDARD))
         },
@@ -346,6 +350,8 @@ fun AppNavigation(
         popExitTransition = {
             if (touchNav && !isTopLevelRoute(initialState.destination.route)) {
                 fadeOut(Motion.exit(Motion.QUICK)) + androidx.compose.animation.scaleOut(Motion.exit(Motion.EMPHASIS), targetScale = 0.96f)
+            } else if (tvZoom && initialState.destination.route == Screen.Details.route) {
+                fadeOut(Motion.exit(Motion.STANDARD)) + androidx.compose.animation.scaleOut(Motion.exit(Motion.STANDARD), targetScale = 0.96f)
             } else fadeOut(Motion.exit(Motion.QUICK))
         }
     ) {

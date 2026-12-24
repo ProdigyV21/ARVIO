@@ -291,6 +291,8 @@ internal class HomeFocusState(
     var lastNavEventTime by mutableLongStateOf(0L)
     // Left or Right is held down (key repeat): the Netflix rail glides without opening cards.
     var horizontalHold by mutableStateOf(false)
+    /** The same for Up or Down: the rows glide on without a card opening on the way. */
+    var verticalHold by mutableStateOf(false)
     var userHasNavigated by mutableStateOf(false)
     var scrollResetRequest by mutableIntStateOf(0)
     var preferredCategoryId: String? = null
@@ -854,8 +856,11 @@ fun HomeScreen(
     val rawHomeWatchlistItems by viewModel.homeWatchlistItems.collectAsStateWithLifecycle()
     val kidsFilterState by viewModel.kidsFilterState.collectAsStateWithLifecycle()
     // A kids profile sees Home age-filtered; any other profile gets the state unchanged.
-    val uiState = remember(rawUiState, kidsFilterState) {
+    val lightMode = com.arflix.tv.ui.theme.isLightMode()
+    val uiState = remember(rawUiState, kidsFilterState, lightMode) {
         viewModel.applyKidsFilter(rawUiState, kidsFilterState)
+            // Light mode starts no trailers by itself, whatever the profile's trailer settings say.
+            .let { if (lightMode && it.trailerAutoPlay) it.copy(trailerAutoPlay = false) else it }
     }
     val homeWatchlistItems = remember(rawHomeWatchlistItems, kidsFilterState) {
         viewModel.filterForKids(rawHomeWatchlistItems, kidsFilterState)
@@ -1200,6 +1205,7 @@ fun HomeScreen(
     }
 
     // Context menu state (Menu button only, no long-press)
+    val focusedCardPosition = remember { com.arflix.tv.ui.skin.FocusedCardPosition() }
     var showContextMenu by remember { mutableStateOf(false) }
     var contextMenuItem by remember { mutableStateOf<MediaItem?>(null) }
     var contextMenuIsContinueWatching by remember { mutableStateOf(false) }
@@ -1251,7 +1257,6 @@ fun HomeScreen(
 
     BackHandler(enabled = showContextMenu) {
         showContextMenu = false
-        contextMenuItem = null
         contextMenuIsContinueWatching = false
     }
 
@@ -1725,10 +1730,11 @@ fun HomeScreen(
                             // The card Home's rows sit on the backdrop's lower half: darken it.
                             val rowsScrim = if (cinematicHome) Brush.verticalGradient(
                                 colorStops = arrayOf(
-                                    0.0f to Color.Black.copy(alpha = 0.18f),
-                                    0.42f to Color.Black.copy(alpha = 0.28f),
-                                    0.62f to Color.Black.copy(alpha = 0.62f),
-                                    1.0f to Color.Black.copy(alpha = 0.92f)
+                                    0.0f to Color.Black.copy(alpha = 0.10f),
+                                    0.30f to Color.Black.copy(alpha = 0.16f),
+                                    0.46f to Color.Black.copy(alpha = 0.52f),
+                                    0.62f to Color.Black.copy(alpha = 0.86f),
+                                    1.0f to Color.Black.copy(alpha = 0.96f)
                                 ),
                                 startY = 0f,
                                 endY = height
@@ -1791,7 +1797,17 @@ fun HomeScreen(
         }
 
         Box(modifier = Modifier.fillMaxSize()) {
-        CompositionLocalProvider(LocalBasedOnWatchedBecause provides basedOnWatchedRow.because) {
+        CompositionLocalProvider(
+            LocalBasedOnWatchedBecause provides basedOnWatchedRow.because,
+            com.arflix.tv.ui.skin.LocalFocusedCardPosition provides focusedCardPosition
+        ) {
+        val colorItem = if (focusState.isHeroFocused) billboardItem else focusedHomeItem
+        HomeTitleLight(
+            item = colorItem,
+            logoUrl = colorItem?.let { cardLogoUrls["${it.mediaType}_${it.id}"] },
+            enabled = !isMobile,
+            showLight = heroVideoUrl == null && !isTrailerPlaying
+        ) {
         HomeInputLayer(
             categories = displayCategories,
             cardLogoUrls = cardLogoUrls,
@@ -1921,6 +1937,7 @@ fun HomeScreen(
             }
         )
         }
+        }
         } // end trailer-dim wrapper
 
         if (showCinematicHomeLayer && !netflixHome) {
@@ -1986,6 +2003,9 @@ fun HomeScreen(
                 MediaContextMenu(
                     isVisible = showContextMenu,
                     title = item.title,
+                    item = item,
+                    logoUrl = cardLogoUrls["${item.mediaType}_${item.id}"],
+                    cardBounds = { if (focusState.isHeroFocused) null else focusedCardPosition.bounds },
                     isInWatchlist = contextMenuIsInWatchlist,
                     isWatched = item.isWatched,
                     isContinueWatching = contextMenuIsContinueWatching,
@@ -2020,9 +2040,8 @@ fun HomeScreen(
                         { viewModel.openListPicker(item) }
                     } else null,
                     onDismiss = {
+                        // The item stays, so the menu can fade out with its content.
                         showContextMenu = false
-                        contextMenuItem = null
-                        contextMenuIsContinueWatching = false
                     }
                 )
             }
@@ -3112,8 +3131,9 @@ internal fun HomeInputLayer(
     val focusRecoveryDelayMs = 180L
     val dpadRepeatGate = rememberArvioDpadRepeatGate(
         // The Netflix rail glides one card per held step; a faster repeat would outrun the glide.
-        horizontalMinRepeatIntervalMs = if (netflix != null) NETFLIX_HOLD_STEP_MS else 80L,
-        verticalMinRepeatIntervalMs = 112L
+        // Slightly under the step: repeats come every 50 ms and one may be a little early.
+        horizontalMinRepeatIntervalMs = if (netflix != null) NETFLIX_HOLD_STEP_MS - 10L else 80L,
+        verticalMinRepeatIntervalMs = if (netflix != null) NETFLIX_HOLD_STEP_MS - 10L else 112L
     )
     // Profile avatar is always shown when a profile exists (clickable, opens
     // profile switcher). Focus navigation includes it as the first focusable item.
@@ -3171,6 +3191,11 @@ internal fun HomeInputLayer(
         Modifier // No D-pad key handling on mobile
     } else {
         Modifier.onPreviewKeyEvent { event ->
+            if (event.type == KeyEventType.KeyUp && isArvioDpadNavigationKey(event.key)) {
+                dpadRepeatGate.reset()
+                focusState.horizontalHold = false
+                focusState.verticalHold = false
+            }
             if (isContextMenuOpen || homeView.findFocus() is android.webkit.WebView) {
                 return@onPreviewKeyEvent false
             }
@@ -3195,10 +3220,6 @@ internal fun HomeInputLayer(
                 }
                 return@onPreviewKeyEvent true
             }
-            if (event.type == KeyEventType.KeyUp && isArvioDpadNavigationKey(event.key)) {
-                dpadRepeatGate.reset()
-                focusState.horizontalHold = false
-            }
             if (
                 event.type == KeyEventType.KeyDown &&
                 isArvioDpadNavigationKey(event.key) &&
@@ -3212,7 +3233,9 @@ internal fun HomeInputLayer(
             }
             if (event.type == KeyEventType.KeyDown && isArvioDpadNavigationKey(event.key)) {
                 val horizontal = event.key == Key.DirectionLeft || event.key == Key.DirectionRight
-                focusState.horizontalHold = netflix != null && horizontal && event.nativeKeyEvent.repeatCount > 0
+                val held = netflix != null && event.nativeKeyEvent.repeatCount > 0
+                focusState.horizontalHold = held && horizontal
+                focusState.verticalHold = held && !horizontal
             }
 
             // The trailing "View all" card is a virtual slot one past the row's last title.
@@ -4489,6 +4512,7 @@ internal fun ContentRow(
     startPadding: androidx.compose.ui.unit.Dp = 12.dp,
     categoryHasMore: Boolean = false,
     smoothScrolling: Boolean = true,
+    heroShowsTitle: Boolean = false,
     onLoadMore: () -> Unit = {},
     showViewAll: Boolean = false,
     onViewAll: () -> Unit = {},
@@ -4501,6 +4525,8 @@ internal fun ContentRow(
     onItemFocused: (MediaItem, Int) -> Unit
 ) {
     val isCollectionRow = category.id.startsWith("collection_row_")
+    // The hero names the focused service; on the tile the name would cover the service's own logo.
+    val logoNamesTile = heroShowsTitle && category.id == "collection_row_service"
     // Group cards are chat pictures, not titles with a logo: they need their name under them.
     val isTelegramRow = category.id == TELEGRAM_GROUPS_ROW_ID
     val effectiveCategoryHasMore = !isCollectionRow && categoryHasMore
@@ -4666,19 +4692,23 @@ internal fun ContentRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text(
-                text = localizedCategoryTitle(category),
-                style = ArflixTypography.sectionTitle.copy(
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
-                    shadow = Shadow(
-                        color = Color.Black.copy(alpha = 0.8f),
-                        offset = androidx.compose.ui.geometry.Offset(1f, 1f),
-                        blurRadius = 4f
-                    )
-                ),
-                color = Color.White
-            )
+            if (heroShowsTitle) {
+                CinematicRowTitle(localizedCategoryTitle(category), isCurrentRow)
+            } else {
+                Text(
+                    text = localizedCategoryTitle(category),
+                    style = ArflixTypography.sectionTitle.copy(
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        shadow = Shadow(
+                            color = Color.Black.copy(alpha = 0.8f),
+                            offset = androidx.compose.ui.geometry.Offset(1f, 1f),
+                            blurRadius = 4f
+                        )
+                    ),
+                    color = Color.White
+                )
+            }
         }
 
         // Cards row - clipped to hide previous items when scrolling
@@ -4770,7 +4800,7 @@ internal fun ContentRow(
                                 showLogoImage = true,
                                 raiseOnFocus = !isFastScrolling,
                                 showProgress = false,
-                                showTitle = (isCollectionRow && !item.collectionHideTitle) || isTelegramRow,
+                                showTitle = (isCollectionRow && !item.collectionHideTitle && !logoNamesTile) || isTelegramRow,
                                 showSubtitle = !isTelegramRow,
                                 isFocusedOverride = itemIsFocused && !railFocusOverlayActive,
                                 focusedScale = 1f,
@@ -4825,7 +4855,7 @@ internal fun ContentRow(
                             showLogoImage = true,
                             raiseOnFocus = !isFastScrolling,
                             showProgress = isContinueWatching,
-                            showTitle = (isCollectionRow && !item.collectionHideTitle) || isTelegramRow,
+                            showTitle = (isCollectionRow && !item.collectionHideTitle && !logoNamesTile) || isTelegramRow,
                             showSubtitle = !isTelegramRow,
                             isFocusedOverride = itemIsFocused && !railFocusOverlayActive,
                             focusedScale = 1f,

@@ -67,6 +67,8 @@ import com.arflix.tv.ui.components.AppTopBarHeight
 import com.arflix.tv.ui.components.movieGenreNameRes
 import com.arflix.tv.ui.components.tvGenreNameRes
 import com.arflix.tv.ui.screens.home.HomeFocusState
+import com.arflix.tv.ui.screens.home.HomeTitleLight
+import com.arflix.tv.ui.screens.home.NETFLIX_HOLD_STEP_MS
 import com.arflix.tv.ui.screens.home.NetflixHomeContent
 import com.arflix.tv.ui.screens.home.NetflixTvHomeRowsLayer
 import com.arflix.tv.ui.screens.home.navigableHomeItems
@@ -91,7 +93,9 @@ internal fun ServiceHomeScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val kids by viewModel.kidsFilterState.collectAsStateWithLifecycle()
     val cardLogoUrls by viewModel.cardLogoUrls.collectAsStateWithLifecycle()
-    val trailerSettings by viewModel.trailerSettings.collectAsStateWithLifecycle()
+    val profileTrailers by viewModel.trailerSettings.collectAsStateWithLifecycle()
+    val lightMode = com.arflix.tv.ui.theme.isLightMode()
+    val trailerSettings = if (lightMode) profileTrailers.copy(autoPlay = false) else profileTrailers
     val page = state.page
     val visibleRows = remember(page.rows, kids) { viewModel.visibleRows(page, kids) }
 
@@ -169,6 +173,7 @@ internal fun ServiceHomeContent(
     val showEmpty = !page.isLoading && visibleRows.isEmpty()
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val focusRequester = remember { FocusRequester() }
+    val repeatGate = com.arflix.tv.ui.focus.rememberArvioDpadRepeatGate(NETFLIX_HOLD_STEP_MS - 10L)
     val scope = rememberCoroutineScope()
     val lifecycleOwner = LocalLifecycleOwner.current
     val latestOnBack by rememberUpdatedState(onBack)
@@ -221,7 +226,22 @@ internal fun ServiceHomeContent(
             .focusable()
             .onPreviewKeyEvent { event ->
                 val key = serviceHomeKey(event) ?: return@onPreviewKeyEvent false
-                if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent true
+                if (event.type != KeyEventType.KeyDown) {
+                    repeatGate.reset()
+                    focusState.horizontalHold = false
+                    focusState.verticalHold = false
+                    return@onPreviewKeyEvent true
+                }
+                val vertical = key == ServiceHomeKey.UP || key == ServiceHomeKey.DOWN
+                if (vertical || key == ServiceHomeKey.LEFT || key == ServiceHomeKey.RIGHT) {
+                    val repeats = event.nativeKeyEvent.repeatCount
+                    if (repeatGate.shouldSkip(event.nativeKeyEvent.keyCode, repeats, SystemClock.elapsedRealtime())) {
+                        return@onPreviewKeyEvent true
+                    }
+                    // A held key glides along the rows, as on Home.
+                    focusState.horizontalHold = repeats > 0 && !vertical
+                    focusState.verticalHold = repeats > 0 && vertical
+                }
                 // A held Select or Back must not open or leave twice.
                 if ((key == ServiceHomeKey.SELECT || key == ServiceHomeKey.BACK) && event.nativeKeyEvent.repeatCount > 0) {
                     return@onPreviewKeyEvent true
@@ -253,6 +273,13 @@ internal fun ServiceHomeContent(
                 .padding(start = 40.dp, end = 40.dp, top = 18.dp)
                 .height(AppTopBarHeight - 18.dp)
         )
+        val colorItem = if (focusState.isHeroFocused) billboard else focusedItem?.first
+        HomeTitleLight(
+            item = colorItem,
+            logoUrl = colorItem?.let { cardLogoUrls["${it.mediaType}_${it.id}"] },
+            enabled = true,
+            showLight = true
+        ) {
         if (showEmpty) {
             Column(
                 modifier = Modifier.align(Alignment.Center).padding(24.dp),
@@ -299,6 +326,7 @@ internal fun ServiceHomeContent(
             isSpecialItem = { false },
             onItemClick = { onOpen(it, false) }
         )
+        }
     }
 }
 
