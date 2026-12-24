@@ -300,8 +300,8 @@
     <string name="ai_gemini_disclaimer">נדרש חשבון Google עם חיוב מופעל. עלות: כ-$0.05–0.10 לסרט</string>
     <string name="ai_premium_model">כלול ב-ARVIO Premium</string>
     <string name="ai_premium_model_note">אין צורך במפתח API · לחשבונות ARVIO Premium</string>
-    <string name="ai_premium_usage">נוצלו %1$s מתוך %2$s שורות כתוביות החודש</string>
-    <string name="ai_premium_disclaimer">סרטים, סדרות וטלוויזיה חיה חולקים מכסה חודשית אחת. אם תוסיפו מפתח API משלכם, הוא ייכנס לפעולה כשהמכסה תיגמר.</string>
+    <string name="ai_premium_usage">נוצלו %1$s מתוך %2$s שעות החודש</string>
+    <string name="ai_premium_disclaimer">סרטים, סדרות וטלוויזיה חיה חולקים את המכסה החודשית הזו. השעות מחושבות לפי כמות דיאלוג ממוצעת, וטלוויזיה חיה צורכת אותן מהר יותר פי %1$d בערך. אם תוסיפו מפתח API משלכם, הוא ייכנס לפעולה כשהמכסה תיגמר.</string>
     <string name="player_ai_premium_sign_in">כתוביות AI: יש להתחבר לחשבון ARVIO כדי להשתמש ב-ARVIO Premium</string>
     <string name="player_ai_premium_required">כתוביות AI: אין ARVIO Premium בחשבון שלך</string>
     <string name="player_ai_premium_limit">כתוביות AI: מכסת ARVIO Premium לחודש זה נוצלה</string>

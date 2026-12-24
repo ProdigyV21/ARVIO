@@ -179,6 +179,16 @@ internal object BufferedCueReader {
         return texts.take(maxCount)
     }
 
+    /**
+     * How long after [positionUs] (the renderer's own clock) the buffered line [text] appears, as
+     * [allCueTexts] returned it; null when the buffer gives no times.
+     */
+    fun msUntilShown(renderer: Any, text: String, removeHI: Boolean, positionUs: Long): Long? {
+        val cue = timedCues(renderer, Int.MAX_VALUE).firstOrNull { (if (removeHI) stripHI(it.text) else it.text) == text }
+            ?: return null
+        return cue.startMs - (positionUs - readStreamOffsetUs(renderer)) / 1000L
+    }
+
     /** The renderer's stream offset (µs) — the base added to buffer sample timestamps. */
     private fun readStreamOffsetUs(renderer: Any): Long {
         for (name in listOf("streamOffsetUs", "outputStreamOffsetUs")) {

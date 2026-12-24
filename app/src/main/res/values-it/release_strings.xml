@@ -534,8 +534,8 @@
     <string name="ai_gemini_disclaimer">Richiede un account Google con fatturazione attiva. Costo: circa 0,05–0,10 $ a film</string>
     <string name="ai_premium_model">Incluso in ARVIO Premium</string>
     <string name="ai_premium_model_note">Nessuna chiave API necessaria · Per gli account ARVIO Premium</string>
-    <string name="ai_premium_usage">%1$s di %2$s righe di sottotitoli usate questo mese</string>
-    <string name="ai_premium_disclaimer">Film, serie e TV live condividono un\'unica quota mensile. Se aggiungi la tua chiave API, subentra quando la quota è esaurita.</string>
+    <string name="ai_premium_usage">%1$s ore su %2$s usate questo mese</string>
+    <string name="ai_premium_disclaimer">Film, serie e TV live condividono questa quota mensile. Le ore sono calcolate su una quantità media di dialoghi e la TV live le consuma circa %1$d volte più in fretta. Se aggiungi la tua chiave API, subentra quando la quota è esaurita.</string>
     <string name="player_ai_premium_sign_in">Sottotitoli IA: accedi al tuo account ARVIO per usare ARVIO Premium</string>
     <string name="player_ai_premium_required">Sottotitoli IA: il tuo account non ha ARVIO Premium</string>
     <string name="player_ai_premium_limit">Sottotitoli IA: la quota ARVIO Premium di questo mese è esaurita</string>
