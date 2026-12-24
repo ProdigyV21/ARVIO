@@ -40,6 +40,8 @@ export function useSkipAndUpNext({ booted, canAdvance, current, duration, ended,
   const activeSkip = !liveTv && booted && !error ? activeSkipSegment(skipSegments, current * 1000) : null;
   const [skipDismissedKey, setSkipDismissedKey] = useState<string | null>(null);
   const activeSkipKey = activeSkip ? `${activeSkip.type}:${activeSkip.startMs}` : null;
+  // Going back into a skipped part offers the button again, as on Android.
+  useEffect(() => { if (!activeSkipKey) setSkipDismissedKey(null); }, [activeSkipKey]);
   const showSkip = Boolean(activeSkip) && activeSkipKey !== skipDismissedKey && !(isCreditsSegment(activeSkip!) && canAdvance);
   const skipNow = () => {
     const video = videoRef.current;
