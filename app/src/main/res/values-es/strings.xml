@@ -1162,6 +1162,11 @@
     <string name="search_voice_no_match">No te he entendido. Inténtalo de nuevo.</string>
     <string name="search_voice_network">La búsqueda por voz necesita conexión a internet.</string>
     <string name="search_voice_permission">Permite el acceso al micrófono para buscar por voz.</string>
+    <string name="search_ai_row_title">IA</string>
+    <string name="search_ai_button">Buscar con IA</string>
+    <string name="search_ai_for">\"%1$s\"</string>
+    <string name="search_ai_failed">La búsqueda con IA no respondió. Revisa la clave de IA en Ajustes o inténtalo de nuevo.</string>
+    <string name="search_ai_no_results">La IA no encontró títulos para \"%1$s\"</string>
     <string name="search_filter_panel_hint">La cuadrícula se actualiza al marcar · ATRÁS cierra el panel</string>
     <string name="search_filter_age_movies_only">Solo películas — TMDB no tiene filtro de edad para series</string>
     <string name="search_filter_language_hint">El idioma original del título — no el idioma de la app</string>

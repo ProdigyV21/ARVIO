@@ -1369,6 +1369,11 @@
     <string name="search_voice_no_match">Nie dosłyszałem. Spróbuj ponownie.</string>
     <string name="search_voice_network">Wyszukiwanie głosowe wymaga internetu.</string>
     <string name="search_voice_permission">Zezwól na mikrofon, aby szukać głosowo.</string>
+    <string name="search_ai_row_title">AI</string>
+    <string name="search_ai_button">Szukaj z AI</string>
+    <string name="search_ai_for">\"%1$s\"</string>
+    <string name="search_ai_failed">Wyszukiwanie AI nie odpowiedziało. Sprawdź klucz AI w Ustawieniach lub spróbuj ponownie.</string>
+    <string name="search_ai_no_results">AI nie znalazła tytułów dla \"%1$s\"</string>
     <string name="search_filter_panel_hint">Siatka aktualizuje się w trakcie wyboru · WSTECZ zamyka panel</string>
     <string name="search_filter_age_movies_only">Tylko filmy — TMDB nie ma filtra wieku dla seriali</string>
     <string name="search_filter_language_hint">Język, w którym powstał tytuł — nie język aplikacji</string>

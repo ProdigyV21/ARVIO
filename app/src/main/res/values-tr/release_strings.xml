@@ -1369,6 +1369,11 @@
     <string name="search_voice_no_match">Anlaşılamadı. Tekrar deneyin.</string>
     <string name="search_voice_network">Sesli arama için internet bağlantısı gerekir.</string>
     <string name="search_voice_permission">Sesle arama yapmak için mikrofona izin verin.</string>
+    <string name="search_ai_row_title">Yapay zeka</string>
+    <string name="search_ai_button">Yapay zeka ile ara</string>
+    <string name="search_ai_for">\"%1$s\" için</string>
+    <string name="search_ai_failed">Yapay zeka araması yanıt vermedi. Ayarlar\'dan yapay zeka anahtarını kontrol edin veya tekrar deneyin.</string>
+    <string name="search_ai_no_results">Yapay zeka \"%1$s\" için başlık bulamadı</string>
     <string name="search_filter_panel_hint">Işaretledikçe ızgara güncellenir · GERİ paneli kapatır</string>
     <string name="search_filter_age_movies_only">Yalnızca filmler — TMDB\'de diziler için yaş filtresi yok</string>
     <string name="search_filter_language_hint">Bir yapımın çekildiği dil — uygulama dili değil</string>
