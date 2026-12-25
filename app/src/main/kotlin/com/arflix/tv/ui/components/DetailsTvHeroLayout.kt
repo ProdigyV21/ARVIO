@@ -53,12 +53,12 @@ internal fun DetailsTvHeroLayout(
  * through the menu. Needs an offscreen layer around it. [heroOffset] is 0 while the hero rests
  * below the bar, and nothing extra is drawn then.
  */
-internal fun Modifier.fadeUnderTopBar(heroOffset: FloatState, reveal: TopBarReveal): Modifier = drawWithContent {
+internal fun Modifier.fadeUnderTopBar(heroOffset: FloatState, reveal: TopBarReveal? = null): Modifier = drawWithContent {
     drawContent()
     val offset = heroOffset.floatValue
     if (offset < 0f) {
         // With the bar away the hero may use its space, up to the edge of the screen.
-        val barBottom = AppTopBarHeight.toPx() * (1f - reveal.lifted) - offset
+        val barBottom = AppTopBarHeight.toPx() * (1f - (reveal?.lifted ?: 0f)) - offset
         drawRect(
             brush = Brush.verticalGradient(
                 0f to Color.Transparent,
