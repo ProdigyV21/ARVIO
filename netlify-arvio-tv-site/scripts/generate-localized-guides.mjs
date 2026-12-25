@@ -1029,7 +1029,7 @@ function renderDirectory(localeKey, isHome = false) {
   <script type="application/ld+json">${json}</script>
   ${isHome ? languageRedirectScript() : ""}
   <script defer src="/assets/premium-journey.js?v=2"></script>
-  <script defer src="/assets/support-nudge.js?v=1"></script>
+  <script defer src="/assets/support-nudge.js?v=2"></script>
 </head>
 <body>
   ${header(localeKey, key)}
@@ -1079,7 +1079,7 @@ function writeSitemap() {
       entries.push(`  <url>\n    <loc>${absolute(routes[localeKey])}</loc>\n    <lastmod>${updated}</lastmod>\n    <changefreq>${key === "home" ? "weekly" : "monthly"}</changefreq>\n    <priority>${localeKey === "en" ? priorities[key] : Math.max(Number(priorities[key]) - 0.1, 0.6).toFixed(1)}</priority>\n  </url>`);
     }
   }
-  for (const route of ["/premium/", "/media-kit/", "/sponsors/"]) entries.push(`  <url><loc>${absolute(route)}</loc></url>`);
+  for (const route of ["/premium/", "/media-kit/", "/sponsors/", "/terms/"]) entries.push(`  <url><loc>${absolute(route)}</loc></url>`);
   // Indexable Premium pages per language (scripts/build-localized-premium.mjs).
   const premiumList = premiumRoutesFile;
   if (fs.existsSync(premiumList)) for (const route of premiumRoutes) entries.push(`  <url><loc>${absolute(route)}</loc></url>`);

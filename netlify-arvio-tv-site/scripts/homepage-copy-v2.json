@@ -1,4 +1,11 @@
 [
+  ["Your own movies, series and live TV.", "Seus próprios filmes, séries e TV ao vivo.", "Tus propias películas, series y TV en vivo."],
+  ["In one app.", "Em um só app.", "En una sola app."],
+  ["Free and open source on Android TV, Fire TV and your Android phone.", "Grátis e de código aberto na Android TV, na Fire TV e no seu celular Android.", "Gratis y de código abierto en Android TV, Fire TV y tu móvil Android."],
+  ["ARVIO also works on your iPhone and iPad. Open it in Safari, nothing to install.", "O ARVIO também funciona no seu iPhone e iPad. Abra no Safari, sem instalar nada.", "ARVIO también funciona en tu iPhone y iPad. Ábrelo en Safari, sin instalar nada."],
+  ["ARVIO also works on your computer. Open it in your browser, nothing to install.", "O ARVIO também funciona no seu computador. Abra no navegador, sem instalar nada.", "ARVIO también funciona en tu ordenador. Ábrelo en el navegador, sin instalar nada."],
+  ["Menu", "Menu", "Menú"],
+  ["Connect your Jellyfin, Plex or Emby server, live TV and addons. Your profiles, watchlist and progress follow you to every screen.", "Conecte seu servidor Jellyfin, Plex ou Emby, TV ao vivo e addons. Seus perfis, sua lista e seu progresso acompanham você em todas as telas.", "Conecta tu servidor Jellyfin, Plex o Emby, TV en vivo y addons. Tus perfiles, tu lista y tu progreso te acompañan en todas las pantallas."],
   ["Install on your TV", "Instale na sua TV", "Instálalo en tu TV"],
   ["Fire TV, or no Google Play? Open the free Downloader app and enter this code.", "Fire TV ou sem Google Play? Abra o app gratuito Downloader e digite este código.", "¿Fire TV o sin Google Play? Abre la app gratuita Downloader e introduce este código."],
   ["Or type", "Ou digite", "O escribe"],
@@ -35,11 +42,6 @@
     "Get ARVIO",
     "Baixar ARVIO",
     "Descargar ARVIO"
-  ],
-  [
-    "ARVIO 2.3.1 IS HERE",
-    "O ARVIO 2.3.1 CHEGOU",
-    "ARVIO 2.3.1 YA ESTÁ AQUÍ"
   ],
   [
     "Your media.",
@@ -652,36 +654,6 @@
     "Únete gratis. Todo el mundo es bienvenido."
   ],
   [
-    "Find your people",
-    "Encontre sua turma",
-    "Encuentra tu comunidad"
-  ],
-  [
-    "Talk setups, swap tips and get help from the community.",
-    "Converse sobre configurações, troque dicas e receba ajuda da comunidade.",
-    "Comparte configuraciones y consejos, y recibe ayuda de la comunidad."
-  ],
-  [
-    "Stay in the loop",
-    "Fique por dentro",
-    "Mantente al día"
-  ],
-  [
-    "Follow releases and discover what is new in ARVIO.",
-    "Acompanhe os lançamentos e descubra as novidades do ARVIO.",
-    "Sigue los lanzamientos y descubre las novedades de ARVIO."
-  ],
-  [
-    "Help shape ARVIO",
-    "Ajude a construir o ARVIO",
-    "Ayuda a mejorar ARVIO"
-  ],
-  [
-    "Share feedback, suggest features and join the conversation.",
-    "Compartilhe opiniões, sugira recursos e participe da conversa.",
-    "Comparte tus opiniones, sugiere funciones y participa en la conversación."
-  ],
-  [
     "Get Premium",
     "Assinar Premium",
     "Hazte Premium"
@@ -939,7 +911,6 @@
   ["Sponsors", "Patrocinadores", "Patrocinadores"],
   ["PARTNER WITH ARVIO", "SEJA PARCEIRO DO ARVIO", "COLABORA CON ARVIO"],
   ["We're looking for sponsors.", "Estamos buscando patrocinadores.", "Buscamos patrocinadores."],
-  ["Help support independent development and introduce your brand to our media and home-server community.", "Apoie o desenvolvimento independente e apresente sua marca à nossa comunidade de mídia e servidores domésticos.", "Apoya el desarrollo independiente y presenta tu marca a nuestra comunidad de multimedia y servidores domésticos."],
   ["Explore sponsorship", "Conheça as oportunidades (em inglês)", "Ver oportunidades (en inglés)"],
   [
     "Choose monthly",
@@ -996,16 +967,12 @@
     "Ver o código do ARVIO no GitHub",
     "Ver el código de ARVIO en GitHub"
   ],
-  ["Free &", "Grátis &amp;", "Gratis y"],
-  ["Open Source.", "código aberto.", "de código abierto."],
-  ["Set it up on all your devices today.", "Configure hoje em todos os seus dispositivos.", "Instálalo hoy en todos tus dispositivos."],
   ["Android phones", "Celulares Android", "Móviles Android"],
   ["Android tablets", "Tablets Android", "Tabletas Android"],
   ["Windows PC", "PC com Windows", "PC con Windows"],
   ["Free app", "Aplicativo grátis", "App gratis"],
   ["ARVIO Web with Premium", "ARVIO Web com Premium", "ARVIO Web con Premium"],
   ["See plans", "Ver planos", "Ver planes"],
-  ["Your Jellyfin, Plex and Emby servers, live TV and addons in one app. Profiles, watchlist and progress follow you to every screen.", "Seus servidores Jellyfin, Plex e Emby, TV ao vivo e addons em um só aplicativo. Perfis, lista e progresso acompanham você em todas as telas.", "Tus servidores Jellyfin, Plex y Emby, TV en vivo y addons en una sola app. Perfiles, lista y progreso te siguen a cada pantalla."],
   ["Same profiles and watchlist", "Mesmos perfis e lista", "Mismos perfiles y lista"],
   ["Picks up where you left off", "Continua de onde você parou", "Sigue donde lo dejaste"],
   ["WORKS WITH THE SERVICES YOU ALREADY USE", "FUNCIONA COM OS SERVIÇOS QUE VOCÊ JÁ USA", "FUNCIONA CON LOS SERVICIOS QUE YA USAS"],

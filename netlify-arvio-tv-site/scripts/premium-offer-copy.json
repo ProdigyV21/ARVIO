@@ -52,7 +52,8 @@
     "aiBotLead": "Say what you want to see. The assistant makes the catalog or arranges Live TV for you.",
     "aiBotAsk": "Romance series from 2010 to 2014, highest rated first",
     "aiBotAskTv": "Only show the sports and news categories",
-    "aiBotLimit": "{requests} requests a month"
+    "aiBotLimit": "{requests} requests a month",
+    "termsLink": "Terms and refunds"
   },
   "es": {
     "headline": "ARVIO en tu iPhone, iPad y portátil.",
@@ -107,7 +108,8 @@
     "aiBotLead": "Di qué quieres ver. El asistente crea el catálogo u organiza la TV en directo por ti.",
     "aiBotAsk": "Series románticas de 2010 a 2014, las mejor valoradas primero",
     "aiBotAskTv": "Mostrar solo las categorías de deportes y noticias",
-    "aiBotLimit": "{requests} peticiones al mes"
+    "aiBotLimit": "{requests} peticiones al mes",
+    "termsLink": "Condiciones y reembolsos"
   },
   "pt-BR": {
     "headline": "O ARVIO no seu iPhone, iPad e notebook.",
@@ -162,7 +164,8 @@
     "aiBotLead": "Diga o que você quer ver. O assistente cria o catálogo ou organiza a TV ao vivo para você.",
     "aiBotAsk": "Séries românticas de 2010 a 2014, as mais bem avaliadas primeiro",
     "aiBotAskTv": "Mostrar só as categorias de esportes e notícias",
-    "aiBotLimit": "{requests} pedidos por mês"
+    "aiBotLimit": "{requests} pedidos por mês",
+    "termsLink": "Termos e reembolsos"
   },
   "pt-PT": {
     "headline": "O ARVIO no teu iPhone, iPad e portátil.",
@@ -217,7 +220,8 @@
     "aiBotLead": "Diga o que quer ver. O assistente cria o catálogo ou organiza a TV em direto por si.",
     "aiBotAsk": "Séries românticas de 2010 a 2014, as mais bem avaliadas primeiro",
     "aiBotAskTv": "Mostrar apenas as categorias de desporto e notícias",
-    "aiBotLimit": "{requests} pedidos por mês"
+    "aiBotLimit": "{requests} pedidos por mês",
+    "termsLink": "Condições e reembolsos"
   },
   "nl": {
     "headline": "ARVIO op je iPhone, iPad en laptop.",
@@ -272,7 +276,8 @@
     "aiBotLead": "Zeg wat je wilt zien. De assistent maakt de catalogus of richt live-tv voor je in.",
     "aiBotAsk": "Romantische series van 2010 tot 2014, hoogste beoordeling eerst",
     "aiBotAskTv": "Toon alleen de categorieën sport en nieuws",
-    "aiBotLimit": "{requests} verzoeken per maand"
+    "aiBotLimit": "{requests} verzoeken per maand",
+    "termsLink": "Voorwaarden en terugbetaling"
   },
   "de": {
     "headline": "ARVIO auf iPhone, iPad und Laptop.",
@@ -327,7 +332,8 @@
     "aiBotLead": "Sag, was du sehen möchtest. Der Assistent erstellt den Katalog oder richtet Live-TV für dich ein.",
     "aiBotAsk": "Liebesserien von 2010 bis 2014, am besten bewertete zuerst",
     "aiBotAskTv": "Nur die Kategorien Sport und Nachrichten anzeigen",
-    "aiBotLimit": "{requests} Anfragen pro Monat"
+    "aiBotLimit": "{requests} Anfragen pro Monat",
+    "termsLink": "Bedingungen und Erstattung"
   },
   "fr": {
     "headline": "ARVIO sur votre iPhone, iPad et ordinateur portable.",
@@ -382,7 +388,8 @@
     "aiBotLead": "Dites ce que vous voulez voir. L'assistant crée le catalogue ou organise la TV en direct pour vous.",
     "aiBotAsk": "Séries romantiques de 2010 à 2014, les mieux notées d'abord",
     "aiBotAskTv": "Afficher seulement les catégories sport et infos",
-    "aiBotLimit": "{requests} demandes par mois"
+    "aiBotLimit": "{requests} demandes par mois",
+    "termsLink": "Conditions et remboursement"
   },
   "it": {
     "headline": "ARVIO su iPhone, iPad e portatile.",
@@ -437,7 +444,8 @@
     "aiBotLead": "Di' cosa vuoi vedere. L'assistente crea il catalogo o organizza la TV in diretta per te.",
     "aiBotAsk": "Serie romantiche dal 2010 al 2014, prima le più votate",
     "aiBotAskTv": "Mostra solo le categorie sport e notizie",
-    "aiBotLimit": "{requests} richieste al mese"
+    "aiBotLimit": "{requests} richieste al mese",
+    "termsLink": "Condizioni e rimborsi"
   },
   "pl": {
     "headline": "ARVIO na iPhonie, iPadzie i laptopie.",
@@ -492,7 +500,8 @@
     "aiBotLead": "Powiedz, co chcesz zobaczyć. Asystent utworzy katalog lub uporządkuje telewizję na żywo za ciebie.",
     "aiBotAsk": "Seriale romantyczne z lat 2010–2014, od najwyżej ocenianych",
     "aiBotAskTv": "Pokaż tylko kategorie sport i wiadomości",
-    "aiBotLimit": "{requests} zapytań miesięcznie"
+    "aiBotLimit": "{requests} zapytań miesięcznie",
+    "termsLink": "Warunki i zwroty"
   },
   "tr": {
     "headline": "ARVIO iPhone, iPad ve dizüstü bilgisayarınızda.",
@@ -547,7 +556,8 @@
     "aiBotLead": "Ne görmek istediğini söyle. Asistan kataloğu oluşturur veya canlı TV'yi senin için düzenler.",
     "aiBotAsk": "2010–2014 arası romantik diziler, en yüksek puanlılar önce",
     "aiBotAskTv": "Yalnızca spor ve haber kategorilerini göster",
-    "aiBotLimit": "Ayda {requests} istek"
+    "aiBotLimit": "Ayda {requests} istek",
+    "termsLink": "Koşullar ve para iadesi"
   },
   "ru": {
     "headline": "ARVIO на iPhone, iPad и ноутбуке.",
@@ -602,7 +612,8 @@
     "aiBotLead": "Скажите, что хотите посмотреть. Помощник создаст каталог или настроит ТВ за вас.",
     "aiBotAsk": "Романтические сериалы 2010–2014 годов, сначала с высоким рейтингом",
     "aiBotAskTv": "Показывать только категории спорта и новостей",
-    "aiBotLimit": "{requests} запросов в месяц"
+    "aiBotLimit": "{requests} запросов в месяц",
+    "termsLink": "Условия и возврат денег"
   },
   "uk": {
     "headline": "ARVIO на iPhone, iPad і ноутбуці.",
@@ -657,7 +668,8 @@
     "aiBotLead": "Скажіть, що хочете дивитися. Помічник створить каталог або впорядкує ефірне ТБ за вас.",
     "aiBotAsk": "Романтичні серіали з 2010 по 2014 рік, спершу з найвищою оцінкою",
     "aiBotAskTv": "Показувати лише категорії спорт і новини",
-    "aiBotLimit": "{requests} запитів на місяць"
+    "aiBotLimit": "{requests} запитів на місяць",
+    "termsLink": "Умови та повернення коштів"
   },
   "ja": {
     "headline": "iPhone、iPad、ノートPCでARVIOを。",
@@ -712,7 +724,8 @@
     "aiBotLead": "見たいものを伝えてください。アシスタントがカタログを作ったり、ライブTVを整理したりします。",
     "aiBotAsk": "2010年から2014年の恋愛シリーズ、評価の高い順",
     "aiBotAskTv": "スポーツとニュースのカテゴリだけ表示",
-    "aiBotLimit": "月 {requests} 回まで"
+    "aiBotLimit": "月 {requests} 回まで",
+    "termsLink": "利用条件と返金"
   },
   "ko": {
     "headline": "iPhone, iPad, 노트북에서 ARVIO를.",
@@ -767,7 +780,8 @@
     "aiBotLead": "보고 싶은 것을 말해 보세요. 어시스턴트가 카탈로그를 만들거나 실시간 TV를 정리해 줍니다.",
     "aiBotAsk": "2010년부터 2014년까지의 로맨스 시리즈, 평점 높은 순",
     "aiBotAskTv": "스포츠와 뉴스 카테고리만 표시",
-    "aiBotLimit": "한 달 {requests}회 요청"
+    "aiBotLimit": "한 달 {requests}회 요청",
+    "termsLink": "이용 조건 및 환불"
   },
   "zh-CN": {
     "headline": "在 iPhone、iPad 和笔记本电脑上使用 ARVIO。",
@@ -822,7 +836,8 @@
     "aiBotLead": "说出你想看的内容，助手会为你创建目录或整理电视直播。",
     "aiBotAsk": "2010 到 2014 年的爱情剧，评分高的在前",
     "aiBotAskTv": "只显示体育和新闻分类",
-    "aiBotLimit": "每月 {requests} 次请求"
+    "aiBotLimit": "每月 {requests} 次请求",
+    "termsLink": "条款与退款"
   },
   "zh-TW": {
     "headline": "在 iPhone、iPad 和筆電上使用 ARVIO。",
@@ -877,7 +892,8 @@
     "aiBotLead": "說出你想看的內容，助理會為你製作片單或整理直播電視。",
     "aiBotAsk": "2010 到 2014 年的愛情影集，評分最高的在前",
     "aiBotAskTv": "只顯示體育和新聞分類",
-    "aiBotLimit": "每月 {requests} 次請求"
+    "aiBotLimit": "每月 {requests} 次請求",
+    "termsLink": "條款與退款"
   },
   "id": {
     "headline": "ARVIO di iPhone, iPad, dan laptop Anda.",
@@ -932,7 +948,8 @@
     "aiBotLead": "Katakan apa yang ingin Anda tonton. Asisten membuat katalog atau menata TV langsung untuk Anda.",
     "aiBotAsk": "Serial romantis dari 2010 sampai 2014, nilai tertinggi dulu",
     "aiBotAskTv": "Hanya tampilkan kategori olahraga dan berita",
-    "aiBotLimit": "{requests} permintaan per bulan"
+    "aiBotLimit": "{requests} permintaan per bulan",
+    "termsLink": "Ketentuan dan pengembalian dana"
   },
   "sv": {
     "headline": "ARVIO på din iPhone, iPad och laptop.",
@@ -987,7 +1004,8 @@
     "aiBotLead": "Säg vad du vill se. Assistenten gör katalogen eller ordnar live-tv åt dig.",
     "aiBotAsk": "Romantiska serier från 2010 till 2014, högst betyg först",
     "aiBotAskTv": "Visa bara kategorierna sport och nyheter",
-    "aiBotLimit": "{requests} förfrågningar i månaden"
+    "aiBotLimit": "{requests} förfrågningar i månaden",
+    "termsLink": "Villkor och återbetalning"
   },
   "da": {
     "headline": "ARVIO på din iPhone, iPad og bærbare.",
@@ -1042,7 +1060,8 @@
     "aiBotLead": "Sig, hvad du vil se. Assistenten laver kataloget eller ordner live-tv for dig.",
     "aiBotAsk": "Romantiske serier fra 2010 til 2014, højest bedømte først",
     "aiBotAskTv": "Vis kun kategorierne sport og nyheder",
-    "aiBotLimit": "{requests} forespørgsler om måneden"
+    "aiBotLimit": "{requests} forespørgsler om måneden",
+    "termsLink": "Vilkår og refusion"
   },
   "nb": {
     "headline": "ARVIO på iPhone, iPad og bærbar PC.",
@@ -1097,7 +1116,8 @@
     "aiBotLead": "Si hva du vil se. Hjelperen lager katalogen eller ordner direkte-TV for deg.",
     "aiBotAsk": "Romantiske serier fra 2010 til 2014, høyest vurdert først",
     "aiBotAskTv": "Vis bare kategoriene sport og nyheter",
-    "aiBotLimit": "{requests} forespørsler i måneden"
+    "aiBotLimit": "{requests} forespørsler i måneden",
+    "termsLink": "Vilkår og refusjon"
   },
   "fi": {
     "headline": "ARVIO iPhonessa, iPadissa ja kannettavassa.",
@@ -1152,7 +1172,8 @@
     "aiBotLead": "Kerro, mitä haluat nähdä. Avustaja tekee luettelon tai järjestää live-TV:n puolestasi.",
     "aiBotAsk": "Romanttiset sarjat vuosilta 2010–2014, parhaiksi arvioidut ensin",
     "aiBotAskTv": "Näytä vain urheilu- ja uutisluokat",
-    "aiBotLimit": "{requests} pyyntöä kuukaudessa"
+    "aiBotLimit": "{requests} pyyntöä kuukaudessa",
+    "termsLink": "Ehdot ja hyvitykset"
   },
   "cs": {
     "headline": "ARVIO na iPhonu, iPadu i notebooku.",
@@ -1207,7 +1228,8 @@
     "aiBotLead": "Řekněte, co chcete vidět. Asistent za vás vytvoří katalog nebo uspořádá živou TV.",
     "aiBotAsk": "Romantické seriály z let 2010 až 2014, nejlépe hodnocené první",
     "aiBotAskTv": "Zobrazit jen kategorie sport a zprávy",
-    "aiBotLimit": "{requests} požadavků měsíčně"
+    "aiBotLimit": "{requests} požadavků měsíčně",
+    "termsLink": "Podmínky a vrácení peněz"
   },
   "ro": {
     "headline": "ARVIO pe iPhone, iPad și laptop.",
@@ -1262,7 +1284,8 @@
     "aiBotLead": "Spune ce vrei să vezi. Asistentul face catalogul sau aranjează TV live pentru tine.",
     "aiBotAsk": "Seriale romantice din 2010 până în 2014, cele mai bine cotate primele",
     "aiBotAskTv": "Arată doar categoriile sport și știri",
-    "aiBotLimit": "{requests} de cereri pe lună"
+    "aiBotLimit": "{requests} de cereri pe lună",
+    "termsLink": "Condiții și rambursări"
   },
   "hu": {
     "headline": "ARVIO iPhone-on, iPaden és laptopon.",
@@ -1317,7 +1340,8 @@
     "aiBotLead": "Mondd el, mit szeretnél látni. Az asszisztens elkészíti a katalógust, vagy elrendezi az élő TV-t.",
     "aiBotAsk": "Romantikus sorozatok 2010-től 2014-ig, a legjobbra értékeltek elöl",
     "aiBotAskTv": "Csak a sport és hírek kategóriák látszódjanak",
-    "aiBotLimit": "Havi {requests} kérés"
+    "aiBotLimit": "Havi {requests} kérés",
+    "termsLink": "Feltételek és visszatérítés"
   },
   "el": {
     "headline": "Το ARVIO στο iPhone, το iPad και το laptop σας.",
@@ -1372,7 +1396,8 @@
     "aiBotLead": "Πείτε τι θέλετε να δείτε. Ο βοηθός φτιάχνει τον κατάλογο ή τακτοποιεί τη ζωντανή τηλεόραση για εσάς.",
     "aiBotAsk": "Ρομαντικές σειρές από το 2010 έως το 2014, με την υψηλότερη βαθμολογία πρώτα",
     "aiBotAskTv": "Εμφάνιση μόνο των κατηγοριών αθλητικά και ειδήσεις",
-    "aiBotLimit": "{requests} αιτήματα τον μήνα"
+    "aiBotLimit": "{requests} αιτήματα τον μήνα",
+    "termsLink": "Όροι και επιστροφές χρημάτων"
   },
   "ar": {
     "headline": "ARVIO على iPhone وiPad والكمبيوتر المحمول.",
@@ -1427,7 +1452,8 @@
     "aiBotLead": "قل ما تريد مشاهدته، وسينشئ المساعد القائمة أو يرتّب البث المباشر لك.",
     "aiBotAsk": "مسلسلات رومانسية من 2010 إلى 2014، الأعلى تقييمًا أولاً",
     "aiBotAskTv": "اعرض فئتي الرياضة والأخبار فقط",
-    "aiBotLimit": "{requests} طلبًا شهريًا"
+    "aiBotLimit": "{requests} طلبًا شهريًا",
+    "termsLink": "الشروط واسترداد المبلغ"
   },
   "he": {
     "headline": "ARVIO ב-iPhone, ב-iPad ובמחשב הנייד.",
@@ -1482,7 +1508,8 @@
     "aiBotLead": "אמרו מה תרצו לראות, והעוזר ייצור את הקטלוג או יסדר את השידורים החיים בשבילכם.",
     "aiBotAsk": "סדרות רומנטיות מ-2010 עד 2014, המדורגות ביותר קודם",
     "aiBotAskTv": "הצג רק את קטגוריות הספורט והחדשות",
-    "aiBotLimit": "{requests} בקשות בחודש"
+    "aiBotLimit": "{requests} בקשות בחודש",
+    "termsLink": "תנאים והחזרים"
   },
   "hi": {
     "headline": "आपके iPhone, iPad और लैपटॉप पर ARVIO।",
@@ -1537,7 +1564,8 @@
     "aiBotLead": "बताएँ कि आप क्या देखना चाहते हैं। सहायक आपके लिए कैटलॉग बनाता है या लाइव टीवी व्यवस्थित करता है।",
     "aiBotAsk": "2010 से 2014 की रोमांस सीरीज़, सबसे ऊँची रेटिंग पहले",
     "aiBotAskTv": "सिर्फ़ खेल और समाचार श्रेणियाँ दिखाएँ",
-    "aiBotLimit": "महीने में {requests} अनुरोध"
+    "aiBotLimit": "महीने में {requests} अनुरोध",
+    "termsLink": "शर्तें और रिफ़ंड"
   },
   "vi": {
     "headline": "ARVIO trên iPhone, iPad và laptop của bạn.",
@@ -1592,7 +1620,8 @@
     "aiBotLead": "Hãy nói bạn muốn xem gì. Trợ lý sẽ tạo danh mục hoặc sắp xếp TV trực tiếp cho bạn.",
     "aiBotAsk": "Phim bộ lãng mạn từ 2010 đến 2014, điểm cao nhất trước",
     "aiBotAskTv": "Chỉ hiện các danh mục thể thao và tin tức",
-    "aiBotLimit": "{requests} yêu cầu mỗi tháng"
+    "aiBotLimit": "{requests} yêu cầu mỗi tháng",
+    "termsLink": "Điều khoản và hoàn tiền"
   },
   "th": {
     "headline": "ใช้ ARVIO บน iPhone, iPad และแล็ปท็อป",
@@ -1647,7 +1676,8 @@
     "aiBotLead": "บอกว่าคุณอยากดูอะไร ผู้ช่วยจะสร้างแคตตาล็อกหรือจัดทีวีสดให้คุณ",
     "aiBotAsk": "ซีรีส์โรแมนติกปี 2010 ถึง 2014 เรียงจากคะแนนสูงสุด",
     "aiBotAskTv": "แสดงเฉพาะหมวดกีฬาและข่าว",
-    "aiBotLimit": "{requests} คำขอต่อเดือน"
+    "aiBotLimit": "{requests} คำขอต่อเดือน",
+    "termsLink": "เงื่อนไขและการคืนเงิน"
   },
   "bn": {
     "headline": "আপনার iPhone, iPad ও ল্যাপটপে ARVIO।",
@@ -1702,7 +1732,8 @@
     "aiBotLead": "আপনি কী দেখতে চান বলুন। সহকারী আপনার জন্য ক্যাটালগ তৈরি করে বা লাইভ টিভি সাজায়।",
     "aiBotAsk": "২০১০ থেকে ২০১৪ সালের রোমান্স সিরিজ, সর্বোচ্চ রেটিং আগে",
     "aiBotAskTv": "শুধু খেলা ও সংবাদ বিভাগ দেখান",
-    "aiBotLimit": "মাসে {requests}টি অনুরোধ"
+    "aiBotLimit": "মাসে {requests}টি অনুরোধ",
+    "termsLink": "শর্তাবলি ও রিফান্ড"
   },
   "ur": {
     "headline": "آپ کے iPhone، iPad اور لیپ ٹاپ پر ARVIO۔",
@@ -1757,6 +1788,7 @@
     "aiBotLead": "بتائیں آپ کیا دیکھنا چاہتے ہیں۔ معاون آپ کے لیے کیٹلاگ بناتا ہے یا لائیو ٹی وی ترتیب دیتا ہے۔",
     "aiBotAsk": "2010 سے 2014 تک کی رومانوی سیریز، سب سے زیادہ ریٹنگ پہلے",
     "aiBotAskTv": "صرف کھیل اور خبروں کے زمرے دکھائیں",
-    "aiBotLimit": "مہینے میں {requests} درخواستیں"
+    "aiBotLimit": "مہینے میں {requests} درخواستیں",
+    "termsLink": "شرائط اور رقم کی واپسی"
   }
 }

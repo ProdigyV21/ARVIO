@@ -18,7 +18,7 @@ test('every page and the README show the same Downloader code', () => {
   assert.notEqual(Number(code), 0, 'placeholder code');
   const locales = fs.readdirSync(site).filter((dir) => fs.existsSync(path.join(site, dir, 'premium/index.html')));
   assert.equal(locales.length, 18);
-  for (const file of ['index.html', ...locales.map((dir) => `${dir}/index.html`)]) assert.deepEqual(codes(read(file)), [code, code], file);
+  for (const file of ['index.html', ...locales.map((dir) => `${dir}/index.html`)]) assert.deepEqual(codes(read(file)), [code], file);
   for (const file of ['fire-tv-media-player/index.html', ...locales.map((dir) => `${dir}/arvio-fire-tv/index.html`).filter((file) => fs.existsSync(path.join(site, file)))]) {
     assert.deepEqual(codes(read(file)), [code], file);
   }
