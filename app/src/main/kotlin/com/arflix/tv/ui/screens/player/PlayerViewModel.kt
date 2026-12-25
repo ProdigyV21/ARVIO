@@ -174,10 +174,13 @@ sealed interface PlayerMessage {
 
 internal val IPTV_ACCOUNT_BUSY_MESSAGE: PlayerMessage = PlayerMessage.Res(R.string.iptv_account_busy_vod)
 
+/** Shown when nothing is set up that could play a title. */
+internal val NO_SOURCE_SETUP_MESSAGE: PlayerMessage = PlayerMessage.Res(R.string.get_started_body)
+
 /** A full account is not a playback failure, so its modal carries the same title as the Live TV panel. */
 @StringRes
 internal fun playerErrorTitleRes(isSetupError: Boolean, error: PlayerMessage?): Int = when {
-    isSetupError -> R.string.player_addon_setup_required
+    isSetupError -> R.string.get_started_title
     error == IPTV_ACCOUNT_BUSY_MESSAGE -> R.string.iptv_account_busy_title
     else -> R.string.player_playback_error
 }
@@ -1683,6 +1686,15 @@ class PlayerViewModel @Inject constructor(
                 // Start metadata fetch in background (non-blocking)
                 launch { fetchMediaMetadata(mediaType, mediaId) }
 
+                // Nothing is set up that could play this: say so at once instead of searching
+                // nothing for seconds. Titles that bring their own source (YouTube, torrents,
+                // an addon's own items) are searched as usual.
+                if (mediaId > 0 && !isYouTubeVideo() && streamRepository.hasNoPlayableSource()) {
+                    primaryStreamResolutionFinal = true
+                    showNoSourceSetup()
+                    return@launch
+                }
+
                 // Fetch saved position from watch history (for resume playback)
                 val resumeDataDeferred = async {
                     resolveResumeData(
@@ -2091,7 +2103,7 @@ class PlayerViewModel @Inject constructor(
                         PlayerAutoplayAvailability.NO_SOURCES -> when {
                             streamingAddonCount == 0 && !pluginSearchStarted &&
                                 !hasHomeServerConnections && !hasIptvVodProviders ->
-                                PlayerMessage.Res(R.string.player_error_no_streaming_addons)
+                                NO_SOURCE_SETUP_MESSAGE
                             hasHomeServerConnections -> PlayerMessage.Res(R.string.player_error_no_streams_media_servers)
                             else -> PlayerMessage.Res(R.string.player_error_no_streams_from_addons)
                         }
@@ -9236,6 +9248,21 @@ class PlayerViewModel @Inject constructor(
                 isSetupError = false
             )
         }
+    }
+
+    private fun showNoSourceSetup() {
+        _uiState.value = _uiState.value.copy(
+            isLoading = false,
+            isLoadingStreams = false,
+            isLoadingSubtitles = false,
+            sourceSearchActive = false,
+            streams = emptyList(),
+            addonNotices = emptyList(),
+            streamProgress = null,
+            streamLoadPhase = null,
+            error = NO_SOURCE_SETUP_MESSAGE,
+            isSetupError = true
+        )
     }
 
     private suspend fun appendHomeServerSourcesInBackground(

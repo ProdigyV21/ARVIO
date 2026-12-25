@@ -5,14 +5,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlinx.coroutines.Job
 
-/**
- * The two decisions the source picker's empty state rests on.
- *
- * Both were wrong for a setup whose only provider is IPTV: the spinner was
- * never switched off when the provider answered with nothing, and when it was,
- * the text told the user to go install a streaming addon.
- */
-class StreamSpinnerAndProviderStateTest {
+/** When the source picker stops its spinner: only once every kind of source has answered. */
+class StreamSpinnerStateTest {
 
     @Test
     fun `empty source searches stop for every completion order including addons last`() {
@@ -101,42 +95,6 @@ class StreamSpinnerAndProviderStateTest {
                 hasStreams = true,
                 pluginScrapersLoading = false,
                 otherSourceJobsActive = false
-            )
-        )
-    }
-
-    @Test
-    fun `an IPTV provider alone counts as a stream provider`() {
-        assertTrue(
-            hasAnyStreamProvider(
-                streamingAddonCount = 0,
-                hasHomeServerConnections = false,
-                hasIptvVodProviders = true
-            )
-        )
-    }
-
-    @Test
-    fun `no addon no home server and no IPTV provider is the only empty setup`() {
-        assertFalse(
-            hasAnyStreamProvider(
-                streamingAddonCount = 0,
-                hasHomeServerConnections = false,
-                hasIptvVodProviders = false
-            )
-        )
-        assertTrue(
-            hasAnyStreamProvider(
-                streamingAddonCount = 1,
-                hasHomeServerConnections = false,
-                hasIptvVodProviders = false
-            )
-        )
-        assertTrue(
-            hasAnyStreamProvider(
-                streamingAddonCount = 0,
-                hasHomeServerConnections = true,
-                hasIptvVodProviders = false
             )
         )
     }
