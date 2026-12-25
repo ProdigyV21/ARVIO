@@ -111,9 +111,9 @@ class MusicChartsTest {
             override fun dispatch(request: RecordedRequest): MockResponse {
                 val url = request.requestUrl!!
                 val body = when {
-                    url.encodedPath == "/search/playlist" && url.queryParameter("q") == "Top Netherlands" -> """{"data":${playlists("1", 4)}}"""
+                    url.encodedPath == "/search/playlist" && url.queryParameter("q") == "Top Netherlands" -> """{"data":${playlists("1", 4, "Top Netherlands")}}"""
                     url.encodedPath == "/search/playlist" && url.queryParameter("q") == "Top 50 Netherlands" -> """{"data":${playlists("2", 4)}}"""
-                    url.encodedPath == "/search/playlist" && url.queryParameter("q") == "Top 40 Nederland" -> """{"data":${playlists("3", 4)}}"""
+                    url.encodedPath == "/search/playlist" && url.queryParameter("q") == "Top 40 Nederland" -> """{"data":${playlists("3", 4, "Top 40 Nederland")}}"""
                     url.encodedPath == "/search/playlist" && url.queryParameter("q") == "techno" -> """{"data":${playlists("4", 4)}}"""
                     url.encodedPath == "/search/artist" ->
                         """{"data":[{"id":5,"name":"Dua Lipa Tribute"},{"id":7,"name":"Dua Lipa","picture_xl":"https://img/dua"}]}"""
@@ -221,8 +221,8 @@ class MusicChartsTest {
         assertEquals(listOf("Workout Rock", "Gym hits", "Gym hits 2026", "100% Gym Class"), us["gym"])
     }
 
-    private fun playlists(prefix: String, count: Int) = (1..count).joinToString(",", "[", "]") {
-        """{"id":$prefix$it,"title":"$prefix list $it","nb_tracks":50,"picture_xl":"https://img/$prefix$it","user":{"name":"Deezer"}}"""
+    private fun playlists(prefix: String, count: Int, name: String = "$prefix list") = (1..count).joinToString(",", "[", "]") {
+        """{"id":$prefix$it,"title":"$name $it","nb_tracks":50,"picture_xl":"https://img/$prefix$it","user":{"name":"Deezer"}}"""
     }
 
     @Test fun shelvesTracksAndSearchFromTheApi() = runBlocking {
@@ -235,7 +235,7 @@ class MusicChartsTest {
                 val body = when {
                     url.encodedPath == "/search/playlist" && url.queryParameter("q") == "Top 50 Germany" -> """{"data":${playlists("9", 5)}}"""
                     url.encodedPath == "/search/playlist" && url.queryParameter("q") == "Top Germany" ->
-                        """{"data":${playlists("1", 4)}}"""
+                        """{"data":${playlists("1", 4, "Top Germany")}}"""
                     url.encodedPath == "/search/playlist" && url.queryParameter("q") == "top gym hits" ->
                         """{"data":[{"id":77,"title":"Gym","nb_tracks":40},{"id":78,"title":"Tiny","nb_tracks":2}]}"""
                     url.encodedPath == "/search/playlist" -> """{"data":${playlists("1", 2)}}"""
