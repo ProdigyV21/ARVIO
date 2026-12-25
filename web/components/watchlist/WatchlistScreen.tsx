@@ -85,6 +85,18 @@ export function WatchlistScreen() {
   const requestRef = useRef(0);
   const librariesRequest = useRef(0);
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
+  const tabsRef = useRef<HTMLElement | null>(null);
+
+  // On phones the tabs scroll sideways: keep the open one in view, also when the
+  // Library reopens on it.
+  useEffect(() => {
+    const tabs = tabsRef.current;
+    const current = tabs?.querySelector<HTMLElement>("[aria-current]");
+    if (!tabs || !current || tabs.scrollWidth <= tabs.clientWidth) return;
+    const box = tabs.getBoundingClientRect(), item = current.getBoundingClientRect();
+    if (item.left < box.left) tabs.scrollLeft -= box.left - item.left;
+    else if (item.right > box.right) tabs.scrollLeft += item.right - box.right;
+  }, [section]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => setSearchQuery(search.trim()), 280);
@@ -226,9 +238,11 @@ export function WatchlistScreen() {
   const watchlistList = !trackerTab && !openedList && watchlistSource === "watchlist" ? watchlist : (sourceItems ?? []);
   const items = useMemo(() => {
     if (tab !== "watchlist") return libraryPage.items;
+    // Home servers without a connected server shows its own empty state, not the watchlist.
+    if (section === "libraries") return [];
     const filtered = watchlistList.filter((item) => (filter === "all" || item.mediaType === filter) && item.title.toLowerCase().includes(searchQuery.toLowerCase()));
     return [...filtered].sort((a, b) => compareLibraryItems(a, b, sort));
-  }, [filter, libraryPage.items, sort, tab, watchlistList, searchQuery]);
+  }, [filter, libraryPage.items, section, sort, tab, watchlistList, searchQuery]);
 
   const collections = section === "lists" && !openedList;
   const trackerSources = [
@@ -264,7 +278,7 @@ export function WatchlistScreen() {
   return (
     <div className={`screen oled-library ${section === "calendar" ? "oled-calendar-screen" : ""} ${posterMode ? "poster-results" : ""}`}>
       <header className="oled-library-toolbar">
-        <nav aria-label={translateUi("Library sections")}>{([ ["watchlists", "Watchlists"], ["lists", "My lists"], ["libraries", "Home servers"], ["calendar", "Calendar"] ] as const).map(([value, label]) =>
+        <nav ref={tabsRef} aria-label={translateUi("Library sections")}>{([ ["watchlists", "Watchlists"], ["lists", "My lists"], ["libraries", "Home servers"], ["calendar", "Calendar"] ] as const).map(([value, label]) =>
           <button key={value} aria-current={section === value ? "page" : undefined} onClick={() => changeSection(value)}>{translateUi(label)}</button>)}</nav>
         {/* The row stays (empty) on Calendar so switching tabs doesn't make the page jump. */}
         <div className={`oled-library-actions ${section === "calendar" ? "is-empty" : ""}`}>{section !== "calendar" && <>
