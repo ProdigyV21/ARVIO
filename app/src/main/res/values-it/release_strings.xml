@@ -751,7 +751,7 @@
     <string name="settings_desc_home_server">Collega server multimediali personali e usa le loro librerie come fonti.</string>
     <string name="settings_desc_catalogs">Scopri, rinomina, ordina e rimuovi righe della Home e cataloghi di liste.</string>
     <string name="settings_desc_stremio">Gestisci gli add-on di terze parti usati per cataloghi e scoperta delle fonti.</string>
-    <string name="settings_desc_accounts">Sincronizzazione cloud, connessione Trakt, aggiornamenti dell\'app e controlli dell\'account.</string>
+    <string name="settings_desc_accounts">Sincronizzazione cloud, connessione Trakt e controlli dell\'account.</string>
     <string name="settings_desc_default">Configura ARVIO per questo profilo.</string>
     <string name="settings_pill_app">App %1$s</string>
     <string name="settings_pill_audio">Audio %1$s</string>

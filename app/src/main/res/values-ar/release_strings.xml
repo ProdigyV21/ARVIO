@@ -751,7 +751,7 @@
     <string name="settings_desc_home_server">اربط خوادم وسائطك الشخصية واستخدم مكتباتها كمصادر.</string>
     <string name="settings_desc_catalogs">اكتشف صفوف الرئيسية وقوائم الكتالوجات وأعد تسميتها ورتّبها وأزلها.</string>
     <string name="settings_desc_stremio">إدارة إضافات الجهات الخارجية المستخدمة لاكتشاف الكتالوجات والمصادر.</string>
-    <string name="settings_desc_accounts">المزامنة السحابية واتصال Trakt وتحديثات التطبيق وعناصر التحكم بالحساب.</string>
+    <string name="settings_desc_accounts">المزامنة السحابية واتصال Trakt وعناصر التحكم بالحساب.</string>
     <string name="settings_desc_default">اضبط ARVIO لهذا الملف الشخصي.</string>
     <string name="settings_pill_app">التطبيق %1$s</string>
     <string name="settings_pill_audio">الصوت %1$s</string>

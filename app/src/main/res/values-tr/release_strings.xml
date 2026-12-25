@@ -751,7 +751,7 @@
     <string name="settings_desc_home_server">Kişisel medya sunucularını bağlayın ve kütüphanelerini kaynak olarak kullanın.</string>
     <string name="settings_desc_catalogs">Ana sayfa satırlarını ve liste kataloglarını keşfedin, yeniden adlandırın, sıralayın ve kaldırın.</string>
     <string name="settings_desc_stremio">Katalog ve kaynak keşfi için kullanılan üçüncü taraf eklentileri yönetin.</string>
-    <string name="settings_desc_accounts">Bulut eşitleme, Trakt bağlantısı, uygulama güncellemeleri ve hesap kontrolleri.</string>
+    <string name="settings_desc_accounts">Bulut eşitleme, Trakt bağlantısı ve hesap kontrolleri.</string>
     <string name="settings_desc_default">ARVIO\'yu bu profil için yapılandırın.</string>
     <string name="settings_pill_app">Uygulama %1$s</string>
     <string name="settings_pill_audio">Ses %1$s</string>

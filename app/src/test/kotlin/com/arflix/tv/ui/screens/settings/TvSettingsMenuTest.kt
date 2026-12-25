@@ -72,6 +72,10 @@ class TvSettingsMenuTest {
         for (menu in TV_SETTINGS_MENU) tvGeneralRowsForSection(menu).forEachIndexed { index, rowId ->
             tvSettingsLinkTarget(rowId)?.let { assertEquals(index, tvSettingsLinkIndex(menu, it)) }
         }
+        val sources = tvGeneralRowsForSection(SOURCES_SECTION)
+        for (rowId in listOf(LINK_TELEGRAM_ROW, LINK_USENET_ROW)) {
+            assertEquals(rowId, sources[tvSourceRowIndex(rowId)])
+        }
     }
 
     @Test fun kidsProfilesGetNoNewsMusicOrAssistant() {

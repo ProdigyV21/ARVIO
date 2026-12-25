@@ -783,7 +783,14 @@ fun SettingsScreen(
     val isRtlLayoutDirection = LocalLayoutDirection.current == LayoutDirection.Rtl
 
     val sections = TV_SETTINGS_MENU
-    val initialLocation = remember(initialSection) { tvSettingsLocation(initialSection) }
+    // Telegram and Usenet are screens of their own, so this screen starts anew when they close.
+    // The link that opened them is kept here, to put the focus back on it.
+    var leftFromRow by rememberSaveable { mutableStateOf<Int?>(null) }
+    val returnRow = remember { leftFromRow }
+    LaunchedEffect(Unit) { leftFromRow = null }
+    val initialLocation = remember(initialSection) {
+        tvSettingsLocation(if (returnRow != null) SOURCES_SECTION else initialSection)
+    }
 
     // Auto-start cloud auth if requested (e.g. from profile selection page)
     LaunchedEffect(autoStartCloudAuth) {
@@ -796,7 +803,7 @@ fun SettingsScreen(
         }
     }
 
-    val arrivesAtTopLevel = initialSection == null
+    val arrivesAtTopLevel = initialSection == null && returnRow == null
     var isSidebarFocused by remember { mutableStateOf(arrivesAtTopLevel) }
     val hasProfile = currentProfile != null
     val maxSidebarIndex = topBarMaxIndex(hasProfile)
@@ -833,7 +840,7 @@ fun SettingsScreen(
             currentOnSubPageChanged(false)
         }
     }
-    var contentFocusIndex by remember { mutableIntStateOf(0) }
+    var contentFocusIndex by remember { mutableIntStateOf(returnRow?.let(::tvSourceRowIndex) ?: 0) }
     var pluginsMaxIndex by remember { mutableIntStateOf(0) }
     var pluginsEnterTrigger by remember { mutableIntStateOf(-1) }
     var pluginsModalOpen by remember { mutableStateOf(false) }
@@ -1337,8 +1344,14 @@ fun SettingsScreen(
     }
     val openSettingsLink: (Int) -> Unit = { rowId ->
         when (rowId) {
-            LINK_TELEGRAM_ROW -> onNavigateToTelegramSettings()
-            LINK_USENET_ROW -> onNavigateToUsenetSettings()
+            LINK_TELEGRAM_ROW -> {
+                leftFromRow = rowId
+                onNavigateToTelegramSettings()
+            }
+            LINK_USENET_ROW -> {
+                leftFromRow = rowId
+                onNavigateToUsenetSettings()
+            }
             else -> {
                 activeZone = Zone.CONTENT
                 showPage(tvSettingsLinkTarget(rowId), 0)

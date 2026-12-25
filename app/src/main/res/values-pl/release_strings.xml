@@ -751,7 +751,7 @@
     <string name="settings_desc_home_server">Połącz osobiste serwery multimediów i używaj ich bibliotek jako źródeł.</string>
     <string name="settings_desc_catalogs">Odkrywaj, zmieniaj nazwy, kolejność i usuwaj wiersze strony głównej oraz katalogi list.</string>
     <string name="settings_desc_stremio">Zarządzaj dodatkami zewnętrznymi do katalogów i wyszukiwania źródeł.</string>
-    <string name="settings_desc_accounts">Synchronizacja w chmurze, Trakt, aktualizacje aplikacji i zarządzanie kontem.</string>
+    <string name="settings_desc_accounts">Synchronizacja w chmurze, Trakt i zarządzanie kontem.</string>
     <string name="settings_desc_default">Skonfiguruj ARVIO dla tego profilu.</string>
     <string name="settings_pill_app">Aplikacja: %1$s</string>
     <string name="settings_pill_audio">Dźwięk: %1$s</string>

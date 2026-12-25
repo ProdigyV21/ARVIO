@@ -526,7 +526,7 @@
     <string name="settings_desc_home_server">חיבור שרתי מדיה אישיים ושימוש בספריות שלהם כמקורות.</string>
     <string name="settings_desc_catalogs">גילוי, שינוי שם, סידור והסרה של שורות מסך הבית וקטלוגי רשימות.</string>
     <string name="settings_desc_stremio">ניהול תוספי צד שלישי לגילוי קטלוגים ומקורות.</string>
-    <string name="settings_desc_accounts">סנכרון ענן, חיבור Trakt, עדכוני אפליקציה ובקרות חשבון.</string>
+    <string name="settings_desc_accounts">סנכרון ענן, חיבור Trakt ובקרות חשבון.</string>
     <string name="settings_desc_default">הגדרת ARVIO עבור פרופיל זה.</string>
     <string name="settings_pill_app">אפליקציה %1$s</string>
     <string name="settings_pill_audio">שמע %1$s</string>

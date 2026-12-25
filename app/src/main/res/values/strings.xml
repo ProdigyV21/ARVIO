@@ -532,7 +532,7 @@
     <string name="settings_desc_home_server">Connect personal media servers and use their libraries as sources.</string>
     <string name="settings_desc_catalogs">Discover, rename, order and remove home rows and list catalogs.</string>
     <string name="settings_desc_stremio">Manage third-party addons used for catalog and source discovery.</string>
-    <string name="settings_desc_accounts">Cloud sync, Trakt connection, app updates and account controls.</string>
+    <string name="settings_desc_accounts">Cloud sync, Trakt connection and account controls.</string>
     <string name="settings_desc_default">Configure ARVIO for this profile.</string>
     <string name="settings_pill_app">App %1$s</string>
     <string name="settings_pill_audio">Audio %1$s</string>

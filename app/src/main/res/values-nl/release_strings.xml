@@ -499,7 +499,7 @@
     <string name="settings_desc_home_server">Verbind persoonlijke mediaservers en gebruik hun bibliotheken als bronnen.</string>
     <string name="settings_desc_catalogs">Ontdek, hernoem, orden en verwijder homerijen en lijstcatalogi.</string>
     <string name="settings_desc_stremio">Beheer add-ons van derden voor catalogus- en bronontdekking.</string>
-    <string name="settings_desc_accounts">Cloudsync, Trakt-verbinding, app-updates en accountbeheer.</string>
+    <string name="settings_desc_accounts">Cloudsync, Trakt-verbinding en accountbeheer.</string>
     <string name="settings_desc_default">ARVIO configureren voor dit profiel.</string>
     <string name="settings_pill_app">App %1$s</string>
     <string name="settings_pill_audio">Audio %1$s</string>

@@ -122,6 +122,10 @@ internal fun tvSettingsLocation(section: String?): TvSettingsLocation? {
 internal fun tvSettingsLinkIndex(menuSection: String, page: String): Int =
     tvGeneralRowsForSection(menuSection).indexOfFirst { tvSettingsLinkTarget(it) == page }.coerceAtLeast(0)
 
+/** Focus position of [rowId] on the Sources page, where Telegram and Usenet return to. */
+internal fun tvSourceRowIndex(rowId: Int): Int =
+    tvGeneralRowsForSection(SOURCES_SECTION).indexOf(rowId).coerceAtLeast(0)
+
 /** Profile picker switch on the Accounts page. */
 internal const val ACCOUNT_PROFILE_PICKER_ROW = 23
 
