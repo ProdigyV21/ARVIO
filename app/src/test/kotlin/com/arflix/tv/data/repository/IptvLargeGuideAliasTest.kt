@@ -12,12 +12,9 @@ class IptvLargeGuideAliasTest {
     private fun channel(id: String, name: String) =
         IptvChannel(id, name, "https://example.invalid/$id", "test", epgId = id)
 
-    @Suppress("UNCHECKED_CAST")
     private fun match(channels: List<IptvChannel>, display: String, xmlId: String = "xml-schedule"): List<IptvChannel> {
-        val build = IptvRepository::class.java.getDeclaredMethod("buildLargeChannelKeyLookup", List::class.java).apply { isAccessible = true }
-        val lookup = build.invoke(repository, channels) as Map<String, List<IptvChannel>>
-        val resolve = IptvRepository::class.java.getDeclaredMethod("resolveXmlTvChannels", String::class.java, Map::class.java, Map::class.java).apply { isAccessible = true }
-        return resolve.invoke(repository, xmlId, mapOf(xmlId to setOf(display)), lookup) as List<IptvChannel>
+        val lookup = buildLargeChannelKeyLookup(channels)
+        return repository.resolveXmlTvChannels(xmlId, mapOf(xmlId to setOf(display)), lookup)
     }
 
     @Test fun unprefixedXmlNameMatchesNumericApiIdsAndQualityVariants() {
@@ -46,11 +43,7 @@ class IptvLargeGuideAliasTest {
         val end = now.plusMinutes(30).format(format)
         val xml = """<tv><channel id="xml-schedule"><display-name>Sky Sports Main Event</display-name></channel>
             <programme channel="xml-schedule" start="$start" stop="$end"><title>Live coverage</title></programme></tv>"""
-        val parse = IptvRepository::class.java.getDeclaredMethod(
-            "parseXmlTvNowNextWithSax", java.io.InputStream::class.java, List::class.java, Function0::class.java,
-        ).apply { isAccessible = true }
-        @Suppress("UNCHECKED_CAST")
-        val result = parse.invoke(repository, xml.byteInputStream(), channels, {}) as Map<String, com.arflix.tv.data.model.IptvNowNext>
+        val result = repository.parseXmlTvNowNextWithSax(xml.byteInputStream(), channels) {}
         assertEquals("Live coverage", result["wanted"]?.now?.title)
     }
 }
