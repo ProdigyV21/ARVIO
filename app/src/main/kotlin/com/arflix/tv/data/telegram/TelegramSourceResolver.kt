@@ -87,6 +87,8 @@ class TelegramSourceResolver @Inject constructor(
 
     fun isEnabled(): Boolean = repository.isAuthenticated()
 
+    fun isEnabledOrConnecting(): Boolean = repository.isAuthenticatedOrConnecting()
+
     /** See [TelegramRepository.searchOnClickOnly]. */
     suspend fun searchOnClickOnly(): Boolean = repository.searchOnClickOnly.first()
 

@@ -54,6 +54,7 @@ import com.arflix.tv.ui.theme.BackgroundElevated
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -64,8 +65,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
 
 /**
- * First start: ARVIO ships without content, so a user with no source at all is shown, once,
- * where to add one (TV playlist, addon or home server). Never shown again after a choice,
+ * ARVIO ships without content, so a profile with no source at all is shown, once, where to add
+ * one (TV playlist, addon or home server). Never shown again for that profile after a choice,
  * "Later", or once any source exists.
  */
 @HiltViewModel
@@ -77,24 +78,27 @@ class HomeGetStartedViewModel @Inject constructor(
 ) : ViewModel() {
     private val _visible = MutableStateFlow(false)
     val visible = _visible.asStateFlow()
-    private var checked = false
+    private var profileId: String? = null
+    private var checkJob: Job? = null
 
-    fun check() {
-        if (checked) return
-        checked = true
-        viewModelScope.launch {
-            if (withContext(Dispatchers.IO) { prefs().getBoolean(KEY_DONE, false) }) return@launch
+    fun check(profileId: String) {
+        if (profileId == this.profileId) return
+        this.profileId = profileId
+        _visible.value = false
+        checkJob?.cancel()
+        checkJob = viewModelScope.launch {
+            if (withContext(Dispatchers.IO) { prefs().getBoolean(doneKey(profileId), false) }) return@launch
             // A signed-in user's sources arrive from the cloud shortly after start: wait for them.
             delay(SETTLE_MS)
             val hasSource = withTimeoutOrNull(5_000) { hasAnySource() }
             if (hasSource == null) return@launch
-            if (hasSource) markDone() else _visible.value = true
+            if (hasSource) markDone(profileId) else _visible.value = true
         }
     }
 
     fun dismiss() {
         _visible.value = false
-        markDone()
+        profileId?.let(::markDone)
     }
 
     private suspend fun hasAnySource(): Boolean {
@@ -106,9 +110,11 @@ class HomeGetStartedViewModel @Inject constructor(
 
     private fun prefs() = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-    private fun markDone() {
-        viewModelScope.launch(Dispatchers.IO) { prefs().edit().putBoolean(KEY_DONE, true).apply() }
+    private fun markDone(profileId: String) {
+        viewModelScope.launch(Dispatchers.IO) { prefs().edit().putBoolean(doneKey(profileId), true).apply() }
     }
+
+    private fun doneKey(profileId: String) = "${KEY_DONE}_$profileId"
 
     private companion object {
         const val PREFS = "arvio_get_started"
@@ -117,16 +123,19 @@ class HomeGetStartedViewModel @Inject constructor(
     }
 }
 
-/** [onOpenSettings] gets a settings section id: "iptv", "stremio" or "home_server". */
+/**
+ * [profileId] is null while no profile is active, or one that isn't asked (kids).
+ * [onOpenSettings] gets a settings section id: "iptv", "stremio" or "home_server".
+ */
 @Composable
 fun HomeGetStartedPrompt(
-    enabled: Boolean,
+    profileId: String?,
     onOpenSettings: (String) -> Unit,
     viewModel: HomeGetStartedViewModel = hiltViewModel(),
 ) {
-    LaunchedEffect(enabled) { if (enabled) viewModel.check() }
+    LaunchedEffect(profileId) { profileId?.let(viewModel::check) }
     val visible by viewModel.visible.collectAsStateWithLifecycle()
-    if (!enabled || !visible) return
+    if (profileId == null || !visible) return
     val firstOption = remember { FocusRequester() }
     fun choose(section: String) {
         viewModel.dismiss()

@@ -66,7 +66,7 @@ class ChartsSource(
         val mine = personal.await()
         val shown = mine.flatMapTo(HashSet()) { shelf -> shelf.albums.map { it.id } }
         val rest = charts.mapNotNull { shelf ->
-            shelf.copy(albums = shelf.albums.filter { it.id !in shown }).takeIf { it.albums.size >= 3 }
+            shelf.copy(albums = shelf.albums.filter { it.id !in shown }).takeIf { it.albums.size >= MIN_ROW }
         }
         // The country's chart and the charts row lead, then the user's own rows.
         rest.take(PERSONAL_AFTER) + mine + rest.drop(PERSONAL_AFTER)
@@ -74,27 +74,31 @@ class ChartsSource(
 
     private suspend fun chartShelves(): List<MusicShelf> {
         val date = today()
-        val cacheFile = cacheDir?.let { File(it, "music-charts-$language-$country-$date.json") }
+        val cacheFile = cacheDir?.let { File(it, "music-charts-v2-$language-$country-$date.json") }
         cacheFile?.takeIf { it.exists() }?.let { file ->
             runCatching { decodeShelves(file.readText()) }.getOrNull()?.takeIf { it.isNotEmpty() }?.let { return it }
         }
         val rows = ChartCatalog.rows(language, date, country)
-        val shelves = coroutineScope {
-            rows.map { row ->
-                async {
-                    runCatching {
-                        val playlists = if (row.query == null) get(url("chart", "0", "playlists", query = mapOf("limit" to "50"))).list("data")
-                        else get(url("search", "playlist", query = mapOf("q" to row.query, "limit" to "25"))).list("data")
-                        row to playlists.filter { (it.int("nb_tracks") ?: 0) >= MIN_TRACKS }.map { parsePlaylist(it) }
-                    }.getOrNull()
-                }
-            }.mapNotNull { it.await() }
+        val (charts, found) = coroutineScope {
+            val charts = async { runCatching { officialCharts() }.getOrDefault(emptyList()) }
+            val found = rows.map { row -> async { runCatching { findPlaylists(row.query, ROW_SEARCH) }.getOrDefault(emptyList()) } }
+            charts.await() to found.map { it.await() }
         }
-        // A playlist shows once, in the first row that has it.
+        // A playlist, or another one of the same name, shows once, in the first row that has it.
         val seen = HashSet<String>()
-        val result = shelves.mapNotNull { (row, playlists) ->
-            val fresh = playlists.filter { seen.add(it.id) }.take(MAX_PER_ROW)
-            if (fresh.size < 3) null else MusicShelf(key = SHELF_PREFIX + row.key, title = row.title, albums = fresh)
+        fun unseen(p: FoundPlaylist) = p.album.id !in seen && ChartPlaylists.titleKey(p.album.name) !in seen
+        val result = rows.zip(found).mapNotNull { (row, playlists) ->
+            val lead = when (row.key) {
+                // Some year lists of a country are an editor's rather than the charts account's.
+                "country" -> ChartPlaylists.ofCountry(listOfNotNull(row.query, row.chart), charts + playlists.filter { it.trusted })
+                "charts" -> ChartPlaylists.ofTheWorld(row.chart, charts)
+                else -> emptyList()
+            }
+            val others = if (row.key == "charts" && lead.isNotEmpty()) emptyList() else playlists.filter(::unseen)
+            val fresh = ChartPlaylists.rank(row, country, others, lead.filter(::unseen)).take(MAX_PER_ROW)
+            if (fresh.size < MIN_ROW) return@mapNotNull null
+            fresh.forEach { seen += it.album.id; seen += ChartPlaylists.titleKey(it.album.name) }
+            MusicShelf(key = SHELF_PREFIX + row.key, title = row.title, albums = fresh.map { it.album })
         }
         if (result.isEmpty()) throw MusicServerException("Charts unavailable")
         cacheFile?.let { file ->
@@ -104,6 +108,32 @@ class ChartsSource(
             }
         }
         return result
+    }
+
+    private suspend fun findPlaylists(query: String, limit: Int): List<FoundPlaylist> =
+        get(url("search", "playlist", query = mapOf("q" to query, "limit" to limit.toString()))).list("data")
+            .filter { (it.int("nb_tracks") ?: 0) >= MIN_TRACKS }.map { ChartPlaylists.parse(it, parsePlaylist(it)) }
+
+    /** What the user searched for, in Deezer's order; lists that repeat an earlier title go last. */
+    private suspend fun searchPlaylists(query: String): List<MusicAlbum> {
+        val playlists = findPlaylists(query, 25)
+        val best = ChartPlaylists.onePerTitle(playlists.sortedByDescending { it.trusted }).mapTo(HashSet()) { it.album.id }
+        val (first, repeated) = playlists.partition { it.album.id in best }
+        return (first + repeated).map { it.album }
+    }
+
+    /** Every chart Deezer keeps itself. The account also lists playlists it follows, so the owner is checked. */
+    private suspend fun officialCharts(): List<FoundPlaylist> {
+        val charts = mutableListOf<FoundPlaylist>()
+        var index = 0
+        while (index < MAX_CHARTS) {
+            val body = get(url("user", ChartPlaylists.CHARTS_USER.toString(), "playlists", query = mapOf("limit" to "100", "index" to index.toString())))
+            val page = body.list("data")
+            charts += page.filter { (it.int("nb_tracks") ?: 0) >= MIN_TRACKS }.map { ChartPlaylists.parse(it, parsePlaylist(it)) }.filter { it.charts }
+            index += page.size
+            if (page.isEmpty() || body.str("next") == null) break
+        }
+        return charts
     }
 
     /**
@@ -149,8 +179,7 @@ class ChartsSource(
             queries.map { q ->
                 async {
                     runCatching {
-                        get(url("search", "playlist", query = mapOf("q" to q, "limit" to "10"))).list("data")
-                            .filter { (it.int("nb_tracks") ?: 0) >= MIN_TRACKS }.map { parsePlaylist(it) }
+                        searchPlaylists(q).take(10)
                     }.getOrDefault(emptyList())
                 }
             }.map { it.await() }
@@ -203,12 +232,7 @@ class ChartsSource(
     }
 
     /** Only playlists: songs from here would duplicate the ones the user's sources find themselves. */
-    override suspend fun search(query: String): MusicSearchResult {
-        val playlists = get(url("search", "playlist", query = mapOf("q" to query, "limit" to "25"))).list("data")
-            .filter { (it.int("nb_tracks") ?: 0) >= MIN_TRACKS }
-            .map { parsePlaylist(it) }
-        return MusicSearchResult(playlists = playlists)
-    }
+    override suspend fun search(query: String): MusicSearchResult = MusicSearchResult(playlists = searchPlaylists(query))
 
     /** Deezer's radio of the seed's artist, without the seed itself; played from the user's sources. */
     override suspend fun radio(seed: MusicTrack): List<MusicTrack> {
@@ -227,7 +251,9 @@ class ChartsSource(
     internal fun parsePlaylist(o: JsonObject) = MusicAlbum(
         id = PLAYLIST + o.str("id").orEmpty(),
         name = o.str("title").orEmpty(),
-        artist = o.obj("user").str("name") ?: o.obj("creator").str("name").orEmpty(),
+        // Some accounts are called by their e-mail address, others "anonymous".
+        artist = (o.obj("user").str("name") ?: o.obj("creator").str("name").orEmpty())
+            .takeUnless { '@' in it || it.trim().equals("anonymous", ignoreCase = true) }.orEmpty(),
         artistId = null,
         coverUrl = o.str("picture_xl") ?: o.str("picture_big") ?: o.str("picture_medium"),
         trackCount = o.int("nb_tracks"),
@@ -270,6 +296,10 @@ class ChartsSource(
         private const val QUOTA_ERROR = 4
         private const val MIN_TRACKS = 8
         private const val MAX_PER_ROW = 20
+        private const val MIN_ROW = 3
+        /** Deezer lists exact titles first, so the editors' playlists sit deeper in the results. */
+        private const val ROW_SEARCH = 100
+        private const val MAX_CHARTS = 400
         private const val MAX_TRACKS = 300
         private const val RADIO_SIZE = 25
 
