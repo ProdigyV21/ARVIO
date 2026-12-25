@@ -8,6 +8,12 @@ const LEGACY_TRAKT_TOKEN_KEY = "arvio.web.trakt.token";
 const TRAKT_PROGRESS_CACHE_KEY = "arvio.web.trakt.progressCache.v3";
 const TRAKT_PROGRESS_TTL_MS = 15 * 60 * 1000;
 
+// Access tokens last 7 days. Waiting for the last minutes means that anyone who is away on that day
+// comes back with an expired login, so renew after 2 days and keep the other 5 as a margin.
+const RENEW_AHEAD_MS = 5 * 24 * 60 * 60 * 1000;
+const RENEW_RETRY_MS = 6 * 60 * 60 * 1000;
+const EXPIRY_MARGIN_MS = 5 * 60 * 1000;
+
 /** Same sentence as the Android app (trakt_reconnect_required), so it is already translated. */
 export const TRAKT_RECONNECT_MESSAGE = "Your Trakt authorization expired or was revoked. Connect Trakt again to resume syncing.";
 
@@ -40,6 +46,19 @@ export interface TraktToken {
   access_token: string;
   refresh_token: string;
   expires_at: number;
+  /** From this moment the login is renewed on use, well before it expires. */
+  renew_at?: number;
+}
+
+function tokenTimes(expiresInSeconds: number) {
+  const now = Date.now();
+  const life = expiresInSeconds * 1000;
+  // Never less than two sevenths in, so a shorter-lived token is not renewed on every call.
+  return { expires_at: now + life, renew_at: now + Math.max(life - RENEW_AHEAD_MS, life * 2 / 7) };
+}
+
+function isUsable(token: TraktToken): boolean {
+  return token.expires_at - Date.now() > EXPIRY_MARGIN_MS;
 }
 
 function normalizeToken(token: TraktToken | null): TraktToken | null {
@@ -170,7 +189,7 @@ export class TraktClient {
     return {
       access_token: response.access_token,
       refresh_token: response.refresh_token,
-      expires_at: Date.now() + response.expires_in * 1000
+      ...tokenTimes(response.expires_in)
     };
   }
 
@@ -690,7 +709,7 @@ export class TraktClient {
   private async refreshToken(): Promise<TraktToken | null> {
     const token = this.token;
     if (!token?.refresh_token) return null;
-    if (token.expires_at && token.expires_at - Date.now() > 300000) return token;
+    if (isUsable(token) && Date.now() < (token.renew_at ?? token.expires_at - RENEW_AHEAD_MS)) return token;
     const profileId = this.profileId;
     // One renewal at a time across the tabs of this browser: two tabs sending the
     // same single-use refresh token would leave one of them with a dead login.
@@ -716,7 +735,7 @@ export class TraktClient {
     const profileId = this.profileId;
     const token = this.token;
     if (!token?.refresh_token) return null;
-    if (token !== rejected && token.expires_at - Date.now() > 300000) return token;
+    if (token !== rejected && isUsable(token)) return token;
     const body = {
       grant_type: "refresh_token",
       refresh_token: token.refresh_token,
@@ -747,6 +766,11 @@ export class TraktClient {
         });
       }
     } catch (error) {
+      // Renewing early failed, but the login itself still works: keep using it until it expires.
+      if (isUsable(token) && this.profileId === profileId && this.token === token) {
+        this.setToken({ ...token, renew_at: isDeadLogin(error) ? token.expires_at : Date.now() + RENEW_RETRY_MS });
+        return this.token;
+      }
       // A rejected refresh token is not a temporary empty-library result.
       // Clear it so the UI asks to reconnect instead of advertising Trakt as
       // connected while Continue Watching falls back to a stale snapshot.
@@ -760,7 +784,7 @@ export class TraktClient {
     this.setToken({
       access_token: response.access_token,
       refresh_token: response.refresh_token ?? token.refresh_token,
-      expires_at: Date.now() + response.expires_in * 1000
+      ...tokenTimes(response.expires_in)
     });
     // The renewed pair stays in this browser only; another browser or device has its own login.
     return this.token;

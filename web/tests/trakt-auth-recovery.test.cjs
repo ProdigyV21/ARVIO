@@ -176,3 +176,41 @@ test('error bodies keep their machine-readable code', async () => {
   await assert.rejects(http.jsonRequest('https://web.example/api/trakt/oauth/token'), error =>
     error.status === 400 && error.code === 'invalid_grant' && error.message === 'session not found');
 });
+
+const DAY = 86400000;
+
+test('a login is renewed on use days before it expires, and only once', async () => {
+  const h = hostedHarness();
+  h.client.setToken({ access_token: 'old', refresh_token: 'old-refresh', expires_at: Date.now() + 4 * DAY });
+  h.answer = async () => ({ access_token: 'new', refresh_token: 'new-refresh', expires_in: 7 * DAY / 1000 });
+  await h.client.playback();
+  await h.client.playback();
+  assert.equal(h.proxyCalls(), 1);
+  assert.equal(h.client.token.access_token, 'new');
+  const days = (h.client.token.renew_at - Date.now()) / DAY;
+  assert.ok(days > 1.9 && days < 2.1, `renews again in ${days} days`);
+});
+
+test('a login from less than two days ago is left alone', async () => {
+  const h = hostedHarness();
+  h.client.setToken({ access_token: 'old', refresh_token: 'old-refresh', expires_at: Date.now() + 5.5 * DAY });
+  await h.client.playback();
+  assert.equal(h.proxyCalls(), 0);
+});
+
+for (const [name, status, code] of [['refused', 400, 'invalid_grant'], ['unavailable', 502, null]]) {
+  test(`an early renewal that is ${name} keeps the login until it really expires`, async () => {
+    const h = hostedHarness();
+    h.client.setToken({ access_token: 'old', refresh_token: 'old-refresh', expires_at: Date.now() + 4 * DAY });
+    h.answer = async () => { throw new h.HttpError(status, 'no', null, code); };
+    await h.client.playback();
+    await h.client.playback();
+    assert.equal(h.proxyCalls(), 1, 'not tried again on every call');
+    assert.equal(h.client.token.access_token, 'old');
+    assert.equal(h.client.needsReconnect, false);
+    if (code !== 'invalid_grant') return;
+    h.client.token.expires_at = 1;
+    await assert.rejects(h.client.playback());
+    assert.equal(h.client.needsReconnect, true);
+  });
+}
