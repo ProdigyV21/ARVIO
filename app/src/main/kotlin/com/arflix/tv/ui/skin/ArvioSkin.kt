@@ -25,25 +25,11 @@ val LocalArvioSkinTokens = staticCompositionLocalOf { ArvioSkinTokens.defaults()
  */
 val LocalAccentColorOverride = staticCompositionLocalOf<Color?> { null }
 
-/**
- * Colour of the title in focus, for the focus ring of the cards around it. Read in the draw phase,
- * so a new title redraws the ring without recomposing the card. Null outside the TV Home.
- */
-val LocalTitleRingColor = staticCompositionLocalOf<(() -> Color)?> { null }
-
-/**
- * Colour of a card's focus ring: the user's own "Accent Color", else the focused title's, else
- * [fallback]. White is the setting's default, so it counts as "no own choice".
- */
+/** Colour of a card's focus ring: the user's own "Accent Color" (white by default), else [fallback]. */
 @Composable
 fun focusRingColor(fallback: Color = Color.White): () -> Color {
     val accent = LocalAccentColorOverride.current
-    val title = LocalTitleRingColor.current
-    return when {
-        accent != null && accent != Color.White -> remember(accent) { { accent } }
-        title != null -> title
-        else -> remember(accent, fallback) { { accent ?: fallback } }
-    }
+    return remember(accent, fallback) { { accent ?: fallback } }
 }
 
 /** Where the focused card is on screen, so its menu can open beside it. Plain, not state. */

@@ -2,7 +2,7 @@
 <resources>
     <!-- Settings > Interface: visual effects -->
     <string name="title_colors">影片配色</string>
-    <string name="title_colors_desc">行后方的柔和光晕和选中框会使用所选影片的颜色</string>
+    <string name="title_colors_desc">行后方的柔和光晕会使用所选影片的颜色</string>
     <string name="light_mode">轻量模式</string>
     <string name="light_mode_desc">适合较慢的电视盒子：不自动播放预告片，无页面缩放和彩色光晕</string>
     <!-- Heading of a group of settings: colours, subtitle style -->

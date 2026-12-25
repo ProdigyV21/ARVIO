@@ -28,7 +28,7 @@ object VisualEffects {
         return light.asStateFlow()
     }
 
-    /** Light behind the rows and a focus ring in the colours of the focused title. On by default. */
+    /** Light behind the rows in the colour of the focused title. On by default. */
     fun titleColors(context: Context): StateFlow<Boolean> {
         load(context)
         return colors.asStateFlow()
@@ -65,7 +65,7 @@ fun isLightMode(): Boolean {
     return on
 }
 
-/** Whether Home takes its light and focus ring from the focused title. Light mode turns it off. */
+/** Whether Home takes its light from the focused title. Light mode turns it off. */
 @Composable
 fun titleColorsEnabled(): Boolean {
     val on by VisualEffects.titleColors(LocalContext.current).collectAsStateWithLifecycle()
