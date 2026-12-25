@@ -73,7 +73,7 @@ internal fun ChannelProgrammeCanvas(
             val titleX = if (badgeLayout != null) badgeWidth + 6.dp.toPx() else 0f
             val title = measurer.measure(program.title,
                 LiveType.CellTitle.copy(color = titleColor, fontSize = cellText.title.sp, lineHeight = cellText.titleLine.sp),
-                overflow = TextOverflow.Ellipsis, maxLines = if (width < 120.dp) 2 else 1,
+                overflow = TextOverflow.Ellipsis, maxLines = guideCellTitleLines(width.value, rowHeight.value),
                 constraints = Constraints(maxWidth = (available - titleX).toInt().coerceAtLeast(1)))
             val footer = if (width >= 120.dp) measurer.measure(
                 "$time - ${formatClock(program.endUtcMillis)}",
@@ -85,7 +85,7 @@ internal fun ChannelProgrammeCanvas(
                 val cellSize = Size((size.width - 2.dp.toPx()).coerceAtLeast(0f), (size.height - 2.dp.toPx()).coerceAtLeast(0f))
                 val radius = CornerRadius(LiveDims.CellRadius.toPx())
                 drawRoundRect(if (isNow) LiveColors.FocusBg else LiveColors.Panel, origin, cellSize, radius)
-                if (isNow && nowProgress > 0f) drawLiveProgress(nowProgress, progressColor)
+                if (isNow && nowProgress > 0f) drawLiveProgress(nowProgress, progressColor, LiveProgressBottom)
                 if (isReminded) drawReminderDot(progressColor)
                 val inset = cellText.insetDp.dp.toPx()
                 if (badgeLayout != null) {
@@ -97,8 +97,9 @@ internal fun ChannelProgrammeCanvas(
                     drawText(badgeLayout, color = LiveColors.FgDim,
                         topLeft = Offset(x + 4.dp.toPx(), badgeTop + 0.5.dp.toPx()))
                 }
-                drawText(title, topLeft = Offset(x + titleX, inset))
-                if (footer != null) drawText(footer, topLeft = Offset(x, size.height - inset - footer.size.height))
+                // Two lines need the room above them to stay clear of the progress bar.
+                drawText(title, topLeft = Offset(x + titleX, if (title.lineCount > 1) 1.dp.toPx() else inset))
+                if (footer != null) drawText(footer, topLeft = Offset(x, size.height - inset - footer.size.height - cellText.timeLiftDp.dp.toPx()))
             }
         })
 }
@@ -107,15 +108,21 @@ internal fun ChannelProgrammeCanvas(
  * A thin bar along the bottom of an on-air cell showing how much has played,
  * like TiviMate's guide. Drawn in the cell's own draw pass, so it adds no layout.
  */
-internal fun androidx.compose.ui.graphics.drawscope.DrawScope.drawLiveProgress(progress: Float, color: androidx.compose.ui.graphics.Color) {
+internal fun androidx.compose.ui.graphics.drawscope.DrawScope.drawLiveProgress(
+    progress: Float, color: androidx.compose.ui.graphics.Color, bottom: Dp,
+) {
     val inset = 4.dp.toPx()
-    val height = 2.dp.toPx()
+    val height = LiveProgressHeight.toPx()
     val track = (size.width - inset * 2).coerceAtLeast(0f)
     if (track <= 0f) return
-    val top = size.height - inset - height / 2f
+    val top = size.height - bottom.toPx() - height
     drawRoundRect(color.copy(alpha = 0.18f), Offset(inset, top), Size(track, height), CornerRadius(height / 2f))
     drawRoundRect(color.copy(alpha = 0.85f), Offset(inset, top), Size(track * progress.coerceIn(0f, 1f), height), CornerRadius(height / 2f))
 }
+
+/** The bar sits right above the bottom edge of the cell, so it stays clear of the time line. */
+internal val LiveProgressBottom = 1.5.dp
+internal val LiveProgressHeight = 2.dp
 
 /** A small dot in the top corner of a show that has a reminder. */
 internal fun androidx.compose.ui.graphics.drawscope.DrawScope.drawReminderDot(color: androidx.compose.ui.graphics.Color) {

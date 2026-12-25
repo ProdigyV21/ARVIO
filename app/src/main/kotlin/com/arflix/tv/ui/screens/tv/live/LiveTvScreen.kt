@@ -4087,7 +4087,7 @@ fun LiveTvScreen(
         lastPreparedStreamUrl = null
         playerIsBuffering = true
         liveAccountBusy = null
-        if (liveRetuneOnSelect) playbackDiagnostic = null
+        if (liveRetuneOnSelect || playbackDiagnostic?.severity == PlaybackDiagnosticSeverity.Error) playbackDiagnostic = null
         liveRetuneOnSelect = false
         val sourceChannel = playingChannel?.source
         val admission = liveStreamGate.tune(sourceChannel)
@@ -4173,7 +4173,8 @@ fun LiveTvScreen(
         exoPlayer.addListener(usageListener)
         val listener = object : Player.Listener {
             override fun onPlaybackStateChanged(playbackState: Int) {
-                playerIsBuffering = (playbackState == Player.STATE_BUFFERING)
+                // The idle state follows the error: a pending retry keeps the loading sign up.
+                playerIsBuffering = playbackState == Player.STATE_BUFFERING || retryJob?.isActive == true
                 if (playbackState == Player.STATE_READY) {
                     LiveTvPerf.ready()
                     playbackDiagnostic = null
@@ -4294,6 +4295,7 @@ fun LiveTvScreen(
                     iptvProviderCooldownMs(httpCode ?: 0, null, 0L) > 0L ||
                     (cleanEof && !liveEofRestartAllowed(liveEofRestarts))) {
                     val showFailure = {
+                        playerIsBuffering = false
                         // Selecting the channel again (or OK in fullscreen) tunes it again.
                         liveRetuneOnSelect = true
                         playbackDiagnostic = PlaybackDiagnostic(
@@ -4992,7 +4994,7 @@ fun LiveTvScreen(
                                 onOpenVariants = playingChannel?.let { channel -> { openVariantPicker(channel) } },
                                 compact = miniPlayerLayout != LiveTvMiniPlayerLayout.STANDARD,
                                 landscapeCompact = landscapeCompactMiniPlayer,
-                                playerActive = miniPlayerActive, isLoading = { playerIsBuffering },
+                                playerActive = miniPlayerActive, status = { livePreviewStatus(playerIsBuffering, playbackDiagnostic) },
                                 modifier = Modifier.fillMaxWidth(),
                             )
                         }
@@ -5195,7 +5197,7 @@ fun LiveTvScreen(
                         variantCount = playingChannel?.let { variantCountFor(it, variantGroups) } ?: 1,
                         onOpenVariants = playingChannel?.let { channel -> { openVariantPicker(channel) } },
                         compact = compactTouchLayout,
-                        playerActive = miniPlayerActive, isLoading = { playerIsBuffering },
+                        playerActive = miniPlayerActive, status = { livePreviewStatus(playerIsBuffering, playbackDiagnostic) },
                         modifier = Modifier.fillMaxWidth(),
                     )
                     if (sportsSelected) SportsGuidePane(
@@ -6097,6 +6099,7 @@ fun LiveTvScreen(
 
         PlaybackDiagnosticBanner(
             diagnostic = playbackDiagnostic,
+            keepFailure = isFullScreen && !isHudVisible,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .padding(bottom = if (isFullScreen) 72.dp else 24.dp),
