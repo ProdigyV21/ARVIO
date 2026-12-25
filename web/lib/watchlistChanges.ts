@@ -57,9 +57,12 @@ export function mergeWatchlistItems(changes: WatchlistChanges, ...sources: unkno
       if (!key || changes[key]?.removed) continue;
       const addedAt = Number.isFinite(item.addedAt) && Number(item.addedAt) > 0 ? Number(item.addedAt) : 0;
       const previous = result.get(key);
-      if (!previous || addedAt > (previous.addedAt ?? 0)) {
-        result.set(key, { ...item, tmdbId: Number(item.tmdbId), mediaType: key.split(':')[0], addedAt });
-      }
+      const merged = !previous || addedAt > (previous.addedAt ?? 0)
+        ? { ...item, tmdbId: Number(item.tmdbId), mediaType: key.split(':')[0], addedAt } : previous;
+      // Without an add action the later date is only a re-stamped copy (older apps used the
+      // time of a tracker refresh), so the earliest known date is the real one.
+      const dates = previous && !changes[key] ? [previous.addedAt ?? 0, addedAt].filter(Boolean) : [];
+      result.set(key, dates.length ? { ...merged, addedAt: Math.min(...dates) } : merged);
     }
   }
   return [...result.values()];

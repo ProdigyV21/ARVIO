@@ -322,3 +322,14 @@ test('a SIMKL delta of null (nothing changed) keeps the library available', asyn
   const rows = await client.watchlist(['plantowatch'], { throwOnError: true });
   assert.equal(rows.length, 4);
 });
+
+test('Simkl plan to watch reports when a title was added, not when it was last watched', async () => {
+  const { client, state } = libraryFixture();
+  state.initial.movies[0].added_to_watchlist_at = '2024-04-23T15:38:28Z';
+  state.initial.shows[0].added_to_watchlist_at = '2024-04-23T15:38:23Z';
+  state.initial.shows[0].last_watched_at = '2026-01-01T00:00:00Z';
+  for (const rows of [await client.watchlist(), await client.library('plantowatch')]) {
+    assert.equal(rows.find(row => row.movie?.ids.tmdb === 1).listed_at, '2024-04-23T15:38:28Z');
+    assert.equal(rows.find(row => row.show?.ids.tmdb === 3).listed_at, '2024-04-23T15:38:23Z');
+  }
+});
