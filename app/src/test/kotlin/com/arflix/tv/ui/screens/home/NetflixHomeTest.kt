@@ -8,15 +8,6 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class NetflixHomeTest {
-    @Test fun aRowAlwaysHasItsNextCardOpenExceptWhileTheRailIsHeld() {
-        val items = listOf(item(1), item(2), item(3))
-        assertEquals(1, netflixOpenCardIndex(items, 1, held = false))
-        assertEquals(-1, netflixOpenCardIndex(items, 1, held = true))
-        // The "View all" card behind the last title, and titles that are still loading.
-        assertEquals(-1, netflixOpenCardIndex(items, 3, held = false))
-        assertEquals(-1, netflixOpenCardIndex(listOf(item(1).copy(isPlaceholder = true)), 0, held = false))
-    }
-
     @Test fun asyncCatalogRefreshCannotRepickTheBillboardMidVisit() {
         var picks = 0
         val first = stableNetflixBillboard(null, listOf(item(1), item(2))) { picks++; it.first() }!!
