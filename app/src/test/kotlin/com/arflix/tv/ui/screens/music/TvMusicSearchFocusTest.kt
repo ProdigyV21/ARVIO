@@ -50,9 +50,15 @@ class TvMusicSearchFocusTest {
     /** Only setQuery matters here; the results are handed out by [answer]. */
     private val actions = Proxy.newProxyInstance(
         MusicActions::class.java.classLoader, arrayOf(MusicActions::class.java),
-    ) { _, method, args ->
-        if (method.name == "setQuery") state = state.copy(query = args[0] as String)
-        null
+    ) { proxy, method, args ->
+        when (method.name) {
+            "setQuery" -> { state = state.copy(query = args[0] as String); null }
+            // Compose compares parameters between recompositions.
+            "equals" -> proxy === args[0]
+            "hashCode" -> System.identityHashCode(proxy)
+            "toString" -> "MusicActions"
+            else -> null
+        }
     } as MusicActions
 
     private fun answer(vararg titles: String) {
