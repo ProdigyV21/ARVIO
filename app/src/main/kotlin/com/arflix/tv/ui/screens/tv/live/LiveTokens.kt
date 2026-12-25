@@ -89,15 +89,16 @@ object LiveType {
  * dense row above the progress bar.
  */
 internal enum class GuideCellText(
-    val title: Int, val titleLine: Int, val time: Int, val timeLine: Int, val insetDp: Int, val timeLiftDp: Float = 0f,
+    val title: Int, val titleLine: Int, val time: Int, val timeLine: Int, val insetDp: Float, val timeLiftDp: Float = 0f,
 ) {
-    DENSE(10, 12, 8, 10, 1, timeLiftDp = 1.6f),
-    NORMAL(12, 14, 10, 12, 3),
-    ROOMY(13, 16, 11, 13, 5),
+    DENSE(10, 12, 8, 10, 1f, timeLiftDp = 1.6f),
+    NORMAL(12, 14, 10, 12, 2.5f),
+    ROOMY(13, 16, 11, 13, 5f),
 }
 
 internal fun guideCellText(rowHeightDp: Float): GuideCellText = when {
-    rowHeightDp < 32f -> GuideCellText.DENSE
+    // Six rows come out just under the automatic height and keep its text size.
+    rowHeightDp < 30.5f -> GuideCellText.DENSE
     rowHeightDp < 44f -> GuideCellText.NORMAL
     else -> GuideCellText.ROOMY
 }
