@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -135,12 +136,12 @@ fun AppTopBar(
             .fillMaxWidth()
             .height(AppTopBarContentTopInset)
             .then(if (reveal != null) Modifier.graphicsLayer { with(reveal) { placeBar() } } else Modifier)
-            // Only a hint of shade: the floating groups carry their own background.
+            // Only a hint of shade: the glass groups carry their own tint.
             .background(
                 Brush.verticalGradient(
                     colors = listOf(
-                        Color.Black.copy(alpha = 0.5f),
-                        Color.Black.copy(alpha = 0.22f),
+                        Color.Black.copy(alpha = 0.34f),
+                        Color.Black.copy(alpha = 0.14f),
                         Color.Transparent
                     )
                 )
@@ -169,7 +170,7 @@ fun AppTopBar(
                 horizontalArrangement = Arrangement.Center
             ) {
                 Row(
-                    modifier = Modifier.floatingTopBarGroup().padding(6.dp),
+                    modifier = Modifier.glassTopBarGroup().padding(6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
@@ -188,7 +189,7 @@ fun AppTopBar(
 
             // ── RIGHT: Settings gear + clock ──
             Row(
-                modifier = Modifier.floatingTopBarGroup().padding(start = 6.dp, top = 6.dp, end = 16.dp, bottom = 6.dp),
+                modifier = Modifier.glassTopBarGroup().padding(start = 6.dp, top = 6.dp, end = 16.dp, bottom = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End)
             ) {
@@ -203,7 +204,7 @@ fun AppTopBar(
                     text = currentTime,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Normal,
-                    color = Color.White.copy(alpha = 0.72f)
+                    color = TopBarContent
                 )
             }
         }
@@ -212,13 +213,34 @@ fun AppTopBar(
 
 private val TopBarFocusedContent = Color(0xFF0B0B0D)
 
-private val TopBarGroupColor = Color(0xE6141418)
-private val TopBarGroupEdge = Color.White.copy(alpha = 0.10f)
+/** Labels at rest. Close to white, because artwork shines through the glass behind them. */
+private val TopBarContent = Color.White.copy(alpha = 0.88f)
+private val TopBarSelectedFill = Color.White.copy(alpha = 0.18f)
 
-/** The dark capsule a part of the bar floats on: readable over any artwork, without blur. */
-private fun Modifier.floatingTopBarGroup(): Modifier = this
-    .background(TopBarGroupColor, CircleShape)
-    .border(1.dp, TopBarGroupEdge, CircleShape)
+private val TopBarGlassTint = Color(0xFF101116).copy(alpha = 0.48f)
+
+/** The tint and the light falling on it from above, mixed beforehand so the glass is one fill. */
+private val TopBarGlassFill = Brush.verticalGradient(
+    listOf(
+        Color.White.copy(alpha = 0.17f).compositeOver(TopBarGlassTint),
+        Color.White.copy(alpha = 0.06f).compositeOver(TopBarGlassTint),
+    )
+)
+
+/** A bright upper rim that fades down the sides and catches a little light again below. */
+private val TopBarGlassEdge = Brush.verticalGradient(
+    0f to Color.White.copy(alpha = 0.42f),
+    0.55f to Color.White.copy(alpha = 0.10f),
+    1f to Color.White.copy(alpha = 0.18f),
+)
+
+/**
+ * The glass capsule a part of the bar floats on. The page behind it stays visible; there is no
+ * live blur, since that would draw the page a second time for every frame it moves.
+ */
+private fun Modifier.glassTopBarGroup(): Modifier = this
+    .background(TopBarGlassFill, CircleShape)
+    .border(1.dp, TopBarGlassEdge, CircleShape)
 
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
@@ -233,7 +255,7 @@ private fun TopBarNavChip(
     val containerColor by animateColorAsState(
         targetValue = when {
             isFocused -> Color.White  // solid white pill: readable from the sofa on any artwork
-            isSelected -> Color.White.copy(alpha = 0.12f)
+            isSelected -> TopBarSelectedFill
             else -> Color.Transparent
         },
         animationSpec = tween(if (isFocused) AnimationConstants.DURATION_FAST else 0),
@@ -243,7 +265,7 @@ private fun TopBarNavChip(
         targetValue = when {
             isFocused -> TopBarFocusedContent  // dark on the white focus pill (wins over selected)
             isSelected -> accent  // selected icon gets accent
-            else -> Color.White.copy(alpha = 0.62f)
+            else -> TopBarContent
         },
         animationSpec = tween(if (isFocused) AnimationConstants.DURATION_FAST else 0),
         label = "topbar_icon_color"
@@ -252,7 +274,7 @@ private fun TopBarNavChip(
         targetValue = when {
             isFocused -> TopBarFocusedContent  // dark on the white focus pill (wins over selected)
             isSelected -> accent  // selected text gets accent
-            else -> Color.White.copy(alpha = 0.68f)
+            else -> TopBarContent
         },
         animationSpec = tween(if (isFocused) AnimationConstants.DURATION_FAST else 0),
         label = "topbar_text_color"
@@ -316,7 +338,7 @@ private fun TopBarSettingsGear(
         targetValue = when {
             isFocused -> TopBarFocusedContent  // dark on the white focus circle (wins over selected)
             isSelected -> accent  // selected settings gear gets accent
-            else -> Color.White.copy(alpha = 0.5f)
+            else -> TopBarContent
         },
         animationSpec = tween(if (isFocused) AnimationConstants.DURATION_FAST else 0),
         label = "topbar_settings_color"
@@ -324,7 +346,7 @@ private fun TopBarSettingsGear(
     val containerColor by animateColorAsState(
         targetValue = when {
             isFocused -> Color.White  // solid white pill: readable from the sofa on any artwork
-            isSelected -> Color.White.copy(alpha = 0.1f)
+            isSelected -> TopBarSelectedFill
             else -> Color.Transparent
         },
         animationSpec = tween(if (isFocused) AnimationConstants.DURATION_FAST else 0),

@@ -8,13 +8,26 @@ import org.junit.Test
 
 class TopBarRevealTest {
     @Test
-    fun `going down puts the bar away and going up brings it back`() {
+    fun `going up only brings the bar back at the top of the page`() {
         val bar = TopBarReveal()
         bar.onKeyDown(Key.DirectionDown, barFocused = false)
         assertFalse(bar.shown)
         bar.onKeyDown(Key.DirectionRight, barFocused = false)
         assertFalse(bar.shown)
+        bar.onKeyDown(Key.DirectionUp, barFocused = false, reachesTop = false)
+        assertFalse(bar.shown)
+        bar.onKeyDown(Key.DirectionUp, barFocused = false, reachesTop = true)
+        assertTrue(bar.shown)
+    }
+
+    @Test
+    fun `focus on the top row only counts after going up`() {
+        val bar = TopBarReveal(initiallyShown = false)
+        bar.onTopRowFocused()
+        assertFalse(bar.shown)
         bar.onKeyDown(Key.DirectionUp, barFocused = false)
+        assertFalse(bar.shown)
+        bar.onTopRowFocused()
         assertTrue(bar.shown)
     }
 
@@ -26,12 +39,10 @@ class TopBarRevealTest {
     }
 
     @Test
-    fun `a long list only brings it back at its top but Back always does`() {
+    fun `Back brings it back from anywhere`() {
         val bar = TopBarReveal()
-        bar.onKeyDown(Key.DirectionDown, barFocused = false, showOnUp = false)
-        bar.onKeyDown(Key.DirectionUp, barFocused = false, showOnUp = false)
-        assertFalse(bar.shown)
-        bar.onKeyDown(Key.Back, barFocused = false, showOnUp = false)
+        bar.onKeyDown(Key.DirectionDown, barFocused = false)
+        bar.onKeyDown(Key.Back, barFocused = false)
         assertTrue(bar.shown)
     }
 

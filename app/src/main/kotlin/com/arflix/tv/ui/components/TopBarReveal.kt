@@ -25,7 +25,7 @@ import kotlinx.coroutines.launch
 
 /**
  * Whether the TV top bar is on screen. It floats above the page: going down puts it away and
- * gives its space to the page, going up or pressing Back brings it back.
+ * gives its space to the page. It comes back at the very top of the page, or with Back.
  *
  * Both movements are springs, so a key pressed halfway turns them around without a jump, and
  * both are read only while drawing: no recomposition per frame.
@@ -51,18 +51,31 @@ class TopBarReveal(initiallyShown: Boolean = true) {
 
     fun hide() { shown = false }
 
+    /** The last key was Up: focus that lands on the top row now was brought there by the viewer. */
+    private var goingUp = false
+
     /**
      * Call for every key press the page handles. [barFocused]: the first Down steps from the bar
-     * onto the page, which has not scrolled then. [showOnUp] is false in long lists, where a
-     * single step up is no reason to move the whole list: those pass whether they are at the top.
+     * onto the page, which has not scrolled then. [reachesTop]: this step up ends on the first row
+     * of the page. With rows still above it the bar stays away. A page that only knows afterwards
+     * where the cursor went calls [onTopRowFocused] instead.
      */
-    fun onKeyDown(key: Key, barFocused: Boolean, showOnUp: Boolean = true) {
+    fun onKeyDown(key: Key, barFocused: Boolean, reachesTop: Boolean = false) {
+        goingUp = key == Key.DirectionUp
         when (key) {
             Key.DirectionDown -> if (!barFocused) hide()
-            Key.DirectionUp -> if (showOnUp || barFocused) show()
+            Key.DirectionUp -> if (reachesTop || barFocused) show()
             Key.Back, Key.Escape -> show()
             else -> Unit
         }
+    }
+
+    /**
+     * The page's top row got the cursor. Only counts after Up: a page that opens again also puts
+     * its focus there for a moment before going back to the title it was left on.
+     */
+    fun onTopRowFocused() {
+        if (goingUp) show()
     }
 
     /**

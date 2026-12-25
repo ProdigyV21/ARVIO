@@ -4718,13 +4718,13 @@ fun LiveTvScreen(
                         topBarReveal.onKeyDown(
                             event.key,
                             barFocused = focusZone == LiveTvFocusZone.TOPBAR,
-                            // Long lists: only their first row brings the bar back, not every step up.
-                            showOnUp = when (focusZone) {
-                                LiveTvFocusZone.CATEGORY_LIST -> sidebarListState.firstVisibleItemIndex == 0
+                            reachesTop = when (focusZone) {
                                 LiveTvFocusZone.CHANNEL_LIST, LiveTvFocusZone.EPG ->
                                     // The row that holds the cursor now; focusedChannelId follows later.
                                     (focusedChannelObject[0]?.id ?: focusedChannelId) == filteredChannels.firstOrNull()?.id
-                                else -> true
+                                // The category list and Sports hand the cursor to the bar from their top.
+                                LiveTvFocusZone.CATEGORY_LIST, LiveTvFocusZone.SPORTS -> false
+                                LiveTvFocusZone.TOPBAR, LiveTvFocusZone.PROVIDER_SWITCHER -> true
                             },
                         )
                         when (focusZone) {
