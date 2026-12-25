@@ -336,6 +336,9 @@ fun WatchlistScreen(
             CollectionBackdrop(previewCatalog, previewItem, false, maxHeight * 0.8f, background = Color.Black)
         }
         val compact = touch && (maxWidth < 700.dp || maxHeight < 500.dp)
+        // Room under the tabs with the top bar on screen. The page grows when the bar leaves, and
+        // the spotlight must not change size with it.
+        val tvPageHeight = maxHeight - LibraryTabsTopInset - 54.dp
         // Phone in landscape: the side rail already carries the profile, so drop the big header.
         val landscapeTouch = touch && maxHeight < 500.dp && maxWidth > maxHeight
         // Soft fade + rise whenever the Library switches tab or opens a list.
@@ -570,7 +573,7 @@ fun WatchlistScreen(
                     val width = (maxWidth - 12.dp * (columns - 1)) / columns
                     if (serverMode) LibraryArtworkPrefetch(grid, items, width - 12.dp, columns, poster)
                     val spotlightItem = previewItem
-                    val compactSpotlight = compact || maxHeight < 440.dp
+                    val compactSpotlight = compact || (if (touch) maxHeight else tvPageHeight) < 440.dp
                     // Landscape phones are too short for the spotlight; the grid gets the room.
                     val showSpotlight = !collections && items.isNotEmpty() && !landscapeTouch
                     val backdropHeight = collectionSpotlightHeight(touch, compactSpotlight) + 150.dp

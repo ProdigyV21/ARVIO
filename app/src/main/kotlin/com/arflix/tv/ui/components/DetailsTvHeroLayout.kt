@@ -8,6 +8,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -49,6 +50,14 @@ internal fun DetailsTvHeroLayout(
 }
 
 /**
+ * For the title logo, which is too tall to slide half off the screen: gone by the time its top
+ * would pass the edge. [heroOffset] is 0 while the hero rests.
+ */
+internal fun Modifier.fadeWithHeroOffset(heroOffset: FloatState): Modifier = graphicsLayer {
+    alpha = (1f + heroOffset.floatValue / 80.dp.toPx()).coerceIn(0f, 1f)
+}
+
+/**
  * Fades the hero out where it slides behind the top bar, so its title and text never shine
  * through the menu. Needs an offscreen layer around it. [heroOffset] is 0 while the hero rests
  * below the bar, and nothing extra is drawn then.
@@ -57,8 +66,9 @@ internal fun Modifier.fadeUnderTopBar(heroOffset: FloatState, reveal: TopBarReve
     drawContent()
     val offset = heroOffset.floatValue
     if (offset < 0f) {
-        // With the bar away the hero may use its space, up to the edge of the screen.
-        val barBottom = AppTopBarHeight.toPx() * (1f - (reveal?.lifted ?: 0f)) - offset
+        // With the bar away the hero may use its space, fading out just before the edge of the screen.
+        val lifted = reveal?.lifted ?: 0f
+        val barBottom = AppTopBarHeight.toPx() * (1f - lifted) + 16.dp.toPx() * lifted - offset
         drawRect(
             brush = Brush.verticalGradient(
                 0f to Color.Transparent,

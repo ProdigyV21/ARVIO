@@ -186,6 +186,7 @@ import com.arflix.tv.ui.components.AppTopBarContentTopInset
 import com.arflix.tv.ui.components.CardLayoutMode
 import com.arflix.tv.ui.components.DetailsTvHeroLayout
 import com.arflix.tv.ui.components.fadeUnderTopBar
+import com.arflix.tv.ui.components.fadeWithHeroOffset
 import com.arflix.tv.ui.components.AppTopBarHeight
 import com.arflix.tv.ui.components.MediaCard
 import com.arflix.tv.ui.components.PersonModal
@@ -2278,6 +2279,7 @@ internal fun DetailsContent(
                 val inCinemaColor = Color(0xFF8AD5FF)
                 val logoHeight = if (compactEpisodeHero) 48.dp else if (isCompactHeight) 64.dp else 72.dp
                 Row(
+                    modifier = Modifier.fadeWithHeroOffset(heroOffset),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {

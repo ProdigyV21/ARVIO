@@ -4722,7 +4722,8 @@ fun LiveTvScreen(
                             showOnUp = when (focusZone) {
                                 LiveTvFocusZone.CATEGORY_LIST -> sidebarListState.firstVisibleItemIndex == 0
                                 LiveTvFocusZone.CHANNEL_LIST, LiveTvFocusZone.EPG ->
-                                    focusedChannelId == filteredChannels.firstOrNull()?.id
+                                    // The row that holds the cursor now; focusedChannelId follows later.
+                                    (focusedChannelObject[0]?.id ?: focusedChannelId) == filteredChannels.firstOrNull()?.id
                                 else -> true
                             },
                         )
