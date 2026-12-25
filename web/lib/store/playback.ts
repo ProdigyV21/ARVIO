@@ -1,5 +1,6 @@
 // App store (lib/store.tsx): Starting playback: browser or external player, the next episode, trailers, Live TV and catch-up.
 import { resolveStalkerChannel } from "../stalker";
+import { resolveAddonChannel } from "../addonLiveStreams";
 import { browserAutoplayCandidates } from "../browserAutoplay";
 import { browserPlaybackTier } from "../sourceRank";
 import { needsAudioConversion } from "../autoplayVerify";
@@ -324,9 +325,9 @@ export function usePlaybackActions(store: StoreCore & Pick<ReturnType<typeof use
     playbackPreparation.current?.abort();
     stopOwnedPlayback();
     const generation = ++playbackGeneration.current;
-    if (channel.stalker) {
+    if (channel.stalker || channel.addonTv) {
       setToast("Preparing browser playback...");
-      try { channel = await resolveStalkerChannel(channel); }
+      try { channel = channel.addonTv ? await resolveAddonChannel(channel, addonsRef.current) : await resolveStalkerChannel(channel); }
       catch (error) { if (generation === playbackGeneration.current) setToast(error instanceof Error ? error.message : "Could not open channel"); return; }
       if (generation !== playbackGeneration.current) return;
       setToast(null);

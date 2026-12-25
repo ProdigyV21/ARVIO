@@ -9,6 +9,8 @@ import { resolverMediaUrl } from "@/lib/resolver";
 import { proxiedUrl } from "@/lib/http";
 import { config } from "@/lib/config";
 import { resolveStalkerChannel } from "@/lib/stalker";
+import { resolveAddonChannel } from "@/lib/addonLiveStreams";
+import { useAppPick } from "@/lib/store";
 import { directManifestUrl, liveTvProxyHeaders, workerManifestUrl } from "@/components/player/overlay/helpers";
 import { audioAfterRemoval, multiviewMaxHeight, type MultiviewTile } from "@/lib/multiview";
 import type { IptvChannel } from "@/lib/types";
@@ -38,6 +40,9 @@ function MultiviewTileView({ tile, hasAudio, count, onSelect, onFullscreen, onRe
   onSelect: () => void; onFullscreen: (channel: IptvChannel) => void; onRemove: () => void;
 }) {
   const translateUi = useTranslation();
+  const { addons } = useAppPick("addons");
+  const addonsRef = useRef(addons);
+  addonsRef.current = addons;
   const video = useRef<HTMLVideoElement>(null);
   const handle = useRef<PlaybackHandle | null>(null);
   const tracks = useRef<PlaybackTracks | null>(null);
@@ -66,7 +71,7 @@ function MultiviewTileView({ tile, hasAudio, count, onSelect, onFullscreen, onRe
       let channel = channels[channelIndex];
       if (!channel) { setState("failed"); return; }
       if (!attempts) {
-        try { if (channel.stalker) channel = await resolveStalkerChannel(channel); }
+        try { if (channel.stalker) channel = await resolveStalkerChannel(channel); else if (channel.addonTv) channel = await resolveAddonChannel(channel, addonsRef.current); }
         catch { void run(channelIndex + 1, 0); return; }
         if (cancelled) return;
         attempts = attemptsFor(channel);

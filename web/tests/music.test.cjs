@@ -113,7 +113,7 @@ function homeWith(answers) {
   };
   const source = load('lib/music/deezer.ts', { './chartCatalog': charts, './text': text }, { fetch });
   return async (language, country) => {
-    const shelves = await source.homeShelves(language, '2026-12-25', country);
+    const { shelves } = await source.homeShelves(language, '2026-12-25', country);
     return Object.fromEntries(shelves.map((shelf) => [shelf.key.replace('charts:', ''), [...shelf.albums.map((a) => a.name)]]));
   };
 }
@@ -153,6 +153,19 @@ test('genre rows keep to the editors when there are enough, and a row never repe
   assert.deepEqual(us.jazz, ['Chill Jazz', 'Jazz Coffee', 'Jazz Lounge', 'Blue Notes']);
   assert.deepEqual(us.gym, ['Workout Rock', 'Gym hits', 'Gym hits 2026', '100% Gym Class']);
   assert.equal(deezer.parsePlaylist({ id: 1, title: 'x', user: { name: 'mail@example.com' } }).artist, '');
+});
+
+test('a home with a failed request says so, so it is not kept for the day', async () => {
+  const run = async (broken) => {
+    const fetch = async (input) => {
+      const url = new URL(input);
+      if (broken && url.searchParams.get('q') === 'Top Netherlands') return new Response('', { status: 503 });
+      return new Response(JSON.stringify(lists([1, 'Jazz one', 1, 'a'], [2, 'Jazz two', 2, 'b'], [3, 'Jazz three', 3, 'c'])));
+    };
+    return (await load('lib/music/deezer.ts', { './chartCatalog': charts, './text': text }, { fetch }).homeShelves('nl', '2026-12-25', 'NL')).complete;
+  };
+  assert.equal(await run(false), true);
+  assert.equal(await run(true), false);
 });
 
 test('searching keeps every playlist, with repeated titles last', async () => {

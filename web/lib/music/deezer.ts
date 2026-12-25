@@ -142,7 +142,7 @@ async function get(path: string, query: Record<string, string>, revalidate: numb
   const url = new URL(`${DEEZER_API}/${path}`);
   for (const [k, v] of Object.entries(query)) url.searchParams.set(k, v);
   for (let attempt = 0; attempt < 2; attempt++) {
-    const response = await fetch(url, { headers: { accept: "application/json" }, next: { revalidate }, signal: AbortSignal.timeout(8000) } as RequestInit);
+    const response = await fetch(url, { headers: { accept: "application/json" }, ...(attempt ? { cache: "no-store" } : { next: { revalidate } }), signal: AbortSignal.timeout(8000) } as RequestInit);
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const body = obj(await response.json());
     const error = body.error ? obj(body.error) : null;
@@ -190,13 +190,16 @@ async function officialCharts(): Promise<FoundPlaylist[]> {
   return charts;
 }
 
-export async function homeShelves(language: string, date: string, country?: string | null): Promise<MusicShelf[]> {
+/** complete: false when a request failed, so rows may be missing and the answer should not be kept for long. */
+export async function homeShelves(language: string, date: string, country?: string | null): Promise<{ shelves: MusicShelf[]; complete: boolean }> {
   const rows = chartRows(language, date, country).slice(0, MAX_ROWS);
   const home = chartCountry(language, country);
-  const charts = await officialCharts().catch(() => [] as FoundPlaylist[]);
+  let complete = true;
+  const failed = () => { complete = false; return [] as FoundPlaylist[]; };
+  const charts = await officialCharts().catch(failed);
   const results = await pool(rows, 5, async (row) => {
     if (row.key === "charts" && charts.length) return { row, lead: chartsOfTheWorld(row, charts), playlists: [] };
-    const playlists = await findPlaylists(row.query, ROW_SEARCH, 21600).catch(() => []);
+    const playlists = await findPlaylists(row.query, ROW_SEARCH, 21600).catch(failed);
     // Some year lists of a country are an editor's rather than the charts account's.
     return { row, lead: row.key === "country" ? countryCharts(row, [...charts, ...playlists.filter((p) => p.trusted)]) : [], playlists };
   });
@@ -211,7 +214,7 @@ export async function homeShelves(language: string, date: string, country?: stri
     shelves.push({ key: CHART_SHELF_PREFIX + row.key, title: row.title, albums: fresh.map((p) => p.album) });
   }
   if (!shelves.length) throw new Error("Charts unavailable");
-  return shelves;
+  return { shelves, complete };
 }
 
 export async function playlistTracks(id: string): Promise<MusicTrack[]> {

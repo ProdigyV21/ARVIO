@@ -21,6 +21,7 @@ import com.arflix.tv.data.model.AddonManifest
 import com.arflix.tv.data.model.AddonResource
 import com.arflix.tv.data.model.AddonStreamResult
 import com.arflix.tv.data.model.AddonType
+import com.arflix.tv.data.model.Episode
 import com.arflix.tv.data.model.MediaType
 import com.arflix.tv.data.model.QualityFilterConfig
 import com.arflix.tv.data.model.RuntimeKind
@@ -4033,6 +4034,20 @@ class StreamRepository @Inject constructor(
             )
         }.orEmpty()
     }
+
+    /** Episodes a connected home server has and TMDB does not, see [HomeServerRepository.loadExtraEpisodes]. */
+    suspend fun homeServerExtraEpisodes(imdbId: String?, title: String, tmdbId: Int): List<Episode> =
+        withContext(Dispatchers.IO) {
+            if (!streamIntegrationRepository.isIntegrationEnabled(StreamIntegrationType.HOME_SERVER)) {
+                return@withContext emptyList()
+            }
+            homeServerRepository.loadExtraEpisodes(
+                imdbId = imdbId,
+                title = title,
+                tmdbId = tmdbId,
+                allowedProviderIds = streamIntegrationRepository.enabledProviderIds(StreamIntegrationType.HOME_SERVER)
+            )
+        }
 
     suspend fun resolveEpisodeVodSources(
         imdbId: String?,
