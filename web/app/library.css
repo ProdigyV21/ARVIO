@@ -223,6 +223,8 @@
 .library-calendar .calendar-today:focus-visible,
 .library-calendar .calendar-layout-toggle button:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--accent, #fff); }
 .library-calendar .calendar-agenda { display: grid; gap: 22px; padding: 6px 0 40px; }
+.library-calendar .calendar-earlier { display: inline-flex; align-items: center; justify-self: start; gap: 8px; min-height: 44px; padding: 0 16px; border: 1px solid #4c535a; border-radius: 999px; color: #fff; font: inherit; font-size: 15px; cursor: pointer; }
+.library-calendar .calendar-earlier:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--accent, #fff); }
 .library-calendar .calendar-agenda-day { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 16px; align-items: start; }
 .library-calendar .calendar-agenda-day h2 { display: grid; justify-items: center; gap: 2px; margin: 0; padding-top: 4px; font-size: 13px; font-weight: 500; color: var(--calendar-muted, #aac5d8); text-transform: uppercase; }
 .library-calendar .calendar-agenda-day h2 strong { font-size: 26px; color: #fff; text-transform: none; }
@@ -231,7 +233,8 @@
 .library-calendar .calendar-agenda-list .calendar-release-card { width: 100% !important; min-width: 0 !important; }
 @media (max-width: 680px) {
   .library-calendar .calendar-view-controls { order: 3; }
-  .library-calendar .calendar-agenda-day { grid-template-columns: 44px minmax(0, 1fr); gap: 10px; }
+  .library-calendar .calendar-agenda-day { grid-template-columns: 54px minmax(0, 1fr); gap: 10px; }
+  .library-calendar .calendar-agenda-day h2 em { padding: 1px 5px; font-size: 10px; }
   .library-calendar .calendar-agenda-day h2 strong { font-size: 21px; }
   .library-calendar .calendar-agenda-list { grid-template-columns: minmax(0, 1fr); gap: 12px; }
 }

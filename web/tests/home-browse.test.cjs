@@ -420,6 +420,17 @@ test('calendar list view groups a month by day in date order', () => {
   same(agendaDays(rows, '2026-10').map((day) => [day.date, day.entries.map((row) => row.id)]), [['2026-10-03', ['c']], ['2026-10-20', ['a', 'b']]]);
 });
 
+test('calendar list view starts at today and keeps earlier days one tap away', () => {
+  const { splitAgenda } = load('lib/calendarAgenda.ts');
+  const days = ['2026-10-03', '2026-10-16', '2026-10-20'].map((date) => ({ date }));
+  const dates = (list) => list.map((day) => day.date);
+  const now = splitAgenda(days, '2026-10-16');
+  same([dates(now.earlier), dates(now.shown)], [['2026-10-03'], ['2026-10-16', '2026-10-20']]);
+  // Another month, or nothing left to come: the whole month shows.
+  for (const today of ['2026-11-02', '2026-09-30', '2026-10-28']) same([splitAgenda(days, today).earlier.length, splitAgenda(days, today).shown.length], [0, 3]);
+  same(splitAgenda([], '2026-10-16').shown.length, 0);
+});
+
 test('library empty states deep-link to the home-server settings and offer Browse', () => {
   const source = fs.readFileSync(path.join(__dirname, '../components/watchlist/WatchlistScreen.tsx'), 'utf8');
   assert.match(source, /requestSourceSettings\("homeserver"\)/);
