@@ -3903,8 +3903,22 @@ class PlayerViewModel @Inject constructor(
         }.getOrDefault(message.resourceId.toString())
     }
 
-    fun reportPlaybackError(message: PlayerMessage) {
+    /**
+     * The player runs again after an error (Play was pressed), so its message must not cover the picture.
+     * Returns whether there was such an error.
+     */
+    fun onPlaybackRecovered(): Boolean {
+        val reported = playerStoppedError ?: return false
+        playerStoppedError = null
         playbackErrorReportJob?.cancel()
+        if (_uiState.value.error == reported) dismissError()
+        return true
+    }
+
+    /** [playerStopped]: the player itself failed, unlike the watchdogs that report a running one. */
+    fun reportPlaybackError(message: PlayerMessage, playerStopped: Boolean = false) {
+        playbackErrorReportJob?.cancel()
+        playerStoppedError = message.takeIf { playerStopped }
         val current = _uiState.value
         val fallback = current.selectedStream?.youTubeFallbackUrl
         if (current.selectedStream?.addonId == YouTubeCollection.ADDON_ID && !fallback.isNullOrBlank()) {
@@ -9218,6 +9232,7 @@ class PlayerViewModel @Inject constructor(
     private var iptvSkipCheckOnce = false
     private var iptvRecheckAfterBusy = false
     private var playbackErrorReportJob: Job? = null
+    private var playerStoppedError: PlayerMessage? = null
     private var primaryStreamResolutionFinal: Boolean = false
     private var lastTopPrewarmKey: String = ""
 
