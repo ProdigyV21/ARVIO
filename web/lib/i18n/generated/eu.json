@@ -1604,5 +1604,7 @@
   "Your own AI assistant": "Zure AA laguntzaile propioa",
   "Up to {value0} hours of films and series every month": "Hilero {value0} ordu arte film eta serie",
   "In ARVIO Web now. In the Android and TV app with the next update.": "Orain ARVIO Web-en. Android eta telebistako aplikazioan hurrengo eguneratzearekin.",
-  "{value0} requests a month": "{value0} eskaera hilean"
+  "{value0} requests a month": "{value0} eskaera hilean",
+  "Reconnect Trakt": "Konektatu Trakt berriro",
+  "Your Trakt authorization expired or was revoked. Connect Trakt again to resume syncing.": "Zure Trakt baimena iraungi da edo baliogabetu egin da. Konektatu Trakt berriro sinkronizatzen jarraitzeko."
 }

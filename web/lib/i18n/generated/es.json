@@ -677,5 +677,6 @@
   "Your own AI assistant": "Tu propio asistente de IA",
   "Up to {value0} hours of films and series every month": "Hasta {value0} horas de películas y series al mes",
   "In ARVIO Web now. In the Android and TV app with the next update.": "Ya en ARVIO Web. En la app para Android y TV con la próxima actualización.",
-  "{value0} requests a month": "{value0} peticiones al mes"
+  "{value0} requests a month": "{value0} peticiones al mes",
+  "Reconnect Trakt": "Volver a conectar Trakt"
 }

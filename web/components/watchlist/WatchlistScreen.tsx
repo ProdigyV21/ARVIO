@@ -15,6 +15,7 @@ import { useAppPick } from "@/lib/store";
 import { requestSourceSettings } from "@/lib/sourceSetup";
 import type { HomeServerConfig, MediaItem } from "@/lib/types";
 import "@/app/library.css";
+import { TRAKT_RECONNECT_MESSAGE } from "@/lib/trakt";
 import { weTrakrClient } from "@/lib/wetrakr";
 
 type WatchlistFilter = "all" | "movie" | "tv";
@@ -44,9 +45,9 @@ function itemKey(item: MediaItem): string {
 export function WatchlistScreen() {
   const translateUi = useTranslation();
   const {
-    watchlist, traktConnected, simklConnected, mdblistConnected, openDetails,
+    watchlist, traktConnected, traktReconnect, simklConnected, mdblistConnected, openDetails,
     settings, trackingPreferences, loadTraktLists, loadTraktListItems, loadTrackerLibrary, loadCatalogRow, catalogConfigs, auth, activeProfile, setSection: navigate
-  } = useAppPick("watchlist", "traktConnected", "simklConnected", "mdblistConnected", "openDetails", "settings", "trackingPreferences", "loadTraktLists", "loadTraktListItems", "loadTrackerLibrary", "loadCatalogRow", "catalogConfigs", "auth", "activeProfile", "setSection");
+  } = useAppPick("watchlist", "traktConnected", "traktReconnect", "simklConnected", "mdblistConnected", "openDetails", "settings", "trackingPreferences", "loadTraktLists", "loadTraktListItems", "loadTrackerLibrary", "loadCatalogRow", "catalogConfigs", "auth", "activeProfile", "setSection");
   const posterMode = settings.cardLayoutMode === "poster";
   const homeServers = useMemo(
     () => (settings.homeServers ?? []).filter((server) => server.enabled && server.url),
@@ -170,7 +171,7 @@ export function WatchlistScreen() {
       .catch(() => { if (requestId === requestRef.current) setLibraryError(true); })
       .finally(() => { if (requestId === requestRef.current) setLoading(false); });
     return () => { requestRef.current++; };
-  }, [tab, trackerTab, trackerSource, openedList, activeList?.catalog, watchlistSource, loadTraktListItems, loadTrackerLibrary, loadCatalogRow, retry]);
+  }, [tab, trackerTab, trackerSource, openedList, activeList?.catalog, watchlistSource, loadTraktListItems, loadTrackerLibrary, loadCatalogRow, retry, traktConnected]);
 
   const libraryFilter: WatchlistFilter = "all";
   const cacheKey = `${auth?.userId ?? "local"}:${activeProfile?.id}:${selectedLibrary}|${sort}|${searchQuery.toLowerCase()}`;
@@ -247,7 +248,8 @@ export function WatchlistScreen() {
   const collections = section === "lists" && !openedList;
   const trackerSources = [
     ...(weTrakrClient.isConnected ? ["planning", "watching", "watched", "hold", "dropped"].map((id, index) => ({ provider: "wetrakr" as const, id, name: ["Watchlist", "Watching", "Watched", "On hold", "Dropped"][index] })) : []),
-    ...(traktConnected ? [{ provider: "trakt" as const, id: "watchlist", name: "Watchlist" }, { provider: "trakt" as const, id: "collection", name: "Collection" }, { provider: "trakt" as const, id: "watched", name: "Watched" }] : []),
+    // A rejected login keeps its place here, so the list says how to get it back instead of vanishing.
+    ...(traktConnected || traktReconnect ? [{ provider: "trakt" as const, id: "watchlist", name: "Watchlist" }, { provider: "trakt" as const, id: "collection", name: "Collection" }, { provider: "trakt" as const, id: "watched", name: "Watched" }] : []),
     ...(simklConnected ? ["plantowatch", "watching", "completed", "hold", "dropped"].map((id, index) => ({ provider: "simkl" as const, id, name: ["Plan to watch", "Watching", "Completed", "On hold", "Dropped"][index] })) : [])
   ];
   const sourceValue = tab !== "watchlist" ? selectedLibrary : trackerTab ? `${trackerTab}:${trackerSource}` : "saved";
@@ -264,7 +266,9 @@ export function WatchlistScreen() {
   const refresh = () => { if(tab === "watchlist") setRetry((value) => value + 1); else void loadLibrary(true); };
   // Empty states open the exact Settings section (lib/sourceSetup), not Settings' first page.
   const connectServer = () => { requestSourceSettings("homeserver"); navigate("settings"); };
+  const reconnectTrakt = () => { requestSourceSettings("services"); navigate("settings"); };
   const browse = () => navigate("search");
+  const traktRejected = traktReconnect && tab === "watchlist" && (trackerTab === "trakt" || Boolean(openedList?.startsWith("list:")));
   const sourceOptions = section === "libraries" ? libraries.map((entry) => ({ value: entry.value, name: `${entry.serverName} / ${entry.libraryName}` }))
     : [{ value: "saved", name: translateUi("My watchlist") }, ...trackerSources.map((entry) => ({ value: `${entry.provider}:${entry.id}`, name: `${entry.provider === "trakt" ? "Trakt" : entry.provider === "wetrakr" ? "WeTrakr" : "Simkl"} / ${translateUi(entry.name)}` }))];
   const previewScope = `${viewScope}:${section}:${sourceValue}:${openedList}:${sort}:${searchQuery}:${filter}`;
@@ -315,7 +319,9 @@ export function WatchlistScreen() {
             <div className="watchlist-empty-actions"><button onClick={connectServer}>{translateUi("Connect home server")}</button><button onClick={browse}><Compass size={18} aria-hidden />{translateUi("Browse")}</button></div></div>
           : loading && !items.length ? <div className="library-loading" aria-label={translateUi("Loading library")}><LoaderCircle size={32}/></div>
           : !items.length ? <div className="watchlist-empty"><Bookmark size={36}/>
-            {libraryError ? <><p>{translateUi("Library unavailable")}</p><button onClick={refresh}>{translateUi("Retry")}</button></>
+            {traktRejected ? <><p>{translateUi("Reconnect Trakt")}</p><span>{translateUi(TRAKT_RECONNECT_MESSAGE)}</span>
+                <div className="watchlist-empty-actions"><button onClick={reconnectTrakt}>{translateUi("Reconnect Trakt")}</button></div></>
+              : libraryError ? <><p>{translateUi("Library unavailable")}</p><button onClick={refresh}>{translateUi("Retry")}</button></>
               : searchQuery ? <><p>{translateUi("No titles found")}</p><button onClick={() => setSearch("")}>{translateUi("Clear search")}</button></>
               : sourceValue === "saved" && section === "watchlists" ? <><p>{translateUi("Your watchlist is empty")}</p>
                 <span>{translateUi("Add movies and series with the bookmark on any title. Your watchlist syncs with the ARVIO Android app.")}</span>

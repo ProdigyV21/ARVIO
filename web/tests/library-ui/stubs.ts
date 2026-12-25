@@ -2,7 +2,7 @@ import fixtures from "../../../app/src/androidTest/assets/library/titles.json";
 const asset=(file?:string)=>file?`/fixtures/${file}`:"";
 export const titles=Array.from({length:12},(_,batch)=>fixtures.map((row)=>({id:row.id+batch*1000000,tmdbId:row.id,title:row.title,mediaType:row.mediaType.toLowerCase()==="movie"?"movie":"tv",year:row.year,image:asset(row.poster),backdrop:asset(row.backdrop)}))).flat();
 export const app={
- watchlist:titles, traktConnected:true,simklConnected:true,mdblistConnected:true,
+ watchlist:titles, traktConnected:true,traktReconnect:false,simklConnected:true,mdblistConnected:true,
  settings:{cardLayoutMode:new URLSearchParams(location.search).get("poster")?"poster":"landscape",homeServers:[{id:"fixture",name:"Home NAS",type:"jellyfin",url:"http://fixture.invalid",enabled:true}],language:"en"},
  auth:{userId:"visual-fixture"},activeProfile:{id:"fixture"},trackingPreferences:{watchlistReadMode:"both"},catalogConfigs:[],
  loadTraktLists:async()=>["Friday night","Science fiction essentials","Family favourites","Hidden gems","Weekend series","Award winners"].map((name,index)=>({id:String(index),name})),

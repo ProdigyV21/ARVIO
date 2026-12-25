@@ -1630,5 +1630,7 @@
   "Your own AI assistant": "Asisten AI milikmu sendiri",
   "Up to {value0} hours of films and series every month": "Hingga {value0} jam film dan serial setiap bulan",
   "In ARVIO Web now. In the Android and TV app with the next update.": "Sekarang di ARVIO Web. Di aplikasi Android dan TV pada pembaruan berikutnya.",
-  "{value0} requests a month": "{value0} permintaan per bulan"
+  "{value0} requests a month": "{value0} permintaan per bulan",
+  "Reconnect Trakt": "Hubungkan ulang Trakt",
+  "Your Trakt authorization expired or was revoked. Connect Trakt again to resume syncing.": "Otorisasi Trakt Anda telah kedaluwarsa atau dicabut. Hubungkan Trakt lagi untuk melanjutkan sinkronisasi."
 }

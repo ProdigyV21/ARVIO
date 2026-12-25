@@ -1601,5 +1601,7 @@
   "Your own AI assistant": "你的專屬 AI 助理",
   "Up to {value0} hours of films and series every month": "每月最多 {value0} 小時電影和影集",
   "In ARVIO Web now. In the Android and TV app with the next update.": "現已在 ARVIO Web 推出。Android 和電視應用程式將於下次更新加入。",
-  "{value0} requests a month": "每月 {value0} 次請求"
+  "{value0} requests a month": "每月 {value0} 次請求",
+  "Reconnect Trakt": "重新連接 Trakt",
+  "Your Trakt authorization expired or was revoked. Connect Trakt again to resume syncing.": "你的 Trakt 授權已過期或已被撤銷。請重新連接 Trakt 以繼續同步。"
 }

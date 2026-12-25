@@ -57,6 +57,8 @@ export interface AppStore {
   updateSettings: (patch: Partial<AppSettings>) => void;
   auth: AuthSession | null;
   traktConnected: boolean;
+  /** Trakt rejected this browser's saved login: ask to sign in again. */
+  traktReconnect: boolean;
   mdblistConnected: boolean;
   simklConnected: boolean;
   trackingPreferences: TrackingPreferences;
