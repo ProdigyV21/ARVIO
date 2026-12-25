@@ -140,8 +140,6 @@ import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Speaker
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Extension
-import androidx.compose.material.icons.filled.Power
-import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Tune
 import com.arflix.tv.data.model.StreamIntegrationType
@@ -362,15 +360,15 @@ internal const val BILINGUAL_SUBTITLES_ROW = 74
 internal const val P2P_TORRENTS_ROW = 78
 
 private val tvGeneralSectionIds = setOf(
-    "language",
-    "subtitles",
-    "ai_subtitles",
+    SOURCES_SECTION,
+    HOME_SECTION,
     "playback",
+    "language",
+    "ai_subtitles",
     "appearance",
     "news",
     "music",
-    "profiles",
-    "network",
+    SYSTEM_SECTION,
     DEVICE_SECTION
 )
 
@@ -456,15 +454,28 @@ internal class TvSettingsRowGroup(@androidx.annotation.StringRes val title: Int?
 /** Every row of a section in the order the remote walks them. */
 internal fun tvGeneralRowsForSection(section: String): List<Int> = tvGeneralRowGroups(section).flatMap { it.rows }
 
+/** Pages drawn by AccountsSettings. */
+private val tvAccountSectionIds = setOf("accounts", UPDATES_SECTION, PRIVACY_SECTION)
+
 internal fun tvGeneralRowGroups(section: String): List<TvSettingsRowGroup> {
     fun group(title: Int?, vararg rows: Int?) = TvSettingsRowGroup(title, rows.filterNotNull())
     val kids = com.arflix.tv.ui.components.KidsNavigation.hideLiveTv
     return when (section) {
-        "language" -> listOf(group(null, 0), group(null, 3, SECONDARY_AUDIO_ROW), group(null, 1, 2))
+        SOURCES_SECTION -> tvSourceRowGroups(kids)
+        // What Home shows, with the catalogs its rows come from.
+        HOME_SECTION -> listOf(
+            group(null, LINK_CATALOGS_ROW, LINK_ASSISTANT_ROW.takeIf { ASSISTANT_AVAILABLE && !kids }),
+            group(null, 49, HOME_BILLBOARD_ROW, 50, 59, 17, CUSTOM_POSTER_ROW)
+        )
         // 48 (sync by hearing) only where it exists: the sideload build.
-        "subtitles" -> listOf(
-            group(R.string.settings_group_look, 4, 5, 6, 7, SUBTITLE_OUTLINE_COLOR_ROW, 42, 8),
-            group(null, 38, 48.takeIf { BuildConfig.AUDIO_SYNC_AVAILABLE }, 39, 9, 45, BILINGUAL_SUBTITLES_ROW)
+        "language" -> listOf(
+            group(null, 0),
+            group(R.string.audio, 3, SECONDARY_AUDIO_ROW),
+            group(
+                R.string.subtitles, 1, 2, LINK_AI_SUBTITLES_ROW, 38, 48.takeIf { BuildConfig.AUDIO_SYNC_AVAILABLE },
+                39, 9, 45, BILINGUAL_SUBTITLES_ROW
+            ),
+            group(R.string.settings_group_look, 4, 5, 6, 7, SUBTITLE_OUTLINE_COLOR_ROW, 42, 8)
         )
         "ai_subtitles" -> listOf(
             group(null, 28, 29, 30, 31, 32, 33),
@@ -483,10 +494,12 @@ internal fun tvGeneralRowGroups(section: String): List<TvSettingsRowGroup> {
             group(R.string.storage_overview, 53, 54, STORAGE_ROW)
         )
         "appearance" -> listOf(
-            group(R.string.home, 49, HOME_BILLBOARD_ROW, 50, 59, 17, CUSTOM_POSTER_ROW),
             group(R.string.settings_group_look, 24, TITLE_COLORS_ROW, 20, 21, 36, LIGHT_MODE_ROW),
             group(R.string.details, 23, 22, 41, 46),
-            group(R.string.navigation_sections, 56, 57, 58.takeUnless { kids }),
+            group(
+                R.string.navigation_sections, 56, 57, 58.takeUnless { kids },
+                LINK_NEWS_ROW.takeUnless { kids }, LINK_MUSIC_ROW.takeUnless { kids }
+            ),
             group(R.string.settings_group_system, 18, 47)
         )
         // News: the tab switch, then what the tab shows. Kids profiles never get the section.
@@ -496,8 +509,10 @@ internal fun tvGeneralRowGroups(section: String): List<TvSettingsRowGroup> {
         // switch, the sources and the cache. Kids profiles never get the section.
         "music" -> if (kids) emptyList() else
             listOf(group(null, MUSIC_TAB_ROW, MUSIC_PHONE_TAB_ROW), group(null, MUSIC_SOURCES_ROW, MUSIC_CACHE_ROW))
-        "profiles" -> listOf(group(null, 19))
-        "network" -> listOf(group(null, 25, 26, 35))
+        SYSTEM_SECTION -> listOf(
+            group(null, LINK_UPDATES_ROW, LINK_DEVICE_ROW, LINK_PRIVACY_ROW),
+            group(R.string.network, 25, 26, 35)
+        )
         DEVICE_SECTION -> listOf(TvSettingsRowGroup(null, DEVICE_ROWS))
         else -> emptyList()
     }
@@ -767,33 +782,14 @@ fun SettingsScreen(
     val scope = rememberCoroutineScope()
     val isRtlLayoutDirection = LocalLayoutDirection.current == LayoutDirection.Rtl
 
-    val sections = remember {
-        buildList {
-            add("accounts")
-            add("profiles")
-            add("playback")
-            add("language")
-            add("subtitles")
-            add("ai_subtitles")
-            add("stream_integrations")
-            add("iptv")
-            add("stremio")
-            add("catalogs")
-            if (ASSISTANT_AVAILABLE && !com.arflix.tv.ui.components.KidsNavigation.hideLiveTv) add("assistant")
-            add("home_server")
-            if (BuildConfig.FEATURE_PLUGINS_ENABLED) {
-                add("plugins")
-            }
-            add("appearance")
-            if (!com.arflix.tv.ui.components.KidsNavigation.hideLiveTv) add("news")
-            if (!com.arflix.tv.ui.components.KidsNavigation.hideLiveTv) add("music")
-            add("network")
-            add(DEVICE_SECTION)
-        }
-    }
-
-    val initialSectionIdx = remember(initialSection, sections) {
-        initialSection?.let { sections.indexOf(it) }?.takeIf { it >= 0 }
+    val sections = TV_SETTINGS_MENU
+    // Telegram and Usenet are screens of their own, so this screen starts anew when they close.
+    // The link that opened them is kept here, to put the focus back on it.
+    var leftFromRow by rememberSaveable { mutableStateOf<Int?>(null) }
+    val returnRow = remember { leftFromRow }
+    LaunchedEffect(Unit) { leftFromRow = null }
+    val initialLocation = remember(initialSection) {
+        tvSettingsLocation(if (returnRow != null) SOURCES_SECTION else initialSection)
     }
 
     // Auto-start cloud auth if requested (e.g. from profile selection page)
@@ -807,18 +803,23 @@ fun SettingsScreen(
         }
     }
 
-    val arrivesAtTopLevel = initialSection == null
+    val arrivesAtTopLevel = initialSection == null && returnRow == null
     var isSidebarFocused by remember { mutableStateOf(arrivesAtTopLevel) }
     val hasProfile = currentProfile != null
     val maxSidebarIndex = topBarMaxIndex(hasProfile)
     var sidebarFocusIndex by remember { mutableIntStateOf(com.arflix.tv.ui.components.topBarSelectedIndex(SidebarItem.SETTINGS, hasProfile)) }
     com.arflix.tv.ui.components.ReconcileTopBarFocus(sidebarFocusIndex, hasProfile) { sidebarFocusIndex = it }
-    var sectionIndex by remember { mutableIntStateOf(initialSectionIdx ?: 0) }
+    var sectionIndex by remember { mutableIntStateOf(initialLocation?.menuIndex ?: 0) }
+    // The page opened from a link on the menu entry's page, or null on that page itself.
+    // Always null while the focus is in the section column.
+    var linkedPage by remember { mutableStateOf(initialLocation?.page) }
     // The section the right-hand panel shows. The section column moves at once, but the
     // panel only follows once the user pauses on a section: composing a full settings
     // panel for every section passed while holding the D-pad cost 80-150 ms frames on
     // real TVs.
-    var contentSectionIndex by remember { mutableIntStateOf(initialSectionIdx ?: 0) }
+    var contentSection by remember {
+        mutableStateOf(initialLocation?.page ?: sections[initialLocation?.menuIndex ?: 0])
+    }
     var mobilePage by remember(initialSection) {
         mutableStateOf(
             when (initialSection) {
@@ -839,7 +840,7 @@ fun SettingsScreen(
             currentOnSubPageChanged(false)
         }
     }
-    var contentFocusIndex by remember { mutableIntStateOf(0) }
+    var contentFocusIndex by remember { mutableIntStateOf(returnRow?.let(::tvSourceRowIndex) ?: 0) }
     var pluginsMaxIndex by remember { mutableIntStateOf(0) }
     var pluginsEnterTrigger by remember { mutableIntStateOf(-1) }
     var pluginsModalOpen by remember { mutableStateOf(false) }
@@ -851,12 +852,12 @@ fun SettingsScreen(
     val panelFade = remember { androidx.compose.animation.core.Animatable(1f) }
     val panelFadeScope = rememberCoroutineScope()
     LaunchedEffect(activeZone) {
-        snapshotFlow { sectionIndex }.collectLatest { index ->
-            if (contentSectionIndex == index) return@collectLatest
+        snapshotFlow { linkedPage ?: sections[sectionIndex] }.collectLatest { section ->
+            if (contentSection == section) return@collectLatest
             if (!isTouchDevice && activeZone == Zone.SECTION) kotlinx.coroutines.delay(SETTINGS_SECTION_SETTLE_MS)
             // Hide before the new panel composes, so it never shows a frame at full opacity.
             panelFade.snapTo(0f)
-            contentSectionIndex = index
+            contentSection = section
             panelFadeScope.launch {
                 panelFade.animateTo(1f, com.arflix.tv.ui.theme.Motion.enter(com.arflix.tv.ui.theme.Motion.STANDARD))
             }
@@ -1022,17 +1023,17 @@ fun SettingsScreen(
             "catalogs" -> uiState.catalogs.size + 2 // Add + Import + Built-in collections toggle + catalogs
             "stremio" -> stremioAddons.size + 2 // rows + refresh + community + add button
             "plugins" -> pluginsMaxIndex
-            "accounts" -> 22 // Includes About & Credits and device-local usage opt-in.
+            in tvAccountSectionIds -> tvAccountRows(section).lastIndex
             else -> 0
         }
     }
 
     val focusRequester = remember { FocusRequester() }
-    val scrollState = key(contentSectionIndex, showIptvCategoriesSettings) { rememberScrollState() }
+    val scrollState = key(contentSection, showIptvCategoriesSettings) { rememberScrollState() }
     val sectionScrollState = rememberScrollState()
     // Keeps a focused row clear of the faded edges, with the heading above it in view.
     val revealMargin = with(androidx.compose.ui.platform.LocalDensity.current) { 32.dp.toPx() }
-    val focusTracker = remember(contentSectionIndex, showIptvCategoriesSettings) { SettingsFocusTracker() }
+    val focusTracker = remember(contentSection, showIptvCategoriesSettings) { SettingsFocusTracker() }
     val sectionFocusTracker = remember { SettingsFocusTracker() }
     val openSubtitlePicker = {
         viewModel.refreshSubtitleOptions()
@@ -1090,13 +1091,6 @@ fun SettingsScreen(
         showUiModeWarningDialog = true
     }
 
-    LaunchedEffect(sections.size) {
-        if (sectionIndex > sections.lastIndex) {
-            sectionIndex = sections.lastIndex.coerceAtLeast(0)
-            contentFocusIndex = 0
-        }
-    }
-
     LaunchedEffect(showSubtitlePicker, uiState.subtitleOptions) {
         if (showSubtitlePicker) {
             val options = uiState.subtitleOptions
@@ -1134,15 +1128,15 @@ fun SettingsScreen(
     }
 
     // Reset content scroll AND position cache when switching sections.
-    LaunchedEffect(contentSectionIndex, uiState.catalogs.size) {
-        if (sections[contentSectionIndex] == "catalogs") {
+    LaunchedEffect(contentSection, uiState.catalogs.size) {
+        if (contentSection == "catalogs") {
             contentFocusIndex = contentFocusIndex.coerceAtMost(uiState.catalogs.size + 2)
         }
     }
 
     // Also while focus is elsewhere: leaving the column in the middle of a held key must not leave
     // the selected section out of view.
-    LaunchedEffect(sections.size) {
+    LaunchedEffect(Unit) {
         if (isTouchDevice) return@LaunchedEffect
         snapshotFlow { sectionIndex }.collectLatest { index ->
             androidx.compose.runtime.withFrameNanos { }
@@ -1172,13 +1166,13 @@ fun SettingsScreen(
     // subpage gets its own tracker even if its first focused index is unchanged.
     LaunchedEffect(
         focusTracker,
-        contentSectionIndex,
+        contentSection,
         activeZone,
         uiState.catalogs.size,
         uiState.addons.size
     ) {
         if (activeZone != Zone.CONTENT) return@LaunchedEffect
-        if (!isTouchDevice && sections[contentSectionIndex] == "catalogs") return@LaunchedEffect
+        if (!isTouchDevice && contentSection == "catalogs") return@LaunchedEffect
 
         // Observe focus outside composition. Restarting the whole SettingsScreen for
         // every row move recreates unrelated panels and their callbacks on the UI thread.
@@ -1187,7 +1181,7 @@ fun SettingsScreen(
                 // Let newly selected sections attach; never retain detached coordinates.
                 androidx.compose.runtime.withFrameNanos { }
                 // The focused row opens its explanation: measure once that is laid out.
-                val grouped = sections[contentSectionIndex] in tvGeneralSectionIds
+                val grouped = contentSection in tvGeneralSectionIds
                 if (grouped) androidx.compose.runtime.withFrameNanos { }
                 focusTracker.revealDelta(focusedIndex, if (grouped) revealMargin else 0f)?.let { delta ->
                     // The first row brings the section's title back with it.
@@ -1208,7 +1202,7 @@ fun SettingsScreen(
             val maxScroll = scrollState.maxValue
             val currentScroll = scrollState.value
             if (maxScroll <= 0) return@collectLatest
-            val currentSection = sections.getOrNull(contentSectionIndex).orEmpty()
+            val currentSection = contentSection
             val maxIndex = sectionMaxIndex(currentSection).coerceAtLeast(1)
             val clampedFocus = focusedIndex.coerceIn(0, maxIndex)
             val ratio = clampedFocus.toFloat() / maxIndex.toFloat()
@@ -1329,6 +1323,56 @@ fun SettingsScreen(
         verticalMinRepeatIntervalMs = 112L
     )
 
+    val resetRowActions: () -> Unit = {
+        integrationActionIndex = 0
+        addonActionIndex = 0
+        iptvActionIndex = 0
+        iptvHeldGroup = null
+        catalogActionIndex = 0
+    }
+    // Swaps the panel at once: the page and the focus on it have to change together.
+    val showPage: (String?, Int) -> Unit = { page, focusIndex ->
+        resetRowActions()
+        showIptvCategoriesSettings = false
+        linkedPage = page
+        contentSection = page ?: sections[sectionIndex]
+        contentFocusIndex = focusIndex
+        panelFadeScope.launch {
+            panelFade.snapTo(0f)
+            panelFade.animateTo(1f, com.arflix.tv.ui.theme.Motion.enter(com.arflix.tv.ui.theme.Motion.STANDARD))
+        }
+    }
+    val openSettingsLink: (Int) -> Unit = { rowId ->
+        when (rowId) {
+            LINK_TELEGRAM_ROW -> {
+                leftFromRow = rowId
+                onNavigateToTelegramSettings()
+            }
+            LINK_USENET_ROW -> {
+                leftFromRow = rowId
+                onNavigateToUsenetSettings()
+            }
+            else -> {
+                activeZone = Zone.CONTENT
+                showPage(tvSettingsLinkTarget(rowId), 0)
+                if (rowId == LINK_SOURCE_ORDER_ROW && uiState.streamSearchMode == StreamSearchMode.SEQUENTIAL) {
+                    integrationActionIndex = 1
+                }
+            }
+        }
+    }
+    // One step out of the panel: from a linked page to the page it was opened from, and from
+    // there to the section column.
+    val leaveContent: () -> Unit = {
+        val page = linkedPage
+        if (page != null) {
+            showPage(null, tvSettingsLinkIndex(sections[sectionIndex], page))
+        } else {
+            resetRowActions()
+            activeZone = Zone.SECTION
+        }
+    }
+
     // One press used to reach two receivers: this screen's key handling consumed
     // Key.Back on the way down, and the system's back dispatcher invoked
     // BackHandler on its own afterwards - so the categories screen closed and the
@@ -1354,7 +1398,7 @@ fun SettingsScreen(
             }
             Zone.CONTENT -> {
                 val inIptvCategories =
-                    sections.getOrNull(sectionIndex).orEmpty() == "iptv" && showIptvCategoriesSettings
+                    linkedPage == "iptv" && showIptvCategoriesSettings
                 when {
                     // Let go of the group, but stay on the categories screen.
                     inIptvCategories && iptvHeldGroup != null -> iptvHeldGroup = null
@@ -1363,7 +1407,7 @@ fun SettingsScreen(
                         contentFocusIndex = 0
                         iptvActionIndex = 0
                     }
-                    else -> activeZone = Zone.SECTION
+                    else -> leaveContent()
                 }
             }
         }
@@ -1406,7 +1450,7 @@ fun SettingsScreen(
                 }
 
                 if (event.type == KeyEventType.KeyDown) {
-                    val currentSection = sections.getOrNull(sectionIndex).orEmpty()
+                    val currentSection = linkedPage ?: sections[sectionIndex]
                     val focusedStremioAddon = stremioAddons.getOrNull(contentFocusIndex)
                     val focusedStremioAddonMaxAction = focusedStremioAddon
                         ?.let { addonRowActions(it).size - 1 }
@@ -1503,12 +1547,7 @@ fun SettingsScreen(
                                         } else if (contentFocusIndex > 0 && integrationActionIndex > 0) {
                                             integrationActionIndex--
                                         } else {
-                                            activeZone = Zone.SECTION
-                                            integrationActionIndex = 0
-                                            addonActionIndex = 0
-                                            iptvActionIndex = 0
-                                            iptvHeldGroup = null
-                                            catalogActionIndex = 0
+                                            goBack()
                                         }
                                     } else if (currentSection == "stremio" && contentFocusIndex < stremioAddons.size && addonActionIndex > 0) {
                                         addonActionIndex--
@@ -1531,12 +1570,7 @@ fun SettingsScreen(
                                     } else if (currentSection == "catalogs" && contentFocusIndex > 2 && catalogActionIndex > 0) {
                                         catalogActionIndex--
                                     } else {
-                                        activeZone = Zone.SECTION
-                                        integrationActionIndex = 0
-                                        addonActionIndex = 0
-                                        iptvActionIndex = 0
-                                        iptvHeldGroup = null
-                                        catalogActionIndex = 0
+                                        goBack()
                                     }
                                 }
                                 Zone.SECTION -> {
@@ -1651,13 +1685,12 @@ fun SettingsScreen(
                                             iptvActionIndex = nextIptvActionIndex(contentFocusIndex)
                                             iptvHeldGroup = null
                                             catalogActionIndex = 0
-                                        } else if (!(currentSection == "iptv" && showIptvCategoriesSettings)) {
-                                            // The categories screen is the exception: it is a screen of
-                                            // its own, reached from a row, and walking a group up the
-                                            // list runs into its top edge all the time. Handing the
-                                            // focus to the section strip there drops the user out of
-                                            // the screen they are working in. Back leaves it, Up does
-                                            // not.
+                                        } else if (linkedPage == null) {
+                                            // Not on a page reached from a row, such as the playlists
+                                            // and their categories: walking up a list runs into its
+                                            // top edge all the time, and handing the focus to the
+                                            // section column there drops the user out of the page they
+                                            // are working in. Back leaves it, Up does not.
                                             activeZone = Zone.SECTION
                                         }
                                     }
@@ -1722,6 +1755,8 @@ fun SettingsScreen(
                                     when (currentSection) {
                                         in tvGeneralSectionIds -> {
                                             when (tvGeneralRowsForSection(currentSection).getOrNull(contentFocusIndex)) {
+                                                in TV_SETTINGS_LINK_ROWS ->
+                                                    openSettingsLink(tvGeneralRowsForSection(currentSection)[contentFocusIndex])
                                                 0 -> openContentLanguagePicker()
                                                 1 -> openSubtitlePicker()
                                                 2 -> openSecondarySubtitlePicker()
@@ -1751,7 +1786,6 @@ fun SettingsScreen(
                                                 16 -> showQualityFiltersModal = true
                                                 17 -> viewModel.toggleCardLayoutMode()
                                                 18 -> openUiModeWarningDialog()
-                                                19 -> viewModel.setSkipProfileSelection(!uiState.skipProfileSelection)
                                                 20 -> viewModel.setOledBlackBackground(!uiState.oledBlackBackground)
                                                 21 -> viewModel.cycleClockFormat()
                                                 22 -> viewModel.setShowBudget(!uiState.showBudget)
@@ -2097,8 +2131,10 @@ fun SettingsScreen(
                                                 }
                                             }
                                         }
-                                        "accounts" -> {
-                                            when (contentFocusIndex) {
+                                        in tvAccountSectionIds -> {
+                                            when (tvAccountRows(currentSection).getOrNull(contentFocusIndex)) {
+                                                ACCOUNT_PROFILE_PICKER_ROW ->
+                                                    viewModel.setSkipProfileSelection(!uiState.skipProfileSelection)
                                                 0 -> {
                                                     if (uiState.isLoggedIn) {
                                                         showCloudDisconnectConfirm = true
@@ -2158,8 +2194,6 @@ fun SettingsScreen(
                                                         !uiState.trackingWriteToSimkl
                                                     )
                                                 }
-                                                11 -> onNavigateToTelegramSettings()
-                                                12 -> onNavigateToUsenetSettings()
                                                 13 -> {
                                                     if (com.arflix.tv.ui.screens.details.discord.DiscordRpcManager.isSupported) {
                                                         if (com.arflix.tv.ui.screens.details.discord.DiscordRpcManager.isLoggedInFlow.value) {
@@ -2312,43 +2346,17 @@ fun SettingsScreen(
                     ) {
                       SettingsRecomposeScope {
                         sections.forEachIndexed { index, section ->
-                            val group = tvSettingsSidebarGroup(section)
-                            val previousGroup = sections.getOrNull(index - 1)?.let { tvSettingsSidebarGroup(it) }
-                            if (index == 0 || group != previousGroup) {
-                                SettingsSectionGroupLabel(group, isFirst = index == 0)
-                            }
                             SettingsSectionItem(
                                 modifier = Modifier.onGloballyPositioned { sectionFocusTracker.coordinates[index] = it },
-                                icon = when (section) {
-                                    "language" -> Icons.Default.Language
-                                    "subtitles" -> Icons.Default.Subtitles
-                                    "ai_subtitles" -> Icons.Default.AutoAwesome
-                                    "playback" -> Icons.Default.PlayArrow
-                                    "appearance" -> Icons.Default.Palette
-                                    "news" -> Icons.Default.Newspaper
-                                    "music" -> Icons.Default.LibraryMusic
-                                    "profiles" -> Icons.Default.SwitchAccount
-                                    "network" -> Icons.Default.Wifi
-                                    DEVICE_SECTION -> Icons.Default.Memory
-                                    "stream_integrations" -> Icons.Default.Tune
-                                    "iptv" -> Icons.Default.LiveTv
-                                    "home_server" -> Icons.Default.Cloud
-                                    "catalogs" -> Icons.Default.Widgets
-                                    "assistant" -> Icons.Default.AutoAwesome
-                                    "stremio" -> Icons.Default.Extension
-                                    "plugins" -> Icons.Default.Power
-                                    "accounts" -> Icons.Default.Person
-                                    else -> Icons.Default.Settings
-                                },
+                                icon = tvSettingsMenuIcon(section),
                                 title = tvSettingsSectionTitle(section),
                                 isSelected = sectionIndex == index,
                                 isFocused = activeZone == Zone.SECTION && sectionIndex == index,
                                 onClick = {
+                                    linkedPage = null
                                     sectionIndex = index
                                     contentFocusIndex = 0
-                                    integrationActionIndex = 0
-                                    iptvActionIndex = 0
-                                    iptvHeldGroup = null
+                                    resetRowActions()
                                     showIptvCategoriesSettings = false
                                     activeZone = Zone.SECTION
                                 }
@@ -2389,24 +2397,28 @@ fun SettingsScreen(
                         }
                         .onGloballyPositioned { focusTracker.viewport = it }
                         .then(
-                            if (sections[contentSectionIndex] == "catalogs") Modifier
+                            if (contentSection == "catalogs") Modifier
                             else Modifier.scrollEdgeFade(scrollState, appBackgroundDark()).verticalScroll(scrollState)
                         )
                         .padding(start = 28.dp)
                 ) {
-                  if (sections[contentSectionIndex] != "catalogs") {
+                  if (contentSection != "catalogs") {
                     TvSettingsSectionHeader(
-                        section = sections[contentSectionIndex],
+                        section = contentSection,
                         uiState = uiState,
-                        addonCount = stremioAddons.size
+                        addonCount = stremioAddons.size,
+                        // sectionIndex only when needed: see its declaration.
+                        parentSection = if (linkedPage != null) sections[sectionIndex] else null
                     )
                     Spacer(modifier = Modifier.height(12.dp))
                   }
                   CompositionLocalProvider(LocalSettingsFocusTracker provides focusTracker) {
-                    when (sections[contentSectionIndex]) {
+                    when (contentSection) {
                         in tvGeneralSectionIds -> {
                         TvGeneralSettingsRows(
-                            section = sections[contentSectionIndex],
+                            section = contentSection,
+                            uiState = uiState,
+                            onOpenLink = openSettingsLink,
                             defaultSubtitle = uiState.defaultSubtitle,
                             secondarySubtitle = uiState.secondarySubtitle,
                             defaultAudioLanguage = uiState.defaultAudioLanguage,
@@ -2427,7 +2439,6 @@ fun SettingsScreen(
                             subtitleFont = uiState.subtitleFont,
                             subtitleStylized = uiState.subtitleStylized,
                             deviceModeOverride = uiState.deviceModeOverride,
-                            skipProfileSelection = uiState.skipProfileSelection,
                             oledBlackBackground = uiState.oledBlackBackground,
                             clockFormat = uiState.clockFormat,
                             showBudget = uiState.showBudget,
@@ -2464,7 +2475,6 @@ fun SettingsScreen(
                             onGuideRowCountClick = { viewModel.cycleGuideRowCount() },
                             onDeviceModeClick = openUiModeWarningDialog,
                             onContentLanguageClick = openContentLanguagePicker,
-                            onSkipProfileSelectionToggle = { viewModel.setSkipProfileSelection(it) },
                             onOledBlackBackgroundToggle = { viewModel.setOledBlackBackground(it) },
                             onClockFormatClick = { viewModel.cycleClockFormat() },
                             onShowBudgetToggle = { viewModel.setShowBudget(it) },
@@ -2840,7 +2850,7 @@ fun SettingsScreen(
                         "catalogs" -> CatalogsSettings(
                             catalogs = uiState.catalogs,
                             header = {
-                                TvSettingsSectionHeader("catalogs", uiState, stremioAddons.size)
+                                TvSettingsSectionHeader("catalogs", uiState, stremioAddons.size, parentSection = HOME_SECTION)
                                 Spacer(Modifier.height(12.dp))
                             },
                             focusedIndex = if (activeZone == Zone.CONTENT) contentFocusIndex else -1,
@@ -2889,11 +2899,12 @@ fun SettingsScreen(
                                 enterTrigger = if (activeZone == Zone.CONTENT) pluginsEnterTrigger else -1,
                                 onEnterTriggerHandled = { pluginsEnterTrigger = -1 },
                                 onModalStateChanged = { pluginsModalOpen = it },
-                                onBackPressed = { activeZone = Zone.SECTION },
-                                onNavigateToSection = { activeZone = Zone.SECTION }
+                                onBackPressed = leaveContent,
+                                onNavigateToSection = leaveContent
                             )
                         }
-                        "accounts" -> AccountsSettings(
+                        in tvAccountSectionIds -> AccountsSettings(
+                            rows = tvAccountRows(contentSection),
                             isCloudAuthenticated = uiState.isLoggedIn,
                             cloudEmail = uiState.accountEmail,
                             cloudHint = null,
@@ -2940,8 +2951,7 @@ fun SettingsScreen(
                             onOpenPrivacy = { openExternalUrl(context, PRIVACY_POLICY_URL) },
                             onOpenCredits = { showCredits = true },
                             onOpenDataDeletion = { openExternalUrl(context, ACCOUNT_DELETION_URL) },
-                            onNavigateToTelegram = onNavigateToTelegramSettings,
-                            onNavigateToUsenet = onNavigateToUsenetSettings
+                            onSkipProfileSelectionToggle = viewModel::setSkipProfileSelection
                         )
                     }
                   }
@@ -6988,28 +6998,6 @@ private fun UpdateActionButton(
     }
 }
 
-@Composable
-private fun tvSettingsSidebarGroup(section: String): String {
-    return when (section) {
-        "accounts", "profiles" -> stringResource(R.string.settings_group_profile)
-        "playback", "language", "subtitles", "ai_subtitles" -> stringResource(R.string.playback)
-        "iptv", "stremio", "catalogs", "assistant", "home_server", "stream_integrations" -> stringResource(R.string.sources)
-        else -> stringResource(R.string.settings_group_system)
-    }
-}
-
-@Composable
-private fun SettingsSectionGroupLabel(label: String, isFirst: Boolean) {
-    Text(
-        text = label,
-        style = ArflixTypography.caption.copy(fontFamily = InterHeadingFontFamily, fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp),
-        color = Color.White.copy(alpha = 0.42f),
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        modifier = Modifier.padding(start = 11.dp, top = if (isFirst) 2.dp else 10.dp, bottom = 4.dp)
-    )
-}
-
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 private fun SettingsSectionItem(
@@ -7059,9 +7047,20 @@ private fun SettingsSectionItem(
 private fun TvSettingsSectionHeader(
     section: String,
     uiState: SettingsUiState,
-    addonCount: Int
+    addonCount: Int,
+    /** Menu entry this page was opened from, named above the title. */
+    parentSection: String? = null
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
+        if (parentSection != null) {
+            Text(
+                text = tvSettingsSectionTitle(parentSection),
+                style = ArflixTypography.caption.copy(fontSize = 12.sp),
+                color = TextSecondary.copy(alpha = 0.74f),
+                maxLines = 1
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+        }
         Row(
             modifier = Modifier
                 .fillMaxWidth(),
@@ -7247,17 +7246,19 @@ private data class TvSettingsHelp(
 )
 
 @Composable
-private fun tvSettingsSectionTitle(section: String): String {
+internal fun tvSettingsSectionTitle(section: String): String {
     return when (section) {
-        "language" -> stringResource(R.string.language_and_audio)
-        "subtitles" -> stringResource(R.string.subtitles)
+        SOURCES_SECTION -> stringResource(R.string.sources)
+        HOME_SECTION -> stringResource(R.string.home)
+        SYSTEM_SECTION -> stringResource(R.string.settings_group_system)
+        UPDATES_SECTION -> stringResource(R.string.app_update)
+        PRIVACY_SECTION -> stringResource(R.string.settings_privacy_data_title)
+        "language" -> stringResource(R.string.language_and_subtitles)
         "ai_subtitles" -> stringResource(R.string.ai_subtitles_section)
         "playback" -> stringResource(R.string.playback)
         "appearance" -> stringResource(R.string.interface_label)
         "news" -> stringResource(R.string.nav_news)
         "music" -> stringResource(R.string.nav_music)
-        "profiles" -> stringResource(R.string.profiles)
-        "network" -> stringResource(R.string.network)
         DEVICE_SECTION -> stringResource(R.string.device_section)
         "stream_integrations" -> stringResource(R.string.settings_stream_integrations)
         "iptv" -> stringResource(R.string.iptv)
@@ -7271,17 +7272,16 @@ private fun tvSettingsSectionTitle(section: String): String {
 }
 
 @Composable
-private fun tvSettingsSectionDescription(section: String): String {
+internal fun tvSettingsSectionDescription(section: String): String {
     return when (section) {
         "language" -> stringResource(R.string.settings_desc_language)
-        "subtitles" -> stringResource(R.string.settings_desc_subtitles)
         "ai_subtitles" -> stringResource(R.string.settings_desc_ai_subtitles)
         "playback" -> stringResource(R.string.settings_desc_playback)
         "appearance" -> stringResource(R.string.settings_desc_appearance)
-        "news" -> stringResource(R.string.news_saved_on_device)
+        "news" -> stringResource(R.string.settings_desc_news)
+        UPDATES_SECTION -> stringResource(R.string.settings_help_app_updates_desc)
+        PRIVACY_SECTION -> stringResource(R.string.settings_privacy_data_sub_desc)
         "music" -> stringResource(R.string.settings_desc_music)
-        "profiles" -> stringResource(R.string.settings_desc_profiles)
-        "network" -> stringResource(R.string.settings_desc_network)
         DEVICE_SECTION -> stringResource(R.string.device_section_desc)
         "stream_integrations" -> stringResource(R.string.settings_desc_stream_integrations)
         "iptv" -> stringResource(R.string.settings_desc_iptv)
@@ -7563,6 +7563,8 @@ private fun navigationVisibilityTitle(section: String): String = stringResource(
 @Composable
 private fun TvGeneralSettingsRows(
     section: String,
+    uiState: SettingsUiState,
+    onOpenLink: (Int) -> Unit,
     defaultSubtitle: String,
     secondarySubtitle: String = "Off",
     defaultAudioLanguage: String,
@@ -7582,7 +7584,6 @@ private fun TvGeneralSettingsRows(
     subtitleOutlineColor: String = "Black",
     subtitleFont: String = "System",
     deviceModeOverride: String = "auto",
-    skipProfileSelection: Boolean = false,
     oledBlackBackground: Boolean = false,
     clockFormat: String = "24h",
     showBudget: Boolean = true,
@@ -7606,7 +7607,6 @@ private fun TvGeneralSettingsRows(
     onAutoPlayMaxSizeClick: () -> Unit,
     onDeviceModeClick: () -> Unit = {},
     onContentLanguageClick: () -> Unit = {},
-    onSkipProfileSelectionToggle: (Boolean) -> Unit = {},
     onOledBlackBackgroundToggle: (Boolean) -> Unit = {},
     onClockFormatClick: () -> Unit = {},
     onShowBudgetToggle: (Boolean) -> Unit = {},
@@ -7717,6 +7717,9 @@ private fun TvGeneralSettingsRows(
                 val localIndex = firstIndex + rowInGroup
                 val placement = SettingsRowPlacement(first = rowInGroup == 0, last = rowInGroup == group.rows.lastIndex)
                 when (rowId) {
+                    in TV_SETTINGS_LINK_ROWS -> SettingsRecomposeScope(placement) {
+                        TvSettingsLinkRow(rowId, uiState, focusedIndex == localIndex, onOpenLink, Modifier.settingsFocusSlot(localIndex))
+                    }
                     in 56..58, NEWS_TAB_ROW, MUSIC_TAB_ROW, MUSIC_PHONE_TAB_ROW -> SettingsRecomposeScope(placement) {
                         val section = navigationSectionForRow(rowId)
                         SettingsToggleRow(navigationVisibilityTitle(section), stringResource(R.string.settings_profile_scoped),
@@ -7846,7 +7849,6 @@ private fun TvGeneralSettingsRows(
                         onClick = onDeviceModeClick,
                         modifier = Modifier.settingsFocusSlot(localIndex)
                     ) }
-                    19 -> SettingsRecomposeScope(placement) { SettingsToggleRow(stringResource(R.string.skip_profile), stringResource(R.string.skip_profile_desc), skipProfileSelection, focusedIndex == localIndex, onSkipProfileSelectionToggle, Modifier.settingsFocusSlot(localIndex)) }
                     20 -> SettingsRecomposeScope(placement) { SettingsToggleRow(stringResource(R.string.oled_black_background), stringResource(R.string.oled_black_background_desc), oledBlackBackground, focusedIndex == localIndex, onOledBlackBackgroundToggle, Modifier.settingsFocusSlot(localIndex)) }
                     21 -> SettingsRecomposeScope(placement) { SettingsRow(Icons.Default.Schedule, stringResource(R.string.clock_format), stringResource(R.string.clock_format_desc), if (clockFormat == "12h") "12-hour" else "24-hour", focusedIndex == localIndex, onClockFormatClick, Modifier.settingsFocusSlot(localIndex)) }
                     22 -> SettingsRecomposeScope(placement) { SettingsToggleRow(stringResource(R.string.show_budget), stringResource(R.string.show_budget_desc), showBudget, focusedIndex == localIndex, onShowBudgetToggle, Modifier.settingsFocusSlot(localIndex)) }
@@ -11354,6 +11356,7 @@ private fun AddonRow(
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 private fun AccountsSettings(
+    rows: List<Int>,
     isCloudAuthenticated: Boolean,
     cloudEmail: String?,
     cloudHint: String?,
@@ -11397,374 +11400,341 @@ private fun AccountsSettings(
     onOpenPrivacy: () -> Unit,
     onOpenDataDeletion: () -> Unit,
     onOpenCredits: () -> Unit,
-    onNavigateToTelegram: () -> Unit = {},
-    onNavigateToUsenet: () -> Unit = {}
+    onSkipProfileSelectionToggle: (Boolean) -> Unit
 ) {
     Column {
-        if (LocalDeviceType.current.isTouchDevice()) {
-            Text(
-                text = stringResource(R.string.accounts),
-                style = ArflixTypography.sectionTitle,
-                color = TextPrimary,
-                modifier = Modifier.padding(bottom = 24.dp)
-            )
+        rows.forEachIndexed { index, rowId ->
+            if (index > 0) Spacer(modifier = Modifier.height(16.dp))
+            SettingsRecomposeScope {
+                when (rowId) {
+                    0 -> {
+                        AccountRow(
+                            name = stringResource(R.string.settings_arvio_cloud),
+                            description = cloudEmail ?: stringResource(R.string.settings_cloud_account_desc),
+                            isConnected = isCloudAuthenticated,
+                            isWorking = false,
+                            authCode = null,
+                            authUrl = null,
+                            isFocused = focusedIndex == index,
+                            onConnect = {
+                                onConnectCloud()
+                            },
+                            onDisconnect = onDisconnectCloud,
+                            modifier = Modifier.settingsFocusSlot(index),
+                            expirationText = cloudHint
+                        )
+                    }
+                    ACCOUNT_PROFILE_PICKER_ROW -> {
+                        SettingsToggleRow(
+                            title = stringResource(R.string.skip_profile),
+                            subtitle = stringResource(R.string.skip_profile_desc),
+                            isEnabled = trackingUiState.skipProfileSelection,
+                            isFocused = focusedIndex == index,
+                            onToggle = onSkipProfileSelectionToggle,
+                            modifier = Modifier.settingsFocusSlot(index)
+                        )
+                    }
+                    1 -> {
+                        // Trakt.tv
+                        AccountRow(
+                            name = "Trakt.tv",
+                            description = when {
+                                trackingUiState.traktReconnectRequired -> stringResource(R.string.trakt_reconnect_required)
+                                isTraktAuthenticated && trackingUiState.traktUnavailable -> stringResource(R.string.trakt_session_unavailable)
+                                isTraktAuthenticated && !trackingUiState.traktUsername.isNullOrBlank() ->
+                                    stringResource(R.string.settings_connected_as, "@${trackingUiState.traktUsername}")
+                                else -> stringResource(R.string.settings_trakt_desc)
+                            },
+                            isConnected = isTraktAuthenticated,
+                            isWorking = trackingUiState.isTraktAuthStarting || trackingUiState.isTraktPolling,
+                            authCode = trackingUiState.traktCode?.userCode,
+                            authUrl = trackingUiState.traktCode?.verificationUrl,
+                            isFocused = focusedIndex == index,
+                            onConnect = { if (trackingUiState.isTraktPolling) onCancelTrakt() else onConnectTrakt() },
+                            onDisconnect = onDisconnectTrakt,
+                            modifier = Modifier.settingsFocusSlot(index),
+                            expirationText = null  // Don't show expiration - Trakt tokens auto-refresh
+                        )
+                    }
+                    2 -> {
+                        // MDBList (per-profile alternative to Trakt)
+                        AccountRow(
+                            name = stringResource(R.string.mdblist_account),
+                            description = when {
+                                isMdbListConnected && trackingUiState.mdbListReconnectRequired -> stringResource(R.string.mdblist_reconnect_required)
+                                isMdbListConnected && trackingUiState.mdbListUnavailable -> stringResource(R.string.mdblist_session_unavailable)
+                                isMdbListConnected && !trackingUiState.mdbListUsername.isNullOrBlank() ->
+                                    stringResource(R.string.settings_connected_as, "@${trackingUiState.mdbListUsername}")
+                                else -> stringResource(R.string.settings_mdblist_tagline)
+                            },
+                            isConnected = isMdbListConnected && !trackingUiState.mdbListReconnectRequired,
+                            isWorking = trackingUiState.mdbListConnecting || trackingUiState.isMdbListPolling,
+                            authCode = trackingUiState.mdbListCode,
+                            authUrl = trackingUiState.mdbListUrl,
+                            isFocused = focusedIndex == index,
+                            onConnect = { if (trackingUiState.isMdbListPolling) onCancelMdbList() else onConnectMdbList() },
+                            onDisconnect = onDisconnectMdbList,
+                            modifier = Modifier.settingsFocusSlot(index),
+                            expirationText = null
+                        )
+                    }
+                    3 -> {
+                        // Simkl (per-profile alternative to Trakt)
+                        AccountRow(
+                            name = "Simkl",
+                            description = stringResource(R.string.settings_simkl_tagline),
+                            isConnected = isSimklConnected,
+                            isWorking = trackingUiState.isSimklAuthStarting || trackingUiState.isSimklPolling,
+                            authCode = trackingUiState.simklUserCode,
+                            authUrl = trackingUiState.simklVerificationUrl,
+                            isFocused = focusedIndex == index,
+                            onConnect = { if (trackingUiState.isSimklPolling) onCancelSimkl() else onConnectSimkl() },
+                            onDisconnect = onDisconnectSimkl,
+                            modifier = Modifier.settingsFocusSlot(index),
+                            expirationText = null
+                        )
+                    }
+                    4 -> {
+                        AccountRow(
+                            name = "WeTrakr",
+                            description = stringResource(R.string.settings_wetrakr_tagline),
+                            isConnected = trackingUiState.isWeTrakrConnected,
+                            isWorking = trackingUiState.weTrakrBusy,
+                            authCode = trackingUiState.weTrakrCode?.userCode,
+                            authUrl = trackingUiState.weTrakrCode?.verificationUrl,
+                            isFocused = focusedIndex == index,
+                            onConnect = onToggleWeTrakr,
+                            onDisconnect = onToggleWeTrakr,
+                            modifier = Modifier.settingsFocusSlot(index)
+                        )
+                    }
+                    5 -> {
+                        SettingsActionRow(
+                            title = stringResource(R.string.settings_routing_watchlist_source),
+                            description = stringResource(R.string.settings_routing_watchlist_source_desc),
+                            actionLabel = trackingModeLabel(trackingUiState.trackingWatchlistReadMode),
+                            isFocused = focusedIndex == index,
+                            onClick = {
+                                onTrackingReadMode(
+                                    com.arflix.tv.data.repository.sync.TrackingFeature.WATCHLIST,
+                                    nextTrackingMode(trackingUiState.trackingWatchlistReadMode, trackingUiState)
+                                )
+                            },
+                            modifier = Modifier.settingsFocusSlot(index)
+                        )
+                    }
+                    6 -> {
+                        SettingsActionRow(
+                            title = stringResource(R.string.settings_routing_continue_source),
+                            description = stringResource(R.string.settings_routing_continue_source_desc),
+                            actionLabel = trackingModeLabel(trackingUiState.trackingContinueReadMode),
+                            isFocused = focusedIndex == index,
+                            onClick = {
+                                onTrackingReadMode(
+                                    com.arflix.tv.data.repository.sync.TrackingFeature.CONTINUE_WATCHING,
+                                    nextTrackingMode(trackingUiState.trackingContinueReadMode, trackingUiState)
+                                )
+                            },
+                            modifier = Modifier.settingsFocusSlot(index)
+                        )
+                    }
+                    7 -> {
+                        SettingsActionRow(
+                            title = stringResource(R.string.settings_routing_watched_source),
+                            description = stringResource(R.string.settings_routing_watched_source_desc),
+                            actionLabel = trackingModeLabel(trackingUiState.trackingWatchedReadMode),
+                            isFocused = focusedIndex == index,
+                            onClick = {
+                                onTrackingReadMode(
+                                    com.arflix.tv.data.repository.sync.TrackingFeature.WATCHED,
+                                    nextTrackingMode(trackingUiState.trackingWatchedReadMode, trackingUiState)
+                                )
+                            },
+                            modifier = Modifier.settingsFocusSlot(index)
+                        )
+                    }
+                    8 -> {
+                        SettingsToggleRow(
+                            title = stringResource(R.string.settings_routing_update_trakt),
+                            subtitle = stringResource(if (isTraktAuthenticated) R.string.settings_routing_update_trakt_on else R.string.settings_routing_update_trakt_off),
+                            isEnabled = isTraktAuthenticated && trackingUiState.trackingWriteToTrakt,
+                            isFocused = focusedIndex == index,
+                            onToggle = { enabled -> if (isTraktAuthenticated) onTrackingWriteTarget(com.arflix.tv.data.repository.sync.SyncProvider.TRAKT, enabled) },
+                            modifier = Modifier.settingsFocusSlot(index)
+                        )
+                    }
+                    9 -> {
+                        SettingsToggleRow(
+                            title = stringResource(R.string.settings_routing_update_simkl),
+                            subtitle = stringResource(if (isSimklConnected) R.string.settings_routing_update_simkl_on else R.string.settings_routing_update_simkl_off),
+                            isEnabled = isSimklConnected && trackingUiState.trackingWriteToSimkl,
+                            isFocused = focusedIndex == index,
+                            onToggle = { enabled -> if (isSimklConnected) onTrackingWriteTarget(com.arflix.tv.data.repository.sync.SyncProvider.SIMKL, enabled) },
+                            modifier = Modifier.settingsFocusSlot(index)
+                        )
+                    }
+                    10 -> {
+                        SettingsToggleRow(
+                            title = stringResource(R.string.settings_wetrakr_update),
+                            subtitle = stringResource(if (trackingUiState.isWeTrakrConnected) R.string.settings_routing_update_wetrakr_on else R.string.settings_routing_update_wetrakr_off),
+                            isEnabled = trackingUiState.isWeTrakrConnected && trackingUiState.trackingWriteToWeTrakr,
+                            isFocused = focusedIndex == index,
+                            onToggle = { if (trackingUiState.isWeTrakrConnected) onTrackingWriteTarget(com.arflix.tv.data.repository.sync.SyncProvider.WETRAKR, it) },
+                            modifier = Modifier.settingsFocusSlot(index)
+                        )
+                    }
+                    13 -> {
+                        // Discord RPC
+                        val context = LocalContext.current
+                        val isDiscordLoggedIn by com.arflix.tv.ui.screens.details.discord.DiscordRpcManager.isLoggedInFlow.collectAsStateWithLifecycle(initialValue = false)
+                        val discordUsername by com.arflix.tv.ui.screens.details.discord.DiscordRpcManager.usernameFlow.collectAsStateWithLifecycle(initialValue = null)
+                        val isDiscordSupported = com.arflix.tv.ui.screens.details.discord.DiscordRpcManager.isSupported
+                        AccountRow(
+                            name = "Discord Rich Presence",
+                            description = when {
+                                !isDiscordSupported -> stringResource(R.string.discord_not_included_in_build)
+                                isDiscordLoggedIn && !discordUsername.isNullOrBlank() -> stringResource(R.string.settings_connected_as, discordUsername.orEmpty())
+                                else -> ""
+                            },
+                            isConnected = isDiscordLoggedIn,
+                            isWorking = false,
+                            isEnabled = isDiscordSupported,
+                            isFocused = focusedIndex == index,
+                            onConnect = {
+                                com.arflix.tv.ui.screens.details.discord.DiscordRpcManager.login(context)
+                            },
+                            onDisconnect = {
+                                com.arflix.tv.ui.screens.details.discord.DiscordRpcManager.logout()
+                            },
+                            modifier = Modifier.settingsFocusSlot(index)
+                        )
+                    }
+                    14 -> {
+                        SettingsActionRow(
+                            title = stringResource(R.string.force_cloud_sync),
+                            description = if (isForceCloudSyncing) {
+                                stringResource(R.string.settings_sync_local_cloud_now)
+                            } else if (!lastCloudSyncStatus.isNullOrBlank()) {
+                                lastCloudSyncStatus
+                            } else if (isCloudAuthenticated) {
+                                stringResource(R.string.settings_upload_restore_now)
+                            } else {
+                                stringResource(R.string.settings_signin_to_force_sync)
+                            },
+                            actionLabel = if (isForceCloudSyncing) stringResource(R.string.settings_badge_syncing) else stringResource(R.string.settings_badge_sync),
+                            isFocused = focusedIndex == index,
+                            onClick = { if (!isForceCloudSyncing) onForceCloudSync() },
+                            modifier = Modifier.settingsFocusSlot(index)
+                        )
+                    }
+                    15 -> {
+                        SettingsActionRow(
+                            title = stringResource(R.string.settings_force_trakt_sync),
+                            description = if (trackingUiState.isSyncing) {
+                                stringResource(R.string.settings_syncing_trakt_now)
+                            } else {
+                                stringResource(R.string.settings_force_trakt_sync_desc)
+                            },
+                            actionLabel = if (trackingUiState.isSyncing) stringResource(R.string.settings_badge_syncing) else stringResource(R.string.settings_badge_sync),
+                            isFocused = focusedIndex == index,
+                            onClick = { if (!trackingUiState.isSyncing) onForceTraktSync() },
+                            modifier = Modifier.settingsFocusSlot(index)
+                        )
+                    }
+                    16 -> {
+                        SettingsActionRow(
+                            title = stringResource(R.string.app_update),
+                            description = when {
+                                !isSelfUpdateSupported -> stringResource(R.string.settings_update_managed_play)
+                                updateStatus is com.arflix.tv.updater.UpdateStatus.ReadyToInstall -> stringResource(R.string.settings_update_ready_install)
+                                updateStatus is com.arflix.tv.updater.UpdateStatus.Installing && updateStatus.preparing != null ->
+                                    stringResource(R.string.update_msg_preparing_install)
+                                updateStatus is com.arflix.tv.updater.UpdateStatus.Installing ->
+                                    stringResource(R.string.update_msg_android_installing)
+                                updateStatus is com.arflix.tv.updater.UpdateStatus.Checking -> stringResource(R.string.settings_update_checking)
+                                updateStatus is com.arflix.tv.updater.UpdateStatus.UpdateAvailable -> stringResource(R.string.settings_update_available_format, updateStatus.update.title.ifBlank { updateStatus.update.tag })
+                                updateStatus is com.arflix.tv.updater.UpdateStatus.Success -> stringResource(R.string.settings_update_latest)
+                                else -> stringResource(R.string.settings_update_check_releases)
+                            },
+                            actionLabel = when {
+                                !isSelfUpdateSupported -> stringResource(R.string.settings_badge_play)
+                                updateStatus is com.arflix.tv.updater.UpdateStatus.ReadyToInstall -> stringResource(R.string.settings_badge_install)
+                                updateStatus is com.arflix.tv.updater.UpdateStatus.Installing && updateStatus.preparing != null ->
+                                    "${((updateStatus.preparing ?: 0f) * 100).toInt()}%"
+                                updateStatus is com.arflix.tv.updater.UpdateStatus.Checking -> stringResource(R.string.settings_badge_checking)
+                                updateStatus is com.arflix.tv.updater.UpdateStatus.UpdateAvailable -> stringResource(R.string.settings_badge_update)
+                                else -> stringResource(R.string.settings_badge_check)
+                            },
+                            isFocused = focusedIndex == index,
+                            onClick = {
+                                if (updateStatus is com.arflix.tv.updater.UpdateStatus.ReadyToInstall) onInstallUpdate() else onCheckUpdates()
+                            },
+                            modifier = Modifier.settingsFocusSlot(index)
+                        )
+                    }
+                    17 -> {
+                        SettingsToggleRow(
+                            title = stringResource(R.string.settings_quiet_update_notifications),
+                            subtitle = stringResource(R.string.settings_quiet_update_notifications_desc),
+                            isEnabled = quietUpdateNotifications,
+                            isFocused = focusedIndex == index,
+                            onToggle = onQuietUpdateNotificationsToggle,
+                            modifier = Modifier.settingsFocusSlot(index)
+                        )
+                    }
+                    18 -> {
+                        SettingsToggleRow(
+                            title = stringResource(R.string.settings_diagnostics_sharing),
+                            subtitle = stringResource(R.string.settings_diagnostics_sharing_desc),
+                            isEnabled = diagnosticsSharingEnabled,
+                            isFocused = focusedIndex == index,
+                            onToggle = onDiagnosticsSharingToggle,
+                            modifier = Modifier.settingsFocusSlot(index)
+                        )
+                    }
+                    19 -> {
+                        SettingsActionRow(
+                            title = stringResource(R.string.settings_privacy_policy),
+                            description = stringResource(R.string.settings_privacy_policy_desc),
+                            actionLabel = stringResource(R.string.settings_badge_open),
+                            isFocused = focusedIndex == index,
+                            onClick = onOpenPrivacy,
+                            modifier = Modifier.settingsFocusSlot(index)
+                        )
+                    }
+                    20 -> {
+                        SettingsActionRow(
+                            title = stringResource(R.string.settings_account_data_deletion),
+                            description = stringResource(R.string.settings_account_data_deletion_desc),
+                            actionLabel = stringResource(R.string.settings_badge_open),
+                            isFocused = focusedIndex == index,
+                            onClick = onOpenDataDeletion,
+                            modifier = Modifier.settingsFocusSlot(index)
+                        )
+                    }
+                    21 -> {
+                        SettingsActionRow(
+                            title = stringResource(R.string.about_credits),
+                            description = stringResource(R.string.about_credits_description),
+                            actionLabel = stringResource(R.string.settings_badge_open),
+                            isFocused = focusedIndex == index,
+                            onClick = onOpenCredits,
+                            modifier = Modifier.settingsFocusSlot(index)
+                        )
+                    }
+                    22 -> {
+                        SettingsToggleRow(
+                            title = stringResource(R.string.settings_usage_statistics),
+                            subtitle = stringResource(R.string.settings_usage_statistics_desc),
+                            isEnabled = usageStatisticsEnabled,
+                            isFocused = focusedIndex == index,
+                            onToggle = onUsageStatisticsToggle,
+                            modifier = Modifier.settingsFocusSlot(index)
+                        )
+                    }
+                }
+            }
         }
-
-        AccountRow(
-            name = stringResource(R.string.settings_arvio_cloud),
-            description = cloudEmail ?: stringResource(R.string.settings_cloud_account_desc),
-            isConnected = isCloudAuthenticated,
-            isWorking = false,
-            authCode = null,
-            authUrl = null,
-            isFocused = focusedIndex == 0,
-            onConnect = {
-                onConnectCloud()
-            },
-            onDisconnect = onDisconnectCloud,
-            modifier = Modifier.settingsFocusSlot(0),
-            expirationText = cloudHint
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        // Trakt.tv
-        AccountRow(
-            name = "Trakt.tv",
-            description = when {
-                trackingUiState.traktReconnectRequired -> stringResource(R.string.trakt_reconnect_required)
-                isTraktAuthenticated && trackingUiState.traktUnavailable -> stringResource(R.string.trakt_session_unavailable)
-                isTraktAuthenticated && !trackingUiState.traktUsername.isNullOrBlank() ->
-                    stringResource(R.string.settings_connected_as, "@${trackingUiState.traktUsername}")
-                else -> stringResource(R.string.settings_trakt_desc)
-            },
-            isConnected = isTraktAuthenticated,
-            isWorking = trackingUiState.isTraktAuthStarting || trackingUiState.isTraktPolling,
-            authCode = trackingUiState.traktCode?.userCode,
-            authUrl = trackingUiState.traktCode?.verificationUrl,
-            isFocused = focusedIndex == 1,
-            onConnect = { if (trackingUiState.isTraktPolling) onCancelTrakt() else onConnectTrakt() },
-            onDisconnect = onDisconnectTrakt,
-            modifier = Modifier.settingsFocusSlot(1),
-            expirationText = null  // Don't show expiration - Trakt tokens auto-refresh
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        // MDBList (per-profile alternative to Trakt)
-        AccountRow(
-            name = stringResource(R.string.mdblist_account),
-            description = when {
-                isMdbListConnected && trackingUiState.mdbListReconnectRequired -> stringResource(R.string.mdblist_reconnect_required)
-                isMdbListConnected && trackingUiState.mdbListUnavailable -> stringResource(R.string.mdblist_session_unavailable)
-                isMdbListConnected && !trackingUiState.mdbListUsername.isNullOrBlank() ->
-                    stringResource(R.string.settings_connected_as, "@${trackingUiState.mdbListUsername}")
-                else -> stringResource(R.string.settings_mdblist_tagline)
-            },
-            isConnected = isMdbListConnected && !trackingUiState.mdbListReconnectRequired,
-            isWorking = trackingUiState.mdbListConnecting || trackingUiState.isMdbListPolling,
-            authCode = trackingUiState.mdbListCode,
-            authUrl = trackingUiState.mdbListUrl,
-            isFocused = focusedIndex == 2,
-            onConnect = { if (trackingUiState.isMdbListPolling) onCancelMdbList() else onConnectMdbList() },
-            onDisconnect = onDisconnectMdbList,
-            modifier = Modifier.settingsFocusSlot(2),
-            expirationText = null
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        // Simkl (per-profile alternative to Trakt)
-        AccountRow(
-            name = "Simkl",
-            description = stringResource(R.string.settings_simkl_tagline),
-            isConnected = isSimklConnected,
-            isWorking = trackingUiState.isSimklAuthStarting || trackingUiState.isSimklPolling,
-            authCode = trackingUiState.simklUserCode,
-            authUrl = trackingUiState.simklVerificationUrl,
-            isFocused = focusedIndex == 3,
-            onConnect = { if (trackingUiState.isSimklPolling) onCancelSimkl() else onConnectSimkl() },
-            onDisconnect = onDisconnectSimkl,
-            modifier = Modifier.settingsFocusSlot(3),
-            expirationText = null
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        AccountRow(
-            name = "WeTrakr",
-            description = stringResource(R.string.settings_wetrakr_tagline),
-            isConnected = trackingUiState.isWeTrakrConnected,
-            isWorking = trackingUiState.weTrakrBusy,
-            authCode = trackingUiState.weTrakrCode?.userCode,
-            authUrl = trackingUiState.weTrakrCode?.verificationUrl,
-            isFocused = focusedIndex == 4,
-            onConnect = onToggleWeTrakr,
-            onDisconnect = onToggleWeTrakr,
-            modifier = Modifier.settingsFocusSlot(4)
-        )
-        Spacer(modifier = Modifier.height(16.dp))
-
-        SettingsActionRow(
-            title = stringResource(R.string.settings_routing_watchlist_source),
-            description = stringResource(R.string.settings_routing_watchlist_source_desc),
-            actionLabel = trackingModeLabel(trackingUiState.trackingWatchlistReadMode),
-            isFocused = focusedIndex == 5,
-            onClick = {
-                onTrackingReadMode(
-                    com.arflix.tv.data.repository.sync.TrackingFeature.WATCHLIST,
-                    nextTrackingMode(trackingUiState.trackingWatchlistReadMode, trackingUiState)
-                )
-            },
-            modifier = Modifier.settingsFocusSlot(5)
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        SettingsActionRow(
-            title = stringResource(R.string.settings_routing_continue_source),
-            description = stringResource(R.string.settings_routing_continue_source_desc),
-            actionLabel = trackingModeLabel(trackingUiState.trackingContinueReadMode),
-            isFocused = focusedIndex == 6,
-            onClick = {
-                onTrackingReadMode(
-                    com.arflix.tv.data.repository.sync.TrackingFeature.CONTINUE_WATCHING,
-                    nextTrackingMode(trackingUiState.trackingContinueReadMode, trackingUiState)
-                )
-            },
-            modifier = Modifier.settingsFocusSlot(6)
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        SettingsActionRow(
-            title = stringResource(R.string.settings_routing_watched_source),
-            description = stringResource(R.string.settings_routing_watched_source_desc),
-            actionLabel = trackingModeLabel(trackingUiState.trackingWatchedReadMode),
-            isFocused = focusedIndex == 7,
-            onClick = {
-                onTrackingReadMode(
-                    com.arflix.tv.data.repository.sync.TrackingFeature.WATCHED,
-                    nextTrackingMode(trackingUiState.trackingWatchedReadMode, trackingUiState)
-                )
-            },
-            modifier = Modifier.settingsFocusSlot(7)
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        SettingsToggleRow(
-            title = stringResource(R.string.settings_routing_update_trakt),
-            subtitle = stringResource(if (isTraktAuthenticated) R.string.settings_routing_update_trakt_on else R.string.settings_routing_update_trakt_off),
-            isEnabled = isTraktAuthenticated && trackingUiState.trackingWriteToTrakt,
-            isFocused = focusedIndex == 8,
-            onToggle = { enabled -> if (isTraktAuthenticated) onTrackingWriteTarget(com.arflix.tv.data.repository.sync.SyncProvider.TRAKT, enabled) },
-            modifier = Modifier.settingsFocusSlot(8)
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        SettingsToggleRow(
-            title = stringResource(R.string.settings_routing_update_simkl),
-            subtitle = stringResource(if (isSimklConnected) R.string.settings_routing_update_simkl_on else R.string.settings_routing_update_simkl_off),
-            isEnabled = isSimklConnected && trackingUiState.trackingWriteToSimkl,
-            isFocused = focusedIndex == 9,
-            onToggle = { enabled -> if (isSimklConnected) onTrackingWriteTarget(com.arflix.tv.data.repository.sync.SyncProvider.SIMKL, enabled) },
-            modifier = Modifier.settingsFocusSlot(9)
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        SettingsToggleRow(
-            title = stringResource(R.string.settings_wetrakr_update),
-            subtitle = stringResource(if (trackingUiState.isWeTrakrConnected) R.string.settings_routing_update_wetrakr_on else R.string.settings_routing_update_wetrakr_off),
-            isEnabled = trackingUiState.isWeTrakrConnected && trackingUiState.trackingWriteToWeTrakr,
-            isFocused = focusedIndex == 10,
-            onToggle = { if (trackingUiState.isWeTrakrConnected) onTrackingWriteTarget(com.arflix.tv.data.repository.sync.SyncProvider.WETRAKR, it) },
-            modifier = Modifier.settingsFocusSlot(10)
-        )
-        Spacer(modifier = Modifier.height(16.dp))
-        // Telegram
-        SettingsActionRow(
-            title = "Telegram",
-            description = when {
-                trackingUiState.isTelegramConnected && !trackingUiState.telegramUserName.isNullOrBlank() ->
-                    stringResource(R.string.settings_connected_as, trackingUiState.telegramUserName.orEmpty())
-                trackingUiState.isTelegramConnected ->
-                    stringResource(R.string.connected)
-                else -> stringResource(R.string.settings_telegram_desc)
-            },
-            actionLabel = if (trackingUiState.isTelegramConnected) stringResource(R.string.connected) else stringResource(R.string.settings_badge_open),
-            isFocused = focusedIndex == 11,
-            onClick = onNavigateToTelegram,
-            modifier = Modifier.settingsFocusSlot(11)
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-        // Usenet (own provider + Newznab indexers)
-        SettingsActionRow(
-            title = stringResource(R.string.usenet_title),
-            description = stringResource(R.string.usenet_settings_desc),
-            actionLabel = stringResource(R.string.settings_badge_open),
-            isFocused = focusedIndex == 12,
-            onClick = onNavigateToUsenet,
-            modifier = Modifier.settingsFocusSlot(12)
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        // Discord RPC
-        val context = LocalContext.current
-        val isDiscordLoggedIn by com.arflix.tv.ui.screens.details.discord.DiscordRpcManager.isLoggedInFlow.collectAsStateWithLifecycle(initialValue = false)
-        val discordUsername by com.arflix.tv.ui.screens.details.discord.DiscordRpcManager.usernameFlow.collectAsStateWithLifecycle(initialValue = null)
-        val isDiscordSupported = com.arflix.tv.ui.screens.details.discord.DiscordRpcManager.isSupported
-        AccountRow(
-            name = "Discord Rich Presence",
-            description = when {
-                !isDiscordSupported -> stringResource(R.string.discord_not_included_in_build)
-                isDiscordLoggedIn && !discordUsername.isNullOrBlank() -> stringResource(R.string.settings_connected_as, discordUsername.orEmpty())
-                else -> ""
-            },
-            isConnected = isDiscordLoggedIn,
-            isWorking = false,
-            isEnabled = isDiscordSupported,
-            isFocused = focusedIndex == 13,
-            onConnect = {
-                com.arflix.tv.ui.screens.details.discord.DiscordRpcManager.login(context)
-            },
-            onDisconnect = {
-                com.arflix.tv.ui.screens.details.discord.DiscordRpcManager.logout()
-            },
-            modifier = Modifier.settingsFocusSlot(13)
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        SettingsActionRow(
-            title = stringResource(R.string.force_cloud_sync),
-            description = if (isForceCloudSyncing) {
-                stringResource(R.string.settings_sync_local_cloud_now)
-            } else if (!lastCloudSyncStatus.isNullOrBlank()) {
-                lastCloudSyncStatus
-            } else if (isCloudAuthenticated) {
-                stringResource(R.string.settings_upload_restore_now)
-            } else {
-                stringResource(R.string.settings_signin_to_force_sync)
-            },
-            actionLabel = if (isForceCloudSyncing) stringResource(R.string.settings_badge_syncing) else stringResource(R.string.settings_badge_sync),
-            isFocused = focusedIndex == 14,
-            onClick = { if (!isForceCloudSyncing) onForceCloudSync() },
-            modifier = Modifier.settingsFocusSlot(14)
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        SettingsActionRow(
-            title = stringResource(R.string.settings_force_trakt_sync),
-            description = if (trackingUiState.isSyncing) {
-                stringResource(R.string.settings_syncing_trakt_now)
-            } else {
-                stringResource(R.string.settings_force_trakt_sync_desc)
-            },
-            actionLabel = if (trackingUiState.isSyncing) stringResource(R.string.settings_badge_syncing) else stringResource(R.string.settings_badge_sync),
-            isFocused = focusedIndex == 15,
-            onClick = { if (!trackingUiState.isSyncing) onForceTraktSync() },
-            modifier = Modifier.settingsFocusSlot(15)
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        SettingsActionRow(
-            title = stringResource(R.string.app_update),
-            description = when {
-                !isSelfUpdateSupported -> stringResource(R.string.settings_update_managed_play)
-                updateStatus is com.arflix.tv.updater.UpdateStatus.ReadyToInstall -> stringResource(R.string.settings_update_ready_install)
-                updateStatus is com.arflix.tv.updater.UpdateStatus.Installing && updateStatus.preparing != null ->
-                    stringResource(R.string.update_msg_preparing_install)
-                updateStatus is com.arflix.tv.updater.UpdateStatus.Installing ->
-                    stringResource(R.string.update_msg_android_installing)
-                updateStatus is com.arflix.tv.updater.UpdateStatus.Checking -> stringResource(R.string.settings_update_checking)
-                updateStatus is com.arflix.tv.updater.UpdateStatus.UpdateAvailable -> stringResource(R.string.settings_update_available_format, updateStatus.update.title.ifBlank { updateStatus.update.tag })
-                updateStatus is com.arflix.tv.updater.UpdateStatus.Success -> stringResource(R.string.settings_update_latest)
-                else -> stringResource(R.string.settings_update_check_releases)
-            },
-            actionLabel = when {
-                !isSelfUpdateSupported -> stringResource(R.string.settings_badge_play)
-                updateStatus is com.arflix.tv.updater.UpdateStatus.ReadyToInstall -> stringResource(R.string.settings_badge_install)
-                updateStatus is com.arflix.tv.updater.UpdateStatus.Installing && updateStatus.preparing != null ->
-                    "${((updateStatus.preparing ?: 0f) * 100).toInt()}%"
-                updateStatus is com.arflix.tv.updater.UpdateStatus.Checking -> stringResource(R.string.settings_badge_checking)
-                updateStatus is com.arflix.tv.updater.UpdateStatus.UpdateAvailable -> stringResource(R.string.settings_badge_update)
-                else -> stringResource(R.string.settings_badge_check)
-            },
-            isFocused = focusedIndex == 16,
-            onClick = {
-                if (updateStatus is com.arflix.tv.updater.UpdateStatus.ReadyToInstall) onInstallUpdate() else onCheckUpdates()
-            },
-            modifier = Modifier.settingsFocusSlot(16)
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        SettingsToggleRow(
-            title = stringResource(R.string.settings_quiet_update_notifications),
-            subtitle = stringResource(R.string.settings_quiet_update_notifications_desc),
-            isEnabled = quietUpdateNotifications,
-            isFocused = focusedIndex == 17,
-            onToggle = onQuietUpdateNotificationsToggle,
-            modifier = Modifier.settingsFocusSlot(17)
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        SettingsToggleRow(
-            title = stringResource(R.string.settings_diagnostics_sharing),
-            subtitle = stringResource(R.string.settings_diagnostics_sharing_desc),
-            isEnabled = diagnosticsSharingEnabled,
-            isFocused = focusedIndex == 18,
-            onToggle = onDiagnosticsSharingToggle,
-            modifier = Modifier.settingsFocusSlot(18)
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        SettingsActionRow(
-            title = stringResource(R.string.settings_privacy_policy),
-            description = stringResource(R.string.settings_privacy_policy_desc),
-            actionLabel = stringResource(R.string.settings_badge_open),
-            isFocused = focusedIndex == 19,
-            onClick = onOpenPrivacy,
-            modifier = Modifier.settingsFocusSlot(19)
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        SettingsActionRow(
-            title = stringResource(R.string.settings_account_data_deletion),
-            description = stringResource(R.string.settings_account_data_deletion_desc),
-            actionLabel = stringResource(R.string.settings_badge_open),
-            isFocused = focusedIndex == 20,
-            onClick = onOpenDataDeletion,
-            modifier = Modifier.settingsFocusSlot(20)
-        )
-        Spacer(modifier = Modifier.height(16.dp))
-        SettingsActionRow(
-            title = stringResource(R.string.about_credits),
-            description = stringResource(R.string.about_credits_description),
-            actionLabel = stringResource(R.string.settings_badge_open),
-            isFocused = focusedIndex == 21,
-            onClick = onOpenCredits,
-            modifier = Modifier.settingsFocusSlot(21)
-        )
-        Spacer(modifier = Modifier.height(16.dp))
-        SettingsToggleRow(
-            title = stringResource(R.string.settings_usage_statistics),
-            subtitle = stringResource(R.string.settings_usage_statistics_desc),
-            isEnabled = usageStatisticsEnabled,
-            isFocused = focusedIndex == 22,
-            onToggle = onUsageStatisticsToggle,
-            modifier = Modifier.settingsFocusSlot(22)
-        )
     }
 }
 

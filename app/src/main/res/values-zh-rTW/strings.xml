@@ -483,7 +483,7 @@
     <string name="settings_desc_home_server">連線個人媒體伺服器，並將其媒體庫用作片源。</string>
     <string name="settings_desc_catalogs">發現、重新命名、排序和移除首頁行與清單目錄。</string>
     <string name="settings_desc_stremio">管理用於目錄和片源發現的第三方外掛。</string>
-    <string name="settings_desc_accounts">雲端同步、Trakt 連線、應用程式更新和帳號管理。</string>
+    <string name="settings_desc_accounts">雲端同步、Trakt 連線和帳號管理。</string>
     <string name="settings_desc_default">為此使用者檔案配置 ARVIO。</string>
     <string name="settings_pill_app">應用程式 %1$s</string>
     <string name="settings_pill_audio">音訊 %1$s</string>
@@ -504,7 +504,7 @@
     <string name="settings_pill_dns">DNS %1$s</string>
     <string name="settings_pill_stats_on">統計 開</string>
     <string name="settings_pill_stats_off">統計 關</string>
-    <string name="settings_pill_playlists">%1$d/3 個播放清單</string>
+    <string name="settings_pill_playlists">%1$d 個播放清單</string>
     <string name="settings_pill_channels">%1$s 個頻道</string>
     <string name="settings_refreshing">正在重新整理</string>
     <string name="settings_ready">就緒</string>
@@ -785,8 +785,8 @@
     <string name="settings_update_available_format">有可用更新：%1$s</string>
     <string name="settings_quiet_update_notifications">靜默更新提醒</string>
     <string name="settings_quiet_update_notifications_desc">啟動時僅顯示簡短提示而不彈出更新視窗，可在「應用程式更新」中安裝。</string>
-    <string name="settings_sidebar_update_available">有可用更新 %1$s，請前往 帳號 → 應用程式更新 安裝。</string>
-    <string name="home_update_available_quiet">有可用更新 %1$s，請前往 設定 → 帳號 → 應用程式更新 安裝。</string>
+    <string name="settings_sidebar_update_available">有可用更新 %1$s，請前往 系統 → 應用程式更新 安裝。</string>
+    <string name="home_update_available_quiet">有可用更新 %1$s，請前往 設定 → 系統 → 應用程式更新 安裝。</string>
     <string name="settings_update_latest">你已經在使用最新版本的 ARVIO</string>
     <string name="settings_update_check_releases">在 GitHub Releases 檢查最新的 ARVIO APK</string>
     <string name="settings_badge_play">播放</string>

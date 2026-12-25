@@ -467,7 +467,7 @@
     <string name="settings_desc_home_server">Persönliche Medienserver verbinden und ihre Bibliotheken als Quellen nutzen.</string>
     <string name="settings_desc_catalogs">Start-Zeilen und Listenkataloge entdecken, umbenennen, anordnen und entfernen.</string>
     <string name="settings_desc_stremio">Drittanbieter-Addons für Katalog- und Quellentdeckung verwalten.</string>
-    <string name="settings_desc_accounts">Cloud-Sync, Trakt-Verbindung, App-Updates und Konto-Verwaltung.</string>
+    <string name="settings_desc_accounts">Cloud-Sync, Trakt-Verbindung und Konto-Verwaltung.</string>
     <string name="settings_desc_default">ARVIO für dieses Profil einrichten.</string>
     <string name="settings_pill_app">App %1$s</string>
     <string name="settings_pill_audio">Audio %1$s</string>

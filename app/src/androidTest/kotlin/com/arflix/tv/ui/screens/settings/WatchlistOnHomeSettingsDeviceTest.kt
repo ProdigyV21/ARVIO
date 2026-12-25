@@ -43,11 +43,11 @@ class WatchlistOnHomeSettingsDeviceTest {
         }
         compose.setContent {
             CompositionLocalProvider(LocalDeviceType provides DeviceType.TV) {
-                SettingsScreen(viewModel = model, initialSection = "appearance")
+                SettingsScreen(viewModel = model, initialSection = HOME_SECTION)
             }
         }
         compose.waitForIdle()
-        repeat(tvGeneralRowsForSection("appearance").indexOf(50)) { compose.onRoot().performKeyInput { pressKey(Key.DirectionDown) } }
+        repeat(tvGeneralRowsForSection(HOME_SECTION).indexOf(50)) { compose.onRoot().performKeyInput { pressKey(Key.DirectionDown) } }
         compose.onNodeWithText("Show watchlist on home").assertIsDisplayed()
         compose.onRoot().performKeyInput { pressKey(Key.DirectionCenter) }
         compose.runOnIdle { assertTrue(state.value.watchlistOnHome) }

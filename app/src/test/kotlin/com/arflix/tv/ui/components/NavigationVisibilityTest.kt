@@ -3,6 +3,10 @@ package com.arflix.tv.ui.components
 import android.app.Application
 import androidx.datastore.preferences.core.mutablePreferencesOf
 import com.arflix.tv.data.repository.CloudSyncRepository.CloudProfileSettings
+import com.arflix.tv.ui.screens.settings.HOME_SECTION
+import com.arflix.tv.ui.screens.settings.LINK_MUSIC_ROW
+import com.arflix.tv.ui.screens.settings.LINK_NEWS_ROW
+import com.arflix.tv.ui.screens.settings.SYSTEM_SECTION
 import com.arflix.tv.ui.screens.settings.navigationSectionForRow
 import com.arflix.tv.ui.screens.settings.tvGeneralRowGroups
 import com.arflix.tv.ui.screens.settings.tvGeneralRowsForSection
@@ -84,10 +88,10 @@ class NavigationVisibilityTest {
 
     @Test fun appearanceRowsHaveUniqueIdsWithoutChangingExistingSettingsSlots() {
         val appearance = tvGeneralRowsForSection("appearance")
-        // The optional tabs share one card; the Music tab switch (68) moved to the Music section.
+        // The optional tabs share one card; News and Music are links to their own pages there.
         val navigation = tvGeneralRowGroups("appearance").single { 56 in it.rows }
-        assertEquals(listOf(56, 57, 58), navigation.rows)
-        assertEquals(1, appearance.count { it == 59 })
+        assertEquals(listOf(56, 57, 58, LINK_NEWS_ROW, LINK_MUSIC_ROW), navigation.rows)
+        assertEquals(1, tvGeneralRowsForSection(HOME_SECTION).count { it == 59 })
         assertFalse(appearance.contains(68))
         // The News switch opens its own section, followed by the topics and sources pickers.
         assertEquals(listOf(61, 62, 63), tvGeneralRowsForSection("news"))
@@ -97,7 +101,7 @@ class NavigationVisibilityTest {
         assertEquals(listOf(68, 69, 70, 71), tvGeneralRowsForSection("music"))
         assertEquals("music", navigationSectionForRow(68))
         assertEquals("music_phone", navigationSectionForRow(69))
-        val all = listOf("language", "subtitles", "ai_subtitles", "playback", "appearance", "news", "music", "profiles", "network")
+        val all = listOf("language", "ai_subtitles", "playback", HOME_SECTION, "appearance", "news", "music", SYSTEM_SECTION)
             .flatMap(::tvGeneralRowsForSection)
         assertEquals(all.size, all.distinct().size)
     }

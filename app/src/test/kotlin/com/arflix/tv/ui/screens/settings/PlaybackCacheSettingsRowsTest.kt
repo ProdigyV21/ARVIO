@@ -42,7 +42,7 @@ class PlaybackCacheSettingsRowsTest {
         assertEquals(listOf(53, 54, STORAGE_ROW), playback.takeLast(3))
         assertEquals(1, playback.count { it == 60 })
         assertTrue(ai.containsAll(LIVE_AI_SUBS_ROWS))
-        val all = listOf("language", "subtitles", "ai_subtitles", "playback", "appearance", "profiles", "network")
+        val all = listOf("language", "ai_subtitles", "playback", HOME_SECTION, "appearance", SYSTEM_SECTION)
             .flatMap(::tvGeneralRowsForSection)
         assertEquals(all.size, all.distinct().size)
     }
