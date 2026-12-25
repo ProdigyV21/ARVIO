@@ -1,7 +1,7 @@
 // Charts and playlists for the Music home, from Deezer's public catalogue API (names, covers and
 // track lists only). Songs never stream from here: each one carries a match placeholder that the
 // player resolves in the user's own sources when it starts. Used by app/api/music/deezer.
-import { chartRows } from "./chartCatalog";
+import { chartRows, type ChartRow } from "./chartCatalog";
 import { CHART_SHELF_PREFIX, matchUri, normalizeMusicText } from "./text";
 import type { MusicAlbum, MusicShelf, MusicTrack } from "./types";
 
@@ -9,6 +9,9 @@ export const DEEZER_API = "https://api.deezer.com";
 const QUOTA_ERROR = 4;
 const MIN_TRACKS = 8;
 const MAX_PER_ROW = 20;
+const MIN_ROW = 3;
+/** Deezer lists exact titles first, so the editors' playlists sit deeper in the results. */
+const ROW_SEARCH = 100;
 const MAX_TRACKS = 300;
 /** Rows built per language per day; the rest of the catalogue is reached through search. */
 const MAX_ROWS = 30;
@@ -47,6 +50,64 @@ export function parseTrack(o: Json): MusicTrack {
   };
 }
 
+/** Deezer's own account with the daily top 100 per country. */
+const CHARTS_USER = 637006841;
+/** Deezer editors whose name does not say so, and Deezer's year-end lists. */
+const EDITORS = new Set([1687950, 4036701362]);
+/** The official Top 40 and the record labels' playlist teams. */
+const CURATORS = new Set([537654895, 665194731, 643790541, 198225115, 594680711]);
+
+export type PlaylistOwner = "charts" | "editor" | "curator" | "user";
+export interface FoundPlaylist { album: MusicAlbum; owner: PlaylistOwner; fans: number }
+
+/**
+ * Who made a playlist. Anyone can call a playlist "Top Netherlands" or themselves "Deezer Charts",
+ * so the charts account goes by id; editors are named like "Rod - Deezer Rock Editor".
+ */
+export function playlistOwner(o: Json): PlaylistOwner {
+  const user = Object.keys(obj(o.user)).length ? obj(o.user) : obj(o.creator);
+  const id = num(user.id);
+  if (id === CHARTS_USER) return "charts";
+  if (id !== null && CURATORS.has(id)) return "curator";
+  return (id !== null && EDITORS.has(id)) || /\bDeezer\b.*\bEdit(or|rice)\b|\bEdit(or|rice)\b.*\bDeezer\b/i.test(str(user.name) ?? "") ? "editor" : "user";
+}
+
+const found = (o: Json): FoundPlaylist => ({ album: parsePlaylist(o), owner: playlistOwner(o), fans: num(o.fans) ?? 0 });
+const titleKey = (name: string) => normalizeMusicText(name) || name.trim().toLowerCase();
+
+/** Trusted makers first (those that answer the query before their other lists), then everyone else; one per title. */
+export function rankPlaylists(query: string, playlists: FoundPlaylist[]): FoundPlaylist[] {
+  const words = normalizeMusicText(query).split(" ").filter(Boolean);
+  const rank = (p: FoundPlaylist) => {
+    if (p.owner === "user") return 2;
+    const title = normalizeMusicText(p.album.name);
+    return words.every((word) => title.includes(word)) ? 0 : 1;
+  };
+  const titles = new Set<string>();
+  return playlists.map((p, index) => ({ p, index, rank: rank(p) }))
+    .sort((a, b) => a.rank - b.rank || a.index - b.index)
+    .map((entry) => entry.p)
+    .filter((p) => !titles.has(titleKey(p.album.name)) && titles.add(titleKey(p.album.name)));
+}
+
+/** The country's current chart, then its year lists, newest first. */
+export function countryCharts(row: ChartRow, charts: FoundPlaylist[]): FoundPlaylist[] {
+  const names = [row.query, row.chart ?? row.query].map((name) => name.toLowerCase());
+  const year = (p: FoundPlaylist) => {
+    const [, name, suffix] = /^(.*?)(?: (\d{4}))?$/.exec(p.album.name.trim().toLowerCase()) ?? [];
+    return names.includes(name) ? Number(suffix ?? 9999) : 0;
+  };
+  return charts.filter((p) => year(p) > 0).sort((a, b) => year(b) - year(a));
+}
+
+/** The current charts to browse: worldwide, the user's own country, then the most followed ones. */
+export function chartsOfTheWorld(row: ChartRow, charts: FoundPlaylist[]): FoundPlaylist[] {
+  const own = row.chart ? countryCharts({ ...row, query: row.chart }, charts)[0]?.album.id : undefined;
+  const lead = (p: FoundPlaylist) => (p.album.name === "Top Worldwide" ? 0 : p.album.id === own ? 1 : 2);
+  return charts.filter((p) => /^Top /.test(p.album.name) && !/\d{4}$|\b(women|femmes|mujeres|mulheres|songcatcher)\b/i.test(p.album.name))
+    .sort((a, b) => lead(a) - lead(b) || b.fans - a.fans);
+}
+
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** Deezer answers errors with HTTP 200 and an "error" object; a quota error is worth one retry. */
@@ -77,24 +138,52 @@ async function pool<T, R>(items: T[], size: number, run: (item: T) => Promise<R>
   return out;
 }
 
+async function findPlaylists(query: string, limit: number, revalidate: number): Promise<FoundPlaylist[]> {
+  const body = await get("search/playlist", { q: query, limit: String(limit) }, revalidate);
+  return list(body.data).filter((p) => (num(p.nb_tracks) ?? 0) >= MIN_TRACKS).map(found);
+}
+
+/** What the user searched for, in Deezer's order; lists that repeat an earlier title go last. */
 export async function searchPlaylists(query: string, revalidate = 3600): Promise<MusicAlbum[]> {
-  const body = await get("search/playlist", { q: query, limit: "25" }, revalidate);
-  return list(body.data).filter((p) => (num(p.nb_tracks) ?? 0) >= MIN_TRACKS).map(parsePlaylist);
+  const playlists = await findPlaylists(query, 25, revalidate);
+  const best = new Set(rankPlaylists(query, playlists).map((p) => p.album.id));
+  return [...playlists.filter((p) => best.has(p.album.id)), ...playlists.filter((p) => !best.has(p.album.id))].map((p) => p.album);
+}
+
+/** Every chart Deezer keeps itself. The account also lists playlists it follows, so the owner is checked. */
+async function officialCharts(): Promise<FoundPlaylist[]> {
+  const charts: FoundPlaylist[] = [];
+  for (let index = 0; index < 400;) {
+    const body = await get(`user/${CHARTS_USER}/playlists`, { limit: "100", index: String(index) }, 21600);
+    const page = list(body.data);
+    charts.push(...page.filter((p) => (num(p.nb_tracks) ?? 0) >= MIN_TRACKS).map(found).filter((p) => p.owner === "charts"));
+    index += page.length;
+    if (!page.length || !str(body.next)) break;
+  }
+  return charts;
 }
 
 export async function homeShelves(language: string, date: string, country?: string | null): Promise<MusicShelf[]> {
   const rows = chartRows(language, date, country).slice(0, MAX_ROWS);
-  const found = await pool(rows, 5, async (row) => {
-    try { return { row, playlists: await searchPlaylists(row.query, 21600) }; }
-    catch { return null; }
+  const charts = await officialCharts().catch(() => [] as FoundPlaylist[]);
+  const results = await pool(rows, 5, async (row) => {
+    if (row.key === "charts" && charts.length) return { row, playlists: chartsOfTheWorld(row, charts) };
+    const official = row.key === "country" ? countryCharts(row, charts) : [];
+    try {
+      const ids = new Set(official.map((p) => p.album.id));
+      const others = rankPlaylists(row.query, await findPlaylists(row.query, ROW_SEARCH, 21600));
+      return { row, playlists: [...official, ...others.filter((p) => !ids.has(p.album.id))] };
+    } catch { return official.length ? { row, playlists: official } : null; }
   });
-  // A playlist shows once, in the first row that has it.
+  // A playlist, or another one of the same name, shows once, in the first row that has it.
   const seen = new Set<string>();
   const shelves: MusicShelf[] = [];
-  for (const entry of found) {
+  for (const entry of results) {
     if (!entry) continue;
-    const fresh = entry.playlists.filter((p) => !seen.has(p.id) && seen.add(p.id)).slice(0, MAX_PER_ROW);
-    if (fresh.length >= 3) shelves.push({ key: CHART_SHELF_PREFIX + entry.row.key, title: entry.row.title, albums: fresh });
+    const fresh = entry.playlists.filter((p) => !seen.has(p.album.id) && !seen.has(titleKey(p.album.name))).slice(0, MAX_PER_ROW);
+    if (fresh.length < MIN_ROW) continue;
+    for (const p of fresh) seen.add(p.album.id).add(titleKey(p.album.name));
+    shelves.push({ key: CHART_SHELF_PREFIX + entry.row.key, title: entry.row.title, albums: fresh.map((p) => p.album) });
   }
   if (!shelves.length) throw new Error("Charts unavailable");
   return shelves;

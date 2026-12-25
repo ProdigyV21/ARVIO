@@ -4,7 +4,8 @@
 // the rows, and picks the country when the browser does not say.
 // Same catalogue as the Android app (ChartCatalog.kt, DeviceCountry.kt).
 
-export interface ChartRow { key: string; title: string; query: string }
+/** chart: the name of the country's chart on Deezer's own charts account. */
+export interface ChartRow { key: string; title: string; query: string; chart?: string }
 
 interface Local { countryChart: string; local: Array<[string, string]> }
 
@@ -52,7 +53,7 @@ const LOCAL: Record<string, Local> = {
 };
 
 /** Deezer's spelling where its chart name is not the plain English country name. */
-const CHART_NAMES: Record<string, string> = { US: "USA", GB: "UK" };
+const CHART_NAMES: Record<string, string> = { US: "USA", GB: "UK", CZ: "Czech Republic", CI: "Ivory Coast", TR: "Turkey" };
 
 /** The country an app language stands for, when the browser gives no country. */
 const LANGUAGE_COUNTRY: Record<string, string> = {
@@ -174,6 +175,7 @@ export function chartRows(languageTag: string, date: string, deviceCountry?: str
   const local = LOCAL[country];
   const englishName = CHART_NAMES[country] ?? countryName(country, "en") ?? country;
   const chartQuery = local?.countryChart ?? `Top ${englishName}`;
+  const chart = `Top ${englishName}`;
   const shownName = countryName(country, tag) ?? englishName;
   const titles = TITLES[language] ?? {};
   const [year, month, day] = date.split("-").map(Number);
@@ -182,9 +184,9 @@ export function chartRows(languageTag: string, date: string, deviceCountry?: str
     .filter(([key]) => key !== "summer" || (month >= 5 && month <= 8))
     .map(([key, query]) => ({ key, title: titles[key] ?? query, query }));
   const pinned: ChartRow[] = [
-    { key: "country", title: `Top ${shownName}`, query: chartQuery },
-    // Deezer's own chart list follows the server's location, so the country's chart is searched instead.
-    { key: "charts", title: CHARTS_TITLES[tag] ?? CHARTS_TITLES[language] ?? "Charts", query: `Top 50 ${chartQuery.replace(/^Top /, "")}` },
+    { key: "country", title: `Top ${shownName}`, query: chartQuery, chart },
+    // Charts to browse, from Deezer's charts account; the query is for when that account does not answer.
+    { key: "charts", title: CHARTS_TITLES[tag] ?? CHARTS_TITLES[language] ?? "Charts", query: `Top 50 ${chartQuery.replace(/^Top /, "")}`, chart },
     ...(local?.local ?? []).map(([title, query], i) => ({ key: `local${i}`, title, query })),
     ...general.slice(0, PINNED_GENERAL),
     { key: "year", title: `Hits ${year}`, query: `Hits ${year}` }
