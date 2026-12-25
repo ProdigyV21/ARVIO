@@ -547,7 +547,7 @@
     <string name="settings_pill_dns">DNS %1$s</string>
     <string name="settings_pill_stats_on">נתונים פועלים</string>
     <string name="settings_pill_stats_off">נתונים כבויים</string>
-    <string name="settings_pill_playlists">%1$d/3 רשימות השמעה</string>
+    <string name="settings_pill_playlists">%1$d רשימות השמעה</string>
     <string name="settings_pill_channels">%1$s ערוצים</string>
     <string name="settings_refreshing">מרענן</string>
     <string name="settings_ready">מוכן</string>

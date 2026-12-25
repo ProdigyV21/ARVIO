@@ -772,7 +772,7 @@
     <string name="settings_pill_dns">DNS %1$s</string>
     <string name="settings_pill_stats_on">İstatistik açık</string>
     <string name="settings_pill_stats_off">İstatistik kapalı</string>
-    <string name="settings_pill_playlists">%1$d/3 liste</string>
+    <string name="settings_pill_playlists">%1$d liste</string>
     <string name="settings_pill_channels">%1$s kanal</string>
     <string name="settings_refreshing">Yenileniyor</string>
     <string name="settings_ready">Hazır</string>

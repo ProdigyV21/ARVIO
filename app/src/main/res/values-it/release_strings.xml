@@ -772,7 +772,7 @@
     <string name="settings_pill_dns">DNS %1$s</string>
     <string name="settings_pill_stats_on">Statistiche attive</string>
     <string name="settings_pill_stats_off">Statistiche disattive</string>
-    <string name="settings_pill_playlists">%1$d/3 playlist</string>
+    <string name="settings_pill_playlists">%1$d playlist</string>
     <string name="settings_pill_channels">%1$s canali</string>
     <string name="settings_refreshing">Aggiornamento</string>
     <string name="settings_ready">Pronto</string>

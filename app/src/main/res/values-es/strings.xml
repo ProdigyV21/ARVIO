@@ -551,7 +551,7 @@
     <string name="settings_pill_dns">DNS %1$s</string>
     <string name="settings_pill_stats_on">Estad. act</string>
     <string name="settings_pill_stats_off">Estad. des</string>
-    <string name="settings_pill_playlists">%1$d/3 listas</string>
+    <string name="settings_pill_playlists">%1$d listas</string>
     <string name="settings_pill_channels">%1$s canales</string>
     <string name="settings_refreshing">Actualizando</string>
     <string name="settings_ready">Listo</string>
