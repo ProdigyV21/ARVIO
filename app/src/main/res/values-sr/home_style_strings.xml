@@ -7,6 +7,5 @@
     <string name="home_style_classic_desc">ТВ: изабрани наслов попуњава екран, редови су испод</string>
     <string name="home_style_cards_hero_desc">ТВ: картице које се шире преко позадине преко целог екрана са жанровима, студијом, оценама и буџетом</string>
     <string name="home_hero_studio">Студио</string>
-    <string name="home_hero_box_office">Зарада</string>
     <string name="home_hero_ended">Завршено</string>
 </resources>

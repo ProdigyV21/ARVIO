@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -77,15 +78,14 @@ private val CinematicHeroHeight = 158.dp
 internal data class CinematicHeroContent(
     val item: MediaItem?,
     val logoUrl: String?,
-    val overview: String?,
-    val showBudget: Boolean
+    val overview: String?
 )
 
 /**
  * The details of the focused title above the rows of the card Home with a hero background:
  * its logo, one line with the rating, type, genres, runtime, years, age and status, the
- * overview, and a quiet line of facts (studio or network, budget, box office, seasons) from its TMDB details. Text only, laid
- * out once per title; it fades in through its graphics layer.
+ * overview, and a quiet line of facts (studio or network, seasons) from its TMDB details. Text
+ * only, laid out once per title; it fades in through its graphics layer.
  */
 @Composable
 internal fun CinematicHomeHero(
@@ -123,7 +123,7 @@ internal fun CinematicHomeHero(
                     modifier = Modifier.padding(top = 7.dp).widthIn(max = CinematicOverviewMaxWidth)
                 )
             }
-            CinematicFactsLine(item, content.showBudget, textWidth)
+            CinematicFactsLine(item, textWidth)
         }
     }
 }
@@ -265,24 +265,19 @@ private fun CinematicMetaText(text: String, modifier: Modifier = Modifier) {
 /** Seasons, never [MediaItem.totalEpisodes]: a Continue Watching card counts its episodes there. */
 internal fun heroSeasonCount(item: MediaItem): Int? = item.seasonCount?.takeIf { it > 0 }
 
-/** "Studio A24   Budget $30M   Box office $95M" or "Network HBO   Seasons 4". */
+/** "Studio A24" or "Network HBO   Seasons 4". */
 @Composable
-private fun CinematicFactsLine(item: MediaItem, showBudget: Boolean, width: Dp) {
+private fun CinematicFactsLine(item: MediaItem, width: Dp) {
     val studioLabel = stringResource(if (item.mediaType == MediaType.TV) R.string.network else R.string.home_hero_studio)
-    val budgetLabel = stringResource(R.string.budget)
-    val boxOfficeLabel = stringResource(R.string.home_hero_box_office)
     val seasonsLabel = stringResource(R.string.seasons)
     // A series shows its TV network as a logo (white, like the clear logos), then needs no
     // network text. Movies keep the studio as text.
     val networkLogo = item.networkLogo?.takeIf { it.isNotBlank() && item.mediaType == MediaType.TV }
-    val facts = remember(item, showBudget, studioLabel, budgetLabel, boxOfficeLabel, seasonsLabel) {
+    val facts = remember(item, studioLabel, seasonsLabel) {
         buildList {
             item.studio?.takeIf { it.isNotBlank() && !(networkLogo != null && item.mediaType == MediaType.TV) }
                 ?.let { add(studioLabel to it) }
-            if (item.mediaType == MediaType.MOVIE) {
-                if (showBudget) item.budget?.takeIf { it > 0L }?.let { add(budgetLabel to formatMoneyCompact(it)) }
-                item.revenue?.takeIf { it > 0L }?.let { add(boxOfficeLabel to formatMoneyCompact(it)) }
-            } else {
+            if (item.mediaType == MediaType.TV) {
                 heroSeasonCount(item)?.let { add(seasonsLabel to it.toString()) }
             }
         }
@@ -335,33 +330,30 @@ private fun CinematicFactsLine(item: MediaItem, showBudget: Boolean, width: Dp) 
     }
 }
 
-/** "$200M", "$1.2B", "$850K". */
-internal fun formatMoneyCompact(amount: Long): String = when {
-    amount >= 1_000_000_000L -> "$" + trimDecimal(amount / 1_000_000_000.0) + "B"
-    amount >= 1_000_000L -> "$" + trimDecimal(amount / 1_000_000.0) + "M"
-    amount >= 1_000L -> "$" + (amount / 1_000L) + "K"
-    else -> "$$amount"
-}
-
-private fun trimDecimal(value: Double): String {
-    val rounded = Math.round(value * 10.0) / 10.0
-    return if (rounded % 1.0 == 0.0) rounded.toLong().toString() else rounded.toString()
-}
-
-/** Strength of a row's title on the card Home with a hero background while focus is elsewhere. */
-private const val CINEMATIC_RESTING_TITLE_ALPHA = 0.5f
+/** Strength of a card Home's rows while another row has focus. */
+private const val RESTING_ROW_STRENGTH = 0.6f
 
 /**
- * A row's title on the card Home with a hero background: smaller than the hero's text above it, and
- * dimmed while another row has focus. Only the draw phase reads the fade.
+ * Dims a row of the card Homes while another row has focus, so the chosen one stands out. The
+ * strength is only read by the row's own layer: nothing is drawn again while it fades, and a row
+ * kept as a texture stays one. Cards hardly overlap, so no extra buffer is needed either.
  */
 @Composable
-internal fun CinematicRowTitle(text: String, isCurrentRow: Boolean, modifier: Modifier = Modifier) {
+internal fun Modifier.dimRestingRow(resting: Boolean): Modifier {
     val strength = animateFloatAsState(
-        if (isCurrentRow) 1f else CINEMATIC_RESTING_TITLE_ALPHA,
+        if (resting) RESTING_ROW_STRENGTH else 1f,
         Motion.move(CINEMATIC_HERO_FADE_MS),
-        label = "cinematicRowTitle"
+        label = "restingRow"
     )
+    return graphicsLayer {
+        alpha = strength.value
+        compositingStrategy = CompositingStrategy.ModulateAlpha
+    }
+}
+
+/** A row's title on the card Home with a hero background: smaller than the hero's text above it. */
+@Composable
+internal fun CinematicRowTitle(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
         style = ArflixTypography.sectionTitle.copy(
@@ -374,6 +366,6 @@ internal fun CinematicRowTitle(text: String, isCurrentRow: Boolean, modifier: Mo
         color = Color.White,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
-        modifier = modifier.graphicsLayer { alpha = strength.value }
+        modifier = modifier
     )
 }

@@ -7,6 +7,5 @@
     <string name="home_style_classic_desc">تلویزیون: عنوان انتخاب‌شده کل صفحه را پر می‌کند و ردیف‌ها زیر آن</string>
     <string name="home_style_cards_hero_desc">تلویزیون: کارت‌هایی که روی پس‌زمینه تمام‌صفحه باز می‌شوند با ژانر، استودیو، امتیاز و بودجه</string>
     <string name="home_hero_studio">استودیو</string>
-    <string name="home_hero_box_office">گیشه</string>
     <string name="home_hero_ended">پایان‌یافته</string>
 </resources>
