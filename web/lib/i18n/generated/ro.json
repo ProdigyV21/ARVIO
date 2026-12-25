@@ -1632,5 +1632,7 @@
   "Your own AI assistant": "Propriul tău asistent AI",
   "Up to {value0} hours of films and series every month": "Până la {value0} de ore de filme și seriale în fiecare lună",
   "In ARVIO Web now. In the Android and TV app with the next update.": "Acum în ARVIO Web. În aplicația pentru Android și TV, odată cu următoarea actualizare.",
-  "{value0} requests a month": "{value0} de cereri pe lună"
+  "{value0} requests a month": "{value0} de cereri pe lună",
+  "Reconnect Trakt": "Reconectează Trakt",
+  "Your Trakt authorization expired or was revoked. Connect Trakt again to resume syncing.": "Autorizarea Trakt a expirat sau a fost revocată. Conectează din nou Trakt pentru a relua sincronizarea."
 }

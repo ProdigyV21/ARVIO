@@ -317,7 +317,7 @@ class DetailsPlaybackTargetTest {
         assertEquals(90_000L, model.uiState.value.playPositionMs)
     }
 
-    private fun item(type: MediaType) = MediaItem(42, "Playback target fixture", mediaType = type, totalEpisodes = 2)
+    private fun item(type: MediaType) = MediaItem(42, "Playback target fixture", mediaType = type, seasonCount = 2)
 
     private fun entry(type: MediaType, season: Int? = null, episode: Int? = null, position: Long = 90L) = WatchHistoryEntry(
         user_id = "fixture", media_type = type.name.lowercase(), show_tmdb_id = 42,

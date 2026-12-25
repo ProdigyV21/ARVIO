@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="multiview_add_channel">新增頻道</string>
+    <string name="multiview_swap_channel">切換頻道</string>
+    <string name="multiview_channel_hint">最多可新增 %1$d 個頻道。方向鍵切換收聽聲道，按確認鍵查看選項。</string>
+    <string name="multiview_channel_hint_touch">最多可新增 %1$d 個頻道。點按頻道收聽聲音，再次點按查看選項。</string>
+    <string name="multiview_pick_channel_title">新增頻道</string>
+    <string name="multiview_no_channel_candidates">此處沒有頻道。</string>
+    <string name="multiview_full_channels">多屏同看已滿：此裝置最多同時顯示 %1$d 個頻道。</string>
+    <string name="multiview_search_channels">搜尋全部頻道</string>
+    <string name="multiview_search_games">搜尋賽事</string>
+    <string name="multiview_filter_favorites">收藏（%1$d）</string>
+    <string name="multiview_filter_group">當前分組</string>
+    <string name="multiview_filter_groups">全部分組（%1$d）</string>
+    <string name="multiview_no_results">未找到「%1$s」的相關內容。</string>
+    <string name="multiview_group_count">%1$d 個頻道</string>
+    <string name="multiview_all_groups_back">返回全部分組</string>
+</resources>

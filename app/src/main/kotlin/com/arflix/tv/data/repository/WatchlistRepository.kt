@@ -310,7 +310,8 @@ class WatchlistRepository @Inject constructor(
             // A provider refresh updates cached metadata, never invents a membership operation.
             if (changes[key]?.removed == true) continue
             val local = existingByKey[key]
-            val traktOrderAddedAt = item.addedAt.takeIf { it > 0L } ?: (System.currentTimeMillis() - index)
+            // An unknown date stays unknown: stamping "now" made old tracker titles look just added.
+            val addedAt = item.addedAt.takeIf { it > 0L } ?: local?.addedAt ?: 0L
             ordered.add(
                 local?.copy(
                     title = item.title.ifBlank { local.title },
@@ -318,7 +319,7 @@ class WatchlistRepository @Inject constructor(
                         ?: normalizeWatchlistArtworkUrl(local.posterPath, isBackdrop = false),
                     backdropPath = normalizeWatchlistArtworkUrl(item.backdrop, isBackdrop = true)
                         ?: normalizeWatchlistArtworkUrl(local.backdropPath, isBackdrop = true),
-                    addedAt = traktOrderAddedAt,
+                    addedAt = addedAt,
                     sourceOrder = index
                 ) ?: LocalWatchlistItem(
                     tmdbId = item.id,
@@ -326,7 +327,7 @@ class WatchlistRepository @Inject constructor(
                     title = item.title,
                     posterPath = normalizeWatchlistArtworkUrl(item.image, isBackdrop = false),
                     backdropPath = normalizeWatchlistArtworkUrl(item.backdrop, isBackdrop = true),
-                    addedAt = traktOrderAddedAt,
+                    addedAt = addedAt,
                     sourceOrder = index
                 )
             )

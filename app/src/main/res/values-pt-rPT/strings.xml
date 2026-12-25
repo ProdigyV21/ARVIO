@@ -66,4 +66,14 @@
     <string name="settings_value_outline">Contorno</string>
     <string name="settings_value_black">Preto</string>
     <string name="settings_value_gray">Cinzento</string>
+    <string name="download">Transferir</string>
+    <string name="downloads">Transferências</string>
+    <string name="downloads_select_source_title">Transferir</string>
+    <string name="downloads_select_source_subtitle">Escolha uma fonte para guardar e ver offline</string>
+    <string name="downloads_toast_started">A guardar %1$s para ver offline</string>
+    <string name="downloads_toast_not_downloadable">Esta fonte não pode ser guardada para ver offline. Escolha uma que seja um único ficheiro de vídeo (MP4 ou MKV).</string>
+    <string name="downloads_toast_pick_episode">Escolha primeiro um episódio e depois Transferir.</string>
+    <string name="downloads_button_episode">Transferir S%1$dE%2$d</string>
+    <string name="downloads_error_missing">Esta transferência está em falta ou foi eliminada. Transfira novamente.</string>
+    <string name="app_language_menus_in_english">%1$s · menus quase todos em inglês</string>
 </resources>

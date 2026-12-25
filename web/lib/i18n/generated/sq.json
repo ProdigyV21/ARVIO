@@ -1631,5 +1631,7 @@
   "Your own AI assistant": "Asistenti yt personal me AI",
   "Up to {value0} hours of films and series every month": "Deri në {value0} orë filma dhe seriale çdo muaj",
   "In ARVIO Web now. In the Android and TV app with the next update.": "Tani në ARVIO Web. Në aplikacionin për Android dhe TV me përditësimin e ardhshëm.",
-  "{value0} requests a month": "{value0} kërkesa në muaj"
+  "{value0} requests a month": "{value0} kërkesa në muaj",
+  "Reconnect Trakt": "Rilidh Trakt",
+  "Your Trakt authorization expired or was revoked. Connect Trakt again to resume syncing.": "Autorizimi yt i Trakt ka skaduar ose është anuluar. Lidhe Trakt përsëri për të vazhduar sinkronizimin."
 }

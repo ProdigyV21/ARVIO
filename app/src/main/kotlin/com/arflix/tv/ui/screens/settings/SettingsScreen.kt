@@ -279,6 +279,7 @@ import com.arflix.tv.ui.components.AppTopBar
 import com.arflix.tv.ui.components.AppTopBarContentTopInset
 import com.arflix.tv.ui.components.CatalogueRowLayoutToggleButton
 import com.arflix.tv.util.LocalDeviceType
+import com.arflix.tv.util.hasTranslatedMenus
 import com.arflix.tv.util.tr
 import com.arflix.tv.util.trUpper
 import com.arflix.tv.ui.components.SidebarItem
@@ -3654,7 +3655,11 @@ fun SettingsScreen(
                     showContentLanguagePicker = false
                 },
                 onDismiss = { showContentLanguagePicker = false },
-                optionLabel = { it },
+                optionLabel = { name ->
+                    val code = TMDB_LANGUAGES.firstOrNull { it.second == name }?.first
+                    if (code == null || hasTranslatedMenus(code)) name
+                    else stringResource(R.string.app_language_menus_in_english, name)
+                },
             )
         }
 
@@ -7336,7 +7341,8 @@ private fun tvSettingsSectionPills(
             stringResource(R.string.settings_pill_connected_count, uiState.homeServerConnections.size),
             if (uiState.isHomeServerConnecting || uiState.isPlexHomeServerPolling) stringResource(R.string.settings_working) else stringResource(R.string.settings_idle)
         )
-        "catalogs" -> listOf(stringResource(R.string.settings_pill_catalogs, uiState.catalogs.size), stringResource(R.string.settings_cloud_synced))
+        "catalogs" -> listOf(stringResource(R.string.settings_pill_catalogs, uiState.catalogs.size),
+            stringResource(if (uiState.isLoggedIn) R.string.settings_cloud_synced else R.string.settings_cloud_off))
         "stremio" -> listOf(stringResource(R.string.settings_pill_installed, addonCount), stringResource(R.string.settings_profile_scoped))
         "accounts" -> listOf(
             if (uiState.isLoggedIn) stringResource(R.string.settings_cloud_connected) else stringResource(R.string.settings_cloud_off),
@@ -12890,13 +12896,15 @@ private fun InputModalLegacy(
                 }
             }
 
-            // Hint text
-            Spacer(modifier = Modifier.height(16.dp))
-            Text(
-                text = stringResource(R.string.settings_hint_enter_dpad),
-                style = ArflixTypography.caption,
-                color = TextSecondary.copy(alpha = 0.5f)
-            )
+            // Hint text, only for a remote
+            if (!LocalDeviceType.current.isTouchDevice()) {
+                Spacer(modifier = Modifier.height(16.dp))
+                Text(
+                    text = stringResource(R.string.settings_hint_enter_dpad),
+                    style = ArflixTypography.caption,
+                    color = TextSecondary.copy(alpha = 0.5f)
+                )
+            }
             }
         }
     }
@@ -13756,20 +13764,21 @@ private fun SubtitlePickerModal(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(12.dp))
-                Text(
-                    text = stringResource(R.string.settings_press_enter_to_select),
-                    style = ArflixTypography.caption,
-                    color = TextSecondary.copy(alpha = 0.6f),
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth()
-                )
+                if (!LocalDeviceType.current.isTouchDevice()) {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Text(
+                        text = stringResource(R.string.settings_press_enter_to_select),
+                        style = ArflixTypography.caption,
+                        color = TextSecondary.copy(alpha = 0.6f),
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
             }
         }
     }
 }
 
-/** All TMDB-supported languages as (code, displayName) pairs. */
 @Composable
 private fun UiModeWarningDialog(
     nextMode: String,
@@ -13906,6 +13915,7 @@ private fun UiModeWarningDialog(
     }
 }
 
+/** App languages as (code, displayName): fully translated ones first, both groups alphabetical. */
 val TMDB_LANGUAGES = listOf(
     "af-ZA" to "Afrikaans",
     "sq-AL" to "Albanian (Shqip)",
@@ -13963,7 +13973,7 @@ val TMDB_LANGUAGES = listOf(
     "uk-UA" to "Ukrainian",
     "ur-PK" to "Urdu",
     "vi-VN" to "Vietnamese"
-)
+).sortedBy { (code, _) -> !hasTranslatedMenus(code) }
 
 @OptIn(ExperimentalTvMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable

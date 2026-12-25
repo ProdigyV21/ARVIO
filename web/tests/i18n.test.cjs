@@ -90,3 +90,23 @@ test('Spanish covers every directly rendered interface phrase except language-ne
   }
   assert.deepEqual([...missing], []);
 });
+
+test('a full sentence without its own translation stays whole instead of half translated', () => {
+  const nl = {'Play {value0}': '{value0} afspelen', 'Open {value0} in {value1}': '{value0} openen in {value1}'};
+  const hint = "Play Dolby Vision releases as HDR10 when the device can't decode them.";
+  assert.equal(translate(nl, hint), hint);
+  const vlc = 'Open streams straight in VLC. Windows and Linux need a one-time setup script so the browser can hand links to VLC.';
+  assert.equal(translate(nl, vlc), vlc);
+  assert.equal(translate(nl, 'Play Dune'), 'Dune afspelen');
+  assert.equal(translate(nl, 'Play {value0}', {value0: 'Mr. Robot'}), 'Mr. Robot afspelen');
+});
+
+test('Dutch settings explain themselves in Dutch', () => {
+  const nl = require('../public/i18n/nl.json');
+  assert.equal(translate(nl, 'ARVIO account'), 'ARVIO-account');
+  assert.equal(translate(nl, 'Credits'), 'Bronvermelding');
+  for (const file of ['Watching', 'Devices', 'Account', 'HomeRows', 'HomeServer', 'Sources', 'Telegram']) {
+    const source = fs.readFileSync(path.join(__dirname, `../components/settings/sections/${file}.tsx`), 'utf8');
+    for (const [, text] of source.matchAll(/(?:description|hint)="([^"]+)"/g)) assert.notEqual(translate(nl, text), text, `${file}: ${text}`);
+  }
+});

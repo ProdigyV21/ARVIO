@@ -27,6 +27,13 @@ class CinematicHomeHeroTest {
     }
 
     @Test
+    fun aContinueWatchingCardNeverShowsItsEpisodesAsSeasons() {
+        val card = MediaItem(id = 1396, title = "S", mediaType = MediaType.TV, totalEpisodes = 7, watchedEpisodes = 1)
+        assertThat(heroSeasonCount(card)).isNull()
+        assertThat(heroSeasonCount(card.copy(seasonCount = 5))).isEqualTo(5)
+    }
+
+    @Test
     fun moneyIsCompact() {
         assertThat(formatMoneyCompact(200_000_000L)).isEqualTo("$200M")
         assertThat(formatMoneyCompact(1_234_000_000L)).isEqualTo("$1.2B")

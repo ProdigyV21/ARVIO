@@ -29,7 +29,12 @@ internal fun mergeWatchlistStates(local: WatchlistSyncState, remote: WatchlistSy
         val key = watchlistItemKey(item)
         if (changes[key]?.removed == true) continue
         val previous = items[key]
-        if (previous == null || item.addedAt > previous.addedAt) items[key] = item
+        val newest = if (previous == null || item.addedAt > previous.addedAt) item else previous
+        // Without an add action the later date is only a re-stamped copy (older apps used the time of
+        // a tracker refresh), so the earliest known date is when the title was really added.
+        items[key] = if (previous == null || key in changes) newest else newest.copy(
+            addedAt = listOf(previous.addedAt, item.addedAt).filter { it > 0L }.minOrNull() ?: 0L
+        )
     }
     return WatchlistSyncState(
         items.values.sortedWith(compareBy<LocalWatchlistItem> { it.sourceOrder }.thenByDescending { it.addedAt }),

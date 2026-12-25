@@ -49,4 +49,15 @@ class WatchlistSyncStateTest {
     @Test fun `intent after observed removal is newer even with a slow clock`() {
         assertEquals(WatchlistChange(201, false), nextWatchlistChange(WatchlistChange(200, true), false, 100))
     }
+
+    @Test fun `a re-stamped copy cannot make an old title look new but a real add can`() {
+        val original = WatchlistSyncState(listOf(movie))
+        val restamped = WatchlistSyncState(listOf(movie.copy(addedAt = 9000)))
+        val undated = WatchlistSyncState(listOf(movie.copy(addedAt = 0)))
+        assertEquals(100L, mergeWatchlistStates(original, restamped).items.single().addedAt)
+        assertEquals(100L, mergeWatchlistStates(restamped, original).items.single().addedAt)
+        assertEquals(100L, mergeWatchlistStates(undated, original).items.single().addedAt)
+        val added = restamped.copy(changes = mapOf("movie:123" to WatchlistChange(9000, false)))
+        assertEquals(9000L, mergeWatchlistStates(original, added).items.single().addedAt)
+    }
 }

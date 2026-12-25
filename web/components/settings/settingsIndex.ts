@@ -20,7 +20,7 @@ export const SETTINGS_INDEX: SettingsIndexEntry[] = [
   { section: "premium", label: "ARVIO Web Premium", keywords: "membership subscription pass 12-month yearly ko-fi invite friends referral" },
   { section: "profiles", label: "Manage profiles", id: "active-profile", keywords: "profile switch add kids" },
   { section: "profiles", label: "Skip profile selection on launch", id: "skip-profile-selection", scope: "all" },
-  { section: "services", label: "Trakt", keywords: "scrobble connect link" , scope: "all" },
+  { section: "services", label: "Trakt", keywords: "scrobble connect reconnect link", scope: "browser" },
   { section: "services", label: "Simkl", keywords: "connect link anime", scope: "all" },
   { section: "services", label: "MDBList", keywords: "api key lists ratings", scope: "all" },
   { section: "services", label: "Watchlist source", id: "watchlist-source", scope: "all" },

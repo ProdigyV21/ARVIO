@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lib_choose_source_hint">請選擇來源，或將影視新增到你的片單。</string>
+    <string name="lib_choose_library">選擇媒體庫</string>
+    <string name="lib_source_update_failed">無法更新此來源，請重試</string>
+    <string name="lib_episode">分集</string>
+    <string name="lib_filters">篩選</string>
+    <string name="lib_unavailable">媒體庫不可用</string>
+    <string name="lib_lists">清單</string>
+    <string name="lib_my_lists">我的清單</string>
+    <string name="lib_new_list">新建清單</string>
+    <string name="lib_no_lists">沒有清單</string>
+    <string name="lib_no_matching_lists">沒有匹配的清單</string>
+    <string name="lib_no_titles">未找到影片</string>
+    <string name="lib_personal_list">個人清單</string>
+    <string name="lib_saved">已收藏</string>
+    <string name="lib_search">搜尋媒體庫</string>
+    <string name="lib_search_hint">搜尋媒體庫…</string>
+    <string name="lib_type">型別</string>
+    <string name="lib_watchlists">片單</string>
+    <string name="lib_empty_lists_hint">你的自訂目錄與個人清單會顯示在這裡。</string>
+    <string name="lib_count_lists">個清單</string>
+    <string name="lib_count_titles">部作品</string>
+    <string name="trailer_embed_blocked">此預告片無法直接從 YouTube 嵌入播放。</string>
+    <string name="trailer_watch_on_youtube">在 YouTube 上觀看</string>
+    <string name="subtitle_track_number">軌道 %1$d</string>
+</resources>
