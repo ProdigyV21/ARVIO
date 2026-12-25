@@ -16,6 +16,7 @@ import { NoAddonsPrompt } from "@/components/shell/NoAddonsPrompt";
 import sportsArtworkFixture from "./sports-artwork.json";
 import type { AppSettings, IptvChannel, IptvNowNext, MediaItem, StreamSource } from "@/lib/types";
 
+const addonTv = { sources: [], signature: "", loading: false, errors: [] };
 const noop = () => {};
 const empty = async () => [];
 const names = ["BBC One", "BBC Two", "ITV", "Channel 4", "National Geographic", "Eurosport", "Discovery", "Sky Arts"];
@@ -75,7 +76,7 @@ export function StabilizationFixture({ testLiveUrl, useSourceUrls = false }: { t
   const app = {
     view: "app", section: page === "onboarding" ? "home" : page, addonsReady: true, closeDetails: noop,
     settings, setSettings, updateSettings: (patch: object) => setSettings((old) => ({ ...old, ...patch })),
-    iptvSnapshot: visibleSnapshot, loadIptvGuide, refreshIptv: async () => {}, favoriteTvChannels: [], busy: "", auth: null, activeProfile: { id: "fixture", name: "Test profile" },
+    iptvSnapshot: visibleSnapshot, loadIptvGuide, addonTv, loadAddonTv: async () => {}, refreshIptv: async () => {}, favoriteTvChannels: [], busy: "", auth: null, activeProfile: { id: "fixture", name: "Test profile" },
     profiles: [], addons: showOnboarding ? sportsAddons.map(addon => ({ ...addon, resources: ["catalog"] })) : sportsAddons, watchlist: media, continueWatching: media.slice(0, 4), traktConnected: !lostTrakt, traktReconnect: lostTrakt, simklConnected: true, mdblistConnected: false,
     openDetails: (item: MediaItem) => setToast(`Selected: ${item.title}`), openContextMenu: noop, isWatched: () => false,
     loadTrackerLibrary, loadTraktLists, loadTraktListItems: async () => media,

@@ -80,7 +80,7 @@ export function LiveTvSection() {
   const editingPlaylist = playlists.find((playlist) => playlist.id === editingPlaylistId) ?? null;
   const editingPortal = portals.find((portal) => portal.id === editingPortalId) ?? null;
   const isLoadingTv = Boolean(busy && busy.toLowerCase().includes("tv"));
-  const channelCount = groupsLoaded ? (iptvSnapshot.allChannels ?? iptvSnapshot.channels ?? []).length : 0;
+  const channelCount = groupsLoaded ? (iptvSnapshot.allChannels ?? iptvSnapshot.channels ?? []).length - (iptvSnapshot.addonChannelCount ?? 0) : 0;
 
   const addSourceDescription = sourceKind === "xtream"
     ? (playlistsFull

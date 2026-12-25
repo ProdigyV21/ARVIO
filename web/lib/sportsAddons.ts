@@ -133,17 +133,25 @@ export async function loadSportsAddonEvents(addons: InstalledAddon[], signal: Ab
   return [...results.values()];
 }
 
+type AddonStreamPayload = { streams?: { name?: string; title?: string; url?: string; externalUrl?: string; ytId?: string; headers?: Record<string, string>;
+    behaviorHints?: { headers?: Record<string, string>; proxyHeaders?: { request?: Record<string, string> } } }[] };
+
 export async function resolveSportsAddon(event: SportsAddonEvent, addons: InstalledAddon[], signal: AbortSignal): Promise<SportsAddonStream[]> {
   const addon = addons.find(a => a.enabled !== false && a.id === event.addonId && a.manifestUrl === event.installation);
   if (!addon) return [];
-  const payload = await jsonRequest<{ streams?: { name?: string; title?: string; url?: string; externalUrl?: string; ytId?: string; headers?: Record<string, string>;
-    behaviorHints?: { headers?: Record<string, string>; proxyHeaders?: { request?: Record<string, string> } } }[] }>(
+  const payload = await jsonRequest<AddonStreamPayload>(
     proxiedUrl(sportsAddonUrl(addon.manifestUrl, "stream", event.type, event.eventId)), { signal: AbortSignal.any([signal, AbortSignal.timeout(15_000)]) });
-  const results = (payload.streams ?? []).flatMap(s => {
+  return parseAddonStreams(payload, addon.name);
+}
+
+/** The streams of an add-on's answer: notices and donation links dropped, playable ones first. */
+export function parseAddonStreams(payload: unknown, addonName: string): SportsAddonStream[] {
+  const streams = (payload as AddonStreamPayload | null | undefined)?.streams;
+  const results = (Array.isArray(streams) ? streams : []).flatMap(s => {
     if (isInformationalAddonStream(s)) return [];
     const url = s.url || s.externalUrl || (s.ytId ? `https://www.youtube.com/watch?v=${encodeURIComponent(s.ytId)}` : "");
     if (!/^https?:\/\//i.test(url)) return [];
-    return [{ name: s.name || s.title || addon.name, description: s.title && s.title !== s.name ? s.title : undefined,
+    return [{ name: s.name || s.title || addonName, description: s.title && s.title !== s.name ? s.title : undefined,
       url, headers: { ...s.headers, ...s.behaviorHints?.headers, ...s.behaviorHints?.proxyHeaders?.request }, external: !s.url }];
   });
   return [...new Map(results.filter(s => !(s.external && /\b(support the project|donate|donation)\b/i.test(`${s.name} ${s.description ?? ""}`)))
