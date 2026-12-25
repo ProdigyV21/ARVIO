@@ -15,6 +15,7 @@ import io.mockk.spyk
 import java.time.LocalDate
 import java.util.Collections
 import java.util.UUID
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import okhttp3.HttpUrl
@@ -45,6 +46,7 @@ class HomeServerPlexEpisodesTest {
 
     private data class File(val id: String, val season: Int?, val episode: Int?, val date: String?, val title: String)
 
+    @Volatile private var tmdbSeasonRequests = 0
     private val requests: MutableList<HttpUrl> = Collections.synchronizedList(mutableListOf())
     private val days = generateSequence(LocalDate.parse("2024-01-01")) { it.plusDays(1) }
         .filter { it.dayOfWeek.value <= 5 }.take(80).map { it.toString() }.toList()
@@ -90,7 +92,8 @@ class HomeServerPlexEpisodesTest {
         files: List<File>,
         seasons: Map<Int, List<TmdbEpisode>>,
         showTitle: String = "Test Soap",
-        originalTitle: String = "Test Soap"
+        originalTitle: String = "Test Soap",
+        tmdbDelayMs: Long = 0L
     ): HomeServerRepository {
         val profile = "plex-${UUID.randomUUID()}"
         val profiles = mockk<ProfileManager> {
@@ -114,7 +117,9 @@ class HomeServerPlexEpisodesTest {
             id = TMDB_ID, name = "Test Soap", originalName = originalTitle,
             seasons = seasons.map { TmdbTvSeason(seasonNumber = it.key, episodeCount = it.value.size) }
         )
-        coEvery { api.getTvSeason(TMDB_ID, any(), any(), any()) } answers {
+        coEvery { api.getTvSeason(TMDB_ID, any(), any(), any()) } coAnswers {
+            tmdbSeasonRequests += 1
+            delay(tmdbDelayMs)
             val episodes = seasons[secondArg()] ?: throw HttpException(retrofit2.Response.error<Any>(404, "".toResponseBody(null)))
             TmdbSeasonDetails(episodes = episodes)
         }
@@ -189,6 +194,15 @@ class HomeServerPlexEpisodesTest {
         val repository = repository(listOf(File("x", 1, 1, days[0], "Folge 1")), mapOf(1 to season(1, days)),
             showTitle = "Gute Zeiten schlechte Zeiten", originalTitle = "Gute Zeiten, schlechte Zeiten")
         assertEquals(listOf("x"), repository.files(1, 1, title = "Good Times, Bad Times"))
+    }
+
+    @Test fun `an episode named by air date plays when TMDB is slow`() = runBlocking {
+        val repository = repository(days.map { File("d$it", null, null, it, "Episode ${it.drop(5)}") }, mapOf(1 to season(1, days)),
+            tmdbDelayMs = 3_500L)
+        assertEquals(listOf("d${days[6]}"), repository.files(1, 7))
+        assertEquals("the slow answer is waited for, not asked again", 1, tmdbSeasonRequests)
+        assertEquals(listOf("d${days[7]}"), repository.files(1, 8))
+        assertEquals(1, tmdbSeasonRequests)
     }
 
     private companion object { const val TMDB_ID = 13 }
