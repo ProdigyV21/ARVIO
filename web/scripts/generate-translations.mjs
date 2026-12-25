@@ -28,7 +28,11 @@ for (const dir of fs.readdirSync(resources).filter(d => /^values-[a-z]{2}(-r[A-Z
   const dictionary = {};
   // Keep the primary resource when Android has several context-specific IDs
   // with the same English wording. Web-specific overrides remain explicit.
-  for (const [key, value] of Object.entries(translated)) if (english[key] && value && !(english[key] in dictionary)) dictionary[english[key]] = value;
+  // Sports reuses menu words with another meaning ("Home" is the home team), so
+  // its strings only fill in what no other resource translates.
+  const entries = Object.entries(translated);
+  const sports = ([key]) => key.startsWith('sports_');
+  for (const [key, value] of [...entries.filter(entry => !sports(entry)), ...entries.filter(sports)]) if (english[key] && value && !(english[key] in dictionary)) dictionary[english[key]] = value;
   dictionaries.set(locale, dictionary);
 }
 const languages = androidLanguages();
