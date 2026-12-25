@@ -430,7 +430,7 @@
     <string name="settings_pill_dns">DNS %1$s</string>
     <string name="settings_pill_stats_on">Estatísticas ativadas</string>
     <string name="settings_pill_stats_off">Estatísticas desativadas</string>
-    <string name="settings_pill_playlists">%1$d/3 listas</string>
+    <string name="settings_pill_playlists">%1$d listas</string>
     <string name="settings_pill_channels">%1$s canais</string>
     <string name="settings_refreshing">Atualizando</string>
     <string name="settings_ready">Pronto</string>
@@ -988,7 +988,6 @@
     <string name="player_phase_found_sources">%1$d fontes encontradas (%2$d/%3$d)</string>
     <string name="player_error_magnet_unsupported">A fonte selecionada é P2P (magnet) e não é suportada. Escolha uma fonte HTTP/debrid.</string>
     <string name="player_error_open_source_failed">Falha ao abrir a fonte selecionada. Tente outra.</string>
-    <string name="player_error_no_streaming_addons">Nenhum complemento de transmissão configurado.\n\nVá em Configurações &#x2192; Complementos para adicionar um complemento, depois volte e tente novamente.</string>
     <string name="player_error_no_streams_from_addons">Nenhuma transmissão encontrada para este conteúdo. Os add-ons podem não ter fontes para este título.</string>
     <string name="player_error_no_streams_media_servers">Nenhuma transmissão encontrada para este conteúdo. Os servidores de mídia configurados podem não ter este título.</string>
     <string name="player_error_no_streams_other_source">Nenhuma transmissão encontrada para este conteúdo. Tente outra fonte ou verifique suas fontes configuradas.</string>
@@ -1752,4 +1751,30 @@
     <string name="home_billboard_watch">Assistir</string>
     <string name="addon_public_guide">Guia para canais de addons</string>
     <string name="addon_public_guide_desc">Preenche o guia de TV dos canais de addons que não têm um, a partir de um guia público gratuito do país deles. Seus próprios guias sempre vêm primeiro.</string>
+    <string name="custom_poster_template">Pôsteres personalizados</string>
+    <string name="custom_poster_template_desc">Use seu próprio serviço de pôsteres nos cartões de títulos</string>
+    <string name="custom_poster_template_help">Modelo de URL de pôster. Marcadores: {type} (movie/series), {shape} (poster/landscape), {id} ou {tmdb} (ID do TMDB), {imdb} (ID do IMDb), {tmdbtype} (movie/tv). A arte do TMDB é usada quando falta um pôster. Deixe em branco para desativar.</string>
+    <string name="custom_poster_template_invalid">Digite uma URL http(s) que contenha {id}, {tmdb} ou {imdb}.</string>
+    <string name="custom_poster_template_off">Desligado</string>
+    <string name="iptv_vod_manual_link_label">Vinculado por você</string>
+    <string name="iptv_vod_search_row">Clique para pesquisar na sua lista IPTV</string>
+    <string name="iptv_vod_search_title">Pesquisar na lista IPTV</string>
+    <string name="iptv_vod_search_hint">Título como aparece na sua lista</string>
+    <string name="iptv_vod_search_again">Pesquisar novamente</string>
+    <string name="iptv_vod_search_searching">Pesquisando na sua lista…</string>
+    <string name="iptv_vod_search_none">Nada encontrado. Tente menos palavras ou outras palavras.</string>
+    <string name="iptv_vod_search_pick">Escolha o item certo. O ARVIO vai lembrar dele para este título.</string>
+    <string name="iptv_vod_search_linked">Vinculado. A partir de agora, este item será oferecido primeiro.</string>
+    <string name="iptv_vod_search_episode_missing">Vinculado, mas esta série não tem S%1$dE%2$d na sua lista.</string>
+    <string name="iptv_vod_search_not_saved">Reproduzindo agora, mas este título não tem um ID para lembrar o vínculo.</string>
+    <string name="download">Baixar</string>
+    <string name="downloads">Downloads</string>
+    <string name="downloads_select_source_title">Baixar</string>
+    <string name="downloads_select_source_subtitle">Escolha uma fonte para salvar e assistir offline</string>
+    <string name="downloads_toast_started">Salvando %1$s para assistir offline</string>
+    <string name="downloads_toast_not_downloadable">Esta fonte não pode ser salva para assistir offline. Escolha uma que seja um único arquivo de vídeo (MP4 ou MKV).</string>
+    <string name="downloads_toast_pick_episode">Escolha primeiro um episódio e depois Baixar.</string>
+    <string name="downloads_button_episode">Baixar S%1$dE%2$d</string>
+    <string name="downloads_error_missing">Este download está faltando ou foi excluído. Baixe novamente.</string>
+    <string name="app_language_menus_in_english">%1$s · menus quase todos em inglês</string>
 </resources>

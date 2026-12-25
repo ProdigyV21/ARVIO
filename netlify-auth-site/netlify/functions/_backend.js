@@ -1497,6 +1497,26 @@ const TRAKT_ALLOWED_PATHS = [
   "/calendars/"
 ];
 
+function isTraktBlockPage(response, text) {
+  return [401, 403].includes(response.status) &&
+    (/text\/html/i.test(response.headers.get("content-type") || "") || /<html|<!doctype\s+html/i.test(text));
+}
+
+// Trakt serves sign-in from auth.trakt.tv and drops the old address on 1 February 2027. The old one
+// stays as a way out when the new one cannot be reached; both know the same codes and tokens. An
+// answer from Trakt itself is final, because a refresh token may be sent only once.
+async function fetchTraktSignIn(traktUrl, init) {
+  const signInUrl = new URL(traktUrl);
+  signInUrl.hostname = "auth.trakt.tv";
+  try {
+    const response = await fetch(signInUrl, init);
+    if (!isTraktBlockPage(response, await response.clone().text())) return response;
+  } catch (error) {
+    console.warn(`auth.trakt.tv unreachable: ${errorMessage(error)}`);
+  }
+  return fetch(traktUrl, init);
+}
+
 async function handleTraktProxy(event) {
   const preflight = options(event);
   if (preflight) return preflight;
@@ -1519,6 +1539,7 @@ async function handleTraktProxy(event) {
     });
 
     let requestBody = undefined;
+    let renewal = null;
     if (method === "POST" || method === "DELETE") {
       let body = {};
       try {
@@ -1530,9 +1551,19 @@ async function handleTraktProxy(event) {
       }
       if (pathParam.includes("/oauth/device/code")) {
         body.client_id = clientId;
-      } else if (pathParam.includes("/oauth/device/token") || pathParam.includes("/oauth/token")) {
+      } else if (pathParam.includes("/oauth/device/token")) {
         body.client_id = clientId;
         body.client_secret = clientSecret;
+      } else if (pathParam.includes("/oauth/token")) {
+        body.client_id = clientId;
+        // Trakt answered real renewals with "invalid client_secret", and its own apps renew without
+        // one. The secret is only sent when Trakt asks for it, below.
+        if (body.grant_type === "refresh_token") {
+          delete body.client_secret;
+          renewal = body;
+        } else {
+          body.client_secret = clientSecret;
+        }
       }
       requestBody = Object.keys(body).length > 0 ? JSON.stringify(body) : undefined;
     }
@@ -1549,10 +1580,15 @@ async function handleTraktProxy(event) {
     const userToken = event.headers["x-user-token"] || event.headers["X-User-Token"];
     if (userToken) headers.authorization = `Bearer ${userToken}`;
 
-    const response = await fetch(traktUrl, { method, headers, body: requestBody });
-    const text = await response.text();
-    if ([401, 403].includes(response.status) &&
-        (/text\/html/i.test(response.headers.get("content-type") || "") || /<html|<!doctype\s+html/i.test(text))) {
+    const init = { method, headers, body: requestBody };
+    let response = pathParam.startsWith("/oauth/") ? await fetchTraktSignIn(traktUrl, init) : await fetch(traktUrl, init);
+    let text = await response.text();
+    // Refused because of our own credentials: the viewer's single-use token is still unspent.
+    if (renewal && [400, 401].includes(response.status) && /"(invalid_client|invalid_request)"/.test(text)) {
+      response = await fetchTraktSignIn(traktUrl, { ...init, body: JSON.stringify({ ...renewal, client_secret: clientSecret }) });
+      text = await response.text();
+    }
+    if (isTraktBlockPage(response, text)) {
       return json(503, {
         error: "trakt_upstream_blocked",
         message: "Trakt is temporarily blocking this connection. Please try again later."
@@ -1563,6 +1599,10 @@ async function handleTraktProxy(event) {
       data = text ? JSON.parse(text) : { status: response.status };
     } catch {
       data = text ? { raw: text } : { status: response.status };
+    }
+    // Trakt's own reason only: never the request, which holds the viewer's token.
+    if (pathParam === "/oauth/token" && !response.ok) {
+      console.warn(`Trakt renewal refused: ${response.status} ${String(data.error || "")} ${String(data.error_description || "").slice(0, 120)}`);
     }
     return {
       statusCode: response.status,

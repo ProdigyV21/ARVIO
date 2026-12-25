@@ -196,6 +196,8 @@ import com.arflix.tv.ui.components.SidebarItem
 import com.arflix.tv.ui.components.SkeletonDetailsPage
 import com.arflix.tv.ui.components.SkeletonEpisodeCard
 import com.arflix.tv.ui.components.StreamSelector
+import com.arflix.tv.ui.components.addSourceRow
+import com.arflix.tv.ui.components.isAddSourceRow
 import com.arflix.tv.ui.components.YouTubeTrailerModal
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
@@ -278,6 +280,8 @@ fun DetailsScreen(
     onNavigateToWatchlist: () -> Unit = {},
     onNavigateToTv: () -> Unit = {},
     onNavigateToSettings: () -> Unit = {},
+    /** Opens the settings where a streaming source is added. */
+    onNavigateToSourceSettings: () -> Unit = onNavigateToSettings,
     onSwitchProfile: () -> Unit = {},
     onFullscreenChanged: (Boolean) -> Unit = {},
     onBack: () -> Unit
@@ -1176,9 +1180,15 @@ fun DetailsScreen(
         val iptvVodSearchRowLabel = if (uiState.iptvVodSearchRow) {
             stringResource(R.string.iptv_vod_search_row).touchTapWording(LocalDeviceType.current.isTouchDevice())
         } else null
+        // Without any source, the way to add one leads the list.
+        val addSourceRow = if (!uiState.hasStreamingAddons && !uiState.isLoadingStreams && uiState.streams.isEmpty()) {
+            addSourceRow(stringResource(R.string.get_started_title), stringResource(R.string.settings))
+        } else null
         // Addon messages (AIOStreams "[❌] Comet …") are display-only rows like the Telegram row.
-        val selectorStreams = remember(uiState.streams, uiState.addonNotices, telegramRowLabel, youTubeRowLabel, iptvVodSearchRowLabel) {
-            val withNotices = uiState.streams + uiState.addonNotices.mapIndexed(::addonNoticeRow)
+        val selectorStreams = remember(
+            uiState.streams, uiState.addonNotices, telegramRowLabel, youTubeRowLabel, iptvVodSearchRowLabel, addSourceRow
+        ) {
+            val withNotices = listOfNotNull(addSourceRow) + uiState.streams + uiState.addonNotices.mapIndexed(::addonNoticeRow)
             val withTelegram = if (telegramRowLabel == null) withNotices
             else withNotices + TELEGRAM_SEARCH_ROW.copy(source = telegramRowLabel)
             val withYouTube = if (youTubeRowLabel == null) withTelegram
@@ -1215,13 +1225,18 @@ fun DetailsScreen(
             mediaTitle = uiState.item?.title.orEmpty(),
             onFocusedStream = { stream ->
                 if (!isTelegramSearchRow(stream) && !isYouTubeSearchRow(stream) && !isAddonNoticeRow(stream) &&
-                    !isIptvVodSearchRow(stream)) {
+                    !isIptvVodSearchRow(stream) && !isAddSourceRow(stream)) {
                     viewModel.prewarmStreamsAround(stream, uiState.streams)
                 }
             },
             onSelect = { stream ->
                 if (!viewModel.canStartPlayback(uiState.idleSyncRevision) ||
                     currentSelectionRevision.value != uiState.idleSyncRevision) return@StreamSelector
+                if (isAddSourceRow(stream)) {
+                    showStreamSelector = false
+                    onNavigateToSourceSettings()
+                    return@StreamSelector
+                }
                 if (isTelegramSearchRow(stream)) {
                     viewModel.searchTelegramNow()
                     return@StreamSelector

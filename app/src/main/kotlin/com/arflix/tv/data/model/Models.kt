@@ -41,8 +41,12 @@ data class MediaItem(
     val originalTitle: String? = null,
     val primaryNetworkLogo: String? = null,
     val isOngoing: Boolean = false,
+    // Aired episodes and how many of them are watched (Continue Watching, trackers).
     val totalEpisodes: Int? = null,
     val watchedEpisodes: Int? = null,
+    // Regular seasons of a series, without specials. Null until its details load, and on items
+    // cached before it existed.
+    val seasonCount: Int? = null,
     val nextEpisode: NextEpisode? = null,
     // Additional movie-specific fields
     val budget: Long? = null,

@@ -282,7 +282,6 @@
     <string name="player_phase_found_sources">%1$d Quellen gefunden (%2$d/%3$d)</string>
     <string name="player_error_magnet_unsupported">Die gewählte Quelle ist P2P (Magnet) und wird nicht unterstützt. Wähle eine HTTP-/Debrid-Quelle.</string>
     <string name="player_error_open_source_failed">Die gewählte Quelle konnte nicht geöffnet werden. Probiere eine andere.</string>
-    <string name="player_error_no_streaming_addons">Keine Streaming-Addons eingerichtet.\n\nGehe zu Einstellungen → Addons, füge ein Streaming-Addon hinzu und versuche es dann erneut.</string>
     <string name="player_error_no_streams_from_addons">Keine Streams für diesen Inhalt gefunden. Die Addons haben für diesen Titel möglicherweise keine Quellen.</string>
     <string name="player_error_no_streams_media_servers">Keine Streams für diesen Inhalt gefunden. Die eingerichteten Medienserver haben diesen Titel möglicherweise nicht.</string>
     <string name="player_error_no_streams_other_source">Keine Streams für diesen Inhalt gefunden. Probiere eine andere Quelle oder prüfe deine eingerichteten Quellen.</string>
@@ -489,7 +488,7 @@
     <string name="settings_pill_dns">DNS %1$s</string>
     <string name="settings_pill_stats_on">Statistiken an</string>
     <string name="settings_pill_stats_off">Statistiken aus</string>
-    <string name="settings_pill_playlists">%1$d/3 Playlists</string>
+    <string name="settings_pill_playlists">%1$d Playlists</string>
     <string name="settings_pill_channels">%1$s Kanäle</string>
     <string name="settings_refreshing">Aktualisieren</string>
     <string name="settings_ready">Bereit</string>
@@ -2137,4 +2136,14 @@
     <string name="iptv_vod_search_linked">Verknüpft. Dieser Eintrag wird ab jetzt zuerst angeboten.</string>
     <string name="iptv_vod_search_episode_missing">Verknüpft, aber diese Serie hat kein S%1$dE%2$d in deiner Playlist.</string>
     <string name="iptv_vod_search_not_saved">Jetzt abspielbar, aber dieser Titel hat keine ID, um die Verknüpfung zu merken.</string>
+    <string name="download">Herunterladen</string>
+    <string name="downloads">Downloads</string>
+    <string name="downloads_select_source_title">Herunterladen</string>
+    <string name="downloads_select_source_subtitle">Quelle zum Offline-Ansehen auswählen</string>
+    <string name="downloads_toast_started">%1$s wird zum Offline-Ansehen gespeichert</string>
+    <string name="downloads_toast_not_downloadable">Diese Quelle kann nicht offline gespeichert werden. Wähle eine, die eine einzelne Videodatei ist (MP4 oder MKV).</string>
+    <string name="downloads_toast_pick_episode">Wähle zuerst eine Folge und dann Herunterladen.</string>
+    <string name="downloads_button_episode">S%1$dE%2$d herunterladen</string>
+    <string name="downloads_error_missing">Dieser Download fehlt oder wurde gelöscht. Lade ihn erneut herunter.</string>
+    <string name="app_language_menus_in_english">%1$s · Menüs größtenteils auf Englisch</string>
 </resources>

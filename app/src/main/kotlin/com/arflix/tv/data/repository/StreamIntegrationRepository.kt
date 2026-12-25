@@ -584,3 +584,19 @@ data class StreamIntegrationProfileCloudState(
     val macroEnabledMap: Map<String, Boolean> = emptyMap(),
     val providerEnabledMap: Map<String, Boolean> = emptyMap()
 )
+
+/**
+ * Whether one of these sources can find films and episodes by itself. IPTV and home servers are
+ * left out: they are listed here even when they hold no films (see hasIptvVodProviders). YouTube
+ * too: it is always listed and only searched on request.
+ */
+internal fun hasPlayableProvider(items: List<StreamProviderItem>): Boolean = items.any {
+    it.isEnabled && when (it.type) {
+        StreamIntegrationType.STREMIO_ADDONS,
+        StreamIntegrationType.PLUGINS,
+        StreamIntegrationType.TELEGRAM -> true
+        StreamIntegrationType.HOME_SERVER,
+        StreamIntegrationType.IPTV_VOD,
+        StreamIntegrationType.YOUTUBE -> false
+    }
+}

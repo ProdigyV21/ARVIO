@@ -551,7 +551,7 @@
     <string name="settings_pill_dns">DNS %1$s</string>
     <string name="settings_pill_stats_on">Estad. act</string>
     <string name="settings_pill_stats_off">Estad. des</string>
-    <string name="settings_pill_playlists">%1$d/3 listas</string>
+    <string name="settings_pill_playlists">%1$d listas</string>
     <string name="settings_pill_channels">%1$s canales</string>
     <string name="settings_refreshing">Actualizando</string>
     <string name="settings_ready">Listo</string>
@@ -1341,7 +1341,6 @@
     <string name="player_phase_found_sources">Encontradas %1$d fuentes (%2$d/%3$d)</string>
     <string name="player_error_magnet_unsupported">La fuente seleccionada es P2P (magnet) y no es compatible. Elige una fuente HTTP/debrid.</string>
     <string name="player_error_open_source_failed">Error al abrir la fuente seleccionada. Prueba con otra.</string>
-    <string name="player_error_no_streaming_addons">No hay addons de streaming configurados.\n\nVe a Ajustes → Addons para añadir un addon de streaming, luego vuelve a intentarlo.</string>
     <string name="player_error_no_streams_from_addons">No se encontraron streams para este contenido. Es posible que los addons no tengan fuentes para este título.</string>
     <string name="player_error_no_streams_media_servers">No se encontraron streams para este contenido. Los servidores de medios configurados podrían no tener este título.</string>
     <string name="player_error_no_streams_other_source">No se encontraron streams para este contenido. Prueba con otra fuente o revisa tus fuentes configuradas.</string>
@@ -2354,4 +2353,25 @@
     <string name="custom_poster_template_help">Plantilla de URL del póster. Marcadores: {type} (movie/series), {shape} (poster/landscape), {id} o {tmdb} (id de TMDB), {imdb} (id de IMDb), {tmdbtype} (movie/tv). Si falta un póster se usa el de TMDB. Déjalo vacío para desactivarlo.</string>
     <string name="custom_poster_template_invalid">Introduce una URL http(s) con {id}, {tmdb} o {imdb}.</string>
     <string name="custom_poster_template_off">Desactivado</string>
+    <string name="iptv_vod_manual_link_label">Vinculado por ti</string>
+    <string name="iptv_vod_search_row">Haz clic para buscar en tu lista IPTV</string>
+    <string name="iptv_vod_search_title">Buscar en la lista IPTV</string>
+    <string name="iptv_vod_search_hint">Título tal como aparece en tu lista</string>
+    <string name="iptv_vod_search_again">Buscar de nuevo</string>
+    <string name="iptv_vod_search_searching">Buscando en tu lista…</string>
+    <string name="iptv_vod_search_none">No se encontró nada. Prueba con menos palabras u otras distintas.</string>
+    <string name="iptv_vod_search_pick">Elige la entrada correcta. ARVIO la recordará para este título.</string>
+    <string name="iptv_vod_search_linked">Vinculado. A partir de ahora esta entrada se ofrecerá primero.</string>
+    <string name="iptv_vod_search_episode_missing">Vinculado, pero esta serie no tiene S%1$dE%2$d en tu lista.</string>
+    <string name="iptv_vod_search_not_saved">Se reproduce ahora, pero este título no tiene un ID para recordar el vínculo.</string>
+    <string name="download">Descargar</string>
+    <string name="downloads">Descargas</string>
+    <string name="downloads_select_source_title">Descargar</string>
+    <string name="downloads_select_source_subtitle">Elige una fuente para guardarla y verla sin conexión</string>
+    <string name="downloads_toast_started">Guardando %1$s para ver sin conexión</string>
+    <string name="downloads_toast_not_downloadable">Esta fuente no se puede guardar para ver sin conexión. Elige una que sea un único archivo de vídeo (MP4 o MKV).</string>
+    <string name="downloads_toast_pick_episode">Elige primero un episodio y luego Descargar.</string>
+    <string name="downloads_button_episode">Descargar S%1$dE%2$d</string>
+    <string name="downloads_error_missing">Esta descarga falta o se ha eliminado. Descárgala de nuevo.</string>
+    <string name="app_language_menus_in_english">%1$s · menús casi todos en inglés</string>
 </resources>

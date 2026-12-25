@@ -772,7 +772,7 @@
     <string name="settings_pill_dns">DNS: %1$s</string>
     <string name="settings_pill_stats_on">Статистика вкл.</string>
     <string name="settings_pill_stats_off">Статистика выкл.</string>
-    <string name="settings_pill_playlists">Плейлистов: %1$d/3</string>
+    <string name="settings_pill_playlists">Плейлистов: %1$d</string>
     <string name="settings_pill_channels">Каналов: %1$s</string>
     <string name="settings_refreshing">Обновление</string>
     <string name="settings_ready">Готово</string>
@@ -1546,7 +1546,6 @@
     <string name="player_phase_found_sources">Найдено источников: %1$d (%2$d/%3$d)</string>
     <string name="player_error_magnet_unsupported">Выбранный источник — P2P (magnet), он не поддерживается. Выберите источник HTTP/debrid.</string>
     <string name="player_error_open_source_failed">Не удалось открыть выбранный источник. Попробуйте другой.</string>
-    <string name="player_error_no_streaming_addons">Стриминговые аддоны не настроены.\n\nПерейдите в Настройки → Аддоны, добавьте стриминговый аддон, вернитесь и повторите.</string>
     <string name="player_error_no_streams_from_addons">Потоки для этого контента не найдены. Возможно, у аддонов нет источников для этого названия.</string>
     <string name="player_error_no_streams_media_servers">Потоки для этого контента не найдены. Возможно, на настроенных медиасерверах этого нет.</string>
     <string name="player_error_no_streams_other_source">Потоки для этого контента не найдены. Попробуйте другой источник или проверьте настроенные источники.</string>

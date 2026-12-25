@@ -16,7 +16,7 @@ test('progress reset evidence survives the slim cache and Up Next mapping', asyn
   const saved = storage();
   const { TraktClient } = load('lib/trakt.ts', { './config': { config: {} }, './storage': saved, './http': {} });
   const client = new TraktClient();
-  client.token = { access_token: 'reset-account', refresh_token: 'refresh', expires_at: Date.now() + 86400000 };
+  client.token = { access_token: 'reset-account', refresh_token: 'refresh', expires_at: Date.now() + 7 * 86400000 };
   let reads = 0;
   const reset = '2026-09-09T12:00:00Z';
   client.trakt = async () => { reads++; return { aired: 10, completed: 1, reset_at: reset,
@@ -60,7 +60,7 @@ test('new episodes invalidate cached completed progress without new watch activi
     './config': { config: {} }, './storage': storage(), './http': {},
   }, { Date: Clock });
   const client = new TraktClient();
-  client.token = { access_token: 'test-user-one', refresh_token: 'refresh', expires_at: now + 86400000 };
+  client.token = { access_token: 'test-user-one', refresh_token: 'refresh', expires_at: now + 7 * 86400000 };
   let calls = 0;
   client.trakt = async () => ++calls === 1
     ? { aired: 3, completed: 3, next_episode: null }

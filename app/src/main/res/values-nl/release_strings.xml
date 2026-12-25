@@ -520,7 +520,7 @@
     <string name="settings_pill_dns">DNS %1$s</string>
     <string name="settings_pill_stats_on">Statistieken aan</string>
     <string name="settings_pill_stats_off">Statistieken uit</string>
-    <string name="settings_pill_playlists">%1$d/3 afspeellijsten</string>
+    <string name="settings_pill_playlists">%1$d afspeellijsten</string>
     <string name="settings_pill_channels">%1$s zenders</string>
     <string name="settings_refreshing">Vernieuwen</string>
     <string name="settings_ready">Gereed</string>
@@ -1294,7 +1294,6 @@
     <string name="player_phase_found_sources">%1$d bronnen gevonden (%2$d/%3$d)</string>
     <string name="player_error_magnet_unsupported">De geselecteerde bron is P2P (magnet) en wordt niet ondersteund. Kies een HTTP-/debridbron.</string>
     <string name="player_error_open_source_failed">Kon de geselecteerde bron niet openen. Probeer een andere.</string>
-    <string name="player_error_no_streaming_addons">Geen streaming-add-ons geconfigureerd.\n\nGa naar Instellingen → Add-ons om een streaming-add-on toe te voegen en probeer het daarna opnieuw.</string>
     <string name="player_error_no_streams_from_addons">Geen streams gevonden voor deze inhoud. De add-ons hebben mogelijk geen bronnen voor deze titel.</string>
     <string name="player_error_no_streams_media_servers">Geen streams gevonden voor deze inhoud. De geconfigureerde mediaservers hebben deze titel mogelijk niet.</string>
     <string name="player_error_no_streams_other_source">Geen streams gevonden voor deze inhoud. Probeer een andere bron of controleer je geconfigureerde bronnen.</string>

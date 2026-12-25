@@ -40,6 +40,8 @@ object Constants {
     // API base URLs.
     const val TMDB_BASE_URL = "https://api.themoviedb.org/3/"
     const val TRAKT_API_URL = "https://api.trakt.tv/"
+    // Sign-in and token renewal only. Trakt stops serving these on api.trakt.tv on 1 February 2027.
+    const val TRAKT_AUTH_URL = "https://auth.trakt.tv/"
     const val SIMKL_BASE_URL = "https://api.simkl.com/"
     // MDBList is an optional per-profile tracking and ratings integration. Auth is a static
     // API key passed as an `?apikey=` query parameter (no OAuth), so no client

@@ -36,11 +36,13 @@ type SimklIds = { tmdb?: number | string; simkl?: number | string; simkl_id?: nu
 type SimklMovieRow = {
   movie?: { title?: string; year?: number; ids?: SimklIds };
   status?: string;
+  added_to_watchlist_at?: string;
   last_watched_at?: string;
 };
 type SimklShowRow = {
   show?: { title?: string; year?: number; ids?: SimklIds };
   status?: string;
+  added_to_watchlist_at?: string;
   last_watched_at?: string;
   mapped_tvdb_seasons?: unknown;
   seasons?: Array<{
@@ -647,23 +649,25 @@ export class SimklClient implements SyncClient {
       .map(async (item) => ({
         type: "movie",
         movie: options.resolveIds === false ? item.movie : await this.resolveMedia(item.movie, "movie"),
-        listed_at: item.last_watched_at
+        listed_at: item.added_to_watchlist_at ?? item.last_watched_at
       })))).filter((item) => item.movie && (options.resolveIds === false || item.movie.ids?.tmdb != null));
     const shows = (await Promise.all([...snapshot.shows, ...snapshot.anime]
       .filter((item) => statuses.includes(item.status as "plantowatch" | "watching"))
       .map(async (item) => ({
         type: "show",
         show: options.resolveIds === false ? item.show : await this.resolveMedia(item.show, "tv"),
-        listed_at: item.last_watched_at
+        listed_at: item.added_to_watchlist_at ?? item.last_watched_at
       })))).filter((item) => item.show && (options.resolveIds === false || item.show.ids?.tmdb != null));
     return [...movies, ...shows];
   }
 
   async library(status: "plantowatch" | "watching" | "completed" | "hold" | "dropped"): Promise<unknown[]> {
     const snapshot = await this.loadSnapshot();
+    const listedAt = (row: SimklMovieRow | SimklShowRow) => status === "plantowatch"
+      ? row.added_to_watchlist_at ?? row.last_watched_at : row.last_watched_at;
     const rows = [
-      ...snapshot.movies.filter((row) => row.status === status || (status === "dropped" && row.status === "notinteresting")).map((row) => ({ type: "movie", movie: row.movie, listed_at: row.last_watched_at })),
-      ...[...snapshot.shows, ...snapshot.anime].filter((row) => row.status === status || (status === "dropped" && row.status === "notinteresting")).map((row) => ({ type: "show", show: row.show, listed_at: row.last_watched_at }))
+      ...snapshot.movies.filter((row) => row.status === status || (status === "dropped" && row.status === "notinteresting")).map((row) => ({ type: "movie", movie: row.movie, listed_at: listedAt(row) })),
+      ...[...snapshot.shows, ...snapshot.anime].filter((row) => row.status === status || (status === "dropped" && row.status === "notinteresting")).map((row) => ({ type: "show", show: row.show, listed_at: listedAt(row) }))
     ];
     // Identity/artwork is resolved by the shared bounded tracker hydrator.
     return rows;

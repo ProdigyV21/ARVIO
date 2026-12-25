@@ -177,4 +177,17 @@ class WatchlistCloudPersistenceTest {
         assertEquals("Kids title", repository.getCachedItems().single().title)
         assertTrue(repository.isInWatchlist(MediaType.MOVIE, 123))
     }
+
+    @Test fun `tracker refresh corrects a re-stamped date and never invents one`() = runBlocking {
+        val stamped = System.currentTimeMillis()
+        repository.importWatchlistForProfile("main", listOf(LocalWatchlistItem(1, "movie", "Old", addedAt = stamped)))
+        repository.syncFromTraktOrder(listOf(
+            MediaItem(id = 1, title = "Old", mediaType = MediaType.MOVIE, addedAt = 500),
+            MediaItem(id = 2, title = "Undated", mediaType = MediaType.MOVIE)
+        ))
+        // The cloud copy still carries the wrong stamp.
+        repository.importWatchlistForProfile("main", listOf(LocalWatchlistItem(1, "movie", "Old", addedAt = stamped)))
+        assertEquals(mapOf(1 to 500L, 2 to 0L),
+            repository.exportWatchlistForProfile("main").associate { it.tmdbId to it.addedAt })
+    }
 }

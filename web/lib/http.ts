@@ -23,13 +23,25 @@ function cleanErrorMessage(status: number, raw: string): string {
   return trimmed.length > 240 ? `${trimmed.slice(0, 240)}...` : trimmed;
 }
 
+/** The machine-readable `error` of a JSON error body, e.g. OAuth's "invalid_grant". */
+function errorCode(raw: string): string | null {
+  try {
+    const code = (JSON.parse(raw) as { error?: unknown } | null)?.error;
+    return typeof code === "string" ? code : null;
+  } catch {
+    return null;
+  }
+}
+
 export class HttpError extends Error {
   status: number;
   retryAfter: string | null;
-  constructor(status: number, message: string, retryAfter: string | null = null) {
+  code: string | null;
+  constructor(status: number, message: string, retryAfter: string | null = null, code: string | null = null) {
     super(message);
     this.status = status;
     this.retryAfter = retryAfter;
+    this.code = code;
   }
 }
 
@@ -54,7 +66,7 @@ export async function jsonRequest<T>(url: string, init: RequestInit = {}): Promi
   }, async (response) => {
   if (!response.ok) {
     const message = await response.text().catch(() => "");
-    throw new HttpError(response.status, cleanErrorMessage(response.status, message), response.headers.get("retry-after"));
+    throw new HttpError(response.status, cleanErrorMessage(response.status, message), response.headers.get("retry-after"), errorCode(message));
   }
   if (response.status === 204) return undefined as T;
   return (await response.json()) as T;

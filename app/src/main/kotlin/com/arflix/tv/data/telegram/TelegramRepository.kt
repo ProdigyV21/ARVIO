@@ -96,6 +96,10 @@ class TelegramRepository @Inject constructor(
 
     fun isAuthenticated(): Boolean = client.authState.value is TelegramAuthState.Ready
 
+    /** Signed in, or still opening a saved session right after the app started. */
+    fun isAuthenticatedOrConnecting(): Boolean =
+        isAuthenticated() || client.authState.value is TelegramAuthState.Initializing
+
     fun startAuth() = client.initialize()
     fun requestQrCode() = client.requestQrCode()
     fun submitPhone(phone: String) = client.submitPhone(phone)

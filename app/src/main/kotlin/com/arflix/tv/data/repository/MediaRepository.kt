@@ -4225,7 +4225,11 @@ private fun TmdbMovieDetails.toMediaItem(): MediaItem {
     val year = releaseDate?.take(4) ?: ""
     val hours = (runtime ?: 0) / 60
     val minutes = (runtime ?: 0) % 60
-    val duration = if (hours > 0) "${hours}h ${minutes}m" else "${minutes}m"
+    val duration = when {
+        hours > 0 -> "${hours}h ${minutes}m"
+        minutes > 0 -> "${minutes}m"
+        else -> ""
+    }
 
     return MediaItem(
         id = id,
@@ -4259,10 +4263,17 @@ internal fun tmdbCompanyNames(companies: List<com.arflix.tv.data.api.TmdbCompany
     companies.orEmpty().mapNotNull { it.name?.trim()?.takeIf(String::isNotEmpty) }
         .distinct().take(2).joinToString(", ").takeIf { it.isNotEmpty() }
 
-private fun TmdbTvDetails.toMediaItem(): MediaItem {
+/**
+ * Minutes per episode, or null when TMDB does not say. TMDB leaves `episode_run_time` empty for
+ * many series; the latest episode's own length stands in, except a finale, which often runs long.
+ */
+internal fun TmdbTvDetails.episodeMinutes(): Int? =
+    episodeRunTime.firstOrNull { it > 0 }
+        ?: lastEpisodeToAir?.takeIf { it.episodeType != "finale" }?.runtime?.takeIf { it > 0 }
+
+internal fun TmdbTvDetails.toMediaItem(): MediaItem {
     val year = firstAirDate?.take(4) ?: ""
-    val runtime = episodeRunTime.firstOrNull() ?: 45
-    val duration = "${runtime}m"
+    val duration = episodeMinutes()?.let { "${it}m" }.orEmpty()
     val actualSeasonCount = seasons
         .asSequence()
         .filter { it.seasonNumber > 0 && it.episodeCount > 0 }
@@ -4270,7 +4281,7 @@ private fun TmdbTvDetails.toMediaItem(): MediaItem {
         .distinct()
         .count()
         .takeIf { it > 0 }
-        ?: numberOfSeasons.coerceAtLeast(1)
+        ?: numberOfSeasons.takeIf { it > 0 }
 
     return MediaItem(
         id = id,
@@ -4292,7 +4303,7 @@ private fun TmdbTvDetails.toMediaItem(): MediaItem {
         originalLanguage = originalLanguage,
         originalTitle = originalName?.takeIf { it.isNotBlank() },
         isOngoing = status == "Returning Series",
-        totalEpisodes = actualSeasonCount,
+        seasonCount = actualSeasonCount,
         status = status,
         studio = tmdbCompanyNames(networks) ?: tmdbCompanyNames(productionCompanies),
         networkLogo = networks.orEmpty().firstNotNullOfOrNull { it.logoPath?.takeIf(String::isNotBlank) }

@@ -547,7 +547,7 @@
     <string name="settings_pill_dns">DNS %1$s</string>
     <string name="settings_pill_stats_on">נתונים פועלים</string>
     <string name="settings_pill_stats_off">נתונים כבויים</string>
-    <string name="settings_pill_playlists">%1$d/3 רשימות השמעה</string>
+    <string name="settings_pill_playlists">%1$d רשימות השמעה</string>
     <string name="settings_pill_channels">%1$s ערוצים</string>
     <string name="settings_refreshing">מרענן</string>
     <string name="settings_ready">מוכן</string>
@@ -1356,7 +1356,6 @@
     <string name="player_phase_found_sources">נמצאו %1$d מקורות (%2$d/%3$d)</string>
     <string name="player_error_magnet_unsupported">המקור שנבחר הוא P2P (מגנט) ואינו נתמך. יש לבחור מקור HTTP או Debrid.</string>
     <string name="player_error_open_source_failed">פתיחת המקור שנבחר נכשלה. יש לנסות מקור אחר.</string>
-    <string name="player_error_no_streaming_addons">לא הוגדרו תוספי סטרימינג.\n\nיש לעבור אל הגדרות ← תוספים כדי להוסיף תוסף סטרימינג, ואז לחזור ולנסות שוב.</string>
     <string name="player_error_no_streams_from_addons">לא נמצאו זרמים לתוכן זה. ייתכן שלתוספים אין מקורות לכותרת הזו.</string>
     <string name="player_error_no_streams_media_servers">לא נמצאו זרמים לתוכן זה. ייתכן ששרתי המדיה שהוגדרו אינם כוללים את הכותרת הזו.</string>
     <string name="player_error_no_streams_other_source">לא נמצאו זרמים לתוכן זה. יש לנסות מקור אחר או לבדוק את המקורות שהוגדרו.</string>
@@ -2370,4 +2369,21 @@
     <string name="downloads_toast_pick_episode">יש לבחור פרק ואז ללחוץ על הורדה.</string>
     <string name="downloads_button_episode">הורדת S%1$dE%2$d</string>
     <string name="downloads_error_missing">ההורדה חסרה או נמחקה. יש להוריד אותה שוב.</string>
+    <string name="custom_poster_template">פוסטרים מותאמים אישית</string>
+    <string name="custom_poster_template_desc">שימוש בשירות פוסטרים משלך לכרטיסי הכותרים</string>
+    <string name="custom_poster_template_help">תבנית כתובת לפוסטר. מצייני מיקום: {type} (movie/series), {shape} (poster/landscape), {id} או {tmdb} (מזהה TMDB), {imdb} (מזהה IMDb), {tmdbtype} (movie/tv). כשחסר פוסטר נעשה שימוש בתמונה מ-TMDB. יש להשאיר ריק כדי לכבות.</string>
+    <string name="custom_poster_template_invalid">יש להזין כתובת http(s) שמכילה {id}, {tmdb} או {imdb}.</string>
+    <string name="custom_poster_template_off">כבוי</string>
+    <string name="iptv_vod_manual_link_label">קושר על ידך</string>
+    <string name="iptv_vod_search_row">לחיצה לחיפוש ברשימת ה-IPTV</string>
+    <string name="iptv_vod_search_title">חיפוש ברשימת IPTV</string>
+    <string name="iptv_vod_search_hint">השם כפי שהוא עשוי להופיע ברשימה</string>
+    <string name="iptv_vod_search_again">חיפוש חוזר</string>
+    <string name="iptv_vod_search_searching">מתבצע חיפוש ברשימה…</string>
+    <string name="iptv_vod_search_none">לא נמצא דבר. כדאי לנסות פחות מילים או מילים אחרות.</string>
+    <string name="iptv_vod_search_pick">יש לבחור את הפריט הנכון. ARVIO יזכור אותו עבור כותר זה.</string>
+    <string name="iptv_vod_search_linked">קושר. מעכשיו הפריט הזה יוצע ראשון.</string>
+    <string name="iptv_vod_search_episode_missing">קושר, אבל לסדרה הזו אין S%1$dE%2$d ברשימה.</string>
+    <string name="iptv_vod_search_not_saved">מתנגן עכשיו, אבל לכותר הזה אין מזהה שמאפשר לזכור את הקישור.</string>
+    <string name="app_language_menus_in_english">%1$s · התפריטים ברובם באנגלית</string>
 </resources>

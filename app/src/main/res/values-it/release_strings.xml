@@ -772,7 +772,7 @@
     <string name="settings_pill_dns">DNS %1$s</string>
     <string name="settings_pill_stats_on">Statistiche attive</string>
     <string name="settings_pill_stats_off">Statistiche disattive</string>
-    <string name="settings_pill_playlists">%1$d/3 playlist</string>
+    <string name="settings_pill_playlists">%1$d playlist</string>
     <string name="settings_pill_channels">%1$s canali</string>
     <string name="settings_refreshing">Aggiornamento</string>
     <string name="settings_ready">Pronto</string>
@@ -1546,7 +1546,6 @@
     <string name="player_phase_found_sources">Trovate %1$d fonti (%2$d/%3$d)</string>
     <string name="player_error_magnet_unsupported">La fonte selezionata è P2P (magnet) e non è supportata. Scegli una fonte HTTP/debrid.</string>
     <string name="player_error_open_source_failed">Impossibile aprire la fonte selezionata. Provane un\'altra.</string>
-    <string name="player_error_no_streaming_addons">Nessun add-on di streaming configurato.\n\nVai in Impostazioni → Add-on per aggiungerne uno, poi torna qui e riprova.</string>
     <string name="player_error_no_streams_from_addons">Nessuno stream trovato per questo contenuto. Gli add-on potrebbero non avere fonti per questo titolo.</string>
     <string name="player_error_no_streams_media_servers">Nessuno stream trovato per questo contenuto. I server multimediali configurati potrebbero non avere questo titolo.</string>
     <string name="player_error_no_streams_other_source">Nessuno stream trovato per questo contenuto. Prova un\'altra fonte o controlla le fonti configurate.</string>

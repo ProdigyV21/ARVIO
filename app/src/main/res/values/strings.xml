@@ -553,7 +553,7 @@
     <string name="settings_pill_dns">DNS %1$s</string>
     <string name="settings_pill_stats_on">Stats on</string>
     <string name="settings_pill_stats_off">Stats off</string>
-    <string name="settings_pill_playlists">%1$d/3 playlists</string>
+    <string name="settings_pill_playlists">%1$d playlists</string>
     <string name="settings_pill_channels">%1$s channels</string>
     <string name="settings_refreshing">Refreshing</string>
     <string name="settings_ready">Ready</string>
@@ -1370,7 +1370,6 @@
     <string name="player_phase_found_sources">Found %1$d sources (%2$d/%3$d)</string>
     <string name="player_error_magnet_unsupported">Selected source is P2P (magnet) and not supported. Choose an HTTP/debrid source.</string>
     <string name="player_error_open_source_failed">Failed to open selected source. Try another one.</string>
-    <string name="player_error_no_streaming_addons">No streaming addons configured.\n\nGo to Settings → Addons to add a streaming addon, then come back and try again.</string>
     <string name="player_error_no_streams_from_addons">No streams found for this content. The addons may not have sources for this title.</string>
     <string name="player_error_no_streams_media_servers">No streams found for this content. The configured media servers may not have this title.</string>
     <string name="player_error_no_streams_other_source">No streams found for this content. Try another source or check your configured sources.</string>
@@ -2437,4 +2436,5 @@
     <string name="downloads_toast_pick_episode">Pick an episode first, then choose Download.</string>
     <string name="downloads_button_episode">Download S%1$dE%2$d</string>
     <string name="downloads_error_missing">This download is missing or was deleted. Download it again.</string>
+    <string name="app_language_menus_in_english">%1$s · menus mostly in English</string>
 </resources>
