@@ -166,7 +166,9 @@ export function LiveTvScreen() {
     ?? (iptvSnapshot.playlistWarnings ?? []).map((warning, index) => ({ playlistId: `warning-${index}`, ...splitPlaylistWarning(warning) }))), ...addonTv.errors],
   [iptvSnapshot.playlistErrors, iptvSnapshot.playlistWarnings, addonTv.errors]);
   const hasWarnings = playlistErrors.length > 0;
-  const resolvingSavedChannels = (!iptvSnapshot.identitiesLoaded || addonTv.loading) && Boolean(allChannels.length)
+  // Only playlists get their channel identities later; with add-ons alone there is nothing more to wait for.
+  const identitiesPending = !iptvSnapshot.identitiesLoaded && enabledPlaylists.length + livePortals.length > 0;
+  const resolvingSavedChannels = (identitiesPending || addonTv.loading) && Boolean(allChannels.length)
     && (favorites.length > favoriteChannels.length || tvSession.recentChannelIds.length > recentChannels.length);
   // Same helper the store stamps onto the snapshot, so both sides agree on when
   // a cached channel list still matches the configured playlists.

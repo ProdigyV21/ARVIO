@@ -85,19 +85,27 @@ object LiveType {
 
 /**
  * Text of a guide cell. The guide can show more or fewer rows, so the text follows the row height
- * and always fits the title and the time line under each other.
+ * and always fits the title and the time line under each other. [timeLiftDp] keeps the time of a
+ * dense row above the progress bar.
  */
-internal enum class GuideCellText(val title: Int, val titleLine: Int, val time: Int, val timeLine: Int, val insetDp: Int) {
-    DENSE(10, 12, 8, 10, 1),
-    NORMAL(12, 14, 10, 12, 3),
-    ROOMY(13, 16, 11, 13, 5),
+internal enum class GuideCellText(
+    val title: Int, val titleLine: Int, val time: Int, val timeLine: Int, val insetDp: Float, val timeLiftDp: Float = 0f,
+) {
+    DENSE(10, 12, 8, 10, 1f, timeLiftDp = 1.6f),
+    NORMAL(12, 14, 10, 12, 2.5f),
+    ROOMY(13, 16, 11, 13, 5f),
 }
 
 internal fun guideCellText(rowHeightDp: Float): GuideCellText = when {
-    rowHeightDp < 32f -> GuideCellText.DENSE
+    // Six rows come out just under the automatic height and keep its text size.
+    rowHeightDp < 30.5f -> GuideCellText.DENSE
     rowHeightDp < 44f -> GuideCellText.NORMAL
     else -> GuideCellText.ROOMY
 }
+
+/** A narrow cell has no time line, so its title may take a second line where the row is high enough. */
+internal fun guideCellTitleLines(widthDp: Float, rowHeightDp: Float): Int =
+    if (widthDp < 120f && rowHeightDp >= 2 * guideCellText(rowHeightDp).titleLine + 2) 2 else 1
 
 object LiveDims {
     // Clear the visible topbar controls without reserving its decorative fade area.

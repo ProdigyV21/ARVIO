@@ -145,6 +145,9 @@ fun LibraryCalendarPane(
     val selectedDate = rememberUpdatedState(state.selectedDate)
     val selectDate = rememberUpdatedState(onSelectDate)
     val currentMonth = rememberUpdatedState(state.month)
+    // One state for the whole grid: a focus state in every day cell, written while the focus moves
+    // from day to day, made the cursor leave the calendar.
+    val gridFocused = remember { mutableStateOf(false) }
 
     LaunchedEffect(state.selectedDate, state.selectedSourceId) { releaseRail.scrollToItem(0) }
     val selectedIds = selectedReleases.map { it.id }
@@ -209,11 +212,11 @@ fun LibraryCalendarPane(
             }
             val gridHeight = if (touch) (dates.size / 7 * (if (LocalConfiguration.current.screenHeightDp < 500) 40 else 50)).dp else if (compact) (dates.size / 7 * 64).dp else (dates.size / 7 * 52).dp
             Column(Modifier.fillMaxWidth().then(if (scrollable) Modifier.height(gridHeight) else Modifier.weight(1f))
-                .testTag("calendar-month-grid"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                .onFocusChanged { gridFocused.value = it.hasFocus }.testTag("calendar-month-grid"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 dates.chunked(7).forEach { week ->
                     Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(if (compact) 3.dp else 4.dp)) {
                         week.forEach { date ->
-                            CalendarDay(date, state.month, releasesByDate[date].orEmpty(), selectedDate,
+                            CalendarDay(date, state.month, releasesByDate[date].orEmpty(), selectedDate, gridFocused,
                                 state.timezone, locale, compact && !touch, date == today,
                                 modifier = remember(date, requesters, isRtl) { Modifier.weight(1f).fillMaxHeight().focusRequester(requesters.getValue(date))
                                     .focusProperties { canFocus = YearMonth.from(date) == currentMonth.value }
@@ -505,14 +508,13 @@ private fun CalendarSourceRow(source: ReleaseCalendarSource, selected: Boolean, 
 }
 
 @Composable
-private fun CalendarDay(date: LocalDate, month: YearMonth, releases: List<CalendarRelease>, selectedDate: State<LocalDate>,
+private fun CalendarDay(date: LocalDate, month: YearMonth, releases: List<CalendarRelease>, selectedDate: State<LocalDate>, gridFocused: State<Boolean>,
     timezone: ZoneId, locale: Locale, compact: Boolean, today: Boolean, modifier: Modifier, onFocused: () -> Unit, onClick: () -> Unit) {
     // Only the previous/new day observe a changed value, not every artwork cell.
     val selected by remember(date, selectedDate) { derivedStateOf { selectedDate.value == date } }
-    var focused by remember { mutableStateOf(false) }
-    // On TV only the focused day is solid white; with the focus elsewhere the chosen day keeps a
-    // soft mark, so there are never two cursors on screen.
-    val lit = selected && (focused || LocalDeviceType.current.isTouchDevice())
+    // The chosen day follows the focus. On TV it is solid white only while the focus is in the grid;
+    // with the focus elsewhere it keeps a soft mark, so there are never two cursors on screen.
+    val lit = selected && (LocalDeviceType.current.isTouchDevice() || gridFocused.value)
     val titleColor = if (lit) Color.Black else Color.White
     val secondary = if (lit) Color(0xFF24313A) else CalendarSecondary
     val background by animateColorAsState(if (lit) Color.White else if (selected) Color.White.copy(alpha = .22f) else Color.Transparent, tween(if (LocalDeviceType.current.isTouchDevice()) 180 else 100), label = "calendar-day")
@@ -540,7 +542,7 @@ private fun CalendarDay(date: LocalDate, month: YearMonth, releases: List<Calend
         return
     }
     BoxWithConstraints(modifier.testTag("calendar-day-$date").semantics { contentDescription = accessibility; this.selected = selected }
-        .onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocused() }.clip(RoundedCornerShape(5.dp)).background(background).clickable(onClick = onClick)) {
+        .onFocusChanged { if (it.isFocused) onFocused() }.clip(RoundedCornerShape(5.dp)).background(background).clickable(onClick = onClick)) {
         if (!selected && first != null && (compact || releases.size == 1)) {
             AsyncImage(first.artwork(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             Box(Modifier.fillMaxSize().background(if (compact) Brush.verticalGradient(listOf(Color.Black.copy(.72f), Color.Transparent, Color.Black.copy(.12f)))

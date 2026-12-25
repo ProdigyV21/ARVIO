@@ -61,6 +61,12 @@
             <action android:name="android.intent.action.VIEW" />
             <data android:scheme="https" android:host="discord.com" />
         </intent>
+        <!-- Addon links that open in another app (WatchHub): tells an app from a stand-in browser. -->
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="https" />
+        </intent>
         <!-- Search's mic button binds the device's speech recognizer. -->
         <intent>
             <action android:name="android.speech.RecognitionService" />

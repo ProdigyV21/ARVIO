@@ -163,7 +163,52 @@ class TraktSessionTest {
         }
         assertNull(session.accessToken())
         assertTrue(session.connection.first().reconnectRequired)
-        coVerify(exactly = 3) { api.refreshToken(any()) }
+        // Each renewal is tried without and then with the client secret.
+        coVerify(exactly = 6) { api.refreshToken(any()) }
+    }
+
+    @Test fun renewsWithoutTheClientSecret() = runBlocking {
+        coEvery { api.refreshToken(any()) } returns token("new", "rotated", 86_400)
+        assertEquals("new", session.accessToken())
+        coVerify(exactly = 1) { api.refreshToken(any()) }
+        coVerify(exactly = 1) { api.refreshToken(match { it.clientId == "test-client-id" && it.clientSecret == null }) }
+        val sent = com.google.gson.Gson().toJson(com.arflix.tv.data.api.RefreshTokenRequest("refresh", "id"))
+        assertFalse(sent, sent.contains("client_secret"))
+    }
+
+    @Test fun sendsTheClientSecretOnlyWhenTraktRefusesTheRequestItself() = runBlocking {
+        for ((code, error) in listOf(400 to "invalid_client", 401 to "invalid_client", 400 to "invalid_request")) {
+            session.save(token(refresh = "$code-$error"), "a")
+            coEvery { api.refreshToken(match { it.clientSecret == null }) } throws http(code, """{"error":"$error"}""")
+            coEvery { api.refreshToken(match { it.clientSecret == "test-client-secret" }) } returns token("new", "rotated", 86_400)
+            assertEquals("new", session.accessToken())
+            coVerify(exactly = 1) {
+                api.refreshToken(match { it.clientSecret == "test-client-secret" && it.refreshToken == "$code-$error" })
+            }
+        }
+    }
+
+    @Test fun refusedAppCredentialsNeverCostTheViewerTheLogin() = runBlocking {
+        var now = System.currentTimeMillis()
+        session.clock = { now }
+        for (code in listOf(400, 401)) {
+            coEvery { api.refreshToken(any()) } throws
+                http(code, """{"error":"invalid_client","error_description":"invalid client_secret"}""")
+            repeat(5) {
+                assertNull(session.accessToken())
+                assertEquals(TraktConnection("a", true, false), session.connection.first())
+                now += 61 * 60_000L
+            }
+        }
+        coEvery { api.refreshToken(any()) } returns token("new", "rotated", 86_400)
+        assertEquals("new", session.accessToken())
+    }
+
+    @Test fun aDeadLoginFoundOnTheSecondTryRequiresReconnect() = runBlocking {
+        coEvery { api.refreshToken(match { it.clientSecret == null }) } throws http(400, """{"error":"invalid_client"}""")
+        coEvery { api.refreshToken(match { it.clientSecret != null }) } throws http(400, """{"error":"invalid_grant"}""")
+        assertNull(session.accessToken())
+        assertTrue(session.connection.first().reconnectRequired)
     }
 
     @Test fun refusalsCountAcrossAppRestartsUntilReconnectIsRequired() = runBlocking {

@@ -150,8 +150,8 @@ fun MiniPlayerRow(
     focusedProgrammeProvider: (() -> Pair<EnrichedChannel, IptvProgram>?)? = null,
     focusedChannelProvider: (() -> Pair<EnrichedChannel, IptvNowNext?>?)? = null,
     videoOnly: Boolean = false,
-    /** Whether the channel is still loading or being retried; read in the preview only. */
-    isLoading: () -> Boolean = { false },
+    /** Whether the channel plays, is still loading or failed; read in the preview only. */
+    status: () -> LivePreviewStatus = { LivePreviewStatus.PLAYING },
 ) {
     val drawerTranslation = LocalLiveDrawerTranslation.current
     // Read rapidly changing programme focus here, not in the surrounding guide.
@@ -165,7 +165,7 @@ fun MiniPlayerRow(
     val onInfoVariants = onOpenVariants.takeIf { infoChannel?.id == channel?.id }
     val drawerDirection = if (LocalLayoutDirection.current == LayoutDirection.Rtl) 1f else -1f
     if (videoOnly) {
-        VideoCard(exoPlayer = exoPlayer, channel = channel, compact = true, playerActive = playerActive, isLoading = isLoading,
+        VideoCard(exoPlayer = exoPlayer, channel = channel, compact = true, playerActive = playerActive, status = status,
             onFullscreenClick = onFullscreenClick, onVideoBoundsPositioned = onVideoBoundsPositioned,
             modifier = modifier.fillMaxWidth())
         return
@@ -184,7 +184,7 @@ fun MiniPlayerRow(
                 channel = channel,
                 landscapeCompact = true,
                 playerActive = playerActive,
-                isLoading = isLoading,
+                status = status,
                 onFullscreenClick = onFullscreenClick,
                 onVideoBoundsPositioned = onVideoBoundsPositioned,
             )
@@ -215,7 +215,7 @@ fun MiniPlayerRow(
                 channel = channel,
                 compact = true,
                 playerActive = playerActive,
-                isLoading = isLoading,
+                status = status,
                 onFullscreenClick = onFullscreenClick,
                 onVideoBoundsPositioned = onVideoBoundsPositioned,
                 modifier = Modifier.fillMaxWidth(),
@@ -250,7 +250,7 @@ fun MiniPlayerRow(
                 exoPlayer = exoPlayer,
                 channel = channel,
                 playerActive = playerActive,
-                isLoading = isLoading,
+                status = status,
                 onFullscreenClick = onFullscreenClick,
                 onVideoBoundsPositioned = onVideoBoundsPositioned,
                 modifier = Modifier.graphicsLayer { translationX = drawerDirection * drawerTranslation() },
@@ -314,7 +314,7 @@ private fun VideoCard(
     compact: Boolean = false,
     landscapeCompact: Boolean = false,
     playerActive: Boolean = true,
-    isLoading: () -> Boolean = { false },
+    status: () -> LivePreviewStatus = { LivePreviewStatus.PLAYING },
     onFullscreenClick: (() -> Unit)? = null,
     onVideoBoundsPositioned: ((Rect) -> Unit)? = null,
     modifier: Modifier = Modifier,
@@ -420,7 +420,7 @@ private fun VideoCard(
                         alpha = playerAlpha
                     },
             )
-            if (playerActive) PreviewLoadingLabel(isLoading(), Modifier.align(Alignment.Center))
+            if (playerActive) PreviewStatus(status(), Modifier.align(Alignment.Center))
         }
 
         if (isTouchDevice && onFullscreenClick != null) {
@@ -447,6 +447,27 @@ private fun VideoCard(
                 )
             }
         }
+    }
+}
+
+enum class LivePreviewStatus { PLAYING, LOADING, FAILED }
+
+internal fun livePreviewStatus(isBuffering: Boolean, diagnostic: PlaybackDiagnostic?): LivePreviewStatus = when {
+    isBuffering -> LivePreviewStatus.LOADING
+    diagnostic?.severity == PlaybackDiagnosticSeverity.Error -> LivePreviewStatus.FAILED
+    else -> LivePreviewStatus.PLAYING
+}
+
+/** Covers the last picture of the previous channel (and the LIVE badge) once a channel has failed. */
+@OptIn(ExperimentalTvMaterial3Api::class)
+@Composable
+private fun PreviewStatus(status: LivePreviewStatus, modifier: Modifier = Modifier) {
+    if (status == LivePreviewStatus.FAILED) {
+        Box(Modifier.fillMaxSize().background(LiveColors.PanelDeep), contentAlignment = Alignment.Center) {
+            Text(stringResource(R.string.live_diag_playback_failed), color = LiveColors.FgDim, fontSize = 13.sp)
+        }
+    } else {
+        PreviewLoadingLabel(status == LivePreviewStatus.LOADING, modifier)
     }
 }
 

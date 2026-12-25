@@ -241,7 +241,10 @@ data class StremioStream(
     val infoHash: String? = null,
     val fileIdx: Int? = null,
     val ytId: String? = null,              // YouTube video ID
-    val externalUrl: String? = null,        // External URL to open
+    val externalUrl: String? = null,        // Page or app link that opens outside the player
+    val androidUrl: String? = null,         // The same in the form the service's own app takes,
+    val androidTvUrl: String? = null,       // per platform (WatchHub); the TV ones are intent: links
+    val fireTvUrl: String? = null,
     @SerializedName("headers") val headers: Map<String, String>? = null,
     val behaviorHints: StreamBehaviorHints? = null,
     val sources: List<String>? = null,
@@ -360,15 +363,27 @@ data class StremioStream(
      * Check if this stream has a playable link
      */
     fun hasPlayableLink(): Boolean {
-        return url != null || infoHash != null || ytId != null || externalUrl != null
+        return getStreamUrl() != null || infoHash != null || ytId != null
     }
 
     /**
-     * Get the best available stream URL
+     * Get the best available stream URL. An external URL only counts when it is a video itself:
+     * one to a web page or another app (WatchHub's Prime Video link) can't be played, see
+     * [opensOtherApp].
      */
     fun getStreamUrl(): String? {
-        return url ?: externalUrl
+        return url?.takeIf { it.isNotBlank() } ?: externalUrl?.takeIf { StreamApiRegexes.VIDEO_LINK_REGEX.containsMatchIn(it.trim()) }
     }
+
+    /** True when all this stream offers is a link to open in another app. */
+    fun opensOtherApp(): Boolean =
+        !hasPlayableLink() && (appLinks(isTv = false) + appLinks(isTv = true)).isNotEmpty()
+
+    /** The links [opensOtherApp] is about, best one for this kind of device first. */
+    fun appLinks(isTv: Boolean): List<String> =
+        (if (isTv) listOf(androidTvUrl, fireTvUrl, externalUrl) else listOf(androidUrl, externalUrl))
+            .mapNotNull { link -> link?.trim()?.takeIf { it.isNotBlank() } }
+            .distinct()
 
     /**
      * Check if this is a direct streaming URL (no debrid needed)
@@ -570,4 +585,7 @@ private object StreamApiRegexes {
     val EMOJI_SIZE_REGEX = """💾\s*([\d.]+\s*[GMKT]B)""".toRegex(RegexOption.IGNORE_CASE)
     val PLAIN_SIZE_REGEX = """(\d+\.?\d*)\s*(GB|MB|TB|KB)""".toRegex(RegexOption.IGNORE_CASE)
     val SEEDER_REGEX = """👤\s*(\d+)""".toRegex()
+    // The dot must be in the path: "https://site.mov" is a web page.
+    val VIDEO_LINK_REGEX =
+        """^(magnet:|https?://[^/?#]+/[^?#]*\.(mp4|m4v|mkv|webm|avi|mov|ts|m3u8|mpd)([?#]|$))""".toRegex(RegexOption.IGNORE_CASE)
 }

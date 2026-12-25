@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -151,7 +152,9 @@ fun ProgramCell(
             .drawBehind {
                 val radius = LiveDims.CellRadius.toPx()
                 drawRoundRect(bg, cornerRadius = CornerRadius(radius))
-                if (isNow && nowProgress > 0f) drawLiveProgress(nowProgress, if (focused) Color.Black else progressColor)
+                if (isNow && nowProgress > 0f) drawLiveProgress(nowProgress, if (focused) Color.Black else progressColor,
+                    // This node starts inside the 1 dp gutter.
+                    LiveProgressBottom - 1.dp)
                 if (isReminded) drawReminderDot(if (focused) Color.Black else progressColor)
             }
             .then(if (focusable) Modifier.focusable() else Modifier)
@@ -230,7 +233,7 @@ fun ProgramCell(
                 Text(
                     text = program.title,
                     style = LiveType.CellTitle.copy(color = foreground, fontSize = cellText.title.sp, lineHeight = cellText.titleLine.sp),
-                    maxLines = if (width < 120.dp) 2 else 1,
+                    maxLines = guideCellTitleLines(width.value, rowHeight.value),
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
@@ -244,6 +247,7 @@ fun ProgramCell(
                 )
             }
             if (width >= 120.dp) Row(
+                modifier = Modifier.offset(y = -cellText.timeLiftDp.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
