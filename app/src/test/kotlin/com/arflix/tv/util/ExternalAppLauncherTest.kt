@@ -33,7 +33,6 @@ class ExternalAppLauncherTest {
             addActivityIfNotPresent(component)
             addIntentFilterForActivity(component, IntentFilter(Intent.ACTION_VIEW).apply {
                 addCategory(Intent.CATEGORY_DEFAULT)
-                addCategory(Intent.CATEGORY_BROWSABLE)
                 addDataScheme(scheme)
             })
         }
@@ -68,14 +67,23 @@ class ExternalAppLauncherTest {
     }
 
     @Test
-    fun `an intent link keeps its app but not a component or file access`() {
-        val link = "intent://watch.amazon.com/detail?gti=1#Intent;scheme=https;" +
-            "package=com.amazon.amazonvideo.livingroom;component=com.example/.Private;launchFlags=0x1;end"
+    fun `an intent link keeps its app and extras but not its flags`() {
+        val link = "intent://www.netflix.com/watch/70131314#Intent;launchFlags=0x00800001;scheme=https;" +
+            "package=com.netflix.ninja;S.source=30;end"
         val intent = ExternalAppLauncher.intentFor(context, link)!!
-        assertEquals("https://watch.amazon.com/detail?gti=1", intent.dataString)
-        assertEquals("com.amazon.amazonvideo.livingroom", intent.`package`)
-        assertNull(intent.component)
-        assertEquals(0, intent.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        assertEquals(Intent.ACTION_VIEW, intent.action)
+        assertEquals("https://www.netflix.com/watch/70131314", intent.dataString)
+        assertEquals("com.netflix.ninja", intent.`package`)
+        assertEquals("30", intent.getStringExtra("source"))
+        assertEquals(Intent.FLAG_ACTIVITY_NEW_TASK, intent.flags)
+    }
+
+    @Test
+    fun `an intent link may name a screen of another app but not one of ARVIO`() {
+        fun link(component: String) = "intent://rakuten.tv/movies/inception#Intent;scheme=tv.wuaki.apptv;component=$component;end"
+        val rakuten = ExternalAppLauncher.intentFor(context, link("tv.wuaki.apptv/.activity.TVLaunchActivity"))!!
+        assertEquals("tv.wuaki.apptv", rakuten.component?.packageName)
+        assertNull(ExternalAppLauncher.intentFor(context, link("${context.packageName}/.Private")))
     }
 
     @Test

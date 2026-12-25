@@ -24,23 +24,25 @@ internal object ExternalAppLauncher {
         val intent = if (scheme == "intent" || scheme == "android-app") {
             val flags = if (scheme == "intent") Intent.URI_INTENT_SCHEME else Intent.URI_ANDROID_APP_SCHEME
             val parsed = runCatching { Intent.parseUri(link, flags) }.getOrNull() ?: return null
-            // The link comes from an addon: rebuilt as a plain "view this link", so it can't pick a
-            // component that isn't open to links or hand out access to ARVIO's files.
+            // The link comes from an addon: rebuilt as a plain "view this link" without its flags
+            // or selector. Naming a screen of another app is fine, Android only opens public ones.
             Intent(Intent.ACTION_VIEW, parsed.data).apply {
                 setPackage(parsed.`package`)
+                component = parsed.component
                 parsed.extras?.let(::putExtras)
             }.takeIf { it.data?.scheme?.lowercase() !in BLOCKED_SCHEMES } ?: return null
         } else {
             Intent(Intent.ACTION_VIEW, Uri.parse(link))
         }
-        intent.addCategory(Intent.CATEGORY_BROWSABLE).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        val target = intent.resolveActivity(context.packageManager)?.packageName
-        return intent.takeIf { target != context.packageName }
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        // ARVIO's own screens, private ones included, are not for addons to open.
+        val target = intent.component ?: intent.resolveActivity(context.packageManager)
+        return intent.takeIf { context.packageName !in setOf(it.`package`, target?.packageName) }
     }
 
     private fun startInApp(context: Context, intent: Intent): Boolean {
         val isWebLink = intent.data?.scheme?.lowercase() in WEB_SCHEMES
-        if (!isWebLink || intent.`package` != null) return start(context, intent)
+        if (!isWebLink || intent.`package` != null || intent.component != null) return start(context, intent)
         // Before Android 11 the plain start in the second round prefers the app over the browser.
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return false
         return start(context, Intent(intent).addFlags(Intent.FLAG_ACTIVITY_REQUIRE_NON_BROWSER))

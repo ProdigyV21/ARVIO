@@ -242,7 +242,9 @@ data class StremioStream(
     val fileIdx: Int? = null,
     val ytId: String? = null,              // YouTube video ID
     val externalUrl: String? = null,        // Page or app link that opens outside the player
-    val androidTvUrl: String? = null,       // The same, in the form the service's TV app takes
+    val androidUrl: String? = null,         // The same in the form the service's own app takes,
+    val androidTvUrl: String? = null,       // per platform (WatchHub); the TV ones are intent: links
+    val fireTvUrl: String? = null,
     @SerializedName("headers") val headers: Map<String, String>? = null,
     val behaviorHints: StreamBehaviorHints? = null,
     val sources: List<String>? = null,
@@ -375,7 +377,13 @@ data class StremioStream(
 
     /** True when all this stream offers is a link to open in another app. */
     fun opensOtherApp(): Boolean =
-        !hasPlayableLink() && (!externalUrl.isNullOrBlank() || !androidTvUrl.isNullOrBlank())
+        !hasPlayableLink() && (appLinks(isTv = false) + appLinks(isTv = true)).isNotEmpty()
+
+    /** The links [opensOtherApp] is about, best one for this kind of device first. */
+    fun appLinks(isTv: Boolean): List<String> =
+        (if (isTv) listOf(androidTvUrl, fireTvUrl, externalUrl) else listOf(androidUrl, externalUrl))
+            .mapNotNull { link -> link?.trim()?.takeIf { it.isNotBlank() } }
+            .distinct()
 
     /**
      * Check if this is a direct streaming URL (no debrid needed)

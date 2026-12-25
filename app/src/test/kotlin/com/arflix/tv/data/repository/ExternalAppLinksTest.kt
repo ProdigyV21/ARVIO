@@ -1,6 +1,7 @@
 package com.arflix.tv.data.repository
 
 import com.arflix.tv.data.api.StremioStream
+import com.arflix.tv.ui.components.sourceAttributionLabels
 import com.google.gson.Gson
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -9,10 +10,15 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ExternalAppLinksTest {
+    // As WatchHub answers.
     private val primeVideo = Gson().fromJson(
-        """{"name":"Prime Video","title":"Subscription\n4K",
-            "externalUrl":"https://watch.amazon.com/detail?gti=amzn1.dv.gti.1",
-            "androidTvUrl":"intent://watch.amazon.com/detail?gti=1#Intent;scheme=https;end"}""",
+        """{"name":"Amazon Prime Video","title":"Subscription, Rent, Buy",
+            "externalUrl":"https://app.primevideo.com/detail?gti=amzn1.dv.gti.1",
+            "rokuUrl":"launch/13?contentID=amzn1.dv.gti.1&MediaType=movie",
+            "androidUrl":"https://app.primevideo.com/detail?gti=amzn1.dv.gti.1",
+            "androidTvUrl":"intent://app.primevideo.com/watch?asin=amzn1.dv.gti.1&time=0#Intent;package=com.amazon.amazonvideo.livingroom;scheme=https;end",
+            "fireTvUrl":"intent://com.amazon.tv.launcher/detail?provider=aiv#Intent;package=com.amazon.tv.launcher;scheme=amzn;end",
+            "vidaaOsUrl":null}""",
         StremioStream::class.java
     )
 
@@ -24,8 +30,8 @@ class ExternalAppLinksTest {
         assertFalse(primeVideo.hasPlayableLink())
         val link = links(primeVideo).single()
         assertTrue(link.opensOtherApp)
-        assertEquals("Prime Video", link.title)
-        assertEquals("Subscription\n4K", link.message)
+        assertEquals("Amazon Prime Video", link.title)
+        assertEquals("Subscription, Rent, Buy", link.message)
     }
 
     @Test
@@ -56,12 +62,13 @@ class ExternalAppLinksTest {
     }
 
     @Test
-    fun `the row tries the tv link first on a tv and the web link first elsewhere`() {
+    fun `a tv tries the links of its apps before the web page`() {
         val notices = links(primeVideo)
         val tvRow = addonNoticeRows(notices, "Opens in its own app", isTv = true).single()
         val phoneRow = addonNoticeRows(notices, "Opens in its own app", isTv = false).single()
-        assertEquals(listOf(primeVideo.androidTvUrl, primeVideo.externalUrl), externalLinksOf(tvRow))
-        assertEquals(listOf(primeVideo.externalUrl, primeVideo.androidTvUrl), externalLinksOf(phoneRow))
+        assertEquals(listOf(primeVideo.androidTvUrl, primeVideo.fireTvUrl, primeVideo.externalUrl), externalLinksOf(tvRow))
+        assertEquals(listOf(primeVideo.externalUrl), externalLinksOf(phoneRow))
+        assertEquals(listOf("Subscription, Rent, Buy", "Opens in its own app"), sourceAttributionLabels(tvRow, "WatchHub"))
         assertTrue(isExternalLinkRow(tvRow))
         assertFalse(isAddonNoticeRow(tvRow))
     }

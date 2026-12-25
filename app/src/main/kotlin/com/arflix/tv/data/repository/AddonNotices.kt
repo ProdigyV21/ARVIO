@@ -17,11 +17,11 @@ data class AddonNotice(
     val addonName: String,
     val title: String,
     val message: String,
-    /** Set on a link to another app; [tvLink] is the variant the service's TV app takes. */
-    val link: String? = null,
-    val tvLink: String? = null
+    /** Set on a title in another app: its links, best one first, for phones and tablets and for TVs. */
+    val links: List<String> = emptyList(),
+    val tvLinks: List<String> = emptyList()
 ) {
-    val opensOtherApp: Boolean get() = link != null || tvLink != null
+    val opensOtherApp: Boolean get() = links.isNotEmpty() || tvLinks.isNotEmpty()
 }
 
 /**
@@ -70,10 +70,8 @@ internal fun externalAppLinks(
     addonName: String
 ): List<AddonNotice> = streams.mapNotNull { stream ->
     if (!stream.opensOtherApp()) return@mapNotNull null
-    val link = stream.externalUrl?.trim()?.takeIf { it.isNotBlank() }
-    val tvLink = stream.androidTvUrl?.trim()?.takeIf { it.isNotBlank() }
     // GitHub pages come with an addon's messages and statistics, not with a title to watch.
-    if (link?.contains("github.com/", ignoreCase = true) == true) return@mapNotNull null
+    if (stream.externalUrl?.contains("github.com/", ignoreCase = true) == true) return@mapNotNull null
     val lines = listOfNotNull(stream.name, stream.title, stream.description)
         .flatMap { it.lines() }.map { it.trim() }.filter { it.isNotBlank() }.distinct()
     AddonNotice(
@@ -81,8 +79,8 @@ internal fun externalAppLinks(
         addonName = addonName,
         title = lines.firstOrNull() ?: addonName,
         message = lines.drop(1).joinToString("\n"),
-        link = link,
-        tvLink = tvLink
+        links = stream.appLinks(isTv = false),
+        tvLinks = stream.appLinks(isTv = true)
     )
 }
 
@@ -106,7 +104,8 @@ private const val EXTERNAL_LINK_ROW_URL = "arvio-external-link://"
 
 /**
  * A link to another app as a row among its addon's sources. Like a notice it is never played or
- * pre-warmed; selecting it opens the app. [hint] says so under the name.
+ * pre-warmed; selecting it opens the app. [hint] says so under the name, after what the addon
+ * says of it ("Subscription", "Rent, Buy").
  */
 private fun externalLinkRow(notice: AddonNotice, hint: String, isTv: Boolean): StreamSource = StreamSource(
     source = notice.title,
@@ -115,9 +114,9 @@ private fun externalLinkRow(notice: AddonNotice, hint: String, isTv: Boolean): S
     quality = "",
     size = "",
     url = EXTERNAL_LINK_ROW_URL +
-        listOfNotNull(notice.tvLink.takeIf { isTv }, notice.link, notice.tvLink).distinct().joinToString("\n"),
-    behaviorHints = StreamBehaviorHints(sourceLabel = hint),
-    description = notice.message.ifBlank { null }
+        (if (isTv) notice.tvLinks else notice.links).joinToString("\n"),
+    behaviorHints = StreamBehaviorHints(provider = notice.message.lines().first(), sourceLabel = hint),
+    description = notice.message.takeIf { '\n' in it }
 )
 
 /** The links an external-link row opens, best one first; empty for every other row. */
