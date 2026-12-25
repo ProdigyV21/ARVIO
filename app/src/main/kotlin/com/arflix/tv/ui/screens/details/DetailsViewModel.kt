@@ -3081,6 +3081,8 @@ class DetailsViewModel @Inject constructor(
                     val targetEpisode = target.episode ?: return@let null
                     animeSeasonStructure?.identityForTmdb(targetSeason, targetEpisode)
                 }
+                // Read before the state is copied, so nothing that arrives meanwhile is overwritten.
+                val refreshedPlaybackProgress = fetchEpisodePlaybackProgress(currentMediaId, updatedEpisodes)
                 _uiState.value = _uiState.value.copy(
                     item = _uiState.value.item?.copy(
                         isWatched = if (refreshedProgress.isComplete) {
@@ -3088,7 +3090,7 @@ class DetailsViewModel @Inject constructor(
                         } else _uiState.value.item?.isWatched ?: false
                     ),
                     episodes = updatedEpisodes,
-                    episodePlaybackProgress = fetchEpisodePlaybackProgress(currentMediaId, updatedEpisodes),
+                    episodePlaybackProgress = refreshedPlaybackProgress,
                     seasonProgress = if (refreshedProgress.isComplete) refreshedProgress.progress else _uiState.value.seasonProgress,
                     playSeason = displayPlayTarget?.displaySeason ?: playTarget?.season,
                     playEpisode = displayPlayTarget?.displayEpisode ?: playTarget?.episode,
@@ -3213,13 +3215,15 @@ class DetailsViewModel @Inject constructor(
                     animeSeasonStructure?.identityForTmdb(targetSeason, targetEpisode)
                 }
 
+                // Read before the state is copied, so nothing that arrives meanwhile is overwritten.
+                val refreshedPlaybackProgress = fetchEpisodePlaybackProgress(currentMediaId, updatedEpisodes)
                 _uiState.value = _uiState.value.copy(
                     item = if (refreshedProgress?.isComplete == true) {
                         currentItem.copy(isWatched = nextUnwatched == null)
                     } else currentItem,
                     episodes = updatedEpisodes,
                     seasonProgress = refreshedProgress?.takeIf { it.isComplete }?.progress ?: optimisticProgress,
-                    episodePlaybackProgress = fetchEpisodePlaybackProgress(currentMediaId, updatedEpisodes),
+                    episodePlaybackProgress = refreshedPlaybackProgress,
                     playSeason = displayPlayTarget?.displaySeason ?: playTarget?.season,
                     playEpisode = displayPlayTarget?.displayEpisode ?: playTarget?.episode,
                     playTmdbSeason = playTarget?.season,
