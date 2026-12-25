@@ -308,6 +308,9 @@ class HomeServerRepository @Inject constructor(
         /** A season this long is a daily show, or close enough to compare it episode by episode. */
         private const val LONG_SEASON_EPISODES = 60
         private const val TMDB_EPISODE_WAIT_MS = 2_500L
+        /** How long TMDB may take when the number alone finds nothing, so only it can help. */
+        private const val TMDB_EPISODE_PATIENT_WAIT_MS = 15_000L
+        private const val TMDB_SEASON_CACHE_MAX_ENTRIES = 40
         private const val SOURCE_CACHE_TTL_MS = 30L * 60L * 1000L
         private const val EMPTY_SOURCE_CACHE_TTL_MS = 30L * 1000L
 
@@ -390,6 +393,13 @@ class HomeServerRepository @Inject constructor(
             size > EXTRA_EPISODES_CACHE_MAX_ENTRIES
     }
     private val extraEpisodesMutex = Mutex()
+
+    private class CachedTmdbSeason(val episodes: Deferred<List<Episode>>, val createdAtMs: Long)
+    /** Season lists from TMDB, also those still on their way: a slow answer serves the next try. */
+    private val tmdbSeasonCache = object : LinkedHashMap<String, CachedTmdbSeason>(16, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, CachedTmdbSeason>?): Boolean =
+            size > TMDB_SEASON_CACHE_MAX_ENTRIES
+    }
     private val libraryRecoveryMutex = Mutex()
 
     val personalConnections: Flow<List<HomeServerConnection>> = combine(
@@ -910,7 +920,13 @@ class HomeServerRepository @Inject constructor(
         resolveSourcesCached(cacheKey) {
             coroutineScope {
                 val wanted = if (connections.any { it.serverKind == HomeServerKind.PLEX }) {
-                    async { wantedEpisode(tmdbId, season, episode) }
+                    val patientUntil = System.currentTimeMillis() + TMDB_EPISODE_PATIENT_WAIT_MS
+                    WantedLookup(
+                        quick = async { wantedEpisode(tmdbId, season, episode, TMDB_EPISODE_WAIT_MS) },
+                        patient = {
+                            wantedEpisode(tmdbId, season, episode, (patientUntil - System.currentTimeMillis()).coerceAtLeast(1L))
+                        }
+                    )
                 } else null
                 connections.map { connection ->
                     async {
@@ -928,7 +944,9 @@ class HomeServerRepository @Inject constructor(
                                 } }.awaitAll().flatten().distinctBy { it.id }
                             }
                                 .ifEmpty {
-                                    if (wanted?.await() == WantedEpisode.NotOnTmdb) {
+                                    // Without the show on this server there is nothing worth a longer wait.
+                                    val known = if (seriesMatches.isEmpty()) wanted?.quick?.await() else wanted?.best()
+                                    if (known == WantedEpisode.NotOnTmdb) {
                                         findExtraEpisode(connection, connections, imdbId, title, season, episode, tmdbId, tvdbId)
                                     } else emptyList()
                                 }
@@ -2130,10 +2148,15 @@ class HomeServerRepository @Inject constructor(
         seriesId: String,
         season: Int,
         episode: Int,
-        wanted: Deferred<WantedEpisode>?
+        wanted: WantedLookup?
     ): List<HomeServerItem> {
         if (connection.serverKind == HomeServerKind.PLEX) {
-            return findPlexEpisodes(connection, seriesId, season, episode, wanted?.await() ?: WantedEpisode.Unknown)
+            val quick = wanted?.quick?.await() ?: WantedEpisode.Unknown
+            val found = findPlexEpisodes(connection, seriesId, season, episode, quick)
+            if (found.isNotEmpty() || quick != WantedEpisode.Unknown || wanted == null) return found
+            // A daily show's files are found by air date only, so a slow TMDB is worth waiting for.
+            val late = wanted.best()
+            return if (late == WantedEpisode.Unknown) found else findPlexEpisodes(connection, seriesId, season, episode, late)
         }
 
         val byShowEndpoint = getJson(
@@ -2175,11 +2198,16 @@ class HomeServerRepository @Inject constructor(
         data class Listed(val episode: Episode, val season: List<Episode>) : WantedEpisode
     }
 
-    private suspend fun wantedEpisode(tmdbId: Int?, season: Int, episode: Int): WantedEpisode {
+    /** [quick] is there within seconds; [patient] waits longer and is for when [quick] came up empty. */
+    private class WantedLookup(val quick: Deferred<WantedEpisode>, private val patient: suspend () -> WantedEpisode) {
+        suspend fun best(): WantedEpisode = quick.await().takeIf { it != WantedEpisode.Unknown } ?: patient()
+    }
+
+    private suspend fun wantedEpisode(tmdbId: Int?, season: Int, episode: Int, waitMs: Long): WantedEpisode {
         val api = tmdbApi?.get() ?: return WantedEpisode.Unknown
         val showId = tmdbId?.takeIf { it > 0 } ?: return WantedEpisode.Unknown
         val episodes = try {
-            withTimeoutOrNull(TMDB_EPISODE_WAIT_MS) { tmdbSeason(api, showId, season) } ?: return WantedEpisode.Unknown
+            withTimeoutOrNull(waitMs) { tmdbSeason(api, showId, season) } ?: return WantedEpisode.Unknown
         } catch (e: retrofit2.HttpException) {
             return if (e.code() == 404) WantedEpisode.NotOnTmdb else WantedEpisode.Unknown
         } catch (e: Exception) {
@@ -2190,16 +2218,37 @@ class HomeServerRepository @Inject constructor(
             ?: WantedEpisode.NotOnTmdb
     }
 
-    private suspend fun tmdbSeason(api: TmdbApi, tmdbId: Int, season: Int): List<Episode> =
-        api.getTvSeason(tmdbId, season, Constants.TMDB_API_KEY, language = metadataLanguage).episodes.map {
-            Episode(
-                id = it.id,
-                episodeNumber = it.episodeNumber,
-                seasonNumber = season,
-                name = it.name.orEmpty(),
-                airDate = it.airDate.orEmpty()
-            )
+    /** Giving up on the wait does not stop the request, so the answer is there the next time. */
+    private suspend fun tmdbSeason(api: TmdbApi, tmdbId: Int, season: Int): List<Episode> {
+        val language = metadataLanguage
+        val key = "$tmdbId|$season|$language"
+        val request = synchronized(tmdbSeasonCache) {
+            tmdbSeasonCache[key]
+                ?.takeIf { System.currentTimeMillis() - it.createdAtMs < EXTRA_EPISODES_CACHE_TTL_MS }
+                ?.episodes
+                ?.takeUnless { it.isCancelled }
+                ?: sourceRequestScope.async {
+                    api.getTvSeason(tmdbId, season, Constants.TMDB_API_KEY, language = language).episodes.map {
+                        Episode(
+                            id = it.id,
+                            episodeNumber = it.episodeNumber,
+                            seasonNumber = season,
+                            name = it.name.orEmpty(),
+                            airDate = it.airDate.orEmpty()
+                        )
+                    }
+                }.also { tmdbSeasonCache[key] = CachedTmdbSeason(it, System.currentTimeMillis()) }
         }
+        try {
+            return request.await()
+        } catch (e: Exception) {
+            // A failed request must not be remembered; a wait that was given up leaves it running.
+            if (request.isCompleted) synchronized(tmdbSeasonCache) {
+                if (tmdbSeasonCache[key]?.episodes === request) tmdbSeasonCache.remove(key)
+            }
+            throw e
+        }
+    }
 
     private fun findPlexEpisodes(
         connection: HomeServerConnection,

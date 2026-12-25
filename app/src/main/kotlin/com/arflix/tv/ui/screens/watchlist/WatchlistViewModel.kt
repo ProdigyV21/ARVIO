@@ -273,6 +273,10 @@ class WatchlistViewModel @Inject constructor(
         if (!kids.isActive) return state
         return state.copy(items = kidsContentFilter.filter(state.items, kids))
     }
+    /** A message in the app's language; [context] alone would give the system language. */
+    private fun appText(resId: Int, vararg args: Any): String =
+        com.arflix.tv.util.appText(context, mediaRepository.contentLanguage, resId, *args)
+
     private val _uiState = MutableStateFlow(WatchlistUiState())
     val uiState: StateFlow<WatchlistUiState> = _uiState.asStateFlow()
 
@@ -723,7 +727,7 @@ class WatchlistViewModel @Inject constructor(
                     isLoading = false,
                     isLoadingMore = false,
                     error = if (cached == null) {
-                        error.message ?: context.getString(R.string.homeserver_connection_failed)
+                        error.message ?: appText(R.string.homeserver_connection_failed)
                     } else {
                         null
                     }
@@ -779,7 +783,7 @@ class WatchlistViewModel @Inject constructor(
             }.onFailure {
                 if (it is CancellationException) throw it
                 if (requestId == libraryRequestId) {
-                    _libraryState.value = _libraryState.value.copy(isLoadingMore = false, error = it.message ?: context.getString(R.string.homeserver_connection_failed))
+                    _libraryState.value = _libraryState.value.copy(isLoadingMore = false, error = it.message ?: appText(R.string.homeserver_connection_failed))
                 }
             }
         }
@@ -873,7 +877,7 @@ class WatchlistViewModel @Inject constructor(
                 if (requestId != iptvRequestId) return@launch
                 _iptvLibraryState.value = _iptvLibraryState.value.copy(
                     items = emptyList(), isLoading = false, isLoadingMore = false, hasMore = false,
-                    error = e.message ?: context.getString(R.string.homeserver_connection_failed)
+                    error = e.message ?: appText(R.string.homeserver_connection_failed)
                 )
             }
         }
@@ -908,7 +912,7 @@ class WatchlistViewModel @Inject constructor(
                 if (requestId != iptvRequestId) return@launch
                 _iptvLibraryState.value = _iptvLibraryState.value.copy(
                     isLoadingMore = false,
-                    error = e.message ?: context.getString(R.string.homeserver_connection_failed)
+                    error = e.message ?: appText(R.string.homeserver_connection_failed)
                 )
             }
         }
@@ -976,13 +980,13 @@ class WatchlistViewModel @Inject constructor(
     }
 
     private fun trackerLoadError(provider: TrackerLibraryProvider, error: Throwable): String = when {
-        error is TraktAuthUnavailable && error.reconnectRequired -> context.getString(R.string.trakt_reconnect_required)
-        error is TraktAuthUnavailable -> context.getString(R.string.trakt_library_unavailable)
-        error is MdbListAuthUnavailable && error.reconnectRequired -> context.getString(R.string.mdblist_reconnect_required)
-        error is MdbListAuthUnavailable -> context.getString(R.string.mdblist_library_unavailable)
-        provider == TrackerLibraryProvider.TRAKT -> context.getString(R.string.trakt_library_load_failed)
-        provider == TrackerLibraryProvider.MDBLIST -> context.getString(R.string.mdblist_library_load_failed)
-        else -> error.message ?: context.getString(R.string.watchlist_error_refresh)
+        error is TraktAuthUnavailable && error.reconnectRequired -> appText(R.string.trakt_reconnect_required)
+        error is TraktAuthUnavailable -> appText(R.string.trakt_library_unavailable)
+        error is MdbListAuthUnavailable && error.reconnectRequired -> appText(R.string.mdblist_reconnect_required)
+        error is MdbListAuthUnavailable -> appText(R.string.mdblist_library_unavailable)
+        provider == TrackerLibraryProvider.TRAKT -> appText(R.string.trakt_library_load_failed)
+        provider == TrackerLibraryProvider.MDBLIST -> appText(R.string.mdblist_library_load_failed)
+        else -> error.message ?: appText(R.string.watchlist_error_refresh)
     }
 
     private fun loadActiveSourceItems(forceRefresh: Boolean = false) {
@@ -1061,7 +1065,7 @@ class WatchlistViewModel @Inject constructor(
                         if (_uiState.value.selectedSourceId == activeSource.id) {
                             _uiState.value = _uiState.value.copy(
                                 isLoading = false,
-                                error = error.message ?: context.getString(R.string.watchlist_error_refresh)
+                                error = error.message ?: appText(R.string.watchlist_error_refresh)
                             )
                         }
                     }
@@ -1181,7 +1185,7 @@ class WatchlistViewModel @Inject constructor(
                         if (_uiState.value.selectedSourceId == activeSource.id) {
                             _uiState.value = _uiState.value.copy(
                                 isLoading = false,
-                                error = error.message ?: context.getString(R.string.homeserver_connection_failed),
+                                error = error.message ?: appText(R.string.homeserver_connection_failed),
                                 isLoadingMore = false
                             )
                         }
@@ -1260,8 +1264,8 @@ class WatchlistViewModel @Inject constructor(
                 if (_uiState.value.selectedSourceId == cacheKey) {
                     _uiState.value = _uiState.value.copy(
                         isLoadingMore = false,
-                        error = error.message ?: context.getString(R.string.homeserver_connection_failed),
-                        toastMessage = error.message ?: context.getString(R.string.homeserver_connection_failed),
+                        error = error.message ?: appText(R.string.homeserver_connection_failed),
+                        toastMessage = error.message ?: appText(R.string.homeserver_connection_failed),
                         toastType = ToastType.ERROR
                     )
                 }
@@ -1483,7 +1487,7 @@ class WatchlistViewModel @Inject constructor(
                 } else if (_uiState.value.selectedSourceId == WatchlistSourceItem.MyWatchlist.id) {
                     _uiState.value = _uiState.value.copy(
                         isLoading = false,
-                        error = context.getString(R.string.watchlist_error_load_trakt)
+                        error = appText(R.string.watchlist_error_load_trakt)
                     )
                 }
             } else {
@@ -1561,7 +1565,7 @@ class WatchlistViewModel @Inject constructor(
                         series = items.filter { it.mediaType == TV }
                     )
                 } else if (!syncedFromTrakt) {
-                    showLocalWatchlistOrError(context.getString(R.string.watchlist_error_load_trakt))
+                    showLocalWatchlistOrError(appText(R.string.watchlist_error_load_trakt))
                 } else {
                     enrichLocalWatchlistInBackground()
                 }
@@ -1573,7 +1577,7 @@ class WatchlistViewModel @Inject constructor(
                 )
                 _uiState.value = _uiState.value.copy(
                     isLoading = false,
-                    toastMessage = context.getString(R.string.watchlist_error_refresh),
+                    toastMessage = appText(R.string.watchlist_error_refresh),
                     toastType = ToastType.ERROR
                 )
             }
@@ -1637,7 +1641,7 @@ class WatchlistViewModel @Inject constructor(
                     item.originalLanguage.equals("ja", ignoreCase = true) &&
                     item.genreIds.contains(16)
                 if (remoteConnected && !remoteSyncManager.removeFromWatchlist(item.mediaType, item.id, isAnime)) {
-                    throw IllegalStateException(context.getString(R.string.watchlist_failed_remove_trakt))
+                    throw IllegalStateException(appText(R.string.watchlist_failed_remove_trakt))
                 }
 
                 watchlistRepository.removeFromWatchlist(item.mediaType, item.id)
@@ -1650,7 +1654,7 @@ class WatchlistViewModel @Inject constructor(
                 _uiState.value = current.copy(
                     movies = updatedMovies,
                     series = updatedSeries,
-                    toastMessage = context.getString(R.string.watchlist_toast_removed),
+                    toastMessage = appText(R.string.watchlist_toast_removed),
                     toastType = ToastType.SUCCESS
                 )
                 try {
@@ -1673,7 +1677,7 @@ class WatchlistViewModel @Inject constructor(
                     )
                 )
                 _uiState.value = _uiState.value.copy(
-                    toastMessage = context.getString(R.string.watchlist_failed_remove),
+                    toastMessage = appText(R.string.watchlist_failed_remove),
                     toastType = ToastType.ERROR
                 )
             }

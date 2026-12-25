@@ -19,7 +19,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -55,6 +54,8 @@ import com.arflix.tv.ui.theme.SuccessGreen
 import com.arflix.tv.ui.theme.TextPrimary
 import com.arflix.tv.ui.theme.TextSecondary
 import com.arflix.tv.ui.theme.appBackgroundDark
+import com.arflix.tv.ui.screens.settings.SettingsPageBackArrow
+import com.arflix.tv.ui.screens.settings.leftLeavesSettingsPage
 import com.arflix.tv.util.LocalDeviceType
 
 /**
@@ -92,6 +93,7 @@ fun UsenetSettingsScreen(
         Column(
             modifier = if (showHeader) {
                 Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
+                    .leftLeavesSettingsPage(enabled = !isMobile, onBack = onBack)
             } else {
                 Modifier.fillMaxWidth().padding(padding)
             },
@@ -99,12 +101,7 @@ fun UsenetSettingsScreen(
         ) {
             if (showHeader) {
                 Row(modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Default.ArrowBack,
-                        contentDescription = stringResource(R.string.back),
-                        tint = TextPrimary,
-                        modifier = Modifier.clickable { onBack() }.padding(end = 16.dp)
-                    )
+                    SettingsPageBackArrow(onBack)
                     Text(text = stringResource(R.string.usenet_title), style = ArflixTypography.sectionTitle, color = TextPrimary)
                 }
             }

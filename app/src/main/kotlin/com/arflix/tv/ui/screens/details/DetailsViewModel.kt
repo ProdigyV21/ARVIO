@@ -335,17 +335,9 @@ class DetailsViewModel @Inject constructor(
         return YouTubeCollection.videoIdFromMetaId(card.addonNativeId)
     }
 
-    /**
-     * A message in the app's language (YouTube favorites, offline viewing). [context] is the
-     * application context, which keeps the system language (English on most TVs) rather than
-     * the profile's.
-     */
-    private fun appText(resId: Int, vararg args: Any): String = runCatching {
-        val config = android.content.res.Configuration(context.resources.configuration).apply {
-            setLocale(com.arflix.tv.util.appLocale(mediaRepository.contentLanguage))
-        }
-        context.createConfigurationContext(config).getString(resId, *args)
-    }.getOrNull() ?: context.getString(resId, *args)
+    /** A message in the app's language; [context] alone would give the system language. */
+    private fun appText(resId: Int, vararg args: Any): String =
+        com.arflix.tv.util.appText(context, mediaRepository.contentLanguage, resId, *args)
 
     /** The parent PIN typed for the pending YouTube-row addition on a kids profile. */
     private var youTubeParentPin: String? = null
@@ -364,7 +356,7 @@ class DetailsViewModel @Inject constructor(
     }
 
     /** "Add to list" from the action row; the result shows as a Details toast. */
-    private val personalListPicker = PersonalListPicker(viewModelScope, personalListsRepository, context) { message, ok ->
+    private val personalListPicker = PersonalListPicker(viewModelScope, personalListsRepository, ::appText) { message, ok ->
         _uiState.value = _uiState.value.copy(
             toastMessage = message,
             toastType = if (ok) ToastType.SUCCESS else ToastType.ERROR
@@ -704,7 +696,7 @@ class DetailsViewModel @Inject constructor(
                     playTmdbSeason = initialSeason,
                     playTmdbEpisode = initialEpisode,
                     playLabel = if (mediaType == MediaType.TV && initialSeason != null && initialEpisode != null) {
-                        context.getString(R.string.continue_season_episode, initialSeason, initialEpisode)
+                        appText(R.string.continue_season_episode, initialSeason, initialEpisode)
                     } else {
                         null
                     },
@@ -818,7 +810,7 @@ class DetailsViewModel @Inject constructor(
                 if (item == null) {
                     _uiState.value = _uiState.value.copy(
                         isLoading = false,
-                        error = context.getString(R.string.details_error_load_failed)
+                        error = appText(R.string.details_error_load_failed)
                     )
                     return@launch
                 }
@@ -967,13 +959,13 @@ class DetailsViewModel @Inject constructor(
                     playTmdbEpisode = initialEpisode ?: 1,
                     playLabel = displayTarget?.let {
                         if (hasExplicitEpisodeTarget || resolvedEpisodes.any { ep -> ep.isWatched }) {
-                            context.getString(
+                            appText(
                                 R.string.continue_season_episode,
                                 it.displaySeason,
                                 it.displayEpisode
                             )
                         } else {
-                            context.getString(R.string.play_start_s1e1)
+                            appText(R.string.play_start_s1e1)
                         }
                     } ?: _uiState.value.playLabel
                 )
@@ -1234,7 +1226,7 @@ class DetailsViewModel @Inject constructor(
                         val playbackProgress = fetchEpisodePlaybackProgress(mediaId, decoratedEpisodes)
                         updateState { state ->
                             val shouldUseEpisodeTarget = !hasExplicitEpisodeTarget &&
-                                (state.playLabel.isNullOrBlank() || state.playLabel == context.getString(R.string.play_start_s1e1))
+                                (state.playLabel.isNullOrBlank() || state.playLabel == appText(R.string.play_start_s1e1))
                             state.copy(
                                 episodes = decoratedEpisodes,
                                 episodePlaybackProgress = playbackProgress,
@@ -1247,9 +1239,9 @@ class DetailsViewModel @Inject constructor(
                                 } else state.playEpisode,
                                 playLabel = if (shouldUseEpisodeTarget) {
                                     if (hasWatchedEpisodes && nextUnwatchedEpisode != null) {
-                                        context.getString(R.string.continue_season_episode, nextUnwatchedEpisode.seasonNumber, nextUnwatchedEpisode.episodeNumber)
+                                        appText(R.string.continue_season_episode, nextUnwatchedEpisode.seasonNumber, nextUnwatchedEpisode.episodeNumber)
                                     } else {
-                                        context.getString(R.string.play_start_s1e1)
+                                        appText(R.string.play_start_s1e1)
                                     }
                                 } else state.playLabel
                             )
@@ -1370,8 +1362,8 @@ class DetailsViewModel @Inject constructor(
                                 playTmdbSeason = initialSeason,
                                 playTmdbEpisode = initialEpisode,
                                 playLabel = displayTarget?.let {
-                                    context.getString(R.string.continue_season_episode, it.displaySeason, it.displayEpisode)
-                                } ?: matchedResume?.label ?: context.getString(R.string.continue_season_episode, initialSeason, initialEpisode),
+                                    appText(R.string.continue_season_episode, it.displaySeason, it.displayEpisode)
+                                } ?: matchedResume?.label ?: appText(R.string.continue_season_episode, initialSeason, initialEpisode),
                                 playPositionMs = matchedResume?.positionMs,
                                 isPlaybackTargetReady = true
                             )
@@ -1393,10 +1385,10 @@ class DetailsViewModel @Inject constructor(
                                 playTmdbSeason = playTarget?.season,
                                 playTmdbEpisode = playTarget?.episode,
                                 playLabel = displayTarget?.let {
-                                    if (playTarget?.label == context.getString(R.string.play_start_s1e1)) {
-                                        context.getString(R.string.play_start_s1e1)
+                                    if (playTarget?.label == appText(R.string.play_start_s1e1)) {
+                                        appText(R.string.play_start_s1e1)
                                     } else {
-                                        context.getString(R.string.continue_season_episode, it.displaySeason, it.displayEpisode)
+                                        appText(R.string.continue_season_episode, it.displaySeason, it.displayEpisode)
                                     }
                                 } ?: playTarget?.label,
                                 playPositionMs = playTarget?.positionMs,
@@ -1418,10 +1410,10 @@ class DetailsViewModel @Inject constructor(
                                 playTmdbSeason = playTarget?.season,
                                 playTmdbEpisode = playTarget?.episode,
                                 playLabel = displayTarget?.let {
-                                    if (playTarget?.label == context.getString(R.string.play_start_s1e1)) {
-                                        context.getString(R.string.play_start_s1e1)
+                                    if (playTarget?.label == appText(R.string.play_start_s1e1)) {
+                                        appText(R.string.play_start_s1e1)
                                      } else {
-                                        context.getString(R.string.continue_season_episode, it.displaySeason, it.displayEpisode)
+                                        appText(R.string.continue_season_episode, it.displaySeason, it.displayEpisode)
                                     }
                                 } ?: playTarget?.label,
                                 playPositionMs = playTarget?.positionMs,
@@ -1594,7 +1586,7 @@ class DetailsViewModel @Inject constructor(
                 } else {
                     _uiState.value = _uiState.value.copy(
                         isSeasonLoading = false,
-                        toastMessage = context.getString(R.string.details_no_episodes_season, seasonNumber),
+                        toastMessage = appText(R.string.details_no_episodes_season, seasonNumber),
                         toastType = ToastType.ERROR
                     )
                 }
@@ -1604,7 +1596,7 @@ class DetailsViewModel @Inject constructor(
             } catch (e: Exception) {
                 _uiState.value = _uiState.value.copy(
                     isSeasonLoading = false,
-                    toastMessage = context.getString(R.string.details_failed_load_season, seasonNumber),
+                    toastMessage = appText(R.string.details_failed_load_season, seasonNumber),
                     toastType = ToastType.ERROR
                 )
             }
@@ -1715,7 +1707,7 @@ class DetailsViewModel @Inject constructor(
             val targetEpisode = _uiState.value.episodes.getOrNull(episodeIndex ?: 0)
             if (targetEpisode == null) {
                 _uiState.value = _uiState.value.copy(
-                    toastMessage = context.getString(R.string.details_no_episode_selected),
+                    toastMessage = appText(R.string.details_no_episode_selected),
                     toastType = ToastType.ERROR
                 )
                 return
@@ -1739,14 +1731,14 @@ class DetailsViewModel @Inject constructor(
                 }
                 _uiState.value = _uiState.value.copy(
                     item = currentItem.copy(isWatched = newWatched),
-                    toastMessage = if (newWatched) context.getString(R.string.details_marked_watched) else context.getString(R.string.details_marked_unwatched),
+                    toastMessage = if (newWatched) appText(R.string.details_marked_watched) else appText(R.string.details_marked_unwatched),
                     toastType = ToastType.SUCCESS
                 )
                 runCatching { launcherContinueWatchingRepository.refreshForCurrentProfile() }
                 runCatching { cloudSyncRepository.pushToCloud() }
             } catch (e: Exception) {
                 _uiState.value = _uiState.value.copy(
-                    toastMessage = context.getString(R.string.details_failed_update_watched),
+                    toastMessage = appText(R.string.details_failed_update_watched),
                     toastType = ToastType.ERROR
                 )
             }
@@ -1779,8 +1771,8 @@ class DetailsViewModel @Inject constructor(
             toastMessage = when {
                 isYouTubeVideo && newInWatchlist -> appText(R.string.youtube_favorite_added)
                 isYouTubeVideo -> appText(R.string.youtube_favorite_removed)
-                newInWatchlist -> context.getString(R.string.added_to_watchlist)
-                else -> context.getString(R.string.watchlist_toast_removed)
+                newInWatchlist -> appText(R.string.added_to_watchlist)
+                else -> appText(R.string.watchlist_toast_removed)
             },
             toastType = ToastType.SUCCESS
         )
@@ -1816,7 +1808,7 @@ class DetailsViewModel @Inject constructor(
                             _uiState.value = _uiState.value.copy(
                                 isInWatchlist = saveState.wanted == true,
                                 toastMessage = youTubeFavoriteError
-                                    ?: context.getString(R.string.details_failed_update_watchlist),
+                                    ?: appText(R.string.details_failed_update_watchlist),
                                 toastType = ToastType.ERROR
                             )
                         }
@@ -1838,13 +1830,13 @@ class DetailsViewModel @Inject constructor(
         val remoteConnected = runCatching { remoteSyncManager.isRemoteConnected() }.getOrDefault(false)
         if (inWatchlist) {
             if (remoteConnected && !remoteSyncManager.addToWatchlist(mediaType, mediaId, isAnime)) {
-                throw IllegalStateException(context.getString(R.string.details_failed_trakt_watchlist_add))
+                throw IllegalStateException(appText(R.string.details_failed_trakt_watchlist_add))
             }
             // Pass the full MediaItem so it appears instantly in watchlist
             watchlistRepository.addToWatchlist(mediaType, mediaId, item)
         } else {
             if (remoteConnected && !remoteSyncManager.removeFromWatchlist(mediaType, mediaId, isAnime)) {
-                throw IllegalStateException(context.getString(R.string.details_failed_trakt_watchlist_remove))
+                throw IllegalStateException(appText(R.string.details_failed_trakt_watchlist_remove))
             }
             watchlistRepository.removeFromWatchlist(mediaType, mediaId)
         }
@@ -2073,10 +2065,10 @@ class DetailsViewModel @Inject constructor(
                     playTmdbSeason = playTarget?.season ?: previousTarget?.playTmdbSeason,
                     playTmdbEpisode = playTarget?.episode ?: previousTarget?.playTmdbEpisode,
                     playLabel = displayPlayTarget?.let {
-                        if (playTarget?.label == context.getString(R.string.play_start_s1e1)) {
-                            context.getString(R.string.play_start_s1e1)
+                        if (playTarget?.label == appText(R.string.play_start_s1e1)) {
+                            appText(R.string.play_start_s1e1)
                         } else {
-                            context.getString(R.string.continue_season_episode, it.displaySeason, it.displayEpisode)
+                            appText(R.string.continue_season_episode, it.displaySeason, it.displayEpisode)
                         }
                     } ?: playTarget?.label ?: previousTarget?.playLabel,
                     playPositionMs = playTarget?.positionMs ?: 0L
@@ -2088,14 +2080,14 @@ class DetailsViewModel @Inject constructor(
                         refreshTarget()
                         true
                     } ?: false
-                    if (!refreshed) showToast(context.getString(R.string.details_progress_refresh_failed), ToastType.ERROR)
+                    if (!refreshed) showToast(appText(R.string.details_progress_refresh_failed), ToastType.ERROR)
                 } else {
                     refreshTarget()
                 }
             } catch (error: Exception) {
                 if (error is CancellationException) throw error
                 Log.w(TAG, "Failed to refresh playback target", error)
-                if (useFullResume) showToast(context.getString(R.string.details_progress_refresh_failed), ToastType.ERROR)
+                if (useFullResume) showToast(appText(R.string.details_progress_refresh_failed), ToastType.ERROR)
             } finally {
                 if (useFullResume && currentCoroutineContext().isActive &&
                     currentMediaId == tmdbId && currentMediaType == mediaType &&
@@ -2128,9 +2120,9 @@ class DetailsViewModel @Inject constructor(
                 }
                 if (firstUnwatched != null) {
                     val label = if (hasWatchedForShow) {
-                        context.getString(R.string.continue_season_episode, seasonNum, firstUnwatched.episodeNumber)
+                        appText(R.string.continue_season_episode, seasonNum, firstUnwatched.episodeNumber)
                     } else {
-                        context.getString(R.string.play_start_s1e1)
+                        appText(R.string.play_start_s1e1)
                     }
                     return PlayTarget(
                         season = seasonNum,
@@ -2140,7 +2132,7 @@ class DetailsViewModel @Inject constructor(
                 }
             }
             // All episodes watched — offer restart
-            PlayTarget(season = 1, episode = 1, label = context.getString(R.string.play_start_s1e1))
+            PlayTarget(season = 1, episode = 1, label = appText(R.string.play_start_s1e1))
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             null
@@ -2590,9 +2582,9 @@ class DetailsViewModel @Inject constructor(
             _uiState.value = _uiState.value.copy(iptvVodSearch = null)
             val message = when {
                 playable.isEmpty() && hit.isSeries ->
-                    context.getString(R.string.iptv_vod_search_episode_missing, season ?: 1, episode ?: 1)
-                !saved -> context.getString(R.string.iptv_vod_search_not_saved)
-                else -> context.getString(R.string.iptv_vod_search_linked)
+                    appText(R.string.iptv_vod_search_episode_missing, season ?: 1, episode ?: 1)
+                !saved -> appText(R.string.iptv_vod_search_not_saved)
+                else -> appText(R.string.iptv_vod_search_linked)
             }
             showToast(message, if (playable.isEmpty()) ToastType.ERROR else ToastType.SUCCESS)
         }
@@ -3089,6 +3081,8 @@ class DetailsViewModel @Inject constructor(
                     val targetEpisode = target.episode ?: return@let null
                     animeSeasonStructure?.identityForTmdb(targetSeason, targetEpisode)
                 }
+                // Read before the state is copied, so nothing that arrives meanwhile is overwritten.
+                val refreshedPlaybackProgress = fetchEpisodePlaybackProgress(currentMediaId, updatedEpisodes)
                 _uiState.value = _uiState.value.copy(
                     item = _uiState.value.item?.copy(
                         isWatched = if (refreshedProgress.isComplete) {
@@ -3096,14 +3090,14 @@ class DetailsViewModel @Inject constructor(
                         } else _uiState.value.item?.isWatched ?: false
                     ),
                     episodes = updatedEpisodes,
-                    episodePlaybackProgress = fetchEpisodePlaybackProgress(currentMediaId, updatedEpisodes),
+                    episodePlaybackProgress = refreshedPlaybackProgress,
                     seasonProgress = if (refreshedProgress.isComplete) refreshedProgress.progress else _uiState.value.seasonProgress,
                     playSeason = displayPlayTarget?.displaySeason ?: playTarget?.season,
                     playEpisode = displayPlayTarget?.displayEpisode ?: playTarget?.episode,
                     playTmdbSeason = playTarget?.season,
                     playTmdbEpisode = playTarget?.episode,
                     playLabel = displayPlayTarget?.let {
-                        context.getString(R.string.continue_season_episode, it.displaySeason, it.displayEpisode)
+                        appText(R.string.continue_season_episode, it.displaySeason, it.displayEpisode)
                     } ?: playTarget?.label,
                     playPositionMs = playTarget?.positionMs,
                 )
@@ -3135,7 +3129,7 @@ class DetailsViewModel @Inject constructor(
                 }
                 if (airedEpisodes.isEmpty()) {
                     _uiState.value = _uiState.value.copy(
-                        toastMessage = context.getString(R.string.details_no_episodes_season, season),
+                        toastMessage = appText(R.string.details_no_episodes_season, season),
                         toastType = ToastType.ERROR
                     )
                     return@launch
@@ -3221,26 +3215,28 @@ class DetailsViewModel @Inject constructor(
                     animeSeasonStructure?.identityForTmdb(targetSeason, targetEpisode)
                 }
 
+                // Read before the state is copied, so nothing that arrives meanwhile is overwritten.
+                val refreshedPlaybackProgress = fetchEpisodePlaybackProgress(currentMediaId, updatedEpisodes)
                 _uiState.value = _uiState.value.copy(
                     item = if (refreshedProgress?.isComplete == true) {
                         currentItem.copy(isWatched = nextUnwatched == null)
                     } else currentItem,
                     episodes = updatedEpisodes,
                     seasonProgress = refreshedProgress?.takeIf { it.isComplete }?.progress ?: optimisticProgress,
-                    episodePlaybackProgress = fetchEpisodePlaybackProgress(currentMediaId, updatedEpisodes),
+                    episodePlaybackProgress = refreshedPlaybackProgress,
                     playSeason = displayPlayTarget?.displaySeason ?: playTarget?.season,
                     playEpisode = displayPlayTarget?.displayEpisode ?: playTarget?.episode,
                     playTmdbSeason = playTarget?.season,
                     playTmdbEpisode = playTarget?.episode,
                     playLabel = displayPlayTarget?.let {
-                        if (playTarget?.label == context.getString(R.string.play_start_s1e1)) {
-                            context.getString(R.string.play_start_s1e1)
+                        if (playTarget?.label == appText(R.string.play_start_s1e1)) {
+                            appText(R.string.play_start_s1e1)
                         } else {
-                            context.getString(R.string.continue_season_episode, it.displaySeason, it.displayEpisode)
+                            appText(R.string.continue_season_episode, it.displaySeason, it.displayEpisode)
                         }
                     } ?: playTarget?.label,
                     playPositionMs = playTarget?.positionMs,
-                    toastMessage = context.getString(R.string.details_season_marked_watched, season),
+                    toastMessage = appText(R.string.details_season_marked_watched, season),
                     toastType = ToastType.SUCCESS
                 )
                 runCatching { launcherContinueWatchingRepository.refreshForCurrentProfile() }
@@ -3249,7 +3245,7 @@ class DetailsViewModel @Inject constructor(
                 runCatching { cloudSyncRepository.pushToCloud() }
             } catch (_: Exception) {
                 _uiState.value = _uiState.value.copy(
-                    toastMessage = context.getString(R.string.details_failed_mark_season_watched),
+                    toastMessage = appText(R.string.details_failed_mark_season_watched),
                     toastType = ToastType.ERROR
                 )
             }
@@ -3271,7 +3267,7 @@ class DetailsViewModel @Inject constructor(
 
                 if (seasonEpisodes.isEmpty()) {
                     _uiState.value = _uiState.value.copy(
-                        toastMessage = context.getString(R.string.details_no_episodes_season, season),
+                        toastMessage = appText(R.string.details_no_episodes_season, season),
                         toastType = ToastType.ERROR
                     )
                     return@launch
@@ -3321,7 +3317,7 @@ class DetailsViewModel @Inject constructor(
                     _uiState.value = _uiState.value.copy(
                         episodes = updatedEpisodes,
                         seasonProgress = optimisticProgress,
-                        toastMessage = context.getString(R.string.details_failed_sync_season_unwatched, season),
+                        toastMessage = appText(R.string.details_failed_sync_season_unwatched, season),
                         toastType = ToastType.ERROR
                     )
                     return@launch
@@ -3333,14 +3329,14 @@ class DetailsViewModel @Inject constructor(
                     item = currentItem.copy(isWatched = false),
                     episodes = updatedEpisodes,
                     seasonProgress = refreshedProgress?.progress ?: optimisticProgress,
-                    toastMessage = context.getString(R.string.details_season_marked_unwatched, season),
+                    toastMessage = appText(R.string.details_season_marked_unwatched, season),
                     toastType = ToastType.SUCCESS
                 )
                 runCatching { launcherContinueWatchingRepository.refreshForCurrentProfile() }
                 runCatching { cloudSyncRepository.pushToCloud() }
             } catch (_: Exception) {
                 _uiState.value = _uiState.value.copy(
-                    toastMessage = context.getString(R.string.details_failed_mark_season_unwatched),
+                    toastMessage = appText(R.string.details_failed_mark_season_unwatched),
                     toastType = ToastType.ERROR
                 )
             }
@@ -3685,7 +3681,7 @@ class DetailsViewModel @Inject constructor(
 
         return if (mediaType == MediaType.MOVIE) {
             ResumeInfo(
-                label = context.getString(R.string.continue_at, timeLabel),
+                label = appText(R.string.continue_at, timeLabel),
                 positionMs = seconds * 1000L
             )
         } else {
@@ -3694,7 +3690,7 @@ class DetailsViewModel @Inject constructor(
             ResumeInfo(
                 season = s,
                 episode = e,
-                label = context.getString(R.string.continue_season_episode_at, s, e, timeLabel),
+                label = appText(R.string.continue_season_episode_at, s, e, timeLabel),
                 positionMs = seconds * 1000L
             )
         }
@@ -3772,9 +3768,9 @@ class DetailsViewModel @Inject constructor(
                 season = firstAired.first,
                 episode = firstAired.second,
                 label = if (firstAired == (1 to 1)) {
-                    context.getString(R.string.play_start_s1e1)
+                    appText(R.string.play_start_s1e1)
                 } else {
-                    context.getString(R.string.play_season_episode, firstAired.first, firstAired.second)
+                    appText(R.string.play_season_episode, firstAired.first, firstAired.second)
                 }
             )
         } else {
@@ -3783,7 +3779,7 @@ class DetailsViewModel @Inject constructor(
                 PlayTarget(
                     season = next.first,
                     episode = next.second,
-                    label = context.getString(R.string.continue_season_episode, next.first, next.second)
+                    label = appText(R.string.continue_season_episode, next.first, next.second)
                 )
             } else {
                 null

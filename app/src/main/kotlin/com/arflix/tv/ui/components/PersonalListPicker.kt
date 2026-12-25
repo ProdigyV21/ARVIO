@@ -1,6 +1,5 @@
 package com.arflix.tv.ui.components
 
-import android.content.Context
 import com.arflix.tv.R
 import com.arflix.tv.data.model.MediaItem
 import com.arflix.tv.data.repository.PersonalListsRepository
@@ -19,7 +18,8 @@ import kotlinx.coroutines.launch
 class PersonalListPicker(
     private val scope: CoroutineScope,
     private val repository: PersonalListsRepository,
-    private val context: Context,
+    /** Resolves a string resource with the list's title, in the app's language. */
+    private val text: (resId: Int, listTitle: String) -> String,
     private val onResult: (message: String, success: Boolean) -> Unit
 ) {
     /** The user's lists for one title, and which ones already hold it. */
@@ -69,9 +69,9 @@ class PersonalListPicker(
                 ) ?: state
             }
             val message = when {
-                !ok -> context.getString(R.string.list_update_failed, choice.list.title)
-                add -> context.getString(R.string.list_added_to, choice.list.title)
-                else -> context.getString(R.string.list_removed_from, choice.list.title)
+                !ok -> text(R.string.list_update_failed, choice.list.title)
+                add -> text(R.string.list_added_to, choice.list.title)
+                else -> text(R.string.list_removed_from, choice.list.title)
             }
             onResult(message, ok)
         }

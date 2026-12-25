@@ -4,8 +4,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * Regression tests for [IptvRepository.inferQuality], [IptvRepository.inferQualityFrom]
- * and [IptvRepository.vodQualityRank] (marked `internal` so tests can call them
+ * Regression tests for [inferQuality], [inferQualityFrom]
+ * and [vodQualityRank] (marked `internal` so tests can call them
  * directly, same convention as the Stalker EPG helpers and `activePlaylists`).
  *
  * Root cause: IPTV providers mark their variants of one title with WORDS - a
@@ -19,20 +19,20 @@ import org.junit.Test
  *
  * The second half of the bug is where the marker sits: for a series it is on the
  * SERIES name, while the source row is built from the EPISODE title ("Episode 2"),
- * which names no resolution at all - hence [IptvRepository.inferQualityFrom], which
+ * which names no resolution at all - hence [inferQualityFrom], which
  * asks the series name first and keeps the episode title as the fallback.
  */
 class IptvVodQualityTest {
 
     @Test fun `provider quality words are read, not just digits`() {
         val repository = newRepository()
-        assertEquals("4K", repository.inferQuality("UHD - The Gentlemen (2024)"))
-        assertEquals("4K", repository.inferQuality("The Gentlemen 4K"))
-        assertEquals("4K", repository.inferQuality("The Gentlemen 2160p"))
-        assertEquals("1080p", repository.inferQuality("FHD - The Gentlemen (2024)"))
-        assertEquals("1080p", repository.inferQuality("The Gentlemen 1080p"))
-        assertEquals("720p", repository.inferQuality("The Gentlemen 720p"))
-        assertEquals("480p", repository.inferQuality("The Gentlemen 480p"))
+        assertEquals("4K", inferQuality("UHD - The Gentlemen (2024)"))
+        assertEquals("4K", inferQuality("The Gentlemen 4K"))
+        assertEquals("4K", inferQuality("The Gentlemen 2160p"))
+        assertEquals("1080p", inferQuality("FHD - The Gentlemen (2024)"))
+        assertEquals("1080p", inferQuality("The Gentlemen 1080p"))
+        assertEquals("720p", inferQuality("The Gentlemen 720p"))
+        assertEquals("480p", inferQuality("The Gentlemen 480p"))
         // "SD" is NOT in the list - see the Sindhi test below.
     }
 
@@ -42,8 +42,8 @@ class IptvVodQualityTest {
      */
     @Test fun `bare HD is reported as HD and never upgraded to a resolution`() {
         val repository = newRepository()
-        assertEquals("HD", repository.inferQuality("HD - The Gentlemen"))
-        assertEquals("HD", repository.inferQuality("The Gentlemen [HD]"))
+        assertEquals("HD", inferQuality("HD - The Gentlemen"))
+        assertEquals("HD", inferQuality("The Gentlemen [HD]"))
     }
 
     /**
@@ -53,16 +53,16 @@ class IptvVodQualityTest {
      */
     @Test fun `FHD and UHD are never mistaken for the HD inside them`() {
         val repository = newRepository()
-        assertEquals("4K", repository.inferQuality("UHD"))
-        assertEquals("1080p", repository.inferQuality("FHD"))
-        assertEquals("4K", repository.inferQuality("UHD - FHD Collection"))
+        assertEquals("4K", inferQuality("UHD"))
+        assertEquals("1080p", inferQuality("FHD"))
+        assertEquals("4K", inferQuality("UHD - FHD Collection"))
     }
 
     @Test fun `quality words inside a longer word do not count`() {
         val repository = newRepository()
-        assertEquals("", repository.inferQuality("Neuhduell"))
-        assertEquals("", repository.inferQuality("The Gentlemen"))
-        assertEquals("", repository.inferQuality(""))
+        assertEquals("", inferQuality("Neuhduell"))
+        assertEquals("", inferQuality("The Gentlemen"))
+        assertEquals("", inferQuality(""))
     }
 
     /**
@@ -79,11 +79,11 @@ class IptvVodQualityTest {
             assertEquals(
                 "no badge expected for the language prefix $language",
                 "",
-                repository.inferQuality("$language - Avatar: The Way of Water (2022)")
+                inferQuality("$language - Avatar: The Way of Water (2022)")
             )
         }
         // ...while the quality prefix in the same slot still counts.
-        assertEquals("4K", repository.inferQuality("4K - Avatar: The Way of Water (2022)"))
+        assertEquals("4K", inferQuality("4K - Avatar: The Way of Water (2022)"))
     }
 
     /**
@@ -93,8 +93,8 @@ class IptvVodQualityTest {
      */
     @Test fun `an unknown quality is blank, not the word VOD`() {
         val repository = newRepository()
-        assertEquals("", repository.inferQuality("The Gentlemen (2024) - S02E02 - Episode 2"))
-        assertEquals("", repository.inferQualityFrom("The Gentlemen", "Episode 2"))
+        assertEquals("", inferQuality("The Gentlemen (2024) - S02E02 - Episode 2"))
+        assertEquals("", inferQualityFrom("The Gentlemen", "Episode 2"))
     }
 
     /**
@@ -105,10 +105,10 @@ class IptvVodQualityTest {
      */
     @Test fun `a run-together provider name still resolves`() {
         val repository = newRepository()
-        assertEquals("4K", repository.inferQuality("The Gentlemen UHDRemux"))
-        assertEquals("4K", repository.inferQuality("The Gentlemen 4KHDR"))
-        assertEquals("1080p", repository.inferQuality("The Gentlemen FHDRip"))
-        assertEquals("4K", repository.inferQuality("The Gentlemen 4Kremux2160"))
+        assertEquals("4K", inferQuality("The Gentlemen UHDRemux"))
+        assertEquals("4K", inferQuality("The Gentlemen 4KHDR"))
+        assertEquals("1080p", inferQuality("The Gentlemen FHDRip"))
+        assertEquals("4K", inferQuality("The Gentlemen 4Kremux2160"))
     }
 
     /**
@@ -118,10 +118,10 @@ class IptvVodQualityTest {
      */
     @Test fun `HDR is not read as HD`() {
         val repository = newRepository()
-        assertEquals("", repository.inferQuality("The Gentlemen HDR"))
-        assertEquals("", repository.inferQuality("The Gentlemen HDR10"))
+        assertEquals("", inferQuality("The Gentlemen HDR"))
+        assertEquals("", inferQuality("The Gentlemen HDR10"))
         // ...but a real resolution in the same name still wins.
-        assertEquals("4K", repository.inferQuality("The Gentlemen UHD HDR10"))
+        assertEquals("4K", inferQuality("The Gentlemen UHD HDR10"))
     }
 
     /**
@@ -131,10 +131,10 @@ class IptvVodQualityTest {
      */
     @Test fun `a resolution written as a pixel pair is still read`() {
         val repository = newRepository()
-        assertEquals("1080p", repository.inferQuality("The Gentlemen 1920x1080"))
-        assertEquals("4K", repository.inferQuality("The Gentlemen 3840x2160"))
+        assertEquals("1080p", inferQuality("The Gentlemen 1920x1080"))
+        assertEquals("4K", inferQuality("The Gentlemen 3840x2160"))
         // ...but a longer number that merely contains the digits is not a resolution.
-        assertEquals("", repository.inferQuality("Episode 10804"))
+        assertEquals("", inferQuality("Episode 10804"))
     }
 
     @Test fun `the series name is asked first and the episode title is the fallback`() {
@@ -142,19 +142,19 @@ class IptvVodQualityTest {
         // The reported case: marker on the series, nothing on the episode.
         assertEquals(
             "4K",
-            repository.inferQualityFrom("UHD - The Gentlemen (2024)", "The Gentlemen (2024) - S02E02 - Episode 2")
+            inferQualityFrom("UHD - The Gentlemen (2024)", "The Gentlemen (2024) - S02E02 - Episode 2")
         )
         // The other way round: provider labels the episode instead.
         assertEquals(
             "1080p",
-            repository.inferQualityFrom("The Gentlemen", "The Gentlemen S02E02 1080p")
+            inferQualityFrom("The Gentlemen", "The Gentlemen S02E02 1080p")
         )
         // The series name wins when both say something.
-        assertEquals("4K", repository.inferQualityFrom("UHD - The Gentlemen", "The Gentlemen 720p"))
+        assertEquals("4K", inferQualityFrom("UHD - The Gentlemen", "The Gentlemen 720p"))
         // Neither says anything: unchanged behaviour, the plain VOD badge.
-        assertEquals("", repository.inferQualityFrom("The Gentlemen", "Episode 2"))
-        assertEquals("", repository.inferQualityFrom(null, "", "   "))
-        assertEquals("", repository.inferQualityFrom())
+        assertEquals("", inferQualityFrom("The Gentlemen", "Episode 2"))
+        assertEquals("", inferQualityFrom(null, "", "   "))
+        assertEquals("", inferQualityFrom())
     }
 
     /**
@@ -164,7 +164,7 @@ class IptvVodQualityTest {
     @Test fun `sorting ranks the word variants in the right order`() {
         val repository = newRepository()
         val ranked = listOf("UHD", "The Gentlemen", "HD", "FHD", "720p", "480p")
-            .sortedByDescending { repository.vodQualityRank(it) }
+            .sortedByDescending { vodQualityRank(it) }
         assertEquals(listOf("UHD", "FHD", "720p", "HD", "480p", "The Gentlemen"), ranked)
     }
 
