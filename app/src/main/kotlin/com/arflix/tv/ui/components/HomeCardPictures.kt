@@ -136,8 +136,11 @@ object HomeCardPictures {
 internal const val PICTURE_GRID_WIDTH = 32
 internal const val PICTURE_GRID_HEIGHT = 18
 
-/** Above this [pictureSimilarity] two pictures are the same artwork in another crop or colour. */
-internal const val SAME_ARTWORK_SIMILARITY = 0.6f
+/**
+ * From this [pictureSimilarity] on two pictures count as the same artwork in another crop or colour.
+ * Measured on 30 popular titles: 29 had another scene, and one of those was a zoomed-in copy.
+ */
+internal const val SAME_ARTWORK_SIMILARITY = 0.55f
 
 /** Below this spread of grey values a picture is nearly empty: a plain colour, or almost black. */
 private const val MIN_PICTURE_CONTRAST = 14f
