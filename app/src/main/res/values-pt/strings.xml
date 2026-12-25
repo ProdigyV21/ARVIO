@@ -409,7 +409,7 @@
     <string name="settings_desc_home_server">Conecte servidores de mídia pessoais e use suas bibliotecas como fontes.</string>
     <string name="settings_desc_catalogs">Descubra, renomeie, ordene e remova catálogos e fileiras da tela inicial.</string>
     <string name="settings_desc_stremio">Gerencie add-ons de terceiros usados para catálogo e descoberta de fontes.</string>
-    <string name="settings_desc_accounts">Sincronização na nuvem, conexão Trakt, atualizações do app e controles de conta.</string>
+    <string name="settings_desc_accounts">Sincronização na nuvem, conexão Trakt e controles de conta.</string>
     <string name="settings_desc_default">Configurar o ARVIO para este perfil.</string>
     <string name="settings_pill_app">App %1$s</string>
     <string name="settings_pill_audio">Áudio %1$s</string>

@@ -751,7 +751,7 @@
     <string name="settings_desc_home_server">Kişisel medya sunucularını bağlayın ve kütüphanelerini kaynak olarak kullanın.</string>
     <string name="settings_desc_catalogs">Ana sayfa satırlarını ve liste kataloglarını keşfedin, yeniden adlandırın, sıralayın ve kaldırın.</string>
     <string name="settings_desc_stremio">Katalog ve kaynak keşfi için kullanılan üçüncü taraf eklentileri yönetin.</string>
-    <string name="settings_desc_accounts">Bulut eşitleme, Trakt bağlantısı, uygulama güncellemeleri ve hesap kontrolleri.</string>
+    <string name="settings_desc_accounts">Bulut eşitleme, Trakt bağlantısı ve hesap kontrolleri.</string>
     <string name="settings_desc_default">ARVIO\'yu bu profil için yapılandırın.</string>
     <string name="settings_pill_app">Uygulama %1$s</string>
     <string name="settings_pill_audio">Ses %1$s</string>
@@ -1053,8 +1053,8 @@
     <string name="settings_update_available_format">Güncelleme mevcut: %1$s</string>
     <string name="settings_quiet_update_notifications">Sessiz güncelleme bildirimleri</string>
     <string name="settings_quiet_update_notifications_desc">Güncelleme penceresi yerine açılışta küçük bir bildirim göster. Uygulama Güncellemesi\'nden yükleyin.</string>
-    <string name="settings_sidebar_update_available">%1$s güncellemesi mevcut. Hesaplar → Uygulama Güncellemesi\'nden yükleyin.</string>
-    <string name="home_update_available_quiet">%1$s güncellemesi mevcut. Ayarlar → Hesaplar → Uygulama Güncellemesi\'nden yükleyin.</string>
+    <string name="settings_sidebar_update_available">%1$s güncellemesi mevcut. Sistem → Uygulama Güncellemesi\'nden yükleyin.</string>
+    <string name="home_update_available_quiet">%1$s güncellemesi mevcut. Ayarlar → Sistem → Uygulama Güncellemesi\'nden yükleyin.</string>
     <string name="settings_update_latest">ARVIO\'nun en son sürümüne sahipsiniz</string>
     <string name="settings_update_check_releases">En son ARVIO APK\'sı için GitHub Releases\'i denetleyin</string>
     <string name="settings_badge_play">OYNAT</string>

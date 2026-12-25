@@ -532,7 +532,7 @@
     <string name="settings_desc_home_server">Connect personal media servers and use their libraries as sources.</string>
     <string name="settings_desc_catalogs">Discover, rename, order and remove home rows and list catalogs.</string>
     <string name="settings_desc_stremio">Manage third-party addons used for catalog and source discovery.</string>
-    <string name="settings_desc_accounts">Cloud sync, Trakt connection, app updates and account controls.</string>
+    <string name="settings_desc_accounts">Cloud sync, Trakt connection and account controls.</string>
     <string name="settings_desc_default">Configure ARVIO for this profile.</string>
     <string name="settings_pill_app">App %1$s</string>
     <string name="settings_pill_audio">Audio %1$s</string>
@@ -836,8 +836,8 @@
     <string name="settings_update_available_format">Update available: %1$s</string>
     <string name="settings_quiet_update_notifications">Quiet update notifications</string>
     <string name="settings_quiet_update_notifications_desc">Show a small notice at startup instead of the update popup. Install from App Update.</string>
-    <string name="settings_sidebar_update_available">Update %1$s available. Install it from Accounts → App Update.</string>
-    <string name="home_update_available_quiet">Update %1$s is available. Install it from Settings → Accounts → App Update.</string>
+    <string name="settings_sidebar_update_available">Update %1$s available. Install it from System → App Update.</string>
+    <string name="home_update_available_quiet">Update %1$s is available. Install it from Settings → System → App Update.</string>
     <string name="settings_update_latest">You already have the latest ARVIO version</string>
     <string name="settings_update_check_releases">Check GitHub Releases for the latest ARVIO APK</string>
     <string name="settings_badge_play">PLAY</string>

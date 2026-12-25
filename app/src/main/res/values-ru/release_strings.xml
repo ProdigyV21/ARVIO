@@ -751,7 +751,7 @@
     <string name="settings_desc_home_server">Подключайте личные медиасерверы и используйте их библиотеки как источники.</string>
     <string name="settings_desc_catalogs">Поиск, переименование, порядок и удаление рядов главной и каталогов списков.</string>
     <string name="settings_desc_stremio">Управление сторонними аддонами для каталогов и поиска источников.</string>
-    <string name="settings_desc_accounts">Облачная синхронизация, Trakt, обновления приложения и управление аккаунтом.</string>
+    <string name="settings_desc_accounts">Облачная синхронизация, Trakt и управление аккаунтом.</string>
     <string name="settings_desc_default">Настройка ARVIO для этого профиля.</string>
     <string name="settings_pill_app">Приложение: %1$s</string>
     <string name="settings_pill_audio">Звук: %1$s</string>
@@ -1053,8 +1053,8 @@
     <string name="settings_update_available_format">Доступно обновление: %1$s</string>
     <string name="settings_quiet_update_notifications">Тихие уведомления об обновлении</string>
     <string name="settings_quiet_update_notifications_desc">Показывать небольшое уведомление при запуске вместо окна обновления. Установка — в разделе «Обновление приложения».</string>
-    <string name="settings_sidebar_update_available">Доступно обновление %1$s. Установите его в Аккаунты → Обновление приложения.</string>
-    <string name="home_update_available_quiet">Доступно обновление %1$s. Установите его в Настройки → Аккаунты → Обновление приложения.</string>
+    <string name="settings_sidebar_update_available">Доступно обновление %1$s. Установите его в Система → Обновление приложения.</string>
+    <string name="home_update_available_quiet">Доступно обновление %1$s. Установите его в Настройки → Система → Обновление приложения.</string>
     <string name="settings_update_latest">У вас последняя версия ARVIO</string>
     <string name="settings_update_check_releases">Проверить последний APK ARVIO в GitHub Releases</string>
     <string name="settings_badge_play">PLAY</string>
