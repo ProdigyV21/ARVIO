@@ -95,7 +95,7 @@ fun localizedAppContext(context: Context, languageTag: String): Context {
  * A message in the app's language, for code that only has the application context. That context
  * keeps the system language (English on most TVs) rather than the one picked in the app.
  */
-fun appText(context: Context, languageTag: String, @StringRes resId: Int, vararg args: Any): String = runCatching {
+fun appText(context: Context, languageTag: String, @StringRes resId: Int, vararg args: Any): String = kotlin.runCatching {
     val config = Configuration(context.resources.configuration).apply { setLocale(appLocale(languageTag)) }
     context.createConfigurationContext(config).getString(resId, *args)
 }.getOrNull() ?: context.getString(resId, *args)
