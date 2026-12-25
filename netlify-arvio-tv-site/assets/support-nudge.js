@@ -77,7 +77,7 @@
   document.addEventListener('click', function (event) {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     var link = event.target && event.target.closest && event.target.closest('a[href]');
-    if (!link || !DOWNLOAD.test(link.href)) return;
+    if (!link || !(DOWNLOAD.test(link.href) || (link.origin === location.origin && /^\/apk\/?$/.test(link.pathname)))) return;
     // Keep this page open so the card can be seen; the download continues in a new tab.
     link.setAttribute('target', '_blank');
     link.setAttribute('rel', 'noopener');

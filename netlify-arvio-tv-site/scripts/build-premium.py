@@ -32,6 +32,12 @@ ai_hours = json.loads((site / 'scripts/premium-ai-subtitles.json').read_text(enc
 for locale_copy in offer_copy.values():
     for key, text in locale_copy.items():
         locale_copy[key] = text.replace('{hours}', str(ai_hours['hours'])).replace('{liveHours}', str(ai_hours['liveHours'])).replace('{requests}', str(ai_hours['assistantRequests']))
+# The plan cards show the price the way each language writes it in 'fromPrice' ("2,99 $", "$2,99").
+def plan_prices(from_price):
+    monthly = re.search(r'\u200e?(?:US)?\$\s?2[.,]99|2[.,]99\s\$', from_price)
+    assert monthly, ('No monthly price in fromPrice', from_price)
+    return {f'price{plan}': re.sub(r'2[.,]99', amount, monthly[0]) if amount else monthly[0]
+            for plan, amount in (('Monthly', None), ('Yearly', '25'), ('Lifetime', '69'))}
 manifest = json.loads((root / 'web/lib/i18n/manifest.json').read_text())
 languages = json.loads((root / 'web/lib/i18n/languages.json').read_text(encoding='utf-8'))
 languages.append({'code': 'en-GB', 'label': 'English (UK)'})
@@ -158,6 +164,7 @@ for entry in languages:
         translations[key] = offer.get(key) or (translations['explore'] if key == 'open' and base != 'en' else english)
     # Reviewed native copy for the localized Premium pages wins over everything above.
     translations.update(native_copy.get(code, {}))
+    translations.update(plan_prices(translations['fromPrice']))
     data[code] = {'label': entry['label'], **translations}
 # The two English pages carry the AI subtitle copy in their HTML; keep it in step.
 for page in (site / 'index.html', out / 'index.html'):

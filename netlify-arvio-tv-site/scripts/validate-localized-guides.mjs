@@ -54,7 +54,7 @@ for (const file of pages) {
 
   const links = [...html.matchAll(/href="(\/[^"]*)"/gu)].map((match) => match[1]);
   for (const href of links) {
-    if (href.startsWith("/assets/") || href.endsWith(".css") || href.startsWith("/go/") || href === "/privacy") continue;
+    if (href.startsWith("/assets/") || href.endsWith(".css") || href.startsWith("/go/") || href === "/privacy" || href === "/apk") continue; // /apk is a function (netlify/functions/apk.mjs)
     const cleanRoute = href.split(/[?#]/u)[0];
     const localIndex = path.join(siteRoot, cleanRoute.replace(/^\//u, ""), "index.html");
     if (!knownRoutes.has(cleanRoute) && !fs.existsSync(localIndex)) errors.push(`${route}: internal link does not resolve locally (${href})`);
@@ -64,9 +64,9 @@ for (const file of pages) {
 const sitemap = fs.readFileSync(path.join(siteRoot, "sitemap.xml"), "utf8");
 const sitemapUrls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/gu)].map((match) => match[1]);
 // 11 pages × (English + pt + es + full languages) + 2 pages (home, guides) per lite language
-// + /premium/ /media-kit/ /sponsors/ + standalone guides + Premium per language.
+// + /premium/ /media-kit/ /sponsors/ /terms/ + standalone guides + Premium per language.
 const liteLocales = extraLocales.filter((data) => !data.locale.pageData);
-const expectedSitemapCount = 11 * (3 + extraLocales.length - liteLocales.length) + 2 * liteLocales.length + 3 + standaloneGuideRoutes.length + localizedPremium.length;
+const expectedSitemapCount = 11 * (3 + extraLocales.length - liteLocales.length) + 2 * liteLocales.length + 4 + standaloneGuideRoutes.length + localizedPremium.length;
 if (sitemapUrls.length !== expectedSitemapCount) errors.push(`sitemap: expected ${expectedSitemapCount} URLs, got ${sitemapUrls.length}`);
 if (new Set(sitemapUrls).size !== sitemapUrls.length) errors.push("sitemap: duplicate URLs");
 for (const { route } of standaloneGuideRoutes) {
@@ -80,7 +80,7 @@ for (const { route } of standaloneGuideRoutes) {
     try { JSON.parse(json); } catch (error) { errors.push(`${route}: invalid JSON-LD (${error.message})`); }
   }
   for (const [, href] of html.matchAll(/(?:href|src)="(\/[^"?#]*)/gu)) {
-    if (href === "/privacy") continue;
+    if (href === "/privacy" || href === "/apk") continue;
     const localPath = path.join(siteRoot, href.replace(/^\//u, ""), href.endsWith("/") ? "index.html" : "");
     if (!fs.existsSync(localPath)) errors.push(`${route}: local resource does not resolve (${href})`);
   }
