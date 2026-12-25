@@ -101,6 +101,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -182,6 +183,7 @@ import com.arflix.tv.ui.components.AppTopBar
 import com.arflix.tv.ui.components.AppTopBarContentTopInset
 import com.arflix.tv.ui.components.CardLayoutMode
 import com.arflix.tv.ui.components.DetailsTvHeroLayout
+import com.arflix.tv.ui.components.fadeUnderTopBar
 import com.arflix.tv.ui.components.AppTopBarHeight
 import com.arflix.tv.ui.components.MediaCard
 import com.arflix.tv.ui.components.PersonModal
@@ -2206,18 +2208,22 @@ internal fun DetailsContent(
 
         val contentRowBottomPadding = if (hasEpisodeRail) 12.dp else 0.dp
 
+        val heroOffset = remember { mutableFloatStateOf(0f) }
         DetailsTvHeroLayout(
             restingRowsHeight = restingRowHeight,
             expandedRowsHeight = expandedRowHeight,
             expansionProgress = railExpansionProgress,
             heroGap = if (compactEpisodeHero) 8.dp else 12.dp,
+            heroOffset = heroOffset,
             modifier = Modifier.fillMaxSize(),
         ) {
             Column(
                 modifier = Modifier
                     .graphicsLayer {
                         alpha = heroAlpha
+                        if (railExpansionProgress > 0f) compositingStrategy = CompositingStrategy.Offscreen
                     }
+                    .fadeUnderTopBar(heroOffset)
                     .padding(
                         top = heroTopPadding,
                         start = heroStartPadding,

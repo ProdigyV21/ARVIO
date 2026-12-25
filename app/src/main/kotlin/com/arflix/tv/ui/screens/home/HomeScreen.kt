@@ -308,6 +308,14 @@ internal class HomeFocusState(
     val rowItemKeysByCategoryId = mutableMapOf<String, String>()
     private var categoryHasMoreMap: Map<String, Boolean> = emptyMap()
 
+    /**
+     * Home came on screen. The top bar's cursor is saved with the rest, so after leaving Home
+     * through the menu it would still stand on the page the viewer just came back from.
+     */
+    fun placeTopBarOnHome(hasProfile: Boolean) {
+        sidebarFocusIndex = com.arflix.tv.ui.components.topBarSelectedIndex(SidebarItem.HOME, hasProfile).coerceAtLeast(0)
+    }
+
     fun returnToStart(categories: List<Category>, now: Long, billboard: Boolean = false) {
         rowItemIndicesByCategoryId.clear()
         rowItemKeysByCategoryId.clear()
@@ -1013,6 +1021,7 @@ fun HomeScreen(
 
     // Use rememberSaveable to persist focus position across navigation (back from details page)
     val focusState = rememberSaveable(currentProfile?.id, saver = HomeFocusState.Saver) { HomeFocusState() }
+    remember(focusState) { focusState.apply { placeTopBarOnHome(currentProfile != null) } }
     // Netflix-style Home (TV only): a billboard above the rows, and the focused card
     // of the focused row expands with its description below it.
     val netflixHome = !isMobile && uiState.netflixHomeStyle

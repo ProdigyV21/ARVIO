@@ -32,7 +32,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
@@ -62,6 +66,7 @@ import com.arflix.tv.data.model.IptvProgram
 import com.arflix.tv.util.formatGenreName
 import com.arflix.tv.util.DeviceType
 import com.arflix.tv.util.LocalDeviceType
+import kotlinx.coroutines.delay
 
 internal enum class LiveTvMiniPlayerLayout {
     STANDARD,
@@ -145,6 +150,8 @@ fun MiniPlayerRow(
     focusedProgrammeProvider: (() -> Pair<EnrichedChannel, IptvProgram>?)? = null,
     focusedChannelProvider: (() -> Pair<EnrichedChannel, IptvNowNext?>?)? = null,
     videoOnly: Boolean = false,
+    /** Whether the channel is still loading or being retried; read in the preview only. */
+    isLoading: () -> Boolean = { false },
 ) {
     val drawerTranslation = LocalLiveDrawerTranslation.current
     // Read rapidly changing programme focus here, not in the surrounding guide.
@@ -158,7 +165,7 @@ fun MiniPlayerRow(
     val onInfoVariants = onOpenVariants.takeIf { infoChannel?.id == channel?.id }
     val drawerDirection = if (LocalLayoutDirection.current == LayoutDirection.Rtl) 1f else -1f
     if (videoOnly) {
-        VideoCard(exoPlayer = exoPlayer, channel = channel, compact = true, playerActive = playerActive,
+        VideoCard(exoPlayer = exoPlayer, channel = channel, compact = true, playerActive = playerActive, isLoading = isLoading,
             onFullscreenClick = onFullscreenClick, onVideoBoundsPositioned = onVideoBoundsPositioned,
             modifier = modifier.fillMaxWidth())
         return
@@ -177,6 +184,7 @@ fun MiniPlayerRow(
                 channel = channel,
                 landscapeCompact = true,
                 playerActive = playerActive,
+                isLoading = isLoading,
                 onFullscreenClick = onFullscreenClick,
                 onVideoBoundsPositioned = onVideoBoundsPositioned,
             )
@@ -207,6 +215,7 @@ fun MiniPlayerRow(
                 channel = channel,
                 compact = true,
                 playerActive = playerActive,
+                isLoading = isLoading,
                 onFullscreenClick = onFullscreenClick,
                 onVideoBoundsPositioned = onVideoBoundsPositioned,
                 modifier = Modifier.fillMaxWidth(),
@@ -241,6 +250,7 @@ fun MiniPlayerRow(
                 exoPlayer = exoPlayer,
                 channel = channel,
                 playerActive = playerActive,
+                isLoading = isLoading,
                 onFullscreenClick = onFullscreenClick,
                 onVideoBoundsPositioned = onVideoBoundsPositioned,
                 modifier = Modifier.graphicsLayer { translationX = drawerDirection * drawerTranslation() },
@@ -265,7 +275,7 @@ private fun GuideProgrammeSummary(
                 showPlaceholder = false,
             )
             Text(listOfNotNull(channel?.name, channel?.quality?.takeIf { it != Quality.UNKNOWN }?.label).joinToString(" · "),
-                color = LiveColors.FgDim, fontSize = 11.sp, lineHeight = 13.sp,
+                color = LiveColors.FgDim, fontSize = 13.sp, lineHeight = 15.sp,
                 maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         }
         Text(liveProgrammeTitle(programme?.title, channel?.name, stringResource(R.string.live_empty_no_programme)),
@@ -274,7 +284,7 @@ private fun GuideProgrammeSummary(
             overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag("live-programme-title"))
         Text(listOfNotNull(programme?.let(::formatTimeWindow),
             channel?.genre?.name?.let(::formatGenreName), remainingLabel(programme).takeIf(String::isNotBlank)).joinToString("  ·  "),
-            color = LiveColors.FgDim, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            color = LiveColors.FgDim, fontSize = 13.sp, lineHeight = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         // How far into the programme we are, for anything on air now.
         val played = programme?.let { liveProgrammeProgress(it, System.currentTimeMillis()) } ?: 0f
         if (played > 0f) {
@@ -289,7 +299,7 @@ private fun GuideProgrammeSummary(
         // description here would expand the preview and consume the guide below.
         val description = programme?.description.orEmpty()
         if (!programme?.title.isNullOrBlank() || description.isNotBlank()) {
-            Text(description, color = LiveColors.Fg, fontSize = 12.sp, lineHeight = 16.sp,
+            Text(description, color = LiveColors.Fg, fontSize = 13.sp, lineHeight = 17.sp,
                 maxLines = 3, overflow = TextOverflow.Ellipsis,
                 modifier = if (programme?.title.isNullOrBlank()) Modifier else Modifier.weight(1f))
         }
@@ -304,6 +314,7 @@ private fun VideoCard(
     compact: Boolean = false,
     landscapeCompact: Boolean = false,
     playerActive: Boolean = true,
+    isLoading: () -> Boolean = { false },
     onFullscreenClick: (() -> Unit)? = null,
     onVideoBoundsPositioned: ((Rect) -> Unit)? = null,
     modifier: Modifier = Modifier,
@@ -409,6 +420,7 @@ private fun VideoCard(
                         alpha = playerAlpha
                     },
             )
+            if (playerActive) PreviewLoadingLabel(isLoading(), Modifier.align(Alignment.Center))
         }
 
         if (isTouchDevice && onFullscreenClick != null) {
@@ -437,6 +449,38 @@ private fun VideoCard(
         }
     }
 }
+
+/**
+ * Says that the channel is still loading, so a slow or dead one is not just a black picture.
+ * Text instead of a ring: a ring would redraw the whole guide on every frame.
+ */
+@OptIn(ExperimentalTvMaterial3Api::class)
+@Composable
+private fun PreviewLoadingLabel(loading: Boolean, modifier: Modifier = Modifier) {
+    var shown by remember { mutableStateOf(false) }
+    var slow by remember { mutableStateOf(false) }
+    LaunchedEffect(loading) {
+        shown = false
+        slow = false
+        if (!loading) return@LaunchedEffect
+        delay(PreviewLoadingRevealMs)
+        shown = true
+        delay(PlayerBufferingSlowMs - PreviewLoadingRevealMs)
+        slow = true
+    }
+    if (shown) Text(
+        text = stringResource(if (slow) R.string.live_player_slow else R.string.live_player_loading),
+        color = Color.White,
+        fontSize = 13.sp,
+        modifier = modifier
+            .clip(RoundedCornerShape(50))
+            .background(Color.Black.copy(alpha = 0.6f))
+            .padding(horizontal = 14.dp, vertical = 6.dp),
+    )
+}
+
+/** A normal zap is faster than this and shows no label. */
+private const val PreviewLoadingRevealMs = 800L
 
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable

@@ -3,6 +3,7 @@ package com.arflix.tv.ui.screens.watchlist.calendar
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.*
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
@@ -109,6 +110,7 @@ class CalendarTvActions(
 )
 
 /** A single, borderless month surface. Data and focus can be exercised without a network account. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun LibraryCalendarPane(
     state: ReleaseCalendarUiState,
@@ -186,6 +188,10 @@ fun LibraryCalendarPane(
         val compactToolbar = maxWidth < 800.dp && !isMobileLandscape
         val scrollable = touch || compact || maxHeight < 560.dp
         val scroll = rememberScrollState()
+        // The page keeps its own rule for D-pad focus; the release rail keeps the platform's.
+        val railBringIntoView = LocalBringIntoViewSpec.current
+        val pageBringIntoView = if (touch) railBringIntoView else remember(scroll) { CalendarPageBringIntoViewSpec(scroll) }
+        CompositionLocalProvider(LocalBringIntoViewSpec provides pageBringIntoView) {
         Column(Modifier.fillMaxSize().then(if (scrollable) Modifier.verticalScroll(scroll) else Modifier)) {
             CalendarToolbar(state, locale, compactToolbar, monthButton, onChangeMonth,
                 onSources = { showSources = true }, onExitUp = onExitUp,
@@ -252,7 +258,7 @@ fun LibraryCalendarPane(
                     CalendarButton(tr("Some release details unavailable") + " · " + tr("Retry"), retryModifier, onClick = onRefresh)
                 }
             }
-            if (selectedReleases.isNotEmpty()) {
+            if (selectedReleases.isNotEmpty()) CompositionLocalProvider(LocalBringIntoViewSpec provides railBringIntoView) {
                 LazyRow(Modifier.fillMaxWidth().height((if (compact) 169.dp else 130.dp) + (if (railHasTv) (if (compact) 40.dp else 32.dp) else 0.dp))
                     .testTag("calendar-release-rail"), state = releaseRail,
                     horizontalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(top = 2.dp, bottom = 2.dp)) {
@@ -296,6 +302,7 @@ fun LibraryCalendarPane(
             val navBarBottom = androidx.compose.foundation.layout.WindowInsets.navigationBars
                 .asPaddingValues().calculateBottomPadding()
             Spacer(Modifier.height(if (touch) 16.dp + maxOf(LocalBottomBarInset.current, navBarBottom) else 8.dp))
+        }
         }
     }
     val openTv = tvRelease

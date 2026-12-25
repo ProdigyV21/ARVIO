@@ -1,7 +1,13 @@
 package com.arflix.tv.ui.components
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.FloatState
+import androidx.compose.runtime.MutableFloatState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -13,6 +19,8 @@ internal fun DetailsTvHeroLayout(
     expandedRowsHeight: Dp,
     expansionProgress: Float,
     heroGap: Dp = 12.dp,
+    /** Receives how far the hero has moved, for [fadeUnderTopBar]. */
+    heroOffset: MutableFloatState? = null,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
@@ -31,10 +39,33 @@ internal fun DetailsTvHeroLayout(
         )
 
         layout(constraints.maxWidth, constraints.maxHeight) {
+            heroOffset?.floatValue = bounds.heroOffsetYPx.toFloat()
             hero.placeRelativeWithLayer(0, 0) {
                 translationY = bounds.heroOffsetYPx.toFloat()
             }
             rows.placeRelative(0, constraints.maxHeight - rows.height)
         }
+    }
+}
+
+/**
+ * Fades the hero out where it slides behind the top bar, so its title and text never shine
+ * through the menu. Needs an offscreen layer around it. [heroOffset] is 0 while the hero rests
+ * below the bar, and nothing extra is drawn then.
+ */
+internal fun Modifier.fadeUnderTopBar(heroOffset: FloatState): Modifier = drawWithContent {
+    drawContent()
+    val offset = heroOffset.floatValue
+    if (offset < 0f) {
+        val barBottom = AppTopBarHeight.toPx() - offset
+        drawRect(
+            brush = Brush.verticalGradient(
+                0f to Color.Transparent,
+                1f to Color.Black,
+                startY = barBottom - 12.dp.toPx(),
+                endY = barBottom + 12.dp.toPx(),
+            ),
+            blendMode = BlendMode.DstIn,
+        )
     }
 }

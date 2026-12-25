@@ -1102,7 +1102,8 @@ fun LiveTvScreen(
     val hasProfile = currentProfile != null
     val maxTopBarIndex = topBarMaxIndex(hasProfile)
     var focusZone by rememberSaveable { mutableStateOf(LiveTvFocusZone.CATEGORY_LIST) }
-    var topBarFocusIndex by rememberSaveable {
+    // Not saved: coming back to this page puts the menu cursor on this page again.
+    var topBarFocusIndex by remember {
         mutableIntStateOf(topBarSelectedIndex(SidebarItem.TV, hasProfile).coerceIn(0, maxTopBarIndex))
     }
     com.arflix.tv.ui.components.ReconcileTopBarFocus(topBarFocusIndex, hasProfile) { topBarFocusIndex = it }
@@ -4353,12 +4354,15 @@ fun LiveTvScreen(
                 val retryHeaders = retryChannel?.requestHeaders ?: lastPreparedHeaders
                 if (cleanEof) liveEofRestarts++
                 retryJob?.cancel()
+                // Still trying: keep the loading sign up during the pause before the next attempt.
+                playerIsBuffering = true
                 retryJob = coroutineScope.launch {
                     delay(1_000L * nextAttempt)
                     if (!playbackForeground || sportsHiddenPlayback) return@launch
                     if (liveDrop != null) {
                         val admission = liveStreamGate.reconnect(liveDrop)
                         if (admission is LiveTvGateResult.Busy) {
+                            playerIsBuffering = false
                             liveAccountBusy = LiveAccountBusy(admission.active, admission.max)
                             System.err.println("[IPTV] Account full at reconnect active=${admission.active} max=${admission.max}")
                             return@launch
@@ -4387,6 +4391,7 @@ fun LiveTvScreen(
                         }
                     }.getOrElse { resolveError ->
                         if (resolveError is kotlinx.coroutines.CancellationException) throw resolveError
+                        playerIsBuffering = false
                         playbackDiagnostic = PlaybackDiagnostic(
                             title = if (retryProgram != null) context.getString(R.string.live_diag_catchup_unavailable) else context.getString(R.string.live_diag_playback_failed),
                             detail = resolveError.message ?: classifyPlaybackError(error),
@@ -4987,7 +4992,7 @@ fun LiveTvScreen(
                                 onOpenVariants = playingChannel?.let { channel -> { openVariantPicker(channel) } },
                                 compact = miniPlayerLayout != LiveTvMiniPlayerLayout.STANDARD,
                                 landscapeCompact = landscapeCompactMiniPlayer,
-                                playerActive = miniPlayerActive,
+                                playerActive = miniPlayerActive, isLoading = { playerIsBuffering },
                                 modifier = Modifier.fillMaxWidth(),
                             )
                         }
@@ -5190,7 +5195,7 @@ fun LiveTvScreen(
                         variantCount = playingChannel?.let { variantCountFor(it, variantGroups) } ?: 1,
                         onOpenVariants = playingChannel?.let { channel -> { openVariantPicker(channel) } },
                         compact = compactTouchLayout,
-                        playerActive = miniPlayerActive,
+                        playerActive = miniPlayerActive, isLoading = { playerIsBuffering },
                         modifier = Modifier.fillMaxWidth(),
                     )
                     if (sportsSelected) SportsGuidePane(
