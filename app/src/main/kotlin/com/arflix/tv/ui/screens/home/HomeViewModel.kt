@@ -1124,7 +1124,7 @@ class HomeViewModel @Inject constructor(
             endYear = snapshot.endYear ?: endYear,
             networkLogo = snapshot.networkLogo ?: networkLogo,
             isOngoing = isOngoing || snapshot.seriesStatus == "Returning Series",
-            totalEpisodes = totalEpisodes ?: snapshot.seasonCount,
+            seasonCount = snapshot.seasonCount ?: seasonCount,
             genreIds = genreIds.ifEmpty { snapshot.genreIds }
         )
     }
@@ -1144,7 +1144,7 @@ class HomeViewModel @Inject constructor(
             endYear = cached.endYear,
             networkLogo = cached.networkLogo,
             seriesStatus = cached.status,
-            seasonCount = cached.totalEpisodes,
+            seasonCount = cached.seasonCount,
             genreIds = cached.genreIds,
             fullyLoaded = false
         )
@@ -1234,7 +1234,7 @@ class HomeViewModel @Inject constructor(
                 endYear = details?.endYear,
                 networkLogo = details?.networkLogo,
                 seriesStatus = details?.status,
-                seasonCount = details?.totalEpisodes,
+                seasonCount = details?.seasonCount,
                 genreIds = details?.genreIds.orEmpty(),
                 fullyLoaded = true
             )

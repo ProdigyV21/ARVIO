@@ -262,6 +262,9 @@ private fun CinematicMetaText(text: String, modifier: Modifier = Modifier) {
     )
 }
 
+/** Seasons, never [MediaItem.totalEpisodes]: a Continue Watching card counts its episodes there. */
+internal fun heroSeasonCount(item: MediaItem): Int? = item.seasonCount?.takeIf { it > 0 }
+
 /** "Studio A24   Budget $30M   Box office $95M" or "Network HBO   Seasons 4". */
 @Composable
 private fun CinematicFactsLine(item: MediaItem, showBudget: Boolean, width: Dp) {
@@ -280,7 +283,7 @@ private fun CinematicFactsLine(item: MediaItem, showBudget: Boolean, width: Dp) 
                 if (showBudget) item.budget?.takeIf { it > 0L }?.let { add(budgetLabel to formatMoneyCompact(it)) }
                 item.revenue?.takeIf { it > 0L }?.let { add(boxOfficeLabel to formatMoneyCompact(it)) }
             } else {
-                item.totalEpisodes?.takeIf { it > 0 }?.let { add(seasonsLabel to it.toString()) }
+                heroSeasonCount(item)?.let { add(seasonsLabel to it.toString()) }
             }
         }
     }

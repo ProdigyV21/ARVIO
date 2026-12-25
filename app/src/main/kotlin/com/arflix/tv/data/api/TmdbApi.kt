@@ -438,7 +438,9 @@ data class TmdbEpisode(
     @SerializedName("still_path") val stillPath: String? = null,
     @SerializedName("vote_average") val voteAverage: Float = 0f,
     val runtime: Int? = null,
-    @SerializedName("air_date") val airDate: String? = null
+    @SerializedName("air_date") val airDate: String? = null,
+    // "standard", "mid_season" or "finale". Null when TMDB leaves it out.
+    @SerializedName("episode_type") val episodeType: String? = null
 )
 
 data class TmdbKeywordsResponse(
