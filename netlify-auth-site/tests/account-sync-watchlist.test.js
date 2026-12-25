@@ -85,11 +85,11 @@ test("partial old-client pushes preserve events and membership without changing 
   assert.deepEqual(previous.watchlistByProfile.p1, [item(2)]);
 });
 
-test("passive cached metadata keeps its timestamps and cannot create membership events", () => {
+test("passive cached metadata refreshes artwork, keeps the first added date and cannot create membership events", () => {
   const old = item(1, 100);
   const newer = { ...item(1, 200), posterPath: "/new.jpg", sourceOrder: 0 };
   const result = merge({ payload: payload([old]) }, payload([newer, item(2, 0)]));
-  assert.deepEqual(result.watchlistByProfile.p1, [newer, item(2, 0)]);
+  assert.deepEqual(result.watchlistByProfile.p1, [{ ...newer, addedAt: 100 }, item(2, 0)]);
   assert.deepEqual(result.watchlistChangesByProfile.p1, {});
 });
 
@@ -152,4 +152,12 @@ test("exhausted write conflicts report a retryable failure without appending an 
   assert.equal(result.body.accepted, false);
   assert.equal(fixture.saves(), 5);
   assert.equal(fixture.appended.length, 0);
+});
+
+test("a re-stamped copy cannot make an old title look new but a real add can", () => {
+  const dates = (previous, incoming) => merge({ payload: previous }, incoming).watchlistByProfile.p1.map((value) => value.addedAt);
+  assert.deepEqual(dates(payload([item(1, 100)]), payload([item(1, 9000)])), [100]);
+  assert.deepEqual(dates(payload([item(1, 9000)]), payload([item(1, 100)])), [100]);
+  assert.deepEqual(dates(payload([item(1, 100)]), payload([item(1, 0)])), [100]);
+  assert.deepEqual(dates(payload([item(1, 100)]), payload([item(1, 9000)], { "movie:1": added(9000) })), [9000]);
 });

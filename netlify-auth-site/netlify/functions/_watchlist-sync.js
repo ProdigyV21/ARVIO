@@ -46,9 +46,13 @@ function mergeWatchlistItems(previous, incoming, changes) {
       const key = `${mediaType}:${tmdbId}`;
       if (changes[key]?.removed === true) continue;
       const existing = items.get(key);
-      if (!existing || timestamp(item.addedAt) > timestamp(existing.addedAt)) {
-        items.set(key, { ...item, mediaType, tmdbId });
-      }
+      const merged = !existing || timestamp(item.addedAt) > timestamp(existing.addedAt)
+        ? { ...item, mediaType, tmdbId } : existing;
+      // Without an add action the later date is only a re-stamped copy (older apps used the
+      // time of a tracker refresh), so the earliest known date is the real one.
+      const dates = existing && !changes[key]
+        ? [timestamp(existing.addedAt), timestamp(item.addedAt)].filter(Boolean) : [];
+      items.set(key, dates.length ? { ...merged, addedAt: Math.min(...dates) } : merged);
     }
   }
   const order = (item) => Number.isFinite(Number(item.sourceOrder)) ? Number(item.sourceOrder) : 2147483647;
