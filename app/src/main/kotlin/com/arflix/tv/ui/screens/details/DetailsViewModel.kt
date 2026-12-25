@@ -2718,13 +2718,11 @@ class DetailsViewModel @Inject constructor(
                 val animeQueryOverride = identity?.kitsuQuery
                 val homeServerEnabled = streamIntegrationRepository.isIntegrationEnabled(StreamIntegrationType.HOME_SERVER)
                 val hasHomeServerConnections = !isYouTubeVideo && homeServerEnabled && streamRepository.hasHomeServerConnections()
-                // Counted alongside the addons: an IPTV playlist or portal is a
-                // source of streams like any other, and leaving it out told every
-                // user whose only provider is IPTV to go install a streaming addon
-                // whenever a search came back empty. Only while IPTV VOD is switched
-                // on, though - switched off, ARVIO does not search there at all.
+                // Only while IPTV VOD is switched on: switched off, ARVIO does not search there at all.
                 val vodEnabled = !isYouTubeVideo && streamIntegrationRepository.isIntegrationEnabled(StreamIntegrationType.IPTV_VOD)
                 val hasIptvVodProviders = vodEnabled && streamRepository.hasIptvVodProviders()
+                // Decides which empty state the source picker shows: "add a source" or "nothing found".
+                val hasPlayableSource = isYouTubeVideo || !streamRepository.hasNoPlayableSource()
                 val canSearchIptvVod = hasIptvVodProviders &&
                     streamRepository.hasIptvManualVodSearch(isSeries = requestMediaType != MediaType.MOVIE)
                 if (!isCurrentRequest()) return@launch
@@ -2867,12 +2865,7 @@ class DetailsViewModel @Inject constructor(
                             streams = emptyList(),
                             addonNotices = emptyList(),
                             subtitles = emptyList(),
-                            hasStreamingAddons = hasAnyStreamProvider(
-                                streamingAddonCount = streamRepository.installedAddons.first()
-                                    .count { it.isVodStreamingAddon() },
-                                hasHomeServerConnections = hasHomeServerConnections,
-                                hasIptvVodProviders = hasIptvVodProviders
-                            )
+                            hasStreamingAddons = hasPlayableSource
                         )
                         return@launch
                     }
@@ -2893,8 +2886,6 @@ class DetailsViewModel @Inject constructor(
                             "[MovieSources] progressive requestId=$requestId final=${progressive.isFinal} " +
                                 "incoming=${progressive.streams.size} merged=${mergedStreams.size} subtitles=${progressive.subtitles.size}"
                         )
-                        val addonCount = streamRepository.installedAddons.first()
-                            .count { it.isVodStreamingAddon() }
                         val supplementalSourcesStillLoading =
                             homeServerAppendJob?.isActive == true || vodAppendJob?.isActive == true
                         _uiState.value = _uiState.value.copy(
@@ -2905,11 +2896,7 @@ class DetailsViewModel @Inject constructor(
                             streams = mergedStreams,
                             subtitles = progressive.subtitles,
                             addonNotices = progressive.notices,
-                            hasStreamingAddons = hasAnyStreamProvider(
-                                streamingAddonCount = addonCount,
-                                hasHomeServerConnections = hasHomeServerConnections,
-                                hasIptvVodProviders = hasIptvVodProviders
-                            )
+                            hasStreamingAddons = hasPlayableSource
                         )
                         prewarmVisibleStreams(mergedStreams)
                         if (progressive.isFinal) {
@@ -2927,12 +2914,7 @@ class DetailsViewModel @Inject constructor(
                             streams = emptyList(),
                             addonNotices = emptyList(),
                             subtitles = emptyList(),
-                            hasStreamingAddons = hasAnyStreamProvider(
-                                streamingAddonCount = streamRepository.installedAddons.first()
-                                    .count { it.isVodStreamingAddon() },
-                                hasHomeServerConnections = hasHomeServerConnections,
-                                hasIptvVodProviders = hasIptvVodProviders
-                            )
+                            hasStreamingAddons = hasPlayableSource
                         )
                         return@launch
                     }
@@ -2960,8 +2942,6 @@ class DetailsViewModel @Inject constructor(
                             (progressive.streams + existingVod)
                                 .distinctBy(::providerScopedStreamIdentity)
                         )
-                        val addonCount = streamRepository.installedAddons.first()
-                            .count { it.isVodStreamingAddon() }
                         val supplementalSourcesStillLoading =
                             homeServerAppendJob?.isActive == true || vodAppendJob?.isActive == true
                         _uiState.value = _uiState.value.copy(
@@ -2972,11 +2952,7 @@ class DetailsViewModel @Inject constructor(
                             streams = mergedStreams,
                             subtitles = progressive.subtitles,
                             addonNotices = progressive.notices,
-                            hasStreamingAddons = hasAnyStreamProvider(
-                                streamingAddonCount = addonCount,
-                                hasHomeServerConnections = hasHomeServerConnections,
-                                hasIptvVodProviders = hasIptvVodProviders
-                            )
+                            hasStreamingAddons = hasPlayableSource
                         )
                         prewarmVisibleStreams(mergedStreams)
                     }
@@ -4091,20 +4067,6 @@ internal fun shouldStopStreamSpinner(
     !hasStreams &&
     !pluginScrapersLoading &&
     !otherSourceJobsActive
-
-/**
- * Whether this setup has any source of streams at all.
- *
- * Decides one thing only: which empty state the source picker shows. An IPTV
- * playlist or portal counts like an addon or a home server does - left out, as
- * it was, every user whose only provider is IPTV was told to go install a
- * streaming addon whenever a search came back empty.
- */
-internal fun hasAnyStreamProvider(
-    streamingAddonCount: Int,
-    hasHomeServerConnections: Boolean,
-    hasIptvVodProviders: Boolean
-): Boolean = streamingAddonCount > 0 || hasHomeServerConnections || hasIptvVodProviders
 
 private object DetailsVMRegexes {
     val reviewWhitespaceRegex = Regex("\\s+")

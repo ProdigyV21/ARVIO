@@ -81,4 +81,17 @@ class StreamSelectorIdentityTest {
         quality = "4K",
         size = "12 GB",
     )
+
+    @Test
+    fun rowsThatStartASearchOrOpenSettingsAreNotCountedAsSources() {
+        val found = StreamSource("Movie", "Addon", "addon", "1080p", "", url = "https://cdn.example/1.mkv")
+        val helpers = listOf(
+            addSourceRow("Add a source", "Settings"),
+            StreamSource("Search YouTube", "YouTube", "youtube", "", "", url = "arvio-youtube-search://row"),
+            StreamSource("Search Telegram", "Telegram", "telegram_native", "", "", url = "arvio-telegram-search://row")
+        )
+
+        assertThat(countSources(helpers)).isEqualTo(0)
+        assertThat(countSources(helpers + found)).isEqualTo(1)
+    }
 }

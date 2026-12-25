@@ -1546,7 +1546,6 @@
     <string name="player_phase_found_sources">Znaleziono źródeł: %1$d (%2$d/%3$d)</string>
     <string name="player_error_magnet_unsupported">Wybrane źródło to P2P (magnet) i nie jest obsługiwane. Wybierz źródło HTTP/debrid.</string>
     <string name="player_error_open_source_failed">Nie udało się otworzyć wybranego źródła. Spróbuj innego.</string>
-    <string name="player_error_no_streaming_addons">Nie skonfigurowano dodatków streamingowych.\n\nPrzejdź do Ustawienia → Dodatki, dodaj dodatek streamingowy, wróć i spróbuj ponownie.</string>
     <string name="player_error_no_streams_from_addons">Nie znaleziono strumieni dla tej treści. Dodatki mogą nie mieć źródeł dla tego tytułu.</string>
     <string name="player_error_no_streams_media_servers">Nie znaleziono strumieni dla tej treści. Skonfigurowane serwery multimediów mogą nie mieć tego tytułu.</string>
     <string name="player_error_no_streams_other_source">Nie znaleziono strumieni dla tej treści. Spróbuj innego źródła lub sprawdź skonfigurowane źródła.</string>

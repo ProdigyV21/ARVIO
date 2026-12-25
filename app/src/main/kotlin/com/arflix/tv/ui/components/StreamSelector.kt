@@ -453,7 +453,7 @@ fun StreamSelector(
 
     // Build addon tabs using addonId so multiple instances of the same addon are shown separately.
     val addonTabs = remember(streams, addonOrderedIds) {
-        buildSourceAddonTabs(streams, addonOrderedIds)
+        buildSourceAddonTabs(streams.filterNot(::isAddSourceRow), addonOrderedIds)
     }
 
     // Tab labels: "All sources" + addon labels
@@ -471,8 +471,7 @@ fun StreamSelector(
         findRecentSourceMatch(streams, recentSource)
     }
 
-    // Addon message rows are listed but are not sources.
-    val sourceCount = remember(streams) { streams.count { !isAddonNoticeRow(it) } }
+    val sourceCount = remember(streams) { countSources(streams) }
     val unknownSourceLabel = stringResource(R.string.stream_unknown_source)
     val badgeLanguage = preferredAudioLanguage ?: configuration.locales[0]?.language
     val presentations = remember(streams, unknownSourceLabel, badgeLanguage, mediaTitle) {
@@ -507,6 +506,7 @@ fun StreamSelector(
             .sortedWith(
                 // Addon messages ("⚠️ Comet …") go last, so focus never opens on a row that can't play.
                 compareBy<IndexedValue<SourcePresentation>> { isAddonNoticeRow(it.value.stream) }
+                    .thenBy { !isAddSourceRow(it.value.stream) }
                     .thenBy { addonOrder[sourceTabId(it.value.stream)] ?: Int.MAX_VALUE }
                     // "Search ..." rows (Telegram, YouTube, IPTV playlist) end their addon's group:
                     // a source they found must sit above them, where focus lands.
@@ -1361,6 +1361,24 @@ internal fun isSearchActionRow(stream: StreamSource): Boolean {
     val url = stream.url ?: return false
     return url.startsWith("arvio-") && url.endsWith("-search://row")
 }
+
+private const val ADD_SOURCE_ROW_URL = "arvio-add-source://row"
+
+/** The stand-in row that leads to the source settings while nothing is set up. */
+internal fun addSourceRow(label: String, settingsLabel: String): StreamSource = StreamSource(
+    source = label,
+    addonName = settingsLabel,
+    addonId = "arvio_add_source",
+    quality = "",
+    size = "",
+    url = ADD_SOURCE_ROW_URL
+)
+
+internal fun isAddSourceRow(stream: StreamSource): Boolean = stream.url == ADD_SOURCE_ROW_URL
+
+/** Real sources only: addon messages and the "Search ..." and "Add a source" rows are not found sources. */
+internal fun countSources(streams: List<StreamSource>): Int =
+    streams.count { !isAddonNoticeRow(it) && !isSearchActionRow(it) && !isAddSourceRow(it) }
 
 internal fun sourceTabId(stream: StreamSource): String {
     val baseName = stream.addonName.split(" - ").firstOrNull()?.trim() ?: stream.addonName

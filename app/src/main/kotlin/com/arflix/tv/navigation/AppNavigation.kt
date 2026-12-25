@@ -447,7 +447,7 @@ fun AppNavigation(
             }
             // First start without any source: show where to add one (once).
             com.arflix.tv.ui.screens.home.HomeGetStartedPrompt(
-                enabled = currentProfile != null && !isKidsProfile,
+                profileId = currentProfile?.id.takeUnless { isKidsProfile },
                 onOpenSettings = { section -> navigateTopLevel(Screen.Settings.createRoute(initialSection = section)) }
             )
         }
@@ -906,6 +906,9 @@ fun AppNavigation(
                 },
                 onNavigateToSettings = {
                     navigateTopLevel(Screen.Settings.route)
+                },
+                onNavigateToSourceSettings = {
+                    navigateTopLevel(Screen.Settings.createRoute(initialSection = "stremio"))
                 },
                 onSwitchProfile = {
                     onSwitchProfile()
