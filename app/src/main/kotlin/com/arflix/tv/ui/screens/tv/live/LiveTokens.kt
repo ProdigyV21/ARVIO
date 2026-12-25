@@ -77,11 +77,35 @@ object LiveType {
     val CellTitle    = TextStyle(fontFamily = InterFontFamily, fontSize = 11.sp, fontWeight = FontWeight.W500, letterSpacing = 0.sp, lineHeight = 14.sp)
     val BodySynopsis = TextStyle(fontFamily = InterFontFamily, fontSize = 10.sp, fontWeight = FontWeight.W400, letterSpacing = 0.sp, lineHeight = 13.sp)
     val CatLabel     = TextStyle(fontFamily = LiveFontFamily, fontSize = 12.sp, fontWeight = FontWeight.W500, letterSpacing = 0.sp, lineHeight = 15.sp)
-    val SectionTag   = TextStyle(fontFamily = InterFontFamily, fontSize = 8.sp, fontWeight = FontWeight.W600, letterSpacing = 0.sp, lineHeight = 11.sp)
-    val Badge        = TextStyle(fontFamily = InterFontFamily, fontSize = 8.sp, fontWeight = FontWeight.W600, letterSpacing = 0.sp, lineHeight = 11.sp)
-    val TimeMono     = TextStyle(fontFamily = InterFontFamily, fontSize = 8.sp, fontWeight = FontWeight.W500, letterSpacing = 0.sp, lineHeight = 11.sp)
-    val NumberMono   = TextStyle(fontFamily = InterFontFamily, fontSize = 8.sp, fontWeight = FontWeight.W500, letterSpacing = 0.sp, lineHeight = 11.sp)
+    val SectionTag   = TextStyle(fontFamily = InterFontFamily, fontSize = 10.sp, fontWeight = FontWeight.W600, letterSpacing = 0.sp, lineHeight = 13.sp)
+    val Badge        = TextStyle(fontFamily = InterFontFamily, fontSize = 9.sp, fontWeight = FontWeight.W600, letterSpacing = 0.sp, lineHeight = 12.sp)
+    val TimeMono     = TextStyle(fontFamily = InterFontFamily, fontSize = 10.sp, fontWeight = FontWeight.W500, letterSpacing = 0.sp, lineHeight = 13.sp)
+    val NumberMono   = TextStyle(fontFamily = InterFontFamily, fontSize = 9.sp, fontWeight = FontWeight.W500, letterSpacing = 0.sp, lineHeight = 12.sp)
 }
+
+/**
+ * Text of a guide cell. The guide can show more or fewer rows, so the text follows the row height
+ * and always fits the title and the time line under each other. [timeLiftDp] keeps the time of a
+ * dense row above the progress bar.
+ */
+internal enum class GuideCellText(
+    val title: Int, val titleLine: Int, val time: Int, val timeLine: Int, val insetDp: Float, val timeLiftDp: Float = 0f,
+) {
+    DENSE(10, 12, 8, 10, 1f, timeLiftDp = 1.6f),
+    NORMAL(12, 14, 10, 12, 2.5f),
+    ROOMY(13, 16, 11, 13, 5f),
+}
+
+internal fun guideCellText(rowHeightDp: Float): GuideCellText = when {
+    // Six rows come out just under the automatic height and keep its text size.
+    rowHeightDp < 30.5f -> GuideCellText.DENSE
+    rowHeightDp < 44f -> GuideCellText.NORMAL
+    else -> GuideCellText.ROOMY
+}
+
+/** A narrow cell has no time line, so its title may take a second line where the row is high enough. */
+internal fun guideCellTitleLines(widthDp: Float, rowHeightDp: Float): Int =
+    if (widthDp < 120f && rowHeightDp >= 2 * guideCellText(rowHeightDp).titleLine + 2) 2 else 1
 
 object LiveDims {
     // Clear the visible topbar controls without reserving its decorative fade area.

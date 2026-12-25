@@ -1102,7 +1102,8 @@ fun LiveTvScreen(
     val hasProfile = currentProfile != null
     val maxTopBarIndex = topBarMaxIndex(hasProfile)
     var focusZone by rememberSaveable { mutableStateOf(LiveTvFocusZone.CATEGORY_LIST) }
-    var topBarFocusIndex by rememberSaveable {
+    // Not saved: coming back to this page puts the menu cursor on this page again.
+    var topBarFocusIndex by remember {
         mutableIntStateOf(topBarSelectedIndex(SidebarItem.TV, hasProfile).coerceIn(0, maxTopBarIndex))
     }
     com.arflix.tv.ui.components.ReconcileTopBarFocus(topBarFocusIndex, hasProfile) { topBarFocusIndex = it }
@@ -3638,7 +3639,9 @@ fun LiveTvScreen(
                 .let { position -> if (duration > 0L) position.coerceAtMost(duration) else position }
             playerIsPlaying = exoPlayer.isPlaying
             playerPlayWhenReady = exoPlayer.playWhenReady
-            playerIsBuffering = exoPlayer.playbackState == Player.STATE_BUFFERING
+            // An idle player may be waiting for its stream address or the next attempt; whoever
+            // stopped it says whether that still counts as loading.
+            if (exoPlayer.playbackState != Player.STATE_IDLE) playerIsBuffering = exoPlayer.playbackState == Player.STATE_BUFFERING
             delay(if (playingCatchupProgram != null) 500L else 1_500L)
         }
     }
@@ -4086,7 +4089,7 @@ fun LiveTvScreen(
         lastPreparedStreamUrl = null
         playerIsBuffering = true
         liveAccountBusy = null
-        if (liveRetuneOnSelect) playbackDiagnostic = null
+        if (liveRetuneOnSelect || playbackDiagnostic?.severity == PlaybackDiagnosticSeverity.Error) playbackDiagnostic = null
         liveRetuneOnSelect = false
         val sourceChannel = playingChannel?.source
         val admission = liveStreamGate.tune(sourceChannel)
@@ -4172,7 +4175,8 @@ fun LiveTvScreen(
         exoPlayer.addListener(usageListener)
         val listener = object : Player.Listener {
             override fun onPlaybackStateChanged(playbackState: Int) {
-                playerIsBuffering = (playbackState == Player.STATE_BUFFERING)
+                // The idle state follows the error: a pending retry keeps the loading sign up.
+                playerIsBuffering = playbackState == Player.STATE_BUFFERING || retryJob?.isActive == true
                 if (playbackState == Player.STATE_READY) {
                     LiveTvPerf.ready()
                     playbackDiagnostic = null
@@ -4293,6 +4297,7 @@ fun LiveTvScreen(
                     iptvProviderCooldownMs(httpCode ?: 0, null, 0L) > 0L ||
                     (cleanEof && !liveEofRestartAllowed(liveEofRestarts))) {
                     val showFailure = {
+                        playerIsBuffering = false
                         // Selecting the channel again (or OK in fullscreen) tunes it again.
                         liveRetuneOnSelect = true
                         playbackDiagnostic = PlaybackDiagnostic(
@@ -4353,12 +4358,15 @@ fun LiveTvScreen(
                 val retryHeaders = retryChannel?.requestHeaders ?: lastPreparedHeaders
                 if (cleanEof) liveEofRestarts++
                 retryJob?.cancel()
+                // Still trying: keep the loading sign up during the pause before the next attempt.
+                playerIsBuffering = true
                 retryJob = coroutineScope.launch {
                     delay(1_000L * nextAttempt)
                     if (!playbackForeground || sportsHiddenPlayback) return@launch
                     if (liveDrop != null) {
                         val admission = liveStreamGate.reconnect(liveDrop)
                         if (admission is LiveTvGateResult.Busy) {
+                            playerIsBuffering = false
                             liveAccountBusy = LiveAccountBusy(admission.active, admission.max)
                             System.err.println("[IPTV] Account full at reconnect active=${admission.active} max=${admission.max}")
                             return@launch
@@ -4387,6 +4395,7 @@ fun LiveTvScreen(
                         }
                     }.getOrElse { resolveError ->
                         if (resolveError is kotlinx.coroutines.CancellationException) throw resolveError
+                        playerIsBuffering = false
                         playbackDiagnostic = PlaybackDiagnostic(
                             title = if (retryProgram != null) context.getString(R.string.live_diag_catchup_unavailable) else context.getString(R.string.live_diag_playback_failed),
                             detail = resolveError.message ?: classifyPlaybackError(error),
@@ -4987,7 +4996,7 @@ fun LiveTvScreen(
                                 onOpenVariants = playingChannel?.let { channel -> { openVariantPicker(channel) } },
                                 compact = miniPlayerLayout != LiveTvMiniPlayerLayout.STANDARD,
                                 landscapeCompact = landscapeCompactMiniPlayer,
-                                playerActive = miniPlayerActive,
+                                playerActive = miniPlayerActive, status = { livePreviewStatus(playerIsBuffering, playbackDiagnostic) },
                                 modifier = Modifier.fillMaxWidth(),
                             )
                         }
@@ -5190,7 +5199,7 @@ fun LiveTvScreen(
                         variantCount = playingChannel?.let { variantCountFor(it, variantGroups) } ?: 1,
                         onOpenVariants = playingChannel?.let { channel -> { openVariantPicker(channel) } },
                         compact = compactTouchLayout,
-                        playerActive = miniPlayerActive,
+                        playerActive = miniPlayerActive, status = { livePreviewStatus(playerIsBuffering, playbackDiagnostic) },
                         modifier = Modifier.fillMaxWidth(),
                     )
                     if (sportsSelected) SportsGuidePane(
@@ -6092,6 +6101,7 @@ fun LiveTvScreen(
 
         PlaybackDiagnosticBanner(
             diagnostic = playbackDiagnostic,
+            keepFailure = isFullScreen && !isHudVisible,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .padding(bottom = if (isFullScreen) 72.dp else 24.dp),

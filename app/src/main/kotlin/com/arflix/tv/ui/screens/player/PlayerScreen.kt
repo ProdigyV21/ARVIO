@@ -31,6 +31,7 @@ import android.view.SurfaceView
 import android.view.TextureView
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
+import kotlin.math.roundToInt
 import com.arflix.tv.BuildConfig
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -128,7 +129,9 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -809,21 +812,17 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
     }
     var useVideoFrameSubtitleViewport by remember { mutableStateOf(false) }
     var hasActiveSubtitleCues by remember { mutableStateOf(false) }
-    val subtitleGroups = remember(uiState.subtitles, uiState.preferredSubtitleLang, uiState.secondarySubtitleLang, uiState.selectedStream, uiState.isAiAvailable, uiState.aiTargetLanguageName) {
+    val appLanguage = com.arflix.tv.util.LocalAppLanguage.current
+    val subtitleGroups = remember(appLanguage, uiState.subtitles, uiState.preferredSubtitleLang, uiState.secondarySubtitleLang, uiState.selectedStream, uiState.isAiAvailable, uiState.aiTargetLanguageName) {
         val streamSource = uiState.selectedStream?.source ?: ""
-        val primaryName = getFullLanguageName(uiState.preferredSubtitleLang)
-        val secondaryName = getFullLanguageName(uiState.secondarySubtitleLang)
+        val languageOrder = subtitleLanguageOrder(
+            uiState.preferredSubtitleLang, uiState.secondarySubtitleLang, appLanguage, defaultSystemLanguage(),
+        )
         val groups = uiState.subtitles.mapIndexed { idx, sub -> Pair(idx, sub) }
             .groupBy { (_, sub) -> subtitleGroupName(sub.lang) }
             .entries
             .sortedWith(compareBy(
-                { (langName, _) ->
-                    when {
-                        langName.equals(primaryName, ignoreCase = true) -> 0
-                        langName.equals(secondaryName, ignoreCase = true) -> 1
-                        else -> 2
-                    }
-                },
+                { (langName, _) -> subtitleLanguageRank(langName, languageOrder) },
                 { (langName, _) -> langName }
             ))
             .map { (langName, items) ->
@@ -5253,6 +5252,16 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                 exit = fadeOut(androidx.compose.animation.core.tween(200))
             ) {
                 Box(modifier = Modifier.fillMaxSize()) {
+                    // Keeps the title and clock readable on a bright picture. Taller while paused,
+                    // when the plot is shown below the title.
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .fillMaxWidth()
+                            .height(if (!isPlaying && !isBuffering) 300.dp else 200.dp)
+                            .background(PlayerTopScrim)
+                    )
+
                     // Top info
                     Row(
                         modifier = Modifier
@@ -5353,7 +5362,7 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                                 Text(
                                     "${stringResource(R.string.ends_at)} ${endsAtTime.value}",
                                     style = ArflixTypography.caption.copy(fontSize = 12.sp),
-                                    color = TextPrimary.copy(alpha = 0.72f),
+                                    color = TextPrimary.copy(alpha = 0.88f),
                                     maxLines = 1,
                                     modifier = Modifier.padding(top = 2.dp)
                                 )
@@ -6216,6 +6225,36 @@ internal fun PlayerLoadingOverlay(
     }
 }
 
+/** Dark behind the title and clock; still about 60% where the last line of text ends. */
+private val PlayerTopScrim = Brush.verticalGradient(
+    0f to Color.Black.copy(alpha = 0.82f),
+    0.58f to Color.Black.copy(alpha = 0.6f),
+    1f to Color.Transparent,
+)
+
+/** The name of the focused button, above it. Takes no room, so the row does not shift. */
+@Composable
+private fun PlayerButtonName(name: String, modifier: Modifier = Modifier) {
+    Text(
+        text = name,
+        style = ArflixTypography.caption.copy(fontSize = 12.sp, fontWeight = FontWeight.Medium),
+        color = Color.White,
+        maxLines = 1,
+        modifier = modifier
+            .layout { measurable, _ ->
+                val label = measurable.measure(androidx.compose.ui.unit.Constraints())
+                layout(0, 0) {
+                    // A long name on the first button must not run off the left edge.
+                    val center = coordinates?.positionInRoot()?.x ?: Float.MAX_VALUE
+                    val x = maxOf(-label.width / 2f, 24.dp.toPx() - center)
+                    label.place(x.roundToInt(), -label.height - 6.dp.roundToPx())
+                }
+            }
+            .background(Color.Black.copy(alpha = 0.72f), RoundedCornerShape(6.dp))
+            .padding(horizontal = 8.dp, vertical = 3.dp)
+    )
+}
+
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 private fun PlayerIconButton(
@@ -6267,6 +6306,9 @@ private fun PlayerIconButton(
             tint = if (focused) Color.Black else Color.White.copy(alpha = 0.6f),
             modifier = Modifier.size(iconSize)
         )
+        if (focused && !LocalDeviceType.current.isTouchDevice()) {
+            PlayerButtonName(contentDescription, Modifier.align(Alignment.TopCenter))
+        }
     }
 }
 
@@ -8459,7 +8501,7 @@ internal fun PlayerMetadataChrome(
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Medium
                             ),
-                            color = TextPrimary.copy(alpha = 0.78f),
+                            color = TextPrimary.copy(alpha = 0.9f),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -8491,7 +8533,7 @@ internal fun PlayerMetadataChrome(
                 Text(
                     text = overview,
                     style = ArflixTypography.body.copy(fontSize = 13.sp),
-                    color = TextPrimary.copy(alpha = 0.76f),
+                    color = TextPrimary.copy(alpha = 0.9f),
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.widthIn(max = 540.dp)

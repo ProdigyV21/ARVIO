@@ -101,6 +101,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -184,6 +185,7 @@ import com.arflix.tv.ui.components.AppTopBar
 import com.arflix.tv.ui.components.AppTopBarContentTopInset
 import com.arflix.tv.ui.components.CardLayoutMode
 import com.arflix.tv.ui.components.DetailsTvHeroLayout
+import com.arflix.tv.ui.components.fadeUnderTopBar
 import com.arflix.tv.ui.components.AppTopBarHeight
 import com.arflix.tv.ui.components.MediaCard
 import com.arflix.tv.ui.components.PersonModal
@@ -2196,8 +2198,6 @@ internal fun DetailsContent(
     // ===================== END MOBILE LAYOUT =====================
 
     Box(modifier = Modifier.fillMaxSize()) {
-        DetailsTvBackdrop(backdrop = item.backdrop, image = item.image)
-
         // Layer 4 removed for performance - radial gradients are expensive on TV
 
         // Unified hero metadata and action buttons positioned safely below the top bar
@@ -2224,6 +2224,10 @@ internal fun DetailsContent(
         )
         val heroAlpha = 1f - 0.65f * railExpansionProgress
 
+        // First child, so it stays behind everything. Darker while browsing cast and reviews:
+        // their names reach the right side, where the artwork has no dark layer of its own.
+        DetailsTvBackdrop(backdrop = item.backdrop, image = item.image, artworkAlpha = { 1f - 0.6f * railExpansionProgress })
+
         val minRestingRowHeight = if (hasEpisodeRail) 252.dp else if (hasPosterDetailRails) 226.dp else 210.dp
         val maxRestingRowHeight = if (hasEpisodeRail) 272.dp else if (hasPosterDetailRails) 246.dp else 226.dp
         val restingRowHeight = if (isCompactHeight) {
@@ -2238,18 +2242,22 @@ internal fun DetailsContent(
 
         val contentRowBottomPadding = if (hasEpisodeRail) 12.dp else 0.dp
 
+        val heroOffset = remember { mutableFloatStateOf(0f) }
         DetailsTvHeroLayout(
             restingRowsHeight = restingRowHeight,
             expandedRowsHeight = expandedRowHeight,
             expansionProgress = railExpansionProgress,
             heroGap = if (compactEpisodeHero) 8.dp else 12.dp,
+            heroOffset = heroOffset,
             modifier = Modifier.fillMaxSize(),
         ) {
             Column(
                 modifier = Modifier
                     .graphicsLayer {
                         alpha = heroAlpha
+                        if (railExpansionProgress > 0f) compositingStrategy = CompositingStrategy.Offscreen
                     }
+                    .fadeUnderTopBar(heroOffset)
                     .padding(
                         top = heroTopPadding,
                         start = heroStartPadding,
@@ -3253,11 +3261,15 @@ private fun DetailsEpisodeRatingsRail(
 private fun DetailsRecomposeScope(content: @Composable () -> Unit) = content()
 
 @Composable
-private fun DetailsTvBackdrop(backdrop: String?, image: String) {
+private fun DetailsTvBackdrop(backdrop: String?, image: String, artworkAlpha: () -> Float = { 1f }) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            .graphicsLayer {
+                compositingStrategy = CompositingStrategy.Offscreen
+                // Fading this one cached layer over the dark page costs no extra full-screen pass.
+                alpha = artworkAlpha()
+            }
     ) {
         // Full-screen hero background, sized like the Home hero so both share one file.
         val heroConfiguration = LocalConfiguration.current

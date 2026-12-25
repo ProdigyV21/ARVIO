@@ -264,8 +264,8 @@ fun ChannelRow(
                     text = channel.name,
                     style = LiveType.CellTitle.copy(
                         color = foreground,
-                        fontSize = 11.sp,
-                        lineHeight = 13.sp,
+                        fontSize = 12.sp,
+                        lineHeight = 14.sp,
                     ),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
