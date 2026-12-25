@@ -1,13 +1,14 @@
 "use client";
 import "./player.css";
 import { useTranslation } from "@/lib/i18n";
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 import { HomeScreenTip } from "./HomeScreenTip";
 import { useAppPick } from "@/lib/store";
 import { isSameStream, mergeSubtitleTracks, youTubeId } from "./overlay/helpers";
 import { YouTubeLayer } from "./overlay/YouTubeLayer";
 import { VideoPlayer } from "./overlay/VideoPlayer";
 import { resolveStalkerChannel } from "@/lib/stalker";
+import { resolveAddonChannel } from "@/lib/addonLiveStreams";
 import { xtreamInfoFromUrl } from "@/lib/iptv";
 
 // The player overlay. PlayerOverlay picks what to play from the store; the
@@ -47,9 +48,20 @@ export function PlayerOverlay() {
   } = useAppPick("activeStream", "activeChannel", "selected", "selectedEpisode", "settings", "addons", "updateSettings", "activeProfile", "streams", "playStream", "advanceEpisode", "prefetchNextEpisode", "setToast", "closePlayer", "openDetails");
 
   // Stalker portals hand out short-lived play tokens: the player asks for a
-  // fresh link when every connection to the current one failed.
+  // fresh link when every connection to the current one failed. An add-on's
+  // channel often has several links: the next one is tried then.
+  const addonsRef = useRef(addons);
+  addonsRef.current = addons;
   const refreshLiveSource = useMemo(() => {
     const channel = activeChannel;
+    if (channel?.addonTv) {
+      let playing = channel.streamUrl;
+      return async () => {
+        const next = await resolveAddonChannel(channel, addonsRef.current, { failedUrl: playing });
+        playing = next.streamUrl;
+        return { url: next.streamUrl, headers: next.requestHeaders };
+      };
+    }
     if (!channel?.stalker || channel.stalker.direct) return undefined;
     return async () => {
       const fresh = await resolveStalkerChannel(channel, { fresh: true });

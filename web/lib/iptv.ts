@@ -3,6 +3,7 @@ import { loadStalkerChannels, loadStalkerGuide } from "./stalker";
 import { proxiedUrl, streamTextRequest, textRequest } from "./http";
 import { loadStored, saveStored } from "./storage";
 import { channelPlaylistId, legacyStalkerPortal } from "./stalkerPortals";
+import { guideNameKey, isAddonChannelId } from "./addonLiveChannels";
 import type { IptvChannel, IptvNowNext, IptvPlaylistEntry, IptvProgram, IptvSnapshot, StalkerPortalEntry } from "./types";
 
 const IPTV_KEY = "arvio.web.iptv.playlists";
@@ -357,7 +358,11 @@ export async function loadIptvGuideForChannels(playlists: IptvPlaylistEntry[], c
   const byPlaylist = new Map(enabled.map((playlist) => [playlist.id, playlist]));
   const xtreamChannels: Array<{ info: XtreamInfo; channel: IptvChannel; streamId: string }> = [];
   const xmltvChannels: IptvChannel[] = [];
+  // Channels of an add-on have no guide of their own: the playlists' XMLTV guides may know
+  // them by name. An Xtream panel's XMLTV is left alone, the browser never downloads that.
+  const guidePlaylists = enabled.filter((playlist) => !xtreamInfoFromPlaylist(playlist.m3uUrl));
   for (const channel of channels) {
+    if (isAddonChannelId(channel.id)) { if (guidePlaylists.length) xmltvChannels.push(channel); continue; }
     const playlist = byPlaylist.get(channel.id.split(":")[0] ?? "");
     if (!playlist) continue;
     const info = playlist ? xtreamInfoFromPlaylist(playlist.m3uUrl) : null;
@@ -1130,7 +1135,15 @@ async function loadNowNext(playlists: IptvPlaylistEntry[], channels: IptvChannel
   const programsById: Record<string, IptvProgram[]> = {};
   for (const playlist of playlists) {
     const lookup = new Map<string, Set<string>>();
+    // Add-ons give their channels no guide id, only a name.
+    const byName = new Map<string, Set<string>>();
+    const guideForAddons = !xtreamInfoFromPlaylist(playlist.m3uUrl);
     for (const channel of channels) {
+      if (isAddonChannelId(channel.id)) {
+        const key = guideForAddons && guideNameKey(channel.name);
+        if (key) byName.set(key, (byName.get(key) ?? new Set()).add(channel.id));
+        continue;
+      }
       if (!channel.id.startsWith(`${playlist.id}:`)) continue;
       for (const key of [channel.tvgId, channel.name]) {
         if (!key?.trim()) continue;
@@ -1139,13 +1152,23 @@ async function loadNowNext(playlists: IptvPlaylistEntry[], channels: IptvChannel
         lookup.get(normalized)!.add(channel.id);
       }
     }
-    if (!lookup.size) continue;
+    if (!lookup.size && !byName.size) continue;
     const urls = [...new Set([playlist.epgUrl, ...(playlist.epgUrls ?? [])].filter((url): url is string => Boolean(url?.trim())))];
     for (const url of urls) {
-      const programs = await cachedXmltvPrograms(url).catch(() => []);
+      const { programs, names } = await cachedXmltvPrograms(url).catch(() => emptyGuide);
       const matchedThisSource = new Set<string>();
+      const idsOf = new Map<string, Set<string>>();
+      const channelsOf = (guideId: string) => {
+        let ids = idsOf.get(guideId);
+        if (!ids) {
+          ids = new Set(lookup.get(guideId.trim().toLowerCase()));
+          if (byName.size) for (const name of names.get(guideId) ?? [guideId]) for (const id of byName.get(guideNameKey(name)) ?? []) ids.add(id);
+          idsOf.set(guideId, ids);
+        }
+        return ids;
+      };
       for (const { channel, program } of programs) {
-        for (const id of lookup.get(channel.trim().toLowerCase()) ?? []) {
+        for (const id of channelsOf(channel)) {
           // Earlier configured sources own the channel when they contain data.
           if (programsById[id] && !matchedThisSource.has(id)) continue;
           matchedThisSource.add(id);
@@ -1171,6 +1194,7 @@ async function loadNowNext(playlists: IptvPlaylistEntry[], channels: IptvChannel
   }));
 }
 
+const emptyGuide: ReturnType<typeof parseXmltv> = { programs: [], names: new Map() };
 const parsedGuides = new Map<string, { at: number; promise: Promise<ReturnType<typeof parseXmltv>> }>();
 function cachedXmltvPrograms(url: string) {
   const cached = parsedGuides.get(url);
@@ -1186,6 +1210,11 @@ function cachedXmltvPrograms(url: string) {
 
 function parseXmltv(xml: string) {
   const results: Array<{ channel: string; program: IptvProgram }> = [];
+  const names = new Map<string, string[]>();
+  for (const [, attrs, body] of xml.matchAll(/<channel\b([^>]*)>([\s\S]*?)<\/channel>/gi)) {
+    const id = attr(attrs, "id");
+    if (id) names.set(id, [...body.matchAll(/<display-name\b[^>]*>([^<]*)</gi)].slice(0, 8).map((name) => decodeXml(name[1])));
+  }
   const programRe = /<programme\b([^>]*)>([\s\S]*?)<\/programme>/gi;
   // The guide only shows 48 h back and ahead (loadNowNext); a provider EPG
   // often holds 7-14 days, and keeping every programme of it (with its
@@ -1215,7 +1244,7 @@ function parseXmltv(xml: string) {
       }
     });
   }
-  return results;
+  return { programs: results, names };
 }
 
 function safeGuideImage(value: string): string | undefined {
@@ -1426,7 +1455,7 @@ async function cachedRemoteText(key: string, ttlMs: number, loader: () => Promis
   }
 }
 
-async function readCachedText(cacheKey: string) {
+export async function readCachedText(cacheKey: string) {
   if (typeof caches === "undefined" || typeof localStorage === "undefined") return null;
   try {
     const meta = loadStored<Record<string, number>>(IPTV_TEXT_CACHE_META, {});
@@ -1441,7 +1470,7 @@ async function readCachedText(cacheKey: string) {
   }
 }
 
-async function writeCachedText(cacheKey: string, text: string) {
+export async function writeCachedText(cacheKey: string, text: string) {
   if (typeof caches === "undefined" || typeof localStorage === "undefined") return;
   try {
     const cache = await caches.open(IPTV_TEXT_CACHE);
@@ -1502,7 +1531,7 @@ function firstAttr(line: string, names: string[]) {
   return "";
 }
 
-function sha1Hex(input: string) {
+export function sha1Hex(input: string) {
   const bytes = new TextEncoder().encode(input);
   const words: number[] = [];
   for (let i = 0; i < bytes.length; i += 1) words[i >> 2] |= bytes[i] << (24 - (i % 4) * 8);
