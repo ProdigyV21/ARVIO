@@ -61,6 +61,8 @@ class NetflixWindowGeometryTest {
             val window = slot(last, position) + geometry.windowShift(last, position)
             assertEquals("the card follows the window's end", window + wide + gap, card, 0.05f)
             assertEquals(0f, geometry.posterStart(viewAll, position), 0f)
+            assertEquals("the whole card stays visible, also once it has landed",
+                geometry.slot - gap, geometry.posterEnd(viewAll, position), 0f)
         }
         assertEquals(0f, slot(viewAll, viewAll.toFloat()) + geometry.posterShift(viewAll, viewAll.toFloat()), 0.01f)
     }

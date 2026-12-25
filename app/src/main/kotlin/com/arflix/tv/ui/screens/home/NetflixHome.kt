@@ -1521,9 +1521,10 @@ internal class NetflixWindowGeometry(
         if (index > lastTitle || index <= position) 0f
         else (slot * (1f - (index - position))).coerceIn(0f, card)
 
-    /** Last visible pixel of a poster that comes out at the window's start. */
+    /** Last visible pixel of a poster that comes out at the window's start. "View all" is never behind it. */
     fun posterEnd(index: Int, position: Float): Float =
-        if (index > position) card else (slot * (position - index) - gap).coerceIn(0f, card)
+        if (index > position || index > lastTitle) card
+        else (slot * (position - index) - gap).coerceIn(0f, card)
 
     /** Holds the window in its place while the slot it is drawn from moves with the rail. */
     fun windowShift(index: Int, position: Float): Float {
