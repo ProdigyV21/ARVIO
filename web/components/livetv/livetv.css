@@ -901,6 +901,8 @@
 }
 @media (max-width: 700px) {
   .screen.livetv-shell { padding-inline: 0; }
+  /* The guide runs edge to edge; the heading shown without channels does not. */
+  .livetv-shell > .livetv-topbar { padding-inline: 16px; }
   .tv-guide-workspace, .tv-guide-workspace.groups-collapsed { display: grid; grid-template-columns: minmax(0, 1fr); position: relative; }
   .tv-guide-workspace { --guide-channel-width: 170px; height: auto; min-height: 0; grid-template-rows: auto minmax(360px, 58dvh); }
   .tv-guide-workspace.sports-active { grid-template-rows: auto; }

@@ -18,6 +18,9 @@ function translateTemplate(dictionary: Dictionary, text: string): string | undef
   }
   for (const {regex, slots, target} of list) {
     const match = text.match(regex);
+    // A value is a name or a count. A whole sentence caught by "Play {value0}" or
+    // "Open {value0}" would come back half translated, so leave those in English.
+    if (match?.slice(1).some(value => value.length > 24 && /\.$/.test(value))) continue;
     if (match) return target.replace(/\{\w+\}/g, slot => match[slots.indexOf(slot) + 1] ?? slot);
   }
 }
