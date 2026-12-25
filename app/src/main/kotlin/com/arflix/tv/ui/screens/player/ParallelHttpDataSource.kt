@@ -101,6 +101,7 @@ internal class ParallelHttpDataSource(
         } catch (error: IOException) {
             cancelRanges()
             if (Thread.currentThread().isInterrupted || error is HttpDataSource.InvalidResponseCodeException) throw error
+            if (error is RepresentationChanged) throw changedVideo(error)
             Log.w(TAG, "Range probe failed, using one connection")
             return openSingle(dataSpec)
         }
@@ -163,7 +164,6 @@ internal class ParallelHttpDataSource(
         for ((name, value) in dataSpec.httpRequestHeaders) request.header(name, value)
         request.header("Range", "bytes=${range.start}-${range.end}")
         request.header("Accept-Encoding", "identity")
-        request.removeHeader("If-Range")
         val validator = initial?.strongEtag ?: initial?.lastModified
         if (validator != null) request.header("If-Range", validator)
         return client.newCall(request.build())
@@ -186,6 +186,14 @@ internal class ParallelHttpDataSource(
             val etag = response.header("ETag")?.takeIf { it.startsWith('"') && it.endsWith('"') }
             val lastModified = response.header("Last-Modified")
             val uri = response.request.url
+            if (initial == null) {
+                val requestedValidator = call.request().header("If-Range")
+                val returnedValidator = if (requestedValidator?.startsWith('"') == true) etag else lastModified
+                if (requestedValidator != null &&
+                    ((response.code == 200 && requestedValidator != returnedValidator) ||
+                        (response.code == 206 && returnedValidator != null && requestedValidator != returnedValidator))
+                ) throw RepresentationChanged()
+            }
             if (initial != null && (
                     (total != null && initial.total != total) || !sameLocation(initial, uri, etag) ||
                         (initial.strongEtag != null && etag != null && etag != initial.strongEtag) ||
@@ -352,7 +360,7 @@ internal class ParallelHttpDataSource(
         const val CONNECTIONS = 2
         const val CHUNK_BYTES = 4 * 1024 * 1024
         const val PROBE_BYTES = 256 * 1024
-        val PLAIN_PLAYBACK_HEADERS = setOf("accept", "accept-encoding", "connection", "user-agent")
+        val PLAIN_PLAYBACK_HEADERS = setOf("accept", "accept-encoding", "connection", "user-agent", "icy-metadata", "if-range")
         val CONTENT_RANGE = Regex("bytes (\\d+)-(\\d+)/(\\d+)", RegexOption.IGNORE_CASE)
     }
 }

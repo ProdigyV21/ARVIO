@@ -150,10 +150,14 @@ class ParallelHttpDataSourceTest {
         }
         val source = source(headers = emptyMap())
         try {
-            assertEquals(media.size.toLong(), source.open(DataSpec(uri())))
+            val spec = DataSpec.Builder().setUri(uri()).setHttpRequestHeaders(
+                mapOf("Icy-MetaData" to "1", "If-Range" to "\"source-v1\"")
+            ).build()
+            assertEquals(media.size.toLong(), source.open(spec))
             assertArrayEquals(media, readAll(source))
             assertEquals(1, requests.count { it.path == "/synthetic.mkv" })
             assertTrue(requests.count { it.path == "/video" } >= 3)
+            assertTrue(requests.all { it.getHeader("If-Range") == "\"source-v1\"" })
         } finally {
             source.close()
         }
