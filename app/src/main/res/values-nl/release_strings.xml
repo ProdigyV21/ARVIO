@@ -520,7 +520,7 @@
     <string name="settings_pill_dns">DNS %1$s</string>
     <string name="settings_pill_stats_on">Statistieken aan</string>
     <string name="settings_pill_stats_off">Statistieken uit</string>
-    <string name="settings_pill_playlists">%1$d/3 afspeellijsten</string>
+    <string name="settings_pill_playlists">%1$d afspeellijsten</string>
     <string name="settings_pill_channels">%1$s zenders</string>
     <string name="settings_refreshing">Vernieuwen</string>
     <string name="settings_ready">Gereed</string>
