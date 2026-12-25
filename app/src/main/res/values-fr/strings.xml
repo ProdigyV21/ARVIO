@@ -415,7 +415,7 @@
     <string name="settings_pill_dns">DNS %1$s</string>
     <string name="settings_pill_stats_on">Stats activées</string>
     <string name="settings_pill_stats_off">Stats désactivées</string>
-    <string name="settings_pill_playlists">%1$d/3 playlists</string>
+    <string name="settings_pill_playlists">%1$d playlists</string>
     <string name="settings_pill_channels">%1$s chaînes</string>
     <string name="settings_refreshing">Actualisation</string>
     <string name="settings_ready">Prêt</string>
@@ -1339,4 +1339,14 @@
     <string name="iptv_vod_search_linked">Associé. Cette entrée sera proposée en premier.</string>
     <string name="iptv_vod_search_episode_missing">Associé, mais cette série n\'a pas de S%1$dE%2$d dans votre playlist.</string>
     <string name="iptv_vod_search_not_saved">Lecture possible, mais ce titre n\'a pas d\'ID pour mémoriser l\'association.</string>
+    <string name="download">Télécharger</string>
+    <string name="downloads">Téléchargements</string>
+    <string name="downloads_select_source_title">Télécharger</string>
+    <string name="downloads_select_source_subtitle">Choisissez une source à enregistrer pour regarder hors ligne</string>
+    <string name="downloads_toast_started">Enregistrement de %1$s pour regarder hors ligne</string>
+    <string name="downloads_toast_not_downloadable">Cette source ne peut pas être enregistrée hors ligne. Choisissez-en une qui est un seul fichier vidéo (MP4 ou MKV).</string>
+    <string name="downloads_toast_pick_episode">Choisissez d\'abord un épisode, puis Télécharger.</string>
+    <string name="downloads_button_episode">Télécharger S%1$dE%2$d</string>
+    <string name="downloads_error_missing">Ce téléchargement est introuvable ou a été supprimé. Téléchargez-le à nouveau.</string>
+    <string name="app_language_menus_in_english">%1$s · menus principalement en anglais</string>
 </resources>
