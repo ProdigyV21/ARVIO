@@ -2435,6 +2435,10 @@ class PlayerViewModel @Inject constructor(
                 runtimeMinutes = movieDetails.runtime ?: 0
             }
 
+            // Read before the state is copied below: waiting for it halfway through put an old copy back
+            // over whatever had arrived meanwhile, such as the "add a source" message.
+            val audioLanguage = resolvePreferredAudioLanguage()
+
             // A late response must never replace the next video's episode metadata.
             if (playbackSessionStartTime != sessionStart || currentMediaType != mediaType ||
                 currentMediaId != mediaId || currentSeason != season || currentEpisode != episode
@@ -2459,7 +2463,7 @@ class PlayerViewModel @Inject constructor(
                 releaseYear = releaseYear,
                 expectedDurationMs = runtimeMinutes.coerceAtLeast(0) * 60_000L,
                 seasonEpisodes = if (mediaType == MediaType.TV && fetchedSeasonEpisodes.isNotEmpty()) fetchedSeasonEpisodes else _uiState.value.seasonEpisodes,
-                preferredAudioLanguage = resolvePreferredAudioLanguage()
+                preferredAudioLanguage = audioLanguage
             )
         } catch (e: Exception) {
             if (e is kotlinx.coroutines.CancellationException) throw e

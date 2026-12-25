@@ -4233,6 +4233,10 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
 
     val playerDeviceType = LocalDeviceType.current
     val isTouchDevice = playerDeviceType.isTouchDevice()
+    // TV: subtitles make room for the seek bar and buttons while those are on screen.
+    val tvControlsOnScreen = !isTouchDevice && hasPlaybackStarted && showControls && !showSubtitleMenu &&
+        !showSourceMenu && !showSubtitleSettings && !isInPipMode
+    val shownSubtitleVerticalPct = subtitleVerticalPctAbove(tvControlsOnScreen, subtitleVerticalPct)
     val isTablet = playerDeviceType == com.arflix.tv.util.DeviceType.TABLET
     val isPhone = playerDeviceType == com.arflix.tv.util.DeviceType.PHONE
     // Read subtitle appearance prefs
@@ -4748,7 +4752,7 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                                 context = ctx,
                                 sizePreference = subtitleSizePref,
                                 sizePercent = subtitleSizePct,
-                                verticalPercent = subtitleVerticalPct,
+                                verticalPercent = shownSubtitleVerticalPct,
                                 colorPreference = subtitleColorPref,
                                 stylePreference = subtitleStylePref,
                                 fontPreference = subtitleFontPref,
@@ -4769,7 +4773,7 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                             context = playerView.context,
                             sizePreference = subtitleSizePref,
                             sizePercent = subtitleSizePct,
-                            verticalPercent = subtitleVerticalPct,
+                            verticalPercent = shownSubtitleVerticalPct,
                             colorPreference = subtitleColorPref,
                             stylePreference = subtitleStylePref,
                             fontPreference = subtitleFontPref,
@@ -4822,7 +4826,7 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                     sizePercent = subtitleSizePct,
                     color = subtitleColorPref,
                     position = subtitleOffsetPref,
-                    verticalPercent = subtitleVerticalPct,
+                    verticalPercent = shownSubtitleVerticalPct,
                     style = subtitleStylePref,
                     font = subtitleFontPref,
                     stylized = subtitleStylizedPref,
@@ -5383,8 +5387,8 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                                         1.0f to Color.Black.copy(alpha = 0.85f)
                                     ) else arrayOf(
                                         0.0f to Color.Transparent,
-                                        0.3f to Color.Black.copy(alpha = 0.2f),
-                                        1.0f to Color.Black.copy(alpha = 0.7f)
+                                        0.3f to Color.Black.copy(alpha = 0.5f),
+                                        1.0f to Color.Black.copy(alpha = 0.82f)
                                     )
                                 )
                             )

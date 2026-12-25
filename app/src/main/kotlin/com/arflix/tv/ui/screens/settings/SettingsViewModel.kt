@@ -1865,9 +1865,10 @@ class SettingsViewModel @Inject constructor(
                 prefs[defaultSubtitleKey()] = language
                 prefs[subtitleSettingsUpdatedAtKey()] = changedAt.toString()
             }
+            val options = loadSubtitleOptions(language)
             _uiState.value = _uiState.value.copy(
                 defaultSubtitle = language,
-                subtitleOptions = loadSubtitleOptions(language)
+                subtitleOptions = options
             )
 
             // Sync to cloud

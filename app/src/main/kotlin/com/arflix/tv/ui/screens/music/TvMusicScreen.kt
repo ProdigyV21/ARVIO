@@ -24,6 +24,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -118,6 +119,7 @@ import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
@@ -256,7 +258,8 @@ fun TvMusicScreen(
     BackHandler(!playerOpen && trackMenu == null && !sourcesDialog) {
         when {
             addingSource && state.hasSources -> addingSource = false
-            viewModel.back() -> Unit
+            // The query is all that is left for back() to close then, and it has to stay.
+            (state.addingToPlaylist != null || state.playerOpen || state.pages.isNotEmpty()) && viewModel.back() -> Unit
             // The search text stays: clearing it here took the results away and left focus in a field
             // with nothing under it.
             !topFocused -> {
@@ -509,23 +512,33 @@ private fun TvLibrary(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            listOf(
-                TvMusicTab.HOME to stringResource(R.string.music_tab_home),
-                TvMusicTab.MINE to stringResource(R.string.music_tab_mine),
-                TvMusicTab.ALBUMS to stringResource(R.string.music_tab_albums),
-                TvMusicTab.ARTISTS to stringResource(R.string.music_tab_artists),
-                TvMusicTab.SEARCH to stringResource(R.string.search),
-            ).forEach { (option, label) ->
-                TvChip(
-                    label = label,
-                    icon = if (option == TvMusicTab.SEARCH) Icons.Default.Search else null,
-                    selected = tab == option,
-                    accent = accent,
-                    modifier = if (tab == option) Modifier.focusRequester(tabFocus) else Modifier,
-                    tag = "tv-music-tab-" + option.name.lowercase(),
-                    onFocus = { if (tab != option) onTab(option) },
-                    onClick = { onTab(option) },
-                )
+            // Up from the page goes to the open tab. The nearest one would open itself as it gets focus,
+            // and the page the cursor came from would be gone.
+            Row(
+                Modifier.focusProperties {
+                    onEnter = { if (requestedFocusDirection == FocusDirection.Up) tabFocus.requestFocus() }
+                }.focusGroup(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                listOf(
+                    TvMusicTab.HOME to stringResource(R.string.music_tab_home),
+                    TvMusicTab.MINE to stringResource(R.string.music_tab_mine),
+                    TvMusicTab.ALBUMS to stringResource(R.string.music_tab_albums),
+                    TvMusicTab.ARTISTS to stringResource(R.string.music_tab_artists),
+                    TvMusicTab.SEARCH to stringResource(R.string.search),
+                ).forEach { (option, label) ->
+                    TvChip(
+                        label = label,
+                        icon = if (option == TvMusicTab.SEARCH) Icons.Default.Search else null,
+                        selected = tab == option,
+                        accent = accent,
+                        modifier = if (tab == option) Modifier.focusRequester(tabFocus) else Modifier,
+                        tag = "tv-music-tab-" + option.name.lowercase(),
+                        onFocus = { if (tab != option) onTab(option) },
+                        onClick = { onTab(option) },
+                    )
+                }
             }
             TvIconButton(Icons.Default.Settings, stringResource(R.string.music_add_source), accent, tag = "tv-music-sources", onClick = onSources)
             Spacer(Modifier.weight(1f))
@@ -858,6 +871,19 @@ private fun TvMine(
     }
 }
 
+/** The focus key of the first card under the search field, or null when a song is on top. */
+private fun firstSearchCardKey(state: MusicUiState): String? {
+    val results = state.results ?: return null
+    return MusicSearchRanking.order(state.query, results).firstNotNullOfOrNull { section ->
+        when (section) {
+            SearchSection.TRACKS -> "".takeIf { results.tracks.isNotEmpty() }
+            SearchSection.ARTISTS -> results.artists.firstOrNull()?.let { "search-artist/" + it.id }
+            SearchSection.ALBUMS -> results.albums.firstOrNull()?.let { "search-album/" + it.id }
+            SearchSection.PLAYLISTS -> results.playlists.firstOrNull()?.let { "search-playlist/" + it.id }
+        }
+    }?.takeIf { it.isNotEmpty() }
+}
+
 @Composable
 internal fun TvSearch(
     state: MusicUiState,
@@ -875,11 +901,17 @@ internal fun TvSearch(
     // for what was typed: pressed right after the last letter, the search has yet to run.
     var goToResults by remember { mutableStateOf(false) }
     val resultsReady = state.results != null && state.resultsQuery == state.query
+    // Straight down from the middle of the wide field is the second card, not the first.
+    val focusFirstResult = {
+        val first = firstSearchCardKey(state)?.let { cardFocus[it] }
+        if (first == null || runCatching { first.requestFocus() }.isFailure) focusManager.moveFocus(FocusDirection.Down)
+        Unit
+    }
     LaunchedEffect(goToResults, resultsReady) {
         if (!goToResults || !resultsReady) return@LaunchedEffect
         // The list has to be laid out before focus can move into it.
         repeat(2) { withFrameNanos { } }
-        if (fieldFocused && state.results?.isEmpty == false) focusManager.moveFocus(FocusDirection.Down)
+        if (fieldFocused && state.results?.isEmpty == false) focusFirstResult()
         goToResults = false
     }
     val submit = {
@@ -902,6 +934,11 @@ internal fun TvSearch(
             onNext = submit,
             modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth().padding(horizontal = TvGutter, vertical = 8.dp)
                 .onFocusChanged { fieldFocused = it.hasFocus; if (!it.hasFocus) goToResults = false }
+                .onPreviewKeyEvent { event ->
+                    if (event.key != Key.DirectionDown) return@onPreviewKeyEvent false
+                    if (event.type == KeyEventType.KeyDown) focusFirstResult()
+                    true
+                }
                 .testTag("tv-music-search"),
         )
         val results = state.results
@@ -1018,8 +1055,9 @@ private fun PageHeader(
 }
 
 @Composable
-private fun EnterPageFocus(target: FocusRequester) {
-    LaunchedEffect(Unit) {
+private fun EnterPageFocus(target: FocusRequester, ready: Boolean) {
+    // Play can't take focus until the songs are in, so a page that loads first tries again then.
+    LaunchedEffect(ready) {
         delay(120)
         runCatching { target.requestFocus() }
     }
@@ -1037,7 +1075,7 @@ private fun TvAlbumPage(
 ) {
     val album = page.album
     val playFocus = remember { FocusRequester() }
-    EnterPageFocus(playFocus)
+    EnterPageFocus(playFocus, ready = page.tracks.isNotEmpty())
     Box(Modifier.fillMaxSize().testTag("tv-music-album")) {
         PageBackdrop(album.coverUrl)
         Row(Modifier.fillMaxSize()) {
@@ -1094,7 +1132,7 @@ private fun TvArtistPage(
     nowPlayingFocus: FocusRequester,
 ) {
     val playFocus = remember { FocusRequester() }
-    EnterPageFocus(playFocus)
+    EnterPageFocus(playFocus, ready = page.albums.isNotEmpty())
     // Artist pages open albums too; they come back to this page, so these cards are local.
     val localFocus = remember { mutableStateMapOf<String, FocusRequester>() }
     Box(Modifier.fillMaxSize().testTag("tv-music-artist")) {
@@ -1149,7 +1187,7 @@ private fun TvPlaylistPage(
     val playFocus = remember { FocusRequester() }
     var deleting by remember { mutableStateOf(false) }
     val removeLabel = stringResource(R.string.music_remove_from_playlist)
-    EnterPageFocus(playFocus)
+    EnterPageFocus(playFocus, ready = tracks.isNotEmpty())
     Box(Modifier.fillMaxSize().testTag("tv-music-playlist")) {
         PageBackdrop(coverUrl)
         Row(Modifier.fillMaxSize()) {
