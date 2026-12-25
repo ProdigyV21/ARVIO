@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="custom_ai_title">翻譯服務</string>
+    <string name="custom_ai_builtin">內建翻譯</string>
+    <string name="custom_ai_builtin_desc">使用上方配置的模型與 API 金鑰。</string>
+    <string name="custom_ai_incomplete">未填完整</string>
+    <string name="custom_ai_add">新增服務</string>
+    <string name="custom_ai_edit">編輯</string>
+    <string name="custom_ai_new">新建服務</string>
+    <string name="custom_ai_edit_service">編輯服務</string>
+    <string name="custom_ai_preset">預設</string>
+    <string name="custom_ai_name">名稱</string>
+    <string name="custom_ai_protocol">協議</string>
+    <string name="custom_ai_endpoint">API 地址</string>
+    <string name="custom_ai_key">API 金鑰</string>
+    <string name="custom_ai_hide">隱藏</string>
+    <string name="custom_ai_show">顯示</string>
+    <string name="custom_ai_model">模型</string>
+    <string name="custom_ai_temperature">溫度（留空則使用服務商預設值）</string>
+    <string name="custom_ai_max_tokens">最大輸出 Token 數</string>
+    <string name="custom_ai_thinking">在支援的模型上關閉思考</string>
+    <string name="custom_ai_thinking_desc">請求支援的模型限制推理過程，可降低延遲並減少輸出 Token 消耗。</string>
+    <string name="custom_ai_headers">額外請求頭（每行一條「名稱: 值」）</string>
+    <string name="custom_ai_body">額外請求 JSON（可選）</string>
+    <string name="custom_ai_invalid_json">JSON 格式無效，額外請求欄位將被忽略。</string>
+    <string name="custom_ai_testing">測試中…</string>
+    <string name="custom_ai_test">測試連線</string>
+    <string name="custom_ai_incomplete_input">請輸入 HTTP 或 HTTPS 地址、模型名稱，以及遠端服務所需的 API 金鑰。</string>
+    <string name="custom_ai_unknown_error">未知錯誤</string>
+    <string name="custom_ai_rate_limited">請求過於頻繁（HTTP 429），請稍後再試或檢查配額。</string>
+    <string name="custom_ai_using_service">當前使用 %1$s 進行翻譯，逐句比對使用內建模型。</string>
+    <string name="custom_ai_builtin_matching">內建模型</string>
+    <string name="custom_ai_device_storage">API 金鑰僅儲存在本裝置上。</string>
+    <string name="custom_ai_request_url">請求將傳送至 %1$s</string>
+    <string name="custom_ai_test_ok">測試翻譯：%1$s</string>
+    <string name="custom_ai_test_failed">連線測試失敗：%1$s</string>
+    <string name="custom_ai_rejected_key">API 金鑰被拒絕（%1$s）。</string>
+    <string name="custom_ai_not_found">請檢查 API 地址和模型名稱（%1$s）。</string>
+</resources>

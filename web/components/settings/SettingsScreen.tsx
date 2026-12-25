@@ -87,7 +87,7 @@ function isSection(value: unknown): value is SectionId {
 /** One-line current value shown next to a section on phones. */
 function useSummaries(): Partial<Record<SectionId, string>> {
   const translateUi = useTranslation();
-  const { auth, settings, addons, traktConnected, simklConnected, mdblistConnected, activeProfile } = useAppPick("auth", "settings", "addons", "traktConnected", "simklConnected", "mdblistConnected", "activeProfile");
+  const { auth, settings, addons, traktConnected, traktReconnect, simklConnected, mdblistConnected, activeProfile } = useAppPick("auth", "settings", "addons", "traktConnected", "traktReconnect", "simklConnected", "mdblistConnected", "activeProfile");
   const entitlement = useEntitlement();
   return useMemo(() => {
     const services = [traktConnected && "Trakt", simklConnected && "Simkl", mdblistConnected && "MDBList"].filter(Boolean).join(", ");
@@ -97,14 +97,14 @@ function useSummaries(): Partial<Record<SectionId, string>> {
       account: auth?.email ?? translateUi(config.selfHosted ? "This browser" : "Not signed in"),
       premium: !auth ? undefined : entitlement?.entitled ? translateUi("Active") : translateUi("Not a member"),
       profiles: activeProfile?.name,
-      services: services || translateUi("None"),
+      services: traktReconnect ? translateUi("Reconnect Trakt") : services || translateUi("None"),
       language: subtitle ? `${translateUi("Subtitles")}: ${subtitle}` : undefined,
       ai: settings.aiSubtitlesEnabled ? `${translateUi("On")} · ${settings.aiPremium && premiumAiOffered() ? "Premium" : settings.aiSubtitleModel === "gemini" ? "Gemini" : "Groq"}` : translateUi("Off"),
       addons: String(addons.length),
       tv: tvCount ? String(tvCount) : undefined,
       homeserver: settings.homeServers.length ? String(settings.homeServers.length) : undefined,
     };
-  }, [translateUi, auth, settings, addons.length, traktConnected, simklConnected, mdblistConnected, activeProfile, entitlement]);
+  }, [translateUi, auth, settings, addons.length, traktConnected, traktReconnect, simklConnected, mdblistConnected, activeProfile, entitlement]);
 }
 
 export function SettingsScreen() {

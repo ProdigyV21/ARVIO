@@ -239,4 +239,14 @@
     <string name="iptv_vod_search_linked">Gekoppeld. Deze titel wordt voortaan als eerste aangeboden.</string>
     <string name="iptv_vod_search_episode_missing">Gekoppeld, maar deze serie heeft geen S%1$dE%2$d in je playlist.</string>
     <string name="iptv_vod_search_not_saved">Nu af te spelen, maar deze titel heeft geen ID om de koppeling te onthouden.</string>
+    <string name="download">Downloaden</string>
+    <string name="downloads">Downloads</string>
+    <string name="downloads_select_source_title">Downloaden</string>
+    <string name="downloads_select_source_subtitle">Kies een bron om offline te bewaren</string>
+    <string name="downloads_toast_started">%1$s wordt bewaard voor offline kijken</string>
+    <string name="downloads_toast_not_downloadable">Deze bron kan niet offline worden bewaard. Kies een bron die één videobestand is (MP4 of MKV).</string>
+    <string name="downloads_toast_pick_episode">Kies eerst een aflevering en daarna Downloaden.</string>
+    <string name="downloads_button_episode">S%1$dE%2$d downloaden</string>
+    <string name="downloads_error_missing">Deze download ontbreekt of is verwijderd. Download hem opnieuw.</string>
+    <string name="app_language_menus_in_english">%1$s · menu\'s grotendeels in het Engels</string>
 </resources>

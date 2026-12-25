@@ -60,7 +60,7 @@ export function AppProvider({
     view, cloudProfilesHydrated, profiles, activeProfile, activeProfileId, avatarImages, manageMode, setManageMode,
     section, setSection, categories, catalogConfigs, homeServerRows, continueWatching, watchlist, selected, streams, selectedEpisode,
     activeStream, activeChannel, addons, addonsReady, iptvSnapshot, query, setQuery, results, searchState, settingsSyncState,
-    settings, setSettings, auth, traktConnected, mdblistConnected, simklConnected, trackingPreferences, deviceCode, simklDeviceCode, mdblistDeviceCode,
+    settings, setSettings, auth, traktConnected, traktReconnect, mdblistConnected, simklConnected, trackingPreferences, deviceCode, simklDeviceCode, mdblistDeviceCode,
     busy, toast, setToast
   } = core;
   const { refreshData } = useRefreshData(core);
@@ -139,6 +139,7 @@ export function AppProvider({
     updateSettings,
     auth,
     traktConnected,
+    traktReconnect,
     mdblistConnected,
     simklConnected,
     trackingPreferences,
@@ -190,7 +191,7 @@ export function AppProvider({
     view, cloudProfilesHydrated, cloudLoginRequired, managedStatus, profiles, activeProfile, activeProfileId, avatarImages, manageMode,
     selectProfile, createProfile, updateProfileAction, deleteProfileAction, switchProfile, goToLogin, backToProfiles,
     section, categories, catalogConfigs, loadCatalogRow, homeServerRows, continueWatching, watchlist, isWatched, selected, streams, selectedEpisode, loadEpisodeStreams, advanceEpisode, prefetchNextEpisode, activeStream, activeChannel,
-    addons, addonsReady, iptvSnapshot, query, results, searchState, settingsSyncState, settings, auth, traktConnected, mdblistConnected, simklConnected, trackingPreferences, deviceCode, simklDeviceCode, mdblistDeviceCode, busy, toast,
+    addons, addonsReady, iptvSnapshot, query, results, searchState, settingsSyncState, settings, auth, traktConnected, traktReconnect, mdblistConnected, simklConnected, trackingPreferences, deviceCode, simklDeviceCode, mdblistDeviceCode, busy, toast,
     updateSettings, refreshData, openDetails, closeDetails, playStream, playTrailer, playChannel, recordChannelPlayback, playCatchup, closePlayer,
     refreshIptv, loadIptvGuide, favoriteTvChannels,
     installAddon, removeAddon, setAddonsState, signIn, signOut, beginTrakt, pollTrakt, disconnectTrakt,

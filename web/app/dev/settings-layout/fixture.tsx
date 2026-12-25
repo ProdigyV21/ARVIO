@@ -71,7 +71,7 @@ export function SettingsLayoutFixture() {
     installAddon: async () => {}, removeAddon: async (a: InstalledAddon) => setAddons((list) => list.filter((x) => x.id !== a.id)),
     view: "app", section: "settings", setSection: noop, switchProfile: noop, avatarImages: {}, closeDetails: noop, selected: null,
     setToast: (message: string | null) => { if (message) console.info("toast:", message); }, refreshIptv: async () => {}, refreshData: async () => {},
-    busy: "", auth: null, settingsSyncState: "idle", traktConnected: false, simklConnected: false, mdblistConnected: false,
+    busy: "", auth: null, settingsSyncState: "idle", traktConnected: false, traktReconnect: false, simklConnected: false, mdblistConnected: false,
     profiles: [{ id: "fixture", name: "Test profile" }], activeProfile: { id: "fixture", name: "Test profile" },
   } as unknown as AppStore;
   return <AppContext.Provider value={app}>

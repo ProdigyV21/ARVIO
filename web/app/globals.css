@@ -1936,7 +1936,8 @@ button,
   }
 
   .mobile-nav-item {
-    flex: 1;
+    /* Width follows the label: equal columns cut off long ones (Einstellungen). */
+    flex: 1 1 auto;
     height: 100%;
     border: 0;
     background: transparent;
@@ -1950,7 +1951,7 @@ button,
     font-size: 10px;
     font-weight: 500;
     transition: color 0.18s ease;
-    min-width: 0;
+    min-width: 44px;
     padding: 0;
   }
 
@@ -1964,6 +1965,7 @@ button,
     font-size: 10px;
     font-weight: 600;
     letter-spacing: 0.02em;
+    white-space: nowrap;
   }
 
   .mobile-nav-item:active svg {

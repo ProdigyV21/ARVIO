@@ -1604,5 +1604,7 @@
   "Your own AI assistant": "Jūsų asmeninis DI asistentas",
   "Up to {value0} hours of films and series every month": "Iki {value0} valandų filmų ir serialų kas mėnesį",
   "In ARVIO Web now. In the Android and TV app with the next update.": "Jau dabar ARVIO Web. „Android“ ir TV programėlėje su kitu atnaujinimu.",
-  "{value0} requests a month": "{value0} užklausų per mėnesį"
+  "{value0} requests a month": "{value0} užklausų per mėnesį",
+  "Reconnect Trakt": "Iš naujo prijungti „Trakt“",
+  "Your Trakt authorization expired or was revoked. Connect Trakt again to resume syncing.": "Jūsų „Trakt“ prieigos leidimas baigėsi arba buvo atšauktas. Prijunkite „Trakt“ iš naujo, kad sinchronizavimas būtų tęsiamas."
 }
