@@ -28,3 +28,21 @@ test('the device-code instruction is one sentence with the link as a placeholder
     assert.ok(value && value.includes('{value0}') && value !== 'Open {value0} and enter this code, then come back here.', file);
   }
 });
+
+test('menu words do not take the sports meaning of the same English word', () => {
+  const values = path.join(__dirname, '../../app/src/main/res');
+  const home = /<string name="home">([^<]+)<\/string>/;
+  for (const file of locales) {
+    const locale = file.replace('.json', '');
+    const folder = 'values-' + ({ he: 'iw', id: 'in' }[locale] ?? locale.replace('-', '-r'));
+    const strings = path.join(values, folder, 'strings.xml');
+    const menuWord = fs.existsSync(strings) && fs.readFileSync(strings, 'utf8').match(home)?.[1];
+    if (menuWord) assert.equal(JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8')).Home, menuWord, file);
+  }
+  const read = (file) => JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8'));
+  assert.equal(read('fr.json').Home, 'Accueil');
+  assert.equal(read('nl.json').Home, 'Start');
+  // "Resume" is the button that continues a download, not a CV.
+  assert.equal(read('fr.json').Resume, 'Reprendre');
+  assert.equal(read('de.json').Resume, 'Fortsetzen');
+});
