@@ -175,4 +175,14 @@ class HomeFocusStateTest {
         }
         assertEquals(2, state.restoredItemIndex(row(3, 1, 2), 1))
     }
+
+    @Test
+    fun `top bar stays away after returning to a scrolled home`() {
+        val state = HomeFocusState().apply { topBar.hide() }
+        val saved = with(HomeFocusState.Saver) { SaverScope { true }.save(state)!! }
+        val restored = HomeFocusState.Saver.restore(saved)!!
+        org.junit.Assert.assertFalse(restored.topBar.shown)
+        restored.returnToStart(emptyList(), now = 1L)
+        org.junit.Assert.assertTrue(restored.topBar.shown)
+    }
 }

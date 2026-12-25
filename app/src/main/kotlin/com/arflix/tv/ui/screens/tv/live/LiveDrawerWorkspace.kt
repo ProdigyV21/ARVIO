@@ -44,6 +44,7 @@ internal fun LiveDrawerWorkspace(
     contentKey: String = "guide",
     sidebarWidth: androidx.compose.ui.unit.Dp = LiveDims.SidebarExpanded,
     cacheContentWhileSidebarFocused: Boolean = true,
+    modifier: Modifier = Modifier,
 ) {
     val destinations = rememberSaveableStateHolder()
     val progress = animateFloatAsState(
@@ -57,7 +58,7 @@ internal fun LiveDrawerWorkspace(
     val target = if (expanded) 1f else 0f
     val density = androidx.compose.ui.platform.LocalDensity.current
     val sidebarPixels = with(density) { sidebarWidth.toPx() }
-    Layout(modifier = Modifier.fillMaxSize().clipToBounds(), content = {
+    Layout(modifier = modifier.fillMaxSize().clipToBounds(), content = {
         CompositionLocalProvider(LocalLiveDrawerVisible provides visible) {
             Box(Modifier.fillMaxSize().onFocusChanged { sidebarFocused.value = it.hasFocus }) { sidebar() }
         }

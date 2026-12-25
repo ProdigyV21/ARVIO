@@ -123,6 +123,7 @@ import com.arflix.tv.data.repository.KidsStarterCatalogs
 import com.arflix.tv.data.model.MediaType
 import com.arflix.tv.data.model.isPortrait
 import com.arflix.tv.ui.components.AppTopBarHeight
+import com.arflix.tv.ui.components.slideWithTopBar
 import com.arflix.tv.ui.components.CardLayoutMode
 import com.arflix.tv.ui.components.CardClearLogo
 import com.arflix.tv.ui.components.TrailerPlayer
@@ -511,6 +512,9 @@ private fun handleNetflixBillboardSlideKey(
     }
 }
 
+/** Where the focused row's title starts once the top bar is away. */
+private val HOME_ROWS_TOP_WITHOUT_BAR = 24.dp
+
 /** TV rows for the Netflix layout: the billboard scrolls with the rows as their first item. */
 @Composable
 internal fun NetflixTvHomeRowsLayer(
@@ -618,8 +622,11 @@ internal fun NetflixTvHomeRowsLayer(
                 )
             }
         }
+        // Without the top bar the rows move up into its space. Under a hero they stay put.
+        val barLift = if (cinematic == null) topInset - HOME_ROWS_TOP_WITHOUT_BAR else 0.dp
         Box(
             modifier = Modifier
+                .slideWithTopBar(focusState.topBar, barLift)
                 .fillMaxSize()
                 .padding(top = rowsTop)
                 .clipToBounds()

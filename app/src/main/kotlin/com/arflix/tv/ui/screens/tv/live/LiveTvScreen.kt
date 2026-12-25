@@ -163,6 +163,7 @@ import com.arflix.tv.network.OkHttpProvider
 import com.arflix.tv.ui.components.AppTopBar
 import com.arflix.tv.ui.components.KeepScreenOn
 import com.arflix.tv.ui.components.SidebarItem
+import com.arflix.tv.ui.components.slideWithTopBar
 import com.arflix.tv.ui.components.topBarFocusedItem
 import com.arflix.tv.ui.components.topBarMaxIndex
 import com.arflix.tv.ui.components.topBarSelectedIndex
@@ -1102,6 +1103,7 @@ fun LiveTvScreen(
     val hasProfile = currentProfile != null
     val maxTopBarIndex = topBarMaxIndex(hasProfile)
     var focusZone by rememberSaveable { mutableStateOf(LiveTvFocusZone.CATEGORY_LIST) }
+    val topBarReveal = com.arflix.tv.ui.components.rememberTopBarReveal(focusZone == LiveTvFocusZone.TOPBAR)
     // Not saved: coming back to this page puts the menu cursor on this page again.
     var topBarFocusIndex by remember {
         mutableIntStateOf(topBarSelectedIndex(SidebarItem.TV, hasProfile).coerceIn(0, maxTopBarIndex))
@@ -4555,6 +4557,7 @@ fun LiveTvScreen(
         }
     }
     BackHandler(enabled = !searchOpen && channelMenu == null && variantPickerChannel == null && !isFullScreen) {
+        topBarReveal.show()
         when (LiveTvStartup.guideBackAction(isTouchDevice, categoryDrawerOpen, currentMode)) {
             LiveTvStartup.GuideBackAction.OPEN_GROUP_HOME -> {
                 sportsSelected = false
@@ -4708,6 +4711,17 @@ fun LiveTvScreen(
                             return@onPreviewKeyEvent false
                         }
                         noteGuideUserNavigation()
+                        topBarReveal.onKeyDown(
+                            event.key,
+                            barFocused = focusZone == LiveTvFocusZone.TOPBAR,
+                            // Long lists: only their first row brings the bar back, not every step up.
+                            showOnUp = when (focusZone) {
+                                LiveTvFocusZone.CATEGORY_LIST -> sidebarListState.firstVisibleItemIndex == 0
+                                LiveTvFocusZone.CHANNEL_LIST, LiveTvFocusZone.EPG ->
+                                    focusedChannelId == filteredChannels.firstOrNull()?.id
+                                else -> true
+                            },
+                        )
                         when (focusZone) {
                             LiveTvFocusZone.TOPBAR -> {
                                 when (event.key.mirrorHorizontalForRtl(isRtl)) {
@@ -5097,6 +5111,7 @@ fun LiveTvScreen(
             }
             } else LiveDrawerWorkspace(expanded = sidebarExpanded,
                 sidebarWidth = LiveDims.SidebarExpanded,
+                modifier = Modifier.slideWithTopBar(topBarReveal, LiveDims.TopBarLift),
                 contentKey = "${currentProfile?.id}:${if (sportsSelected) "sports" else "guide"}", sidebar = {
                 CategorySidebar(
                     tree = sportsSidebarTree,
@@ -5275,6 +5290,7 @@ fun LiveTvScreen(
                         // onOpenVariants dropped: quality variants are now an item in the
                         // channel long-press menu, so EpgGrid no longer takes that callback.
                         onMoveLeftFromChannels = { openCategoryDrawer() },
+                        onBackPressed = topBarReveal::show,
                         onEnterEpg = { channel -> focusEpg(channel.id) },
                         onExitEpg = { channel -> focusChannelList(channel?.id ?: focusedChannelId ?: playingChannelId) },
                         onRequestNextChannels = ::requestGuideWindowAfter,
@@ -5819,6 +5835,7 @@ fun LiveTvScreen(
                     focusedIndex = if (focusZone == LiveTvFocusZone.TOPBAR) topBarFocusIndex else -1,
                     profile = currentProfile,
                     profileCount = 1,
+                    reveal = topBarReveal,
                     modifier = Modifier.focusRequester(topBarFocusRequester)
                         .focusable(enabled = focusZone == LiveTvFocusZone.TOPBAR),
                 )

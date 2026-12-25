@@ -102,6 +102,8 @@ internal fun guideCellText(rowHeightDp: Float): GuideCellText = when {
 object LiveDims {
     // Clear the visible topbar controls without reserving its decorative fade area.
     val ContentTopInset = 74.dp
+    // The guide moves up this far while the top bar is away.
+    val TopBarLift = 54.dp
     // Fixed tracks keep focus and drawer transitions from changing row geometry.
     val SidebarExpanded  = 232.dp
     val SidebarCollapsed = 52.dp

@@ -157,6 +157,7 @@ fun EpgGrid(
     gridFocused: Boolean = false,
     backHandlingEnabled: Boolean = true,
     onMoveLeftFromChannels: () -> Unit = {},
+    onBackPressed: () -> Unit = {},
     onEnterEpg: (EnrichedChannel) -> Unit = {},
     onExitEpg: (EnrichedChannel?) -> Unit = {},
     onRequestPreviousChannels: () -> Unit = {},
@@ -461,6 +462,7 @@ fun EpgGrid(
     }
 
     BackHandler(enabled = backHandlingEnabled && gridFocused) {
+        onBackPressed()
         if (focusMode == EpgGridFocusMode.Epg) {
             onExitEpg(selectedChannel)
             runCatching { selectedChannelFocusRequester.requestFocus() }

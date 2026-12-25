@@ -220,6 +220,8 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.arflix.tv.ui.components.slideWithTopBar
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.focus.focusRequester
@@ -1345,7 +1347,9 @@ fun SettingsScreen(
     // more. Key.Escape keeps its own branch in the key handling below - no
     // dispatcher speaks for it - and calls the same lambda, so the two can never
     // drift apart.
+    val topBarReveal = com.arflix.tv.ui.components.rememberTopBarReveal(activeZone == Zone.SIDEBAR)
     val goBack: () -> Unit = {
+        topBarReveal.show()
         when (activeZone) {
             Zone.SIDEBAR -> onBack()
             Zone.SECTION -> {
@@ -1406,6 +1410,9 @@ fun SettingsScreen(
                 }
 
                 if (event.type == KeyEventType.KeyDown) {
+                    // Long lists: only arriving at the top brings the bar back, not every step up.
+                    topBarReveal.onKeyDown(event.key, activeZone == Zone.SIDEBAR,
+                        showOnUp = (if (activeZone == Zone.CONTENT) contentFocusIndex else sectionIndex) <= 1)
                     val currentSection = sections.getOrNull(sectionIndex).orEmpty()
                     val focusedStremioAddon = stremioAddons.getOrNull(contentFocusIndex)
                     val focusedStremioAddonMaxAction = focusedStremioAddon
@@ -2284,11 +2291,15 @@ fun SettingsScreen(
                 selectedItem = SidebarItem.SETTINGS,
                 isFocused = activeZone == Zone.SIDEBAR,
                 focusedIndex = sidebarFocusIndex,
-                profile = currentProfile
+                profile = currentProfile,
+                reveal = topBarReveal,
+                modifier = Modifier.zIndex(1f)
             )
 
             Row(
                 modifier = Modifier
+                    // The version line stands at the bottom edge, so the page grows along.
+                    .slideWithTopBar(topBarReveal, 74.dp, resizeEachFrame = true)
                     .fillMaxSize()
                     .padding(top = AppTopBarContentTopInset)
                     .padding(start = 34.dp, end = 42.dp, bottom = 28.dp)

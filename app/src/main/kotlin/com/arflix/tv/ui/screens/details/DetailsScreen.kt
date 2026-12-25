@@ -340,6 +340,7 @@ fun DetailsScreen(
 
     // Sidebar state
     var isSidebarFocused by remember { mutableStateOf(false) }
+    val topBarReveal = com.arflix.tv.ui.components.rememberTopBarReveal(isSidebarFocused)
     val hasProfile = currentProfile != null
     val maxSidebarIndex = topBarMaxIndex(hasProfile)
     var sidebarFocusIndex by remember { mutableIntStateOf(com.arflix.tv.ui.components.topBarSelectedIndex(originTab, hasProfile).takeIf { it >= 0 } ?: com.arflix.tv.ui.components.topBarSelectedIndex(SidebarItem.HOME, hasProfile)) }
@@ -814,6 +815,7 @@ fun DetailsScreen(
                             else -> actualKey
                         }
                     } else actualKey
+                    topBarReveal.onKeyDown(actualKey, isSidebarFocused)
 
                     when (logicalKey) {
                         Key.Back, Key.Escape -> {
@@ -1124,7 +1126,8 @@ fun DetailsScreen(
                 selectedItem = originTab,
                 isFocused = isSidebarFocused,
                 focusedIndex = sidebarFocusIndex,
-                profile = currentProfile
+                profile = currentProfile,
+                reveal = topBarReveal
             )
         }
 
@@ -2240,7 +2243,7 @@ internal fun DetailsContent(
                         alpha = heroAlpha
                         if (railExpansionProgress > 0f) compositingStrategy = CompositingStrategy.Offscreen
                     }
-                    .fadeUnderTopBar(heroOffset)
+                    .fadeUnderTopBar(heroOffset, topBarReveal)
                     .padding(
                         top = heroTopPadding,
                         start = heroStartPadding,
