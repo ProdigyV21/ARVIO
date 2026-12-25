@@ -3879,12 +3879,16 @@ class PlayerViewModel @Inject constructor(
         }.getOrDefault(message.resourceId.toString())
     }
 
-    /** The player runs again after an error (Play was pressed), so its message must not cover the picture. */
-    fun onPlaybackRecovered() {
-        val reported = playerStoppedError ?: return
+    /**
+     * The player runs again after an error (Play was pressed), so its message must not cover the picture.
+     * Returns whether there was such an error.
+     */
+    fun onPlaybackRecovered(): Boolean {
+        val reported = playerStoppedError ?: return false
         playerStoppedError = null
         playbackErrorReportJob?.cancel()
         if (_uiState.value.error == reported) dismissError()
+        return true
     }
 
     /** [playerStopped]: the player itself failed, unlike the watchdogs that report a running one. */

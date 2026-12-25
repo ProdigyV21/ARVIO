@@ -1646,7 +1646,11 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                         currentPlaybackState = playbackState
                         if (playbackState == Player.STATE_READY) {
                             iptvVodGate.noteReady(System.currentTimeMillis())
-                            viewModel.onPlaybackRecovered()
+                            if (viewModel.onPlaybackRecovered()) {
+                                // A later failure in the same film must be retried and reported again.
+                                playbackIssueReported = false
+                                midPlaybackRecoveryAttempts = 0
+                            }
                         }
                         if (restartingStreamForBilingual &&
                             (playbackState == Player.STATE_READY || playbackState == Player.STATE_ENDED)

@@ -15,7 +15,9 @@ import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -59,8 +61,9 @@ class PlaybackErrorRecoveryTest {
     @Test fun `the error closes when the stopped player runs again`() = runBlocking {
         model.reportPlaybackError(message, playerStopped = true)
         awaitError()
-        model.onPlaybackRecovered()
+        assertTrue(model.onPlaybackRecovered())
         assertNull(model.uiState.value.error)
+        assertFalse("nothing left to recover from", model.onPlaybackRecovered())
     }
 
     @Test fun `an error still waiting to show is dropped when the player runs again`() = runBlocking {
