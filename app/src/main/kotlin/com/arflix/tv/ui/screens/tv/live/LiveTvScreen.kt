@@ -3639,7 +3639,9 @@ fun LiveTvScreen(
                 .let { position -> if (duration > 0L) position.coerceAtMost(duration) else position }
             playerIsPlaying = exoPlayer.isPlaying
             playerPlayWhenReady = exoPlayer.playWhenReady
-            playerIsBuffering = exoPlayer.playbackState == Player.STATE_BUFFERING
+            // An idle player may be waiting for its stream address or the next attempt; whoever
+            // stopped it says whether that still counts as loading.
+            if (exoPlayer.playbackState != Player.STATE_IDLE) playerIsBuffering = exoPlayer.playbackState == Player.STATE_BUFFERING
             delay(if (playingCatchupProgram != null) 500L else 1_500L)
         }
     }
