@@ -5,9 +5,11 @@ import androidx.test.core.app.ApplicationProvider
 import com.arflix.tv.R
 import com.google.android.gms.cast.framework.CastContext
 import com.google.android.gms.cast.framework.SessionManager
+import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.resetMain
@@ -73,7 +75,11 @@ class CastManagerTest {
     }
 
     @Test
-    fun loadMediaWithLocalUrlEndsDlnaSessionAndResetsToNotConnected() {
+    fun loadMediaWithLocalUrlEndsDlnaSessionWhenNoLanProxyAvailable() {
+        val noLanProxy = mockk<DlnaLocalProxy>(relaxed = true)
+        every { noLanProxy.startSession(any(), any(), any(), any()) } returns null
+        manager.dlnaProxyFactory = { noLanProxy }
+
         manager.connectDlna(tv)
         assertTrue(manager.isDlnaSession)
         assertEquals(CastManager.CastState.Casting(tv.friendlyName), manager.castState.value)
@@ -86,10 +92,78 @@ class CastManagerTest {
             positionMs = 65_000L,
         )
 
+        val deadline = System.currentTimeMillis() + 3_000L
+        while (manager.isDlnaSession && System.currentTimeMillis() < deadline) {
+            Thread.sleep(10)
+        }
+
         assertEquals(R.string.cast_error_local_source, manager.castError.value)
         assertFalse(manager.isDlnaSession)
         assertEquals(CastManager.CastState.NotConnected, manager.castState.value)
         assertEquals(65_000L, field("dlnaPositionMs").getLong(manager))
+    }
+
+    @Test
+    fun dlnaLoadMediaUsesLocalProxyWithHeadersHandlesErrorDetailAndClosesProxyOnDisconnect() {
+        val mockProxy = mockk<DlnaLocalProxy>(relaxed = true)
+        every {
+            mockProxy.startSession(
+                upstreamUrl = "http://127.0.0.1:8080/file/12",
+                headers = mapOf("Authorization" to "Bearer abc"),
+                fallbackMimeType = "video/mp4",
+                peerHost = "192.168.1.20",
+            )
+        } returns DlnaLocalProxy.ProxiedMedia(
+            proxyUrl = "http://192.168.1.45:43210/v/tok/stream.mkv",
+            resolvedMimeType = "video/x-matroska",
+            supportsRange = true,
+            contentLength = 1024L,
+        )
+        manager.dlnaProxyFactory = { mockProxy }
+        manager.connectDlna(tv)
+        val mockCtrl = mockk<DlnaController>(relaxed = true)
+        every { mockCtrl.device } returns tv
+        coEvery {
+            mockCtrl.load(
+                url = "http://192.168.1.45:43210/v/tok/stream.mkv",
+                title = "Test Movie",
+                mimeType = "video/x-matroska",
+                dlnaFlags = DlnaLocalProxy.DLNA_FLAGS_SEEKABLE,
+            )
+        } returns DlnaLoadOutcome.UriRejected("SetAVTransportURI HTTP 500 (UPnP 714 Illegal MIME-Type)")
+        field("dlna").set(manager, mockCtrl)
+
+        manager.loadMedia(
+            url = "http://127.0.0.1:8080/file/12",
+            title = "Test Movie",
+            imageUrl = null,
+            mimeType = "video/mp4",
+            positionMs = 0L,
+            headers = mapOf("Authorization" to "Bearer abc"),
+        )
+
+        val deadline = System.currentTimeMillis() + 3_000L
+        while (manager.castError.value == null && System.currentTimeMillis() < deadline) {
+            Thread.sleep(10)
+        }
+
+        assertEquals(R.string.cast_error_format_refused, manager.castError.value)
+        assertEquals(
+            "SetAVTransportURI HTTP 500 (UPnP 714 Illegal MIME-Type)",
+            manager.castErrorDetail.value,
+        )
+        verify(atLeast = 1) { mockProxy.close() }
+
+        manager.clearCastError()
+        assertNull(manager.castError.value)
+        assertNull(manager.castErrorDetail.value)
+
+        // Verify disconnect() closes an active proxy
+        manager.connectDlna(tv)
+        field("dlnaProxy").set(manager, mockProxy)
+        manager.disconnect()
+        verify(atLeast = 2) { mockProxy.close() }
+        assertFalse(manager.isDlnaSession)
     }
 
     @Test

@@ -1,10 +1,14 @@
 package com.arflix.tv.cast
 
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.BufferedInputStream
+import java.net.ServerSocket
 import java.util.Locale
+import java.util.concurrent.CopyOnWriteArrayList
 
 class DlnaRendererTest {
     private val description = """<?xml version="1.0"?>
@@ -86,7 +90,94 @@ class DlnaRendererTest {
     @Test fun loadClassificationSeparatesUriRejectionFromPlayRejection() {
         assertEquals(DlnaLoadOutcome.Ok, classifyLoad(uriAccepted = true, playAccepted = true))
         assertEquals(DlnaLoadOutcome.PlayRejected, classifyLoad(uriAccepted = true, playAccepted = false))
-        assertEquals(DlnaLoadOutcome.UriRejected, classifyLoad(uriAccepted = false, playAccepted = true))
-        assertEquals(DlnaLoadOutcome.UriRejected, classifyLoad(uriAccepted = false, playAccepted = false))
+        assertEquals(DlnaLoadOutcome.UriRejected(), classifyLoad(uriAccepted = false, playAccepted = true))
+        assertEquals(DlnaLoadOutcome.UriRejected("UPnP 714"), classifyLoad(uriAccepted = false, playAccepted = false, errorDetail = "UPnP 714"))
+    }
+
+    @Test fun loadFallsBackAcrossDidlAndSurfacesUpnpErrorDetail() = runBlocking {
+        val actions = CopyOnWriteArrayList<Pair<String, String>>()
+        val server = ServerSocket(0)
+        val thread = Thread {
+            while (!server.isClosed) {
+                val sock = try { server.accept() } catch (_: Exception) { break }
+                sock.use { s ->
+                    val input = BufferedInputStream(s.getInputStream())
+                    var contentLength = 0
+                    var soapAction = ""
+                    while (true) {
+                        val line = readHttpLine(input) ?: break
+                        if (line.isEmpty()) break
+                        val lower = line.lowercase(Locale.US)
+                        if (lower.startsWith("content-length:")) {
+                            contentLength = line.substringAfter(':').trim().toIntOrNull() ?: 0
+                        } else if (lower.startsWith("soapaction:")) {
+                            soapAction = line.substringAfter(':').trim().trim('"')
+                        }
+                    }
+                    val bodyBytes = ByteArray(contentLength)
+                    var read = 0
+                    while (read < contentLength) {
+                        val n = input.read(bodyBytes, read, contentLength - read)
+                        if (n <= 0) break
+                        read += n
+                    }
+                    val body = String(bodyBytes, Charsets.UTF_8)
+                    val actionName = soapAction.substringAfter('#')
+                    actions.add(actionName to body)
+
+                    val (code, respBody) = when {
+                        actionName == "SetAVTransportURI" && body.contains("DLNA.ORG_OP=") ->
+                            500 to "<s:Envelope><s:Body><s:Fault><detail><UPnPError><errorCode>714</errorCode><errorDescription>Illegal MIME-Type</errorDescription></UPnPError></detail></s:Fault></s:Body></s:Envelope>"
+                        actionName == "SetAVTransportURI" && body.contains("DIDL-Lite") ->
+                            500 to "<s:Envelope><s:Body><s:Fault><detail><UPnPError><errorCode>714</errorCode><errorDescription>Illegal MIME-Type</errorDescription></UPnPError></detail></s:Fault></s:Body></s:Envelope>"
+                        actionName == "SetAVTransportURI" ->
+                            500 to "<s:Envelope><s:Body><s:Fault><detail><UPnPError><errorCode>716</errorCode><errorDescription>Resource not found</errorDescription></UPnPError></detail></s:Fault></s:Body></s:Envelope>"
+                        else -> 200 to "<s:Envelope><s:Body></s:Body></s:Envelope>"
+                    }
+                    val out = s.getOutputStream()
+                    val respBytes = respBody.toByteArray(Charsets.UTF_8)
+                    val header = "HTTP/1.1 $code ${if (code == 200) "OK" else "Internal Server Error"}\r\nContent-Type: text/xml\r\nContent-Length: ${respBytes.size}\r\nConnection: close\r\n\r\n"
+                    out.write(header.toByteArray(Charsets.ISO_8859_1))
+                    out.write(respBytes)
+                    out.flush()
+                }
+            }
+        }.apply { isDaemon = true }
+        thread.start()
+
+        try {
+            val device = DlnaDevice(
+                id = "uuid:mock",
+                friendlyName = "Mock TV",
+                manufacturer = "Test",
+                modelName = "M1",
+                avTransportControlUrl = "http://127.0.0.1:${server.localPort}/upnp",
+                renderingControlUrl = null,
+            )
+            val outcome = DlnaController(device).load("http://192.168.1.5:8080/stream.mkv", "Test", "video/x-matroska")
+            assertTrue(outcome is DlnaLoadOutcome.UriRejected)
+            val detail = (outcome as DlnaLoadOutcome.UriRejected).detail.orEmpty()
+            assertTrue("Expected UPnP 714 detail, got: $detail", detail.contains("714") && detail.contains("Illegal MIME-Type"))
+            assertEquals(3, actions.count { it.first == "SetAVTransportURI" })
+        } finally {
+            runCatching { server.close() }
+        }
+    }
+
+    private fun readHttpLine(input: BufferedInputStream): String? {
+        val buf = ByteArray(2048)
+        var len = 0
+        var prevCr = false
+        while (len < buf.size) {
+            val b = input.read()
+            if (b == -1) return if (len == 0) null else String(buf, 0, len, Charsets.ISO_8859_1)
+            if (b == '\n'.code) {
+                val end = if (prevCr && len > 0) len - 1 else len
+                return String(buf, 0, end, Charsets.ISO_8859_1)
+            }
+            prevCr = b == '\r'.code
+            buf[len++] = b.toByte()
+        }
+        return String(buf, 0, len, Charsets.ISO_8859_1)
     }
 }
