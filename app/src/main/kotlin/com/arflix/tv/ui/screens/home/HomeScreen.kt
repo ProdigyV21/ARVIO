@@ -2540,8 +2540,10 @@ internal fun TopRankRibbon(
             .build(),
         contentDescription = stringResource(R.string.home_cd_rank, clamped),
         contentScale = ContentScale.Fit,
+        // The source is square. Without a height the picture takes the whole card's while it
+        // loads, and the ribbon hangs halfway down it.
         modifier = modifier
-            .width(width)
+            .size(width)
             .alpha(if (isFocused) 1f else 0.97f)
     )
 }
