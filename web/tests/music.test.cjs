@@ -101,6 +101,66 @@ test('chart songs carry a match placeholder instead of a Deezer stream', () => {
   assert.equal(deezer.parsePlaylist({ id: 9, title: 'Top', nb_tracks: 50, user: { name: 'Deezer' } }).id, 'playlist:9');
 });
 
+// Deezer's answers, cut down: [id, title, owner id, owner name, fans].
+const lists = (...rows) => ({ data: rows.map(([id, title, userId, name, fans]) => ({ id, title, nb_tracks: 50, fans, user: { id: userId, name } })) });
+const CHARTS = [637006841, 'Deezer Charts'], BENELUX = [304139225, 'Deezer Benelux Editor'];
+
+function homeWith(answers) {
+  const fetch = async (input) => {
+    const url = new URL(input);
+    const key = url.pathname === '/search/playlist' ? url.searchParams.get('q') : url.pathname;
+    return new Response(JSON.stringify(answers[key] ?? { data: [] }));
+  };
+  const source = load('lib/music/deezer.ts', { './chartCatalog': charts, './text': text }, { fetch });
+  return async (language, country) => {
+    const shelves = await source.homeShelves(language, '2026-12-25', country);
+    return Object.fromEntries(shelves.map((shelf) => [shelf.key.replace('charts:', ''), [...shelf.albums.map((a) => a.name)]]));
+  };
+}
+
+test('the country row shows the official charts, not copies with the same name', async () => {
+  const home = homeWith({
+    '/user/637006841/playlists': lists([1, 'Top Netherlands', ...CHARTS, 200], [2, 'Top Brazil', ...CHARTS, 900], [3, 'Top Worldwide', ...CHARTS, 100],
+      [4, 'Top Netherlands 2025', ...CHARTS, 1], [5, 'Top Netherlands 2026', ...CHARTS, 1], [6, 'Top France', ...CHARTS, 500], [7, 'Top Women Germany', ...CHARTS, 9],
+      [8, 'Top Belgium', 12, 'Deezer Charts ', 999]),
+    'Top Netherlands': lists([20, 'Top Netherlands', 10, 'pycli'], [1, 'Top Netherlands', ...CHARTS], [21, 'top netherlands!', 11, 'someone'],
+      [22, 'Top Netherlands 2024', ...BENELUX], [23, 'Top 100 Netherlands', 13, 'fan']),
+    'Top 40 Nederland': lists([30, 'Top 40 Nederland', 10, 'pycli'], [31, 'Top 40 Nederland', 11, 'x'], [32, 'Top Russia 2020', 4036701362, 'Deezer Best Of'],
+      [33, 'Nederlandse Top 40', 537654895, 'Nederlandse Top 40'], [34, 'Danmark Hot 40', 9, 'Deezer Denmark Editor'], [35, 'Tijdloos', ...BENELUX])
+  });
+  const nl = await home('nl-NL', 'NL');
+  assert.deepEqual(nl.country, ['Top Netherlands', 'Top Netherlands 2026', 'Top Netherlands 2025', 'Top Netherlands 2024']);
+  // The rest of the official charts; "Deezer Charts " with a space is somebody else.
+  assert.deepEqual(nl.charts, ['Top Worldwide', 'Top Brazil', 'Top France']);
+  assert.deepEqual(nl.local0, ['Nederlandse Top 40', 'Tijdloos', 'Top 40 Nederland']);
+});
+
+test('a country with one official chart and no other lists gets it in the charts row', async () => {
+  const home = homeWith({ '/user/637006841/playlists': lists([1, 'Top Bolivia', ...CHARTS, 1], [2, 'Top Brazil', ...CHARTS, 900], [3, 'Top Worldwide', ...CHARTS, 100]) });
+  const bo = await home('es', 'BO');
+  assert.equal(bo.country, undefined);
+  assert.deepEqual(bo.charts, ['Top Worldwide', 'Top Bolivia', 'Top Brazil']);
+});
+
+test('genre rows keep to the editors when there are enough, and a row never repeats a title', async () => {
+  const jazz = (id, name) => [id, name, 902801015, 'Yannick - Deezer Jazz & Blues Editor'];
+  const home = homeWith({
+    Jazz: lists([1, 'Jazz', 10, 'a'], [2, 'JAZZ', 11, 'b'], jazz(3, 'Chill Jazz'), jazz(4, 'Jazz Coffee'), jazz(5, 'Blue Notes'), jazz(6, 'Jazz Lounge')),
+    'Gym hits': lists([10, 'Gym hits', 10, 'a'], [11, 'GYM HITS', 11, 'b'], [12, 'Gym hits 2026', 12, 'mail@example.com'], [13, 'Workout Rock', 594680711, 'uDiscover Playlists'],
+      [14, '100% Gym Class', 13, 'Deezer Artist Editor'])
+  });
+  const us = await home('en-US', 'US');
+  assert.deepEqual(us.jazz, ['Chill Jazz', 'Jazz Coffee', 'Jazz Lounge', 'Blue Notes']);
+  assert.deepEqual(us.gym, ['Workout Rock', 'Gym hits', 'Gym hits 2026', '100% Gym Class']);
+  assert.equal(deezer.parsePlaylist({ id: 1, title: 'x', user: { name: 'mail@example.com' } }).artist, '');
+});
+
+test('searching keeps every playlist, with repeated titles last', async () => {
+  const fetch = async () => new Response(JSON.stringify(lists([1, 'Top Germany', 10, 'a'], [2, 'Top Germany', ...CHARTS], [3, 'Germany mix', 11, 'b'])));
+  const source = load('lib/music/deezer.ts', { './chartCatalog': charts, './text': text }, { fetch });
+  assert.deepEqual([...(await source.searchPlaylists('top germany')).map((a) => a.id)], ['playlist:2', 'playlist:3', 'playlist:1']);
+});
+
 test('Subsonic token login uses a standard MD5', () => {
   for (const value of ['', 'secret1234abcd', 'wachtwoord✓salt']) assert.equal(md5Hex(value), crypto.createHash('md5').update(value).digest('hex'));
 });

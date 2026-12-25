@@ -1,7 +1,7 @@
 // Charts and playlists for the Music home, from Deezer's public catalogue API (names, covers and
 // track lists only). Songs never stream from here: each one carries a match placeholder that the
 // player resolves in the user's own sources when it starts. Used by app/api/music/deezer.
-import { chartRows, type ChartRow } from "./chartCatalog";
+import { chartCountry, chartRows, type ChartRow } from "./chartCatalog";
 import { CHART_SHELF_PREFIX, matchUri, normalizeMusicText } from "./text";
 import type { MusicAlbum, MusicShelf, MusicTrack } from "./types";
 
@@ -23,10 +23,12 @@ const str = (value: unknown) => (typeof value === "string" && value ? value : ty
 const num = (value: unknown) => (typeof value === "number" && Number.isFinite(value) ? value : typeof value === "string" && value.trim() && Number.isFinite(Number(value)) ? Number(value) : null);
 
 export function parsePlaylist(o: Json): MusicAlbum {
+  const owner = str(obj(o.user).name) ?? str(obj(o.creator).name) ?? "";
   return {
     id: `playlist:${str(o.id) ?? ""}`,
     name: str(o.title) ?? "",
-    artist: str(obj(o.user).name) ?? str(obj(o.creator).name) ?? "",
+    // Some accounts are called by their e-mail address, others "anonymous".
+    artist: /@|^anonymous$/i.test(owner.trim()) ? "" : owner,
     artistId: null,
     coverUrl: str(o.picture_xl) ?? str(o.picture_big) ?? str(o.picture_medium),
     trackCount: num(o.nb_tracks)
@@ -52,42 +54,67 @@ export function parseTrack(o: Json): MusicTrack {
 
 /** Deezer's own account with the daily top 100 per country. */
 const CHARTS_USER = 637006841;
-/** Deezer editors whose name does not say so, and Deezer's year-end lists. */
-const EDITORS = new Set([1687950, 4036701362]);
-/** The official Top 40 and the record labels' playlist teams. */
-const CURATORS = new Set([537654895, 665194731, 643790541, 198225115, 594680711]);
+/** Makers to trust whose name does not say so: two Deezer accounts, the Dutch Top 40, Topsify (2x), Digster, uDiscover. */
+const TRUSTED = new Set([1687950, 4036701362, 537654895, 665194731, 643790541, 198225115, 594680711]);
+/** Makers who work for one part of the world, by name, and the countries they are for. */
+const REGIONS: Array<[RegExp, string]> = [
+  [/benelux|nederland/i, "NL BE LU SR AW CW"],
+  [/deutschland|germany/i, "DE AT CH LU LI"],
+  [/fran[c\u00e7]/i, "FR BE CH LU MC CA DZ MA TN SN CI"],
+  [/bra[sz]il/i, "BR PT"],
+  [/latam/i, "ES MX AR CO CL PE EC VE UY BO PY GT HN CR SV NI PA DO PR"],
+  [/denmark/i, "DK"],
+  [/balkan/i, "RS HR BA SI ME MK"],
+  [/japan/i, "JP"]
+];
+/** With this many playlists from trusted makers a row does without everyone else's. */
+const ENOUGH_TRUSTED = 4;
 
-export type PlaylistOwner = "charts" | "editor" | "curator" | "user";
-export interface FoundPlaylist { album: MusicAlbum; owner: PlaylistOwner; fans: number }
+export interface FoundPlaylist { album: MusicAlbum; charts: boolean; trusted: boolean; fans: number }
 
 /**
- * Who made a playlist. Anyone can call a playlist "Top Netherlands" or themselves "Deezer Charts",
- * so the charts account goes by id; editors are named like "Rod - Deezer Rock Editor".
+ * Anyone can call a playlist "Top Netherlands" or themselves "Deezer Charts", so the charts
+ * account goes by id. Editors are named like "Rod - Deezer Rock Editor"; the "Deezer Artist
+ * Editor" only makes one-artist lists ("100% ..."), which search returns for any similar word.
  */
-export function playlistOwner(o: Json): PlaylistOwner {
+export function foundPlaylist(o: Json): FoundPlaylist {
   const user = Object.keys(obj(o.user)).length ? obj(o.user) : obj(o.creator);
-  const id = num(user.id);
-  if (id === CHARTS_USER) return "charts";
-  if (id !== null && CURATORS.has(id)) return "curator";
-  return (id !== null && EDITORS.has(id)) || /\bDeezer\b.*\bEdit(or|rice)\b|\bEdit(or|rice)\b.*\bDeezer\b/i.test(str(user.name) ?? "") ? "editor" : "user";
+  const id = num(user.id), name = str(user.name) ?? "";
+  const editor = /\bdeezer\b/i.test(name) && /\bedit(or|rice)\b/i.test(name) && !/\bartist\b/i.test(name);
+  return { album: parsePlaylist(o), charts: id === CHARTS_USER, trusted: id === CHARTS_USER || (id !== null && TRUSTED.has(id)) || editor, fans: num(o.fans) ?? 0 };
 }
 
-const found = (o: Json): FoundPlaylist => ({ album: parsePlaylist(o), owner: playlistOwner(o), fans: num(o.fans) ?? 0 });
 const titleKey = (name: string) => normalizeMusicText(name) || name.trim().toLowerCase();
 
-/** Trusted makers first (those that answer the query before their other lists), then everyone else; one per title. */
-export function rankPlaylists(query: string, playlists: FoundPlaylist[]): FoundPlaylist[] {
-  const words = normalizeMusicText(query).split(" ").filter(Boolean);
-  const rank = (p: FoundPlaylist) => {
-    if (p.owner === "user") return 2;
-    const title = normalizeMusicText(p.album.name);
-    return words.every((word) => title.includes(word)) ? 0 : 1;
-  };
+function onePerTitle(playlists: FoundPlaylist[]): FoundPlaylist[] {
   const titles = new Set<string>();
-  return playlists.map((p, index) => ({ p, index, rank: rank(p) }))
-    .sort((a, b) => a.rank - b.rank || a.index - b.index)
-    .map((entry) => entry.p)
-    .filter((p) => !titles.has(titleKey(p.album.name)) && titles.add(titleKey(p.album.name)));
+  return playlists.filter((p) => !titles.has(titleKey(p.album.name)) && titles.add(titleKey(p.album.name)));
+}
+
+/**
+ * The search results worth a place in a row: trusted makers first, one playlist per title, and
+ * other people's playlists only when there are few trusted ones. Search is fuzzy, so in the rows
+ * about one country a trusted playlist must answer the query or come from that country's editors.
+ * lead: playlists that go first whatever the search said.
+ */
+export function rankPlaylists(row: ChartRow, country: string, playlists: FoundPlaylist[], lead: FoundPlaylist[] = []): FoundPlaylist[] {
+  const words = normalizeMusicText(row.query).split(" ").filter(Boolean);
+  const national = row.key === "country", local = national || row.key.startsWith("local");
+  const rank = (p: FoundPlaylist): number | null => {
+    const title = normalizeMusicText(p.album.name);
+    const matches = words.every((word) => title.includes(word));
+    if (!p.trusted) return matches ? 3 : 5;
+    const region = REGIONS.find(([pattern]) => pattern.test(p.album.artist))?.[1].split(" ");
+    if (region && !region.includes(country)) return local ? null : 4;
+    if (matches) return 0;
+    if (!local) return 2;
+    return region && !national ? 1 : null;
+  };
+  const ranked = playlists.map((p, index) => ({ p, index, rank: rank(p) }))
+    .filter((entry): entry is { p: FoundPlaylist; index: number; rank: number } => entry.rank !== null)
+    .sort((a, b) => a.rank - b.rank || a.index - b.index);
+  const trusted = onePerTitle([...lead, ...ranked.filter((entry) => entry.rank <= 2).map((entry) => entry.p)]);
+  return trusted.length >= ENOUGH_TRUSTED ? trusted : onePerTitle([...lead, ...ranked.map((entry) => entry.p)]);
 }
 
 /** The country's current chart, then its year lists, newest first. */
@@ -140,13 +167,13 @@ async function pool<T, R>(items: T[], size: number, run: (item: T) => Promise<R>
 
 async function findPlaylists(query: string, limit: number, revalidate: number): Promise<FoundPlaylist[]> {
   const body = await get("search/playlist", { q: query, limit: String(limit) }, revalidate);
-  return list(body.data).filter((p) => (num(p.nb_tracks) ?? 0) >= MIN_TRACKS).map(found);
+  return list(body.data).filter((p) => (num(p.nb_tracks) ?? 0) >= MIN_TRACKS).map(foundPlaylist);
 }
 
 /** What the user searched for, in Deezer's order; lists that repeat an earlier title go last. */
 export async function searchPlaylists(query: string, revalidate = 3600): Promise<MusicAlbum[]> {
   const playlists = await findPlaylists(query, 25, revalidate);
-  const best = new Set(rankPlaylists(query, playlists).map((p) => p.album.id));
+  const best = new Set(onePerTitle([...playlists.filter((p) => p.trusted), ...playlists.filter((p) => !p.trusted)]).map((p) => p.album.id));
   return [...playlists.filter((p) => best.has(p.album.id)), ...playlists.filter((p) => !best.has(p.album.id))].map((p) => p.album);
 }
 
@@ -156,7 +183,7 @@ async function officialCharts(): Promise<FoundPlaylist[]> {
   for (let index = 0; index < 400;) {
     const body = await get(`user/${CHARTS_USER}/playlists`, { limit: "100", index: String(index) }, 21600);
     const page = list(body.data);
-    charts.push(...page.filter((p) => (num(p.nb_tracks) ?? 0) >= MIN_TRACKS).map(found).filter((p) => p.owner === "charts"));
+    charts.push(...page.filter((p) => (num(p.nb_tracks) ?? 0) >= MIN_TRACKS).map(foundPlaylist).filter((p) => p.charts));
     index += page.length;
     if (!page.length || !str(body.next)) break;
   }
@@ -165,25 +192,22 @@ async function officialCharts(): Promise<FoundPlaylist[]> {
 
 export async function homeShelves(language: string, date: string, country?: string | null): Promise<MusicShelf[]> {
   const rows = chartRows(language, date, country).slice(0, MAX_ROWS);
+  const home = chartCountry(language, country);
   const charts = await officialCharts().catch(() => [] as FoundPlaylist[]);
   const results = await pool(rows, 5, async (row) => {
-    if (row.key === "charts" && charts.length) return { row, playlists: chartsOfTheWorld(row, charts) };
-    const official = row.key === "country" ? countryCharts(row, charts) : [];
-    try {
-      const ids = new Set(official.map((p) => p.album.id));
-      const others = rankPlaylists(row.query, await findPlaylists(row.query, ROW_SEARCH, 21600));
-      return { row, playlists: [...official, ...others.filter((p) => !ids.has(p.album.id))] };
-    } catch { return official.length ? { row, playlists: official } : null; }
+    if (row.key === "charts" && charts.length) return { row, lead: chartsOfTheWorld(row, charts), playlists: [] };
+    const lead = row.key === "country" ? countryCharts(row, charts) : [];
+    return { row, lead, playlists: await findPlaylists(row.query, ROW_SEARCH, 21600).catch(() => []) };
   });
   // A playlist, or another one of the same name, shows once, in the first row that has it.
   const seen = new Set<string>();
+  const unseen = (p: FoundPlaylist) => !seen.has(p.album.id) && !seen.has(titleKey(p.album.name));
   const shelves: MusicShelf[] = [];
-  for (const entry of results) {
-    if (!entry) continue;
-    const fresh = entry.playlists.filter((p) => !seen.has(p.album.id) && !seen.has(titleKey(p.album.name))).slice(0, MAX_PER_ROW);
+  for (const { row, lead, playlists } of results) {
+    const fresh = rankPlaylists(row, home, playlists.filter(unseen), lead.filter(unseen)).slice(0, MAX_PER_ROW);
     if (fresh.length < MIN_ROW) continue;
     for (const p of fresh) seen.add(p.album.id).add(titleKey(p.album.name));
-    shelves.push({ key: CHART_SHELF_PREFIX + entry.row.key, title: entry.row.title, albums: fresh.map((p) => p.album) });
+    shelves.push({ key: CHART_SHELF_PREFIX + row.key, title: row.title, albums: fresh.map((p) => p.album) });
   }
   if (!shelves.length) throw new Error("Charts unavailable");
   return shelves;
