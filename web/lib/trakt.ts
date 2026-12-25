@@ -8,11 +8,24 @@ const LEGACY_TRAKT_TOKEN_KEY = "arvio.web.trakt.token";
 const TRAKT_PROGRESS_CACHE_KEY = "arvio.web.trakt.progressCache.v3";
 const TRAKT_PROGRESS_TTL_MS = 15 * 60 * 1000;
 
+/** Same sentence as the Android app (trakt_reconnect_required), so it is already translated. */
+export const TRAKT_RECONNECT_MESSAGE = "Your Trakt authorization expired or was revoked. Connect Trakt again to resume syncing.";
+
 // OAuth pending/expired/denied, rate limits and other API rejections are final
 // responses. Retrying them through a blocked server hides the actual result.
 function canFallbackFromTraktError(error: unknown): boolean {
   const status = (error as { status?: number })?.status;
   return status === undefined || status >= 500;
+}
+
+/**
+ * Trakt will never accept this refresh token again. It answers 400 invalid_grant ("session not
+ * found") for a used, revoked or pre-migration token, and 401 for a revoked one. invalid_client is
+ * our own credential being wrong, which says nothing about the viewer's login.
+ */
+function isDeadLogin(error: unknown): boolean {
+  if (!(error instanceof HttpError) || error.code === "invalid_client") return false;
+  return error.status === 401 || (error.status === 400 && error.code === "invalid_grant");
 }
 
 export interface TraktDeviceCode {
@@ -40,6 +53,8 @@ function normalizeToken(token: TraktToken | null): TraktToken | null {
 
 export class TraktClient {
   token: TraktToken | null = null;
+  /** Called when Trakt has rejected this browser's saved login for good. */
+  onReconnectRequired?: (profileId: string) => void;
   private profileId: string | null = null;
   private refreshInFlight: { profileId: string | null; token: string; promise: Promise<TraktToken | null> } | null = null;
   private calendarMetadata = new Map<string, { at: number; promise: Promise<unknown> }>();
@@ -74,6 +89,15 @@ export class TraktClient {
     return Boolean(this.token?.access_token);
   }
 
+  /** This browser was signed in to Trakt, but Trakt no longer accepts that login. */
+  get needsReconnect() {
+    return !this.isConnected && Boolean(this.profileId) && loadStored<boolean>(this.reconnectKey(this.profileId!), false) === true;
+  }
+
+  private reconnectKey(profileId: string) {
+    return `arvio.web.trakt.reconnect:${profileId}`;
+  }
+
   private tokenKey(profileId: string) {
     return `arvio.web.trakt.token:${profileId}`;
   }
@@ -104,6 +128,20 @@ export class TraktClient {
     if (!this.profileId) return;
     if (this.token) saveStored(this.tokenKey(this.profileId), this.token);
     else removeStored(this.tokenKey(this.profileId));
+    removeStored(this.reconnectKey(this.profileId));
+  }
+
+  private dropDeadLogin(profileId: string) {
+    this.setToken(null);
+    saveStored(this.reconnectKey(profileId), true);
+    this.onReconnectRequired?.(profileId);
+  }
+
+  /** Another tab of this browser may have renewed the login; refresh tokens work only once. */
+  private adoptStoredToken() {
+    if (!this.profileId || !this.token) return;
+    const stored = normalizeToken(loadStored<TraktToken | null>(this.tokenKey(this.profileId), null));
+    if (stored?.refresh_token && stored.refresh_token !== this.token.refresh_token) this.token = stored;
   }
 
   async beginDeviceLink() {
@@ -624,14 +662,16 @@ export class TraktClient {
         throw new HttpError(503, "Trakt is temporarily blocking this connection. Please try again later.", response.headers.get("retry-after"));
       }
       let description: string | undefined;
+      let code: string | null = null;
       try {
         const data = JSON.parse(raw);
         description = data.error_description ?? data.message ?? data.error;
+        if (typeof data.error === "string") code = data.error;
       } catch { /* Trakt also returns empty/plain-text OAuth errors. */ }
       throw new HttpError(response.status,
         html ? "Trakt is temporarily unavailable. Please try again later."
           : typeof description === "string" ? description : raw.slice(0, 240) || `Trakt request failed with ${response.status}`,
-        response.headers.get("retry-after"));
+        response.headers.get("retry-after"), code);
     }
     if (response.status === 204) return undefined as T;
     return (await response.json()) as T;
@@ -644,22 +684,39 @@ export class TraktClient {
     const promise = this.refreshToken();
     this.refreshInFlight = { profileId, token, promise };
     try { return await promise; }
-    catch (error) {
-      // A rejected refresh token is not a temporary empty-library result.
-      // Clear it so the UI cannot keep advertising Trakt as connected while
-      // Continue Watching falls back to a stale snapshot.
-      if (error instanceof HttpError && error.status === 401 &&
-          this.profileId === profileId && this.token?.refresh_token === token) this.setToken(null);
-      throw error;
-    }
     finally { if (this.refreshInFlight?.promise === promise) this.refreshInFlight = null; }
   }
 
   private async refreshToken(): Promise<TraktToken | null> {
-    const profileId = this.profileId;
     const token = this.token;
     if (!token?.refresh_token) return null;
     if (token.expires_at && token.expires_at - Date.now() > 300000) return token;
+    const profileId = this.profileId;
+    // One renewal at a time across the tabs of this browser: two tabs sending the
+    // same single-use refresh token would leave one of them with a dead login.
+    const locks = typeof navigator === "undefined" ? undefined : navigator.locks;
+    if (!locks) return this.renewToken();
+    let started = false;
+    const renew = async () => {
+      started = true;
+      return this.profileId === profileId ? this.renewToken() : null;
+    };
+    try {
+      return await locks.request(`arvio.trakt.refresh:${profileId}`, { signal: AbortSignal.timeout(20_000) }, renew);
+    } catch (error) {
+      // A frozen background tab can hold the lock: renew without it rather than never.
+      if (started) throw error;
+      return renew();
+    }
+  }
+
+  private async renewToken(): Promise<TraktToken | null> {
+    const rejected = this.token;
+    this.adoptStoredToken();
+    const profileId = this.profileId;
+    const token = this.token;
+    if (!token?.refresh_token) return null;
+    if (token !== rejected && token.expires_at - Date.now() > 300000) return token;
     const body = {
       grant_type: "refresh_token",
       refresh_token: token.refresh_token,
@@ -669,24 +726,35 @@ export class TraktClient {
     };
     type RefreshResponse = { access_token: string; refresh_token?: string; expires_in: number };
     let response: RefreshResponse;
-    // Keep legacy direct exchange consistent with the normal server flow.
-    if (config.traktClientSecret) {
-      response = await this.directTrakt<RefreshResponse>("/oauth/token", {
-        method: "POST",
-        headers: { "content-type": "application/json", "trakt-api-version": "2" },
-        body: JSON.stringify(body)
-      }).catch(error => {
-        if (!canFallbackFromTraktError(error)) throw error;
-        return this.trakt<RefreshResponse>("/oauth/token", {
+    try {
+      // Keep legacy direct exchange consistent with the normal server flow.
+      if (config.traktClientSecret) {
+        response = await this.directTrakt<RefreshResponse>("/oauth/token", {
+          method: "POST",
+          headers: { "content-type": "application/json", "trakt-api-version": "2" },
+          body: JSON.stringify(body)
+        }).catch(error => {
+          if (!canFallbackFromTraktError(error)) throw error;
+          return this.trakt<RefreshResponse>("/oauth/token", {
+            method: "POST",
+            body: JSON.stringify({ grant_type: "refresh_token", refresh_token: token.refresh_token })
+          });
+        });
+      } else {
+        response = await this.trakt<RefreshResponse>("/oauth/token", {
           method: "POST",
           body: JSON.stringify({ grant_type: "refresh_token", refresh_token: token.refresh_token })
         });
-      });
-    } else {
-      response = await this.trakt<RefreshResponse>("/oauth/token", {
-        method: "POST",
-        body: JSON.stringify({ grant_type: "refresh_token", refresh_token: token.refresh_token })
-      });
+      }
+    } catch (error) {
+      // A rejected refresh token is not a temporary empty-library result.
+      // Clear it so the UI asks to reconnect instead of advertising Trakt as
+      // connected while Continue Watching falls back to a stale snapshot.
+      if (profileId && isDeadLogin(error) && this.profileId === profileId) {
+        this.adoptStoredToken();
+        if (this.token?.refresh_token === token.refresh_token) this.dropDeadLogin(profileId);
+      }
+      throw error;
     }
     if (this.profileId !== profileId || this.token?.refresh_token !== token.refresh_token) return null;
     this.setToken({

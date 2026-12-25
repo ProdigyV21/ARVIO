@@ -1630,5 +1630,7 @@
   "Your own AI assistant": "Váš vlastný AI asistent",
   "Up to {value0} hours of films and series every month": "Až {value0} hodín filmov a seriálov každý mesiac",
   "In ARVIO Web now. In the Android and TV app with the next update.": "Už teraz v ARVIO Web. V aplikácii pre Android a TV s ďalšou aktualizáciou.",
-  "{value0} requests a month": "{value0} požiadaviek mesačne"
+  "{value0} requests a month": "{value0} požiadaviek mesačne",
+  "Reconnect Trakt": "Znova pripojiť Trakt",
+  "Your Trakt authorization expired or was revoked. Connect Trakt again to resume syncing.": "Platnosť autorizácie Trakt vypršala alebo bola zrušená. Pripojte Trakt znova, aby synchronizácia pokračovala."
 }

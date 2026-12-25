@@ -1655,5 +1655,7 @@
   "Your own AI assistant": "તમારો પોતાનો AI સહાયક",
   "Up to {value0} hours of films and series every month": "દર મહિને {value0} કલાક સુધી ફિલ્મો અને સિરીઝ",
   "In ARVIO Web now. In the Android and TV app with the next update.": "હમણાં ARVIO Web માં. Android અને ટીવી ઍપમાં આગામી અપડેટ સાથે.",
-  "{value0} requests a month": "મહિને {value0} વિનંતીઓ"
+  "{value0} requests a month": "મહિને {value0} વિનંતીઓ",
+  "Reconnect Trakt": "Trakt ફરી કનેક્ટ કરો",
+  "Your Trakt authorization expired or was revoked. Connect Trakt again to resume syncing.": "તમારી Trakt મંજૂરીની મુદત પૂરી થઈ છે અથવા તે રદ કરવામાં આવી છે. સિંક ફરી શરૂ કરવા Trakt ફરી કનેક્ટ કરો."
 }

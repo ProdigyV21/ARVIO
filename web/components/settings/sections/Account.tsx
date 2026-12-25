@@ -5,6 +5,7 @@ import { weTrakrClient, type WeTrakrCode } from "@/lib/wetrakr";
 import { mdblistClient } from "@/lib/mdblist";
 import { simklClient } from "@/lib/simkl";
 import { useTranslation } from "@/lib/i18n";
+import { TRAKT_RECONNECT_MESSAGE } from "@/lib/trakt";
 import { config, getAuthPortalUrl, hasNetlifyBackendConfig, hasSimklConfig, hasSupabaseConfig, hasTraktConfig } from "@/lib/config";
 import { useApp, useAppPick } from "@/lib/store";
 import { PremiumAccount } from "@/components/shell/PremiumAccount";
@@ -158,7 +159,7 @@ export function ServicesSection() {
     beginMdblist, pollMdblist, cancelMdblistLink, connectMdblist, disconnectMdblist,
     beginSimkl, pollSimkl, disconnectSimkl,
   } = useAppPick("traktConnected", "mdblistConnected", "simklConnected", "trackingPreferences", "updateTrackingPreferences", "deviceCode", "simklDeviceCode", "mdblistDeviceCode", "beginTrakt", "pollTrakt", "disconnectTrakt", "beginMdblist", "pollMdblist", "cancelMdblistLink", "connectMdblist", "disconnectMdblist", "beginSimkl", "pollSimkl", "disconnectSimkl");
-  const { activeProfile, refreshData } = useAppPick("activeProfile", "refreshData");
+  const { activeProfile, refreshData, traktReconnect } = useAppPick("activeProfile", "refreshData", "traktReconnect");
   const [weTrakrConnected, setWeTrakrConnected] = useState(weTrakrClient.isConnected);
   const [weTrakrBusy, setWeTrakrBusy] = useState(false);
   const [weTrakrError, setWeTrakrError] = useState<string | null>(null);
@@ -312,8 +313,9 @@ export function ServicesSection() {
 
       <Group title="Trakt" description="Scrobbles what you watch and fills your watchlist and Continue Watching.">
         {traktError && <p className="st-error">{translateUi(traktError)}</p>}
-        <Row label="Status" scope="all">
-          {traktConnected ? <Status tone="ok">{translateUi("Connected")}</Status> : hasTraktConfig() ? <Status tone="off">{translateUi("Not linked")}</Status> : <Status tone="warn">{translateUi("Missing config")}</Status>}
+        {traktReconnect && !traktError && <p className="st-error" role="status">{translateUi(TRAKT_RECONNECT_MESSAGE)}</p>}
+        <Row label="Status" scope="browser">
+          {traktConnected ? <Status tone="ok">{translateUi("Connected")}</Status> : traktReconnect ? <Status tone="warn">{translateUi("Not connected")}</Status> : hasTraktConfig() ? <Status tone="off">{translateUi("Not linked")}</Status> : <Status tone="warn">{translateUi("Missing config")}</Status>}
         </Row>
         {deviceCode && !traktConnected && (
           <div className="st-code">
@@ -330,8 +332,9 @@ export function ServicesSection() {
           {traktConnected
             ? <button type="button" className="st-btn is-danger" onClick={disconnectTrakt}>{translateUi("Disconnect Trakt")}</button>
             : <button type="button" className="st-btn is-primary" disabled={traktBusy === "start" || !hasTraktConfig()} onClick={() => void run(setTraktBusy, setTraktError, "start", beginTrakt, "Could not start Trakt device link.")}>
-                {traktBusy === "start" ? translateUi("Starting...") : translateUi(deviceCode ? "Get a new code" : "Connect Trakt")}
+                {traktBusy === "start" ? translateUi("Starting...") : translateUi(deviceCode ? "Get a new code" : traktReconnect ? "Reconnect Trakt" : "Connect Trakt")}
               </button>}
+          {traktReconnect && <button type="button" className="st-btn is-danger" onClick={disconnectTrakt}>{translateUi("Disconnect Trakt")}</button>}
         </div>
       </Group>
 

@@ -1603,5 +1603,7 @@
   "Your own AI assistant": "あなた専用の AI アシスタント",
   "Up to {value0} hours of films and series every month": "映画とシリーズを毎月最大 {value0} 時間",
   "In ARVIO Web now. In the Android and TV app with the next update.": "ARVIO Web で利用できます。Android・TV アプリには次のアップデートで登場します。",
-  "{value0} requests a month": "月 {value0} 回まで"
+  "{value0} requests a month": "月 {value0} 回まで",
+  "Reconnect Trakt": "Traktに再接続",
+  "Your Trakt authorization expired or was revoked. Connect Trakt again to resume syncing.": "Traktの認証が期限切れになったか、取り消されました。同期を再開するには、Traktをもう一度接続してください。"
 }
