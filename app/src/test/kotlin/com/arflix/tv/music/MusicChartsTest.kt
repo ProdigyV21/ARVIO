@@ -152,6 +152,75 @@ class MusicChartsTest {
         }
     }
 
+    /** Deezer's answers, cut down, by search query or path; anything else is empty. */
+    private fun home(country: String, answers: Map<String, String>, language: String = "en-US"): Map<String, List<String>> = runBlocking {
+        val server = MockWebServer()
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val url = request.requestUrl!!
+                val key = if (url.encodedPath == "/search/playlist") url.queryParameter("q") else url.encodedPath
+                return MockResponse().setBody("""{"data":[${answers[key].orEmpty()}]}""").setHeader("Content-Type", "application/json")
+            }
+        }
+        server.start()
+        try {
+            ChartsSource(http, language, null, server.url("/").toString().trimEnd('/'), deviceCountry = country) { day }
+                .shelves().associate { shelf -> shelf.key.removePrefix("charts:") to shelf.albums.map { it.name } }
+        } finally {
+            server.shutdown()
+        }
+    }
+
+    private fun list(id: Int, title: String, userId: Long, owner: String, fans: Int = 0) =
+        """{"id":$id,"title":"$title","nb_tracks":50,"fans":$fans,"user":{"id":$userId,"name":"$owner"}}"""
+
+    private fun chart(id: Int, title: String, fans: Int = 1) = list(id, title, 637006841, "Deezer Charts", fans)
+    private fun benelux(id: Int, title: String) = list(id, title, 304139225, "Deezer Benelux Editor")
+
+    @Test fun countryRowShowsTheOfficialChartsNotCopiesWithTheSameName() {
+        val nl = home("NL", mapOf(
+            "/user/637006841/playlists" to listOf(
+                chart(1, "Top Netherlands", 200), chart(2, "Top Brazil", 900), chart(3, "Top Worldwide", 100),
+                chart(4, "Top Netherlands 2025"), chart(5, "Top Netherlands 2026"), chart(6, "Top France", 500), chart(7, "Top Women Germany", 9),
+                list(8, "Top Belgium", 12, "Deezer Charts ", 999),
+            ).joinToString(","),
+            "Top Netherlands" to listOf(
+                list(20, "Top Netherlands", 10, "pycli"), chart(1, "Top Netherlands"), list(21, "top netherlands!", 11, "someone"),
+                benelux(22, "Top Netherlands 2024"), list(23, "Top 100 Netherlands", 13, "fan"),
+            ).joinToString(","),
+            "Top 40 Nederland" to listOf(
+                list(30, "Top 40 Nederland", 10, "pycli"), list(31, "Top 40 Nederland", 11, "x"), list(32, "Top Russia 2020", 4036701362, "Deezer Best Of"),
+                list(33, "Nederlandse Top 40", 537654895, "Nederlandse Top 40"), list(34, "Danmark Hot 40", 9, "Deezer Denmark Editor"), benelux(35, "Tijdloos"),
+            ).joinToString(","),
+        ))
+        assertEquals(listOf("Top Netherlands", "Top Netherlands 2026", "Top Netherlands 2025", "Top Netherlands 2024"), nl["country"])
+        // The rest of the official charts; "Deezer Charts " with a space is somebody else.
+        assertEquals(listOf("Top Worldwide", "Top Brazil", "Top France"), nl["charts"])
+        assertEquals(listOf("Nederlandse Top 40", "Tijdloos", "Top 40 Nederland"), nl["local0"])
+    }
+
+    @Test fun countryWithOneOfficialChartGetsItInTheChartsRow() {
+        val bolivia = home("BO", mapOf(
+            "/user/637006841/playlists" to listOf(chart(1, "Top Bolivia"), chart(2, "Top Brazil", 900), chart(3, "Top Worldwide", 100)).joinToString(","),
+        ))
+        assertEquals(null, bolivia["country"])
+        assertEquals(listOf("Top Worldwide", "Top Bolivia", "Top Brazil"), bolivia["charts"])
+    }
+
+    @Test fun genreRowsKeepToTheEditorsAndNeverRepeatATitle() {
+        fun jazz(id: Int, name: String) = list(id, name, 902801015, "Yannick - Deezer Jazz & Blues Editor")
+        val us = home("US", mapOf(
+            "Jazz" to listOf(list(1, "Jazz", 10, "a"), list(2, "JAZZ", 11, "b"), jazz(3, "Chill Jazz"), jazz(4, "Jazz Coffee"), jazz(5, "Blue Notes"), jazz(6, "Jazz Lounge"))
+                .joinToString(","),
+            "Gym hits" to listOf(
+                list(10, "Gym hits", 10, "a"), list(11, "GYM HITS", 11, "b"), list(12, "Gym hits 2026", 12, "mail@example.com"),
+                list(13, "Workout Rock", 594680711, "uDiscover Playlists"), list(14, "100% Gym Class", 13, "Deezer Artist Editor"),
+            ).joinToString(","),
+        ))
+        assertEquals(listOf("Chill Jazz", "Jazz Coffee", "Jazz Lounge", "Blue Notes"), us["jazz"])
+        assertEquals(listOf("Workout Rock", "Gym hits", "Gym hits 2026", "100% Gym Class"), us["gym"])
+    }
+
     private fun playlists(prefix: String, count: Int) = (1..count).joinToString(",", "[", "]") {
         """{"id":$prefix$it,"title":"$prefix list $it","nb_tracks":50,"picture_xl":"https://img/$prefix$it","user":{"name":"Deezer"}}"""
     }

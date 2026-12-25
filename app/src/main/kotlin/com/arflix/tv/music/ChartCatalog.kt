@@ -13,8 +13,8 @@ import kotlin.random.Random
  */
 object ChartCatalog {
 
-    /** One home row; [query] searches playlists, null means Deezer's own chart playlists. */
-    data class Row(val key: String, val title: String, val query: String?)
+    /** One home row; [query] searches playlists. [chart]: the name of the country's chart on Deezer's own charts account. */
+    data class Row(val key: String, val title: String, val query: String, val chart: String? = null)
 
     private data class Local(val countryChart: String, val local: List<Pair<String, String>>)
 
@@ -150,7 +150,7 @@ object ChartCatalog {
     )
 
     /** Deezer's spelling where its chart name is not the plain English country name. */
-    private val CHART_NAMES = mapOf("US" to "USA", "GB" to "UK")
+    private val CHART_NAMES = mapOf("US" to "USA", "GB" to "UK", "CZ" to "Czech Republic", "CI" to "Ivory Coast", "TR" to "Turkey")
 
     /** The country an app language stands for, when the device gives no country. */
     private val LANGUAGE_COUNTRY = mapOf(
@@ -265,6 +265,7 @@ object ChartCatalog {
         val local = LOCAL[country]
         val englishName = CHART_NAMES[country] ?: Locale("", country).getDisplayCountry(Locale.ENGLISH).ifBlank { country }
         val chartQuery = local?.countryChart ?: "Top $englishName"
+        val chart = "Top $englishName"
         val shownName = Locale("", country).getDisplayCountry(Locale.forLanguageTag(tag)).takeIf { it.isNotBlank() && it != country }
             ?: englishName
         val titles = TITLES[language].orEmpty()
@@ -274,9 +275,9 @@ object ChartCatalog {
             .map { (key, query) -> Row(key, titles[key] ?: query, query) }
         val year = date.year
         val pinned = listOf(
-            Row("country", COUNTRY_TOP[language]?.format(shownName) ?: "Top $shownName", chartQuery),
-            // Deezer's own chart list follows the server's location, so the country's chart is searched instead.
-            Row("charts", CHARTS_TITLES[tag] ?: CHARTS_TITLES[language] ?: "Charts", "Top 50 " + chartQuery.removePrefix("Top ")),
+            Row("country", COUNTRY_TOP[language]?.format(shownName) ?: "Top $shownName", chartQuery, chart),
+            // Charts to browse, from Deezer's charts account; the query is for when that account does not answer.
+            Row("charts", CHARTS_TITLES[tag] ?: CHARTS_TITLES[language] ?: "Charts", "Top 50 " + chartQuery.removePrefix("Top "), chart),
         ) + local?.local.orEmpty().mapIndexed { i, (title, query) -> Row("local$i", title, query) } +
             general.take(PINNED_GENERAL) +
             Row("year", titles["year"]?.format(year) ?: "Hits $year", "Hits $year")
