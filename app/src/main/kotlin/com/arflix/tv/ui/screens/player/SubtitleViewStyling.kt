@@ -64,3 +64,10 @@ internal fun SubtitleView.applySubtitleAppearance(
     setApplyEmbeddedStyles(applyEmbeddedStyles)
     setApplyEmbeddedFontSizes(applyEmbeddedStyles)
 }
+
+/** Share of the picture that the TV controls cover: 24 dp margin, seek bar, buttons and a button's name. */
+private const val TV_CONTROLS_VERTICAL_PCT = 23
+
+/** The subtitle height to draw at; a subtitle the user already placed higher stays where it is. */
+internal fun subtitleVerticalPctAbove(controlsOnScreen: Boolean, preferredPct: Int): Int =
+    if (controlsOnScreen) maxOf(preferredPct, TV_CONTROLS_VERTICAL_PCT) else preferredPct

@@ -452,8 +452,12 @@ class HomeViewModel @Inject constructor(
     private val kidsContentFilter: KidsContentFilter,
     @ApplicationContext private val context: Context
 ) : ViewModel() {
+    /** A message in the app's language; [context] alone would give the system language. */
+    private fun appText(resId: Int, vararg args: Any): String =
+        com.arflix.tv.util.appText(context, mediaRepository.contentLanguage, resId, *args)
+
     /** "Add to list" from the context menu; the result shows as a Home toast. */
-    private val personalListPicker = PersonalListPicker(viewModelScope, personalListsRepository, context) { message, ok ->
+    private val personalListPicker = PersonalListPicker(viewModelScope, personalListsRepository, ::appText) { message, ok ->
         _uiState.value = _uiState.value.copy(
             toastMessage = message,
             toastType = if (ok) ToastType.SUCCESS else ToastType.ERROR
@@ -795,18 +799,18 @@ class HomeViewModel @Inject constructor(
             when {
                 SportsAddonCapabilities.isSportsEventStatus(status) -> {
                     if (!hasSportsAddon) {
-                        showSportsToast(context.getString(R.string.home_sports_addon_required), ToastType.INFO)
+                        showSportsToast(appText(R.string.home_sports_addon_required), ToastType.INFO)
                         onNavigateToSettings()
                         return@launch
                     }
                     if (!item.badge.equals("LIVE", ignoreCase = true)) {
-                        showSportsToast(context.getString(R.string.home_sports_event_not_live), ToastType.INFO)
+                        showSportsToast(appText(R.string.home_sports_event_not_live), ToastType.INFO)
                         return@launch
                     }
-                    showSportsToast(context.getString(R.string.home_sports_opening), ToastType.INFO)
+                    showSportsToast(appText(R.string.home_sports_opening), ToastType.INFO)
                     val playback = sportsRepository.resolvePlayback(status, item.title)
                     if (playback == null) {
-                        showSportsToast(context.getString(R.string.home_sports_playback_failed), ToastType.ERROR)
+                        showSportsToast(appText(R.string.home_sports_playback_failed), ToastType.ERROR)
                     } else {
                         onNavigateToPlayer(
                             MediaType.TV,
@@ -820,7 +824,7 @@ class HomeViewModel @Inject constructor(
 
                 SportsAddonCapabilities.isSportsCategoryStatus(status) -> {
                     if (!hasSportsAddon) {
-                        showSportsToast(context.getString(R.string.home_sports_addon_required), ToastType.INFO)
+                        showSportsToast(appText(R.string.home_sports_addon_required), ToastType.INFO)
                         onNavigateToSettings()
                         return@launch
                     }
@@ -829,7 +833,7 @@ class HomeViewModel @Inject constructor(
                 }
 
                 else -> {
-                    showSportsToast(context.getString(R.string.home_sports_addon_required), ToastType.INFO)
+                    showSportsToast(appText(R.string.home_sports_addon_required), ToastType.INFO)
                     onNavigateToSettings()
                 }
             }
@@ -2105,7 +2109,7 @@ class HomeViewModel @Inject constructor(
                 .collect { connection ->
                     if (traktReconnectNoticeShown.add(connection.profileId)) {
                         _uiState.value = _uiState.value.copy(
-                            toastMessage = context.getString(R.string.trakt_reconnect_required),
+                            toastMessage = appText(R.string.trakt_reconnect_required),
                             toastType = ToastType.ERROR
                         )
                     }
@@ -2120,7 +2124,7 @@ class HomeViewModel @Inject constructor(
                 delay((pause.since + TRAKT_PAUSE_NOTICE_AFTER_MS - System.currentTimeMillis()).coerceAtLeast(0L))
                 if (traktPauseNoticeShown.add(pause.profileId)) {
                     _uiState.value = _uiState.value.copy(
-                        toastMessage = context.getString(R.string.trakt_sync_paused_notice),
+                        toastMessage = appText(R.string.trakt_sync_paused_notice),
                         toastType = ToastType.ERROR
                     )
                 }
@@ -2132,7 +2136,7 @@ class HomeViewModel @Inject constructor(
                 .collect { connection ->
                     if (mdbListReconnectNoticeShown.add(connection.profileId)) {
                         _uiState.value = _uiState.value.copy(
-                            toastMessage = context.getString(R.string.mdblist_reconnect_required),
+                            toastMessage = appText(R.string.mdblist_reconnect_required),
                             toastType = ToastType.ERROR
                         )
                     }
@@ -3057,7 +3061,7 @@ class HomeViewModel @Inject constructor(
                     if (updatePreferences.quietNotifications.first()) {
                         if (!quietUpdateNoticeShown) {
                             quietUpdateNoticeShown = true
-                            quietNotice = context.getString(
+                            quietNotice = appText(
                                 R.string.home_update_available_quiet,
                                 status.update.title.ifBlank { status.update.tag }
                             )
@@ -4165,7 +4169,7 @@ class HomeViewModel @Inject constructor(
                 _uiState.value = _uiState.value.copy(
                     isLoading = false,
                     isInitialLoad = false,
-                    error = if (_uiState.value.categories.isEmpty()) e.message ?: context.getString(R.string.home_failed_load_content) else null
+                    error = if (_uiState.value.categories.isEmpty()) e.message ?: appText(R.string.home_failed_load_content) else null
                 )
             } finally {
             }
@@ -6200,7 +6204,7 @@ class HomeViewModel @Inject constructor(
                 }
                 // Confirm before the cloud push, which can take several seconds.
                 _uiState.value = _uiState.value.copy(
-                    toastMessage = if (isInWatchlist) context.getString(R.string.watchlist_toast_removed) else context.getString(R.string.added_to_watchlist),
+                    toastMessage = if (isInWatchlist) appText(R.string.watchlist_toast_removed) else appText(R.string.added_to_watchlist),
                     toastType = ToastType.SUCCESS
                 )
                 runCatching { cloudSyncRepository.pushToCloud() }
@@ -6228,7 +6232,7 @@ class HomeViewModel @Inject constructor(
                     )
                 )
                 _uiState.value = _uiState.value.copy(
-                    toastMessage = context.getString(R.string.details_failed_update_watchlist),
+                    toastMessage = appText(R.string.details_failed_update_watchlist),
                     toastType = ToastType.ERROR
                 )
             }
@@ -6298,7 +6302,7 @@ class HomeViewModel @Inject constructor(
                         traktRepository.markMovieUnwatched(item.id)
                         refreshWatchedBadgesAfterMark()
                         _uiState.value = _uiState.value.copy(
-                            toastMessage = context.getString(R.string.details_marked_unwatched),
+                            toastMessage = appText(R.string.details_marked_unwatched),
                             toastType = ToastType.SUCCESS
                         )
                     } else {
@@ -6307,7 +6311,7 @@ class HomeViewModel @Inject constructor(
                         refreshWatchedBadgesAfterMark()
                         watchHistoryRepository.removeFromHistory(item.id, null, null)
                         _uiState.value = _uiState.value.copy(
-                            toastMessage = context.getString(R.string.details_marked_watched),
+                            toastMessage = appText(R.string.details_marked_watched),
                             toastType = ToastType.SUCCESS
                         )
                     }
@@ -6327,7 +6331,7 @@ class HomeViewModel @Inject constructor(
 
                         _uiState.value = _uiState.value.copy(
                             categories = updatedCategories,
-                            toastMessage = context.getString(R.string.details_episode_marked_watched, nextEp.seasonNumber, nextEp.episodeNumber),
+                            toastMessage = appText(R.string.details_episode_marked_watched, nextEp.seasonNumber, nextEp.episodeNumber),
                             toastType = ToastType.SUCCESS
                         )
 
@@ -6349,7 +6353,7 @@ class HomeViewModel @Inject constructor(
             }
                     } else {
                         _uiState.value = _uiState.value.copy(
-                            toastMessage = context.getString(R.string.home_no_episode_info),
+                            toastMessage = appText(R.string.home_no_episode_info),
                             toastType = ToastType.ERROR
                         )
                     }
@@ -6371,7 +6375,7 @@ class HomeViewModel @Inject constructor(
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 _uiState.value = _uiState.value.copy(
-                    toastMessage = context.getString(R.string.details_failed_update_watched),
+                    toastMessage = appText(R.string.details_failed_update_watched),
                     toastType = ToastType.ERROR
                 )
             }
@@ -6387,12 +6391,12 @@ class HomeViewModel @Inject constructor(
                         traktRepository.markMovieWatched(item.id)
                         watchHistoryRepository.removeFromHistory(item.id, null, null)
                         _uiState.value = _uiState.value.copy(
-                            toastMessage = context.getString(R.string.details_marked_watched),
+                            toastMessage = appText(R.string.details_marked_watched),
                             toastType = ToastType.SUCCESS
                         )
                     } else {
                         _uiState.value = _uiState.value.copy(
-                            toastMessage = context.getString(R.string.home_already_watched),
+                            toastMessage = appText(R.string.home_already_watched),
                             toastType = ToastType.INFO
                         )
                     }
@@ -6412,7 +6416,7 @@ class HomeViewModel @Inject constructor(
 
                         _uiState.value = _uiState.value.copy(
                             categories = updatedCategories,
-                            toastMessage = context.getString(R.string.details_episode_marked_watched, nextEp.seasonNumber, nextEp.episodeNumber),
+                            toastMessage = appText(R.string.details_episode_marked_watched, nextEp.seasonNumber, nextEp.episodeNumber),
                             toastType = ToastType.SUCCESS
                         )
 
@@ -6442,7 +6446,7 @@ class HomeViewModel @Inject constructor(
                         }
                     } else {
                         _uiState.value = _uiState.value.copy(
-                            toastMessage = context.getString(R.string.home_no_episode_info),
+                            toastMessage = appText(R.string.home_no_episode_info),
                             toastType = ToastType.ERROR
                         )
                     }
@@ -6461,7 +6465,7 @@ class HomeViewModel @Inject constructor(
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 _uiState.value = _uiState.value.copy(
-                    toastMessage = context.getString(R.string.details_failed_update_watched),
+                    toastMessage = appText(R.string.details_failed_update_watched),
                     toastType = ToastType.ERROR
                 )
             }
@@ -6505,7 +6509,7 @@ class HomeViewModel @Inject constructor(
 
                 _uiState.value = _uiState.value.copy(
                     categories = updatedCategories,
-                    toastMessage = context.getString(R.string.home_removed_continue_watching),
+                    toastMessage = appText(R.string.home_removed_continue_watching),
                     toastType = ToastType.SUCCESS
                 )
                 try {
@@ -6523,7 +6527,7 @@ class HomeViewModel @Inject constructor(
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 _uiState.value = _uiState.value.copy(
-                    toastMessage = context.getString(R.string.home_failed_remove_continue_watching),
+                    toastMessage = appText(R.string.home_failed_remove_continue_watching),
                     toastType = ToastType.ERROR
                 )
             }
@@ -6550,7 +6554,7 @@ class HomeViewModel @Inject constructor(
                 } else {
                     if (!silent) {
                         _uiState.value = _uiState.value.copy(
-                            toastMessage = context.getString(R.string.update_already_latest),
+                            toastMessage = appText(R.string.update_already_latest),
                             toastType = ToastType.INFO
                         )
                     }
@@ -6559,7 +6563,7 @@ class HomeViewModel @Inject constructor(
             }.onFailure { error ->
                 if (!silent) {
                     _uiState.value = _uiState.value.copy(
-                        toastMessage = error.message ?: context.getString(R.string.update_check_failed),
+                        toastMessage = error.message ?: appText(R.string.update_check_failed),
                         toastType = ToastType.ERROR
                     )
                 }
@@ -6602,7 +6606,7 @@ class HomeViewModel @Inject constructor(
                 installAppUpdateOrRequestPermission()
             }.onFailure { error ->
                 updateStatusManager.updateStatus(
-                    com.arflix.tv.updater.UpdateStatus.Failure(error.message ?: context.getString(R.string.update_download_failed), update)
+                    com.arflix.tv.updater.UpdateStatus.Failure(error.message ?: appText(R.string.update_download_failed), update)
                 )
             }
         }

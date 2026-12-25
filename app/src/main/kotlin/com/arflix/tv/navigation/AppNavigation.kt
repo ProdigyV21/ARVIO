@@ -277,6 +277,12 @@ fun AppNavigation(
         if (route.substringBefore('?') == "tv" && navController.currentDestination?.route?.startsWith("tv") != true) {
             com.arflix.tv.ui.screens.tv.live.LiveTvStartup.markFreshVisit()
         }
+        // The page is already open underneath (Settings below a film page): go back to it. Saving and
+        // restoring that stack would bring the film page straight back, as if the button did nothing.
+        if ('?' !in route) {
+            val openRoute = navController.graph.firstOrNull { it.route?.substringBefore('?') == route }?.route
+            if (openRoute != null && navController.popBackStack(openRoute, inclusive = false)) return@navigate
+        }
         navController.navigate(route) {
             popUpTo(Screen.Home.route) { saveState = true }
             launchSingleTop = true
