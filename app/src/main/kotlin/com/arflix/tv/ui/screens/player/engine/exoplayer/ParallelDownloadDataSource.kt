@@ -6,6 +6,7 @@ import androidx.media3.common.C
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
+import androidx.media3.datasource.HttpDataSource
 import androidx.media3.datasource.TransferListener
 import java.io.IOException
 import java.io.InterruptedIOException
@@ -28,12 +29,15 @@ import java.util.concurrent.Executors
  * before and short reads (file header, index) cost nothing extra. The extra connections start only
  * once such a file is really being read through. What counts is the size for the length: a long
  * film can be a large file and still be easy to keep up with. When a host does not cooperate, the
- * ordinary connection carries on from the same byte and that host is not asked again.
+ * ordinary connection carries on from the same byte and that host is not asked again. A host that
+ * says it is asked too much gets the pause it wants first.
  */
 @OptIn(UnstableApi::class)
 internal class ParallelDownloadDataSource(
-    private val upstreamFactory: DataSource.Factory,
+    upstreamFactory: DataSource.Factory,
     private val shared: Shared,
+    /** Must not put several requests on one connection, as HTTP/2 does. */
+    private val pieceFactory: DataSource.Factory = upstreamFactory,
 ) : DataSource {
 
     /** Piece buffers and the hosts that refused extra connections, kept for the whole player. */
@@ -94,8 +98,10 @@ internal class ParallelDownloadDataSource(
     class Factory(
         private val upstreamFactory: DataSource.Factory,
         private val shared: Shared = Shared(),
+        private val pieceFactory: DataSource.Factory = upstreamFactory,
     ) : DataSource.Factory {
-        override fun createDataSource(): DataSource = ParallelDownloadDataSource(upstreamFactory, shared)
+        override fun createDataSource(): DataSource =
+            ParallelDownloadDataSource(upstreamFactory, shared, pieceFactory)
     }
 
     /** [filled] bytes of [buffer] are ready; guarded by the piece itself. */
@@ -123,6 +129,9 @@ internal class ParallelDownloadDataSource(
     private var nextPieceStart = 0L
     private var nextRenewalAt = 0L
 
+    /** Set once the host said "too many requests": no request of this read goes out before it. */
+    @Volatile private var pauseUntilNs: Long? = null
+
     override fun addTransferListener(transferListener: TransferListener) =
         single.addTransferListener(transferListener)
 
@@ -132,6 +141,7 @@ internal class ParallelDownloadDataSource(
         splitAt = C.INDEX_UNSET.toLong()
         mayStartAt = C.INDEX_UNSET.toLong()
         nextRenewalAt = 0L
+        pauseUntilNs = null
         singleOpen = true
         val length = single.open(dataSpec)
         end = if (length == C.LENGTH_UNSET.toLong()) length else position + length
@@ -213,11 +223,12 @@ internal class ParallelDownloadDataSource(
     }
 
     private fun download(piece: Piece, target: DataSpec) {
-        val source = upstreamFactory.createDataSource()
+        val source = pieceFactory.createDataSource()
         var failure: IOException? = null
         var attempt = 0
         try {
             while (piece.filled < piece.length && !piece.cancelled) {
+                if (pauseUntilNs != null) throw IOException("the host asked for a pause")
                 try {
                     val from = piece.start + piece.filled
                     source.open(target.buildUpon().setPosition(from).setLength((piece.length - piece.filled).toLong()).build())
@@ -233,7 +244,7 @@ internal class ParallelDownloadDataSource(
                     // A server that is silent or gone has cost its full timeout already: do not wait twice.
                     val gone = generateSequence<Throwable>(e) { it.cause }
                         .any { it is SocketTimeoutException || it is ConnectException }
-                    if (piece.cancelled || gone || ++attempt >= ATTEMPTS) throw e
+                    if (piece.cancelled || gone || askedToPause(e, target.uri) || ++attempt >= ATTEMPTS) throw e
                     Thread.sleep(RETRY_DELAY_MS)
                 } finally {
                     closeQuietly(source)
@@ -253,6 +264,28 @@ internal class ParallelDownloadDataSource(
                 piece.cancelled
             }
             if (abandoned) shared.giveBuffer(piece.buffer)
+        }
+    }
+
+    /** Whether the host has had enough requests (429, 503); if so, notes how long it wants to be left alone. */
+    private fun askedToPause(e: IOException, asked: Uri): Boolean {
+        val answer = e as? HttpDataSource.InvalidResponseCodeException ?: return false
+        if (answer.responseCode != 429 && answer.responseCode != 503) return false
+        val wanted = answer.headerFields.entries
+            .firstOrNull { it.key.equals("Retry-After", ignoreCase = true) }?.value?.firstOrNull()
+            ?.let { vodRetryAfterMs(it, System.currentTimeMillis()) } ?: DEFAULT_PAUSE_MS
+        asked.host?.let { shared.refusedHosts += it }
+        pauseUntilNs = System.nanoTime() + minOf(wanted, MAX_PAUSE_MS) * 1_000_000
+        return true
+    }
+
+    private fun waitOutPause() {
+        val until = pauseUntilNs ?: return
+        try {
+            Thread.sleep(((until - System.nanoTime()) / 1_000_000).coerceAtLeast(0L))
+        } catch (e: InterruptedException) {
+            Thread.currentThread().interrupt()
+            throw InterruptedIOException()
         }
     }
 
@@ -276,6 +309,7 @@ internal class ParallelDownloadDataSource(
         stopPieces()
         splitAt = C.INDEX_UNSET.toLong()
         closeSingle()
+        waitOutPause()
         val original = spec!!
         singleOpen = true
         single.open(
@@ -284,7 +318,7 @@ internal class ParallelDownloadDataSource(
                 .build()
         )
         val answered = single.uri
-        val renewed = answered != null && answered != failedAt && position >= nextRenewalAt
+        val renewed = answered != null && answered != failedAt && position >= nextRenewalAt && pauseUntilNs == null
         if (renewed && canSplit(original)) {
             // The link had run out (they live for hours, long films longer): go on with the new one.
             nextRenewalAt = position + shared.minBytesPerLink
@@ -349,5 +383,9 @@ internal class ParallelDownloadDataSource(
         const val MIN_REMAINING_PIECES = 4
         const val ATTEMPTS = 3
         const val RETRY_DELAY_MS = 300L
+        const val DEFAULT_PAUSE_MS = 1_000L
+
+        /** Longer than this and the film would stop for good; the ordinary connection asks then. */
+        const val MAX_PAUSE_MS = 30_000L
     }
 }

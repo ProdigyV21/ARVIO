@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.media3.common.C
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
+import androidx.media3.datasource.HttpDataSource
 import androidx.media3.datasource.TransferListener
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -17,6 +18,8 @@ import java.io.IOException
 import java.util.Collections
 import java.util.Random
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
+import java.util.concurrent.atomic.AtomicReference
 
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, sdk = [28])
@@ -168,6 +171,68 @@ class ParallelDownloadDataSourceTest {
         opens.clear()
         source(shared).run { open(spec()); assertArrayEquals(content, readBytes(content.size)); close() }
         assertEquals(1, opens.size)
+    }
+
+    /** The host turns extra connections away with [code]; returns how long the film was held up by it. */
+    private fun playPastBusyHost(shared: ParallelDownloadDataSource.Shared, code: Int, headers: Map<String, List<String>>): Long {
+        val busySince = AtomicLong()
+        val resumed = AtomicLong()
+        failOpen = { spec ->
+            if (spec.length != C.LENGTH_UNSET.toLong()) {
+                if (spec.position >= 300_000L) {
+                    busySince.compareAndSet(0L, System.nanoTime())
+                    throw HttpDataSource.InvalidResponseCodeException(code, null, null, headers, spec, ByteArray(0))
+                }
+            } else if (busySince.get() != 0L) {
+                resumed.compareAndSet(0L, System.nanoTime())
+            }
+            false
+        }
+        source(shared).run { open(spec()); assertArrayEquals(content, readBytes(content.size)); close() }
+        return (resumed.get() - busySince.get()) / 1_000_000
+    }
+
+    @Test
+    fun `a host that asks for a pause gets it and is not asked for pieces again`() {
+        val shared = shared()
+        val waited = playPastBusyHost(shared, 429, mapOf("retry-after" to listOf("2")))
+        assertTrue("waited $waited ms", waited in 1_950L..10_000L)
+        val turnedAway = opens.count { it.length != C.LENGTH_UNSET.toLong() && it.position >= 300_000L }
+        // One per connection at most: those that were on their way already.
+        assertTrue("asked $turnedAway times", turnedAway in 1..3)
+        assertEquals(setOf("cdn.example"), shared.refusedHosts.toSet())
+        assertEquals(2, opens.count { it.length == C.LENGTH_UNSET.toLong() })
+    }
+
+    @Test
+    fun `a busy host that names no time gets a second`() {
+        val waited = playPastBusyHost(shared(), 503, emptyMap())
+        assertTrue("waited $waited ms", waited in 950L..9_000L)
+    }
+
+    @Test
+    fun `leaving the film does not wait for the pause to end`() {
+        val shared = shared()
+        val failed = AtomicReference<Throwable>()
+        val player = Thread {
+            failed.set(runCatching { playPastBusyHost(shared, 429, mapOf("Retry-After" to listOf("25"))) }.exceptionOrNull())
+        }
+        player.start()
+        while (shared.refusedHosts.isEmpty()) Thread.sleep(5)
+        Thread.sleep(300)
+        player.interrupt()
+        player.join(3_000)
+        assertTrue("${failed.get()}", failed.get() is java.io.InterruptedIOException)
+    }
+
+    @Test
+    fun `pieces use their own connections`() {
+        val byPieces = AtomicInteger()
+        val source = ParallelDownloadDataSource({ FakeHttp() }, shared(), { byPieces.incrementAndGet(); FakeHttp() })
+        source.open(spec())
+        assertArrayEquals(content, source.readBytes(content.size))
+        source.close()
+        assertEquals(opens.size - 1, byPieces.get())
     }
 
     @Test

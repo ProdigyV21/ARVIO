@@ -1322,8 +1322,14 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
     }
     // Films, not HLS/DASH segments: a heavy one is fetched over several connections.
     val parallelDownload = remember { ParallelDownloadDataSource.Shared() }
-    val filmDataSourceFactory = remember(pinnedHttpDataSourceFactory) {
-        ParallelDownloadDataSource.Factory(pinnedHttpDataSourceFactory, parallelDownload)
+    // HTTP/2 would put them all on a single connection again.
+    val pieceDataSourceFactory = remember(playbackHttpClient) {
+        OkHttpDataSource.Factory(playbackHttpClient.newBuilder().protocols(listOf(okhttp3.Protocol.HTTP_1_1)).build())
+            .setUserAgent(OkHttpProvider.userAgent)
+            .setDefaultRequestProperties(baseRequestHeaders)
+    }
+    val filmDataSourceFactory = remember(pinnedHttpDataSourceFactory, pieceDataSourceFactory) {
+        ParallelDownloadDataSource.Factory(pinnedHttpDataSourceFactory, parallelDownload, pieceDataSourceFactory)
     }
     // Wrap the OkHttp factory so file:// URIs also work — matched subtitles are served from a
     // local cache file (already downloaded by the scan) instead of re-fetching addon servers.
@@ -3121,6 +3127,7 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                 }
             }
             httpDataSourceFactory.setDefaultRequestProperties(baseRequestHeaders + streamHeaders)
+            pieceDataSourceFactory.setDefaultRequestProperties(baseRequestHeaders + streamHeaders)
             // Credentials for the add-on's host may not follow a redirect to another one.
             val redirectsAllowed = streamHeaders.keys.none { it.equals("Authorization", ignoreCase = true) }
             redirectPins.startPlayback(enabled = redirectsAllowed)
