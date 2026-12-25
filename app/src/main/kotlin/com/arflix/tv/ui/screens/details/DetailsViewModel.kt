@@ -981,6 +981,28 @@ class DetailsViewModel @Inject constructor(
                     }
                 }
 
+                // Daily soaps: a home server often has episodes TMDB does not list (#1170).
+                if (mediaType == MediaType.TV && structure == null) {
+                    launch {
+                        val lastSeason = loadDetailsPart("home server episodes") {
+                            mediaRepository.loadHomeServerEpisodes(mediaId, mergedItem.title)
+                        } ?: return@launch
+                        if (!isCurrentRequest()) return@launch
+                        updateState { state -> state.copy(totalSeasons = maxOf(state.totalSeasons, lastSeason)) }
+                        val season = _uiState.value.currentSeason
+                        val canonicalEpisodes = loadDetailsPart("season $season episodes") {
+                            mediaRepository.getSeasonEpisodes(mediaId, season)
+                        }.orEmpty()
+                        val episodes = normalizeAnimeEpisodesForDisplay(mediaId, season, mergedItem, canonicalEpisodes)
+                        // The user may have moved on to another season, which then loads the new list itself.
+                        if (!isCurrentRequest() || _uiState.value.currentSeason != season ||
+                            _uiState.value.isSeasonLoading || episodes.size <= _uiState.value.episodes.size
+                        ) return@launch
+                        updateState { state -> state.copy(episodes = episodes) }
+                        refreshEpisodePlaybackProgress(episodes)
+                    }
+                }
+
                 if (mediaType == MediaType.TV) {
                     launch {
                         val progress = runCatching { fetchSeasonProgress(mediaId) }.getOrNull()
@@ -1295,7 +1317,12 @@ class DetailsViewModel @Inject constructor(
                         baseSeasonProgress
                     }
                     val resolvedTotalSeasons = if (mediaType == MediaType.TV) {
-                        maxOf(baseState.totalSeasons, seasonProgress.keys.maxOrNull() ?: 0, 1)
+                        maxOf(
+                            baseState.totalSeasons,
+                            seasonProgress.keys.maxOrNull() ?: 0,
+                            mediaRepository.homeServerLastSeason(mediaId)?.takeIf { structureAtRead == null } ?: 0,
+                            1
+                        )
                     } else {
                         baseState.totalSeasons
                     }
