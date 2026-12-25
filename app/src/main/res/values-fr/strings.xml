@@ -415,7 +415,7 @@
     <string name="settings_pill_dns">DNS %1$s</string>
     <string name="settings_pill_stats_on">Stats activées</string>
     <string name="settings_pill_stats_off">Stats désactivées</string>
-    <string name="settings_pill_playlists">%1$d/3 playlists</string>
+    <string name="settings_pill_playlists">%1$d playlists</string>
     <string name="settings_pill_channels">%1$s chaînes</string>
     <string name="settings_refreshing">Actualisation</string>
     <string name="settings_ready">Prêt</string>

@@ -499,7 +499,7 @@
     <string name="settings_pill_dns">DNS %1$s</string>
     <string name="settings_pill_stats_on">统计 开</string>
     <string name="settings_pill_stats_off">统计 关</string>
-    <string name="settings_pill_playlists">%1$d/3 个播放列表</string>
+    <string name="settings_pill_playlists">%1$d 个播放列表</string>
     <string name="settings_pill_channels">%1$s 个频道</string>
     <string name="settings_refreshing">正在刷新</string>
     <string name="settings_ready">就绪</string>

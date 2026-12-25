@@ -553,7 +553,7 @@
     <string name="settings_pill_dns">DNS %1$s</string>
     <string name="settings_pill_stats_on">Stats on</string>
     <string name="settings_pill_stats_off">Stats off</string>
-    <string name="settings_pill_playlists">%1$d/3 playlists</string>
+    <string name="settings_pill_playlists">%1$d playlists</string>
     <string name="settings_pill_channels">%1$s channels</string>
     <string name="settings_refreshing">Refreshing</string>
     <string name="settings_ready">Ready</string>

@@ -772,7 +772,7 @@
     <string name="settings_pill_dns">DNS %1$s</string>
     <string name="settings_pill_stats_on">الإحصاءات مفعّلة</string>
     <string name="settings_pill_stats_off">الإحصاءات معطّلة</string>
-    <string name="settings_pill_playlists">%1$d/3 قوائم</string>
+    <string name="settings_pill_playlists">%1$d قوائم</string>
     <string name="settings_pill_channels">%1$s قناة</string>
     <string name="settings_refreshing">جارٍ التحديث</string>
     <string name="settings_ready">جاهز</string>

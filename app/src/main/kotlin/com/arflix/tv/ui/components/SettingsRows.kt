@@ -132,11 +132,12 @@ private fun localizeLanguageLabel(raw: String): String {
 internal fun localizeSettingValue(value: String?): String {
     val safeValue = value ?: return ""
     return when (safeValue) {
-    "Off" -> stringResource(R.string.off)
+    "Off", "OFF" -> stringResource(R.string.off)
     "On" -> stringResource(R.string.on)
     "Auto" -> stringResource(R.string.auto)
     "System" -> stringResource(R.string.settings_group_system)
     "Any" -> stringResource(R.string.settings_value_any)
+    "Unlimited" -> stringResource(R.string.autoplay_unlimited)
     "Always" -> stringResource(R.string.settings_value_always)
     "Seamless only" -> stringResource(R.string.settings_value_seamless)
     "Small" -> stringResource(R.string.settings_value_small)
