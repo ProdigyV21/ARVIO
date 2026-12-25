@@ -68,7 +68,7 @@ class MusicChartsTest {
         // A country without its own rows still gets its chart by name.
         val greece = ChartCatalog.rows("en", day, "GR")
         assertEquals("Top Greece", greece[0].query)
-        assertEquals("top40", greece[2].key)
+        assertEquals("new", greece[2].key)
         // No country from the device: the language's region, else the language's country.
         assertEquals("BE", ChartCatalog.country("nl-BE", null))
         assertEquals("NL", ChartCatalog.country("nl", null))

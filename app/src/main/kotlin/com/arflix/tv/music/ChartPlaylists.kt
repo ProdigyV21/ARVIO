@@ -34,7 +34,7 @@ internal object ChartPlaylists {
     ).map { (pattern, countries) -> Regex(pattern, RegexOption.IGNORE_CASE) to countries.split(' ').toSet() }
 
     private val DEEZER = Regex("\\bdeezer\\b", RegexOption.IGNORE_CASE)
-    private val EDITOR = Regex("\\bedit(or|rice)\\b", RegexOption.IGNORE_CASE)
+    private val EDITOR = Regex("\\bedit(or|ora|ores|rice)\\b", RegexOption.IGNORE_CASE)
     private val ARTIST = Regex("\\bartist\\b", RegexOption.IGNORE_CASE)
     private val CHART_NAME = Regex("^(.*?)(?: (\\d{4}))?$")
     private val OTHER_CHART = Regex("\\d{4}$|\\b(women|femmes|mujeres|mulheres|songcatcher)\\b", RegexOption.IGNORE_CASE)
@@ -60,7 +60,7 @@ internal object ChartPlaylists {
     /**
      * The search results worth a place in a row: trusted makers first, one playlist per title, and
      * other people's playlists only when there are few trusted ones. Search is fuzzy, so in the rows
-     * about one country a trusted playlist must answer the query or come from that country's editors.
+     * about one country a playlist must answer the query or come from that country's editors.
      * [lead]: playlists that go first whatever the search said.
      */
     fun rank(row: ChartCatalog.Row, country: String, playlists: List<FoundPlaylist>, lead: List<FoundPlaylist> = emptyList()): List<FoundPlaylist> {
@@ -70,7 +70,7 @@ internal object ChartPlaylists {
         fun rankOf(p: FoundPlaylist): Int? {
             val title = SpotifyImport.normalize(p.album.name)
             val matches = words.all { it in title }
-            if (!p.trusted) return if (matches) 3 else 5
+            if (!p.trusted) return if (matches) 3 else if (local) null else 5
             val region = REGIONS.firstOrNull { (pattern, _) -> pattern.containsMatchIn(p.album.artist) }?.second
             return when {
                 region != null && country !in region -> if (local) null else 4

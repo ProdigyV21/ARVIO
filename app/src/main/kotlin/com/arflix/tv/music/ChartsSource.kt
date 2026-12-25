@@ -89,7 +89,8 @@ class ChartsSource(
         fun unseen(p: FoundPlaylist) = p.album.id !in seen && ChartPlaylists.titleKey(p.album.name) !in seen
         val result = rows.zip(found).mapNotNull { (row, playlists) ->
             val lead = when (row.key) {
-                "country" -> ChartPlaylists.ofCountry(listOfNotNull(row.query, row.chart), charts)
+                // Some year lists of a country are an editor's rather than the charts account's.
+                "country" -> ChartPlaylists.ofCountry(listOfNotNull(row.query, row.chart), charts + playlists.filter { it.trusted })
                 "charts" -> ChartPlaylists.ofTheWorld(row.chart, charts)
                 else -> emptyList()
             }

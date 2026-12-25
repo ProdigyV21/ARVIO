@@ -192,7 +192,7 @@ object ChartCatalog {
 
     /** Rows every language gets, with the playlist search in English (Deezer's titles mostly are). */
     private val GENERAL: List<Pair<String, String>> = listOf(
-        "top40" to "Top 40", "worldwide" to "Top Worldwide", "new" to "New releases", "viral" to "Viral hits",
+        "new" to "New releases", "viral" to "Viral hits",
         "gym" to "Gym hits", "workout" to "Workout", "running" to "Running", "chill" to "Chill",
         "party" to "Party", "throwback" to "Throwback", "80s" to "80s hits", "90s" to "90s hits",
         "2000s" to "2000s hits", "2010s" to "2010s hits", "hiphop" to "Hip hop", "rnb" to "R&B",
@@ -208,7 +208,7 @@ object ChartCatalog {
     /** Row titles for the general rows, per language; missing ones keep the English title. */
     private val TITLES: Map<String, Map<String, String>> = mapOf(
         "he" to mapOf(
-            "top40" to "טופ 40", "worldwide" to "המובילים בעולם", "new" to "יציאות חדשות", "viral" to "להיטים ויראליים",
+            "new" to "יציאות חדשות", "viral" to "להיטים ויראליים",
             "gym" to "חדר כושר", "workout" to "אימון", "running" to "ריצה", "chill" to "צ'יל",
             "party" to "מסיבה", "throwback" to "נוסטלגיה", "80s" to "להיטי שנות ה-80", "90s" to "להיטי שנות ה-90",
             "2000s" to "להיטי שנות ה-2000", "2010s" to "להיטי שנות ה-2010", "hiphop" to "היפ הופ", "rnb" to "R&B",
@@ -222,41 +222,41 @@ object ChartCatalog {
             "year" to "להיטי %d",
         ),
         "nl" to mapOf(
-            "worldwide" to "Wereldwijd top", "new" to "Nieuwe releases", "viral" to "Viral hits", "gym" to "Sportschool",
+            "new" to "Nieuwe releases", "viral" to "Viral hits", "gym" to "Sportschool",
             "running" to "Hardlopen", "party" to "Feest", "throwback" to "Throwback", "love" to "Liefdesliedjes",
             "sad" to "Verdrietig", "roadtrip" to "Onderweg", "sleep" to "Slapen", "summer" to "Zomerhits",
             "feelgood" to "Goed gevoel", "christmas" to "Kersthits", "classical" to "Klassiek",
         ),
         "de" to mapOf(
-            "worldwide" to "Weltweit top", "new" to "Neuerscheinungen", "gym" to "Gym Hits", "running" to "Laufen",
+            "new" to "Neuerscheinungen", "gym" to "Gym Hits", "running" to "Laufen",
             "party" to "Party", "love" to "Liebeslieder", "sad" to "Traurige Songs", "roadtrip" to "Roadtrip",
             "sleep" to "Schlafen", "summer" to "Sommerhits", "feelgood" to "Gute Laune", "christmas" to "Weihnachtshits",
             "classical" to "Klassik", "kids" to "Kinder",
         ),
         "fr" to mapOf(
-            "worldwide" to "Top mondial", "new" to "Nouveautés", "gym" to "Muscu", "running" to "Course à pied",
+            "new" to "Nouveautés", "gym" to "Muscu", "running" to "Course à pied",
             "party" to "Soirée", "love" to "Chansons d'amour", "sad" to "Chansons tristes", "sleep" to "Dormir",
             "summer" to "Tubes de l'été", "christmas" to "Chansons de Noël", "classical" to "Classique", "kids" to "Enfants",
         ),
         "es" to mapOf(
-            "worldwide" to "Top mundial", "new" to "Novedades", "gym" to "Gimnasio", "running" to "Correr",
+            "new" to "Novedades", "gym" to "Gimnasio", "running" to "Correr",
             "party" to "Fiesta", "love" to "Canciones de amor", "sad" to "Canciones tristes", "sleep" to "Dormir",
             "summer" to "Éxitos del verano", "christmas" to "Navidad", "classical" to "Clásica", "kids" to "Niños",
         ),
         "it" to mapOf(
-            "worldwide" to "Top mondiale", "new" to "Nuove uscite", "gym" to "Palestra", "running" to "Corsa",
+            "new" to "Nuove uscite", "gym" to "Palestra", "running" to "Corsa",
             "party" to "Festa", "love" to "Canzoni d'amore", "sleep" to "Dormire", "summer" to "Hit dell'estate",
             "christmas" to "Natale", "classical" to "Classica",
         ),
         "pt" to mapOf(
-            "worldwide" to "Top mundial", "new" to "Lançamentos", "gym" to "Academia", "running" to "Corrida",
+            "new" to "Lançamentos", "gym" to "Academia", "running" to "Corrida",
             "party" to "Festa", "love" to "Músicas de amor", "sleep" to "Dormir", "summer" to "Hits do verão",
             "christmas" to "Natal", "classical" to "Clássica",
         ),
     )
 
     /** Rows that lead every day: the country's chart, the charts row and the local rows. */
-    private const val PINNED_GENERAL = 3
+    private const val PINNED_GENERAL = 1
 
     fun rows(languageTag: String, date: LocalDate, deviceCountry: String? = null): List<Row> {
         val tag = normalized(languageTag)

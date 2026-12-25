@@ -46,8 +46,8 @@ test('chart rows follow the app language and rotate by day', () => {
   assert.equal(de[0].title, 'Top Deutschland');
   assert.equal(charts.chartRows('xx', '2026-11-26')[0].query, 'Top USA');
   const tomorrow = charts.chartRows('nl-NL', '2026-11-27');
-  assert.deepEqual(nl.slice(0, 12), tomorrow.slice(0, 12), 'pinned rows stay');
-  assert.notDeepEqual(nl.slice(12).map((r) => r.key), tomorrow.slice(12).map((r) => r.key), 'the rest rotates');
+  assert.deepEqual(nl.slice(0, 10), tomorrow.slice(0, 10), 'pinned rows stay');
+  assert.notDeepEqual(nl.slice(10).map((r) => r.key), tomorrow.slice(10).map((r) => r.key), 'the rest rotates');
   assert.deepEqual(charts.chartRows('nl-NL', '2026-11-26'), nl, 'same day, same order');
 });
 

@@ -80,7 +80,7 @@ export interface FoundPlaylist { album: MusicAlbum; charts: boolean; trusted: bo
 export function foundPlaylist(o: Json): FoundPlaylist {
   const user = Object.keys(obj(o.user)).length ? obj(o.user) : obj(o.creator);
   const id = num(user.id), name = str(user.name) ?? "";
-  const editor = /\bdeezer\b/i.test(name) && /\bedit(or|rice)\b/i.test(name) && !/\bartist\b/i.test(name);
+  const editor = /\bdeezer\b/i.test(name) && /\bedit(or|ora|ores|rice)\b/i.test(name) && !/\bartist\b/i.test(name);
   return { album: parsePlaylist(o), charts: id === CHARTS_USER, trusted: id === CHARTS_USER || (id !== null && TRUSTED.has(id)) || editor, fans: num(o.fans) ?? 0 };
 }
 
@@ -94,7 +94,7 @@ function onePerTitle(playlists: FoundPlaylist[]): FoundPlaylist[] {
 /**
  * The search results worth a place in a row: trusted makers first, one playlist per title, and
  * other people's playlists only when there are few trusted ones. Search is fuzzy, so in the rows
- * about one country a trusted playlist must answer the query or come from that country's editors.
+ * about one country a playlist must answer the query or come from that country's editors.
  * lead: playlists that go first whatever the search said.
  */
 export function rankPlaylists(row: ChartRow, country: string, playlists: FoundPlaylist[], lead: FoundPlaylist[] = []): FoundPlaylist[] {
@@ -103,7 +103,7 @@ export function rankPlaylists(row: ChartRow, country: string, playlists: FoundPl
   const rank = (p: FoundPlaylist): number | null => {
     const title = normalizeMusicText(p.album.name);
     const matches = words.every((word) => title.includes(word));
-    if (!p.trusted) return matches ? 3 : 5;
+    if (!p.trusted) return matches ? 3 : local ? null : 5;
     const region = REGIONS.find(([pattern]) => pattern.test(p.album.artist))?.[1].split(" ");
     if (region && !region.includes(country)) return local ? null : 4;
     if (matches) return 0;
@@ -196,8 +196,9 @@ export async function homeShelves(language: string, date: string, country?: stri
   const charts = await officialCharts().catch(() => [] as FoundPlaylist[]);
   const results = await pool(rows, 5, async (row) => {
     if (row.key === "charts" && charts.length) return { row, lead: chartsOfTheWorld(row, charts), playlists: [] };
-    const lead = row.key === "country" ? countryCharts(row, charts) : [];
-    return { row, lead, playlists: await findPlaylists(row.query, ROW_SEARCH, 21600).catch(() => []) };
+    const playlists = await findPlaylists(row.query, ROW_SEARCH, 21600).catch(() => []);
+    // Some year lists of a country are an editor's rather than the charts account's.
+    return { row, lead: row.key === "country" ? countryCharts(row, [...charts, ...playlists.filter((p) => p.trusted)]) : [], playlists };
   });
   // A playlist, or another one of the same name, shows once, in the first row that has it.
   const seen = new Set<string>();
