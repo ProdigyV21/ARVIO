@@ -128,6 +128,7 @@ class DetailsPlaybackTargetTest {
     }
 
     @Test fun episodesOnlyAHomeServerHasJoinTheSeasonAndExtendTheSeasonBar() = runTest {
+        watched = setOf("show_tmdb:42:1:1")
         val model = open(item(MediaType.TV), homeServerEpisodes = listOf(
             Episode(-1, 3, 1, "Only on Plex"), Episode(-2, 1, 3, "New season")
         ))
@@ -136,6 +137,7 @@ class DetailsPlaybackTargetTest {
         assertEquals(listOf(1, 2, 3), model.uiState.value.episodes.map { it.episodeNumber })
         assertEquals("Only on Plex", model.uiState.value.episodes.last().name)
         assertEquals(3, model.uiState.value.totalSeasons)
+        assertEquals(listOf(1), model.uiState.value.episodes.filter { it.isWatched }.map { it.episodeNumber })
     }
 
     @Test fun freshShowResolvesFirstEpisodeWithoutAResumePosition() = runTest {

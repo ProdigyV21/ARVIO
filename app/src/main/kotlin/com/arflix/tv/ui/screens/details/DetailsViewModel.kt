@@ -988,28 +988,6 @@ class DetailsViewModel @Inject constructor(
                     }
                 }
 
-                // Daily soaps: a home server often has episodes TMDB does not list (#1170).
-                if (mediaType == MediaType.TV && structure == null) {
-                    launch {
-                        val lastSeason = loadDetailsPart("home server episodes") {
-                            mediaRepository.loadHomeServerEpisodes(mediaId, mergedItem.title)
-                        } ?: return@launch
-                        if (!isCurrentRequest()) return@launch
-                        updateState { state -> state.copy(totalSeasons = maxOf(state.totalSeasons, lastSeason)) }
-                        val season = _uiState.value.currentSeason
-                        val canonicalEpisodes = loadDetailsPart("season $season episodes") {
-                            mediaRepository.getSeasonEpisodes(mediaId, season)
-                        }.orEmpty()
-                        val episodes = normalizeAnimeEpisodesForDisplay(mediaId, season, mergedItem, canonicalEpisodes)
-                        // The user may have moved on to another season, which then loads the new list itself.
-                        if (!isCurrentRequest() || _uiState.value.currentSeason != season ||
-                            _uiState.value.isSeasonLoading || episodes.size <= _uiState.value.episodes.size
-                        ) return@launch
-                        updateState { state -> state.copy(episodes = episodes) }
-                        refreshEpisodePlaybackProgress(episodes)
-                    }
-                }
-
                 if (mediaType == MediaType.TV) {
                     launch {
                         val progress = runCatching { fetchSeasonProgress(mediaId) }.getOrNull()
@@ -1198,7 +1176,7 @@ class DetailsViewModel @Inject constructor(
                     }
                 }
 
-                launch {
+                val episodeListJob = launch {
                     val episodes = runCatching { episodesDeferred?.await() }.getOrNull()
                     if (!episodes.isNullOrEmpty()) {
                         val resumeTarget = runCatching { resumeDeferred.await() }.getOrNull()
@@ -1278,6 +1256,36 @@ class DetailsViewModel @Inject constructor(
                         }
                     }
                     initialLoadComplete = true
+                }
+
+                // Daily soaps: a home server often has episodes TMDB does not list (#1170).
+                if (mediaType == MediaType.TV && structure == null) {
+                    launch {
+                        val lastSeason = loadDetailsPart("home server episodes") {
+                            mediaRepository.loadHomeServerEpisodes(mediaId, mergedItem.title)
+                        } ?: return@launch
+                        if (!isCurrentRequest()) return@launch
+                        updateState { state -> state.copy(totalSeasons = maxOf(state.totalSeasons, lastSeason)) }
+                        // The first list still comes from before this lookup, so it must not land on top of this one.
+                        episodeListJob.join()
+                        val season = _uiState.value.currentSeason
+                        val canonicalEpisodes = loadDetailsPart("season $season episodes") {
+                            mediaRepository.getSeasonEpisodes(mediaId, season)
+                        }.orEmpty()
+                        val episodes = normalizeAnimeEpisodesForDisplay(mediaId, season, mergedItem, canonicalEpisodes)
+                        // The user may have moved on to another season, which then loads the new list itself.
+                        if (!isCurrentRequest() || _uiState.value.currentSeason != season ||
+                            _uiState.value.isSeasonLoading || episodes.size <= _uiState.value.episodes.size
+                        ) return@launch
+                        val watched = _uiState.value.episodes.filter { it.isWatched }.mapTo(hashSetOf()) { it.identity }
+                        val watchedKeys = traktRepository.getWatchedEpisodesFromCache()
+                        val decorated = episodes.map { ep ->
+                            val key = "show_tmdb:$mediaId:${ep.tmdbSeasonNumber}:${ep.tmdbEpisodeNumber}"
+                            if (ep.identity in watched || key in watchedKeys) ep.copy(isWatched = true) else ep
+                        }
+                        updateState { state -> state.copy(episodes = decorated) }
+                        refreshEpisodePlaybackProgress(decorated)
+                    }
                 }
 
                 launch {
