@@ -3346,6 +3346,31 @@ class StreamRepository @Inject constructor(
         }
     }
 
+    /**
+     * True when this profile has nothing that could ever play a film or episode: no streaming
+     * addon, plugin, home server, IPTV playlist with films, Telegram or Usenet. Searching is then
+     * pointless and the viewer needs to hear how to add a source, not that nothing was found.
+     * False when it can't be told, so a real search is never skipped by mistake.
+     */
+    suspend fun hasNoPlayableSource(): Boolean = withContext(Dispatchers.IO) {
+        try {
+            val sportsOnly = installedAddons.first()
+                .filter(SportsAddonCapabilities::isSportsOnlyLiveTvAddon)
+                .map { "stremio:${it.id}" }
+                .toSet()
+            val providers = streamIntegrationRepository.getProviderItems().filterNot { it.id in sportsOnly }
+            !hasPlayableProvider(providers) &&
+                !hasHomeServerConnections() &&
+                !hasIptvVodProviders() &&
+                !telegramSourceResolver.isEnabledOrConnecting() &&
+                usenetSourceAddon() == null
+        } catch (error: Exception) {
+            if (error is kotlinx.coroutines.CancellationException) throw error
+            Log.w(TAG, "Could not tell whether any source is set up: ${error.message}")
+            false
+        }
+    }
+
     suspend fun resolveMovieHomeServerSources(
         imdbId: String?,
         title: String = "",

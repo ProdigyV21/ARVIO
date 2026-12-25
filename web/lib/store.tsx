@@ -2,13 +2,10 @@
 import { useMemo, useState } from "react";
 import { clearSignedOutAccountCache } from "./guestBrowsing";
 import { LanguageProvider } from "./i18n";
-import { iptvPlaylistSignature } from "./iptv";
-import { isCurrentIptvSnapshot } from "./iptvSession";
-import { stalkerSourceSignature } from "./stalkerPortals";
 import { AppStoreContext, useAppStoreHandle } from "./store/context";
 import { useStoreCore } from "./store/core";
 import { useRefreshData, useRefreshTriggers } from "./store/refresh";
-import { emptyIptv, useIptvState } from "./store/iptv";
+import { useIptvState } from "./store/iptv";
 import { useAccountActions, useAuthCallback } from "./store/account";
 import { useSettingsAutosave, useUpdateSettings } from "./store/settingsSync";
 import { useProfileActions, useProfileSync } from "./store/profiles";
@@ -59,12 +56,12 @@ export function AppProvider({
   const {
     view, cloudProfilesHydrated, profiles, activeProfile, activeProfileId, avatarImages, manageMode, setManageMode,
     section, setSection, categories, catalogConfigs, homeServerRows, continueWatching, watchlist, selected, streams, selectedEpisode,
-    activeStream, activeChannel, addons, addonsReady, iptvSnapshot, query, setQuery, results, searchState, settingsSyncState,
+    activeStream, activeChannel, addons, addonsReady, query, setQuery, results, searchState, settingsSyncState,
     settings, setSettings, auth, traktConnected, traktReconnect, mdblistConnected, simklConnected, trackingPreferences, deviceCode, simklDeviceCode, mdblistDeviceCode,
     busy, toast, setToast
   } = core;
   const { refreshData } = useRefreshData(core);
-  const { refreshIptv, favoriteTvChannels, loadIptvGuide } = useIptvState(core);
+  const { refreshIptv, liveSnapshot, addonTv, loadAddonTv, favoriteTvChannels, loadIptvGuide } = useIptvState(core);
   useAuthCallback(core);
   useRefreshTriggers({ ...core, refreshData });
   useSettingsAutosave(core);
@@ -127,8 +124,9 @@ export function AppProvider({
     activeChannel,
     addons,
     addonsReady,
-    iptvSnapshot: isCurrentIptvSnapshot(iptvSnapshot, `${auth?.userId ?? "local"}:${activeProfileId ?? "local"}`,
-      iptvPlaylistSignature(settings.iptvPlaylists) + stalkerSourceSignature(settings)) ? iptvSnapshot : emptyIptv,
+    iptvSnapshot: liveSnapshot,
+    addonTv,
+    loadAddonTv,
     query,
     setQuery,
     results,
@@ -191,7 +189,7 @@ export function AppProvider({
     view, cloudProfilesHydrated, cloudLoginRequired, managedStatus, profiles, activeProfile, activeProfileId, avatarImages, manageMode,
     selectProfile, createProfile, updateProfileAction, deleteProfileAction, switchProfile, goToLogin, backToProfiles,
     section, categories, catalogConfigs, loadCatalogRow, homeServerRows, continueWatching, watchlist, isWatched, selected, streams, selectedEpisode, loadEpisodeStreams, advanceEpisode, prefetchNextEpisode, activeStream, activeChannel,
-    addons, addonsReady, iptvSnapshot, query, results, searchState, settingsSyncState, settings, auth, traktConnected, traktReconnect, mdblistConnected, simklConnected, trackingPreferences, deviceCode, simklDeviceCode, mdblistDeviceCode, busy, toast,
+    addons, addonsReady, liveSnapshot, addonTv, loadAddonTv, query, results, searchState, settingsSyncState, settings, auth, traktConnected, traktReconnect, mdblistConnected, simklConnected, trackingPreferences, deviceCode, simklDeviceCode, mdblistDeviceCode, busy, toast,
     updateSettings, refreshData, openDetails, closeDetails, playStream, playTrailer, playChannel, recordChannelPlayback, playCatchup, closePlayer,
     refreshIptv, loadIptvGuide, favoriteTvChannels,
     installAddon, removeAddon, setAddonsState, signIn, signOut, beginTrakt, pollTrakt, disconnectTrakt,

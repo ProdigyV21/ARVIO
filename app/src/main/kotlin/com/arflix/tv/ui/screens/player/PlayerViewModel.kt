@@ -30,6 +30,7 @@ import com.arflix.tv.data.model.isDirectStreamUrl
 import com.arflix.tv.data.model.StreamSource
 import com.arflix.tv.data.model.Subtitle
 import com.arflix.tv.data.repository.AddonNotice
+import com.arflix.tv.data.repository.AddonNoticeSink
 import com.arflix.tv.data.repository.YouTubeCollection
 import com.arflix.tv.data.repository.KidsContentFilter
 import com.arflix.tv.data.repository.MediaRepository
@@ -174,10 +175,13 @@ sealed interface PlayerMessage {
 
 internal val IPTV_ACCOUNT_BUSY_MESSAGE: PlayerMessage = PlayerMessage.Res(R.string.iptv_account_busy_vod)
 
+/** Shown when nothing is set up that could play a title. */
+internal val NO_SOURCE_SETUP_MESSAGE: PlayerMessage = PlayerMessage.Res(R.string.get_started_body)
+
 /** A full account is not a playback failure, so its modal carries the same title as the Live TV panel. */
 @StringRes
 internal fun playerErrorTitleRes(isSetupError: Boolean, error: PlayerMessage?): Int = when {
-    isSetupError -> R.string.player_addon_setup_required
+    isSetupError -> R.string.get_started_title
     error == IPTV_ACCOUNT_BUSY_MESSAGE -> R.string.iptv_account_busy_title
     else -> R.string.player_playback_error
 }
@@ -1683,6 +1687,15 @@ class PlayerViewModel @Inject constructor(
                 // Start metadata fetch in background (non-blocking)
                 launch { fetchMediaMetadata(mediaType, mediaId) }
 
+                // Nothing is set up that could play this: say so at once instead of searching
+                // nothing for seconds. Titles that bring their own source (YouTube, torrents,
+                // an addon's own items) are searched as usual.
+                if (mediaId > 0 && !isYouTubeVideo() && streamRepository.hasNoPlayableSource()) {
+                    primaryStreamResolutionFinal = true
+                    showNoSourceSetup()
+                    return@launch
+                }
+
                 // Fetch saved position from watch history (for resume playback)
                 val resumeDataDeferred = async {
                     resolveResumeData(
@@ -1814,6 +1827,7 @@ class PlayerViewModel @Inject constructor(
                     val total = providers.size.coerceAtLeast(1)
                     var index = 0
                     val sequentialCandidates = SequentialStreamCandidates(autoPlayMinimumQuality, autoPlayLimits)
+                    val noticeSink = AddonNoticeSink()
 
                     for (providerItem in providers) {
                         index++
@@ -1857,23 +1871,25 @@ class PlayerViewModel @Inject constructor(
                                     ?: allAddons.firstOrNull { it.id.equals(providerItem.id, ignoreCase = true) }
                                     ?: allAddons.firstOrNull { providerItem.id == "stremio:${it.id}" || providerItem.rawProviderKeys.contains(it.id) }
                                 if (targetAddon != null) {
-                                    streamRepository.resolveAddonStreams(
-                                        addon = targetAddon,
-                                        mediaType = mediaType,
-                                        imdbId = effectiveStreamId.orEmpty(),
-                                        title = currentItemTitle,
-                                        year = null,
-                                        season = seasonNumber,
-                                        episode = episodeNumber,
-                                        tmdbId = mediaId,
-                                        tvdbId = currentTvdbId,
-                                        genreIds = currentGenreIds,
-                                        originalLanguage = currentOriginalLanguage,
-                                        animeQueryOverride = animeQueryOverride,
-                                        airDate = currentAirDate,
-                                        timeoutMs = 3_500L,
-                                        nativeType = mediaRepository.addonNativeType(mediaId)
-                                    )
+                                    withContext(noticeSink) {
+                                        streamRepository.resolveAddonStreams(
+                                            addon = targetAddon,
+                                            mediaType = mediaType,
+                                            imdbId = effectiveStreamId.orEmpty(),
+                                            title = currentItemTitle,
+                                            year = null,
+                                            season = seasonNumber,
+                                            episode = episodeNumber,
+                                            tmdbId = mediaId,
+                                            tvdbId = currentTvdbId,
+                                            genreIds = currentGenreIds,
+                                            originalLanguage = currentOriginalLanguage,
+                                            animeQueryOverride = animeQueryOverride,
+                                            airDate = currentAirDate,
+                                            timeoutMs = 3_500L,
+                                            nativeType = mediaRepository.addonNativeType(mediaId)
+                                        )
+                                    }
                                 } else emptyList()
                             }
                             StreamIntegrationType.TELEGRAM -> {
@@ -1961,6 +1977,7 @@ class PlayerViewModel @Inject constructor(
                             isLoadingStreams = false,
                             sourceSearchActive = false,
                             streams = foundStreams,
+                            addonNotices = noticeSink.snapshot(),
                             streamProgress = null,
                             streamLoadPhase = null,
                             error = if (targetSelection == null) PlayerMessage.Res(R.string.stream_no_sources_match) else null
@@ -1979,16 +1996,20 @@ class PlayerViewModel @Inject constructor(
                         return@launch
                     } else {
                         primaryStreamResolutionFinal = true
+                        val notices = noticeSink.snapshot()
                         _uiState.value = _uiState.value.copy(
                             isLoading = false,
                             isLoadingStreams = false,
                             isLoadingSubtitles = false,
                             sourceSearchActive = false,
                             streams = emptyList(),
-                            addonNotices = emptyList(),
+                            addonNotices = notices,
                             streamProgress = null,
                             streamLoadPhase = null,
-                            error = PlayerMessage.Res(R.string.player_error_no_streams_from_addons)
+                            error = PlayerMessage.Res(
+                                if (notices.any { it.opensOtherApp }) R.string.stream_no_sources_match
+                                else R.string.player_error_no_streams_from_addons
+                            )
                         )
                         return@launch
                     }
@@ -2094,7 +2115,7 @@ class PlayerViewModel @Inject constructor(
                             onlyAppLinks -> PlayerMessage.Res(R.string.stream_no_sources_match)
                             streamingAddonCount == 0 && !pluginSearchStarted &&
                                 !hasHomeServerConnections && !hasIptvVodProviders ->
-                                PlayerMessage.Res(R.string.player_error_no_streaming_addons)
+                                NO_SOURCE_SETUP_MESSAGE
                             hasHomeServerConnections -> PlayerMessage.Res(R.string.player_error_no_streams_media_servers)
                             else -> PlayerMessage.Res(R.string.player_error_no_streams_from_addons)
                         }
@@ -9241,6 +9262,21 @@ class PlayerViewModel @Inject constructor(
                 isSetupError = false
             )
         }
+    }
+
+    private fun showNoSourceSetup() {
+        _uiState.value = _uiState.value.copy(
+            isLoading = false,
+            isLoadingStreams = false,
+            isLoadingSubtitles = false,
+            sourceSearchActive = false,
+            streams = emptyList(),
+            addonNotices = emptyList(),
+            streamProgress = null,
+            streamLoadPhase = null,
+            error = NO_SOURCE_SETUP_MESSAGE,
+            isSetupError = true
+        )
     }
 
     private suspend fun appendHomeServerSourcesInBackground(

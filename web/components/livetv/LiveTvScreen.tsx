@@ -12,6 +12,8 @@ import { accessibleChannels, groupKey, loadXtreamCatchup, type CatchupProgram } 
 import { VirtualList } from "@/components/ui/VirtualList";
 import { SportsGuidePane } from "@/components/livetv/SportsGuidePane";
 import { sportsEventCatalogs } from "@/lib/sportsAddons";
+import { isAddonChannelId } from "@/lib/addonLiveChannels";
+import { knownAddonChannel, prefetchAddonChannel, resolveAddonChannel } from "@/lib/addonLiveStreams";
 import { ChannelLogo } from "@/components/livetv/ChannelLogo";
 import { ChannelProgramInfo } from "@/components/livetv/ChannelProgramInfo";
 import { ChannelRow, GuideGrid, type GuideCallbacks } from "@/components/livetv/GuideGrid";
@@ -42,6 +44,7 @@ const LAST_CHANNEL_KEY = "arvio.web.livetv.lastChannel";
 const GUIDE_BATCH_DELAY_MS = 500;
 const SEARCH_DEBOUNCE_MS = 150;
 const INFO_VISIBLE_MS = 5000;
+const STREAM_PREFETCH_DWELL_MS = 600;
 const rowKey = (item: { id: string }) => item.id;
 
 /** Categories start collapsed below tablet-landscape width (phones and portrait tablets). */
@@ -61,7 +64,7 @@ function blurIntoPlayer() {
 
 export function LiveTvScreen() {
   const translateUi = useTranslation();
-  const { iptvSnapshot, settings, updateSettings, playChannel, recordChannelPlayback, playCatchup, setToast, refreshIptv, loadIptvGuide, busy, auth, activeProfile, activeChannel, addons, setSection } = useAppPick("iptvSnapshot", "settings", "updateSettings", "playChannel", "recordChannelPlayback", "playCatchup", "setToast", "refreshIptv", "loadIptvGuide", "busy", "auth", "activeProfile", "activeChannel", "addons", "setSection");
+  const { iptvSnapshot, settings, updateSettings, playChannel, recordChannelPlayback, playCatchup, setToast, refreshIptv, loadIptvGuide, busy, auth, activeProfile, activeChannel, addons, addonTv, loadAddonTv, setSection } = useAppPick("iptvSnapshot", "settings", "updateSettings", "playChannel", "recordChannelPlayback", "playCatchup", "setToast", "refreshIptv", "loadIptvGuide", "busy", "auth", "activeProfile", "activeChannel", "addons", "addonTv", "loadAddonTv", "setSection");
   const lastChannelKey = `${LAST_CHANNEL_KEY}:${auth?.userId ?? "local"}:${activeProfile?.id ?? "local"}`;
   const listRef = useRef<HTMLElement>(null);
   const pointerNavigation = useRef(false);
@@ -69,9 +72,15 @@ export function LiveTvScreen() {
   // Open a channel straight in VLC/Infuse from the detail panel — the reliable
   // path for the many IPTV providers whose plain-HTTP streams a secure web page
   // can't play, without first waiting for the in-browser attempt to fail.
-  const openChannelExternally = useCallback(function openExternally(channel: IptvChannel, player: "vlc" | "infuse") {
+  const openChannelExternally = useCallback(async function openExternally(channel: IptvChannel, player: "vlc" | "infuse") {
     // After paying from the Premium offer, finish what the user asked for.
     if (!premiumAllows("live", () => openExternally(channel, player))) return;
+    if (channel.addonTv) {
+      // iPhones only open another app straight from the tap, so a link that is already known is not waited for.
+      const known = knownAddonChannel(channel, addons);
+      try { channel = known ?? await resolveAddonChannel(channel, addons); }
+      catch (error) { setToast(error instanceof Error ? error.message : "Could not open channel"); return; }
+    }
     setToast(
       player === "infuse"
         ? "Opening in Infuse…"
@@ -87,7 +96,7 @@ export function LiveTvScreen() {
     );
     recordChannelPlayback(channel);
     void trackPremiumEvent(authClient, "external_playback_requested", { player, entry: "live_tv" }, true);
-  }, [setToast, settings.defaultSubtitle, recordChannelPlayback]);
+  }, [setToast, settings.defaultSubtitle, recordChannelPlayback, addons]);
 
   const playlists = settings.iptvPlaylists;
   const portals = useMemo(() => stalkerPortalsOf(settings), [settings.iptvStalkerPortals, settings.iptvStalkerUrl, settings.iptvStalkerMac]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -101,8 +110,8 @@ export function LiveTvScreen() {
   const [activeCategory, setActiveCategory] = useState("all");
   const hasSportsAddons = addons.some(addon => sportsEventCatalogs(addon).length > 0);
   useEffect(() => {
-    if (hasSportsAddons && !settings.iptvPlaylists.length && !portals.length) setActiveCategory("sports");
-  }, [hasSportsAddons, settings.iptvPlaylists.length, portals.length]);
+    if (hasSportsAddons && !settings.iptvPlaylists.length && !portals.length && !addonTv.sources.length) setActiveCategory("sports");
+  }, [hasSportsAddons, settings.iptvPlaylists.length, portals.length, addonTv.sources.length]);
   const [queryInput, setQueryInput] = useState("");
   const [categoryQuery, setCategoryQuery] = useState("");
   const [query, setQuery] = useState("");
@@ -137,22 +146,27 @@ export function LiveTvScreen() {
   }, [channels]);
   const channelById = useMemo(() => channelIdentityIndex(channels), [channels]);
   const enabledPlaylists = useMemo(() => playlists.filter((playlist) => playlist.enabled && playlist.m3uUrl.trim()), [playlists]);
-  const sourceCount = enabledPlaylists.length + livePortals.length;
+  // Everything Live TV shows channels of. An add-on that shares its name with a playlist says which one it is.
+  const sources = useMemo(() => {
+    const own = [...livePortals, ...enabledPlaylists].map(({ id, name }) => ({ id, name }));
+    const taken = new Set(own.map(({ name }) => name?.trim().toLowerCase()));
+    return [...own, ...addonTv.sources.map(({ id, name }) => ({ id, name: taken.has(name.trim().toLowerCase()) ? `${name} (add-on)` : name }))];
+  }, [enabledPlaylists, livePortals, addonTv.sources]);
   useEffect(() => {
-    if (provider !== "all" && !enabledPlaylists.some(playlist => playlist.id === provider) && !livePortals.some(portal => portal.id === provider)) setProvider("all");
-  }, [enabledPlaylists, livePortals, provider]);
+    if (provider !== "all" && !sources.some((source) => source.id === provider)) setProvider("all");
+  }, [sources, provider]);
   /** A category's name on screen: the user's own name, else the playlist's. */
   const groupNameFor = useCallback((channel: IptvChannel) => (hasGroupNames ? groupNames?.[groupKey(channel)] : undefined) || channel.group,
     [groupNames, hasGroupNames]);
   const favoriteChannels = useMemo(() => resolveChannelReferences(favorites, channelById), [favorites, channelById]);
   const favoriteIds = useMemo(() => new Set(favoriteChannels.map(channel => channel.id)), [favoriteChannels]);
   const recentChannels = useMemo(() => resolveChannelReferences([...tvSession.recentChannelIds].reverse(), channelById), [tvSession, channelById]);
-  const isLoadingTv = Boolean(busy && (busy.toLowerCase().includes("syncing") || busy.toLowerCase().includes("loading tv")));
-  const playlistErrors: PlaylistError[] = useMemo(() => iptvSnapshot.playlistErrors
-    ?? (iptvSnapshot.playlistWarnings ?? []).map((warning, index) => ({ playlistId: `warning-${index}`, ...splitPlaylistWarning(warning) })),
-  [iptvSnapshot.playlistErrors, iptvSnapshot.playlistWarnings]);
+  const isLoadingTv = addonTv.loading || Boolean(busy && (busy.toLowerCase().includes("syncing") || busy.toLowerCase().includes("loading tv")));
+  const playlistErrors: PlaylistError[] = useMemo(() => [...(iptvSnapshot.playlistErrors
+    ?? (iptvSnapshot.playlistWarnings ?? []).map((warning, index) => ({ playlistId: `warning-${index}`, ...splitPlaylistWarning(warning) }))), ...addonTv.errors],
+  [iptvSnapshot.playlistErrors, iptvSnapshot.playlistWarnings, addonTv.errors]);
   const hasWarnings = playlistErrors.length > 0;
-  const resolvingSavedChannels = !iptvSnapshot.identitiesLoaded && Boolean(allChannels.length)
+  const resolvingSavedChannels = (!iptvSnapshot.identitiesLoaded || addonTv.loading) && Boolean(allChannels.length)
     && (favorites.length > favoriteChannels.length || tvSession.recentChannelIds.length > recentChannels.length);
   // Same helper the store stamps onto the snapshot, so both sides agree on when
   // a cached channel list still matches the configured playlists.
@@ -165,13 +179,15 @@ export function LiveTvScreen() {
   // rebuild when the playlists actually changed, or when it has gone stale.
   useEffect(() => {
     if (!playlists.length && !livePortals.length) return;
-    const snapshotMatchesPlaylists = iptvSnapshot.channels.length > 0
+    const snapshotMatchesPlaylists = allChannels.length > (iptvSnapshot.addonChannelCount ?? 0)
       && iptvSnapshot.signature === playlistSignature;
     const age = Date.now() - (iptvSnapshot.loadedAt ?? 0);
     if (snapshotMatchesPlaylists && age < IPTV_SNAPSHOT_TTL_MS) return;
     void refreshIptv();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [playlistSignature, refreshIptv, playlists.length]);
+  // The add-ons' lists answer from their own copy while that is recent.
+  useEffect(() => { void loadAddonTv(); }, [addonTv.signature, lastChannelKey, loadAddonTv]);
 
   const categories = useMemo(() => {
     const orderMap = new Map(settings.groupOrder.map((id, index) => [id, index]));
@@ -241,8 +257,9 @@ export function LiveTvScreen() {
   const [guideFixChannel, setGuideFixChannel] = useState<IptvChannel | null>(null);
   const sourceNames = useMemo(() => Object.fromEntries([
     ...playlists.map((playlist) => [playlist.id, playlist.name] as const),
-    ...portals.map((portal) => [portal.id, portal.name || portal.id] as const)
-  ]), [playlists, portals]);
+    ...portals.map((portal) => [portal.id, portal.name || portal.id] as const),
+    ...sources.filter((source) => isAddonChannelId(source.id)).map((source) => [source.id, source.name] as const)
+  ]), [playlists, portals, sources]);
   const menuNextShow = menu ? nextShowOf(nowNext[menu.channel.id]) : undefined;
   const needle = query.trim().toLowerCase();
   const visibleChannels = useMemo(() => needle
@@ -289,14 +306,23 @@ export function LiveTvScreen() {
     if (!categoriesOpenByDefault(window.innerWidth)) setGroupsOpen(false);
   }, [lastChannelKey, playChannel, activeChannel?.id]);
 
+  // An add-on needs seconds to hand out a stream: ask once the user rests on a channel.
+  useEffect(() => {
+    if (!selectedChannelId || !selectedChannel?.addonTv || selectedChannel.id !== selectedChannelId) return undefined;
+    const timer = window.setTimeout(() => prefetchAddonChannel(selectedChannel, addons), STREAM_PREFETCH_DWELL_MS);
+    return () => window.clearTimeout(timer);
+  }, [selectedChannelId, selectedChannel, addons]);
+
   // Start in last channel: play it as soon as the playlist knows it.
   useEffect(() => {
     const startupId = peekStartupChannel();
     if (!startupId || !allChannels.length) return;
     const channel = allChannels.find((item) => item.id === startupId);
+    // One source can be in before the one that has the channel.
+    if (!channel && isLoadingTv) return;
     takeStartupChannel();
     if (channel) watchChannel(channel);
-  }, [allChannels, watchChannel]);
+  }, [allChannels, watchChannel, isLoadingTv]);
 
   // Catch-up listings for the selected channel (channels the panel archives).
   useEffect(() => {
@@ -517,6 +543,7 @@ export function LiveTvScreen() {
     <span>{category.id.startsWith("group:") ? withoutCategoryPrefix(categoryText(category), groupPrefix) : categoryText(category)}</span>{category.id !== "sports" && <em>{resolvingSavedChannels && ["favorites", "recent"].includes(category.id) && !category.count ? <RefreshCw size={14} className="is-spinning" aria-label={translateUi("Loading saved channels")} /> : category.count.toLocaleString(uiLocales())}</em>}
   </button>;
   const openCategories = () => { setGroupsOpen(true); requestAnimationFrame(() => document.querySelector<HTMLElement>(".livetv-cats button.is-active")?.focus()); };
+  const hasSources = playlists.length > 0 || portals.length > 0 || addonTv.sources.length > 0;
   const hasContent = channels.length > 0 || hasSportsAddons;
   const menuFavoriteIndex = menu ? favoritePosition(favorites, menu.channel.id, channelById) : -1;
 
@@ -530,7 +557,7 @@ export function LiveTvScreen() {
         <div className="livetv-topbar-actions">
           <button type="button" className="livetv-chipbtn" onClick={() => setManaging((value) => !value)} aria-expanded={managing}>
             <ListVideo size={17} /> {translateUi("Playlists")}</button>
-          {(playlists.length > 0 || portals.length > 0) && <button type="button" className="livetv-chipbtn" onClick={() => void refreshIptv({ fresh: true })} disabled={isLoadingTv} aria-label={translateUi("Refresh channels")}>
+          {hasSources && <button type="button" className="livetv-chipbtn" onClick={() => void refreshIptv({ fresh: true })} disabled={isLoadingTv} aria-label={translateUi("Refresh channels")}>
             <RefreshCw size={17} className={isLoadingTv ? "is-spinning" : ""} /> {isLoadingTv ? translateUi("Refreshing") : translateUi("Refresh")}
           </button>}
         </div>
@@ -554,7 +581,7 @@ export function LiveTvScreen() {
 
       <PlaylistErrors errors={playlistErrors} retrying={isLoadingTv} onEdit={openEditor} onRetry={() => void refreshIptv({ fresh: true })} onOpenSettings={openSettings} />
 
-      {!playlists.length && !portals.length && !channels.length && !managing && !hasSportsAddons && (
+      {!hasSources && !channels.length && !managing && !hasSportsAddons && (
         <section className="livetv-empty">
           <Tv size={44} />
           <h3>{translateUi("Add your IPTV playlist")}</h3>
@@ -579,8 +606,8 @@ export function LiveTvScreen() {
               event.preventDefault(); event.stopPropagation();
             }
           }}>
-            {sourceCount > 1 && <div className="livetv-providers" role="group" aria-label={translateUi("Playlist provider")}>
-              {[{ id: "all", name: translateUi("All playlists") }, ...livePortals.map((portal) => ({ id: portal.id, name: portal.name })), ...enabledPlaylists.map((playlist) => ({ id: playlist.id, name: playlist.name }))].map((item) => (
+            {sources.length > 1 && <div className="livetv-providers" role="group" aria-label={translateUi("Playlist provider")}>
+              {[{ id: "all", name: translateUi("All playlists") }, ...sources].map((item) => (
                 <button type="button" key={item.id} aria-pressed={provider === item.id} className={provider === item.id ? "is-active" : ""}
                   onClick={() => { setProvider(item.id); setActiveCategory("all"); }}>{item.name}</button>
               ))}
@@ -639,7 +666,7 @@ export function LiveTvScreen() {
             }
           }}>
             {activeCategory === "sports" ? <SportsGuidePane key={activeProfile?.id ?? "local"} profileId={activeProfile?.id} clockFormat={settings.clockFormat} channels={channels} guide={nowNext} addons={addons}
-              providerNames={Object.fromEntries([...playlists.map((playlist) => [playlist.id, playlist.name]), ...portals.map((portal) => [portal.id, portal.name])])}
+              providerNames={sourceNames}
               onPlay={channel => channel.id.startsWith("sports-addon:") ? void playChannel(channel) : watchChannel(channel)} onEnter={() => { if (!pointerNavigation.current && !categoriesOpenByDefault(window.innerWidth)) setGroupsOpen(false); }}
               onOpenCategories={openCategories} /> : <>
             <div className="livetv-list-head">
@@ -723,7 +750,7 @@ export function LiveTvScreen() {
                 {selectedChannel && <div className="livetv-detail-actions">
                   {favoriteIds.has(selectedChannel.id) && <><button className="secondary" type="button" title={translateUi("Move favorite up")} aria-label={translateUi("Move favorite up")} disabled={favoritePosition(favorites, selectedChannel.id, channelById) <= 0} onClick={() => moveFavorite(selectedChannel.id, -1)}><ArrowUp size={17} /></button><button className="secondary" type="button" title={translateUi("Move favorite down")} aria-label={translateUi("Move favorite down")} disabled={favoritePosition(favorites, selectedChannel.id, channelById) >= favorites.length - 1} onClick={() => moveFavorite(selectedChannel.id, 1)}><ArrowDown size={17} /></button></>}
                   {!secondaryChannel && <button type="button" className="primary" onClick={() => watchChannel(selectedChannel)}><Play size={17} fill="currentColor" /> {activeChannel?.id === selectedChannel.id ? translateUi("Full screen") : translateUi("Watch")}</button>}
-                  <button type="button" className="secondary" onClick={() => openChannelExternally(selectedChannel, "vlc")}>
+                  <button type="button" className="secondary" onClick={() => void openChannelExternally(selectedChannel, "vlc")}>
                     <ExternalLink size={17} /> {translateUi("VLC")}</button>
                   <button
                     type="button"
@@ -765,7 +792,7 @@ export function LiveTvScreen() {
       )}
 
       {/* With sports addons the full layout is already up and its channel list says it is loading. */}
-      {(playlists.length > 0 || portals.length > 0) && !channels.length && !hasWarnings && activeCategory !== "sports" && !(hasContent && isLoadingTv) && (
+      {hasSources && !channels.length && !hasWarnings && activeCategory !== "sports" && !(hasContent && isLoadingTv) && (
         <section className="livetv-empty">
           <ChevronDown size={36} className={isLoadingTv ? "is-spinning" : ""} />
           <h3>{isLoadingTv ? translateUi("Loading channels…") : translateUi("No channels yet")}</h3>

@@ -47,9 +47,11 @@ for (const status of [400, 401, 403, 404, 409, 410, 418, 429]) {
   });
 }
 
-test('device code and approved token use direct requests with valid Trakt headers', async () => {
+test('device code and approved token go straight to auth.trakt.tv with headers a browser may send there', async () => {
   const h = harness(async (url, init) => {
-    assert.equal(new Headers(init.headers).get('trakt-api-key'), 'fixture-client');
+    assert.equal(new URL(url).hostname, 'auth.trakt.tv');
+    assert.deepEqual([...new Headers(init.headers).keys()].sort(), ['accept', 'content-type']);
+    assert.equal(JSON.parse(init.body).client_id, 'fixture-client');
     return new Response(JSON.stringify(url.endsWith('/code')
       ? { device_code: 'device', user_code: 'CODE', verification_url: 'https://trakt.tv/activate', expires_in: 600, interval: 5 }
       : { access_token: 'access', refresh_token: 'refresh', expires_in: 86400 }), { status: 200 });

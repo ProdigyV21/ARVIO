@@ -169,7 +169,6 @@ import com.arflix.tv.data.model.MediaItem
 import com.arflix.tv.data.model.MediaType
 import com.arflix.tv.data.model.Review
 import com.arflix.tv.data.model.StreamSource
-import com.arflix.tv.data.repository.addonNoticeRow
 import com.arflix.tv.data.repository.addonNoticeRows
 import com.arflix.tv.data.repository.externalLinksOf
 import com.arflix.tv.data.repository.isAddonNoticeRow
@@ -197,6 +196,8 @@ import com.arflix.tv.ui.components.SidebarItem
 import com.arflix.tv.ui.components.SkeletonDetailsPage
 import com.arflix.tv.ui.components.SkeletonEpisodeCard
 import com.arflix.tv.ui.components.StreamSelector
+import com.arflix.tv.ui.components.addSourceRow
+import com.arflix.tv.ui.components.isAddSourceRow
 import com.arflix.tv.ui.components.YouTubeTrailerModal
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
@@ -280,6 +281,8 @@ fun DetailsScreen(
     onNavigateToWatchlist: () -> Unit = {},
     onNavigateToTv: () -> Unit = {},
     onNavigateToSettings: () -> Unit = {},
+    /** Opens the settings where a streaming source is added. */
+    onNavigateToSourceSettings: () -> Unit = onNavigateToSettings,
     onSwitchProfile: () -> Unit = {},
     onFullscreenChanged: (Boolean) -> Unit = {},
     onBack: () -> Unit
@@ -1178,13 +1181,19 @@ fun DetailsScreen(
         val iptvVodSearchRowLabel = if (uiState.iptvVodSearchRow) {
             stringResource(R.string.iptv_vod_search_row).touchTapWording(LocalDeviceType.current.isTouchDevice())
         } else null
+        // Without any source, the way to add one leads the list.
+        val addSourceRow = if (!uiState.hasStreamingAddons && !uiState.isLoadingStreams && uiState.streams.isEmpty()) {
+            addSourceRow(stringResource(R.string.get_started_title), stringResource(R.string.settings))
+        } else null
         // Addon messages (AIOStreams "[❌] Comet …") are display-only rows like the Telegram row, and
         // so are links to other apps (WatchHub), which can't be downloaded.
         val opensAppHint = stringResource(R.string.source_opens_in_app)
         val isTvDevice = !LocalDeviceType.current.isTouchDevice()
         val listedNotices = if (streamSelectorForDownload) uiState.addonNotices.filterNot { it.opensOtherApp } else uiState.addonNotices
-        val selectorStreams = remember(uiState.streams, listedNotices, telegramRowLabel, youTubeRowLabel, iptvVodSearchRowLabel, opensAppHint) {
-            val withNotices = uiState.streams + addonNoticeRows(listedNotices, opensAppHint, isTvDevice)
+        val selectorStreams = remember(
+            uiState.streams, listedNotices, telegramRowLabel, youTubeRowLabel, iptvVodSearchRowLabel, addSourceRow, opensAppHint
+        ) {
+            val withNotices = listOfNotNull(addSourceRow) + uiState.streams + addonNoticeRows(listedNotices, opensAppHint, isTvDevice)
             val withTelegram = if (telegramRowLabel == null) withNotices
             else withNotices + TELEGRAM_SEARCH_ROW.copy(source = telegramRowLabel)
             val withYouTube = if (youTubeRowLabel == null) withTelegram
@@ -1221,13 +1230,18 @@ fun DetailsScreen(
             mediaTitle = uiState.item?.title.orEmpty(),
             onFocusedStream = { stream ->
                 if (!isTelegramSearchRow(stream) && !isYouTubeSearchRow(stream) && !isAddonNoticeRow(stream) &&
-                    !isIptvVodSearchRow(stream) && !isExternalLinkRow(stream)) {
+                    !isIptvVodSearchRow(stream) && !isAddSourceRow(stream) && !isExternalLinkRow(stream)) {
                     viewModel.prewarmStreamsAround(stream, uiState.streams)
                 }
             },
             onSelect = { stream ->
                 if (!viewModel.canStartPlayback(uiState.idleSyncRevision) ||
                     currentSelectionRevision.value != uiState.idleSyncRevision) return@StreamSelector
+                if (isAddSourceRow(stream)) {
+                    showStreamSelector = false
+                    onNavigateToSourceSettings()
+                    return@StreamSelector
+                }
                 if (isTelegramSearchRow(stream)) {
                     viewModel.searchTelegramNow()
                     return@StreamSelector

@@ -15,7 +15,7 @@ const mocks = {
   '@/lib/iptv': load('lib/iptv.ts', { './http': {}, './storage': storage() }),
   '@/lib/iptvGuide': load('lib/iptvGuide.ts'),
   '@/lib/managedConfiguration': {}, '@/lib/iptvPlaylistIdentity': {}, '@/lib/i18n': {},
-  '@/lib/maskUrl': {}, '@/lib/iptvGroups': {}, '@/lib/stalkerPortals': {},
+  '@/lib/maskUrl': {}, '@/lib/addonLiveChannels': {}, '@/lib/iptvGroups': {}, '@/lib/stalkerPortals': {},
   'react': {}, 'react/jsx-runtime': {}, 'lucide-react': {},
 };
 vm.runInNewContext(code, { module: moduleUnderTest, exports: moduleUnderTest.exports,

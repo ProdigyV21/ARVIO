@@ -418,6 +418,8 @@ export interface IptvTvSession {
 
 export interface IptvChannel {
   stalker?: { portal: string; mac: string; cmd: string; direct: boolean };
+  /** A channel of an add-on: `streamUrl` stays empty until the add-on is asked (addonLiveStreams.ts). */
+  addonTv?: { addonId: string; type: string };
   /** Exact provider-playlist identity used by Android cloud sync. */
   cloudId?: string;
   syncAliases?: string[];
@@ -467,6 +469,8 @@ export interface IptvSnapshot {
   hiddenGroups: string[];
   groupOrder: string[];
   playlistWarnings?: string[];
+  /** How many of `allChannels` come from add-ons (withAddonChannels); the rest are playlist channels. */
+  addonChannelCount?: number;
   /** One entry per playlist (or the Stalker portal, id "stalker") that failed to load. */
   playlistErrors?: Array<{ playlistId: string; name: string; message: string }>;
   epgWarning?: string;
