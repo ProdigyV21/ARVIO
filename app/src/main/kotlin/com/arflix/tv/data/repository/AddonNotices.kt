@@ -1,21 +1,28 @@
 package com.arflix.tv.data.repository
 
 import com.arflix.tv.data.api.StremioStream
+import com.arflix.tv.data.model.StreamBehaviorHints
 import com.arflix.tv.data.model.StreamSource
 import java.util.concurrent.ConcurrentLinkedQueue
 import kotlin.coroutines.AbstractCoroutineContextElement
 import kotlin.coroutines.CoroutineContext
 
 /**
- * A message an addon sent in place of sources, e.g. AIOStreams' "[❌] Comet — Invalid API key".
- * Shown in the source list instead of being dropped, so "no sources" comes with its reason.
+ * Something an addon sent in place of a playable source: a message, e.g. AIOStreams' "[❌] Comet —
+ * Invalid API key", or a link to a title in another app, e.g. WatchHub's Prime Video entry. Shown
+ * in the source list instead of being dropped, so "no sources" comes with its reason.
  */
 data class AddonNotice(
     val addonId: String,
     val addonName: String,
     val title: String,
-    val message: String
-)
+    val message: String,
+    /** Set on a title in another app: its links, best one first, for phones and tablets and for TVs. */
+    val links: List<String> = emptyList(),
+    val tvLinks: List<String> = emptyList()
+) {
+    val opensOtherApp: Boolean get() = links.isNotEmpty() || tvLinks.isNotEmpty()
+}
 
 /**
  * Collects [AddonNotice]s for one source search. Put it in the search's coroutine context; the
@@ -56,6 +63,27 @@ internal fun aioStreamsNotices(
     AddonNotice(addonId = addonId, addonName = addonName, title = title, message = message)
 }
 
+/** Links to a title in another app (Netflix, Prime Video, …), which the player can't play. */
+internal fun externalAppLinks(
+    streams: List<StremioStream>,
+    addonId: String,
+    addonName: String
+): List<AddonNotice> = streams.mapNotNull { stream ->
+    if (!stream.opensOtherApp()) return@mapNotNull null
+    // GitHub pages come with an addon's messages and statistics, not with a title to watch.
+    if (stream.externalUrl?.contains("github.com/", ignoreCase = true) == true) return@mapNotNull null
+    val lines = listOfNotNull(stream.name, stream.title, stream.description)
+        .flatMap { it.lines() }.map { it.trim() }.filter { it.isNotBlank() }.distinct()
+    AddonNotice(
+        addonId = addonId,
+        addonName = addonName,
+        title = lines.firstOrNull() ?: addonName,
+        message = lines.drop(1).joinToString("\n"),
+        links = stream.appLinks(isTv = false),
+        tvLinks = stream.appLinks(isTv = true)
+    )
+}
+
 private const val ADDON_NOTICE_ROW_URL = "arvio-addon-notice://"
 
 /**
@@ -71,6 +99,39 @@ internal fun addonNoticeRow(index: Int, notice: AddonNotice): StreamSource = Str
     url = "$ADDON_NOTICE_ROW_URL$index",
     description = notice.message.ifBlank { null }
 )
+
+private const val EXTERNAL_LINK_ROW_URL = "arvio-external-link://"
+
+/**
+ * A link to another app as a row among its addon's sources. Like a notice it is never played or
+ * pre-warmed; selecting it opens the app. [hint] says so under the name, after what the addon
+ * says of it ("Subscription", "Rent, Buy").
+ */
+private fun externalLinkRow(notice: AddonNotice, hint: String, isTv: Boolean): StreamSource = StreamSource(
+    source = notice.title,
+    addonName = "${notice.addonName} - ${notice.title}",
+    addonId = notice.addonId,
+    quality = "",
+    size = "",
+    url = EXTERNAL_LINK_ROW_URL +
+        (if (isTv) notice.tvLinks else notice.links).joinToString("\n"),
+    behaviorHints = StreamBehaviorHints(provider = notice.message.lines().first(), sourceLabel = hint),
+    description = notice.message.takeIf { '\n' in it }
+)
+
+/** The links an external-link row opens, best one first; empty for every other row. */
+internal fun externalLinksOf(stream: StreamSource): List<String> =
+    stream.url?.takeIf { it.startsWith(EXTERNAL_LINK_ROW_URL) }
+        ?.removePrefix(EXTERNAL_LINK_ROW_URL)?.lines()?.filter { it.isNotBlank() }.orEmpty()
+
+internal fun isExternalLinkRow(stream: StreamSource): Boolean =
+    stream.url?.startsWith(EXTERNAL_LINK_ROW_URL) == true
+
+/** Every notice as the row the source list shows for it. */
+internal fun addonNoticeRows(notices: List<AddonNotice>, opensAppHint: String, isTv: Boolean): List<StreamSource> =
+    notices.mapIndexed { index, notice ->
+        if (notice.opensOtherApp) externalLinkRow(notice, opensAppHint, isTv) else addonNoticeRow(index, notice)
+    }
 
 internal fun isAddonNoticeRow(stream: StreamSource): Boolean =
     stream.url?.startsWith(ADDON_NOTICE_ROW_URL) == true

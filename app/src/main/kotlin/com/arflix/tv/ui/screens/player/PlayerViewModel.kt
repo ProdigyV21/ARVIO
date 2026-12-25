@@ -30,6 +30,7 @@ import com.arflix.tv.data.model.isDirectStreamUrl
 import com.arflix.tv.data.model.StreamSource
 import com.arflix.tv.data.model.Subtitle
 import com.arflix.tv.data.repository.AddonNotice
+import com.arflix.tv.data.repository.AddonNoticeSink
 import com.arflix.tv.data.repository.YouTubeCollection
 import com.arflix.tv.data.repository.KidsContentFilter
 import com.arflix.tv.data.repository.MediaRepository
@@ -1826,6 +1827,7 @@ class PlayerViewModel @Inject constructor(
                     val total = providers.size.coerceAtLeast(1)
                     var index = 0
                     val sequentialCandidates = SequentialStreamCandidates(autoPlayMinimumQuality, autoPlayLimits)
+                    val noticeSink = AddonNoticeSink()
 
                     for (providerItem in providers) {
                         index++
@@ -1869,23 +1871,25 @@ class PlayerViewModel @Inject constructor(
                                     ?: allAddons.firstOrNull { it.id.equals(providerItem.id, ignoreCase = true) }
                                     ?: allAddons.firstOrNull { providerItem.id == "stremio:${it.id}" || providerItem.rawProviderKeys.contains(it.id) }
                                 if (targetAddon != null) {
-                                    streamRepository.resolveAddonStreams(
-                                        addon = targetAddon,
-                                        mediaType = mediaType,
-                                        imdbId = effectiveStreamId.orEmpty(),
-                                        title = currentItemTitle,
-                                        year = null,
-                                        season = seasonNumber,
-                                        episode = episodeNumber,
-                                        tmdbId = mediaId,
-                                        tvdbId = currentTvdbId,
-                                        genreIds = currentGenreIds,
-                                        originalLanguage = currentOriginalLanguage,
-                                        animeQueryOverride = animeQueryOverride,
-                                        airDate = currentAirDate,
-                                        timeoutMs = 3_500L,
-                                        nativeType = mediaRepository.addonNativeType(mediaId)
-                                    )
+                                    withContext(noticeSink) {
+                                        streamRepository.resolveAddonStreams(
+                                            addon = targetAddon,
+                                            mediaType = mediaType,
+                                            imdbId = effectiveStreamId.orEmpty(),
+                                            title = currentItemTitle,
+                                            year = null,
+                                            season = seasonNumber,
+                                            episode = episodeNumber,
+                                            tmdbId = mediaId,
+                                            tvdbId = currentTvdbId,
+                                            genreIds = currentGenreIds,
+                                            originalLanguage = currentOriginalLanguage,
+                                            animeQueryOverride = animeQueryOverride,
+                                            airDate = currentAirDate,
+                                            timeoutMs = 3_500L,
+                                            nativeType = mediaRepository.addonNativeType(mediaId)
+                                        )
+                                    }
                                 } else emptyList()
                             }
                             StreamIntegrationType.TELEGRAM -> {
@@ -1973,6 +1977,7 @@ class PlayerViewModel @Inject constructor(
                             isLoadingStreams = false,
                             sourceSearchActive = false,
                             streams = foundStreams,
+                            addonNotices = noticeSink.snapshot(),
                             streamProgress = null,
                             streamLoadPhase = null,
                             error = if (targetSelection == null) PlayerMessage.Res(R.string.stream_no_sources_match) else null
@@ -1991,16 +1996,20 @@ class PlayerViewModel @Inject constructor(
                         return@launch
                     } else {
                         primaryStreamResolutionFinal = true
+                        val notices = noticeSink.snapshot()
                         _uiState.value = _uiState.value.copy(
                             isLoading = false,
                             isLoadingStreams = false,
                             isLoadingSubtitles = false,
                             sourceSearchActive = false,
                             streams = emptyList(),
-                            addonNotices = emptyList(),
+                            addonNotices = notices,
                             streamProgress = null,
                             streamLoadPhase = null,
-                            error = PlayerMessage.Res(R.string.player_error_no_streams_from_addons)
+                            error = PlayerMessage.Res(
+                                if (notices.any { it.opensOtherApp }) R.string.stream_no_sources_match
+                                else R.string.player_error_no_streams_from_addons
+                            )
                         )
                         return@launch
                     }
@@ -2097,10 +2106,13 @@ class PlayerViewModel @Inject constructor(
                         searchActive = !progressive.isFinal || supplementalSourcesStillLoading,
                         hasSelection = !canStartAutoplay()
                     )
+                    // Nothing to play, but links to other apps (WatchHub): the player shows the source list.
+                    val onlyAppLinks = mergedStreams.isEmpty() && progressive.notices.any { it.opensOtherApp }
                     val errorMessage = when (availability) {
                         PlayerAutoplayAvailability.SELECTED -> _uiState.value.error
                         PlayerAutoplayAvailability.NO_MATCH -> PlayerMessage.Res(R.string.stream_no_sources_match)
                         PlayerAutoplayAvailability.NO_SOURCES -> when {
+                            onlyAppLinks -> PlayerMessage.Res(R.string.stream_no_sources_match)
                             streamingAddonCount == 0 && !pluginSearchStarted &&
                                 !hasHomeServerConnections && !hasIptvVodProviders ->
                                 NO_SOURCE_SETUP_MESSAGE
@@ -2109,7 +2121,7 @@ class PlayerViewModel @Inject constructor(
                         }
                         else -> null
                     }
-                    if (errorMessage != null && !sourceEmptyReported && mergedStreams.isEmpty()) {
+                    if (errorMessage != null && !sourceEmptyReported && mergedStreams.isEmpty() && !onlyAppLinks) {
                         sourceEmptyReported = true
                         AppLogger.recordException(
                             throwable = IllegalStateException("Playback source list empty"),
@@ -9244,7 +9256,9 @@ class PlayerViewModel @Inject constructor(
                 sourceSearchActive = false,
                 streamProgress = null,
                 streamLoadPhase = null,
-                error = state.error ?: errorMessage,
+                error = state.error ?: if (state.addonNotices.any { it.opensOtherApp }) {
+                    PlayerMessage.Res(R.string.stream_no_sources_match)
+                } else errorMessage,
                 isSetupError = false
             )
         }

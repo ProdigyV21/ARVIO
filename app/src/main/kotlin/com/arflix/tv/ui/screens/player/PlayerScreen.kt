@@ -164,12 +164,15 @@ import com.arflix.tv.ui.components.Toast
 import com.arflix.tv.ui.components.ToastType
 import com.arflix.tv.ui.components.NextEpisodeOverlay
 import com.arflix.tv.ui.components.StreamSelector
-import com.arflix.tv.data.repository.addonNoticeRow
+import com.arflix.tv.data.repository.addonNoticeRows
+import com.arflix.tv.data.repository.externalLinksOf
 import com.arflix.tv.data.repository.isAddonNoticeRow
+import com.arflix.tv.data.repository.isExternalLinkRow
 import com.arflix.tv.ui.components.WaveLoadingDots
 import com.arflix.tv.ui.components.PlaybackQualityBadgeRow
 import com.arflix.tv.ui.components.buildPlaybackBadges
 import androidx.compose.ui.text.style.TextOverflow
+import com.arflix.tv.util.ExternalAppLauncher
 import com.arflix.tv.util.LocalDeviceType
 import com.arflix.tv.data.repository.effectiveSettingsDataStore as settingsDataStore
 import com.arflix.tv.util.weightedSubtitleScore
@@ -3694,6 +3697,16 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
             ).show()
             return false
         }
+        if (isExternalLinkRow(stream)) {
+            if (!ExternalAppLauncher.open(context, externalLinksOf(stream))) {
+                android.widget.Toast.makeText(
+                    context,
+                    context.getString(R.string.source_no_app_for_link, stream.source),
+                    android.widget.Toast.LENGTH_LONG
+                ).show()
+            }
+            return false
+        }
         // Both touch and TV keep the title's saved position when leaving an unverified/stand-in clip.
         val resumePosition = exoPlayer.currentPosition.takeIf { playingCheckedRealSource() }
         userSelectedSourceManually = true
@@ -4133,7 +4146,8 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
 
     // Close menus and pause playback when an error occurs so the error overlay is prominent and idle
     LaunchedEffect(uiState.error) {
-        if (uiState.error == PlayerMessage.Res(R.string.stream_no_sources_match) && uiState.streams.isNotEmpty()) {
+        if (uiState.error == PlayerMessage.Res(R.string.stream_no_sources_match) &&
+            (uiState.streams.isNotEmpty() || uiState.addonNotices.any { it.opensOtherApp })) {
             showSourceMenu = true
             showControls = true
             viewModel.acknowledgeAutoplayNoMatch()
@@ -5877,7 +5891,11 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
 
             StreamSelector(
                 isVisible = showSourceMenu,
-                streams = uiState.streams + uiState.addonNotices.mapIndexed(::addonNoticeRow),
+                streams = uiState.streams + addonNoticeRows(
+                    uiState.addonNotices,
+                    stringResource(R.string.source_opens_in_app),
+                    isTv = !deviceType.isTouchDevice()
+                ),
                 selectedStream = uiState.selectedStream,
                 recentSource = uiState.recentSource,
                 isLoading = uiState.isLoadingStreams,
@@ -5892,7 +5910,7 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                 preferredAudioLanguage = uiState.sourceBadgeLanguage,
                 mediaTitle = uiState.title,
                 onFocusedStream = { stream ->
-                    if (!isAddonNoticeRow(stream)) viewModel.prewarmStreamsAround(stream, uiState.streams)
+                    if (!isAddonNoticeRow(stream) && !isExternalLinkRow(stream)) viewModel.prewarmStreamsAround(stream, uiState.streams)
                 },
                 onSelect = { stream: StreamSource ->
                     if (!selectSourceManually(stream)) return@StreamSelector
