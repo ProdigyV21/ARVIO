@@ -2,6 +2,7 @@ package com.arflix.tv.ui.screens.tv.live
 
 import androidx.test.platform.app.InstrumentationRegistry
 import com.arflix.tv.data.model.IptvChannel
+import com.arflix.tv.data.repository.parseXmlTvNowNext
 import com.arflix.tv.di.GuideAuditEntryPoint
 import dagger.hilt.android.EntryPointAccessors
 import java.time.Instant

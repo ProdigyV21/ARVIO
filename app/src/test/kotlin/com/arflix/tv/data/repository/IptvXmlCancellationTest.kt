@@ -8,8 +8,6 @@ import kotlinx.coroutines.CancellationException
 import okhttp3.OkHttpClient
 import org.junit.Assert.*
 import org.junit.Test
-import java.io.InputStream
-import java.lang.reflect.InvocationTargetException
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
@@ -34,13 +32,9 @@ class IptvXmlCancellationTest {
         }
     }
 
-    @Suppress("UNCHECKED_CAST")
     private fun parse(xml: String, checkActive: () -> Unit): Map<String, IptvNowNext> {
-        val method = IptvRepository::class.java.getDeclaredMethod(
-            "parseXmlTvNowNextWithSax", InputStream::class.java, List::class.java, Function0::class.java,
-        ).apply { isAccessible = true }
         val channels = listOf(IptvChannel("source:1", "Wanted", "https://example.test/live", group = "News", epgId = "wanted"))
-        return method.invoke(repository(), xml.byteInputStream(), channels, checkActive) as Map<String, IptvNowNext>
+        return repository().parseXmlTvNowNextWithSax(xml.byteInputStream(), channels, checkActive)
     }
 
     @Test fun saxFallbackStillParsesMatchingProgramme() {
@@ -53,8 +47,7 @@ class IptvXmlCancellationTest {
         try {
             parse(xml(10_000)) { if (++checks == 2) throw CancellationException("obsolete viewport") }
             fail("Cancelled XMLTV work must not run to the end")
-        } catch (error: InvocationTargetException) {
-            assertTrue(error.targetException is CancellationException)
+        } catch (_: CancellationException) {
             assertEquals(2, checks)
         }
     }

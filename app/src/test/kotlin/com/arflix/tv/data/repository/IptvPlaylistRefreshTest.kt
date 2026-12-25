@@ -12,7 +12,6 @@ import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.*
 import org.junit.Test
 import java.io.IOException
-import java.lang.reflect.InvocationTargetException
 
 class IptvPlaylistRefreshTest {
     @Test
@@ -33,14 +32,10 @@ class IptvPlaylistRefreshTest {
             mockk<Context>(relaxed = true), client,
             mockk<ProfileManager>(relaxed = true), mockk<CloudSyncInvalidationBus>(relaxed = true),
         )
-        val method = IptvRepository::class.java.getDeclaredMethod(
-            "fetchAndParseM3uOnce", String::class.java, Function1::class.java, OkHttpClient::class.java, Boolean::class.javaPrimitiveType,
-        ).apply { isAccessible = true }
         try {
-            method.invoke(repository, "https://example.test/playlist.m3u", { _: Any -> Unit }, client, true)
+            repository.fetchAndParseM3uOnce("https://example.test/playlist.m3u", {}, client, true)
             fail("An unexpected 304 must not become an empty successful playlist")
-        } catch (error: InvocationTargetException) {
-            assertTrue(error.targetException is IOException)
+        } catch (_: IOException) {
         }
         assertNotNull(request)
         assertNull(request!!.header("If-None-Match"))

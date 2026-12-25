@@ -10,20 +10,14 @@ import org.junit.Assert.fail
 import org.junit.Test
 import java.io.ByteArrayInputStream
 import java.io.InputStream
-import java.lang.reflect.Constructor
 import java.util.Collections
 import java.util.concurrent.atomic.AtomicInteger
 import java.time.OffsetDateTime
 
 class IptvRepositoryOptimizationTest {
 
-    // Helper to instantiate private class BackslashEscapeSanitizingInputStream using reflection
-    private fun createSanitizingStream(input: InputStream): InputStream {
-        val clazz = Class.forName("com.arflix.tv.data.repository.IptvRepository\$BackslashEscapeSanitizingInputStream")
-        val constructor = clazz.getDeclaredConstructor(InputStream::class.java)
-        constructor.isAccessible = true
-        return constructor.newInstance(input) as InputStream
-    }
+    private fun createSanitizingStream(input: InputStream): InputStream =
+        BackslashEscapeSanitizingInputStream(input)
 
     @Test
     fun testBackslashSanitizationBulkRead() {
@@ -149,31 +143,24 @@ class IptvRepositoryOptimizationTest {
         cacheField.isAccessible = true
         val cache = cacheField.get(repository) as Map<*, *>
 
-        val method = IptvRepository::class.java.getDeclaredMethod("guideKeyCandidates", String::class.java)
-        method.isAccessible = true
-
         val initialSize = cache.size
 
         // First call
-        val result1 = method.invoke(repository, "NPO 1 FHD [NL]") as Set<String>
+        val result1 = repository.guideKeyCandidates("NPO 1 FHD [NL]")
         val sizeAfterFirst = cache.size
         assertEquals(initialSize + 1, sizeAfterFirst)
 
         // Second call with same value (should hit cache)
-        val result2 = method.invoke(repository, "NPO 1 FHD [NL]") as Set<String>
+        val result2 = repository.guideKeyCandidates("NPO 1 FHD [NL]")
         assertEquals(sizeAfterFirst, cache.size)
         assertEquals(result1, result2)
     }
 
     @Test
     fun fixedXmlTvDateParserHandlesCommonOffsets() {
-        val repository = repositoryForPrivateMethodTests()
-        val method = IptvRepository::class.java.getDeclaredMethod("parseFixedXmlTvDate", String::class.java)
-        method.isAccessible = true
-
-        val utc = method.invoke(repository, "20260903214540 +0000") as Long
-        val positiveOffset = method.invoke(repository, "20260903234540 +02:00") as Long
-        val negativeOffset = method.invoke(repository, "20260903164540 -0500") as Long
+        val utc = parseFixedXmlTvDate("20260903214540 +0000")
+        val positiveOffset = parseFixedXmlTvDate("20260903234540 +02:00")
+        val negativeOffset = parseFixedXmlTvDate("20260903164540 -0500")
         val expected = OffsetDateTime.parse("2026-09-03T21:45:40Z").toInstant().toEpochMilli()
 
         assertEquals(expected, utc)
@@ -194,11 +181,7 @@ class IptvRepositoryOptimizationTest {
                 tvgName = "Scale Channel $index",
             )
         }
-        val method = IptvRepository::class.java.getDeclaredMethod("buildChannelKeyLookup", List::class.java)
-        method.isAccessible = true
-
-        @Suppress("UNCHECKED_CAST")
-        val lookup = method.invoke(repository, channels) as Map<String, List<com.arflix.tv.data.model.IptvChannel>>
+        val lookup = repository.buildChannelKeyLookup(channels)
         val cacheField = IptvRepository::class.java.getDeclaredField("guideKeyCandidatesCache")
         cacheField.isAccessible = true
         val fuzzyCache = cacheField.get(repository) as Map<*, *>
@@ -209,16 +192,10 @@ class IptvRepositoryOptimizationTest {
 
     @Test
     fun m3uAttributeParserPreservesProviderMetadata() {
-        val repository = repositoryForPrivateMethodTests()
-        val method = IptvRepository::class.java.getDeclaredMethod("parseM3uAttributes", String::class.java)
-        method.isAccessible = true
-
-        @Suppress("UNCHECKED_CAST")
-        val attributes = method.invoke(
-            repository,
+        val attributes = parseM3uAttributes(
             "#EXTINF:-1 tvg-id=\"npo1.nl\" tvg-name=\\'NPO 1\\' group-title=\"Netherlands\" " +
                 "catchup-days=\"2\" http-user-agent=\"ARVIO-Test\",NPO 1"
-        ) as Map<String, String>
+        )
 
         assertEquals("npo1.nl", attributes["tvg-id"])
         assertEquals("NPO 1", attributes["tvg-name"])
@@ -230,12 +207,10 @@ class IptvRepositoryOptimizationTest {
     @Test
     fun optimizedStreamKeyRemainsCompatibleWithExistingChannelIds() {
         val repository = repositoryForPrivateMethodTests()
-        val method = IptvRepository::class.java.getDeclaredMethod("stableStreamKey", String::class.java)
-        method.isAccessible = true
 
         assertEquals(
             "46-43519e1a30008258",
-            method.invoke(repository, "https://example.test/live/channel.ts?token=abc")
+            repository.stableStreamKey("https://example.test/live/channel.ts?token=abc")
         )
     }
 
@@ -273,18 +248,12 @@ class IptvRepositoryOptimizationTest {
         io.mockk.every { customClient.newCall(any()) } returns call
 
         val repository = IptvRepository(context, okHttpClient, profileManager, invalidationBus)
-        val method = IptvRepository::class.java.getDeclaredMethod(
-            "fetchAndParseEpg", String::class.java, List::class.java, List::class.java, Function0::class.java,
-        )
-        method.isAccessible = true
 
         try {
             val noChannels = emptyList<com.arflix.tv.data.model.IptvChannel>()
-            method.invoke(repository, "http://example.com/epg.xml", noChannels, noChannels, {})
+            repository.fetchAndParseEpg("http://example.com/epg.xml", noChannels, noChannels) {}
             fail("Expected EpgNotModifiedException to be thrown")
-        } catch (e: java.lang.reflect.InvocationTargetException) {
-            val cause = e.cause
-            assertEquals(IptvRepository.EpgNotModifiedException::class.java, cause?.javaClass)
+        } catch (_: IptvRepository.EpgNotModifiedException) {
         }
     }
 }

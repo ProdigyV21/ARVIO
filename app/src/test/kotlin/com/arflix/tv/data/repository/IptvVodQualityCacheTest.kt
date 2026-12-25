@@ -12,14 +12,14 @@ import org.junit.Test
 class IptvVodQualityCacheTest {
     @Test fun `576p is not reported as 480p`() {
         val repository = newRepository(mockk(relaxed = true))
-        assertEquals("576p", repository.inferQuality("Example Movie 576p"))
-        assertEquals("576p", repository.inferQuality("Example Movie 720x576"))
-        assertEquals("480p", repository.inferQuality("Example Movie 720x480"))
-        assertEquals("1080p", repository.inferQuality("Example Movie 2160x1080"))
-        assertEquals("480p", repository.inferQuality("Example Movie 480p"))
-        assertEquals(repository.vodQualityRank("576p"), repository.vodQualityRank("720x576"))
+        assertEquals("576p", inferQuality("Example Movie 576p"))
+        assertEquals("576p", inferQuality("Example Movie 720x576"))
+        assertEquals("480p", inferQuality("Example Movie 720x480"))
+        assertEquals("1080p", inferQuality("Example Movie 2160x1080"))
+        assertEquals("480p", inferQuality("Example Movie 480p"))
+        assertEquals(vodQualityRank("576p"), vodQualityRank("720x576"))
         val ranked = listOf("480p", "HD", "576p", "720p")
-            .sortedByDescending { repository.vodQualityRank(it) }
+            .sortedByDescending { vodQualityRank(it) }
         assertEquals(listOf("720p", "HD", "576p", "480p"), ranked)
     }
 
@@ -47,7 +47,7 @@ class IptvVodQualityCacheTest {
         assertEquals(1, results.size)
         val result = results.single()!!
         val seriesName = result.javaClass.getDeclaredField("seriesName").apply { isAccessible = true }.get(result) as String?
-        assertEquals("4K", repository.inferQualityFrom(seriesName, "Episode 2"))
+        assertEquals("4K", inferQualityFrom(seriesName, "Episode 2"))
         fastPath.invoke(resolver, provider, "The Gentlemen", 1, 2, 123, null)
         verify(exactly = 1) { prefs.getString("catalog_${provider.hashCode()}", null) }
     }
@@ -76,7 +76,7 @@ class IptvVodQualityCacheTest {
             repeat(2) {
                 val name = savedName(resolver, provider, 7)
                 assertEquals(null, name)
-                assertEquals("1080p", repository.inferQualityFrom(name, "Episode 2 1080p"))
+                assertEquals("1080p", inferQualityFrom(name, "Episode 2 1080p"))
             }
             verify(exactly = 1) { prefs.getString("catalog_${provider.hashCode()}", null) }
         }
@@ -103,8 +103,7 @@ class IptvVodQualityCacheTest {
     }
 
     private fun resolver(repository: IptvRepository): Any =
-        IptvRepository::class.java.getDeclaredMethod("getSeriesResolver")
-            .apply { isAccessible = true }.invoke(repository)!!
+        repository.seriesResolver
 
     private fun savedName(resolver: Any, provider: String, seriesId: Int): String? =
         resolver.javaClass.getDeclaredMethod("cachedSeriesName", String::class.java, Int::class.javaPrimitiveType)
