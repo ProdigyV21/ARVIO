@@ -4,6 +4,9 @@ import androidx.compose.runtime.saveable.SaverScope
 import com.arflix.tv.data.model.Category
 import com.arflix.tv.data.model.MediaItem
 import com.arflix.tv.data.model.MediaType
+import com.arflix.tv.ui.components.SidebarItem
+import com.arflix.tv.ui.components.topBarFocusedItem
+import com.arflix.tv.ui.components.topBarSelectedIndex
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -29,6 +32,18 @@ class HomeFocusStateTest {
         assertTrue(state.userHasNavigated)
         assertEquals(100L, state.lastNavEventTime)
         assertEquals(1, state.scrollResetRequest)
+    }
+
+    @Test fun comingBackThroughTheMenuPutsTheCursorOnHome() {
+        val state = HomeFocusState().apply {
+            isSidebarFocused = true
+            userHasNavigated = true
+            sidebarFocusIndex = topBarSelectedIndex(SidebarItem.WATCHLIST, hasProfile = true)
+        }
+        val saved = with(HomeFocusState.Saver) { SaverScope { true }.save(state)!! }
+        val restored = HomeFocusState.Saver.restore(saved)!!.apply { placeTopBarOnHome(hasProfile = true) }
+        assertEquals(SidebarItem.HOME, topBarFocusedItem(restored.sidebarFocusIndex, hasProfile = true))
+        assertTrue(restored.isSidebarFocused)
     }
 
     @Test fun returnToBillboardAndNewNavigationSurviveSavedState() {

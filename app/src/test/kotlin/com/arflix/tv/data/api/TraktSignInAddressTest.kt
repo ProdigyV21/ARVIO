@@ -23,7 +23,7 @@ class TraktSignInAddressTest {
             urls.clear()
             api.getDeviceCode(DeviceCodeRequest("id"))
             api.pollToken(TokenPollRequest(code = "code", clientId = "id", clientSecret = "secret"))
-            api.refreshToken(RefreshTokenRequest(refreshToken = "refresh", clientId = "id", clientSecret = "secret"))
+            api.refreshToken(RefreshTokenRequest(refreshToken = "refresh", clientId = "id"))
             api.getLastActivities(auth = "Bearer token", clientId = "id")
             assertEquals(
                 listOf(

@@ -523,16 +523,19 @@ fun ChannelNumberOverlay(
 fun PlaybackDiagnosticBanner(
     diagnostic: PlaybackDiagnostic?,
     modifier: Modifier = Modifier,
+    /** Leaves a failure up until the channel is tried again, where there is only a black picture behind it. */
+    keepFailure: Boolean = false,
 ) {
-    var visible by remember(diagnostic) { mutableStateOf(diagnostic != null) }
+    var expired by remember(diagnostic) { mutableStateOf(false) }
     LaunchedEffect(diagnostic) {
         if (diagnostic != null) {
             kotlinx.coroutines.delay(8_000)
-            visible = false
+            expired = true
         }
     }
     AnimatedVisibility(
-        visible = visible,
+        visible = diagnostic != null &&
+            (!expired || (keepFailure && diagnostic.severity == PlaybackDiagnosticSeverity.Error)),
         enter = fadeIn(),
         exit = fadeOut(),
         modifier = modifier,

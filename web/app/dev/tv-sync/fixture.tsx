@@ -21,6 +21,7 @@ const portalChannels: IptvChannel[] = ["stalker1", "stalker2"].flatMap((portal, 
   number: String(9000 + p * 100 + i), streamUrl: "https://example.invalid/portal.m3u8"
 })));
 const allChannels = [...channels, ...portalChannels];
+const addonTv = { sources: [], signature: "", loading: false, errors: [] };
 const noop = () => {};
 export function TvSyncFixture() {
   const [settings, setSettings] = useState<AppSettings>({ ...defaultSettings,
@@ -49,7 +50,7 @@ export function TvSyncFixture() {
   const snapshot = useMemo(() => ({ allChannels, channels: allChannels, grouped: {}, nowNext, identitiesLoaded: true,
     favoriteChannels: settings.favoriteChannelIds, favoriteGroups: [], hiddenGroups: [], groupOrder: [],
     loadedAt: Date.now(), signature: iptvPlaylistSignature(settings.iptvPlaylists) + stalkerSourceSignature(settings) }), [nowNext, settings]);
-  const app = { settings, setSettings, updateSettings, iptvSnapshot: snapshot, playChannel: record, recordChannelPlayback: record,
+  const app = { settings, setSettings, updateSettings, iptvSnapshot: snapshot, addonTv, loadAddonTv: async () => {}, playChannel: record, recordChannelPlayback: record,
     view: "app", section: "tv", setSection: noop, switchProfile: noop, avatarImages: [], closeDetails: noop, selected: null,
     playCatchup: noop, setToast: noop, refreshIptv: async () => {}, loadIptvGuide, busy: "", auth: null,
     activeProfile: { id: "tv-sync-fixture", name: "Test profile" }, addons: [] } as unknown as AppStore;

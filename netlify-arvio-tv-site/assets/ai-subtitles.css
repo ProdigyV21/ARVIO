@@ -40,9 +40,14 @@
 @media(max-width:600px){.ai-subs{padding:24px 20px 20px;border-radius:22px;gap:26px}.ai-subs-lead{font-size:16px}.ai-subs-facts .ai-subs-hours{font-size:17px}.ai-subs-chips{inset:12px 12px auto}.ai-subs-chip{font-size:12px;padding:6px 10px}.ai-subs-voice{inset:auto 0 52%}}
 @media(prefers-reduced-motion:reduce){.ai-subs-voice i,.ai-subs-lines li{animation:none}.ai-subs-lines li:first-child{opacity:1}}
 
-/* Homepage: under the two doors. */
-.doors+.ai-subs{margin-top:clamp(16px,1.6vw,28px)}
-.doors+.ai-subs h2{font-family:var(--display)}
+/* Homepage: under the two doors, side by side on wide screens. */
+.ai-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(16px,1.6vw,28px);margin-top:clamp(16px,1.6vw,28px)}
+.ai-pair .ai-bot{margin-top:0}
+.ai-pair .ai-subs{grid-template-columns:minmax(0,1fr);align-content:space-between;gap:28px}
+.ai-pair .ai-subs h2{font-family:var(--display);font-size:clamp(28px,2.6vw,48px)}
+@media(max-width:1000px){.ai-pair{grid-template-columns:minmax(0,1fr)}}
+/* Phones: the facts matter more than the drawn examples. */
+@media(max-width:600px){.ai-pair .ai-subs-player,.ai-pair .ai-bot-chat{display:none}.ai-pair .ai-subs{gap:20px}.ai-pair .ai-subs-facts{margin-top:16px!important;gap:8px;font-size:14px}.ai-pair .ai-subs h2{margin:12px 0 10px}}
 /* Premium pages: between the plans and the first steps. */
 .plan-ai{max-width:640px;margin:-22px auto 36px;color:#b8f5d9;font-size:15px;font-weight:600;line-height:1.6}
 .plan-ai a{text-decoration:underline;text-underline-offset:4px}

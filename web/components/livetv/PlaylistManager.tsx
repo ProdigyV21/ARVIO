@@ -6,6 +6,7 @@ import { AlertTriangle, CheckCircle2, Eye, Pencil, Plus, RefreshCw, Settings, Tr
 import { useEffect, useId, useRef, useState } from "react";
 import { normalizeIptvInput, testIptvPlaylist, xtreamInfoFromUrl } from "@/lib/iptv";
 import { playlistErrorCause, xtreamPlaylistUrls, type PlaylistErrorCause } from "@/lib/iptvGuide";
+import { isAddonChannelId } from "@/lib/addonLiveChannels";
 import { maskedUrl } from "@/lib/maskUrl";
 import { groupDisplayName } from "@/lib/iptvGroups";
 import { MAX_STALKER_PORTALS, nextStalkerPortalId, portalDraftProblem, upsertStalkerPortal, type PortalDraftProblem } from "@/lib/stalkerPortals";
@@ -44,7 +45,9 @@ export function PlaylistErrors({ errors, retrying, onEdit, onRetry, onOpenSettin
     <section className="livetv-warning livetv-playlist-errors" role="alert" aria-label={translateUi("Playlist problem")}>
       <strong><AlertTriangle size={17} /> {errors.length === 1 ? translateUi("A playlist could not be loaded") : translateUi("{value0} playlists could not be loaded", { value0: errors.length })}</strong>
       <ul>
-        {errors.map((error) => (
+        {errors.map((error) => {
+          const ownPlaylist = !isAddonChannelId(error.playlistId);
+          return (
           <li key={error.playlistId}>
             <div>
               <b>{error.name}</b>
@@ -52,12 +55,13 @@ export function PlaylistErrors({ errors, retrying, onEdit, onRetry, onOpenSettin
               <details><summary>{translateUi("Details")}</summary><code>{error.message}</code></details>
             </div>
             <div className="livetv-playlist-error-actions">
-              {error.playlistId !== "stalker" && !error.playlistId.startsWith("warning-") && <button type="button" className="secondary" onClick={() => onEdit(error.playlistId)}><Pencil size={15} /> {translateUi("Edit")}</button>}
+              {ownPlaylist && error.playlistId !== "stalker" && !error.playlistId.startsWith("warning-") && <button type="button" className="secondary" onClick={() => onEdit(error.playlistId)}><Pencil size={15} /> {translateUi("Edit")}</button>}
               <button type="button" className="secondary" onClick={onRetry} disabled={retrying}><RefreshCw size={15} className={retrying ? "is-spinning" : ""} /> {translateUi("Retry")}</button>
-              <button type="button" className="secondary" onClick={onOpenSettings}><Settings size={15} /> {translateUi("Open in Settings")}</button>
+              {ownPlaylist && <button type="button" className="secondary" onClick={onOpenSettings}><Settings size={15} /> {translateUi("Open in Settings")}</button>}
             </div>
           </li>
-        ))}
+          );
+        })}
       </ul>
     </section>
   );

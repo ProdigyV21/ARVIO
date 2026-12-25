@@ -9,6 +9,14 @@ import type { AppSettings, AuthSession, Category, InstalledAddon, IptvChannel, I
 
 export type AppView = "profiles" | "login" | "app";
 
+export type AddonTvInfo = {
+  sources: Array<{ id: string; name: string }>;
+  /** Changes when an add-on's channels have to be loaded (again). */
+  signature: string;
+  loading: boolean;
+  errors: Array<{ playlistId: string; name: string; message: string }>;
+};
+
 export interface AppStore {
   view: AppView;
   partnerLinkReady: boolean;
@@ -73,6 +81,10 @@ export interface AppStore {
   refreshData: (profileIdOverride?: string | null) => Promise<void>;
   refreshIptv: (options?: { quiet?: boolean; fresh?: boolean }) => Promise<void>;
   loadIptvGuide: (channels: IptvChannel[]) => Promise<void>;
+  /** Add-ons that bring their own TV channels; the channels themselves are in `iptvSnapshot`. */
+  addonTv: AddonTvInfo;
+  /** Loads the add-ons' channel lists; cheap while the last load is recent. */
+  loadAddonTv: (options?: { fresh?: boolean }) => Promise<void>;
   /** The Home "Favorite TV" row's channels, in the user's favorite order. */
   favoriteTvChannels: IptvChannel[];
   openDetails: (item: MediaItem) => Promise<void>;

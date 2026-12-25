@@ -96,6 +96,9 @@
 # Manual Xtream VOD links (#1218) are stored as JSON and must read back after app updates.
 -keep class com.arflix.tv.data.repository.IptvManualVodLink { *; }
 
+# Links to other apps are saved with a title's source list.
+-keep class com.arflix.tv.data.repository.AddonNotice { *; }
+
 # Calendar's persisted schedule is read through Gson, including after app updates.
 -keep class com.arflix.tv.data.repository.CalendarTvSchedule { *; }
 

@@ -89,6 +89,7 @@ function one(nodes, message) {
   return nodes[0];
 }
 function localFile(url) {
+  if (url.pathname === '/apk') return path.join(siteRoot, 'netlify/functions/apk.mjs'); // answered by a function
   const resolved = path.resolve(siteRoot, `.${decodeURIComponent(url.pathname)}`);
   assert.ok(resolved === siteRoot || resolved.startsWith(`${siteRoot}${path.sep}`), `Path outside site: ${url.href}`);
   assert.ok(fs.existsSync(resolved), `Missing local target: ${url.href}`);

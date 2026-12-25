@@ -151,6 +151,7 @@ class MediaRepository @Inject constructor(
             val normalized = value.ifBlank { "en-US" }.replace("iw", "he").replace('_', '-')
             if (field == normalized) return
             field = normalized
+            homeServerRepository.metadataLanguage = normalized
             clearMediaCache()
         }
 
@@ -174,6 +175,7 @@ class MediaRepository @Inject constructor(
         homeServerLogoRefCache.clear()
         synchronized(reviewsCache) { reviewsCache.clear() }
         synchronized(seasonEpisodesCache) { seasonEpisodesCache.clear() }
+        homeServerEpisodes.clear()
         collectionRefsCache.clear()
         tmdbCatalogRefsCache.clear()
         mdblistCollectionRefsCache.clear()
@@ -188,6 +190,8 @@ class MediaRepository @Inject constructor(
     private val reviewsCache = mutableMapOf<String, CacheEntry<List<Review>>>()
     private val watchProvidersCache = mutableMapOf<String, CacheEntry<StreamingServicesResult?>>()
     private val seasonEpisodesCache = mutableMapOf<String, CacheEntry<List<Episode>>>()
+    /** Episodes only a connected home server has, by show and season; see [loadHomeServerEpisodes]. */
+    private val homeServerEpisodes = ConcurrentHashMap<Int, Map<Int, List<Episode>>>()
     private val imdbRatingCache = ConcurrentHashMap<String, CacheEntry<String>>()
     private val imdbEpisodeRatingsCache = ConcurrentHashMap<String, CacheEntry<Map<Pair<Int, Int>, String>>>()
     private val imdbRatingsByIdCache = ConcurrentHashMap<String, CacheEntry<String>>()
@@ -3032,6 +3036,42 @@ class MediaRepository @Inject constructor(
      */
     suspend fun getSeasonEpisodes(tvId: Int, seasonNumber: Int): List<Episode> {
         if (tvId < 0 && addonNative.isNative(tvId)) return addonNative.episodes(tvId, seasonNumber)
+        val serverOnly = homeServerEpisodes[tvId]?.get(seasonNumber)
+            ?: return getTmdbSeasonEpisodes(tvId, seasonNumber)
+        val listed = try {
+            getTmdbSeasonEpisodes(tvId, seasonNumber)
+        } catch (e: retrofit2.HttpException) {
+            // The whole season is unknown to TMDB.
+            if (e.code() != 404) throw e
+            emptyList()
+        }
+        val watched = traktRepository.getWatchedEpisodesFromCache()
+        return withHomeServerEpisodes(listed, serverOnly.map {
+            it.copy(isWatched = "show_tmdb:$tvId:$seasonNumber:${it.episodeNumber}" in watched)
+        })
+    }
+
+    private fun withHomeServerEpisodes(listed: List<Episode>, serverOnly: List<Episode>): List<Episode> {
+        val numbers = listed.mapTo(HashSet()) { it.episodeNumber }
+        return (listed + serverOnly.filter { it.episodeNumber !in numbers }).sortedBy { it.episodeNumber }
+    }
+
+    /**
+     * Looks up which episodes of a show a connected home server has that TMDB does not list, as
+     * happens with daily soaps. From then on the season lists contain them. Returns the last season
+     * they are in, or null when there are none.
+     */
+    suspend fun loadHomeServerEpisodes(tvId: Int, title: String): Int? {
+        if (tvId <= 0) return null
+        val extra = streamRepository.homeServerExtraEpisodes(getCachedImdbId(MediaType.TV, tvId), title, tvId)
+        if (extra.isEmpty()) homeServerEpisodes.remove(tvId) else homeServerEpisodes[tvId] = extra.groupBy { it.seasonNumber }
+        return homeServerLastSeason(tvId)
+    }
+
+    /** The last season with episodes that only a home server has, as far as already looked up. */
+    fun homeServerLastSeason(tvId: Int): Int? = homeServerEpisodes[tvId]?.keys?.maxOrNull()
+
+    private suspend fun getTmdbSeasonEpisodes(tvId: Int, seasonNumber: Int): List<Episode> {
         val cacheKey = "tv_${tvId}_season_$seasonNumber"
         val cachedEpisodes = getFromCache(seasonEpisodesCache, cacheKey)
 
@@ -3360,7 +3400,9 @@ class MediaRepository @Inject constructor(
     /** Instant synchronous peek into the in-memory season episodes cache. */
     fun peekCachedSeasonEpisodes(tvId: Int, seasonNumber: Int): List<Episode>? {
         val cacheKey = "tv_${tvId}_season_$seasonNumber"
-        return getFromCache(seasonEpisodesCache, cacheKey)
+        val listed = getFromCache(seasonEpisodesCache, cacheKey) ?: return null
+        val serverOnly = homeServerEpisodes[tvId]?.get(seasonNumber) ?: return listed
+        return withHomeServerEpisodes(listed, serverOnly)
     }
 
     /**

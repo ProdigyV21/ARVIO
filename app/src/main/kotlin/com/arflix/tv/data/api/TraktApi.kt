@@ -536,7 +536,8 @@ data class TokenPollRequest(
 data class RefreshTokenRequest(
     @SerializedName("refresh_token") val refreshToken: String,
     @SerializedName("client_id") val clientId: String,
-    @SerializedName("client_secret") val clientSecret: String,
+    /** Left out of the request while null. */
+    @SerializedName("client_secret") val clientSecret: String? = null,
     @SerializedName("grant_type") val grantType: String = "refresh_token"
 )
 

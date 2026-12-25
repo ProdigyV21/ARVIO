@@ -79,11 +79,13 @@ class ChartsSource(
             runCatching { decodeShelves(file.readText()) }.getOrNull()?.takeIf { it.isNotEmpty() }?.let { return it }
         }
         val rows = ChartCatalog.rows(language, date, country)
-        val (charts, found) = coroutineScope {
-            val charts = async { runCatching { officialCharts() }.getOrDefault(emptyList()) }
-            val found = rows.map { row -> async { runCatching { findPlaylists(row.query, ROW_SEARCH) }.getOrDefault(emptyList()) } }
+        val (chartsResult, foundResults) = coroutineScope {
+            val charts = async { runCatching { officialCharts() } }
+            val found = rows.map { row -> async { runCatching { findPlaylists(row.query, ROW_SEARCH) } } }
             charts.await() to found.map { it.await() }
         }
+        val charts = chartsResult.getOrDefault(emptyList())
+        val found = foundResults.map { it.getOrDefault(emptyList()) }
         // A playlist, or another one of the same name, shows once, in the first row that has it.
         val seen = HashSet<String>()
         fun unseen(p: FoundPlaylist) = p.album.id !in seen && ChartPlaylists.titleKey(p.album.name) !in seen
@@ -101,7 +103,9 @@ class ChartsSource(
             MusicShelf(key = SHELF_PREFIX + row.key, title = row.title, albums = fresh.map { it.album })
         }
         if (result.isEmpty()) throw MusicServerException("Charts unavailable")
-        cacheFile?.let { file ->
+        // After a failed request rows are missing, so the next load asks again instead of keeping this for the day.
+        val complete = chartsResult.isSuccess && foundResults.all { it.isSuccess }
+        cacheFile?.takeIf { complete }?.let { file ->
             runCatching {
                 file.parentFile?.listFiles { f -> f.name.startsWith("music-charts-") && f.name != file.name }?.forEach { it.delete() }
                 file.writeText(encodeShelves(result))
