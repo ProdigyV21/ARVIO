@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -100,6 +101,7 @@ fun ProgramCell(
             isReminded = isReminded)
         return
     }
+    val cellText = guideCellText(rowHeight.value)
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val currentOnClick by rememberUpdatedState(onClick)
     var focused by remember { mutableStateOf(false) }
@@ -150,7 +152,9 @@ fun ProgramCell(
             .drawBehind {
                 val radius = LiveDims.CellRadius.toPx()
                 drawRoundRect(bg, cornerRadius = CornerRadius(radius))
-                if (isNow && nowProgress > 0f) drawLiveProgress(nowProgress, if (focused) Color.Black else progressColor)
+                if (isNow && nowProgress > 0f) drawLiveProgress(nowProgress, if (focused) Color.Black else progressColor,
+                    // This node starts inside the 1 dp gutter.
+                    LiveProgressBottom - 1.dp)
                 if (isReminded) drawReminderDot(if (focused) Color.Black else progressColor)
             }
             .then(if (focusable) Modifier.focusable() else Modifier)
@@ -194,7 +198,7 @@ fun ProgramCell(
                     true
                 }
             }
-            .padding(horizontal = 6.dp, vertical = 2.dp),
+            .padding(horizontal = 6.dp, vertical = (cellText.insetDp - 1).dp),
     ) {
         // Retain off-screen bounds/focus targets without laying out invisible text.
         if (renderContent) Column(
@@ -228,8 +232,8 @@ fun ProgramCell(
                 }
                 Text(
                     text = program.title,
-                    style = LiveType.CellTitle.copy(color = foreground, fontSize = 10.sp, lineHeight = 12.sp),
-                    maxLines = if (width < 120.dp) 2 else 1,
+                    style = LiveType.CellTitle.copy(color = foreground, fontSize = cellText.title.sp, lineHeight = cellText.titleLine.sp),
+                    maxLines = guideCellTitleLines(width.value, rowHeight.value),
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
@@ -237,25 +241,26 @@ fun ProgramCell(
             if (rowHeight >= 60.dp && width >= 150.dp && !program.description.isNullOrBlank()) {
                 Text(
                     text = program.description!!,
-                    style = LiveType.BodySynopsis.copy(color = secondary, fontSize = 8.sp, lineHeight = 10.sp),
+                    style = LiveType.BodySynopsis.copy(color = secondary, fontSize = 10.sp, lineHeight = 12.sp),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
             if (width >= 120.dp) Row(
+                modifier = Modifier.offset(y = -cellText.timeLiftDp.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Text(
                     text = formatClock(program.startUtcMillis),
-                    style = LiveType.TimeMono.copy(color = muted, fontSize = 8.sp, lineHeight = 10.sp),
+                    style = LiveType.TimeMono.copy(color = muted, fontSize = cellText.time.sp, lineHeight = cellText.timeLine.sp),
                 )
                 val mins = ((program.endUtcMillis - program.startUtcMillis) / 60_000L)
                     .coerceAtLeast(0L)
                 if (mins > 0) {
                     Text(
                         text = stringResource(R.string.live_label_duration_min, mins),
-                        style = LiveType.TimeMono.copy(color = muted, fontSize = 8.sp, lineHeight = 10.sp),
+                        style = LiveType.TimeMono.copy(color = muted, fontSize = cellText.time.sp, lineHeight = cellText.timeLine.sp),
                     )
                 }
             }
@@ -272,6 +277,6 @@ fun Badge(label: String, fg: Color, bg: Color) {
             .background(bg)
             .padding(horizontal = 4.dp, vertical = 0.5.dp),
     ) {
-        Text(label, style = LiveType.Badge.copy(color = fg, fontSize = 7.5.sp, lineHeight = 9.sp))
+        Text(label, style = LiveType.Badge.copy(color = fg, fontSize = 8.5.sp, lineHeight = 10.sp))
     }
 }

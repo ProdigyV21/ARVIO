@@ -80,6 +80,8 @@ data class MusicUiState(
     val query: String = "",
     val searching: Boolean = false,
     val results: MusicSearchResult? = null,
+    /** The query [results] belong to; while the user types, the previous results stay on screen. */
+    val resultsQuery: String? = null,
     val pages: List<MusicPage> = emptyList(),
     val playerOpen: Boolean = false,
     val collections: MusicCollections = MusicCollections(),
@@ -401,7 +403,7 @@ class MusicViewModel @Inject constructor(
         searchJob?.cancel()
         val source = source() ?: return
         if (query.isBlank()) {
-            _state.update { it.copy(searching = false, results = null) }
+            _state.update { it.copy(searching = false, results = null, resultsQuery = null) }
             return
         }
         searchJob = viewModelScope.launch {
@@ -409,7 +411,7 @@ class MusicViewModel @Inject constructor(
             _state.update { it.copy(searching = true) }
             val result = MusicNameLookup.search(source, query.trim(), repository::latinNames)
                 .let { it.copy(tracks = MusicSearchRanking.rankTracks(query, it.tracks, it.aliases)) }
-            _state.update { it.copy(searching = false, results = result) }
+            _state.update { it.copy(searching = false, results = result, resultsQuery = query) }
             // A search the user stays on (not one they are still typing) feeds the recommendations.
             if (!result.isEmpty) {
                 delay(SEARCH_SETTLED_MS)

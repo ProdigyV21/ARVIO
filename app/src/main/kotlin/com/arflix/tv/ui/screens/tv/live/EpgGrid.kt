@@ -693,7 +693,7 @@ fun EpgGrid(
                         ) {
                             Text(
                                 text = slot.label,
-                                style = LiveType.TimeMono.copy(color = LiveColors.FgDim, fontSize = 9.sp),
+                                style = LiveType.TimeMono.copy(color = LiveColors.FgDim, fontSize = 11.sp),
                             )
                         }
                     }

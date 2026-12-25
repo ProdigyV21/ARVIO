@@ -1,0 +1,19 @@
+/* Terms and refunds: plain reading page on top of sponsors.css, with the homepage's display font. */
+@font-face{font-family:"Funnel Display";src:url('/assets/fonts/funnel-display-latin.woff2') format('woff2');font-weight:300 800;font-display:swap}
+.terms{max-width:760px;padding-block:64px 88px;font-size:16px}
+.terms h1,.terms h2{font-family:"Funnel Display",Inter,sans-serif;font-weight:620;letter-spacing:-.03em;text-wrap:balance}
+.terms h2{margin:0 0 12px;font-size:26px;line-height:1.2}
+.terms-lead{margin:20px 0 8px;font-size:18px;line-height:1.6}
+.terms-updated{margin:0 0 40px;color:var(--muted);font-size:14px}
+.terms section+section{margin-top:48px}
+.terms section p,.terms li,.terms dd{color:#c3cdc9;line-height:1.7}
+.terms section p{margin:0 0 14px}
+.terms ol{margin:0 0 14px;padding-inline-start:22px}
+.terms li+li{margin-top:8px}
+.terms dl{margin:0 0 20px;border-top:1px solid var(--line)}
+.terms dt{padding-top:16px;font-weight:650}
+.terms dd{margin:4px 0 0;padding-bottom:16px;border-bottom:1px solid var(--line)}
+.terms section a{color:var(--mint);text-decoration:underline;text-underline-offset:3px}
+.terms-refund{padding:28px 32px;border:1px solid #9efbd533;border-radius:20px;background:#0d1312;scroll-margin-top:24px}
+.terms-refund p:last-child{margin-bottom:0}
+@media(max-width:600px){.terms{padding-block:36px 56px}.terms-refund{padding:22px 20px}.terms section+section{margin-top:36px}}

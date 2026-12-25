@@ -1277,7 +1277,11 @@ fun ArvioMobilePlayer(
                     )
                     Text(
                         text = stringResource(
-                            if (!hasStreams) R.string.mplayer_error_no_streams_title else R.string.mplayer_error_playback_failed_title
+                            when {
+                                uiState.isSetupError -> R.string.get_started_title
+                                !hasStreams -> R.string.mplayer_error_no_streams_title
+                                else -> R.string.mplayer_error_playback_failed_title
+                            }
                         ),
                         color = MobilePlayerTokens.InkPrimary,
                         fontSize = 17.sp,

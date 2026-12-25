@@ -3,6 +3,7 @@ package com.arflix.tv.ui.screens.watchlist.calendar
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.*
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
@@ -109,6 +110,7 @@ class CalendarTvActions(
 )
 
 /** A single, borderless month surface. Data and focus can be exercised without a network account. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun LibraryCalendarPane(
     state: ReleaseCalendarUiState,
@@ -143,6 +145,9 @@ fun LibraryCalendarPane(
     val selectedDate = rememberUpdatedState(state.selectedDate)
     val selectDate = rememberUpdatedState(onSelectDate)
     val currentMonth = rememberUpdatedState(state.month)
+    // One state for the whole grid: a focus state in every day cell, written while the focus moves
+    // from day to day, made the cursor leave the calendar.
+    val gridFocused = remember { mutableStateOf(false) }
 
     LaunchedEffect(state.selectedDate, state.selectedSourceId) { releaseRail.scrollToItem(0) }
     val selectedIds = selectedReleases.map { it.id }
@@ -186,6 +191,10 @@ fun LibraryCalendarPane(
         val compactToolbar = maxWidth < 800.dp && !isMobileLandscape
         val scrollable = touch || compact || maxHeight < 560.dp
         val scroll = rememberScrollState()
+        // The page keeps its own rule for D-pad focus; the release rail keeps the platform's.
+        val railBringIntoView = LocalBringIntoViewSpec.current
+        val pageBringIntoView = if (touch) railBringIntoView else remember(scroll) { CalendarPageBringIntoViewSpec(scroll) }
+        CompositionLocalProvider(LocalBringIntoViewSpec provides pageBringIntoView) {
         Column(Modifier.fillMaxSize().then(if (scrollable) Modifier.verticalScroll(scroll) else Modifier)) {
             CalendarToolbar(state, locale, compactToolbar, monthButton, onChangeMonth,
                 onSources = { showSources = true }, onExitUp = onExitUp,
@@ -203,11 +212,11 @@ fun LibraryCalendarPane(
             }
             val gridHeight = if (touch) (dates.size / 7 * (if (LocalConfiguration.current.screenHeightDp < 500) 40 else 50)).dp else if (compact) (dates.size / 7 * 64).dp else (dates.size / 7 * 52).dp
             Column(Modifier.fillMaxWidth().then(if (scrollable) Modifier.height(gridHeight) else Modifier.weight(1f))
-                .testTag("calendar-month-grid"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                .onFocusChanged { gridFocused.value = it.hasFocus }.testTag("calendar-month-grid"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 dates.chunked(7).forEach { week ->
                     Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(if (compact) 3.dp else 4.dp)) {
                         week.forEach { date ->
-                            CalendarDay(date, state.month, releasesByDate[date].orEmpty(), selectedDate,
+                            CalendarDay(date, state.month, releasesByDate[date].orEmpty(), selectedDate, gridFocused,
                                 state.timezone, locale, compact && !touch, date == today,
                                 modifier = remember(date, requesters, isRtl) { Modifier.weight(1f).fillMaxHeight().focusRequester(requesters.getValue(date))
                                     .focusProperties { canFocus = YearMonth.from(date) == currentMonth.value }
@@ -252,7 +261,7 @@ fun LibraryCalendarPane(
                     CalendarButton(tr("Some release details unavailable") + " · " + tr("Retry"), retryModifier, onClick = onRefresh)
                 }
             }
-            if (selectedReleases.isNotEmpty()) {
+            if (selectedReleases.isNotEmpty()) CompositionLocalProvider(LocalBringIntoViewSpec provides railBringIntoView) {
                 LazyRow(Modifier.fillMaxWidth().height((if (compact) 169.dp else 130.dp) + (if (railHasTv) (if (compact) 40.dp else 32.dp) else 0.dp))
                     .testTag("calendar-release-rail"), state = releaseRail,
                     horizontalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(top = 2.dp, bottom = 2.dp)) {
@@ -296,6 +305,7 @@ fun LibraryCalendarPane(
             val navBarBottom = androidx.compose.foundation.layout.WindowInsets.navigationBars
                 .asPaddingValues().calculateBottomPadding()
             Spacer(Modifier.height(if (touch) 16.dp + maxOf(LocalBottomBarInset.current, navBarBottom) else 8.dp))
+        }
         }
     }
     val openTv = tvRelease
@@ -498,13 +508,16 @@ private fun CalendarSourceRow(source: ReleaseCalendarSource, selected: Boolean, 
 }
 
 @Composable
-private fun CalendarDay(date: LocalDate, month: YearMonth, releases: List<CalendarRelease>, selectedDate: State<LocalDate>,
+private fun CalendarDay(date: LocalDate, month: YearMonth, releases: List<CalendarRelease>, selectedDate: State<LocalDate>, gridFocused: State<Boolean>,
     timezone: ZoneId, locale: Locale, compact: Boolean, today: Boolean, modifier: Modifier, onFocused: () -> Unit, onClick: () -> Unit) {
     // Only the previous/new day observe a changed value, not every artwork cell.
     val selected by remember(date, selectedDate) { derivedStateOf { selectedDate.value == date } }
-    val titleColor = if (selected) Color.Black else Color.White
-    val secondary = if (selected) Color(0xFF24313A) else CalendarSecondary
-    val background by animateColorAsState(if (selected) Color.White else Color.Transparent, tween(if (LocalDeviceType.current.isTouchDevice()) 180 else 100), label = "calendar-day")
+    // The chosen day follows the focus. On TV it is solid white only while the focus is in the grid;
+    // with the focus elsewhere it keeps a soft mark, so there are never two cursors on screen.
+    val lit = selected && (LocalDeviceType.current.isTouchDevice() || gridFocused.value)
+    val titleColor = if (lit) Color.Black else Color.White
+    val secondary = if (lit) Color(0xFF24313A) else CalendarSecondary
+    val background by animateColorAsState(if (lit) Color.White else if (selected) Color.White.copy(alpha = .22f) else Color.Transparent, tween(if (LocalDeviceType.current.isTouchDevice()) 180 else 100), label = "calendar-day")
     val first = releases.firstOrNull()
     val previewTitles = remember(releases) { calendarPreviewTitles(releases) }
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -545,7 +558,7 @@ private fun CalendarDay(date: LocalDate, month: YearMonth, releases: List<Calend
                 if (selected) AsyncImage(first.artwork(), null, Modifier.fillMaxWidth().height((maxHeight - 22.dp).coerceAtLeast(22.dp)).align(Alignment.BottomCenter)
                     .padding(3.dp).clip(RoundedCornerShape(3.dp)), contentScale = ContentScale.Crop)
                 Text(releases.size.toString(), Modifier.align(Alignment.BottomEnd).padding(4.dp).clip(RoundedCornerShape(8.dp))
-                    .background(if (selected) Color.White else Color.Black.copy(.7f)).padding(horizontal = 4.dp, vertical = 1.dp)
+                    .background(if (lit) Color.White else Color.Black.copy(.7f)).padding(horizontal = 4.dp, vertical = 1.dp)
                     .testTag("calendar-day-count-$date"), color = titleColor, fontSize = 8.sp)
             } else if (releases.size > 1) {
                 // Busy dates show the actual posters, whether focused or not. Reserve room
@@ -558,7 +571,7 @@ private fun CalendarDay(date: LocalDate, month: YearMonth, releases: List<Calend
                     horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
                     shown.forEachIndexed { index, release ->
                         Box(Modifier.size(posterHeight / 1.5f, posterHeight).clip(RoundedCornerShape(3.dp))
-                            .background(if (selected) Color(0xFFE3E6E8) else BackgroundElevated)
+                            .background(if (lit) Color(0xFFE3E6E8) else BackgroundElevated)
                             .testTag("calendar-poster-$date-$index"), contentAlignment = Alignment.Center) {
                             Text(release.media.title.take(1), color = secondary, fontSize = 10.sp)
                             AsyncImage(release.media.image.takeIf { it.isNotBlank() } ?: release.artwork(), null,

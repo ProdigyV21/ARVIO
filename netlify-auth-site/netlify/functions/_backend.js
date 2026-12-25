@@ -1539,6 +1539,7 @@ async function handleTraktProxy(event) {
     });
 
     let requestBody = undefined;
+    let renewal = null;
     if (method === "POST" || method === "DELETE") {
       let body = {};
       try {
@@ -1550,9 +1551,19 @@ async function handleTraktProxy(event) {
       }
       if (pathParam.includes("/oauth/device/code")) {
         body.client_id = clientId;
-      } else if (pathParam.includes("/oauth/device/token") || pathParam.includes("/oauth/token")) {
+      } else if (pathParam.includes("/oauth/device/token")) {
         body.client_id = clientId;
         body.client_secret = clientSecret;
+      } else if (pathParam.includes("/oauth/token")) {
+        body.client_id = clientId;
+        // Trakt answered real renewals with "invalid client_secret", and its own apps renew without
+        // one. The secret is only sent when Trakt asks for it, below.
+        if (body.grant_type === "refresh_token") {
+          delete body.client_secret;
+          renewal = body;
+        } else {
+          body.client_secret = clientSecret;
+        }
       }
       requestBody = Object.keys(body).length > 0 ? JSON.stringify(body) : undefined;
     }
@@ -1570,8 +1581,13 @@ async function handleTraktProxy(event) {
     if (userToken) headers.authorization = `Bearer ${userToken}`;
 
     const init = { method, headers, body: requestBody };
-    const response = pathParam.startsWith("/oauth/") ? await fetchTraktSignIn(traktUrl, init) : await fetch(traktUrl, init);
-    const text = await response.text();
+    let response = pathParam.startsWith("/oauth/") ? await fetchTraktSignIn(traktUrl, init) : await fetch(traktUrl, init);
+    let text = await response.text();
+    // Refused because of our own credentials: the viewer's single-use token is still unspent.
+    if (renewal && [400, 401].includes(response.status) && /"(invalid_client|invalid_request)"/.test(text)) {
+      response = await fetchTraktSignIn(traktUrl, { ...init, body: JSON.stringify({ ...renewal, client_secret: clientSecret }) });
+      text = await response.text();
+    }
     if (isTraktBlockPage(response, text)) {
       return json(503, {
         error: "trakt_upstream_blocked",

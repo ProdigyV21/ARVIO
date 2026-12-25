@@ -876,7 +876,6 @@
     <string name="player_phase_found_sources">%1$d sources trouvées (%2$d/%3$d)</string>
     <string name="player_error_magnet_unsupported">La source sélectionnée est en P2P (magnet) et n\'est pas prise en charge. Choisissez une source HTTP/debrid.</string>
     <string name="player_error_open_source_failed">Impossible d\'ouvrir la source sélectionnée. Essayez-en une autre.</string>
-    <string name="player_error_no_streaming_addons">Aucun add-on de streaming configuré.\n\nAllez dans Réglages → Add-ons pour ajouter un add-on de streaming, puis revenez réessayer.</string>
     <string name="player_error_no_streams_from_addons">Aucun flux trouvé pour ce contenu. Les add-ons n\'ont peut-être pas de sources pour ce titre.</string>
     <string name="player_error_no_streams_media_servers">Aucun flux trouvé pour ce contenu. Les serveurs multimédias configurés n\'ont peut-être pas ce titre.</string>
     <string name="player_error_no_streams_other_source">Aucun flux trouvé pour ce contenu. Essayez une autre source ou vérifiez vos sources configurées.</string>

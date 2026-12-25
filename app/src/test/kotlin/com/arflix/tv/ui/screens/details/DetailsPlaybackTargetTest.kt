@@ -127,6 +127,19 @@ class DetailsPlaybackTargetTest {
         assertTarget(model, 2, 2, null)
     }
 
+    @Test fun episodesOnlyAHomeServerHasJoinTheSeasonAndExtendTheSeasonBar() = runTest {
+        watched = setOf("show_tmdb:42:1:1")
+        val model = open(item(MediaType.TV), homeServerEpisodes = listOf(
+            Episode(-1, 3, 1, "Only on Plex"), Episode(-2, 1, 3, "New season")
+        ))
+        history.complete(null)
+        runCurrent()
+        assertEquals(listOf(1, 2, 3), model.uiState.value.episodes.map { it.episodeNumber })
+        assertEquals("Only on Plex", model.uiState.value.episodes.last().name)
+        assertEquals(3, model.uiState.value.totalSeasons)
+        assertEquals(listOf(1), model.uiState.value.episodes.filter { it.isWatched }.map { it.episodeNumber })
+    }
+
     @Test fun freshShowResolvesFirstEpisodeWithoutAResumePosition() = runTest {
         val model = open(item(MediaType.TV))
         history.complete(null)
@@ -339,6 +352,7 @@ class DetailsPlaybackTargetTest {
         progressReady: Boolean = true,
         initialSeason: Int? = null,
         initialEpisode: Int? = null,
+        homeServerEpisodes: List<Episode> = emptyList(),
     ): DetailsViewModel {
         if (metadataReady) metadata.complete(item)
         if (progressReady) progress.complete(Unit)
@@ -349,7 +363,18 @@ class DetailsPlaybackTargetTest {
         every { media.peekCachedSeasonEpisodes(42, any()) } answers { episodes(secondArg()) }
         coEvery { media.getTvDetails(42) } coAnswers { metadata.await() }
         coEvery { media.getMovieDetails(42) } coAnswers { metadata.await() }
-        coEvery { media.getSeasonEpisodes(42, any()) } answers { episodes(secondArg()) }
+        var lookedUp = false
+        coEvery { media.loadHomeServerEpisodes(42, any()) } answers {
+            lookedUp = true
+            homeServerEpisodes.maxOfOrNull { it.seasonNumber }
+        }
+        every { media.homeServerLastSeason(42) } answers {
+            homeServerEpisodes.maxOfOrNull { it.seasonNumber }?.takeIf { lookedUp }
+        }
+        coEvery { media.getSeasonEpisodes(42, any()) } answers {
+            val season = secondArg<Int>()
+            episodes(season) + homeServerEpisodes.filter { lookedUp && it.seasonNumber == season }
+        }
         historyRepository = mockk<WatchHistoryRepository>(relaxed = true)
         coEvery { historyRepository.getLatestProgress(any(), 42) } coAnswers { history.await() }
         coEvery { historyRepository.getProgress(any(), 42, any(), any()) } returns null

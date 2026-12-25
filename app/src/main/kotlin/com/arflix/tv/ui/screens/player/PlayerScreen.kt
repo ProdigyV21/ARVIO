@@ -31,6 +31,7 @@ import android.view.SurfaceView
 import android.view.TextureView
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
+import kotlin.math.roundToInt
 import com.arflix.tv.BuildConfig
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -75,7 +76,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.FastForward
 import androidx.compose.material.icons.filled.FitScreen
 import androidx.compose.material.icons.filled.AspectRatio
@@ -86,9 +86,7 @@ import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Replay10
 import androidx.compose.material.icons.filled.SkipNext
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.VolumeDown
 import androidx.compose.material.icons.filled.VolumeMute
 import androidx.compose.material.icons.filled.VolumeUp
@@ -131,7 +129,9 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -167,12 +167,15 @@ import com.arflix.tv.ui.components.Toast
 import com.arflix.tv.ui.components.ToastType
 import com.arflix.tv.ui.components.NextEpisodeOverlay
 import com.arflix.tv.ui.components.StreamSelector
-import com.arflix.tv.data.repository.addonNoticeRow
+import com.arflix.tv.data.repository.addonNoticeRows
+import com.arflix.tv.data.repository.externalLinksOf
 import com.arflix.tv.data.repository.isAddonNoticeRow
+import com.arflix.tv.data.repository.isExternalLinkRow
 import com.arflix.tv.ui.components.WaveLoadingDots
 import com.arflix.tv.ui.components.PlaybackQualityBadgeRow
 import com.arflix.tv.ui.components.buildPlaybackBadges
 import androidx.compose.ui.text.style.TextOverflow
+import com.arflix.tv.util.ExternalAppLauncher
 import com.arflix.tv.util.LocalDeviceType
 import com.arflix.tv.data.repository.effectiveSettingsDataStore as settingsDataStore
 import com.arflix.tv.util.weightedSubtitleScore
@@ -809,21 +812,17 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
     }
     var useVideoFrameSubtitleViewport by remember { mutableStateOf(false) }
     var hasActiveSubtitleCues by remember { mutableStateOf(false) }
-    val subtitleGroups = remember(uiState.subtitles, uiState.preferredSubtitleLang, uiState.secondarySubtitleLang, uiState.selectedStream, uiState.isAiAvailable, uiState.aiTargetLanguageName) {
+    val appLanguage = com.arflix.tv.util.LocalAppLanguage.current
+    val subtitleGroups = remember(appLanguage, uiState.subtitles, uiState.preferredSubtitleLang, uiState.secondarySubtitleLang, uiState.selectedStream, uiState.isAiAvailable, uiState.aiTargetLanguageName) {
         val streamSource = uiState.selectedStream?.source ?: ""
-        val primaryName = getFullLanguageName(uiState.preferredSubtitleLang)
-        val secondaryName = getFullLanguageName(uiState.secondarySubtitleLang)
+        val languageOrder = subtitleLanguageOrder(
+            uiState.preferredSubtitleLang, uiState.secondarySubtitleLang, appLanguage, defaultSystemLanguage(),
+        )
         val groups = uiState.subtitles.mapIndexed { idx, sub -> Pair(idx, sub) }
             .groupBy { (_, sub) -> subtitleGroupName(sub.lang) }
             .entries
             .sortedWith(compareBy(
-                { (langName, _) ->
-                    when {
-                        langName.equals(primaryName, ignoreCase = true) -> 0
-                        langName.equals(secondaryName, ignoreCase = true) -> 1
-                        else -> 2
-                    }
-                },
+                { (langName, _) -> subtitleLanguageRank(langName, languageOrder) },
                 { (langName, _) -> langName }
             ))
             .map { (langName, items) ->
@@ -2541,6 +2540,17 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
         exitTransition.requestExit()
     }
 
+    val errorActions = playerErrorActions(uiState.error, uiState.isSetupError, args.onOpenAddonSettings != null)
+    LaunchedEffect(uiState.error) { errorModalFocusIndex = 0 }
+    fun runErrorAction(action: PlayerErrorAction) {
+        when (action) {
+            PlayerErrorAction.RETRY -> viewModel.retry()
+            PlayerErrorAction.PLAY_ANYWAY -> viewModel.playIptvAnyway()
+            PlayerErrorAction.OPEN_ADDONS -> args.onOpenAddonSettings?.invoke()
+            PlayerErrorAction.BACK -> onExitPlayer()
+        }
+    }
+
     fun leaveIdlePlayer() {
         if (playerReleased || exitTransition.isExiting || isInPipMode || exoPlayer.isPlaying) return
         leftForIdle = true
@@ -3686,6 +3696,16 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
             ).show()
             return false
         }
+        if (isExternalLinkRow(stream)) {
+            if (!ExternalAppLauncher.open(context, externalLinksOf(stream))) {
+                android.widget.Toast.makeText(
+                    context,
+                    context.getString(R.string.source_no_app_for_link, stream.source),
+                    android.widget.Toast.LENGTH_LONG
+                ).show()
+            }
+            return false
+        }
         // Both touch and TV keep the title's saved position when leaving an unverified/stand-in clip.
         val resumePosition = exoPlayer.currentPosition.takeIf { playingCheckedRealSource() }
         userSelectedSourceManually = true
@@ -4125,7 +4145,8 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
 
     // Close menus and pause playback when an error occurs so the error overlay is prominent and idle
     LaunchedEffect(uiState.error) {
-        if (uiState.error == PlayerMessage.Res(R.string.stream_no_sources_match) && uiState.streams.isNotEmpty()) {
+        if (uiState.error == PlayerMessage.Res(R.string.stream_no_sources_match) &&
+            (uiState.streams.isNotEmpty() || uiState.addonNotices.any { it.opensOtherApp })) {
             showSourceMenu = true
             showControls = true
             viewModel.acknowledgeAutoplayNoMatch()
@@ -4363,27 +4384,17 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
 
                     // Handle error modal
                     if (uiState.error != null) {
-                        val iptvBusy = uiState.error == IPTV_ACCOUNT_BUSY_MESSAGE
-                        val maxButtons = if (uiState.isSetupError) 0 else if (iptvBusy) 2 else 1 // setup=1 button, error=2 buttons, busy=3 buttons
                         return@onKeyEvent when (event.key) {
                             Key.DirectionLeft -> {
                                 if (errorModalFocusIndex > 0) errorModalFocusIndex--
                                 true
                             }
                             Key.DirectionRight -> {
-                                if (errorModalFocusIndex < maxButtons) errorModalFocusIndex++
+                                if (errorModalFocusIndex < errorActions.lastIndex) errorModalFocusIndex++
                                 true
                             }
                             Key.Enter, Key.DirectionCenter -> {
-                                if (uiState.isSetupError) {
-                                    onExitPlayer()
-                                } else {
-                                    when {
-                                        errorModalFocusIndex == 0 -> viewModel.retry()
-                                        iptvBusy && errorModalFocusIndex == 1 -> viewModel.playIptvAnyway()
-                                        else -> onExitPlayer()
-                                    }
-                                }
+                                errorActions.getOrNull(errorModalFocusIndex)?.let(::runErrorAction)
                                 true
                             }
                             Key.Back, Key.Escape -> {
@@ -5241,6 +5252,16 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                 exit = fadeOut(androidx.compose.animation.core.tween(200))
             ) {
                 Box(modifier = Modifier.fillMaxSize()) {
+                    // Keeps the title and clock readable on a bright picture. Taller while paused,
+                    // when the plot is shown below the title.
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .fillMaxWidth()
+                            .height(if (!isPlaying && !isBuffering) 300.dp else 200.dp)
+                            .background(PlayerTopScrim)
+                    )
+
                     // Top info
                     Row(
                         modifier = Modifier
@@ -5341,7 +5362,7 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                                 Text(
                                     "${stringResource(R.string.ends_at)} ${endsAtTime.value}",
                                     style = ArflixTypography.caption.copy(fontSize = 12.sp),
-                                    color = TextPrimary.copy(alpha = 0.72f),
+                                    color = TextPrimary.copy(alpha = 0.88f),
                                     maxLines = 1,
                                     modifier = Modifier.padding(top = 2.dp)
                                 )
@@ -5879,7 +5900,11 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
 
             StreamSelector(
                 isVisible = showSourceMenu,
-                streams = uiState.streams + uiState.addonNotices.mapIndexed(::addonNoticeRow),
+                streams = uiState.streams + addonNoticeRows(
+                    uiState.addonNotices,
+                    stringResource(R.string.source_opens_in_app),
+                    isTv = !deviceType.isTouchDevice()
+                ),
                 selectedStream = uiState.selectedStream,
                 recentSource = uiState.recentSource,
                 isLoading = uiState.isLoadingStreams,
@@ -5894,7 +5919,7 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                 preferredAudioLanguage = uiState.sourceBadgeLanguage,
                 mediaTitle = uiState.title,
                 onFocusedStream = { stream ->
-                    if (!isAddonNoticeRow(stream)) viewModel.prewarmStreamsAround(stream, uiState.streams)
+                    if (!isAddonNoticeRow(stream) && !isExternalLinkRow(stream)) viewModel.prewarmStreamsAround(stream, uiState.streams)
                 },
                 onSelect = { stream: StreamSource ->
                     if (!selectSourceManually(stream)) return@StreamSelector
@@ -6069,102 +6094,13 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                 }
             }
 
-            // Error modal — friendly setup guide for no-addons, red error for actual playback failures
-            AnimatedVisibility(
-                visible = uiState.error != null,
-                enter = fadeIn(androidx.compose.animation.core.tween(150)),
-                exit = fadeOut(androidx.compose.animation.core.tween(200))
-            ) {
-                val isSetup = uiState.isSetupError
-                val iptvBusy = uiState.error == IPTV_ACCOUNT_BUSY_MESSAGE
-                val accentColor = if (isSetup) Color(0xFF3B82F6) else Color(0xFFEF4444) // blue vs red
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(Color.Black.copy(alpha = 0.9f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .width(480.dp)
-                            .background(BackgroundElevated, RoundedCornerShape(16.dp))
-                            .border(1.dp, accentColor.copy(alpha = 0.3f), RoundedCornerShape(16.dp))
-                            .padding(32.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(72.dp)
-                                .background(accentColor.copy(alpha = 0.15f), CircleShape),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = if (isSetup) Icons.Default.Settings else Icons.Default.ErrorOutline,
-                                contentDescription = if (isSetup) stringResource(R.string.player_cd_setup) else stringResource(R.string.player_cd_error),
-                                tint = accentColor,
-                                modifier = Modifier.size(40.dp)
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.height(24.dp))
-
-                        Text(
-                            text = stringResource(playerErrorTitleRes(isSetup, uiState.error)),
-                            style = ArflixTypography.sectionTitle,
-                            color = TextPrimary
-                        )
-
-                        Spacer(modifier = Modifier.height(12.dp))
-
-                        Text(
-                            text = uiState.error?.localizedText() ?: stringResource(R.string.player_error_generic),
-                            style = ArflixTypography.body,
-                            color = TextSecondary,
-                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-
-                        if (isSetup) {
-                            Spacer(modifier = Modifier.height(16.dp))
-                            Text(
-                                text = stringResource(R.string.no_results),
-                                style = ArflixTypography.caption,
-                                color = TextSecondary.copy(alpha = 0.7f),
-                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.height(32.dp))
-
-                        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                            if (!isSetup) {
-                                ErrorButton(
-                                    text = stringResource(R.string.retry).uppercase(),
-                                    icon = Icons.Default.Refresh,
-                                    isFocused = errorModalFocusIndex == 0,
-                                    isPrimary = true,
-                                    onClick = { viewModel.retry() }
-                                )
-                            }
-                            if (iptvBusy) {
-                                ErrorButton(
-                                    text = stringResource(R.string.iptv_account_play_anyway).uppercase(),
-                                    isFocused = errorModalFocusIndex == 1,
-                                    isPrimary = false,
-                                    onClick = { viewModel.playIptvAnyway() }
-                                )
-                            }
-                            ErrorButton(
-                                text = stringResource(R.string.back).uppercase(),
-                                isFocused = if (isSetup) errorModalFocusIndex == 0 else errorModalFocusIndex == if (iptvBusy) 2 else 1,
-                                isPrimary = isSetup,
-                                onClick = onExitPlayer
-                            )
-                        }
-                    }
-                }
-            }
+            PlayerErrorDialog(
+                error = uiState.error,
+                isSetupError = uiState.isSetupError,
+                actions = errorActions,
+                focusedIndex = errorModalFocusIndex,
+                onAction = ::runErrorAction
+            )
         }
 
         PlayerExitScrim(exitTransition)
@@ -6289,6 +6225,36 @@ internal fun PlayerLoadingOverlay(
     }
 }
 
+/** Dark behind the title and clock; still about 60% where the last line of text ends. */
+private val PlayerTopScrim = Brush.verticalGradient(
+    0f to Color.Black.copy(alpha = 0.82f),
+    0.58f to Color.Black.copy(alpha = 0.6f),
+    1f to Color.Transparent,
+)
+
+/** The name of the focused button, above it. Takes no room, so the row does not shift. */
+@Composable
+private fun PlayerButtonName(name: String, modifier: Modifier = Modifier) {
+    Text(
+        text = name,
+        style = ArflixTypography.caption.copy(fontSize = 12.sp, fontWeight = FontWeight.Medium),
+        color = Color.White,
+        maxLines = 1,
+        modifier = modifier
+            .layout { measurable, _ ->
+                val label = measurable.measure(androidx.compose.ui.unit.Constraints())
+                layout(0, 0) {
+                    // A long name on the first button must not run off the left edge.
+                    val center = coordinates?.positionInRoot()?.x ?: Float.MAX_VALUE
+                    val x = maxOf(-label.width / 2f, 24.dp.toPx() - center)
+                    label.place(x.roundToInt(), -label.height - 6.dp.roundToPx())
+                }
+            }
+            .background(Color.Black.copy(alpha = 0.72f), RoundedCornerShape(6.dp))
+            .padding(horizontal = 8.dp, vertical = 3.dp)
+    )
+}
+
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 private fun PlayerIconButton(
@@ -6340,6 +6306,9 @@ private fun PlayerIconButton(
             tint = if (focused) Color.Black else Color.White.copy(alpha = 0.6f),
             modifier = Modifier.size(iconSize)
         )
+        if (focused && !LocalDeviceType.current.isTouchDevice()) {
+            PlayerButtonName(contentDescription, Modifier.align(Alignment.TopCenter))
+        }
     }
 }
 
@@ -6469,65 +6438,6 @@ private fun PulsingLogo(
                 text = phaseLabel,
                 style = ArflixTypography.caption,
                 color = TextSecondary
-            )
-        }
-    }
-}
-
-@Composable
-private fun ErrorButton(
-    text: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
-    isFocused: Boolean,
-    isPrimary: Boolean,
-    onClick: () -> Unit
-) {
-    val btnAccent = LocalAccentColorOverride.current ?: Color.White
-    val scale by com.arflix.tv.ui.theme.animateFocusScale(isFocused, com.arflix.tv.ui.theme.Motion.FocusScale.BUTTON, label = "scale")
-
-    Box(
-        modifier = Modifier
-            .focusable()
-            .clickable { onClick() }
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-            }
-            .background(
-                when {
-                    isFocused -> Color.White
-                    isPrimary -> Color.White.copy(alpha = 0.1f)
-                    else -> Color.Transparent
-                },
-                RoundedCornerShape(8.dp)
-            )
-            .border(
-                width = 1.dp,
-                color = when {
-                    isFocused -> Color.White
-                    isPrimary -> btnAccent.copy(alpha = 0.5f)
-                    else -> Color.White.copy(alpha = 0.3f)
-                },
-                shape = RoundedCornerShape(8.dp)
-            )
-            .padding(horizontal = 24.dp, vertical = 12.dp)
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            icon?.let {
-                Icon(
-                    imageVector = it,
-                    contentDescription = null,
-                    tint = if (isFocused) Color.Black else if (isPrimary) btnAccent else TextSecondary,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
-            Text(
-                text = text,
-                style = ArflixTypography.button,
-                color = if (isFocused) Color.Black else if (isPrimary) btnAccent else TextSecondary
             )
         }
     }
@@ -8591,7 +8501,7 @@ internal fun PlayerMetadataChrome(
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Medium
                             ),
-                            color = TextPrimary.copy(alpha = 0.78f),
+                            color = TextPrimary.copy(alpha = 0.9f),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -8623,7 +8533,7 @@ internal fun PlayerMetadataChrome(
                 Text(
                     text = overview,
                     style = ArflixTypography.body.copy(fontSize = 13.sp),
-                    color = TextPrimary.copy(alpha = 0.76f),
+                    color = TextPrimary.copy(alpha = 0.9f),
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.widthIn(max = 540.dp)

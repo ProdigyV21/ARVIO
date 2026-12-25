@@ -101,6 +101,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -169,8 +170,10 @@ import com.arflix.tv.data.model.MediaItem
 import com.arflix.tv.data.model.MediaType
 import com.arflix.tv.data.model.Review
 import com.arflix.tv.data.model.StreamSource
-import com.arflix.tv.data.repository.addonNoticeRow
+import com.arflix.tv.data.repository.addonNoticeRows
+import com.arflix.tv.data.repository.externalLinksOf
 import com.arflix.tv.data.repository.isAddonNoticeRow
+import com.arflix.tv.data.repository.isExternalLinkRow
 import com.arflix.tv.data.repository.MdbExternalRating
 import com.arflix.tv.data.repository.YouTubeCollection
 import com.arflix.tv.network.OkHttpProvider
@@ -182,6 +185,7 @@ import com.arflix.tv.ui.components.AppTopBar
 import com.arflix.tv.ui.components.AppTopBarContentTopInset
 import com.arflix.tv.ui.components.CardLayoutMode
 import com.arflix.tv.ui.components.DetailsTvHeroLayout
+import com.arflix.tv.ui.components.fadeUnderTopBar
 import com.arflix.tv.ui.components.AppTopBarHeight
 import com.arflix.tv.ui.components.MediaCard
 import com.arflix.tv.ui.components.PersonModal
@@ -194,6 +198,8 @@ import com.arflix.tv.ui.components.SidebarItem
 import com.arflix.tv.ui.components.SkeletonDetailsPage
 import com.arflix.tv.ui.components.SkeletonEpisodeCard
 import com.arflix.tv.ui.components.StreamSelector
+import com.arflix.tv.ui.components.addSourceRow
+import com.arflix.tv.ui.components.isAddSourceRow
 import com.arflix.tv.ui.components.YouTubeTrailerModal
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
@@ -232,6 +238,7 @@ import com.arflix.tv.ui.theme.Purple
 import com.arflix.tv.ui.theme.TextPrimary
 import com.arflix.tv.ui.theme.TextSecondary
 import com.arflix.tv.util.Constants
+import com.arflix.tv.util.ExternalAppLauncher
 import com.arflix.tv.util.LocalDeviceType
 import com.arflix.tv.util.TmdbImageSizing
 import com.arflix.tv.util.formatGenreName
@@ -276,6 +283,8 @@ fun DetailsScreen(
     onNavigateToWatchlist: () -> Unit = {},
     onNavigateToTv: () -> Unit = {},
     onNavigateToSettings: () -> Unit = {},
+    /** Opens the settings where a streaming source is added. */
+    onNavigateToSourceSettings: () -> Unit = onNavigateToSettings,
     onSwitchProfile: () -> Unit = {},
     onFullscreenChanged: (Boolean) -> Unit = {},
     onBack: () -> Unit
@@ -1174,9 +1183,19 @@ fun DetailsScreen(
         val iptvVodSearchRowLabel = if (uiState.iptvVodSearchRow) {
             stringResource(R.string.iptv_vod_search_row).touchTapWording(LocalDeviceType.current.isTouchDevice())
         } else null
-        // Addon messages (AIOStreams "[❌] Comet …") are display-only rows like the Telegram row.
-        val selectorStreams = remember(uiState.streams, uiState.addonNotices, telegramRowLabel, youTubeRowLabel, iptvVodSearchRowLabel) {
-            val withNotices = uiState.streams + uiState.addonNotices.mapIndexed(::addonNoticeRow)
+        // Without any source, the way to add one leads the list.
+        val addSourceRow = if (!uiState.hasStreamingAddons && !uiState.isLoadingStreams && uiState.streams.isEmpty()) {
+            addSourceRow(stringResource(R.string.get_started_title), stringResource(R.string.settings))
+        } else null
+        // Addon messages (AIOStreams "[❌] Comet …") are display-only rows like the Telegram row, and
+        // so are links to other apps (WatchHub), which can't be downloaded.
+        val opensAppHint = stringResource(R.string.source_opens_in_app)
+        val isTvDevice = !LocalDeviceType.current.isTouchDevice()
+        val listedNotices = if (streamSelectorForDownload) uiState.addonNotices.filterNot { it.opensOtherApp } else uiState.addonNotices
+        val selectorStreams = remember(
+            uiState.streams, listedNotices, telegramRowLabel, youTubeRowLabel, iptvVodSearchRowLabel, addSourceRow, opensAppHint
+        ) {
+            val withNotices = listOfNotNull(addSourceRow) + uiState.streams + addonNoticeRows(listedNotices, opensAppHint, isTvDevice)
             val withTelegram = if (telegramRowLabel == null) withNotices
             else withNotices + TELEGRAM_SEARCH_ROW.copy(source = telegramRowLabel)
             val withYouTube = if (youTubeRowLabel == null) withTelegram
@@ -1213,13 +1232,18 @@ fun DetailsScreen(
             mediaTitle = uiState.item?.title.orEmpty(),
             onFocusedStream = { stream ->
                 if (!isTelegramSearchRow(stream) && !isYouTubeSearchRow(stream) && !isAddonNoticeRow(stream) &&
-                    !isIptvVodSearchRow(stream)) {
+                    !isIptvVodSearchRow(stream) && !isAddSourceRow(stream) && !isExternalLinkRow(stream)) {
                     viewModel.prewarmStreamsAround(stream, uiState.streams)
                 }
             },
             onSelect = { stream ->
                 if (!viewModel.canStartPlayback(uiState.idleSyncRevision) ||
                     currentSelectionRevision.value != uiState.idleSyncRevision) return@StreamSelector
+                if (isAddSourceRow(stream)) {
+                    showStreamSelector = false
+                    onNavigateToSourceSettings()
+                    return@StreamSelector
+                }
                 if (isTelegramSearchRow(stream)) {
                     viewModel.searchTelegramNow()
                     return@StreamSelector
@@ -1237,6 +1261,16 @@ fun DetailsScreen(
                         listOf(stream.source, stream.description).filterNot { it.isNullOrBlank() }.joinToString(": "),
                         ToastType.ERROR
                     )
+                    return@StreamSelector
+                }
+                if (isExternalLinkRow(stream)) {
+                    // The list stays open: it is where the user returns to from the other app.
+                    if (!ExternalAppLauncher.open(context, externalLinksOf(stream))) {
+                        viewModel.showToast(
+                            context.getString(R.string.source_no_app_for_link, stream.source),
+                            ToastType.ERROR
+                        )
+                    }
                     return@StreamSelector
                 }
                 if (isPendingDebridStream(stream)) {
@@ -2164,8 +2198,6 @@ internal fun DetailsContent(
     // ===================== END MOBILE LAYOUT =====================
 
     Box(modifier = Modifier.fillMaxSize()) {
-        DetailsTvBackdrop(backdrop = item.backdrop, image = item.image)
-
         // Layer 4 removed for performance - radial gradients are expensive on TV
 
         // Unified hero metadata and action buttons positioned safely below the top bar
@@ -2192,6 +2224,10 @@ internal fun DetailsContent(
         )
         val heroAlpha = 1f - 0.65f * railExpansionProgress
 
+        // First child, so it stays behind everything. Darker while browsing cast and reviews:
+        // their names reach the right side, where the artwork has no dark layer of its own.
+        DetailsTvBackdrop(backdrop = item.backdrop, image = item.image, artworkAlpha = { 1f - 0.6f * railExpansionProgress })
+
         val minRestingRowHeight = if (hasEpisodeRail) 252.dp else if (hasPosterDetailRails) 226.dp else 210.dp
         val maxRestingRowHeight = if (hasEpisodeRail) 272.dp else if (hasPosterDetailRails) 246.dp else 226.dp
         val restingRowHeight = if (isCompactHeight) {
@@ -2206,18 +2242,22 @@ internal fun DetailsContent(
 
         val contentRowBottomPadding = if (hasEpisodeRail) 12.dp else 0.dp
 
+        val heroOffset = remember { mutableFloatStateOf(0f) }
         DetailsTvHeroLayout(
             restingRowsHeight = restingRowHeight,
             expandedRowsHeight = expandedRowHeight,
             expansionProgress = railExpansionProgress,
             heroGap = if (compactEpisodeHero) 8.dp else 12.dp,
+            heroOffset = heroOffset,
             modifier = Modifier.fillMaxSize(),
         ) {
             Column(
                 modifier = Modifier
                     .graphicsLayer {
                         alpha = heroAlpha
+                        if (railExpansionProgress > 0f) compositingStrategy = CompositingStrategy.Offscreen
                     }
+                    .fadeUnderTopBar(heroOffset)
                     .padding(
                         top = heroTopPadding,
                         start = heroStartPadding,
@@ -3221,11 +3261,15 @@ private fun DetailsEpisodeRatingsRail(
 private fun DetailsRecomposeScope(content: @Composable () -> Unit) = content()
 
 @Composable
-private fun DetailsTvBackdrop(backdrop: String?, image: String) {
+private fun DetailsTvBackdrop(backdrop: String?, image: String, artworkAlpha: () -> Float = { 1f }) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            .graphicsLayer {
+                compositingStrategy = CompositingStrategy.Offscreen
+                // Fading this one cached layer over the dark page costs no extra full-screen pass.
+                alpha = artworkAlpha()
+            }
     ) {
         // Full-screen hero background, sized like the Home hero so both share one file.
         val heroConfiguration = LocalConfiguration.current

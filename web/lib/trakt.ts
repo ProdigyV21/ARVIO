@@ -201,7 +201,7 @@ export class TraktClient {
       try {
         return await this.directTrakt<TokenResponse>("/oauth/device/token", {
           method: "POST",
-          headers: { "content-type": "application/json", "trakt-api-version": "2" },
+          headers: { "content-type": "application/json" },
           body: JSON.stringify({ code, client_id: config.traktClientId, client_secret: config.traktClientSecret })
         });
       } catch (error) {
@@ -657,12 +657,21 @@ export class TraktClient {
   }
 
   private async directTrakt<T>(path: string, init: RequestInit, timeoutMs = 15_000) {
-    const target = new URL(`https://api.trakt.tv/${path.replace(/^\/+/, "")}`);
+    const normalized = path.replace(/^\/+/, "");
+    // Trakt drops sign-in on api.trakt.tv on 1 February 2027.
+    const signIn = normalized.startsWith("oauth/");
+    const target = new URL(`https://${signIn ? "auth" : "api"}.trakt.tv/${normalized}`);
     const headers = new Headers(init.headers ?? {});
     const userToken = headers.get("x-user-token");
     headers.delete("x-user-token");
-    headers.set("trakt-api-version", "2");
-    headers.set("trakt-api-key", config.traktClientId);
+    if (signIn) {
+      // auth.trakt.tv does not allow these headers from a browser; the client ID is in the body.
+      headers.delete("trakt-api-version");
+      headers.delete("trakt-api-key");
+    } else {
+      headers.set("trakt-api-version", "2");
+      headers.set("trakt-api-key", config.traktClientId);
+    }
     headers.set("Accept", "application/json");
     if (userToken && !headers.has("Authorization")) headers.set("Authorization", `Bearer ${userToken}`);
     if (init.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
@@ -750,7 +759,7 @@ export class TraktClient {
       if (config.traktClientSecret) {
         response = await this.directTrakt<RefreshResponse>("/oauth/token", {
           method: "POST",
-          headers: { "content-type": "application/json", "trakt-api-version": "2" },
+          headers: { "content-type": "application/json" },
           body: JSON.stringify(body)
         }).catch(error => {
           if (!canFallbackFromTraktError(error)) throw error;

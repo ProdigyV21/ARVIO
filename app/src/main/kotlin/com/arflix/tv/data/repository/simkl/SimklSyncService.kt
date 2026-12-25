@@ -68,7 +68,9 @@ class SimklSyncService @Inject constructor(
         val anime: SimklAllItemsResponse?,
         val playback: List<com.arflix.tv.data.api.SimklPlaybackItem>?,
         val playbackWatermark: String? = null,
-        val playbackMarkers: Map<String, String?>? = null
+        val playbackMarkers: Map<String, String?>? = null,
+        // Absent in files written before rows kept `added_to_watchlist_at`.
+        val hasAddedDates: Boolean = false
     )
 
     private val clientId: String get() = authManager.effectiveClientId
@@ -81,6 +83,7 @@ class SimklSyncService @Inject constructor(
     private var activeTokenScope: String? = null
     private var hasInitialSnapshot = false
     private var snapshotComplete = false
+    private var snapshotHasAddedDates = false
     private var playbackComplete = false
     private var lastRemovalTimestamps: Map<String, String?> = emptyMap()
     private var lastActivityTimestamp: String? = null
@@ -127,7 +130,8 @@ class SimklSyncService @Inject constructor(
                 anime = snapshotAnime,
                 playback = snapshotPlayback,
                 playbackWatermark = lastPlaybackWatermark,
-                playbackMarkers = lastPlaybackMarkers
+                playbackMarkers = lastPlaybackMarkers,
+                hasAddedDates = snapshotHasAddedDates
             )
             val parent = file.parentFile
             if (parent != null && !parent.exists()) {
@@ -195,9 +199,12 @@ class SimklSyncService @Inject constructor(
                 snapshotAnime = persisted.anime
                 snapshotPlayback = persisted.playback.orEmpty()
                 hasInitialSnapshot = true
-                snapshotComplete = true
+                snapshotHasAddedDates = persisted.hasAddedDates
+                snapshotComplete = persisted.hasAddedDates
                 playbackComplete = persisted.playback != null
-                lastActivityTimestamp = persisted.watermark
+                // Deltas only resend changed rows, so an older file is shown but read once in full
+                // to learn when each title was really added.
+                lastActivityTimestamp = persisted.watermark.takeIf { persisted.hasAddedDates }
                 lastPlaybackWatermark = persisted.playbackWatermark
                 lastPlaybackMarkers = persisted.playbackMarkers
                 lastRemovalTimestamps = persisted.removalTimestamps.orEmpty()
@@ -459,6 +466,7 @@ class SimklSyncService @Inject constructor(
         val stagedShows = snapshotShows ?: SimklAllItemsResponse()
         val stagedAnime = snapshotAnime ?: SimklAllItemsResponse()
         val stagedPlayback = snapshotPlayback.orEmpty()
+        if (movies.succeeded && shows.succeeded && anime.succeeded) snapshotHasAddedDates = true
         val hasUsableSnapshot = snapshotMovies != null || snapshotShows != null ||
             snapshotAnime != null || snapshotPlayback != null
 
@@ -594,6 +602,7 @@ class SimklSyncService @Inject constructor(
         lastPlaybackWatermark = null
         lastPlaybackMarkers = null
         lastSyncAttemptTime = Long.MIN_VALUE
+        snapshotHasAddedDates = false
         snapshotMovies = null
         snapshotShows = null
         snapshotAnime = null
@@ -624,7 +633,8 @@ class SimklSyncService @Inject constructor(
                     id = tmdbId,
                     title = movie.title.orEmpty(),
                     year = movie.year?.toString().orEmpty(),
-                    mediaType = MediaType.MOVIE
+                    mediaType = MediaType.MOVIE,
+                    addedAt = parseTimestamp(movieItem.addedToWatchlistAt)
                 )
             )
             if (status == "completed") {
@@ -635,7 +645,8 @@ class SimklSyncService @Inject constructor(
                 cachedWatchlist[MediaType.MOVIE to tmdbId] = MediaItem(
                     id = tmdbId,
                     title = movie.title.orEmpty(),
-                    mediaType = MediaType.MOVIE
+                    mediaType = MediaType.MOVIE,
+                    addedAt = parseTimestamp(movieItem.addedToWatchlistAt)
                 )
             } else if (status != null) {
                 cachedWatchlist.remove(MediaType.MOVIE to tmdbId)
@@ -660,14 +671,16 @@ class SimklSyncService @Inject constructor(
                     id = showTmdb,
                     title = show.title.orEmpty(),
                     year = show.year?.toString().orEmpty(),
-                    mediaType = MediaType.TV
+                    mediaType = MediaType.TV,
+                    addedAt = parseTimestamp(showItem.addedToWatchlistAt)
                 )
             )
             if (status == "plantowatch") {
                 cachedWatchlist[MediaType.TV to showTmdb] = MediaItem(
                     id = showTmdb,
                     title = show.title.orEmpty(),
-                    mediaType = MediaType.TV
+                    mediaType = MediaType.TV,
+                    addedAt = parseTimestamp(showItem.addedToWatchlistAt)
                 )
             } else if (status != null) {
                 cachedWatchlist.remove(MediaType.TV to showTmdb)
@@ -1161,7 +1174,9 @@ class SimklSyncService @Inject constructor(
         return try {
             val res = simklApi.addToList(authHeader, clientId, body)
             if (res.isSuccessful) {
-                cachedWatchlist[mediaType to tmdbId] = MediaItem(id = tmdbId, title = "", mediaType = mediaType)
+                cachedWatchlist[mediaType to tmdbId] = MediaItem(
+                    id = tmdbId, title = "", mediaType = mediaType, addedAt = System.currentTimeMillis()
+                )
                 lastActivityCheckTime = 0L // Request activity refresh on next check
                 true
             } else {
@@ -1324,7 +1339,8 @@ class SimklSyncService @Inject constructor(
                     cachedWatchlist[MediaType.MOVIE to tmdbId] = MediaItem(
                         id = tmdbId,
                         title = "",
-                        mediaType = MediaType.MOVIE
+                        mediaType = MediaType.MOVIE,
+                        addedAt = System.currentTimeMillis()
                     )
                 } else if (season != null && episode != null) {
                     cachedWatchedEpisodes.remove(episodeKey(tmdbId, season, episode))

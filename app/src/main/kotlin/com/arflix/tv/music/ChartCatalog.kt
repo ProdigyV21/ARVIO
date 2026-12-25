@@ -13,8 +13,8 @@ import kotlin.random.Random
  */
 object ChartCatalog {
 
-    /** One home row; [query] searches playlists, null means Deezer's own chart playlists. */
-    data class Row(val key: String, val title: String, val query: String?)
+    /** One home row; [query] searches playlists. [chart]: the name of the country's chart on Deezer's own charts account. */
+    data class Row(val key: String, val title: String, val query: String, val chart: String? = null)
 
     private data class Local(val countryChart: String, val local: List<Pair<String, String>>)
 
@@ -150,7 +150,7 @@ object ChartCatalog {
     )
 
     /** Deezer's spelling where its chart name is not the plain English country name. */
-    private val CHART_NAMES = mapOf("US" to "USA", "GB" to "UK")
+    private val CHART_NAMES = mapOf("US" to "USA", "GB" to "UK", "CZ" to "Czech Republic", "CI" to "Ivory Coast", "TR" to "Turkey")
 
     /** The country an app language stands for, when the device gives no country. */
     private val LANGUAGE_COUNTRY = mapOf(
@@ -192,7 +192,7 @@ object ChartCatalog {
 
     /** Rows every language gets, with the playlist search in English (Deezer's titles mostly are). */
     private val GENERAL: List<Pair<String, String>> = listOf(
-        "top40" to "Top 40", "worldwide" to "Top Worldwide", "new" to "New releases", "viral" to "Viral hits",
+        "new" to "New releases", "viral" to "Viral hits",
         "gym" to "Gym hits", "workout" to "Workout", "running" to "Running", "chill" to "Chill",
         "party" to "Party", "throwback" to "Throwback", "80s" to "80s hits", "90s" to "90s hits",
         "2000s" to "2000s hits", "2010s" to "2010s hits", "hiphop" to "Hip hop", "rnb" to "R&B",
@@ -208,7 +208,7 @@ object ChartCatalog {
     /** Row titles for the general rows, per language; missing ones keep the English title. */
     private val TITLES: Map<String, Map<String, String>> = mapOf(
         "he" to mapOf(
-            "top40" to "טופ 40", "worldwide" to "המובילים בעולם", "new" to "יציאות חדשות", "viral" to "להיטים ויראליים",
+            "new" to "יציאות חדשות", "viral" to "להיטים ויראליים",
             "gym" to "חדר כושר", "workout" to "אימון", "running" to "ריצה", "chill" to "צ'יל",
             "party" to "מסיבה", "throwback" to "נוסטלגיה", "80s" to "להיטי שנות ה-80", "90s" to "להיטי שנות ה-90",
             "2000s" to "להיטי שנות ה-2000", "2010s" to "להיטי שנות ה-2010", "hiphop" to "היפ הופ", "rnb" to "R&B",
@@ -222,41 +222,41 @@ object ChartCatalog {
             "year" to "להיטי %d",
         ),
         "nl" to mapOf(
-            "worldwide" to "Wereldwijd top", "new" to "Nieuwe releases", "viral" to "Viral hits", "gym" to "Sportschool",
+            "new" to "Nieuwe releases", "viral" to "Viral hits", "gym" to "Sportschool",
             "running" to "Hardlopen", "party" to "Feest", "throwback" to "Throwback", "love" to "Liefdesliedjes",
             "sad" to "Verdrietig", "roadtrip" to "Onderweg", "sleep" to "Slapen", "summer" to "Zomerhits",
             "feelgood" to "Goed gevoel", "christmas" to "Kersthits", "classical" to "Klassiek",
         ),
         "de" to mapOf(
-            "worldwide" to "Weltweit top", "new" to "Neuerscheinungen", "gym" to "Gym Hits", "running" to "Laufen",
+            "new" to "Neuerscheinungen", "gym" to "Gym Hits", "running" to "Laufen",
             "party" to "Party", "love" to "Liebeslieder", "sad" to "Traurige Songs", "roadtrip" to "Roadtrip",
             "sleep" to "Schlafen", "summer" to "Sommerhits", "feelgood" to "Gute Laune", "christmas" to "Weihnachtshits",
             "classical" to "Klassik", "kids" to "Kinder",
         ),
         "fr" to mapOf(
-            "worldwide" to "Top mondial", "new" to "Nouveautés", "gym" to "Muscu", "running" to "Course à pied",
+            "new" to "Nouveautés", "gym" to "Muscu", "running" to "Course à pied",
             "party" to "Soirée", "love" to "Chansons d'amour", "sad" to "Chansons tristes", "sleep" to "Dormir",
             "summer" to "Tubes de l'été", "christmas" to "Chansons de Noël", "classical" to "Classique", "kids" to "Enfants",
         ),
         "es" to mapOf(
-            "worldwide" to "Top mundial", "new" to "Novedades", "gym" to "Gimnasio", "running" to "Correr",
+            "new" to "Novedades", "gym" to "Gimnasio", "running" to "Correr",
             "party" to "Fiesta", "love" to "Canciones de amor", "sad" to "Canciones tristes", "sleep" to "Dormir",
             "summer" to "Éxitos del verano", "christmas" to "Navidad", "classical" to "Clásica", "kids" to "Niños",
         ),
         "it" to mapOf(
-            "worldwide" to "Top mondiale", "new" to "Nuove uscite", "gym" to "Palestra", "running" to "Corsa",
+            "new" to "Nuove uscite", "gym" to "Palestra", "running" to "Corsa",
             "party" to "Festa", "love" to "Canzoni d'amore", "sleep" to "Dormire", "summer" to "Hit dell'estate",
             "christmas" to "Natale", "classical" to "Classica",
         ),
         "pt" to mapOf(
-            "worldwide" to "Top mundial", "new" to "Lançamentos", "gym" to "Academia", "running" to "Corrida",
+            "new" to "Lançamentos", "gym" to "Academia", "running" to "Corrida",
             "party" to "Festa", "love" to "Músicas de amor", "sleep" to "Dormir", "summer" to "Hits do verão",
             "christmas" to "Natal", "classical" to "Clássica",
         ),
     )
 
     /** Rows that lead every day: the country's chart, the charts row and the local rows. */
-    private const val PINNED_GENERAL = 3
+    private const val PINNED_GENERAL = 1
 
     fun rows(languageTag: String, date: LocalDate, deviceCountry: String? = null): List<Row> {
         val tag = normalized(languageTag)
@@ -265,6 +265,7 @@ object ChartCatalog {
         val local = LOCAL[country]
         val englishName = CHART_NAMES[country] ?: Locale("", country).getDisplayCountry(Locale.ENGLISH).ifBlank { country }
         val chartQuery = local?.countryChart ?: "Top $englishName"
+        val chart = "Top $englishName"
         val shownName = Locale("", country).getDisplayCountry(Locale.forLanguageTag(tag)).takeIf { it.isNotBlank() && it != country }
             ?: englishName
         val titles = TITLES[language].orEmpty()
@@ -274,9 +275,9 @@ object ChartCatalog {
             .map { (key, query) -> Row(key, titles[key] ?: query, query) }
         val year = date.year
         val pinned = listOf(
-            Row("country", COUNTRY_TOP[language]?.format(shownName) ?: "Top $shownName", chartQuery),
-            // Deezer's own chart list follows the server's location, so the country's chart is searched instead.
-            Row("charts", CHARTS_TITLES[tag] ?: CHARTS_TITLES[language] ?: "Charts", "Top 50 " + chartQuery.removePrefix("Top ")),
+            Row("country", COUNTRY_TOP[language]?.format(shownName) ?: "Top $shownName", chartQuery, chart),
+            // Charts to browse, from Deezer's charts account; the query is for when that account does not answer.
+            Row("charts", CHARTS_TITLES[tag] ?: CHARTS_TITLES[language] ?: "Charts", "Top 50 " + chartQuery.removePrefix("Top "), chart),
         ) + local?.local.orEmpty().mapIndexed { i, (title, query) -> Row("local$i", title, query) } +
             general.take(PINNED_GENERAL) +
             Row("year", titles["year"]?.format(year) ?: "Hits $year", "Hits $year")

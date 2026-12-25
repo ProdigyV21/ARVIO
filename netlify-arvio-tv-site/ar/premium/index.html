@@ -32,8 +32,8 @@
   <meta property="og:description" content="ARVIO Web مستضاف. سجّل الدخول بحساب ARVIO وتابع من حيث توقفت. 2.99 $ شهريًا، أو 25 $ لمدة 12 شهرًا.">
   <meta property="og:image" content="https://arvio.tv/premium/images/home.png">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="stylesheet" href="/premium/premium.css?v=11">
-  <link rel="stylesheet" href="/assets/ai-subtitles.css?v=2">
+  <link rel="stylesheet" href="/premium/premium.css?v=12">
+  <link rel="stylesheet" href="/assets/ai-subtitles.css?v=3">
   <script defer src="/premium/premium.js?v=7"></script>
 <script defer src="/assets/premium-journey.js?v=2"></script>
 <script defer src="/assets/support-nudge.js?v=1"></script>
@@ -71,20 +71,20 @@
       <div class="plans">
         <article class="plan">
           <h3 data-copy="monthly">شهري</h3>
-          <p class="plan-price"><strong>$2.99</strong> <span data-copy="period">/ شهر</span></p>
+          <p class="plan-price"><strong data-copy="priceMonthly">2.99 $</strong> <span data-copy="period">/ شهر</span></p>
           <p class="plan-note" data-copy="membershipTerms">عضوية شهرية. يمكنك الإلغاء في أي وقت عبر Ko-fi.</p>
           <a class="button plan-button" href="https://web.arvio.tv/?premium_plan=monthly" data-premium-placement="plan-monthly" data-copy="chooseMonthly">اختيار الدفع الشهري</a>
         </article>
         <article class="plan plan-best">
           <p class="plan-badge" data-copy="yearlyBadge">الأفضل قيمة · وفّر 30%</p>
           <h3 data-copy="yearly">اشتراك 12 شهرًا</h3>
-          <p class="plan-price"><strong>$25</strong> <span data-copy="once">مرة واحدة</span></p>
+          <p class="plan-price"><strong data-copy="priceYearly">25 $</strong> <span data-copy="once">مرة واحدة</span></p>
           <p class="plan-note" data-copy="yearlyNote">دفعة واحدة، دون تجديد تلقائي</p>
           <a class="button membership-button plan-button" href="https://web.arvio.tv/?premium_plan=yearly" data-premium-placement="plan-yearly" data-copy="chooseYearly">احصل على 12 شهرًا</a>
         </article>
         <article class="plan plan-lifetime">
           <h3 data-copy="lifetime">Premium مدى الحياة</h3>
-          <p class="plan-price"><strong>$69</strong> <span data-copy="once">مرة واحدة</span></p>
+          <p class="plan-price"><strong data-copy="priceLifetime">69 $</strong> <span data-copy="once">مرة واحدة</span></p>
           <p class="plan-note" data-copy="lifetimeNote">دفعة واحدة، طالما بقي ARVIO Web موجودًا. لأول 200 عضو فقط.</p>
           <a class="button plan-button" href="https://web.arvio.tv/?premium_plan=lifetime" data-premium-placement="plan-lifetime" data-copy="chooseLifetime">احصل على Premium مدى الحياة</a>
         </article>
@@ -92,7 +92,7 @@
       <p class="plan-saving" data-copy="yearlySaving">وفّر 30% مقارنةً بـ 12 دفعة شهرية (35.88 $).</p>
       <p class="checkout-next" data-copy="nextStep">الخطوة التالية: أنشئ حساب ARVIO مجانًا أو سجّل الدخول، ثم ادفع على Ko-fi باستخدام البريد الإلكتروني نفسه.</p>
       <p class="checkout-note" data-copy="checkoutNote">يتم الدفع عبر Ko-fi بالدولار الأمريكي، ويحوّل مصرفك المبلغ تلقائيًا. استخدم البريد الإلكتروني نفسه المسجّل في حساب ARVIO.</p>
-      <p class="refund"><span data-copy="refund">لا يعمل على جهازك؟ راسلنا خلال 7 أيام لاسترداد المبلغ كاملًا.</span> <a href="https://discord.gg/UavuEYMfQ4" data-copy="refundLink">راسلنا على Discord</a></p>
+      <p class="refund"><span data-copy="refund">لا يعمل على جهازك؟ راسلنا خلال 7 أيام لاسترداد المبلغ كاملًا.</span> <a href="https://discord.gg/UavuEYMfQ4" data-copy="refundLink">راسلنا على Discord</a> <span aria-hidden="true">·</span> <a href="/terms/#refunds" data-copy="termsLink">الشروط واسترداد المبلغ</a></p>
       <p class="manage"><a href="https://ko-fi.com/arvio/tiers" data-premium-placement="manage-membership" data-copy="manage">إدارة العضوية على Ko-fi</a></p>
       <p class="free-note"><span data-copy="free">Android ويظل تطبيق التلفزيون مجانيًا تمامًا</span> <a href="https://github.com/ProdigyV21/ARVIO/blob/main/web/README.md" data-copy="selfHost">استضف ARVIO Web بنفسك مجانًا.</a></p>
       <p class="supports" data-copy="supports">عضويتك تدعم التطوير.</p>
@@ -160,7 +160,7 @@
       <figure><a href="/premium/images/sports.png"><img loading="lazy" src="/premium/images/sports.png" width="1920" height="1080" alt="ARVIO Web — Sports"></a><figcaption><h2 data-copy="sports">الرياضة</h2><p data-copy="sportsBody">البث المباشر</p></figcaption></figure>
     </section>
     <section class="support-panel"><div><p class="eyebrow">ARVIO PREMIUM</p><h2 data-copy="benefitExplore">استكشف ARVIO Web مجانًا. يتطلب التشغيل Premium.</h2><p data-copy="fromPrice">2.99 $ شهريًا، أو 25 $ لمدة 12 شهرًا.</p><p class="supports" data-copy="supports">عضويتك تدعم التطوير.</p></div><div class="support-action"><a class="button membership-button" href="#plans" data-copy="viewPlans">عرض خطط Premium</a><a class="secondary" href="https://web.arvio.tv/" data-copy="preview" data-premium-placement="support-membership">استكشف ARVIO Web</a></div></section>
-    <footer><p data-copy="notice">ARVIO هو مركز وسائط للمصادر التي تقوم بتكوينها. إدخالات الكتالوج لا تمنح حقوق المشاهدة. قم بتوصيل الخدمات والوسائط التي يُسمح لك باستخدامها فقط.</p><nav><a href="/arvio-iphone-ipad/">iPhone &amp; iPad guide</a><a href="https://github.com/ProdigyV21/ARVIO/blob/main/web/README.md">GitHub · Self-hosting</a><a href="https://discord.gg/UavuEYMfQ4">Discord</a><a href="https://web.arvio.tv">ARVIO Web</a></nav></footer>
+    <footer><p data-copy="notice">ARVIO هو مركز وسائط للمصادر التي تقوم بتكوينها. إدخالات الكتالوج لا تمنح حقوق المشاهدة. قم بتوصيل الخدمات والوسائط التي يُسمح لك باستخدامها فقط.</p><nav><a href="/arvio-iphone-ipad/">iPhone &amp; iPad guide</a><a href="https://github.com/ProdigyV21/ARVIO/blob/main/web/README.md">GitHub · Self-hosting</a><a href="/terms/" data-copy="termsLink">الشروط واسترداد المبلغ</a><a href="https://discord.gg/UavuEYMfQ4">Discord</a><a href="https://web.arvio.tv">ARVIO Web</a></nav></footer>
   </main>
 </body>
 </html>

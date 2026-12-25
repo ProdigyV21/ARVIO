@@ -1305,7 +1305,6 @@
     <string name="player_phase_found_sources">已找到 %1$d 個片源（%2$d/%3$d）</string>
     <string name="player_error_magnet_unsupported">所選片源為 P2P（磁力連結），不受支援。請選擇 HTTP/Debrid 片源。</string>
     <string name="player_error_open_source_failed">無法開啟所選片源。請換一個。</string>
-    <string name="player_error_no_streaming_addons">尚未配置流媒體外掛。\n\n      請前往「設定」→「外掛」新增流媒體外掛，然後返回重試。</string>
     <string name="player_error_no_streams_from_addons">未找到此內容的影片流。外掛可能沒有這部影片的片源。</string>
     <string name="player_error_no_streams_media_servers">未找到此內容的影片流。已配置的媒體伺服器可能沒有這部影片。</string>
     <string name="player_error_no_streams_other_source">未找到此內容的影片流。請換一個片源或檢查已配置的來源。</string>

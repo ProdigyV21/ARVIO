@@ -36,8 +36,8 @@ test('Premium leads with hosted ARVIO Web and sends every plan to the web app', 
     assert.equal(link.placement, 'manage-membership');
     assert.ok(!link.classes.includes('button'));
   }
-  assert.match(premium, /<strong>\$2\.99<\/strong>/u);
-  assert.match(premium, /<strong>\$25<\/strong>/u);
+  assert.match(premium, /<strong data-copy="priceMonthly">\$2\.99<\/strong>/u);
+  assert.match(premium, /<strong data-copy="priceYearly">\$25<\/strong>/u);
   assert.match(premium, /Best value · save 30%/u);
   assert.match(premium, /One payment, no automatic renewal/u);
   assert.match(premium, /Message us within 7 days for a full refund\./u);
@@ -127,7 +127,7 @@ test('English, Spanish and Portuguese homepages send Premium CTAs to ARVIO Web a
     else assert.equal(details?.href, `/${file.split('/')[0]}/premium/`, file);
     assert.equal((html.match(/class="plan(?: plan-best| plan-lifetime)?"/gu) || []).length, 3, file);
     assert.match(html, /class="plan plan-best"/u);
-    assert.match(html, /href="https:\/\/discord\.gg\/UavuEYMfQ4">[^<]+<\/a> [^<]*7/u, file);
+    assert.match(html, /href="\/terms\/#refunds" hreflang="en">[^<]+<\/a> [^<]*7/u, file);
     // The client translation map legitimately contains English keys; check visible markup only.
     const visibleMarkup = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gu, '');
     assert.doesNotMatch(visibleMarkup, /coffee|café|cafezinho/iu, file);
@@ -153,7 +153,7 @@ test('Homepage hero puts the free app first by default and swaps for iPhone, iPa
   };
   for (const [expected, [userAgent, maxTouchPoints]] of Object.entries(agents)) {
     const label = hidden => ({ hidden });
-    const make = name => ({ name, classes: new Set(name === 'apk' ? ['white'] : ['glass']), labels: [label(false), label(true)] });
+    const make = name => ({ name, setAttribute(key, value) { this[key] = value; }, classes: new Set(name === 'apk' ? ['white'] : ['glass']), labels: [label(false), label(true)] });
     const apk = make('apk'), webLink = make('web');
     for (const link of [apk, webLink]) {
       link.classList = { replace: (a, b) => link.classes.delete(a) && link.classes.add(b) };
@@ -164,8 +164,10 @@ test('Homepage hero puts the free app first by default and swaps for iPhone, iPa
     const actions = { querySelector: selector => selector === '.hero-apk' ? apk : webLink,
       insertBefore: (node, before) => { order.splice(order.indexOf(node), 1); order.splice(order.indexOf(before), 0, node); } };
     vm.runInNewContext(script, { navigator: { userAgent, maxTouchPoints, platform: '' },
-      document: { getElementById: () => actions, documentElement: { setAttribute: (name, value) => { attributes[name] = value; } } } });
+      document: { getElementById: id => id === 'hero-actions' ? actions : null, documentElement: { setAttribute: (name, value) => { attributes[name] = value; } } } });
     assert.equal(attributes['data-device'], expected || undefined, expected);
+    // Only Android gets the APK itself; other devices go to the ways to get the app.
+    assert.equal(apk.href, ['android', ''].includes(expected) ? undefined : '#get-app', expected);
     if (['iphone', 'ipad', 'mac', 'windows'].includes(expected)) {
       assert.deepEqual(order.map(link => link.name), ['web', 'apk'], expected);
       assert.ok(apk.classes.has('glass') && webLink.classes.has('white'), expected);

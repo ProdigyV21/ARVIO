@@ -68,7 +68,7 @@ class MusicChartsTest {
         // A country without its own rows still gets its chart by name.
         val greece = ChartCatalog.rows("en", day, "GR")
         assertEquals("Top Greece", greece[0].query)
-        assertEquals("top40", greece[2].key)
+        assertEquals("new", greece[2].key)
         // No country from the device: the language's region, else the language's country.
         assertEquals("BE", ChartCatalog.country("nl-BE", null))
         assertEquals("NL", ChartCatalog.country("nl", null))
@@ -111,9 +111,9 @@ class MusicChartsTest {
             override fun dispatch(request: RecordedRequest): MockResponse {
                 val url = request.requestUrl!!
                 val body = when {
-                    url.encodedPath == "/search/playlist" && url.queryParameter("q") == "Top Netherlands" -> """{"data":${playlists("1", 4)}}"""
+                    url.encodedPath == "/search/playlist" && url.queryParameter("q") == "Top Netherlands" -> """{"data":${playlists("1", 4, "Top Netherlands")}}"""
                     url.encodedPath == "/search/playlist" && url.queryParameter("q") == "Top 50 Netherlands" -> """{"data":${playlists("2", 4)}}"""
-                    url.encodedPath == "/search/playlist" && url.queryParameter("q") == "Top 40 Nederland" -> """{"data":${playlists("3", 4)}}"""
+                    url.encodedPath == "/search/playlist" && url.queryParameter("q") == "Top 40 Nederland" -> """{"data":${playlists("3", 4, "Top 40 Nederland")}}"""
                     url.encodedPath == "/search/playlist" && url.queryParameter("q") == "techno" -> """{"data":${playlists("4", 4)}}"""
                     url.encodedPath == "/search/artist" ->
                         """{"data":[{"id":5,"name":"Dua Lipa Tribute"},{"id":7,"name":"Dua Lipa","picture_xl":"https://img/dua"}]}"""
@@ -152,8 +152,106 @@ class MusicChartsTest {
         }
     }
 
-    private fun playlists(prefix: String, count: Int) = (1..count).joinToString(",", "[", "]") {
-        """{"id":$prefix$it,"title":"$prefix list $it","nb_tracks":50,"picture_xl":"https://img/$prefix$it","user":{"name":"Deezer"}}"""
+    /** Deezer's answers, cut down, by search query or path; anything else is empty. */
+    private fun home(country: String, answers: Map<String, String>, language: String = "en-US"): Map<String, List<String>> = runBlocking {
+        val server = MockWebServer()
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val url = request.requestUrl!!
+                val key = if (url.encodedPath == "/search/playlist") url.queryParameter("q") else url.encodedPath
+                return MockResponse().setBody("""{"data":[${answers[key].orEmpty()}]}""").setHeader("Content-Type", "application/json")
+            }
+        }
+        server.start()
+        try {
+            ChartsSource(http, language, null, server.url("/").toString().trimEnd('/'), deviceCountry = country) { day }
+                .shelves().associate { shelf -> shelf.key.removePrefix("charts:") to shelf.albums.map { it.name } }
+        } finally {
+            server.shutdown()
+        }
+    }
+
+    private fun list(id: Int, title: String, userId: Long, owner: String, fans: Int = 0) =
+        """{"id":$id,"title":"$title","nb_tracks":50,"fans":$fans,"user":{"id":$userId,"name":"$owner"}}"""
+
+    private fun chart(id: Int, title: String, fans: Int = 1) = list(id, title, 637006841, "Deezer Charts", fans)
+    private fun benelux(id: Int, title: String) = list(id, title, 304139225, "Deezer Benelux Editor")
+
+    @Test fun countryRowShowsTheOfficialChartsNotCopiesWithTheSameName() {
+        val nl = home("NL", mapOf(
+            "/user/637006841/playlists" to listOf(
+                chart(1, "Top Netherlands", 200), chart(2, "Top Brazil", 900), chart(3, "Top Worldwide", 100),
+                chart(4, "Top Netherlands 2025"), chart(5, "Top Netherlands 2026"), chart(6, "Top France", 500), chart(7, "Top Women Germany", 9),
+                list(8, "Top Belgium", 12, "Deezer Charts ", 999),
+            ).joinToString(","),
+            "Top Netherlands" to listOf(
+                list(20, "Top Netherlands", 10, "pycli"), chart(1, "Top Netherlands"), list(21, "top netherlands!", 11, "someone"),
+                benelux(22, "Top Netherlands 2024"), list(23, "Top 100 Netherlands", 13, "fan"),
+            ).joinToString(","),
+            "Top 40 Nederland" to listOf(
+                list(30, "Top 40 Nederland", 10, "pycli"), list(31, "Top 40 Nederland", 11, "x"), list(32, "Top Russia 2020", 4036701362, "Deezer Best Of"),
+                list(33, "Nederlandse Top 40", 537654895, "Nederlandse Top 40"), list(34, "Danmark Hot 40", 9, "Deezer Denmark Editor"), benelux(35, "Tijdloos"),
+            ).joinToString(","),
+        ))
+        assertEquals(listOf("Top Netherlands", "Top Netherlands 2026", "Top Netherlands 2025", "Top Netherlands 2024"), nl["country"])
+        // The rest of the official charts; "Deezer Charts " with a space is somebody else.
+        assertEquals(listOf("Top Worldwide", "Top Brazil", "Top France"), nl["charts"])
+        assertEquals(listOf("Nederlandse Top 40", "Tijdloos", "Top 40 Nederland"), nl["local0"])
+    }
+
+    @Test fun rowsMissedByAFailedRequestComeBackOnTheNextLoad() = runBlocking {
+        val server = MockWebServer()
+        var broken = true
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val url = request.requestUrl!!
+                if (broken && url.queryParameter("q") == "Top Germany") return MockResponse().setResponseCode(503)
+                val body = when (url.queryParameter("q")) {
+                    "Top Germany" -> """{"data":${playlists("1", 4, "Top Germany")}}"""
+                    "Top 50 Germany" -> """{"data":${playlists("9", 5)}}"""
+                    else -> """{"data":[]}"""
+                }
+                return MockResponse().setBody(body).setHeader("Content-Type", "application/json")
+            }
+        }
+        server.start()
+        try {
+            val base = server.url("/").toString().trimEnd('/')
+            suspend fun load(url: String) = ChartsSource(http, "de-DE", temp.root, url) { day }.shelves().map { it.key }
+            assertEquals(listOf("charts:charts"), load(base))
+            broken = false
+            assertEquals(listOf("charts:country", "charts:charts"), load(base))
+            // A complete home is kept for the day.
+            assertEquals(listOf("charts:country", "charts:charts"), load("http://unused.invalid"))
+        } finally {
+            server.shutdown()
+        }
+    }
+
+    @Test fun countryWithOneOfficialChartGetsItInTheChartsRow() {
+        val bolivia = home("BO", mapOf(
+            "/user/637006841/playlists" to listOf(chart(1, "Top Bolivia"), chart(2, "Top Brazil", 900), chart(3, "Top Worldwide", 100)).joinToString(","),
+        ))
+        assertEquals(null, bolivia["country"])
+        assertEquals(listOf("Top Worldwide", "Top Bolivia", "Top Brazil"), bolivia["charts"])
+    }
+
+    @Test fun genreRowsKeepToTheEditorsAndNeverRepeatATitle() {
+        fun jazz(id: Int, name: String) = list(id, name, 902801015, "Yannick - Deezer Jazz & Blues Editor")
+        val us = home("US", mapOf(
+            "Jazz" to listOf(list(1, "Jazz", 10, "a"), list(2, "JAZZ", 11, "b"), jazz(3, "Chill Jazz"), jazz(4, "Jazz Coffee"), jazz(5, "Blue Notes"), jazz(6, "Jazz Lounge"))
+                .joinToString(","),
+            "Gym hits" to listOf(
+                list(10, "Gym hits", 10, "a"), list(11, "GYM HITS", 11, "b"), list(12, "Gym hits 2026", 12, "mail@example.com"),
+                list(13, "Workout Rock", 594680711, "uDiscover Playlists"), list(14, "100% Gym Class", 13, "Deezer Artist Editor"),
+            ).joinToString(","),
+        ))
+        assertEquals(listOf("Chill Jazz", "Jazz Coffee", "Jazz Lounge", "Blue Notes"), us["jazz"])
+        assertEquals(listOf("Workout Rock", "Gym hits", "Gym hits 2026", "100% Gym Class"), us["gym"])
+    }
+
+    private fun playlists(prefix: String, count: Int, name: String = "$prefix list") = (1..count).joinToString(",", "[", "]") {
+        """{"id":$prefix$it,"title":"$name $it","nb_tracks":50,"picture_xl":"https://img/$prefix$it","user":{"name":"Deezer"}}"""
     }
 
     @Test fun shelvesTracksAndSearchFromTheApi() = runBlocking {
@@ -166,10 +264,11 @@ class MusicChartsTest {
                 val body = when {
                     url.encodedPath == "/search/playlist" && url.queryParameter("q") == "Top 50 Germany" -> """{"data":${playlists("9", 5)}}"""
                     url.encodedPath == "/search/playlist" && url.queryParameter("q") == "Top Germany" ->
-                        """{"data":${playlists("1", 4)}}"""
+                        """{"data":${playlists("1", 4, "Top Germany")}}"""
                     url.encodedPath == "/search/playlist" && url.queryParameter("q") == "top gym hits" ->
                         """{"data":[{"id":77,"title":"Gym","nb_tracks":40},{"id":78,"title":"Tiny","nb_tracks":2}]}"""
                     url.encodedPath == "/search/playlist" -> """{"data":${playlists("1", 2)}}"""
+                    url.encodedPath == "/user/637006841/playlists" -> """{"data":[]}"""
                     url.encodedPath == "/playlist/11/tracks" && url.queryParameter("index") == "0" ->
                         """{"data":[{"id":5,"title":"Song (feat. X)","title_short":"Song","duration":201,"artist":{"name":"Band"},"album":{"title":"LP","cover_xl":"https://img/lp"}}],"next":"more"}"""
                     url.encodedPath == "/playlist/11/tracks" -> """{"data":[{"id":6,"title":"Other","duration":100,"artist":{"name":"B"},"album":{"title":"LP"}}]}"""

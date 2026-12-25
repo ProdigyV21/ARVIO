@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="source_opens_in_app">在其自己的应用中打开</string>
+    <string name="source_no_app_for_link">此设备上没有可打开 %1$s 的应用</string>
+</resources>

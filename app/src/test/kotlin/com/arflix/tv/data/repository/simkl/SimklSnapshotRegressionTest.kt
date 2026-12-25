@@ -291,4 +291,30 @@ class SimklSnapshotRegressionTest {
         assertTrue(service(context).refreshAfterCooldown())
         coVerify(exactly = 3) { api.getAllItems(any(), any(), any(), any(), any(), any(), any(), any(), any()) }
     }
+
+    @Test fun watchlistKeepsSimklAddedDateAndOldCacheIsReadInFullOnce() = runBlocking {
+        val context = diskContext()
+        assertTrue(service(context).refreshAfterCooldown())
+        val file = File(temporaryFolder.root, "simkl_snapshot_cache.json")
+        val old = json(file.readText()).asJsonObject
+        old.remove("hasAddedDates")
+        file.writeText(old.toString())
+        coEvery { api.getAllItems(any(), any(), "movies", any(), any(), any(), any(), any(), any()) } returns json(
+            """{"movies":[{"status":"plantowatch","added_to_watchlist_at":"2024-04-23T15:38:28Z","movie":{"title":"Saved movie","ids":{"simkl":1,"tmdb":101}}}]}"""
+        )
+        coEvery { api.getAllItems(any(), any(), "shows", any(), any(), any(), any(), any(), any()) } returns json(
+            """{"shows":[{"status":"plantowatch","added_to_watchlist_at":"2026-09-19T10:52:32Z","show":{"title":"Saved show","ids":{"simkl":2,"tmdb":102}}}]}"""
+        )
+        val expected = mapOf(
+            101 to java.time.Instant.parse("2024-04-23T15:38:28Z").toEpochMilli(),
+            102 to java.time.Instant.parse("2026-09-19T10:52:32Z").toEpochMilli()
+        )
+        val upgraded = service(context)
+        assertTrue(upgraded.refreshAfterCooldown())
+        assertEquals(expected, upgraded.getWatchlistItems().associate { it.id to it.addedAt })
+        val restarted = service(context)
+        assertTrue(restarted.refreshAfterCooldown())
+        assertEquals(expected, restarted.getWatchlistItems().associate { it.id to it.addedAt })
+        coVerify(exactly = 2) { api.getAllItems(any(), any(), "movies", any(), any(), any(), any(), any(), any()) }
+    }
 }

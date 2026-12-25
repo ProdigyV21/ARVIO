@@ -10,6 +10,21 @@ window.addEventListener('scroll', () => {
   navFrame = requestAnimationFrame(() => { updateNavigation(); navFrame = null; });
 }, {passive:true});
 updateNavigation();
+// Small screens: the links open from the menu button.
+const menuButton = document.querySelector('.nav-toggle');
+if (menuButton) {
+  const setMenu = open => {
+    siteNav.classList.toggle('menu-open', open);
+    menuButton.setAttribute('aria-expanded', String(open));
+  };
+  menuButton.addEventListener('click', () => setMenu(menuButton.getAttribute('aria-expanded') !== 'true'));
+  document.addEventListener('click', event => {
+    if (!event.target.closest('.nav-toggle') && (event.target.closest('#site-menu a') || !event.target.closest('#site-menu'))) setMenu(false);
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && siteNav.classList.contains('menu-open')) { setMenu(false); menuButton.focus(); }
+  });
+}
 /* Keep page motion and the hero video under the same visitor control. */
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 let paused = reduceMotion.matches;

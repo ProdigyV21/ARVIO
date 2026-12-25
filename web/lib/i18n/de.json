@@ -56,5 +56,6 @@
   "Filter": "Filter",
   " · Last used": " · Zuletzt genutzt",
   " · League network": " · Ligasender",
-  "Channel failed. Trying {name}…": "Sender gestört. Versuche {name}…"
+  "Channel failed. Trying {name}…": "Sender gestört. Versuche {name}…",
+  "This channel has no playable stream right now.": "Dieser Sender hat gerade keinen abspielbaren Stream."
 }
