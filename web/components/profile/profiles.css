@@ -332,6 +332,11 @@
   height: clamp(28px, 3.2vw, 42px) !important;
   width: auto !important;
 }
+/* The lockup sets the width of the whole screen: keep it inside a 320px phone. */
+@media (max-width: 350px) {
+  .profile-brand-logo { width: 36px; height: 36px; }
+  .profile-wordmark { height: 24px !important; }
+}
 .avatar-tile {
   border-radius: 16px;
 }

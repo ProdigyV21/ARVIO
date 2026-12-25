@@ -277,6 +277,7 @@ import com.arflix.tv.ui.components.AppTopBar
 import com.arflix.tv.ui.components.AppTopBarContentTopInset
 import com.arflix.tv.ui.components.CatalogueRowLayoutToggleButton
 import com.arflix.tv.util.LocalDeviceType
+import com.arflix.tv.util.hasTranslatedMenus
 import com.arflix.tv.util.tr
 import com.arflix.tv.util.trUpper
 import com.arflix.tv.ui.components.SidebarItem
@@ -3651,7 +3652,11 @@ fun SettingsScreen(
                     showContentLanguagePicker = false
                 },
                 onDismiss = { showContentLanguagePicker = false },
-                optionLabel = { it },
+                optionLabel = { name ->
+                    val code = TMDB_LANGUAGES.firstOrNull { it.second == name }?.first
+                    if (code == null || hasTranslatedMenus(code)) name
+                    else stringResource(R.string.app_language_menus_in_english, name)
+                },
             )
         }
 
@@ -13731,7 +13736,6 @@ private fun SubtitlePickerModal(
     }
 }
 
-/** All TMDB-supported languages as (code, displayName) pairs. */
 @Composable
 private fun UiModeWarningDialog(
     nextMode: String,
@@ -13868,6 +13872,7 @@ private fun UiModeWarningDialog(
     }
 }
 
+/** App languages as (code, displayName): fully translated ones first, both groups alphabetical. */
 val TMDB_LANGUAGES = listOf(
     "af-ZA" to "Afrikaans",
     "sq-AL" to "Albanian (Shqip)",
@@ -13925,7 +13930,7 @@ val TMDB_LANGUAGES = listOf(
     "uk-UA" to "Ukrainian",
     "ur-PK" to "Urdu",
     "vi-VN" to "Vietnamese"
-)
+).sortedBy { (code, _) -> !hasTranslatedMenus(code) }
 
 @OptIn(ExperimentalTvMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable

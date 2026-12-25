@@ -176,3 +176,8 @@
 @media (max-width: 760px) {
   .st-sort-footer { padding-inline-start: 8px; }
 }
+
+/* All the row controls do not fit a 360px phone; one step up/down and dragging remain. */
+@media (max-width: 380px) {
+  .st-sort-list .st-sort-btn.is-edge { display: none; }
+}

@@ -581,6 +581,7 @@ html.is-tv .st-shell .st-nav-item:focus { box-shadow: 0 0 0 3px var(--st-accent)
   .st-nav-item .st-nav-summary { display: block; color: var(--st-soft); font-size: 13px; font-weight: 500; max-width: 42%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .st-nav-chevron { display: block; color: var(--st-soft); }
   .st-back { display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; margin-inline-end: 0; margin-bottom: 8px; margin-inline-start: -6px; height: 36px; padding-top: 0; padding-inline-end: 10px; padding-bottom: 0; padding-inline-start: 4px; border: 0; background: transparent; color: var(--st-text); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+  .st-section-head { flex-direction: column; gap: 14px; }
   .st-section-head h2 { font-size: 26px; }
   .st-row { flex-wrap: wrap; padding: 12px 16px; gap: 12px; }
   .st-row-control { flex: 1 1 auto; justify-content: flex-start; }
