@@ -415,6 +415,7 @@ internal const val CUSTOM_POSTER_ROW = 88
 internal const val TITLE_COLORS_ROW = 89
 /** Settings > Interface: one switch for slow boxes, see [com.arflix.tv.ui.theme.VisualEffects]. */
 internal const val LIGHT_MODE_ROW = 90
+internal const val PARALLEL_HTTP_ROW = 91
 
 @Composable
 internal fun playbackBufferLabel(size: com.arflix.tv.ui.screens.player.PlaybackBufferSize): String = stringResource(
@@ -475,7 +476,7 @@ internal fun tvGeneralRowGroups(section: String): List<TvSettingsRowGroup> {
             group(
                 R.string.playback, 15, 40, 27, EXTERNAL_PLAYER_ROW,
                 SEEK_THUMBNAILS_ROW.takeIf { com.arflix.tv.ui.screens.player.preview.SEEK_THUMBNAILS_AVAILABLE },
-                VOD_BUFFER_ROW, 60
+                VOD_BUFFER_ROW, PARALLEL_HTTP_ROW, 60
             ),
             group(R.string.settings_help_trailers, 13, 14, 34, 37),
             group(R.string.settings_iptv_tab_live, LIVE_BUFFER_ROW, LIVE_TIMESHIFT_ROW, ADDON_PUBLIC_GUIDE_ROW),
@@ -1786,6 +1787,7 @@ fun SettingsScreen(
                                                 59 -> viewModel.setComingUpOnHome(!uiState.comingUpOnHome)
                                                 53 -> viewModel.cyclePlaybackCacheSize()
                                                 VOD_BUFFER_ROW -> com.arflix.tv.ui.screens.player.PlaybackBufferPrefs.cycleVod(context)
+                                                PARALLEL_HTTP_ROW -> com.arflix.tv.ui.screens.player.PlaybackBufferPrefs.toggleParallelHttp(context)
                                                 LIVE_BUFFER_ROW -> com.arflix.tv.ui.screens.player.PlaybackBufferPrefs.cycleLive(context)
                                                 LIVE_TIMESHIFT_ROW -> com.arflix.tv.ui.screens.tv.live.LiveTimeshiftPrefs.cycle(context)
                                                 ADDON_PUBLIC_GUIDE_ROW -> com.arflix.tv.data.repository.AddonGuidePrefs.toggle(context)
@@ -5914,6 +5916,7 @@ private fun MobileSettingsSubPage(
                 MobileSettingsCategory(title = stringResource(R.string.settings_section_playback_cache)) {
                     val bufferContext = LocalContext.current
                     val vodBuffer by remember(bufferContext) { com.arflix.tv.ui.screens.player.PlaybackBufferPrefs.vod(bufferContext) }.collectAsState()
+                    val parallelHttp by remember(bufferContext) { com.arflix.tv.ui.screens.player.PlaybackBufferPrefs.parallelHttp(bufferContext) }.collectAsState()
                     val liveBuffer by remember(bufferContext) { com.arflix.tv.ui.screens.player.PlaybackBufferPrefs.live(bufferContext) }.collectAsState()
                     MobileSettingsRow(
                         icon = Icons.Default.Speed,
@@ -5922,6 +5925,15 @@ private fun MobileSettingsSubPage(
                         value = playbackBufferLabel(vodBuffer),
                         isFocused = false,
                         onClick = { com.arflix.tv.ui.screens.player.PlaybackBufferPrefs.cycleVod(bufferContext) }
+                    )
+                    MobileSettingsRow(
+                        icon = Icons.Default.Speed,
+                        title = stringResource(R.string.playback_parallel_http),
+                        subtitle = stringResource(R.string.playback_parallel_http_desc),
+                        value = stringResource(if (parallelHttp) R.string.on else R.string.off),
+                        toggleChecked = parallelHttp,
+                        isFocused = false,
+                        onClick = { com.arflix.tv.ui.screens.player.PlaybackBufferPrefs.toggleParallelHttp(bufferContext) }
                     )
                     MobileSettingsRow(
                         icon = Icons.Default.LiveTv,
@@ -7455,6 +7467,7 @@ private fun tvSettingsFocusedHelp(section: String, focusedIndex: Int): TvSetting
             53, 54 -> TvSettingsHelp(stringResource(R.string.playback_cache_size), stringResource(R.string.settings_help_playback_cache_desc))
             STORAGE_ROW -> TvSettingsHelp(stringResource(R.string.storage_overview), stringResource(R.string.storage_overview_help))
             VOD_BUFFER_ROW -> TvSettingsHelp(stringResource(R.string.playback_buffer_vod), stringResource(R.string.playback_buffer_vod_desc))
+            PARALLEL_HTTP_ROW -> TvSettingsHelp(stringResource(R.string.playback_parallel_http), stringResource(R.string.playback_parallel_http_desc))
             LIVE_BUFFER_ROW -> TvSettingsHelp(stringResource(R.string.playback_buffer_live), stringResource(R.string.playback_buffer_live_desc))
             LIVE_TIMESHIFT_ROW -> TvSettingsHelp(stringResource(R.string.live_timeshift_setting), stringResource(R.string.live_timeshift_setting_desc))
             ADDON_PUBLIC_GUIDE_ROW -> TvSettingsHelp(stringResource(R.string.addon_public_guide), stringResource(R.string.addon_public_guide_desc))
@@ -7952,6 +7965,18 @@ private fun TvGeneralSettingsRows(
                             isFocused = focusedIndex == localIndex,
                             onClick = { com.arflix.tv.ui.screens.player.PlaybackBufferPrefs.cycleVod(bufferContext) },
                             modifier = Modifier.settingsFocusSlot(localIndex)
+                        )
+                    }
+                    PARALLEL_HTTP_ROW -> SettingsRecomposeScope(placement) {
+                        val bufferContext = LocalContext.current
+                        val enabled by remember(bufferContext) { com.arflix.tv.ui.screens.player.PlaybackBufferPrefs.parallelHttp(bufferContext) }.collectAsState()
+                        SettingsToggleRow(
+                            stringResource(R.string.playback_parallel_http),
+                            stringResource(R.string.playback_parallel_http_desc),
+                            enabled,
+                            focusedIndex == localIndex,
+                            { com.arflix.tv.ui.screens.player.PlaybackBufferPrefs.toggleParallelHttp(bufferContext) },
+                            Modifier.settingsFocusSlot(localIndex)
                         )
                     }
                     LIVE_BUFFER_ROW -> SettingsRecomposeScope(placement) {

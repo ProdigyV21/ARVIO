@@ -460,6 +460,7 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
     val playbackMemoryBudget = remember(context) { com.arflix.tv.util.playbackMemoryBudget(context) }
     // Read once per player: changing it rebuilds the player, so a change applies to the next title.
     val playbackBufferSize = remember(context) { PlaybackBufferPrefs.vod(context).value }
+    val parallelHttp = remember(context) { PlaybackBufferPrefs.parallelHttp(context).value }
     val playbackBufferProfile = remember(isLowRamPlaybackDevice, playbackMemoryClassMb, deviceType, playbackMemoryBudget, playbackBufferSize) {
         buildPlaybackBufferProfile(
             memoryClassMb = playbackMemoryClassMb,
@@ -3155,7 +3156,8 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
             // Only add the selected subtitle to ExoPlayer (not all 30+).
             // Loading all external subs slows down preparation and causes non-UTF8 subs to fail.
             // (Preloaded LOCAL copies above are the exception — reading them at prepare is free.)
-            val mediaItemBuilder = MediaItem.Builder().setUri(Uri.parse(url))
+            val mediaUri = Uri.parse(url)
+            val mediaItemBuilder = MediaItem.Builder().setUri(mediaUri)
             if (isHlsStream) {
                 mediaItemBuilder.setMimeType(MimeTypes.APPLICATION_M3U8)
             }
@@ -3174,6 +3176,7 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
             // - DASH/Progressive: dedicated factories for optimal handling
             val isHeavy = isLikelyHeavyStream(latestUiState.selectedStream)
             val isRemoteHttp = urlLower.startsWith("http://") || urlLower.startsWith("https://")
+            val useParallelHttp = parallelHttp && vodPolicyEnabled && isRemoteHttp && !isHlsStream && !isDashStream
             val iptvPolicy = viewModel.iptvVodPolicy(iptvVodStreamFor(latestUiState.selectedStream, url))
             if (iptvVodReopening) {
                 val admission = iptvVodGate.admitReopen(iptvPolicy, viewModel::iptvAccountUsage)
@@ -3207,6 +3210,23 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                     panelCheckAllowed = iptvVodGate.panelCheckAllowed,
                     wrapSidecarData = withSubtitleSlots
                 )
+                useParallelHttp -> {
+                    val parallelSource = ParallelHttpDataSource.Factory(
+                        playbackHttpClient, pinnedHttpDataSourceFactory, mediaUri,
+                        OkHttpProvider.userAgent, baseRequestHeaders + streamHeaders
+                    )
+                    if (sidecarSubtitles.isNotEmpty()) {
+                        val fileCapableSource = androidx.media3.datasource.DefaultDataSource.Factory(context, parallelSource)
+                        DefaultMediaSourceFactory(context, audioTapExtractorsFactory)
+                            .setDataSourceFactory(withSubtitleSlots(fileCapableSource))
+                            .also { factory -> progressiveRetry?.let { factory.setLoadErrorHandlingPolicy(it) } }
+                            .createMediaSource(mediaItem)
+                    } else {
+                        ProgressiveMediaSource.Factory(parallelSource, audioTapExtractorsFactory)
+                            .also { factory -> progressiveRetry?.let { factory.setLoadErrorHandlingPolicy(it) } }
+                            .createMediaSource(mediaItem)
+                    }
+                }
                 // Sidecar subtitle configs only merge through a DefaultMediaSourceFactory; the
                 // sidecar variant streams video uncached (like directProgressiveFactory) and
                 // resolves HLS/DASH from the MIME hints set above.

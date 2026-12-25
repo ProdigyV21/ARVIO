@@ -18,13 +18,24 @@ object PlaybackBufferPrefs {
     private const val FILE = "playback_buffer"
     private const val VOD = "vod"
     private const val LIVE = "live"
+    private const val PARALLEL_HTTP = "parallel_http"
 
     private val vodState = MutableStateFlow(PlaybackBufferSize.Auto)
     private val liveState = MutableStateFlow(PlaybackBufferSize.Auto)
+    private val parallelHttpState = MutableStateFlow(false)
     @Volatile private var loaded = false
 
     fun vod(context: Context): StateFlow<PlaybackBufferSize> { load(context); return vodState.asStateFlow() }
     fun live(context: Context): StateFlow<PlaybackBufferSize> { load(context); return liveState.asStateFlow() }
+    fun parallelHttp(context: Context): StateFlow<Boolean> { load(context); return parallelHttpState.asStateFlow() }
+
+    fun toggleParallelHttp(context: Context) {
+        load(context)
+        val enabled = !parallelHttpState.value
+        context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+            .edit().putBoolean(PARALLEL_HTTP, enabled).apply()
+        parallelHttpState.value = enabled
+    }
 
     /** Auto, Large, Maximum, then back to Auto. */
     fun cycleVod(context: Context) {
@@ -49,6 +60,7 @@ object PlaybackBufferPrefs {
             val prefs = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
             vodState.value = parse(prefs.getString(VOD, null))
             liveState.value = parse(prefs.getString(LIVE, null)).let { if (it == PlaybackBufferSize.Maximum) PlaybackBufferSize.Large else it }
+            parallelHttpState.value = prefs.getBoolean(PARALLEL_HTTP, false)
             loaded = true
         }
     }
