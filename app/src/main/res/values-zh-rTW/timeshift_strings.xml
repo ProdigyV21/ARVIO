@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="live_timeshift_behind">落後直播 %1$s</string>
+    <string name="live_timeshift_setting">直播時移暫停</string>
+    <string name="live_timeshift_setting_desc">將正在觀看頻道的最近幾分鐘畫面快取在裝置儲存中，支援暫停、回看與追回直播進度。適用於非 HLS 頻道（多數 .ts 流），高畫質頻道每小時約佔用 2 GB 空間，將在下次切台後生效。</string>
+    <string name="live_timeshift_off">關</string>
+    <string name="live_timeshift_minutes">%1$d 分鐘</string>
+</resources>

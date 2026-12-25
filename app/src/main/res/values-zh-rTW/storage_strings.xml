@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="storage_overview">儲存空間</string>
+    <string name="storage_overview_desc">查看 ARVIO 在此裝置上儲存的內容，並按部分清除</string>
+    <string name="storage_overview_help">顯示電視節目指南、頻道清單、錄製內容和快取在此裝置上佔用的空間。清除某一部分即可釋放空間；下次開啟直播電視時會重新下載節目指南和頻道清單。</string>
+    <string name="storage_overview_summary">ARVIO 已使用 %1$s · 此裝置可用 %2$s</string>
+    <string name="storage_measuring">正在計算…</string>
+    <string name="storage_part_guide">電視節目指南</string>
+    <string name="storage_part_guide_desc">直播電視和回看的節目資訊。開啟直播電視時會重新下載。</string>
+    <string name="storage_part_channels">頻道清單</string>
+    <string name="storage_part_channels_desc">已儲存的 IPTV 頻道和目錄。開啟直播電視時會重新載入。</string>
+    <string name="storage_part_recordings">錄製內容</string>
+    <string name="storage_part_recordings_desc">已完成的直播電視錄製。已計劃和正在進行的錄製會保留。</string>
+    <string name="storage_part_playback">播放快取</string>
+    <string name="storage_part_playback_desc">保留的影片，可在不重新下載的情況下回退。</string>
+    <string name="storage_part_other_cache">其他快取</string>
+    <string name="storage_part_other_cache_desc">圖片、音樂和已下載的更新。</string>
+    <string name="storage_part_other_data">設定和其他資料</string>
+    <string name="storage_part_other_data_desc">個人資料、外掛和設定。不會在此處清除。</string>
+    <string name="storage_clear">清除</string>
+    <string name="storage_clearing">正在清除…</string>
+    <string name="storage_clear_confirm">再按一次以刪除</string>
+    <string name="storage_cleared">已清除 %1$s</string>
+</resources>

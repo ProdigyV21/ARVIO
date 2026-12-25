@@ -2437,4 +2437,5 @@
     <string name="downloads_toast_pick_episode">Pick an episode first, then choose Download.</string>
     <string name="downloads_button_episode">Download S%1$dE%2$d</string>
     <string name="downloads_error_missing">This download is missing or was deleted. Download it again.</string>
+    <string name="app_language_menus_in_english">%1$s · menus mostly in English</string>
 </resources>

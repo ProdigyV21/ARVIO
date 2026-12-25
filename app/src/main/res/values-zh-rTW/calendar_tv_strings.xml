@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calendar_tv_on_tv">電視播出 · %1$s</string>
+    <string name="calendar_tv_on_now">正在播出 · %1$s</string>
+    <string name="calendar_tv_title">%1$s 電視播出</string>
+    <string name="calendar_tv_hint">來自你的直播電視節目單。開啟提醒後，開播時 ARVIO 會切換到該頻道。ARVIO 需要保持開啟。</string>
+    <string name="calendar_tv_remind">提醒我</string>
+    <string name="calendar_tv_reminder_on">已開啟提醒</string>
+    <string name="calendar_tv_watch">立即觀看</string>
+    <string name="calendar_tv_open_channel">開啟頻道</string>
+    <string name="calendar_tv_this_episode">本集</string>
+    <string name="calendar_tv_more_channels">+%1$d 個頻道</string>
+    <string name="calendar_tv_close">關閉</string>
+</resources>

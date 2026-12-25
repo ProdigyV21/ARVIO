@@ -62,6 +62,17 @@ fun resolveAppLanguage(
         ?: systemDefault()
 }
 
+/**
+ * Language codes whose menus are translated. The other languages on the list have localized titles
+ * and descriptions, but most of the interface falls back to English, and the language picker says so. FullyTranslatedLanguagesTest checks this list against the resources.
+ */
+internal val FULLY_TRANSLATED_LANGUAGES = setOf(
+    "ar", "de", "en", "es", "fr", "he", "it", "nl", "pl", "pt", "ru", "tr", "zh"
+)
+
+fun hasTranslatedMenus(languageTag: String): Boolean =
+    languageTag.substringBefore('-').substringBefore('_').lowercase(Locale.ROOT) in FULLY_TRANSLATED_LANGUAGES
+
 fun appLocale(languageTag: String): Locale {
     val normalized = languageTag.replace('_', '-')
     return Locale.forLanguageTag(normalized).takeUnless { it.language.isBlank() } ?: Locale.US
