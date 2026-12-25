@@ -199,6 +199,35 @@ class MusicChartsTest {
         assertEquals(listOf("Nederlandse Top 40", "Tijdloos", "Top 40 Nederland"), nl["local0"])
     }
 
+    @Test fun rowsMissedByAFailedRequestComeBackOnTheNextLoad() = runBlocking {
+        val server = MockWebServer()
+        var broken = true
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val url = request.requestUrl!!
+                if (broken && url.queryParameter("q") == "Top Germany") return MockResponse().setResponseCode(503)
+                val body = when (url.queryParameter("q")) {
+                    "Top Germany" -> """{"data":${playlists("1", 4, "Top Germany")}}"""
+                    "Top 50 Germany" -> """{"data":${playlists("9", 5)}}"""
+                    else -> """{"data":[]}"""
+                }
+                return MockResponse().setBody(body).setHeader("Content-Type", "application/json")
+            }
+        }
+        server.start()
+        try {
+            val base = server.url("/").toString().trimEnd('/')
+            suspend fun load(url: String) = ChartsSource(http, "de-DE", temp.root, url) { day }.shelves().map { it.key }
+            assertEquals(listOf("charts:charts"), load(base))
+            broken = false
+            assertEquals(listOf("charts:country", "charts:charts"), load(base))
+            // A complete home is kept for the day.
+            assertEquals(listOf("charts:country", "charts:charts"), load("http://unused.invalid"))
+        } finally {
+            server.shutdown()
+        }
+    }
+
     @Test fun countryWithOneOfficialChartGetsItInTheChartsRow() {
         val bolivia = home("BO", mapOf(
             "/user/637006841/playlists" to listOf(chart(1, "Top Bolivia"), chart(2, "Top Brazil", 900), chart(3, "Top Worldwide", 100)).joinToString(","),
@@ -239,6 +268,7 @@ class MusicChartsTest {
                     url.encodedPath == "/search/playlist" && url.queryParameter("q") == "top gym hits" ->
                         """{"data":[{"id":77,"title":"Gym","nb_tracks":40},{"id":78,"title":"Tiny","nb_tracks":2}]}"""
                     url.encodedPath == "/search/playlist" -> """{"data":${playlists("1", 2)}}"""
+                    url.encodedPath == "/user/637006841/playlists" -> """{"data":[]}"""
                     url.encodedPath == "/playlist/11/tracks" && url.queryParameter("index") == "0" ->
                         """{"data":[{"id":5,"title":"Song (feat. X)","title_short":"Song","duration":201,"artist":{"name":"Band"},"album":{"title":"LP","cover_xl":"https://img/lp"}}],"next":"more"}"""
                     url.encodedPath == "/playlist/11/tracks" -> """{"data":[{"id":6,"title":"Other","duration":100,"artist":{"name":"B"},"album":{"title":"LP"}}]}"""

@@ -27,7 +27,8 @@ export async function GET(request: NextRequest) {
       const language = /^[a-zA-Z]{2,3}([-_][a-zA-Z0-9]{2,4})?$/.test(home) ? home : "en-US";
       const date = /^\d{4}-\d{2}-\d{2}$/.test(params.get("d") ?? "") ? params.get("d")! : new Date().toISOString().slice(0, 10);
       const country = /^[A-Za-z]{2}$/.test(params.get("c") ?? "") ? params.get("c")!.toUpperCase() : null;
-      return cached({ shelves: await homeShelves(language, date, country) }, 86400);
+      const { shelves, complete } = await homeShelves(language, date, country);
+      return cached({ shelves }, complete ? 86400 : 300);
     }
     const artist = (params.get("artist") ?? "").trim().slice(0, 120);
     if (artist) return cached(await artistMixes(artist) ?? { name: artist, mixes: [] }, 86400);
