@@ -5,6 +5,8 @@ import android.provider.Settings
 import androidx.datastore.preferences.core.edit
 import com.arflix.tv.BuildConfig
 import com.arflix.tv.R
+import com.arflix.tv.data.api.TmdbApi
+import com.arflix.tv.data.model.Episode
 import com.arflix.tv.data.model.HomeServerPlaybackSession
 import com.arflix.tv.data.model.MediaType
 import com.arflix.tv.data.model.ProxyHeaders
@@ -12,6 +14,7 @@ import com.arflix.tv.data.model.StreamBehaviorHints
 import com.arflix.tv.data.model.StreamSource
 import com.arflix.tv.data.model.StreamPreviewKind
 import com.arflix.tv.data.model.StreamPreviewMetadata
+import com.arflix.tv.util.Constants
 import com.arflix.tv.util.SecureStorage
 import com.arflix.tv.util.settingsDataStore
 import com.google.gson.Gson
@@ -36,6 +39,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
@@ -288,7 +292,8 @@ class HomeServerRepository @Inject constructor(
     @ApplicationContext private val context: Context,
     private val okHttpClient: OkHttpClient,
     private val profileManager: ProfileManager,
-    private val partnerDelivery: dagger.Lazy<PartnerDeliveryRepository>? = null
+    private val partnerDelivery: dagger.Lazy<PartnerDeliveryRepository>? = null,
+    private val tmdbApi: dagger.Lazy<TmdbApi>? = null
 ) {
     companion object {
         const val ADDON_ID = "home_server"
@@ -297,6 +302,12 @@ class HomeServerRepository @Inject constructor(
         const val CATALOG_SOURCE_REF_PREFIX = "home_server_catalog|"
         private const val HOME_SERVER_SECRET_ALIAS = "arvio_home_server_credentials_v1"
         private const val SOURCE_CACHE_MAX_ENTRIES = 128
+        private const val EXTRA_EPISODES_CACHE_MAX_ENTRIES = 12
+        private const val EXTRA_EPISODES_CACHE_TTL_MS = 10L * 60L * 1000L
+        private const val PLEX_EPISODE_PAGE_SIZE = 500
+        /** A season this long is a daily show, or close enough to compare it episode by episode. */
+        private const val LONG_SEASON_EPISODES = 60
+        private const val TMDB_EPISODE_WAIT_MS = 2_500L
         private const val SOURCE_CACHE_TTL_MS = 30L * 60L * 1000L
         private const val EMPTY_SOURCE_CACHE_TTL_MS = 30L * 1000L
 
@@ -366,6 +377,19 @@ class HomeServerRepository @Inject constructor(
         }
     }
     private val sourceRequests = mutableMapOf<String, Deferred<List<StreamSource>>>()
+
+    /** The language TMDB titles are asked in, so they can be compared with the server's own. */
+    @Volatile
+    var metadataLanguage: String = "en-US"
+
+    /** An episode that is on a server but not on TMDB, as shown in the series' episode list. */
+    private data class ExtraEpisode(val connectionId: String, val itemId: String, val episode: Episode)
+    private data class CachedExtraEpisodes(val episodes: List<ExtraEpisode>, val createdAtMs: Long)
+    private val extraEpisodesCache = object : LinkedHashMap<String, CachedExtraEpisodes>(16, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, CachedExtraEpisodes>?): Boolean =
+            size > EXTRA_EPISODES_CACHE_MAX_ENTRIES
+    }
+    private val extraEpisodesMutex = Mutex()
     private val libraryRecoveryMutex = Mutex()
 
     val personalConnections: Flow<List<HomeServerConnection>> = combine(
@@ -885,20 +909,29 @@ class HomeServerRepository @Inject constructor(
         )
         resolveSourcesCached(cacheKey) {
             coroutineScope {
+                val wanted = if (connections.any { it.serverKind == HomeServerKind.PLEX }) {
+                    async { wantedEpisode(tmdbId, season, episode) }
+                } else null
                 connections.map { connection ->
                     async {
                         try {
                             val seriesMatches = findSeriesMatches(connection, imdbId, title, null, tmdbId, tvdbId)
+                                .ifEmpty { findPlexSeriesByOtherTitle(connection, imdbId, title, tmdbId, tvdbId) }
                             val episodeItems = coroutineScope {
                                 seriesMatches.map { series -> async {
                                     try {
-                                        findEpisodes(connection, series.id, season, episode)
+                                        findEpisodes(connection, series.id, season, episode, wanted)
                                     } catch (e: Exception) {
                                         if (e is kotlinx.coroutines.CancellationException) throw e
                                         emptyList()
                                     }
                                 } }.awaitAll().flatten().distinctBy { it.id }
                             }
+                                .ifEmpty {
+                                    if (wanted?.await() == WantedEpisode.NotOnTmdb) {
+                                        findExtraEpisode(connection, connections, imdbId, title, season, episode, tmdbId, tvdbId)
+                                    } else emptyList()
+                                }
                                 .ifEmpty {
                                     listOfNotNull(
                                         findEpisodeBySearch(
@@ -1177,6 +1210,7 @@ class HomeServerRepository @Inject constructor(
     private fun clearSourceCache() {
         val requests = synchronized(sourceCacheLock) {
             sourceCache.clear()
+            extraEpisodesCache.clear()
             sourceRequests.values.toList().also { sourceRequests.clear() }
         }
         requests.forEach { it.cancel() }
@@ -2091,41 +2125,15 @@ class HomeServerRepository @Inject constructor(
             ?.first
     }
 
-    private fun findEpisode(
+    private suspend fun findEpisodes(
         connection: HomeServerConnection,
         seriesId: String,
         season: Int,
-        episode: Int
-    ): HomeServerItem? {
-        return findEpisodes(connection, seriesId, season, episode).firstOrNull()
-    }
-
-    private fun findEpisodes(
-        connection: HomeServerConnection,
-        seriesId: String,
-        season: Int,
-        episode: Int
+        episode: Int,
+        wanted: Deferred<WantedEpisode>?
     ): List<HomeServerItem> {
         if (connection.serverKind == HomeServerKind.PLEX) {
-            fun List<HomeServerItem>.matching() =
-                filter { it.parentIndexNumber == season && it.indexNumber == episode }.distinctBy { it.id }
-            // Read only the wanted season. allLeaves returns every episode of the show in one
-            // response, which for a daily soap with thousands of episodes timed out or ran out of
-            // memory, so its episodes never showed as available on the server.
-            val seasonEpisodes = runCatching { findPlexSeasonEpisodes(connection, seriesId, season) }
-                .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
-                .getOrNull()
-                ?.matching()
-            if (!seasonEpisodes.isNullOrEmpty()) return seasonEpisodes
-            val leaves = getJson(
-                buildUrl(
-                    connection.serverUrl,
-                    "/library/metadata/$seriesId/allLeaves",
-                    mapOf("includeGuids" to "1")
-                ),
-                connection
-            ).metadataItems(connection.serverKind)
-            return leaves.matching()
+            return findPlexEpisodes(connection, seriesId, season, episode, wanted?.await() ?: WantedEpisode.Unknown)
         }
 
         val byShowEndpoint = getJson(
@@ -2157,6 +2165,294 @@ class HomeServerRepository @Inject constructor(
             .filter { it.parentIndexNumber == season && it.indexNumber == episode }
             .distinctBy { it.id }
     }
+
+    /** What TMDB says about the episode that is asked for. */
+    private sealed interface WantedEpisode {
+        /** TMDB could not be asked; the number is all there is to go by. */
+        data object Unknown : WantedEpisode
+        /** The number is only in ARVIO's list because a server has it. */
+        data object NotOnTmdb : WantedEpisode
+        data class Listed(val episode: Episode, val season: List<Episode>) : WantedEpisode
+    }
+
+    private suspend fun wantedEpisode(tmdbId: Int?, season: Int, episode: Int): WantedEpisode {
+        val api = tmdbApi?.get() ?: return WantedEpisode.Unknown
+        val showId = tmdbId?.takeIf { it > 0 } ?: return WantedEpisode.Unknown
+        val episodes = try {
+            withTimeoutOrNull(TMDB_EPISODE_WAIT_MS) { tmdbSeason(api, showId, season) } ?: return WantedEpisode.Unknown
+        } catch (e: retrofit2.HttpException) {
+            return if (e.code() == 404) WantedEpisode.NotOnTmdb else WantedEpisode.Unknown
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            return WantedEpisode.Unknown
+        }
+        return episodes.firstOrNull { it.episodeNumber == episode }?.let { WantedEpisode.Listed(it, episodes) }
+            ?: WantedEpisode.NotOnTmdb
+    }
+
+    private suspend fun tmdbSeason(api: TmdbApi, tmdbId: Int, season: Int): List<Episode> =
+        api.getTvSeason(tmdbId, season, Constants.TMDB_API_KEY, language = metadataLanguage).episodes.map {
+            Episode(
+                id = it.id,
+                episodeNumber = it.episodeNumber,
+                seasonNumber = season,
+                name = it.name.orEmpty(),
+                airDate = it.airDate.orEmpty()
+            )
+        }
+
+    private fun findPlexEpisodes(
+        connection: HomeServerConnection,
+        seriesId: String,
+        season: Int,
+        episode: Int,
+        wanted: WantedEpisode
+    ): List<HomeServerItem> {
+        // Read only the wanted season. allLeaves returns every episode of the show in one
+        // response, which for a daily soap with thousands of episodes timed out or ran out of
+        // memory, so its episodes never showed as available on the server.
+        val seasonEpisodes = try {
+            findPlexSeasonEpisodes(connection, seriesId, season).orEmpty()
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            getJson(
+                buildUrl(connection.serverUrl, "/library/metadata/$seriesId/allLeaves", mapOf("includeGuids" to "1")),
+                connection
+            ).metadataItems(connection.serverKind)
+        }
+        val byNumber = seasonEpisodes.filter { it.parentIndexNumber == season && it.indexNumber == episode }.distinctBy { it.id }
+        val listed = wanted as? WantedEpisode.Listed ?: return byNumber
+        val daily = HomeServerEpisodeMatcher.airsDaily(listed.season.map { it.airDate })
+        if (byNumber.isNotEmpty() && !daily) return byNumber
+
+        fun match(items: List<HomeServerItem>): List<HomeServerItem> {
+            val ids = HomeServerEpisodeMatcher.assign(listed.season, items.map { it.toServerEpisode(connection) }, daily)
+                .matched[season to episode].orEmpty().mapTo(HashSet()) { it.itemId }
+            return items.filter { it.id in ids }
+        }
+        // The server numbers this show differently, or has files named by air date only: ask for
+        // the episode by the day it aired, then by its title.
+        val airDate = listed.episode.airDate
+        val sameDay = if (airDate.isBlank()) emptyList() else
+            queryPlexShowEpisodes(connection, seriesId, mapOf("originallyAvailableAt" to airDate))
+        val known = (seasonEpisodes + sameDay).distinctBy { it.id }
+        match(known).takeIf { it.isNotEmpty() }?.let { return it }
+        val titleKey = HomeServerEpisodeMatcher.titleKey(listed.episode.name) ?: return emptyList()
+        val sameTitle = queryPlexShowEpisodes(
+            connection,
+            seriesId,
+            mapOf("title" to if (titleKey.startsWith("#")) titleKey.drop(1) else listed.episode.name)
+        )
+        return if (sameTitle.isEmpty()) emptyList() else match((known + sameTitle).distinctBy { it.id })
+    }
+
+    private fun queryPlexShowEpisodes(
+        connection: HomeServerConnection,
+        seriesId: String,
+        filter: Map<String, String>
+    ): List<HomeServerItem> = eligibleCollections(connection, "Episode").flatMap { collection ->
+        try {
+            getJson(
+                buildUrl(
+                    connection.serverUrl,
+                    "/library/sections/${collection.id}/all",
+                    mapOf("type" to "4", "show.id" to seriesId, "includeGuids" to "1", "X-Plex-Container-Size" to "50") + filter
+                ),
+                connection
+            ).metadataItems(connection.serverKind)
+        } catch (e: Exception) { if (e is CancellationException) throw e; emptyList() }
+    }.distinctBy { it.id }
+
+    /**
+     * Plex only finds a show by the title it has there, which can be the original one ("Gute
+     * Zeiten, schlechte Zeiten") while ARVIO shows a translated title, or one without the comma.
+     */
+    private suspend fun findPlexSeriesByOtherTitle(
+        connection: HomeServerConnection,
+        imdbId: String?,
+        title: String,
+        tmdbId: Int?,
+        tvdbId: Int?
+    ): List<HomeServerItem> {
+        if (connection.serverKind != HomeServerKind.PLEX) return emptyList()
+        val originalTitle = tmdbId?.takeIf { it > 0 }?.let { id ->
+            try {
+                withTimeoutOrNull(TMDB_EPISODE_WAIT_MS) {
+                    tmdbApi?.get()?.getTvDetails(id, Constants.TMDB_API_KEY, language = metadataLanguage)?.originalName
+                }
+            } catch (e: Exception) { if (e is CancellationException) throw e; null }
+        }
+        return listOfNotNull(title, originalTitle).filter { it.isNotBlank() }.distinct().firstNotNullOfOrNull { name ->
+            val word = name.split(HomeServerRegexes.NON_WORD_REGEX).maxByOrNull { it.length }.orEmpty().ifBlank { return@firstNotNullOfOrNull null }
+            val candidates = eligibleCollections(connection, "Series").flatMap { collection ->
+                try {
+                    getJson(
+                        buildUrl(
+                            connection.serverUrl,
+                            "/library/sections/${collection.id}/all",
+                            mapOf("type" to "2", "title" to word, "includeGuids" to "1", "X-Plex-Container-Size" to "50")
+                        ),
+                        connection
+                    ).metadataItems(connection.serverKind)
+                } catch (e: Exception) { if (e is CancellationException) throw e; emptyList() }
+            }
+            matchingCandidates(candidates, name, null, imdbId, tmdbId, tvdbId).takeIf { it.isNotEmpty() }
+        }.orEmpty()
+    }
+
+    /**
+     * The episodes of a show that are on a connected Plex server but not on TMDB, numbered so they
+     * fit in with TMDB's seasons. [resolveEpisodeSources] finds them again by that number.
+     */
+    suspend fun loadExtraEpisodes(
+        imdbId: String?,
+        title: String,
+        tmdbId: Int,
+        tvdbId: Int? = null,
+        allowedProviderIds: Set<String>? = null
+    ): List<Episode> = withContext(Dispatchers.IO) {
+        val connections = currentConnections().filter {
+            it.isUsable && (allowedProviderIds == null ||
+                "homeserver:${it.connectionId.ifBlank { it.serverId }}" in allowedProviderIds)
+        }
+        extraEpisodes(connections, imdbId, title, tmdbId, tvdbId).map { it.episode }
+    }
+
+    private suspend fun extraEpisodes(
+        connections: List<HomeServerConnection>,
+        imdbId: String?,
+        title: String,
+        tmdbId: Int,
+        tvdbId: Int?
+    ): List<ExtraEpisode> {
+        val api = tmdbApi?.get() ?: return emptyList()
+        val plex = connections.filter { it.serverKind == HomeServerKind.PLEX }
+        if (tmdbId <= 0 || plex.isEmpty()) return emptyList()
+        val cacheKey = sourceCacheKey("extra", plex, "", null, null, tmdbId, null, null, null) + "|$metadataLanguage"
+        return extraEpisodesMutex.withLock {
+            synchronized(sourceCacheLock) { extraEpisodesCache[cacheKey] }
+                ?.takeIf { System.currentTimeMillis() - it.createdAtMs < EXTRA_EPISODES_CACHE_TTL_MS }
+                ?.let { return@withLock it.episodes }
+            val found = try {
+                val serverEpisodes = plex.associateWith { connection ->
+                    findSeriesMatches(connection, imdbId, title, null, tmdbId, tvdbId)
+                        .ifEmpty { findPlexSeriesByOtherTitle(connection, imdbId, title, tmdbId, tvdbId) }
+                        .flatMap { series -> plexEpisodeIndex(connection, series.id) }
+                }.filterValues { it.isNotEmpty() }
+                findExtraEpisodes(api, tmdbId, serverEpisodes)
+            } catch (e: Exception) {
+                // Half a list would show known episodes as unknown ones; try again next time.
+                if (e is CancellationException) throw e
+                return@withLock emptyList()
+            }
+            synchronized(sourceCacheLock) {
+                extraEpisodesCache[cacheKey] = CachedExtraEpisodes(found, System.currentTimeMillis())
+            }
+            found
+        }
+    }
+
+    private suspend fun findExtraEpisodes(
+        api: TmdbApi,
+        tmdbId: Int,
+        serverEpisodes: Map<HomeServerConnection, List<ServerEpisode>>
+    ): List<ExtraEpisode> {
+        if (serverEpisodes.isEmpty()) return emptyList()
+        val seasons = api.getTvDetails(tmdbId, Constants.TMDB_API_KEY, language = metadataLanguage)
+            .seasons.filter { it.seasonNumber > 0 }
+        val lengths = seasons.associate { it.seasonNumber to it.episodeCount }
+        // Most shows: every number on the server exists on TMDB, so there is nothing to compare.
+        val mayDiffer = lengths.values.any { it >= LONG_SEASON_EPISODES } || serverEpisodes.values.any { episodes ->
+            episodes.any { it.season != 0 && (it.episode == null || it.episode > (lengths[it.season] ?: 0)) }
+        }
+        if (!mayDiffer) return emptyList()
+        val requests = Semaphore(4)
+        val listed = coroutineScope {
+            seasons.map { async { requests.withPermit { tmdbSeason(api, tmdbId, it.seasonNumber) } } }.awaitAll().flatten()
+        }
+        return serverEpisodes.flatMap { (connection, episodes) ->
+            HomeServerEpisodeMatcher.place(listed, episodes).map { placed ->
+                ExtraEpisode(
+                    connectionId = connectionIdentity(connection),
+                    itemId = placed.source.itemId,
+                    episode = Episode(
+                        id = HomeServerLibraryIdentity.stableNativeId(connectionIdentity(connection), placed.source.itemId),
+                        episodeNumber = placed.episode,
+                        seasonNumber = placed.season,
+                        name = placed.source.title,
+                        overview = placed.source.overview,
+                        stillPath = placed.source.stillUrl,
+                        runtime = placed.source.runtimeMinutes,
+                        airDate = placed.source.airDate
+                    )
+                )
+            }
+        }
+    }
+
+    /** Every episode of a Plex show, read in pages so a daily soap does not come as one huge answer. */
+    private suspend fun plexEpisodeIndex(connection: HomeServerConnection, seriesId: String): List<ServerEpisode> {
+        val episodes = LinkedHashMap<String, ServerEpisode>()
+        var offset = 0
+        while (true) {
+            currentCoroutineContext().ensureActive()
+            val response = getJson(
+                buildUrl(
+                    connection.serverUrl,
+                    "/library/metadata/$seriesId/allLeaves",
+                    mapOf(
+                        "includeGuids" to "1",
+                        "excludeElements" to "Media,Role,Director,Writer,Producer,Image,UltraBlurColors",
+                        "X-Plex-Container-Start" to offset.toString(),
+                        "X-Plex-Container-Size" to PLEX_EPISODE_PAGE_SIZE.toString()
+                    )
+                ),
+                connection
+            )
+            val page = response.metadataItems(connection.serverKind)
+            val known = episodes.size
+            page.forEach { episodes[it.id] = it.toServerEpisode(connection) }
+            offset += page.size
+            val total = response.obj("MediaContainer")?.int("totalSize") ?: offset
+            if (page.isEmpty() || offset >= total || episodes.size == known) return episodes.values.toList()
+        }
+    }
+
+    /** The server's file for an episode that [extraEpisodes] gave a number of its own. */
+    private suspend fun findExtraEpisode(
+        connection: HomeServerConnection,
+        connections: List<HomeServerConnection>,
+        imdbId: String?,
+        title: String,
+        season: Int,
+        episode: Int,
+        tmdbId: Int?,
+        tvdbId: Int?
+    ): List<HomeServerItem> {
+        if (connection.serverKind != HomeServerKind.PLEX) return emptyList()
+        val itemId = extraEpisodes(connections, imdbId, title, tmdbId ?: return emptyList(), tvdbId).firstOrNull {
+            it.connectionId == connectionIdentity(connection) &&
+                it.episode.seasonNumber == season && it.episode.episodeNumber == episode
+        }?.itemId ?: return emptyList()
+        return getJson(
+            buildUrl(connection.serverUrl, "/library/metadata/$itemId", mapOf("includeGuids" to "1")),
+            connection
+        ).metadataItems(connection.serverKind)
+    }
+
+    private fun HomeServerItem.toServerEpisode(connection: HomeServerConnection) = ServerEpisode(
+        itemId = id,
+        season = parentIndexNumber,
+        episode = indexNumber,
+        airDate = airDate,
+        title = name,
+        tmdbId = providerIds["tmdb"]?.toIntOrNull(),
+        overview = overview,
+        stillUrl = primaryImageTag.takeIf { it.isNotBlank() }?.let {
+            "${connection.serverUrl.trimEnd('/')}$it?X-Plex-Token=${URLEncoder.encode(connection.accessToken, Charsets.UTF_8.name())}"
+        },
+        runtimeMinutes = runtimeMinutes
+    )
 
     /** The episodes of one season of a Plex show, or null when the show has no such season. */
     private fun findPlexSeasonEpisodes(
@@ -2865,6 +3161,8 @@ class HomeServerRepository @Inject constructor(
                 librarySectionId = string("librarySectionID"),
                 indexNumber = int("index"),
                 parentIndexNumber = int("parentIndex"),
+                airDate = string("originallyAvailableAt").take(10),
+                runtimeMinutes = ((long("duration") ?: 0L) / 60_000L).toInt(),
                 mediaSources = array("Media")
                     .mapNotNull { it.asJsonObjectOrNull() }
                     .flatMapIndexed { mediaIndex, media ->
@@ -3056,6 +3354,8 @@ class HomeServerRepository @Inject constructor(
         val librarySectionId: String,
         val indexNumber: Int?,
         val parentIndexNumber: Int?,
+        val airDate: String = "",
+        val runtimeMinutes: Int = 0,
         val mediaSources: List<HomeServerMediaSource>
     ) {
         fun info() = HomeServerCandidateInfo(
@@ -3149,6 +3449,7 @@ private object HomeServerXmlRegexCache {
 internal object HomeServerRegexes {
     val DIACRITICS_REGEX = Regex("\\p{Mn}+")
     val NON_ALPHA_NUM_REGEX = Regex("[^a-z0-9]+")
+    val NON_WORD_REGEX = Regex("[^\\p{L}\\p{N}]+")
     val ARTICLES_REGEX = Regex("\\b(the|a|an)\\b")
     val MULTI_SPACE_REGEX = Regex("\\s+")
     val CONNECTION_ID_SANITIZER_REGEX = Regex("[^a-z0-9:._-]+")

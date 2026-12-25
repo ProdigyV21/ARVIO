@@ -161,15 +161,11 @@ class TraktSession @Inject constructor(
             val held = backoff[profileId]
             if (held?.first == current && now < held.second) return@withLock usable()
             try {
-                check(Constants.TRAKT_CLIENT_SECRET.isNotBlank()) { "Trakt credentials missing in this APK" }
+                check(Constants.TRAKT_CLIENT_ID.isNotBlank()) { "Trakt credentials missing in this APK" }
                 // Finish the bounded auth request and persist its single-use replacement even
                 // if the UI's short username timeout or a screen exit cancels the caller.
                 withContext(NonCancellable) {
-                    val token = api.refreshToken(RefreshTokenRequest(
-                        refreshToken = current.refresh,
-                        clientId = Constants.TRAKT_CLIENT_ID,
-                        clientSecret = Constants.TRAKT_CLIENT_SECRET
-                    ))
+                    val token = renew(current.refresh)
                     // Do not overwrite a login or logout made during the request.
                     context.traktDataStore.edit { prefs ->
                         if (credential(prefs, profileId) == current) {
@@ -188,25 +184,25 @@ class TraktSession @Inject constructor(
             } catch (error: Exception) {
                 if (error is CancellationException) throw error
                 val http = error as? HttpException
-                val oauthError = runCatching {
-                    JsonParser.parseString(http?.response()?.errorBody()?.string())
-                        .asJsonObject.get("error")?.asString
-                }.getOrNull()
+                val oauthError = http?.let { oauthErrorOf(it) }
+                // Trakt refused ARVIO's own credentials: that says nothing about the viewer's login.
+                val appRefused = oauthError == "invalid_client"
                 AppLogger.w("TraktSession", "Token refresh failed: http=${http?.code()} error=$oauthError")
                 // A lone 400/403 without invalid_grant may be transient, but the same refresh
                 // token refused again and again is dead; keeping it left the session showing as
                 // connected while nothing synced.
-                val strikes = if (http?.code() == 400 || http?.code() == 403) {
+                val strikes = if (!appRefused && (http?.code() == 400 || http?.code() == 403)) {
                     recordRefusal(profileId, current)
                 } else {
                     0
                 }
-                if (http?.code() == 401 || oauthError == "invalid_grant" || strikes >= REFUSALS_BEFORE_RECONNECT) {
+                if ((http?.code() == 401 && !appRefused) || oauthError == "invalid_grant" ||
+                    strikes >= REFUSALS_BEFORE_RECONNECT) {
                     reject(profileId, current)
                     backoff.remove(profileId)
                 } else {
                     val retryMs = http?.response()?.headers()?.get("Retry-After")?.toLongOrNull()
-                        ?.coerceIn(30L, 3600L)?.times(1000L) ?: 300_000L
+                        ?.coerceIn(30L, 3600L)?.times(1000L) ?: if (appRefused) 3_600_000L else 300_000L
                     backoff[profileId] = current to (clock() + retryMs)
                 }
                 val latest = credential(context.traktDataStore.data.first(), profileId)
@@ -214,6 +210,28 @@ class TraktSession @Inject constructor(
             }
         }
     }
+
+    /**
+     * Renews without the client secret, as Trakt's own apps do: Trakt has deprecated it for user
+     * sign-in and answered real renewals with "invalid client_secret". It is only sent when Trakt
+     * refuses the request itself, which leaves the single-use refresh token unspent.
+     */
+    private suspend fun renew(refreshToken: String): TraktToken {
+        val request = RefreshTokenRequest(refreshToken = refreshToken, clientId = Constants.TRAKT_CLIENT_ID)
+        return try {
+            api.refreshToken(request)
+        } catch (error: HttpException) {
+            val secret = Constants.TRAKT_CLIENT_SECRET
+            if (secret.isBlank() || oauthErrorOf(error) !in setOf("invalid_client", "invalid_request")) throw error
+            api.refreshToken(request.copy(clientSecret = secret))
+        }
+    }
+
+    /** Peeks, so the body can be read again by whoever handles the error next. */
+    private fun oauthErrorOf(error: HttpException): String? = runCatching {
+        JsonParser.parseString(error.response()?.errorBody()?.source()?.peek()?.readUtf8())
+            .asJsonObject.get("error")?.asString
+    }.getOrNull()
 
     /**
      * Counts one more refusal of this refresh token and returns the total. Another token (a

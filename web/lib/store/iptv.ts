@@ -1,14 +1,17 @@
 // App store (lib/store.tsx): Live TV: the playlist snapshot, channel identities, the guide and the Home "Favorite TV" row.
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { accessibleChannels, iptvPlaylistSignature, loadIptvChannelIdentities, loadIptvGuideForChannels, loadIptvSnapshot } from "../iptv";
+import { addonLiveSources, addonSourceSignature, isAddonChannelId, withAddonChannels } from "../addonLiveChannels";
+import { ADDON_LIST_TTL_MS, knownWithoutChannels, loadAddonLiveChannels, type AddonListError } from "../addonLiveLoader";
 import { cachedFavoriteChannels, favoriteCopyIsStale, resolveFavoriteChannels, saveFavoriteChannels } from "../favoriteTv";
 import { isCurrentIptvSnapshot, normalizeTvSession } from "../iptvSession";
 import { shouldStartInLastChannel } from "../liveTvStartup";
 import { createIptvRefresher } from "../iptvRefresh";
-import { hasStalkerPortals, liveTvStalkerPortals, stalkerSourceSignature } from "../stalkerPortals";
+import { channelPlaylistId, hasStalkerPortals, liveTvStalkerPortals, stalkerSourceSignature } from "../stalkerPortals";
 import type { AppSettings, IptvChannel, IptvSnapshot } from "../types";
 import { authClient } from "./clients";
 import type { StoreCore } from "./core";
+import type { AddonTvInfo } from "./types";
 
 export const emptyIptv: IptvSnapshot = {
   channels: [],
@@ -23,7 +26,65 @@ export const emptyIptv: IptvSnapshot = {
   loadedAt: 0
 };
 
+type AddonTvState = { scope: string; signature: string; channels: IptvChannel[]; errors: AddonListError[]; loading: boolean; loaded: boolean };
+const emptyAddonTv: AddonTvState = { scope: "", signature: "", channels: [], errors: [], loading: false, loaded: false };
+
+/**
+ * Channels of installed add-ons (addonLiveLoader.ts), kept apart from the playlist snapshot: a
+ * list that is still growing must not reset the playlists' guide, and either side can reload alone.
+ */
+function useAddonTv({ addons, addonsRef, activeProfileId, activeProfileIdRef, auth }: StoreCore) {
+  const [state, setState] = useState<AddonTvState>(emptyAddonTv);
+  const sources = useMemo(() => addonLiveSources(addons), [addons]);
+  const signature = useMemo(() => sources.map(addonSourceSignature).join("\n"), [sources]);
+  const scope = `${auth?.userId ?? "local"}:${activeProfileId ?? "local"}`;
+  const run = useRef<{ key: string; task: Promise<void> } | null>(null);
+  const complete = useRef<{ key: string; at: number } | null>(null);
+  const loadAddonTv = useCallback(({ fresh = false }: { fresh?: boolean } = {}): Promise<void> => {
+    const wanted = addonLiveSources(addonsRef.current);
+    const signature = wanted.map(addonSourceSignature).join("\n");
+    const scope = `${authClient.session?.userId ?? "local"}:${activeProfileIdRef.current ?? "local"}`;
+    const key = `${scope}\n${signature}`;
+    if (run.current?.key === key) return run.current.task;
+    if (!fresh && complete.current?.key === key && Date.now() - complete.current.at < ADDON_LIST_TTL_MS) return Promise.resolve();
+    complete.current = null;
+    const update = (patch: Partial<AddonTvState>) => { if (run.current?.key === key) setState((current) => ({ ...current, ...patch })); };
+    const task = (async () => {
+      const { channels, errors, complete: whole } = await loadAddonLiveChannels(wanted, { fresh, onProgress: (channels) => update({ channels }) });
+      update({ channels, errors, loading: false, loaded: whole });
+      if (run.current?.key !== key) return;
+      run.current = null;
+      if (whole) complete.current = { key, at: Date.now() };
+    })();
+    run.current = { key, task };
+    // Another account or profile starts empty; the same one keeps its list while the new one loads.
+    setState((current) => ({ ...(current.scope === scope ? current : emptyAddonTv), scope, signature, errors: [], loading: wanted.length > 0 }));
+    return task;
+  }, [addonsRef, activeProfileIdRef]);
+  return useMemo(() => {
+    const own = state.scope === scope ? state : emptyAddonTv;
+    const current = own.signature === signature;
+    const ids = new Set(sources.map((source) => source.id));
+    const channels = current ? own.channels : own.channels.filter((channel) => ids.has(channelPlaylistId(channel.id)));
+    const withChannels = new Set(channels.map((channel) => channelPlaylistId(channel.id)));
+    return {
+      loadAddonTv,
+      channels,
+      loaded: current && own.loaded,
+      // An add-on counts until a load finds it has games only; those stay in Sports.
+      info: {
+        sources: sources.filter((source) => withChannels.has(source.id) || !(current && own.loaded) && !knownWithoutChannels(source)).map(({ id, name }) => ({ id, name })),
+        signature,
+        loading: current && own.loading,
+        errors: current ? own.errors : []
+      } satisfies AddonTvInfo
+    };
+  }, [state, scope, signature, sources, loadAddonTv]);
+}
+
 export function useIptvState(store: StoreCore) {
+  const addonTv = useAddonTv(store);
+  const { loadAddonTv } = addonTv;
   const { activeProfileId, activeProfileIdRef, auth, guideRetryAfter, iptvGuideInFlightRef, iptvSnapshot, section, setBusy, setIptvSnapshot, setSection, setToast, settings, settingsRef, view } = store;
   // Settings > Live TV > Start in last channel: the first Home of this page load opens Live TV.
   const startupLastChannelId = normalizeTvSession(settings.iptvTvSession).lastChannelId;
@@ -59,8 +120,10 @@ export function useIptvState(store: StoreCore) {
       report: (error) => setToast(error instanceof Error ? error.message : "Failed to load Live TV"),
       setLoading: (loading) => setBusy(current => loading ? "Loading TV" : current === "Loading TV" ? "" : current)
     });
+    // A Refresh button means every source of Live TV.
+    if (fresh) void loadAddonTv({ fresh });
     return iptvRefresher.current({ quiet, fresh });
-  }, []);
+  }, [loadAddonTv]);
 
   useEffect(() => {
     const channels = iptvSnapshot.allChannels ?? iptvSnapshot.channels;
@@ -82,33 +145,52 @@ export function useIptvState(store: StoreCore) {
   const iptvScopeKey = `${auth?.userId ?? "local"}:${activeProfileId ?? "local"}`;
   const iptvSourceSignature = iptvPlaylistSignature(settings.iptvPlaylists) + stalkerSourceSignature(settings);
   const currentIptvChannels = isCurrentIptvSnapshot(iptvSnapshot, iptvScopeKey, iptvSourceSignature) ? iptvSnapshot.allChannels ?? iptvSnapshot.channels : null;
+  // Favorites can sit in playlists and in add-ons: the row waits for the sides it needs, so
+  // a half-loaded Live TV never drops the other half's favorites from the saved copy.
+  const hasPlaylists = settings.iptvPlaylists.some((playlist) => playlist.enabled && playlist.m3uUrl.trim()) || hasStalkerPortals(settings);
+  const favoritesInAddons = Boolean(addonTv.info.sources.length) && (settings.favoriteChannelIds ?? []).some(isAddonChannelId);
+  const favoritesInPlaylists = (settings.favoriteChannelIds ?? []).some((id) => !isAddonChannelId(id));
+  const addonSourceIds = addonTv.info.sources.map((source) => source.id).join(",");
+  const favoriteCopySignature = favoritesInAddons ? `${iptvSourceSignature}\n${addonSourceIds}` : iptvSourceSignature;
+  const favoriteSourceChannels = useMemo(() => favoritesInAddons ? [...(currentIptvChannels ?? []), ...addonTv.channels] : currentIptvChannels ?? [],
+    [favoritesInAddons, currentIptvChannels, addonTv.channels]);
+  const favoriteSourcesReady = Boolean(favoriteSourceChannels.length) && (!favoritesInAddons || addonTv.loaded)
+    && (!(hasPlaylists && favoritesInPlaylists) || Boolean(currentIptvChannels?.length));
   const favoriteTvChannels = useMemo(() => {
     const favorites = settings.favoriteChannelIds ?? [];
     if (!settings.iptvFavoritesOnHome || !favorites.length) return [];
-    const source = currentIptvChannels?.length ? currentIptvChannels : cachedFavoriteChannels(iptvScopeKey, iptvSourceSignature)?.channels ?? [];
+    const source = favoriteSourcesReady ? favoriteSourceChannels : cachedFavoriteChannels(iptvScopeKey, favoriteCopySignature)?.channels ?? favoriteSourceChannels;
     return resolveFavoriteChannels(favorites, accessibleChannels(source, [...(settings.hiddenGroupIds ?? []), ...(settings.lockedIptvGroupIds ?? [])]));
-  }, [currentIptvChannels, iptvScopeKey, iptvSourceSignature, settings.favoriteChannelIds, settings.iptvFavoritesOnHome, settings.hiddenGroupIds, settings.lockedIptvGroupIds]);
+  }, [favoriteSourceChannels, favoriteSourcesReady, iptvScopeKey, favoriteCopySignature, settings.favoriteChannelIds, settings.iptvFavoritesOnHome, settings.hiddenGroupIds, settings.lockedIptvGroupIds]);
   useEffect(() => {
     // An empty (cold or failed) playlist says nothing about the favorites: keep the copy.
-    if (!currentIptvChannels?.length) return;
+    if (!favoriteSourcesReady) return;
     const favorites = settings.favoriteChannelIds ?? [];
-    saveFavoriteChannels(iptvScopeKey, iptvSourceSignature, favorites, resolveFavoriteChannels(favorites, currentIptvChannels));
-  }, [currentIptvChannels, iptvScopeKey, iptvSourceSignature, settings.favoriteChannelIds]);
+    saveFavoriteChannels(iptvScopeKey, favoriteCopySignature, favorites, resolveFavoriteChannels(favorites, favoriteSourceChannels));
+  }, [favoriteSourceChannels, favoriteSourcesReady, iptvScopeKey, favoriteCopySignature, settings.favoriteChannelIds]);
   // Without a usable copy, load the playlist once in the background so the row can appear.
   const favoriteTvLoadKey = useRef("");
   useEffect(() => {
     const favorites = settings.favoriteChannelIds ?? [];
-    if (view !== "app" || section !== "home" || !settings.iptvFavoritesOnHome || !favorites.length || currentIptvChannels?.length) return;
-    if (!settings.iptvPlaylists.some((playlist) => playlist.enabled && playlist.m3uUrl.trim()) && !hasStalkerPortals(settings)) return;
-    const key = `${iptvScopeKey}:${iptvSourceSignature}`;
-    if (favoriteTvLoadKey.current === key || !favoriteCopyIsStale(cachedFavoriteChannels(iptvScopeKey, iptvSourceSignature), favorites)) return;
+    if (view !== "app" || section !== "home" || !settings.iptvFavoritesOnHome || !favorites.length || favoriteSourcesReady) return;
+    const loadPlaylists = hasPlaylists && !currentIptvChannels?.length && (favoritesInPlaylists || !favoritesInAddons);
+    if (!loadPlaylists && !favoritesInAddons) return;
+    const key = `${iptvScopeKey}:${favoriteCopySignature}`;
+    if (favoriteTvLoadKey.current === key || !favoriteCopyIsStale(cachedFavoriteChannels(iptvScopeKey, favoriteCopySignature), favorites)) return;
     // Home's own rows go first.
     const timer = setTimeout(() => {
       favoriteTvLoadKey.current = key;
-      void refreshIptv({ quiet: true });
+      if (loadPlaylists) void refreshIptv({ quiet: true });
+      if (favoritesInAddons) void loadAddonTv();
     }, 2500);
     return () => clearTimeout(timer);
-  }, [view, section, currentIptvChannels, iptvScopeKey, iptvSourceSignature, refreshIptv, settings.favoriteChannelIds, settings.iptvFavoritesOnHome, settings.iptvPlaylists, settings.iptvStalkerUrl, settings.iptvStalkerPortals]);
+  }, [view, section, currentIptvChannels, favoriteSourcesReady, favoritesInAddons, favoritesInPlaylists, hasPlaylists, iptvScopeKey, favoriteCopySignature, refreshIptv, loadAddonTv, settings.favoriteChannelIds, settings.iptvFavoritesOnHome]);
+
+  // What the app sees: the playlists' snapshot with the add-ons' channels behind it.
+  const addonChannels = addonTv.channels;
+  const visibleAddonChannels = useMemo(() => accessibleChannels(addonChannels, settings.hiddenGroupIds ?? []), [addonChannels, settings.hiddenGroupIds]);
+  const playlistSnapshot = isCurrentIptvSnapshot(iptvSnapshot, iptvScopeKey, iptvSourceSignature) ? iptvSnapshot : emptyIptv;
+  const liveSnapshot = useMemo(() => withAddonChannels(playlistSnapshot, addonChannels, visibleAddonChannels), [playlistSnapshot, addonChannels, visibleAddonChannels]);
 
   const loadIptvGuide = useCallback(async (channels: IptvChannel[]) => {
     if (!channels.length) return;
@@ -146,5 +228,5 @@ export function useIptvState(store: StoreCore) {
       missing.forEach((channel) => iptvGuideInFlightRef.current.delete(scopedKey(channel.id)));
     }
   }, [iptvSnapshot.nowNext]);
-  return { iptvRefresher, refreshIptv, iptvScopeKey, iptvSourceSignature, currentIptvChannels, favoriteTvChannels, favoriteTvLoadKey, loadIptvGuide };
+  return { iptvRefresher, refreshIptv, liveSnapshot, addonTv: addonTv.info, loadAddonTv, iptvScopeKey, iptvSourceSignature, currentIptvChannels, favoriteTvChannels, favoriteTvLoadKey, loadIptvGuide };
 }

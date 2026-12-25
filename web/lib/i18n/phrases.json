@@ -1449,6 +1449,7 @@
   "This category has no channels yet.",
   "This category is too big to place a channel that far down. Move channels up instead, or sort the playlist by name or number.",
   "This channel could not be played right now.",
+  "This channel has no playable stream right now.",
   "This channel is only offered over an insecure http:// connection, which browsers don't load inside a secure page, and the ARVIO stream relay isn't available here. Watch it in the ARVIO app or VLC.",
   "This channel is sent as a raw MPEG-TS stream, which {value0} on this device can't play (on iPhone it needs iOS 17.1 or later). Update the system, or watch it in the ARVIO app.",
   "This channel uses a video or audio format {value0} can't decode. Try Safari, or watch it in the ARVIO app.",
