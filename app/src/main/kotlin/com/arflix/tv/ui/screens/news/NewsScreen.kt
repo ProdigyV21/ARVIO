@@ -44,6 +44,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.arflix.tv.ui.components.TopBarPageLift
+import com.arflix.tv.ui.components.TopBarFocusStripHeight
+import com.arflix.tv.ui.components.rememberTopBarReveal
+import com.arflix.tv.ui.components.slideWithTopBar
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -74,7 +81,6 @@ import com.arflix.tv.data.model.Profile
 import com.arflix.tv.data.news.NewsArticle
 import com.arflix.tv.data.news.NewsProvider
 import com.arflix.tv.ui.components.AppTopBar
-import com.arflix.tv.ui.components.AppTopBarContentTopInset
 import com.arflix.tv.ui.components.CompactLoadingIndicator
 import com.arflix.tv.ui.components.LocalBottomBarInset
 import com.arflix.tv.ui.components.ReconcileTopBarFocus
@@ -111,6 +117,7 @@ fun NewsScreen(
     val hasProfile = currentProfile != null
 
     var topFocused by remember { mutableStateOf(false) }
+    val topBarReveal = rememberTopBarReveal(topFocused)
     var topIndex by remember { mutableIntStateOf(topBarSelectedIndex(SidebarItem.NEWS, hasProfile).coerceAtLeast(0)) }
     ReconcileTopBarFocus(topIndex, hasProfile) { topIndex = it }
     val topFocus = remember { FocusRequester() }
@@ -124,7 +131,10 @@ fun NewsScreen(
     val focusedArticle = articles.firstOrNull { it.link == focusedLink } ?: articles.firstOrNull()
 
     BackHandler(state.openArticle == null) {
-        if (!touch && !topFocused) topFocus.requestFocus() else onBack()
+        if (!touch && !topFocused) {
+            topBarReveal.show()
+            topFocus.requestFocus()
+        } else onBack()
     }
 
     // Returning from the reader puts focus back on the headline that was opened.
@@ -145,10 +155,15 @@ fun NewsScreen(
         else if (!touch) lastOpened?.let { link -> runCatching { rowFocus[link]?.requestFocus() } }
     }
 
-    BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black).testTag("news-screen")) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black).testTag("news-screen")
+        .onPreviewKeyEvent { event ->
+            // The reader covers the page and has keys of its own.
+            if (!touch && state.reader == null && event.type == KeyEventType.KeyDown) topBarReveal.onKeyDown(event.key, topFocused)
+            false
+        }) {
         val compact = touch && maxWidth < 720.dp
         if (!touch) {
-            Box(Modifier.fillMaxWidth().height(AppTopBarContentTopInset).focusRequester(topFocus)
+            Box(Modifier.zIndex(1f).fillMaxWidth().height(TopBarFocusStripHeight).focusRequester(topFocus)
                 .onFocusChanged { topFocused = it.isFocused }
                 .onKeyEvent { event ->
                     if (event.type != KeyEventType.KeyDown) false else when (event.key.mirrorHorizontalForRtl(isRtl)) {
@@ -170,11 +185,12 @@ fun NewsScreen(
                         else -> false
                     }
                 }.focusable()) {
-                AppTopBar(SidebarItem.NEWS, topFocused, topIndex, profile = currentProfile)
+                AppTopBar(SidebarItem.NEWS, topFocused, topIndex, profile = currentProfile, reveal = topBarReveal,
+                    modifier = Modifier.wrapContentHeight(Alignment.Top, unbounded = true))
             }
         }
 
-        Column(Modifier.fillMaxSize()
+        Column((if (touch) Modifier else Modifier.slideWithTopBar(topBarReveal, TopBarPageLift)).fillMaxSize()
             .then(if (touch) Modifier.statusBarsPadding() else Modifier.padding(top = LibraryTabsTopInset))
             .padding(horizontal = if (compact) 14.dp else 26.dp)) {
             if (touch) Spacer(Modifier.height(10.dp))

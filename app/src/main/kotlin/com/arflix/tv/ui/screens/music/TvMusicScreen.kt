@@ -108,6 +108,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.arflix.tv.ui.components.TopBarPageLift
+import com.arflix.tv.ui.components.TopBarFocusStripHeight
+import com.arflix.tv.ui.components.rememberTopBarReveal
+import com.arflix.tv.ui.components.slideWithTopBar
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusDirection
@@ -164,7 +170,6 @@ import com.arflix.tv.music.MusicServerType
 import com.arflix.tv.music.MusicTrack
 import com.arflix.tv.music.SearchSection
 import com.arflix.tv.ui.components.AppTopBar
-import com.arflix.tv.ui.components.AppTopBarContentTopInset
 import com.arflix.tv.ui.components.ReconcileTopBarFocus
 import com.arflix.tv.ui.components.SidebarItem
 import com.arflix.tv.ui.components.topBarFocusedItem
@@ -222,6 +227,7 @@ fun TvMusicScreen(
     val hasProfile = currentProfile != null
 
     var topFocused by remember { mutableStateOf(false) }
+    val topBarReveal = rememberTopBarReveal(topFocused)
     var topIndex by remember { mutableIntStateOf(topBarSelectedIndex(SidebarItem.MUSIC, hasProfile).coerceAtLeast(0)) }
     ReconcileTopBarFocus(topIndex, hasProfile) { topIndex = it }
     val topFocus = remember { FocusRequester() }
@@ -253,7 +259,10 @@ fun TvMusicScreen(
             viewModel.back() -> Unit
             // The search text stays: clearing it here took the results away and left focus in a field
             // with nothing under it.
-            !topFocused -> runCatching { topFocus.requestFocus() }
+            !topFocused -> {
+                topBarReveal.show()
+                runCatching { topFocus.requestFocus() }
+            }
             else -> onBack()
         }
     }
@@ -266,6 +275,7 @@ fun TvMusicScreen(
     Box(
         Modifier.fillMaxSize().background(Color.Black).testTag("tv-music-screen")
             .onPreviewKeyEvent { event ->
+                if (event.type == KeyEventType.KeyDown) topBarReveal.onKeyDown(event.key, topFocused)
                 // The remote's media keys work anywhere on the tab, not only in the player.
                 if (event.type != KeyEventType.KeyDown || current == null) return@onPreviewKeyEvent false
                 when (event.key) {
@@ -277,7 +287,7 @@ fun TvMusicScreen(
             },
     ) {
         Box(
-            Modifier.fillMaxWidth().height(AppTopBarContentTopInset).focusRequester(topFocus)
+            Modifier.zIndex(1f).fillMaxWidth().height(TopBarFocusStripHeight).focusRequester(topFocus)
                 .onFocusChanged { topFocused = it.isFocused }
                 .onKeyEvent { event ->
                     if (event.type != KeyEventType.KeyDown) false else when (event.key.mirrorHorizontalForRtl(isRtl)) {
@@ -300,10 +310,11 @@ fun TvMusicScreen(
                     }
                 }.focusable()
         ) {
-            AppTopBar(SidebarItem.MUSIC, topFocused, topIndex, profile = currentProfile)
+            AppTopBar(SidebarItem.MUSIC, topFocused, topIndex, profile = currentProfile, reveal = topBarReveal,
+                    modifier = Modifier.wrapContentHeight(Alignment.Top, unbounded = true))
         }
 
-        Box(Modifier.fillMaxSize().padding(top = LibraryTabsTopInset)) {
+        Box(Modifier.slideWithTopBar(topBarReveal, TopBarPageLift).fillMaxSize().padding(top = LibraryTabsTopInset)) {
             when {
                 !state.configLoaded -> Unit
                 !state.hasSources || addingSource -> TvConnectView(

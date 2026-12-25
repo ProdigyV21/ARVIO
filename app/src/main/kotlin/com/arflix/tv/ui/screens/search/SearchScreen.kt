@@ -75,6 +75,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -117,6 +118,7 @@ import com.arflix.tv.ui.components.LoadingIndicator
 import com.arflix.tv.ui.components.CardLayoutMode
 import com.arflix.tv.ui.components.AppTopBar
 import com.arflix.tv.ui.components.AppTopBarContentTopInset
+import com.arflix.tv.ui.components.slideWithTopBar
 import com.arflix.tv.ui.components.MediaCard
 import com.arflix.tv.ui.components.SidebarItem
 import com.arflix.tv.ui.components.topBarFocusedItem
@@ -226,6 +228,7 @@ fun SearchScreen(
     }
 
     var focusZone by rememberSaveable { mutableStateOf(FocusZone.SEARCH_INPUT) }
+    val topBarReveal = com.arflix.tv.ui.components.rememberTopBarReveal(focusZone == FocusZone.SIDEBAR)
     val hasProfile = currentProfile != null
     val maxSidebarIndex = topBarMaxIndex(hasProfile)
     var sidebarFocusIndex by remember { mutableIntStateOf(com.arflix.tv.ui.components.topBarSelectedIndex(SidebarItem.SEARCH, hasProfile).coerceAtLeast(0)) }
@@ -543,6 +546,7 @@ fun SearchScreen(
             openPanel = null
             focusZone = FocusZone.FILTERS
         } else {
+            topBarReveal.show()
             when (focusZone) {
                 // PANEL: the open panel is handled before this runs.
                 FocusZone.PANEL -> Unit
@@ -661,6 +665,7 @@ fun SearchScreen(
                 Key.DirectionRight -> if (isRtl) Key.DirectionLeft  else Key.DirectionRight
                 else -> event.key
             }
+            topBarReveal.onKeyDown(event.key, focusZone == FocusZone.SIDEBAR)
             val handled = when (effectiveKey) {
                 Key.Back, Key.Escape -> when (focusZone) {
                     // PANEL: the open panel is handled before this runs.
@@ -901,10 +906,10 @@ fun SearchScreen(
     } else Modifier
 
     Box(modifier = Modifier.fillMaxSize().background(appBackgroundDark()).then(dpadModifier).testTag("search-screen")) {
-        if (!isTouchDevice) AppTopBar(selectedItem = SidebarItem.SEARCH, isFocused = focusZone == FocusZone.SIDEBAR, focusedIndex = sidebarFocusIndex, profile = currentProfile)
+        if (!isTouchDevice) AppTopBar(selectedItem = SidebarItem.SEARCH, isFocused = focusZone == FocusZone.SIDEBAR, focusedIndex = sidebarFocusIndex, profile = currentProfile, reveal = topBarReveal, modifier = Modifier.zIndex(1f))
 
         Column(
-            modifier = Modifier
+            modifier = (if (isTouchDevice) Modifier else Modifier.slideWithTopBar(topBarReveal, 74.dp))
                 .fillMaxSize()
                 .then(
                     if (isTouchDevice) Modifier.statusBarsPadding().padding(top = 12.dp)

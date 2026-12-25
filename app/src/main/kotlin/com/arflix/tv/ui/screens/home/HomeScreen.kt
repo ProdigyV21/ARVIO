@@ -275,6 +275,9 @@ internal class HomeFocusState(
     initialSidebarIndex: Int = 1
 ) {
     var isSidebarFocused by mutableStateOf(false)
+    /** The floating top bar: away while going down through the rows. */
+    var topBar = com.arflix.tv.ui.components.TopBarReveal()
+        private set
     // Netflix-style Home: the billboard holds focus. It stays set while the top bar is
     // focused from the billboard, so Down returns there instead of to a row.
     var isHeroFocused by mutableStateOf(false)
@@ -323,6 +326,7 @@ internal class HomeFocusState(
         currentItemIndex = 0
         preferredCategoryId = categories.firstOrNull()?.id
         isSidebarFocused = false
+        topBar.show()
         isHeroFocused = billboard
         heroButtonIndex = 0
         userHasNavigated = true
@@ -395,7 +399,8 @@ internal class HomeFocusState(
                         HashMap(it.rowItemKeysByCategoryId),
                         it.isSidebarFocused,
                         it.isHeroFocused,
-                        it.scrollResetRequest
+                        it.scrollResetRequest,
+                        it.topBar.shown
                     )
                 },
                 restore = {
@@ -411,6 +416,7 @@ internal class HomeFocusState(
                         isSidebarFocused = it.getOrNull(7) as? Boolean ?: false
                         isHeroFocused = it.getOrNull(8) as? Boolean ?: false
                         scrollResetRequest = it.getOrNull(9) as? Int ?: 0
+                        topBar = com.arflix.tv.ui.components.TopBarReveal(it.getOrNull(10) as? Boolean ?: true)
                     }
                 }
             )
@@ -3106,6 +3112,7 @@ internal fun HomeInputLayer(
     fun shortBack() {
         selectPressedInHome = false
         selectDownAtMs = 0L
+        focusState.topBar.show()
         if (focusState.isSidebarFocused) {
             onExitApp()
         } else {
@@ -3246,6 +3253,7 @@ internal fun HomeInputLayer(
                 focusState.horizontalHold = held && horizontal
                 focusState.verticalHold = held && !horizontal
             }
+            if (event.type == KeyEventType.KeyDown) focusState.topBar.onKeyDown(event.key, focusState.isSidebarFocused)
 
             // The trailing "View all" card is a virtual slot one past the row's last title.
             // getFocusedItem() falls back to the first title for that index, so Enter/Menu
@@ -3527,6 +3535,7 @@ internal fun HomeInputLayer(
             .then(keyEventModifier)
     ) {
         if (!isMobile) {
+            com.arflix.tv.ui.components.AnimateTopBar(focusState.topBar, focusState.isSidebarFocused)
             AppTopBar(
                 selectedItem = SidebarItem.HOME,
                 isFocused = focusState.isSidebarFocused,
@@ -3534,7 +3543,10 @@ internal fun HomeInputLayer(
                 profile = currentProfile,
                 profileCount = profileCount,
                 clockFormat = clockFormat,
-                hasUpdateBadge = hasUpdateBadge
+                hasUpdateBadge = hasUpdateBadge,
+                reveal = focusState.topBar,
+                // Floats above the rows, which slide under it.
+                modifier = Modifier.zIndex(1f)
             )
         }
 

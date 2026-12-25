@@ -157,6 +157,7 @@ fun EpgGrid(
     gridFocused: Boolean = false,
     backHandlingEnabled: Boolean = true,
     onMoveLeftFromChannels: () -> Unit = {},
+    onBackPressed: () -> Unit = {},
     onEnterEpg: (EnrichedChannel) -> Unit = {},
     onExitEpg: (EnrichedChannel?) -> Unit = {},
     onRequestPreviousChannels: () -> Unit = {},
@@ -396,8 +397,11 @@ fun EpgGrid(
             targetIdx < 0 -> {
                 if (channelWindowOffset > 0) {
                     onRequestPreviousChannels()
+                    true
+                } else {
+                    // After very fast presses the cursor can still be on a lower row.
+                    keepChannelFocus(0)
                 }
-                true
             }
             targetIdx >= channels.size -> {
                 onRequestNextChannels()
@@ -461,6 +465,7 @@ fun EpgGrid(
     }
 
     BackHandler(enabled = backHandlingEnabled && gridFocused) {
+        onBackPressed()
         if (focusMode == EpgGridFocusMode.Epg) {
             onExitEpg(selectedChannel)
             runCatching { selectedChannelFocusRequester.requestFocus() }

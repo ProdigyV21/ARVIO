@@ -186,6 +186,7 @@ import com.arflix.tv.ui.components.AppTopBarContentTopInset
 import com.arflix.tv.ui.components.CardLayoutMode
 import com.arflix.tv.ui.components.DetailsTvHeroLayout
 import com.arflix.tv.ui.components.fadeUnderTopBar
+import com.arflix.tv.ui.components.fadeWithHeroOffset
 import com.arflix.tv.ui.components.AppTopBarHeight
 import com.arflix.tv.ui.components.MediaCard
 import com.arflix.tv.ui.components.PersonModal
@@ -343,6 +344,7 @@ fun DetailsScreen(
 
     // Sidebar state
     var isSidebarFocused by remember { mutableStateOf(false) }
+    val topBarReveal = com.arflix.tv.ui.components.rememberTopBarReveal(isSidebarFocused)
     val hasProfile = currentProfile != null
     val maxSidebarIndex = topBarMaxIndex(hasProfile)
     var sidebarFocusIndex by remember { mutableIntStateOf(com.arflix.tv.ui.components.topBarSelectedIndex(originTab, hasProfile).takeIf { it >= 0 } ?: com.arflix.tv.ui.components.topBarSelectedIndex(SidebarItem.HOME, hasProfile)) }
@@ -817,6 +819,7 @@ fun DetailsScreen(
                             else -> actualKey
                         }
                     } else actualKey
+                    topBarReveal.onKeyDown(actualKey, isSidebarFocused)
 
                     when (logicalKey) {
                         Key.Back, Key.Escape -> {
@@ -1102,6 +1105,7 @@ fun DetailsScreen(
                         showEpisodeRatings = uiState.showEpisodeRatings,
                         hasTrailer = uiState.trailerKey != null,
                         contentHasFocus = !isSidebarFocused,
+                        topBarReveal = topBarReveal,
                         usePosterCards = usePosterCards,
                         isMobile = isMobile,
                         spoilerBlurEnabled = spoilerBlurEnabled,
@@ -1127,7 +1131,8 @@ fun DetailsScreen(
                 selectedItem = originTab,
                 isFocused = isSidebarFocused,
                 focusedIndex = sidebarFocusIndex,
-                profile = currentProfile
+                profile = currentProfile,
+                reveal = topBarReveal
             )
         }
 
@@ -1501,6 +1506,7 @@ internal fun DetailsContent(
     playLabel: String? = null,
     hasTrailer: Boolean = false,
     contentHasFocus: Boolean = true,
+    topBarReveal: com.arflix.tv.ui.components.TopBarReveal? = null,
     usePosterCards: Boolean = false,
     showEpisodeRatings: Boolean = false,
     isMobile: Boolean = false,
@@ -2257,7 +2263,7 @@ internal fun DetailsContent(
                         alpha = heroAlpha
                         if (railExpansionProgress > 0f) compositingStrategy = CompositingStrategy.Offscreen
                     }
-                    .fadeUnderTopBar(heroOffset)
+                    .fadeUnderTopBar(heroOffset, topBarReveal)
                     .padding(
                         top = heroTopPadding,
                         start = heroStartPadding,
@@ -2273,6 +2279,7 @@ internal fun DetailsContent(
                 val inCinemaColor = Color(0xFF8AD5FF)
                 val logoHeight = if (compactEpisodeHero) 48.dp else if (isCompactHeight) 64.dp else 72.dp
                 Row(
+                    modifier = Modifier.fadeWithHeroOffset(heroOffset),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {

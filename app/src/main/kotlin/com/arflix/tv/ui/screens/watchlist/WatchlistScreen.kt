@@ -54,6 +54,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.*
@@ -163,6 +164,7 @@ fun WatchlistScreen(
     var search by remember { mutableStateOf(false) }
     var sourcesOpen by remember { mutableStateOf(false) }
     var topFocused by remember { mutableStateOf(false) }
+    val topBarReveal = rememberTopBarReveal(topFocused)
     var topIndex by remember { mutableIntStateOf(com.arflix.tv.ui.components.topBarSelectedIndex(SidebarItem.WATCHLIST, currentProfile != null).coerceAtLeast(0)) }
     com.arflix.tv.ui.components.ReconcileTopBarFocus(topIndex, currentProfile != null) { topIndex = it }
     val firstTab = remember { FocusRequester() }
@@ -276,7 +278,7 @@ fun WatchlistScreen(
         }
     }
     BackHandler(!search && !filters && !sourcesOpen) {
-        when { openedList != null -> openedList = null; !touch && !topFocused -> topFocus.requestFocus(); else -> onBack() }
+        when { openedList != null -> openedList = null; !touch && !topFocused -> { topBarReveal.show(); topFocus.requestFocus() }; else -> onBack() }
     }
     BackHandler(search && touch) {
         search = false
@@ -323,13 +325,20 @@ fun WatchlistScreen(
             viewModel.prefetchLogos(items.subList(first.coerceAtMost(items.size), (last + 17).coerceAtMost(items.size)))
         }
     }
-    BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black).testTag("oled-library")) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black).testTag("oled-library")
+        .onPreviewKeyEvent { event ->
+            if (!touch && event.type == KeyEventType.KeyDown) topBarReveal.onKeyDown(event.key, topFocused)
+            false
+        }) {
         // TV: the focused title's artwork runs edge to edge behind the top bar, tabs and grid,
         // so the page reads as one surface instead of a header, a side column and a grid box.
         if (!touch && !calendarMode && !collections && items.isNotEmpty()) {
             CollectionBackdrop(previewCatalog, previewItem, false, maxHeight * 0.8f, background = Color.Black)
         }
         val compact = touch && (maxWidth < 700.dp || maxHeight < 500.dp)
+        // Room under the tabs with the top bar on screen. The page grows when the bar leaves, and
+        // the spotlight must not change size with it.
+        val tvPageHeight = maxHeight - LibraryTabsTopInset - 54.dp
         // Phone in landscape: the side rail already carries the profile, so drop the big header.
         val landscapeTouch = touch && maxHeight < 500.dp && maxWidth > maxHeight
         // Soft fade + rise whenever the Library switches tab or opens a list.
@@ -347,7 +356,7 @@ fun WatchlistScreen(
         val queryChipMaxWidth = (maxWidth * 0.32f).coerceAtMost(160.dp)
         val sideWidth = if (touch) 160.dp else 126.dp
             if (!touch) {
-                Box(Modifier.fillMaxWidth().height(AppTopBarContentTopInset).focusRequester(topFocus).onFocusChanged { topFocused = it.isFocused }
+                Box(Modifier.zIndex(1f).fillMaxWidth().height(TopBarFocusStripHeight).focusRequester(topFocus).onFocusChanged { topFocused = it.isFocused }
                     .onKeyEvent { event ->
                         // The top bar's index runs left-to-right, but Compose mirrors
                         // the row in an RTL locale, so the physical key has to be
@@ -367,10 +376,11 @@ fun WatchlistScreen(
                             else -> false
                         }
                     }.focusable()) {
-                    AppTopBar(SidebarItem.WATCHLIST, topFocused, topIndex, profile = currentProfile)
+                    AppTopBar(SidebarItem.WATCHLIST, topFocused, topIndex, profile = currentProfile, reveal = topBarReveal,
+                    modifier = Modifier.wrapContentHeight(Alignment.Top, unbounded = true))
                 }
             }
-        Column(Modifier.fillMaxSize()
+        Column((if (touch) Modifier else Modifier.slideWithTopBar(topBarReveal, TopBarPageLift)).fillMaxSize()
             .then(if (compact && search) Modifier.imePadding() else Modifier)
             .padding(top = if (touch) 0.dp else LibraryTabsTopInset)
             .padding(horizontal = if (compact) 16.dp else 26.dp)) {
@@ -563,7 +573,7 @@ fun WatchlistScreen(
                     val width = (maxWidth - 12.dp * (columns - 1)) / columns
                     if (serverMode) LibraryArtworkPrefetch(grid, items, width - 12.dp, columns, poster)
                     val spotlightItem = previewItem
-                    val compactSpotlight = compact || maxHeight < 440.dp
+                    val compactSpotlight = compact || (if (touch) maxHeight else tvPageHeight) < 440.dp
                     // Landscape phones are too short for the spotlight; the grid gets the room.
                     val showSpotlight = !collections && items.isNotEmpty() && !landscapeTouch
                     val backdropHeight = collectionSpotlightHeight(touch, compactSpotlight) + 150.dp

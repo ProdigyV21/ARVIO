@@ -5,6 +5,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -16,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
@@ -63,6 +63,15 @@ val AppTopBarContentTopInset = 98.dp
 val MobileContentTopInset = 16.dp
 val AppTopBarHorizontalPadding = 28.dp
 
+/**
+ * The part of the bar that takes focus on pages where the system finds the next stop by position.
+ * A strip at the very top, so the page still counts as below it after moving up under the bar.
+ */
+val TopBarFocusStripHeight = 12.dp
+
+/** How far those pages move up while the bar is away: their first control then sits 18 dp from the top. */
+val TopBarPageLift = 56.dp
+
 // Navigation items that appear CENTERED in the top bar (Search, Home, Watchlist, TV).
 // Settings is NOT in this list — it's rendered as a standalone gear icon on the right.
 private val NAV_ITEMS: List<SidebarItem>
@@ -105,6 +114,8 @@ fun AppTopBar(
     clockFormat: String = "24h",
     syncStatus: com.arflix.tv.data.repository.CloudSyncStatus = com.arflix.tv.data.repository.CloudSyncStatus.NOT_SIGNED_IN,
     hasUpdateBadge: Boolean = false,
+    /** Lets the bar leave while the page scrolls; without it the bar always stays. */
+    reveal: TopBarReveal? = null,
     modifier: Modifier = Modifier
 ) {
     val showProfile = profile != null
@@ -123,11 +134,13 @@ fun AppTopBar(
             .testTag("app-topbar")
             .fillMaxWidth()
             .height(AppTopBarContentTopInset)
+            .then(if (reveal != null) Modifier.graphicsLayer { with(reveal) { placeBar() } } else Modifier)
+            // Only a hint of shade: the floating groups carry their own background.
             .background(
                 Brush.verticalGradient(
                     colors = listOf(
-                        Color.Black.copy(alpha = 0.72f),
-                        Color.Black.copy(alpha = 0.36f),
+                        Color.Black.copy(alpha = 0.5f),
+                        Color.Black.copy(alpha = 0.22f),
                         Color.Transparent
                     )
                 )
@@ -156,8 +169,9 @@ fun AppTopBar(
                 horizontalArrangement = Arrangement.Center
             ) {
                 Row(
+                    modifier = Modifier.floatingTopBarGroup().padding(6.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     navItems.forEachIndexed { index, item ->
                         val itemFocusIndex = if (hasProfile) index + 1 else index
@@ -165,6 +179,8 @@ fun AppTopBar(
                             item = item,
                             isFocused = isFocused && safeFocusedIndex == itemFocusIndex,
                             isSelected = selectedIndex == itemFocusIndex,
+                            // A hidden bar must not keep drawing the bouncing song bars.
+                            onScreen = reveal?.shown != false,
                         )
                     }
                 }
@@ -172,8 +188,9 @@ fun AppTopBar(
 
             // ── RIGHT: Settings gear + clock ──
             Row(
+                modifier = Modifier.floatingTopBarGroup().padding(start = 6.dp, top = 6.dp, end = 16.dp, bottom = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.End)
+                horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End)
             ) {
                 // Settings gear icon (no text label)
                 TopBarSettingsGear(
@@ -186,7 +203,7 @@ fun AppTopBar(
                     text = currentTime,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Normal,
-                    color = Color.White.copy(alpha = 0.55f)
+                    color = Color.White.copy(alpha = 0.72f)
                 )
             }
         }
@@ -195,19 +212,28 @@ fun AppTopBar(
 
 private val TopBarFocusedContent = Color(0xFF0B0B0D)
 
+private val TopBarGroupColor = Color(0xE6141418)
+private val TopBarGroupEdge = Color.White.copy(alpha = 0.10f)
+
+/** The dark capsule a part of the bar floats on: readable over any artwork, without blur. */
+private fun Modifier.floatingTopBarGroup(): Modifier = this
+    .background(TopBarGroupColor, CircleShape)
+    .border(1.dp, TopBarGroupEdge, CircleShape)
+
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 private fun TopBarNavChip(
     item: SidebarItem,
     isFocused: Boolean,
     isSelected: Boolean,
+    onScreen: Boolean = true,
 ) {
     val accent = resolveAccentColor(fallback = Color.White)
 
     val containerColor by animateColorAsState(
         targetValue = when {
             isFocused -> Color.White  // solid white pill: readable from the sofa on any artwork
-            isSelected -> Color.White.copy(alpha = 0.1f)
+            isSelected -> Color.White.copy(alpha = 0.12f)
             else -> Color.Transparent
         },
         animationSpec = tween(if (isFocused) AnimationConstants.DURATION_FAST else 0),
@@ -243,7 +269,7 @@ private fun TopBarNavChip(
     Row(
         modifier = Modifier
             .testTag("topbar-item-${item.name}")
-            .clip(RoundedCornerShape(16.dp))
+            .clip(CircleShape)
             .background(containerColor)
             .graphicsLayer {
                 scaleX = scale
@@ -254,7 +280,7 @@ private fun TopBarNavChip(
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         if (song != null) {
-            NowPlayingBars(iconColor, song.isPlaying, Modifier.size(15.dp))
+            NowPlayingBars(iconColor, song.isPlaying && onScreen, Modifier.size(15.dp))
         } else Icon(
             imageVector = item.icon,
             contentDescription = label,
