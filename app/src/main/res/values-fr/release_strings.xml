@@ -524,8 +524,8 @@
     <string name="settings_arvio_cloud">ARVIO Cloud</string>
     <string name="settings_quiet_update_notifications">Notifications de mise à jour discrètes</string>
     <string name="settings_quiet_update_notifications_desc">Affiche un petit avis au démarrage au lieu de la fenêtre de mise à jour. Installez depuis Mise à jour de l\'app.</string>
-    <string name="settings_sidebar_update_available">Mise à jour %1$s disponible. Installez-la depuis Comptes → Mise à jour de l\'app.</string>
-    <string name="home_update_available_quiet">La mise à jour %1$s est disponible. Installez-la depuis Réglages → Comptes → Mise à jour de l\'app.</string>
+    <string name="settings_sidebar_update_available">Mise à jour %1$s disponible. Installez-la depuis Système → Mise à jour de l\'app.</string>
+    <string name="home_update_available_quiet">La mise à jour %1$s est disponible. Installez-la depuis Réglages → Système → Mise à jour de l\'app.</string>
     <string name="settings_diagnostics_sharing">Partager les diagnostics de plantage</string>
     <string name="settings_diagnostics_sharing_desc">Envoie les rapports de plantage et de blocage à Firebase Crashlytics. Ce choix reste sur cet appareil.</string>
     <string name="settings_usage_statistics">Partager les statistiques d\'utilisation</string>

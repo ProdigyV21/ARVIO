@@ -1053,8 +1053,8 @@
     <string name="settings_update_available_format">Доступно обновление: %1$s</string>
     <string name="settings_quiet_update_notifications">Тихие уведомления об обновлении</string>
     <string name="settings_quiet_update_notifications_desc">Показывать небольшое уведомление при запуске вместо окна обновления. Установка — в разделе «Обновление приложения».</string>
-    <string name="settings_sidebar_update_available">Доступно обновление %1$s. Установите его в Аккаунты → Обновление приложения.</string>
-    <string name="home_update_available_quiet">Доступно обновление %1$s. Установите его в Настройки → Аккаунты → Обновление приложения.</string>
+    <string name="settings_sidebar_update_available">Доступно обновление %1$s. Установите его в Система → Обновление приложения.</string>
+    <string name="home_update_available_quiet">Доступно обновление %1$s. Установите его в Настройки → Система → Обновление приложения.</string>
     <string name="settings_update_latest">У вас последняя версия ARVIO</string>
     <string name="settings_update_check_releases">Проверить последний APK ARVIO в GitHub Releases</string>
     <string name="settings_badge_play">PLAY</string>

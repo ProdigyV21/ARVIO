@@ -1053,8 +1053,8 @@
     <string name="settings_update_available_format">تحديث متاح: %1$s</string>
     <string name="settings_quiet_update_notifications">إشعارات تحديث هادئة</string>
     <string name="settings_quiet_update_notifications_desc">إظهار إشعار صغير عند بدء التشغيل بدل نافذة التحديث. ثبّت من تحديث التطبيق.</string>
-    <string name="settings_sidebar_update_available">التحديث %1$s متاح. ثبّته من الحسابات ← تحديث التطبيق.</string>
-    <string name="home_update_available_quiet">التحديث %1$s متاح. ثبّته من الإعدادات ← الحسابات ← تحديث التطبيق.</string>
+    <string name="settings_sidebar_update_available">التحديث %1$s متاح. ثبّته من النظام ← تحديث التطبيق.</string>
+    <string name="home_update_available_quiet">التحديث %1$s متاح. ثبّته من الإعدادات ← النظام ← تحديث التطبيق.</string>
     <string name="settings_update_latest">لديك بالفعل أحدث إصدار من ARVIO</string>
     <string name="settings_update_check_releases">تحقق من GitHub Releases بحثًا عن أحدث APK لـ ARVIO</string>
     <string name="settings_badge_play">تشغيل</string>

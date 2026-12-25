@@ -780,8 +780,8 @@
     <string name="settings_update_available_format">有可用更新：%1$s</string>
     <string name="settings_quiet_update_notifications">静默更新提醒</string>
     <string name="settings_quiet_update_notifications_desc">启动时仅显示简短提示而不弹出更新窗口，可在“应用更新”中安装。</string>
-    <string name="settings_sidebar_update_available">有可用更新 %1$s，请前往 账号 → 应用更新 安装。</string>
-    <string name="home_update_available_quiet">有可用更新 %1$s，请前往 设置 → 账号 → 应用更新 安装。</string>
+    <string name="settings_sidebar_update_available">有可用更新 %1$s，请前往 系统 → 应用更新 安装。</string>
+    <string name="home_update_available_quiet">有可用更新 %1$s，请前往 设置 → 系统 → 应用更新 安装。</string>
     <string name="settings_update_latest">你已经在使用最新版本的 ARVIO</string>
     <string name="settings_update_check_releases">在 GitHub Releases 检查最新的 ARVIO APK</string>
     <string name="settings_badge_play">播放</string>

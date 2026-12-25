@@ -1053,8 +1053,8 @@
     <string name="settings_update_available_format">Aggiornamento disponibile: %1$s</string>
     <string name="settings_quiet_update_notifications">Notifiche di aggiornamento discrete</string>
     <string name="settings_quiet_update_notifications_desc">Mostra un piccolo avviso all\'avvio invece del popup di aggiornamento. Installa da Aggiornamento app.</string>
-    <string name="settings_sidebar_update_available">Aggiornamento %1$s disponibile. Installalo da Account → Aggiornamento app.</string>
-    <string name="home_update_available_quiet">L\'aggiornamento %1$s è disponibile. Installalo da Impostazioni → Account → Aggiornamento app.</string>
+    <string name="settings_sidebar_update_available">Aggiornamento %1$s disponibile. Installalo da Sistema → Aggiornamento app.</string>
+    <string name="home_update_available_quiet">L\'aggiornamento %1$s è disponibile. Installalo da Impostazioni → Sistema → Aggiornamento app.</string>
     <string name="settings_update_latest">Hai già l\'ultima versione di ARVIO</string>
     <string name="settings_update_check_releases">Cerca l\'ultimo APK di ARVIO su GitHub Releases</string>
     <string name="settings_badge_play">PLAY</string>

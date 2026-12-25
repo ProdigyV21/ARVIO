@@ -470,8 +470,8 @@
     <string name="settings_source_menu_select">selecionar</string>
     <string name="settings_quiet_update_notifications">Notificações de atualização discretas</string>
     <string name="settings_quiet_update_notifications_desc">Mostra um pequeno aviso ao iniciar em vez do pop-up de atualização. Instale em Atualização do app.</string>
-    <string name="settings_sidebar_update_available">Atualização %1$s disponível. Instale em Contas → Atualização do app.</string>
-    <string name="home_update_available_quiet">A atualização %1$s está disponível. Instale em Ajustes → Contas → Atualização do app.</string>
+    <string name="settings_sidebar_update_available">Atualização %1$s disponível. Instale em Sistema → Atualização do app.</string>
+    <string name="home_update_available_quiet">A atualização %1$s está disponível. Instale em Ajustes → Sistema → Atualização do app.</string>
     <string name="settings_usage_statistics">Compartilhar estatísticas de uso</string>
     <string name="settings_usage_statistics_desc">Firebase Analytics opcional para uso das telas e confiabilidade da reprodução. Sem títulos, buscas ou URLs de provedores. Desativado por padrão; os recursos de publicidade permanecem desativados.</string>
     <string name="settings_iptv_tab_live">TV ao vivo</string>

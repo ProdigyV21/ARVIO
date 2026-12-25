@@ -195,8 +195,8 @@
     <string name="settings_routing_update_wetrakr_off">Verbinde WeTrakr, um dies zu aktivieren.</string>
     <string name="settings_quiet_update_notifications">Dezente Update-Hinweise</string>
     <string name="settings_quiet_update_notifications_desc">Beim Start einen kleinen Hinweis statt des Update-Popups anzeigen. Installation über App-Update.</string>
-    <string name="settings_sidebar_update_available">Update %1$s verfügbar. Installiere es unter Konten → App-Update.</string>
-    <string name="home_update_available_quiet">Update %1$s ist verfügbar. Installiere es unter Einstellungen → Konten → App-Update.</string>
+    <string name="settings_sidebar_update_available">Update %1$s verfügbar. Installiere es unter System → App-Update.</string>
+    <string name="home_update_available_quiet">Update %1$s ist verfügbar. Installiere es unter Einstellungen → System → App-Update.</string>
     <string name="profile_choose_avatar">Avatar wählen</string>
     <string name="profile_lock_desc">PIN für den Zugriff auf dieses Profil verlangen</string>
     <string name="profile_pin_active">PIN-Schutz ist aktiv</string>

@@ -830,8 +830,8 @@
     <string name="settings_update_available_format">עדכון זמין: %1$s</string>
     <string name="settings_quiet_update_notifications">התראות עדכון שקטות</string>
     <string name="settings_quiet_update_notifications_desc">הצגת הודעה קטנה בהפעלה במקום חלון העדכון. ההתקנה מתבצעת דרך \"עדכון האפליקציה\".</string>
-    <string name="settings_sidebar_update_available">עדכון %1$s זמין. ניתן להתקין אותו דרך חשבונות ← עדכון האפליקציה.</string>
-    <string name="home_update_available_quiet">עדכון %1$s זמין. ניתן להתקין אותו דרך הגדרות ← חשבונות ← עדכון האפליקציה.</string>
+    <string name="settings_sidebar_update_available">עדכון %1$s זמין. ניתן להתקין אותו דרך מערכת ← עדכון האפליקציה.</string>
+    <string name="home_update_available_quiet">עדכון %1$s זמין. ניתן להתקין אותו דרך הגדרות ← מערכת ← עדכון האפליקציה.</string>
     <string name="settings_update_latest">מותקנת הגרסה האחרונה של ARVIO</string>
     <string name="settings_update_check_releases">בדיקה ב-GitHub Releases של ה-APK האחרון של ARVIO</string>
     <string name="settings_badge_play">Play</string>

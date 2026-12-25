@@ -801,8 +801,8 @@
     <string name="settings_update_available_format">Update beschikbaar: %1$s</string>
     <string name="settings_quiet_update_notifications">Stille updatemeldingen</string>
     <string name="settings_quiet_update_notifications_desc">Toon bij het opstarten een kleine melding in plaats van de updatepopup. Installeer via App-update.</string>
-    <string name="settings_sidebar_update_available">Update %1$s beschikbaar. Installeer via Accounts → App-update.</string>
-    <string name="home_update_available_quiet">Update %1$s is beschikbaar. Installeer via Instellingen → Accounts → App-update.</string>
+    <string name="settings_sidebar_update_available">Update %1$s beschikbaar. Installeer via Systeem → App-update.</string>
+    <string name="home_update_available_quiet">Update %1$s is beschikbaar. Installeer via Instellingen → Systeem → App-update.</string>
     <string name="settings_update_latest">Je hebt al de nieuwste ARVIO-versie</string>
     <string name="settings_update_check_releases">Controleer GitHub Releases op de nieuwste ARVIO-APK</string>
     <string name="settings_badge_play">PLAY</string>
