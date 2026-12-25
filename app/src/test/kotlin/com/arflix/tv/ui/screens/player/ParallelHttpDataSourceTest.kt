@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.media3.common.C
 import androidx.media3.common.ParserException
 import androidx.media3.datasource.DataSpec
+import androidx.media3.datasource.HttpDataSource
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import java.io.ByteArrayOutputStream
 import java.io.InterruptedIOException
@@ -139,6 +140,53 @@ class ParallelHttpDataSourceTest {
     }
 
     @Test
+    fun plainRangeRequestsReuseTheProbedRedirectTarget() {
+        startServer { request ->
+            if (request.path == "/synthetic.mkv") {
+                MockResponse().setResponseCode(302).setHeader("Location", "/video")
+            } else {
+                rangeResponse(request)
+            }
+        }
+        val source = source(headers = emptyMap())
+        try {
+            assertEquals(media.size.toLong(), source.open(DataSpec(uri())))
+            assertArrayEquals(media, readAll(source))
+            assertEquals(1, requests.count { it.path == "/synthetic.mkv" })
+            assertTrue(requests.count { it.path == "/video" } >= 3)
+        } finally {
+            source.close()
+        }
+    }
+
+    @Test
+    fun rateLimitedChunksLeaveRetryAfterForThePlaybackPolicy() {
+        startServer { request ->
+            if (request.getHeader("Range") == "bytes=8-23") {
+                MockResponse().setResponseCode(429).setHeader("Retry-After", "3")
+            } else {
+                rangeResponse(request)
+            }
+        }
+        val source = source()
+        try {
+            source.open(DataSpec(uri()))
+            val buffer = ByteArray(12)
+            assertEquals(8, source.read(buffer, 0, buffer.size))
+            try {
+                source.read(buffer, 0, buffer.size)
+                fail("Expected the existing playback retry policy to receive the HTTP error")
+            } catch (error: HttpDataSource.InvalidResponseCodeException) {
+                assertEquals(429, error.responseCode)
+                assertEquals(listOf("3"), error.headerFields.entries.single { it.key.equals("Retry-After", true) }.value)
+                assertTrue(requests.none { it.getHeader("If-Match") != null })
+            }
+        } finally {
+            source.close()
+        }
+    }
+
+    @Test
     fun malformedRangeResumesExactlyAfterTheLastDeliveredByte() {
         startServer { request ->
             if (request.getHeader("Range") == "bytes=8-23") {
@@ -234,7 +282,7 @@ class ParallelHttpDataSourceTest {
             .setBody(Buffer().write(media, start, end - start + 1))
     }
 
-    private fun source(): ParallelHttpDataSource {
+    private fun source(headers: Map<String, String> = this.headers): ParallelHttpDataSource {
         val original = OkHttpDataSource.Factory(client).setUserAgent(userAgent).setDefaultRequestProperties(headers)
         return ParallelHttpDataSource(client, original, userAgent, headers, chunkBytes = 16, probeBytes = 8)
     }

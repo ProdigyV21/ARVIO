@@ -100,7 +100,7 @@ internal class ParallelHttpDataSource(
             queueRange(dataSpec, range, null).await()
         } catch (error: IOException) {
             cancelRanges()
-            if (Thread.currentThread().isInterrupted) throw error
+            if (Thread.currentThread().isInterrupted || error is HttpDataSource.InvalidResponseCodeException) throw error
             Log.w(TAG, "Range probe failed, using one connection")
             return openSingle(dataSpec)
         }
@@ -134,7 +134,7 @@ internal class ParallelHttpDataSource(
             Thread(runnable, "Arvio HTTP range").apply { isDaemon = true }
         }.also { executor = it }
         val call = newCall(dataSpec, range, initial)
-        return Pending(call, pool.submit<Chunk> { fetch(call, range, initial) })
+        return Pending(call, pool.submit<Chunk> { fetch(call, dataSpec, range, initial) })
     }
 
     private fun Pending.await(): Chunk = try {
@@ -149,7 +149,15 @@ internal class ParallelHttpDataSource(
     }
 
     private fun newCall(dataSpec: DataSpec, range: Range, initial: Chunk?): Call {
-        val request = Request.Builder().url(dataSpec.uri.toString())
+        // Reuse the validated CDN URL for this read, so later chunks do not all hit
+        // the add-on's redirect. Keep the original URL for custom headers and let
+        // OkHttp apply its redirect policy before they can reach another origin.
+        val target = initial?.uri?.takeIf {
+            headers.keys.all(::isPlainPlaybackHeader) && dataSpec.httpRequestHeaders.keys.all(::isPlainPlaybackHeader)
+        }
+        val url = target ?: dataSpec.uri.toString().toHttpUrlOrNull()
+            ?: throw IOException("Invalid HTTP media URL")
+        val request = Request.Builder().url(url)
             .header("User-Agent", userAgent)
         for ((name, value) in headers) request.header(name, value)
         for ((name, value) in dataSpec.httpRequestHeaders) request.header(name, value)
@@ -161,8 +169,14 @@ internal class ParallelHttpDataSource(
         return client.newCall(request.build())
     }
 
-    private fun fetch(call: Call, range: Range, initial: Chunk?): Chunk {
+    private fun fetch(call: Call, dataSpec: DataSpec, range: Range, initial: Chunk?): Chunk {
         call.execute().use { response ->
+            if (response.code == 429 || response.code == 503) {
+                // Keep Retry-After visible to the existing VOD retry policy.
+                throw HttpDataSource.InvalidResponseCodeException(
+                    response.code, response.message, null, response.headers.toMultimap(), dataSpec, ByteArray(0)
+                )
+            }
             val match = response.header("Content-Range")?.let(CONTENT_RANGE::matchEntire)
             val first = match?.groupValues?.get(1)?.toLongOrNull()
             val last = match?.groupValues?.get(2)?.toLongOrNull()
@@ -209,7 +223,7 @@ internal class ParallelHttpDataSource(
                 fillQueue(dataSpec)
             } catch (error: IOException) {
                 cancelRanges()
-                if (Thread.currentThread().isInterrupted) throw error
+                if (Thread.currentThread().isInterrupted || error is HttpDataSource.InvalidResponseCodeException) throw error
                 if (error is RepresentationChanged) throw changedVideo(error)
                 current = ByteArray(0)
                 resumeSingle(dataSpec.subrange(delivered, checkNotNull(available)), checkNotNull(initial))
@@ -273,6 +287,9 @@ internal class ParallelHttpDataSource(
             original.encodedPath == uri.encodedPath)
     }
 
+    private fun isPlainPlaybackHeader(name: String): Boolean =
+        name.lowercase() in PLAIN_PLAYBACK_HEADERS
+
     private fun changedVideo(cause: IOException? = null): ParserException =
         ParserException.createForMalformedContainer("Could not safely resume the same HTTP video", cause)
 
@@ -335,6 +352,7 @@ internal class ParallelHttpDataSource(
         const val CONNECTIONS = 2
         const val CHUNK_BYTES = 4 * 1024 * 1024
         const val PROBE_BYTES = 256 * 1024
+        val PLAIN_PLAYBACK_HEADERS = setOf("accept", "accept-encoding", "connection", "user-agent")
         val CONTENT_RANGE = Regex("bytes (\\d+)-(\\d+)/(\\d+)", RegexOption.IGNORE_CASE)
     }
 }
