@@ -30,6 +30,7 @@ import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Movie
 import androidx.compose.material.icons.outlined.Tv
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -167,7 +168,7 @@ fun WatchlistScreen(
     val topBarReveal = rememberTopBarReveal(topFocused)
     var topIndex by remember { mutableIntStateOf(com.arflix.tv.ui.components.topBarSelectedIndex(SidebarItem.WATCHLIST, currentProfile != null).coerceAtLeast(0)) }
     com.arflix.tv.ui.components.ReconcileTopBarFocus(topIndex, currentProfile != null) { topIndex = it }
-    val firstTab = remember { FocusRequester() }
+    val selectedTab = remember { FocusRequester() }
     var initialFocusPlaced by remember { mutableStateOf(false) }
     val filterButton = remember { FocusRequester() }
     val topFocus = remember { FocusRequester() }
@@ -365,12 +366,12 @@ fun WatchlistScreen(
                         if (event.type != KeyEventType.KeyDown) false else when(event.key.mirrorHorizontalForRtl(isRtl)) {
                             Key.DirectionLeft -> { topIndex = (topIndex - 1).coerceAtLeast(0); true }
                             Key.DirectionRight -> { topIndex = (topIndex + 1).coerceAtMost(topBarMaxIndex(currentProfile != null)); true }
-                            Key.DirectionDown -> { firstTab.requestFocus(); true }
+                            Key.DirectionDown -> { selectedTab.requestFocus(); true }
                             Key.Enter, Key.DirectionCenter, Key.NumPadEnter -> {
                                 when(topBarFocusedItem(topIndex, currentProfile != null)) {
                                     SidebarItem.HOME -> onNavigateToHome(); SidebarItem.SEARCH -> onNavigateToSearch()
                                     SidebarItem.TV -> onNavigateToTv(); SidebarItem.NEWS -> com.arflix.tv.ui.components.NewsNavigation.open(); SidebarItem.MUSIC -> com.arflix.tv.ui.components.MusicNavigation.open(); SidebarItem.SETTINGS -> onNavigateToSettings(null)
-                                    SidebarItem.WATCHLIST -> firstTab.requestFocus(); null -> onSwitchProfile()
+                                    SidebarItem.WATCHLIST -> selectedTab.requestFocus(); null -> onSwitchProfile()
                                 }; true
                             }
                             else -> false
@@ -397,14 +398,21 @@ fun WatchlistScreen(
                 .heightIn(min = 48.dp)
                 .padding(bottom = if(compact) 10.dp else 6.dp), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 8.dp)) {
-                LibrarySection.entries.forEachIndexed { index, entry ->
-                    val tabModifier = (if(index == 0) Modifier.focusRequester(firstTab).onGloballyPositioned {
-                            if(!touch && !initialFocusPlaced) { initialFocusPlaced = true; firstTab.requestFocus() }
-                        } else if (entry == LibrarySection.CALENDAR) Modifier.focusRequester(calendarTab) else Modifier)
-                    if (compact) OledControl(tr(entry.label), selected = section == entry,
-                        modifier = tabModifier, compact = true, onClick = { selectSection(entry) })
-                    else LibraryTab(tr(entry.label), selected = section == entry, modifier = tabModifier,
-                        onClick = { selectSection(entry) })
+                // Up from a title goes to the open section, not to the tab that happens to be above it.
+                Row(Modifier.focusProperties {
+                        onEnter = { if (!touch && requestedFocusDirection == FocusDirection.Up) selectedTab.requestFocus() }
+                    }.focusGroup(), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 8.dp)) {
+                    LibrarySection.entries.forEach { entry ->
+                        val tabModifier = (if (section == entry) Modifier.focusRequester(selectedTab).onGloballyPositioned {
+                                if(!touch && !initialFocusPlaced) { initialFocusPlaced = true; selectedTab.requestFocus() }
+                            } else Modifier)
+                            .then(if (entry == LibrarySection.CALENDAR) Modifier.focusRequester(calendarTab) else Modifier)
+                        if (compact) OledControl(tr(entry.label), selected = section == entry,
+                            modifier = tabModifier, compact = true, onClick = { selectSection(entry) })
+                        else LibraryTab(tr(entry.label), selected = section == entry, modifier = tabModifier,
+                            onClick = { selectSection(entry) })
+                    }
                 }
                 if (!compact && !calendarMode) {
                     Spacer(Modifier.weight(1f))

@@ -23,9 +23,11 @@ import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.pressKey
+import com.arflix.tv.music.MusicArtist
 import com.arflix.tv.music.MusicPlaybackState
 import com.arflix.tv.music.MusicSearchResult
 import com.arflix.tv.music.MusicTrack
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -134,5 +136,21 @@ class TvMusicSearchFocusTest {
         field.performKeyInput { pressKey(Key.DirectionDown) }
 
         compose.onNodeWithText("Song one").assertIsFocused()
+    }
+
+    @Test fun aRowOfArtistsStartsAtTheFirstOne() {
+        showSearch()
+        field.performTextInput("artist")
+        val artists = (1..5).map { MusicArtist(id = "$it", name = "Artist $it", coverUrl = null) }
+        state = state.copy(results = MusicSearchResult(artists = artists), resultsQuery = state.query)
+        compose.waitForIdle()
+
+        field.performKeyInput { pressKey(Key.DirectionDown) }
+        compose.waitForIdle()
+
+        // Only the focused card can capture focus.
+        focus.getValue("search-artist/1").let { first ->
+            compose.runOnIdle { first.captureFocus() }.let(::assertTrue)
+        }
     }
 }

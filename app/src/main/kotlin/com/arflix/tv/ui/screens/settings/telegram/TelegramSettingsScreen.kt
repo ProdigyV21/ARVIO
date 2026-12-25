@@ -24,7 +24,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.TextField
@@ -75,6 +74,8 @@ import com.arflix.tv.ui.theme.TextPrimary
 import com.arflix.tv.ui.theme.TextSecondary
 import com.arflix.tv.ui.theme.appBackgroundDark
 import androidx.compose.foundation.layout.PaddingValues
+import com.arflix.tv.ui.screens.settings.SettingsPageBackArrow
+import com.arflix.tv.ui.screens.settings.leftLeavesSettingsPage
 import com.arflix.tv.util.LocalDeviceType
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.qrcode.QRCodeWriter
@@ -114,7 +115,11 @@ fun TelegramSettingsScreen(
     }
 
     Box(modifier = rootModifier) {
-        Box(modifier = Modifier.fillMaxSize().padding(contentPadding)) {
+        // The sign-in steps hold text fields, where Left moves the cursor.
+        val typing = authState is TelegramAuthState.WaitPhone || authState is TelegramAuthState.WaitCode ||
+            authState is TelegramAuthState.WaitPassword
+        Box(modifier = Modifier.fillMaxSize().padding(contentPadding)
+            .leftLeavesSettingsPage(enabled = showHeader && !isMobile && !typing, onBack = onBack)) {
             Column(modifier = Modifier.fillMaxSize()) {
                 if (showHeader) {
                     Row(
@@ -123,14 +128,7 @@ fun TelegramSettingsScreen(
                             .padding(bottom = 24.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.ArrowBack,
-                            contentDescription = stringResource(R.string.back),
-                            tint = TextPrimary,
-                            modifier = Modifier
-                                .clickable { onBack() }
-                                .padding(end = 16.dp)
-                        )
+                        SettingsPageBackArrow(onBack)
                         Text(
                             text = "Telegram",
                             style = ArflixTypography.sectionTitle,
