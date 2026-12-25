@@ -89,6 +89,9 @@ public interface EbmlProcessor {
    */
   boolean isLevel1Element(int id);
 
+  /** ARVIO: whether damaged data may be reported as an error, to go on after it. */
+  boolean canSkipDamage();
+
   /**
    * Called when the start of a master element is encountered.
    *

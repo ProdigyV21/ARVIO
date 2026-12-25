@@ -1644,7 +1644,10 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                 addListener(object : Player.Listener {
                     override fun onPlaybackStateChanged(playbackState: Int) {
                         currentPlaybackState = playbackState
-                        if (playbackState == Player.STATE_READY) iptvVodGate.noteReady(System.currentTimeMillis())
+                        if (playbackState == Player.STATE_READY) {
+                            iptvVodGate.noteReady(System.currentTimeMillis())
+                            viewModel.onPlaybackRecovered()
+                        }
                         if (restartingStreamForBilingual &&
                             (playbackState == Player.STATE_READY || playbackState == Player.STATE_ENDED)
                         ) {
@@ -1730,16 +1733,7 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                                 midPlaybackRecoveryAttempts++
                                 val pos = currentPosition.coerceAtLeast(0L)
                                 val wasPlaying = playWhenReady
-                                if (midPlaybackRecoveryAttempts <= 1) {
-                                    // Light recovery: re-seek without re-reading container headers
-                                    seekTo(pos)
-                                } else {
-                                    // Heavy recovery: full re-prepare (needed if light recovery didn't work)
-                                    stop()
-                                    prepare()
-                                    seekTo(pos)
-                                }
-                                playWhenReady = wasPlaying
+                                reloadAt(pos, wasPlaying)
                                 return
                             }
                         }
@@ -2027,7 +2021,7 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                             if (!playbackIssueReported) {
                                 playbackIssueReported = true
                                 viewModel.onSelectedStreamPlaybackFailure()
-                                viewModel.reportPlaybackError(playbackErrorMessageFor(error, hasPlaybackStarted))
+                                viewModel.reportPlaybackError(playbackErrorMessageFor(error, hasPlaybackStarted), playerStopped = true)
                             }
                         }
                     }
@@ -2493,7 +2487,7 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                     PIP_ACTION_REWIND ->
                         exoPlayer.seekTo((exoPlayer.currentPosition - 10_000L).coerceAtLeast(0L))
                     PIP_ACTION_PLAY_PAUSE ->
-                        if (exoPlayer.isPlaying) exoPlayer.pause() else exoPlayer.play()
+                        exoPlayer.togglePlayOrReload(iptvVodGate.session == null)
                     PIP_ACTION_FORWARD -> {
                         val dur = exoPlayer.duration
                         exoPlayer.seekTo(
@@ -4258,13 +4252,13 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                     when (event.key) {
                         Key.MediaPlayPause -> {
                             if (seekInteraction.browsing) finishSeek(true)
-                            else if (exoPlayer.isPlaying) exoPlayer.pause() else exoPlayer.play()
+                            else exoPlayer.togglePlayOrReload(iptvVodGate.session == null)
                             showControls = true
                             return@onKeyEvent true
                         }
                         Key.MediaPlay -> {
                             if (seekInteraction.browsing) finishSeek(true)
-                            exoPlayer.play()
+                            exoPlayer.playOrReload(iptvVodGate.session == null)
                             showControls = true
                             return@onKeyEvent true
                         }
@@ -4450,9 +4444,9 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                             if (event.key == Key.MediaPause) {
                                 exoPlayer.pause()
                             } else if (event.key == Key.MediaPlay) {
-                                exoPlayer.play()
+                                exoPlayer.playOrReload(iptvVodGate.session == null)
                             } else {
-                                if (exoPlayer.isPlaying) exoPlayer.pause() else exoPlayer.play()
+                                exoPlayer.togglePlayOrReload(iptvVodGate.session == null)
                             }
                             showControls = true
                             true
@@ -4682,13 +4676,13 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                             // Always toggle play/pause on Enter/Select.
                             // Controls overlay buttons have their own onKeyEvent handlers
                             // that will intercept Enter before this point if they have focus.
-                            if (exoPlayer.isPlaying) exoPlayer.pause() else exoPlayer.play()
+                            exoPlayer.togglePlayOrReload(iptvVodGate.session == null)
                             if (!showControls) showControls = true
                             true
                         }
                         Key.Spacebar -> {
                             if (seekInteraction.browsing) finishSeek(true)
-                            else if (exoPlayer.isPlaying) exoPlayer.pause() else exoPlayer.play()
+                            else exoPlayer.togglePlayOrReload(iptvVodGate.session == null)
                             showControls = true
                             true
                         }
@@ -5523,7 +5517,7 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                                         if (castManager.isRemotePlaying()) castManager.pause()
                                         else castManager.play()
                                     } else {
-                                        if (exoPlayer.isPlaying) exoPlayer.pause() else exoPlayer.play()
+                                        exoPlayer.togglePlayOrReload(iptvVodGate.session == null)
                                     }
                                 },
                                 onLeftKey = { if (isTouchDevice) sourceButtonFocusRequester.requestFocus() else rewindButtonFocusRequester.requestFocus() },
