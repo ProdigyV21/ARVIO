@@ -2166,8 +2166,6 @@ internal fun DetailsContent(
     // ===================== END MOBILE LAYOUT =====================
 
     Box(modifier = Modifier.fillMaxSize()) {
-        DetailsTvBackdrop(backdrop = item.backdrop, image = item.image)
-
         // Layer 4 removed for performance - radial gradients are expensive on TV
 
         // Unified hero metadata and action buttons positioned safely below the top bar
@@ -2193,6 +2191,10 @@ internal fun DetailsContent(
             label = "details_rail_expansion"
         )
         val heroAlpha = 1f - 0.65f * railExpansionProgress
+
+        // First child, so it stays behind everything. Darker while browsing cast and reviews:
+        // their names reach the right side, where the artwork has no dark layer of its own.
+        DetailsTvBackdrop(backdrop = item.backdrop, image = item.image, artworkAlpha = { 1f - 0.6f * railExpansionProgress })
 
         val minRestingRowHeight = if (hasEpisodeRail) 252.dp else if (hasPosterDetailRails) 226.dp else 210.dp
         val maxRestingRowHeight = if (hasEpisodeRail) 272.dp else if (hasPosterDetailRails) 246.dp else 226.dp
@@ -3227,11 +3229,15 @@ private fun DetailsEpisodeRatingsRail(
 private fun DetailsRecomposeScope(content: @Composable () -> Unit) = content()
 
 @Composable
-private fun DetailsTvBackdrop(backdrop: String?, image: String) {
+private fun DetailsTvBackdrop(backdrop: String?, image: String, artworkAlpha: () -> Float = { 1f }) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            .graphicsLayer {
+                compositingStrategy = CompositingStrategy.Offscreen
+                // Fading this one cached layer over the dark page costs no extra full-screen pass.
+                alpha = artworkAlpha()
+            }
     ) {
         // Full-screen hero background, sized like the Home hero so both share one file.
         val heroConfiguration = LocalConfiguration.current

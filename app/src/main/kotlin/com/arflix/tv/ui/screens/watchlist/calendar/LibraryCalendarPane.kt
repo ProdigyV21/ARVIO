@@ -509,9 +509,13 @@ private fun CalendarDay(date: LocalDate, month: YearMonth, releases: List<Calend
     timezone: ZoneId, locale: Locale, compact: Boolean, today: Boolean, modifier: Modifier, onFocused: () -> Unit, onClick: () -> Unit) {
     // Only the previous/new day observe a changed value, not every artwork cell.
     val selected by remember(date, selectedDate) { derivedStateOf { selectedDate.value == date } }
-    val titleColor = if (selected) Color.Black else Color.White
-    val secondary = if (selected) Color(0xFF24313A) else CalendarSecondary
-    val background by animateColorAsState(if (selected) Color.White else Color.Transparent, tween(if (LocalDeviceType.current.isTouchDevice()) 180 else 100), label = "calendar-day")
+    var focused by remember { mutableStateOf(false) }
+    // On TV only the focused day is solid white; with the focus elsewhere the chosen day keeps a
+    // soft mark, so there are never two cursors on screen.
+    val lit = selected && (focused || LocalDeviceType.current.isTouchDevice())
+    val titleColor = if (lit) Color.Black else Color.White
+    val secondary = if (lit) Color(0xFF24313A) else CalendarSecondary
+    val background by animateColorAsState(if (lit) Color.White else if (selected) Color.White.copy(alpha = .22f) else Color.Transparent, tween(if (LocalDeviceType.current.isTouchDevice()) 180 else 100), label = "calendar-day")
     val first = releases.firstOrNull()
     val previewTitles = remember(releases) { calendarPreviewTitles(releases) }
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -536,7 +540,7 @@ private fun CalendarDay(date: LocalDate, month: YearMonth, releases: List<Calend
         return
     }
     BoxWithConstraints(modifier.testTag("calendar-day-$date").semantics { contentDescription = accessibility; this.selected = selected }
-        .onFocusChanged { if (it.isFocused) onFocused() }.clip(RoundedCornerShape(5.dp)).background(background).clickable(onClick = onClick)) {
+        .onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocused() }.clip(RoundedCornerShape(5.dp)).background(background).clickable(onClick = onClick)) {
         if (!selected && first != null && (compact || releases.size == 1)) {
             AsyncImage(first.artwork(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             Box(Modifier.fillMaxSize().background(if (compact) Brush.verticalGradient(listOf(Color.Black.copy(.72f), Color.Transparent, Color.Black.copy(.12f)))
@@ -552,7 +556,7 @@ private fun CalendarDay(date: LocalDate, month: YearMonth, releases: List<Calend
                 if (selected) AsyncImage(first.artwork(), null, Modifier.fillMaxWidth().height((maxHeight - 22.dp).coerceAtLeast(22.dp)).align(Alignment.BottomCenter)
                     .padding(3.dp).clip(RoundedCornerShape(3.dp)), contentScale = ContentScale.Crop)
                 Text(releases.size.toString(), Modifier.align(Alignment.BottomEnd).padding(4.dp).clip(RoundedCornerShape(8.dp))
-                    .background(if (selected) Color.White else Color.Black.copy(.7f)).padding(horizontal = 4.dp, vertical = 1.dp)
+                    .background(if (lit) Color.White else Color.Black.copy(.7f)).padding(horizontal = 4.dp, vertical = 1.dp)
                     .testTag("calendar-day-count-$date"), color = titleColor, fontSize = 8.sp)
             } else if (releases.size > 1) {
                 // Busy dates show the actual posters, whether focused or not. Reserve room
@@ -565,7 +569,7 @@ private fun CalendarDay(date: LocalDate, month: YearMonth, releases: List<Calend
                     horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
                     shown.forEachIndexed { index, release ->
                         Box(Modifier.size(posterHeight / 1.5f, posterHeight).clip(RoundedCornerShape(3.dp))
-                            .background(if (selected) Color(0xFFE3E6E8) else BackgroundElevated)
+                            .background(if (lit) Color(0xFFE3E6E8) else BackgroundElevated)
                             .testTag("calendar-poster-$date-$index"), contentAlignment = Alignment.Center) {
                             Text(release.media.title.take(1), color = secondary, fontSize = 10.sp)
                             AsyncImage(release.media.image.takeIf { it.isNotBlank() } ?: release.artwork(), null,
