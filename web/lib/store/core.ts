@@ -12,7 +12,7 @@ import { loadPlaylists } from "../iptv";
 import { migrateLegacyIptvKeys } from "../stalkerPortals";
 import { loadStored, saveStored } from "../storage";
 import { setRankingRuntime } from "../connectionBudget";
-import type { TraktDeviceCode } from "../trakt";
+import { TRAKT_RECONNECT_MESSAGE, type TraktDeviceCode } from "../trakt";
 import type { TraktActivitySnapshot } from "../traktActivity";
 import type { AccountRevisionSnapshot } from "../accountChange";
 import { mdblistClient, type MdbListDeviceCode } from "../mdblist";
@@ -84,7 +84,12 @@ export function useStoreCore(initialView?: AppView) {
     };
   });
   const [auth, setAuth] = useState(() => authClient.session);
-  const [traktConnected, setTraktConnected] = useState(() => traktClient.isConnected);
+  const [traktConnected, setTraktConnectedState] = useState(() => traktClient.isConnected);
+  const [traktReconnect, setTraktReconnect] = useState(() => traktClient.needsReconnect);
+  const setTraktConnected = useCallback((connected: boolean) => {
+    setTraktConnectedState(connected);
+    setTraktReconnect(traktClient.needsReconnect);
+  }, []);
   const [mdblistConnected, setMdblistConnected] = useState(() => mdblistClient.isConnected);
   const [simklConnected, setSimklConnected] = useState(() => simklClient.isConnected);
   const [deviceCode, setDeviceCode] = useState<TraktDeviceCode | null>(null);
@@ -235,6 +240,15 @@ export function useStoreCore(initialView?: AppView) {
   }, []);
 
   useEffect(() => {
+    traktClient.onReconnectRequired = (profileId) => {
+      if (activeProfileIdRef.current !== profileId) return;
+      setTraktConnected(false);
+      setToast(TRAKT_RECONNECT_MESSAGE);
+    };
+    return () => { traktClient.onReconnectRequired = undefined; };
+  }, [setTraktConnected]);
+
+  useEffect(() => {
     mdblistClient.onTokenRefreshed = async (profileId, token) => {
       if (activeProfileIdRef.current !== profileId || mdblistClient.token !== token) return;
       await saveCloudTrackingSelection(authClient, profileId, {
@@ -252,7 +266,7 @@ export function useStoreCore(initialView?: AppView) {
     return () => { mdblistClient.onTokenRefreshed = undefined; };
   }, []);
 
-  return { managed, personalSettings, personalSettingsRef, personalAddons, personalAddonsRef, section, setSection, initialProfileId, initialCw, initialWatchlist, categories, setCategories, catalogConfigs, setCatalogConfigs, homeServerRows, setHomeServerRows, continueWatching, setContinueWatching, watchlist, setWatchlist, watchlistMutationRef, cwSourceRef, refreshKeyRef, refreshGenerationRef, traktActivityRef, accountRevisionRef, watchedKeys, setWatchedKeys, selected, setSelected, streams, setStreams, streamsRef, selectedEpisode, setSelectedEpisode, activeStream, setActiveStream, activeChannel, setActiveChannel, playingRef, addons, setAddons, addonsReady, setAddonsReady, iptvSnapshot, setIptvSnapshot, query, setQuery, results, setResults, searchState, setSearchState, settingsSyncState, setSettingsSyncState, settings, setSettings, auth, setAuth, traktConnected, setTraktConnected, mdblistConnected, setMdblistConnected, simklConnected, setSimklConnected, deviceCode, setDeviceCode, simklDeviceCode, setSimklDeviceCode, mdblistDeviceCode, setMdblistDeviceCode, busy, setBusy, busyRef, toast, setToast, cloudProfilesHydrated, setCloudProfilesHydrated, refreshInFlightRef, lastRefreshStartedRef, previousSectionRef, iptvGuideInFlightRef, lastSyncedSettingsRef, sourceGeneration, playbackGeneration, playbackPreparation, ownedPlayback, stopOwnedPlayback, guideRetryAfter, profiles, setProfiles, activeProfileId, setActiveProfileId, activeProfileIdRef, trackingPreferences, setTrackingPreferences, avatarImages, setAvatarImagesState, setAvatarImages, manageMode, setManageMode, view, setView, activeProfile, activeProfileRef, addonsRef, settingsRef, deviceCodeRef, simklDeviceCodeRef, mdblistDeviceCodeRef };
+  return { managed, personalSettings, personalSettingsRef, personalAddons, personalAddonsRef, section, setSection, initialProfileId, initialCw, initialWatchlist, categories, setCategories, catalogConfigs, setCatalogConfigs, homeServerRows, setHomeServerRows, continueWatching, setContinueWatching, watchlist, setWatchlist, watchlistMutationRef, cwSourceRef, refreshKeyRef, refreshGenerationRef, traktActivityRef, accountRevisionRef, watchedKeys, setWatchedKeys, selected, setSelected, streams, setStreams, streamsRef, selectedEpisode, setSelectedEpisode, activeStream, setActiveStream, activeChannel, setActiveChannel, playingRef, addons, setAddons, addonsReady, setAddonsReady, iptvSnapshot, setIptvSnapshot, query, setQuery, results, setResults, searchState, setSearchState, settingsSyncState, setSettingsSyncState, settings, setSettings, auth, setAuth, traktConnected, traktReconnect, setTraktConnected, mdblistConnected, setMdblistConnected, simklConnected, setSimklConnected, deviceCode, setDeviceCode, simklDeviceCode, setSimklDeviceCode, mdblistDeviceCode, setMdblistDeviceCode, busy, setBusy, busyRef, toast, setToast, cloudProfilesHydrated, setCloudProfilesHydrated, refreshInFlightRef, lastRefreshStartedRef, previousSectionRef, iptvGuideInFlightRef, lastSyncedSettingsRef, sourceGeneration, playbackGeneration, playbackPreparation, ownedPlayback, stopOwnedPlayback, guideRetryAfter, profiles, setProfiles, activeProfileId, setActiveProfileId, activeProfileIdRef, trackingPreferences, setTrackingPreferences, avatarImages, setAvatarImagesState, setAvatarImages, manageMode, setManageMode, view, setView, activeProfile, activeProfileRef, addonsRef, settingsRef, deviceCodeRef, simklDeviceCodeRef, mdblistDeviceCodeRef };
 }
 
 export type StoreCore = ReturnType<typeof useStoreCore>;

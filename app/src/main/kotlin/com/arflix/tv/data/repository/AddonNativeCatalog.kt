@@ -139,8 +139,8 @@ internal class AddonNativeCatalog(
             year = yearOf(meta.releaseInfo ?: meta.year ?: meta.released)
                 ?: yearOf(meta.videos?.mapNotNull { it.released }?.minOrNull())
                 ?: base.year,
-            // For TV, MediaItem.totalEpisodes carries the season count (see TMDB mapping).
-            totalEpisodes = if (mediaType == MediaType.TV) seasons.maxOrNull()?.coerceAtLeast(1) ?: 1 else null
+            // The highest season number, since the details screen lists seasons 1 up to this.
+            seasonCount = if (mediaType == MediaType.TV) seasons.maxOrNull()?.coerceAtLeast(1) ?: 1 else null
         )
     }
 
