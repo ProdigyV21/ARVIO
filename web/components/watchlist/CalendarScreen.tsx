@@ -1,7 +1,7 @@
 "use client";
 import "@/app/calendar.css";
 
-import { CalendarDays, ChevronLeft, ChevronRight, LayoutGrid, List } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, ChevronUp, LayoutGrid, List } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { authClient, traktClient, useAppPick } from "@/lib/store";
 import { useTranslation } from "@/lib/i18n";
@@ -15,7 +15,7 @@ import { loadCalendar, type CalendarRead, type CalendarResult } from "@/lib/cale
 import { calendarConnectionFingerprint, mergeCalendarRefresh, readCalendarSnapshot, saveCalendarSnapshot } from "@/lib/calendarSnapshot";
 import { CALENDAR_KIND_LABELS, CALENDAR_SOURCE_LABELS, calendarDate, calendarEpisodeLabel, calendarMonthDays, calendarPreviewTitles, calendarRegion, calendarTime, parseCalendarDate, shiftCalendarMonth, type CalendarRelease, type CalendarSource } from "@/lib/calendar";
 import { CalendarSourceMenu } from "./CalendarSourceMenu";
-import { agendaDays } from "@/lib/calendarAgenda";
+import { agendaDays, splitAgenda } from "@/lib/calendarAgenda";
 import type { MediaItem } from "@/lib/types";
 
 type SourceFilter = "all" | CalendarSource;
@@ -53,6 +53,7 @@ function CalendarContent() {
   const [source, setSource] = useState<SourceFilter>(saved?.source ?? "all");
   // Phones open on the list: a 7-column month grid has no room for titles there.
   const [layout, setLayout] = useState<CalendarLayout>(() => saved?.layout ?? (typeof window !== "undefined" && window.matchMedia?.("(max-width: 680px)").matches ? "agenda" : "month"));
+  const [showEarlier, setShowEarlier] = useState(false);
   const [loading, setLoading] = useState(true);
   const [retry, setRetry] = useState(0);
   const retryResult = useRef<CalendarResult | null>(null);
@@ -133,9 +134,12 @@ function CalendarContent() {
     const now = new Date();
     setMonth(new Date(now.getFullYear(), now.getMonth(), 1, 12));
     setSelected(calendarDate(now));
+    setShowEarlier(false);
     if (layout === "month") focusDate.current = calendarDate(now);
   };
   const agenda = useMemo(() => agendaDays(releases, monthPrefix), [releases, monthPrefix]);
+  const { earlier, shown } = useMemo(() => splitAgenda(agenda, today), [agenda, today]);
+  const atToday = selected === today && monthPrefix === today.slice(0, 7) && !(layout === "agenda" && showEarlier && earlier.length > 0);
   const moveMonth = (step: number) => {
     const next = new Date(month.getFullYear(), month.getMonth() + step, 1, 12);
     next.setDate(Math.min(selectedDate.getDate(), new Date(next.getFullYear(), next.getMonth() + 1, 0).getDate()));
@@ -170,7 +174,7 @@ function CalendarContent() {
     <div className="calendar-toolbar">
       <div className="calendar-month-controls"><button aria-label={translateUi("Previous month")} onClick={() => moveMonth(-1)}><ChevronLeft /></button><h1>{month.toLocaleDateString(locale, { month: "long", year: "numeric" })}</h1><button aria-label={translateUi("Next month")} onClick={() => moveMonth(1)}><ChevronRight /></button></div>
       <div className="calendar-view-controls">
-        <button type="button" className="calendar-today" onClick={goToday} disabled={selected === today && monthPrefix === today.slice(0, 7)}>{translateUi("Today")}</button>
+        <button type="button" className="calendar-today" onClick={goToday} disabled={atToday}>{translateUi("Today")}</button>
         <div className="calendar-layout-toggle" role="radiogroup" aria-label={translateUi("Calendar view")}>
           <button type="button" role="radio" aria-checked={layout === "month"} aria-label={translateUi("Month")} title={translateUi("Month")} onClick={() => setLayout("month")}><LayoutGrid size={18} aria-hidden /></button>
           <button type="button" role="radio" aria-checked={layout === "agenda"} aria-label={translateUi("List")} title={translateUi("List")} onClick={() => setLayout("agenda")}><List size={18} aria-hidden /></button>
@@ -180,7 +184,8 @@ function CalendarContent() {
       {source === "all" && <div className="calendar-source-legend">{sources.map(id => <span key={id} aria-label={CALENDAR_SOURCE_LABELS[id]}><SourceMark source={id} />{id !== "simkl" && CALENDAR_SOURCE_LABELS[id]}</span>)}</div>}
     </div>
     {layout === "agenda" ? <div className="calendar-agenda" aria-busy={selectedLoading}>
-      {agenda.map(({ date, entries }) => { const day = parseCalendarDate(date)!; return <section key={date} className={`calendar-agenda-day ${date === today ? "is-today" : ""}`} aria-label={day.toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long" })}>
+      {earlier.length > 0 && !showEarlier && <button type="button" className="calendar-earlier" onClick={() => setShowEarlier(true)}><ChevronUp size={18} aria-hidden />{translateUi("Earlier")}</button>}
+      {(showEarlier ? agenda : shown).map(({ date, entries }) => { const day = parseCalendarDate(date)!; return <section key={date} className={`calendar-agenda-day ${date === today ? "is-today" : ""}`} aria-label={day.toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long" })}>
         <h2><span>{day.toLocaleDateString(locale, { weekday: "short" })}</span><strong>{day.getDate()}</strong>{date === today && <em>{translateUi("Today")}</em>}</h2>
         <div className="calendar-agenda-list">{entries.map(release => <ReleaseCard key={release.id} release={release} locale={locale} onOpen={openDetails} />)}</div>
       </section>; })}
