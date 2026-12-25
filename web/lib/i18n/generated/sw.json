@@ -1603,5 +1603,7 @@
   "Your own AI assistant": "Msaidizi wako binafsi wa AI",
   "Up to {value0} hours of films and series every month": "Hadi saa {value0} za filamu na tamthilia kila mwezi",
   "In ARVIO Web now. In the Android and TV app with the next update.": "Sasa kwenye ARVIO Web. Kwenye programu ya Android na TV katika sasisho lijalo.",
-  "{value0} requests a month": "Maombi {value0} kwa mwezi"
+  "{value0} requests a month": "Maombi {value0} kwa mwezi",
+  "Reconnect Trakt": "Unganisha Trakt tena",
+  "Your Trakt authorization expired or was revoked. Connect Trakt again to resume syncing.": "Idhini yako ya Trakt imeisha muda au imebatilishwa. Unganisha Trakt tena ili kuendelea kusawazisha."
 }

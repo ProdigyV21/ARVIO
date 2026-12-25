@@ -1658,5 +1658,7 @@
   "Your own AI assistant": "Sarili mong AI assistant",
   "Up to {value0} hours of films and series every month": "Hanggang {value0} oras ng mga pelikula at serye bawat buwan",
   "In ARVIO Web now. In the Android and TV app with the next update.": "Nasa ARVIO Web na ngayon. Sa Android at TV app sa susunod na update.",
-  "{value0} requests a month": "{value0} request kada buwan"
+  "{value0} requests a month": "{value0} request kada buwan",
+  "Reconnect Trakt": "Ikonekta muli ang Trakt",
+  "Your Trakt authorization expired or was revoked. Connect Trakt again to resume syncing.": "Nag-expire o binawi ang awtorisasyon mo sa Trakt. Ikonekta muli ang Trakt para maipagpatuloy ang pag-sync."
 }

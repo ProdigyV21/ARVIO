@@ -1628,5 +1628,7 @@
   "Your own AI assistant": "Saját AI-asszisztensed",
   "Up to {value0} hours of films and series every month": "Havonta akár {value0} óra film és sorozat",
   "In ARVIO Web now. In the Android and TV app with the next update.": "Már elérhető az ARVIO Webben. Az androidos és tévés appban a következő frissítéssel.",
-  "{value0} requests a month": "Havi {value0} kérés"
+  "{value0} requests a month": "Havi {value0} kérés",
+  "Reconnect Trakt": "Trakt újracsatlakoztatása",
+  "Your Trakt authorization expired or was revoked. Connect Trakt again to resume syncing.": "A Trakt-engedélyed lejárt vagy visszavonták. A szinkronizálás folytatásához csatlakoztasd újra a Traktot."
 }

@@ -591,6 +591,7 @@ class DetailsViewModel @Inject constructor(
             isOngoing = primary.isOngoing || fallback.isOngoing,
             totalEpisodes = primary.totalEpisodes ?: fallback.totalEpisodes,
             watchedEpisodes = primary.watchedEpisodes ?: fallback.watchedEpisodes,
+            seasonCount = primary.seasonCount ?: fallback.seasonCount,
             budget = primary.budget ?: fallback.budget,
             revenue = primary.revenue ?: fallback.revenue,
             status = primary.status ?: fallback.status
@@ -673,7 +674,7 @@ class DetailsViewModel @Inject constructor(
                         ?: previousState.episodes.takeIf { previousMatches && previousState.currentSeason == seasonToLoad }
                 } else null
                 val cachedTotalSeasons = if (mediaType == MediaType.TV) {
-                    cachedFullItem?.totalEpisodes?.coerceAtLeast(1)
+                    cachedFullItem?.seasonCount?.coerceAtLeast(1)
                         ?: previousState.totalSeasons.takeIf { previousMatches && !previousState.isLoading }
                         ?: 1
                 } else {
@@ -866,7 +867,7 @@ class DetailsViewModel @Inject constructor(
                     }
                 } else if (mediaType == MediaType.TV) {
                     val tmdbSeasons = if (hasTrustedTvDetails) {
-                        mergedItem.totalEpisodes?.coerceAtLeast(1) ?: 1
+                        mergedItem.seasonCount?.coerceAtLeast(1) ?: 1
                     } else {
                         1
                     }
@@ -937,7 +938,13 @@ class DetailsViewModel @Inject constructor(
                     // For TV shows, check if any episode is watched
                     traktRepository.hasWatchedEpisodes(mediaId)
                 }
-                val itemWithWatchedStatus = mergedItem.copy(isWatched = isWatched)
+                val itemWithWatchedStatus = mergedItem.copy(
+                    isWatched = isWatched,
+                    // TMDB often has no runtime for the series itself but does for its episodes.
+                    duration = mergedItem.duration.ifBlank {
+                        if (resolvedCurrentSeason > 0) typicalEpisodeDuration(resolvedEpisodes) else ""
+                    }
+                )
 
                 val initialSeasonIndex = (resolvedCurrentSeason - 1).coerceAtLeast(0)
 
@@ -4075,4 +4082,10 @@ private object DetailsVMRegexes {
         option = RegexOption.IGNORE_CASE
     )
 
+}
+
+/** "47m" from the episodes' own runtimes: the median, so one long finale does not count. Blank when none has one. */
+internal fun typicalEpisodeDuration(episodes: List<Episode>): String {
+    val runtimes = episodes.map { it.runtime }.filter { it > 0 }.sorted()
+    return if (runtimes.isEmpty()) "" else "${runtimes[(runtimes.size - 1) / 2]}m"
 }

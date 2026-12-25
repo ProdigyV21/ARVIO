@@ -242,6 +242,7 @@ data class SimklAllItemsResponse(
 )
 
 data class SimklHistoryMovieItem(
+    @SerializedName("added_to_watchlist_at") val addedToWatchlistAt: String? = null,
     @SerializedName("last_watched_at") val lastWatchedAt: String? = null,
     @SerializedName("user_rating") val userRating: Int? = null,
     @SerializedName("status") val status: String? = null, // "completed", "watching", "plantowatch", "hold", "dropped"
@@ -249,6 +250,7 @@ data class SimklHistoryMovieItem(
 )
 
 data class SimklHistoryShowItem(
+    @SerializedName("added_to_watchlist_at") val addedToWatchlistAt: String? = null,
     @SerializedName("last_watched_at") val lastWatchedAt: String? = null,
     @SerializedName("status") val status: String? = null,
     @SerializedName("show") val show: SimklShowRef? = null,

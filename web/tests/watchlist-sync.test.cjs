@@ -277,3 +277,12 @@ test('without an ARVIO account the watchlist is kept on this device and never se
   assert.deepEqual(plain(second.api.applyPendingWatchlist(guest, 'other', [])), [], 'per profile');
   assert.deepEqual(plain(second.api.applyPendingWatchlist(auth, 'p', [])), [], 'an account never sees device-local edits');
 });
+
+test('a re-stamped copy cannot make an old title look new but a real add can', () => {
+  const { mergeWatchlistItems } = load('lib/watchlistChanges.ts', {});
+  const dates = (changes, ...at) => plain(mergeWatchlistItems(changes, ...at.map(addedAt => [{ ...cloudItem(1), addedAt }]))).map(item => item.addedAt);
+  assert.deepEqual(dates({}, 100, 9000), [100]);
+  assert.deepEqual(dates({}, 9000, 100), [100]);
+  assert.deepEqual(dates({}, 0, 100), [100]);
+  assert.deepEqual(dates({ 'movie:1': { updatedAt: 9000, removed: false } }, 100, 9000), [9000]);
+});

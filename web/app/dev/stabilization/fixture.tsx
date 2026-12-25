@@ -38,7 +38,8 @@ const playbackSources: StreamSource[] = [
 
 export function StabilizationFixture({ testLiveUrl, useSourceUrls = false }: { testLiveUrl?: string; useSourceUrls?: boolean } = {}) {
   const [ready, setReady] = useState(false);
-  useEffect(() => { setReady(true); installTvNav(); }, []);
+  const [lostTrakt, setLostTrakt] = useState(false); // ?traktReconnect: Trakt rejected the saved login
+  useEffect(() => { setReady(true); setLostTrakt(new URLSearchParams(location.search).has("traktReconnect")); installTvNav(); }, []);
   const [layoutBanner, setLayoutBanner] = useState(false);
   const [playRequests, setPlayRequests] = useState(0);
   const [page, setPage] = useState("tv");
@@ -62,10 +63,11 @@ export function StabilizationFixture({ testLiveUrl, useSourceUrls = false }: { t
       return next;
     });
   }, []);
-  const loadTrackerLibrary = useCallback(async (_provider: string, source: string) => {
+  const loadTrackerLibrary = useCallback(async (provider: string, source: string) => {
+    if (lostTrakt && provider === "trakt") throw new Error("Connect Trakt in Settings.");
     if (failLibrary) throw new Error("Test service unavailable. Your cached library is still here.");
     return source === "dropped" ? [] : media;
-  }, [failLibrary]);
+  }, [failLibrary, lostTrakt]);
   const loadTraktLists = useCallback(async () => [{ id: "curated", name: "Weekend watch" }], []);
   const iptvSnapshot = useMemo(() => ({ channels, allChannels: channels, grouped: {}, nowNext, groupOrder: [], favoriteGroups: [], hiddenGroups: [], favoriteChannels: settings.favoriteChannelIds, scopeKey: "local:fixture", signature: snapshotSignature, loadedAt: Date.now() }), [nowNext, settings, snapshotSignature]);
   const visibleSnapshot = isCurrentIptvSnapshot(iptvSnapshot, "local:fixture", iptvPlaylistSignature(settings.iptvPlaylists))
@@ -74,7 +76,7 @@ export function StabilizationFixture({ testLiveUrl, useSourceUrls = false }: { t
     view: "app", section: page === "onboarding" ? "home" : page, addonsReady: true, closeDetails: noop,
     settings, setSettings, updateSettings: (patch: object) => setSettings((old) => ({ ...old, ...patch })),
     iptvSnapshot: visibleSnapshot, loadIptvGuide, refreshIptv: async () => {}, favoriteTvChannels: [], busy: "", auth: null, activeProfile: { id: "fixture", name: "Test profile" },
-    profiles: [], addons: showOnboarding ? sportsAddons.map(addon => ({ ...addon, resources: ["catalog"] })) : sportsAddons, watchlist: media, continueWatching: media.slice(0, 4), traktConnected: true, simklConnected: true, mdblistConnected: false,
+    profiles: [], addons: showOnboarding ? sportsAddons.map(addon => ({ ...addon, resources: ["catalog"] })) : sportsAddons, watchlist: media, continueWatching: media.slice(0, 4), traktConnected: !lostTrakt, traktReconnect: lostTrakt, simklConnected: true, mdblistConnected: false,
     openDetails: (item: MediaItem) => setToast(`Selected: ${item.title}`), openContextMenu: noop, isWatched: () => false,
     loadTrackerLibrary, loadTraktLists, loadTraktListItems: async () => media,
     playChannel: (channel: IptvChannel) => { setPlayRequests(count => count + 1); setActiveChannel(channel); setActiveStream({ source: channel.name, addonName: "Live TV", quality: "Live", size: "", url: testLiveUrl || (useSourceUrls ? channel.streamUrl : "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4"), behaviorHints: { proxyHeaders: { request: channel.requestHeaders } } }); }, recordChannelPlayback: noop, playCatchup: noop, setToast,

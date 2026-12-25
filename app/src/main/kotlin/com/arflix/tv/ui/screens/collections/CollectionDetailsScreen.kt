@@ -631,7 +631,7 @@ class CollectionDetailsViewModel @Inject constructor(
             originalTitle = details.originalTitle ?: item.originalTitle,
             primaryNetworkLogo = details.primaryNetworkLogo ?: item.primaryNetworkLogo,
             isOngoing = details.isOngoing,
-            totalEpisodes = details.totalEpisodes ?: item.totalEpisodes,
+            seasonCount = details.seasonCount ?: item.seasonCount,
             status = item.status ?: details.status,
             budget = details.budget ?: item.budget,
             revenue = details.revenue ?: item.revenue,
