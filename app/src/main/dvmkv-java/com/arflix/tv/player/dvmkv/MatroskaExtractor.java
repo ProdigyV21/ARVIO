@@ -595,6 +595,13 @@ public class MatroskaExtractor implements Extractor {
   private long firstClusterPosition = C.INDEX_UNSET;
   private boolean indexlessSeeking;
   private boolean resyncToCluster;
+
+  // ARVIO: a damaged spot (a missing piece of a download is a run of zeros) made the reader throw,
+  // which ends playback for good. The rest of the file is fine, so go on from the next Cluster.
+  /** Files that do not mark their keyframes must not stay without a picture. */
+  private static final long MAX_KEYFRAME_WAIT_US = 15_000_000;
+  private boolean awaitingKeyframe;
+  private long awaitingKeyframeSinceUs = C.TIME_UNSET;
   @Nullable private byte[] resyncBuffer;
 
   // Reading state.
@@ -752,10 +759,8 @@ public class MatroskaExtractor implements Extractor {
     clusterTimecodeUs = C.TIME_UNSET;
     // An index-less seek point is an estimate that usually lands inside a Cluster.
     resyncToCluster = indexlessSeeking && position > 0;
-    blockState = BLOCK_STATE_START;
-    reader.reset();
-    varintReader.reset();
-    resetWriteSampleData();
+    awaitingKeyframe = false;
+    resetReadingState();
     inCuesElement = false;
     currentCueTimeUs = C.TIME_UNSET;
     currentCueTrackNumber = C.INDEX_UNSET;
@@ -767,6 +772,13 @@ public class MatroskaExtractor implements Extractor {
     if (!sentSeekMap) {
       perTrackCues.clear();
     }
+  }
+
+  private void resetReadingState() {
+    blockState = BLOCK_STATE_START;
+    reader.reset();
+    varintReader.reset();
+    resetWriteSampleData();
     for (int i = 0; i < tracks.size(); i++) {
       tracks.valueAt(i).reset();
     }
@@ -782,13 +794,28 @@ public class MatroskaExtractor implements Extractor {
     haveOutputSample = false;
     inputLength = input.getLength();
     boolean continueReading = true;
-    if (resyncToCluster) {
-      resyncToCluster = false;
-      continueReading = skipToNextCluster(input);
-    }
     while (continueReading && !haveOutputSample) {
+      if (resyncToCluster) {
+        // Cleared only once done: a network error on the way comes back here.
+        continueReading = skipToNextCluster(input);
+        resyncToCluster = false;
+        continue;
+      }
       readStartPosition = input.getPosition();
-      continueReading = reader.read(input);
+      try {
+        continueReading = reader.read(input);
+      } catch (ParserException | IllegalStateException | IndexOutOfBoundsException e) {
+        if (!canSkipDamage()) {
+          throw e;
+        }
+        Log.w(TAG, "Damaged data near byte " + input.getPosition() + ", skipping: " + e.getMessage());
+        resetReadingState();
+        clusterTimecodeUs = C.TIME_UNSET;
+        awaitingKeyframe = true;
+        awaitingKeyframeSinceUs = C.TIME_UNSET;
+        resyncToCluster = true;
+        continue;
+      }
       if (continueReading && maybeSeekForCues(seekPosition, input.getPosition())) {
         return Extractor.RESULT_SEEK;
       }
@@ -1924,7 +1951,9 @@ public class MatroskaExtractor implements Extractor {
           size += supplementalDataSize;
         }
       }
-      track.output.sampleMetadata(timeUs, flags, size, offset, track.cryptoData);
+      if (!isUndecodableAfterDamage(track, timeUs, flags)) {
+        track.output.sampleMetadata(timeUs, flags, size, offset, track.cryptoData);
+      }
     }
     if (CODEC_ID_H265.equals(track.codecId)) {
       track.pendingDolbyVisionBlockAdditionalData = null;
@@ -2177,6 +2206,10 @@ public class MatroskaExtractor implements Extractor {
           sampleBytesRead += nalUnitLengthFieldLength;
           nalLength.setPosition(0);
           sampleCurrentNalBytesRemaining = nalLength.readUnsignedIntToInt();
+          if (sampleCurrentNalBytesRemaining > size - sampleBytesRead && canSkipDamage()) {
+            throw ParserException.createForMalformedContainer(
+                "NAL unit longer than its sample", /* cause= */ null);
+          }
           // Write a start code for the current NAL unit.
           nalStartCode.setPosition(0);
           output.sampleData(nalStartCode, 4);
@@ -2540,6 +2573,11 @@ public class MatroskaExtractor implements Extractor {
         // End of input: nothing left to play after the seek point.
         input.resetPeekPosition();
         input.skipFully(filled);
+        if (awaitingKeyframe && segmentContentPosition + segmentContentSize > input.getPosition()) {
+          // Ending here would count a cut-off movie as watched.
+          throw ParserException.createForMalformedContainer(
+              "File is cut off", /* cause= */ null);
+        }
         return false;
       }
       // Keep the tail: a Cluster header may straddle the buffer boundary.
@@ -2548,8 +2586,32 @@ public class MatroskaExtractor implements Extractor {
       input.skipFully(advance);
       skipped += advance;
     }
+    if (awaitingKeyframe) {
+      // Ending here would count the movie as watched.
+      throw ParserException.createForMalformedContainer(
+          "Damage longer than " + MAX_RESYNC_BYTES + " bytes", /* cause= */ null);
+    }
     Log.w(TAG, "No Cluster found within " + MAX_RESYNC_BYTES + " bytes of the seek point");
     return false;
+  }
+
+  /** Whether the header and index are read, so that only frames can be lost. */
+  private boolean canSkipDamage() {
+    return sentSeekMap && firstClusterPosition != C.INDEX_UNSET;
+  }
+
+  /** After a damaged spot, frames that build on a lost one would only show garbage. */
+  private boolean isUndecodableAfterDamage(Track track, long timeUs, @C.BufferFlags int flags) {
+    if (!awaitingKeyframe || track.type != C.TRACK_TYPE_VIDEO) {
+      return false;
+    }
+    if (awaitingKeyframeSinceUs == C.TIME_UNSET) {
+      awaitingKeyframeSinceUs = timeUs;
+    }
+    awaitingKeyframe =
+        (flags & C.BUFFER_FLAG_KEY_FRAME) == 0
+            && timeUs - awaitingKeyframeSinceUs < MAX_KEYFRAME_WAIT_US;
+    return awaitingKeyframe;
   }
 
   /** ID (4) + longest size varint (8) + child ID byte. */
@@ -2706,6 +2768,11 @@ public class MatroskaExtractor implements Extractor {
     @Override
     public boolean isLevel1Element(int id) {
       return MatroskaExtractor.this.isLevel1Element(id);
+    }
+
+    @Override
+    public boolean canSkipDamage() {
+      return MatroskaExtractor.this.canSkipDamage();
     }
 
     @Override
