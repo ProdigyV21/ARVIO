@@ -52,6 +52,9 @@ import org.checkerframework.checker.nullness.qual.RequiresNonNull;
   private static final int VALID_FLOAT32_ELEMENT_SIZE_BYTES = 4;
   private static final int VALID_FLOAT64_ELEMENT_SIZE_BYTES = 8;
 
+  /** ARVIO: a frame is a few MB at most; a larger element among them is a damaged size. */
+  private static final long MAX_MEDIA_ELEMENT_SIZE_BYTES = 32L * 1024 * 1024;
+
   private final byte[] scratch;
   private final ArrayDeque<MasterElement> masterElementsStack;
   private final VarintReader varintReader;
@@ -92,6 +95,10 @@ import org.checkerframework.checker.nullness.qual.RequiresNonNull;
       if (elementState == ELEMENT_STATE_READ_ID) {
         long result = varintReader.readUnsignedVarint(input, true, false, MAX_ID_BYTES);
         if (result == C.RESULT_MAX_LENGTH_EXCEEDED) {
+          if (processor.canSkipDamage()) {
+            throw ParserException.createForMalformedContainer(
+                "Invalid element ID", /* cause= */ null);
+          }
           result = maybeResyncToNextLevel1Element(input);
         }
         if (result == C.RESULT_END_OF_INPUT) {
@@ -108,6 +115,14 @@ import org.checkerframework.checker.nullness.qual.RequiresNonNull;
       }
 
       @EbmlProcessor.ElementType int type = processor.getElementType(elementId);
+      if (type != EbmlProcessor.ELEMENT_TYPE_MASTER
+          && (elementContentSize > MAX_MEDIA_ELEMENT_SIZE_BYTES
+              || (input.getLength() != C.LENGTH_UNSET
+                  && elementContentSize > input.getLength() - input.getPosition()))
+          && processor.canSkipDamage()) {
+        throw ParserException.createForMalformedContainer(
+            "Implausible element size: " + elementContentSize, /* cause= */ null);
+      }
       switch (type) {
         case EbmlProcessor.ELEMENT_TYPE_MASTER:
           long elementContentPosition = input.getPosition();
