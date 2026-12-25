@@ -251,7 +251,8 @@ fun TvMusicScreen(
         when {
             addingSource && state.hasSources -> addingSource = false
             viewModel.back() -> Unit
-            tab == TvMusicTab.SEARCH && state.query.isNotEmpty() -> viewModel.setQuery("")
+            // The search text stays: clearing it here took the results away and left focus in a field
+            // with nothing under it.
             !topFocused -> runCatching { topFocus.requestFocus() }
             else -> onBack()
         }
