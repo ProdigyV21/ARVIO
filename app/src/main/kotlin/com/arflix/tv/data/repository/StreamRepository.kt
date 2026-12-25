@@ -378,13 +378,16 @@ class StreamRepository @Inject constructor(
         val result: StreamResult,
         val createdAtMs: Long,
         // Addon messages of the search that filled this entry, so a prefetched list still says
-        // why an addon had nothing. Not persisted: a list restored from disk has none.
+        // why an addon had nothing. On disk only links to other apps are kept: an old error is
+        // no longer news.
         val notices: List<AddonNotice> = emptyList()
     )
     private data class PersistedStreamResultPayload(
         val streams: List<StreamSource>,
         val subtitles: List<Subtitle>,
-        val createdAtMs: Long
+        val createdAtMs: Long,
+        // Null in lists saved by older versions.
+        val externalLinks: List<AddonNotice>? = null
     )
     private data class CachedResolvedStream(
         val stream: StreamSource,
@@ -535,7 +538,8 @@ class StreamRepository @Inject constructor(
         val payload = decodeStreamResultCacheBundle(raw)[entryKey] ?: return@withContext null
         val cached = CachedStreamResult(
             result = StreamResult(payload.streams, payload.subtitles),
-            createdAtMs = payload.createdAtMs
+            createdAtMs = payload.createdAtMs,
+            notices = payload.externalLinks.orEmpty()
         )
         if (isStreamCacheFresh(cached, graceMs)) cached else null
     }
@@ -545,7 +549,8 @@ class StreamRepository @Inject constructor(
         val payload = PersistedStreamResultPayload(
             streams = cached.result.streams,
             subtitles = cached.result.subtitles,
-            createdAtMs = cached.createdAtMs
+            createdAtMs = cached.createdAtMs,
+            externalLinks = cached.notices.filter { it.opensOtherApp }
         )
         repositoryScope.launch {
             runCatching {
@@ -2273,7 +2278,7 @@ class StreamRepository @Inject constructor(
                     "[StreamFetch][Movie] request addon=${addon.name} addonId=${addon.id} url=${sanitizeLogUrl(url)}"
                 )
                 val response = streamApi.getAddonStreams(url)
-                recordAddonNotices(response.streams, addon)
+                val hasAppLinks = recordAddonNotices(response.streams, addon)
                 val streams = processStreams(response.streams ?: emptyList(), addon)
                 Log.d(
                     TAG,
@@ -2281,7 +2286,7 @@ class StreamRepository @Inject constructor(
                 )
                 recordAddonFetchOutcome(
                     addonId = addon.id,
-                    success = streams.isNotEmpty(),
+                    success = streams.isNotEmpty() || hasAppLinks,
                     latencyMs = System.currentTimeMillis() - startedAt
                 )
                 streams
@@ -2462,6 +2467,8 @@ class StreamRepository @Inject constructor(
                     return types.distinct().ifEmpty { listOf("series") }
                 }
 
+                // Links to other apps are an answer too: no need to ask on under other ids.
+                var hasAppLinks = false
                 suspend fun requestEpisodeId(
                     contentId: String,
                     label: String,
@@ -2491,13 +2498,13 @@ class StreamRepository @Inject constructor(
                                 )
                                 continue
                             }
-                            recordAddonNotices(response.streams, addon)
+                            if (recordAddonNotices(response.streams, addon)) hasAppLinks = true
                             val streams = processStreams(response.streams ?: emptyList(), addon)
                             Log.d(
                                 TAG,
                                 "[StreamFetch][Episode] $label response addon=${addon.name} addonId=${addon.id} type=$requestType streams=${streams.size} elapsedMs=${System.currentTimeMillis() - startedAt}"
                             )
-                            if (streams.isNotEmpty()) return streams
+                            if (streams.isNotEmpty() || hasAppLinks) return streams
                         } catch (timeout: TimeoutCancellationException) {
                             throw timeout
                         } catch (error: Exception) {
@@ -2546,13 +2553,13 @@ class StreamRepository @Inject constructor(
                         label = candidate.label,
                         preferAnimePath = candidate.preferAnimePath
                     )
-                    if (addonStreams.isNotEmpty()) break
+                    if (addonStreams.isNotEmpty() || hasAppLinks) break
                     // A 429 on an earlier candidate cools the addon down: skip
                     // the remaining ID candidates instead of re-hitting it.
                     if (AddonRateLimitTracker.isCoolingDown(addon.id)) break
                 }
 
-                if (addonStreams.isEmpty() && nativeAnimeAddon && !AddonRateLimitTracker.isCoolingDown(addon.id)) {
+                if (addonStreams.isEmpty() && !hasAppLinks && nativeAnimeAddon && !AddonRateLimitTracker.isCoolingDown(addon.id)) {
                     // Only resolve an anime id when this item actually looked like anime. The
                     // retry fires purely because a native-anime addon returned nothing, so without
                     // this guard a non-anime title (an Israeli drama, say) gets run through the
@@ -2597,7 +2604,7 @@ class StreamRepository @Inject constructor(
                 // for shows like Jeopardy, talk shows, news where debrid files use
                 // date-based episode IDs instead of TMDB sequential numbering.
                 // Skipped while the addon is in 429 cooldown (see above).
-                if (addonStreams.isEmpty() && airDate != null && airDate.length >= 10 &&
+                if (addonStreams.isEmpty() && !hasAppLinks && airDate != null && airDate.length >= 10 &&
                     !AddonRateLimitTracker.isCoolingDown(addon.id)
                 ) {
                     try {
@@ -2620,7 +2627,7 @@ class StreamRepository @Inject constructor(
                                     "[StreamFetch][Episode] airDate request addon=${addon.name} addonId=${addon.id} url=${sanitizeLogUrl(airDateUrl)}"
                                 )
                                 val airDateResponse = streamApi.getAddonStreams(airDateUrl)
-                                recordAddonNotices(airDateResponse.streams, addon)
+                                if (recordAddonNotices(airDateResponse.streams, addon)) hasAppLinks = true
                                 val airDateStreams = processStreams(airDateResponse.streams ?: emptyList(), addon)
                                 Log.d(
                                     TAG,
@@ -2649,7 +2656,7 @@ class StreamRepository @Inject constructor(
 
                 recordAddonFetchOutcome(
                     addonId = addon.id,
-                    success = addonStreams.isNotEmpty(),
+                    success = addonStreams.isNotEmpty() || hasAppLinks,
                     latencyMs = System.currentTimeMillis() - startedAt
                 )
                 addonStreams
@@ -2989,13 +2996,14 @@ class StreamRepository @Inject constructor(
                     val createdAtMs = System.currentTimeMillis()
                     val finalResult = StreamResult(filtered, emptyList())
                     if (!telegramIncomplete) {
+                        val cached = CachedStreamResult(finalResult, createdAtMs, noticeSink.snapshot())
                         synchronized(streamResultCache) {
-                            streamResultCache[cacheKey] = CachedStreamResult(finalResult, createdAtMs, noticeSink.snapshot())
+                            streamResultCache[cacheKey] = cached
                         }
                         persistStreamResult(
                             profileId = profileId,
                             cacheKey = cacheKey,
-                            cached = CachedStreamResult(finalResult, createdAtMs)
+                            cached = cached
                         )
                     }
                     if (filtered.isEmpty()) {
@@ -3391,11 +3399,19 @@ class StreamRepository @Inject constructor(
         applyQualityRegexFilters(sources)
     }
 
-    /** Hands messages an addon sent instead of sources to the running search's [AddonNoticeSink]. */
-    private suspend fun recordAddonNotices(streams: List<StremioStream>?, addon: Addon) {
-        if (streams.isNullOrEmpty()) return
-        val sink = currentCoroutineContext()[AddonNoticeSink] ?: return
-        aioStreamsNotices(streams, addon.id, addon.name).forEach(sink::add)
+    /**
+     * Hands messages and links to other apps, which an addon sent instead of sources, to the
+     * running search's [AddonNoticeSink]. True when there were links to other apps.
+     */
+    private suspend fun recordAddonNotices(streams: List<StremioStream>?, addon: Addon): Boolean {
+        if (streams.isNullOrEmpty()) return false
+        // A YouTube page plays in ARVIO's own YouTube player where the build has it.
+        val appLinks = externalAppLinks(streams.filterNot(::isPlayedAsYouTube), addon.id, addon.name)
+        currentCoroutineContext()[AddonNoticeSink]?.let { sink ->
+            aioStreamsNotices(streams, addon.id, addon.name).forEach(sink::add)
+            appLinks.forEach(sink::add)
+        }
+        return appLinks.isNotEmpty()
     }
 
     /**
@@ -3403,7 +3419,7 @@ class StreamRepository @Inject constructor(
      */
     private fun processStreams(streams: List<StremioStream>, addon: Addon): List<StreamSource> {
         val filtered = streams.filter { stream ->
-            stream.hasPlayableLink() && isSupportedPlaybackCandidate(stream)
+            isPlayedAsYouTube(stream) || (stream.hasPlayableLink() && isSupportedPlaybackCandidate(stream))
         }
 
         return filtered
@@ -3501,7 +3517,7 @@ class StreamRepository @Inject constructor(
      */
     private fun addonYouTubeStream(stream: StremioStream, addon: Addon): StreamSource? {
         if (!BuildConfig.YOUTUBE_SEARCH_AVAILABLE) return null
-        val videoId = YouTubeCollection.videoIdOfAddonStream(stream.ytId, stream.getStreamUrl()) ?: return null
+        val videoId = YouTubeCollection.videoIdOfAddonStream(stream.ytId, stream.url ?: stream.externalUrl) ?: return null
         val label = listOfNotNull(stream.name, stream.title)
             .map { it.trim() }.firstOrNull { it.isNotBlank() }
         return YouTubeCollection.stream(videoId).copy(
@@ -3511,11 +3527,12 @@ class StreamRepository @Inject constructor(
         )
     }
 
+    /** A YouTube video is played through the YouTube player (see [addonYouTubeStream]). */
+    private fun isPlayedAsYouTube(stream: StremioStream): Boolean =
+        BuildConfig.YOUTUBE_SEARCH_AVAILABLE &&
+            (stream.url ?: stream.externalUrl)?.let(YouTubeCollection::videoIdFromUrl) != null
+
     private fun isSupportedPlaybackCandidate(stream: StremioStream): Boolean {
-        // A YouTube video is played through the YouTube player (see addonYouTubeStream).
-        if (BuildConfig.YOUTUBE_SEARCH_AVAILABLE && stream.getStreamUrl()?.let(YouTubeCollection::videoIdFromUrl) != null) {
-            return true
-        }
         val url = stream.getStreamUrl()?.trim().orEmpty()
         if (url.isBlank()) return true
 

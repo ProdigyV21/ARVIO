@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="source_opens_in_app">Abre na própria app</string>
+    <string name="source_no_app_for_link">Nenhuma app neste dispositivo consegue abrir %1$s</string>
+</resources>

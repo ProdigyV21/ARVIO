@@ -170,7 +170,10 @@ import com.arflix.tv.data.model.MediaType
 import com.arflix.tv.data.model.Review
 import com.arflix.tv.data.model.StreamSource
 import com.arflix.tv.data.repository.addonNoticeRow
+import com.arflix.tv.data.repository.addonNoticeRows
+import com.arflix.tv.data.repository.externalLinksOf
 import com.arflix.tv.data.repository.isAddonNoticeRow
+import com.arflix.tv.data.repository.isExternalLinkRow
 import com.arflix.tv.data.repository.MdbExternalRating
 import com.arflix.tv.data.repository.YouTubeCollection
 import com.arflix.tv.network.OkHttpProvider
@@ -232,6 +235,7 @@ import com.arflix.tv.ui.theme.Purple
 import com.arflix.tv.ui.theme.TextPrimary
 import com.arflix.tv.ui.theme.TextSecondary
 import com.arflix.tv.util.Constants
+import com.arflix.tv.util.ExternalAppLauncher
 import com.arflix.tv.util.LocalDeviceType
 import com.arflix.tv.util.TmdbImageSizing
 import com.arflix.tv.util.formatGenreName
@@ -1174,9 +1178,13 @@ fun DetailsScreen(
         val iptvVodSearchRowLabel = if (uiState.iptvVodSearchRow) {
             stringResource(R.string.iptv_vod_search_row).touchTapWording(LocalDeviceType.current.isTouchDevice())
         } else null
-        // Addon messages (AIOStreams "[❌] Comet …") are display-only rows like the Telegram row.
-        val selectorStreams = remember(uiState.streams, uiState.addonNotices, telegramRowLabel, youTubeRowLabel, iptvVodSearchRowLabel) {
-            val withNotices = uiState.streams + uiState.addonNotices.mapIndexed(::addonNoticeRow)
+        // Addon messages (AIOStreams "[❌] Comet …") are display-only rows like the Telegram row, and
+        // so are links to other apps (WatchHub), which can't be downloaded.
+        val opensAppHint = stringResource(R.string.source_opens_in_app)
+        val isTvDevice = !LocalDeviceType.current.isTouchDevice()
+        val listedNotices = if (streamSelectorForDownload) uiState.addonNotices.filterNot { it.opensOtherApp } else uiState.addonNotices
+        val selectorStreams = remember(uiState.streams, listedNotices, telegramRowLabel, youTubeRowLabel, iptvVodSearchRowLabel, opensAppHint) {
+            val withNotices = uiState.streams + addonNoticeRows(listedNotices, opensAppHint, isTvDevice)
             val withTelegram = if (telegramRowLabel == null) withNotices
             else withNotices + TELEGRAM_SEARCH_ROW.copy(source = telegramRowLabel)
             val withYouTube = if (youTubeRowLabel == null) withTelegram
@@ -1213,7 +1221,7 @@ fun DetailsScreen(
             mediaTitle = uiState.item?.title.orEmpty(),
             onFocusedStream = { stream ->
                 if (!isTelegramSearchRow(stream) && !isYouTubeSearchRow(stream) && !isAddonNoticeRow(stream) &&
-                    !isIptvVodSearchRow(stream)) {
+                    !isIptvVodSearchRow(stream) && !isExternalLinkRow(stream)) {
                     viewModel.prewarmStreamsAround(stream, uiState.streams)
                 }
             },
@@ -1237,6 +1245,16 @@ fun DetailsScreen(
                         listOf(stream.source, stream.description).filterNot { it.isNullOrBlank() }.joinToString(": "),
                         ToastType.ERROR
                     )
+                    return@StreamSelector
+                }
+                if (isExternalLinkRow(stream)) {
+                    // The list stays open: it is where the user returns to from the other app.
+                    if (!ExternalAppLauncher.open(context, externalLinksOf(stream))) {
+                        viewModel.showToast(
+                            context.getString(R.string.source_no_app_for_link, stream.source),
+                            ToastType.ERROR
+                        )
+                    }
                     return@StreamSelector
                 }
                 if (isPendingDebridStream(stream)) {

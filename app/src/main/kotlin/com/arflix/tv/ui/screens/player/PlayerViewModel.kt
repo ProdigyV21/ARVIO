@@ -2085,10 +2085,13 @@ class PlayerViewModel @Inject constructor(
                         searchActive = !progressive.isFinal || supplementalSourcesStillLoading,
                         hasSelection = !canStartAutoplay()
                     )
+                    // Nothing to play, but links to other apps (WatchHub): the player shows the source list.
+                    val onlyAppLinks = mergedStreams.isEmpty() && progressive.notices.any { it.opensOtherApp }
                     val errorMessage = when (availability) {
                         PlayerAutoplayAvailability.SELECTED -> _uiState.value.error
                         PlayerAutoplayAvailability.NO_MATCH -> PlayerMessage.Res(R.string.stream_no_sources_match)
                         PlayerAutoplayAvailability.NO_SOURCES -> when {
+                            onlyAppLinks -> PlayerMessage.Res(R.string.stream_no_sources_match)
                             streamingAddonCount == 0 && !pluginSearchStarted &&
                                 !hasHomeServerConnections && !hasIptvVodProviders ->
                                 PlayerMessage.Res(R.string.player_error_no_streaming_addons)
@@ -2097,7 +2100,7 @@ class PlayerViewModel @Inject constructor(
                         }
                         else -> null
                     }
-                    if (errorMessage != null && !sourceEmptyReported && mergedStreams.isEmpty()) {
+                    if (errorMessage != null && !sourceEmptyReported && mergedStreams.isEmpty() && !onlyAppLinks) {
                         sourceEmptyReported = true
                         AppLogger.recordException(
                             throwable = IllegalStateException("Playback source list empty"),
@@ -9232,7 +9235,9 @@ class PlayerViewModel @Inject constructor(
                 sourceSearchActive = false,
                 streamProgress = null,
                 streamLoadPhase = null,
-                error = state.error ?: errorMessage,
+                error = state.error ?: if (state.addonNotices.any { it.opensOtherApp }) {
+                    PlayerMessage.Res(R.string.stream_no_sources_match)
+                } else errorMessage,
                 isSetupError = false
             )
         }
