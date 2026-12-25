@@ -105,6 +105,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
@@ -128,6 +129,7 @@ import android.content.Context
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -198,7 +200,7 @@ private fun TvMusicTab.libraryTab(): MusicTab? = when (this) {
 }
 
 /** One choice in a TV list dialog. */
-private class TvChoice(val label: String, val icon: ImageVector? = null, val onClick: () -> Unit)
+internal class TvChoice(val label: String, val icon: ImageVector? = null, val onClick: () -> Unit)
 
 @Composable
 fun TvMusicScreen(
@@ -845,7 +847,7 @@ private fun TvMine(
 }
 
 @Composable
-private fun TvSearch(
+internal fun TvSearch(
     state: MusicUiState,
     playback: MusicPlaybackState,
     accent: Color,
@@ -854,18 +856,41 @@ private fun TvSearch(
     open: (String, () -> Unit) -> Unit,
     onTrackMenu: (MusicTrack, List<TvChoice>) -> Unit,
 ) {
-    val fieldFocus = remember { FocusRequester() }
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
+    var fieldFocused by remember { mutableStateOf(false) }
+    // The keyboard's Search/Next key closes it and moves on to the results, once they are the ones
+    // for what was typed: pressed right after the last letter, the search has yet to run.
+    var goToResults by remember { mutableStateOf(false) }
+    val resultsReady = state.results != null && state.resultsQuery == state.query
+    LaunchedEffect(goToResults, resultsReady) {
+        if (!goToResults || !resultsReady) return@LaunchedEffect
+        // The list has to be laid out before focus can move into it.
+        repeat(2) { withFrameNanos { } }
+        if (fieldFocused && state.results?.isEmpty == false) focusManager.moveFocus(FocusDirection.Down)
+        goToResults = false
+    }
+    val submit = {
+        if (state.query.isNotBlank()) {
+            keyboardController?.hide()
+            goToResults = true
+        }
+    }
     Column(Modifier.fillMaxSize()) {
         TvTextField(
             value = state.query,
-            onValue = viewModel::setQuery,
+            onValue = { goToResults = false; viewModel.setQuery(it) },
             label = "",
             placeholder = stringResource(R.string.music_search_hint),
             accent = accent,
             leading = Icons.Default.Search,
             keyboard = KeyboardOptions(imeAction = ImeAction.Search),
+            onDone = submit,
+            // Some TV keyboards (Fire TV) send Next whatever the field asks for.
+            onNext = submit,
             modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth().padding(horizontal = TvGutter, vertical = 8.dp)
-                .focusRequester(fieldFocus).testTag("tv-music-search"),
+                .onFocusChanged { fieldFocused = it.hasFocus; if (!it.hasFocus) goToResults = false }
+                .testTag("tv-music-search"),
         )
         val results = state.results
         when {
@@ -2015,6 +2040,8 @@ private fun TvTextField(
     leading: ImageVector? = null,
     keyboard: KeyboardOptions = KeyboardOptions.Default,
     onDone: () -> Unit = {},
+    /** What the keyboard's Next key does; by default it goes to the next field. */
+    onNext: (() -> Unit)? = null,
 ) {
     val labelContent: (@Composable () -> Unit)? = if (label.isNotEmpty()) ({ Text(label) }) else null
     val placeholderContent: (@Composable () -> Unit)? = if (placeholder != null) ({ Text(placeholder, color = Faint) }) else null
@@ -2038,7 +2065,10 @@ private fun TvTextField(
         leadingIcon = leadingContent,
         visualTransformation = if (password) PasswordVisualTransformation() else VisualTransformation.None,
         keyboardOptions = keyboard,
-        keyboardActions = KeyboardActions(onDone = { onDone() }, onSearch = { onDone() }, onGo = { onDone() }),
+        keyboardActions = KeyboardActions(
+            onDone = { onDone() }, onSearch = { onDone() }, onGo = { onDone() },
+            onNext = onNext?.let { next -> { next() } },
+        ),
         shape = RoundedCornerShape(12.dp),
         textStyle = androidx.compose.ui.text.TextStyle(fontSize = 18.sp),
         colors = OutlinedTextFieldDefaults.colors(
