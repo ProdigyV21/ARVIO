@@ -118,6 +118,16 @@ class HomeFocusStateTest {
         assertEquals(HOME_RAIL_MAX_ITEMS, homeRowViewAllIndex(capped, true))
     }
 
+    @Test fun heroShowsTheLastTitleOnViewAll() {
+        val titles = row(1, 2, 3)
+        assertEquals(2, homeHeroItemAt(titles, 1)?.id)
+        assertEquals(3, homeHeroItemAt(titles, 3)?.id)
+        assertEquals(null, homeHeroItemAt(titles, 4))
+        assertEquals(null, homeHeroItemAt(titles.copy(items = emptyList()), 0))
+        val loading = titles.copy(items = titles.items + titles.items[0].copy(id = 9, isPlaceholder = true))
+        assertEquals(3, homeHeroItemAt(loading, 3)?.id)
+    }
+
     private fun row(vararg ids: Int) = Category("row", "Row", ids.map { MediaItem(it, "Title $it", mediaType = MediaType.MOVIE) })
 
     @Test fun latestInputWinsOverRefreshAndReorder() {

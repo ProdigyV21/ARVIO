@@ -5,7 +5,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -17,14 +16,11 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.LayoutDirection
 import com.arflix.tv.data.model.MediaItem
-import com.arflix.tv.ui.skin.LocalTitleRingColor
 import com.arflix.tv.ui.theme.LocalOledBlackBackground
 import com.arflix.tv.ui.theme.Motion
-import com.arflix.tv.ui.theme.loadTitleColors
+import com.arflix.tv.ui.theme.loadTitleColor
 import com.arflix.tv.ui.theme.titleColorsEnabled
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 /** Focus must rest on a title this long before its colour is looked up: longer than a held step. */
 private const val TITLE_COLOR_SETTLE_MS = NETFLIX_HOLD_STEP_MS + 40L
@@ -34,9 +30,8 @@ private const val TITLE_COLOR_FADE_MS = 420
 private const val TITLE_LIGHT_ALPHA = 0.36f
 
 /**
- * Gives the TV Home the colour of the title in focus: a soft light behind the rows, and the focus
- * ring of the cards in [content]. Only the draw phase reads the colours, so a new title redraws the
- * light and one ring but recomposes nothing.
+ * Gives the TV Home the colour of the title in focus: a soft light behind the rows in [content].
+ * Only the draw phase reads the colour, so a new title redraws the light but recomposes nothing.
  *
  * @param showLight false while a video plays behind the rows, so it keeps its own colours.
  */
@@ -53,16 +48,12 @@ internal fun HomeTitleLight(
         return
     }
     val context = LocalContext.current
-    val ring = remember { Animatable(Color.White) }
     val light = remember { Animatable(Color.Transparent) }
     val picture = item?.let { it.image.ifBlank { it.backdrop.orEmpty() } }
     LaunchedEffect(item?.mediaType, item?.id, logoUrl, picture) {
         delay(TITLE_COLOR_SETTLE_MS)
-        val colors = item?.takeUnless { it.isPlaceholder }?.let { loadTitleColors(context, logoUrl, picture) }
-        coroutineScope {
-            launch { ring.animateTo(colors?.ring ?: Color.White, Motion.move(TITLE_COLOR_FADE_MS)) }
-            launch { light.animateTo(colors?.light ?: light.value.copy(alpha = 0f), Motion.move(TITLE_COLOR_FADE_MS)) }
-        }
+        val color = item?.takeUnless { it.isPlaceholder }?.let { loadTitleColor(context, logoUrl, picture) }
+        light.animateTo(color ?: light.value.copy(alpha = 0f), Motion.move(TITLE_COLOR_FADE_MS))
     }
     // An OLED black background is chosen for pixels that are off: the light would switch them on.
     if (!LocalOledBlackBackground.current) {
@@ -95,6 +86,5 @@ internal fun HomeTitleLight(
             }
         )
     }
-    val ringColor = remember(ring) { { ring.value } }
-    CompositionLocalProvider(LocalTitleRingColor provides ringColor, content = content)
+    content()
 }

@@ -7,6 +7,5 @@
     <string name="home_style_classic_desc">ТБ: вибраний тайтл заповнює екран, ряди під ним</string>
     <string name="home_style_cards_hero_desc">ТБ: картки розкриваються поверх повноекранного фону з жанрами, студією, рейтингами та бюджетом</string>
     <string name="home_hero_studio">Студія</string>
-    <string name="home_hero_box_office">Касові збори</string>
     <string name="home_hero_ended">Завершено</string>
 </resources>

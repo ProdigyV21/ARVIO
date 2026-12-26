@@ -7,6 +7,5 @@
     <string name="home_style_classic_desc">TV: hautatutako izenburuak pantaila betetzen du, errenkadak azpian</string>
     <string name="home_style_cards_hero_desc">TV: pantaila osoko atzealde baten gainean irekitzen diren txartelak, generoekin, estudioarekin, balorazioekin eta aurrekontuarekin</string>
     <string name="home_hero_studio">Estudioa</string>
-    <string name="home_hero_box_office">Leihatila</string>
     <string name="home_hero_ended">Amaitua</string>
 </resources>

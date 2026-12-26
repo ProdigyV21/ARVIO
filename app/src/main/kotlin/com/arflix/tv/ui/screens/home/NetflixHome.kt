@@ -127,15 +127,14 @@ import com.arflix.tv.ui.components.AppTopBarHeight
 import com.arflix.tv.ui.components.slideWithTopBar
 import com.arflix.tv.ui.components.CardLayoutMode
 import com.arflix.tv.ui.components.CardClearLogo
+import com.arflix.tv.ui.components.HomeCardPictures
 import com.arflix.tv.ui.components.TrailerPlayer
 import com.arflix.tv.ui.components.WatchedBadge
 import com.arflix.tv.ui.components.MediaCard
 import com.arflix.tv.ui.components.rememberCatalogueRowLayoutMode
-import com.arflix.tv.ui.components.timeRemainingBadgeLabel
 import com.arflix.tv.ui.skin.focusRingColor
 import com.arflix.tv.ui.skin.trackFocusedCard
 import com.arflix.tv.ui.theme.ArflixTypography
-import com.arflix.tv.util.Constants
 import com.arflix.tv.util.TmdbImageSizing
 import com.arflix.tv.util.parseRatingValue
 import com.arflix.tv.ui.components.ImdbSvgRatingBadge
@@ -192,12 +191,15 @@ internal const val NETFLIX_LANDSCAPE_CARD_WIDTH_FACTOR = 1.15f
 internal const val NETFLIX_POSTER_DISSOLVE_SHARE = 0.6f
 /**
  * Height every row reserves under its cards for the focused title's description:
- * 12 dp gap, the 18 dp metadata line, 4 dp spacing and four 17 dp overview lines.
+ * 12 dp gap, the 18 dp metadata line, 4 dp spacing and two 17 dp overview lines.
  */
-private val NETFLIX_DESCRIPTION_SLOT = 104.dp
+private val NETFLIX_DESCRIPTION_SLOT = 70.dp
+
+/** How long a card's wide picture takes to change into another picture of the title. */
+private const val NETFLIX_PICTURE_SWAP_MS = 420
 
 /** Lines the open card's overview may take below the row. */
-private const val NETFLIX_CARD_OVERVIEW_LINES = 4
+private const val NETFLIX_CARD_OVERVIEW_LINES = 2
 
 /** A row's title above its cards (20 sp text and its 8 dp gap). */
 private val CINEMATIC_ROW_TITLE_HEIGHT = 36.dp
@@ -681,6 +683,8 @@ internal fun NetflixTvHomeRowsLayer(
                 ) { rowIndex, category ->
                     val rowIsFocused = !focusState.isSidebarFocused && !focusState.isHeroFocused &&
                         rowIndex == focusState.currentRowIndex
+                    // Focus on the banner or the menu dims nothing: there is no other row to stand out from.
+                    val rowRests = !focusState.isHeroFocused && rowIndex != focusState.currentRowIndex
                     val rowHasMore = categoryHasMoreMap[category.id] == true
                     val viewAllIndex = remember(category.items, rowHasMore) {
                         homeRowViewAllIndex(category, rowHasMore)
@@ -699,6 +703,7 @@ internal fun NetflixTvHomeRowsLayer(
                         // expand into: they keep the classic rail.
                         Box(
                             modifier = Modifier
+                                .dimRestingRow(rowRests)
                                 .fillMaxWidth()
                                 .height(if (category.isPortrait(rowUsePosterCards)) 245.dp else 202.dp)
                                 .clipToBounds()
@@ -741,6 +746,7 @@ internal fun NetflixTvHomeRowsLayer(
                             scrollResetRequest = focusState.scrollResetRequest,
                             cardLogoUrls = rowLogos,
                             isCurrentRow = rowIsFocused,
+                            rests = rowRests,
                             cacheInactiveRow = cacheInactiveRow,
                             verticalAnimating = verticalAnimation,
                             focusedItemIndex = focusedItemIndex,
@@ -1117,6 +1123,9 @@ internal fun NetflixMetaLine(item: MediaItem, fontSize: Int, upcomingDate: Strin
  * place. Every card keeps one fixed slot in the rail's layout and only graphics layers move
  * ([NetflixWindowGeometry]), so no move re-measures a single card. A portrait card
  * without a poster shows the middle of the title's wide picture ([sharesWideArt]).
+ *
+ * Continue Watching is the exception: its cards are all wide ([ContinueWatchingWideCard]) and only the
+ * ring moves on, so it has no window.
  */
 @Composable
 private fun NetflixContentRow(
@@ -1124,6 +1133,8 @@ private fun NetflixContentRow(
     scrollResetRequest: Int,
     cardLogoUrls: Map<String, String>,
     isCurrentRow: Boolean,
+    /** Another row has focus. */
+    rests: Boolean,
     cacheInactiveRow: Boolean,
     verticalAnimating: State<Boolean>,
     focusedItemIndex: Int,
@@ -1140,7 +1151,10 @@ private fun NetflixContentRow(
     trailerKey: String?,
     trailerDelayMs: Long,
     trailerVolume: Float,
-    /** True on the card Home with a hero background: the hero above the rows names and describes the title. */
+    /**
+     * True on the card Home with a hero background: the hero above the rows names and describes the
+     * title, and its backdrop fills the screen, so the wide cards show another picture of it.
+     */
     heroShowsTitle: Boolean = false,
     onLoadMore: () -> Unit,
     onViewAll: () -> Unit,
@@ -1158,10 +1172,13 @@ private fun NetflixContentRow(
     val itemKeys = remember(category.id, items) { stableHomeRowItemKeys(category.id, items) }
     val hasViewAllCard = showViewAll && items.none { it.isPlaceholder }
     val posterWidth = bigCardHeight * (2f / 3f)
-    val restingPoster = category.isPortrait(usePosterCards)
+    val restingPoster = !isContinueWatching && category.isPortrait(usePosterCards)
     // One size per row, whatever has focus.
-    val cardWidth = if (restingPoster) posterWidth
-        else (bigCardHeight * NETFLIX_LANDSCAPE_CARD_WIDTH_FACTOR).coerceAtLeast(HOME_TV_LANDSCAPE_CARD_WIDTH_DP.dp)
+    val cardWidth = when {
+        restingPoster -> posterWidth
+        isContinueWatching -> bigCardHeight * CONTINUE_CARD_WIDTH_FACTOR
+        else -> (bigCardHeight * NETFLIX_LANDSCAPE_CARD_WIDTH_FACTOR).coerceAtLeast(HOME_TV_LANDSCAPE_CARD_WIDTH_DP.dp)
+    }
     val cardHeight = if (restingPoster) bigCardHeight else cardWidth * (9f / 16f)
 
     val hasComposed = remember { booleanArrayOf(false) }
@@ -1251,17 +1268,34 @@ private fun NetflixContentRow(
     // The wide pictures that can slide into the window next are decoded ahead.
     val prefetchContext = LocalContext.current
     val prefetchDensity = LocalDensity.current
-    LaunchedEffect(restingPoster, isCurrentRow, if (isCurrentRow) focusedItemIndex else restingItemIndex, items) {
-        if (!restingPoster) return@LaunchedEffect
+    LaunchedEffect(restingPoster, heroShowsTitle, isCurrentRow, if (isCurrentRow) focusedItemIndex else restingItemIndex, items) {
+        val wideRow = isContinueWatching && heroShowsTitle
+        if (!restingPoster && !wideRow) return@LaunchedEffect
         val center = if (isCurrentRow) focusedItemIndex else restingItemIndex
         // A resting row only needs the picture in its window; the focused row its neighbours too.
-        val indices = if (isCurrentRow) listOf(center, center + 1, center - 1, center + 2) else listOf(center)
+        val indices = when {
+            wideRow -> (center..center + 3).toList()
+            isCurrentRow -> listOf(center, center + 1, center - 1, center + 2)
+            else -> listOf(center)
+        }
         if (isCurrentRow) delay(NETFLIX_RAIL_MORPH_MS.toLong())
         val loader = prefetchContext.imageLoader
         indices.forEach { index ->
             val item = items.getOrNull(index)?.takeUnless { it.isPlaceholder } ?: return@forEach
-            val raw = netflixWideArt(item, isContinueWatching) ?: return@forEach
-            loader.enqueue(netflixArtworkRequest(prefetchContext, prefetchDensity, item, raw, true, wideWidth, bigCardHeight))
+            launch {
+                if (item.isIptvChannel()) {
+                    // Without its logo in memory a channel slides in as an empty window.
+                    if (item.image.isNotBlank()) {
+                        loader.enqueue(channelLogoRequest(prefetchContext, prefetchDensity, item, wideWidth, bigCardHeight))
+                    }
+                    return@launch
+                }
+                if (heroShowsTitle) HomeCardPictures.load(prefetchContext, item)
+                // The cards of a wide row are on screen and load their own picture.
+                if (wideRow) return@launch
+                val raw = netflixWideArt(item, isContinueWatching, heroShowsTitle) ?: return@launch
+                loader.enqueue(netflixArtworkRequest(prefetchContext, prefetchDensity, item, raw, true, wideWidth, bigCardHeight))
+            }
         }
     }
     val latestHoldingState = rememberUpdatedState(holdingHorizontal)
@@ -1273,12 +1307,13 @@ private fun NetflixContentRow(
     // Lets the last card, and "View all" after it, travel all the way to the start of the row.
     val railEnd = LocalConfiguration.current.screenWidthDp.dp
 
-    Column(modifier = Modifier.padding(bottom = 6.dp)
+    // Outside the row's cached texture, which must not be drawn again for a fade.
+    Column(modifier = Modifier.dimRestingRow(rests).padding(bottom = 6.dp)
         .netflixRowRenderCache(cacheInactiveRow && cacheSettled, renderCacheReady)
         .testTag("netflix_row_${category.id}")) {
         val titleModifier = Modifier.padding(start = startPadding, bottom = 8.dp)
         if (heroShowsTitle) {
-            CinematicRowTitle(localizedCategoryTitle(category), isCurrentRow, titleModifier)
+            CinematicRowTitle(localizedCategoryTitle(category), titleModifier)
         } else {
             Text(
                 text = localizedCategoryTitle(category),
@@ -1317,15 +1352,16 @@ private fun NetflixContentRow(
                 // after the focus moved never reached a derived state. This recomposes the row's
                 // visible cards when a picture enters or leaves the window, not on every frame.
                 val inWindow = hasWindow && (rail.from == index || rail.to == index)
-                // A portrait card shows the title's poster. Continue Watching keeps the middle of
-                // its episode still, and a title without a poster falls back to its wide artwork.
+                // A portrait card shows the title's poster; one without a poster falls back to its
+                // wide artwork.
                 val landscape = !restingPoster
-                val usePoster = !landscape && !isContinueWatching && item.image.isNotBlank()
+                val usePoster = !landscape && item.image.isNotBlank()
                 val sharedArt = !item.isPlaceholder && !usePoster && sharesWideArt(category, item, isContinueWatching)
                 val artLandscape = landscape || sharedArt
                 val artwork = if (item.isPlaceholder) null else rememberNetflixArtwork(
                     item, artLandscape,
-                    if (artLandscape) wideWidth else cardWidth, cardHeight, isContinueWatching)
+                    if (restingPoster && artLandscape) wideWidth else cardWidth, cardHeight, isContinueWatching,
+                    otherScene = heroShowsTitle)
                 val rank = (index + 1).takeIf { isRanked && index < 10 && !item.isPlaceholder }
                 Box(
                     Modifier
@@ -1345,22 +1381,31 @@ private fun NetflixContentRow(
                                 .trackFocusedCard(focused && !hasWindow),
                             propagateMinConstraints = true
                         ) {
-                            MediaCard(
-                                item = item,
-                                width = cardWidth,
-                                isLandscape = landscape,
-                                logoImageUrl = cardLogoUrls["${item.mediaType}_${item.id}"],
-                                showLogoImage = true,
-                                raiseOnFocus = false,
-                                showProgress = isContinueWatching,
-                                showTitle = false,
-                                focusedScale = 1f,
-                                animateFocus = false,
-                                enableSystemFocus = false,
-                                artworkPainter = artwork,
-                                fillArtworkHeight = true,
-                                onClick = onClick
-                            )
+                            if (isContinueWatching && artwork != null && !item.isIptvChannel()) {
+                                ContinueWatchingWideCard(
+                                    item = item,
+                                    logoUrl = cardLogoUrls["${item.mediaType}_${item.id}"],
+                                    artwork = artwork,
+                                    onClick = onClick
+                                )
+                            } else {
+                                MediaCard(
+                                    item = item,
+                                    width = cardWidth,
+                                    isLandscape = landscape,
+                                    logoImageUrl = cardLogoUrls["${item.mediaType}_${item.id}"],
+                                    showLogoImage = true,
+                                    raiseOnFocus = false,
+                                    showProgress = isContinueWatching,
+                                    showTitle = false,
+                                    focusedScale = 1f,
+                                    animateFocus = false,
+                                    enableSystemFocus = false,
+                                    artworkPainter = artwork,
+                                    fillArtworkHeight = true,
+                                    onClick = onClick
+                                )
+                            }
                         }
                         if (sharedArt && !landscape) {
                             // The slice rarely shows the title, so the card carries its clear logo.
@@ -1375,7 +1420,8 @@ private fun NetflixContentRow(
                         // preview built inside the scroll frames made the moves stutter.
                         val settled = hasFocusHere && rail.from == rail.to && !verticalAnimating.value
                         val trailer = if (settled && !latestHoldingState.value) latestTrailerKey.value else null
-                        val wideArtwork = rememberNetflixArtwork(item, true, wideWidth, cardHeight, isContinueWatching)
+                        val wideArtwork = rememberNetflixArtwork(
+                            item, true, wideWidth, cardHeight, isContinueWatching, otherScene = heroShowsTitle)
                         Box(
                             Modifier
                                 .netflixWideSlot(wideWidth, cardHeight)
@@ -1388,7 +1434,6 @@ private fun NetflixContentRow(
                                     logoUrl = cardLogoUrls["${item.mediaType}_${item.id}"],
                                     width = wideWidth,
                                     height = cardHeight,
-                                    showProgress = isContinueWatching,
                                     trailerKey = trailer,
                                     trailerDelayMs = trailerDelayMs,
                                     trailerVolume = trailerVolume,
@@ -1612,9 +1657,14 @@ private class NetflixSliceShape(
     )
 }
 
-/** The wide picture a title's expanded card shows: the episode still when continuing, else the backdrop. */
-internal fun netflixWideArt(item: MediaItem, watching: Boolean): String? =
-    item.episodeStill?.takeIf { watching && it.isNotBlank() } ?: item.backdrop?.takeIf(String::isNotBlank)
+/**
+ * The wide picture of a title's card: the episode still when continuing, else the backdrop. With
+ * [otherScene] the backdrop already fills the screen, and another picture of the title goes first.
+ */
+internal fun netflixWideArt(item: MediaItem, watching: Boolean, otherScene: Boolean = false): String? =
+    item.episodeStill?.takeIf { watching && it.isNotBlank() }
+        ?: item.takeIf { otherScene }?.let(HomeCardPictures::urlFor)
+        ?: item.backdrop?.takeIf(String::isNotBlank)
 
 /**
  * True when [item]'s card shows its wide picture in every shape. Channel cards and collection
@@ -1711,7 +1761,8 @@ private fun NetflixCardDescription(
 
 /** Keeps each source's crop independent while blending; a portrait must not suddenly use the backdrop's crop. */
 private class NetflixArtworkBlendPainter(
-    private val poster: Painter?, private val backdrop: Painter?, private val progress: State<Float>
+    private val poster: Painter?, private val backdrop: Painter?, private val progress: State<Float>,
+    private val swap: NetflixPictureSwap? = null
 ) : Painter() {
     override val intrinsicSize: Size = Size.Unspecified
 
@@ -1720,19 +1771,24 @@ private class NetflixArtworkBlendPainter(
         val posterBox = Size(minOf(size.width, size.height * (2f / 3f)), size.height)
         if (poster == null || backdrop == null) {
             // A poster alone keeps its portrait crop; it is not stretched over an opening card.
-            poster?.let { drawCropped(it, 1f, posterBox) } ?: backdrop?.let { drawCropped(it, 1f, size) }
+            poster?.let { drawCropped(it, 1f, posterBox) } ?: backdrop?.let { drawBackdrop(it) }
             return
         }
         // The backdrop lies underneath and the poster dissolves on top of it. The poster keeps
         // its own portrait crop at the card's height while the card widens or narrows, so it
         // is never zoomed into: the widening card reveals the backdrop around it.
-        if (fraction > 0f) drawCropped(backdrop, 1f, size)
+        if (fraction > 0f) drawBackdrop(backdrop)
         // The poster is gone before the card is fully open, so the end of the opening shows
         // one picture instead of a poster-shaped patch sliding over the backdrop.
         val posterAlpha = 1f - (fraction / NETFLIX_POSTER_DISSOLVE_SHARE).coerceIn(0f, 1f)
         if (posterAlpha > 0f) {
             drawCropped(poster, posterAlpha, posterBox)
         }
+    }
+
+    private fun DrawScope.drawBackdrop(picture: Painter) {
+        swap?.let { drawCropped(it.previous, 1f, size) }
+        drawCropped(picture, swap?.progress?.value ?: 1f, size)
     }
 
     private fun DrawScope.drawCropped(painter: Painter, alpha: Float, box: Size) {
@@ -1826,7 +1882,9 @@ internal fun netflixArtworkRequest(
 @Composable
 internal fun rememberNetflixArtwork(
     item: MediaItem, landscape: Boolean, width: Dp, height: Dp, watching: Boolean,
-    imageLoader: coil.ImageLoader = LocalContext.current.imageLoader
+    imageLoader: coil.ImageLoader = LocalContext.current.imageLoader,
+    /** See [netflixWideArt]. */
+    otherScene: Boolean = false
 ): Painter {
     val context = LocalContext.current
     val density = LocalDensity.current
@@ -1835,9 +1893,12 @@ internal fun rememberNetflixArtwork(
         item.status?.startsWith("iptv:") != true) {
         com.arflix.tv.ui.components.CustomPosters.urlFor(item, landscape = false)
     } else null
-    val raw = customPoster ?: if (landscape) netflixWideArt(item, watching) ?: item.image else item.image
+    val raw = customPoster ?: if (landscape) netflixWideArt(item, watching, otherScene) ?: item.image else item.image
     var poster by remember(homeRowItemKey(item)) { mutableStateOf<Painter?>(null) }
     var backdrop by remember(homeRowItemKey(item)) { mutableStateOf<Painter?>(null) }
+    // The title's other scene can arrive while its card already shows the backdrop: they crossfade.
+    var backdropUrl by remember(homeRowItemKey(item)) { mutableStateOf<String?>(null) }
+    var swap by remember(homeRowItemKey(item)) { mutableStateOf<NetflixPictureSwap?>(null) }
     if (raw.isBlank()) {
         return poster ?: backdrop ?: remember { androidx.compose.ui.graphics.painter.ColorPainter(Color.Transparent) }
     }
@@ -1846,7 +1907,18 @@ internal fun rememberNetflixArtwork(
     }
     val painter = rememberAsyncImagePainter(request, imageLoader = imageLoader, onState = { state ->
         if (state is AsyncImagePainter.State.Success && state.result.request.memoryCacheKey == request.memoryCacheKey) {
-            if (landscape) backdrop = state.painter else poster = state.painter
+            if (!landscape) {
+                poster = state.painter
+            } else {
+                val shown = backdrop
+                if (shown != null && backdropUrl != raw) swap = NetflixPictureSwap(shown)
+                backdropUrl = raw
+                backdrop = state.painter
+            }
+        }
+        if (state is AsyncImagePainter.State.Error && landscape && otherScene &&
+            raw == HomeCardPictures.urlFor(item)) {
+            HomeCardPictures.markFailed(context, item)
         }
         // A missing custom poster falls back to the TMDB artwork.
         if (state is AsyncImagePainter.State.Error && customPoster != null) {
@@ -1866,8 +1938,18 @@ internal fun rememberNetflixArtwork(
     // the same animation from its current value rather than flashing either endpoint.
     // The picture changes over the same time and curve as the card's shape.
     LaunchedEffect(target) { fade.animateTo(target, tween(NETFLIX_RAIL_MORPH_MS, easing = NetflixMotionEasing)) }
+    LaunchedEffect(swap) {
+        val running = swap ?: return@LaunchedEffect
+        running.progress.animateTo(1f, tween(NETFLIX_PICTURE_SWAP_MS))
+        swap = null
+    }
     if (poster == null && backdrop == null) return painter
-    return remember(poster, backdrop, fade) { NetflixArtworkBlendPainter(poster, backdrop, fade.asState()) }
+    return remember(poster, backdrop, fade, swap) { NetflixArtworkBlendPainter(poster, backdrop, fade.asState(), swap) }
+}
+
+/** The change from one wide picture of a card to another; [previous] lies under the new one until it is there. */
+private class NetflixPictureSwap(val previous: Painter) {
+    val progress = Animatable(0f)
 }
 
 @Composable
@@ -1876,7 +1958,6 @@ private fun NetflixFeaturedCard(
     logoUrl: String?,
     width: Dp,
     height: Dp,
-    showProgress: Boolean,
     trailerKey: String?,
     trailerDelayMs: Long,
     trailerVolume: Float,
@@ -1974,7 +2055,7 @@ private fun NetflixFeaturedCard(
                         height = height * NETFLIX_CARD_LOGO_HEIGHT_FRACTION,
                         modifier = Modifier
                             .align(Alignment.BottomStart)
-                            .padding(start = 20.dp, bottom = if (showProgress) 24.dp else 18.dp)
+                            .padding(start = 20.dp, bottom = 18.dp)
                             .graphicsLayer { alpha = titleAlpha.value }
                             .testTag("netflix_logo_${item.mediaType}_${item.id}")
                     )
@@ -1996,42 +2077,6 @@ private fun NetflixFeaturedCard(
                             .graphicsLayer { alpha = titleAlpha.value }
                     )
                 }
-                if (showProgress) {
-                    netflixContinueWatchingLabel(item)?.let { label ->
-                        Text(
-                            text = label,
-                            style = ArflixTypography.caption.copy(fontSize = 13.sp, fontWeight = FontWeight.SemiBold),
-                            color = Color.White,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier
-                                .align(Alignment.TopEnd)
-                                .padding(12.dp)
-                                .background(Color.Black.copy(alpha = 0.72f), RoundedCornerShape(6.dp))
-                                .padding(horizontal = 8.dp, vertical = 4.dp)
-                                .testTag("netflix_continue_status_${item.mediaType}_${item.id}")
-                        )
-                    }
-                }
-                if (showProgress && item.showPlaybackProgress && !item.isWatched &&
-                    item.progress in 1 until Constants.WATCHED_THRESHOLD
-                ) {
-                    Box(
-                        Modifier
-                            .align(Alignment.BottomStart)
-                            .fillMaxWidth()
-                            .height(4.dp)
-                            .background(Color.White.copy(alpha = 0.25f))
-                            .testTag("netflix_continue_progress_${item.mediaType}_${item.id}")
-                    ) {
-                        Box(
-                            Modifier
-                                .fillMaxWidth(item.progress.coerceIn(0, 100) / 100f)
-                                .fillMaxHeight()
-                                .background(Color(0xFFE50914))
-                        )
-                    }
-                }
                 if (item.isWatched) {
                     WatchedBadge(
                         Modifier
@@ -2043,23 +2088,6 @@ private fun NetflixFeaturedCard(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun netflixContinueWatchingLabel(item: MediaItem): String? {
-    if (item.isWatched) return null
-    if (item.mediaType == MediaType.TV) {
-        val episode = item.nextEpisode ?: return null
-        return stringResource(
-            if (item.showPlaybackProgress && item.progress > 0) R.string.continue_season_episode
-            else R.string.component_next_season_episode,
-            episode.displaySeason ?: episode.seasonNumber,
-            episode.displayEpisode ?: episode.episodeNumber
-        )
-    }
-    return item.timeRemainingMinutes?.takeIf { it > 0 }?.let {
-        timeRemainingBadgeLabel(it, compact = false)
     }
 }
 
@@ -2101,7 +2129,7 @@ private fun NetflixChannelCard(
             .width(width)
             .height(height)
             .then(if (isFocused) Modifier.netflixFocusRing(focusRingColor()) else Modifier)
-            .padding(4.dp)
+            .padding(CHANNEL_CARD_PADDING)
             .then(if (onMediaPlaced != null) Modifier.onGloballyPositioned(onMediaPlaced) else Modifier)
             .clip(RoundedCornerShape(7.dp))
             .testTag("netflix_channel_${item.id}")
@@ -2109,6 +2137,24 @@ private fun NetflixChannelCard(
         NetflixChannelLogo(item)
     }
 }
+
+private const val CHANNEL_LOGO_WIDTH = 0.4f
+private const val CHANNEL_LOGO_HEIGHT = 0.5f
+private val CHANNEL_CARD_PADDING = 4.dp
+
+/** The logo of an open channel card, in the size [NetflixChannelLogo] asks for. */
+private fun channelLogoRequest(
+    context: android.content.Context, density: androidx.compose.ui.unit.Density, item: MediaItem, width: Dp, height: Dp
+): ImageRequest =
+    with(density) {
+        ImageRequest.Builder(context)
+            .data(item.image)
+            .size(
+                ((width - CHANNEL_CARD_PADDING * 2) * CHANNEL_LOGO_WIDTH).roundToPx().coerceAtLeast(1),
+                ((height - CHANNEL_CARD_PADDING * 2) * CHANNEL_LOGO_HEIGHT).roundToPx().coerceAtLeast(1)
+            )
+            .build()
+    }
 
 @Composable
 private fun NetflixChannelLogo(item: MediaItem) {
@@ -2124,8 +2170,8 @@ private fun NetflixChannelLogo(item: MediaItem) {
                 contentDescription = item.title,
                 contentScale = ContentScale.Fit,
                 modifier = Modifier
-                    .fillMaxWidth(0.4f)
-                    .fillMaxHeight(0.5f)
+                    .fillMaxWidth(CHANNEL_LOGO_WIDTH)
+                    .fillMaxHeight(CHANNEL_LOGO_HEIGHT)
             )
         } else {
             Text(

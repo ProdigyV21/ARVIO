@@ -582,6 +582,15 @@ internal fun homeRowSupportsViewAll(category: Category, hasMore: Boolean): Boole
 internal fun homeRowViewAllIndex(category: Category, hasMore: Boolean): Int =
     if (homeRowSupportsViewAll(category, hasMore)) category.items.count { !it.isPlaceholder } else -1
 
+/**
+ * The title the hero shows for a place in a row. "View all" follows the last title, so holding
+ * Right to the end does not leave the hero on a title it passed on the way.
+ */
+internal fun homeHeroItemAt(category: Category, index: Int): MediaItem? {
+    val titles = category.items.count { !it.isPlaceholder }
+    return category.items.getOrNull(if (index == titles) titles - 1 else index)
+}
+
 @androidx.compose.runtime.Immutable
 private data class HomeFocusedHeroSnapshot(
     val heroFocused: Boolean,
@@ -1313,8 +1322,7 @@ fun HomeScreen(
         snapshotFlow {
             val focusedItem = latestDisplayCategories
                 .getOrNull(focusState.currentRowIndex)
-                ?.items
-                ?.getOrNull(focusState.currentItemIndex)
+                ?.let { homeHeroItemAt(it, focusState.currentItemIndex) }
             HomeFocusedHeroSnapshot(
                 heroFocused = focusState.isHeroFocused,
                 rowIndex = focusState.currentRowIndex,
@@ -1334,8 +1342,7 @@ fun HomeScreen(
                 if (focusSnapshot.focusedItemKey.isBlank()) return@collectLatest
                 if (focusSnapshot.focusedItemKey == focusSnapshot.heroItemKey) return@collectLatest
                 categoriesSnapshot.getOrNull(focusSnapshot.rowIndex)
-                    ?.items
-                    ?.getOrNull(focusSnapshot.itemIndex)
+                    ?.let { homeHeroItemAt(it, focusSnapshot.itemIndex) }
                     ?: return@collectLatest
 
                 val now = SystemClock.elapsedRealtime()
@@ -1353,8 +1360,7 @@ fun HomeScreen(
                 }
                 val latestFocusedItem = latestDisplayCategories
                     .getOrNull(focusSnapshot.rowIndex)
-                    ?.items
-                    ?.getOrNull(focusSnapshot.itemIndex)
+                    ?.let { homeHeroItemAt(it, focusSnapshot.itemIndex) }
                     ?: return@collectLatest
                 if (homeRowItemKey(latestFocusedItem) != focusSnapshot.focusedItemKey) {
                     return@collectLatest
@@ -1710,12 +1716,13 @@ fun HomeScreen(
                             val leftScrim = Brush.horizontalGradient(
                                 colorStops = arrayOf(
                                     0.0f to Color.Black.copy(alpha = 0.95f),
-                                    0.12f to Color.Black.copy(alpha = 0.88f),
-                                    0.22f to Color.Black.copy(alpha = 0.72f),
-                                    0.32f to Color.Black.copy(alpha = 0.50f),
-                                    0.42f to Color.Black.copy(alpha = 0.30f),
-                                    0.55f to Color.Black.copy(alpha = 0.10f),
-                                    0.65f to Color.Transparent,
+                                    0.14f to Color.Black.copy(alpha = 0.90f),
+                                    0.26f to Color.Black.copy(alpha = 0.80f),
+                                    0.38f to Color.Black.copy(alpha = 0.62f),
+                                    0.50f to Color.Black.copy(alpha = 0.38f),
+                                    0.60f to Color.Black.copy(alpha = 0.18f),
+                                    0.70f to Color.Black.copy(alpha = 0.05f),
+                                    0.76f to Color.Transparent,
                                     1.0f to Color.Transparent
                                 ),
                                 startX = if (isRtl) width else 0f,
@@ -1723,10 +1730,13 @@ fun HomeScreen(
                             )
                             val topScrim = Brush.verticalGradient(
                                 colorStops = arrayOf(
-                                    0.0f to Color.Black.copy(alpha = 0.7f),
-                                    0.06f to Color.Black.copy(alpha = 0.45f),
-                                    0.15f to Color.Black.copy(alpha = 0.15f),
-                                    0.25f to Color.Transparent,
+                                    // Behind the menu the picture is only a glimmer: no faces between its buttons.
+                                    0.0f to Color.Black.copy(alpha = 0.85f),
+                                    0.08f to Color.Black.copy(alpha = 0.74f),
+                                    0.14f to Color.Black.copy(alpha = 0.55f),
+                                    0.22f to Color.Black.copy(alpha = 0.26f),
+                                    0.30f to Color.Black.copy(alpha = 0.08f),
+                                    0.36f to Color.Transparent,
                                     1.0f to Color.Transparent
                                 ),
                                 startY = 0f,
@@ -1758,12 +1768,12 @@ fun HomeScreen(
                                 rowsScrim?.let { drawRect(brush = it) }
                                 drawRect(
                                     brush = leftScrim,
-                                    topLeft = Offset(if (isRtl) width * 0.34f else 0f, 0f),
-                                    size = Size(width * 0.66f, height)
+                                    topLeft = Offset(if (isRtl) width * 0.24f else 0f, 0f),
+                                    size = Size(width * 0.76f, height)
                                 )
                                 drawRect(
                                     brush = topScrim,
-                                    size = Size(width, height * 0.26f)
+                                    size = Size(width, height * 0.36f)
                                 )
                                 drawRect(
                                     brush = bottomScrim,
@@ -1918,8 +1928,7 @@ fun HomeScreen(
                     cinematic = if (cinematicHome) CinematicHeroContent(
                         item = displayHeroItem,
                         logoUrl = displayHeroLogo,
-                        overview = displayHeroOverview,
-                        showBudget = uiState.showBudget
+                        overview = displayHeroOverview
                     ) else null
                 )
             } else null,
@@ -4720,7 +4729,7 @@ internal fun ContentRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             if (heroShowsTitle) {
-                CinematicRowTitle(localizedCategoryTitle(category), isCurrentRow)
+                CinematicRowTitle(localizedCategoryTitle(category))
             } else {
                 Text(
                     text = localizedCategoryTitle(category),

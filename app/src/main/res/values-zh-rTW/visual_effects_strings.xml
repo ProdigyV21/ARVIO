@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="title_colors">影片配色</string>
-    <string name="title_colors_desc">行後方的柔和光暈和選中框會使用所選影片的顏色</string>
+    <string name="title_colors_desc">行後方的柔和光暈會使用所選影片的顏色</string>
     <string name="light_mode">輕量模式</string>
     <string name="light_mode_desc">適合較慢的電視盒子：不自動播放預告片，無頁面縮放和彩色光暈</string>
     <string name="settings_group_look">外觀</string>

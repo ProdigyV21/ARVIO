@@ -7,6 +7,5 @@
     <string name="home_style_classic_desc">التلفاز: العنوان المحدد يملأ الشاشة والصفوف أسفله</string>
     <string name="home_style_cards_hero_desc">التلفاز: بطاقات تتسع فوق خلفية بملء الشاشة مع الأنواع والاستوديو والتقييمات والميزانية</string>
     <string name="home_hero_studio">الاستوديو</string>
-    <string name="home_hero_box_office">شباك التذاكر</string>
     <string name="home_hero_ended">انتهى</string>
 </resources>
