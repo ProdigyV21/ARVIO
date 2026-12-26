@@ -16,7 +16,7 @@ internal fun HomeIptvPreviewGate?.refused(itemId: Int): HomeIptvPreviewGate? = i
 internal suspend fun readHomeIptvPreviewGate(itemId: Int, policy: suspend () -> ResolvedIptvChannelPolicy?): HomeIptvPreviewGate =
     runCatching {
         val read = policy()
-        HomeIptvPreviewGate(itemId, allowed = read?.allowsHomePreview == true, stopOnLeave = read?.limit != null)
+        HomeIptvPreviewGate(itemId, allowed = read?.allowsHomePreview == true, stopOnLeave = read?.stopsOnLeave != false)
     }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
         .getOrDefault(HomeIptvPreviewGate(itemId, allowed = false, stopOnLeave = true))
 

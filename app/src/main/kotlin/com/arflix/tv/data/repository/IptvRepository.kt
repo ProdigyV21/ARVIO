@@ -634,6 +634,10 @@ class IptvRepository @Inject constructor(
         resolveChannelStreamPolicy(channel)?.limit
 
     internal suspend fun resolveChannelStreamPolicy(channel: IptvChannel): ResolvedIptvChannelPolicy? = withContext(Dispatchers.IO) {
+        // The add-on hands out the stream; none of the configured lists owns it.
+        if (AddonLiveChannels.isAddonChannelId(channel.id)) {
+            return@withContext ResolvedIptvChannelPolicy(limit = null, stopsOnLeave = true)
+        }
         val config = observeConfig().first()
         val account = iptvChannelAccount(channel, config) ?: return@withContext null
         val prefs = context.settingsDataStore.data.first()

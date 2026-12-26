@@ -142,6 +142,8 @@ import coil.decode.SvgDecoder
 import com.arflix.tv.ui.components.ImdbSvgRatingBadge
 import coil.request.ImageRequest
 import coil.size.Precision
+import com.arflix.tv.data.repository.AddonLiveChannels
+import com.arflix.tv.ui.components.KeepChannelPictures
 import com.arflix.tv.data.model.Category
 import com.arflix.tv.data.telegram.TELEGRAM_GROUPS_ROW_ID
 import com.arflix.tv.data.telegram.isTelegramGroupStatus
@@ -682,14 +684,31 @@ private const val FEATURED_CARD_CLOSE_MS = 160
 /** Hero video crossfade with the still image on TV. */
 private const val HERO_VIDEO_FADE_IN_MS = 360
 private const val HERO_VIDEO_FADE_OUT_MS = 240
+/** How long a channel card is in focus before its add-on is asked for streams. */
+private const val HOME_ADDON_PREFETCH_DWELL_MS = 400L
 /** Backdrop behind the TV rows: waits for focus to rest, then crossfades. */
 private const val BACKDROP_SETTLE_MS = 300L
 private const val BACKDROP_CROSSFADE_MS = 420
 private const val BACKDROP_LOAD_TIMEOUT_MS = 4_000L
 
+/** A channel's picture is kept once its preview has settled. */
+private const val HOME_CHANNEL_PICTURE_MS = 2_000L
+/** Not from a 4K frame here, where the copy could hold up the rows; Live TV keeps those. */
+private const val HOME_CHANNEL_PICTURE_MAX_HEIGHT = 1_200
+
 /** The hero preview player (channels, service videos): no controls, never focusable. */
 @Composable
-internal fun HomeHeroVideoSurface(player: ExoPlayer, modifier: Modifier = Modifier) {
+internal fun HomeHeroVideoSurface(
+    player: ExoPlayer,
+    modifier: Modifier = Modifier,
+    /** The channel to keep the last picture of, for its card once it no longer plays. */
+    pictureChannelId: String? = null
+) {
+    val view = remember { arrayOfNulls<PlayerView>(1) }
+    KeepChannelPictures(
+        player, pictureChannelId, firstAfterMs = HOME_CHANNEL_PICTURE_MS, everyMs = null,
+        maxVideoHeight = HOME_CHANNEL_PICTURE_MAX_HEIGHT
+    ) { view[0] }
     AndroidView(
         factory = { ctx ->
             PlayerView(ctx).apply {
@@ -703,6 +722,7 @@ internal fun HomeHeroVideoSurface(player: ExoPlayer, modifier: Modifier = Modifi
                 setShutterBackgroundColor(android.graphics.Color.TRANSPARENT)
                 setKeepContentOnPlayerReset(true)
                 this.player = player
+                view[0] = this
             }
         },
         update = { pv ->
@@ -1454,6 +1474,11 @@ fun HomeScreen(
         val item = displayHeroItem?.takeIf { isHeroIptv } ?: return@LaunchedEffect
         if (viewModel.getIptvStreamUrl(item.id) == null) viewModel.resolveIptvChannels(listOf(item))
     }
+    LaunchedEffect(displayHeroItem?.id, isHeroIptv, iptvChannelsVersion) {
+        val item = displayHeroItem?.takeIf { isHeroIptv && isHomeStarted } ?: return@LaunchedEffect
+        delay(HOME_ADDON_PREFETCH_DWELL_MS)
+        viewModel.prefetchAddonPreviews(item.id)
+    }
 
     var isTrailerPlaying by remember { mutableStateOf(false) }
     var trailerSuppressed by remember { mutableStateOf(false) }
@@ -1467,6 +1492,7 @@ fun HomeScreen(
     var heroPlaybackHandles by remember { mutableStateOf<HomeHeroPlaybackHandles?>(null) }
     var preparedHeroVideoUrl by remember { mutableStateOf<String?>(null) }
     var preparedHeroStopsOnLeave by remember { mutableStateOf(false) }
+    var heroPictureChannelId by remember { mutableStateOf<String?>(null) }
     val homeIptvPreview = remember { HomeIptvPreviewSessions(checkAccount = viewModel::iptvAccountUsage) }
     val heroExoPlayer = heroPlaybackHandles?.player
     DisposableEffect(Unit) {
@@ -1566,6 +1592,12 @@ fun HomeScreen(
                     heroIptvItem?.let { heroIptvPreviewGate = heroIptvPreviewGate.refused(it.id) }
                     return@LaunchedEffect
                 }
+                // Without a stream from its add-on there is nothing to play: the address is only a marker.
+                if (heroIptvItem != null && iptvTarget == null && AddonLiveChannels.parseStreamMarker(heroVideoUrl) != null) {
+                    heroIptvPreviewGate = heroIptvPreviewGate.refused(heroIptvItem.id)
+                    return@LaunchedEffect
+                }
+                val pictureChannelId = heroIptvItem?.let { viewModel.iptvPictureChannelId(it.id) }
                 player?.stop()
                 player?.clearMediaItems()
                 player?.let { p ->
@@ -1576,6 +1608,7 @@ fun HomeScreen(
                 val useHls = homeHeroUsesHls(heroVideoUrl, iptvTarget?.isHls == true)
                 val mi = androidx.media3.common.MediaItem.Builder()
                     .setUri(iptvTarget?.url ?: heroVideoUrl)
+                    .setMediaId(pictureChannelId.orEmpty())
                     .apply { if (!useHls) iptvTarget?.mimeType?.let { setMimeType(it) } }
                     .setLiveConfiguration(
                         androidx.media3.common.MediaItem.LiveConfiguration.Builder()
@@ -1591,6 +1624,7 @@ fun HomeScreen(
                     player?.setMediaItem(mi)
                 }
                 player?.prepare()
+                heroPictureChannelId = pictureChannelId
                 preparedHeroVideoUrl = heroVideoUrl
                 preparedHeroStopsOnLeave = homeHeroStopsOnLeave(isHeroIptv, heroIptvPreviewGate)
             }
@@ -1671,6 +1705,7 @@ fun HomeScreen(
                 if (heroSurfaceMounted && heroExoPlayer != null) {
                     HomeHeroVideoSurface(
                         player = heroExoPlayer,
+                        pictureChannelId = heroPictureChannelId.takeIf { isHeroIptv },
                         modifier = Modifier
                             .fillMaxSize()
                             .graphicsLayer { alpha = heroSurfaceAlpha }
@@ -1923,6 +1958,7 @@ fun HomeScreen(
                     featuredOverview = displayHeroOverview,
                     channelPreviewPlayer = heroExoPlayer?.takeIf { isHeroIptv },
                     channelPreviewItem = displayHeroItem?.takeIf { isHeroIptv },
+                    channelPreviewPictureId = heroPictureChannelId.takeIf { isHeroIptv },
                     billboardHidden = billboardHidden || cinematicHome,
                     billboardSlides = billboardSlides,
                     billboardSlideIndex = billboardSlideIndex,

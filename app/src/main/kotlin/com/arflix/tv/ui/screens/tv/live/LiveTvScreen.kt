@@ -3479,6 +3479,7 @@ fun LiveTvScreen(
     val liveLoadControl = remember(livePlaybackBufferProfile) { buildLiveLoadControl(livePlaybackBufferProfile) }
     val exoPlayer = remember(liveLoadControl) { buildLiveExoPlayer(context, mediaSourceFactory, liveLoadControl) }
     if (!isTouchDevice) LiveScreenRate(exoPlayer, isFullScreen)
+    val livePlayerView = remember { LivePlayerViewHolder() }
     val liveTimeshift = remember(exoPlayer) { LiveTimeshift(context, exoPlayer) }
 
     val liveNetwork = rememberIptvNetworkWatch()
@@ -5536,9 +5537,14 @@ fun LiveTvScreen(
                         }
                     ),
             ) {
+                LiveChannelPictures(
+                    exoPlayer, livePlayerView, playingChannel?.source, favSet, lockedGroupSet,
+                    isLive = playingCatchupProgram == null
+                )
                 androidx.compose.ui.viewinterop.AndroidView(
                     factory = { ctx ->
                         androidx.media3.ui.PlayerView(ctx).apply {
+                            livePlayerView.view = this
                             keepScreenOn = true
                             player = exoPlayer
                             useController = false
