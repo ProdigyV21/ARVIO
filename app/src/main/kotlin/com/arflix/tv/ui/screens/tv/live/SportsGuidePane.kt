@@ -81,6 +81,7 @@ import java.util.Date
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.zIndex
 
@@ -271,6 +272,8 @@ internal fun SportsGuidePane(
     )
     val dayExtra = dayFixtures?.takeIf { it.first == selectedDate }?.second.orEmpty()
     val labelNetworks = stringResource(R.string.sports_league_networks)
+    // The TV page shows a game once; the phone's rows are filters of their own.
+    val onTv = !com.arflix.tv.util.LocalDeviceType.current.isTouchDevice() && LocalConfiguration.current.screenWidthDp >= 600
     LaunchedEffect(events, now, follows, sportsFilter, selectedDate, dayExtra, fixtures, networkEvents) {
         if (presentationRows.isEmpty()) presentationLoading = true
         try {
@@ -284,7 +287,8 @@ internal fun SportsGuidePane(
                     val mine = if (sportsFilter == SPORTS_FILTER_MINE) emptyList() else mySportsEvents(filtered, follows, now)
                     // One sport picked: its rows are its competitions.
                     val byCompetition = sportsFilter != SPORTS_FILTER_ALL && sportsFilter != SPORTS_FILTER_LIVE && sportsFilter != SPORTS_FILTER_MINE
-                    val base = sportsHubRows(filtered, now, byCompetition, hubLabels)
+                    val base = sportsHubRows(filtered, now, byCompetition, hubLabels,
+                        placed = if (onTv) mine.mapTo(hashSetOf()) { it.id } else null)
                     if (sportsFilter == SPORTS_FILTER_ALL && follows.isEmpty()) SportsPresentationCache.store(events, base)
                     val networks = networkEvents.filter {
                         sportsFilter == SPORTS_FILTER_ALL || (sportsFilter != SPORTS_FILTER_LIVE && sportsFilter != SPORTS_FILTER_MINE &&
@@ -297,7 +301,7 @@ internal fun SportsGuidePane(
                 } else {
                     sportsEventsForDay(events, fixtures + dayExtra, selectedDate, zone)
                         .filter { if (sportsFilter == SPORTS_FILTER_MINE) it.isFollowed(follows) else it.matchesSportsFilter(sportsFilter, now) }
-                        .let { sportsDayRows(it, follows, now) }
+                        .let { sportsDayRows(it, follows, now, once = onTv) }
                         .map { row -> when (row.id) {
                             SPORTS_ROW_MINE -> row.copy(title = labelMySports)
                             SPORTS_ROW_DAY_LIVE -> row.copy(title = labelLiveNow)
@@ -502,7 +506,7 @@ internal fun SportsGuidePane(
             rowStates.values.forEach { runCatching { it.scrollToItem(0) } }
         }
     }
-    val tv = !touch && !narrow
+    val tv = onTv
     listOffset[0] = 0
     // ---- The game panel: what it says and what its buttons do --------------------------
     val labelLiveStatus = stringResource(R.string.sports_live_status)
@@ -570,6 +574,37 @@ internal fun SportsGuidePane(
                 Icons.Default.GridView, iconOnly = true) { onMultiview(event, sources) })
         }
         add(SportsHeroAction("sources", labelAllSources, Icons.Default.Tv, iconOnly = true) { openSheet(event, from) })
+    }
+    /** Everything in the game's window on TV besides its channels. */
+    fun sheetActions(event: SportsGuideEvent, sources: List<IptvChannel>, canPlay: Boolean): List<SportsHeroAction> = buildList {
+        if (event.isNetwork) return@buildList
+        val hasSources = sources.isNotEmpty() || event.addonSources.isNotEmpty()
+        if (canRemind(event)) {
+            val on = event.id in remindedIds
+            add(SportsHeroAction("remind", if (on) labelReminderOn else labelRemind,
+                if (on) Icons.Default.NotificationsActive else Icons.Default.NotificationsNone, active = on) { onToggleReminder(event, !on) })
+        }
+        if (canPlay && hasSources && onMultiview != null) add(SportsHeroAction("multiview", labelMultiview, Icons.Default.GridView) {
+            selected = null
+            onMultiview(event, sources)
+        })
+        // Recording needs one of the user's own channels; add-on streams are not recorded.
+        val recorded = event.id in recordedEventIds
+        if (sources.isNotEmpty() && onRecord != null && (recorded || !event.isFinished() && event.programme.endUtcMillis > now)) {
+            add(SportsHeroAction("record", context.getString(if (recorded) R.string.recording_scheduled_chip else R.string.recording_record),
+                Icons.Default.FiberManualRecord, active = recorded) { onRecord(event, sources) })
+        }
+        event.followOptions().forEach { option ->
+            val on = follows.any { it.key == option.key }
+            add(SportsHeroAction("follow-${option.key}", context.getString(if (on) R.string.sports_following else R.string.sports_follow, option.name),
+                if (on) Icons.Default.Star else Icons.Default.StarBorder, active = on) { onToggleFollow(option) })
+        }
+        if (!event.isFinished() && event.followsTeam(follows)) add(SportsHeroAction("alerts",
+            context.getString(if (scoreAlerts) R.string.sports_score_alerts_on else R.string.sports_score_alerts),
+            Icons.Default.EmojiEvents, active = scoreAlerts) { onToggleScoreAlerts(!scoreAlerts) })
+        if (event.fixture != null) add(SportsHeroAction("info",
+            context.getString(if (showDetails) R.string.sports_channels_tab else R.string.sports_game_info),
+            if (showDetails) Icons.Default.Tv else Icons.Default.Info) { showDetails = !showDetails })
     }
     fun heroStatus(event: SportsGuideEvent): Pair<String, Boolean> = when {
         event.isFinished() -> labelFinished to false
@@ -1050,7 +1085,98 @@ internal fun SportsGuidePane(
         // Rises in with a short fade, drawn only (no relayout).
         val sheetShown = remember { androidx.compose.animation.core.Animatable(0f) }
         LaunchedEffect(Unit) { sheetShown.animateTo(1f, tween(200, easing = androidx.compose.animation.core.FastOutSlowInEasing)) }
-        Column(Modifier.ignoreHeldOk().graphicsLayer { alpha = sheetShown.value; translationY = (1f - sheetShown.value) * 28.dp.toPx() }
+        val hasSources = sourceChannels.isNotEmpty() || event?.addonSources.orEmpty().isNotEmpty()
+        // A game that is on starts on its channels; for a later one they only tell where it will be.
+        val focusSources = hasSources && (!tv || canOpenChannel || event?.isNetwork == true)
+        val body: @Composable ColumnScope.() -> Unit = {
+            val detailsFixture = if (showDetails && event != null && !event.isNetwork) event.fixture else null
+            if (detailsFixture != null && event != null) {
+                SportsGameInfo(
+                    fixture = detailsFixture,
+                    teams = event.teamNames(),
+                    showScore = showScore,
+                    spoilerSensitive = event.isFinished() || event.isConfirmedLive(now),
+                    load = loadGameDetails,
+                    modifier = Modifier.weight(1f, fill = false).heightIn(max = configuration.screenHeightDp.dp * .55f),
+                )
+            } else {
+            Row(Modifier.fillMaxWidth().padding(top = 9.dp, bottom = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(if (event?.addonSources.orEmpty().isNotEmpty()) stringResource(R.string.sources) else if (onAir) stringResource(R.string.live_sports_channels) else stringResource(R.string.live_sports_scheduled_channels), fontSize = 14.sp, color = LiveColors.Fg,
+                    fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+                Text(if (event?.addonSources.orEmpty().isEmpty()) channelCount(sourceChannels.size)
+                    else stringResource(R.string.live_sports_source_count, sourceChannels.size + addonGroups.size), fontSize = 11.sp, color = LiveColors.FgDim)
+            }
+            val channelKeys = remember(sourceChannels) { disambiguatedLazyKeys(sourceChannels) { it.id } }
+            LazyColumn(Modifier.weight(1f, fill = false).heightIn(max = configuration.screenHeightDp.dp * .55f)) {
+                itemsIndexed(sourceChannels, key = { index, _ -> channelKeys[index] }, contentType = { _, _ -> "sports-channel" }) { index, channel ->
+                    var focused by remember { mutableStateOf(false) }
+                    Row(Modifier.fillMaxWidth().heightIn(min = if (narrow) 48.dp else 40.dp).clip(RoundedCornerShape(8.dp))
+                        .then(if (index == 0 && focusSources) Modifier.focusRequester(initialFocus) else Modifier)
+                        .border(2.dp, if (focused) Color.White else Color.Transparent, RoundedCornerShape(8.dp))
+                        .background(if (focused) Color.White.copy(alpha = .12f) else Color.Transparent)
+                        .onFocusChanged { focused = it.isFocused }
+                        // Scheduled channels are browsable with a remote, but cannot play early.
+                        .focusable(enabled = !canOpenChannel)
+                        .clickable(enabled = canOpenChannel) {
+                            val time = System.currentTimeMillis()
+                            if (event != null && (event.isOnAir(time) || event.isScheduledNow(time)) && (event.availableChannels(time).any { it.id == channel.id } || channel.id in possibleIds)) {
+                                dismiss()
+                                if (onPlayFromEvent != null) onPlayFromEvent(event, channel, sourceChannels) else onPlay(channel)
+                            }
+                        }.padding(horizontal = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        val logoChannel = remember(channel) { channel.enrichForFastStartup(0) }
+                        ChannelLogo(logoChannel, 30.dp, Modifier.size(if (narrow) 40.dp else 88.dp, 30.dp))
+                        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                            Text(channel.name, color = LiveColors.Fg, fontSize = 13.sp, lineHeight = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            val provider = providerNames[channelPlaylistId(channel.id)]
+                            val kind = when {
+                                channel.id == rememberedId && sourceChannels.size > 1 -> stringResource(R.string.sports_last_used_channel)
+                                event?.isNetwork == true -> stringResource(R.string.sports_league_network)
+                                channel.id in possibleIds -> stringResource(R.string.live_sports_possible_broadcast)
+                                else -> stringResource(R.string.live_sports_guide_match)
+                            }
+                            Text("${provider ?: channel.group.orEmpty()} · $kind", color = LiveColors.FgDim, fontSize = 10.sp, lineHeight = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                        val enriched = remember(channel) { channel.enrich(0) }
+                        if (enriched.quality != Quality.UNKNOWN) PickerBadge(enriched.quality.label)
+                        // EN was a guessed fallback, not provider metadata.
+                        channel.language?.takeIf { it.isNotBlank() }?.let { PickerBadge(it.uppercase()) }
+                        Icon(if (focused) Icons.Default.PlayArrow else Icons.Outlined.ChevronRight, null,
+                            tint = LiveColors.Fg, modifier = Modifier.padding(start = 12.dp).size(18.dp))
+                    }
+                    Box(Modifier.fillMaxWidth().height(1.dp).background(LiveColors.Divider))
+                }
+                // One row per add-on: the same add-on often lists a game in several
+                // catalogs (live, today), which used to show its name twice.
+                items(addonGroups, key = { "addon:${it.first().installation}" }, contentType = { "SportsGuidePane.event" }) { group ->
+                    SportsAddonSourceRow(group, (canOpenChannel || group.any { it.isLive(now) }) && group.any { it.startsAt == null || it.startsAt <= now }, resolveAddon,
+                        if (focusSources && sourceChannels.isEmpty() && group === addonGroups.firstOrNull()) initialFocus else null) { source, stream ->
+                        onPlayAddon(source, stream)
+                        dismiss()
+                    }
+                }
+            }
+            if (sourceChannels.isEmpty() && event?.addonSources.orEmpty().isEmpty()) Text(stringResource(R.string.live_sports_no_matching_channels), color = LiveColors.FgDim,
+                fontSize = 12.sp, modifier = Modifier.padding(vertical = 20.dp))
+            }
+            if (event == null) Text(stringResource(R.string.live_sports_event_gone), color = LiveColors.FgDim)
+        }
+        if (tv) {
+            val game = event ?: selection
+            Column(Modifier.ignoreHeldOk().graphicsLayer { alpha = sheetShown.value; translationY = (1f - sheetShown.value) * 28.dp.toPx() }
+                .width(720.dp).heightIn(max = configuration.screenHeightDp.dp * .86f)
+                .clip(RoundedCornerShape(16.dp)).background(SportsBoardColors.Card)
+                .animateContentSize(tween(180))) {
+                val times = remember(now) { SportsTimeLabels(context, now) { synchronized(timeFormat) { timeFormat.format(Date(it)) } } }
+                SportsGameSheetHeader(game, now, times.of(game))
+                Row(Modifier.weight(1f, fill = false).padding(start = 16.dp, end = 24.dp, top = 6.dp, bottom = 18.dp)) {
+                    val actions = sheetActions(game, sourceChannels, canOpenChannel)
+                    if (actions.isNotEmpty()) SportsGameSheetActions(actions, initialFocus.takeIf { !focusSources }, Modifier.width(244.dp).padding(end = 16.dp))
+                    Column(Modifier.weight(1f)) { body() }
+                }
+            }
+        } else Column(Modifier.ignoreHeldOk().graphicsLayer { alpha = sheetShown.value; translationY = (1f - sheetShown.value) * 28.dp.toPx() }
             .widthIn(max = 586.dp).fillMaxWidth().heightIn(max = configuration.screenHeightDp.dp * .82f)
             .border(1.dp, LiveColors.DividerStrong, RoundedCornerShape(16.dp))
             .clip(RoundedCornerShape(16.dp)).background(LiveColors.Panel).padding(20.dp)) {
@@ -1106,78 +1232,7 @@ internal fun SportsGuidePane(
                 // Recording needs one of the user's own channels; add-on streams are not recorded.
                 onRecord = onRecord?.takeIf { sourceChannels.isNotEmpty() }?.let { record -> { record(event, sourceChannels) } },
             )
-            val detailsFixture = if (showDetails && event != null && !event.isNetwork) event.fixture else null
-            if (detailsFixture != null && event != null) {
-                SportsGameInfo(
-                    fixture = detailsFixture,
-                    teams = event.teamNames(),
-                    showScore = showScore,
-                    spoilerSensitive = event.isFinished() || event.isConfirmedLive(now),
-                    load = loadGameDetails,
-                    modifier = Modifier.weight(1f, fill = false).heightIn(max = configuration.screenHeightDp.dp * .55f),
-                )
-            } else {
-            Row(Modifier.fillMaxWidth().padding(top = 9.dp, bottom = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(if (event?.addonSources.orEmpty().isNotEmpty()) stringResource(R.string.sources) else if (onAir) stringResource(R.string.live_sports_channels) else stringResource(R.string.live_sports_scheduled_channels), fontSize = 14.sp, color = LiveColors.Fg,
-                    fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
-                Text(if (event?.addonSources.orEmpty().isEmpty()) channelCount(sourceChannels.size)
-                    else stringResource(R.string.live_sports_source_count, sourceChannels.size + addonGroups.size), fontSize = 11.sp, color = LiveColors.FgDim)
-            }
-            val channelKeys = remember(sourceChannels) { disambiguatedLazyKeys(sourceChannels) { it.id } }
-            LazyColumn(Modifier.weight(1f, fill = false).heightIn(max = configuration.screenHeightDp.dp * .55f)) {
-                itemsIndexed(sourceChannels, key = { index, _ -> channelKeys[index] }, contentType = { _, _ -> "sports-channel" }) { index, channel ->
-                    var focused by remember { mutableStateOf(false) }
-                    Row(Modifier.fillMaxWidth().heightIn(min = if (narrow) 48.dp else 40.dp).clip(RoundedCornerShape(8.dp))
-                        .then(if (index == 0) Modifier.focusRequester(initialFocus) else Modifier)
-                        .border(2.dp, if (focused) Color.White else Color.Transparent, RoundedCornerShape(8.dp))
-                        .background(if (focused) Color.White.copy(alpha = .12f) else Color.Transparent)
-                        .onFocusChanged { focused = it.isFocused }
-                        // Scheduled channels are browsable with a remote, but cannot play early.
-                        .focusable(enabled = !canOpenChannel)
-                        .clickable(enabled = canOpenChannel) {
-                            val time = System.currentTimeMillis()
-                            if (event != null && (event.isOnAir(time) || event.isScheduledNow(time)) && (event.availableChannels(time).any { it.id == channel.id } || channel.id in possibleIds)) {
-                                dismiss()
-                                if (onPlayFromEvent != null) onPlayFromEvent(event, channel, sourceChannels) else onPlay(channel)
-                            }
-                        }.padding(horizontal = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically) {
-                        val logoChannel = remember(channel) { channel.enrichForFastStartup(0) }
-                        ChannelLogo(logoChannel, 30.dp, Modifier.size(if (narrow) 40.dp else 88.dp, 30.dp))
-                        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                            Text(channel.name, color = LiveColors.Fg, fontSize = 13.sp, lineHeight = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            val provider = providerNames[channelPlaylistId(channel.id)]
-                            val kind = when {
-                                channel.id == rememberedId && sourceChannels.size > 1 -> stringResource(R.string.sports_last_used_channel)
-                                event?.isNetwork == true -> stringResource(R.string.sports_league_network)
-                                channel.id in possibleIds -> stringResource(R.string.live_sports_possible_broadcast)
-                                else -> stringResource(R.string.live_sports_guide_match)
-                            }
-                            Text("${provider ?: channel.group.orEmpty()} · $kind", color = LiveColors.FgDim, fontSize = 10.sp, lineHeight = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                        val enriched = remember(channel) { channel.enrich(0) }
-                        if (enriched.quality != Quality.UNKNOWN) PickerBadge(enriched.quality.label)
-                        // EN was a guessed fallback, not provider metadata.
-                        channel.language?.takeIf { it.isNotBlank() }?.let { PickerBadge(it.uppercase()) }
-                        Icon(if (focused) Icons.Default.PlayArrow else Icons.Outlined.ChevronRight, null,
-                            tint = LiveColors.Fg, modifier = Modifier.padding(start = 12.dp).size(18.dp))
-                    }
-                    Box(Modifier.fillMaxWidth().height(1.dp).background(LiveColors.Divider))
-                }
-                // One row per add-on: the same add-on often lists a game in several
-                // catalogs (live, today), which used to show its name twice.
-                items(addonGroups, key = { "addon:${it.first().installation}" }, contentType = { "SportsGuidePane.event" }) { group ->
-                    SportsAddonSourceRow(group, (canOpenChannel || group.any { it.isLive(now) }) && group.any { it.startsAt == null || it.startsAt <= now }, resolveAddon,
-                        if (sourceChannels.isEmpty() && group === addonGroups.firstOrNull()) initialFocus else null) { source, stream ->
-                        onPlayAddon(source, stream)
-                        dismiss()
-                    }
-                }
-            }
-            if (sourceChannels.isEmpty() && event?.addonSources.orEmpty().isEmpty()) Text(stringResource(R.string.live_sports_no_matching_channels), color = LiveColors.FgDim,
-                fontSize = 12.sp, modifier = Modifier.padding(vertical = 20.dp))
-            }
-            if (event == null) Text(stringResource(R.string.live_sports_event_gone), color = LiveColors.FgDim)
+            body()
         }
     }
     }
@@ -1432,7 +1487,11 @@ private fun SportsGameInfo(
     val first = remember(fixture.id) { FocusRequester() }
     val touch = com.arflix.tv.util.LocalDeviceType.current.isTouchDevice()
     LaunchedEffect(fixture.id, loading) {
-        if (!touch && !loading) { withFrameNanos { }; runCatching { first.requestFocus() } }
+        // The list places its first line a frame or more after the details are in.
+        if (!touch && !loading) for (attempt in 0 until 20) {
+            withFrameNanos { }
+            if (runCatching { first.requestFocus() }.isSuccess) break
+        }
     }
     val info = details
     LazyColumn(modifier.fillMaxWidth().padding(top = 8.dp).testTag("sports-game-details")) {

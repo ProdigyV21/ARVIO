@@ -6,4 +6,5 @@
     <string name="live_guide_reminder_set">Erinnerung für %1$s gesetzt</string>
     <string name="live_guide_reminder_removed">Erinnerung entfernt</string>
     <string name="sports_board_empty">Zurzeit keine Spiele auf deinen Sendern. Sportsender mit Programmführer oder ein Sport-Add-on füllen diese Seite.</string>
+    <string name="sports_hold_ok_hint">OK halten: aufnehmen, folgen und andere Sender</string>
 </resources>

@@ -6,4 +6,5 @@
     <string name="live_guide_reminder_set">Lembrete definido para as %1$s</string>
     <string name="live_guide_reminder_removed">Lembrete removido</string>
     <string name="sports_board_empty">Não há jogos nos seus canais neste momento. Canais de desporto com guia de TV ou um addon de desporto preenchem esta página.</string>
+    <string name="sports_hold_ok_hint">Segure OK: gravar, seguir e outros canais</string>
 </resources>

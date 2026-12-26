@@ -92,13 +92,15 @@ internal data class SportsHubLabels(
 /**
  * The overview: what is on now, what starts soon, then one row per sport (or, when a
  * single sport is picked, one row per competition). Each game appears once in the top
- * rows and once in its own sport or competition row, like a TV home screen.
+ * rows and once in its own sport or competition row, like a TV home screen. With [placed],
+ * the games that have a place already, every game appears only once.
  */
 internal fun sportsHubRows(
     events: List<SportsGuideEvent>,
     now: Long,
     byCompetition: Boolean,
     labels: SportsHubLabels,
+    placed: Set<String>? = null,
 ): List<SportsGuideRow> {
     val visible = events.filter { it.hasChannels(now) && !it.isFinished() &&
         (it.isOnAir(now) || it.isScheduledNow(now) || it.programme.startUtcMillis > now) }
@@ -113,23 +115,29 @@ internal fun sportsHubRows(
     val rest = visible.filterNot { it.channelOnly }
         .sortedWith(compareByDescending<SportsGuideEvent> { it.isOnAir(now) || it.isScheduledNow(now) }
             .thenBy { it.programme.startUtcMillis }.thenByDescending { it.prominence }.thenBy { it.id })
-    fun row(id: String, title: String, items: List<SportsGuideEvent>) =
-        SportsGuideRow(id, title, if (items.size > SPORTS_ROW_CAP) items.take(SPORTS_ROW_CAP) else items, items.size)
+    val taken = placed?.toHashSet()
     return buildList {
-        if (live.isNotEmpty()) add(row(SPORTS_ROW_LIVE, labels.live, live.distinctBy { it.id }))
-        if (soon.isNotEmpty()) add(row(SPORTS_ROW_SOON, labels.soon, soon))
+        fun addRow(id: String, title: String, items: List<SportsGuideEvent>) {
+            val left = if (taken == null) items else items.filter { it.id !in taken }
+            if (left.isEmpty()) return
+            // Games past the cap are not on screen here, so they keep their place further down.
+            val shown = if (left.size > SPORTS_ROW_CAP) left.take(SPORTS_ROW_CAP) else left
+            taken?.let { shown.mapTo(it) { event -> event.id } }
+            add(SportsGuideRow(id, title, shown, left.size))
+        }
+        addRow(SPORTS_ROW_LIVE, labels.live, live.distinctBy { it.id })
+        addRow(SPORTS_ROW_SOON, labels.soon, soon)
         if (byCompetition) {
-            rest.groupBy { it.competition?.takeIf { name -> name.isNotBlank() } ?: it.fixture?.league?.takeIf { name -> name.isNotBlank() } ?: labels.sportTitle(it.sport) }
+            rest.groupBy { it.competitionName() ?: labels.sportTitle(it.sport) }
                 .entries.sortedWith(compareByDescending<Map.Entry<String, List<SportsGuideEvent>>> { entry -> entry.value.maxOf { it.prominence } }
                     .thenBy { entry -> entry.value.minOf { it.programme.startUtcMillis } })
-                .forEach { (name, items) -> add(row("competition-${name.lowercase(Locale.ROOT)}", name, items)) }
+                .forEach { (name, items) -> addRow("competition-${name.lowercase(Locale.ROOT)}", name, items) }
         } else {
             GuideSport.entries.forEach { sport ->
-                val items = rest.filter { it.sport == sport }
-                if (items.isNotEmpty()) add(row(sport.name, labels.sportTitle(sport), items))
+                addRow(sport.name, labels.sportTitle(sport), rest.filter { it.sport == sport })
             }
         }
-        if (channels.isNotEmpty()) add(row(SPORTS_ROW_CHANNELS, labels.channels, channels))
+        addRow(SPORTS_ROW_CHANNELS, labels.channels, channels)
     }
 }
 
