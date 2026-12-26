@@ -72,18 +72,6 @@
       "比较免费自托管、可选的 Premium、个人资料和浏览器支持。"
     ]
   },
-  "entryCopy": {
-    "title": "ARVIO 中文版 - 免费的 Android TV 媒体中心",
-    "description": "ARVIO 是一款免费开源的 Android TV 媒体中心，支持 Jellyfin、Plex、Emby、直播电视、Trakt、Simkl 和字幕。",
-    "eyebrow": "ARVIO 中文版",
-    "h1": "你看的一切，汇聚在一个清爽的界面里。",
-    "lead": "ARVIO 把你已经在用的服务器、服务和播放工具整合成一个流畅的体验，适用于 Android TV、Google TV 和 Android。可选的 ARVIO Web 还能让你在 iPhone、iPad、Windows、Mac 和其他受支持的浏览器上使用。",
-    "sectionTitle": "了解主要功能。",
-    "sectionCopy": "先看总览，或打开适合你的服务器、追踪服务、直播源或设备的指南。",
-    "guidesButton": "查看全部指南",
-    "freeTitle": "在 Android 上免费且开源。",
-    "freeCopy": "Premium 是可选的浏览器版附加服务，Android 应用始终免费。"
-  },
   "guideCopy": {
     "title": "ARVIO 使用指南 - Android TV、服务器、追踪、直播电视",
     "description": "ARVIO 指南：Android TV、Jellyfin、Plex、Emby、Trakt、Simkl、直播电视、字幕、Debrid、Usenet 和浏览器。",

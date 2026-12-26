@@ -57,25 +57,29 @@
   </script>
   <script defer src="/assets/premium-journey.js?v=2"></script>
 <script defer src="/assets/support-nudge.js?v=1"></script>
+<script defer src="/guides/toc.js"></script>
 </head>
-<body class="practical-guide">
+<body class="practical-guide has-toc">
 <a class="skip-link" href="#content">Skip to content</a>
-<header class="site-header"><div class="header-inner"><a class="brand-link" href="/" aria-label="ARVIO home"><img src="/assets/arvio-wordmark.png" alt="ARVIO" width="630" height="135"></a><nav class="header-nav" aria-label="Main navigation"><a href="/">Home</a><a href="/guides/">Guides</a><a href="https://github.com/ProdigyV21/ARVIO">GitHub</a><a class="play-link" href="https://play.google.com/store/apps/details?id=com.arvio.tv">Google Play</a></nav></div></header>
+<!-- nav:start --><header class="nav">
+  <a class="logo" href="/" aria-label="ARVIO"><img src="/assets/home/arvio-wordmark.svg" alt="ARVIO" width="118" height="13"></a>
+  <nav aria-label="Main navigation"><a href="/guides/">Guides</a><a href="/premium/">Premium</a></nav>
+  <div class="nav-go"><a class="ghl" href="https://github.com/ProdigyV21/ARVIO" aria-label="ARVIO on GitHub"><svg class="gh" viewBox="16 15 98.5 97" width="20" height="20" aria-hidden="true"><use href="/assets/home/icons.svg#i-gh"/></svg><span>GitHub</span></a><a class="btn small line get" href="/#get-app">Get the app</a><a class="btn small web" href="https://web.arvio.tv/" data-premium-placement="header-membership">Open web app</a></div>
+</header><!-- nav:end -->
 <main id="content">
   <section class="guide-intro"><div class="shell">
     <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/">ARVIO</a><span aria-hidden="true">/</span><a href="/guides/">Guides</a><span aria-hidden="true">/</span><span>Jellyfin on Android TV</span></nav>
-    <p class="eyebrow">Free Android TV &amp; Google TV client</p>
     <h1>A Jellyfin client for Android TV and Google TV.</h1>
     <p class="lead">Looking for an alternative way to use Jellyfin on your TV? ARVIO connects to your existing server, lets you browse its movie and series libraries, and offers one interface for Jellyfin alongside Plex, Emby and compatible addons. Your server still holds your files and controls access.</p>
     <div class="actions"><a class="button" href="https://play.google.com/store/apps/details?id=com.arvio.tv">Get the free Android app</a><a class="button secondary" href="#setup">Connect Jellyfin</a></div>
     <p class="guide-updated">Updated 8 October 2026 · By the ARVIO project</p>
-    <nav class="guide-jump" aria-label="On this page"><a href="#choose">Is it right for you?</a><a href="#features">What it offers</a><a href="#setup">TV setup</a><a href="#quick-connect">Quick Connect</a><a href="#help">Troubleshooting</a></nav>
   </div></section>
+<nav class="guide-jump" aria-label="On this page"><a href="#choose">Is it right for you?</a><a href="#features">What it offers</a><a href="#setup">TV setup</a><a href="#quick-connect">Quick Connect</a><a href="#help">Troubleshooting</a></nav>
 
   <section class="screen-band"><div class="shell"><figure class="guide-capture"><img src="/assets/screenshots-v2/tv/04-homeserver.webp" alt="ARVIO Android TV Library with a Jellyfin server, Movies and Shows libraries, search and filters" width="1920" height="1080" loading="lazy" decoding="async"><figcaption>ARVIO's Homeserver view on Android TV. This existing app screenshot shows an example library; no titles or server access are included.</figcaption></figure></div></section>
 
   <section class="section" id="choose"><div class="shell guide-reading">
-    <p class="eyebrow">Choose a client, keep your server</p><h2>ARVIO or the official Jellyfin Android TV app?</h2>
+<h2>ARVIO or the official Jellyfin Android TV app?</h2>
     <p>ARVIO is an independent alternative client, not a replacement Jellyfin server. The useful difference is access to several kinds of source from one app, rather than a promise of better playback on every TV.</p>
     <div class="decision-list">
       <article><h3>Only need your Jellyfin library?</h3><p>The <a href="https://jellyfin.org/downloads/clients/">official Jellyfin clients</a> are a sensible starting point. Keep a working client installed while testing another one.</p></article>
@@ -87,7 +91,7 @@
   </div></section>
 
   <section class="section" id="features"><div class="shell">
-    <div class="section-head"><p class="eyebrow">An alternative client, not a new server</p><h2>When ARVIO fits a Jellyfin setup.</h2><p>Try ARVIO if you want to browse a Jellyfin library in the same Android app as other media sources. There is no need to migrate the library or replace your Jellyfin installation.</p></div>
+    <div class="section-head"><h2>When ARVIO fits a Jellyfin setup.</h2><p>Try ARVIO if you want to browse a Jellyfin library in the same Android app as other media sources. There is no need to migrate the library or replace your Jellyfin installation.</p></div>
     <div class="feature-list">
       <article class="feature-item"><h3>Browse and filter your libraries</h3><p>Open Library → Homeserver, choose a server library, search its titles and use Filters for sorting or movie and series filters. Recently added and Title A-Z are available sort options.</p></article>
       <article class="feature-item"><h3>Keep multiple servers accessible</h3><p>Add more than one connection and give each a recognizable name. Jellyfin, Plex and Emby libraries stay identifiable rather than becoming one merged server. See the <a href="/plex-emby-jellyfin/">multi-server setup guide</a>.</p></article>
@@ -97,7 +101,7 @@
   </div></section>
 
   <section class="section" id="setup"><div class="shell guide-reading">
-    <p class="eyebrow">Step by step</p><h2>How to connect Jellyfin on Android TV.</h2>
+<h2>How to connect Jellyfin on Android TV.</h2>
     <p>Have your server address and a Jellyfin account ready. Use an account permitted to access the libraries you want. These instructions also apply to ARVIO on Android phones and tablets; the layout adapts to the device.</p>
     <ol class="setup-list">
       <li><h3>Install the official ARVIO release</h3><p>Use <a href="https://play.google.com/store/apps/details?id=com.arvio.tv">Google Play</a> or the <a href="https://github.com/ProdigyV21/ARVIO/releases/latest">official GitHub APK</a> on a compatible Android TV or Google TV device. The <a href="/android-tv-media-hub/">Android TV installation guide</a> covers installation and first-time setup.</p></li>
@@ -115,7 +119,7 @@
   </div></div></section>
 
   <section class="section" id="help"><div class="shell">
-    <div class="section-head"><p class="eyebrow">Compatibility and troubleshooting</p><h2>Jellyfin and ARVIO FAQ.</h2></div>
+    <div class="section-head"><h2>Jellyfin and ARVIO FAQ.</h2></div>
     <div class="faq-list">
       <details><summary>Is ARVIO a free alternative to the Jellyfin Android TV app?</summary><p>Yes. ARVIO is a free, open-source Android client that can connect to a Jellyfin server, alongside other supported sources. It is an independent project, not the official Jellyfin app. You still need your own server access and media; Premium hosting is not required for the Android app.</p></details>
       <details><summary>Why does Jellyfin Quick Connect fail?</summary><p>Check that you entered the Jellyfin server URL in ARVIO and that Quick Connect is enabled on that server. Approve the current code from an already signed-in Jellyfin client. If the code has expired, generate a new one. You can also use Add server with your Jellyfin username and password.</p></details>
@@ -127,10 +131,15 @@
     <p>For help, share the app version, TV model, server version and error in the <a href="https://discord.gg/UavuEYMfQ4">ARVIO Discord</a> or <a href="https://github.com/ProdigyV21/ARVIO/issues">GitHub issues</a>. Remove passwords, access tokens and private server addresses from logs and screenshots.</p>
   </div></section>
 
-  <section class="section"><div class="shell"><div class="section-head"><p class="eyebrow">Related guides</p><h2>Build on your Jellyfin setup.</h2></div><div class="related-grid"><a class="related-link" href="/plex-emby-jellyfin/"><small>Multiple servers</small><strong>Plex, Emby and Jellyfin in one app</strong><span>Separate connections, library navigation and platform-specific login.</span></a><a class="related-link" href="/fire-tv-media-player/"><small>Fire TV</small><strong>Install ARVIO on compatible Fire TV devices</strong><span>APK setup and the Fire OS versus Vega OS distinction.</span></a><a class="related-link" href="/arvio-web/"><small>Browser</small><strong>ARVIO Web setup and limitations</strong><span>Optional managed hosting or free self-hosting.</span></a></div></div></section>
+  <section class="section"><div class="shell"><div class="section-head"><h2>Build on your Jellyfin setup.</h2></div><div class="related-grid"><a class="related-link" href="/plex-emby-jellyfin/"><small>Multiple servers</small><strong>Plex, Emby and Jellyfin in one app</strong><span>Separate connections, library navigation and platform-specific login.</span></a><a class="related-link" href="/fire-tv-media-player/"><small>Fire TV</small><strong>Install ARVIO on compatible Fire TV devices</strong><span>APK setup and the Fire OS versus Vega OS distinction.</span></a><a class="related-link" href="/arvio-web/"><small>Browser</small><strong>ARVIO Web setup and limitations</strong><span>Optional managed hosting or free self-hosting.</span></a></div></div></section>
   <section class="section compact"><div class="shell guide-reading"><h2>Need access from a laptop or iPad too?</h2><p><a href="/arvio-web/">ARVIO Web</a> is a browser companion with different networking and codec limits. <a href="/self-host-arvio-web/">Self-host it for free</a>, or choose <a href="/premium/" data-premium-placement="jellyfin-browser">$2.99/month managed hosting</a> if you want us to run it. Hosting does not include a Jellyfin server or media.</p><p>Use the <a href="/browser-playback-guide/">browser playback checklist</a> before subscribing.</p></div></section>
   <section class="cta-band"><div class="shell cta-inner"><div><h2>Try ARVIO with your Jellyfin library.</h2><p>The Android app is free and open source. Bring your own server and media.</p></div><div class="actions"><a class="button" href="https://play.google.com/store/apps/details?id=com.arvio.tv">Get ARVIO</a><a class="button secondary" href="https://github.com/ProdigyV21/ARVIO">View source</a></div></div></section>
 </main>
-<footer class="site-footer"><div class="shell"><p>Open-source media management for Android TV, Google TV and Android mobile.</p><nav class="footer-links" aria-label="Footer navigation"><a href="/">Home</a><a href="/guides/">Guides</a><a href="/privacy">Privacy</a><a href="https://github.com/ProdigyV21/ARVIO">GitHub</a></nav><p>© 2026 ARVIO · ARVIO is not affiliated with Jellyfin. No media or server subscription is included.</p></div></footer>
+<!-- footer:start --><footer>
+  <p class="foot-note">ARVIO is not affiliated with Jellyfin. No media or server subscription is included.</p>
+  <nav aria-label="Footer"><a href="/guides/">Guides</a><a href="/premium/">Premium</a><a href="https://discord.gg/UavuEYMfQ4">Discord</a><a href="https://github.com/ProdigyV21/ARVIO">GitHub</a><a href="https://auth.arvio.tv/">Account</a><a href="/screenshots/" hreflang="en">Screenshots</a><a href="/media-kit/">Media kit</a><a href="/sponsors/">Sponsors</a><a href="/credits/">Credits</a><a href="/terms/" hreflang="en">Terms and refunds</a><a href="https://arvio.tv/privacy">Privacy</a></nav>
+  <nav aria-label="Language" class="language-links"><a href="/jellyfin-android-tv/" lang="en" hreflang="en">English</a><a href="/pt-br/jellyfin-android-tv/" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a><a href="/es/jellyfin-android-tv/" lang="es" hreflang="es">Español</a><a href="/ar/" lang="ar" hreflang="ar">العربية</a><a href="/bn/" lang="bn" hreflang="bn">বাংলা</a><a href="/da/jellyfin-android-tv/" lang="da" hreflang="da">Dansk</a><a href="/de/jellyfin-android-tv/" lang="de" hreflang="de">Deutsch</a><a href="/fi/jellyfin-android-tv/" lang="fi" hreflang="fi">Suomi</a><a href="/fr/jellyfin-android-tv/" lang="fr" hreflang="fr">Français</a><a href="/he/jellyfin-android-tv/" lang="he" hreflang="he">עברית</a><a href="/hi/jellyfin-android-tv/" lang="hi" hreflang="hi">हिन्दी</a><a href="/id/" lang="id" hreflang="id">Bahasa Indonesia</a><a href="/it/jellyfin-android-tv/" lang="it" hreflang="it">Italiano</a><a href="/no/jellyfin-android-tv/" lang="nb" hreflang="nb">Norsk</a><a href="/nl/jellyfin-android-tv/" lang="nl" hreflang="nl">Nederlands</a><a href="/ru/" lang="ru" hreflang="ru">Русский</a><a href="/sv/jellyfin-android-tv/" lang="sv" hreflang="sv">Svenska</a><a href="/ur/" lang="ur" hreflang="ur">اردو</a><a href="/zh/" lang="zh-CN" hreflang="zh-CN">简体中文</a></nav>
+  <svg class="big" viewBox="0 -822 3850 834" aria-hidden="true"><use href="/assets/home/icons.svg#i-word"/></svg>
+</footer><!-- footer:end -->
 </body>
 </html>

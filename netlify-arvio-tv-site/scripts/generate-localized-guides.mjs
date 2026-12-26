@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { siteChrome, refreshChrome } from "./site-chrome.mjs";
 import { standaloneGuideRoutes } from "./standalone-guide-routes.mjs";
 
 const siteRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -24,16 +25,16 @@ const pageMap = {
 };
 
 const images = {
-  home: "a8d8836c-0b29-4232-a545-5c112c26ebbb.webp",
-  hub: "a8d8836c-0b29-4232-a545-5c112c26ebbb.webp",
-  jellyfin: "a1703ba5-e81a-44fc-a257-52f24cc895f4.webp",
-  servers: "0db5f9ea-38ef-43d3-b57c-99c6ff9e7436.webp",
-  sources: "58a51fcb-b75b-4891-82f3-f797e12afdc1.webp",
-  tracking: "a8d8836c-0b29-4232-a545-5c112c26ebbb.webp",
-  live: "cb602938-0a58-4480-8f8a-f21fac260e1d.webp",
-  subtitles: "a9f9dd6c-4a0c-4ff5-b6d8-4cb8890875f6.webp",
-  firetv: "a8d8836c-0b29-4232-a545-5c112c26ebbb.webp",
-  web: "web-home.webp"
+  home: "home/img/tv-home.webp",
+  hub: "home/img/tv-home.webp",
+  jellyfin: "screenshots-v2/tv/04-homeserver.webp",
+  servers: "screenshots-v2/tv/04-homeserver.webp",
+  sources: "home/img/tv-title.webp",
+  tracking: "home/img/tv-library.webp",
+  live: "home/img/tv-tv.webp",
+  subtitles: "home/img/x-pause.webp",
+  firetv: "home/img/tv-home.webp",
+  web: "home/img/web-home.webp"
 };
 
 const locales = {
@@ -752,33 +753,6 @@ const directoryLabels = {
   }
 };
 
-const entryCopy = {
-  pt: {
-    title: "ARVIO Brasil - Central de mídia gratuita para Android TV",
-    description: "Conheça o ARVIO em português: uma central de mídia gratuita e de código aberto para Android TV, servidores domésticos, TV ao vivo, Trakt, Simkl e legendas.",
-    eyebrow: "ARVIO em português do Brasil",
-    h1: "Tudo o que você assiste. Uma interface organizada.",
-    lead: "O ARVIO reúne servidores, serviços e ferramentas de reprodução que você já usa em uma experiência rápida para Android TV, Google TV e Android. O ARVIO Web opcional amplia o acesso para iPhone, iPad, Windows, Mac e outros navegadores compatíveis.",
-    sectionTitle: "Conheça os principais recursos.",
-    sectionCopy: "Comece pela visão geral ou abra um guia específico para seu servidor, rastreador, provedor ou dispositivo.",
-    guidesButton: "Abrir todos os guias",
-    freeTitle: "Gratuito e de código aberto no Android.",
-    freeCopy: "O premium é um complemento opcional para navegador; o aplicativo Android continua gratuito."
-  },
-  es: {
-    title: "ARVIO en español - Centro multimedia gratuito para Android TV",
-    description: "Conoce ARVIO en español: un centro multimedia gratuito y de código abierto para Android TV, servidores domésticos, TV en vivo, Trakt, Simkl y subtítulos.",
-    eyebrow: "ARVIO en español",
-    h1: "Todo lo que ves. Una interfaz organizada.",
-    lead: "ARVIO reúne servidores, servicios y herramientas de reproducción que ya utilizas en una experiencia rápida para Android TV, Google TV y Android. ARVIO Web opcional amplía el acceso a iPhone, iPad, Windows, Mac y otros navegadores compatibles.",
-    sectionTitle: "Descubre las funciones principales.",
-    sectionCopy: "Empieza por la visión general o abre una guía específica para tu servidor, servicio de seguimiento, proveedor o dispositivo.",
-    guidesButton: "Abrir todas las guías",
-    freeTitle: "Gratuito y de código abierto en Android.",
-    freeCopy: "Premium es un complemento opcional para navegador; la aplicación Android sigue siendo gratuita."
-  }
-};
-
 const guideCopy = {
   pt: {
     title: "Guias do ARVIO - Android TV, servidores, rastreamento e TV ao vivo",
@@ -812,7 +786,6 @@ for (const file of fs.existsSync(localeDir) ? fs.readdirSync(localeDir).filter((
   const data = JSON.parse(fs.readFileSync(path.join(localeDir, file), "utf8"));
   locales[key] = data.locale;
   directoryLabels[key] = data.directoryLabels;
-  entryCopy[key] = data.entryCopy;
   guideCopy[key] = data.guideCopy;
   ogLocales[key] = data.ogLocale;
   for (const [pageKey, slug] of Object.entries(data.slugs)) pageMap[pageKey][key] = slug;
@@ -828,7 +801,6 @@ const fullHomepageKeys = new Set(["pt", "es", ...(fs.existsSync(homepageLocaleDi
 const premiumRoutesFile = path.join(siteRoot, "premium/localized-routes.json");
 const premiumRoutes = fs.existsSync(premiumRoutesFile) ? JSON.parse(fs.readFileSync(premiumRoutesFile, "utf8")) : [];
 
-const privacyLabels = { pt: "Privacidade", es: "Privacidad", de: "Datenschutz", fr: "Confidentialité", nl: "Privacy", it: "Privacy", sv: "Integritet", da: "Privatliv", nb: "Personvern", fi: "Tietosuoja", hi: "गोपनीयता", he: "פרטיות", zh: "隐私", ar: "الخصوصية", bn: "গোপনীয়তা", ru: "Конфиденциальность", id: "Privasi", ur: "رازداری" };
 const languageNames = { pt: "Português (Brasil)", es: "Español", de: "Deutsch", fr: "Français", nl: "Nederlands", it: "Italiano", sv: "Svenska", da: "Dansk", nb: "Norsk", fi: "Suomi", hi: "हिन्दी", he: "עברית", zh: "简体中文", ar: "العربية", bn: "বাংলা", ru: "Русский", id: "Bahasa Indonesia", ur: "اردو" };
 
 // Automatic language choice. arvio.tv/ sends a first-time visitor whose browser
@@ -867,18 +839,11 @@ ${alternates}
   <!-- hreflang:end -->`;
 }
 
-function header(localeKey, current = "", pageKey = current || "home") {
-  const locale = locales[localeKey];
-  // pt and es link each other; the other languages link the English page.
-  const otherLocale = localeKey === "pt" ? "es" : localeKey === "es" ? "pt" : "en";
-  const languageHref = pageMap[pageKey][otherLocale];
-  return `<a class="skip-link" href="#content">${locale.skip}</a>
-  <header class="site-header"><div class="header-inner"><a class="brand-link" href="${pageMap.home[localeKey]}" aria-label="ARVIO ${locale.home}"><img src="/assets/arvio-wordmark.png" alt="ARVIO"></a><nav class="header-nav" aria-label="${locale.mainNav}"><a href="${pageMap.home[localeKey]}"${current === "home" ? ' aria-current="page"' : ""}>${locale.home}</a><a href="${pageMap.guides[localeKey]}"${current === "guides" ? ' aria-current="page"' : ""}>${locale.guides}</a><a href="${languageHref}">${locale.languageLink}</a><a class="play-link" href="${playUrl}">${locale.play}</a></nav></div></header>`;
-}
-
-function footer(localeKey, extra = "") {
-  const locale = locales[localeKey];
-  return `<footer class="site-footer"><div class="shell"><div class="footer-main"><div class="footer-brand"><img src="/assets/arvio-wordmark.png" alt="ARVIO"><p>${locale.footerDescription}</p></div><nav class="footer-links" aria-label="${locale.footerNav}"><a href="${pageMap.home[localeKey]}">${locale.home}</a><a href="${pageMap.guides[localeKey]}">${locale.guides}</a><a href="/privacy">${privacyLabels[localeKey] ?? "Privacy"}</a><a href="${githubUrl}">GitHub</a></nav></div><nav class="footer-languages" aria-label="${locale.languageLabel}"><a href="/" hreflang="en" lang="en">English</a>${localeKeys.map((key) => `<a href="${pageMap.home[key]}" hreflang="${locales[key].hreflang}" lang="${locales[key].htmlLang}">${languageNames[key]}</a>`).join("")}</nav><div class="footer-bottom"><span>© 2026 ARVIO</span><span>${extra || locale.footerBoundary}</span></div></div></footer>`;
+// Menu bar and footer of the homepage in this language. The language list in the
+// footer opens the same guide where that language has it.
+function chrome(localeKey, pageKey, note = "") {
+  const languages = Object.fromEntries(["en", ...localeKeys].filter((key) => pageMap[pageKey]?.[key]).map((key) => [key === "en" ? "en" : locales[key].hreflang, pageMap[pageKey][key]]));
+  return siteChrome(localeKey === "en" ? "/" : pageMap.home[localeKey], { languages, note, guidesPage: pageKey === "guides" });
 }
 
 function structuredData(localeKey, key, page) {
@@ -932,8 +897,8 @@ function renderFeaturePage(localeKey, key) {
   const page = locale.pageData[key];
   const pathForLocale = pageMap[key][localeKey];
   const relatedCards = page.related.map((relatedKey) => {
-    const [category, title, description] = directoryLabels[localeKey][relatedKey];
-    return `<a class="related-link" href="${pageMap[relatedKey][localeKey]}"><small>${category}</small><strong>${title}</strong><span>${description}</span></a>`;
+    const [, title, description] = directoryLabels[localeKey][relatedKey];
+    return `<a class="related-link" href="${pageMap[relatedKey][localeKey]}"><strong>${title}</strong><span>${description}</span></a>`;
   }).join("");
   const features = page.features.map(([title, copy]) => `<article class="feature-item"><h3>${title}</h3><p>${copy}</p></article>`).join("");
   const steps = page.steps.map(([title, copy]) => `<article class="step"><h3>${title}</h3><p>${copy}</p></article>`).join("");
@@ -942,6 +907,7 @@ function renderFeaturePage(localeKey, key) {
   // "Discover ARVIO Web" opens the Premium page in the same language when there is one.
   const premiumPage = premiumRoutes.find((route) => route === `${pageMap.home[localeKey]}premium/`);
   const primaryHref = key === "web" && premiumPage ? premiumPage : page.ctaPrimaryHref || playUrl;
+  const { header, footer } = chrome(localeKey, key, locale.footerBoundary);
   return `<!DOCTYPE html>
 <html lang="${locale.htmlLang}"${locale.dir ? ` dir="${locale.dir}"` : ""}>
 <head>
@@ -956,86 +922,113 @@ function renderFeaturePage(localeKey, key) {
   <script type="application/ld+json">${structuredData(localeKey, key, page)}</script>
 </head>
 <body>
-  ${header(localeKey, "", key)}
+  <a class="skip-link" href="#content">${locale.skip}</a>
+  ${header}
   <main id="content">
-    <section class="hero"><img class="hero-media" src="/assets/${images[key]}" alt="${page.crumb} - ARVIO"><div class="hero-shade" aria-hidden="true"></div><div class="hero-content"><nav class="breadcrumb" aria-label="${locale.breadcrumb}"><a href="${pageMap.home[localeKey]}">ARVIO</a><span aria-hidden="true">/</span><a href="${pageMap.guides[localeKey]}">${locale.guides}</a><span aria-hidden="true">/</span><span>${page.crumb}</span></nav><p class="eyebrow">${page.eyebrow}</p><h1>${page.h1}</h1><p class="hero-copy">${page.hero}</p><div class="actions"><a class="button" href="${primaryHref}">${primaryLabel}</a><a class="button secondary" href="${pageMap.guides[localeKey]}">${locale.guides}</a></div></div></section>
+    <section class="hero"><div class="hero-content"><nav class="breadcrumb" aria-label="${locale.breadcrumb}"><a href="${pageMap.home[localeKey]}">ARVIO</a><span aria-hidden="true">/</span><a href="${pageMap.guides[localeKey]}">${locale.guides}</a><span aria-hidden="true">/</span><span>${page.crumb}</span></nav><h1>${page.h1}</h1><p class="hero-copy">${page.hero}</p><div class="actions"><a class="button" href="${primaryHref}">${primaryLabel}</a><a class="button secondary" href="${pageMap.guides[localeKey]}">${locale.guides}</a></div></div><img class="hero-media" src="/assets/${images[key]}" alt="${page.crumb} - ARVIO" width="1920" height="1080"></section>
 
-    <section class="section"><div class="shell"><div class="section-head"><p class="eyebrow">${page.sectionEyebrow}</p><h2>${page.sectionTitle}</h2><p>${page.sectionCopy}</p></div><div class="feature-list">${features}</div></div></section>
+    <section class="section"><div class="shell"><div class="section-head"><h2>${page.sectionTitle}</h2><p>${page.sectionCopy}</p></div><div class="feature-list">${features}</div></div></section>
     <section class="section"><div class="shell"><div class="section-head"><h2>${page.stepsTitle}</h2></div><div class="steps">${steps}</div>${key === "firetv" ? tvInstallBox(localeKey) : ""}</div></section>
     <section class="section compact"><div class="shell"><div class="note"><h2>${page.noteTitle}</h2><p>${page.note}</p></div></div></section>
-    <section class="section"><div class="shell"><div class="section-head"><p class="eyebrow">${locale.questions}</p><h2>${page.crumb}: FAQ</h2></div><div class="faq-list">${faq}</div></div></section>
-    <section class="section"><div class="shell"><div class="section-head"><p class="eyebrow">${locale.related}</p><h2>${locale.guides}</h2></div><div class="related-grid">${relatedCards}</div></div></section>
+    <section class="section"><div class="shell"><div class="section-head"><h2>${locale.questions}</h2></div><div class="faq-list">${faq}</div></div></section>
+    <section class="section"><div class="shell"><div class="section-head"><h2>${locale.related}</h2></div><div class="related-grid">${relatedCards}</div></div></section>
     <section class="cta-band"><div class="shell cta-inner"><div><h2>${page.ctaTitle}</h2><p>${page.ctaCopy}</p></div><div class="actions"><a class="button" href="${primaryHref}">${primaryLabel}</a><a class="button secondary" href="${githubUrl}">${locale.source}</a></div></div></section>
   </main>
-  ${footer(localeKey)}
+  ${footer}
 </body>
 </html>
 `;
 }
 
-function renderDirectory(localeKey, isHome = false) {
-  const locale = locales[localeKey];
-  const copy = isHome ? entryCopy[localeKey] : guideCopy[localeKey];
-  const key = isHome ? "home" : "guides";
-  const route = pageMap[key][localeKey];
-  const extraCards = standaloneGuideRoutes.filter(({ labels }) => labels[localeKey]).map(({ route, labels }) => {
-    const [category, title, description] = labels[localeKey];
-    return `<a class="guide-card" href="${route}" hreflang="en"><small>${category}</small><h2>${title}</h2><p>${description}</p></a>`;
-  }).join("");
-  const cards = extraCards + Object.keys(directoryLabels[localeKey]).map((pageKey) => {
-    const [category, title, description] = directoryLabels[localeKey][pageKey];
-    const href = hasPage(pageKey, localeKey) ? pageMap[pageKey][localeKey] : `${pageMap[pageKey].en}" hreflang="en`;
-    return `<a class="guide-card" href="${href}"><small>${category}</small><h2>${title}</h2><p>${description}</p></a>`;
-  }).join("");
-  const graphType = isHome ? "WebPage" : "CollectionPage";
-  const json = JSON.stringify({
-    "@context": "https://schema.org",
-    "@type": graphType,
-    name: copy.title,
-    url: absolute(route),
-    inLanguage: locale.htmlLang,
-    description: copy.description,
-    isPartOf: { "@type": "WebSite", name: "ARVIO", url: baseUrl }
-  });
-  const heroAlt = localeKey === "pt" ? "Interface do ARVIO em uma televisão" : localeKey === "es" ? "Interfaz de ARVIO en un televisor" : `ARVIO — ${copy.eyebrow}`;
-  // Homepages of the new languages also lead to the Premium page in that language.
-  const premiumHome = isHome && extraLocaleKeys.includes(localeKey) && premiumRoutes.includes(`${route}premium/`)
-    ? `<a class="button secondary hero-web" href="${route}premium/" data-premium-placement="hero-membership">${locale.browser}</a>` : "";
-  // iPhone, iPad, Mac and Windows visitors can't use the Android app: lead with
-  // ARVIO Web and its price there. Android, TV and unknown devices keep the
-  // free app first (same rule as the English homepage).
-  const socialProof = locale.socialProofCount && locale.socialProofLabel ? `<p class="hero-proof"><span class="hero-proof-dot" aria-hidden="true"></span><strong>${locale.socialProofCount}</strong><span>${locale.socialProofLabel}</span></p>` : "";
-  const deviceHero = premiumHome && locale.priceNote ? `<p class="hero-price-note" hidden>${locale.priceNote}</p><script>(function(){var n=navigator,u=n.userAgent||'',p=(n.userAgentData&&n.userAgentData.platform)||n.platform||'';if(/Android/i.test(u+' '+p))return;if(!(/iPhone|iPod|iPad/.test(u)||(/Macintosh/.test(u)&&n.maxTouchPoints>1)||/Macintosh|Mac OS X|Windows/.test(u)||/^(mac|win)/i.test(p)))return;var a=document.getElementById('hero-actions'),apk=a&&a.querySelector('.hero-apk'),web=a&&a.querySelector('.hero-web');if(!apk||!web)return;a.insertBefore(web,apk);web.classList.remove('secondary');apk.classList.add('secondary');var note=document.querySelector('.hero-price-note');if(note)note.hidden=false;var play=document.querySelector('.site-header .play-link');if(play){play.href=web.getAttribute('href');play.textContent=web.textContent;}})();</script>` : "";
-  const intro = isHome ? `<section class="hero"><img class="hero-media" src="/assets/${images.home}" alt="${heroAlt}"><div class="hero-shade" aria-hidden="true"></div><div class="hero-content"><nav class="breadcrumb" aria-label="${locale.breadcrumb}"><span>ARVIO</span></nav><p class="eyebrow">${copy.eyebrow}</p><h1>${copy.h1}</h1><p class="hero-copy">${copy.lead}</p><div class="actions"${premiumHome ? ' id="hero-actions"' : ""}><a class="button${premiumHome ? " hero-apk" : ""}" href="${playUrl}">${locale.install}</a><a class="button secondary" href="${pageMap.guides[localeKey]}">${copy.guidesButton}</a>${premiumHome}</div>${socialProof}${deviceHero}</div></section>` : `<section class="guide-intro"><div class="shell"><nav class="breadcrumb" aria-label="${locale.breadcrumb}"><a href="${pageMap.home[localeKey]}">ARVIO</a><span aria-hidden="true">/</span><span>${locale.guides}</span></nav><p class="eyebrow">${copy.eyebrow}</p><h1>${copy.h1}</h1><p class="lead">${copy.lead}</p></div></section>`;
-  const sectionHeading = isHome ? `<div class="section-head"><h2>${copy.sectionTitle}</h2><p>${copy.sectionCopy}</p></div>` : "";
-  const noteTitle = isHome ? locale.softwareBoundaryTitle : copy.noteTitle;
-  const ctaTitle = isHome ? copy.freeTitle : copy.ctaTitle;
-  const ctaCopy = isHome ? copy.freeCopy : copy.ctaCopy;
+// The guides page: search, a device to start with, every guide by subject and the
+// questions we hear most. All languages use this one layout; the texts are in
+// scripts/guides-hub-copy.json and the quick answers come from the homepage.
+const hubCopy = JSON.parse(fs.readFileSync(path.join(siteRoot, "scripts/guides-hub-copy.json"), "utf8"));
+const discordUrl = "https://discord.gg/UavuEYMfQ4";
+const hubGroups = {
+  gStart: ["/how-arvio-works/", "hub", "firetv", "/arvio-iphone-ipad/", "web", "/self-host-arvio-web/"],
+  gMedia: ["servers", "jellyfin", "/stremio-addons-android-tv/", "sources", "/browser-playback-guide/"],
+  gLive: ["live", "/live-sports/", "/music-guide/"],
+  gYours: ["/profiles-sync-personalize/", "/collections-catalogs/", "/collection-studio/", "tracking", "subtitles"]
+};
+// Already in the device row above the list; the search still finds them there.
+const foundByDevice = new Set(["firetv", "/arvio-iphone-ipad/", "web", "/self-host-arvio-web/"]);
+
+function hubGuide(localeKey, id) {
+  const route = id.startsWith("/") ? id : pageMap[id].en;
+  const english = hubCopy.guides[route];
+  if (!english) throw new Error(`guides-hub-copy.json: no text for ${route}`);
+  if (localeKey === "en") return { ...english, href: route, inEnglish: false };
+  const labels = id.startsWith("/") ? standaloneGuideRoutes.find((guide) => guide.route === id)?.labels[localeKey] : directoryLabels[localeKey][id];
+  if (!labels) throw new Error(`${localeKey}: no label for ${route}`);
+  const translated = !id.startsWith("/") && hasPage(id, localeKey);
+  return { title: labels[1], text: labels[2], search: english.search, href: translated ? pageMap[id][localeKey] : route, inEnglish: !translated };
+}
+
+function renderHub(localeKey) {
+  const isEnglish = localeKey === "en";
+  const copy = hubCopy.strings[localeKey];
+  for (const key of Object.keys(hubCopy.strings.en)) if (!copy?.[key]) throw new Error(`guides-hub-copy.json: ${localeKey} misses ${key}`);
+  const locale = isEnglish ? { htmlLang: "en", skip: "Skip to content", softwareBoundary: "ARVIO is a player. It does not host, provide or sell movies, series, channels, playlists or streams. You connect only servers, services and files you are allowed to use." } : locales[localeKey];
+  const meta = isEnglish ? hubCopy.english : guideCopy[localeKey];
+  const route = pageMap.guides[localeKey];
+  const home = isEnglish ? "/" : pageMap.home[localeKey];
+  const link = (id, text) => {
+    const guide = hubGuide(localeKey, id);
+    return `<a href="${guide.href}"${guide.inEnglish ? ' hreflang="en"' : ""}>${text}</a>`;
+  };
+  const fill = (text, href, attributes = "") => text.replace(/<1>([\s\S]*?)<\/1>/u, `<a href="${href}"${attributes}>$1</a>`);
+  const picture = (device, screen, width, height, w, h) => `<div class="dev dev-${device}" aria-hidden="true"><img src="/assets/home/img/dev-${device}.webp" alt="" width="${width}" height="${height}"><img class="scr" src="/assets/home/img/${screen}.webp" alt="" width="${w}" height="${h}"></div>`;
+  const devices = `<article>${picture("tv", "tv-home", 2000, 1163, 1920, 1080)}<h3>${copy.onTv}</h3><p>${link("hub", "Android TV, Google TV")}${link("firetv", "Fire TV")}</p></article>
+        <article>${picture("phone", "ph-home", 1000, 1500, 900, 2000)}<h3>${copy.onPhone}</h3><p>${link("hub", "Android")}${link("/arvio-iphone-ipad/", "iPhone, iPad")}</p></article>
+        <article>${picture("laptop", "web-home", 2000, 1549, 1920, 1080)}<h3>${copy.onWeb}</h3><p>${link("web", "Windows, Mac")}${link("/self-host-arvio-web/", copy.selfHost)}</p></article>`;
+  const groups = Object.entries(hubGroups).map(([group, ids]) => `<section class="topic"><h2>${copy[group]}</h2><ul>${ids.map((id) => {
+    const guide = hubGuide(localeKey, id);
+    return `<li${foundByDevice.has(id) ? " data-search-only hidden" : ""}><a href="${guide.href}"${guide.inEnglish ? ' hreflang="en"' : ""} data-search="${guide.search}"><strong>${guide.title}</strong><span>${guide.text}</span>${guide.inEnglish ? `<small>${copy.inEnglish}</small>` : ""}</a></li>`;
+  }).join("")}</ul></section>`).join("\n        ");
+  // Two questions the homepage answers too, in the words it uses there.
+  const homepage = fs.readFileSync(path.join(siteRoot, home, "index.html"), "utf8");
+  const faq = homepage.match(/<section class="faq"[\s\S]*?<\/section>/u)[0];
+  const answers = [...faq.matchAll(/<details[^>]*>(<summary[^>]*>[\s\S]*?<\/details>)/gu)].map((match) => match[1].replace(/ data-(?:i|copy)="\w+"/gu, ""));
+  const firetvHref = hubGuide(localeKey, "firetv").href;
+  const questions = [`<summary>${copy.qPosters}</summary><p>${fill(copy.aPosters, "/browser-playback-guide/", isEnglish ? "" : ' hreflang="en"')}</p></details>`, answers[1], answers[0], answers.find((answer) => answer.includes(`href="${firetvHref}"`))];
+  if (questions.some((question) => !question)) throw new Error(`${localeKey}: homepage questions changed`);
+  const json = JSON.stringify({ "@context": "https://schema.org", "@type": "CollectionPage", name: meta.title, url: absolute(route), inLanguage: locale.htmlLang, description: meta.description, isPartOf: { "@type": "WebSite", name: "ARVIO", url: baseUrl } });
+  const { header, footer } = chrome(localeKey, "guides", locale.softwareBoundary);
   return `<!DOCTYPE html>
 <html lang="${locale.htmlLang}"${locale.dir ? ` dir="${locale.dir}"` : ""}>
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>${copy.title}</title>
-  <meta name="description" content="${copy.description}">
+  <title>${meta.title}</title>
+  <meta name="description" content="${meta.description}">
   <link rel="canonical" href="${absolute(route)}">
-  ${hreflangLinks(key)}
+  ${hreflangLinks("guides")}
   <link rel="icon" href="/assets/arvio-icon-512.png" type="image/png"><link rel="stylesheet" href="/guides/guide.css">
-  <meta property="og:type" content="website"><meta property="og:site_name" content="ARVIO"><meta property="og:locale" content="${ogLocales[localeKey]}"><meta property="og:title" content="${copy.title}"><meta property="og:description" content="${copy.description}"><meta property="og:url" content="${absolute(route)}"><meta property="og:image" content="${baseUrl}/assets/arvio-social.webp">
-  <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${copy.title}"><meta name="twitter:description" content="${copy.description}"><meta name="twitter:image" content="${baseUrl}/assets/arvio-social.webp">
+  <meta property="og:type" content="website"><meta property="og:site_name" content="ARVIO">${isEnglish ? "" : `<meta property="og:locale" content="${ogLocales[localeKey]}">`}<meta property="og:title" content="${meta.title}"><meta property="og:description" content="${meta.description}"><meta property="og:url" content="${absolute(route)}"><meta property="og:image" content="${baseUrl}/assets/arvio-social.webp">
+  <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${meta.title}"><meta name="twitter:description" content="${meta.description}"><meta name="twitter:image" content="${baseUrl}/assets/arvio-social.webp">
   <script type="application/ld+json">${json}</script>
-  ${isHome ? languageRedirectScript() : ""}
   <script defer src="/assets/premium-journey.js?v=2"></script>
   <script defer src="/assets/support-nudge.js?v=2"></script>
+  <script defer src="/guides/hub.js"></script>
 </head>
-<body>
-  ${header(localeKey, key)}
+<body class="hub">
+  <a class="skip-link" href="#content">${locale.skip}</a>
+  ${header}
   <main id="content">
-    ${intro}
-    <section class="section"><div class="shell">${sectionHeading}<div class="guide-directory">${cards}</div></div></section>
-    <section class="section compact"><div class="shell"><div class="note"><h2>${noteTitle}</h2><p>${locale.softwareBoundary}</p></div></div></section>
-    <section class="cta-band"><div class="shell cta-inner"><div><h2>${ctaTitle}</h2><p>${ctaCopy}</p></div><div class="actions"><a class="button" href="${playUrl}">${locale.install}</a><a class="button secondary" href="${githubUrl}">${locale.source}</a></div></div></section>
+    <section class="hub-top"><div class="shell"><h1>${copy.h1}</h1><p class="lead">${copy.lead}</p>
+      <form class="hub-search" role="search"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg><input id="guide-search" type="search" aria-label="${copy.search}" placeholder="${copy.hint}" autocomplete="off" enterkeyhint="go"></form>
+    </div></section>
+    <section class="hub-devices" id="devices"><div class="shell"><h2>${copy.device}</h2><div>
+        ${devices}
+      </div></div></section>
+    <section class="hub-topics" id="topics"><div class="shell">
+        ${groups}
+        <p class="hub-empty" role="status" hidden>${fill(copy.empty, discordUrl)}</p>
+      </div></section>
+    <section class="hub-answers" id="quick-answers"><div class="shell topic"><h2>${copy.answers}</h2><div class="faq-list">${questions.map((question) => `<details>${question}`).join("")}</div></div></section>
+    <section class="cta-band"><div class="shell cta-inner"><div><h2>${copy.stuck}</h2><p>${copy.stuckText}</p></div><div class="actions"><a class="button" href="${discordUrl}">${copy.stuckGo}</a></div></div></section>
   </main>
-  ${footer(localeKey)}
+  ${footer}
 </body>
 </html>
 `;
@@ -1084,20 +1077,23 @@ function writeSitemap() {
 }
 
 const directoriesOnly = process.argv.includes("--directories-only");
-for (const localeKey of localeKeys) {
-  writeRoute(pageMap.guides[localeKey], renderDirectory(localeKey, false));
-  if (directoriesOnly) continue;
-  for (const key of Object.keys(locales[localeKey].pageData ?? {})) {
-    writeRoute(pageMap[key][localeKey], renderFeaturePage(localeKey, key));
-  }
-  // pt, es and every language in scripts/homepage-locales/ get the full homepage
-  // (generate-localized-homepages.mjs); the others get the directory homepage.
-  if (extraLocaleKeys.includes(localeKey) && !fullHomepageKeys.has(localeKey)) writeRoute(pageMap.home[localeKey], renderDirectory(localeKey, true));
+// Homepages first: the guides take their menu bar, footer and quick answers from them.
+if (!directoriesOnly) {
+  for (const key of Object.keys(pageMap)) if (key !== "guides") addEnglishHreflang(key);
+  addLanguageRedirect(path.join(siteRoot, "index.html"));
+  await import("./generate-localized-homepages.mjs");
 }
-
-if (!directoriesOnly) for (const key of Object.keys(pageMap)) addEnglishHreflang(key);
-if (!directoriesOnly) addLanguageRedirect(path.join(siteRoot, "index.html"));
+for (const localeKey of ["en", ...localeKeys]) writeRoute(pageMap.guides[localeKey], renderHub(localeKey));
+if (!directoriesOnly) for (const localeKey of localeKeys) {
+  for (const key of Object.keys(locales[localeKey].pageData ?? {})) writeRoute(pageMap[key][localeKey], renderFeaturePage(localeKey, key));
+}
+for (const name of fs.readdirSync(siteRoot)) {
+  const file = path.join(siteRoot, name, "index.html");
+  if (!fs.existsSync(file) || !fs.readFileSync(file, "utf8").includes("<!-- nav:start -->")) continue;
+  const pageKey = Object.keys(pageMap).find((key) => pageMap[key].en === `/${name}/`);
+  const languages = pageKey ? Object.fromEntries(["en", ...localeKeys].filter((key) => pageMap[pageKey][key]).map((key) => [key === "en" ? "en" : locales[key].hreflang, pageMap[pageKey][key]])) : {};
+  refreshChrome(file, { languages });
+}
 writeSitemap();
-if (!directoriesOnly) await import("./generate-localized-homepages.mjs");
 
 console.log(directoriesOnly ? "Updated localized guide directories and sitemap; feature pages and homepages preserved." : `Generated localized guides for ${localeKeys.join(", ")}, reciprocal hreflang links, and sitemap entries.`);

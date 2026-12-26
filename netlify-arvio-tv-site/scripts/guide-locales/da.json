@@ -753,18 +753,6 @@
    "Sammenlign gratis selv-hosting, valgfri Premium, profiler og browserkompatibilitet."
   ]
  },
- "entryCopy": {
-  "title": "ARVIO på dansk - gratis mediecenter til Android TV",
-  "description": "Mød ARVIO på dansk: et gratis open source-mediecenter til Android TV, hjemmeservere, live-tv, Trakt, Simkl og undertekster.",
-  "eyebrow": "ARVIO på dansk",
-  "h1": "Alt, hvad du ser. Én overskuelig brugerflade.",
-  "lead": "ARVIO samler de servere, tjenester og afspilningsværktøjer, du allerede bruger, i én hurtig oplevelse til Android TV, Google TV og Android. Det valgfrie ARVIO Web giver adgang på iPhone, iPad, Windows, Mac og andre understøttede browsere.",
-  "sectionTitle": "Se de vigtigste funktioner.",
-  "sectionCopy": "Start med overblikket, eller åbn en guide til netop din server, tracker, udbyder eller enhed.",
-  "guidesButton": "Se alle guides",
-  "freeTitle": "Gratis og open source på Android.",
-  "freeCopy": "Premium er en valgfri tilføjelse til browseren; Android-appen er fortsat gratis."
- },
  "guideCopy": {
   "title": "ARVIO-guides - Android TV, servere, tracking og live-tv",
   "description": "ARVIO-guides på dansk til Android TV, Jellyfin, Plex, Emby, Trakt, Simkl, live-tv, undertekster, debrid, Usenet og adgang via browser.",

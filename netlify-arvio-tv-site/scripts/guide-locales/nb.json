@@ -753,18 +753,6 @@
    "Sammenlign gratis selvhosting, valgfritt Premium, profiler og nettleserstøtte."
   ]
  },
- "entryCopy": {
-  "title": "ARVIO Norge - Gratis mediesenter for Android TV",
-  "description": "ARVIO på norsk: et gratis mediesenter med åpen kildekode for Android TV, hjemmeservere, direkte-TV, Trakt, Simkl og undertekster.",
-  "eyebrow": "ARVIO på norsk",
-  "h1": "Alt du ser på. Ett ryddig grensesnitt.",
-  "lead": "ARVIO samler servere, tjenester og avspillingsverktøy du allerede bruker i en rask opplevelse for Android TV, Google TV og Android. Det valgfrie ARVIO Web gir tilgang på iPhone, iPad, Windows, Mac og andre støttede nettlesere.",
-  "sectionTitle": "Bli kjent med hovedfunksjonene.",
-  "sectionCopy": "Start med oversikten, eller åpne en guide for serveren, sporingstjenesten, leverandøren eller enheten din.",
-  "guidesButton": "Åpne alle guider",
-  "freeTitle": "Gratis og åpen kildekode på Android.",
-  "freeCopy": "Premium er et valgfritt tillegg for nettleseren; Android-appen er fortsatt gratis."
- },
  "guideCopy": {
   "title": "ARVIO-guider - Android TV, servere, sporing og direkte-TV",
   "description": "ARVIO-guider på norsk for Android TV, Jellyfin, Plex, Emby, Trakt, Simkl, direkte-TV, undertekster, debrid, Usenet og tilgang via nettleser.",
