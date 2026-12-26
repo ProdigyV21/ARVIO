@@ -15,14 +15,6 @@ import kotlinx.coroutines.withContext
 import kotlin.math.abs
 import kotlin.math.sqrt
 
-/** The two shades one title's colour is used in. */
-data class TitleColors(
-    /** Bright enough to read as a 2 dp focus ring over any artwork. */
-    val ring: Color,
-    /** Deeper, for the light behind the rows. */
-    val light: Color,
-)
-
 /** One colour of a picture and how much of the picture it covers. */
 internal data class ColorShare(val rgb: Int, val population: Int)
 
@@ -33,21 +25,21 @@ private const val SAMPLE_PX = 72
 private const val LOGO_MIN_SHARE = 0.18f
 private const val PICTURE_MIN_SHARE = 0.02f
 
-private object NoColors
+private object NoColor
 
-/** Colours found so far, by picture; [NoColors] for a picture without a usable one. */
+/** Colours found so far, by picture; [NoColor] for a picture without a usable one. */
 private val colorsByUrl = LruCache<String, Any>(200)
 
 /**
  * The colour of a title: its logo's when that is coloured, otherwise the most striking one of its
  * [pictureUrl]. Null when both are (nearly) black and white.
  */
-suspend fun loadTitleColors(context: Context, logoUrl: String?, pictureUrl: String?): TitleColors? =
-    colorsOf(context, logoUrl, LOGO_MIN_SHARE) ?: colorsOf(context, pictureUrl, PICTURE_MIN_SHARE)
+suspend fun loadTitleColor(context: Context, logoUrl: String?, pictureUrl: String?): Color? =
+    colorOf(context, logoUrl, LOGO_MIN_SHARE) ?: colorOf(context, pictureUrl, PICTURE_MIN_SHARE)
 
-private suspend fun colorsOf(context: Context, url: String?, minShare: Float): TitleColors? {
+private suspend fun colorOf(context: Context, url: String?, minShare: Float): Color? {
     if (url.isNullOrBlank()) return null
-    colorsByUrl.get(url)?.let { return it as? TitleColors }
+    colorsByUrl.get(url)?.let { return it as? Color }
     val shares = try {
         val request = ImageRequest.Builder(context)
             .data(TmdbImageSizing.forSlot(url, SAMPLE_PX * 2, 0, TmdbImageSizing.Kind.POSTER))
@@ -65,17 +57,18 @@ private suspend fun colorsOf(context: Context, url: String?, minShare: Float): T
     } catch (_: Exception) {
         return null
     }
-    val colors = pickTitleColors(shares, minShare)
-    colorsByUrl.put(url, colors ?: NoColors)
-    return colors
+    val color = pickTitleColor(shares, minShare)
+    colorsByUrl.put(url, color ?: NoColor)
+    return color
 }
 
 /**
  * Picks the colour people would name when asked for the title's: saturated, neither black nor
  * white, and covering a fair part of the picture. Skin tones count for less, since they fill many
- * posters without being the poster's colour. Null when no colour covers [minShare] of the picture.
+ * posters without being the poster's colour. The answer has the depth of the light behind the rows.
+ * Null when no colour covers [minShare] of the picture.
  */
-internal fun pickTitleColors(shares: List<ColorShare>, minShare: Float): TitleColors? {
+internal fun pickTitleColor(shares: List<ColorShare>, minShare: Float): Color? {
     // Black is a poster's background, or a logo's transparent pixels: neither says how
     // colourful the rest is.
     val visible = shares.map { it to it.rgb.toHsl() }.filter { (_, hsl) -> hsl.lightness > 0.08f }
@@ -94,10 +87,7 @@ internal fun pickTitleColors(shares: List<ColorShare>, minShare: Float): TitleCo
     }.sumOf { it.first.population }
     if (related / total < minShare) return null
     val saturation = best.second.saturation
-    return TitleColors(
-        ring = Color.hsl(hue, saturation.coerceIn(0.55f, 0.95f), 0.68f),
-        light = Color.hsl(hue, saturation.coerceIn(0.4f, 0.85f), 0.45f),
-    )
+    return Color.hsl(hue, saturation.coerceIn(0.4f, 0.85f), 0.45f)
 }
 
 private class Hsl(val hue: Float, val saturation: Float, val lightness: Float)

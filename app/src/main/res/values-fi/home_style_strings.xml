@@ -5,8 +5,7 @@
     <string name="home_style_cards">Kortit</string>
     <string name="home_style_cards_hero">Kortit + tausta</string>
     <string name="home_style_classic_desc">TV: valittu nimike täyttää näytön, rivit sen alla</string>
-    <string name="home_style_cards_hero_desc">TV: leveiksi avautuvat kortit koko näytön taustan päällä, mukana lajityypit, studio, arviot ja budjetti</string>
+    <string name="home_style_cards_hero_desc">TV: leveiksi avautuvat kortit koko näytön taustan päällä, mukana lajityypit, studio ja arviot</string>
     <string name="home_hero_studio">Studio</string>
-    <string name="home_hero_box_office">Lipputulot</string>
     <string name="home_hero_ended">Päättynyt</string>
 </resources>

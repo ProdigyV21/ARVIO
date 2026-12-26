@@ -140,6 +140,8 @@ class MediaRepository @Inject constructor(
         com.arflix.tv.ui.components.CardRatings.fetcher = { type, id -> getImdbRating(type, id) }
         // Custom poster templates with an {imdb} placeholder (issue #1209).
         com.arflix.tv.ui.components.CustomPosters.imdbResolver = { type, id -> resolveImdbId(type, id) }
+        // Another scene for the open card of the TV Home whose backdrop fills the screen.
+        com.arflix.tv.ui.components.HomeCardPictures.candidates = { type, id -> getTextlessArtwork(type, id)?.backdropPaths }
     }
     // Lazy so constructing the repository (tests do, with mocks) doesn't touch disk.
     private val addonNative by lazy { AddonNativeCatalog(context, streamRepository, gson) }
@@ -3268,7 +3270,7 @@ class MediaRepository @Inject constructor(
         textlessArtCache[key]?.let { return it }
         val type = if (mediaType == MediaType.TV) "tv" else "movie"
         return try {
-            com.arflix.tv.data.api.pickTextlessArtwork(tmdbApi.getImages(type, mediaId, apiKey))
+            com.arflix.tv.data.api.pickTextlessArtwork(tmdbApi.getImages(type, mediaId, apiKey, imageLanguages = "null"))
                 .also { textlessArtCache[key] = it }
         } catch (e: Exception) {
             if (e is kotlinx.coroutines.CancellationException) throw e
