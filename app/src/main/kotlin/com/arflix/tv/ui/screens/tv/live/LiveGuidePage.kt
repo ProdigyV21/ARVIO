@@ -135,13 +135,15 @@ internal fun LiveGuidePage(
     }
     // Channels are asked for in turn. After this long, one that was never asked has no guide either.
     val opening by produceState(true, listKey) { value = true; delay(30_000L); value = false }
+    // A slow provider takes longer than that for the guide itself; one that never answers does not count.
+    val patient by produceState(true) { delay(180_000L); value = false }
     // One channel can be asked for before the guide itself is in; "none" says nothing then.
     val guideIsIn = remember(nowNext, indexedNowNext) {
         sequenceOf(nowNext, indexedNowNext).any { guides -> guides.values.any { it.now != null || it.next != null || it.upcoming.isNotEmpty() } }
     }
-    val isLoading = remember(loadingIds, attemptedIds, hasGuideSource, opening, guideIsIn) {
+    val isLoading = remember(loadingIds, attemptedIds, hasGuideSource, opening, patient, guideIsIn) {
         { channel: EnrichedChannel ->
-            channel.id in loadingIds || opening && hasGuideSource && (!guideIsIn || channel.id !in attemptedIds) &&
+            channel.id in loadingIds || hasGuideSource && (if (guideIsIn) opening && channel.id !in attemptedIds else patient) &&
                 (!channel.source.epgId.isNullOrBlank() || !channel.source.tvgName.isNullOrBlank())
         }
     }
