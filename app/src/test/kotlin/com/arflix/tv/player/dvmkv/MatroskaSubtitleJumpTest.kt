@@ -42,6 +42,7 @@ class MatroskaSubtitleJumpTest {
     }
 
     @Test fun `a jump brings back the picture or line on screen`() {
+        val plain = jump(arvio(selected = C.INDEX_UNSET), targetMs = 15_500)
         for (track in listOf(PGS, VOBSUB, SRT)) {
             for (skipLimit in listOf(512 * 1024, 0)) {
                 val expected = readAll().samples(track).first { it.timeMs == 13_000L }
@@ -52,19 +53,20 @@ class MatroskaSubtitleJumpTest {
                 assertArrayEquals("track $track", expected.data, first.data)
                 assertTrue("track $track", first.isKeyframe)
                 assertEquals("only that one, track $track", 1, result.timesMs(track).count { it < 15_000 })
-                assertEquals("video starts at its keyframe", 15_000L, result.timesMs(VIDEO).first())
+                assertEquals("video starts where it did", plain.timesMs(VIDEO), result.timesMs(VIDEO))
                 assertEquals("requests, track $track", if (skipLimit == 0) 2 else 1, result.requests)
             }
         }
     }
 
-    @Test fun `everything after the keyframe is the same as without it`() {
+    @Test fun `everything else is the same as without it`() {
         val plain = jump(arvio(selected = C.INDEX_UNSET), targetMs = 15_500)
         val withLine = jump(arvio(PGS), targetMs = 15_500)
 
-        for (track in listOf(VIDEO, PGS, VOBSUB, SRT)) {
-            assertEquals("track $track", plain.timesMs(track), withLine.timesMs(track).filter { it >= 15_000 })
+        for (track in listOf(VIDEO, VOBSUB, SRT)) {
+            assertEquals("track $track", plain.timesMs(track), withLine.timesMs(track))
         }
+        assertEquals(listOf(13_000L) + plain.timesMs(PGS), withLine.timesMs(PGS))
     }
 
     @Test fun `other subtitle tracks are left alone`() {
@@ -92,8 +94,10 @@ class MatroskaSubtitleJumpTest {
         for (i in start until start + 8) if (broken[i] == 0xA3.toByte()) broken[i] = 0xEC.toByte()
         val result = jump(arvio(PGS), targetMs = 15_500, data = broken)
 
-        assertEquals(15_000L, result.timesMs(VIDEO).first())
-        assertEquals(16_000L, result.timesMs(PGS).first())
+        val plain = jump(arvio(selected = C.INDEX_UNSET), targetMs = 15_500)
+        for (track in listOf(VIDEO, PGS, VOBSUB, SRT)) {
+            assertEquals("track $track", plain.timesMs(track), result.timesMs(track))
+        }
     }
 
     @Test fun `block starts are recognised by their track`() {
