@@ -47,4 +47,13 @@ class SportsDestinationTest {
         assertThat(result.top.map { it.id })
             .containsExactly("fav", "all", SPORTS_GUIDE_CATEGORY).inOrder()
     }
+
+    @Test
+    fun onTvTheGuideIsAnEntryOfItsOwnAlsoWithSportsChannels() {
+        val result = tree(LiveCategory(SPORTS_CHANNEL_CATEGORY, "Sports · Global", 41, CategoryIcon.Sport)).withSportsDestination(ownEntry = true)
+
+        assertThat(result.top.map { it.id }).containsExactly("fav", "all", SPORTS_GUIDE_CATEGORY).inOrder()
+        assertThat(result.byId("all")!!.children.map { it.id }).containsExactly(SPORTS_CHANNEL_CATEGORY)
+        assertThat(result.withSportsDestination(ownEntry = true).top).isEqualTo(result.top)
+    }
 }

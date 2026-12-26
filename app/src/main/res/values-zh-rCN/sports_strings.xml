@@ -42,12 +42,6 @@
     <string name="sports_starting_soon">即将开始</string>
     <string name="sports_live_channels">体育直播频道</string>
     <string name="sports_your_teams">关注的球队</string>
-    <string name="sports_your_teams_none">在任意赛事中关注球队</string>
-    <string name="sports_followed_count">已关注 %1$d 支</string>
-    <string name="sports_rail_section">体育</string>
-    <string name="sports_games_count">%1$d 场赛事</string>
-    <string name="sports_live_count">%1$d 场直播</string>
-    <string name="sports_jump_to">跳转到</string>
     <string name="sports_watch">观看</string>
     <string name="sports_in_minutes">%1$d 分钟后</string>
     <string name="sports_in_hours">%1$d小时%2$02d分后</string>

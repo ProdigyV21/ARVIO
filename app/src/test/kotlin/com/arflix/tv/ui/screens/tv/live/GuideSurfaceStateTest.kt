@@ -30,7 +30,7 @@ class GuideSurfaceStateTest {
         "c2" to guide(show("Early", at(19), at(20, 10)), show("Tonight", at(21), at(22))),
     )
     private fun content(list: List<EnrichedChannel> = channels, key: String = "all", time: Long = now, data: Map<String, IptvNowNext> = guides) =
-        GuideContent(list, key, time, { data[it.id] }, emptySet(), emptySet(), emptySet(), null)
+        GuideContent(list, key, time, { data[it.id] }, emptySet(), emptySet(), { false }, null)
 
     private fun state() = GuideSurfaceState(now).apply { update(content(), "c0") }
     private val GuideSurfaceState.title get() = selection()?.program?.title

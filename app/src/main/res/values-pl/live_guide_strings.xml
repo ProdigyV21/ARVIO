@@ -5,4 +5,5 @@
     <string name="live_guide_watching">Oglądasz: %1$s</string>
     <string name="live_guide_reminder_set">Przypomnienie ustawione na %1$s</string>
     <string name="live_guide_reminder_removed">Przypomnienie usunięte</string>
+    <string name="sports_board_empty">Brak meczów na Twoich kanałach. Tę stronę wypełnią kanały sportowe z programem TV lub dodatek sportowy.</string>
 </resources>

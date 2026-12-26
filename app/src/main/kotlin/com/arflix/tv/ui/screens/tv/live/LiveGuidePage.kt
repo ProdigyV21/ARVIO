@@ -19,6 +19,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -61,12 +62,14 @@ internal object LiveGuideDims {
     val Left = 28.dp
     val ColumnWidth = 212.dp
     val TextLeft = 252.dp
+    /** Clear of the top bar. More than this costs a whole row. */
+    val Top = 5.dp
     val PreviewHeight = 119.dp
     val HeaderHeight = 31.dp
     val RowHeight = 36.dp
     val MenuWidth = 280.dp
     /** From the top of the page (under the top bar) to the first row. */
-    val AboveRows = PreviewHeight + 9.dp + HeaderHeight
+    val AboveRows = Top + PreviewHeight + 9.dp + HeaderHeight
 }
 
 /** What the guide page needs from the player's side of the screen. */
@@ -93,6 +96,8 @@ internal fun LiveGuidePage(
     favorites: Set<String>,
     remindedIds: Set<String>,
     loadingIds: Set<String>,
+    attemptedIds: Set<String>,
+    hasGuideSource: Boolean,
     playingId: String?,
     selectedId: String?,
     player: LiveGuidePlayer,
@@ -128,16 +133,28 @@ internal fun LiveGuidePage(
         }
         lookup
     }
-    val content = remember(channels, listKey, now, guideOf, favorites, remindedIds, loadingIds, playingId) {
-        GuideContent(channels, listKey, now, guideOf, favorites, remindedIds, loadingIds, playingId)
+    // Channels are asked for in turn. After this long, one that was never asked has no guide either.
+    val opening by produceState(true, listKey) { value = true; delay(30_000L); value = false }
+    // One channel can be asked for before the guide itself is in; "none" says nothing then.
+    val guideIsIn = remember(nowNext, indexedNowNext) {
+        sequenceOf(nowNext, indexedNowNext).any { guides -> guides.values.any { it.now != null || it.next != null || it.upcoming.isNotEmpty() } }
+    }
+    val isLoading = remember(loadingIds, attemptedIds, hasGuideSource, opening, guideIsIn) {
+        { channel: EnrichedChannel ->
+            channel.id in loadingIds || opening && hasGuideSource && (!guideIsIn || channel.id !in attemptedIds) &&
+                (!channel.source.epgId.isNullOrBlank() || !channel.source.tvgName.isNullOrBlank())
+        }
+    }
+    val content = remember(channels, listKey, now, guideOf, favorites, remindedIds, isLoading, playingId) {
+        GuideContent(channels, listKey, now, guideOf, favorites, remindedIds, isLoading, playingId)
     }
     Column(modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().height(LiveGuideDims.PreviewHeight).padding(start = LiveGuideDims.Left)) {
+        Row(Modifier.padding(top = LiveGuideDims.Top).fillMaxWidth().height(LiveGuideDims.PreviewHeight).padding(start = LiveGuideDims.Left)) {
             GuidePreview(player)
             Spacer(Modifier.width(LiveGuideDims.TextLeft - LiveGuideDims.Left - LiveGuideDims.ColumnWidth))
             GuideInfo({ selection }, now, Modifier.weight(1f).padding(end = 28.dp))
         }
-        Spacer(Modifier.height(LiveGuideDims.AboveRows - LiveGuideDims.PreviewHeight - LiveGuideDims.HeaderHeight))
+        Spacer(Modifier.height(LiveGuideDims.AboveRows - LiveGuideDims.Top - LiveGuideDims.PreviewHeight - LiveGuideDims.HeaderHeight))
         Box(Modifier.fillMaxWidth().weight(1f)) {
             GuideSurface(
                 state = state,
@@ -277,7 +294,7 @@ private fun GuideInfo(selection: () -> GuideSelection?, now: Long, modifier: Mod
             fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(top = 5.dp, bottom = 4.dp).testTag("live-programme-title"))
         if (program == null) {
-            Text(stringResource(R.string.live_guide_none_long), color = GuideColors.Time, fontFamily = LiveFontFamily,
+            Text(stringResource(if (current.loading) R.string.live_placeholder_loading_guide else R.string.live_guide_none_long), color = GuideColors.Time, fontFamily = LiveFontFamily,
                 fontSize = 12.5.sp, lineHeight = 17.5.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
             return@Column
         }

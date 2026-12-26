@@ -65,6 +65,8 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -101,6 +103,7 @@ import com.arflix.tv.ui.focus.arvioDpadFocusGroup
 import com.arflix.tv.ui.focus.mirrorHorizontalForRtl
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 /**
@@ -328,6 +331,8 @@ fun CategorySidebar(
             userChoseSearch = false
             categoryHasHadFocus = false
             claimingCategoryFocus = false
+            // The next time the menu opens on what is shown, not where the cursor was left.
+            lastFocusedCategoryKey = null
         }
     }
 
@@ -349,7 +354,7 @@ fun CategorySidebar(
         if (activeMenu != null || (categoryHasHadFocus && sidebarHasFocus && !searchHasFocus)) return@LaunchedEffect
         claimingCategoryFocus = true
         try {
-            repeat(LiveTvStartup.INITIAL_FOCUS_ATTEMPTS) {
+            repeat(LiveTvStartup.INITIAL_FOCUS_ATTEMPTS) { attempt ->
                 if (activeMenu != null || (categoryHasHadFocus && sidebarHasFocus && !searchHasFocus)) return@LaunchedEffect
                 // 1. If we remember the last focused item in the sidebar, try restoring focus to it
                 val lastKey = lastFocusedCategoryKey
@@ -370,6 +375,12 @@ fun CategorySidebar(
                 if (selectedReq != null && runCatching { selectedReq.requestFocus() }.isSuccess) {
                     delay(LiveTvStartup.INITIAL_FOCUS_RETRY_MS)
                     if (sidebarHasFocus && !searchHasFocus) return@LaunchedEffect
+                }
+
+                // The list may still have to scroll to it; any other row is second best.
+                if (attempt < 3 && tree.byId(selectedId) != null) {
+                    delay(LiveTvStartup.INITIAL_FOCUS_RETRY_MS / 2)
+                    return@repeat
                 }
 
                 // 3. Try visible items in LazyColumn
@@ -397,6 +408,30 @@ fun CategorySidebar(
             }
         } finally {
             claimingCategoryFocus = false
+        }
+    }
+
+    // The top bar that comes back takes room from the list, and the row with the cursor can end up below its edge.
+    LaunchedEffect(expanded, isTouchDevice) {
+        if (!expanded || isTouchDevice) return@LaunchedEffect
+        snapshotFlow { listState.layoutInfo.viewportSize.height to claimingCategoryFocus }.collectLatest { (_, claiming) ->
+            if (claiming) return@collectLatest
+            delay(60L)
+            val key = lastFocusedCategoryKey ?: return@collectLatest
+            // Rows inside an opened group share its item, so only their own item can be measured.
+            if (!sidebarHasFocus || searchHasFocus || key.startsWith("top:child:") || key.startsWith("top:grandchild:")) return@collectLatest
+            repeat(3) {
+                val layout = listState.layoutInfo
+                val item = layout.visibleItemsInfo.firstOrNull { it.key == key }
+                val hidden = when {
+                    item == null -> layout.visibleItemsInfo.lastOrNull()?.size ?: 0
+                    item.offset + item.size > layout.viewportEndOffset -> item.offset + item.size - layout.viewportEndOffset
+                    item.offset < layout.viewportStartOffset -> item.offset - layout.viewportStartOffset
+                    else -> 0
+                }
+                if (hidden == 0) return@collectLatest
+                listState.scrollBy(hidden.toFloat())
+            }
         }
     }
 

@@ -317,12 +317,6 @@
     <string name="sports_starting_soon">Yakında başlıyor</string>
     <string name="sports_live_channels">Canlı spor kanalları</string>
     <string name="sports_your_teams">Takımlarınız</string>
-    <string name="sports_your_teams_none">Herhangi bir maçtan bir takım takip edin</string>
-    <string name="sports_followed_count">%1$d takip ediliyor</string>
-    <string name="sports_rail_section">Spor</string>
-    <string name="sports_games_count">%1$d maç</string>
-    <string name="sports_live_count">%1$d canlı</string>
-    <string name="sports_jump_to">Git</string>
     <string name="sports_watch">İzle</string>
     <string name="sports_in_minutes">%1$d dk sonra</string>
     <string name="sports_in_hours">%1$d sa %2$02d dk sonra</string>

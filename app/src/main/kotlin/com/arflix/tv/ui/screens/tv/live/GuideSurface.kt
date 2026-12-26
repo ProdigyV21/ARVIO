@@ -52,7 +52,9 @@ import androidx.compose.ui.unit.LayoutDirection
 import com.arflix.tv.data.model.IptvNowNext
 import com.arflix.tv.data.model.IptvProgram
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /** Everything the TV guide draws from. A new instance means something in it changed. */
@@ -64,12 +66,13 @@ internal class GuideContent(
     val guideOf: (EnrichedChannel) -> IptvNowNext?,
     val favorites: Set<String>,
     val remindedIds: Set<String>,
-    val loadingIds: Set<String>,
+    /** Its guide is still being read, so nothing can be said about it yet. */
+    val isLoading: (EnrichedChannel) -> Boolean,
     val playingId: String?,
 )
 
 /** What the cursor is on: the channel, and its programme when the guide has one. */
-internal class GuideSelection(val channel: EnrichedChannel, val program: IptvProgram?, val live: Boolean)
+internal class GuideSelection(val channel: EnrichedChannel, val program: IptvProgram?, val live: Boolean, val loading: Boolean = false)
 
 internal class GuideActions(
     /** [byViewer] is false when the page put the cursor there itself. */
@@ -153,7 +156,7 @@ internal class GuideSurfaceState(now: Long) {
         val content = content ?: return null
         val channel = content.channels.getOrNull(row) ?: return null
         val cell = cells(channel).let { it.getOrNull(it.cellAt(anchor)) }
-        return GuideSelection(channel, cell?.program, cell?.live ?: true)
+        return GuideSelection(channel, cell?.program, cell?.live ?: true, loading = cell?.program == null && content.isLoading(channel))
     }
 
     /** New channels, guide data or minute. Keeps the cursor on its channel wherever that moved to. */
@@ -390,10 +393,16 @@ internal fun GuideSurface(
     var focused by remember { mutableStateOf(false) }
     LaunchedEffect(focusSignal, active) {
         if (!active) return@LaunchedEffect
-        // The player's surface or a closing menu can take the focus away right after this.
-        repeat(6) {
+        // The player's surface or a closing menu can take the focus away, also long after this.
+        // A few frames of patience: when the cursor leaves on purpose, [active] turns off first.
+        var tries = 0
+        while (true) {
             if (!focused) runCatching { focusRequester.requestFocus() }
-            withFrameNanos { }
+            if (++tries < 40) repeat(3) { withFrameNanos { } } else delay(250)
+            if (!focused) continue
+            tries = 0
+            snapshotFlow { focused }.first { !it }
+            repeat(3) { withFrameNanos { } }
         }
     }
     LaunchedEffect(focusSignal) {
@@ -412,9 +421,10 @@ internal fun GuideSurface(
     LaunchedEffect(state, painter) {
         snapshotFlow { Triple(state.row, state.viewStart, state.content) }.collectLatest { (_, _, shown) ->
             val count = shown?.channels?.size ?: return@collectLatest
-            for (index in painter.rowsToPrepare(state.top, state.fullRows, count)) {
-                withFrameNanos { painter.prepare(state, index) }
-            }
+            for (index in painter.rowsToPrepare(state.top, state.fullRows, count, near = true)) painter.prepare(state, index)
+            // The cursor rests: also get what a few more steps would bring.
+            delay(160)
+            for (index in painter.rowsToPrepare(state.top, state.fullRows, count, near = false)) painter.prepare(state, index)
         }
     }
 
@@ -461,8 +471,7 @@ internal fun GuideSurface(
 /** The remote. OK acts when it is released, so that holding it can mean something else. */
 internal class GuideKeys(private val state: GuideSurfaceState) {
     var rtl = false
-    private var okDown = false
-    private var okHeld = false
+    private val ok = OkPress()
 
     fun onKey(event: KeyEvent): Boolean {
         val down = event.type == KeyEventType.KeyDown
@@ -472,7 +481,11 @@ internal class GuideKeys(private val state: GuideSurfaceState) {
             event.key == Key.DirectionRight -> Key.DirectionLeft
             else -> event.key
         }
-        if (key == Key.DirectionCenter || key == Key.Enter || key == Key.NumPadEnter) return onOk(down, guideKeyRepeat(event))
+        if (key == Key.DirectionCenter || key == Key.Enter || key == Key.NumPadEnter) return ok.onKey(
+            down, guideKeyRepeat(event),
+            onShort = { state.selection()?.let { state.actions?.onSelect?.invoke(it) } },
+            onHeld = { state.selection()?.let { state.actions?.onMenu?.invoke(it.channel, true) } },
+        )
         if (!down) return false
         val held = guideKeyRepeat(event) > 0
         when (key) {
@@ -490,22 +503,26 @@ internal class GuideKeys(private val state: GuideSurfaceState) {
         }
         return true
     }
+}
 
-    private fun onOk(down: Boolean, repeat: Int): Boolean {
-        val selection = state.selection()
+/** OK pressed or held. Tells them apart, and ignores a release whose press belonged to another screen. */
+internal class OkPress {
+    private var down = false
+    private var held = false
+
+    fun onKey(isDown: Boolean, repeat: Int, onShort: () -> Unit, onHeld: () -> Unit): Boolean {
         when {
-            down && repeat == 0 -> {
-                okDown = true
-                okHeld = false
+            isDown && repeat == 0 -> {
+                down = true
+                held = false
             }
-            down && okDown && !okHeld -> {
-                okHeld = true
-                selection?.let { state.actions?.onMenu?.invoke(it.channel, true) }
+            isDown && down && !held -> {
+                held = true
+                onHeld()
             }
-            // A release without its press belongs to the menu or player that was open before.
-            !down && okDown -> {
-                okDown = false
-                if (!okHeld) selection?.let { state.actions?.onSelect?.invoke(it) }
+            !isDown && down -> {
+                down = false
+                if (!held) onShort()
             }
         }
         return true

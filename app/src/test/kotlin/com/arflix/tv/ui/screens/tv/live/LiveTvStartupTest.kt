@@ -142,6 +142,14 @@ class LiveTvStartupTest {
     }
 
     @Test
+    fun backOnlyClosesACategoryDrawerThatWasOpenedWithLeft() {
+        assertThat(LiveTvStartup.guideBackAction(isTouchDevice = false, categoryDrawerOpen = true, categoryDrawerOpenedByBack = false))
+            .isEqualTo(LiveTvStartup.GuideBackAction.CLOSE_CATEGORIES)
+        assertThat(LiveTvStartup.guideBackAction(isTouchDevice = false, categoryDrawerOpen = false, categoryDrawerOpenedByBack = false))
+            .isEqualTo(LiveTvStartup.GuideBackAction.OPEN_CATEGORIES)
+    }
+
+    @Test
     fun largePlaylistWindowIsAnchoredBeforeTheLastChannel() {
         assertThat(LiveTvStartup.anchoredWindowOffset(channelIndex = 20_000, visibleRowsBeforeAnchor = 16))
             .isEqualTo(19_984)
@@ -230,32 +238,5 @@ class LiveTvStartupTest {
     fun searchBecomesReachableOnceCategoriesExist() {
         assertThat(LiveTvStartup.searchIsReachable(1)).isTrue()
         assertThat(LiveTvStartup.searchIsReachable(42)).isTrue()
-    }
-
-    // ── Where the selector lands on entry ──────────────────────────────────
-
-    @Test
-    fun openingLiveTvLandsOnTheCategoryList() {
-        // The real cause of the reported bug: the screen deliberately focused
-        // the search row on entry. Because "down" from search selects the first
-        // category — absent until the playlist parses — the selector was stuck
-        // in the search box for the whole load.
-        val entry = LiveTvStartup.entryFocus(isTouchDevice = false, hasChannels = true)
-
-        assertThat(entry).isEqualTo(LiveTvStartup.EntryFocus.CATEGORY_LIST)
-    }
-
-    @Test
-    fun nothingIsFocusedBeforeChannelsExist() {
-        val entry = LiveTvStartup.entryFocus(isTouchDevice = false, hasChannels = false)
-
-        assertThat(entry).isEqualTo(LiveTvStartup.EntryFocus.NONE)
-    }
-
-    @Test
-    fun touchDevicesGetNoEntryFocus() {
-        val entry = LiveTvStartup.entryFocus(isTouchDevice = true, hasChannels = true)
-
-        assertThat(entry).isEqualTo(LiveTvStartup.EntryFocus.NONE)
     }
 }

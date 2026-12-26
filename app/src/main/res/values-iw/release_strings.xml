@@ -325,12 +325,6 @@
     <string name="sports_starting_soon">מתחיל בקרוב</string>
     <string name="sports_live_channels">ערוצי ספורט חיים</string>
     <string name="sports_your_teams">הקבוצות שלך</string>
-    <string name="sports_your_teams_none">אפשר לעקוב אחרי קבוצה מכל משחק</string>
-    <string name="sports_followed_count">%1$d במעקב</string>
-    <string name="sports_rail_section">ספורט</string>
-    <string name="sports_games_count">%1$d משחקים</string>
-    <string name="sports_live_count">%1$d חיים</string>
-    <string name="sports_jump_to">מעבר אל</string>
     <string name="sports_watch">צפייה</string>
     <string name="sports_in_minutes">בעוד %1$d דק׳</string>
     <string name="sports_in_hours">בעוד %1$d שע׳ %2$02d</string>

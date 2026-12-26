@@ -4,7 +4,7 @@ import android.app.Application
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.assertContentDescriptionContains
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
@@ -35,7 +35,7 @@ class SportsFocusPreviewTest {
         competition = "Premier League", artwork = "https://example.com/$id.png")
 
     @OptIn(ExperimentalTestApi::class)
-    @Test fun previewFollowsDpadFocusAcrossCards() {
+    @Test fun dpadMovesTheCursorAcrossCards() {
         val events = listOf(game("1", "Arsenal vs Chelsea", -600_000L), game("2", "Liverpool vs Spurs", -300_000L),
             game("3", "Ajax vs PSV", 3_600_000L))
         compose.mainClock.autoAdvance = false
@@ -45,11 +45,11 @@ class SportsFocusPreviewTest {
         }
         fun settle() = repeat(15) { compose.mainClock.advanceTimeBy(100); Thread.sleep(30) }
         settle()
-        // Before any move the preview shows the first game in the first row.
-        compose.onNodeWithTag("sports-focus-preview-title").assertTextEquals("Arsenal vs Chelsea")
+        // The page opens on the first game that is on.
+        compose.onNodeWithTag("sports-board").assertContentDescriptionContains("Arsenal – Chelsea", substring = true)
         compose.onRoot().performKeyInput { pressKey(Key.DirectionRight) }
         settle()
-        compose.onNodeWithTag("sports-focus-preview-title").assertTextEquals("Liverpool vs Spurs")
+        compose.onNodeWithTag("sports-board").assertContentDescriptionContains("Liverpool – Spurs", substring = true)
     }
 
     @Test fun progressOnlyForProgrammesOnAirNow() {

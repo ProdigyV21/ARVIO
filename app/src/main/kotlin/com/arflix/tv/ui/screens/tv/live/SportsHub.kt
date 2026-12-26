@@ -5,7 +5,6 @@ import com.arflix.tv.util.replaceLiteral
 import android.content.Context
 import android.graphics.drawable.BitmapDrawable
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -13,22 +12,15 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CalendarToday
-import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.VideoLibrary
-import androidx.compose.material.icons.filled.SportsSoccer
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Leaderboard
 import androidx.compose.material3.Icon
@@ -38,8 +30,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -48,20 +38,14 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.imageLoader
@@ -69,7 +53,6 @@ import coil.request.ImageRequest
 import coil.request.SuccessResult
 import com.arflix.tv.R
 import com.arflix.tv.data.model.IptvChannel
-import com.arflix.tv.ui.focus.mirrorHorizontalForRtl
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -504,185 +487,16 @@ internal fun sportsChannelBadge(name: String): String {
     return rest.replaceLiteral(channelQualityTail, "").trim().ifBlank { name.trim() }
 }
 
-// ---------------------------------------------------------------------------------------
-// Left rail
-// ---------------------------------------------------------------------------------------
-
-internal data class SportsRailEntry(
+/** One way to filter the games: what is live, your teams, everything, or one sport. */
+internal data class SportsFilterEntry(
     val key: String,
     val label: String,
-    val detail: String? = null,
-    val liveDetail: String? = null,
     val count: Int? = null,
     val sport: GuideSport? = null,
     val icon: ImageVector? = null,
     val liveDot: Boolean = false,
     val selected: Boolean = false,
-    val chevron: Boolean = false,
-    val focus: FocusRequester? = null,
 )
-
-/**
- * The page's left column: back and title, the day, then one entry per filter with how
- * many games it has and how many are live. Right moves into the page, Left leaves it.
- */
-@Composable
-internal fun SportsRail(
-    title: String,
-    filters: List<SportsRailEntry>,
-    tools: List<SportsRailEntry>,
-    backFocus: FocusRequester,
-    onBack: (() -> Unit)?,
-    onPick: (String) -> Unit,
-    onRight: () -> Unit,
-    onLeft: () -> Unit,
-    sectionLabel: String,
-    modifier: Modifier = Modifier,
-    // Up from the first entry: leaves the page for the app's top bar.
-    onUpFromTop: (() -> Unit)? = null,
-    onTopFocused: () -> Unit = {},
-) {
-    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    fun keys(top: Boolean) = Modifier.onFocusChanged { if (top && it.hasFocus) onTopFocused() }.onPreviewKeyEvent { key ->
-        if (key.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-        when (key.key.mirrorHorizontalForRtl(isRtl)) {
-            Key.DirectionRight -> { onRight(); true }
-            Key.DirectionLeft -> { onLeft(); true }
-            Key.DirectionUp -> if (top && onUpFromTop != null) { onUpFromTop(); true } else false
-            else -> false
-        }
-    }
-    val topKey = if (onBack != null) "back" else (tools.firstOrNull() ?: filters.firstOrNull())?.key
-    Column(modifier.width(SportsRailWidth).fillMaxHeight().verticalScroll(rememberScrollState())
-        .padding(start = 14.dp, end = 8.dp, top = 12.dp, bottom = 16.dp).testTag("sports-rail")) {
-        Row(Modifier.padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (onBack != null) {
-                SportsHeaderIcon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back),
-                    modifier = Modifier.focusRequester(backFocus).then(keys(top = true)), onClick = onBack)
-                Spacer(Modifier.width(8.dp))
-            }
-            Text(title, color = LiveColors.Fg, fontSize = 22.sp, lineHeight = 26.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-        }
-        tools.forEach { entry ->
-            SportsRailItem(entry, Modifier.then(entry.focus?.let { Modifier.focusRequester(it) } ?: Modifier)
-                .then(keys(top = entry.key == topKey)).testTag("sports-rail-${entry.key}")) { onPick(entry.key) }
-        }
-        Text(sectionLabel.uppercase(Locale.getDefault()), color = LiveColors.FgMute, fontSize = 10.sp, letterSpacing = 1.2.sp,
-            fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 10.dp, top = 14.dp, bottom = 6.dp))
-        filters.forEach { entry ->
-            SportsRailItem(entry, Modifier.then(entry.focus?.let { Modifier.focusRequester(it) } ?: Modifier)
-                .then(keys(top = entry.key == topKey)).testTag("sports-rail-${entry.key}")) { onPick(entry.key) }
-        }
-    }
-}
-
-internal val SportsRailWidth = 206.dp
-
-@Composable
-private fun SportsRailItem(entry: SportsRailEntry, modifier: Modifier, onClick: () -> Unit) {
-    var focused by remember { mutableStateOf(false) }
-    val bg by animateColorAsState(when {
-        focused -> Color.White
-        entry.selected -> Color.White.copy(alpha = .11f)
-        else -> Color.Transparent
-    }, tween(140), label = "sports-rail-bg")
-    val fg = if (focused) Color(0xFF0B0B0D) else LiveColors.Fg
-    val dim = if (focused) Color(0xFF45454C) else LiveColors.FgDim
-    val nudge by animateFloatAsState(if (focused) 1f else 0f, androidx.compose.animation.core.spring(dampingRatio = .8f, stiffness = 500f), label = "sports-rail-nudge")
-    Row(modifier.graphicsLayer { translationX = nudge * 3.dp.toPx() }.padding(vertical = 2.dp).fillMaxWidth().heightIn(min = if (entry.detail != null) 48.dp else 40.dp)
-        .clip(RoundedCornerShape(10.dp)).background(bg)
-        .onFocusChanged { focused = it.isFocused }.clickable(onClick = onClick)
-        .padding(horizontal = 10.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-        // The chosen filter keeps a short bar on its edge, also while another row has focus.
-        Box(Modifier.width(3.dp).height(22.dp).clip(RoundedCornerShape(2.dp))
-            .background(if (entry.selected && !focused) Color.White else Color.Transparent))
-        Spacer(Modifier.width(7.dp))
-        when {
-            entry.sport != null -> SportsThumb(entry.sport, 24.dp)
-            entry.liveDot -> Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
-                Box(Modifier.size(9.dp).background(LiveColors.LiveRed, CircleShape))
-            }
-            entry.icon != null -> Icon(entry.icon, null, tint = fg, modifier = Modifier.size(20.dp))
-        }
-        Column(Modifier.weight(1f).padding(start = 10.dp)) {
-            Text(entry.label, color = fg, fontSize = 14.sp, lineHeight = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                fontWeight = if (entry.selected || focused) FontWeight.SemiBold else FontWeight.Medium)
-            if (entry.detail != null || entry.liveDetail != null) Row {
-                entry.detail?.let { Text(it, color = dim, fontSize = 11.sp, lineHeight = 14.sp, maxLines = 1,
-                    overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false)) }
-                entry.liveDetail?.let {
-                    Text((if (entry.detail != null) " · " else "") + it, color = if (focused) Color(0xFFC62828) else Color(0xFFFF6B60),
-                        fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                }
-            }
-        }
-        entry.count?.let { Text(it.toString(), color = dim, fontSize = 12.sp, modifier = Modifier.padding(start = 6.dp)) }
-        if (entry.chevron) Icon(Icons.Default.ExpandMore, null, tint = fg, modifier = Modifier.padding(start = 4.dp).size(18.dp))
-    }
-}
-
-// ---------------------------------------------------------------------------------------
-// Jump to
-// ---------------------------------------------------------------------------------------
-
-internal data class SportsJumpChip(val rowId: String, val label: String, val count: Int, val live: Boolean)
-
-/** One chip per row; selecting a chip moves focus to that row's first game. */
-@Composable
-internal fun SportsJumpChips(
-    chips: List<SportsJumpChip>,
-    activeRowId: String?,
-    label: String,
-    firstFocus: FocusRequester,
-    onJump: (String) -> Unit,
-    onUp: () -> Unit,
-    onDown: () -> Unit,
-    onLeftEdge: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    Row(modifier.fillMaxWidth().padding(start = 18.dp, top = 6.dp, bottom = 2.dp).testTag("sports-jump"),
-        verticalAlignment = Alignment.CenterVertically) {
-        Text(label.uppercase(Locale.getDefault()), color = LiveColors.FgMute, fontSize = 10.sp, letterSpacing = 1.2.sp,
-            fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.padding(end = 10.dp))
-        // Not lazy: there are only a few chips, and the first must always be there to take focus.
-        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 6.dp, vertical = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            chips.forEachIndexed { index, chip -> key(chip.rowId) {
-                SportsJumpChipView(chip, active = chip.rowId == activeRowId,
-                    modifier = Modifier.then(if (index == 0) Modifier.focusRequester(firstFocus) else Modifier)
-                        .onPreviewKeyEvent { key ->
-                            if (key.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-                            when (key.key.mirrorHorizontalForRtl(isRtl)) {
-                                Key.DirectionUp -> { onUp(); true }
-                                Key.DirectionDown -> { onDown(); true }
-                                Key.DirectionLeft -> if (index == 0) { onLeftEdge(); true } else false
-                                Key.DirectionRight -> index == chips.lastIndex
-                                else -> false
-                            }
-                        }.testTag("sports-jump-${chip.rowId}")) { onJump(chip.rowId) }
-            } }
-        }
-    }
-}
-
-@Composable
-private fun SportsJumpChipView(chip: SportsJumpChip, active: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    var focused by remember { mutableStateOf(false) }
-    val scale by animateFloatAsState(if (focused) 1.06f else 1f, tween(150, easing = FastOutSlowInEasing), label = "sports-jump-scale")
-    val fg = if (focused) Color(0xFF0B0B0D) else LiveColors.Fg
-    Row(modifier.graphicsLayer { scaleX = scale; scaleY = scale }.height(30.dp).clip(RoundedCornerShape(50))
-        .background(if (focused) Color.White else if (active) Color.White.copy(alpha = .18f) else Color.White.copy(alpha = .07f))
-        .border(1.dp, if (active && !focused) Color.White.copy(alpha = .35f) else Color.Transparent, RoundedCornerShape(50))
-        .onFocusChanged { focused = it.isFocused }.clickable(onClick = onClick).padding(horizontal = 12.dp),
-        verticalAlignment = Alignment.CenterVertically) {
-        if (chip.live) Box(Modifier.padding(end = 6.dp).size(7.dp).background(LiveColors.LiveRed, CircleShape))
-        Text(chip.label, color = fg, fontSize = 12.sp, lineHeight = 14.sp, maxLines = 1,
-            fontWeight = if (focused || active) FontWeight.SemiBold else FontWeight.Medium)
-        if (chip.count > 0) Text(chip.count.toString(), color = if (focused) Color(0xFF45454C) else LiveColors.FgMute,
-            fontSize = 11.sp, modifier = Modifier.padding(start = 6.dp))
-    }
-}
 
 // ---------------------------------------------------------------------------------------
 // Game panel
@@ -697,117 +511,6 @@ internal data class SportsHeroAction(
     val iconOnly: Boolean = false,
     val onClick: () -> Unit,
 )
-
-/**
- * The game the D-pad is on (or the top live game), large, with its actions: watch,
- * reminder, follow, multiview and all sources. Up goes to the chips, Down to the rows.
- */
-@Composable
-internal fun SportsHero(
-    event: SportsGuideEvent,
-    competition: String,
-    status: String,
-    statusLive: Boolean,
-    timeLine: String?,
-    channelNames: List<String>,
-    channelsLabel: String,
-    score: SportsScoreLine?,
-    progress: Float,
-    actions: List<SportsHeroAction>,
-    firstFocus: FocusRequester,
-    onUp: () -> Unit,
-    onDown: () -> Unit,
-    onLeftEdge: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    Row(modifier.fillMaxWidth().height(SportsHeroHeight).padding(horizontal = 18.dp, vertical = 6.dp)
-        .clip(RoundedCornerShape(14.dp)).background(LiveColors.Panel).testTag("sports-focus-preview"),
-        verticalAlignment = Alignment.CenterVertically) {
-        val artHeight = SportsHeroHeight - 12.dp
-        // The picture cross-fades to the next game as focus moves along a row.
-        androidx.compose.animation.Crossfade(targetState = event, animationSpec = tween(220), label = "sports-hero-art",
-            modifier = Modifier.fillMaxHeight().width(artHeight * 16f / 9f).clip(RoundedCornerShape(topStart = 14.dp, bottomStart = 14.dp))) { shown ->
-            Box(Modifier.fillMaxSize()) {
-                SportsEventVisual(shown, Modifier.fillMaxSize(), large = true, score = if (shown.id == event.id) score else shown.scoreLine(System.currentTimeMillis()))
-                if (statusLive && shown.id == event.id) SportsLivePill(status, large = true,
-                    modifier = Modifier.align(Alignment.BottomStart).padding(10.dp))
-            }
-        }
-        Column(Modifier.weight(1f).fillMaxHeight().padding(start = 18.dp, end = 16.dp, top = 10.dp, bottom = 8.dp),
-            verticalArrangement = Arrangement.SpaceBetween) {
-            // The text eases in from a little below each time the game changes.
-            val textIn = remember { androidx.compose.animation.core.Animatable(1f) }
-            LaunchedEffect(event.id) {
-                textIn.snapTo(0f)
-                textIn.animateTo(1f, tween(240, easing = FastOutSlowInEasing))
-            }
-            Column(Modifier.graphicsLayer { alpha = .35f + .65f * textIn.value; translationY = (1f - textIn.value) * 6.dp.toPx() }) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(competition.uppercase(Locale.getDefault()), color = LiveColors.Fg, fontSize = 10.sp, lineHeight = 12.sp,
-                        letterSpacing = 1.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.widthIn(max = 260.dp).clip(RoundedCornerShape(4.dp)).background(Color.White.copy(alpha = .12f))
-                            .padding(horizontal = 6.dp, vertical = 3.dp))
-                    Text(status, color = if (statusLive) Color(0xFFFF6B60) else LiveColors.FgDim, fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.padding(start = 10.dp))
-                }
-                Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(event.displayTitle(), color = LiveColors.Fg, fontSize = 20.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false).testTag("sports-focus-preview-title"))
-                    if (score != null) Text(score.text(), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(start = 12.dp).testTag("sports-focus-preview-score"))
-                }
-                timeLine?.let {
-                    Text(it, color = LiveColors.FgDim, fontSize = 12.sp, lineHeight = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(top = 3.dp))
-                }
-                if (channelNames.isNotEmpty()) Row(Modifier.padding(top = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(channelsLabel, color = LiveColors.FgMute, fontSize = 11.sp, maxLines = 1)
-                    channelNames.take(2).forEach { name ->
-                        Text(name, color = LiveColors.Fg, fontSize = 11.sp, lineHeight = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(start = 6.dp).widthIn(max = 150.dp).clip(RoundedCornerShape(4.dp))
-                                .background(Color.White.copy(alpha = .10f)).padding(horizontal = 6.dp, vertical = 2.dp))
-                    }
-                    if (channelNames.size > 2) Text("+${channelNames.size - 2}", color = LiveColors.FgDim, fontSize = 11.sp,
-                        modifier = Modifier.padding(start = 6.dp))
-                }
-            }
-            androidx.compose.foundation.layout.BoxWithConstraints {
-                // A narrow panel (the drawer open, a small screen) keeps every button in
-                // view by showing the secondary ones as icons only.
-                val compact = maxWidth < (actions.size * 150).dp
-                Column {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    actions.forEachIndexed { index, action ->
-                        SportsHeroButton(if (compact && !action.primary) action.copy(iconOnly = true) else action,
-                            Modifier.then(if (index == 0) Modifier.focusRequester(firstFocus) else Modifier)
-                                .onPreviewKeyEvent { key ->
-                                    if (key.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-                                    when (key.key.mirrorHorizontalForRtl(isRtl)) {
-                                        Key.DirectionUp -> { onUp(); true }
-                                        Key.DirectionDown -> { onDown(); true }
-                                        Key.DirectionLeft -> if (index == 0) { onLeftEdge(); true } else false
-                                        Key.DirectionRight -> index == actions.lastIndex
-                                        else -> false
-                                    }
-                                }.testTag("sports-hero-${action.key}"))
-                    }
-                }
-                // How far the game is, from the guide's start and end times.
-                Box(Modifier.padding(top = 8.dp).fillMaxWidth().height(3.dp).clip(RoundedCornerShape(2.dp))
-                    .background(Color.White.copy(alpha = if (progress > 0f) .14f else 0f))) {
-                    val shownProgress by animateFloatAsState(progress.coerceIn(0f, 1f), tween(400, easing = FastOutSlowInEasing), label = "sports-hero-progress")
-                    if (progress > 0f) Box(Modifier.fillMaxHeight().fillMaxWidth(shownProgress)
-                        .background(Brush.horizontalGradient(listOf(Color(0xFFFF3B30), Color(0xFFFF8A65)))))
-                }
-                }
-            }
-        }
-    }
-}
-
-internal val SportsHeroHeight = 168.dp
 
 @Composable
 private fun SportsHeroButton(action: SportsHeroAction, modifier: Modifier) {
@@ -891,14 +594,7 @@ internal fun SportsCountdownPill(text: String, modifier: Modifier = Modifier) {
             .padding(horizontal = 5.dp, vertical = 2.dp))
 }
 
-@Composable
-internal fun SportsSportIcon(sport: GuideSport?, size: Dp) {
-    if (sport != null) SportsThumb(sport, size)
-    else Icon(Icons.Default.SportsSoccer, null, tint = LiveColors.Fg, modifier = Modifier.size(size))
-}
-
-internal val SportsRailDayIcon = Icons.Default.CalendarToday
-internal val SportsRailTeamsIcon = Icons.Default.Star
+internal val SportsTeamsIcon = Icons.Default.Star
 internal val SportsTeamPagesIcon = Icons.Default.Leaderboard
 
 // ---------------------------------------------------------------------------------------
@@ -910,7 +606,7 @@ internal val SportsTeamPagesIcon = Icons.Default.Leaderboard
 internal fun SportsPhoneFilters(
     dayLabel: String,
     dayActive: Boolean,
-    filters: List<SportsRailEntry>,
+    filters: List<SportsFilterEntry>,
     onPickDay: () -> Unit,
     onPick: (String) -> Unit,
     onMultiview: (() -> Unit)?,

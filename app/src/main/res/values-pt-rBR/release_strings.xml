@@ -317,12 +317,6 @@
     <string name="sports_starting_soon">Começando em breve</string>
     <string name="sports_live_channels">Canais de esportes ao vivo</string>
     <string name="sports_your_teams">Seus times</string>
-    <string name="sports_your_teams_none">Siga um time em qualquer jogo</string>
-    <string name="sports_followed_count">%1$d seguidos</string>
-    <string name="sports_rail_section">Esportes</string>
-    <string name="sports_games_count">%1$d jogos</string>
-    <string name="sports_live_count">%1$d ao vivo</string>
-    <string name="sports_jump_to">Ir para</string>
     <string name="sports_watch">Assistir</string>
     <string name="sports_in_minutes">Em %1$d min</string>
     <string name="sports_in_hours">Em %1$d h %2$02d</string>

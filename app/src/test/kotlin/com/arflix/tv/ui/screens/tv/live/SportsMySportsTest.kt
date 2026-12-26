@@ -124,6 +124,19 @@ class SportsMySportsTest {
         assertTrue(manual.withAutoReminders(emptyList(), emptyList(), now + 10 * hour).isEmpty())
     }
 
+    @Test fun unfollowingATeamTakesItsAutomaticRemindersAlong() {
+        val mine = event("g", "Ajax vs PSV", now + 3 * hour)
+        val other = event("a", "Arsenal vs Chelsea", now + 3 * hour)
+        val arsenal = SportsFollow(SportsFollow.KIND_TEAM, "Arsenal")
+        val auto = emptyList<SportsReminder>().withAutoReminders(listOf(mine, other), listOf(ajax, arsenal), now)
+        val chosen = event("c", "Ajax vs AZ", now + 5 * hour)
+        val all = auto.withReminder(chosen, on = true)
+        assertEquals(listOf("a", "c"), all.withoutUnfollowed(listOf(mine, other, chosen), listOf(arsenal)).map { it.eventId })
+        // The game is not in the schedule right now: its title says who plays.
+        assertEquals(listOf("a", "c"), all.withoutUnfollowed(emptyList(), listOf(arsenal)).map { it.eventId })
+        assertEquals(all, all.withoutUnfollowed(emptyList(), listOf(ajax, arsenal)))
+    }
+
     @Test fun reminderIsDueAMinuteBeforeKickOffOnce() {
         val reminder = SportsReminder("g", "Ajax vs PSV", now + 10 * 60_000L, listOf("c1"))
         val list = listOf(reminder)
