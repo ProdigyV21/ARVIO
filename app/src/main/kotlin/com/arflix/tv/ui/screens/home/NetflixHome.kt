@@ -995,7 +995,13 @@ private fun NetflixBillboardInfo(
                 overflow = TextOverflow.Ellipsis
             )
         }
-        NetflixMetaLine(item = item, fontSize = 15, upcomingDate = item.releaseDate.takeIf { slide?.kind == HomeBillboardKind.NEW_EPISODE })
+        NetflixMetaLine(
+            item = item,
+            fontSize = 15,
+            upcomingDate = item.releaseDate.takeIf { slide?.kind == HomeBillboardKind.NEW_EPISODE },
+            // A long national label ("Kijkwijzer 16") would push the runtime off the line.
+            showAge = item.contentRating.orEmpty().length <= 6
+        )
         if (slide?.kind == HomeBillboardKind.CONTINUE && item.showPlaybackProgress && item.progress in 1..99) {
             NetflixBillboardProgress(item.progress / 100f)
         }
@@ -1745,8 +1751,9 @@ private fun NetflixCardDescription(
                         style = ArflixTypography.caption.copy(fontSize = 13.sp, fontWeight = FontWeight.Bold),
                         color = Color.White.copy(alpha = 0.92f)
                     )
+                    // No room for the age rating beside it.
                     Box(Modifier.weight(1f, fill = false)) {
-                        NetflixMetaLine(item = item, fontSize = 13, upcomingDate = upcomingDate)
+                        NetflixMetaLine(item = item, fontSize = 13, upcomingDate = upcomingDate, showAge = false)
                     }
                 }
                 else -> NetflixMetaLine(item = item, fontSize = 13, upcomingDate = upcomingDate)
