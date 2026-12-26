@@ -60,6 +60,9 @@ import com.arflix.tv.R
 import com.arflix.tv.network.OkHttpProvider
 import com.arflix.tv.ui.components.localizeSettingValue
 import com.arflix.tv.ui.focus.arvioDpadFocusGroup
+import com.arflix.tv.ui.focus.dpadLeavesTextField
+import com.arflix.tv.ui.focus.isRtlLayout
+import com.arflix.tv.ui.focus.mirrorHorizontalForRtl
 import com.arflix.tv.ui.skin.resolveAccentColor
 import com.arflix.tv.ui.theme.ArflixTypography
 import com.arflix.tv.ui.theme.BackgroundElevated
@@ -108,6 +111,7 @@ internal fun UnknownSourcesModal(
     onDismiss: () -> Unit,
     onOpenSettings: () -> Unit
 ) {
+    val isRtl = isRtlLayout()
     var focusedIndex by remember { mutableIntStateOf(1) }
     val focusRequester = remember { FocusRequester() }
 
@@ -136,7 +140,7 @@ internal fun UnknownSourcesModal(
                     .focusable()
                     .onPreviewKeyEvent { event ->
                         if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-                        when (event.key) {
+                        when (event.key.mirrorHorizontalForRtl(isRtl)) {
                             Key.Back, Key.Escape -> { onDismiss(); true }
                             Key.DirectionLeft -> { focusedIndex = 0; true }
                             Key.DirectionRight -> { focusedIndex = 1; true }
@@ -243,7 +247,7 @@ private fun SettingsTextInputDialog(
                     placeholder = { Text(placeholder, color = TextSecondary.copy(alpha = 0.4f)) },
                     isError = error != null,
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth().focusRequester(inputFocusRequester),
+                    modifier = Modifier.fillMaxWidth().dpadLeavesTextField().focusRequester(inputFocusRequester),
                     colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
                         focusedTextColor = TextPrimary,
                         unfocusedTextColor = TextPrimary,
@@ -463,6 +467,7 @@ internal fun UiModeWarningDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val isRtl = isRtlLayout()
     var focusedIndex by remember { mutableIntStateOf(0) } // 0 = Confirm, 1 = Cancel
     val focusRequester = remember { FocusRequester() }
 
@@ -491,7 +496,7 @@ internal fun UiModeWarningDialog(
                     .focusable()
                     .onPreviewKeyEvent { event ->
                         if (event.type == KeyEventType.KeyDown) {
-                            when (event.key) {
+                            when (event.key.mirrorHorizontalForRtl(isRtl)) {
                                 Key.Back, Key.Escape -> {
                                     onDismiss()
                                     true

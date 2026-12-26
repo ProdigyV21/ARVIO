@@ -136,7 +136,9 @@ fun tr(text: String): String {
         "Watchlists" -> R.string.lib_watchlists
         "My watchlist" -> R.string.my_watchlist
         "Your custom catalogs and personal lists appear here." -> R.string.lib_empty_lists_hint
+        "list" -> R.string.lib_count_list
         "lists" -> R.string.lib_count_lists
+        "title" -> R.string.lib_count_title
         "titles" -> R.string.lib_count_titles
         "Calendar" -> R.string.library_calendar
         "All watchlists" -> R.string.calendar_all_watchlists

@@ -40,6 +40,30 @@ class SearchRankingTest {
         } finally { Locale.setDefault(original) }
     }
 
+    @Test fun originalTitleCountsAsMuchAsTheTranslatedOne() {
+        // The app is in Hebrew: only the short film kept its English name.
+        val short = item(1, "Her Boy Monday").copy(year = "2006", originalTitle = "Her Boy Monday")
+        val film = item(2, "\u05d4\u05e9\u05e2\u05d4").copy(year = "1940", originalTitle = "Her Boy Monday")
+        val other = item(3, "Friday").copy(originalTitle = "Friday")
+        assertEquals(listOf(film, short, other), rankSearchResults("her boy monday", listOf(film, other, short)))
+    }
+
+    @Test fun trailingYearPicksTheTitleFromThatYear() {
+        val sequel = item(1, "The Matrix").copy(year = "2021")
+        val film = item(2, "The Matrix").copy(year = "1999")
+        val other = item(3, "Something Else").copy(year = "1999")
+        listOf("the matrix 1999", "The Matrix (1999)", "matrix 1999").forEach { query ->
+            assertEquals(query, 2, rankSearchResults(query, listOf(other, sequel, film)).first().id)
+        }
+    }
+
+    @Test fun aNumberThatBelongsToTheTitleStillWins() {
+        val old = item(1, "Blade Runner").copy(year = "1982")
+        val new = item(2, "Blade Runner 2049").copy(year = "2017")
+        assertEquals(2, rankSearchResults("blade runner 2049", listOf(old, new)).first().id)
+        assertEquals(4, rankSearchResults("2012", listOf(item(3, "Skyfall").copy(year = "2012"), item(4, "2012"))).first().id)
+    }
+
     @Test fun deduplicationKeepsMovieAndShowWithSameNumericId() {
         val movie = item(1, "Test")
         val show = item(1, "Test", MediaType.TV)

@@ -63,7 +63,6 @@ import androidx.tv.material3.Text
 import com.arflix.tv.R
 import com.arflix.tv.data.model.IptvNowNext
 import com.arflix.tv.data.model.IptvProgram
-import com.arflix.tv.util.formatGenreName
 import com.arflix.tv.util.DeviceType
 import com.arflix.tv.util.LocalDeviceType
 import kotlinx.coroutines.delay
@@ -283,7 +282,7 @@ private fun GuideProgrammeSummary(
             maxLines = if (programme?.title.isNullOrBlank()) Int.MAX_VALUE else 2,
             overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag("live-programme-title"))
         Text(listOfNotNull(programme?.let(::formatTimeWindow),
-            channel?.genre?.name?.let(::formatGenreName), remainingLabel(programme).takeIf(String::isNotBlank)).joinToString("  ·  "),
+            channel?.genre?.let { stringResource(it.labelRes) }, remainingLabel(programme)).joinToString("  ·  "),
             color = LiveColors.FgDim, fontSize = 13.sp, lineHeight = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         // How far into the programme we are, for anything on air now.
         val played = programme?.let { liveProgrammeProgress(it, System.currentTimeMillis()) } ?: 0f
@@ -292,7 +291,9 @@ private fun GuideProgrammeSummary(
             Box(Modifier.width(220.dp).height(3.dp).testTag("live-programme-progress").drawBehind {
                 val radius = androidx.compose.ui.geometry.CornerRadius(size.height / 2f)
                 drawRoundRect(accent.copy(alpha = 0.18f), cornerRadius = radius)
-                drawRoundRect(accent.copy(alpha = 0.9f), size = size.copy(width = size.width * played), cornerRadius = radius)
+                val playedWidth = size.width * played
+                val left = guideLeft(0f, playedWidth, size.width, layoutDirection == LayoutDirection.Rtl)
+                drawRoundRect(accent.copy(alpha = 0.9f), androidx.compose.ui.geometry.Offset(left, 0f), size.copy(width = playedWidth), radius)
             })
         }
         // A wrapping channel fallback needs only its content height. A weighted
@@ -594,12 +595,10 @@ private fun ChannelIdentityRow(
         if (channel != null) {
             ChannelLogo(channel = channel, size = 30.dp)
             Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                if (channel.genre.name.isNotBlank()) {
-                    Text(
-                        text = formatGenreName(channel.genre.name),
-                        style = LiveType.SectionTag.copy(color = LiveColors.FgMute),
-                    )
-                }
+                Text(
+                    text = stringResource(channel.genre.labelRes),
+                    style = LiveType.SectionTag.copy(color = LiveColors.FgMute),
+                )
                 Text(
                     text = channel.name,
                     style = LiveType.ChannelName.copy(color = LiveColors.Fg),
@@ -701,7 +700,7 @@ private fun NowCard(
             )
             Spacer(Modifier.weight(1f))
             val remaining = remainingLabel(now)
-            if (remaining.isNotBlank()) {
+            if (remaining != null) {
                 Text(
                     text = remaining,
                     style = LiveType.TimeMono.copy(color = liveAccent()),
@@ -770,13 +769,10 @@ internal fun formatClock(utcMillis: Long): String {
     return "%02d:%02d".format(c.get(java.util.Calendar.HOUR_OF_DAY), c.get(java.util.Calendar.MINUTE))
 }
 
-internal fun remainingLabel(p: IptvProgram?): String {
-    if (p == null) return ""
-    val now = System.currentTimeMillis()
-    if (now !in p.startUtcMillis..p.endUtcMillis) return ""
-    val minsLeft = ((p.endUtcMillis - now) / 60_000L).coerceAtLeast(0L)
-    return if (minsLeft >= 60) "${minsLeft / 60}h ${minsLeft % 60}m left" else "${minsLeft}m left"
-}
+/** Time left in a programme that is on now, worded as in the fullscreen player; null outside it. */
+@Composable
+internal fun remainingLabel(p: IptvProgram?): String? =
+    p?.let { playerMinutesLeft(it, System.currentTimeMillis()) }?.let { playerTimeLeftLabel(it) }
 
 internal fun progressOf(p: IptvProgram?): Float? {
     if (p == null) return null

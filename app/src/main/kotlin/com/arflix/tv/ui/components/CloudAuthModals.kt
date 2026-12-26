@@ -34,6 +34,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.arflix.tv.ui.focus.isRtlLayout
+import com.arflix.tv.ui.focus.mirrorHorizontalForRtl
 import com.arflix.tv.ui.theme.MotionDialog as Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.tv.material3.ExperimentalTvMaterial3Api
@@ -99,6 +101,7 @@ fun CloudEmailPasswordModal(
     onCreateAccount: () -> Unit,
     onOpenPrivacy: () -> Unit = {}
 ) {
+    val isRtl = isRtlLayout()
     val touchDevice = LocalDeviceType.current.isTouchDevice()
     val context = LocalContext.current
     val effectiveOpenPrivacy: () -> Unit = remember(onOpenPrivacy, context) {
@@ -151,7 +154,7 @@ fun CloudEmailPasswordModal(
                     .onPreviewKeyEvent { event ->
                         if (touchDevice) return@onPreviewKeyEvent false
                         if (event.type == KeyEventType.KeyDown) {
-                            when (event.key) {
+                            when (event.key.mirrorHorizontalForRtl(isRtl)) {
                                 Key.Back, Key.Escape -> {
                                     onDismiss()
                                     true
@@ -411,6 +414,7 @@ fun CloudPairModal(
     onDismiss: () -> Unit,
     onUseEmailPassword: () -> Unit,
 ) {
+    val isRtl = isRtlLayout()
     val effectiveVerificationUrl = remember(verificationUrl, userCode) {
         verificationUrl.ifBlank {
             userCode.takeIf { it.isNotBlank() }?.let { code ->
@@ -453,7 +457,7 @@ fun CloudPairModal(
                         .focusable()
                         .onPreviewKeyEvent { event ->
                             if (event.type == KeyEventType.KeyDown) {
-                                when (event.key) {
+                                when (event.key.mirrorHorizontalForRtl(isRtl)) {
                                     Key.Back, Key.Escape -> {
                                         onDismiss()
                                         true

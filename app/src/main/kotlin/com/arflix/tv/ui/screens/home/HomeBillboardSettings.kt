@@ -18,7 +18,6 @@ import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -29,7 +28,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -50,9 +48,11 @@ fun homeBillboardSummary(config: HomeBillboardConfig): String =
 
 /** Settings > Interface > Home banner: switch each kind of slide on or off and set the order. */
 @Composable
-fun HomeBillboardSettingsDialog(onDismiss: () -> Unit) {
-    val context = LocalContext.current
-    val config by remember(context) { HomeBillboardPrefs.config(context) }.collectAsState()
+fun HomeBillboardSettingsDialog(
+    config: HomeBillboardConfig,
+    onChange: ((HomeBillboardConfig) -> HomeBillboardConfig) -> Unit,
+    onDismiss: () -> Unit,
+) {
     val first = remember { FocusRequester() }
     LaunchedEffect(Unit) { delay(80); runCatching { first.requestFocus() } }
     // Per kind: its switch, Up and Down. A moved kind keeps focus on the button that moved it.
@@ -86,14 +86,14 @@ fun HomeBillboardSettingsDialog(onDismiss: () -> Unit) {
                             modifier = Modifier.weight(1f)
                                 .focusRequester(if (index == 0) first else requesters.getValue(kind)[0])
                                 .testTag("home-billboard-kind-${kind.id}"),
-                            onClick = { HomeBillboardPrefs.update(context) { it.toggled(kind) } }
+                            onClick = { onChange { it.toggled(kind) } }
                         )
                         OledControl(
                             label = stringResource(R.string.home_billboard_move_up),
                             icon = Icons.Filled.KeyboardArrowUp,
                             modifier = Modifier.focusRequester(requesters.getValue(kind)[1]).testTag("home-billboard-up-${kind.id}"),
                             onClick = {
-                                HomeBillboardPrefs.update(context) { it.moved(kind, -1) }
+                                onChange { it.moved(kind, -1) }
                                 focusTarget = kind to 1
                             }
                         )
@@ -102,7 +102,7 @@ fun HomeBillboardSettingsDialog(onDismiss: () -> Unit) {
                             icon = Icons.Filled.KeyboardArrowDown,
                             modifier = Modifier.focusRequester(requesters.getValue(kind)[2]).testTag("home-billboard-down-${kind.id}"),
                             onClick = {
-                                HomeBillboardPrefs.update(context) { it.moved(kind, 1) }
+                                onChange { it.moved(kind, 1) }
                                 focusTarget = kind to 2
                             }
                         )

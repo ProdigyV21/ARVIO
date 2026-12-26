@@ -68,6 +68,8 @@ import com.arflix.tv.R
 import com.arflix.tv.server.PhoneInputServer
 import com.arflix.tv.ui.components.PhoneInputButton
 import com.arflix.tv.ui.components.PhoneInputPanel
+import com.arflix.tv.ui.focus.isRtlLayout
+import com.arflix.tv.ui.focus.mirrorHorizontalForRtl
 import com.arflix.tv.ui.skin.resolveAccentColor
 import com.arflix.tv.ui.theme.ArflixTypography
 import com.arflix.tv.ui.theme.BackgroundElevated
@@ -110,6 +112,7 @@ private fun InputModalLegacy(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val isRtl = isRtlLayout()
     // Track which element is focused: 0 to fields.size-1 = text fields, fields.size = paste button, fields.size+1 = cancel, fields.size+2 = confirm
     var focusedIndex by remember { mutableIntStateOf(0) } // Start on first text field
     val totalItems = fields.size + 3 // fields + paste + cancel + confirm
@@ -153,7 +156,7 @@ private fun InputModalLegacy(
                     .padding(32.dp)
                     .onPreviewKeyEvent { event ->
                         if (event.type == KeyEventType.KeyDown) {
-                            when (event.key) {
+                            when (event.key.mirrorHorizontalForRtl(isRtl)) {
                                 Key.Back, Key.Escape -> {
                                     onDismiss()
                                     true
@@ -388,6 +391,7 @@ internal fun InputModal(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val isRtl = isRtlLayout()
     if (LocalDeviceType.current.isTouchDevice()) {
         MobileConnectionForm(title, supportingText, fields, toggleFields, onConfirm, onDismiss)
         return
@@ -571,7 +575,7 @@ internal fun InputModal(
                     .onPreviewKeyEvent { event ->
                         if (event.type == KeyEventType.KeyDown && confirmDiscard) {
                             // "Discard your changes?" is up: Left/Right pick, OK acts, Back keeps editing.
-                            when (event.key) {
+                            when (event.key.mirrorHorizontalForRtl(isRtl)) {
                                 Key.DirectionLeft -> discardFocused = false
                                 Key.DirectionRight -> discardFocused = true
                                 Key.Enter, Key.DirectionCenter, Key.NumPadEnter -> {
@@ -584,7 +588,7 @@ internal fun InputModal(
                             true
                         } else if (event.type == KeyEventType.KeyDown) {
                             if (alreadyHandled(event.nativeKeyEvent.eventTime, event.nativeKeyEvent.keyCode)) return@onPreviewKeyEvent true
-                            when (event.key) {
+                            when (event.key.mirrorHorizontalForRtl(isRtl)) {
                                 Key.Back, Key.Escape -> {
                                     // First Back closes the keyboard / leaves the field, the next one asks
                                     // before throwing typed input away.

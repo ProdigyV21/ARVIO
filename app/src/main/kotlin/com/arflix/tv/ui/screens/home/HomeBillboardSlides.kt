@@ -1,7 +1,12 @@
 package com.arflix.tv.ui.screens.home
 
 import android.content.Context
+import android.content.SharedPreferences
 import androidx.compose.runtime.Immutable
+import androidx.datastore.core.DataMigration
+import androidx.datastore.preferences.core.MutablePreferences
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.arflix.tv.data.model.Category
@@ -39,7 +44,7 @@ import javax.inject.Inject
  * The TV Home billboard as a "For you" mix: a few slides the user browses with Left/Right,
  * each a different reason to press OK (continue an episode, a followed team's game, a news
  * headline, a new episode, a watchlist title, today's popular titles). Which kinds show, and
- * in which order, is a device setting (Settings > Interface > Home banner).
+ * in which order, is a profile setting (Settings > Interface > Home banner).
  */
 
 /** The kinds of billboard slides, in their default order. [id] is what the setting stores. */
@@ -95,35 +100,43 @@ data class HomeBillboardConfig(val order: List<HomeBillboardKind>, val enabled: 
     }
 }
 
-/** The billboard setting, kept on this device. */
-object HomeBillboardPrefs {
-    private const val FILE = "home_billboard"
-    private const val KEY = "kinds"
-    private val state = MutableStateFlow(HomeBillboardConfig.DEFAULT)
-    @Volatile private var loaded = false
+/** Per-profile: the billboard's kinds, as [HomeBillboardConfig.encode] writes them. Synced to the cloud. */
+internal const val HOME_BILLBOARD_KEY = "home_billboard_kinds"
 
-    fun config(context: Context): StateFlow<HomeBillboardConfig> {
-        load(context)
-        return state.asStateFlow()
+private fun homeBillboardKey(profileId: String) = stringPreferencesKey("profile_${profileId}_$HOME_BILLBOARD_KEY")
+
+/** The choice versions before the sync made for the whole device: what a profile shows until it has its own. */
+internal val DEVICE_HOME_BILLBOARD_KEY = stringPreferencesKey("device_$HOME_BILLBOARD_KEY")
+
+/** What [profileId] chose, or blank when nobody chose anything yet. */
+internal fun storedHomeBillboard(prefs: Preferences, profileId: String): String =
+    (prefs[homeBillboardKey(profileId)] ?: prefs[DEVICE_HOME_BILLBOARD_KEY]).orEmpty()
+
+/** Takes the cloud's choice; blank or missing (nobody chose yet, or an older app) keeps the local one. */
+internal fun restoreHomeBillboard(prefs: MutablePreferences, profileId: String, cloudValue: String?) {
+    if (!cloudValue.isNullOrBlank()) prefs[homeBillboardKey(profileId)] = cloudValue
+}
+
+/** Moves the old device-wide choice into the settings store, once. */
+internal class HomeBillboardMigration(private val oldPrefs: () -> SharedPreferences) : DataMigration<Preferences> {
+    constructor(context: Context) : this({
+        context.applicationContext.getSharedPreferences("home_billboard", Context.MODE_PRIVATE)
+    })
+
+    override suspend fun shouldMigrate(currentData: Preferences): Boolean = oldPrefs().contains(OLD_KEY)
+
+    override suspend fun migrate(currentData: Preferences): Preferences {
+        val old = oldPrefs().getString(OLD_KEY, null)
+        if (old.isNullOrBlank()) return currentData
+        return currentData.toMutablePreferences().apply { this[DEVICE_HOME_BILLBOARD_KEY] = old }
     }
 
-    fun update(context: Context, transform: (HomeBillboardConfig) -> HomeBillboardConfig) {
-        load(context)
-        val next = transform(state.value)
-        state.value = next
-        context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit()
-            .putString(KEY, next.encode()).apply()
+    override suspend fun cleanUp() {
+        oldPrefs().edit().remove(OLD_KEY).commit()
     }
 
-    private fun load(context: Context) {
-        if (loaded) return
-        synchronized(this) {
-            if (loaded) return
-            state.value = HomeBillboardConfig.decode(
-                context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).getString(KEY, null)
-            )
-            loaded = true
-        }
+    private companion object {
+        const val OLD_KEY = "kinds"
     }
 }
 
@@ -270,6 +283,10 @@ internal fun buildHomeBillboardSlides(
     val rank = config.shown.withIndex().associate { it.value to it.index }
     return out.sortedBy { rank[it.kind] ?: Int.MAX_VALUE }
 }
+
+/** Where the slide with [key] is now, or the first one when there is none or it is gone. */
+internal fun billboardSlideIndex(slides: List<NetflixBillboardSlide>, key: String?): Int =
+    slides.indexOfFirst { it.key == key }.coerceAtLeast(0)
 
 /** Loads what the billboard needs beyond Home's own rows: followed teams' games and news headlines. */
 @HiltViewModel

@@ -71,6 +71,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.arflix.tv.ui.focus.isRtlLayout
+import com.arflix.tv.ui.focus.mirrorHorizontalForRtl
 import com.arflix.tv.ui.theme.MotionDialog as Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.widget.doAfterTextChanged
@@ -148,6 +150,7 @@ fun IptvPlaylistModal(
     /** Adding a new source: receives the row's choice just before the save callback; null hides the row. */
     onNewSourceConnectionLimit: ((IptvConnectionLimit) -> Unit)? = null,
 ) {
+    val isRtl = isRtlLayout()
     // A new source has no id to store a limit under yet, so the row steps a choice kept here until the save.
     var newSourceConnectionLimit by remember { mutableStateOf(IptvConnectionLimit.AUTO) }
     val addsConnectionLimit = !isEditing && onStepConnectionLimit == null && onNewSourceConnectionLimit != null
@@ -444,7 +447,7 @@ fun IptvPlaylistModal(
                     .onPreviewKeyEvent { event ->
                         if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
 
-                        when (event.key) {
+                        when (event.key.mirrorHorizontalForRtl(isRtl)) {
                             Key.Back, Key.Escape -> {
                                 if (anyEditTextFocused()) {
                                     hideKeyboardAll()

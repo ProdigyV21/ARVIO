@@ -144,6 +144,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.arflix.tv.data.repository.effectiveSettingsDataStore
 import com.arflix.tv.util.addonStreamDetailsKey
 import com.arflix.tv.util.profilesDataStore
+import com.arflix.tv.util.videoResolution
 
 // OLED source picker colors. Keep these deliberately monochrome so the sheet
 // feels like the rest of ARVIO instead of a separate dashboard.
@@ -603,13 +604,10 @@ fun StreamSelector(
 
     // Count stats
     val count4K = remember(streams) {
-        streams.count {
-            it.quality.contains("4K", ignoreCase = true) ||
-            it.quality.contains("2160p", ignoreCase = true)
-        }
+        streams.count { videoResolution(it.quality) == "4K" }
     }
     val count1080 = remember(streams) {
-        streams.count { it.quality.contains("1080p", ignoreCase = true) }
+        streams.count { videoResolution(it.quality) == "1080p" }
     }
     val backProgress = progressAnimatable.value
     val modalScale = if (isPredictiveBackActive) (1f - (backProgress * 0.10f)) else 1f
@@ -1576,10 +1574,9 @@ private fun presentSource(
         append(stream.behaviorHints?.language.orEmpty())
     }
 
+    val resolution = videoResolution(searchBlob)
     val resolutionLabel = when {
-        searchBlob.contains("2160p", true) || searchBlob.contains("4K", true) -> "4K"
-        searchBlob.contains("1080p", true) -> "1080p"
-        searchBlob.contains("720p", true) -> "720p"
+        resolution == "4K" || resolution == "1080p" || resolution == "720p" -> resolution
         StreamRegexes.CAM.containsMatchIn(searchBlob) -> "CAM"
         else -> stream.quality.split(" ").firstOrNull()?.take(8) ?: "SD"
     }
@@ -2903,9 +2900,10 @@ private fun CompactQualityBadge(stream: StreamSource) {
     }
 
     val quality = stream.quality
-    val is4K = quality.contains("4K", ignoreCase = true) || quality.contains("2160p")
-    val is1080 = quality.contains("1080p")
-    val is720 = quality.contains("720p")
+    val resolution = videoResolution(quality)
+    val is4K = resolution == "4K"
+    val is1080 = resolution == "1080p"
+    val is720 = resolution == "720p"
     val isHDR = StreamRegexes.HDR.containsMatchIn(searchBlob)
     val isDV = StreamRegexes.DV.containsMatchIn(searchBlob)
     val isIMAX = StreamRegexes.IMAX.containsMatchIn(searchBlob)
@@ -3055,11 +3053,11 @@ private fun calculateBytes(number: Double, unit: String): Long {
 
 // Helper function to get quality score for sorting (basic, used for display)
 private fun qualityScore(quality: String): Int {
-    return when {
-        quality.contains("4K", ignoreCase = true) || quality.contains("2160p") -> 4
-        quality.contains("1080p", ignoreCase = true) -> 3
-        quality.contains("720p", ignoreCase = true) -> 2
-        quality.contains("480p", ignoreCase = true) -> 1
+    return when (videoResolution(quality)) {
+        "4K" -> 4
+        "1080p" -> 3
+        "720p" -> 2
+        "480p" -> 1
         else -> 0
     }
 }

@@ -263,6 +263,7 @@ data class SettingsUiState(
     val trailerInCards: Boolean = true,
     val netflixHomeStyle: Boolean = true,
     val netflixHomeBackdrop: Boolean = false,
+    val homeBillboard: com.arflix.tv.ui.screens.home.HomeBillboardConfig = com.arflix.tv.ui.screens.home.HomeBillboardConfig.DEFAULT,
     val watchlistOnHome: Boolean = false,
     val comingUpOnHome: Boolean = false,
     val hiddenNavigationSections: Set<String> = emptySet(),
@@ -627,6 +628,7 @@ class SettingsViewModel @Inject constructor(
     private fun netflixHomeStyleKey() = profileManager.profileBooleanKey(com.arflix.tv.ui.screens.home.NETFLIX_HOME_STYLE_KEY)
     private fun netflixHomeBackdropKey() = profileManager.profileBooleanKey(com.arflix.tv.ui.screens.home.NETFLIX_HOME_BACKDROP_KEY)
     private fun watchlistOnHomeKey() = profileManager.profileBooleanKey(com.arflix.tv.util.WATCHLIST_ON_HOME)
+    private fun homeBillboardKey() = profileManager.profileStringKey(com.arflix.tv.ui.screens.home.HOME_BILLBOARD_KEY)
     private fun comingUpOnHomeKey() = profileManager.profileBooleanKey(com.arflix.tv.ui.screens.home.COMING_UP_ON_HOME)
     private fun showBudgetKey() = profileManager.profileBooleanKey("show_budget_on_home")
     private fun showEpisodeRatingsKey() = profileManager.profileBooleanKey("show_episode_ratings")
@@ -983,6 +985,9 @@ class SettingsViewModel @Inject constructor(
             val netflixHomeBackdrop = prefs[netflixHomeBackdropKey()] ?: false
             val watchlistOnHome = prefs[watchlistOnHomeKey()] ?: false
             val comingUpOnHome = prefs[comingUpOnHomeKey()] ?: false
+            val homeBillboard = com.arflix.tv.ui.screens.home.HomeBillboardConfig.decode(
+                com.arflix.tv.ui.screens.home.storedHomeBillboard(prefs, profileManager.getProfileIdSync())
+            )
             val spoilerBlurEnabled = prefs[spoilerBlurKey()] ?: false
             val showBudget = prefs[showBudgetKey()] ?: true
             val showEpisodeRatings = prefs[showEpisodeRatingsKey()] ?: false
@@ -1116,6 +1121,7 @@ class SettingsViewModel @Inject constructor(
                 netflixHomeBackdrop = netflixHomeBackdrop,
                 watchlistOnHome = watchlistOnHome,
                 comingUpOnHome = comingUpOnHome,
+                homeBillboard = homeBillboard,
                 showBudget = showBudget,
                 showEpisodeRatings = showEpisodeRatings,
                 animeStructuringStyle = animeStructuringStyle,
@@ -2329,6 +2335,15 @@ class SettingsViewModel @Inject constructor(
 
     private fun setNetflixHomeBackdrop(enabled: Boolean) {
         preferenceWriter.save(netflixHomeBackdropKey(), enabled, { it.netflixHomeBackdrop }, { state, value -> state.copy(netflixHomeBackdrop = value) })
+    }
+
+    /** Which kinds of slides the Home banner shows, and in which order. */
+    fun updateHomeBillboard(transform: (com.arflix.tv.ui.screens.home.HomeBillboardConfig) -> com.arflix.tv.ui.screens.home.HomeBillboardConfig) {
+        if (!canManage("appearance")) return
+        preferenceWriter.save(
+            homeBillboardKey(), transform(_uiState.value.homeBillboard).encode(), { it.homeBillboard.encode() },
+            { state, value -> state.copy(homeBillboard = com.arflix.tv.ui.screens.home.HomeBillboardConfig.decode(value)) }
+        )
     }
 
     fun setWatchlistOnHome(enabled: Boolean) {

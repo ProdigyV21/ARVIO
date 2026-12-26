@@ -33,6 +33,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.arflix.tv.ui.focus.dpadLeavesTextField
 import com.arflix.tv.ui.theme.MotionDialog as Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
@@ -533,7 +534,7 @@ fun AddRepoDialog(
                         onValueChange = { value = it },
                         singleLine = true,
                         placeholder = { Text(stringResource(R.string.plugin_screen_repo_url), color = TextSecondary.copy(alpha = 0.4f)) },
-                        modifier = Modifier.fillMaxWidth().focusRequester(inputFocusRequester),
+                        modifier = Modifier.fillMaxWidth().dpadLeavesTextField().focusRequester(inputFocusRequester),
                         colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
                             focusedTextColor = TextPrimary,
                             unfocusedTextColor = TextPrimary,

@@ -232,9 +232,11 @@ fun WatchlistScreen(
     val activePreview = readyPreview ?: previewCandidate?.let { LibraryPreview(it) }
     val previewItem = activePreview?.item
     // One catalog identity for the spotlight and the backdrop behind the whole page.
-    val previewCatalog = remember(sourceKey, state.selectedSource.title, scopeSources, selectedId) {
-        CatalogConfig(sourceKey, scopeSources.firstOrNull { it.id == selectedId }?.title
-            ?: state.selectedSource.title, CatalogSourceType.PREINSTALLED)
+    val myWatchlistTitle = tr(WatchlistSourceItem.MyWatchlist.title)
+    val previewCatalog = remember(sourceKey, state.selectedSource.title, scopeSources, selectedId, myWatchlistTitle) {
+        val source = scopeSources.firstOrNull { it.id == selectedId } ?: state.selectedSource
+        CatalogConfig(sourceKey, if (source is WatchlistSourceItem.MyWatchlist) myWatchlistTitle else source.title,
+            CatalogSourceType.PREINSTALLED)
     }
     // TV: remember the card that opened Details, so Back lands on it instead of nowhere.
     var lastFocusedIndex by rememberSaveable(sourceKey) { mutableStateOf<Int?>(null) }

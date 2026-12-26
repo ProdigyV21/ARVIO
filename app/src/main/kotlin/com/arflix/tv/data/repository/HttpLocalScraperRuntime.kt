@@ -11,6 +11,7 @@ import com.arflix.tv.data.model.ProxyHeaders
 import com.arflix.tv.data.model.StreamBehaviorHints
 import com.arflix.tv.data.model.StreamSource
 import com.arflix.tv.util.Constants
+import com.arflix.tv.util.isUhdVideo
 import com.google.gson.Gson
 import com.google.gson.JsonArray
 import com.google.gson.JsonElement
@@ -925,7 +926,7 @@ class HttpLocalScraperRuntime @Inject constructor(
     private fun normalizeQuality(value: String): String {
         val text = value.lowercase(Locale.US)
         return when {
-            "2160" in text || "4k" in text -> "4K"
+            isUhdVideo(text) -> "4K"
             "1440" in text -> "1440p"
             "1080" in text -> "1080p"
             "720" in text -> "720p"

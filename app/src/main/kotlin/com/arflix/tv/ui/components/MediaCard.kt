@@ -370,7 +370,9 @@ fun MediaCard(
                                     isGenreCollectionTile && isLandscape -> 18.sp
                                     isLandscape -> 15.sp
                                     else -> 14.sp
-                                }
+                                },
+                                // "Disney+" is cut short when its plus sign is laid out right-to-left.
+                                textDirection = androidx.compose.ui.text.style.TextDirection.Content
                             ),
                             color = Color.White.copy(alpha = 0.98f),
                             maxLines = 1,
@@ -571,7 +573,8 @@ fun MediaCard(
                     val dateLabel = if (isMobile && year != null) formatEpisodeAirDateLabel(year) ?: year else year
                     // Rows already say "Movies" or "Shows", so phones show only the date there.
                     if (dateLabel != null) mobileAwareCardSubtitle(isMobile, typeLabel, dateLabel)
-                    else item.subtitle.ifBlank { typeLabel }
+                    // "Movie" and "TV Series" are stored in English; the label says the same.
+                    else item.subtitle.takeUnless { it.isBlank() || it == "Movie" || it == "TV Series" } ?: typeLabel
                 }
                 val cardRating = rememberMobileCardRating(item, enabled = isMobile)
                 androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically) {

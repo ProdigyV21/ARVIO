@@ -57,30 +57,45 @@ private val CANONICAL_LANGUAGE_TAGS: Map<String, String> = mapOf(
     "Chinese" to "zh",
     "Chinese (Simplified)" to "zh-Hans",
     "Chinese (Traditional)" to "zh-Hant",
+    "Afrikaans" to "af",
+    "Albanian" to "sq",
     "Arabic" to "ar",
+    "Armenian" to "hy",
+    "Azerbaijani" to "az",
+    "Basque" to "eu",
     "Bengali" to "bn",
+    "Bosnian" to "bs",
     "Bulgarian" to "bg",
     "Catalan" to "ca",
+    "Chinese" to "zh",
+    "Chinese (Simplified)" to "zh-Hans",
+    "Chinese (Traditional)" to "zh-Hant",
     "Croatian" to "hr",
     "Czech" to "cs",
     "Danish" to "da",
     "Dutch" to "nl",
+    "English" to "en",
     "Estonian" to "et",
     "Finnish" to "fi",
     "French" to "fr",
+    "Galician" to "gl",
+    "Georgian" to "ka",
     "German" to "de",
     "Greek" to "el",
     "Gujarati" to "gu",
     "Hebrew" to "he",
     "Hindi" to "hi",
     "Hungarian" to "hu",
+    "Icelandic" to "is",
     "Indonesian" to "id",
+    "Irish" to "ga",
     "Italian" to "it",
     "Japanese" to "ja",
     "Kannada" to "kn",
     "Korean" to "ko",
     "Latvian" to "lv",
     "Lithuanian" to "lt",
+    "Macedonian" to "mk",
     "Malay" to "ms",
     "Malayalam" to "ml",
     "Marathi" to "mr",
@@ -97,8 +112,11 @@ private val CANONICAL_LANGUAGE_TAGS: Map<String, String> = mapOf(
     "Slovak" to "sk",
     "Slovenian" to "sl",
     "Spanish" to "es",
+    "Spanish (Latin America)" to "es-419",
+    "Spanish (Spain)" to "es-ES",
     "Swahili" to "sw",
     "Swedish" to "sv",
+    "Tagalog" to "tl",
     "Tamil" to "ta",
     "Telugu" to "te",
     "Thai" to "th",
@@ -106,10 +124,13 @@ private val CANONICAL_LANGUAGE_TAGS: Map<String, String> = mapOf(
     "Ukrainian" to "uk",
     "Urdu" to "ur",
     "Vietnamese" to "vi",
+    "Welsh" to "cy",
 )
 
+/** An English language name ("Hebrew") in the app's language; anything else is returned as it is. */
 @Composable
-private fun localizeLanguageLabel(raw: String): String {
+internal fun localizeLanguageLabel(raw: String): String {
+    if (raw == "Unknown") return stringResource(R.string.mplayer_unknown_language)
     val uiLocale = appLocale(LocalAppLanguage.current)
     if (uiLocale.language == "en") return raw
     if (uiLocale.language == "zh") {
@@ -122,7 +143,8 @@ private fun localizeLanguageLabel(raw: String): String {
     }
     val tag = CANONICAL_LANGUAGE_TAGS[raw] ?: return raw
     val localized = Locale.forLanguageTag(tag).getDisplayName(uiLocale)
-    return localized.takeIf { it.isNotBlank() } ?: raw
+    // Devices without a name for a language answer with its code.
+    return localized.takeIf { it.isNotBlank() && !it.equals(tag, ignoreCase = true) } ?: raw
 }
 
 /** Display-only localization of stored setting values (Off/Any/Medium/White...).
@@ -168,6 +190,8 @@ internal fun localizeSettingValue(value: String?): String {
     "High" -> stringResource(R.string.settings_value_high)
     "None" -> stringResource(R.string.settings_value_none)
     "Forced" -> stringResource(R.string.settings_value_forced)
+    CARD_LAYOUT_MODE_LANDSCAPE -> stringResource(R.string.settings_value_landscape)
+    CARD_LAYOUT_MODE_POSTER -> stringResource(R.string.settings_value_poster)
     "Auto (Original)" -> stringResource(R.string.settings_value_auto_original)
     "Tablet" -> stringResource(R.string.settings_ui_mode_tablet)
     "Phone" -> stringResource(R.string.settings_ui_mode_phone)

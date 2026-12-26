@@ -20,7 +20,16 @@
     <string name="lib_type">Type</string>
     <string name="lib_watchlists">Watchlists</string>
     <string name="lib_empty_lists_hint">Your custom catalogs and personal lists appear here.</string>
+    <string name="lib_count_list">list</string>
     <string name="lib_count_lists">lists</string>
+    <string name="lib_count_title">title</string>
+    <string name="settings_value_landscape">Landscape</string>
+    <string name="settings_value_poster">Poster</string>
+    <string name="settings_catalog_pack_line">Pack: %1$s • %2$s</string>
+    <string name="settings_pack_system">System Catalogs</string>
+    <string name="settings_pack_addons">Addon Catalogs</string>
+    <string name="settings_pack_from">%1$s Catalogs</string>
+    <string name="settings_pack_home_server">Home Server Catalogs</string>
     <string name="lib_count_titles">titles</string>
     <!-- YouTube trailer fallback -->
     <string name="trailer_embed_blocked">This trailer cannot be embedded directly by YouTube.</string>
