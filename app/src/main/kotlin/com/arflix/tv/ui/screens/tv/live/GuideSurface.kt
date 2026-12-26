@@ -173,7 +173,10 @@ internal class GuideSurfaceState(now: Long) {
             }
         }
         content = next
-        if (next.channels.isEmpty()) return
+        if (next.channels.isEmpty()) {
+            anchor = null
+            return
+        }
         val hadRows = sameList && previous!!.channels.isNotEmpty()
         when {
             hadRows && previous!!.channels === next.channels -> Unit
@@ -240,10 +243,10 @@ internal class GuideSurfaceState(now: Long) {
         settle()
     }
 
-    /** Up and Down. Returns false at the top of the list. */
+    /** Up and Down. Returns false at the top of the list, and for Up in a group without channels. */
     fun moveRows(delta: Int): Boolean {
-        val count = content?.channels?.size ?: return true
-        if (count == 0) return true
+        val count = content?.channels?.size ?: 0
+        if (count == 0) return delta > 0
         val target = (row + delta).coerceIn(0, count - 1)
         if (target == row) return delta > 0 || row > 0
         moveTo(target, anchor)
