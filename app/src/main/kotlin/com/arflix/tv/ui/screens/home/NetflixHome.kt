@@ -184,6 +184,9 @@ internal const val NETFLIX_CARD_HEIGHT_FRACTION = 0.41f
 /** The clear logo on an open card, as shares of the card's width and height. */
 internal const val NETFLIX_CARD_LOGO_WIDTH_FRACTION = 0.5f
 internal const val NETFLIX_CARD_LOGO_HEIGHT_FRACTION = 0.32f
+/** The same under a hero that carries the title in large already: about 158 by 55 dp at 1080p. */
+private const val NETFLIX_CARD_COMPACT_LOGO_WIDTH_FRACTION = 0.4f
+private const val NETFLIX_CARD_COMPACT_LOGO_HEIGHT_FRACTION = 0.25f
 
 /** Landscape cards are this many times the row's card height wide, never narrower than before. */
 internal const val NETFLIX_LANDSCAPE_CARD_WIDTH_FACTOR = 1.15f
@@ -1449,7 +1452,9 @@ private fun NetflixContentRow(
                                     onChannelCardPlaced = onChannelCardPlaced.takeIf { settled },
                                     artworkPainter = wideArtwork,
                                     loadingPainter = artwork,
-                                    showTitle = !heroShowsTitle
+                                    // A collection tile's artwork carries its name.
+                                    showTitle = !heroShowsTitle || !category.id.startsWith("collection_row_"),
+                                    compactTitle = heroShowsTitle
                                 )
                                 if (rank != null) NetflixRankRibbon(rank, isFocused = hasFocusHere, compact = false)
                             }
@@ -1971,7 +1976,9 @@ private fun NetflixFeaturedCard(
     artworkPainter: Painter? = null,
     /** The poster, which fills the card until [artworkPainter] has its picture. */
     loadingPainter: Painter? = null,
-    showTitle: Boolean = true
+    showTitle: Boolean = true,
+    /** A smaller logo, for the Home style whose hero shows the title too. */
+    compactTitle: Boolean = false
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
@@ -2022,13 +2029,11 @@ private fun NetflixFeaturedCard(
                         modifier = Modifier.fillMaxSize()
                     )
                 }
-                var trailerPlaying by remember(trailerKey) { mutableStateOf(false) }
                 if (trailerKey != null) {
                     TrailerPlayer(
                         youtubeKey = trailerKey,
                         delayMs = startDelayMs,
                         volume = trailerVolume,
-                        onPlayingChanged = { trailerPlaying = it },
                         // Most trailers are letterboxed inside a 16:9 frame: zoom past the
                         // black bars so the video fills the card.
                         modifier = Modifier.fillMaxSize().graphicsLayer {
@@ -2037,9 +2042,7 @@ private fun NetflixFeaturedCard(
                         }
                     )
                 }
-                // The trailer carries its own title cards: the logo steps aside while it plays.
-                val titleAlpha = animateFloatAsState(if (trailerPlaying) 0f else 1f,
-                    tween(400), label = "netflixCardTitleAlpha")
+                // The title stays over a playing trailer.
                 if (showTitle) {
                     Box(
                         Modifier
@@ -2052,23 +2055,23 @@ private fun NetflixFeaturedCard(
                             )
                     )
                 }
-                // Without a title here, the hero above the row carries the logo.
                 if (showTitle && !logoUrl.isNullOrBlank()) {
                     CardClearLogo(
                         url = logoUrl,
-                        width = width * NETFLIX_CARD_LOGO_WIDTH_FRACTION,
-                        height = height * NETFLIX_CARD_LOGO_HEIGHT_FRACTION,
+                        width = width *
+                            if (compactTitle) NETFLIX_CARD_COMPACT_LOGO_WIDTH_FRACTION else NETFLIX_CARD_LOGO_WIDTH_FRACTION,
+                        height = height *
+                            if (compactTitle) NETFLIX_CARD_COMPACT_LOGO_HEIGHT_FRACTION else NETFLIX_CARD_LOGO_HEIGHT_FRACTION,
                         modifier = Modifier
                             .align(Alignment.BottomStart)
-                            .padding(start = 20.dp, bottom = 18.dp)
-                            .graphicsLayer { alpha = titleAlpha.value }
+                            .padding(start = if (compactTitle) 16.dp else 20.dp, bottom = if (compactTitle) 14.dp else 18.dp)
                             .testTag("netflix_logo_${item.mediaType}_${item.id}")
                     )
                 } else if (showTitle) {
                     Text(
                         text = item.title,
                         style = ArflixTypography.sectionTitle.copy(
-                            fontSize = 22.sp,
+                            fontSize = if (compactTitle) 17.sp else 22.sp,
                             fontWeight = FontWeight.Black,
                             shadow = NetflixTextShadow
                         ),
@@ -2079,7 +2082,6 @@ private fun NetflixFeaturedCard(
                             .align(Alignment.BottomStart)
                             .padding(start = 16.dp, bottom = 16.dp)
                             .fillMaxWidth(0.6f)
-                            .graphicsLayer { alpha = titleAlpha.value }
                     )
                 }
                 if (item.isWatched) {
