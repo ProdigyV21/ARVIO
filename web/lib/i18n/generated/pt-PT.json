@@ -1452,5 +1452,13 @@
   "Up to {value0} hours of films and series every month": "Até {value0} horas de filmes e séries por mês",
   "In ARVIO Web now. In the Android and TV app with the next update.": "Já no ARVIO Web. Na app para Android e TV com a próxima atualização.",
   "{value0} requests a month": "{value0} pedidos por mês",
-  "Reconnect Trakt": "Voltar a ligar o Trakt"
+  "Reconnect Trakt": "Voltar a ligar o Trakt",
+  "Monthly membership": "Subscrição mensal",
+  "Sign in or create your ARVIO account, then complete payment on Ko-fi.": "Inicie sessão ou crie a sua conta ARVIO e depois conclua o pagamento no Ko-fi.",
+  "Continue to Ko-fi · {value0}": "Continuar para o Ko-fi · {value0}",
+  "Your plan is ready. Complete payment securely on Ko-fi, then return here.": "O seu plano está pronto. Conclua o pagamento em segurança no Ko-fi e volte aqui.",
+  "Account": "Conta",
+  "Payment": "Pagamento",
+  "Keep exploring": "Continuar a explorar",
+  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "Poupe {value0} face a 12 pagamentos mensais de $2.99 ($35.88)."
 }

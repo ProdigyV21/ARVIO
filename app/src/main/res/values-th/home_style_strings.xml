@@ -6,6 +6,7 @@
     <string name="home_style_cards_hero">การ์ด + ฮีโร่</string>
     <string name="home_style_classic_desc">ทีวี: เรื่องที่เลือกเต็มหน้าจอ แถวอยู่ด้านล่าง</string>
     <string name="home_style_cards_hero_desc">ทีวี: การ์ดที่ขยายกว้างบนพื้นหลังเต็มจอ พร้อมประเภท สตูดิโอ และคะแนน</string>
-    <string name="home_hero_studio">สตูดิโอ</string>
-    <string name="home_hero_ended">จบแล้ว</string>
+    <plurals name="home_hero_seasons">
+        <item quantity="other">%d ซีซัน</item>
+    </plurals>
 </resources>

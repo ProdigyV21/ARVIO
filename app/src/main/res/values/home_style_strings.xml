@@ -6,6 +6,8 @@
     <string name="home_style_cards_hero">Cards + hero</string>
     <string name="home_style_classic_desc">TV: the focused title fills the screen, with the rows below it</string>
     <string name="home_style_cards_hero_desc">TV: cards that open wide over a full-screen hero with genres, studio and ratings</string>
-    <string name="home_hero_studio">Studio</string>
-    <string name="home_hero_ended">Ended</string>
+    <plurals name="home_hero_seasons">
+        <item quantity="one">%d season</item>
+        <item quantity="other">%d seasons</item>
+    </plurals>
 </resources>

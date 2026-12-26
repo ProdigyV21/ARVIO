@@ -72,18 +72,6 @@
       "বিনামূল্যে সেলফ-হোস্টিং, ঐচ্ছিক Premium, প্রোফাইল ও ব্রাউজার সাপোর্ট তুলনা করুন।"
     ]
   },
-  "entryCopy": {
-    "title": "বাংলায় ARVIO - Android TV-র জন্য বিনামূল্যের মিডিয়া হাব",
-    "description": "ARVIO হলো Android TV-র জন্য বিনামূল্যের ওপেন-সোর্স মিডিয়া হাব, যাতে আছে Jellyfin, Plex, Emby, লাইভ টিভি, Trakt, Simkl ও সাবটাইটেল।",
-    "eyebrow": "বাংলায় ARVIO",
-    "h1": "আপনি যা দেখেন, সব এক গোছানো ইন্টারফেসে।",
-    "lead": "ARVIO আপনার ব্যবহৃত সার্ভার, সেবা ও প্লেব্যাক টুলগুলোকে Android TV, Google TV ও Android-এ একটি দ্রুত অভিজ্ঞতায় একত্র করে। ঐচ্ছিক ARVIO Web দিয়ে iPhone, iPad, Windows, Mac ও অন্যান্য সমর্থিত ব্রাউজারেও ব্যবহার করা যায়।",
-    "sectionTitle": "প্রধান ফিচারগুলো জানুন।",
-    "sectionCopy": "সংক্ষিপ্ত পরিচিতি দিয়ে শুরু করুন, অথবা আপনার সার্ভার, ট্র্যাকার, প্রোভাইডার বা ডিভাইসের গাইড খুলুন।",
-    "guidesButton": "সব গাইড দেখুন",
-    "freeTitle": "Android-এ বিনামূল্যে ও ওপেন সোর্স।",
-    "freeCopy": "Premium হলো ব্রাউজারের জন্য ঐচ্ছিক সংযোজন; Android অ্যাপ সবসময় বিনামূল্যে।"
-  },
   "guideCopy": {
     "title": "ARVIO গাইড - Android TV, সার্ভার, ট্র্যাকিং, লাইভ টিভি",
     "description": "Android TV, Jellyfin, Plex, Emby, Trakt, Simkl, লাইভ টিভি, সাবটাইটেল, Debrid, Usenet ও ব্রাউজারের জন্য ARVIO গাইড।",

@@ -6,6 +6,8 @@
     <string name="home_style_cards_hero">Mga card + hero</string>
     <string name="home_style_classic_desc">TV: pinupuno ng napiling pamagat ang screen, may mga hilera sa ilalim</string>
     <string name="home_style_cards_hero_desc">TV: mga card na bumubukas nang malapad sa ibabaw ng full-screen na hero na may genre, studio at rating</string>
-    <string name="home_hero_studio">Studio</string>
-    <string name="home_hero_ended">Natapos</string>
+    <plurals name="home_hero_seasons">
+        <item quantity="one">%d season</item>
+        <item quantity="other">%d na season</item>
+    </plurals>
 </resources>

@@ -6,6 +6,8 @@
     <string name="home_style_cards_hero">Κάρτες + φόντο</string>
     <string name="home_style_classic_desc">TV: ο επιλεγμένος τίτλος γεμίζει την οθόνη, με τις σειρές από κάτω</string>
     <string name="home_style_cards_hero_desc">TV: κάρτες που ανοίγουν πάνω σε φόντο πλήρους οθόνης με είδη, στούντιο και βαθμολογίες</string>
-    <string name="home_hero_studio">Στούντιο</string>
-    <string name="home_hero_ended">Ολοκληρώθηκε</string>
+    <plurals name="home_hero_seasons">
+        <item quantity="one">%d σεζόν</item>
+        <item quantity="other">%d σεζόν</item>
+    </plurals>
 </resources>

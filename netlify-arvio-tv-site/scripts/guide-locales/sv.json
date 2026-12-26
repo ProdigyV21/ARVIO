@@ -753,18 +753,6 @@
    "Jämför gratis egen hosting, valfria Premium, profiler och webbläsarstöd."
   ]
  },
- "entryCopy": {
-  "title": "ARVIO på svenska - gratis mediacenter för Android TV",
-  "description": "ARVIO på svenska: ett gratis mediacenter med öppen källkod för Android TV, hemmaservrar, live-tv, Trakt, Simkl och undertexter.",
-  "eyebrow": "ARVIO på svenska",
-  "h1": "Allt du tittar på. Ett ordnat gränssnitt.",
-  "lead": "ARVIO samlar servrar, tjänster och uppspelningsverktyg som du redan använder i en snabb upplevelse för Android TV, Google TV och Android. Det valfria ARVIO Web ger åtkomst även på iPhone, iPad, Windows, Mac och andra kompatibla webbläsare.",
-  "sectionTitle": "Lär känna huvudfunktionerna.",
-  "sectionCopy": "Börja med översikten eller öppna en guide för din server, spårningstjänst, leverantör eller enhet.",
-  "guidesButton": "Visa alla guider",
-  "freeTitle": "Gratis och öppen källkod på Android.",
-  "freeCopy": "Premium är ett valfritt tillägg för webbläsaren; Android-appen förblir gratis."
- },
  "guideCopy": {
   "title": "ARVIO-guider - Android TV, servrar, spårning och live-tv",
   "description": "ARVIO-guider på svenska för Android TV, Jellyfin, Plex, Emby, Trakt, Simkl, live-tv, undertexter, debrid, Usenet och webbläsaråtkomst.",

@@ -6,6 +6,10 @@
     <string name="home_style_cards_hero">Kortelės + fonas</string>
     <string name="home_style_classic_desc">TV: pasirinktas pavadinimas užpildo ekraną, eilutės apačioje</string>
     <string name="home_style_cards_hero_desc">TV: plačiai atsiveriančios kortelės virš viso ekrano fono su žanrais, studija ir įvertinimais</string>
-    <string name="home_hero_studio">Studija</string>
-    <string name="home_hero_ended">Baigtas</string>
+    <plurals name="home_hero_seasons">
+        <item quantity="one">%d sezonas</item>
+        <item quantity="few">%d sezonai</item>
+        <item quantity="many">%d sezono</item>
+        <item quantity="other">%d sezonų</item>
+    </plurals>
 </resources>

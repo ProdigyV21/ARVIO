@@ -1587,5 +1587,13 @@
   "Up to {value0} hours of films and series every month": "每月最多 {value0} 小时电影和剧集",
   "In ARVIO Web now. In the Android and TV app with the next update.": "现已在 ARVIO Web 上线。Android 和电视应用将在下次更新中加入。",
   "{value0} requests a month": "每月 {value0} 次请求",
-  "Reconnect Trakt": "重新连接 Trakt"
+  "Reconnect Trakt": "重新连接 Trakt",
+  "Monthly membership": "月度会员",
+  "Sign in or create your ARVIO account, then complete payment on Ko-fi.": "登录或创建您的 ARVIO 账户，然后在 Ko-fi 上完成付款。",
+  "Continue to Ko-fi · {value0}": "前往 Ko-fi · {value0}",
+  "Your plan is ready. Complete payment securely on Ko-fi, then return here.": "您的方案已准备好。请在 Ko-fi 上安全完成付款，然后返回此处。",
+  "Account": "账户",
+  "Payment": "付款",
+  "Keep exploring": "继续浏览",
+  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "与每月支付 $2.99、共 12 次（$35.88）相比，节省 {value0}。"
 }

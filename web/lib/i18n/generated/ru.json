@@ -1589,5 +1589,13 @@
   "Up to {value0} hours of films and series every month": "До {value0} часов фильмов и сериалов каждый месяц",
   "In ARVIO Web now. In the Android and TV app with the next update.": "Уже в ARVIO Web. В приложении для Android и ТВ со следующим обновлением.",
   "{value0} requests a month": "{value0} запросов в месяц",
-  "Reconnect Trakt": "Переподключить Trakt"
+  "Reconnect Trakt": "Переподключить Trakt",
+  "Monthly membership": "Ежемесячная подписка",
+  "Sign in or create your ARVIO account, then complete payment on Ko-fi.": "Войдите или создайте аккаунт ARVIO, затем завершите оплату на Ko-fi.",
+  "Continue to Ko-fi · {value0}": "Перейти на Ko-fi · {value0}",
+  "Your plan is ready. Complete payment securely on Ko-fi, then return here.": "Ваш план готов. Безопасно оплатите его на Ko-fi и вернитесь сюда.",
+  "Account": "Аккаунт",
+  "Payment": "Оплата",
+  "Keep exploring": "Продолжить просмотр",
+  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "Экономия {value0} по сравнению с 12 ежемесячными платежами по $2.99 ($35.88)."
 }

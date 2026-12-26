@@ -6,6 +6,7 @@
     <string name="home_style_cards_hero">卡片 + 背景</string>
     <string name="home_style_classic_desc">電視：選取的作品佈滿螢幕，下方為各列</string>
     <string name="home_style_cards_hero_desc">電視：卡片在全螢幕背景上展開，顯示類型、製片公司和評分</string>
-    <string name="home_hero_studio">製片公司</string>
-    <string name="home_hero_ended">已完結</string>
+    <plurals name="home_hero_seasons">
+        <item quantity="other">%d 季</item>
+    </plurals>
 </resources>

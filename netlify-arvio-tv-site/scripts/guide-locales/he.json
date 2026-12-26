@@ -754,18 +754,6 @@
       "השוואה בין אירוח עצמי חינמי, Premium אופציונלי, פרופילים ותמיכה בדפדפנים."
     ]
   },
-  "entryCopy": {
-    "title": "ARVIO בעברית - מרכז מדיה חינמי ל-Android TV",
-    "description": "ARVIO בעברית: מרכז מדיה חינמי בקוד פתוח עבור Android TV, שרתים ביתיים, טלוויזיה חיה, Trakt, Simkl וכתוביות.",
-    "eyebrow": "ARVIO בעברית",
-    "h1": "כל מה שצופים בו — בממשק אחד מסודר.",
-    "lead": "ARVIO מרכזת את השרתים, השירותים וכלי ההפעלה שכבר בשימוש בממשק מהיר עבור Android TV, Google TV ו-Android. ARVIO Web האופציונלית מרחיבה את הגישה ל-iPhone, ל-iPad, ל-Windows, ל-Mac ולדפדפנים נתמכים נוספים.",
-    "sectionTitle": "התכונות החשובות במבט אחד.",
-    "sectionCopy": "אפשר להתחיל בסקירה, או לפתוח ישירות את המדריך המתאים לשרת, למעקב, לספק או למכשיר.",
-    "guidesButton": "פתיחת כל המדריכים",
-    "freeTitle": "חינמי ובקוד פתוח ב-Android.",
-    "freeCopy": "Premium היא תוספת אופציונלית לדפדפן; אפליקציית Android נשארת חינמית."
-  },
   "guideCopy": {
     "title": "מדריכי ARVIO - Android TV, שרתים, מעקב, טלוויזיה חיה",
     "description": "מדריכי ARVIO בעברית על Android TV, Jellyfin, Plex, Emby, Trakt, Simkl, טלוויזיה חיה, כתוביות, Debrid, Usenet וגישה מהדפדפן.",

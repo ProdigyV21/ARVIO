@@ -6,6 +6,10 @@
     <string name="home_style_cards_hero">Karty + pozadí</string>
     <string name="home_style_classic_desc">TV: vybraný titul vyplní obrazovku, řady jsou pod ním</string>
     <string name="home_style_cards_hero_desc">TV: karty, které se rozevřou nad celoobrazovkovým pozadím se žánry, studiem a hodnocením</string>
-    <string name="home_hero_studio">Studio</string>
-    <string name="home_hero_ended">Ukončeno</string>
+    <plurals name="home_hero_seasons">
+        <item quantity="one">%d řada</item>
+        <item quantity="few">%d řady</item>
+        <item quantity="many">%d řady</item>
+        <item quantity="other">%d řad</item>
+    </plurals>
 </resources>

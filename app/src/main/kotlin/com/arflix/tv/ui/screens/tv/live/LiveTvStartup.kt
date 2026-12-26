@@ -116,6 +116,14 @@ object LiveTvStartup {
     fun startupCategoryHint(lastGroupName: String?, hasFavorites: Boolean): String =
         if (hasFavorites) "fav" else lastGroupName?.trim()?.takeIf { it.isNotBlank() } ?: "all"
 
+    /**
+     * Live TV only opens on Sports by itself when there is nothing else to show: a sports
+     * add-on and no channel source. Until the settings are read every source looks absent, so
+     * deciding earlier put people who do have channels on Sports each time the app started.
+     */
+    fun opensOnSports(sourcesKnown: Boolean, hasChannelSource: Boolean, hasSportsAddon: Boolean): Boolean =
+        sourcesKnown && !hasChannelSource && hasSportsAddon
+
     fun guideBackAction(
         isTouchDevice: Boolean,
         categoryDrawerOpen: Boolean,

@@ -1,6 +1,6 @@
 # ARVIO promo film
 
-The 40-second film on [arvio.tv](https://arvio.tv/#demo) and at the top of the main README, built with [Remotion](https://www.remotion.dev/).
+The 40-second film on [arvio.tv](https://arvio.tv/screenshots/#demo) and at the top of the main README, built with [Remotion](https://www.remotion.dev/).
 
 ```bash
 cd promo

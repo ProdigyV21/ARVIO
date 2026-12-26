@@ -1630,5 +1630,13 @@
   "In ARVIO Web now. In the Android and TV app with the next update.": "Nüüd ARVIO Webis. Androidi ja teleri rakenduses järgmise uuendusega.",
   "{value0} requests a month": "{value0} päringut kuus",
   "Reconnect Trakt": "Ühenda Trakt uuesti",
-  "Your Trakt authorization expired or was revoked. Connect Trakt again to resume syncing.": "Sinu Trakti volitus on aegunud või tühistatud. Sünkroonimise jätkamiseks ühenda Trakt uuesti."
+  "Your Trakt authorization expired or was revoked. Connect Trakt again to resume syncing.": "Sinu Trakti volitus on aegunud või tühistatud. Sünkroonimise jätkamiseks ühenda Trakt uuesti.",
+  "Monthly membership": "Kuuliikmesus",
+  "Sign in or create your ARVIO account, then complete payment on Ko-fi.": "Logige sisse või looge ARVIO konto ja seejärel tasuge Ko-fis.",
+  "Continue to Ko-fi · {value0}": "Jätka Ko-fisse · {value0}",
+  "Your plan is ready. Complete payment securely on Ko-fi, then return here.": "Teie pakett on valmis. Tasuge turvaliselt Ko-fis ja tulge siia tagasi.",
+  "Account": "Konto",
+  "Payment": "Makse",
+  "Keep exploring": "Uuri edasi",
+  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "Säästate {value0} võrreldes 12 kuumaksega hinnaga $2.99 ($35.88)."
 }

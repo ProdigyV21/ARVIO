@@ -6,6 +6,10 @@
     <string name="home_style_cards_hero">Kartice + ozadje</string>
     <string name="home_style_classic_desc">TV: izbrani naslov zapolni zaslon, vrstice so spodaj</string>
     <string name="home_style_cards_hero_desc">TV: kartice, ki se razprejo nad celozaslonskim ozadjem z žanri, studiem in ocenami</string>
-    <string name="home_hero_studio">Studio</string>
-    <string name="home_hero_ended">Končano</string>
+    <plurals name="home_hero_seasons">
+        <item quantity="one">%d sezona</item>
+        <item quantity="two">%d sezoni</item>
+        <item quantity="few">%d sezone</item>
+        <item quantity="other">%d sezon</item>
+    </plurals>
 </resources>

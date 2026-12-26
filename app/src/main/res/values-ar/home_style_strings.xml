@@ -6,6 +6,12 @@
     <string name="home_style_cards_hero">بطاقات + خلفية</string>
     <string name="home_style_classic_desc">التلفاز: العنوان المحدد يملأ الشاشة والصفوف أسفله</string>
     <string name="home_style_cards_hero_desc">التلفاز: بطاقات تتسع فوق خلفية بملء الشاشة مع الأنواع والاستوديو والتقييمات</string>
-    <string name="home_hero_studio">الاستوديو</string>
-    <string name="home_hero_ended">انتهى</string>
+    <plurals name="home_hero_seasons">
+        <item quantity="zero">%d موسم</item>
+        <item quantity="one">موسم واحد</item>
+        <item quantity="two">موسمان</item>
+        <item quantity="few">%d مواسم</item>
+        <item quantity="many">%d موسمًا</item>
+        <item quantity="other">%d موسم</item>
+    </plurals>
 </resources>

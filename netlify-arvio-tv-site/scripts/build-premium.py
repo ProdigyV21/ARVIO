@@ -36,8 +36,10 @@ for locale_copy in offer_copy.values():
 def plan_prices(from_price):
     monthly = re.search(r'\u200e?(?:US)?\$\s?2[.,]99|2[.,]99\s\$', from_price)
     assert monthly, ('No monthly price in fromPrice', from_price)
+    # $25 for 12 months is $2.08 a month, with the decimal sign of the language.
+    monthly_of_year = '2,08' if ',' in monthly[0] else '2.08'
     return {f'price{plan}': re.sub(r'2[.,]99', amount, monthly[0]) if amount else monthly[0]
-            for plan, amount in (('Monthly', None), ('Yearly', '25'), ('Lifetime', '69'))}
+            for plan, amount in (('Monthly', None), ('Yearly', '25'), ('Lifetime', '69'), ('PerMonth', monthly_of_year))}
 manifest = json.loads((root / 'web/lib/i18n/manifest.json').read_text())
 languages = json.loads((root / 'web/lib/i18n/languages.json').read_text(encoding='utf-8'))
 languages.append({'code': 'en-GB', 'label': 'English (UK)'})

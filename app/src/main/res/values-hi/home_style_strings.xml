@@ -6,6 +6,8 @@
     <string name="home_style_cards_hero">कार्ड + हीरो</string>
     <string name="home_style_classic_desc">टीवी: चुना गया टाइटल पूरी स्क्रीन भरता है, नीचे पंक्तियाँ</string>
     <string name="home_style_cards_hero_desc">टीवी: फुल-स्क्रीन हीरो पर चौड़े खुलने वाले कार्ड, शैली, स्टूडियो और रेटिंग के साथ</string>
-    <string name="home_hero_studio">स्टूडियो</string>
-    <string name="home_hero_ended">समाप्त</string>
+    <plurals name="home_hero_seasons">
+        <item quantity="one">%d सीज़न</item>
+        <item quantity="other">%d सीज़न</item>
+    </plurals>
 </resources>

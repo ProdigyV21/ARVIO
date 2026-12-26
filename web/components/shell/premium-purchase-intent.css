@@ -16,13 +16,10 @@
 .premium-purchase-total strong { font-size: 38px; font-weight: 650; line-height: 1.1; letter-spacing: -.055em; }
 .premium-purchase-total span, .premium-purchase-total small { color: #a0b0a7; font-size: 12px; }
 .premium-purchase-total small { margin-inline-start: auto; font-size: 10px; }
-.premium-purchase-terms, .premium-purchase-saving, .premium-purchase-benefits { margin: 7px 0 0; color: #a9b8b0; font-size: 12px; line-height: 1.55; }
-.premium-purchase-saving { color: #9ed5b8; }
-.premium-purchase-benefits { border-top: 1px solid #2f4337; padding-top: 11px; margin-top: 13px; }
+.premium-purchase-terms, .premium-purchase-saving { margin: 7px 0 0; color: #a9b8b0; font-size: 12px; line-height: 1.55; }
 .premium-purchase-account { display: grid; gap: 5px; margin-bottom: 17px; padding: 0 1px; overflow-wrap: anywhere; }
 .premium-purchase-account span { color: #88969f; font-size: 11px; }
 .premium-purchase-account strong { font-size: 13px; font-weight: 500; }
-.premium-purchase .paywall-primary { width: 100%; min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 9px; padding: 12px; font-size: 14px; border-radius: 10px; }
 .premium-purchase-checking { display: flex; align-items: center; gap: 8px; color: #a8b4bc; font-size: 13px; }
 .premium-purchase-error { color: #edc19b; font-size: 13px; line-height: 1.5; }
 .premium-purchase-refund { display: flex; align-items: flex-start; gap: 7px; margin: 17px 0 0; color: #8e9da6; font-size: 11px; line-height: 1.6; }

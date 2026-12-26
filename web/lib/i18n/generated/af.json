@@ -1632,5 +1632,13 @@
   "In ARVIO Web now. In the Android and TV app with the next update.": "Nou in ARVIO Web. In die Android- en TV-app met die volgende opdatering.",
   "{value0} requests a month": "{value0} versoeke per maand",
   "Reconnect Trakt": "Koppel Trakt weer",
-  "Your Trakt authorization expired or was revoked. Connect Trakt again to resume syncing.": "Jou Trakt-magtiging het verval of is teruggetrek. Koppel Trakt weer om sinkronisering te hervat."
+  "Your Trakt authorization expired or was revoked. Connect Trakt again to resume syncing.": "Jou Trakt-magtiging het verval of is teruggetrek. Koppel Trakt weer om sinkronisering te hervat.",
+  "Monthly membership": "Maandelikse lidmaatskap",
+  "Sign in or create your ARVIO account, then complete payment on Ko-fi.": "Meld aan of skep jou ARVIO-rekening, en betaal dan op Ko-fi.",
+  "Continue to Ko-fi · {value0}": "Gaan voort na Ko-fi · {value0}",
+  "Your plan is ready. Complete payment securely on Ko-fi, then return here.": "Jou plan is gereed. Betaal veilig op Ko-fi en kom dan terug hierheen.",
+  "Account": "Rekening",
+  "Payment": "Betaling",
+  "Keep exploring": "Kyk verder rond",
+  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "Bespaar {value0} teenoor 12 maandelikse betalings van $2.99 ($35.88)."
 }

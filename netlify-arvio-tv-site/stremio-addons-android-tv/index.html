@@ -13,18 +13,18 @@
   <meta property="og:title" content="Stremio Addons on Android TV: ARVIO Setup Guide">
   <meta property="og:description" content="Install Stremio-compatible addons in ARVIO on Android TV or Google TV. Add a manifest URL, configure on your phone and troubleshoot catalogs, streams and subtitles.">
   <meta property="og:url" content="https://arvio.tv/stremio-addons-android-tv/">
-  <meta property="og:image" content="https://arvio.tv/assets/screenshots-v2/tv/01-home.webp">
+  <meta property="og:image" content="https://arvio.tv/assets/home/img/tv-home.webp">
   <meta property="og:image:width" content="1920">
   <meta property="og:image:height" content="1080">
   <meta property="og:image:alt" content="ARVIO Android TV home interface with library rows">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Stremio Addons on Android TV: ARVIO Setup Guide">
   <meta name="twitter:description" content="Install Stremio-compatible addons in ARVIO on Android TV or Google TV. Add a manifest URL, configure on your phone and troubleshoot catalogs, streams and subtitles.">
-  <meta name="twitter:image" content="https://arvio.tv/assets/screenshots-v2/tv/01-home.webp">
+  <meta name="twitter:image" content="https://arvio.tv/assets/home/img/tv-home.webp">
   <meta name="twitter:image:alt" content="ARVIO Android TV home interface with library rows">
   <script type="application/ld+json">
   {"@context":"https://schema.org","@graph":[
-    {"@type":"TechArticle","headline":"Use Stremio-compatible addons on Android TV with ARVIO.","description":"Install Stremio-compatible addons in ARVIO on Android TV or Google TV. Add a manifest URL, configure on your phone and troubleshoot catalogs, streams and subtitles.","dateModified":"2026-10-08","author":{"@type":"Organization","name":"ARVIO"},"url":"https://arvio.tv/stremio-addons-android-tv/","image":"https://arvio.tv/assets/screenshots-v2/tv/01-home.webp"},
+    {"@type":"TechArticle","headline":"Use Stremio-compatible addons on Android TV with ARVIO.","description":"Install Stremio-compatible addons in ARVIO on Android TV or Google TV. Add a manifest URL, configure on your phone and troubleshoot catalogs, streams and subtitles.","dateModified":"2026-10-08","author":{"@type":"Organization","name":"ARVIO"},"url":"https://arvio.tv/stremio-addons-android-tv/","image":"https://arvio.tv/assets/home/img/tv-home.webp"},
     {"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"ARVIO","item":"https://arvio.tv/"},{"@type":"ListItem","position":2,"name":"Guides","item":"https://arvio.tv/guides/"},{"@type":"ListItem","position":3,"name":"Stremio-compatible addons on Android TV","item":"https://arvio.tv/stremio-addons-android-tv/"}]},
     {"@type":"FAQPage","mainEntity":[
       {"@type":"Question","name":"Can I use Stremio addons in ARVIO?","acceptedAnswer":{"@type":"Answer","text":"ARVIO supports installing compatible Stremio addon manifests by URL. Catalog, metadata, stream and subtitle behavior depends on the resources each addon exposes. Compatibility is not universal; a playable stream must resolve to media the device can access and decode."}},
@@ -38,21 +38,25 @@
   </script>
   <script defer src="/assets/premium-journey.js?v=2"></script>
 <script defer src="/assets/support-nudge.js?v=2"></script>
+<script defer src="/guides/toc.js"></script>
 </head>
-<body class="practical-guide">
+<body class="practical-guide has-toc">
 <a class="skip-link" href="#content">Skip to content</a>
-<header class="site-header"><div class="header-inner"><a class="brand-link" href="/" aria-label="ARVIO home"><img src="/assets/arvio-wordmark.png" alt="ARVIO" width="630" height="135"></a><nav class="header-nav" aria-label="Main navigation"><a href="/">Home</a><a href="/guides/">Guides</a><a href="/premium/">Premium</a><a class="play-link" href="/apk">Free APK</a></nav></div></header>
+<!-- nav:start --><header class="nav">
+  <a class="logo" href="/" aria-label="ARVIO"><img src="/assets/home/arvio-wordmark.svg" alt="ARVIO" width="118" height="13"></a>
+  <nav aria-label="Main navigation"><a href="/guides/">Guides</a><a href="/premium/">Premium</a></nav>
+  <div class="nav-go"><a class="ghl" href="https://github.com/ProdigyV21/ARVIO" aria-label="ARVIO on GitHub"><svg class="gh" viewBox="16 15 98.5 97" width="20" height="20" aria-hidden="true"><use href="/assets/home/icons.svg#i-gh"/></svg><span>GitHub</span></a><a class="btn small line get" href="/#get-app">Get the app</a><a class="btn small web" href="https://web.arvio.tv/" data-premium-placement="header-membership">Open web app</a></div>
+</header><!-- nav:end -->
 <main id="content">
 <section class="guide-intro"><div class="shell">
 <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/">ARVIO</a><span aria-hidden="true">/</span><a href="/guides/">Guides</a><span aria-hidden="true">/</span><span>Stremio-compatible addons on Android TV</span></nav>
-<p class="eyebrow">Android TV · Google TV · Addon guide</p>
 <h1>Use Stremio-compatible addons on Android TV with ARVIO.</h1>
 <p class="lead">Looking for an Android TV player that works with addon manifest URLs? ARVIO lets you install compatible Stremio addons alongside your own media servers and other sources. Here is how to configure them, understand what each addon provides and solve common setup problems.</p>
 <div class="actions"><a class="button" href="https://play.google.com/store/apps/details?id=com.arvio.tv">Install ARVIO</a><a class="button secondary" href="#setup">Follow the setup steps</a></div>
 <p class="guide-updated">Updated 8 October 2026 · By the ARVIO project</p>
-<nav class="guide-jump" aria-label="On this page"><a href="#choose">What you need</a><a href="#compatibility">Compatibility</a><a href="#setup">TV setup</a><a href="#phone">Phone configuration</a><a href="#troubleshooting">Troubleshooting</a><a href="#faq">FAQ</a></nav>
 </div></section>
-<section class="section" id="choose"><div class="shell guide-reading"><p class="eyebrow">Start with the right kind of source</p><h2>An addon, a catalog or a collection?</h2>
+<nav class="guide-jump" aria-label="On this page"><a href="#choose">What you need</a><a href="#compatibility">Compatibility</a><a href="#setup">TV setup</a><a href="#phone">Phone configuration</a><a href="#troubleshooting">Troubleshooting</a><a href="#faq">FAQ</a></nav>
+<section class="section" id="choose"><div class="shell guide-reading"><h2>An addon, a catalog or a collection?</h2>
 <div class="decision-list">
 <article><h3>You have an addon manifest URL</h3><p>Use the setup steps below. Get the address from the addon's own developer or configuration page. Treat a configured URL as private if it contains your account token; do not paste it into public screenshots, collection files or reviewer messages.</p></article>
 <article><h3>You want more titles to browse</h3><p>A catalog supplies discovery and metadata, not necessarily streams. Try <a href="/collection-studio/#examples">three ready-to-use TMDB discovery collections</a>, then customize their folders. You do not need a separate streaming addon just to build these rows.</p></article>
@@ -87,7 +91,7 @@
 <p><strong>The cross-device step requires ARVIO Cloud:</strong> use a valid session, the same account and the intended profile. Scanning the QR code or saving settings on an addon's website alone does not send the updated configuration to the TV.</p>
 <p>Prefer to keep installation local? Copy the configured manifest and paste it directly into <strong>Add Addon</strong> on the TV. Cloud is not required for this direct installation method.</p>
 </div></section>
-<section class="screen-band"><div class="shell"><figure class="guide-capture"><img src="/assets/screenshots-v2/tv/01-home.webp" alt="ARVIO Android TV home screen with media rows and navigation for Search, Home, Library and TV" width="1920" height="1080" loading="lazy"><figcaption>ARVIO's TV Home interface. This screenshot shows the browsing layout, not an addon installation screen. The example titles are not included with the app.</figcaption></figure></div></section>
+<section class="screen-band"><div class="shell"><figure class="guide-capture"><img src="/assets/home/img/tv-home.webp" alt="ARVIO Android TV home screen with media rows and navigation for Search, Home, Library and TV" width="1920" height="1080" loading="lazy"><figcaption>ARVIO's TV Home interface. This screenshot shows the browsing layout, not an addon installation screen. The example titles are not included with the app.</figcaption></figure></div></section>
 <section class="section" id="troubleshooting"><div class="shell guide-reading">
 <h2>An addon is installed, but it does not work</h2>
 <div class="feature-list">
@@ -111,6 +115,11 @@
 <a class="related-link" href="/arvio-web/"><small>Other devices</small><strong>ARVIO Web on phones and computers</strong><span>Install manifests in the browser Addons panel; playback limits differ from Android.</span></a>
 </div></div></section>
 </main>
-<footer class="site-footer"><div class="shell"><p>Free, open-source software. Optional hosting that supports its future.</p><nav class="footer-links" aria-label="Footer"><a href="/guides/">Guides</a><a href="/media-kit/">Media kit</a><a href="https://discord.gg/UavuEYMfQ4">Discord</a><a href="https://github.com/ProdigyV21/ARVIO">GitHub</a><a href="/privacy">Privacy</a></nav><p>ARVIO includes no movies, channels or third-party subscriptions. Stremio is a separate project; ARVIO is not affiliated with or endorsed by it.</p></div></footer>
+<!-- footer:start --><footer>
+  <p class="foot-note">ARVIO includes no movies, channels or third-party subscriptions. Stremio is a separate project; ARVIO is not affiliated with or endorsed by it.</p>
+  <nav aria-label="Footer"><a href="/guides/">Guides</a><a href="/premium/">Premium</a><a href="https://discord.gg/UavuEYMfQ4">Discord</a><a href="https://github.com/ProdigyV21/ARVIO">GitHub</a><a href="https://auth.arvio.tv/">Account</a><a href="/screenshots/" hreflang="en">Screenshots</a><a href="/media-kit/">Media kit</a><a href="/sponsors/">Sponsors</a><a href="/credits/">Credits</a><a href="/terms/" hreflang="en">Terms and refunds</a><a href="https://arvio.tv/privacy">Privacy</a></nav>
+  <nav aria-label="Language" class="language-links"><a href="/" lang="en" hreflang="en">English</a><a href="/pt-br/" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a><a href="/es/" lang="es" hreflang="es">Español</a><a href="/ar/" lang="ar" hreflang="ar">العربية</a><a href="/bn/" lang="bn" hreflang="bn">বাংলা</a><a href="/da/" lang="da" hreflang="da">Dansk</a><a href="/de/" lang="de" hreflang="de">Deutsch</a><a href="/fi/" lang="fi" hreflang="fi">Suomi</a><a href="/fr/" lang="fr" hreflang="fr">Français</a><a href="/he/" lang="he" hreflang="he">עברית</a><a href="/hi/" lang="hi" hreflang="hi">हिन्दी</a><a href="/id/" lang="id" hreflang="id">Bahasa Indonesia</a><a href="/it/" lang="it" hreflang="it">Italiano</a><a href="/no/" lang="nb" hreflang="nb">Norsk</a><a href="/nl/" lang="nl" hreflang="nl">Nederlands</a><a href="/ru/" lang="ru" hreflang="ru">Русский</a><a href="/sv/" lang="sv" hreflang="sv">Svenska</a><a href="/ur/" lang="ur" hreflang="ur">اردو</a><a href="/zh/" lang="zh-CN" hreflang="zh-CN">简体中文</a></nav>
+  <svg class="big" viewBox="0 -822 3850 834" aria-hidden="true"><use href="/assets/home/icons.svg#i-word"/></svg>
+</footer><!-- footer:end -->
 </body>
 </html>

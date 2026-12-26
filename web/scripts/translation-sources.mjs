@@ -30,6 +30,8 @@ export function requiredPhrases() {
         if (file === 'calendar.ts' && ts.isVariableDeclaration(node) && node.name.getText(source) === 'CALENDAR_KIND_LABELS' && node.initializer && ts.isObjectLiteralExpression(node.initializer)) {
           for (const property of node.initializer.properties) if (ts.isPropertyAssignment(property) && ts.isStringLiteral(property.initializer)) keys.add(property.initializer.text);
         }
+        // Plan names, terms and periods are looked up by plan, not written in a translateUi call.
+        if (file.endsWith('premiumPurchaseOffer.ts') && ts.isPropertyAssignment(node) && ts.isStringLiteral(node.initializer)) keys.add(node.initializer.text);
         if (ts.isPropertyAssignment(node) && ['label','hint','emptyMessage', ...(file.endsWith('TrackerLibrary.tsx') ? ['name'] : [])].includes(node.name.getText(source)) && ts.isStringLiteral(node.initializer)) keys.add(node.initializer.text.trim());
         if (directory==='components' && ts.isArrayLiteralExpression(node) && node.elements.length===2 && node.elements.every(ts.isStringLiteral)) {
           const label=node.elements[1].text;

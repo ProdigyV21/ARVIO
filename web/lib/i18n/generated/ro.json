@@ -1634,5 +1634,13 @@
   "In ARVIO Web now. In the Android and TV app with the next update.": "Acum în ARVIO Web. În aplicația pentru Android și TV, odată cu următoarea actualizare.",
   "{value0} requests a month": "{value0} de cereri pe lună",
   "Reconnect Trakt": "Reconectează Trakt",
-  "Your Trakt authorization expired or was revoked. Connect Trakt again to resume syncing.": "Autorizarea Trakt a expirat sau a fost revocată. Conectează din nou Trakt pentru a relua sincronizarea."
+  "Your Trakt authorization expired or was revoked. Connect Trakt again to resume syncing.": "Autorizarea Trakt a expirat sau a fost revocată. Conectează din nou Trakt pentru a relua sincronizarea.",
+  "Monthly membership": "Abonament lunar",
+  "Sign in or create your ARVIO account, then complete payment on Ko-fi.": "Conectați-vă sau creați contul ARVIO, apoi finalizați plata pe Ko-fi.",
+  "Continue to Ko-fi · {value0}": "Continuați pe Ko-fi · {value0}",
+  "Your plan is ready. Complete payment securely on Ko-fi, then return here.": "Planul dvs. este pregătit. Finalizați plata în siguranță pe Ko-fi, apoi reveniți aici.",
+  "Account": "Cont",
+  "Payment": "Plată",
+  "Keep exploring": "Continuați explorarea",
+  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "Economisiți {value0} față de 12 plăți lunare de $2.99 ($35.88)."
 }

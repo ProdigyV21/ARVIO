@@ -6,6 +6,10 @@
     <string name="home_style_cards_hero">Karty + tło</string>
     <string name="home_style_classic_desc">TV: wybrany tytuł wypełnia ekran, rzędy pod nim</string>
     <string name="home_style_cards_hero_desc">TV: karty otwierające się na pełnoekranowym tle z gatunkami, studiem i ocenami</string>
-    <string name="home_hero_studio">Studio</string>
-    <string name="home_hero_ended">Zakończony</string>
+    <plurals name="home_hero_seasons">
+        <item quantity="one">%d sezon</item>
+        <item quantity="few">%d sezony</item>
+        <item quantity="many">%d sezonów</item>
+        <item quantity="other">%d sezonu</item>
+    </plurals>
 </resources>

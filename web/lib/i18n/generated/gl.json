@@ -1632,5 +1632,13 @@
   "In ARVIO Web now. In the Android and TV app with the next update.": "Xa en ARVIO Web. Na app para Android e TV coa próxima actualización.",
   "{value0} requests a month": "{value0} peticións ao mes",
   "Reconnect Trakt": "Volver conectar Trakt",
-  "Your Trakt authorization expired or was revoked. Connect Trakt again to resume syncing.": "A túa autorización de Trakt caducou ou foi revogada. Conecta Trakt de novo para retomar a sincronización."
+  "Your Trakt authorization expired or was revoked. Connect Trakt again to resume syncing.": "A túa autorización de Trakt caducou ou foi revogada. Conecta Trakt de novo para retomar a sincronización.",
+  "Monthly membership": "Subscrición mensual",
+  "Sign in or create your ARVIO account, then complete payment on Ko-fi.": "Inicia sesión ou crea a túa conta de ARVIO e despois completa o pagamento en Ko-fi.",
+  "Continue to Ko-fi · {value0}": "Continuar a Ko-fi · {value0}",
+  "Your plan is ready. Complete payment securely on Ko-fi, then return here.": "O teu plan está listo. Completa o pagamento de forma segura en Ko-fi e volve aquí.",
+  "Account": "Conta",
+  "Payment": "Pagamento",
+  "Keep exploring": "Seguir explorando",
+  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "Aforra {value0} fronte a 12 pagamentos mensuais de $2.99 ($35.88)."
 }

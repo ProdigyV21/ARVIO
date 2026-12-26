@@ -6,6 +6,8 @@
     <string name="home_style_cards_hero">Карти + фон</string>
     <string name="home_style_classic_desc">ТВ: избраното заглавие запълва екрана, редовете са отдолу</string>
     <string name="home_style_cards_hero_desc">ТВ: карти, които се разширяват над фон на цял екран с жанрове, студио и оценки</string>
-    <string name="home_hero_studio">Студио</string>
-    <string name="home_hero_ended">Приключил</string>
+    <plurals name="home_hero_seasons">
+        <item quantity="one">%d сезон</item>
+        <item quantity="other">%d сезона</item>
+    </plurals>
 </resources>

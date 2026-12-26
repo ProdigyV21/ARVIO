@@ -6,6 +6,7 @@
     <string name="home_style_cards_hero">카드 + 히어로</string>
     <string name="home_style_classic_desc">TV: 선택한 작품이 화면을 채우고 아래에 줄</string>
     <string name="home_style_cards_hero_desc">TV: 전체 화면 히어로 위로 넓게 열리는 카드, 장르·스튜디오·평점 표시</string>
-    <string name="home_hero_studio">스튜디오</string>
-    <string name="home_hero_ended">종영</string>
+    <plurals name="home_hero_seasons">
+        <item quantity="other">시즌 %d개</item>
+    </plurals>
 </resources>

@@ -1605,5 +1605,13 @@
   "In ARVIO Web now. In the Android and TV app with the next update.": "Сада у ARVIO Web-у. У апликацији за Android и ТВ са следећим ажурирањем.",
   "{value0} requests a month": "{value0} захтева месечно",
   "Reconnect Trakt": "Поново повежи Trakt",
-  "Your Trakt authorization expired or was revoked. Connect Trakt again to resume syncing.": "Ваша Trakt ауторизација је истекла или је опозвана. Поново повежите Trakt да бисте наставили синхронизацију."
+  "Your Trakt authorization expired or was revoked. Connect Trakt again to resume syncing.": "Ваша Trakt ауторизација је истекла или је опозвана. Поново повежите Trakt да бисте наставили синхронизацију.",
+  "Monthly membership": "Месечно чланство",
+  "Sign in or create your ARVIO account, then complete payment on Ko-fi.": "Пријавите се или направите ARVIO налог, а затим довршите плаћање на Ko-fi.",
+  "Continue to Ko-fi · {value0}": "Настави на Ko-fi · {value0}",
+  "Your plan is ready. Complete payment securely on Ko-fi, then return here.": "Ваш план је спреман. Безбедно довршите плаћање на Ko-fi и вратите се овде.",
+  "Account": "Налог",
+  "Payment": "Плаћање",
+  "Keep exploring": "Настави разгледање",
+  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "Уштедите {value0} у односу на 12 месечних уплата од $2.99 ($35.88)."
 }

@@ -1605,5 +1605,13 @@
   "In ARVIO Web now. In the Android and TV app with the next update.": "Уже в ARVIO Web. У застосунку для Android і ТБ з наступним оновленням.",
   "{value0} requests a month": "{value0} запитів на місяць",
   "Reconnect Trakt": "Підключити Trakt знову",
-  "Your Trakt authorization expired or was revoked. Connect Trakt again to resume syncing.": "Термін дії авторизації Trakt минув або її скасовано. Підключіть Trakt знову, щоб відновити синхронізацію."
+  "Your Trakt authorization expired or was revoked. Connect Trakt again to resume syncing.": "Термін дії авторизації Trakt минув або її скасовано. Підключіть Trakt знову, щоб відновити синхронізацію.",
+  "Monthly membership": "Щомісячна підписка",
+  "Sign in or create your ARVIO account, then complete payment on Ko-fi.": "Увійдіть або створіть акаунт ARVIO, а потім завершіть оплату на Ko-fi.",
+  "Continue to Ko-fi · {value0}": "Перейти на Ko-fi · {value0}",
+  "Your plan is ready. Complete payment securely on Ko-fi, then return here.": "Ваш план готовий. Безпечно оплатіть його на Ko-fi та поверніться сюди.",
+  "Account": "Акаунт",
+  "Payment": "Оплата",
+  "Keep exploring": "Продовжити перегляд",
+  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "Економія {value0} порівняно з 12 щомісячними платежами по $2.99 ($35.88)."
 }

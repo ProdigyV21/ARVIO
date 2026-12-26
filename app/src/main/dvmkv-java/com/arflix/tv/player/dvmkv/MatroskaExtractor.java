@@ -27,6 +27,7 @@ import android.util.SparseArray;
 import androidx.annotation.CallSuper;
 import androidx.annotation.IntDef;
 import androidx.annotation.Nullable;
+import androidx.annotation.VisibleForTesting;
 import androidx.media3.common.C;
 import androidx.media3.common.ColorInfo;
 import androidx.media3.common.DrmInitData;
@@ -80,6 +81,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import org.checkerframework.checker.nullness.qual.EnsuresNonNull;
 import org.checkerframework.checker.nullness.qual.MonotonicNonNull;
 import org.checkerframework.checker.nullness.qual.RequiresNonNull;
@@ -346,6 +348,7 @@ public class MatroskaExtractor implements Extractor {
   private static final int ID_CUE_TRACK_POSITIONS = 0xB7;
   private static final int ID_CUE_CLUSTER_POSITION = 0xF1;
   private static final int ID_CUE_RELATIVE_POSITION = 0xF0;
+  private static final int ID_CUE_DURATION = 0xB2;
   private static final int ID_LANGUAGE = 0x22B59C;
   private static final int ID_PROJECTION = 0x7670;
   private static final int ID_PROJECTION_TYPE = 0x7671;
@@ -578,6 +581,7 @@ public class MatroskaExtractor implements Extractor {
   private int currentCueTrackNumber = C.INDEX_UNSET;
   private long currentCueClusterPosition = C.INDEX_UNSET;
   private long currentCueRelativePosition = C.INDEX_UNSET;
+  private long currentCueDurationUs = C.TIME_UNSET;
   private int primarySeekTrackNumber = C.INDEX_UNSET;
   private boolean seekForCues;
   private long cuesContentPosition = C.INDEX_UNSET;
@@ -603,6 +607,28 @@ public class MatroskaExtractor implements Extractor {
   private boolean awaitingKeyframe;
   private long awaitingKeyframeSinceUs = C.TIME_UNSET;
   @Nullable private byte[] resyncBuffer;
+
+  // ARVIO: a jump starts reading at the last keyframe before the target. A subtitle that was
+  // already on screen by then sits before that keyframe and was never read, so it stayed away until
+  // the next one. When the file's index lists it, that one block is read first.
+  /** Nothing in the index says whether an older subtitle is still on screen, and few stay longer. */
+  private static final long MAX_SUBTITLE_CATCH_UP_US = 10_000_000;
+  /** Reading on to the keyframe is cheaper than a new request up to about this distance. */
+  @VisibleForTesting /* package */ int maxCatchUpSkipBytes = 512 * 1024;
+  private static final int MAX_CATCH_UP_BLOCK_BYTES = 4 * 1024 * 1024;
+  /** A Cluster's ID (4 bytes) and the shortest possible size field (1 byte). */
+  private static final int MIN_CLUSTER_HEADER_BYTES = 5;
+  private static final int CATCH_UP_PEEK_BYTES = 64;
+  private volatile SelectedSubtitleTrack selectedSubtitleTrack = () -> C.INDEX_UNSET;
+  /** By start position. Set by the seek map on the playback thread, used on the loading one. */
+  private final ConcurrentHashMap<Long, SubtitleCatchUp> plannedCatchUps = new ConcurrentHashMap<>();
+  @Nullable private SubtitleCatchUp catchUp;
+
+  /** Tells which embedded subtitle track is on. */
+  public interface SelectedSubtitleTrack {
+    /** The Matroska track number, or {@link C#INDEX_UNSET} when no embedded subtitle is on. */
+    int getTrackNumber();
+  }
 
   // ARVIO: stock media3 refuses the whole file when one track is zlib-compressed.
   private final ZlibSampleInput zlibSampleInput = new ZlibSampleInput();
@@ -763,12 +789,15 @@ public class MatroskaExtractor implements Extractor {
     // An index-less seek point is an estimate that usually lands inside a Cluster.
     resyncToCluster = indexlessSeeking && position > 0;
     awaitingKeyframe = false;
+    @Nullable SubtitleCatchUp planned = plannedCatchUps.get(position);
+    catchUp = planned != null ? new SubtitleCatchUp(planned) : null;
     resetReadingState();
     inCuesElement = false;
     currentCueTimeUs = C.TIME_UNSET;
     currentCueTrackNumber = C.INDEX_UNSET;
     currentCueClusterPosition = C.INDEX_UNSET;
     currentCueRelativePosition = C.INDEX_UNSET;
+    currentCueDurationUs = C.TIME_UNSET;
     // To prevent creating duplicate cue points on a re-parse, clear any existing cue data if the
     // seek map has not yet been sent. Once sent, the cue data is considered final, and subsequent
     // Cues elements will be ignored by the parsing logic.
@@ -798,6 +827,12 @@ public class MatroskaExtractor implements Extractor {
     inputLength = input.getLength();
     boolean continueReading = true;
     while (continueReading && !haveOutputSample) {
+      if (catchUp != null) {
+        if (readCatchUp(input, catchUp, seekPosition)) {
+          return Extractor.RESULT_SEEK;
+        }
+        continue;
+      }
       if (resyncToCluster) {
         // Cleared only once done: a network error on the way comes back here.
         continueReading = skipToNextCluster(input);
@@ -899,6 +934,7 @@ public class MatroskaExtractor implements Extractor {
       case ID_CUE_TIME:
       case ID_CUE_CLUSTER_POSITION:
       case ID_CUE_RELATIVE_POSITION:
+      case ID_CUE_DURATION:
       case ID_CUE_TRACK:
       case ID_REFERENCE_BLOCK:
       case ID_STEREO_MODE:
@@ -996,6 +1032,7 @@ public class MatroskaExtractor implements Extractor {
           currentCueTrackNumber = C.INDEX_UNSET;
           currentCueClusterPosition = C.INDEX_UNSET;
           currentCueRelativePosition = C.INDEX_UNSET;
+          currentCueDurationUs = C.TIME_UNSET;
         }
         break;
       case ID_CLUSTER:
@@ -1094,7 +1131,8 @@ public class MatroskaExtractor implements Extractor {
                     durationUs,
                     primarySeekTrackNumber,
                     segmentContentPosition,
-                    segmentContentSize);
+                    segmentContentSize,
+                    this::planCatchUp);
             extractorOutput.seekMap(seekMap);
           }
           sentSeekMap = true;
@@ -1126,7 +1164,8 @@ public class MatroskaExtractor implements Extractor {
                 new MatroskaSeekMap.CuePointData(
                     currentCueTimeUs,
                     /* clusterPosition= */ segmentContentPosition + currentCueClusterPosition,
-                    /* relativePosition= */ currentCueRelativePosition));
+                    /* relativePosition= */ currentCueRelativePosition,
+                    currentCueDurationUs));
           }
         }
         break;
@@ -1427,6 +1466,12 @@ public class MatroskaExtractor implements Extractor {
           if (currentCueRelativePosition == C.INDEX_UNSET) {
             currentCueRelativePosition = value;
           }
+        }
+        break;
+      case ID_CUE_DURATION:
+        if (!sentSeekMap) {
+          assertInCues(id);
+          currentCueDurationUs = scaleTimecodeToUs(value);
         }
         break;
       case ID_TIME_CODE:
@@ -2533,6 +2578,202 @@ public class MatroskaExtractor implements Extractor {
     return false;
   }
 
+  /** ARVIO: lets jumps bring back the subtitle that was already on screen, see {@link #catchUp}. */
+  public void setSelectedSubtitleTrack(SelectedSubtitleTrack selectedSubtitleTrack) {
+    this.selectedSubtitleTrack = selectedSubtitleTrack;
+  }
+
+  /**
+   * Where to start reading for a jump to {@code timeUs}: at the subtitle that is on screen then, if
+   * reading from {@code keyframePosition} would miss it, and at {@code keyframePosition} otherwise.
+   */
+  private long planCatchUp(
+      SparseArray<List<MatroskaSeekMap.CuePointData>> cues, long timeUs, long keyframePosition) {
+    int trackNumber = selectedSubtitleTrack.getTrackNumber();
+    @Nullable List<MatroskaSeekMap.CuePointData> trackCues = cues.get(trackNumber);
+    if (trackCues == null) {
+      return keyframePosition;
+    }
+    int index =
+        Util.binarySearchFloor(
+            trackCues,
+            new MatroskaSeekMap.CuePointData(
+                timeUs, C.INDEX_UNSET, C.INDEX_UNSET, /* durationUs= */ C.TIME_UNSET),
+            /* inclusive= */ true,
+            /* stayInBounds= */ false);
+    if (index < 0) {
+      return keyframePosition;
+    }
+    MatroskaSeekMap.CuePointData cue = trackCues.get(index);
+    long ageUs = timeUs - cue.timeUs;
+    if (cue.clusterPosition >= keyframePosition
+        || cue.relativePosition == C.INDEX_UNSET
+        || ageUs > MAX_SUBTITLE_CATCH_UP_US
+        || (cue.durationUs != C.TIME_UNSET && cue.durationUs > 0 && ageUs >= cue.durationUs)) {
+      return keyframePosition;
+    }
+    long position = cue.clusterPosition + MIN_CLUSTER_HEADER_BYTES + cue.relativePosition;
+    if (position >= keyframePosition) {
+      return keyframePosition;
+    }
+    plannedCatchUps.put(
+        position, new SubtitleCatchUp(trackNumber, cue.timeUs, keyframePosition));
+    return position;
+  }
+
+  /**
+   * Reads the one subtitle block of {@code catchUp} and goes on to the keyframe.
+   *
+   * @return Whether reading has to go on at {@code seekPosition}, with a new request.
+   */
+  private boolean readCatchUp(
+      ExtractorInput input, SubtitleCatchUp catchUp, PositionHolder seekPosition)
+      throws IOException {
+    if (!catchUp.blockDone) {
+      try {
+        if (catchUp.blockEndPosition == C.INDEX_UNSET) {
+          findCatchUpBlock(input, catchUp);
+        }
+        while (!catchUp.blockDone
+            && (input.getPosition() < catchUp.blockEndPosition || blockState != BLOCK_STATE_START)) {
+          if (!reader.read(input)) {
+            break;
+          }
+        }
+      } catch (ParserException | IllegalStateException | IndexOutOfBoundsException e) {
+        Log.w(TAG, "No subtitle at byte " + input.getPosition() + ": " + e.getMessage());
+      }
+      // Only network errors get past here, and those resume where they left off.
+      catchUp.blockDone = true;
+      resetReadingState();
+      clusterTimecodeUs = C.TIME_UNSET;
+    }
+    long bytesToKeyframe = catchUp.keyframePosition - input.getPosition();
+    if (bytesToKeyframe < 0 || bytesToKeyframe > maxCatchUpSkipBytes) {
+      seekPosition.position = catchUp.keyframePosition;
+      this.catchUp = null;
+      return true;
+    }
+    input.skipFully((int) bytesToKeyframe);
+    this.catchUp = null;
+    return false;
+  }
+
+  /**
+   * Finds the block at the input's position. The index counts from the end of the Cluster's header,
+   * whose size field takes 1 to 8 bytes, so the block starts within the next 8 bytes.
+   */
+  private void findCatchUpBlock(ExtractorInput input, SubtitleCatchUp catchUp) throws IOException {
+    byte[] data = new byte[CATCH_UP_PEEK_BYTES];
+    input.resetPeekPosition();
+    int length = 0;
+    while (length < data.length) {
+      int read = input.peek(data, length, data.length - length);
+      if (read == C.RESULT_END_OF_INPUT) {
+        break;
+      }
+      length += read;
+    }
+    input.resetPeekPosition();
+    for (int start = 0; start < 8; start++) {
+      @Nullable long[] block = parseBlockStart(data, start, length, catchUp.trackNumber);
+      if (block != null && block[0] <= MAX_CATCH_UP_BLOCK_BYTES) {
+        input.skipFully(start);
+        catchUp.blockEndPosition = input.getPosition() + block[0];
+        // The Cluster's own time was not read, but the index has the time of this block.
+        clusterTimecodeUs = catchUp.timeUs - scaleTimecodeToUs(block[1]);
+        return;
+      }
+    }
+    catchUp.blockDone = true;
+  }
+
+  /**
+   * Returns the size in bytes (header included) and the relative timecode of the SimpleBlock or
+   * BlockGroup at {@code start}, or null if there is none for {@code trackNumber}.
+   */
+  @Nullable
+  @VisibleForTesting
+  /* package */ static long[] parseBlockStart(byte[] data, int start, int limit, int trackNumber) {
+    int position = start;
+    if (position >= limit) {
+      return null;
+    }
+    int id = data[position++] & 0xFF;
+    if (id != ID_SIMPLE_BLOCK && id != ID_BLOCK_GROUP) {
+      return null;
+    }
+    int sizeLength = varintLength(data, position, limit);
+    if (sizeLength == C.LENGTH_UNSET) {
+      return null;
+    }
+    long end = position + sizeLength + VarintReader.assembleVarint(
+        Arrays.copyOfRange(data, position, position + sizeLength), sizeLength, true);
+    position += sizeLength;
+    // A BlockGroup may name the duration before the block itself.
+    while (id == ID_BLOCK_GROUP) {
+      if (position >= limit) {
+        return null;
+      }
+      int childId = data[position++] & 0xFF;
+      int childSizeLength = varintLength(data, position, limit);
+      if ((childId != ID_BLOCK && childId != ID_BLOCK_DURATION)
+          || childSizeLength == C.LENGTH_UNSET) {
+        return null;
+      }
+      long childSize = VarintReader.assembleVarint(
+          Arrays.copyOfRange(data, position, position + childSizeLength), childSizeLength, true);
+      position += childSizeLength;
+      if (position + childSize > end) {
+        return null;
+      }
+      if (childId == ID_BLOCK) {
+        break;
+      }
+      if (childSize > 8) {
+        return null;
+      }
+      position += (int) childSize;
+    }
+    int trackLength = varintLength(data, position, limit);
+    if (trackLength == C.LENGTH_UNSET || position + trackLength + 3 > limit
+        || VarintReader.assembleVarint(
+            Arrays.copyOfRange(data, position, position + trackLength), trackLength, true)
+            != trackNumber) {
+      return null;
+    }
+    position += trackLength;
+    return new long[] {end - start, (data[position] << 8) | (data[position + 1] & 0xFF)};
+  }
+
+  /** The length of the variable-length integer at {@code position}, if it fits in the data. */
+  private static int varintLength(byte[] data, int position, int limit) {
+    int length =
+        position < limit
+            ? VarintReader.parseUnsignedVarintLength(data[position] & 0xFF)
+            : C.LENGTH_UNSET;
+    return length != C.LENGTH_UNSET && position + length <= limit ? length : C.LENGTH_UNSET;
+  }
+
+  /** One subtitle block to read before the keyframe a jump starts at. */
+  private static final class SubtitleCatchUp {
+    public final int trackNumber;
+    public final long timeUs;
+    public final long keyframePosition;
+    public long blockEndPosition = C.INDEX_UNSET;
+    public boolean blockDone;
+
+    public SubtitleCatchUp(int trackNumber, long timeUs, long keyframePosition) {
+      this.trackNumber = trackNumber;
+      this.timeUs = timeUs;
+      this.keyframePosition = keyframePosition;
+    }
+
+    public SubtitleCatchUp(SubtitleCatchUp planned) {
+      this(planned.trackNumber, planned.timeUs, planned.keyframePosition);
+    }
+  }
+
   /**
    * ARVIO: a seek map for a file without usable Cues. Seekable by byte interpolation when the
    * duration and the end of the data are known, {@link SeekMap.Unseekable} otherwise.
@@ -3584,6 +3825,13 @@ public class MatroskaExtractor implements Extractor {
 
   private static final class MatroskaSeekMap implements TrackAwareSeekMap, ChunkIndexProvider {
 
+    /** ARVIO: may start a jump a little earlier, at a subtitle. */
+    private interface StartPositionPlanner {
+      long getStartPosition(
+          SparseArray<List<CuePointData>> perTrackCues, long timeUs, long keyframePosition);
+    }
+
+    private final StartPositionPlanner startPositionPlanner;
     @Nullable private final ChunkIndex chunkIndex;
     private final SparseArray<List<CuePointData>> perTrackCues;
     private final long durationUs;
@@ -3594,7 +3842,9 @@ public class MatroskaExtractor implements Extractor {
         long durationUs,
         int primarySeekTrackNumber,
         long segmentContentPosition,
-        long segmentContentSize) {
+        long segmentContentSize,
+        StartPositionPlanner startPositionPlanner) {
+      this.startPositionPlanner = startPositionPlanner;
       this.perTrackCues = perTrackCues;
       this.durationUs = durationUs;
       this.primarySeekTrackNumber = primarySeekTrackNumber;
@@ -3627,7 +3877,13 @@ public class MatroskaExtractor implements Extractor {
     @Override
     public SeekPoints getSeekPoints(long timeUs) {
       if (chunkIndex != null) {
-        return chunkIndex.getSeekPoints(timeUs);
+        SeekPoints keyframes = chunkIndex.getSeekPoints(timeUs);
+        long startPosition =
+            startPositionPlanner.getStartPosition(perTrackCues, timeUs, keyframes.first.position);
+        return startPosition == keyframes.first.position
+            ? keyframes
+            : new SeekPoints(
+                new SeekPoint(keyframes.first.timeUs, startPosition), keyframes.second);
       }
       return new SeekPoints(SeekPoint.START);
     }
@@ -3645,7 +3901,7 @@ public class MatroskaExtractor implements Extractor {
       int bestIndex =
           Util.binarySearchFloor(
               cuePoints,
-              new CuePointData(timeUs, C.INDEX_UNSET, C.INDEX_UNSET),
+              new CuePointData(timeUs, C.INDEX_UNSET, C.INDEX_UNSET, C.TIME_UNSET),
               /* inclusive= */ true,
               /* stayInBounds= */ false);
 
@@ -3738,7 +3994,12 @@ public class MatroskaExtractor implements Extractor {
        */
       private final long relativePosition;
 
-      private CuePointData(long timeUs, long clusterPosition, long relativePosition) {
+      /** ARVIO: how long the cue is shown, or {@link C#TIME_UNSET} if the index does not say. */
+      private final long durationUs;
+
+      private CuePointData(
+          long timeUs, long clusterPosition, long relativePosition, long durationUs) {
+        this.durationUs = durationUs;
         this.timeUs = timeUs;
         this.clusterPosition = clusterPosition;
         this.relativePosition = relativePosition;

@@ -1,0 +1,18 @@
+/* Pages next to the homepage: a solid menu bar, a page title and plain sections. */
+.page{--glow:#0e6b58}
+.page .nav{position:sticky;top:0;background:#040506e8;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.page-head{padding:clamp(48px,9vh,112px) var(--g) clamp(32px,6vh,64px)}
+.page-head h1{margin:0;font:600 clamp(44px,7vw,112px)/.98 var(--disp);letter-spacing:-.04em;text-wrap:balance;max-width:11em}
+.page-head p{margin-top:20px;color:var(--soft);font-size:clamp(17px,1.4vw,20px);max-width:36em;text-wrap:pretty}
+.page-note{padding:64px var(--g) 0;color:var(--soft);max-width:44em;font-size:15px}
+.page footer{margin-top:clamp(72px,12vh,140px)}
+
+.film-full{padding:0 var(--g)}
+.film-full video{display:block;width:100%;height:auto;border-radius:20px;background:#000}
+.shots{padding:clamp(64px,10vh,120px) var(--g) 0}
+.shots h2{font-size:clamp(32px,3.6vw,56px)}
+.shots>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));gap:32px 24px;margin-top:28px}
+.shots.tall>div{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.shots a{display:block;border-radius:14px;overflow:hidden}
+.shots img{width:100%;height:auto;transition:opacity .2s}.shots a:hover img{opacity:.82}
+.shots figcaption{margin-top:10px;font-size:15px;color:var(--soft)}

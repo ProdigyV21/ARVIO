@@ -6,6 +6,10 @@
     <string name="home_style_cards_hero">Картки + фон</string>
     <string name="home_style_classic_desc">ТБ: вибраний тайтл заповнює екран, ряди під ним</string>
     <string name="home_style_cards_hero_desc">ТБ: картки розкриваються поверх повноекранного фону з жанрами, студією та рейтингами</string>
-    <string name="home_hero_studio">Студія</string>
-    <string name="home_hero_ended">Завершено</string>
+    <plurals name="home_hero_seasons">
+        <item quantity="one">%d сезон</item>
+        <item quantity="few">%d сезони</item>
+        <item quantity="many">%d сезонів</item>
+        <item quantity="other">%d сезону</item>
+    </plurals>
 </resources>

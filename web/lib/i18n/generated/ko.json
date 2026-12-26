@@ -1605,5 +1605,13 @@
   "In ARVIO Web now. In the Android and TV app with the next update.": "지금 ARVIO Web에서 사용할 수 있습니다. Android 및 TV 앱에는 다음 업데이트에 추가됩니다.",
   "{value0} requests a month": "한 달 {value0}회 요청",
   "Reconnect Trakt": "Trakt 다시 연결",
-  "Your Trakt authorization expired or was revoked. Connect Trakt again to resume syncing.": "Trakt 인증이 만료되었거나 취소되었습니다. 동기화를 재개하려면 Trakt를 다시 연결하세요."
+  "Your Trakt authorization expired or was revoked. Connect Trakt again to resume syncing.": "Trakt 인증이 만료되었거나 취소되었습니다. 동기화를 재개하려면 Trakt를 다시 연결하세요.",
+  "Monthly membership": "월간 멤버십",
+  "Sign in or create your ARVIO account, then complete payment on Ko-fi.": "로그인하거나 ARVIO 계정을 만든 다음 Ko-fi에서 결제를 완료하세요.",
+  "Continue to Ko-fi · {value0}": "Ko-fi로 계속 · {value0}",
+  "Your plan is ready. Complete payment securely on Ko-fi, then return here.": "요금제가 준비되었습니다. Ko-fi에서 안전하게 결제한 뒤 여기로 돌아오세요.",
+  "Account": "계정",
+  "Payment": "결제",
+  "Keep exploring": "계속 둘러보기",
+  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "매월 $2.99씩 12회 결제($35.88)보다 {value0} 절약됩니다."
 }

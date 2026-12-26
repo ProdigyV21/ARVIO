@@ -239,4 +239,23 @@ class LiveTvStartupTest {
         assertThat(LiveTvStartup.searchIsReachable(1)).isTrue()
         assertThat(LiveTvStartup.searchIsReachable(42)).isTrue()
     }
+
+    // ── Opening on Sports ──────────────────────────────────────────────────
+
+    @Test
+    fun sportsWaitsUntilTheSourcesAreKnown() {
+        // Sports add-ons are known before the playlists and add-on channels are read.
+        assertThat(LiveTvStartup.opensOnSports(sourcesKnown = false, hasChannelSource = false, hasSportsAddon = true)).isFalse()
+    }
+
+    @Test
+    fun channelsComeBeforeSports() {
+        assertThat(LiveTvStartup.opensOnSports(sourcesKnown = true, hasChannelSource = true, hasSportsAddon = true)).isFalse()
+    }
+
+    @Test
+    fun aSportsAddonAloneOpensOnSports() {
+        assertThat(LiveTvStartup.opensOnSports(sourcesKnown = true, hasChannelSource = false, hasSportsAddon = true)).isTrue()
+        assertThat(LiveTvStartup.opensOnSports(sourcesKnown = true, hasChannelSource = false, hasSportsAddon = false)).isFalse()
+    }
 }

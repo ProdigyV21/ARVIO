@@ -1,6 +1,7 @@
 package com.arflix.tv.player.dv
 
 import android.net.Uri
+import androidx.media3.common.C
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.extractor.Extractor
 import androidx.media3.extractor.ExtractorsFactory
@@ -22,7 +23,8 @@ import com.arflix.tv.player.dvmkv.MatroskaExtractor as DvMatroskaExtractor
  *
  * Every non-MKV extractor passes through untouched, and a non-DV MKV pays only a per-sample
  * no-op transformer call. With stripping off the vendored extractor still handles MKVs, without
- * a transformer: it is stock media3 1.9.0 plus index-less seeking for files without Cues.
+ * a transformer: it is stock media3 1.9.0 plus index-less seeking for files without Cues, and
+ * after a jump it brings back the subtitle that was already on screen.
  */
 @UnstableApi
 class DolbyVisionStripExtractorsFactory(
@@ -34,6 +36,8 @@ class DolbyVisionStripExtractorsFactory(
      * forcing take effect without rebuilding the media source factories that hold this wrapper.
      */
     private val enabledProvider: () -> Boolean = { true },
+    /** The film's own subtitle track that is on, see [DvMatroskaExtractor.setSelectedSubtitleTrack]. */
+    private val selectedSubtitleTrack: () -> Int = { C.INDEX_UNSET },
 ) : ExtractorsFactory {
 
     override fun createExtractors(): Array<Extractor> =
@@ -61,7 +65,7 @@ class DolbyVisionStripExtractorsFactory(
                 subtitleParserFactory,
                 /* flags= */ 0,
                 if (enabled) DolbyVisionStripTransformer(stripHdr10PlusSei) else null
-            )
+            ).apply { setSelectedSubtitleTrack { selectedSubtitleTrack() } }
         }
         return extractor
     }

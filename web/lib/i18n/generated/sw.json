@@ -1605,5 +1605,13 @@
   "In ARVIO Web now. In the Android and TV app with the next update.": "Sasa kwenye ARVIO Web. Kwenye programu ya Android na TV katika sasisho lijalo.",
   "{value0} requests a month": "Maombi {value0} kwa mwezi",
   "Reconnect Trakt": "Unganisha Trakt tena",
-  "Your Trakt authorization expired or was revoked. Connect Trakt again to resume syncing.": "Idhini yako ya Trakt imeisha muda au imebatilishwa. Unganisha Trakt tena ili kuendelea kusawazisha."
+  "Your Trakt authorization expired or was revoked. Connect Trakt again to resume syncing.": "Idhini yako ya Trakt imeisha muda au imebatilishwa. Unganisha Trakt tena ili kuendelea kusawazisha.",
+  "Monthly membership": "Uanachama wa kila mwezi",
+  "Sign in or create your ARVIO account, then complete payment on Ko-fi.": "Ingia au fungua akaunti yako ya ARVIO, kisha ukamilishe malipo kwenye Ko-fi.",
+  "Continue to Ko-fi · {value0}": "Endelea kwenye Ko-fi · {value0}",
+  "Your plan is ready. Complete payment securely on Ko-fi, then return here.": "Mpango wako uko tayari. Kamilisha malipo kwa usalama kwenye Ko-fi, kisha urudi hapa.",
+  "Account": "Akaunti",
+  "Payment": "Malipo",
+  "Keep exploring": "Endelea kuvinjari",
+  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "Okoa {value0} ikilinganishwa na malipo 12 ya kila mwezi ya $2.99 ($35.88)."
 }

@@ -6,6 +6,8 @@
     <string name="home_style_cards_hero">Karten + Hintergrund</string>
     <string name="home_style_classic_desc">TV: Der fokussierte Titel füllt den Bildschirm, die Reihen darunter</string>
     <string name="home_style_cards_hero_desc">TV: Karten öffnen sich breit über einem Vollbild-Hintergrund mit Genres, Studio und Bewertungen</string>
-    <string name="home_hero_studio">Studio</string>
-    <string name="home_hero_ended">Beendet</string>
+    <plurals name="home_hero_seasons">
+        <item quantity="one">%d Staffel</item>
+        <item quantity="other">%d Staffeln</item>
+    </plurals>
 </resources>

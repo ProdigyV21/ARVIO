@@ -39,3 +39,15 @@ test("every checkout language has the same strings", () => {
   assert.ok(keys.length >= 7);
   for (const [lang, list] of keys) assert.equal(list, keys[0][1], lang);
 });
+
+test("the account step shows the chosen plan with the price the web app charges", () => {
+  const prices = fs.readFileSync(path.join(__dirname, "..", "..", "web", "lib", "premiumPrices.ts"), "utf8");
+  const amount = name => `$${prices.match(new RegExp(`const ${name} = ([\\d.]+);`))[1]}`;
+  assert.ok(html.includes(`const PLAN_PRICES = { monthly: "${amount("MONTHLY")}", yearly: "${amount("YEARLY")}", lifetime: "${amount("LIFETIME")}" };`));
+  const block = slice("    const CHECKOUT_TEXT = {", "    function applyCheckoutModeUi");
+  const text = vm.runInNewContext(`${block}; CHECKOUT_TEXT`);
+  for (const [lang, t] of Object.entries(text)) {
+    assert.equal(t.steps.length, 2, lang);
+    for (const plan of ["monthly", "yearly", "lifetime"]) assert.ok(t.plans[plan].length === 2 && t.plans[plan].every(Boolean), `${lang} ${plan}`);
+  }
+});

@@ -107,80 +107,32 @@ test('Legacy Premium and membership redirects open ARVIO Web without requesting 
   assert.equal(premiumDestination('/go/membership/hero'), null);
 });
 
-test('English, Spanish and Portuguese homepages send Premium CTAs to ARVIO Web and show every plan', () => {
-  for (const file of ['index.html', 'es/index.html', 'pt-br/index.html']) {
+test('Every homepage sends Premium buttons to ARVIO Web and shows every plan', () => {
+  const homes = fs.readdirSync(site).filter(name => fs.existsSync(path.join(site, name, 'premium/index.html')));
+  assert.equal(homes.length, 18);
+  for (const home of ['', ...homes]) {
+    const file = path.posix.join(home, 'index.html');
     const html = read(file);
     const anchors = links(html);
-    for (const placement of ['header-membership', 'hero-membership', 'premium-section', 'premium-yearly', 'premium-lifetime']) {
+    const expected = {
+      'header-membership': web, 'premium-section': `${web}?premium_plan=monthly`, 'premium-yearly': `${web}?premium_plan=yearly`,
+      'premium-lifetime': `${web}?premium_plan=lifetime`, 'closing-web': web,
+    };
+    for (const [placement, href] of Object.entries(expected)) {
       const link = anchors.find(anchor => anchor.placement === placement);
-      const expected = placement === 'premium-section' ? web + '?premium_plan=monthly' : placement === 'premium-yearly' ? web + '?premium_plan=yearly' : placement === 'premium-lifetime' ? web + '?premium_plan=lifetime' : web;
-      assert.equal(link?.href, expected, `${file}: ${placement}`);
-      assert.ok(link.classes.includes('button'), file);
-      assert.ok(link.text, file);
+      assert.equal(link?.href, href, `${file}: ${placement}`);
+      assert.ok(link.classes.includes('btn') && link.text, `${file}: ${placement}`);
     }
     const kofiLinks = anchors.filter(anchor => anchor.href?.startsWith('https://ko-fi.com'));
     assert.deepEqual(kofiLinks.map(anchor => anchor.placement), ['manage-membership'], file);
-    assert.ok(!kofiLinks[0].classes.includes('button'), file);
-    const details = anchors.find(anchor => anchor.placement === 'hero-details');
-    // English links /premium/; the localized homepages link their own-language Premium page.
-    if (file === 'index.html') assert.match(details?.href, /^\/premium\//u);
-    else assert.equal(details?.href, `/${file.split('/')[0]}/premium/`, file);
-    assert.equal((html.match(/class="plan(?: plan-best| plan-lifetime)?"/gu) || []).length, 3, file);
-    assert.match(html, /class="plan plan-best"/u);
-    assert.match(html, /href="\/terms\/#refunds" hreflang="en">[^<]+<\/a> [^<]*7/u, file);
-    // The client translation map legitimately contains English keys; check visible markup only.
-    const visibleMarkup = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gu, '');
-    assert.doesNotMatch(visibleMarkup, /coffee|café|cafezinho/iu, file);
-    const premiumSection = visibleMarkup.match(/<section id="premium"[\s\S]*?<\/section>/u)[0];
-    // Both doors live in one section: the free app and ARVIO Web with its plans.
-    assert.match(premiumSection, /class="door door-app[\s\S]*class="door door-web/u, `${file}: free app door comes before ARVIO Web`);
-    assert.match(premiumSection, /play\.google\.com\/store\/apps\/details\?id=com\.arvio\.tv/u, `${file}: free app door links Google Play`);
-    if (file !== 'index.html') assert.ok(!visibleMarkup.includes('Look around first. You only pay when you press Play.'));
+    assert.ok(!kofiLinks[0].classes.includes('btn'), file);
+    // Every homepage links the Premium page in its own language.
+    assert.equal(anchors.find(anchor => anchor.placement === 'hero-details')?.href, path.posix.join('/', home, 'premium/'), file);
+    assert.equal((html.match(/<article class="plan(?: top)?">/gu) || []).length, 3, file);
+    assert.match(html, /href="\/terms\/#refunds" hreflang="en">[^<]*7/u, file);
+    assert.doesNotMatch(html, /coffee|café|cafezinho|\b198\b/iu, file);
   }
 });
-
-test('Homepage hero puts the free app first by default and swaps for iPhone, iPad, Mac and Windows', () => {
-  const html = read('index.html');
-  const script = html.match(/<div class="actions" id="hero-actions">[\s\S]*?<\/div>\s*<script>([\s\S]*?)<\/script>/u)?.[1];
-  assert.ok(script, 'Inline device script follows the hero actions');
-  const agents = {
-    android: ['Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/128 Mobile Safari/537.36', 0],
-    iphone: ['Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1', 5],
-    ipad: ['Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/18.0 Safari/605.1.15', 5],
-    mac: ['Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/18.0 Safari/605.1.15', 0],
-    windows: ['Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/128 Safari/537.36', 0],
-    '': ['Mozilla/5.0 (X11; CrOS x86_64 14541.0.0) AppleWebKit/537.36 Chrome/128 Safari/537.36', 0],
-  };
-  for (const [expected, [userAgent, maxTouchPoints]] of Object.entries(agents)) {
-    const label = hidden => ({ hidden });
-    const make = name => ({ name, setAttribute(key, value) { this[key] = value; }, classes: new Set(name === 'apk' ? ['white'] : ['glass']), labels: [label(false), label(true)] });
-    const apk = make('apk'), webLink = make('web');
-    for (const link of [apk, webLink]) {
-      link.classList = { replace: (a, b) => link.classes.delete(a) && link.classes.add(b) };
-      link.querySelectorAll = () => link.labels;
-    }
-    const order = [apk, webLink];
-    const attributes = {};
-    const actions = { querySelector: selector => selector === '.hero-apk' ? apk : webLink,
-      insertBefore: (node, before) => { order.splice(order.indexOf(node), 1); order.splice(order.indexOf(before), 0, node); } };
-    vm.runInNewContext(script, { navigator: { userAgent, maxTouchPoints, platform: '' },
-      document: { getElementById: id => id === 'hero-actions' ? actions : null, documentElement: { setAttribute: (name, value) => { attributes[name] = value; } } } });
-    assert.equal(attributes['data-device'], expected || undefined, expected);
-    // Only Android gets the APK itself; other devices go to the ways to get the app.
-    assert.equal(apk.href, ['android', ''].includes(expected) ? undefined : '#get-app', expected);
-    if (['iphone', 'ipad', 'mac', 'windows'].includes(expected)) {
-      assert.deepEqual(order.map(link => link.name), ['web', 'apk'], expected);
-      assert.ok(apk.classes.has('glass') && webLink.classes.has('white'), expected);
-      assert.deepEqual(webLink.labels.map(item => item.hidden), [true, false], expected);
-    } else {
-      assert.deepEqual(order.map(link => link.name), ['apk', 'web'], expected || 'unknown');
-      assert.ok(apk.classes.has('white'), expected || 'unknown');
-      assert.deepEqual(webLink.labels.map(item => item.hidden), [false, true]);
-      if (expected === 'android') assert.ok(webLink.classes.has('glass'));
-    }
-  }
-});
-
 test('Homepage and Premium placements measure web clicks and the secondary Ko-fi link without blocking navigation', async () => {
   for (const url of ['https://arvio.tv/', 'https://arvio.tv/premium/?lang=nl-NL']) {
     for (const placement of ['header-membership', 'hero-membership', 'premium-section', 'premium-yearly', 'premium-lifetime', 'plan-monthly', 'plan-yearly', 'plan-lifetime', 'support-membership']) {

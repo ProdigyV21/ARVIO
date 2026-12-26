@@ -1631,5 +1631,13 @@
   "In ARVIO Web now. In the Android and TV app with the next update.": "Už teď v ARVIO Web. V aplikaci pro Android a TV s příští aktualizací.",
   "{value0} requests a month": "{value0} požadavků měsíčně",
   "Reconnect Trakt": "Znovu připojit Trakt",
-  "Your Trakt authorization expired or was revoked. Connect Trakt again to resume syncing.": "Platnost autorizace Trakt vypršela nebo byla zrušena. Připojte Trakt znovu, aby synchronizace pokračovala."
+  "Your Trakt authorization expired or was revoked. Connect Trakt again to resume syncing.": "Platnost autorizace Trakt vypršela nebo byla zrušena. Připojte Trakt znovu, aby synchronizace pokračovala.",
+  "Monthly membership": "Měsíční členství",
+  "Sign in or create your ARVIO account, then complete payment on Ko-fi.": "Přihlaste se nebo si vytvořte účet ARVIO a poté dokončete platbu na Ko-fi.",
+  "Continue to Ko-fi · {value0}": "Pokračovat na Ko-fi · {value0}",
+  "Your plan is ready. Complete payment securely on Ko-fi, then return here.": "Váš tarif je připraven. Dokončete bezpečně platbu na Ko-fi a vraťte se sem.",
+  "Account": "Účet",
+  "Payment": "Platba",
+  "Keep exploring": "Pokračovat v prohlížení",
+  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "Ušetříte {value0} oproti 12 měsíčním platbám po $2.99 ($35.88)."
 }

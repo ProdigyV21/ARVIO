@@ -5,7 +5,7 @@ export const standaloneGuideRoutes = [
     pt: ["Comece aqui · Em inglês", "Como o ARVIO funciona", "O que o ARVIO é e não é, como catálogos, fontes e contas se encaixam e seus primeiros 10 minutos."],
     es: ["Empieza aquí · En inglés", "Cómo funciona ARVIO", "Qué es y qué no es ARVIO, cómo encajan catálogos, fuentes y cuentas, y tus primeros 10 minutos."]
   } },
-  { route: "/music-guide/", updated: "2026-11-26", labels: {
+  { route: "/music-guide/", updated: "2026-12-26", labels: {
     pt: ["Música · Em inglês", "Música no ARVIO", "Conecte Navidrome, Jellyfin ou um addon de música, crie playlists e importe suas playlists do Spotify."],
     es: ["Música · En inglés", "Música en ARVIO", "Conecta Navidrome, Jellyfin o un addon de música, crea listas e importa tus listas de Spotify."]
   } },

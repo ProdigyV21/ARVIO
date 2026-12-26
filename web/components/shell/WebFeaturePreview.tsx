@@ -79,7 +79,7 @@ export function WebFeaturePreview({ checkout, isSignedIn, expired = false, onCon
         <div className="web-preview-plan-icon"><LockKeyhole size={22} /></div>
         <h2 id="web-preview-membership-title">{expired ? translateUi("Your ARVIO Web membership has ended") : translateUi("ARVIO Web Premium")}</h2>
         <p className="web-preview-plan-description">{translateUi("24/7 hosting. No server to set up or maintain.")}</p>
-        <PremiumPlans compact />
+        <PremiumPlans />
         <ul className="web-preview-plan-benefits">
           <li><Check size={16} />{translateUi("All ARVIO Web features")}</li>
           <li><Check size={16} />{translateUi("Browser playback and one-click VLC")}</li>

@@ -1904,8 +1904,9 @@ fun LiveTvScreen(
             snapshotFlow { latestSportsSelected }.first { it }
         }
     }
-    LaunchedEffect(sportsAddonInstallations, state.isConfigured) {
-        if (!state.isConfigured && sportsAddonInstallations.isNotEmpty()) {
+    val opensOnSports = LiveTvStartup.opensOnSports(state.iptvPreferencesLoaded, state.isConfigured, sportsAddonInstallations.isNotEmpty())
+    LaunchedEffect(opensOnSports) {
+        if (opensOnSports) {
             sportsSelected = true
             if (isTouchDevice) currentMode = LiveTvStartup.LiveTvMode.Guide
             else {
@@ -1947,9 +1948,9 @@ fun LiveTvScreen(
     // (Favorites first) instead of wherever the last visit ended, e.g. Sports.
     LaunchedEffect(Unit) {
         val fresh = LiveTvStartup.consumeFreshVisit()
-        if (fresh && startupCategoryApplied && initialChannelId.isNullOrBlank() && initialStreamUrl.isNullOrBlank()) {
+        if (fresh && initialChannelId.isNullOrBlank() && initialStreamUrl.isNullOrBlank()) {
             sportsSelected = false
-            if (favSet.isNotEmpty()) selectedCategoryId = "fav"
+            if (startupCategoryApplied && favSet.isNotEmpty()) selectedCategoryId = "fav"
             currentMode = LiveTvStartup.initialMode(isTouchDevice, null, null)
         }
         // It was left through the top bar or the menu; the cursor belongs in the page again.

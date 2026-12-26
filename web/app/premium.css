@@ -242,32 +242,28 @@
 .tracker-library-title strong { font-size: 16px; }
 .tracker-library-title span { color: #aaa; font-size: 12px; }
 
-/* Explore mode: the Premium offer that opens when something would play. */
-.premium-offer { position: fixed; inset: 0; margin: auto; width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow-y: auto; padding: 26px; border: 1px solid #3a3f43; border-radius: 16px; background: #111416; color: #f4f5f6; box-shadow: 0 24px 90px #0009; text-align: start; }
+/* Explore mode: the Premium offer that opens when something would play. What
+   you get on one side, the plan choice on the other: everything fits on a laptop
+   screen. Phones get one column with the plans before the details. */
+.premium-offer { position: fixed; inset: 0; margin: auto; width: min(920px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow-y: auto; padding: 0; border: 1px solid #ffffff1c; border-radius: 24px; background: #0a0d0d; color: #f4f6f5; box-shadow: 0 30px 120px #000c; text-align: start; }
+.premium-offer > :is([role="alert"], .premium-offer-checking) { padding: 40px 28px; }
+.premium-offer h2 { margin: 0; font-size: clamp(25px, 2.5vw, 32px); font-weight: 680; line-height: 1.12; letter-spacing: -.03em; text-wrap: balance; }
+.premium-offer .membership-close { z-index: 3; border-radius: 999px; background: #0a0d0dcc; }
+.premium-offer-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); }
+.premium-offer-about { position: relative; isolation: isolate; display: flex; flex-direction: column; justify-content: flex-end; gap: 18px; min-height: 560px; padding: 32px; background: radial-gradient(120% 70% at 20% 0, #14503f, #0a0d0d00 70%), #0c1211; }
+.premium-offer-artwork { position: absolute; inset: 0 0 auto; z-index: -1; height: 62%; overflow: hidden; }
+.premium-offer-artwork img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 25%; }
+.premium-offer-artwork::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, #0c121100 30%, #0c1211d9 78%, #0c1211 100%); }
+.premium-offer-choice { padding: 60px 32px 26px; }
+.premium-offer-lead { margin: 0; color: #b3bdb9; font-size: 14px; line-height: 1.55; }
 .premium-offer::backdrop { background: #000c; }
-.premium-offer h2 { margin: 0 0 10px; padding-inline-end: 28px; font-size: 22px; line-height: 1.3; letter-spacing: -.02em; }
-.premium-offer .membership-close { z-index: 2; border-radius: 999px; background: #0b0d0ecc; }
-.premium-offer-artwork { position: relative; height: 168px; margin: -26px -26px 18px; overflow: hidden; border-radius: 15px 15px 0 0; background: #0b0d0e; }
-.premium-offer-artwork img { width: 100%; height: 100%; object-fit: cover; object-position: center 25%; }
-.premium-offer-artwork::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, #11141600 35%, #111416 100%); }
-.premium-offer-lead { margin: 0 0 16px; color: #aab0b6; font-size: 14px; line-height: 1.6; }
-.premium-offer-video { display: block; width: 100%; aspect-ratio: 16 / 9; border: 1px solid #2e3337; border-radius: 10px; background: #000; object-fit: cover; }
-.premium-offer-features { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 18px; padding: 0; list-style: none; }
-.premium-offer-features li { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 9px 11px; border: 1px solid #2a3034; border-radius: 10px; background: #171b1e; color: #e6e9eb; font-size: 13px; font-weight: 600; line-height: 1.3; }
-.premium-offer-features li svg { flex: none; color: var(--accent, #00d588); }
-.premium-offer-features li.wide { grid-column: 1 / -1; font-weight: 500; color: #c3c9ce; }
-.premium-offer-plans { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.premium-offer-plans.single { grid-template-columns: minmax(0, 1fr); }
 .premium-offer-plan { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 16px; border: 1px solid #33383c; border-radius: 12px; background: #15191b; }
 .premium-offer-plan.best { border-color: #5fbf9c; background: #14201b; }
-.premium-offer-plans:not(.single) .premium-offer-plan.lifetime { grid-column: 1 / -1; }
 .premium-offer-plan p { margin: 0; }
 .premium-offer-badge { align-self: flex-start; padding: 3px 8px; border-radius: 999px; background: #233a30; color: #9adebf; font-size: 11px; font-weight: 600; }
 .premium-offer-price strong { font-size: 30px; font-weight: 650; letter-spacing: -.04em; }
 .premium-offer-price span { color: #a6afb6; font-size: 13px; }
 .premium-offer-terms { color: #9ca5ad; font-size: 12px; line-height: 1.5; flex: 1; }
-.premium-offer-plan .paywall-primary, .premium-offer-plan .paywall-trial { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; width: 100%; text-align: center; }
-.premium-offer-plan .membership-inline-hint { font-size: 11px; }
 .premium-offer-refund, .premium-offer-note { margin: 14px 0 0; color: #9ca5ad; font-size: 12px; line-height: 1.55; }
 .premium-offer-refund a { color: #9adebf; }
 .premium-offer-checking { display: grid; justify-items: center; gap: 12px; padding: 30px 0; color: #aab0b6; }
@@ -279,11 +275,6 @@
 .premium-exit-detail { display: grid; gap: 6px; margin-top: 10px; font-size: 12px; color: #9ca5ad; }
 .premium-exit-detail textarea { width: 100%; padding: 8px; border: 1px solid #3a3f43; border-radius: 8px; background: #0d0f10; color: #f4f5f6; font: inherit; font-size: 13px; resize: vertical; }
 .premium-exit-actions { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
-@media (max-width: 560px) {
-  .premium-offer { padding: 20px 16px; }
-  .premium-offer-artwork { height: 140px; margin: -20px -16px 14px; }
-  .premium-offer-plans { grid-template-columns: minmax(0, 1fr); }
-  .premium-offer-features { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* Member notices: grace banner, first-days checklist, what's new. */
 .member-grace { border-color: #6b5a2c; background: #221d10f2; color: #f3e6c2; }
@@ -303,7 +294,6 @@
 .member-checklist li[data-done="true"] .member-check { border-color: #5fbf9c; background: #5fbf9c; }
 @media (max-width: 900px) {
   .member-notice { right: 12px; left: 12px; width: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 84px); } }
-.premium-offer-video { margin: 16px 0 0; }
 .st-title { margin: 0 0 4px; font-size: 28px; font-weight: 760; letter-spacing: -0.02em; }
 .st-row-hint { color: var(--st-muted); font-size: 13px; line-height: 1.45; }
 .st-item-title { display: flex; align-items: center; gap: 8px; font-weight: 640; font-size: 14.5px; min-width: 0; }
@@ -314,8 +304,7 @@
 .paywall-primary:disabled { opacity: .6; cursor: wait; }
 .membership-inline-hint .membership-currency-note { margin-top: 0; color: #8f8f8f; }
 
-/* Guest browsing: the offer's account step and the sign-in link. */
-.premium-offer-guest .premium-offer-steps { margin: 4px 0 12px; }
+/* Guest browsing: the offer's sign-in link. */
 .premium-offer-signin { display: block; width: 100%; min-height: 44px; margin: 12px 0 0; padding: 10px; border: 0; border-radius: 10px; background: transparent; color: #9adebf; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
 .premium-offer-signin:focus-visible { background: #17201c; text-decoration: underline; }
 @media (hover: hover) and (pointer: fine) { .premium-offer-signin:hover { background: #17201c; text-decoration: underline; } }

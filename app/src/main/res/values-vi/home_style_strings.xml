@@ -6,6 +6,7 @@
     <string name="home_style_cards_hero">Thẻ + nền</string>
     <string name="home_style_classic_desc">TV: tựa đang chọn phủ kín màn hình, các hàng bên dưới</string>
     <string name="home_style_cards_hero_desc">TV: thẻ mở rộng trên nền toàn màn hình kèm thể loại, hãng phim và đánh giá</string>
-    <string name="home_hero_studio">Hãng phim</string>
-    <string name="home_hero_ended">Đã kết thúc</string>
+    <plurals name="home_hero_seasons">
+        <item quantity="other">%d mùa</item>
+    </plurals>
 </resources>

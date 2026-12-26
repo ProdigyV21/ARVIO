@@ -6,6 +6,9 @@
     <string name="home_style_cards_hero">Schede + sfondo</string>
     <string name="home_style_classic_desc">TV: il titolo selezionato riempie lo schermo, con le righe sotto</string>
     <string name="home_style_cards_hero_desc">TV: schede che si aprono su uno sfondo a schermo intero con generi, studio e valutazioni</string>
-    <string name="home_hero_studio">Studio</string>
-    <string name="home_hero_ended">Conclusa</string>
+    <plurals name="home_hero_seasons">
+        <item quantity="one">%d stagione</item>
+        <item quantity="many">%d stagioni</item>
+        <item quantity="other">%d stagioni</item>
+    </plurals>
 </resources>

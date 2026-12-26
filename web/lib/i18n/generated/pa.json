@@ -1657,5 +1657,13 @@
   "In ARVIO Web now. In the Android and TV app with the next update.": "ਹੁਣ ARVIO Web ਵਿੱਚ। Android ਅਤੇ ਟੀਵੀ ਐਪ ਵਿੱਚ ਅਗਲੇ ਅੱਪਡੇਟ ਨਾਲ।",
   "{value0} requests a month": "ਮਹੀਨੇ ਵਿੱਚ {value0} ਬੇਨਤੀਆਂ",
   "Reconnect Trakt": "Trakt ਮੁੜ ਕਨੈਕਟ ਕਰੋ",
-  "Your Trakt authorization expired or was revoked. Connect Trakt again to resume syncing.": "ਤੁਹਾਡੀ Trakt ਇਜਾਜ਼ਤ ਦੀ ਮਿਆਦ ਪੁੱਗ ਗਈ ਹੈ ਜਾਂ ਰੱਦ ਕਰ ਦਿੱਤੀ ਗਈ ਹੈ। ਸਿੰਕ ਮੁੜ ਸ਼ੁਰੂ ਕਰਨ ਲਈ Trakt ਮੁੜ ਕਨੈਕਟ ਕਰੋ।"
+  "Your Trakt authorization expired or was revoked. Connect Trakt again to resume syncing.": "ਤੁਹਾਡੀ Trakt ਇਜਾਜ਼ਤ ਦੀ ਮਿਆਦ ਪੁੱਗ ਗਈ ਹੈ ਜਾਂ ਰੱਦ ਕਰ ਦਿੱਤੀ ਗਈ ਹੈ। ਸਿੰਕ ਮੁੜ ਸ਼ੁਰੂ ਕਰਨ ਲਈ Trakt ਮੁੜ ਕਨੈਕਟ ਕਰੋ।",
+  "Monthly membership": "ਮਹੀਨਾਵਾਰ ਮੈਂਬਰਸ਼ਿਪ",
+  "Sign in or create your ARVIO account, then complete payment on Ko-fi.": "ਸਾਈਨ ਇਨ ਕਰੋ ਜਾਂ ਆਪਣਾ ARVIO ਖਾਤਾ ਬਣਾਓ, ਫਿਰ Ko-fi 'ਤੇ ਭੁਗਤਾਨ ਪੂਰਾ ਕਰੋ।",
+  "Continue to Ko-fi · {value0}": "Ko-fi 'ਤੇ ਜਾਰੀ ਰੱਖੋ · {value0}",
+  "Your plan is ready. Complete payment securely on Ko-fi, then return here.": "ਤੁਹਾਡਾ ਪਲਾਨ ਤਿਆਰ ਹੈ। Ko-fi 'ਤੇ ਸੁਰੱਖਿਅਤ ਢੰਗ ਨਾਲ ਭੁਗਤਾਨ ਪੂਰਾ ਕਰੋ, ਫਿਰ ਇੱਥੇ ਵਾਪਸ ਆਓ।",
+  "Account": "ਖਾਤਾ",
+  "Payment": "ਭੁਗਤਾਨ",
+  "Keep exploring": "ਦੇਖਣਾ ਜਾਰੀ ਰੱਖੋ",
+  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "$2.99 ਦੇ 12 ਮਹੀਨਾਵਾਰ ਭੁਗਤਾਨਾਂ ($35.88) ਦੇ ਮੁਕਾਬਲੇ {value0} ਬਚਾਓ।"
 }

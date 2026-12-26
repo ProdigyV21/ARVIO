@@ -1607,5 +1607,13 @@
   "In ARVIO Web now. In the Android and TV app with the next update.": "Jau tagad ARVIO Web. Android un TV lietotnē ar nākamo atjauninājumu.",
   "{value0} requests a month": "{value0} pieprasījumi mēnesī",
   "Reconnect Trakt": "Atkārtoti savienot Trakt",
-  "Your Trakt authorization expired or was revoked. Connect Trakt again to resume syncing.": "Tava Trakt autorizācija ir beigusies vai atsaukta. Savieno Trakt vēlreiz, lai atsāktu sinhronizāciju."
+  "Your Trakt authorization expired or was revoked. Connect Trakt again to resume syncing.": "Tava Trakt autorizācija ir beigusies vai atsaukta. Savieno Trakt vēlreiz, lai atsāktu sinhronizāciju.",
+  "Monthly membership": "Mēneša abonements",
+  "Sign in or create your ARVIO account, then complete payment on Ko-fi.": "Pierakstieties vai izveidojiet ARVIO kontu un pēc tam pabeidziet maksājumu vietnē Ko-fi.",
+  "Continue to Ko-fi · {value0}": "Turpināt uz Ko-fi · {value0}",
+  "Your plan is ready. Complete payment securely on Ko-fi, then return here.": "Jūsu plāns ir gatavs. Droši pabeidziet maksājumu vietnē Ko-fi un atgriezieties šeit.",
+  "Account": "Konts",
+  "Payment": "Maksājums",
+  "Keep exploring": "Turpināt pārlūkot",
+  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "Ietaupiet {value0} salīdzinājumā ar 12 mēneša maksājumiem pa $2.99 ($35.88)."
 }

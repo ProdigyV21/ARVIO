@@ -6,6 +6,8 @@
     <string name="home_style_cards_hero">Kaarte + held</string>
     <string name="home_style_classic_desc">TV: die gefokusde titel vul die skerm, met die rye daaronder</string>
     <string name="home_style_cards_hero_desc">TV: kaarte wat breed oopgaan oor ’n volskerm-held met genres, ateljee en graderings</string>
-    <string name="home_hero_studio">Ateljee</string>
-    <string name="home_hero_ended">Geëindig</string>
+    <plurals name="home_hero_seasons">
+        <item quantity="one">%d seisoen</item>
+        <item quantity="other">%d seisoene</item>
+    </plurals>
 </resources>

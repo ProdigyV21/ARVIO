@@ -1630,5 +1630,13 @@
   "In ARVIO Web now. In the Android and TV app with the next update.": "Már elérhető az ARVIO Webben. Az androidos és tévés appban a következő frissítéssel.",
   "{value0} requests a month": "Havi {value0} kérés",
   "Reconnect Trakt": "Trakt újracsatlakoztatása",
-  "Your Trakt authorization expired or was revoked. Connect Trakt again to resume syncing.": "A Trakt-engedélyed lejárt vagy visszavonták. A szinkronizálás folytatásához csatlakoztasd újra a Traktot."
+  "Your Trakt authorization expired or was revoked. Connect Trakt again to resume syncing.": "A Trakt-engedélyed lejárt vagy visszavonták. A szinkronizálás folytatásához csatlakoztasd újra a Traktot.",
+  "Monthly membership": "Havi tagság",
+  "Sign in or create your ARVIO account, then complete payment on Ko-fi.": "Jelentkezzen be vagy hozza létre ARVIO-fiókját, majd fizessen a Ko-fin.",
+  "Continue to Ko-fi · {value0}": "Tovább a Ko-fira · {value0}",
+  "Your plan is ready. Complete payment securely on Ko-fi, then return here.": "A csomagja készen áll. Fizessen biztonságosan a Ko-fin, majd térjen vissza ide.",
+  "Account": "Fiók",
+  "Payment": "Fizetés",
+  "Keep exploring": "Nézelődés folytatása",
+  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "{value0} megtakarítás 12 havi, egyenként $2.99 összegű fizetéshez képest ($35.88)."
 }
