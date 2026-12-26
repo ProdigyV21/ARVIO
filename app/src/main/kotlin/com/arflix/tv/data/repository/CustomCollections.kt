@@ -130,7 +130,8 @@ internal object CustomCollections {
         }
     }
 
-    private fun parseFolder(
+    /** Also reads the built-in collections, which use the same folder format. */
+    internal fun parseFolder(
         folder: JsonObject,
         index: Int,
         railKey: String,
@@ -289,7 +290,7 @@ internal object CustomCollections {
         return el.asString.trim().takeIf { it.isNotEmpty() }
     }
 
-    private fun slugify(value: String): String =
+    internal fun slugify(value: String): String =
         value.lowercase(Locale.US).replace(Regex("[^a-z0-9]+"), "_").trim('_').ifEmpty { "x" }
 
     private fun sha256Short(value: String): String =

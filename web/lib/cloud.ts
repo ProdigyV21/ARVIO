@@ -17,6 +17,7 @@ import { legacyStalkerFields, mergeStalkerPortalEdits, migrateIptvCloudState, mi
 import type { StalkerPortalEntry } from "./types";
 import { tmdbImageUrl } from "./mediaImages";
 import { isTvHomeStyle } from "./tvHomeStyle";
+import { storedCatalogs, withAddedDefaults } from "./catalogs";
 import { applyRowLayoutModes, normalizedRowLayoutModes } from "./homeRows";
 import type { TraktToken } from "./trakt";
 import { isYouTubeItem } from "./youtubeCollection";
@@ -1435,15 +1436,18 @@ export async function saveCloudSettings(
       ["hiddenHomeServerCatalogIds", "hiddenHomeServerByProfile"]
     ] as const;
     const catalogValues = {} as Pick<AppSettings, "catalogs" | "hiddenCatalogIds" | "hiddenAddonCatalogIds" | "hiddenHomeServerCatalogIds">;
+    const hiddenBefore = stringArray(scopedValue(root, "hiddenPreinstalledByProfile", profileId));
     for (const [setting, field] of catalogFields) {
       const changed = !baseline || !sameFieldValue(settings[setting], baseline[setting]);
       const existing = scopedValue<unknown[]>(root, field, profileId);
       let value = (changed ? settings[setting] : (existing ?? settings[setting])) ?? [];
       if (changed && baseline && existing) {
         value = setting === "catalogs"
-          ? mergeCatalogEdits(existing as AppSettings["catalogs"], settings.catalogs, baseline.catalogs)
+          // With the rows newer defaults added on loading, so moving one of those is not mistaken for a deleted row.
+          ? mergeCatalogEdits(withAddedDefaults(existing as AppSettings["catalogs"], hiddenBefore), settings.catalogs, baseline.catalogs)
           : mergeFavoriteEdits(stringArray(existing), settings[setting], baseline[setting]);
       }
+      if (changed && setting === "catalogs") value = storedCatalogs(value as AppSettings["catalogs"]);
       Object.assign(catalogValues, { [setting]: value });
       if (changed && profileId) {
         setScopedValue(root, field, profileId, value);

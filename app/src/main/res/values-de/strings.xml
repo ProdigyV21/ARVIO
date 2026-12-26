@@ -1194,12 +1194,12 @@
     <string name="add_catalog">Katalog hinzufügen</string>
     <string name="rename_catalog">Katalog umbenennen</string>
     <string name="addons">Addons</string>
-    <string name="services">Dienste</string>
+    <string name="services">Streamingdienste</string>
     <string name="genres">Genres</string>
-    <string name="decades">Jahrzehnte</string>
-    <string name="franchises">Franchises</string>
+    <string name="decades">Nach Jahrzehnt</string>
+    <string name="franchises">Filmreihen</string>
     <string name="networks">Sender</string>
-    <string name="featured">Empfohlen</string>
+    <string name="featured">Entdecken</string>
     <string name="trending_in_shows">Beliebte Serien</string>
     <string name="add_addon">Addon hinzufügen</string>
     <string name="trakt_account">Trakt-Konto</string>

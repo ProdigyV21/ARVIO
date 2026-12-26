@@ -25,10 +25,10 @@ function cloudHarness(remote) {
 
 const store = storeSource();
 function webDefaults() {
-  // The defaults object is plain data apart from the default catalogs import.
+  // The defaults object is plain data apart from the default rows import.
   const start = store.indexOf('export const defaultSettings: AppSettings = {');
   const body = store.slice(store.indexOf('{', start), store.indexOf('\n};', start) + 2);
-  return Function('defaultCatalogs', `return (${body});`)([]);
+  return Function('defaultRows', `return (${body});`)([]);
 }
 
 test('AI model and accent colour sync as the names Android understands', async () => {

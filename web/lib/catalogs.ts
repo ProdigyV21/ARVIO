@@ -1,13 +1,59 @@
 import type { AppSettings, CatalogConfig } from "./types";
 import { isYouTubeCatalogRef } from "./youtubeCollection";
 import bundledDefaults from "./defaultCatalogs.json";
+import sharedCollections from "./shared/default-collections.json";
+import { collectionSlug, parseFolder } from "./customCollections";
 
-// Exported from MediaRepository.buildPreinstalledDefaults; checked by the APK tests.
-export const defaultCatalogs = bundledDefaults as CatalogConfig[];
+const yearAgo = new Date(Date.now() - 365 * 86_400_000).toISOString().slice(0, 10);
+/** Fills in "{yearAgo}", so "Top of the Year" always covers the past twelve months. */
+const withDates = <T extends { sources: object[] }>(folder: T): T => ({
+  ...folder,
+  sources: folder.sources.map(source => "filters" in source && (source.filters as Record<string, unknown>).releaseDateGte === "{yearAgo}"
+    ? { ...source, filters: { ...(source.filters as object), releaseDateGte: yearAgo } } : source)
+});
+const collectionRows = sharedCollections.collections;
+
+/**
+ * The tiles of the built-in collection rows. Like the APK, the app adds them to a profile's rows
+ * itself: they are never saved or synced (see {@link storedCatalogs}).
+ */
+const defaultTiles: CatalogConfig[] = collectionRows.flatMap(row => row.folders.flatMap((folder, index) => {
+  const railKey = "railKey" in row ? row.railKey as string : undefined;
+  const tile = parseFolder(withDates(folder), index, railKey ?? "", "", "Kaptain");
+  return tile ? [normalizedCatalog({
+    ...tile, id: folder.id, isPreinstalled: true, collectionGroup: row.group, collectionRailKey: railKey, packId: undefined
+  })] : [];
+}));
+const defaultTileIds = new Set(defaultTiles.map(tile => tile.id));
+const railOfTile = new Map(collectionRows.flatMap(row => row.folders.map(folder => [folder.id, row.id] as const)));
+
+/** Rows exported from MediaRepository.buildPreinstalledDefaults; checked by the APK tests. */
+export const defaultRows = bundledDefaults as CatalogConfig[];
+export const defaultCatalogs: CatalogConfig[] = [...defaultRows, ...defaultTiles];
 export const DEFAULT_COLLECTIONS_DISABLED = "collection_defaults_disabled";
-const defaultCollectionIds = new Set(defaultCatalogs
-  .filter(catalog => catalog.kind === "COLLECTION" || catalog.kind === "COLLECTION_RAIL")
-  .map(catalog => catalog.id));
+const defaultRailIds = new Set<string>(collectionRows.map(row => row.id));
+/** The rows the earlier defaults did not have; they come after a profile's own rows. */
+const extraRailIds = new Set<string>(collectionRows.filter(row => "railKey" in row).map(row => row.id));
+const coreRailIds = [...defaultRailIds].filter(id => !extraRailIds.has(id));
+const importedIdToRail = new Map<string, string>(collectionRows.map(row => [collectionSlug(row.packCollectionId), row.id]));
+const IMPORT_PREFIX = /^custom_usercol_[0-9a-f]+_/;
+/** A tile of these or of the earlier defaults. */
+const TILE_ID = /^collection_(featured|service|genre|franchise|decade|network|kaptain)_./;
+const EARLIER_RAIL_NAMES: Record<string, string> = {
+  collection_rail_featured: "Featured", collection_rail_service: "Services", collection_rail_genre: "Genres",
+  collection_rail_franchise: "Franchises", collection_rail_decade: "Decades"
+};
+/** What Android's old global switch hid. */
+const LEGACY_DISABLED_IDS = ["collection_rail_service", "collection_rail_genre", "collection_rail_franchise",
+  ...["netflix", "disneyplus", "apple_tvplus", "prime_video", "hbo_max", "hulu", "paramountplus", "peacock", "starz",
+    "shudder", "mgmplus", "discoveryplus", "crunchyroll"].map(name => `collection_service_${name}`)];
+
+const isKind = (catalog: CatalogConfig, kind: string) => String(catalog.kind ?? "").toUpperCase() === kind;
+
+/** `catalogs` as they are saved in the browser and synced: without the tiles the app adds itself. */
+export function storedCatalogs(catalogs: CatalogConfig[]): CatalogConfig[] {
+  return catalogs.filter(catalog => !(isKind(catalog, "COLLECTION") && (catalog.isPreinstalled === true || TILE_ID.test(catalog.id))));
+}
 
 // Retained only to recognize and migrate the old, uncustomized web defaults.
 export const legacyWebDefaultCatalogs: CatalogConfig[] = [
@@ -43,17 +89,8 @@ export const legacyWebDefaultCatalogs: CatalogConfig[] = [
 ];
 
 export function isDefaultCollection(catalog: CatalogConfig) {
-  return catalog.isPreinstalled === true && defaultCollectionIds.has(catalog.id);
+  return catalog.isPreinstalled === true && (defaultRailIds.has(catalog.id) || defaultTileIds.has(catalog.id));
 }
-
-const legacyCollectionAliases: Record<string, string> = {
-  collection_genre_action: "action", collection_genre_comedy: "comedy",
-  collection_genre_science_fiction: "scifi", collection_genre_thriller: "thriller",
-  collection_genre_horror: "horror", collection_genre_documentary: "documentary",
-  collection_genre_family: "family", collection_franchise_harry_potter: "harry_potter",
-  collection_franchise_the_matrix: "matrix", collection_franchise_lord_of_the_rings: "lotr",
-  collection_franchise_jurassic_park: "jurassic"
-};
 
 function matchesLegacyDefault(catalog: CatalogConfig, legacy: CatalogConfig) {
   return catalog.id === legacy.id && catalog.name === legacy.name && catalog.isPreinstalled === true &&
@@ -69,15 +106,12 @@ function migrateLegacyWebDefaults(catalogs: CatalogConfig[], hidden: Set<string>
   if (start < 0 || !legacyWebDefaultCatalogs.every((legacy, index) =>
     catalogs[start + index] && matchesLegacyDefault(catalogs[start + index], legacy))) return catalogs;
   const before = catalogs.slice(0, start), after = catalogs.slice(start + legacyWebDefaultCatalogs.length);
-  if ([...before, ...after].some(catalog => defaultCollectionIds.has(catalog.id))) return catalogs;
+  if ([...before, ...after].some(catalog => defaultRailIds.has(catalog.id))) return catalogs;
   const previous = new Map(catalogs.slice(start, start + legacyWebDefaultCatalogs.length).map(catalog => [catalog.id, catalog]));
   const allHidden = [...previous.values()].every(catalog => catalog.enabled === false || hidden.has(catalog.id));
-  const migrated = defaultCatalogs.map(catalog => {
+  const migrated = defaultRows.map(catalog => {
     const old = previous.get(catalog.id);
-    if (old) return { ...catalog, ...old, sourceRef: catalog.sourceRef };
-    const alias = legacyCollectionAliases[catalog.id];
-    return { ...catalog, enabled: !allHidden && !(alias &&
-      (previous.get(alias)?.enabled === false || hidden.has(alias))) };
+    return old ? { ...catalog, ...old, sourceRef: catalog.sourceRef } : { ...catalog, enabled: !allHidden };
   });
   return [...before, ...migrated.map(normalizedCatalog), ...after];
 }
@@ -132,11 +166,45 @@ function isLegacyServiceCatalog(catalog: CatalogConfig) {
   return catalog.sourceType === "mdblist" && ["netflix", "disney", "prime", "hbo", "apple_tv", "hulu", "paramount"].includes(catalog.id);
 }
 
+/**
+ * A saved list with the rows added since it was saved. Only for a list that shows built-in
+ * collections: rows a profile removed or hid stay away, and so do rows it imported itself.
+ */
+function withCurrentCollectionRows(catalogs: CatalogConfig[], hidden: Set<string>) {
+  const imported = new Set(catalogs.flatMap(catalog => {
+    if (!isKind(catalog, "COLLECTION_RAIL") || !catalog.packId?.startsWith("usercol_")) return [];
+    const row = importedIdToRail.get(String(catalog.collectionRailKey ?? "").replace(IMPORT_PREFIX, ""));
+    return row ? [row] : [];
+  }));
+  const rows = catalogs.filter(catalog => !imported.has(catalog.id)).map(catalog => {
+    // Rows still carrying the name of the earlier defaults take the new one; a name of the user's own stays.
+    if (EARLIER_RAIL_NAMES[catalog.id] !== catalog.name) return catalog;
+    const name = defaultRows.find(row => row.id === catalog.id)!.name;
+    return { ...catalog, name, title: name };
+  });
+  const present = new Set(rows.map(row => row.id));
+  const showsCore = catalogs.some(catalog => coreRailIds.includes(catalog.id) && catalog.enabled && !hidden.has(catalog.id));
+  if (!showsCore || [...extraRailIds].some(id => present.has(id) || hidden.has(id))) return rows;
+  return [...rows, ...defaultRows.filter(row => extraRailIds.has(row.id) && !imported.has(row.id)).map(normalizedCatalog)];
+}
+
+/**
+ * Imports made before sources kept their names list each source under the folder's name on the TV:
+ * "New Movies" nineteen times. The same folder of the built-in row has the names.
+ */
+function withSourceNames(catalog: CatalogConfig): CatalogConfig {
+  const sources = catalog.collectionSources ?? [];
+  if (sources.length < 2 || !catalog.packId?.startsWith("usercol_") || sources.some(source => source.title)) return catalog;
+  const row = importedIdToRail.get(String(catalog.collectionRailKey ?? "").replace(IMPORT_PREFIX, ""));
+  const tile = row && defaultTiles.find(tile => railOfTile.get(tile.id) === row && tile.name === catalog.name);
+  return tile ? { ...catalog, collectionSources: tile.collectionSources } : catalog;
+}
+
+/** The rows to show for a saved list, hidden ones switched off, followed by the built-in rows' tiles. */
 export function mergeCatalogs(saved: CatalogConfig[] | undefined, hiddenIds: string[] = [], hiddenAddonIds: string[] = []) {
   // A saved empty list is intentional, just as it is on Android. Only a new
   // installation without a saved list should receive the defaults.
-  const cleaned = (saved ?? defaultCatalogs)
-    .filter(isValidCatalog)
+  const cleaned = storedCatalogs((saved ?? defaultRows).filter(isValidCatalog))
     .map(normalizedCatalog)
     .filter((catalog) => !(
       ["sports", "popular_live_tv"].includes(catalog.id) &&
@@ -145,14 +213,12 @@ export function mergeCatalogs(saved: CatalogConfig[] | undefined, hiddenIds: str
     ))
     .filter((catalog) => !isLegacyServiceCatalog(catalog));
   const hidden = new Set(hiddenIds);
-  const catalogs = migrateLegacyWebDefaults(cleaned, hidden);
-  const defaultsDisabled = hidden.has(DEFAULT_COLLECTIONS_DISABLED) ||
-    ["collection_rail_service", "collection_rail_genre", "collection_rail_franchise"].every(id => hidden.has(id)) &&
-    defaultCatalogs.filter(catalog => catalog.kind === "COLLECTION" && catalog.collectionGroup === "SERVICE")
-      .every(catalog => hidden.has(catalog.id));
+  const defaultsDisabled = hidden.has(DEFAULT_COLLECTIONS_DISABLED) || LEGACY_DISABLED_IDS.every(id => hidden.has(id));
+  const migrated = migrateLegacyWebDefaults(cleaned, hidden);
+  const rows = defaultsDisabled ? migrated : withCurrentCollectionRows(migrated, hidden);
   const hiddenAddons = new Set(hiddenAddonIds);
   const seen = new Set<string>();
-  return catalogs.filter(catalog => {
+  const shown = rows.filter(catalog => {
     if (seen.has(catalog.id)) return false;
     seen.add(catalog.id);
     return true;
@@ -161,14 +227,24 @@ export function mergeCatalogs(saved: CatalogConfig[] | undefined, hiddenIds: str
     enabled: catalog.enabled !== false && !hidden.has(catalog.id) &&
       !(defaultsDisabled && isDefaultCollection(catalog)) &&
       !(catalog.sourceType === "addon" && hiddenAddons.has(catalog.id)) &&
-      !(String(catalog.kind).toUpperCase() === "COLLECTION_RAIL" &&
+      !(isKind(catalog, "COLLECTION_RAIL") &&
         hidden.has(`collection_row_${String(catalog.collectionRailKey || catalog.collectionGroup).toLowerCase()}`))
   }));
+  const tiles = defaultTiles.filter(tile => seen.has(railOfTile.get(tile.id)!));
+  return [...shown.map(withSourceNames), ...tiles.map(tile => hidden.has(tile.id) ? { ...tile, enabled: false } : tile)];
 }
 
+/** A saved list as it is, followed by the built-in rows {@link mergeCatalogs} adds to it. */
+export function withAddedDefaults(saved: CatalogConfig[], hiddenIds: string[]) {
+  const present = new Set(saved.map(catalog => catalog.id));
+  return [...saved, ...storedCatalogs(mergeCatalogs(saved, hiddenIds)).filter(catalog => !present.has(catalog.id))];
+}
+
+/** Every built-in collection row on or off. The tiles follow their row, so only rows are hidden. */
 export function setDefaultCollectionsEnabled(catalogs: CatalogConfig[], hiddenIds: string[], enabled: boolean) {
-  const next = catalogs.map(catalog => isDefaultCollection(catalog) ? { ...catalog, enabled } : catalog);
-  const hidden = updateHiddenCatalogIds(next, hiddenIds.filter(id => id !== DEFAULT_COLLECTIONS_DISABLED));
+  const next = catalogs.map(catalog => isDefaultCollection(catalog) && (enabled || isKind(catalog, "COLLECTION_RAIL"))
+    ? { ...catalog, enabled } : catalog);
+  const hidden = updateHiddenCatalogIds(next, hiddenIds.filter(id => id !== DEFAULT_COLLECTIONS_DISABLED && !(enabled && TILE_ID.test(id))));
   if (!enabled) hidden.push(DEFAULT_COLLECTIONS_DISABLED);
   return { catalogs: next, hiddenIds: hidden };
 }
@@ -180,13 +256,13 @@ export function setDefaultCollectionsEnabled(catalogs: CatalogConfig[], hiddenId
 export function addMissingDefaultCollections(catalogs: CatalogConfig[], hiddenIds: string[]) {
   const existingIds = new Set(catalogs.map(catalog => catalog.id));
   const missing = defaultCatalogs
-    .filter(catalog => defaultCollectionIds.has(catalog.id) && !existingIds.has(catalog.id))
+    .filter(catalog => isDefaultCollection(catalog) && !existingIds.has(catalog.id))
     .map(catalog => normalizedCatalog({ ...catalog, enabled: true }));
   const missingIds = new Set<string>();
   for (const catalog of missing) {
     missingIds.add(catalog.id);
     const key = catalog.collectionRailKey || catalog.collectionGroup;
-    if (key && String(catalog.kind).toUpperCase() === "COLLECTION_RAIL") {
+    if (key && isKind(catalog, "COLLECTION_RAIL")) {
       missingIds.add(`collection_row_${key.toLowerCase()}`);
     }
   }
@@ -212,7 +288,7 @@ export function updateHiddenCatalogIds(catalogs: CatalogConfig[], hiddenIds: str
   ])];
 }
 
-/** The settings to save for a new list of Home rows, with what is hidden kept in step. */
+/** The settings to save for a new list of Home rows (tiles included), with what is hidden kept in step. */
 export function catalogsPatch(
   settings: Pick<AppSettings, "hiddenCatalogIds" | "hiddenAddonCatalogIds" | "hiddenHomeServerCatalogIds">,
   next: CatalogConfig[],
@@ -220,11 +296,12 @@ export function catalogsPatch(
 ): Pick<AppSettings, "catalogs" | "hiddenCatalogIds" | "hiddenAddonCatalogIds" | "hiddenHomeServerCatalogIds"> {
   const homeServer = next.filter((catalog) => catalog.sourceType === "home-server");
   const standard = next.filter((catalog) => catalog.sourceType !== "home-server");
-  const clearedDefaultsMarker = next.some((catalog) => isDefaultCollection(catalog) && catalog.enabled)
+  // Rows only: a tile stays on while its row is hidden.
+  const clearedDefaultsMarker = next.some((catalog) => isKind(catalog, "COLLECTION_RAIL") && isDefaultCollection(catalog) && catalog.enabled)
     ? hiddenIds.filter((id) => id !== DEFAULT_COLLECTIONS_DISABLED)
     : hiddenIds;
   return {
-    catalogs: next,
+    catalogs: storedCatalogs(next),
     hiddenCatalogIds: updateHiddenCatalogIds(standard, clearedDefaultsMarker),
     hiddenAddonCatalogIds: updateHiddenCatalogIds(standard.filter((catalog) => catalog.sourceType === "addon"), settings.hiddenAddonCatalogIds),
     hiddenHomeServerCatalogIds: updateHiddenCatalogIds(homeServer, settings.hiddenHomeServerCatalogIds)

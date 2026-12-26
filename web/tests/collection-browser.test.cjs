@@ -44,3 +44,18 @@ test('partial failure preserves successful results and retries only failed sourc
   assert.equal((await next()).items[0].id, 1); fail = false;
   const retry = await next(); assert.equal(retry.items.length, 1); assert.equal(retry.items[0].id, 2); assert.equal(retry.hasMore, false);
 });
+
+test('a folder with many catalogs asks a few per load, each in its turn', async () => {
+  const asked = [];
+  const { createCollectionLoader } = load('lib/collectionLoader.ts', { './collectionPresentation': presentation, './tmdb': {
+    loadCollectionSource: async (source, _language, _addons, _servers, { page }) => {
+      asked.push(`${source.title}:${page}`);
+      return Array.from({ length: 20 }, (_, i) => ({ id: asked.length * 100 + i, mediaType: 'movie' }));
+    }
+  } });
+  const next = createCollectionLoader({ collectionSources: Array.from({ length: 8 }, (_, i) => ({ kind: 'TMDB_DISCOVER', mediaType: 'movie', title: `s${i}` })) }, 'movie', 'en', [], []);
+  assert.equal((await next()).items.length, 120);
+  assert.deepEqual(asked, ['s0:1', 's1:1', 's2:1', 's3:1', 's4:1', 's5:1']);
+  assert.equal((await next()).hasMore, true);
+  assert.deepEqual(asked.slice(6), ['s6:1', 's7:1', 's0:2', 's1:2', 's2:2', 's3:2']);
+});

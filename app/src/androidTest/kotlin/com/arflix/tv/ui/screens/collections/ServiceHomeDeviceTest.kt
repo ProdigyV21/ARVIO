@@ -15,6 +15,12 @@ import androidx.compose.ui.test.pressKey
 import androidx.lifecycle.ViewModelStore
 import com.arflix.tv.R
 import com.arflix.tv.data.api.InAppYouTubeExtractor
+import com.arflix.tv.data.model.CatalogConfig
+import com.arflix.tv.data.model.CatalogKind
+import com.arflix.tv.data.model.CatalogSourceType
+import com.arflix.tv.data.model.CollectionGroupKind
+import com.arflix.tv.data.model.CollectionSourceConfig
+import com.arflix.tv.data.model.CollectionSourceKind
 import com.arflix.tv.data.model.MediaItem
 import com.arflix.tv.data.repository.KidsContentFilter
 import com.arflix.tv.data.repository.MediaRepository
@@ -36,7 +42,14 @@ import org.junit.Test
 class ServiceHomeDeviceTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
-    private val service = MediaRepository.buildPreinstalledDefaults().first { it.id == "collection_service_netflix" }
+    private val service = CatalogConfig(
+        id = "collection_service_test", title = "Netflix", sourceType = CatalogSourceType.PREINSTALLED,
+        isPreinstalled = true, kind = CatalogKind.COLLECTION, collectionGroup = CollectionGroupKind.SERVICE,
+        collectionSources = listOf("movie", "series").map { type ->
+            CollectionSourceConfig(kind = CollectionSourceKind.TMDB_WATCH_PROVIDER, mediaType = type,
+                tmdbWatchProviderId = 8, watchRegion = "US", sortBy = "popularity.desc")
+        }
+    )
     private val rowSpecs = ServiceHome.rows(service, LocalDate.now()).associateBy { it.id }
     private val store = ViewModelStore()
 

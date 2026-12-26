@@ -6,7 +6,7 @@ import { applyPendingWatchlist, flushWatchlistOutbox } from "../watchlistOutbox"
 import { useCallback, useEffect } from "react";
 import { shouldRefreshAutomatically } from "../automaticRefresh";
 import { loadLocalAddons, normalizeAddons, saveLocalAddons } from "../addons";
-import { mergeCatalogs } from "../catalogs";
+import { mergeCatalogs, storedCatalogs } from "../catalogs";
 import { getContinueWatching, pullCloudContinueWatchingDismissals, pullCloudPayload, pullCloudRevision, pullCloudTrackingSelection, pullCloudWatchedKeys, pullCloudWatchlist, saveCloudAddons, saveCloudTrackingSelection } from "../cloud";
 import { completionTimes, includeIptvContinueWatching, mergePartialContinueWatching, mergeTrackerContinueWatching, pruneCompletedResume } from "../continueWatching";
 import { episodeAvailabilityKey } from "../episodeAvailability";
@@ -143,8 +143,8 @@ export function useRefreshData(store: StoreCore) {
           ...defaultSettings,
           ...currentSettings,
           ...cloud.settings,
-          catalogs: mergeCatalogs(cloud.settings?.catalogs ?? currentSettings.catalogs, cloud.settings?.hiddenCatalogIds ?? currentSettings.hiddenCatalogIds,
-            cloud.settings?.hiddenAddonCatalogIds ?? currentSettings.hiddenAddonCatalogIds),
+          catalogs: storedCatalogs(mergeCatalogs(cloud.settings?.catalogs ?? currentSettings.catalogs, cloud.settings?.hiddenCatalogIds ?? currentSettings.hiddenCatalogIds,
+            cloud.settings?.hiddenAddonCatalogIds ?? currentSettings.hiddenAddonCatalogIds)),
           iptvPlaylists: cloud.settings?.iptvPlaylists ?? currentSettings.iptvPlaylists,
           favoriteChannelIds: cloud.settings?.favoriteChannelIds ?? currentSettings.favoriteChannelIds,
           iptvTvSession: cloud.settings?.iptvTvSession ?? currentSettings.iptvTvSession,

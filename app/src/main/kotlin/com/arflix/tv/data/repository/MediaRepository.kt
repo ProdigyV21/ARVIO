@@ -362,7 +362,8 @@ class MediaRepository @Inject constructor(
         // other fixed groups keep the small cap.
         val unlimitedGroup = catalog.collectionGroup == CollectionGroupKind.SERVICE ||
             catalog.collectionGroup == CollectionGroupKind.GENRE ||
-            catalog.collectionRailKey != null
+            catalog.collectionRailKey != null ||
+            (catalog.isPreinstalled && catalog.kind == CatalogKind.COLLECTION)
 
         val budgetCeilings: List<Int?> = catalog.collectionSources.map { source ->
             if (unlimitedGroup) {
@@ -824,14 +825,17 @@ class MediaRepository @Inject constructor(
         /**
          * Build the full preinstalled catalog list for a fresh profile:
          * top-level feeds (favorites, trending, mdblist-backed rows) plus the
-         * collections rail (streaming services, franchises, genres).
+         * designed collections (see [ArvioCollections]).
          *
          * Called via `getDefaultCatalogConfigs()` to seed a fresh profile with
          * the bundled preinstalled catalogs. Kept in the companion object so
          * `PreinstalledServicesTest` can invoke it without constructing a full
          * MediaRepository (which would need every injected dependency).
          */
-        internal fun buildPreinstalledDefaults(): List<CatalogConfig> {
+        internal fun buildPreinstalledDefaults(): List<CatalogConfig> = preinstalledDefaults
+
+        // Immutable, and the collections in it are read from a file: built once.
+        private val preinstalledDefaults: List<CatalogConfig> by lazy {
             val topLevelCatalogs = listOf(
                 CatalogConfig("trending_movies", "Trending in Movies", CatalogSourceType.MDBLIST, isPreinstalled = true, sourceUrl = "https://mdblist.com/lists/snoak/trending-movies", sourceRef = "mdblist:https://mdblist.com/lists/snoak/trending-movies"),
                 CatalogConfig("trending_tv", "Trending in Shows", CatalogSourceType.MDBLIST, isPreinstalled = true, sourceUrl = "https://mdblist.com/lists/snoak/trakt-s-trending-shows", sourceRef = "mdblist:https://mdblist.com/lists/snoak/trakt-s-trending-shows"),
@@ -848,41 +852,15 @@ class MediaRepository @Inject constructor(
                 CatalogConfig(com.arflix.tv.data.repository.wetrakr.WeTrakrLists.RECS_MOVIES_ID, "Recommended Movies (WeTrakr)", CatalogSourceType.PREINSTALLED, isPreinstalled = true)
             )
 
-            val collectionRails = CollectionTemplateManifest.railOrder.map { group ->
-                CatalogConfig(
-                    id = CollectionTemplateManifest.railCatalogId(group),
-                    title = CollectionTemplateManifest.railTitle(group),
-                    sourceType = CatalogSourceType.PREINSTALLED,
-                    isPreinstalled = true,
-                    kind = CatalogKind.COLLECTION_RAIL,
-                    collectionGroup = group
-                )
-            }
-            val templateCollections = CollectionTemplateManifest.entries.map { entry ->
-                CatalogConfig(
-                    id = entry.id,
-                    title = entry.title,
-                    sourceType = CatalogSourceType.PREINSTALLED,
-                    isPreinstalled = true,
-                    kind = CatalogKind.COLLECTION,
-                    collectionGroup = entry.group,
-                    collectionDescription = CollectionTemplateManifest.descriptionFor(entry),
-                    collectionCoverImageUrl = entry.coverImageUrl,
-                    collectionFocusGifUrl = entry.coverImageUrl,
-                    collectionHeroImageUrl = entry.heroImageUrl,
-                    collectionHeroVideoUrl = entry.heroVideoUrl,
-                    collectionTileShape = entry.tileShape,
-                    collectionHideTitle = entry.hideTitle,
-                    collectionSources = entry.sources
-                )
-            }
-
             val pinnedLeadCatalogs = topLevelCatalogs.take(3)
             val trailingCatalogs = topLevelCatalogs.drop(3)
             // Trending leads the catalogue; the personal row sits just above it, below the profile's
             // own rows (Continue Watching, Watchlist, Coming Up).
             val basedOnWatched = CatalogConfig(BASED_ON_WATCHED_CATALOG_ID, "Based on what you've watched", CatalogSourceType.PREINSTALLED, isPreinstalled = true)
-            return listOf(basedOnWatched) + pinnedLeadCatalogs + collectionRails + templateCollections + trailingCatalogs
+            // Five rows lead under the trending ones; the themed rows close the page. The tiles stand
+            // apart from their rows: only the rows have a place on Home.
+            val (extraRails, leadRails) = ArvioCollections.railCatalogs.partition { ArvioCollections.isExtraRail(it.id) }
+            listOf(basedOnWatched) + pinnedLeadCatalogs + leadRails + trailingCatalogs + extraRails + ArvioCollections.tileCatalogs
         }
     }
 

@@ -1,52 +1,103 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { load, storage } = require('./load.cjs');
-const { defaultCatalogs, legacyWebDefaultCatalogs, mergeCatalogs, setDefaultCollectionsEnabled,
+const { defaultCatalogs, defaultRows, storedCatalogs, withAddedDefaults, catalogsPatch, legacyWebDefaultCatalogs, mergeCatalogs, setDefaultCollectionsEnabled,
   addMissingDefaultCollections, DEFAULT_COLLECTIONS_DISABLED } = load('lib/catalogs.ts');
 const { collectionHomeCatalogs, collectionFolders, collectionMediaTypes } = load('lib/collectionPresentation.ts');
+const { parseCustomCollections } = load('lib/customCollections.ts');
+const rowsOf = catalogs => catalogs.filter(c => c.kind !== 'COLLECTION');
+const EXTRA = 'collection_rail_kaptain_';
 const plain = value => JSON.parse(JSON.stringify(value));
 const ids = rows => Array.from(rows, row => row.id);
 const fresh = () => plain(defaultCatalogs);
 const legacy = () => plain(legacyWebDefaultCatalogs);
 const custom = { id: 'my-list', name: 'My list', sourceType: 'mdblist', sourceUrl: 'https://mdblist.com/lists/me/list', enabled: true };
 
-test('fresh web defaults contain the same thirteen catalogs and five collection rails as Android', () => {
+test('fresh web defaults contain the same catalogs and collection rows as Android', () => {
   const defaults = mergeCatalogs(undefined);
-  assert.equal(defaults.length, 61);
   assert.deepEqual(ids(defaults.filter(c => c.kind === 'STANDARD')), [
     'home_based_on_watched', 'trending_movies', 'trending_tv', 'trending_anime', 'favorite_tv', 'top10_movies_today',
     'top10_shows_today', 'just_added', 'top_movies_week', 'new_kdramas', 'coming_soon',
     'wetrakr_recs_shows', 'wetrakr_recs_movies'
   ]);
   const home = collectionHomeCatalogs(defaults);
-  assert.equal(home.length, 18);
-  assert.deepEqual(ids(home).slice(0, 9), ['home_based_on_watched', 'trending_movies', 'trending_tv', 'trending_anime',
-    'collection_rail_featured', 'collection_rail_service', 'collection_rail_genre', 'collection_rail_franchise', 'collection_rail_decade']);
-  assert.equal(new Set(ids(defaults)).size, 61);
+  assert.deepEqual(ids(home), ids(defaultRows));
+  assert.equal(home.length, 28);
+  assert.deepEqual(home.slice(4, 9).map(c => c.name).join(), 'Discover,Streaming Services,Genres,Film Collections,By Decade');
+  assert.ok(home.slice(-10).every(c => c.id.startsWith(EXTRA)), 'the other collection rows end the page');
+  assert.equal(new Set(ids(defaults)).size, defaults.length);
   for (const id of ['latest_tv', 'action', 'bond', 'tmdb_popular_movies', 'tmdb_popular_tv', 'sports']) {
     assert.ok(!defaults.some(c => c.id === id), `${id} is not a default row`);
   }
 });
 
-test('all 43 folders have artwork and direct sources with the correct media tabs', () => {
+test('all folders have artwork, sources with a name of their own and the correct media tabs', () => {
   const folders = defaultCatalogs.filter(c => c.kind === 'COLLECTION');
-  assert.equal(folders.length, 43);
-  for (const [group, count] of [['FEATURED', 4], ['SERVICE', 13], ['GENRE', 10], ['FRANCHISE', 10], ['DECADE', 6]]) {
-    const rail = defaultCatalogs.find(c => c.kind === 'COLLECTION_RAIL' && c.collectionGroup === group);
-    assert.equal(collectionFolders(rail, defaultCatalogs).length, count);
+  assert.equal(folders.length, 451);
+  for (const rail of defaultRows.filter(c => c.kind === 'COLLECTION_RAIL')) {
+    assert.ok(collectionFolders(rail, defaultCatalogs).length > 0, rail.name);
   }
   for (const folder of folders) {
-    assert.ok(folder.collectionCoverImageUrl.startsWith('https://image.tmdb.org/'));
-    assert.ok(folder.collectionDescription);
-    assert.ok(folder.collectionSources.length > 0);
-    assert.ok(folder.collectionSources.every(s => s.kind.startsWith('TMDB_')));
-    assert.equal(folder.requiredAddonUrls.length, 0);
+    assert.ok(folder.collectionCoverImageUrl.startsWith('https://'), folder.id);
+    assert.ok(folder.collectionSources.length > 0, folder.id);
+    assert.ok(folder.collectionSources.every(s => s.kind.startsWith('TMDB_') || s.kind === 'TRAKT_LIST'), folder.id);
+    const names = folder.collectionSources.map(s => s.title);
+    assert.ok(names.every(Boolean) && new Set(names).size === names.length, `${folder.id} repeats a row name`);
+    const queries = folder.collectionSources.map(({ title, ...query }) => JSON.stringify(query));
+    assert.equal(new Set(queries).size, queries.length, `${folder.id} repeats a row`);
   }
-  assert.equal(collectionMediaTypes(folders.find(c => c.name === 'Netflix')).join(), 'movie,tv');
-  assert.equal(collectionMediaTypes(folders.find(c => c.name === 'Harry Potter')).join(), 'movie');
-  const paramount = folders.find(c => c.name === 'Paramount+');
-  assert.deepEqual([...new Set(paramount.collectionSources.map(s => s.tmdbWatchProviderId))], [2303, 2616]);
-  assert.ok(paramount.collectionSources.every(s => s.watchRegion === 'US'));
+  const named = (name, rail) => folders.find(c => c.name === name && (!rail || c.collectionRailKey === rail || c.collectionGroup === rail));
+  assert.equal(collectionMediaTypes(named('Netflix')).join(), 'movie,tv');
+  assert.equal(collectionMediaTypes(named('Harry Potter')).join(), 'movie');
+  assert.ok(named('New Movies').collectionSources.some(s => s.title === 'New Action Movies'));
+  assert.ok(named('Netflix').collectionSources.some(s => s.title === 'Crime & Thriller Series'));
+  const ofTheYear = folders.flatMap(c => c.collectionSources).filter(s => s.title.startsWith('Top of the Year'));
+  assert.ok(ofTheYear.length > 0 && ofTheYear.every(s => /^\d{4}-\d\d-\d\d$/.test(Object.values(s.discoverParams).find(v => /^20/.test(v)))));
+  assert.ok(!JSON.stringify(folders).includes('{yearAgo}'));
+});
+
+test('built-in folders are shown but never saved', () => {
+  const stored = storedCatalogs(defaultCatalogs);
+  assert.deepEqual(ids(stored), ids(defaultRows));
+  // An older app may still have saved its own folders: the current ones replace them.
+  const older = { ...fresh().find(c => c.id === 'collection_service_netflix'), name: 'Old Netflix' };
+  const shown = mergeCatalogs([...stored, older]);
+  assert.equal(shown.filter(c => c.id === older.id).length, 1);
+  assert.equal(shown.find(c => c.id === older.id).name, 'Netflix');
+  assert.ok(!mergeCatalogs([custom]).some(c => c.kind === 'COLLECTION'), 'no folders without their row');
+  assert.equal(mergeCatalogs(stored, [older.id]).find(c => c.id === older.id).enabled, false);
+  assert.ok(JSON.stringify(catalogsPatch({ hiddenCatalogIds: [], hiddenAddonCatalogIds: [], hiddenHomeServerCatalogIds: [] }, shown).catalogs).length < 40_000);
+});
+
+test('an existing profile gets the new rows after its own, once, and keeps its order, names and hidden rows', () => {
+  const before = rowsOf(fresh()).filter(c => !c.id.startsWith(EXTRA)).reverse();
+  before.find(c => c.id === 'collection_rail_service').name = 'Services';
+  before.find(c => c.id === 'collection_rail_genre').name = 'My genres';
+  const rows = rowsOf(mergeCatalogs([custom, ...before]));
+  assert.deepEqual(ids(rows).slice(0, before.length + 1), [custom.id, ...ids(before)]);
+  assert.equal(rows.length, before.length + 11);
+  assert.equal(rows.find(c => c.id === 'collection_rail_service').name, 'Streaming Services');
+  assert.equal(rows.find(c => c.id === 'collection_rail_genre').name, 'My genres');
+  // Removing one of them afterwards sticks.
+  assert.equal(rowsOf(mergeCatalogs(rows.slice(0, -1))).length, rows.length - 1);
+  const cores = ids(before).filter(id => id.startsWith('collection_rail_'));
+  assert.ok(!mergeCatalogs(before, cores).some(c => c.id.startsWith(EXTRA)), 'not for a profile that hid all collections');
+  assert.ok(!mergeCatalogs(before.filter(c => !cores.includes(c.id))).some(c => c.id.startsWith(EXTRA)), 'or removed them');
+  assert.deepEqual(ids(withAddedDefaults([{ id: 'odd' }, ...plain(before)], [])).slice(0, 2), ['odd', before[0].id]);
+});
+
+test('an imported copy of the set is not doubled and gets its row names back', async () => {
+  const pack = JSON.parse(require('node:fs').readFileSync(require('node:path').join(__dirname, '../../collections/kaptain-arvio-trimmed.json'), 'utf8'));
+  const imported = plain(await parseCustomCollections(JSON.stringify(pack), 'https://example.com/pack.json'));
+  assert.ok(imported.some(c => c.collectionSources?.some(s => s.title === 'New Action Movies')), 'a new import keeps the names');
+  const nameless = imported.map(c => ({ ...c, collectionSources: c.collectionSources?.map(({ title, ...source }) => source) }));
+  const shown = mergeCatalogs([...rowsOf(fresh()), ...nameless]);
+  assert.equal(rowsOf(shown).filter(c => c.kind === 'COLLECTION_RAIL').length, 15);
+  assert.ok(rowsOf(shown).filter(c => c.kind === 'COLLECTION_RAIL').every(c => c.packId?.startsWith('usercol_')));
+  const newMovies = shown.find(c => c.kind === 'COLLECTION' && c.name === 'New Movies');
+  assert.ok(newMovies.collectionSources.some(s => s.title === 'New Action Movies'));
+  assert.equal(shown.filter(c => c.name === 'New Movies').length, 1);
+  assert.ok(shown.filter(c => c.kind === 'COLLECTION' && c.collectionSources.length > 1).every(c => c.collectionSources.every(s => s.title)));
 });
 
 test('recognizable old web defaults migrate once while retaining custom lists and visibility', () => {
@@ -54,10 +105,8 @@ test('recognizable old web defaults migrate once while retaining custom lists an
   old.find(c => c.id === 'top10_shows_today').enabled = false;
   old.find(c => c.id === 'comedy').enabled = false;
   const migrated = mergeCatalogs([custom, ...old, { ...custom, id: 'last' }], ['action', 'harry_potter']);
-  assert.deepEqual(ids(migrated), ['my-list', ...ids(defaultCatalogs), 'last']);
-  for (const id of ['top10_shows_today', 'collection_genre_comedy', 'collection_genre_action', 'collection_franchise_harry_potter']) {
-    assert.equal(migrated.find(c => c.id === id).enabled, false, id);
-  }
+  assert.deepEqual(ids(rowsOf(migrated)), ['my-list', ...ids(defaultRows), 'last']);
+  assert.equal(migrated.find(c => c.id === 'top10_shows_today').enabled, false);
   assert.equal(migrated[0].sourceUrl, custom.sourceUrl);
   assert.deepEqual(plain(mergeCatalogs(migrated, ['action', 'harry_potter'])), plain(migrated));
 });
@@ -72,19 +121,26 @@ test('removed reordered renamed or replaced defaults and explicitly empty profil
 });
 
 test('migrating a fully hidden old home does not resurrect new collection rows', () => {
-  assert.ok(mergeCatalogs(legacy(), ids(legacy())).every(c => !c.enabled));
-  assert.ok(mergeCatalogs(legacy().map(c => ({ ...c, enabled: false }))).every(c => !c.enabled));
+  assert.ok(rowsOf(mergeCatalogs(legacy(), ids(legacy()))).every(c => !c.enabled));
+  assert.ok(rowsOf(mergeCatalogs(legacy().map(c => ({ ...c, enabled: false })))).every(c => !c.enabled));
 });
 
 test('Android global collection disable and legacy hides apply without hiding imported collections', () => {
   const imported = { ...fresh().find(c => c.kind === 'COLLECTION'), id: 'usercol_mine', isPreinstalled: false };
   const rows = [...fresh(), imported];
-  const hidden = mergeCatalogs(rows, [DEFAULT_COLLECTIONS_DISABLED]);
-  assert.equal(hidden.filter(c => c.enabled && c.kind === 'COLLECTION').length, 1);
+  const importedRow = { id: 'usercol_row', kind: 'COLLECTION_RAIL', name: 'Mine', sourceType: 'preinstalled', packId: 'usercol_1', collectionRailKey: 'custom_usercol_1_mine', enabled: true };
+  const collectionRows = catalogs => ids(catalogs.filter(c => c.enabled && c.kind === 'COLLECTION_RAIL'));
+  const hidden = mergeCatalogs([...rows, importedRow], [DEFAULT_COLLECTIONS_DISABLED]);
+  assert.deepEqual(collectionRows(hidden), ['usercol_row']);
+  assert.equal(hidden.find(c => c.id === 'usercol_mine').enabled, true);
   assert.equal(hidden.find(c => c.id === 'trending_movies').enabled, true);
-  const oldHides = ['collection_rail_service', 'collection_rail_genre', 'collection_rail_franchise',
-    ...ids(rows.filter(c => c.kind === 'COLLECTION' && c.collectionGroup === 'SERVICE'))];
-  assert.equal(mergeCatalogs(fresh(), oldHides).filter(c => c.kind === 'COLLECTION' && c.enabled).length, 0);
+  const oldHides = ['collection_rail_service', 'collection_rail_genre', 'collection_rail_franchise', ...['netflix', 'disneyplus',
+    'apple_tvplus', 'prime_video', 'hbo_max', 'hulu', 'paramountplus', 'peacock', 'starz', 'shudder', 'mgmplus', 'discoveryplus',
+    'crunchyroll'].map(name => `collection_service_${name}`)];
+  assert.deepEqual(collectionRows(mergeCatalogs(fresh(), oldHides)), []);
+  // Changing something else leaves them off.
+  const settings = { hiddenCatalogIds: [DEFAULT_COLLECTIONS_DISABLED], hiddenAddonCatalogIds: [], hiddenHomeServerCatalogIds: [] };
+  assert.ok(catalogsPatch(settings, hidden).hiddenCatalogIds.includes(DEFAULT_COLLECTIONS_DISABLED));
 });
 
 test('explicit default-collection toggles round trip the Android marker without affecting custom folders', () => {
@@ -111,13 +167,12 @@ test('default service genre discover and franchise sources load without add-ons'
       }
     }
   }, { window: { location: { origin: 'https://web.invalid' } } });
-  for (const name of ['Netflix', 'Action', 'Under two hours', 'Harry Potter']) {
+  for (const name of ['Netflix', 'Action', 'New Movies', 'Harry Potter']) {
     const folder = defaultCatalogs.find(c => c.kind === 'COLLECTION' && c.name === name);
-    for (const source of folder.collectionSources) assert.ok((await api.loadCollectionSource(source, 'en-US', [])).length);
+    for (const source of folder.collectionSources.filter(s => ['TMDB_DISCOVER', 'TMDB_COLLECTION'].includes(s.kind))) assert.ok((await api.loadCollectionSource(source, 'en-US', [])).length);
   }
-  assert.ok(calls.some(url => url.pathname.endsWith('/discover/tv') && url.searchParams.get('with_watch_providers') === '8'));
+  assert.ok(calls.some(url => url.pathname.endsWith('/discover/tv') && url.searchParams.get('with_watch_providers')?.split('|').includes('8')));
   assert.ok(calls.some(url => url.searchParams.get('with_genres') === '10759'));
-  assert.ok(calls.some(url => url.searchParams.get('with_runtime.lte') === '120'));
   const films = await api.loadCollectionSource({ kind: 'TMDB_COLLECTION', tmdbCollectionId: 1241 }, 'en-US', []);
   assert.deepEqual(ids(films), [1, 2]);
 });

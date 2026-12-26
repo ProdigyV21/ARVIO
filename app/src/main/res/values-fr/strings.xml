@@ -142,12 +142,12 @@
     <string name="add_catalog">Ajouter un catalogue</string>
     <string name="rename_catalog">Renommer le catalogue</string>
     <string name="addons">Addons</string>
-    <string name="services">Services</string>
+    <string name="services">Services de streaming</string>
     <string name="genres">Genres</string>
-    <string name="decades">Décennies</string>
-    <string name="franchises">Franchises</string>
+    <string name="decades">Par décennie</string>
+    <string name="franchises">Sagas de films</string>
     <string name="networks">Chaînes</string>
-    <string name="featured">À la une</string>
+    <string name="featured">Découvrir</string>
     <string name="trending_in_shows">Séries tendances</string>
     <string name="add_addon">Ajouter un addon</string>
     <string name="trakt_account">Compte Trakt</string>

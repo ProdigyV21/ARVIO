@@ -518,7 +518,7 @@ private val builtInCatalogTitles by lazy {
 /** A built-in catalog as Home names it, in the app's language; a name the user chose stays. */
 @Composable
 private fun localizedCatalogTitle(catalog: CatalogConfig): String =
-    if (catalog.isPreinstalled && builtInCatalogTitles[catalog.id] == catalog.title) {
+    if (catalog.isPreinstalled && catalog.collectionRailKey == null && builtInCatalogTitles[catalog.id] == catalog.title) {
         // Home gives a rail of collections an id of its own.
         val rail = catalog.collectionGroup.takeIf { catalog.kind == CatalogKind.COLLECTION_RAIL }
         val rowId = rail?.let { "collection_row_${it.name.lowercase(java.util.Locale.US)}" } ?: catalog.id

@@ -86,16 +86,24 @@ repository loading, poster downloads/decoding, warm reloads and pagination.
 
 ## Built-in Collections and Reuse
 
-ARVIO's built-in collections use ARVIO-authored TMDB queries and TMDB collection
-identifiers, not a repackaged third-party collection export. Service identities
-are retained during upgrades; imported packs remain user-managed and keep their
-own names and sources. Disabling the built-in set also hides newly added defaults.
+Every profile starts with the collections of the Kaptain pack (see the credits below):
+fifteen rows, from Discover and Streaming Services to By Decade. The app and the web app
+read them from one file, `web/lib/shared/default-collections.json`. Change
+`collections/kaptain-arvio-trimmed.json` or `scripts/build-default-collections.py` and
+run that script to rebuild it. The script merges catalogs that a folder lists twice under
+different names, and lets "Top of the Year" cover the past twelve months.
+
+Only the rows are saved with a profile and synced. Their folders come from the app itself,
+so a new version can improve them. The five rows of the earlier defaults keep their ids,
+place and hidden state, as do the services. Profiles that already existed get the other
+ten rows after their own. Disabling the built-in set also hides newly added defaults.
+Imported packs remain user-managed. A profile that imported the Kaptain pack itself keeps
+its own copy, and the matching built-in rows stay away as long as it does.
 
 No explicit reuse license was found on `ImKaptain/Kaptain-Collection` or
-the creator's artwork repository when checked on 2026-09-28. The existing attributed example
-file has not been renamed or stripped of its credits and is not bundled as an
-app default. Obtain the creator's permission before redistributing that pack or
-its artwork; public access is not a substitute for permission.
+the creator's artwork repository when checked on 2026-09-28 and 2026-12-26. The artwork
+is loaded from the creator's own addresses and is not part of the app. Public access is
+not a substitute for permission: if the creator objects, restore another default set.
 
 The collection detail screen has a bounded artwork preview of the focused title.
 Ratings identify their source, and budgets are shown in USD only for movies with
@@ -108,12 +116,10 @@ TMDB-only scores retain their TMDB label rather than an IMDb badge.
 
 ## Collection Credits
 
-The existing `collections/kaptain-arvio-trimmed.json` import example originates
+The built-in collections and `collections/kaptain-arvio-trimmed.json` originate
 from **Kaptain (ImKaptain)**. Credit for the original collection curation belongs
 to [Kaptain Collection](https://github.com/ImKaptain/Kaptain-Collection), and
 associated artwork is credited to [Kaptain (ImKaptain)](https://github.com/ImKaptain).
-The example retains its original source references. This credit is not a claim
+The files retain their original source references. This credit is not a claim
 of permission, endorsement, or ownership by ARVIO.
 
-The replacement built-in set is independently authored for ARVIO and uses TMDB
-metadata and artwork, not the Kaptain pack.

@@ -147,7 +147,7 @@ class CatalogRepository @Inject constructor(
                             item
                         }
                     }
-                    gson.toJson(incomingList)
+                    gson.toJson(ArvioCollections.withoutTiles(incomingList))
                 } else {
                     gson.toJson(gson.fromJson<List<String>>(json, hiddenListType).orEmpty().distinct())
                 }
@@ -167,7 +167,7 @@ class CatalogRepository @Inject constructor(
                 .map { it.trim() }
                 .filter { it.isNotBlank() }
                 .toSet()
-                .let(ArvioCollections::preserveDisabledDefaults)
+                .let { ArvioCollections.preserveDisabledDefaults(it, prefs[catalogsKey(profileId)]) }
         } catch (e: Exception) {
             AppLogger.e("CatalogRepository", "Error fetching data, returning empty set", e)
             emptySet()
@@ -245,7 +245,7 @@ class CatalogRepository @Inject constructor(
         )
         val resolved = sanitizeCollectionCatalogs(readCatalogsFromPrefs(profileId, prefs))
         // Migrate legacy keys only while the captured profile state is still current.
-        if (resolved.isNotEmpty() && resolved != primary) {
+        if (resolved.isNotEmpty() && ArvioCollections.withoutTiles(resolved) != primary) {
             if (!saveCatalogs(resolved, prefs, profileId)) return getCatalogsForProfile(profileId)
         }
         return resolved
@@ -530,6 +530,7 @@ class CatalogRepository @Inject constructor(
         val sanitized = catalogs.filterNot { PartnerCatalogs.isManaged(it.id) }
             .distinctBy { it.id }
             .mapNotNull { normalizeCatalogConfig(it) }
+            .let(ArvioCollections::withoutTiles)
         var saved = false
         context.settingsDataStore.edit { prefs ->
             // A background refresh must not overwrite edits made since it read the list.
@@ -552,6 +553,7 @@ class CatalogRepository @Inject constructor(
         val sanitized = catalogs.filterNot { PartnerCatalogs.isManaged(it.id) }
             .distinctBy { it.id }
             .mapNotNull { normalizeCatalogConfig(it) }
+            .let(ArvioCollections::withoutTiles)
         context.settingsDataStore.edit { prefs ->
             writeCatalogField(prefs, safeProfileId, "catalogsByProfile", gson.toJson(sanitized))
         }
@@ -574,14 +576,9 @@ class CatalogRepository @Inject constructor(
         val profileId = activeProfileId()
         val prefs = context.settingsDataStore.data.first()
         val hidden = decodeHiddenPreinstalled(profileId, prefs)
-        val effectiveDefaults = if (hidden.isEmpty()) {
-            defaultPreinstalled
-        } else {
-            defaultPreinstalled.filterNot { it.id in hidden }
-        }
-
-        val defaultIds = defaultPreinstalled.map { it.id }.toSet()
-        val existing = readCatalogsFromPrefs(profileId, prefs).mapNotNull { cfg ->
+        val defaultRows = ArvioCollections.withoutTiles(defaultPreinstalled)
+        val defaultIds = defaultRows.map { it.id }.toSet()
+        val existing = ArvioCollections.withoutTiles(readCatalogsFromPrefs(profileId, prefs)).mapNotNull { cfg ->
             if ((cfg.kind == CatalogKind.COLLECTION || cfg.kind == CatalogKind.COLLECTION_RAIL) &&
                 !defaultIds.contains(cfg.id) && !CustomCollections.isCustom(cfg)
             ) {
@@ -606,6 +603,8 @@ class CatalogRepository @Inject constructor(
                 cfg
             }
         }
+        val importedRails = ArvioCollections.importedRails(existing)
+        val effectiveDefaults = defaultRows.filterNot { it.id in hidden || it.id in importedRails }
         val defaultMap = effectiveDefaults.associateBy { it.id }
 
         val merged = if (existing.isEmpty()) {
@@ -635,6 +634,13 @@ class CatalogRepository @Inject constructor(
             if (missingPreinstalled.isNotEmpty()) {
                 val defaultOrder = effectiveDefaults.mapIndexed { idx, cfg -> cfg.id to idx }.toMap()
                 for (missing in missingPreinstalled) {
+                    if (ArvioCollections.isExtraRail(missing.id)) {
+                        // The themed collection rows close a profile's own Home, instead of pushing down
+                        // what it added under the built-in rows.
+                        val lastExtra = kept.indexOfLast { ArvioCollections.isExtraRail(it.id) }
+                        kept.add(if (lastExtra < 0) kept.size else lastExtra + 1, missing)
+                        continue
+                    }
                     val targetIdx = defaultOrder[missing.id] ?: kept.size
                     // Insert after the last kept entry whose default index < targetIdx
                     var insertAt = 0
@@ -656,7 +662,7 @@ class CatalogRepository @Inject constructor(
         if (existing != merged) {
             if (!saveCatalogs(merged, prefs, profileId)) return getCatalogsForProfile(profileId)
         }
-        return merged
+        return ArvioCollections.withTiles(merged, hidden)
     }
 
     suspend fun syncAddonCatalogs(addons: List<Addon>): Boolean {
@@ -1079,19 +1085,17 @@ class CatalogRepository @Inject constructor(
         return Result.success(rails.first().packName to rails.size)
     }
 
-    private fun builtInCollectionIds(): Set<String> = MediaRepository.buildPreinstalledDefaults()
-        .filter { it.kind == CatalogKind.COLLECTION_RAIL || it.kind == CatalogKind.COLLECTION }.map { it.id }.toSet()
+    private fun builtInCollectionRailIds(): Set<String> = ArvioCollections.railCatalogs.map { it.id }.toSet()
 
     suspend fun isBuiltInCollectionsEnabled(): Boolean =
-        !getHiddenPreinstalledCatalogIdsForActiveProfile().containsAll(builtInCollectionIds())
+        !getHiddenPreinstalledCatalogIdsForActiveProfile().containsAll(builtInCollectionRailIds())
 
     /** Preserve the global choice when future updates add built-in collections. */
     suspend fun setBuiltInCollectionsEnabled(enabled: Boolean) {
-        val ids = builtInCollectionIds()
         val hidden = getHiddenPreinstalledCatalogIdsForActiveProfile().toSet()
         setHiddenPreinstalledCatalogIdsForActiveProfile(
-            (if (enabled) hidden - ids - ArvioCollections.DISABLED_MARKER
-             else hidden + ids + ArvioCollections.DISABLED_MARKER).toList()
+            (if (enabled) hidden.filterNot { it == ArvioCollections.DISABLED_MARKER || ArvioCollections.isBuiltInId(it) }
+             else hidden + builtInCollectionRailIds() + ArvioCollections.DISABLED_MARKER).toList()
         )
         ensurePreinstalledDefaults(MediaRepository.buildPreinstalledDefaults())
     }
@@ -1211,7 +1215,7 @@ class CatalogRepository @Inject constructor(
                 sourceType = CatalogSourceType.YOUTUBE, sourceRef = ref, isPreinstalled = false
             )
             if (existing != null) current[index] = row else current.add(0, row)
-            writeCatalogField(prefs, targetProfileId, "catalogsByProfile", gson.toJson(current))
+            writeCatalogField(prefs, targetProfileId, "catalogsByProfile", gson.toJson(ArvioCollections.withoutTiles(current)))
             updated = row
         }
         error?.let { return Result.failure(it) }
@@ -1382,7 +1386,7 @@ class CatalogRepository @Inject constructor(
             writeCatalogField(prefs, profileId, "hiddenPreinstalledByProfile", gson.toJson(preinstalled))
             writeCatalogField(prefs, profileId, "hiddenAddonByProfile", gson.toJson(addons))
             writeCatalogField(prefs, profileId, "hiddenHomeServerByProfile", gson.toJson(homeServers))
-            writeCatalogField(prefs, profileId, "catalogsByProfile", gson.toJson(current.filterNot(matches)))
+            writeCatalogField(prefs, profileId, "catalogsByProfile", gson.toJson(ArvioCollections.withoutTiles(current.filterNot(matches))))
             removed = true
         }
         if (!removed) return Result.failure(error)
@@ -1990,37 +1994,25 @@ class CatalogRepository @Inject constructor(
             return false
         }
 
-        // Strict profile-first lookup to avoid leaking or prioritizing
-        // catalogs from other profiles.
-        val primary = parseCatalogsJson(prefs[catalogsKey(profileId)])
-        if (prefs[catalogsKey(profileId)] != null) {
-            val base = primary
+        fun resolve(catalogs: List<CatalogConfig>): List<CatalogConfig> {
+            val visible = ArvioCollections.nameImportedSources(ArvioCollections.withoutTiles(catalogs))
                 .distinctBy { it.id }
                 .map { refreshBundledPreinstalledCatalog(it) }
                 .filterNot { it.isHidden() }
-                .toMutableList()
-            // Once a profile has a saved list, even [], legacy data is not authoritative.
-            return base
+            val importedRails = ArvioCollections.importedRails(visible)
+            return ArvioCollections.withTiles(visible.filterNot { it.id in importedRails }, hiddenPreinstalled)
         }
+
+        // Strict profile-first lookup to avoid leaking or prioritizing
+        // catalogs from other profiles.
+        // Once a profile has a saved list, even [], legacy data is not authoritative.
+        prefs[catalogsKey(profileId)]?.let { return resolve(parseCatalogsJson(it)) }
 
         // Legacy fallback keys (pre profile-scoping).
         val legacyDefault = parseCatalogsJson(prefs[legacyDefaultKey])
-        if (legacyDefault.isNotEmpty()) {
-            return legacyDefault
-                .distinctBy { it.id }
-                .map { refreshBundledPreinstalledCatalog(it) }
-                .filterNot { it.isHidden() }
-        }
+        if (legacyDefault.isNotEmpty()) return resolve(legacyDefault)
 
-        val legacyGlobal = parseCatalogsJson(prefs[legacyGlobalKey])
-        if (legacyGlobal.isNotEmpty()) {
-            return legacyGlobal
-                .distinctBy { it.id }
-                .map { refreshBundledPreinstalledCatalog(it) }
-                .filterNot { it.isHidden() }
-        }
-
-        return emptyList()
+        return resolve(parseCatalogsJson(prefs[legacyGlobalKey]))
     }
 
     private data class ResolvedCatalog(

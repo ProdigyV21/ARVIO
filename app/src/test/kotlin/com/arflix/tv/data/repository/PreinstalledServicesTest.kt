@@ -3,50 +3,42 @@ package com.arflix.tv.data.repository
 import com.arflix.tv.data.model.CatalogKind
 import com.arflix.tv.data.model.CollectionGroupKind
 import com.arflix.tv.data.model.CollectionSourceKind
+import com.arflix.tv.ui.screens.collections.ServiceHome
+import java.time.LocalDate
 import org.junit.Assert.*
 import org.junit.Test
 
 class PreinstalledServicesTest {
-    private fun services() = MediaRepository.buildPreinstalledDefaults()
-        .filter { it.kind == CatalogKind.COLLECTION && it.collectionGroup == CollectionGroupKind.SERVICE }
+    private fun tiles(group: CollectionGroupKind) = MediaRepository.buildPreinstalledDefaults()
+        .filter { it.kind == CatalogKind.COLLECTION && it.collectionGroup == group }
 
-    @Test fun `service identities and order survive the defaults replacement`() {
+    @Test fun `services keep the ids a profile may have hidden before`() {
         val slugs = listOf("netflix", "disneyplus", "apple_tvplus", "prime_video", "hbo_max", "hulu",
             "paramountplus", "peacock", "starz", "shudder", "mgmplus", "discoveryplus", "crunchyroll")
-        assertEquals(slugs.map { "collection_service_$it" }, services().map { it.id })
+        val ids = tiles(CollectionGroupKind.SERVICE).map { it.id }
+        assertTrue(ids.containsAll(slugs.map { "collection_service_$it" }))
     }
 
-    @Test fun `services use static TMDB logos and no borrowed video backgrounds`() {
-        services().forEach {
-            assertTrue(it.collectionCoverImageUrl!!.startsWith("https://image.tmdb.org/"))
-            assertEquals(it.collectionCoverImageUrl, it.collectionFocusGifUrl)
-            assertNull(it.collectionHeroVideoUrl)
-            assertNull(it.collectionClearLogoUrl)
-            assertFalse(it.collectionHideTitle)
+    @Test fun `every service has movies and series without an addon`() {
+        tiles(CollectionGroupKind.SERVICE).forEach {
+            val types = it.collectionSources.map { s -> s.mediaType }.toSet()
+            assertTrue(it.id, types.containsAll(setOf("movie", "tv")))
+            assertTrue(it.id, it.requiredAddonUrls.isEmpty())
         }
     }
 
-    @Test fun `every service can load both tabs without an addon or a curated third party list`() {
-        services().forEach {
-            assertEquals(setOf("movie", "series"), it.collectionSources.map { s -> s.mediaType }.toSet())
-            assertTrue(it.collectionSources.all { s -> s.kind == CollectionSourceKind.TMDB_WATCH_PROVIDER })
-            assertTrue(it.requiredAddonUrls.isEmpty())
-        }
+    @Test fun `a tile with several catalogs opens as rows with a name each`() {
+        val newMovies = tiles(CollectionGroupKind.FEATURED).first { it.title == "New Movies" }
+        val rows = ServiceHome.rows(newMovies, LocalDate.now())
+        assertTrue(rows.size > 10)
+        assertTrue("New Action Movies" in rows.map { it.title })
+        assertEquals(rows.size, rows.map { it.title }.distinct().size)
     }
 
-    @Test fun `Paramount retains current US provider ids`() {
-        val sources = services().first { it.title == "Paramount+" }.collectionSources
-        assertEquals(setOf(2303, 2616), sources.map { it.tmdbWatchProviderId }.toSet())
-        assertTrue(sources.all { it.watchRegion == "US" })
-    }
-
-    @Test fun `genre collections retain correct direct TMDB sources for both types`() {
-        val genres = MediaRepository.buildPreinstalledDefaults()
-            .filter { it.kind == CatalogKind.COLLECTION && it.collectionGroup == CollectionGroupKind.GENRE }
-        assertTrue(genres.isNotEmpty())
-        assertTrue(genres.all { it.collectionSources.all { s -> s.kind == CollectionSourceKind.TMDB_GENRE } })
-        val action = genres.first { it.title == "Action" }
-        assertTrue(action.collectionSources.any { it.mediaType == "movie" && it.tmdbGenreId == 28 })
-        assertTrue(action.collectionSources.any { it.mediaType == "series" && it.tmdbGenreId == 10759 })
+    @Test fun `genre collections retain direct TMDB queries for both types`() {
+        val action = tiles(CollectionGroupKind.GENRE).first { it.title == "Action" }
+        assertTrue(action.collectionSources.all { it.kind == CollectionSourceKind.TMDB_DISCOVER })
+        assertTrue(action.collectionSources.any { it.mediaType == "movie" && it.discoverParams?.get("with_genres") == "28" })
+        assertTrue(action.collectionSources.any { it.mediaType == "tv" && it.discoverParams?.get("with_genres") == "10759" })
     }
 }

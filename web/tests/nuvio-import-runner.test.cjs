@@ -40,7 +40,7 @@ function setup({ existingProfiles = [{ id: 'p1', name: 'Main' }, { id: 'p2', nam
       normalizeAddon: (addon) => ({ ...addon, isEnabled: addon.enabled !== false })
     },
     './auth': {},
-    './catalogs': { defaultCatalogs: [{ id: 'trending', enabled: true }] },
+    './catalogs': { defaultRows: [{ id: 'trending', enabled: true }] },
     './cloud': {
       invalidateRawPayloadCache: () => {},
       pullCloudProfiles: async () => ({ profiles: existingProfiles, activeProfileId: existingProfiles[0]?.id ?? null }),

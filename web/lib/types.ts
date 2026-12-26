@@ -196,6 +196,8 @@ export interface CollectionSourceConfig {
   discoverParams?: Record<string, string> | null;
   tmdbListId?: number | null;
   traktListId?: string | null;
+  /** The catalog's own name inside its folder ("New Action Movies"). */
+  title?: string | null;
   homeServerId?: string | null;
   homeServerLibraryKey?: string | null;
 }

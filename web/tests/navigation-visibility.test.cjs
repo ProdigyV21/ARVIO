@@ -18,7 +18,7 @@ function harness(remote = {}) {
     } },
   });
   const auth = { session: { userId: 'account', accessToken: 'test' }, isNetlifySession: true, accessToken: async () => 'test' };
-  const defaults = load('lib/store/settings.ts', { '../catalogs': { defaultCatalogs: [] } }).defaultSettings;
+  const defaults = load('lib/store/settings.ts', { '../catalogs': { defaultRows: [] } }).defaultSettings;
   return { nav, cloud, auth, defaults, remote: () => state.remote };
 }
 

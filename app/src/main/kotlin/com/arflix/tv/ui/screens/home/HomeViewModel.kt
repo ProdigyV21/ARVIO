@@ -3178,12 +3178,11 @@ class HomeViewModel @Inject constructor(
     }
 
     private val collectionTitleResById: Map<String, Int> = mapOf(
-        "Featured" to R.string.featured,
-        "Services" to R.string.services,
+        "Discover" to R.string.featured,
+        "Streaming Services" to R.string.services,
         "Genres" to R.string.genres,
-        "Decades" to R.string.decades,
-        "Franchises" to R.string.franchises,
-        "Networks" to R.string.networks,
+        "By Decade" to R.string.decades,
+        "Film Collections" to R.string.franchises,
         "Latest Movies" to R.string.collections_latest_movies,
         "Latest Shows" to R.string.collections_latest_shows,
         "Trending Movies" to R.string.trending_movies,
@@ -3472,7 +3471,8 @@ class HomeViewModel @Inject constructor(
                     val hiddenForSkeleton = runCatching {
                         catalogRepository.getHiddenPreinstalledCatalogIdsForActiveProfile().toSet()
                     }.getOrDefault(emptySet())
-                    val skeletonDefaults = mediaRepository.getDefaultCatalogConfigs()
+                    // The first call reads the collections file; not on the main thread.
+                    val skeletonDefaults = withContext(Dispatchers.Default) { mediaRepository.getDefaultCatalogConfigs() }
                         .filterNot { cfg -> cfg.isPreinstalled && cfg.id in hiddenForSkeleton }
                     val earlyHasRemote = runCatching {
                         traktRepository.hasTrakt() || traktRepository.isAlternativeRemoteActive()
@@ -4921,9 +4921,9 @@ class HomeViewModel @Inject constructor(
                 return@forEach
             }
             val rowItems = if (isCollectionRailConfig(cfg)) {
-                val group = cfg.collectionGroup
+                val railKey = cfg.collectionRailKeyOrGroup
                 val matchingConfigs = savedCatalogs.filter {
-                    isCollectionTileConfig(it) && it.collectionGroup == group
+                    isCollectionTileConfig(it) && it.collectionRailKeyOrGroup == railKey
                 }
                 if (matchingConfigs.isNotEmpty()) {
                     matchingConfigs.mapIndexed { idx, itemCfg ->

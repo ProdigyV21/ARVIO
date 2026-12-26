@@ -2,6 +2,9 @@ import { collectionSourceSupports } from './collectionPresentation';
 import { loadCatalog, loadCollectionSource } from './tmdb';
 import type { CatalogConfig, HomeServerConfig, InstalledAddon, MediaItem, MediaType } from './types';
 
+/** Folders hold up to fifty catalogs: each load asks the next few, in turn. */
+const SOURCES_PER_LOAD = 6;
+
 /** A cursor per source prevents a failed source from losing its place on retry. */
 export function createCollectionLoader(catalog: CatalogConfig, type: MediaType, language: string, addons: InstalledAddon[], servers: HomeServerConfig[]) {
   const sources = (catalog.collectionSources || []).filter(s => collectionSourceSupports(s, type));
@@ -18,7 +21,7 @@ export function createCollectionLoader(catalog: CatalogConfig, type: MediaType, 
         legacyDone = true;
       } catch (e) { errors.push(e instanceof Error ? e.message : 'Collection could not be loaded'); }
     }
-    const pending = states.filter(s => !s.done);
+    const pending = states.filter(s => !s.done).sort((a, b) => a.page - b.page).slice(0, SOURCES_PER_LOAD);
     // Bound fan-out for collections combining several services or lists.
     for (let offset = 0; offset < pending.length; offset += 3) {
       const batches = await Promise.all(pending.slice(offset, offset + 3).map(async state => {

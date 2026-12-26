@@ -342,12 +342,17 @@ private fun serviceHomeKey(event: KeyEvent): ServiceHomeKey? = when (event.key) 
 
 /**
  * A loaded row's heading. A folder's catalog without a name of its own is told apart by its
- * kind of title ("Telugu · Movies").
+ * genre ("New Movies · Action"), else by its kind of title ("Telugu · Movies").
  */
 @Composable
 internal fun serviceHomeRowTitle(row: ServiceHomeRowState, service: String): String {
     row.title?.let { return it }
     if (row.row.kind != ServiceHome.RowKind.CATALOG) return serviceRowTitle(row.row.id, service)
+    val source = row.row.catalog.collectionSources.singleOrNull()
+    source?.discoverParams?.get("with_genres")?.toIntOrNull()?.let { genre ->
+        val res = if (source.mediaType == "movie") movieGenreNameRes(genre) else tvGenreNameRes(genre)
+        if (res != null) return "$service · ${stringResource(res)}"
+    }
     val movies = row.items.count { it.mediaType == com.arflix.tv.data.model.MediaType.MOVIE }
     val kind = stringResource(if (movies * 2 >= row.items.size) R.string.movies else R.string.series)
     return "$service · $kind"

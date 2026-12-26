@@ -169,12 +169,12 @@
     <string name="add_catalog">Add Catalog</string>
     <string name="rename_catalog">Rename Catalog</string>
     <string name="addons">Addons</string>
-    <string name="services">Services</string>
+    <string name="services">Streaming Services</string>
     <string name="genres">Genres</string>
-    <string name="decades">Decades</string>
-    <string name="franchises">Franchises</string>
+    <string name="decades">By Decade</string>
+    <string name="franchises">Film Collections</string>
     <string name="networks">Networks</string>
-    <string name="featured">Featured</string>
+    <string name="featured">Discover</string>
     <string name="trending_in_shows">Trending Shows</string>
     <string name="add_addon">Add Addon</string>
     <string name="trakt_account">Trakt Account</string>

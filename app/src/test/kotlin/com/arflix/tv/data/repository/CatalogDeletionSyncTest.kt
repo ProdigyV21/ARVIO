@@ -138,6 +138,37 @@ class CatalogDeletionSyncTest {
         assertFalse(repository.getCatalogs().any { it.id == target.id })
     }
 
+    @Test fun anExistingProfileKeepsItsHomeAndGetsTheNewRowsAfterIt() = runBlocking {
+        val defaults = MediaRepository.buildPreinstalledDefaults()
+        val earlier = ArvioCollections.withoutTiles(defaults).filterNot { ArvioCollections.isExtraRail(it.id) }
+        val own = listOf(catalog("first")) + earlier.reversed() + catalog("last")
+        val oldTile = ArvioCollections.tileCatalogs.first { it.id == "collection_service_netflix" }.copy(title = "Old Netflix")
+        repository.replaceCatalogsForProfile(profileId, own)
+        context.settingsDataStore.edit { it[catalogKey] = com.google.gson.Gson().toJson(own + oldTile) }
+
+        repository.ensurePreinstalledDefaults(defaults)
+
+        val catalogs = repository.getCatalogs()
+        val rows = catalogs.filter { it.kind != com.arflix.tv.data.model.CatalogKind.COLLECTION }.map { it.id }
+        val extra = ArvioCollections.railCatalogs.map { it.id }.filter(ArvioCollections::isExtraRail)
+        assertEquals(own.map { it.id } + extra, rows)
+        assertEquals("Netflix", catalogs.single { it.id == oldTile.id }.title)
+        assertEquals(ArvioCollections.tileCatalogs.size, catalogs.count { it.id.startsWith("collection_") } - 15)
+        val saved = state.value[catalogKey]!!
+        assertFalse("tiles are not stored", saved.contains("collection_service_netflix"))
+
+        // Reading and refreshing again changes nothing.
+        repository.ensurePreinstalledDefaults(defaults)
+        assertEquals(catalogs, repository.getCatalogs())
+        assertEquals(saved, state.value[catalogKey])
+
+        repository.setBuiltInCollectionsEnabled(false)
+        assertTrue(repository.getCatalogs().none { it.id.startsWith("collection_") })
+        repository.setBuiltInCollectionsEnabled(true)
+        assertEquals(rows.toSet(), repository.getCatalogs()
+            .filter { it.kind != com.arflix.tv.data.model.CatalogKind.COLLECTION }.map { it.id }.toSet())
+    }
+
     @Test fun automaticSetupDoesNotOutrankExistingCloudChoices() = runBlocking {
         repository.ensurePreinstalledDefaults(MediaRepository.buildPreinstalledDefaults())
         assertEquals(0L, JSONObject(state.value[tsKey] ?: "{}").optLong("c:default:catalogsByProfile"))

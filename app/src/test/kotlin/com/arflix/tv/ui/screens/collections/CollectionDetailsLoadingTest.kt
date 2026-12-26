@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.arflix.tv.data.model.CatalogConfig
 import com.arflix.tv.data.model.CatalogKind
 import com.arflix.tv.data.model.CatalogSourceType
+import com.arflix.tv.data.model.CollectionGroupKind
 import com.arflix.tv.data.model.CollectionSourceConfig
 import com.arflix.tv.data.model.CollectionSourceKind
 import com.arflix.tv.data.model.MediaItem
@@ -82,8 +83,16 @@ class CollectionDetailsLoadingTest {
         coVerify(exactly = 1) { media.getStreamingServices(MediaType.MOVIE, 2, any()) }
     }
 
+    private val service = CatalogConfig(
+        id = "collection_service_test", title = "Netflix", sourceType = CatalogSourceType.PREINSTALLED,
+        isPreinstalled = true, kind = CatalogKind.COLLECTION, collectionGroup = CollectionGroupKind.SERVICE,
+        collectionSources = listOf("movie", "series").map { type ->
+            CollectionSourceConfig(kind = CollectionSourceKind.TMDB_WATCH_PROVIDER, mediaType = type,
+                tmdbWatchProviderId = 8, watchRegion = "US", sortBy = "popularity.desc")
+        }
+    )
+
     @Test fun viewAllOriginalsUsesTheSameNetworkQueryWhenPaging() = runTest {
-        val service = MediaRepository.buildPreinstalledDefaults().first { it.id == "collection_service_netflix" }
         coEvery { catalogs.getCatalogs() } returns listOf(service)
         val calls = mutableListOf<CatalogConfig>()
         coEvery { media.loadCollectionCatalogPage(capture(calls), 0, any(), MediaType.TV, any()) } returns
@@ -103,7 +112,6 @@ class CollectionDetailsLoadingTest {
     }
 
     @Test fun viewAllTopRatedRetainsTheVoteFilterAndSort() = runTest {
-        val service = MediaRepository.buildPreinstalledDefaults().first { it.id == "collection_service_netflix" }
         coEvery { catalogs.getCatalogs() } returns listOf(service)
         val calls = mutableListOf<CatalogConfig>()
         coEvery { media.loadCollectionCatalogPage(capture(calls), any(), any(), MediaType.MOVIE, any()) } returns

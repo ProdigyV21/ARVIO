@@ -1,5 +1,5 @@
 "use client";
-import { DEFAULT_COLLECTIONS_DISABLED, isDefaultCollection, mergeCatalogs, updateHiddenCatalogIds } from "@/lib/catalogs";
+import { catalogsPatch, DEFAULT_COLLECTIONS_DISABLED, isDefaultCollection, mergeCatalogs } from "@/lib/catalogs";
 import { createCollectionLoader } from "@/lib/collectionLoader";
 import {
   collectionFolders,
@@ -191,7 +191,10 @@ export function HomeScreen({ onCollectionOpenChange }: { onCollectionOpenChange?
     () => hasMountedRows ? [] : mergeCatalogs(settings.catalogs, settings.hiddenCatalogIds, settings.hiddenAddonCatalogIds),
     [hasMountedRows, settings.catalogs, settings.hiddenCatalogIds, settings.hiddenAddonCatalogIds]
   );
-  const orphanedFolders = useMemo(() => orphanedEnabledFolders(mergedCatalogs), [mergedCatalogs]);
+  const orphanedFolders = useMemo(() => orphanedEnabledFolders(mergedCatalogs).filter((folder) =>
+    // Built-in folders are not orphans when all built-in collections are switched off.
+    !isDefaultCollection(folder) || !settings.hiddenCatalogIds.includes(DEFAULT_COLLECTIONS_DISABLED)
+  ), [mergedCatalogs, settings.hiddenCatalogIds]);
   const orphanedRails = useMemo(() => {
     const rails = new Map<string, CatalogConfig>();
     for (const folder of orphanedFolders) {
@@ -208,15 +211,7 @@ export function HomeScreen({ onCollectionOpenChange }: { onCollectionOpenChange?
   const showOrphanedRails = () => {
     if (!orphanedFolders.length) return;
     const next = setCatalogsEnabledWithParentRails(mergedCatalogs, new Set(orphanedFolders.map((c) => c.id)), true);
-    const standard = next.filter((c) => c.sourceType !== "home-server");
-    const baseHidden = next.some((c) => isDefaultCollection(c) && c.enabled)
-      ? settings.hiddenCatalogIds.filter((id) => id !== DEFAULT_COLLECTIONS_DISABLED)
-      : settings.hiddenCatalogIds;
-    updateSettings({
-      catalogs: next,
-      hiddenCatalogIds: updateHiddenCatalogIds(standard, baseHidden),
-      hiddenAddonCatalogIds: updateHiddenCatalogIds(standard.filter((c) => c.sourceType === "addon"), settings.hiddenAddonCatalogIds),
-    });
+    updateSettings(catalogsPatch(settings, next));
   };
 
   const folderNames = orphanedFolders.slice(0, 3).map((c) => c.name).join(", ")

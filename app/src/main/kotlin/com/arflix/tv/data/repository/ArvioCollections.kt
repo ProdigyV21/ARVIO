@@ -1,131 +1,162 @@
 package com.arflix.tv.data.repository
 
+import com.arflix.tv.data.model.CatalogConfig
+import com.arflix.tv.data.model.CatalogKind
+import com.arflix.tv.data.model.CatalogSourceType
 import com.arflix.tv.data.model.CollectionGroupKind
-import com.arflix.tv.data.model.CollectionSourceConfig
-import com.arflix.tv.data.model.CollectionSourceKind
-import com.arflix.tv.data.model.CollectionTileShape
+import com.google.gson.JsonArray
+import com.google.gson.JsonParser
+import java.time.LocalDate
 import java.util.Locale
 
-/** ARVIO-authored queries. Artwork is TMDB metadata, not an imported creator's pack. */
+/** One built-in Home row of designed tiles. */
+internal data class BuiltInCollectionRail(
+    val catalogId: String,
+    val title: String,
+    val group: CollectionGroupKind,
+    /** Null for the five rows that carry on under the ids of the earlier defaults. */
+    val railKey: String?,
+    /** The row's id in the pack it comes from; importing that pack brings the same row. */
+    val packCollectionId: String,
+    val entries: List<CollectionTemplateEntry>
+)
+
+/**
+ * The collections every profile starts with: Kaptain's designed rows, also used by the web app.
+ * scripts/build-default-collections.py builds the file from collections/kaptain-arvio-trimmed.json.
+ *
+ * Only the rows are saved with a profile. The tiles come from the app itself: they are left out of
+ * storage and cloud sync ([withoutTiles]) and added back on every read ([withTiles]).
+ */
 internal object ArvioCollections {
     const val DISABLED_MARKER = "collection_defaults_disabled"
-    private const val SCIENCE = "/8sNiAPPYU14PUepFNeSNGUTiHW.jpg"
-    private const val COMEDY = "/jK65srQczOKTpW62wPxwwKztGgE.jpg"
-    private const val FAMILY = "/eCynaAOgYYiw5yN5lBwz3IxqvaW.jpg"
-    private const val CRIME = "/tSPT36ZKlP2WVHJLM4cQPLSzv3b.jpg"
-    private const val HORROR = "/AmR3JG1VQVxU8TfAvljUhfSFUOx.jpg"
-    private const val DOCUMENTARY = "/z2uuQasY4gQJ8VDAFki746JWeQJ.jpg"
-    private const val ANIMATION = "/mMtUybQ6hL24FXo0F3Z4j2KG7kZ.jpg"
-    private const val ACTION = "/gqrnQA6Xppdl8vIb2eJc58VC1tW.jpg"
-    private const val THRILLER = "/8ZTVqvKDQ8emSGUEMjsS4yHAwrp.jpg"
-    private const val FANTASY = "/zRKQW58MBEY078AxkHxEJzUskCl.jpg"
-    private const val ADVENTURE = "/uRNgkJSkNBFbbn9fPsEjDIy8Sh3.jpg"
+    const val PACK_NAME = "Kaptain"
+    private const val RESOURCE = "/default-collections.json"
+    /** Starts the id of every row the earlier defaults did not have. */
+    private const val EXTRA_RAIL_PREFIX = "collection_rail_kaptain_"
+    private val TILE_ID = Regex("^collection_(featured|service|genre|franchise|decade|network|kaptain)_.+")
+    private val IMPORTED_RAIL_KEY = Regex("^custom_${CustomCollections.PACK_ID_PREFIX}[0-9a-f]+_(.+)$")
 
-    val entries: List<CollectionTemplateEntry> = buildList {
-        add(entry("Audience favourites", CollectionGroupKind.FEATURED, SCIENCE,
-            "Highly rated films with at least 1,000 audience votes.", listOf(
-                discover("movie", "vote_average.desc", "vote_count.gte" to "1000"))))
-        add(entry("Acclaimed series", CollectionGroupKind.FEATURED, THRILLER,
-            "Standout television, ranked by viewers with at least 500 votes.", listOf(
-                discover("series", "vote_average.desc", "vote_count.gte" to "500"))))
-        add(entry("Under two hours", CollectionGroupKind.FEATURED, COMEDY,
-            "Well-rated films for an evening, all between 60 and 120 minutes.", listOf(
-                discover("movie", "popularity.desc", "with_runtime.gte" to "60", "with_runtime.lte" to "120",
-                    "vote_average.gte" to "7", "vote_count.gte" to "300"))))
-        add(entry("Japanese animation", CollectionGroupKind.FEATURED, ANIMATION,
-            "Animated films and series from Japan, from intimate stories to imaginative adventures.",
-            listOf("movie", "series").map {
-                discover(it, "popularity.desc", "with_genres" to "16", "with_original_language" to "ja")
-            }))
+    val rails: List<BuiltInCollectionRail> by lazy(::load)
+    val entries: List<CollectionTemplateEntry> by lazy { rails.flatMap { it.entries } }
 
-        add(service("Netflix", 8, "/rK1KljqmbvO9HQa1PBFLILWah72.png"))
-        add(service("Disney+", 337, "/5eZ872CghnHFLB1j8grszbrx0dx.png"))
-        add(service("Apple TV+", 350, "/9icYBfYFcwgCbky5VdGUIKJ4C5i.png"))
-        add(service("Prime Video", 9, "/gMZdpavHmxFNnLpMHwVxfqeux2g.png"))
-        add(service("HBO Max", 1899, "/skypuy7SXuugIQeYg0IglmzoKaS.png"))
-        add(service("Hulu", 15, "/44uAnmSqvA4yBOdbPWN8YgQHjWm.png"))
-        add(service("Paramount+", 2303, "/4N4BMd0Mm0kHAmF7RZgL5lW3cwc.png", 2616))
-        add(service("Peacock", 386, "/a1UIdq5BrkcAxnxcUhFsNbXnxeu.png"))
-        add(service("Starz", 43, "/h25xjouKmiSmFiiqw0aDXbxGZo7.png"))
-        add(service("Shudder", 99, "/58O6yqUFM6qoOiBNAddJs7xNKc.png"))
-        add(service("MGM+", 34, "/q63Uzpu7JAs566vA2G23Lk7LcID.png"))
-        add(service("Discovery+", 520, "/tHseJEgZaUdVlLtBpOGmKPfzbQ8.png"))
-        add(service("Crunchyroll", 283, "/uFL3c4Cq8M6WoLymlC5Y8bmGytV.png"))
-
-        add(genre("Action", 28, 10759, ACTION, "High stakes, daring escapes and larger-than-life adventures."))
-        add(genre("Adventure", 12, 10759, ADVENTURE, "Journeys to unfamiliar places and stories of discovery."))
-        add(genre("Comedy", 35, 35, COMEDY, "Sharp comedies, familiar favourites and stories with a lighter touch."))
-        add(genre("Crime", 80, 80, CRIME, "Investigations, criminal empires and lives on the wrong side of the law."))
-        add(genre("Documentary", 99, 99, DOCUMENTARY, "Real stories and remarkable people, places and ideas."))
-        add(genre("Family", 10751, 10751, FAMILY, "Films and series to discover together."))
-        add(genre("Fantasy", 14, 10765, FANTASY, "Mythical worlds, extraordinary powers and imagined possibilities."))
-        add(genre("Horror", 27, null, HORROR, "Unsettling mysteries, supernatural stories and cinematic nightmares."))
-        add(genre("Science Fiction", 878, 10765, SCIENCE, "New worlds, speculative futures and journeys beyond our own."))
-        add(genre("Thriller", 53, null, THRILLER, "Tense stories built on uncertainty, intrigue and suspense."))
-
-        add(franchise("Star Wars", 10, "/iY2ujEY2m68OTTlPFTiHub9joHS.jpg", "The Skywalker films, in release order."))
-        add(franchise("Lord of the Rings", 119, "/bccR2CGTWVVSZAG0yqmy3DIvhTX.jpg", "The journey through Middle-earth, in release order."))
-        add(franchise("Harry Potter", 1241, "/4gV0rKUjB1nLUdZB4zIltLvNZZr.jpg", "The Harry Potter films, from the first year to the final battle."))
-        add(franchise("The Matrix", 2344, "/bRm2DEgUiYciDw3myHuYFInD7la.jpg", "Return to the Matrix, with the films arranged by release."))
-        add(franchise("Pirates of the Caribbean", 295, "/wxgD3fB5lQ2sGJLog0rvXW049Pf.jpg", "The adventures of Captain Jack Sparrow and the pirates of the Caribbean."))
-        add(franchise("Hunger Games", 131635, "/Ipp7cegtub4t0mu7xaKLQkYoGc.jpg", "The films of Panem, including its prequels, in release order."))
-        add(franchise("Fast & Furious", 9485, "/z5A5W3WYJc3UVEWljSGwdjDgQ0j.jpg", "The main Fast & Furious films, from street racing to globe-spanning action."))
-        add(franchise("Jurassic Park", 328, "/njFixYzIxX8jsn6KMSEtAzi4avi.jpg", "Jurassic Park and Jurassic World, in release order."))
-        add(franchise("Terminator", 528, "/sCnBEw2Yu6foEjs4Xb4eMddYHRo.jpg", "The Terminator films and their changing futures, in release order."))
-        add(franchise("The Dark Knight", 263, "/xyhrCEdB4XRkelfVsqXeUZ6rLHi.jpg", "Christopher Nolan's three-film Batman story."))
-
-        for ((year, art) in listOf(1970 to CRIME, 1980 to HORROR, 1990 to FAMILY,
-            2000 to ADVENTURE, 2010 to SCIENCE, 2020 to FANTASY)) {
-            add(entry("${year}s", CollectionGroupKind.DECADE, art,
-                "Explore the films of $year to ${year + 9}, ranked by audience rating.", listOf(
-                    discover("movie", "vote_average.desc", "primary_release_date.gte" to "$year-01-01",
-                        "primary_release_date.lte" to "${year + 9}-12-31", "vote_count.gte" to "300"))))
+    val railCatalogs: List<CatalogConfig> by lazy {
+        rails.map { rail ->
+            CatalogConfig(
+                id = rail.catalogId, title = rail.title, sourceType = CatalogSourceType.PREINSTALLED,
+                isPreinstalled = true, kind = CatalogKind.COLLECTION_RAIL, collectionGroup = rail.group,
+                collectionRailKey = rail.railKey, packName = rail.railKey?.let { PACK_NAME }
+            )
         }
     }
 
-    fun preserveDisabledDefaults(hidden: Set<String>): Set<String> {
-        val legacyRails = setOf("collection_rail_service", "collection_rail_genre", "collection_rail_franchise")
-        val serviceIds = entries.filter { it.group == CollectionGroupKind.SERVICE }.map { it.id }
-        // The old global switch hid every tile as well as its rail. Hiding just rails is not enough.
-        val disabled = DISABLED_MARKER in hidden ||
-            (hidden.containsAll(legacyRails) && hidden.containsAll(serviceIds))
-        return if (disabled) hidden + DISABLED_MARKER + entries.map { it.id } +
-            entries.map { "collection_rail_${it.group.name.lowercase(Locale.US)}" } else hidden
+    private val tilesByRail: Map<String, List<CatalogConfig>> by lazy {
+        rails.associate { rail ->
+            rail.catalogId to rail.entries.map { entry ->
+                CatalogConfig(
+                    id = entry.id, title = entry.title, sourceType = CatalogSourceType.PREINSTALLED,
+                    isPreinstalled = true, kind = CatalogKind.COLLECTION, collectionGroup = entry.group,
+                    collectionRailKey = entry.railKey, packName = entry.packName,
+                    collectionDescription = entry.description, collectionCoverImageUrl = entry.coverImageUrl,
+                    // The cover stays while focused: no second download for every tile passed.
+                    collectionFocusGifUrl = entry.coverImageUrl, collectionHeroImageUrl = entry.heroImageUrl,
+                    collectionHeroVideoUrl = entry.heroVideoUrl, collectionClearLogoUrl = entry.clearLogoUrl,
+                    collectionTileShape = entry.tileShape, collectionHideTitle = entry.hideTitle,
+                    collectionSources = entry.sources
+                )
+            }
+        }
     }
 
-    private fun entry(title: String, group: CollectionGroupKind, art: String, description: String,
-        sources: List<CollectionSourceConfig>) = CollectionTemplateEntry(
-        id = "collection_${group.name.lowercase(Locale.US)}_${slug(title)}",
-        title = title, group = group, coverImageUrl = "https://image.tmdb.org/t/p/w780$art",
-        tileShape = CollectionTileShape.LANDSCAPE, hideTitle = false, heroVideoUrl = null,
-        sources = sources, listMetadata = emptyList(), description = description,
-        heroImageUrl = if (group == CollectionGroupKind.SERVICE) null else "https://image.tmdb.org/t/p/w1280$art"
-    )
+    val tileCatalogs: List<CatalogConfig> by lazy { tilesByRail.values.flatten() }
 
-    private fun service(title: String, provider: Int, logo: String, secondProvider: Int? = null): CollectionTemplateEntry =
-        entry(title, CollectionGroupKind.SERVICE, logo,
-            "Movies and series available through $title in the US catalog. Availability varies by region.",
-            listOfNotNull(provider, secondProvider).flatMap { id -> listOf("movie", "series").map { type ->
-                CollectionSourceConfig(kind = CollectionSourceKind.TMDB_WATCH_PROVIDER, mediaType = type,
-                    tmdbWatchProviderId = id, watchRegion = "US", sortBy = "popularity.desc")
-            } })
+    private val railIds: Set<String> by lazy { rails.mapTo(linkedSetOf()) { it.catalogId } }
+    private val importedIdToRail: Map<String, String> by lazy {
+        rails.associate { CustomCollections.slugify(it.packCollectionId) to it.catalogId }
+    }
 
-    private fun genre(title: String, movie: Int, series: Int?, art: String, description: String) =
-        entry(title, CollectionGroupKind.GENRE, art, description, listOfNotNull(
-            CollectionSourceConfig(kind = CollectionSourceKind.TMDB_GENRE, mediaType = "movie", tmdbGenreId = movie,
-                sortBy = "popularity.desc"),
-            series?.let { CollectionSourceConfig(kind = CollectionSourceKind.TMDB_GENRE, mediaType = "series",
-                tmdbGenreId = it, sortBy = "popularity.desc") }
-        ))
+    /** A row the earlier defaults did not have. */
+    fun isExtraRail(catalogId: String): Boolean = catalogId.startsWith(EXTRA_RAIL_PREFIX)
 
-    private fun franchise(title: String, id: Int, art: String, description: String) =
-        entry(title, CollectionGroupKind.FRANCHISE, art, description, listOf(
-            CollectionSourceConfig(kind = CollectionSourceKind.TMDB_COLLECTION, mediaType = "movie", tmdbCollectionId = id)))
+    /** A built-in row or tile, tiles of the earlier defaults included. */
+    fun isBuiltInId(catalogId: String): Boolean = catalogId in railIds || TILE_ID.matches(catalogId)
 
-    private fun discover(type: String, sort: String, vararg filters: Pair<String, String>) =
-        CollectionSourceConfig(kind = CollectionSourceKind.TMDB_DISCOVER, mediaType = type, sortBy = sort,
-            discoverParams = mapOf("include_adult" to "false") + filters.toMap())
+    private fun isTile(catalog: CatalogConfig): Boolean =
+        catalog.kind == CatalogKind.COLLECTION && (catalog.isPreinstalled || TILE_ID.matches(catalog.id))
 
-    private fun slug(title: String) = title.lowercase(Locale.US).replace("+", "plus")
-        .replace("&", "and").replace(Regex("[^a-z0-9]+"), "_").trim('_')
+    /** [catalogs] as they are saved and synced. */
+    fun withoutTiles(catalogs: List<CatalogConfig>): List<CatalogConfig> = catalogs.filterNot(::isTile)
+
+    /** Saved [catalogs] with the tiles of the built-in rows among them. */
+    fun withTiles(catalogs: List<CatalogConfig>, hidden: Set<String>): List<CatalogConfig> {
+        val saved = withoutTiles(catalogs)
+        return saved + saved.flatMap { tilesByRail[it.id].orEmpty() }.filterNot { it.id in hidden }
+    }
+
+    /**
+     * Built-in rows that the profile also has from an import of the original pack. The import wins,
+     * so no row shows twice; without the import the built-in row is back.
+     */
+    fun importedRails(catalogs: List<CatalogConfig>): Set<String> = catalogs.mapNotNullTo(hashSetOf()) { catalog ->
+        if (catalog.kind == CatalogKind.COLLECTION_RAIL) builtInRailOfImport(catalog) else null
+    }
+
+    private fun builtInRailOfImport(catalog: CatalogConfig): String? {
+        if (!CustomCollections.isCustom(catalog)) return null
+        return IMPORTED_RAIL_KEY.find(catalog.collectionRailKey.orEmpty())?.groupValues?.get(1)?.let(importedIdToRail::get)
+    }
+
+    /**
+     * Imports made before sources kept their names (and every import made on the web) list each source
+     * under the tile's name: "New Movies" nineteen times. The same tile here has the names.
+     */
+    fun nameImportedSources(catalogs: List<CatalogConfig>): List<CatalogConfig> = catalogs.map { catalog ->
+        if (catalog.kind != CatalogKind.COLLECTION || catalog.collectionSources.size < 2 ||
+            catalog.collectionSources.any { !it.title.isNullOrBlank() }) return@map catalog
+        val rail = builtInRailOfImport(catalog) ?: return@map catalog
+        val sources = tilesByRail[rail].orEmpty().firstOrNull { it.title == catalog.title }?.collectionSources
+        if (sources == null) catalog else catalog.copy(collectionSources = sources)
+    }
+
+    /**
+     * What stays hidden for a profile that hid the built-in collections before these rows existed.
+     * [savedCatalogs] is the profile's saved list: once it holds one of the newer rows, the hidden
+     * ids are a choice about every row and are left alone.
+     */
+    fun preserveDisabledDefaults(hidden: Set<String>, savedCatalogs: String? = null): Set<String> {
+        // The old global switch hid every tile as well as its rail. Hiding just rails is not enough.
+        val disabled = DISABLED_MARKER in hidden || hidden.containsAll(LEGACY_DISABLED_IDS)
+        if (disabled) return hidden + DISABLED_MARKER + railIds
+        val (extra, core) = railIds.partition(::isExtraRail)
+        val hidBeforeExtras = hidden.containsAll(core) && extra.none { it in hidden } &&
+            savedCatalogs?.contains("\"$EXTRA_RAIL_PREFIX") != true
+        return if (hidBeforeExtras) hidden + extra else hidden
+    }
+
+    private val LEGACY_DISABLED_IDS = setOf("collection_rail_service", "collection_rail_genre", "collection_rail_franchise") +
+        listOf("netflix", "disneyplus", "apple_tvplus", "prime_video", "hbo_max", "hulu", "paramountplus", "peacock",
+            "starz", "shudder", "mgmplus", "discoveryplus", "crunchyroll").map { "collection_service_$it" }
+
+    private fun load(): List<BuiltInCollectionRail> {
+        val stream = requireNotNull(ArvioCollections::class.java.getResourceAsStream(RESOURCE)) { "$RESOURCE is missing" }
+        val text = stream.bufferedReader().use { it.readText() }
+            .replace("{yearAgo}", LocalDate.now().minusYears(1).toString())
+        val collections = JsonParser.parseString(text).asJsonObject.getAsJsonArray("collections")
+        return collections.map { element ->
+            val json = element.asJsonObject
+            val group = CollectionGroupKind.valueOf(json.get("group").asString.uppercase(Locale.US))
+            val railKey = json.get("railKey")?.asString
+            BuiltInCollectionRail(
+                catalogId = json.get("id").asString,
+                title = json.get("title").asString,
+                group = group,
+                railKey = railKey,
+                packCollectionId = json.get("packCollectionId").asString,
+                entries = (json.getAsJsonArray("folders") ?: JsonArray()).mapIndexedNotNull { index, folder ->
+                    CustomCollections.parseFolder(folder.asJsonObject, index, railKey.orEmpty(), "", PACK_NAME)
+                        ?.copy(id = folder.asJsonObject.get("id").asString, group = group, railKey = railKey, packId = null)
+                }
+            )
+        }
+    }
 }

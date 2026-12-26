@@ -336,7 +336,7 @@ export function CatalogsSection() {
               onChange={(enabled) => { const next = setDefaultCollectionsEnabled(catalogs, settings.hiddenCatalogIds, enabled); updateCatalogs(next.catalogs, next.hiddenIds); }} />
           </Row>
         ) : (
-          <Row id="default-collections" label="Default collections" hint="Add Featured, Services, Genres, Franchises and Decades without changing your other rows." scope="all">
+          <Row id="default-collections" label="Default collections" scope="all">
             <button type="button" className="st-btn" onClick={() => {
               const next = addMissingDefaultCollections(catalogs, settings.hiddenCatalogIds);
               updateCatalogs(next.catalogs, next.hiddenIds);

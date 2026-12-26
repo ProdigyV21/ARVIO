@@ -11,11 +11,12 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class WebDefaultCatalogParityTest {
-    @Test fun `web defaults match the APK catalogs artwork queries and ordering`() {
+    @Test fun `web default rows match the APK rows and their order`() {
         val gson = Gson()
         val television = setOf("trending_tv", "trending_anime", "favorite_tv", "top10_shows_today", "new_kdramas", "wetrakr_recs_shows")
         val expected = JsonArray().apply {
-            MediaRepository.buildPreinstalledDefaults().forEach { catalog ->
+            // Both apps read the tiles themselves from web/lib/shared/default-collections.json.
+            ArvioCollections.withoutTiles(MediaRepository.buildPreinstalledDefaults()).forEach { catalog ->
                 add(gson.toJsonTree(catalog).asJsonObject.apply {
                     addProperty("name", catalog.title)
                     addProperty("sourceType", catalog.sourceType.name.lowercase(Locale.US))

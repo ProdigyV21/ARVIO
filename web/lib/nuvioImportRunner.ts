@@ -1,6 +1,6 @@
 import { installAddon, normalizeAddon, normalizeAddons } from "./addons";
 import type { AuthClient } from "./auth";
-import { defaultCatalogs } from "./catalogs";
+import { defaultRows } from "./catalogs";
 import { addCloudProfiles, invalidateRawPayloadCache, pullCloudPayload, pullCloudProfiles, saveCloudAddons, saveCloudSettings } from "./cloud";
 import { mergeImportedCollections, parseCustomCollections } from "./customCollections";
 import {
@@ -95,7 +95,7 @@ export async function applyNuvioImport(options: {
     // every field except `catalogs` out of the write.
     const base: AppSettings = { ...baseSettings, ...(existing.settings ?? {}) };
     if (!Array.isArray(base.catalogs)) base.catalogs = [];
-    const currentCatalogs = base.catalogs.length ? base.catalogs : defaultCatalogs;
+    const currentCatalogs = base.catalogs.length ? base.catalogs : defaultRows;
 
     // Addons are stored as resolved manifests, so each new URL is fetched once.
     const resolved: InstalledAddon[] = [];

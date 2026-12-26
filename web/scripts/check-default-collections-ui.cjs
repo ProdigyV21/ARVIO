@@ -46,12 +46,12 @@ const { chromium } = require('@playwright/test');
       const errors = [];
       page.on('pageerror', error => errors.push(error.message));
       // Keep real configured image URLs while making rendering independent of the CDN.
-      await page.route('https://image.tmdb.org/**', route => route.fulfill({
+      await page.route('**/*.{jpg,jpeg,png,webp}', route => route.fulfill({
         path: path.join(fixture, fs.readdirSync(fixture).find(file => file.endsWith('.jpg'))), contentType: 'image/jpeg'
       }));
       await page.goto(`http://127.0.0.1:${server.address().port}`);
-      assert.equal(await page.locator('.custom-collection-rail').count(), 5);
-      assert.equal(await page.locator('.custom-collection-tile').count(), 43);
+      assert.equal(await page.locator('.custom-collection-rail').count(), 15);
+      assert.ok(await page.locator('.custom-collection-tile').count() > 100);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
       for (let index = 0; index < 5; index++) {
         await page.locator('.custom-collection-rail').nth(index).locator('.custom-collection-tile').first().click();
@@ -72,7 +72,7 @@ const { chromium } = require('@playwright/test');
       }
       assert.deepEqual(errors, []);
       await page.close();
-      console.log(`${name}: 5 rails, 43 folders, all collection groups and tabs passed`);
+      console.log(`${name}: 15 rails, five collection groups and tabs passed`);
     }
   } finally {
     await browser?.close();

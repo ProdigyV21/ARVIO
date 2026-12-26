@@ -4,9 +4,7 @@ import com.arflix.tv.data.model.CatalogConfig
 import com.arflix.tv.data.model.CatalogKind
 import com.arflix.tv.data.model.CollectionGroupKind
 import com.arflix.tv.data.model.CollectionSourceConfig
-import com.arflix.tv.data.model.CollectionSourceKind
 import com.arflix.tv.data.model.CollectionTileShape
-import java.util.Locale
 
 internal data class CollectionSourceListMetadata(
     val sourceCatalogId: String,
@@ -45,25 +43,11 @@ internal object CollectionTemplateManifest {
     private const val DC_ADDON_URL = "https://addon-dc-cq85.onrender.com/catalog/dc-chronological/manifest.json"
     private const val STAR_WARS_ADDON_URL = "https://addon-star-wars-u9e3.onrender.com/catalog/sw-movies-series-chronological/manifest.json"
 
-    private val builtInRailOrder = listOf(
-        CollectionGroupKind.FEATURED,
-        CollectionGroupKind.SERVICE,
-        CollectionGroupKind.GENRE,
-        CollectionGroupKind.FRANCHISE,
-        CollectionGroupKind.DECADE
-    )
+    private val builtInEntriesById: Map<String, CollectionTemplateEntry> by lazy {
+        ArvioCollections.entries.associateBy { it.id }
+    }
 
-    /** Profile visibility is applied by CatalogRepository, not this shared manifest. */
-    val railOrder: List<CollectionGroupKind>
-        get() = builtInRailOrder
-
-    /** Imported entries live in profile catalogs instead of these shared defaults. */
-    val entries: List<CollectionTemplateEntry>
-        get() = builtInEntries
-
-    private val builtInEntries: List<CollectionTemplateEntry> = ArvioCollections.entries
-
-    private val builtInEntriesById: Map<String, CollectionTemplateEntry> = builtInEntries.associateBy { it.id }
+    private val builtInRailIds: Set<String> by lazy { ArvioCollections.rails.mapTo(hashSetOf()) { it.catalogId } }
 
     fun entryForCatalog(catalogId: String?): CollectionTemplateEntry? {
         val id = catalogId ?: return null
@@ -73,32 +57,10 @@ internal object CollectionTemplateManifest {
     fun listMetadataFor(catalogId: String?): List<CollectionSourceListMetadata> =
         entryForCatalog(catalogId)?.listMetadata.orEmpty()
 
-    fun railCatalogId(group: CollectionGroupKind): String = "collection_rail_${group.name.lowercase(Locale.US)}"
-
-    fun railTitle(group: CollectionGroupKind): String = when (group) {
-        CollectionGroupKind.FEATURED -> "Featured"
-        CollectionGroupKind.SERVICE -> "Services"
-        CollectionGroupKind.GENRE -> "Genres"
-        CollectionGroupKind.DECADE -> "Decades"
-        CollectionGroupKind.FRANCHISE -> "Franchises"
-        CollectionGroupKind.NETWORK -> "Networks"
-    }
-
-    fun hasEntriesFor(group: CollectionGroupKind): Boolean =
-        builtInEntries.any { it.group == group }
-
     fun isValidCollectionConfig(config: CatalogConfig): Boolean = when (config.kind) {
         CatalogKind.COLLECTION -> entryForCatalog(config.id) != null ||
             (CustomCollections.isCustom(config) && config.collectionSources.isNotEmpty())
-        CatalogKind.COLLECTION_RAIL -> {
-            val railKey = config.collectionRailKey
-            if (railKey != null) {
-                CustomCollections.isCustom(config)
-            } else {
-                val group = config.collectionGroup ?: return false
-                group in railOrder && hasEntriesFor(group)
-            }
-        }
+        CatalogKind.COLLECTION_RAIL -> config.id in builtInRailIds || CustomCollections.isCustom(config)
         else -> true
     }
 
@@ -118,14 +80,4 @@ internal object CollectionTemplateManifest {
         DC_ADDON_URL,
         STAR_WARS_ADDON_URL
     )
-
-    fun descriptionFor(entry: CollectionTemplateEntry): String = entry.description ?: when (entry.group) {
-        CollectionGroupKind.FEATURED -> "Curated spotlight picks sourced from the latest public lists."
-        CollectionGroupKind.SERVICE -> "Browse movies and series grouped by streaming service."
-        CollectionGroupKind.GENRE -> "A themed mix of movies and series built around a single genre mood."
-        CollectionGroupKind.DECADE -> "Explore movies collected around a specific decade."
-        CollectionGroupKind.FRANCHISE -> "A franchise timeline or universe collection gathered from dedicated lists."
-        CollectionGroupKind.NETWORK -> "Shows and movies grouped around a specific network or brand."
-    }
-
 }

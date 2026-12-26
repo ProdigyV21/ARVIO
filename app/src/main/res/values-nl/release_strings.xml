@@ -162,12 +162,12 @@
     <string name="add_catalog">Catalogus toevoegen</string>
     <string name="rename_catalog">Catalogus hernoemen</string>
     <string name="addons">Add-ons</string>
-    <string name="services">Diensten</string>
+    <string name="services">Streamingdiensten</string>
     <string name="genres">Genres</string>
-    <string name="decades">Decennia</string>
-    <string name="franchises">Franchises</string>
+    <string name="decades">Per decennium</string>
+    <string name="franchises">Filmcollecties</string>
     <string name="networks">Netwerken</string>
-    <string name="featured">Uitgelicht</string>
+    <string name="featured">Ontdekken</string>
     <string name="trending_in_shows">Populaire series</string>
     <string name="add_addon">Add-on toevoegen</string>
     <string name="trakt_account">Trakt-account</string>

@@ -1097,7 +1097,7 @@ class CloudSyncRepository @Inject constructor(
         // Catalogs per profile
         val catalogsByProfile = buildMap<String, List<CatalogConfig>> {
             profiles.forEach { profile ->
-                put(profile.id, catalogRepository.getCatalogsForProfile(profile.id))
+                put(profile.id, ArvioCollections.withoutTiles(catalogRepository.getCatalogsForProfile(profile.id)))
             }
         }
         root.put("catalogsByProfile", JSONObject(gson.toJson(catalogsByProfile)))
@@ -1144,7 +1144,7 @@ class CloudSyncRepository @Inject constructor(
 
         // Backward compatibility fields (legacy single-profile clients)
         root.put("addons", JSONArray(gson.toJson(sharedAddons)))
-        root.put("catalogs", JSONArray(gson.toJson(catalogRepository.getPersonalCatalogs())))
+        root.put("catalogs", JSONArray(gson.toJson(ArvioCollections.withoutTiles(catalogRepository.getPersonalCatalogs()))))
         root.put(
             "hiddenPreinstalledCatalogs",
             JSONArray(gson.toJson(catalogRepository.getHiddenPreinstalledCatalogIdsForActiveProfile()))

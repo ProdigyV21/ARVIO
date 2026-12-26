@@ -1,5 +1,5 @@
 // App store (lib/store.tsx): Default settings and the metadata provider priority.
-import { defaultCatalogs } from "../catalogs";
+import { defaultRows } from "../catalogs";
 import type { MetadataProviderId, ProviderPriorityConfig } from "../metadata/types";
 import type { AppSettings } from "../types";
 
@@ -73,7 +73,7 @@ export const defaultSettings: AppSettings = {
   torrServerBaseUrl: "",
   skipProfileSelection: false,
   cardDensity: "comfortable",
-  catalogs: defaultCatalogs,
+  catalogs: defaultRows,
   hiddenCatalogIds: [],
   hiddenAddonCatalogIds: [],
   hiddenHomeServerCatalogIds: [],

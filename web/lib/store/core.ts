@@ -4,7 +4,7 @@ import { applyPendingWatchlist } from "../watchlistOutbox";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useManagedConfiguration } from "./managed";
 import { config } from "../config";
-import { mergeCatalogs } from "../catalogs";
+import { mergeCatalogs, storedCatalogs } from "../catalogs";
 import { saveCloudTrackingSelection } from "../cloud";
 import { reportHomeServerPlayback } from "../homeServerPlayback";
 import { loadHomeServerRows } from "../homeserver";
@@ -80,7 +80,7 @@ export function useStoreCore(initialView?: AppView) {
       ...defaultSettings,
       ...migrateLegacyIptvKeys(stored),
       iptvPlaylists: loadPlaylists(),
-      catalogs: mergeCatalogs(stored.catalogs, stored.hiddenCatalogIds, stored.hiddenAddonCatalogIds)
+      catalogs: storedCatalogs(mergeCatalogs(stored.catalogs, stored.hiddenCatalogIds, stored.hiddenAddonCatalogIds))
     };
   });
   const [auth, setAuth] = useState(() => authClient.session);

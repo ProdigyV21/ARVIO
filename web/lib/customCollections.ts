@@ -3,7 +3,7 @@ import type { CatalogConfig, CollectionSourceConfig } from "./types";
 type Obj = Record<string, unknown>;
 const object = (value: unknown): Obj => value && typeof value === "object" && !Array.isArray(value) ? value as Obj : {};
 const text = (value: unknown): string => typeof value === "string" || typeof value === "number" ? String(value).trim() : "";
-const slug = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "") || "x";
+export const collectionSlug = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "") || "x";
 const array = (value: unknown): unknown[] => Array.isArray(value) ? value : [];
 
 function parseSource(raw: unknown): CollectionSourceConfig | null {
@@ -52,6 +52,31 @@ function parseSource(raw: unknown): CollectionSourceConfig | null {
     sortBy: text(s.sortBy) && s.sortBy !== "original" ? text(s.sortBy) : null };
 }
 
+/** One tile with its sources. The built-in collections use the same folder format. */
+export function parseFolder(raw: unknown, index: number, railKey: string, packId: string, packName: string): CatalogConfig | null {
+  const f = object(raw);
+  if (!text(f.title)) return null;
+  const sources = (array(f.sources).length ? array(f.sources) : array(f.catalogSources))
+    .flatMap((raw): CollectionSourceConfig[] => {
+      const source = parseSource(raw), s = object(raw);
+      // Each catalog keeps its own name: the TV and phone apps show it as its own row.
+      return source ? [{ ...source, title: text(s.title) || text(s.name) || text(s.catalogName) || null }] : [];
+    });
+  if (!sources.length) return null;
+  return {
+    id: `collection_${railKey}_${collectionSlug(text(f.id) || `f${index}`)}`, name: text(f.title), title: text(f.title),
+    sourceType: "preinstalled", isPreinstalled: false, enabled: true, kind: "COLLECTION", collectionGroup: "NETWORK",
+    collectionRailKey: railKey, packId, packName, collectionSources: sources,
+    collectionCoverImageUrl: text(f.coverImageUrl) || (f.focusGifEnabled !== false ? text(f.focusGifUrl) : ""),
+    collectionHeroImageUrl: text(f.heroBackdropUrl), collectionDescription: text(f.description),
+    collectionTileShape: text(f.tileShape).toUpperCase() === "POSTER" ? "POSTER" : "LANDSCAPE",
+    collectionHideTitle: f.hideTitle === true && Boolean(text(f.coverImageUrl) || text(f.focusGifUrl)),
+    // Preserve Android-specific artwork through cloud round trips.
+    ...{ collectionFocusGifUrl: f.focusGifEnabled !== false ? text(f.focusGifUrl) : null,
+      collectionHeroVideoUrl: text(f.heroVideoUrl), collectionClearLogoUrl: text(f.titleLogoUrl) }
+  };
+}
+
 export async function parseCustomCollections(json: string, url?: string): Promise<CatalogConfig[]> {
   if (json.length > 2_000_000) throw new Error("Collections document is too large");
   const root: unknown = JSON.parse(json);
@@ -64,25 +89,11 @@ export async function parseCustomCollections(json: string, url?: string): Promis
   const packName = text(obj.name) || (collections.length === 1 ? text(collections[0].title) : "") || (url ? new URL(url).hostname : "Imported collections");
   const result: CatalogConfig[] = [];
   collections.forEach((c, ci) => {
-    const railKey = `custom_${packId}_${slug(text(c.id) || `c${ci}`)}`;
+    const railKey = `custom_${packId}_${collectionSlug(text(c.id) || `c${ci}`)}`;
     const folders: CatalogConfig[] = [];
     array(c.folders).forEach((raw, fi) => {
-      const f = object(raw);
-      if (!text(f.title)) return;
-      const sources = (array(f.sources).length ? array(f.sources) : array(f.catalogSources)).map(parseSource).filter((s): s is CollectionSourceConfig => s !== null);
-      if (!sources.length) return;
-      folders.push({
-        id: `collection_${railKey}_${slug(text(f.id) || `f${fi}`)}`, name: text(f.title), title: text(f.title),
-        sourceType: "preinstalled", isPreinstalled: false, enabled: true, kind: "COLLECTION", collectionGroup: "NETWORK",
-        collectionRailKey: railKey, packId, packName, collectionSources: sources,
-        collectionCoverImageUrl: text(f.coverImageUrl) || (f.focusGifEnabled !== false ? text(f.focusGifUrl) : ""),
-        collectionHeroImageUrl: text(f.heroBackdropUrl), collectionDescription: text(f.description),
-        collectionTileShape: text(f.tileShape).toUpperCase() === "POSTER" ? "POSTER" : "LANDSCAPE",
-        collectionHideTitle: f.hideTitle === true && Boolean(text(f.coverImageUrl) || text(f.focusGifUrl)),
-        // Preserve Android-specific artwork through cloud round trips.
-        ...{ collectionFocusGifUrl: f.focusGifEnabled !== false ? text(f.focusGifUrl) : null,
-          collectionHeroVideoUrl: text(f.heroVideoUrl), collectionClearLogoUrl: text(f.titleLogoUrl) }
-      });
+      const folder = parseFolder(raw, fi, railKey, packId, packName);
+      if (folder) folders.push(folder);
     });
     if (folders.length) result.push({ id: `collection_rail_${railKey}`, name: text(c.title), title: text(c.title),
       sourceType: "preinstalled", isPreinstalled: false, enabled: true, kind: "COLLECTION_RAIL", collectionGroup: "NETWORK",

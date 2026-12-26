@@ -313,6 +313,8 @@ android {
             // (see iptvts/package-info.java for the re-vendoring procedure on media3 bumps).
             java.srcDir("src/main/iptvts-java")
             res.srcDir("src/main/res-player")
+            // The default collections (ArvioCollections), one file for the app and the web app.
+            resources.srcDir(rootProject.file("web/lib/shared"))
         }
     }
 
