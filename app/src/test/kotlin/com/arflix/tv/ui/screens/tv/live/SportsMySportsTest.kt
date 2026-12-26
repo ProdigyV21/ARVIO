@@ -93,6 +93,9 @@ class SportsMySportsTest {
         assertEquals(SPORTS_ROW_MINE, rows.first().id)
         assertEquals(listOf("sportsdb:1"), rows.first().events.map { it.id })
         assertTrue(rows.any { it.id == "day-FOOTBALL" && it.events.size == 2 })
+        // On TV the followed game is not repeated in the row of its sport.
+        val once = sportsDayRows(events, listOf(ajax), now, once = true)
+        assertEquals(listOf("sportsdb:1", "sportsdb:2"), once.flatMap { row -> row.events.map { it.id } })
     }
 
     @Test fun aLocalDayAsksForEveryUtcDayItTouches() {

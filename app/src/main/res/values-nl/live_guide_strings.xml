@@ -6,4 +6,5 @@
     <string name="live_guide_reminder_set">Herinnering gezet voor %1$s</string>
     <string name="live_guide_reminder_removed">Herinnering verwijderd</string>
     <string name="sports_board_empty">Nu geen wedstrijden op je zenders. Sportzenders met een tv-gids of een sport-add-on vullen deze pagina.</string>
+    <string name="sports_hold_ok_hint">OK vasthouden: opnemen, volgen en andere zenders</string>
 </resources>

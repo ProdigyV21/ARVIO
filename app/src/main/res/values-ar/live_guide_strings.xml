@@ -6,4 +6,5 @@
     <string name="live_guide_reminder_set">تم ضبط تذكير للساعة %1$s</string>
     <string name="live_guide_reminder_removed">تمت إزالة التذكير</string>
     <string name="sports_board_empty">لا توجد مباريات على قنواتك الآن. تمتلئ هذه الصفحة بالقنوات الرياضية التي لها دليل برامج أو بإضافة رياضية.</string>
+    <string name="sports_hold_ok_hint">اضغط مطولًا على OK: التسجيل والمتابعة وقنوات أخرى</string>
 </resources>

@@ -188,10 +188,11 @@ internal class SportsBoardPainter(
         val right = size.width - left
         var y = px(look.padY)
 
-        // On a large card the competition comes first and the channel goes below; a small one starts with the time.
+        // On a large card the competition comes first and the channel goes below; a small one starts with
+        // the time and has no room for the channel, unless there is no competition to name.
         val time = line(card.time, timeStyle, (right - left) * 0.7f)
         val dot = if (card.live) px(DotRoom) else 0f
-        val other = if (drawn.big) card.competition else card.channel ?: card.competition
+        val other = if (drawn.big) card.competition else card.competition ?: card.channel
         val otherText = other?.let { line(it, quietStyle, right - left - time.size.width - dot - px(12f) - if (card.reminded) px(BellSize + 4f) else 0f) }
         val timeLeft = if (drawn.big) right - time.size.width - dot else left
         if (card.live) drawCircle(SportsBoardColors.Live, px(3f), Offset(mirror(timeLeft + px(3f), 0f), y + time.size.height / 2f))

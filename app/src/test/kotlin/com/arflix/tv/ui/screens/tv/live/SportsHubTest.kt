@@ -54,10 +54,35 @@ class SportsHubTest {
         assertEquals(listOf("1", "3"), rows.first { it.id == "FOOTBALL" }.events.map { it.id })
     }
 
+    @Test fun onTvAGameHasOnePlace() {
+        val events = listOf(
+            game("1", "Arsenal vs Chelsea", -30 * minute),
+            game("2", "Ajax vs PSV", -20 * minute, competition = "Eredivisie"),
+            game("3", "Lakers vs Celtics", 40 * minute, GuideSport.BASKETBALL, "NBA"),
+            game("4", "Feyenoord vs FC Twente", 6 * hour, competition = "Eredivisie"),
+        )
+        // Game 2 is in the row of the viewer's own teams already.
+        val rows = sportsHubRows(events, now, byCompetition = false, labels, placed = setOf("2"))
+        assertEquals(listOf(SPORTS_ROW_LIVE to listOf("1"), SPORTS_ROW_SOON to listOf("3"), "FOOTBALL" to listOf("4")),
+            rows.map { row -> row.id to row.events.map { it.id } })
+    }
+
+    @Test fun gamesThatDoNotFitInLiveKeepTheirPlaceInTheSportRow() {
+        val many = (1..SPORTS_ROW_CAP + 5).map { game("g$it", "Team $it vs Other $it", -it * minute) }
+        val rows = sportsHubRows(many, now, byCompetition = false, labels, placed = emptySet())
+        assertEquals(SPORTS_ROW_CAP, rows[0].events.size)
+        assertEquals(5, rows.first { it.id == "FOOTBALL" }.events.size)
+        assertEquals(many.size, rows.flatMap { row -> row.events.map { it.id } }.distinct().size)
+    }
+
     @Test fun oneSportIsSplitByCompetition() {
         val events = listOf(game("1", "Arsenal vs Chelsea", 5 * hour), game("3", "Ajax vs PSV", 6 * hour, competition = "Eredivisie"))
         val rows = sportsHubRows(events, now, byCompetition = true, labels)
         assertEquals(listOf("Premier League", "Eredivisie"), rows.map { it.title })
+        // The schedule feed and the guide have their own name for the same league.
+        assertEquals(listOf("Premier League"), sportsHubRows(listOf(events[0], game("2", "Everton vs Fulham", 5 * hour, competition = "English Premier League")),
+            now, byCompetition = true, labels).map { it.title })
+        assertEquals("Scottish Premier League", sportsLeagueName("Scottish Premier League"))
     }
 
     @Test fun railCountsGamesAndLiveGames() {

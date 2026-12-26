@@ -38,6 +38,21 @@ class SportsBoardStateTest {
         assertEquals(0f, state.scrollTarget, 0f)
     }
 
+    @Test fun `the cursor stays on a game that moves to another row`() {
+        fun row(id: String, vararg games: String) = SportsBoardRow(id, id, games.size, false, games.map { card("$id|$it") })
+        val state = state(listOf(row("live", "a", "b"), row("soon", "c", "d"), row("football", "e", "f", "g")))
+        repeat(2) { state.moveRows(1) }
+        state.moveColumns(1)
+        assertEquals("football|f", state.at)
+        // Its team is followed now, which also puts a new row above everything.
+        state.update(content(listOf(row("mine", "x", "f"), row("live", "a", "b"), row("soon", "c", "d"), row("football", "e", "g"))))
+        assertEquals("mine|f", state.at)
+        assertEquals(0f, state.scrollTarget, 0f)
+        // Not followed any more: back to its own row.
+        state.update(content(listOf(row("live", "a", "b"), row("soon", "c", "d"), row("football", "e", "f", "g"))))
+        assertEquals("football|f", state.at)
+    }
+
     @Test fun `a new first row comes in above without a cut off edge`() {
         val state = state()
         state.moveColumns(1)

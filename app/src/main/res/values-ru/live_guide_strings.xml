@@ -6,4 +6,5 @@
     <string name="live_guide_reminder_set">Напоминание на %1$s</string>
     <string name="live_guide_reminder_removed">Напоминание удалено</string>
     <string name="sports_board_empty">Сейчас на ваших каналах нет матчей. Эту страницу заполнят спортивные каналы с телегидом или спортивное дополнение.</string>
+    <string name="sports_hold_ok_hint">Удерживайте OK: запись, подписка и другие каналы</string>
 </resources>

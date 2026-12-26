@@ -6,4 +6,5 @@
     <string name="live_guide_reminder_set">נקבעה תזכורת לשעה %1$s</string>
     <string name="live_guide_reminder_removed">התזכורת הוסרה</string>
     <string name="sports_board_empty">אין כרגע משחקים בערוצים שלך. ערוצי ספורט עם לוח שידורים או תוסף ספורט ימלאו את העמוד הזה.</string>
+    <string name="sports_hold_ok_hint">החזק OK: הקלטה, מעקב וערוצים אחרים</string>
 </resources>

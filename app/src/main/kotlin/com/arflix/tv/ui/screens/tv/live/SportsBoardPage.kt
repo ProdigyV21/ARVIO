@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.produceState
@@ -84,16 +85,18 @@ internal fun SportsBoardPage(
     val categories by rememberUpdatedState(onOpenCategories)
     val exitUp by rememberUpdatedState(onExitUp)
     val top by rememberUpdatedState(onTopFocused)
+    val hint = remember(context) { SportsHoldHint(context) }
     val actions = remember {
         SportsBoardActions(
             onPill = { pill(it) },
             onGame = { key -> games?.events?.get(key)?.let { game(it) } },
-            onDetails = { key -> games?.events?.get(key)?.let { details(it) } },
+            onDetails = { key -> hint.learned(); games?.events?.get(key)?.let { details(it) } },
             onOpenCategories = { categories() },
             onExitUp = { exitUp() },
             onTop = { top() },
         )
     }
+    val onCard by remember(state) { derivedStateOf { state.card() != null } }
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
     val art = remember(context, density) { SportsBoardPictures(context.applicationContext, scope, with(density) { 24.dp.roundToPx() }) }
@@ -102,6 +105,7 @@ internal fun SportsBoardPage(
         if (content.rows.isEmpty() && !content.loading) Text(emptyText, color = GuideColors.Time, fontFamily = LiveFontFamily,
             fontSize = 14.sp, lineHeight = 20.sp, textAlign = TextAlign.Center,
             modifier = Modifier.align(Alignment.Center).padding(horizontal = 28.dp).widthIn(max = 440.dp).testTag("sports-board-empty"))
+        SportsHoldHintPill(hint, onGame = { active && onCard }, Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp))
     }
 }
 
@@ -118,21 +122,22 @@ private fun sportsBoardGames(
             cards = row.events.mapIndexed { index, event ->
                 val key = "${row.id}|${keys[index]}"
                 events[key] = event
-                event.toBoardCard(key, now, labels.of(event), event.id in remindedIds)
+                event.toBoardCard(key, now, labels.of(event), event.id in remindedIds, row.title)
             },
         )
     }
     return SportsBoardGames(view, boardRows, events)
 }
 
-internal fun SportsGuideEvent.toBoardCard(key: String, now: Long, time: String, reminded: Boolean): SportsBoardCard {
+internal fun SportsGuideEvent.toBoardCard(key: String, now: Long, time: String, reminded: Boolean, rowTitle: String): SportsBoardCard {
     val score = scoreLine(now)
     val names = if (channelOnly || isNetwork) null else matchupTeams()
     fun team(name: String, badge: String?, points: Int?) =
         SportsBoardTeam(name, badge, if (badge == null) sportsCountryFlag(name) else null, sport.name, points)
     return SportsBoardCard(
         key = key, time = time, live = isOnAir(now), channel = cardChannel(now),
-        competition = competition?.takeIf { it.isNotBlank() } ?: fixture?.league?.takeIf { it.isNotBlank() },
+        // In the row of the competition itself the title says it already.
+        competition = competitionName()?.takeIf { !it.equals(rowTitle, ignoreCase = true) },
         teams = names?.let { (home, away) ->
             listOf(team(home, teamArtwork?.homeBadge, score?.home), team(away, teamArtwork?.awayBadge, score?.away))
         }.orEmpty(),
@@ -140,8 +145,21 @@ internal fun SportsGuideEvent.toBoardCard(key: String, now: Long, time: String, 
     )
 }
 
-/** When a game is on, as short as it can be: "20:45" today, "Tomorrow 20:45", "Sat 20:45", "3 Jan 20:45". */
-private class SportsTimeLabels(private val context: Context, private val now: Long, private val formatTime: (Long) -> String) {
+internal fun SportsGuideEvent.competitionName(): String? =
+    (competition?.takeIf { it.isNotBlank() } ?: fixture?.league?.takeIf { it.isNotBlank() })?.let(::sportsLeagueName)
+
+/** "English Premier League" is the Premier League to everyone, and only that fits on a card. */
+internal fun sportsLeagueName(name: String): String =
+    if (leaguesNamedAfterCountry.any { it.equals(name.trim(), ignoreCase = true) }) name.trim().substringAfter(' ') else name
+
+private val leaguesNamedAfterCountry =
+    listOf("English Premier League", "Spanish La Liga", "Italian Serie A", "German Bundesliga", "French Ligue 1", "Dutch Eredivisie")
+
+/**
+ * When a game is on, as short as it can be: "20:45" today, "Tomorrow 20:45", "Sat 20:45", "3 Jan 20:45".
+ * A live game says when it began. Minutes since then would read as the minute of play, and are not.
+ */
+internal class SportsTimeLabels(private val context: Context, private val now: Long, private val formatTime: (Long) -> String) {
     private val zone = ZoneId.systemDefault()
     private val today: LocalDate = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
     private val weekday = DateTimeFormatter.ofPattern("EEE", Locale.getDefault())
@@ -151,10 +169,10 @@ private class SportsTimeLabels(private val context: Context, private val now: Lo
         val start = event.programme.startUtcMillis
         if (event.isFinished()) return context.getString(R.string.sports_finished)
         if (event.isOnAir(now)) {
+            val live = context.getString(R.string.live_badge_live)
             // Games known only from an add-on have no real start and end.
-            val known = event.programme.endUtcMillis > start && now >= start && !event.channelOnly && !event.isNetwork
-            return if (known) context.getString(R.string.sports_minutes_in, ((now - start) / 60_000L).toInt())
-            else context.getString(R.string.live_badge_live)
+            val known = (event.fixture != null || event.programme.endUtcMillis > start) && now >= start && !event.channelOnly && !event.isNetwork
+            return if (known) "$live · ${formatTime(start)}" else live
         }
         val time = formatTime(start)
         if (event.isScheduledNow(now)) return context.getString(R.string.sports_started_at, time)
