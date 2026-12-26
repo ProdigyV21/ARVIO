@@ -11,6 +11,18 @@ npm run render   # out/arvio-promo-1080p.mp4 (1920x1080, 30 fps, with music)
 
 If Remotion can't download its own Chrome Headless Shell, point it at a local one with `REMOTION_CHROME=/path/to/chrome-headless-shell`.
 
+## AI assistant film
+
+A 20-second film about the assistant (`src/Assistant.tsx`, composition `Assistant`, 60 fps). `npm run render:assistant` renders the 4K master.
+
+The mix is a little quiet for social media. This brings it to about -14 LUFS without touching the picture:
+
+```sh
+ffmpeg -i out/arvio-assistant-4k.mp4 -c:v copy -af "volume=4.5dB,aresample=192000,alimiter=limit=0.8:attack=2:release=80:level=false,aresample=48000" -c:a aac -b:a 256k -movflags +faststart out/arvio-assistant-4k-final.mp4
+```
+
+The scenes are timed to `public/assistant/music.mp3`. The film titles, posters, channels and TV categories in it are made up; the posters, music and sounds were generated for this film.
+
 ## Layout
 
 - `src/Promo.tsx`: scene order, durations, transitions and the soundtrack.
