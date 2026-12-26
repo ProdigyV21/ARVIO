@@ -30,7 +30,8 @@
     "build": "remotion bundle",
     "upgrade": "remotion upgrade",
     "lint": "eslint src && tsc",
-    "render": "remotion render Promo out/arvio-promo-1080p.mp4 --crf=14 --jpeg-quality=95 --audio-bitrate=256k"
+    "render": "remotion render Promo out/arvio-promo-1080p.mp4 --crf=14 --jpeg-quality=95 --audio-bitrate=256k",
+    "render:assistant": "remotion render Assistant out/arvio-assistant-4k.mp4 --scale=2 --color-space=bt709 --crf=15 --jpeg-quality=95 --audio-bitrate=256k"
   },
   "allowScripts": {
     "esbuild": false
