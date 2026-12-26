@@ -8,4 +8,7 @@
     <string name="home_style_cards_hero_desc">電視：卡片在全螢幕背景上展開，顯示類型、製片公司和評分</string>
     <string name="home_hero_studio">製片公司</string>
     <string name="home_hero_ended">已完結</string>
+    <plurals name="home_hero_seasons">
+        <item quantity="other">%d 季</item>
+    </plurals>
 </resources>

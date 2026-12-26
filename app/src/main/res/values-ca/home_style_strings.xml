@@ -8,4 +8,9 @@
     <string name="home_style_cards_hero_desc">TV: targetes que s\'obren sobre un fons a pantalla completa amb gèneres, estudi i valoracions</string>
     <string name="home_hero_studio">Estudi</string>
     <string name="home_hero_ended">Finalitzada</string>
+    <plurals name="home_hero_seasons">
+        <item quantity="one">%d temporada</item>
+        <item quantity="many">%d temporades</item>
+        <item quantity="other">%d temporades</item>
+    </plurals>
 </resources>

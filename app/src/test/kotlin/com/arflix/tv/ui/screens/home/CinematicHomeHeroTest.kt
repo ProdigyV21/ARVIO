@@ -32,4 +32,22 @@ class CinematicHomeHeroTest {
         assertThat(heroSeasonCount(card)).isNull()
         assertThat(heroSeasonCount(card.copy(seasonCount = 5))).isEqualTo(5)
     }
+
+    @Test
+    fun aLongOverviewStopsAfterAWholeSentence() {
+        val text = "One house falls. Another house rises in the north. Nobody knows who will be left standing."
+        assertThat(wholeSentences(text, atLeast = 10, atMost = 60)).isEqualTo("One house falls. Another house rises in the north.")
+        // No sentence ends in the room there is: the text keeps its ellipsis.
+        assertThat(wholeSentences(text, atLeast = 20, atMost = 40)).isEqualTo(text)
+    }
+
+    @Test
+    fun abbreviationsAndEllipsesAreNoSentenceEnds() {
+        listOf(
+            "He once met Mr. Smith and never told anyone about it",
+            "The files of J. Doe were lost for more than a decade",
+            "A former U.S. Marshal returns to the town he once left",
+            "After Once Upon a Time in... Hollywood he works on alone"
+        ).forEach { assertThat(wholeSentences(it, atLeast = 5, atMost = 45)).isEqualTo(it) }
+    }
 }

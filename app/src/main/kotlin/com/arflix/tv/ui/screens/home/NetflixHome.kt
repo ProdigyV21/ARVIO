@@ -191,15 +191,15 @@ internal const val NETFLIX_LANDSCAPE_CARD_WIDTH_FACTOR = 1.15f
 internal const val NETFLIX_POSTER_DISSOLVE_SHARE = 0.6f
 /**
  * Height every row reserves under its cards for the focused title's description:
- * 12 dp gap, the 18 dp metadata line, 4 dp spacing and two 17 dp overview lines.
+ * 12 dp gap, the 18 dp metadata line, 4 dp spacing and three 15.5 dp overview lines.
  */
-private val NETFLIX_DESCRIPTION_SLOT = 70.dp
+private val NETFLIX_DESCRIPTION_SLOT = 81.dp
 
 /** How long a card's wide picture takes to change into another picture of the title. */
 private const val NETFLIX_PICTURE_SWAP_MS = 420
 
 /** Lines the open card's overview may take below the row. */
-private const val NETFLIX_CARD_OVERVIEW_LINES = 2
+private const val NETFLIX_CARD_OVERVIEW_LINES = 3
 
 /** A row's title above its cards (20 sp text and its 8 dp gap). */
 private val CINEMATIC_ROW_TITLE_HEIGHT = 36.dp
@@ -1493,16 +1493,18 @@ private fun NetflixContentRow(
             // The ViewModel hero carries the loaded details once it is this title.
             val isFeatured = featuredItem.isSameHomeHero(descriptionItem)
             val details = featuredItem?.takeIf { isFeatured } ?: descriptionItem
+            // Spans the open card and the next poster, so the overview is not cut at the card edge.
+            val textWidth = bigCardHeight * (16f / 9f) + bigCardHeight * (2f / 3f) + 12.dp
             NetflixCardDescription(
                 item = details,
+                maxTextWidth = textWidth,
                 overviewOverride = featuredOverview?.takeIf { isFeatured },
                 upcomingDate = descriptionItem.releaseDate.takeIf { category.id == HOME_COMING_UP_ROW_ID },
                 becauseWatched = LocalBasedOnWatchedBecause.current[descriptionItem.mediaType to descriptionItem.id]
                     ?.takeIf { category.id == HOME_BASED_ON_WATCHED_ROW_ID },
                 modifier = Modifier
                     .padding(start = startPadding + 4.dp, end = startPadding, top = 12.dp)
-                    // Spans the open card and the next poster, so the overview is not cut at the card edge.
-                    .widthIn(max = bigCardHeight * (16f / 9f) + bigCardHeight * (2f / 3f) + 12.dp)
+                    .widthIn(max = textWidth)
                     .fillMaxWidth()
             )
         }
@@ -1722,6 +1724,7 @@ private fun NetflixCardDescription(
     item: MediaItem,
     overviewOverride: String?,
     upcomingDate: String?,
+    maxTextWidth: Dp,
     becauseWatched: String? = null,
     modifier: Modifier = Modifier
 ) {
@@ -1749,13 +1752,7 @@ private fun NetflixCardDescription(
                 else -> NetflixMetaLine(item = item, fontSize = 13, upcomingDate = upcomingDate)
             }
         }
-        Text(
-            text = overview,
-            style = ArflixTypography.body.copy(fontSize = 13.sp, lineHeight = 17.sp),
-            color = Color.White.copy(alpha = 0.9f),
-            maxLines = NETFLIX_CARD_OVERVIEW_LINES,
-            overflow = TextOverflow.Ellipsis
-        )
+        HomeOverviewText(text = overview, maxLines = NETFLIX_CARD_OVERVIEW_LINES, maxWidth = maxTextWidth)
     }
 }
 
