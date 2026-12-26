@@ -3477,6 +3477,7 @@ fun LiveTvScreen(
     val livePlaybackBufferProfile = remember(context) { liveBufferProfileFor(context) }
     val liveLoadControl = remember(livePlaybackBufferProfile) { buildLiveLoadControl(livePlaybackBufferProfile) }
     val exoPlayer = remember(liveLoadControl) { buildLiveExoPlayer(context, mediaSourceFactory, liveLoadControl) }
+    if (!isTouchDevice) LiveScreenRate(exoPlayer, isFullScreen)
     val liveTimeshift = remember(exoPlayer) { LiveTimeshift(context, exoPlayer) }
 
     val liveNetwork = rememberIptvNetworkWatch()
@@ -6796,6 +6797,18 @@ private fun buildLiveExoPlayer(
         videoScalingMode = C.VIDEO_SCALING_MODE_SCALE_TO_FIT
         com.arflix.tv.util.PlaybackReviewCredit.attach(this, context)
     }
+
+/**
+ * A 30 fps channel asks Android to run the whole screen at 30 Hz. In full screen that suits the
+ * picture; as a small preview it halves the smoothness of the guide around it.
+ */
+@Composable
+private fun LiveScreenRate(player: ExoPlayer, fullScreen: Boolean) {
+    LaunchedEffect(player, fullScreen) {
+        player.videoChangeFrameRateStrategy =
+            if (fullScreen) C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_ONLY_IF_SEAMLESS else C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_OFF
+    }
+}
 
 /** Timing marks (logcat LiveTvPerf): opening Live TV until the guide is drawn, and each zap. */
 @Composable
