@@ -100,10 +100,11 @@ ten rows after their own. Disabling the built-in set also hides newly added defa
 Imported packs remain user-managed. A profile that imported the Kaptain pack itself keeps
 its own copy, and the matching built-in rows stay away as long as it does.
 
-No explicit reuse license was found on `ImKaptain/Kaptain-Collection` or
-the creator's artwork repository when checked on 2026-09-28 and 2026-12-26. The artwork
-is loaded from the creator's own addresses and is not part of the app. Public access is
-not a substitute for permission: if the creator objects, restore another default set.
+ARVIO uses the collections and their artwork with the creator's permission, given
+directly to the maintainer in exchange for a credit on GitHub. Keep that credit in the
+README. The creator's repositories carry no reuse license, so ask the creator before
+using the set in another project. The artwork is loaded from the creator's own addresses
+and is not part of the app.
 
 The collection detail screen has a bounded artwork preview of the focused title.
 Ratings identify their source, and budgets are shown in USD only for movies with
@@ -120,6 +121,6 @@ The built-in collections and `collections/kaptain-arvio-trimmed.json` originate
 from **Kaptain (ImKaptain)**. Credit for the original collection curation belongs
 to [Kaptain Collection](https://github.com/ImKaptain/Kaptain-Collection), and
 associated artwork is credited to [Kaptain (ImKaptain)](https://github.com/ImKaptain).
-The files retain their original source references. This credit is not a claim
-of permission, endorsement, or ownership by ARVIO.
+The files retain their original source references. ARVIO does not own the
+collections, and this credit does not imply endorsement.
 
