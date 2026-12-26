@@ -1893,6 +1893,7 @@ fun LiveTvScreen(
         // Live TV always opens on the channel guide (Favorites first); Sports is one tap away.
         mutableStateOf(false)
     }
+    var sportsFocusSignal by remember { mutableIntStateOf(0) }
     val latestSportsSelected by rememberUpdatedState(sportsSelected)
     // Background sports enrichment waits until the guide and player have settled, or
     // until Sports is opened, whichever comes first (see LiveSportsWorkPolicy).
@@ -1907,8 +1908,8 @@ fun LiveTvScreen(
             sportsSelected = true
             if (isTouchDevice) currentMode = LiveTvStartup.LiveTvMode.Guide
             else {
-                categoryDrawerOpen = true
-                focusZone = LiveTvFocusZone.CATEGORY_LIST
+                focusZone = LiveTvFocusZone.SPORTS
+                sportsFocusSignal++
             }
         }
     }
@@ -1925,7 +1926,6 @@ fun LiveTvScreen(
     val sportsScheduleKey = SportsScheduleKey(currentProfile?.id, selectedProviderId, state.snapshot.loadedAt.toEpochMilli(),
         hiddenGroupSet + restrictedGroupSet, state.epgBackfillInProgress, guideClockMillis / 600_000L,
         sportsGuideSizeBucket(state.snapshot.nowNext.size))
-    var sportsFocusSignal by remember { mutableIntStateOf(0) }
     val sportsClockFormat by remember(currentProfile?.id) { viewModel.sportsClockFormat(currentProfile?.id) }.collectAsStateWithLifecycle(initialValue = "24h")
     val guideRowCount by remember(currentProfile?.id) { viewModel.guideRowCount(currentProfile?.id) }.collectAsStateWithLifecycle(initialValue = null)
     val sportsScope = remember(currentProfile?.id, selectedProviderId, state.snapshot.loadedAt, hiddenGroupSet, restrictedGroupSet) { Any() }
@@ -2910,11 +2910,9 @@ fun LiveTvScreen(
     fun requestCategorySelection(categoryId: String, closeDrawer: Boolean = true) {
         if (categoryId == SPORTS_GUIDE_CATEGORY) {
             sportsSelected = true
-            // Selection opens the destination; moving right into its cards closes the drawer.
             focusGuideAfterDrawerClose = false
-            if (isTouchDevice) categoryDrawerOpen = false
-            else if (sportsHasVisibleEvents) {
-                categoryDrawerOpen = false
+            categoryDrawerOpen = false
+            if (!isTouchDevice) {
                 focusZone = LiveTvFocusZone.SPORTS
                 sportsFocusSignal++
             }
@@ -4488,24 +4486,6 @@ fun LiveTvScreen(
             retryJob?.cancel()
             exoPlayer.removeListener(listener)
             exoPlayer.removeListener(usageListener)
-        }
-    }
-
-    // Without a guide (Sports only) the entry is the category menu. It used to land on the
-    // Search row, which is what users reported: the selector opened inside the
-    // search box and — because "down" from search selects the first category,
-    // which does not exist until the playlist has parsed — stayed stuck there
-    // through the whole load. Land on the categories instead; search is one
-    // press up from there.
-    LaunchedEffect(visibleEnrichedState.value !== EnrichedChannels.Empty) {
-        val entry = LiveTvStartup.entryFocus(
-            isTouchDevice = isTouchDevice,
-            hasChannels = visibleEnrichedState.value !== EnrichedChannels.Empty,
-        )
-        if (sportsSelected && entry == LiveTvStartup.EntryFocus.CATEGORY_LIST) {
-            noteGuideUserNavigation()
-            focusZone = LiveTvFocusZone.CATEGORY_LIST
-            focusCategoryRailSignal += 1
         }
     }
 

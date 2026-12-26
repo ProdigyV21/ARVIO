@@ -291,12 +291,6 @@
     <string name="sports_starting_soon">Bientôt</string>
     <string name="sports_live_channels">Chaînes de sport en direct</string>
     <string name="sports_your_teams">Vos équipes</string>
-    <string name="sports_your_teams_none">Suivez une équipe depuis n\'importe quel match</string>
-    <string name="sports_followed_count">%1$d suivies</string>
-    <string name="sports_rail_section">Sports</string>
-    <string name="sports_games_count">%1$d matchs</string>
-    <string name="sports_live_count">%1$d en direct</string>
-    <string name="sports_jump_to">Aller à</string>
     <string name="sports_watch">Regarder</string>
     <string name="sports_in_minutes">Dans %1$d min</string>
     <string name="sports_in_hours">Dans %1$d h %2$02d</string>

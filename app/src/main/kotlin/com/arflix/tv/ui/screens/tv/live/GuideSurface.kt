@@ -461,8 +461,7 @@ internal fun GuideSurface(
 /** The remote. OK acts when it is released, so that holding it can mean something else. */
 internal class GuideKeys(private val state: GuideSurfaceState) {
     var rtl = false
-    private var okDown = false
-    private var okHeld = false
+    private val ok = OkPress()
 
     fun onKey(event: KeyEvent): Boolean {
         val down = event.type == KeyEventType.KeyDown
@@ -472,7 +471,11 @@ internal class GuideKeys(private val state: GuideSurfaceState) {
             event.key == Key.DirectionRight -> Key.DirectionLeft
             else -> event.key
         }
-        if (key == Key.DirectionCenter || key == Key.Enter || key == Key.NumPadEnter) return onOk(down, guideKeyRepeat(event))
+        if (key == Key.DirectionCenter || key == Key.Enter || key == Key.NumPadEnter) return ok.onKey(
+            down, guideKeyRepeat(event),
+            onShort = { state.selection()?.let { state.actions?.onSelect?.invoke(it) } },
+            onHeld = { state.selection()?.let { state.actions?.onMenu?.invoke(it.channel, true) } },
+        )
         if (!down) return false
         val held = guideKeyRepeat(event) > 0
         when (key) {
@@ -490,22 +493,26 @@ internal class GuideKeys(private val state: GuideSurfaceState) {
         }
         return true
     }
+}
 
-    private fun onOk(down: Boolean, repeat: Int): Boolean {
-        val selection = state.selection()
+/** OK pressed or held. Tells them apart, and ignores a release whose press belonged to another screen. */
+internal class OkPress {
+    private var down = false
+    private var held = false
+
+    fun onKey(isDown: Boolean, repeat: Int, onShort: () -> Unit, onHeld: () -> Unit): Boolean {
         when {
-            down && repeat == 0 -> {
-                okDown = true
-                okHeld = false
+            isDown && repeat == 0 -> {
+                down = true
+                held = false
             }
-            down && okDown && !okHeld -> {
-                okHeld = true
-                selection?.let { state.actions?.onMenu?.invoke(it.channel, true) }
+            isDown && down && !held -> {
+                held = true
+                onHeld()
             }
-            // A release without its press belongs to the menu or player that was open before.
-            !down && okDown -> {
-                okDown = false
-                if (!okHeld) selection?.let { state.actions?.onSelect?.invoke(it) }
+            !isDown && down -> {
+                down = false
+                if (!held) onShort()
             }
         }
         return true

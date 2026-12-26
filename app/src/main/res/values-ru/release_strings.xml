@@ -317,12 +317,6 @@
     <string name="sports_starting_soon">Скоро начнётся</string>
     <string name="sports_live_channels">Спортивные каналы в эфире</string>
     <string name="sports_your_teams">Ваши команды</string>
-    <string name="sports_your_teams_none">Следите за командой в любом матче</string>
-    <string name="sports_followed_count">Отслеживается: %1$d</string>
-    <string name="sports_rail_section">Спорт</string>
-    <string name="sports_games_count">Матчей: %1$d</string>
-    <string name="sports_live_count">В эфире: %1$d</string>
-    <string name="sports_jump_to">Перейти к</string>
     <string name="sports_watch">Смотреть</string>
     <string name="sports_in_minutes">Через %1$d мин</string>
     <string name="sports_in_hours">Через %1$d ч %2$02d</string>

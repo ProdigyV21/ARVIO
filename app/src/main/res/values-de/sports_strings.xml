@@ -42,12 +42,6 @@
     <string name="sports_starting_soon">Beginnt bald</string>
     <string name="sports_live_channels">Live-Sportsender</string>
     <string name="sports_your_teams">Deine Teams</string>
-    <string name="sports_your_teams_none">Folge einem Team aus einem Spiel</string>
-    <string name="sports_followed_count">%1$d gefolgt</string>
-    <string name="sports_rail_section">Sportarten</string>
-    <string name="sports_games_count">%1$d Spiele</string>
-    <string name="sports_live_count">%1$d live</string>
-    <string name="sports_jump_to">Springe zu</string>
     <string name="sports_watch">Ansehen</string>
     <string name="sports_in_minutes">In %1$d Min.</string>
     <string name="sports_in_hours">In %1$d Std. %2$02d</string>

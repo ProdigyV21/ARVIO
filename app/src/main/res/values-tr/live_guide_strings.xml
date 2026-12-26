@@ -5,4 +5,5 @@
     <string name="live_guide_watching">İzliyorsun: %1$s</string>
     <string name="live_guide_reminder_set">%1$s için hatırlatıcı ayarlandı</string>
     <string name="live_guide_reminder_removed">Hatırlatıcı kaldırıldı</string>
+    <string name="sports_board_empty">Şu anda kanallarında maç yok. TV rehberi olan spor kanalları veya bir spor eklentisi bu sayfayı doldurur.</string>
 </resources>

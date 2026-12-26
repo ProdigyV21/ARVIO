@@ -43,12 +43,6 @@
     <string name="sports_starting_soon">Begint zo</string>
     <string name="sports_live_channels">Live sportzenders</string>
     <string name="sports_your_teams">Jouw teams</string>
-    <string name="sports_your_teams_none">Volg een team vanuit een wedstrijd</string>
-    <string name="sports_followed_count">%1$d gevolgd</string>
-    <string name="sports_rail_section">Sporten</string>
-    <string name="sports_games_count">%1$d wedstrijden</string>
-    <string name="sports_live_count">%1$d live</string>
-    <string name="sports_jump_to">Ga naar</string>
     <string name="sports_watch">Kijken</string>
     <string name="sports_in_minutes">Over %1$d min</string>
     <string name="sports_in_hours">Over %1$d u %2$02d</string>

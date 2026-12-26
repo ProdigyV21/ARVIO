@@ -74,29 +74,31 @@ internal class GuideLogos(
         return null
     }
 
-    private suspend fun bitmap(url: String, fromDirectory: Boolean): ImageBitmap? {
-        val request = ImageRequest.Builder(context)
-            .data(url)
-            .apply {
-                // Wikimedia rejects the generic okhttp agent.
-                if (fromDirectory) setHeader("User-Agent", "ARVIO/${BuildConfig.VERSION_NAME} (https://arvio.tv)")
-            }
-            .size(widthPx, heightPx)
-            .scale(Scale.FIT)
-            .precision(Precision.INEXACT)
-            .build()
-        val drawable = (context.imageLoader.execute(request) as? SuccessResult)?.drawable ?: return null
-        val bitmap = (drawable as? BitmapDrawable)?.bitmap ?: runCatching {
-            drawable.toBitmap(
-                drawable.intrinsicWidth.takeIf { it > 0 } ?: widthPx,
-                drawable.intrinsicHeight.takeIf { it > 0 } ?: heightPx,
-            )
-        }.getOrNull()
-        return bitmap?.takeIf { it.width > 1 && it.height > 1 }?.asImageBitmap()
-    }
+    // Wikimedia rejects the generic okhttp agent.
+    private suspend fun bitmap(url: String, fromDirectory: Boolean): ImageBitmap? = loadGuideBitmap(
+        context, url, widthPx, heightPx, if (fromDirectory) "ARVIO/${BuildConfig.VERSION_NAME} (https://arvio.tv)" else null)
 
     private companion object {
         const val KEEP = 300
         const val RETRY_MS = 90_000L
     }
+}
+
+/** A picture for something that is drawn by hand; null when it cannot be loaded. */
+internal suspend fun loadGuideBitmap(context: Context, url: String, widthPx: Int, heightPx: Int, userAgent: String? = null): ImageBitmap? {
+    val request = ImageRequest.Builder(context)
+        .data(url)
+        .apply { if (userAgent != null) setHeader("User-Agent", userAgent) }
+        .size(widthPx, heightPx)
+        .scale(Scale.FIT)
+        .precision(Precision.INEXACT)
+        .build()
+    val drawable = (context.imageLoader.execute(request) as? SuccessResult)?.drawable ?: return null
+    val bitmap = (drawable as? BitmapDrawable)?.bitmap ?: runCatching {
+        drawable.toBitmap(
+            drawable.intrinsicWidth.takeIf { it > 0 } ?: widthPx,
+            drawable.intrinsicHeight.takeIf { it > 0 } ?: heightPx,
+        )
+    }.getOrNull()
+    return bitmap?.takeIf { it.width > 1 && it.height > 1 }?.asImageBitmap()
 }

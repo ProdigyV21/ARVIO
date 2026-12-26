@@ -317,12 +317,6 @@
     <string name="sports_starting_soon">تبدأ قريبًا</string>
     <string name="sports_live_channels">قنوات الرياضة المباشرة</string>
     <string name="sports_your_teams">فرقك</string>
-    <string name="sports_your_teams_none">تابع فريقًا من أي مباراة</string>
-    <string name="sports_followed_count">تتم متابعة %1$d</string>
-    <string name="sports_rail_section">الرياضة</string>
-    <string name="sports_games_count">%1$d مباريات</string>
-    <string name="sports_live_count">%1$d مباشرة</string>
-    <string name="sports_jump_to">انتقال إلى</string>
     <string name="sports_watch">مشاهدة</string>
     <string name="sports_in_minutes">بعد %1$d د</string>
     <string name="sports_in_hours">بعد %1$d س %2$02d</string>

@@ -496,7 +496,6 @@ internal fun SportsSkeletonRows(
     modifier: Modifier = Modifier,
     rows: Int = 3,
     cards: Int = 6,
-    hub: Boolean = false,
     label: String? = null,
 ) {
     val sweep = rememberInfiniteTransition(label = "sports-skeleton")
@@ -528,34 +527,7 @@ internal fun SportsSkeletonRows(
         Column(modifier.fillMaxWidth().clipToBounds().testTag("sports-skeleton")) {
             if (label != null) SportsLoadingLabel(label, Modifier.stagger(0).padding(start = 18.dp, top = 8.dp, bottom = 4.dp))
             var step = 1
-            if (hub) {
-                // Jump-to chips.
-                Row(Modifier.stagger(step++).padding(start = 18.dp, top = 8.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.width(52.dp).height(8.dp).sportsShimmer(RoundedCornerShape(3.dp), .045f))
-                    Spacer(Modifier.width(16.dp))
-                    listOf(70.dp, 96.dp, 82.dp, 108.dp, 74.dp).forEach { width ->
-                        Box(Modifier.padding(end = 8.dp).width(width).height(30.dp).sportsShimmer(RoundedCornerShape(50)))
-                    }
-                }
-                // The focused-game panel.
-                Row(Modifier.stagger(step++).fillMaxWidth().height(SportsHeroHeight).padding(horizontal = 18.dp, vertical = 6.dp)
-                    .clip(RoundedCornerShape(14.dp)).background(LiveColors.Panel), verticalAlignment = Alignment.CenterVertically) {
-                    val artHeight = SportsHeroHeight - 12.dp
-                    SportsSkeletonMatchArt(Modifier.fillMaxHeight().width(artHeight * 16f / 9f), badge = 46.dp,
-                        shape = RoundedCornerShape(topStart = 14.dp, bottomStart = 14.dp))
-                    Column(Modifier.weight(1f).padding(start = 18.dp, end = 16.dp)) {
-                        Box(Modifier.width(120.dp).height(10.dp).sportsShimmer(RoundedCornerShape(3.dp)))
-                        Box(Modifier.padding(top = 12.dp).fillMaxWidth(.62f).height(20.dp).sportsShimmer(RoundedCornerShape(5.dp), .07f))
-                        Box(Modifier.padding(top = 9.dp).fillMaxWidth(.38f).height(11.dp).sportsShimmer(RoundedCornerShape(3.dp)))
-                        Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Box(Modifier.width(112.dp).height(34.dp).sportsShimmer(RoundedCornerShape(50), .07f))
-                            Box(Modifier.width(92.dp).height(34.dp).sportsShimmer(RoundedCornerShape(50)))
-                            Box(Modifier.size(34.dp).sportsShimmer(CircleShape))
-                        }
-                    }
-                }
-            }
-            Column(Modifier.padding(top = if (hub) 10.dp else 4.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+            Column(Modifier.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
                 repeat(rows) { row ->
                     Column(Modifier.stagger(step + row)) {
                         Box(Modifier.padding(horizontal = 18.dp).width(if (row % 2 == 0) 150.dp else 112.dp).height(13.dp)

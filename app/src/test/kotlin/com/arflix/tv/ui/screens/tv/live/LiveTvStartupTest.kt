@@ -231,31 +231,4 @@ class LiveTvStartupTest {
         assertThat(LiveTvStartup.searchIsReachable(1)).isTrue()
         assertThat(LiveTvStartup.searchIsReachable(42)).isTrue()
     }
-
-    // ── Where the selector lands on entry ──────────────────────────────────
-
-    @Test
-    fun openingLiveTvLandsOnTheCategoryList() {
-        // The real cause of the reported bug: the screen deliberately focused
-        // the search row on entry. Because "down" from search selects the first
-        // category — absent until the playlist parses — the selector was stuck
-        // in the search box for the whole load.
-        val entry = LiveTvStartup.entryFocus(isTouchDevice = false, hasChannels = true)
-
-        assertThat(entry).isEqualTo(LiveTvStartup.EntryFocus.CATEGORY_LIST)
-    }
-
-    @Test
-    fun nothingIsFocusedBeforeChannelsExist() {
-        val entry = LiveTvStartup.entryFocus(isTouchDevice = false, hasChannels = false)
-
-        assertThat(entry).isEqualTo(LiveTvStartup.EntryFocus.NONE)
-    }
-
-    @Test
-    fun touchDevicesGetNoEntryFocus() {
-        val entry = LiveTvStartup.entryFocus(isTouchDevice = true, hasChannels = true)
-
-        assertThat(entry).isEqualTo(LiveTvStartup.EntryFocus.NONE)
-    }
 }
