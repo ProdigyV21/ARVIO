@@ -187,4 +187,21 @@ class AddonLiveStoredListTest {
         assertTrue(second.iptv.loadSnapshot().channels.isEmpty())
         assertEquals(0, second.iptv.pagedChannelStoreCount())
     }
+
+    @Test
+    fun `with add-ons only, a restarted app knows the favorite channels before Live TV opens`() = runBlocking {
+        val first = App()
+        first.iptv.toggleFavoriteChannel("$source:ch7")
+        first.iptv.loadSnapshot(allowBroadShortEpg = false)
+        // Starred with the list in memory, and one that only the channel store still holds.
+        first.iptv.setFavoriteChannel("$source:ch8", true)
+        first.iptv.setFavoriteChannel("$source:ch13000", true)
+
+        val favorites = listOf("$source:ch7", "$source:ch8", "$source:ch13000")
+        val restarted = App()
+        val found = HashMap<String, com.arflix.tv.data.model.IptvChannel>()
+        restarted.iptv.completeAddonChannels(found, favorites + "$source:ch9" + "list_1:1")
+        assertEquals(favorites.toSet(), found.keys)
+        assertEquals("Channel 7", found.getValue("$source:ch7").name)
+    }
 }

@@ -6,8 +6,10 @@ import com.arflix.tv.data.model.IptvChannel
 import com.arflix.tv.data.model.IptvSnapshot
 import java.time.Instant
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 internal const val LargeIptvListChannelCount = 10_000
 private const val ADDON_GUIDE_FILES_KEY = "addon_guide_files"
@@ -18,11 +20,36 @@ internal suspend fun IptvRepository.loadAddonLiveChannels(maxAgeMs: Long? = null
     return try {
         (if (maxAgeMs == null) repository.loadChannels(stored = { storedAddonChannels(it) })
             else repository.loadChannels(maxAgeMs, { storedAddonChannels(it) }))
-            .also { noteAddonGuideChannels(it, complete = true) }
+            .also {
+                noteAddonGuideChannels(it, complete = true)
+                rememberAddonFavorites(it, observeFavoriteChannels().first())
+            }
     } catch (error: Throwable) {
         if (error is kotlinx.coroutines.CancellationException) throw error
         System.err.println("[AddonLive] load failed: ${error.message}")
         null
+    }
+}
+
+/**
+ * Keeps the [favoriteIds] among the add-on [channels] for Home, which has no other way to know
+ * them after a restart when no playlist is set up. Done when a list comes in and when a channel
+ * is starred, so it does not depend on Home rebuilding its row before the app is closed.
+ */
+private fun IptvRepository.rememberAddonFavorites(channels: List<IptvChannel>, favoriteIds: Collection<String>) {
+    val wanted = favoriteIds.filterTo(HashSet()) { AddonLiveChannels.isAddonChannelId(it) }
+    if (wanted.isEmpty()) return
+    addonLiveChannelsProvider?.get()?.rememberFavorites(channels.filter { it.id in wanted })
+}
+
+/** [channelId] was just starred or unstarred; see [rememberAddonFavorites]. */
+internal suspend fun IptvRepository.rememberStarredAddonChannel(channelId: String) {
+    if (!AddonLiveChannels.isAddonChannelId(channelId)) return
+    withContext(Dispatchers.IO) {
+        val channel = cachedChannels.firstOrNull { it.id == channelId }
+            ?: pagedChannelsByIds(listOf(channelId)).firstOrNull()
+            ?: return@withContext
+        rememberAddonFavorites(listOf(channel), listOf(channelId))
     }
 }
 

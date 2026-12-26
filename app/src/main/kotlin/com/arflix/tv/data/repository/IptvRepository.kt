@@ -1124,6 +1124,7 @@ class IptvRepository @Inject constructor(
             }
             prefs[favoriteChannelsKey()] = gson.toJson(existing)
         }
+        rememberStarredAddonChannel(trimmed)
         invalidationBus.markDirty(CloudSyncScope.IPTV, profileManager.getProfileIdSync(), "toggle favorite channel")
     }
 
@@ -1140,6 +1141,7 @@ class IptvRepository @Inject constructor(
             }
         }
         if (changed) {
+            rememberStarredAddonChannel(trimmed)
             invalidationBus.markDirty(CloudSyncScope.IPTV, profileManager.getProfileIdSync(), "set favorite channel")
         }
     }
