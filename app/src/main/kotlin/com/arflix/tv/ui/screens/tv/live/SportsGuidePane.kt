@@ -1050,7 +1050,7 @@ internal fun SportsGuidePane(
         // Rises in with a short fade, drawn only (no relayout).
         val sheetShown = remember { androidx.compose.animation.core.Animatable(0f) }
         LaunchedEffect(Unit) { sheetShown.animateTo(1f, tween(200, easing = androidx.compose.animation.core.FastOutSlowInEasing)) }
-        Column(Modifier.graphicsLayer { alpha = sheetShown.value; translationY = (1f - sheetShown.value) * 28.dp.toPx() }
+        Column(Modifier.ignoreHeldOk().graphicsLayer { alpha = sheetShown.value; translationY = (1f - sheetShown.value) * 28.dp.toPx() }
             .widthIn(max = 586.dp).fillMaxWidth().heightIn(max = configuration.screenHeightDp.dp * .82f)
             .border(1.dp, LiveColors.DividerStrong, RoundedCornerShape(16.dp))
             .clip(RoundedCornerShape(16.dp)).background(LiveColors.Panel).padding(20.dp)) {

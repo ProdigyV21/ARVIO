@@ -3,10 +3,18 @@ package com.arflix.tv.ui.screens.tv.live
 import android.content.Context
 import android.graphics.drawable.BitmapDrawable
 import android.os.SystemClock
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.core.graphics.drawable.toBitmap
 import coil.imageLoader
 import coil.request.ImageRequest
@@ -22,6 +30,23 @@ import kotlinx.coroutines.sync.withPermit
 
 /** How long the key is held: 0 is the press itself. */
 internal fun guideKeyRepeat(event: KeyEvent): Int = event.nativeKeyEvent.repeatCount
+
+/**
+ * For a window that opens while OK is still held: the rest of that press goes to the new window,
+ * where it would click whatever has the cursor. Only a press that starts here counts.
+ */
+@Composable
+internal fun Modifier.ignoreHeldOk(): Modifier {
+    val guard = remember { GuideSelectKeyGuard().apply { blockCurrentPress(includeSyntheticBurst = true) } }
+    return onPreviewKeyEvent { event ->
+        (event.key == Key.DirectionCenter || event.key == Key.Enter || event.key == Key.NumPadEnter) && guard.consume(
+            downTime = event.nativeKeyEvent.downTime,
+            eventTime = event.nativeKeyEvent.eventTime,
+            isDown = event.type == KeyEventType.KeyDown,
+            repeatCount = event.nativeKeyEvent.repeatCount,
+        )
+    }
+}
 
 /**
  * Channel logos as plain bitmaps for the guide, which draws its rows itself. The same sources in
