@@ -508,7 +508,7 @@ private fun TvMusicPages(
     }
 }
 
-private fun pageKey(page: MusicPage): String = when (page) {
+internal fun pageKey(page: MusicPage): String = when (page) {
     is MusicPage.Album -> "album:" + page.album.id
     is MusicPage.Artist -> "artist:" + page.artist.id
     is MusicPage.Playlist -> "playlist:" + page.id

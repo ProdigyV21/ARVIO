@@ -94,6 +94,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -105,6 +106,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -228,14 +230,23 @@ internal fun MusicContent(
                 val miniSpace = if (playback.current != null) MiniPlayerHeight + 8.dp else 0.dp
                 // The lists scroll on under the mini player.
                 val bottomPadding = LocalBottomBarInset.current + miniSpace + 16.dp
+                // Back from a page lands where the list was left; a page that was closed starts at its top again.
+                val saveable = rememberSaveableStateHolder()
+                val openKeys = state.pages.map(::pageKey)
+                val knownKeys = remember { mutableSetOf<String>() }
+                LaunchedEffect(openKeys) {
+                    (knownKeys - openKeys.toSet()).forEach { saveable.removeState(it); knownKeys.remove(it) }
+                    knownKeys += openKeys
+                }
+                val page = state.pages.lastOrNull()
                 Box(Modifier.fillMaxSize()) {
-                    when (val page = state.pages.lastOrNull()) {
+                    saveable.SaveableStateProvider(page?.let(::pageKey) ?: "library") { when (page) {
                         is MusicPage.Album -> AlbumPageView(page, state.collections, playback, accent, bottomPadding, viewModel)
                         is MusicPage.Artist -> ArtistPageView(page, state.collections, accent, bottomPadding, viewModel)
                         is MusicPage.Playlist -> PlaylistPageView(page, state.collections, playback, accent, bottomPadding, viewModel)
                         is MusicPage.Shelf -> ShelfPageView(page, bottomPadding, viewModel)
                         null -> LibraryView(state, playback, accent, bottomPadding, viewModel) { addingSource = true }
-                    }
+                    } }
                 }
             }
         }
@@ -1384,26 +1395,37 @@ private fun FullPlayer(
                     onQueue = { queueOpen = true },
                 )
             }
-            if (panel == PlayerPanel.LYRICS) {
-                LyricsPanel(
-                    lyrics = lyrics,
-                    positionMs = playback.positionMs,
-                    accent = accent,
-                    onSeek = viewModel::seekTo,
-                    modifier = Modifier.weight(1f).fillMaxWidth().widthIn(max = 560.dp),
-                )
-            } else {
-                Spacer(Modifier.weight(0.6f))
+            val lyricsPanel: @Composable (Modifier) -> Unit = { modifier ->
+                LyricsPanel(lyrics = lyrics, positionMs = playback.positionMs, accent = accent, onSeek = viewModel::seekTo, modifier = modifier)
+            }
+            val cover: @Composable (Modifier) -> Unit = { modifier ->
                 Cover(
-                    track.coverUrl,
-                    Modifier.fillMaxWidth().widthIn(max = 420.dp).aspectRatio(1f)
-                        .clickable { panel = PlayerPanel.LYRICS },
-                    shape = RoundedCornerShape(18.dp),
-                    icon = Icons.Default.MusicNote,
+                    track.coverUrl, modifier.clickable { panel = PlayerPanel.LYRICS },
+                    shape = RoundedCornerShape(18.dp), icon = Icons.Default.MusicNote,
                 )
+            }
+            // A phone on its side has no height for the cover above the controls, so they go beside it.
+            if (LocalConfiguration.current.run { screenWidthDp > screenHeightDp && screenHeightDp < 520 }) {
+                Row(
+                    Modifier.weight(1f).fillMaxWidth().padding(vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(32.dp), verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.weight(0.8f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                        if (panel == PlayerPanel.LYRICS) lyricsPanel(Modifier.fillMaxSize())
+                        else cover(Modifier.fillMaxHeight().aspectRatio(1f, matchHeightConstraintsFirst = true))
+                    }
+                    PlayerControls(track, playback, collections, accent, viewModel, playFocus,
+                        Modifier.weight(1f).verticalScroll(rememberScrollState()), extras)
+                }
+                return@Column
+            }
+            if (panel == PlayerPanel.LYRICS) lyricsPanel(Modifier.weight(1f).widthIn(max = 560.dp).fillMaxWidth())
+            else {
+                Spacer(Modifier.weight(0.6f))
+                cover(Modifier.widthIn(max = 420.dp).fillMaxWidth().aspectRatio(1f))
                 Spacer(Modifier.weight(0.5f))
             }
-            PlayerControls(track, playback, collections, accent, viewModel, playFocus, Modifier.fillMaxWidth().widthIn(max = 520.dp), extras)
+            PlayerControls(track, playback, collections, accent, viewModel, playFocus, Modifier.widthIn(max = 520.dp).fillMaxWidth(), extras)
             Spacer(Modifier.weight(if (panel == PlayerPanel.LYRICS) 0.05f else 0.4f))
         }
 

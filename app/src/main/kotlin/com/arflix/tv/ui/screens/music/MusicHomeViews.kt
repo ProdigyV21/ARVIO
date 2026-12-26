@@ -108,7 +108,9 @@ internal fun FeaturedCard(label: String, album: MusicAlbum, onPlay: () -> Unit, 
     var menu by remember { mutableStateOf(false) }
     Box(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 8.dp).widthIn(max = 640.dp).height(248.dp)
-            .clip(RoundedCornerShape(18.dp)).background(Surface)
+            .clip(RoundedCornerShape(18.dp))
+            // Shows while the picture loads, and stays when there is none.
+            .background(Brush.linearGradient(listOf(tileColor(Math.floorMod(album.name.hashCode(), 10)), Surface)))
             .combinedClickable(onClick = onOpen, onLongClick = { menu = true }).testTag("music-featured"),
     ) {
         AsyncImage(album.coverUrl, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())

@@ -7,7 +7,7 @@ sealed interface MusicHomeRow {
     /** "Surprise me", liked songs and the pins. */
     data object SpeedDial : MusicHomeRow { override val key = "speed-dial" }
 
-    /** The first songs of the country's chart, numbered. */
+    /** The first songs of the country's chart, numbered; named after that list, as the row of lists has the country's name. */
     data class TopSongs(val title: String, val tracks: List<MusicTrack>) : MusicHomeRow { override val key = "top-songs" }
 
     /** The songs heard last. */
@@ -53,7 +53,7 @@ object MusicHome {
             add(MusicHomeRow.SpeedDial)
             if (taste.recent.isNotEmpty()) add(MusicHomeRow.Recent(taste.recent))
             if (chartsPlayable == false) addAll(own)
-            if (lead != null && topSongs.isNotEmpty()) add(MusicHomeRow.TopSongs(lead.title.orEmpty(), topSongs))
+            if (lead != null && topSongs.isNotEmpty()) add(MusicHomeRow.TopSongs(topList(shelves)?.name ?: lead.title.orEmpty(), topSongs))
             if (collections.favoriteAlbums.isNotEmpty()) add(MusicHomeRow.Favorites(collections.favoriteAlbums))
             addAll(personal)
             lead?.let { add(covers(it)) }
