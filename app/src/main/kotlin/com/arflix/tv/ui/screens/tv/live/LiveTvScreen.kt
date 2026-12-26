@@ -4748,13 +4748,15 @@ fun LiveTvScreen(
                         topBarReveal.onKeyDown(
                             event.key,
                             barFocused = focusZone == LiveTvFocusZone.TOPBAR,
-                            // Long lists: only their first row brings the bar back, not every step up.
-                            showOnUp = when (focusZone) {
-                                LiveTvFocusZone.CATEGORY_LIST -> sidebarListState.firstVisibleItemIndex == 0
+                            reachesTop = when (focusZone) {
                                 LiveTvFocusZone.CHANNEL_LIST, LiveTvFocusZone.EPG ->
                                     // The row that holds the cursor now; focusedChannelId follows later.
-                                    (focusedChannelObject[0]?.id ?: focusedChannelId) == filteredChannels.firstOrNull()?.id
-                                else -> true
+                                    (focusedChannelObject[0]?.id ?: focusedChannelId).let { id ->
+                                        id == filteredChannels.firstOrNull()?.id || id == filteredChannels.getOrNull(1)?.id
+                                    }
+                                // The category list and Sports report their top row themselves.
+                                LiveTvFocusZone.CATEGORY_LIST, LiveTvFocusZone.SPORTS -> false
+                                LiveTvFocusZone.TOPBAR, LiveTvFocusZone.PROVIDER_SWITCHER -> true
                             },
                         )
                         when (focusZone) {
@@ -5168,6 +5170,7 @@ fun LiveTvScreen(
                         epgPrefetchAnchorId = null
                     },
                     listState = sidebarListState,
+                    onTopBoundaryFocusChanged = { atTop -> if (atTop) topBarReveal.onTopRowFocused() },
                     focusRequester = sidebarFocus,
                     onSelect = { id ->
                         requestCategorySelection(id)
@@ -5240,6 +5243,7 @@ fun LiveTvScreen(
                         focusSignal = sportsFocusSignal,
                         onContentFocused = { focusZone = LiveTvFocusZone.SPORTS; categoryDrawerOpen = false },
                         onOpenCategories = { openCategoryDrawer() },
+                        onTopFocused = topBarReveal::onTopRowFocused,
                         onExitUp = {
                             topBarFocusIndex = topBarSelectedIndex(SidebarItem.TV, hasProfile).coerceIn(0, maxTopBarIndex)
                             focusZone = LiveTvFocusZone.TOPBAR

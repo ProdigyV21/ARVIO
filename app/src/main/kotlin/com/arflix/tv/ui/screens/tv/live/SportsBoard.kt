@@ -101,6 +101,8 @@ internal class SportsBoardActions(
     val onDetails: (key: String) -> Unit,
     val onOpenCategories: () -> Unit,
     val onExitUp: () -> Unit,
+    /** Up brought the cursor to the filters, the top of the page. */
+    val onTop: () -> Unit = {},
 )
 
 /** Where everything stands, in dp. The same two lines as the TV page. */
@@ -478,7 +480,12 @@ internal class SportsBoardKeys(private val state: SportsBoardState) {
         if (!down) return false
         when (key) {
             Key.DirectionDown -> state.moveRows(1)
-            Key.DirectionUp -> if (!state.moveRows(-1) && repeat == 0) state.actions?.onExitUp?.invoke()
+            Key.DirectionUp -> {
+                val onPills = state.row == SportsBoardState.Pills
+                if (!state.moveRows(-1)) {
+                    if (repeat == 0) state.actions?.onExitUp?.invoke()
+                } else if (!onPills && state.row == SportsBoardState.Pills) state.actions?.onTop?.invoke()
+            }
             Key.DirectionRight -> state.moveColumns(1)
             Key.DirectionLeft -> if (!state.moveColumns(-1) && repeat == 0) state.actions?.onOpenCategories?.invoke()
             Key.Menu -> if (repeat == 0) details()

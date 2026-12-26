@@ -215,6 +215,8 @@ internal fun SportsGuidePane(
     onOpenRecordings: (() -> Unit)? = null,
     // D-pad Up from the top of the page: hand focus to the app's top bar.
     onExitUp: (() -> Unit)? = null,
+    // The cursor reached the top of the page, still one step below the top bar.
+    onTopFocused: () -> Unit = {},
 ) {
     val context = LocalContext.current
     // Scores stay on their games while the score feed catches up after a refresh.
@@ -673,6 +675,7 @@ internal fun SportsGuidePane(
             onDetails = { openSheet(it, firstFocus) },
             onOpenCategories = onOpenCategories,
             onExitUp = { onExitUp?.invoke() },
+            onTopFocused = onTopFocused,
         )
         return@BoxWithConstraints
     }

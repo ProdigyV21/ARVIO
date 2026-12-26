@@ -4,6 +4,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -18,6 +19,8 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
@@ -65,7 +68,7 @@ internal fun LiveDrawerWorkspace(
     val sidebarPixels = with(density) { sidebarWidth.toPx() }
     Layout(modifier = modifier.fillMaxSize().clipToBounds(), content = {
         CompositionLocalProvider(LocalLiveDrawerVisible provides visible) {
-            Box(Modifier.fillMaxSize().then(if (overlay) Modifier.background(LiveOverlayMenu) else Modifier).onFocusChanged { sidebarFocused.value = it.hasFocus }) { sidebar() }
+            Box(Modifier.fillMaxSize().then(if (overlay) Modifier.background(LiveOverlayMenu).keepUpAndDownInside() else Modifier).onFocusChanged { sidebarFocused.value = it.hasFocus }) { sidebar() }
         }
         CompositionLocalProvider(LocalLiveDrawerTranslation provides { if (overlay) 0f else measuredSidebarWidth.intValue * (progress.value - target) }) {
             Box(Modifier.fillMaxSize()) {
@@ -98,5 +101,13 @@ internal fun LiveDrawerWorkspace(
         }
     }
 }
+
+/** Down on the last category stays there, instead of taking the cursor to the page under the menu. */
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+private fun Modifier.keepUpAndDownInside(): Modifier = focusProperties {
+    onExit = {
+        if (requestedFocusDirection == FocusDirection.Down || requestedFocusDirection == FocusDirection.Up) cancelFocusChange()
+    }
+}.focusGroup()
 
 private val LiveOverlayMenu = Color(0xFF101217)

@@ -65,6 +65,7 @@ internal fun SportsBoardPage(
     onDetails: (SportsGuideEvent) -> Unit,
     onOpenCategories: () -> Unit,
     onExitUp: () -> Unit,
+    onTopFocused: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -81,6 +82,7 @@ internal fun SportsBoardPage(
     val details by rememberUpdatedState(onDetails)
     val categories by rememberUpdatedState(onOpenCategories)
     val exitUp by rememberUpdatedState(onExitUp)
+    val top by rememberUpdatedState(onTopFocused)
     val actions = remember {
         SportsBoardActions(
             onPill = { pill(it) },
@@ -88,6 +90,7 @@ internal fun SportsBoardPage(
             onDetails = { key -> games?.events?.get(key)?.let { details(it) } },
             onOpenCategories = { categories() },
             onExitUp = { exitUp() },
+            onTop = { top() },
         )
     }
     val scope = rememberCoroutineScope()

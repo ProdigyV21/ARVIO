@@ -555,8 +555,10 @@ fun CategorySidebar(
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             if (providers.isNotEmpty()) {
-                PlaylistDropdown(providers, selectedProviderId, onProviderSelect, playlistFocus,
-                    onUp = onMoveUpFromSearch, onDown = { searchFocusRequester.requestFocus() })
+                Box(Modifier.onFocusChanged { onTopBoundaryFocusChanged(it.hasFocus) }) {
+                    PlaylistDropdown(providers, selectedProviderId, onProviderSelect, playlistFocus,
+                        onUp = onMoveUpFromSearch, onDown = { searchFocusRequester.requestFocus() })
+                }
                 Spacer(Modifier.height(4.dp))
             }
             SearchEntry(
@@ -579,7 +581,7 @@ fun CategorySidebar(
                     // effect above corrects.
                     if (atTop && categoryHasHadFocus && !claimingCategoryFocus) userChoseSearch = true
                     searchHasFocus = atTop
-                    onTopBoundaryFocusChanged(atTop)
+                    if (providers.isEmpty()) onTopBoundaryFocusChanged(atTop)
                 },
                 focusRequester = searchFocusRequester,
                 focusable = categoriesLoaded,
