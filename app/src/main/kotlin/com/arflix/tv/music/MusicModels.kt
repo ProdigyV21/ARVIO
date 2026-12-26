@@ -95,6 +95,9 @@ interface MusicSource {
     suspend fun albumTracks(albumId: String): List<MusicTrack>
     suspend fun search(query: String): MusicSearchResult
 
+    /** Only the songs of a search, to find one song by its name. */
+    suspend fun searchTracks(query: String): List<MusicTrack> = search(query).tracks
+
     /**
      * Songs like [seed], to keep the music going after a song played on its own: the server's
      * similar songs or instant mix, or an artist radio from the charts. Empty when there are none.

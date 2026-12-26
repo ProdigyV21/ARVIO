@@ -177,7 +177,6 @@
     <string name="music_charts_credit">Listeler ve çalma listeleri: Deezer. Şarkılar kendi kaynaklarınızdan çalınır.</string>
     <string name="music_play">Oynat</string>
     <string name="music_shuffle">Karıştır</string>
-    <string name="music_empty_library">Bu sunucuda henüz müzik bulunamadı.</string>
     <string name="music_no_results">\"%1$s\" için sonuç bulunamadı</string>
     <string name="music_load_failed">Müziğiniz yüklenemedi.</string>
     <string name="music_retry">Tekrar dene</string>
@@ -2367,4 +2366,19 @@
     <string name="auto_source_failover">Kaynağı otomatik değiştir</string>
     <string name="auto_source_failover_desc">Bir kaynak başlamadığında veya durduğunda sıradakini dene. Kapalıyken: kaynakta kal ve hatayı göster; böylece tekrar deneyebilir veya başka birini seçebilirsiniz.</string>
     <string name="subtitle_track_number">Parça %1$d</string>
+    <string name="music_start_body">Sanatçıların müziklerini ücretsiz paylaştığı Audius ile hemen başlayın. Ya da kendi sunucunuzu veya bir müzik eklentisi ekleyin. ARVIO\'nun kendisi hiç müzik sağlamaz.</string>
+    <string name="music_start_free">Ücretsiz müzikle başla (Audius)</string>
+    <string name="music_own_source">Kendi kaynağını ekle</string>
+    <string name="music_source_needed">Müzik için bir kaynak gerekli</string>
+    <string name="music_nothing_here">Burada henüz bir şey yok. Başlamak için bir şarkı, sanatçı veya çalma listesi arayın.</string>
+    <string name="music_not_in_sources">Kaynaklarınızda yok</string>
+    <string name="music_skipping">Kaynaklarınızda olmayan şarkılar atlanıyor…</string>
+    <string name="music_skipping_short">Sonraki şarkı aranıyor…</string>
+    <string name="music_error_list_not_found">Kaynaklarınızda bu listedeki şarkılar yok. Başka bir liste deneyin veya kaynak ekleyin.</string>
+    <string name="music_genres">Türler ve ruh halleri</string>
+    <string name="music_recent_searches">Son aramalar</string>
+    <string name="music_favorite_album">Favorilere ekle</string>
+    <string name="music_unfavorite_album">Favorilerden çıkar</string>
+    <string name="music_go_to_artist">Sanatçıya git</string>
+    <string name="music_import_on_phone">Telefonunuzda ARVIO\'yu açın, Müzik, Müziğim bölümüne gidin ve Spotify\'dan içe aktarmayı seçin. Aynı hesap ve profille çalma listeleri bu TV\'de kendiliğinden görünür.</string>
 </resources>

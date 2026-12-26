@@ -24,7 +24,6 @@
     <string name="music_playlists">Playlists</string>
     <string name="music_charts_credit">Hitlijsten en playlists: Deezer. Nummers spelen af via je eigen bronnen.</string>
     <string name="music_play">Afspelen</string>
-    <string name="music_empty_library">Nog geen muziek gevonden op deze server.</string>
     <string name="music_no_results">Niets gevonden voor \"%1$s\"</string>
     <string name="music_load_failed">Je muziek kon niet worden geladen.</string>
     <string name="music_retry">Opnieuw proberen</string>
@@ -122,4 +121,19 @@
     <string name="music_error_not_found">Geen van je bronnen heeft \"%1$s\".</string>
     <string name="music_error_format">Het audioformaat van dit nummer kan op dit apparaat niet worden afgespeeld.</string>
     <string name="music_error_other">Dit nummer kan niet worden afgespeeld.</string>
+    <string name="music_start_body">Begin meteen met Audius, waar artiesten hun muziek gratis delen. Of voeg je eigen server of muziek-addon toe. ARVIO levert zelf geen muziek.</string>
+    <string name="music_start_free">Start met gratis muziek (Audius)</string>
+    <string name="music_own_source">Eigen bron toevoegen</string>
+    <string name="music_source_needed">Muziek heeft een bron nodig</string>
+    <string name="music_nothing_here">Hier staat nog niets. Zoek een nummer, artiest of playlist om te beginnen.</string>
+    <string name="music_not_in_sources">Niet in je bronnen</string>
+    <string name="music_skipping">Nummers die je bronnen niet hebben worden overgeslagen…</string>
+    <string name="music_skipping_short">Volgende nummer zoeken…</string>
+    <string name="music_error_list_not_found">Je bronnen hebben de nummers in deze lijst niet. Probeer een andere lijst of voeg een bron toe.</string>
+    <string name="music_genres">Genres en sferen</string>
+    <string name="music_recent_searches">Laatst gezocht</string>
+    <string name="music_favorite_album">Toevoegen aan favorieten</string>
+    <string name="music_unfavorite_album">Verwijderen uit favorieten</string>
+    <string name="music_go_to_artist">Naar artiest</string>
+    <string name="music_import_on_phone">Open ARVIO op je telefoon, ga naar Muziek, Mijn muziek, en kies Importeren uit Spotify. Met hetzelfde account en profiel verschijnen de playlists vanzelf op deze tv.</string>
 </resources>

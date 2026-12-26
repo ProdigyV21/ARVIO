@@ -28,7 +28,6 @@
     <string name="music_charts_credit">榜單與歌單由 Deezer 提供，歌曲將從你自己的音源播放。</string>
     <string name="music_play">播放</string>
     <string name="music_shuffle">隨機播放</string>
-    <string name="music_empty_library">此伺服器上沒有音樂。</string>
     <string name="music_no_results">未找到與「%1$s」相關的內容</string>
     <string name="music_load_failed">無法載入你的音樂。</string>
     <string name="music_retry">重試</string>
@@ -127,4 +126,19 @@
     <string name="music_error_format">此裝置不支援播放該歌曲的音訊格式。</string>
     <string name="music_error_other">無法播放此歌曲。</string>
     <string name="music_tv_sources_hint">在手機上新增的音樂外掛也會同步到此電視，或直接使用遙控器在這裡新增來源。</string>
+    <string name="music_start_body">立即使用 Audius 開始，音樂人在那裡免費分享自己的音樂。你也可以新增自己的伺服器或音樂外掛。ARVIO 本身不提供任何音樂資源。</string>
+    <string name="music_start_free">使用免費音樂開始（Audius）</string>
+    <string name="music_own_source">新增自己的音源</string>
+    <string name="music_source_needed">播放音樂需要音源</string>
+    <string name="music_nothing_here">這裡還沒有內容。搜尋歌曲、歌手或歌單即可開始。</string>
+    <string name="music_not_in_sources">不在你的音源中</string>
+    <string name="music_skipping">正在略過你的音源中沒有的歌曲…</string>
+    <string name="music_skipping_short">正在尋找下一首…</string>
+    <string name="music_error_list_not_found">你的音源中沒有此清單裡的歌曲。請嘗試其他清單或新增音源。</string>
+    <string name="music_genres">曲風與心情</string>
+    <string name="music_recent_searches">最近搜尋</string>
+    <string name="music_favorite_album">加入收藏</string>
+    <string name="music_unfavorite_album">從收藏中移除</string>
+    <string name="music_go_to_artist">前往歌手</string>
+    <string name="music_import_on_phone">在手機上開啟 ARVIO，進入「音樂」中的「我的音樂」，選擇從 Spotify 匯入。使用相同的帳號和個人檔案，歌單會自動出現在這台電視上。</string>
 </resources>

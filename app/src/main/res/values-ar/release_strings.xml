@@ -177,7 +177,6 @@
     <string name="music_charts_credit">القوائم وقوائم التشغيل: Deezer. تُشغَّل الأغاني من مصادرك الخاصة.</string>
     <string name="music_play">تشغيل</string>
     <string name="music_shuffle">عشوائي</string>
-    <string name="music_empty_library">لم يتم العثور على موسيقى على هذا الخادم بعد.</string>
     <string name="music_no_results">لا نتائج لـ \"%1$s\"</string>
     <string name="music_load_failed">تعذّر تحميل موسيقاك.</string>
     <string name="music_retry">حاول مرة أخرى</string>
@@ -2365,4 +2364,19 @@
     <string name="auto_source_failover">تبديل المصدر تلقائيًا</string>
     <string name="auto_source_failover_desc">عند فشل بدء مصدر أو توقفه، جرّب التالي. معطّل: ابقَ على المصدر وأظهر الخطأ لتعيد المحاولة أو تختار آخر.</string>
     <string name="subtitle_track_number">المسار %1$d</string>
+    <string name="music_start_body">ابدأ فورًا مع Audius، حيث يشارك الفنانون موسيقاهم مجانًا. أو أضف خادمك الخاص أو إضافة موسيقى. ARVIO نفسه لا يوفّر أي موسيقى.</string>
+    <string name="music_start_free">ابدأ بموسيقى مجانية (Audius)</string>
+    <string name="music_own_source">أضف مصدرك الخاص</string>
+    <string name="music_source_needed">الموسيقى تحتاج إلى مصدر</string>
+    <string name="music_nothing_here">لا يوجد شيء هنا بعد. ابحث عن أغنية أو فنان أو قائمة تشغيل للبدء.</string>
+    <string name="music_not_in_sources">غير موجودة في مصادرك</string>
+    <string name="music_skipping">يتم تخطي الأغاني غير الموجودة في مصادرك…</string>
+    <string name="music_skipping_short">جارٍ البحث عن الأغنية التالية…</string>
+    <string name="music_error_list_not_found">مصادرك لا تحتوي على أغاني هذه القائمة. جرّب قائمة أخرى أو أضف مصدرًا.</string>
+    <string name="music_genres">الأنواع والأجواء</string>
+    <string name="music_recent_searches">عمليات البحث الأخيرة</string>
+    <string name="music_favorite_album">إضافة إلى المفضلة</string>
+    <string name="music_unfavorite_album">إزالة من المفضلة</string>
+    <string name="music_go_to_artist">الانتقال إلى الفنان</string>
+    <string name="music_import_on_phone">افتح ARVIO على هاتفك، وانتقل إلى الموسيقى ثم موسيقاي، واختر الاستيراد من Spotify. بالحساب والملف الشخصي نفسيهما تظهر قوائم التشغيل على هذا التلفاز تلقائيًا.</string>
 </resources>

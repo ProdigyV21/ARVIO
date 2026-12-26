@@ -16,6 +16,8 @@ import androidx.media3.datasource.ResolvingDataSource
 import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
+import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import com.google.common.util.concurrent.Futures
@@ -24,7 +26,14 @@ import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import java.io.IOException
 import java.util.concurrent.TimeUnit
@@ -44,6 +53,7 @@ class MusicPlaybackService : MediaSessionService() {
 
     private var session: MediaSession? = null
     private var downloader: MusicAudioCache.SongDownloader? = null
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     /**
      * Where a song's placeholder address led last time. Seeking past what is buffered opens the
@@ -100,8 +110,7 @@ class MusicPlaybackService : MediaSessionService() {
                     val title = uri.getQueryParameter("t").orEmpty()
                     val track = describingFailure {
                         runBlocking {
-                            val source = repository.currentSource() ?: throw MusicMatchMissingException(title)
-                            MusicMatch.find(source, title, uri.getQueryParameter("a").orEmpty(), uri.getQueryParameter("d")?.toIntOrNull() ?: 0)
+                            MusicMatch.find(repository.currentSource(), title, uri.getQueryParameter("a").orEmpty(), uri.getQueryParameter("d")?.toIntOrNull() ?: 0)
                         }
                     }
                     val stream = Uri.parse(track.streamUrl)
@@ -123,7 +132,7 @@ class MusicPlaybackService : MediaSessionService() {
                 .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
         } ?: dataSources
         val player = ExoPlayer.Builder(this, renderers)
-            .setMediaSourceFactory(DefaultMediaSourceFactory(playerSources))
+            .setMediaSourceFactory(DefaultMediaSourceFactory(playerSources).setLoadErrorHandlingPolicy(SkipMissingSongs))
             .setAudioAttributes(
                 AudioAttributes.Builder()
                     .setUsage(C.USAGE_MEDIA)
@@ -135,15 +144,55 @@ class MusicPlaybackService : MediaSessionService() {
             .setWakeMode(C.WAKE_MODE_NETWORK)
             .build()
         // A chart song none of the user's sources has is skipped instead of stopping the queue.
+        // The songs after it are checked several at once, so a chart the sources know little of
+        // starts at its first song that does play rather than failing one song at a time.
         player.addListener(object : Player.Listener {
+            private var skip: Job? = null
+            private var ahead: Job? = null
+
             override fun onPlayerError(error: PlaybackException) {
-                // The remembered link may have expired; the next try asks the addon again.
-                synchronized(resolved) { resolved.clear() }
-                if (generateSequence<Throwable>(error) { it.cause }.none { it is MusicMatchMissingException }) return
-                if (!player.hasNextMediaItem()) return
-                player.seekToNextMediaItem()
-                player.prepare()
-                player.play()
+                skip?.cancel()
+                if (!isMissingSong(error)) {
+                    // The remembered link may have expired; the next try asks the addon again.
+                    synchronized(resolved) { resolved.clear() }
+                    return
+                }
+                val stuck = player.currentMediaItem ?: return
+                val order = upcoming(player, Int.MAX_VALUE)
+                if (order.isEmpty()) return
+                MusicMatch.setSkipping(true)
+                skip = scope.launch {
+                    try {
+                        val source = withContext(Dispatchers.IO) { repository.currentSource() }
+                        val items = order.map { player.getMediaItemAt(it) }
+                        val found = MusicMatch.firstAvailable(source, items.map(::placeholderSong)) ?: return@launch
+                        // Only while the player still waits on that song: the user may have moved on.
+                        val target = order[found]
+                        if (player.currentMediaItem !== stuck || player.playerError == null) return@launch
+                        if (target >= player.mediaItemCount || player.getMediaItemAt(target).mediaId != items[found].mediaId) return@launch
+                        player.seekToDefaultPosition(target)
+                        player.prepare()
+                        player.play()
+                    } finally {
+                        if (skip === coroutineContext[Job]) MusicMatch.setSkipping(false)
+                    }
+                }
+            }
+
+            override fun onEvents(p: Player, events: Player.Events) {
+                // Another song or another queue: whatever was being looked for no longer matters.
+                if (player.playbackState != Player.STATE_IDLE || player.mediaItemCount == 0) {
+                    skip?.cancel()
+                    MusicMatch.setSkipping(false)
+                }
+                if (!events.containsAny(Player.EVENT_MEDIA_ITEM_TRANSITION, Player.EVENT_TIMELINE_CHANGED, Player.EVENT_SHUFFLE_MODE_ENABLED_CHANGED)) return
+                val songs = upcoming(player, LOOK_AHEAD).mapNotNull { placeholderSong(player.getMediaItemAt(it)) }
+                ahead?.cancel()
+                if (songs.isEmpty()) return
+                ahead = scope.launch {
+                    val source = withContext(Dispatchers.IO) { repository.currentSource() }
+                    MusicMatch.lookAhead(source, songs)
+                }
             }
         })
 
@@ -196,6 +245,8 @@ class MusicPlaybackService : MediaSessionService() {
     }
 
     override fun onDestroy() {
+        scope.cancel()
+        MusicMatch.setSkipping(false)
         downloader?.release()
         downloader = null
         session?.run {
@@ -206,7 +257,43 @@ class MusicPlaybackService : MediaSessionService() {
         super.onDestroy()
     }
 
+    /** Queue positions after the current song in play order, the shuffle and "repeat all" included. */
+    private fun upcoming(player: Player, max: Int): List<Int> {
+        val timeline = player.currentTimeline
+        if (timeline.isEmpty) return emptyList()
+        val repeat = if (player.repeatMode == Player.REPEAT_MODE_ALL) Player.REPEAT_MODE_ALL else Player.REPEAT_MODE_OFF
+        val current = player.currentMediaItemIndex
+        val order = mutableListOf<Int>()
+        var i = current
+        while (order.size < minOf(max, timeline.windowCount - 1)) {
+            i = timeline.getNextWindowIndex(i, repeat, player.shuffleModeEnabled)
+            if (i == C.INDEX_UNSET || i == current) break
+            order += i
+        }
+        return order
+    }
+
+    /** The song a chart placeholder stands for, or null for a song with a stream of its own. */
+    private fun placeholderSong(item: MediaItem): MusicMatch.Song? {
+        val uri = item.localConfiguration?.uri?.takeIf { it.scheme == MusicMatch.SCHEME } ?: return null
+        return MusicMatch.Song(
+            uri.getQueryParameter("t").orEmpty(), uri.getQueryParameter("a").orEmpty(),
+            uri.getQueryParameter("d")?.toIntOrNull() ?: 0,
+        )
+    }
+
+    /** Asking again does not help when no source has the song, so the player hears it at once. */
+    @OptIn(UnstableApi::class)
+    private object SkipMissingSongs : DefaultLoadErrorHandlingPolicy() {
+        override fun getRetryDelayMsFor(loadErrorInfo: LoadErrorHandlingPolicy.LoadErrorInfo): Long =
+            if (isMissingSong(loadErrorInfo.exception)) C.TIME_UNSET else super.getRetryDelayMsFor(loadErrorInfo)
+    }
+
     private companion object {
         const val RESOLVED_TTL_MS = 30 * 60_000L
+        /** How many songs ahead are looked up while one plays. */
+        const val LOOK_AHEAD = 6
+
+        fun isMissingSong(error: Throwable) = generateSequence(error) { it.cause }.any { it is MusicMatchMissingException }
     }
 }

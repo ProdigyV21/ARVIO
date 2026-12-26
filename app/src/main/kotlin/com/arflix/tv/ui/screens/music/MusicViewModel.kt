@@ -3,6 +3,9 @@ package com.arflix.tv.ui.screens.music
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.arflix.tv.music.AlbumShelf
+import com.arflix.tv.music.ChartsSource
+import com.arflix.tv.music.MusicHome
+import com.arflix.tv.music.MusicMatch
 import com.arflix.tv.music.MusicAlbum
 import com.arflix.tv.music.MusicAddon
 import com.arflix.tv.music.MusicCollections
@@ -30,12 +33,14 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.UUID
 import javax.inject.Inject
 
@@ -58,6 +63,9 @@ sealed interface MusicPage {
 
     /** One of the user's own playlists, or their liked songs ([LIKED]); read live from the collections. */
     data class Playlist(val id: String) : MusicPage
+
+    /** A home row on a page of its own, opened from its tile. */
+    data class Shelf(val key: String, val title: String, val albums: List<MusicAlbum>) : MusicPage
 
     companion object {
         const val LIKED = MusicCollections.LIKED_ID
@@ -92,6 +100,14 @@ data class MusicUiState(
     val importResult: SpotifyImportResult? = null,
     /** What the profile listened to; its recently played songs make a home row. */
     val taste: MusicTaste = MusicTaste(),
+    /** The first songs of the country's chart, for the home's numbered row. */
+    val topSongs: List<MusicTrack> = emptyList(),
+    /** Whether the user's sources have enough of the charts to lead the home with them; null while unknown. */
+    val chartsPlayable: Boolean? = null,
+    /** The chart songs known to be in none of the sources ([MusicMatch.isMissing]). */
+    val missingSongs: Set<String> = emptySet(),
+    /** The user wants to play something but has no source yet: the choice to add one is open. */
+    val sourcePrompt: Boolean = false,
     /** The lyrics shown in the player, for the song [LyricsUi.trackId]. */
     val lyrics: LyricsUi? = null,
 ) {
@@ -169,6 +185,14 @@ interface MusicActions {
     fun sleepAtEndOfTrack() = Unit
     fun cancelSleepTimer() = Unit
     fun loadLyrics(track: MusicTrack) = Unit
+
+    /** Opens a home row as a page. */
+    fun openShelf(key: String, title: String, albums: List<MusicAlbum>) = Unit
+    /** Plays the songs of several albums, such as an artist's. */
+    fun playAlbums(albums: List<MusicAlbum>, shuffle: Boolean = false) = Unit
+    /** Adds the free music addon in one go. */
+    fun startWithFreeMusic() = Unit
+    fun closeSourcePrompt() = Unit
 }
 
 @HiltViewModel
@@ -182,10 +206,18 @@ class MusicViewModel @Inject constructor(
     val playback: StateFlow<MusicPlaybackState> = player.state
 
     private var searchJob: Job? = null
+    private var lookAheadJob: Job? = null
 
     private companion object {
         /** How long a search's results stay on screen before it counts as one the user meant. */
         const val SEARCH_SETTLED_MS = 2_500L
+        /** How long the home waits for the chart's first songs, and the first time for whether they play. */
+        const val TOP_SONGS_WAIT_MS = 1_500L
+        const val FIRST_VERDICT_WAIT_MS = 4_000L
+        /** The songs of an opened chart list that are looked up right away. */
+        const val LOOK_AHEAD = 20
+        /** How many of an artist's albums Play takes along. */
+        const val MAX_ALBUMS = 8
     }
 
     init {
@@ -197,10 +229,11 @@ class MusicViewModel @Inject constructor(
                 _state.update {
                     MusicUiState(
                         configLoaded = true, library = library, playerOpen = it.playerOpen,
-                        collections = it.collections, taste = it.taste, lyrics = it.lyrics,
+                        collections = it.collections, taste = it.taste, lyrics = it.lyrics, tab = it.tab,
                     )
                 }
-                if (!library.isEmpty) loadHome()
+                loadHome()
+                selectTab(_state.value.tab)
             }
         }
         viewModelScope.launch {
@@ -211,6 +244,9 @@ class MusicViewModel @Inject constructor(
             com.arflix.tv.music.MusicNowPlaying.openPlayerRequest.collect { requested ->
                 if (requested && com.arflix.tv.music.MusicNowPlaying.takeOpenPlayerRequest()) setPlayerOpen(true)
             }
+        }
+        viewModelScope.launch {
+            MusicMatch.missing.collect { missing -> _state.update { it.copy(missingSongs = missing) } }
         }
         viewModelScope.launch {
             repository.taste.collect { taste -> _state.update { it.copy(taste = taste) } }
@@ -228,9 +264,10 @@ class MusicViewModel @Inject constructor(
     override fun surpriseMe() {
         val current = _state.value
         when (val pick = MusicLucky.pick(current.collections, current.taste, current.shelves)) {
-            is MusicLucky.Pick.Tracks -> player.playQueue(pick.tracks)
+            is MusicLucky.Pick.Tracks -> if (needsSource(pick.tracks)) return else player.playQueue(pick.tracks)
             is MusicLucky.Pick.Album -> {
-                val source = source() ?: return
+                if (needsSource()) return
+                val source = source()
                 viewModelScope.launch {
                     runCatching { source.albumTracks(pick.album.id) }
                         .onSuccess { tracks -> if (tracks.isNotEmpty()) player.playQueue(tracks.shuffled()) }
@@ -289,7 +326,8 @@ class MusicViewModel @Inject constructor(
 
     override fun importSpotify(files: List<Uri>) {
         if (files.isEmpty() || _state.value.importProgress != null) return
-        val source = source() ?: return
+        if (needsSource()) return
+        val source = source()
         _state.update { it.copy(importProgress = 0 to 0, importResult = null) }
         viewModelScope.launch {
             val result = runCatching {
@@ -330,7 +368,18 @@ class MusicViewModel @Inject constructor(
         edit { it.addToPlaylist(id, tracks) }
     }
 
-    private fun source(): MusicSource? = repository.sourceFor(_state.value.library)
+    private fun source(): MusicSource = repository.sourceFor(_state.value.library)
+
+    /** Asks for a source when there is none to play [tracks] from; songs with a stream of their own still play. */
+    private fun needsSource(tracks: List<MusicTrack>? = null): Boolean {
+        if (_state.value.hasSources || tracks?.any { !MusicMatch.isPlaceholder(it.streamUrl) } == true) return false
+        _state.update { it.copy(sourcePrompt = true, addonError = null) }
+        return true
+    }
+
+    override fun closeSourcePrompt() = _state.update { it.copy(sourcePrompt = false) }
+
+    override fun startWithFreeMusic() = addAddon(MusicRepository.FREE_MUSIC_ADDON)
 
     override fun connect(type: MusicServerType, url: String, username: String, password: String) {
         if (_state.value.connecting) return
@@ -370,19 +419,49 @@ class MusicViewModel @Inject constructor(
 
     override fun refresh() = loadHome()
 
+    private var homeJob: Job? = null
+
     private fun loadHome() {
-        val source = source() ?: return
+        val library = _state.value.library
+        val source = source()
+        homeJob?.cancel()
         _state.update { it.copy(loading = true, error = null) }
-        viewModelScope.launch {
+        homeJob = viewModelScope.launch {
+            val known = if (library.isEmpty) null else runCatching { repository.chartsPlayable(library) }.getOrNull()
             runCatching { source.shelves() }
-                .onSuccess { shelves -> _state.update { it.copy(loading = false, shelves = MusicSearchRanking.arrangeHome(shelves)) } }
+                .onSuccess { found ->
+                    val shelves = MusicSearchRanking.arrangeHome(found)
+                    // Whether the charts lead depends on how much of them the sources have. The answer of
+                    // last time does at once; the first time the page waits a moment instead of changing order.
+                    val chart = async { chartSongs(source, library, shelves) }
+                    val ready = withTimeoutOrNull(if (library.isEmpty || known != null) TOP_SONGS_WAIT_MS else FIRST_VERDICT_WAIT_MS) { chart.await() }
+                    _state.update {
+                        val home = it.copy(loading = false, shelves = shelves, topSongs = ready?.first.orEmpty(), chartsPlayable = ready?.second ?: known)
+                        if (home.artists?.isEmpty() == true) home.copy(artists = knownArtists(home)) else home
+                    }
+                    if (ready == null) chart.await().let { (songs, playable) ->
+                        _state.update { it.copy(topSongs = songs, chartsPlayable = playable ?: known) }
+                    }
+                }
                 .onFailure { error -> _state.update { it.copy(loading = false, error = error.message) } }
         }
     }
 
+    /** The first songs of the country's chart, and whether the user's sources have enough of them. */
+    private suspend fun chartSongs(source: MusicSource, library: MusicLibrary, shelves: List<MusicShelf>): Pair<List<MusicTrack>, Boolean?> {
+        val list = MusicHome.topList(shelves) ?: return emptyList<MusicTrack>() to null
+        val songs = runCatching { source.albumTracks(list.id) }.getOrDefault(emptyList()).take(MusicHome.TOP_SONGS)
+        if (songs.isEmpty() || library.isEmpty) return songs to null
+        MusicMatch.lookAhead(source, songs.map { MusicMatch.Song(it) })
+        val missing = MusicMatch.missing.value
+        val playable = MusicHome.chartsPlayable(songs.size, songs.count { MusicMatch.isMissing(missing, it) })
+        runCatching { repository.saveChartsPlayable(library, playable) }
+        return songs to playable
+    }
+
     override fun selectTab(tab: MusicTab) {
         _state.update { it.copy(tab = tab) }
-        val source = source() ?: return
+        val source = source()
         when (tab) {
             MusicTab.ALBUMS -> if (_state.value.allAlbums == null) viewModelScope.launch {
                 runCatching { source.albums(AlbumShelf.ALPHABETICAL, 500) }
@@ -391,17 +470,23 @@ class MusicViewModel @Inject constructor(
             }
             MusicTab.ARTISTS -> if (_state.value.artists == null) viewModelScope.launch {
                 runCatching { source.artists() }
-                    .onSuccess { artists -> _state.update { it.copy(artists = artists) } }
+                    .onSuccess { artists -> _state.update { it.copy(artists = artists.ifEmpty { knownArtists(it) }) } }
                     .onFailure { error -> _state.update { it.copy(artists = emptyList(), error = error.message) } }
             }
             MusicTab.HOME, MusicTab.MINE -> Unit
         }
     }
 
+    /** Addons often have no list of artists; the ones behind their albums and the favourites do instead. */
+    private fun knownArtists(state: MusicUiState): List<MusicArtist> = MusicHome.artistsOf(
+        state.collections.favoriteAlbums +
+            state.shelves.filterNot { ChartsSource.isChartShelf(it.key) }.flatMap { it.albums } + state.allAlbums.orEmpty()
+    )
+
     override fun setQuery(query: String) {
         _state.update { it.copy(query = query) }
         searchJob?.cancel()
-        val source = source() ?: return
+        val source = source()
         if (query.isBlank()) {
             _state.update { it.copy(searching = false, results = null, resultsQuery = null) }
             return
@@ -421,7 +506,7 @@ class MusicViewModel @Inject constructor(
     }
 
     override fun openAlbum(album: MusicAlbum) {
-        val source = source() ?: return
+        val source = source()
         _state.update { it.copy(pages = it.pages + MusicPage.Album(album)) }
         viewModelScope.launch {
             val result = runCatching { source.albumTracks(album.id) }
@@ -431,11 +516,20 @@ class MusicViewModel @Inject constructor(
                     onFailure = { page.copy(loading = false, error = it.message) },
                 )
             }
+            // A chart list shows which of its first songs will play, and Play has nothing left to wait for.
+            val songs = result.getOrDefault(emptyList()).filter { MusicMatch.isPlaceholder(it.streamUrl) }.take(LOOK_AHEAD)
+            lookAheadJob?.cancel()
+            if (_state.value.hasSources && songs.isNotEmpty()) {
+                lookAheadJob = viewModelScope.launch { MusicMatch.lookAhead(source, songs.map { MusicMatch.Song(it) }) }
+            }
         }
     }
 
+    override fun openShelf(key: String, title: String, albums: List<MusicAlbum>) =
+        _state.update { it.copy(pages = it.pages + MusicPage.Shelf(key, title, albums)) }
+
     override fun openArtist(artist: MusicArtist) {
-        val source = source() ?: return
+        val source = source()
         _state.update { it.copy(pages = it.pages + MusicPage.Artist(artist)) }
         viewModelScope.launch {
             val result = runCatching { source.artistAlbums(artist.id) }
@@ -464,6 +558,7 @@ class MusicViewModel @Inject constructor(
     override fun back(): Boolean {
         val current = _state.value
         return when {
+            current.sourcePrompt -> { closeSourcePrompt(); true }
             current.addingToPlaylist != null -> { _state.update { it.copy(addingToPlaylist = null) }; true }
             current.playerOpen -> { _state.update { it.copy(playerOpen = false) }; true }
             current.pages.isNotEmpty() -> { _state.update { it.copy(pages = it.pages.dropLast(1)) }; true }
@@ -474,8 +569,14 @@ class MusicViewModel @Inject constructor(
 
     override fun setPlayerOpen(open: Boolean) = _state.update { it.copy(playerOpen = open) }
 
-    override fun play(tracks: List<MusicTrack>, index: Int) = player.playQueue(tracks, index)
-    override fun shuffle(tracks: List<MusicTrack>) = player.playQueue(tracks, shuffle = true)
+    override fun play(tracks: List<MusicTrack>, index: Int) {
+        if (!needsSource(listOfNotNull(tracks.getOrNull(index)))) player.playQueue(tracks, index)
+    }
+
+    override fun shuffle(tracks: List<MusicTrack>) {
+        if (!needsSource(tracks)) player.playQueue(tracks, shuffle = true)
+    }
+
     override fun togglePlay() = player.togglePlay()
     override fun next() = player.next()
     override fun previous() = player.previous()
@@ -485,10 +586,16 @@ class MusicViewModel @Inject constructor(
     override fun cycleRepeat() = player.cycleRepeat()
 
     /** Plays a whole album from the home shelves without opening it first. */
-    override fun playAlbum(album: MusicAlbum) {
-        val source = source() ?: return
+    override fun playAlbum(album: MusicAlbum) = playAlbums(listOf(album))
+
+    override fun playAlbums(albums: List<MusicAlbum>, shuffle: Boolean) {
+        if (albums.isEmpty() || needsSource()) return
+        val source = source()
         viewModelScope.launch {
-            runCatching { source.albumTracks(album.id) }.onSuccess { player.playQueue(it) }
+            val tracks = albums.take(MAX_ALBUMS).map { album ->
+                async { runCatching { source.albumTracks(album.id) }.getOrDefault(emptyList()) }
+            }.flatMap { it.await() }.distinctBy { it.id }
+            player.playQueue(tracks, shuffle = shuffle)
         }
     }
 }

@@ -238,6 +238,8 @@ class ChartsSource(
     /** Only playlists: songs from here would duplicate the ones the user's sources find themselves. */
     override suspend fun search(query: String): MusicSearchResult = MusicSearchResult(playlists = searchPlaylists(query))
 
+    override suspend fun searchTracks(query: String): List<MusicTrack> = emptyList()
+
     /** Deezer's radio of the seed's artist, without the seed itself; played from the user's sources. */
     override suspend fun radio(seed: MusicTrack): List<MusicTrack> {
         val name = MusicTaste.primaryArtist(seed.artist).ifBlank { return emptyList() }

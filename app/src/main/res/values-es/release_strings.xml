@@ -64,7 +64,6 @@
     <string name="music_charts_credit">Listas y clasificaciones: Deezer. Las canciones se reproducen desde tus propias fuentes.</string>
     <string name="music_play">Reproducir</string>
     <string name="music_shuffle">Aleatorio</string>
-    <string name="music_empty_library">Aún no hay música en este servidor.</string>
     <string name="music_no_results">No se encontró nada para «%1$s»</string>
     <string name="music_load_failed">No se pudo cargar tu música.</string>
     <string name="music_retry">Reintentar</string>
@@ -345,4 +344,19 @@
     <string name="sports_team_away">Visitante</string>
     <string name="sports_team_nogames">No hay próximos partidos</string>
     <string name="sports_team_position">Posición</string>
+    <string name="music_start_body">Empieza ya con Audius, donde los artistas comparten su música gratis. O añade tu propio servidor o addon de música. ARVIO no ofrece música por sí mismo.</string>
+    <string name="music_start_free">Empezar con música gratis (Audius)</string>
+    <string name="music_own_source">Añadir tu propia fuente</string>
+    <string name="music_source_needed">La música necesita una fuente</string>
+    <string name="music_nothing_here">Aún no hay nada aquí. Busca una canción, un artista o una lista para empezar.</string>
+    <string name="music_not_in_sources">No está en tus fuentes</string>
+    <string name="music_skipping">Saltando canciones que tus fuentes no tienen…</string>
+    <string name="music_skipping_short">Buscando la siguiente canción…</string>
+    <string name="music_error_list_not_found">Tus fuentes no tienen las canciones de esta lista. Prueba otra lista o añade una fuente.</string>
+    <string name="music_genres">Géneros y ambientes</string>
+    <string name="music_recent_searches">Búsquedas recientes</string>
+    <string name="music_favorite_album">Añadir a favoritos</string>
+    <string name="music_unfavorite_album">Quitar de favoritos</string>
+    <string name="music_go_to_artist">Ir al artista</string>
+    <string name="music_import_on_phone">Abre ARVIO en tu teléfono, ve a Música, Mi música, y elige Importar desde Spotify. Con la misma cuenta y perfil, las listas aparecerán solas en este televisor.</string>
 </resources>

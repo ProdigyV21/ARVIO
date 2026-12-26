@@ -4,11 +4,17 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -78,23 +84,28 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.heightIn
@@ -125,13 +136,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.Player
 import coil.compose.AsyncImage
 import com.arflix.tv.R
-import com.arflix.tv.music.AlbumShelf
 import com.arflix.tv.music.MusicAlbum
 import com.arflix.tv.music.MusicSearchRanking
 import com.arflix.tv.music.ChartsSource
 import com.arflix.tv.music.SearchSection
 import com.arflix.tv.music.MusicArtist
 import com.arflix.tv.music.MusicCollections
+import com.arflix.tv.music.MusicHome
+import com.arflix.tv.music.MusicHomeRow
+import com.arflix.tv.music.MusicMatch
 import com.arflix.tv.music.MusicPlaylist
 import com.arflix.tv.music.MusicNowPlaying
 import com.arflix.tv.music.MusicPlaybackProblem
@@ -143,11 +156,12 @@ import com.arflix.tv.music.MusicTrack
 import com.arflix.tv.ui.components.LocalBottomBarInset
 import com.arflix.tv.ui.skin.resolveAccentColor
 import com.arflix.tv.ui.theme.BackgroundElevated
+import kotlinx.coroutines.launch
 
 internal val Surface = Color(0xFF141414)
 internal val Muted = Color(0xB3EDEDED)
 internal val Faint = Color(0x80EDEDED)
-private val ProblemText = Color(0xFFFF8A80)
+internal val ProblemText = Color(0xFFFF8A80)
 private val MiniPlayerHeight = 64.dp
 
 /**
@@ -171,6 +185,9 @@ fun MusicScreen(
     MusicContent(state, playback, viewModel, onBack)
 }
 
+/** What the long-press menus act on. */
+internal val LocalMusicMenu = compositionLocalOf<Pair<MusicCollections, MusicActions>?> { null }
+
 /** The Music tab from its state alone, so screenshot tests can render it with sample data. */
 @Composable
 internal fun MusicContent(
@@ -182,22 +199,30 @@ internal fun MusicContent(
     val viewModel = actions
     val accent = resolveAccentColor(fallback = Color.White)
 
-    BackHandler {
-        if (!viewModel.back()) onBack()
+    var addingSource by rememberSaveable { mutableStateOf(false) }
+    // Only a change of sources closes the form, not coming back to it (after a rotation, say).
+    var sources by remember { mutableStateOf(state.library) }
+    LaunchedEffect(state.library) {
+        if (sources != state.library) { sources = state.library; addingSource = false }
     }
 
+    BackHandler {
+        if (addingSource) addingSource = false else if (!viewModel.back()) onBack()
+    }
+
+    CompositionLocalProvider(LocalMissingSongs provides state.missingSongs, LocalMusicMenu provides (state.collections to viewModel)) {
     Box(
         Modifier.fillMaxSize().background(Color.Black).testTag("music-screen"),
     ) {
         when {
             !state.configLoaded -> Unit
             // The first source is added here; more are added and removed in Settings -> Music.
-            !state.hasSources -> ConnectView(
+            addingSource -> ConnectView(
                 status = MusicSourceStatus(state.connecting, state.connectError, state.addingAddon, state.addonError),
                 accent = accent,
                 onConnect = viewModel::connect,
                 onAddAddon = viewModel::addAddon,
-                onClose = null,
+                onClose = { addingSource = false },
             )
             else -> {
                 val miniSpace = if (playback.current != null) MiniPlayerHeight + 8.dp else 0.dp
@@ -208,14 +233,15 @@ internal fun MusicContent(
                         is MusicPage.Album -> AlbumPageView(page, state.collections, playback, accent, bottomPadding, viewModel)
                         is MusicPage.Artist -> ArtistPageView(page, state.collections, accent, bottomPadding, viewModel)
                         is MusicPage.Playlist -> PlaylistPageView(page, state.collections, playback, accent, bottomPadding, viewModel)
-                        null -> LibraryView(state, playback, accent, bottomPadding, viewModel)
+                        is MusicPage.Shelf -> ShelfPageView(page, bottomPadding, viewModel)
+                        null -> LibraryView(state, playback, accent, bottomPadding, viewModel) { addingSource = true }
                     }
                 }
             }
         }
 
         val current = playback.current
-        if (current != null && state.hasSources) {
+        if (current != null && !addingSource) {
             MiniPlayer(
                 track = current,
                 playback = playback,
@@ -238,7 +264,33 @@ internal fun MusicContent(
         }
 
         state.addingToPlaylist?.let { tracks -> AddToPlaylistDialog(tracks, state.collections, viewModel) }
+        if (state.sourcePrompt) SourcePrompt(state, accent, viewModel) { viewModel.closeSourcePrompt(); addingSource = true }
     }
+    }
+}
+
+/** Play was pressed without a source: what is needed, and the two ways to it. */
+@Composable
+private fun SourcePrompt(state: MusicUiState, accent: Color, viewModel: MusicActions, onAddSource: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = viewModel::closeSourcePrompt,
+        modifier = com.arflix.tv.ui.theme.motionEnterModifier().testTag("music-source-prompt"),
+        containerColor = BackgroundElevated,
+        title = { Text(stringResource(R.string.music_source_needed), color = Color.White) },
+        text = {
+            Text(
+                state.addonError?.let { stringResource(R.string.music_addon_failed, it) } ?: stringResource(R.string.music_start_body),
+                color = if (state.addonError != null) ProblemText else Muted, fontSize = 14.sp, lineHeight = 20.sp,
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = viewModel::startWithFreeMusic, enabled = !state.addingAddon) {
+                if (state.addingAddon) CircularProgressIndicator(color = accent, strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
+                else Text(stringResource(R.string.music_start_free), color = accent)
+            }
+        },
+        dismissButton = { TextButton(onClick = onAddSource) { Text(stringResource(R.string.music_own_source), color = Color.White) } },
+    )
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -552,7 +604,10 @@ private fun LibraryView(
     accent: Color,
     bottomPadding: Dp,
     viewModel: MusicActions,
+    onAddSource: () -> Unit,
 ) {
+    val searchField = rememberTvInitialFocus()
+    var searchFocused by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         Row(
             // The height the sources menu button gave the row before sources moved to Settings.
@@ -574,9 +629,12 @@ private fun LibraryView(
             accent = accent,
             leading = Icons.Default.Search,
             keyboard = KeyboardOptions(imeAction = ImeAction.Search),
-            tvFocus = rememberTvInitialFocus(),
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).testTag("music-search"),
+            tvFocus = searchField,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
+                .then(if (isMusicTv()) Modifier else Modifier.focusRequester(searchField))
+                .onFocusChanged { searchFocused = it.hasFocus }.testTag("music-search"),
         )
+        if (searchFocused && state.query.isBlank()) RecentSearches(state.taste.recentSearches(RECENT_SEARCHES), viewModel::setQuery)
 
         if (state.query.isNotBlank()) {
             SearchResultsView(state, playback, accent, bottomPadding, viewModel)
@@ -612,15 +670,19 @@ private fun LibraryView(
         }
 
         when (state.tab) {
-            MusicTab.HOME -> HomeShelves(state, accent, bottomPadding, viewModel)
+            MusicTab.HOME -> HomeShelves(state, accent, bottomPadding, viewModel, onAddSource)
             MusicTab.MINE -> MyMusicView(state, accent, bottomPadding, viewModel)
             MusicTab.ALBUMS -> {
                 val albums = state.allAlbums
-                if (albums == null) LoadingBox() else AlbumGrid(albums, bottomPadding, viewModel)
+                when {
+                    albums == null -> LoadingBox()
+                    albums.isEmpty() -> NothingHere(accent, searchField)
+                    else -> AlbumGrid(albums, bottomPadding, viewModel)
+                }
             }
             MusicTab.ARTISTS -> {
                 val artists = state.artists
-                if (artists == null) LoadingBox() else LazyColumn(
+                if (artists == null) LoadingBox() else if (artists.isEmpty()) NothingHere(accent, searchField) else LazyColumn(
                     Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(top = 8.dp, bottom = bottomPadding),
                 ) {
@@ -631,70 +693,94 @@ private fun LibraryView(
     }
 }
 
+/** An empty list with the way out of it: looking for music. */
 @Composable
-private fun HomeShelves(state: MusicUiState, accent: Color, bottomPadding: Dp, viewModel: MusicActions) {
+private fun NothingHere(accent: Color, searchField: FocusRequester) {
+    MessageBox(stringResource(R.string.music_nothing_here), stringResource(R.string.search), accent, Icons.Default.Search) { runCatching { searchField.requestFocus() } }
+}
+
+@Composable
+private fun HomeShelves(state: MusicUiState, accent: Color, bottomPadding: Dp, viewModel: MusicActions, onAddSource: () -> Unit) {
     val shelves = state.shelves
-    when {
-        state.loading && shelves.isEmpty() -> LoadingBox()
-        state.error != null && shelves.isEmpty() -> MessageBox(
-            text = stringResource(R.string.music_load_failed) + "\n" + state.error,
-            action = stringResource(R.string.music_retry),
-            accent = accent,
-            onAction = viewModel::refresh,
-        )
-        shelves.isEmpty() -> MessageBox(stringResource(R.string.music_empty_library))
-        else -> LazyColumn(
-            Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(top = 8.dp, bottom = bottomPadding),
-        ) {
-            item(key = "speed-dial") { SpeedDial(state.collections, accent, viewModel) }
-            if (state.taste.recent.isNotEmpty()) item(key = "jump-back-in") { JumpBackInRow(state.taste.recent, viewModel) }
-            if (state.collections.favoriteAlbums.isNotEmpty()) item(key = "favorites") {
-                Text(
-                    stringResource(R.string.music_shelf_favorites),
-                    color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(start = 20.dp, top = 16.dp, bottom = 10.dp),
+    val rows = remember(shelves, state.collections, state.taste, state.topSongs, state.chartsPlayable) {
+        MusicHome.rows(shelves, state.collections, state.taste, state.topSongs, state.chartsPlayable)
+    }
+    val featured = remember(shelves, state.chartsPlayable) { MusicHome.featured(shelves, state.chartsPlayable, java.time.LocalDate.now().toEpochDay()) }
+    LazyColumn(Modifier.fillMaxSize().testTag("music-home"), contentPadding = PaddingValues(top = 4.dp, bottom = bottomPadding)) {
+        if (!state.hasSources) item(key = "welcome") { WelcomeCard(state, accent, viewModel::startWithFreeMusic, onAddSource) }
+        else featured?.let { (shelf, album) ->
+            item(key = "featured") { FeaturedCard(shelfTitle(shelf), album, onPlay = { viewModel.playAlbum(album) }) { viewModel.openAlbum(album) } }
+        }
+        when {
+            state.loading && shelves.isEmpty() -> item(key = "loading") { LoadingBox(Modifier.fillMaxWidth().height(260.dp)) }
+            state.error != null && shelves.isEmpty() -> item(key = "error") {
+                MessageBox(
+                    text = stringResource(R.string.music_load_failed) + "\n" + state.error,
+                    action = stringResource(R.string.music_retry),
+                    accent = accent,
+                    onAction = viewModel::refresh,
                 )
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    items(state.collections.favoriteAlbums, key = { "fav-" + it.id }) { album ->
-                        AlbumCard(album, Modifier.width(144.dp)) { viewModel.openAlbum(album) }
-                    }
-                }
             }
-            items(shelves, key = { it.key }) { shelf ->
-                val title = when (shelf.kind) {
-                    AlbumShelf.NEWEST -> stringResource(R.string.music_shelf_newest)
-                    AlbumShelf.RECENT -> stringResource(R.string.music_shelf_recent)
-                    AlbumShelf.FREQUENT -> stringResource(R.string.music_shelf_frequent)
-                    AlbumShelf.RANDOM -> stringResource(R.string.music_shelf_random)
-                    else -> shelf.title.orEmpty()
+            shelves.isEmpty() -> item(key = "nothing") { MessageBox(stringResource(R.string.music_nothing_here)) }
+        }
+        if (shelves.isNotEmpty() || !state.collections.isEmpty) rows.forEach { row ->
+            if (row is MusicHomeRow.Tiles) {
+                item(key = row.key) { SectionTitle(stringResource(R.string.music_genres)) }
+                val pairs = row.shelves.chunked(2)
+                itemsIndexed(pairs, key = { _, pair -> "tiles/" + pair.first().key }) { index, pair ->
+                    GenreTilePair(pair, index * 2) { shelf, title -> viewModel.openShelf(shelf.key, title, shelf.albums) }
                 }
-                val albums = shelf.albums
-                Text(
-                    title,
-                    color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(start = 20.dp, top = 16.dp, bottom = 10.dp),
-                )
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    items(albums, key = { it.id }) { album ->
-                        AlbumCard(album, Modifier.width(144.dp)) { viewModel.openAlbum(album) }
-                    }
-                }
+                return@forEach
             }
-            if (shelves.any { ChartsSource.isChartShelf(it.key) }) item(key = "charts-credit") {
-                Text(
-                    stringResource(R.string.music_charts_credit),
-                    color = Color.White.copy(alpha = 0.45f), fontSize = 12.sp,
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 20.dp),
-                )
+            item(key = row.key, contentType = row::class) {
+                when (row) {
+                    MusicHomeRow.SpeedDial -> SpeedDial(state.collections, accent, viewModel)
+                    is MusicHomeRow.TopSongs -> TopSongsRow(row, onPlay = { viewModel.play(row.tracks, it) }) { track, open, onDismiss ->
+                        TrackMenu(trackActions(track, state.collections, viewModel), open, onDismiss)
+                    }
+                    is MusicHomeRow.Recent -> JumpBackInRow(row.tracks, viewModel)
+                    is MusicHomeRow.Favorites -> AlbumRow(stringResource(R.string.music_shelf_favorites), row.albums, viewModel)
+                    is MusicHomeRow.Covers -> AlbumRow(shelfTitle(row.shelf), row.shelf.albums, viewModel, round = row.round)
+                    is MusicHomeRow.Tiles -> Unit
+                }
             }
         }
+        if (shelves.any { ChartsSource.isChartShelf(it.key) }) item(key = "charts-credit") {
+            Text(
+                stringResource(R.string.music_charts_credit),
+                color = Color.White.copy(alpha = 0.45f), fontSize = 12.sp,
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 20.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun AlbumRow(title: String, albums: List<MusicAlbum>, viewModel: MusicActions, round: Boolean = false) {
+    Text(
+        title,
+        color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold,
+        modifier = Modifier.padding(start = 20.dp, top = 16.dp, bottom = 10.dp),
+    )
+    LazyRow(
+        contentPadding = PaddingValues(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        items(albums, key = { it.id }) { album ->
+            if (round) MixCard(album) { viewModel.openAlbum(album) }
+            else AlbumCard(album, Modifier.width(144.dp)) { viewModel.openAlbum(album) }
+        }
+    }
+}
+
+/** A home row on its own page, opened from its tile. */
+@Composable
+private fun ShelfPageView(page: MusicPage.Shelf, bottomPadding: Dp, viewModel: MusicActions) {
+    Column(Modifier.fillMaxSize().statusBarsPadding()) {
+        BackRow(viewModel)
+        AlbumGrid(page.albums, bottomPadding, viewModel, header = {
+            Text(page.title, color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 4.dp, bottom = 4.dp))
+        })
     }
 }
 
@@ -793,12 +879,7 @@ private fun AlbumPageView(
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottomPadding)) {
         item {
             Box(Modifier.fillMaxWidth()) {
-                Cover(
-                    album.coverUrl,
-                    Modifier.fillMaxWidth().height(300.dp).blur(48.dp),
-                    shape = RoundedCornerShape(0.dp),
-                    icon = Icons.Default.Album,
-                )
+                BlurredCover(album.coverUrl, 48.dp, Modifier.fillMaxWidth().height(300.dp))
                 Box(
                     Modifier.fillMaxWidth().height(300.dp)
                         .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.35f), Color.Black)))
@@ -884,8 +965,8 @@ private fun ArtistPageView(page: MusicPage.Artist, collections: MusicCollections
             else -> AlbumGrid(page.albums, bottomPadding, viewModel, header = {
                 Box(Modifier.padding(vertical = 4.dp)) {
                     PlayButtons(accent, enabled = page.albums.isNotEmpty(),
-                        onPlay = { page.albums.firstOrNull()?.let(viewModel::playAlbum) },
-                        onShuffle = null)
+                        onPlay = { viewModel.playAlbums(page.albums) },
+                        onShuffle = { viewModel.playAlbums(page.albums, shuffle = true) })
                 }
             })
         }
@@ -948,9 +1029,15 @@ private fun PillButton(label: String, icon: ImageVector, accent: Color, filled: 
 // ---------------------------------------------------------------------------------------------
 // Rows and cards
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun AlbumCard(album: MusicAlbum, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Column(modifier.tvFocusRing(RoundedCornerShape(10.dp), lift = true).clip(RoundedCornerShape(10.dp)).clickable(onClick = onClick)) {
+    var menu by remember { mutableStateOf(false) }
+    Column(
+        modifier.tvFocusRing(RoundedCornerShape(10.dp), lift = true).clip(RoundedCornerShape(10.dp))
+            .combinedClickable(onClick = onClick, onLongClick = { menu = true }),
+    ) {
+        AlbumMenu(album, menu) { menu = false }
         Cover(album.coverUrl, Modifier.fillMaxWidth().aspectRatio(1f), shape = RoundedCornerShape(10.dp), icon = Icons.Default.Album)
         Text(
             album.name, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
@@ -977,6 +1064,7 @@ private fun ArtistRow(artist: MusicArtist, onClick: () -> Unit) {
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun TrackRow(
     track: MusicTrack,
@@ -988,6 +1076,8 @@ private fun TrackRow(
     actions: List<MenuAction> = emptyList(),
     onClick: () -> Unit,
 ) {
+    var menu by remember { mutableStateOf(false) }
+    val missing = !playing && MusicMatch.isMissing(LocalMissingSongs.current, track)
     // The ⋮ button sits beside the clickable part, not inside it, so a remote can move across to it.
     Row(
         Modifier.fillMaxWidth().padding(end = if (actions.isEmpty()) 0.dp else 4.dp),
@@ -997,7 +1087,9 @@ private fun TrackRow(
             Modifier.weight(1f)
                 // As tall as when the ⋮ button (48dp) sat inside the row's padding.
                 .heightIn(min = if (actions.isEmpty()) 0.dp else 68.dp)
-                .tvFocusRing(RoundedCornerShape(10.dp)).clickable(onClick = onClick)
+                .tvFocusRing(RoundedCornerShape(10.dp))
+                .combinedClickable(onClick = onClick, onLongClick = if (actions.isEmpty()) null else ({ menu = true }))
+                .alpha(if (missing) 0.45f else 1f)
                 .padding(start = 20.dp, end = if (actions.isEmpty()) 20.dp else 0.dp, top = 10.dp, bottom = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -1015,9 +1107,10 @@ private fun TrackRow(
                     track.title, color = if (playing) accent else Color.White, fontSize = 15.sp,
                     fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
-                if (showArtist && track.artist.isNotBlank()) {
+                if (missing || (showArtist && track.artist.isNotBlank())) {
                     Text(
-                        if (showCover && track.album.isNotBlank()) "${track.artist} · ${track.album}" else track.artist,
+                        if (missing) listOf(track.artist, stringResource(R.string.music_not_in_sources)).filter { it.isNotBlank() }.joinToString(" · ")
+                        else if (showCover && track.album.isNotBlank()) "${track.artist} · ${track.album}" else track.artist,
                         color = Faint, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                 }
@@ -1027,24 +1120,31 @@ private fun TrackRow(
             }
         }
         if (actions.isNotEmpty()) {
-            var open by remember { mutableStateOf(false) }
             Box {
-                IconButton(modifier = Modifier.tvFocusRing(CircleShape), onClick = { open = true }) {
+                IconButton(modifier = Modifier.tvFocusRing(CircleShape), onClick = { menu = true }) {
                     Icon(Icons.Default.MoreVert, stringResource(R.string.music_more), tint = Faint)
                 }
-                DropdownMenu(expanded = open, onDismissRequest = { open = false }, containerColor = BackgroundElevated) {
-                    actions.forEach { action ->
-                        DropdownMenuItem(
-                            modifier = Modifier.tvFocusRing(RoundedCornerShape(4.dp)),
-                            text = { Text(action.label, color = Color.White) },
-                            leadingIcon = action.icon?.let { icon -> @Composable { Icon(icon, null, tint = Muted) } },
-                            onClick = { open = false; action.onClick() },
-                        )
-                    }
-                }
+                TrackMenu(actions, menu) { menu = false }
             }
         }
     }
+}
+
+@Composable
+private fun TrackMenu(actions: List<MenuAction>, open: Boolean, onDismiss: () -> Unit) {
+    DropdownMenu(expanded = open, onDismissRequest = onDismiss, containerColor = BackgroundElevated) {
+        actions.forEach { action -> MenuItem(action.label, action.icon) { onDismiss(); action.onClick() } }
+    }
+}
+
+@Composable
+internal fun MenuItem(label: String, icon: ImageVector?, onClick: () -> Unit) {
+    DropdownMenuItem(
+        modifier = Modifier.tvFocusRing(RoundedCornerShape(4.dp)),
+        text = { Text(label, color = Color.White) },
+        leadingIcon = icon?.let { @Composable { Icon(it, null, tint = Muted) } },
+        onClick = onClick,
+    )
 }
 
 /** One entry in a song's ⋮ menu. */
@@ -1093,7 +1193,7 @@ internal fun LoadingBox(modifier: Modifier = Modifier.fillMaxSize()) {
 }
 
 @Composable
-private fun MessageBox(text: String, action: String? = null, accent: Color = Color.White, onAction: () -> Unit = {}) {
+private fun MessageBox(text: String, action: String? = null, accent: Color = Color.White, actionIcon: ImageVector = Icons.Default.Repeat, onAction: () -> Unit = {}) {
     Column(
         Modifier.fillMaxWidth().padding(32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -1101,7 +1201,7 @@ private fun MessageBox(text: String, action: String? = null, accent: Color = Col
         Text(text, color = Muted, fontSize = 14.sp, lineHeight = 20.sp)
         if (action != null) {
             Spacer(Modifier.height(16.dp))
-            PillButton(action, Icons.Default.Repeat, accent, filled = true, enabled = true, onClick = onAction)
+            PillButton(action, actionIcon, accent, filled = true, enabled = true, onClick = onAction)
         }
     }
 }
@@ -1136,7 +1236,7 @@ private fun MiniPlayer(
                 Text(track.title, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 val note = playbackNote(playback, short = true)
                 Text(
-                    note ?: track.artist, color = if (playback.problem != null) ProblemText else Faint, fontSize = 12.sp,
+                    note ?: track.artist, color = if (playback.shownProblem != null) ProblemText else Faint, fontSize = 12.sp,
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                     modifier = if (note != null) Modifier.testTag("music-playback-note") else Modifier,
                 )
@@ -1157,20 +1257,26 @@ private fun MiniPlayer(
 
 /** Why the song stopped, or that it is still being prepared; null while it plays normally. */
 @Composable
-private fun playbackNote(playback: MusicPlaybackState, short: Boolean): String? =
+internal fun playbackNote(playback: MusicPlaybackState, short: Boolean): String? =
     // A closing mark keeps an English note's final "." or "…" at its end in a right-to-left layout.
     playbackNoteText(playback, short)?.let { "$it‎" }
 
 @Composable
 private fun playbackNoteText(playback: MusicPlaybackState, short: Boolean): String? {
-    playback.problem?.let { problem ->
+    if (playback.skipping) return stringResource(if (short) R.string.music_skipping_short else R.string.music_skipping)
+    playback.shownProblem?.let { problem ->
         return when (problem.kind) {
             MusicPlaybackProblem.Kind.ADDON_TIMEOUT -> stringResource(R.string.music_error_addon_timeout)
             MusicPlaybackProblem.Kind.ADDON_ERROR -> problem.code?.let { stringResource(R.string.music_error_addon_code, it) }
                 ?: stringResource(R.string.music_error_addon)
             MusicPlaybackProblem.Kind.STREAM_ERROR -> stringResource(R.string.music_error_stream)
             MusicPlaybackProblem.Kind.NO_CONNECTION -> stringResource(R.string.music_error_offline)
-            MusicPlaybackProblem.Kind.NOT_IN_SOURCES -> stringResource(R.string.music_error_not_found, problem.detail.orEmpty())
+            MusicPlaybackProblem.Kind.NOT_IN_SOURCES -> {
+                val missing = LocalMissingSongs.current
+                // The player tried the songs after it too before it gave up.
+                if (playback.queue.count { MusicMatch.isMissing(missing, it) } > 1) stringResource(R.string.music_error_list_not_found)
+                else stringResource(R.string.music_error_not_found, problem.detail.orEmpty())
+            }
             MusicPlaybackProblem.Kind.FORMAT -> stringResource(R.string.music_error_format)
             MusicPlaybackProblem.Kind.OTHER -> stringResource(R.string.music_error_other)
         }
@@ -1185,7 +1291,7 @@ private fun playbackNoteText(playback: MusicPlaybackState, short: Boolean): Stri
 @Composable
 private fun PlayPauseIcon(playback: MusicPlaybackState, tint: Color, onClick: () -> Unit, size: Dp, modifier: Modifier = Modifier) {
     IconButton(onClick = onClick, modifier = modifier.size(size).tvFocusRing(CircleShape)) {
-        if (playback.isBuffering && !playback.isPlaying) {
+        if (playback.isPreparing) {
             CircularProgressIndicator(color = tint, strokeWidth = 2.dp, modifier = Modifier.size(size * 0.45f))
         } else {
             Icon(
@@ -1220,11 +1326,21 @@ private fun FullPlayer(
     }
     val playFocus = rememberTvInitialFocus()
 
+    // Pulling the player down closes it, as the arrow at the top does.
+    val pulled = remember { Animatable(0f) }
+    val scope = rememberCoroutineScope()
+    val closeAt = with(LocalDensity.current) { 140.dp.toPx() }
+    val pull = rememberDraggableState { delta -> scope.launch { pulled.snapTo((pulled.value + delta).coerceAtLeast(0f)) } }
+
     Box(
-        Modifier.fillMaxSize().background(Color.Black).clickable(enabled = false) {}
+        Modifier.fillMaxSize().graphicsLayer { translationY = pulled.value }.background(Color.Black).clickable(enabled = false) {}
+            .draggable(pull, Orientation.Vertical, enabled = panel == PlayerPanel.COVER && !queueOpen, onDragStopped = { velocity ->
+                if (pulled.value > closeAt || (velocity > 2_000f && pulled.value > closeAt / 4)) viewModel.setPlayerOpen(false)
+                else pulled.animateTo(0f)
+            })
             .testTag("music-player"),
     ) {
-        Cover(track.coverUrl, Modifier.fillMaxSize().blur(80.dp), shape = RoundedCornerShape(0.dp), icon = Icons.Default.MusicNote)
+        BlurredCover(track.coverUrl, 80.dp, Modifier.fillMaxSize())
         Box(
             Modifier.fillMaxSize().background(
                 Brush.verticalGradient(listOf(tint.copy(alpha = 0.6f), tint.copy(alpha = 0.85f), Color.Black))
@@ -1323,7 +1439,7 @@ private fun PlayerControls(
         }
         playbackNote(playback, short = false)?.let { note ->
             Text(
-                note, color = if (playback.problem != null) ProblemText else Muted, fontSize = 14.sp,
+                note, color = if (playback.shownProblem != null) ProblemText else Muted, fontSize = 14.sp,
                 modifier = Modifier.padding(top = 10.dp).testTag("music-playback-note"),
             )
         }
