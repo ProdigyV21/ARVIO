@@ -345,6 +345,7 @@ fun DetailsScreen(
     // Sidebar state
     var isSidebarFocused by remember { mutableStateOf(false) }
     val topBarReveal = com.arflix.tv.ui.components.rememberTopBarReveal(isSidebarFocused)
+    LaunchedEffect(focusedSection) { if (focusedSection == FocusSection.BUTTONS) topBarReveal.onTopRowFocused() }
     val hasProfile = currentProfile != null
     val maxSidebarIndex = topBarMaxIndex(hasProfile)
     var sidebarFocusIndex by remember { mutableIntStateOf(com.arflix.tv.ui.components.topBarSelectedIndex(originTab, hasProfile).takeIf { it >= 0 } ?: com.arflix.tv.ui.components.topBarSelectedIndex(SidebarItem.HOME, hasProfile)) }
