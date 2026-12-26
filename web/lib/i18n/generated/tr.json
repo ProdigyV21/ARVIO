@@ -1589,5 +1589,13 @@
   "Up to {value0} hours of films and series every month": "Her ay {value0} saate kadar film ve dizi",
   "In ARVIO Web now. In the Android and TV app with the next update.": "Şimdi ARVIO Web'de. Android ve TV uygulamasında bir sonraki güncellemeyle.",
   "{value0} requests a month": "Ayda {value0} istek",
-  "Reconnect Trakt": "Trakt'ı yeniden bağla"
+  "Reconnect Trakt": "Trakt'ı yeniden bağla",
+  "Monthly membership": "Aylık üyelik",
+  "Sign in or create your ARVIO account, then complete payment on Ko-fi.": "Giriş yapın veya ARVIO hesabınızı oluşturun, ardından ödemeyi Ko-fi'de tamamlayın.",
+  "Continue to Ko-fi · {value0}": "Ko-fi'ye devam et · {value0}",
+  "Your plan is ready. Complete payment securely on Ko-fi, then return here.": "Planınız hazır. Ödemeyi Ko-fi'de güvenle tamamlayın, ardından buraya dönün.",
+  "Account": "Hesap",
+  "Payment": "Ödeme",
+  "Keep exploring": "Keşfetmeye devam et",
+  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "Aylık $2.99 tutarında 12 ödemeye ($35.88) kıyasla {value0} tasarruf edin."
 }

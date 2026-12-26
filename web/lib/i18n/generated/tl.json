@@ -1660,5 +1660,13 @@
   "In ARVIO Web now. In the Android and TV app with the next update.": "Nasa ARVIO Web na ngayon. Sa Android at TV app sa susunod na update.",
   "{value0} requests a month": "{value0} request kada buwan",
   "Reconnect Trakt": "Ikonekta muli ang Trakt",
-  "Your Trakt authorization expired or was revoked. Connect Trakt again to resume syncing.": "Nag-expire o binawi ang awtorisasyon mo sa Trakt. Ikonekta muli ang Trakt para maipagpatuloy ang pag-sync."
+  "Your Trakt authorization expired or was revoked. Connect Trakt again to resume syncing.": "Nag-expire o binawi ang awtorisasyon mo sa Trakt. Ikonekta muli ang Trakt para maipagpatuloy ang pag-sync.",
+  "Monthly membership": "Buwanang membership",
+  "Sign in or create your ARVIO account, then complete payment on Ko-fi.": "Mag-sign in o gumawa ng iyong ARVIO account, pagkatapos ay kumpletuhin ang bayad sa Ko-fi.",
+  "Continue to Ko-fi · {value0}": "Magpatuloy sa Ko-fi · {value0}",
+  "Your plan is ready. Complete payment securely on Ko-fi, then return here.": "Handa na ang iyong plan. Kumpletuhin nang ligtas ang bayad sa Ko-fi, pagkatapos ay bumalik dito.",
+  "Account": "Account",
+  "Payment": "Pagbabayad",
+  "Keep exploring": "Magpatuloy sa pag-explore",
+  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "Makatipid ng {value0} kumpara sa 12 buwanang bayad na $2.99 ($35.88)."
 }

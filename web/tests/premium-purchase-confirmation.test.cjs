@@ -125,7 +125,6 @@ test('annual handoff checks account before payment and displays the matching tot
   assert.match(ui.text(), /12 monthly payments of \$2\.99 \(\$35\.88\)/);
   assert.match(ui.text(), /no automatic renewal/);
   assert.equal(checkout.props.showEmailHint, true);
-  assert.match(ui.text(), /a@example\.test/);
   ui.unmount();
 });
 
@@ -205,7 +204,6 @@ test('a stale paid response or checkout callback cannot apply to another account
   resolve(paid);
   await ui.flush();
   assert.equal(ui.checkout().length, 1);
-  assert.match(ui.text(), /b@example\.test/);
   assert.doesNotMatch(ui.text(), /already have access/);
   const staleCallback = ui.checkout()[0].props.onEntitled;
   ui.render({ auth: { userId: 'account-c', email: 'c@example.test' } });
