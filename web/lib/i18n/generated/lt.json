@@ -1606,5 +1606,13 @@
   "In ARVIO Web now. In the Android and TV app with the next update.": "Jau dabar ARVIO Web. „Android“ ir TV programėlėje su kitu atnaujinimu.",
   "{value0} requests a month": "{value0} užklausų per mėnesį",
   "Reconnect Trakt": "Iš naujo prijungti „Trakt“",
-  "Your Trakt authorization expired or was revoked. Connect Trakt again to resume syncing.": "Jūsų „Trakt“ prieigos leidimas baigėsi arba buvo atšauktas. Prijunkite „Trakt“ iš naujo, kad sinchronizavimas būtų tęsiamas."
+  "Your Trakt authorization expired or was revoked. Connect Trakt again to resume syncing.": "Jūsų „Trakt“ prieigos leidimas baigėsi arba buvo atšauktas. Prijunkite „Trakt“ iš naujo, kad sinchronizavimas būtų tęsiamas.",
+  "Monthly membership": "Mėnesinė narystė",
+  "Sign in or create your ARVIO account, then complete payment on Ko-fi.": "Prisijunkite arba susikurkite ARVIO paskyrą, tada užbaikite mokėjimą „Ko-fi“.",
+  "Continue to Ko-fi · {value0}": "Tęsti į „Ko-fi“ · {value0}",
+  "Your plan is ready. Complete payment securely on Ko-fi, then return here.": "Jūsų planas paruoštas. Saugiai užbaikite mokėjimą „Ko-fi“ ir grįžkite čia.",
+  "Account": "Paskyra",
+  "Payment": "Mokėjimas",
+  "Keep exploring": "Naršyti toliau",
+  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "Sutaupykite {value0}, palyginti su 12 mėnesinių mokėjimų po $2.99 ($35.88)."
 }

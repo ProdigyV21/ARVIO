@@ -1604,5 +1604,13 @@
   "In ARVIO Web now. In the Android and TV app with the next update.": "Τώρα στο ARVIO Web. Στην εφαρμογή Android και τηλεόρασης με την επόμενη ενημέρωση.",
   "{value0} requests a month": "{value0} αιτήματα τον μήνα",
   "Reconnect Trakt": "Επανασύνδεση Trakt",
-  "Your Trakt authorization expired or was revoked. Connect Trakt again to resume syncing.": "Η εξουσιοδότηση του Trakt έληξε ή ανακλήθηκε. Συνδέστε ξανά το Trakt για να συνεχιστεί ο συγχρονισμός."
+  "Your Trakt authorization expired or was revoked. Connect Trakt again to resume syncing.": "Η εξουσιοδότηση του Trakt έληξε ή ανακλήθηκε. Συνδέστε ξανά το Trakt για να συνεχιστεί ο συγχρονισμός.",
+  "Monthly membership": "Μηνιαία συνδρομή",
+  "Sign in or create your ARVIO account, then complete payment on Ko-fi.": "Συνδεθείτε ή δημιουργήστε λογαριασμό ARVIO και μετά ολοκληρώστε την πληρωμή στο Ko-fi.",
+  "Continue to Ko-fi · {value0}": "Συνέχεια στο Ko-fi · {value0}",
+  "Your plan is ready. Complete payment securely on Ko-fi, then return here.": "Το πρόγραμμά σας είναι έτοιμο. Ολοκληρώστε με ασφάλεια την πληρωμή στο Ko-fi και επιστρέψτε εδώ.",
+  "Account": "Λογαριασμός",
+  "Payment": "Πληρωμή",
+  "Keep exploring": "Συνέχεια περιήγησης",
+  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "Εξοικονομήστε {value0} σε σχέση με 12 μηνιαίες πληρωμές των $2.99 ($35.88)."
 }

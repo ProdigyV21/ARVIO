@@ -1633,5 +1633,13 @@
   "In ARVIO Web now. In the Android and TV app with the next update.": "Tani në ARVIO Web. Në aplikacionin për Android dhe TV me përditësimin e ardhshëm.",
   "{value0} requests a month": "{value0} kërkesa në muaj",
   "Reconnect Trakt": "Rilidh Trakt",
-  "Your Trakt authorization expired or was revoked. Connect Trakt again to resume syncing.": "Autorizimi yt i Trakt ka skaduar ose është anuluar. Lidhe Trakt përsëri për të vazhduar sinkronizimin."
+  "Your Trakt authorization expired or was revoked. Connect Trakt again to resume syncing.": "Autorizimi yt i Trakt ka skaduar ose është anuluar. Lidhe Trakt përsëri për të vazhduar sinkronizimin.",
+  "Monthly membership": "Anëtarësim mujor",
+  "Sign in or create your ARVIO account, then complete payment on Ko-fi.": "Identifikohuni ose krijoni llogarinë tuaj ARVIO, pastaj përfundoni pagesën në Ko-fi.",
+  "Continue to Ko-fi · {value0}": "Vazhdo te Ko-fi · {value0}",
+  "Your plan is ready. Complete payment securely on Ko-fi, then return here.": "Plani juaj është gati. Përfundoni pagesën në mënyrë të sigurt në Ko-fi dhe kthehuni këtu.",
+  "Account": "Llogaria",
+  "Payment": "Pagesa",
+  "Keep exploring": "Vazhdo eksplorimin",
+  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "Kurseni {value0} krahasuar me 12 pagesa mujore prej $2.99 ($35.88)."
 }

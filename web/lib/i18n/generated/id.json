@@ -1632,5 +1632,13 @@
   "In ARVIO Web now. In the Android and TV app with the next update.": "Sekarang di ARVIO Web. Di aplikasi Android dan TV pada pembaruan berikutnya.",
   "{value0} requests a month": "{value0} permintaan per bulan",
   "Reconnect Trakt": "Hubungkan ulang Trakt",
-  "Your Trakt authorization expired or was revoked. Connect Trakt again to resume syncing.": "Otorisasi Trakt Anda telah kedaluwarsa atau dicabut. Hubungkan Trakt lagi untuk melanjutkan sinkronisasi."
+  "Your Trakt authorization expired or was revoked. Connect Trakt again to resume syncing.": "Otorisasi Trakt Anda telah kedaluwarsa atau dicabut. Hubungkan Trakt lagi untuk melanjutkan sinkronisasi.",
+  "Monthly membership": "Keanggotaan bulanan",
+  "Sign in or create your ARVIO account, then complete payment on Ko-fi.": "Masuk atau buat akun ARVIO Anda, lalu selesaikan pembayaran di Ko-fi.",
+  "Continue to Ko-fi · {value0}": "Lanjut ke Ko-fi · {value0}",
+  "Your plan is ready. Complete payment securely on Ko-fi, then return here.": "Paket Anda siap. Selesaikan pembayaran dengan aman di Ko-fi, lalu kembali ke sini.",
+  "Account": "Akun",
+  "Payment": "Pembayaran",
+  "Keep exploring": "Lanjut menjelajah",
+  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "Hemat {value0} dibanding 12 pembayaran bulanan sebesar $2.99 ($35.88)."
 }

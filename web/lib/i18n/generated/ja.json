@@ -1605,5 +1605,13 @@
   "In ARVIO Web now. In the Android and TV app with the next update.": "ARVIO Web で利用できます。Android・TV アプリには次のアップデートで登場します。",
   "{value0} requests a month": "月 {value0} 回まで",
   "Reconnect Trakt": "Traktに再接続",
-  "Your Trakt authorization expired or was revoked. Connect Trakt again to resume syncing.": "Traktの認証が期限切れになったか、取り消されました。同期を再開するには、Traktをもう一度接続してください。"
+  "Your Trakt authorization expired or was revoked. Connect Trakt again to resume syncing.": "Traktの認証が期限切れになったか、取り消されました。同期を再開するには、Traktをもう一度接続してください。",
+  "Monthly membership": "月額メンバーシップ",
+  "Sign in or create your ARVIO account, then complete payment on Ko-fi.": "サインインするか ARVIO アカウントを作成し、Ko-fi で支払いを完了してください。",
+  "Continue to Ko-fi · {value0}": "Ko-fi に進む · {value0}",
+  "Your plan is ready. Complete payment securely on Ko-fi, then return here.": "プランの準備ができました。Ko-fi で安全に支払いを済ませてから、ここに戻ってください。",
+  "Account": "アカウント",
+  "Payment": "お支払い",
+  "Keep exploring": "引き続き見て回る",
+  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "毎月 $2.99 を12回支払う場合 ($35.88) より {value0} お得です。"
 }

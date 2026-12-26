@@ -8,7 +8,7 @@ import { cachedEntitlement, fetchEntitlement, kofiLifetimeUrl, kofiYearlyUrl, ty
 import { hasLifetime } from "@/lib/entitlementPolicy";
 import { capturePremiumAttribution } from "@/lib/premiumAnalytics";
 import { capturePremiumPurchaseIntent, clearPremiumPurchaseIntent, consumePremiumPurchaseIntent, type PremiumPurchasePlan } from "@/lib/premiumPurchaseIntent";
-import { premiumPurchaseOffer } from "@/lib/premiumPurchaseOffer";
+import { PLAN_NAMES, PLAN_TERMS, premiumPurchaseOffer } from "@/lib/premiumPurchaseOffer";
 import { useTranslation } from "@/lib/i18n";
 import { MembershipCheckout } from "./MembershipCheckout";
 import { DISCORD_URL } from "./PremiumPlans";
@@ -42,13 +42,6 @@ function PurchaseIntentSession() {
     clearPremiumPurchaseIntent(); setPlan(null);
   }} />;
 }
-
-const PLAN_NAMES: Record<PremiumPurchasePlan, string> = { yearly: "12-month pass", monthly: "Monthly membership", lifetime: "Lifetime Premium" };
-const PLAN_TERMS: Record<PremiumPurchasePlan, string> = {
-  yearly: "One payment, no automatic renewal. About {value0} a month.",
-  monthly: "Monthly membership. Cancel anytime through Ko-fi.",
-  lifetime: "One payment, for as long as ARVIO Web exists. First 200 members only."
-};
 
 /** Also used by the isolated payment fixture: identity and transport stay mocked. */
 export function PremiumPurchaseConfirmation({ plan, onSignIn, onClose }: {
@@ -124,9 +117,7 @@ export function PremiumPurchaseConfirmation({ plan, onSignIn, onClose }: {
         <p className="premium-purchase-terms">{translateUi(PLAN_TERMS[plan], { value0: offer.monthlyEquivalent ?? "" })}</p>
         {offer.saving && <p className="premium-purchase-saving">{translateUi("Save {value0} vs. 12 monthly payments of $2.99 ($35.88).", { value0: offer.saving })}</p>}
         {plan === "lifetime" && state?.entitled && state.plan !== "yearly" && <p className="premium-purchase-terms">{translateUi("After buying lifetime, cancel your monthly membership on Ko-fi. It does not stop by itself.")}</p>}
-        <p className="premium-purchase-benefits">{translateUi("24/7 hosted ARVIO Web for your supported browsers.")}</p>
       </section>
-      {auth && <div className="premium-purchase-account"><span>{translateUi("Your ARVIO account")}</span><strong>{auth.email}</strong></div>}
       {status === "loading" && <p className="premium-purchase-checking" role="status"><Loader2 size={17} className="paywall-spinner" />{translateUi("Checking your membership…")}</p>}
       {status === "error" ? <>
         <p className="premium-purchase-error" role="status">{translateUi("Could not check access. Your payment status has not changed; please retry.")}</p>

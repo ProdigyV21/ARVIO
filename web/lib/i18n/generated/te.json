@@ -1602,5 +1602,13 @@
   "In ARVIO Web now. In the Android and TV app with the next update.": "ఇప్పుడు ARVIO Web లో. Android మరియు టీవీ యాప్‌లో తదుపరి అప్‌డేట్‌తో.",
   "{value0} requests a month": "నెలకు {value0} అభ్యర్థనలు",
   "Reconnect Trakt": "Trakt‌ను మళ్లీ కనెక్ట్ చేయండి",
-  "Your Trakt authorization expired or was revoked. Connect Trakt again to resume syncing.": "మీ Trakt అనుమతి గడువు ముగిసింది లేదా రద్దు చేయబడింది. సింక్‌ను కొనసాగించడానికి Trakt‌ను మళ్లీ కనెక్ట్ చేయండి."
+  "Your Trakt authorization expired or was revoked. Connect Trakt again to resume syncing.": "మీ Trakt అనుమతి గడువు ముగిసింది లేదా రద్దు చేయబడింది. సింక్‌ను కొనసాగించడానికి Trakt‌ను మళ్లీ కనెక్ట్ చేయండి.",
+  "Monthly membership": "నెలవారీ సభ్యత్వం",
+  "Sign in or create your ARVIO account, then complete payment on Ko-fi.": "సైన్ ఇన్ చేయండి లేదా మీ ARVIO ఖాతాను సృష్టించండి, ఆపై Ko-fiలో చెల్లింపు పూర్తి చేయండి.",
+  "Continue to Ko-fi · {value0}": "Ko-fiకి కొనసాగండి · {value0}",
+  "Your plan is ready. Complete payment securely on Ko-fi, then return here.": "మీ ప్లాన్ సిద్ధంగా ఉంది. Ko-fiలో సురక్షితంగా చెల్లింపు పూర్తి చేసి, ఇక్కడికి తిరిగి రండి.",
+  "Account": "ఖాతా",
+  "Payment": "చెల్లింపు",
+  "Keep exploring": "చూడటం కొనసాగించండి",
+  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "$2.99 చొప్పున 12 నెలవారీ చెల్లింపులతో ($35.88) పోలిస్తే {value0} ఆదా చేయండి."
 }

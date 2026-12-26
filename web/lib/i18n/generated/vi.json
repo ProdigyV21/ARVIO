@@ -1606,5 +1606,13 @@
   "In ARVIO Web now. In the Android and TV app with the next update.": "Hiện có trên ARVIO Web. Trên ứng dụng Android và TV trong bản cập nhật tiếp theo.",
   "{value0} requests a month": "{value0} yêu cầu mỗi tháng",
   "Reconnect Trakt": "Kết nối lại Trakt",
-  "Your Trakt authorization expired or was revoked. Connect Trakt again to resume syncing.": "Quyền truy cập Trakt của bạn đã hết hạn hoặc bị thu hồi. Hãy kết nối lại Trakt để tiếp tục đồng bộ."
+  "Your Trakt authorization expired or was revoked. Connect Trakt again to resume syncing.": "Quyền truy cập Trakt của bạn đã hết hạn hoặc bị thu hồi. Hãy kết nối lại Trakt để tiếp tục đồng bộ.",
+  "Monthly membership": "Gói thành viên hằng tháng",
+  "Sign in or create your ARVIO account, then complete payment on Ko-fi.": "Đăng nhập hoặc tạo tài khoản ARVIO, sau đó hoàn tất thanh toán trên Ko-fi.",
+  "Continue to Ko-fi · {value0}": "Tiếp tục đến Ko-fi · {value0}",
+  "Your plan is ready. Complete payment securely on Ko-fi, then return here.": "Gói của bạn đã sẵn sàng. Hoàn tất thanh toán an toàn trên Ko-fi rồi quay lại đây.",
+  "Account": "Tài khoản",
+  "Payment": "Thanh toán",
+  "Keep exploring": "Tiếp tục khám phá",
+  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "Tiết kiệm {value0} so với 12 lần trả hằng tháng $2.99 ($35.88)."
 }
