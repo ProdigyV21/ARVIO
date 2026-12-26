@@ -186,6 +186,7 @@ import com.arflix.tv.ui.screens.player.engine.exoplayer.HeavyFilmLoadControl
 import com.arflix.tv.ui.screens.player.engine.exoplayer.ParallelDownloadDataSource
 import com.arflix.tv.ui.screens.player.engine.exoplayer.RedirectPinningDataSource
 import com.arflix.tv.ui.screens.player.engine.exoplayer.SelectedBitmapSubtitles
+import com.arflix.tv.ui.screens.player.engine.exoplayer.SelectedEmbeddedSubtitle
 import com.arflix.tv.ui.screens.player.engine.exoplayer.RedirectPins
 import com.arflix.tv.ui.screens.player.engine.exoplayer.SubtitleSlotDataSource
 import com.arflix.tv.ui.screens.player.engine.exoplayer.SubtitleSlots
@@ -1360,6 +1361,7 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
     fun dvStripEnabledNow(): Boolean =
         latestUiState.dolbyVisionCompatEnabled ||
             dvForcedStripUrls.contains(latestUiState.selectedStreamUrl.orEmpty())
+    val selectedEmbeddedSubtitle = remember { SelectedEmbeddedSubtitle() }
     val dvStripExtractorsFactory = remember(dvPolicy) {
         if (!dvPolicy.mapToHevc) null else {
             android.util.Log.i(
@@ -1369,7 +1371,8 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
             com.arflix.tv.player.dv.DolbyVisionStripExtractorsFactory(
                 seekFriendlyExtractorsFactory(),
                 subtitleParserFactory = SelectedBitmapSubtitles(),
-                enabledProvider = ::dvStripEnabledNow
+                enabledProvider = ::dvStripEnabledNow,
+                selectedSubtitleTrack = selectedEmbeddedSubtitle::trackNumber,
             )
         }
     }
@@ -1387,6 +1390,7 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                     seekFriendlyExtractorsFactory(),
                     subtitleParserFactory = SelectedBitmapSubtitles(),
                     enabledProvider = { false },
+                    selectedSubtitleTrack = selectedEmbeddedSubtitle::trackNumber,
                 )
             ) { latestUiState.selectedStreamUrl },
             embeddedSubtitleStore,
@@ -2047,6 +2051,7 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                     }
 
                     override fun onTracksChanged(tracks: androidx.media3.common.Tracks) {
+                        selectedEmbeddedSubtitle.update(tracks)
                         // Extract audio tracks from ExoPlayer
                         val extractedAudioTracks = mutableListOf<AudioTrackInfo>()
                         var trackIndex = 0

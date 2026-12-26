@@ -5,7 +5,8 @@
  * sync when bumping the media3 version: re-base on the new tag and re-apply the DV diff
  * (DolbyVisionSampleTransformer interface + handleBlockAdditionalData + sample-commit transform +
  * codec-string hook). Other ARVIO changes are marked "ARVIO:": index-less seeking, skipping damaged
- * spots, and unpacking zlib-compressed tracks (ZlibSampleInput).
+ * spots, unpacking zlib-compressed tracks (ZlibSampleInput), and bringing back the subtitle on
+ * screen after a jump.
  */
 @NonNullApi
 package com.arflix.tv.player.dvmkv;
