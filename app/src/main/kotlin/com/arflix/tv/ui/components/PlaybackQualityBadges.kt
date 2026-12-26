@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.arflix.tv.data.model.StreamSource
+import com.arflix.tv.util.videoResolution
 
 /** A single quality/format badge with optional white-on-transparent image asset. */
 data class PlaybackBadge(val text: String, val imageUrl: String? = null)
@@ -44,10 +45,6 @@ private object BadgeImages {
 }
 
 private object BadgeRegex {
-    val RES_4K     = Regex("""\b(4K|2160p|UHD)\b""",                            RegexOption.IGNORE_CASE)
-    val RES_1080   = Regex("""\b1080p\b""",                                      RegexOption.IGNORE_CASE)
-    val RES_720    = Regex("""\b720p\b""",                                       RegexOption.IGNORE_CASE)
-    val RES_480    = Regex("""\b480p\b""",                                       RegexOption.IGNORE_CASE)
     val DV         = Regex("""\b(DV|DoVi|Dolby[\s._-]*Vision)\b""",             RegexOption.IGNORE_CASE)
     val HDR10_PLUS = Regex("""\b(HDR10\+|HDR10\s*PLUS|HDR\s*10\s*\+)\b""",    RegexOption.IGNORE_CASE)
     val HDR10      = Regex("""\bHDR10\b""",                                      RegexOption.IGNORE_CASE)
@@ -78,11 +75,11 @@ fun buildPlaybackBadges(stream: StreamSource): List<PlaybackBadge> {
 
     return buildList {
         // Resolution
-        when {
-            BadgeRegex.RES_4K.containsMatchIn(blob)   -> add(PlaybackBadge("4K",    BadgeImages.UHD_4K))
-            BadgeRegex.RES_1080.containsMatchIn(blob)  -> add(PlaybackBadge("1080p", BadgeImages.FULL_HD_1080))
-            BadgeRegex.RES_720.containsMatchIn(blob)   -> add(PlaybackBadge("720p",  BadgeImages.HD_720))
-            BadgeRegex.RES_480.containsMatchIn(blob)   -> add(PlaybackBadge("480p"))
+        when (videoResolution(blob)) {
+            "4K" -> add(PlaybackBadge("4K", BadgeImages.UHD_4K))
+            "1080p" -> add(PlaybackBadge("1080p", BadgeImages.FULL_HD_1080))
+            "720p" -> add(PlaybackBadge("720p", BadgeImages.HD_720))
+            "480p" -> add(PlaybackBadge("480p"))
         }
         // Video format (pick best)
         when {

@@ -2,6 +2,7 @@
 
 package com.arflix.tv.ui.screens.player
 
+import com.arflix.tv.ui.components.localizeLanguageLabel
 import com.arflix.tv.ui.screens.player.mobile.ArvioMobilePlayer
 import com.arflix.tv.ui.screens.player.mobile.MobileIconButton
 import androidx.compose.ui.platform.testTag
@@ -178,6 +179,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import com.arflix.tv.util.ExternalAppLauncher
 import com.arflix.tv.util.LocalDeviceType
 import com.arflix.tv.data.repository.effectiveSettingsDataStore as settingsDataStore
+import com.arflix.tv.util.isUhdVideo
 import com.arflix.tv.util.weightedSubtitleScore
 import com.arflix.tv.ui.screens.player.tv.TvSkipIntroButton as SkipIntroButton
 import com.arflix.tv.ui.screens.player.engine.exoplayer.FullViewportSubtitlePlayerView
@@ -4268,7 +4270,7 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
     val subtitleFontPref = uiState.subtitleFont
     val subtitleStylizedPref = uiState.subtitleStylized
     val subtitleOffsetPref = uiState.subtitleOffset
-    val aspectModeLabel = currentAspectRatioMode.label
+    val aspectModeLabel = com.arflix.tv.ui.screens.player.mobile.aspectModeDisplayLabel(currentAspectRatioMode.label)
     val cycleAspectRatio: () -> Unit = {
         currentAspectRatioMode = when (currentAspectRatioMode) {
             AspectRatioMode.AUTO -> AspectRatioMode.FIT
@@ -7002,7 +7004,7 @@ private fun SubtitleMenu(
                                 }
                                 itemsIndexed(subtitleGroups) { idx, (langName, items) ->
                                     LangPanelItem(
-                                        name = langName,
+                                        name = localizeLanguageLabel(langName),
                                         count = items.size,
                                         isFocused = subtitlePanelFocus == 0 && subtitleLangIndex == idx + 1,
                                         isActivePanel = subtitleLangIndex == idx + 1,
@@ -7108,7 +7110,7 @@ private fun SubtitleMenu(
                                         // Translate the built-in subtitle with AI.
                                         item {
                                             TrackMenuItem(
-                                                label = aiTargetLanguageName,
+                                                label = localizeLanguageLabel(aiTargetLanguageName),
                                                 subtitle = "AI",
                                                 subtitleDetail = null,
                                                 isSelected = isAiTranslating,
@@ -7135,7 +7137,8 @@ private fun SubtitleMenu(
                                             subtitle.isEmbedded && it.isNotBlank() &&
                                                 !it.equals(langName, ignoreCase = true)
                                         }
-                                        val namedLabel = if (builtInName != null) "$langName — $builtInName" else langName
+                                        val shownLanguage = localizeLanguageLabel(langName)
+                                        val namedLabel = if (builtInName != null) "$shownLanguage — $builtInName" else shownLanguage
                                         // Built-in tracks show no match % — muxed is assumed synced,
                                         // so a fake 100% is misleading; only addon subs carry a real score.
                                         val mainLabel = (if (!subtitle.isEmbedded && score > 0) "$namedLabel ($score%)" else namedLabel) + offsetNote
@@ -7188,7 +7191,7 @@ private fun SubtitleMenu(
                                 }
                             } else {
                                 itemsIndexed(audioTracks, key = { _, track -> audioTrackKey(track) }) { index, track ->
-                                    val languageName = getFullLanguageName(track.language)
+                                    val languageName = localizeLanguageLabel(getFullLanguageName(track.language))
                                     val trackLabel = track.label?.takeIf { it.isNotBlank() } ?: languageName
                                     val codecInfo = detectAudioCodecLabel(track.codec, trackLabel)
                                     val channelInfo = when (track.channelCount) {
@@ -7395,7 +7398,7 @@ private fun SubtitleMenu(
                             val isAiGroup = headers.aiGroup
                             item(key = "mobile_header_$langName") {
                                 Text(
-                                    text = langName.uppercase(),
+                                    text = localizeLanguageLabel(langName).uppercase(),
                                     style = ArflixTypography.caption.copy(
                                         fontSize = 10.sp,
                                         letterSpacing = 1.sp
@@ -7467,7 +7470,7 @@ private fun SubtitleMenu(
                             if (isAiGroup) {
                                 item(key = "mobile_ai_item") {
                                     MobileTrackItem(
-                                        name = aiTargetLanguageName,
+                                        name = localizeLanguageLabel(aiTargetLanguageName),
                                         description = "AI",
                                         isSelected = isAiTranslating,
                                         onClick = { onToggleAi(); onClose() }
@@ -7495,7 +7498,8 @@ private fun SubtitleMenu(
                                         sub.isEmbedded && it.isNotBlank() &&
                                             !it.equals(langFullName, ignoreCase = true)
                                     }
-                                    val namedLabel = if (builtInName != null) "$langFullName — $builtInName" else langFullName
+                                    val shownLanguage = localizeLanguageLabel(langFullName)
+                                    val namedLabel = if (builtInName != null) "$shownLanguage — $builtInName" else shownLanguage
                                     // No fake % on built-in tracks; only addon subs carry a real score.
                                     val displayName = (if (!sub.isEmbedded && score > 0) "$namedLabel ($score%)" else namedLabel) + offsetNote
                                     val description = when {
@@ -7539,7 +7543,7 @@ private fun SubtitleMenu(
                             }
                         } else {
                             itemsIndexed(audioTracks, key = { _, track -> audioTrackKey(track) }) { index, track ->
-                                val languageName = getFullLanguageName(track.language)
+                                val languageName = localizeLanguageLabel(getFullLanguageName(track.language))
                                 val trackLabel = track.label?.takeIf { it.isNotBlank() } ?: languageName
                                 val codecInfo = detectAudioCodecLabel(track.codec, trackLabel)
                                 val channelInfo = when (track.channelCount) {
@@ -8093,7 +8097,7 @@ private fun estimateInitialStartupTimeoutMs(
 
     val sizeBytes = parseSizeToBytes(stream.size)
 
-    if (haystack.contains("4k") || haystack.contains("2160")) {
+    if (isUhdVideo(haystack)) {
         timeoutMs = timeoutMs.coerceAtLeast(if (isManualSelection) 14_000L else 7_500L)
     }
     if (haystack.contains("remux") || haystack.contains("dolby vision") || haystack.contains(" dovi")) {
@@ -8306,8 +8310,7 @@ private fun isLikelyHeavyStream(stream: StreamSource?): Boolean {
     }.lowercase()
     val sizeBytes = parseSizeToBytes(stream.size)
     return sizeBytes >= 20L * 1024 * 1024 * 1024 ||
-        text.contains("4k") ||
-        text.contains("2160") ||
+        isUhdVideo(text) ||
         text.contains("remux") ||
         text.contains("dolby vision") ||
         text.contains(" dovi")

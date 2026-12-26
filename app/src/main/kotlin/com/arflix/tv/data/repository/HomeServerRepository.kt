@@ -16,6 +16,7 @@ import com.arflix.tv.data.model.StreamPreviewKind
 import com.arflix.tv.data.model.StreamPreviewMetadata
 import com.arflix.tv.util.Constants
 import com.arflix.tv.util.SecureStorage
+import com.arflix.tv.util.isUhdVideo
 import com.arflix.tv.util.settingsDataStore
 import com.google.gson.Gson
 import com.google.gson.JsonElement
@@ -3137,7 +3138,7 @@ class HomeServerRepository @Inject constructor(
     private fun qualityRank(quality: String): Int {
         val text = quality.lowercase(Locale.US)
         return when {
-            "4k" in text || "2160" in text || "uhd" in text -> 2160
+            isUhdVideo(text) -> 2160
             "1440" in text -> 1440
             "1080" in text -> 1080
             "720" in text -> 720
@@ -3150,7 +3151,7 @@ class HomeServerRepository @Inject constructor(
     private fun String.extractQualityLabel(): String {
         val text = lowercase(Locale.US)
         return when {
-            "2160" in text || "4k" in text || "uhd" in text -> "4K"
+            isUhdVideo(text) -> "4K"
             "1440" in text -> "1440p"
             "1080" in text -> "1080p"
             "720" in text -> "720p"

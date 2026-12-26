@@ -29,6 +29,7 @@ internal data class HomeProfilePreferences(
     val trailerInCards: Boolean,
     val netflixHomeStyle: Boolean,
     val netflixHomeBackdrop: Boolean = false,
+    val homeBillboard: HomeBillboardConfig = HomeBillboardConfig.DEFAULT,
     val showBudget: Boolean,
     val iptvFavoritesOnHome: Boolean,
     val watchlistOnHome: Boolean,
@@ -51,6 +52,7 @@ internal fun readHomeProfilePreferences(
         trailerInCards = preferences[booleanPreferencesKey("${prefix}trailer_in_cards")] ?: true,
         netflixHomeStyle = preferences[booleanPreferencesKey("$prefix$NETFLIX_HOME_STYLE_KEY")] ?: true,
         netflixHomeBackdrop = preferences[booleanPreferencesKey("$prefix$NETFLIX_HOME_BACKDROP_KEY")] ?: false,
+        homeBillboard = HomeBillboardConfig.decode(storedHomeBillboard(preferences, profileId)),
         showBudget = preferences[booleanPreferencesKey("${prefix}show_budget_on_home")] ?: true,
         iptvFavoritesOnHome = preferences[
             booleanPreferencesKey("$prefix$IPTV_FAVORITES_ON_HOME")

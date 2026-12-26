@@ -1922,6 +1922,7 @@ fun SettingsScreen(
                             onDolbyVisionCompatToggle = { viewModel.setDolbyVisionCompatEnabled(it) },
                             onSubtitleRemoveHearingImpairedToggle = { viewModel.setSubtitleRemoveHearingImpaired(it) },
                             onBilingualSubtitlesClick = { showBilingualSettingsDialog = true },
+                            homeBillboard = uiState.homeBillboard,
                             onHomeBillboardClick = { showHomeBillboardDialog = true },
                             customPosterTemplate = uiState.customPosterTemplate,
                             onCustomPosterClick = { showCustomPosterDialog = true },
@@ -1977,7 +1978,11 @@ fun SettingsScreen(
                             )
                         }
                         if (showHomeBillboardDialog) {
-                            com.arflix.tv.ui.screens.home.HomeBillboardSettingsDialog(onDismiss = { showHomeBillboardDialog = false })
+                            com.arflix.tv.ui.screens.home.HomeBillboardSettingsDialog(
+                                config = uiState.homeBillboard,
+                                onChange = viewModel::updateHomeBillboard,
+                                onDismiss = { showHomeBillboardDialog = false }
+                            )
                         }
                         if (showBilingualSettingsDialog) {
                             com.arflix.tv.ui.screens.player.subtitles.bilingual.BilingualSettingsDialog(

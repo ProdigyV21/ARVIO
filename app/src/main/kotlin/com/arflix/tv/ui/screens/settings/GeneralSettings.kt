@@ -170,6 +170,7 @@ internal fun TvGeneralSettingsRows(
     onDolbyVisionCompatToggle: (Boolean) -> Unit = {},
     onSubtitleRemoveHearingImpairedToggle: (Boolean) -> Unit = {},
     onBilingualSubtitlesClick: () -> Unit = {},
+    homeBillboard: com.arflix.tv.ui.screens.home.HomeBillboardConfig = com.arflix.tv.ui.screens.home.HomeBillboardConfig.DEFAULT,
     onHomeBillboardClick: () -> Unit = {},
     customPosterTemplate: String = "",
     onCustomPosterClick: () -> Unit = {},
@@ -427,13 +428,11 @@ internal fun TvGeneralSettingsRows(
                         )
                     }
                     HOME_BILLBOARD_ROW -> SettingsRecomposeScope(placement) {
-                        val billboardContext = LocalContext.current
-                        val billboard by remember(billboardContext) { com.arflix.tv.ui.screens.home.HomeBillboardPrefs.config(billboardContext) }.collectAsState()
                         SettingsRow(
                             icon = Icons.Default.Widgets,
                             title = stringResource(R.string.home_billboard_setting),
                             subtitle = stringResource(R.string.home_billboard_setting_desc),
-                            value = com.arflix.tv.ui.screens.home.homeBillboardSummary(billboard),
+                            value = com.arflix.tv.ui.screens.home.homeBillboardSummary(homeBillboard),
                             isFocused = focusedIndex == localIndex,
                             onClick = onHomeBillboardClick,
                             modifier = Modifier.settingsFocusSlot(localIndex).dimmedSettingsRow(!(netflixHomeStyle && !netflixHomeBackdrop))

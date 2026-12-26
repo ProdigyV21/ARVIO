@@ -1,5 +1,6 @@
 package com.arflix.tv.data.api
 
+import com.arflix.tv.util.videoResolution
 import com.google.gson.JsonElement
 import com.google.gson.annotations.JsonAdapter
 import com.google.gson.annotations.SerializedName
@@ -257,17 +258,10 @@ data class StremioStream(
         val combinedText = textsToCheck.joinToString(" ")
 
         // Look for specific quality patterns
-        return when {
-            combinedText.contains("2160p", ignoreCase = true) || combinedText.contains("4K", ignoreCase = true) -> "4K"
-            combinedText.contains("1080p", ignoreCase = true) -> "1080p"
-            combinedText.contains("720p", ignoreCase = true) -> "720p"
-            combinedText.contains("480p", ignoreCase = true) -> "480p"
-            else -> {
-                // Fallback: try Torrentio format (second line of title)
-                val titleParts = (title ?: name ?: "").split("\n")
-                titleParts.getOrNull(1)?.trim()?.takeIf { it.isNotBlank() } ?: "Unknown"
-            }
-        }
+        videoResolution(combinedText)?.let { return it }
+        // Fallback: try Torrentio format (second line of title)
+        val titleParts = (title ?: name ?: "").split("\n")
+        return titleParts.getOrNull(1)?.trim()?.takeIf { it.isNotBlank() } ?: "Unknown"
     }
 
     fun getSourceName(): String {

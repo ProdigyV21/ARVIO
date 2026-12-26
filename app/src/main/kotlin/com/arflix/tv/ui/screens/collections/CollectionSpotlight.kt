@@ -49,6 +49,7 @@ import com.arflix.tv.R
 import com.arflix.tv.data.model.CatalogConfig
 import com.arflix.tv.data.model.MediaItem
 import com.arflix.tv.data.model.MediaType
+import com.arflix.tv.ui.focus.isRtlLayout
 import com.arflix.tv.ui.theme.TextSecondary
 import com.arflix.tv.ui.theme.appBackgroundDark
 import com.arflix.tv.ui.components.CardRatings
@@ -132,10 +133,14 @@ internal fun CollectionBackdrop(
                 Modifier.fillMaxHeight().fillMaxWidth(if (isMobile) 1f else 0.78f).align(Alignment.CenterEnd),
                 contentScale = ContentScale.Crop, alignment = BiasAlignment(1f, -0.5f))
         }
+        // The picture is at the end edge, the text at the start: the right one in right-to-left.
+        val isRtl = isRtlLayout()
         Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(
             0f to background, 0.25f to background, 0.40f to background.copy(alpha = 0.88f),
             0.65f to background.copy(alpha = 0.45f), 0.92f to Color.Transparent,
-            1f to background
+            1f to background,
+            startX = if (isRtl) Float.POSITIVE_INFINITY else 0f,
+            endX = if (isRtl) 0f else Float.POSITIVE_INFINITY
         )))
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
             0f to background, 0.12f to background.copy(alpha = 0.35f), 0.25f to Color.Transparent,

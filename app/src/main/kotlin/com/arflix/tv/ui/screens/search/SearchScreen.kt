@@ -551,27 +551,12 @@ fun SearchScreen(
             when (focusZone) {
                 // PANEL: the open panel is handled before this runs.
                 FocusZone.PANEL -> Unit
-                FocusZone.RESULTS -> {
-                    if (showFilters && quickFilters.isNotEmpty()) {
-                        focusZone = FocusZone.FILTERS
-                        val selectedIdx = quickFilters.indexOfFirst { it.isSet }.coerceAtLeast(0)
-                        focusedFilterIndex = if (focusedFilterIndex in quickFilters.indices) focusedFilterIndex else selectedIdx
-                        try { filtersFocusRequester.requestFocus() } catch (_: Exception) {}
-                    } else {
-                        focusZone = FocusZone.SEARCH_INPUT
-                        try { searchFocusRequester.requestFocus() } catch (_: Exception) {}
-                    }
-                }
-                FocusZone.FILTERS, FocusZone.RECENT -> {
+                // Two presses at most: to the search bar, then out of Search.
+                FocusZone.RESULTS, FocusZone.FILTERS, FocusZone.RECENT -> {
                     focusZone = FocusZone.SEARCH_INPUT
                     try { searchFocusRequester.requestFocus() } catch (_: Exception) {}
                 }
-                FocusZone.SEARCH_INPUT -> {
-                    focusZone = FocusZone.SIDEBAR
-                }
-                FocusZone.SIDEBAR -> {
-                    onBack()
-                }
+                FocusZone.SEARCH_INPUT, FocusZone.SIDEBAR -> onBack()
             }
         }
     }
@@ -587,6 +572,10 @@ fun SearchScreen(
             if ((event.key == Key.Back || event.key == Key.Escape) && voiceSearch.cancelIfListening()) {
                 consumedDpadKey = event.key
                 return@onPreviewKeyEvent true
+            }
+            if (isSearchEditing && keyEndsSearchEditing(event.key, imeVisible)) {
+                isSearchEditing = false
+                keyboardController?.hide()
             }
             if (isSearchEditing && (event.key == Key.Back || event.key == Key.Escape)) {
                 isSearchEditing = false
@@ -671,25 +660,13 @@ fun SearchScreen(
                 Key.Back, Key.Escape -> when (focusZone) {
                     // PANEL: the open panel is handled before this runs.
                     FocusZone.PANEL -> false
-                    FocusZone.RESULTS -> {
-                        if (showFilters && quickFilters.isNotEmpty()) {
-                            focusZone = FocusZone.FILTERS
-                            val selectedIdx = quickFilters.indexOfFirst { it.isSet }.coerceAtLeast(0)
-                            focusedFilterIndex = if (focusedFilterIndex in quickFilters.indices) focusedFilterIndex else selectedIdx
-                            try { filtersFocusRequester.requestFocus() } catch (_: Exception) {}
-                        }
-                        else { focusZone = FocusZone.SEARCH_INPUT; searchFocusRequester.requestFocus() }
+                    // Two presses at most: to the search bar, then out of Search.
+                    FocusZone.RESULTS, FocusZone.FILTERS, FocusZone.RECENT -> {
+                        focusZone = FocusZone.SEARCH_INPUT
+                        searchFocusRequester.requestFocus()
                         true
                     }
-                    FocusZone.FILTERS, FocusZone.RECENT -> { focusZone = FocusZone.SEARCH_INPUT; searchFocusRequester.requestFocus(); true }
-                    FocusZone.SEARCH_INPUT -> {
-                        // Always progress toward sidebar so repeated Back presses can exit Search.
-                        isSearchEditing = false
-                        keyboardController?.hide()
-                        focusZone = FocusZone.SIDEBAR
-                        true
-                    }
-                    FocusZone.SIDEBAR -> { onBack(); true }
+                    FocusZone.SEARCH_INPUT, FocusZone.SIDEBAR -> { onBack(); true }
                 }
                 Key.DirectionUp -> when (focusZone) {
                     // PANEL: the open panel is handled before this runs.
@@ -1106,6 +1083,16 @@ fun SearchScreen(
                 uiState.isDiscoverLoading && activeCategories.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicator(color = Pink, size = 48.dp) }
 
                 activeCategories.isNotEmpty() -> {
+                    // Only the "search YouTube" / "search with AI" cards are left: say that no
+                    // title was found, or the page looks as if the search never ran.
+                    if (uiState.query.isNotBlank() && !uiState.isAiSearch && !hasSearchResults) {
+                        Text(
+                            if (uiState.error != null) stringResource(R.string.error_loading)
+                            else "${stringResource(R.string.no_results_for)} \"${uiState.query.trim()}\"",
+                            style = ArflixTypography.body, color = TextSecondary,
+                            modifier = Modifier.padding(start = 22.dp, top = 8.dp, bottom = 12.dp)
+                        )
+                    }
                     // Row-based content (discover rows or search results) - HomeScreen pattern
                     key(uiState.query) { RowsLayer(
                         categories = activeCategories,

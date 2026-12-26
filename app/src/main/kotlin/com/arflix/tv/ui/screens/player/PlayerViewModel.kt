@@ -68,6 +68,7 @@ import com.arflix.tv.util.subtitleLanguageServes
 import com.arflix.tv.util.fallbackAdjacentEpisodeIdentity
 import com.arflix.tv.util.adjacentTmdbEpisodeIdentity
 import com.arflix.tv.data.repository.effectiveSettingsDataStore as settingsDataStore
+import com.arflix.tv.util.videoResolution
 import com.arflix.tv.util.weightedSubtitleScore
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey as globalStringPreferencesKey
@@ -3097,11 +3098,11 @@ class PlayerViewModel @Inject constructor(
     }
 
     private fun qualityScore(quality: String): Int {
-        return when {
-            quality.contains("4K", ignoreCase = true) || quality.contains("2160p", ignoreCase = true) -> 4
-            quality.contains("1080p", ignoreCase = true) -> 3
-            quality.contains("720p", ignoreCase = true) -> 2
-            quality.contains("480p", ignoreCase = true) -> 1
+        return when (videoResolution(quality)) {
+            "4K" -> 4
+            "1080p" -> 3
+            "720p" -> 2
+            "480p" -> 1
             else -> 0
         }
     }

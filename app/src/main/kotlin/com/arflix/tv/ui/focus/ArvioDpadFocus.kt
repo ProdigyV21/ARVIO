@@ -1,5 +1,8 @@
 package com.arflix.tv.ui.focus
 
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.runtime.ReadOnlyComposable
 import android.view.KeyEvent as AndroidKeyEvent
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.focusGroup
@@ -12,7 +15,13 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalFocusManager
 import kotlin.Unit
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalComposeUiApi::class)
@@ -51,6 +60,28 @@ fun isArvioDpadNavigationKey(key: Key): Boolean {
         key == Key.DirectionRight ||
         key == Key.DirectionUp ||
         key == Key.DirectionDown
+}
+
+/** Whether Compose mirrors the layout here, for D-pad code that has to follow it. */
+@Composable
+@ReadOnlyComposable
+fun isRtlLayout(): Boolean = LocalLayoutDirection.current == LayoutDirection.Rtl
+
+/**
+ * Lets Up and Down leave a one-line text field. It keeps those keys to itself, so once the
+ * keyboard was closed with Back, a remote could not get out of the field to the buttons.
+ */
+@Composable
+fun Modifier.dpadLeavesTextField(): Modifier {
+    val focusManager = LocalFocusManager.current
+    return onPreviewKeyEvent { event ->
+        if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+        when (event.key) {
+            Key.DirectionUp -> focusManager.moveFocus(FocusDirection.Up)
+            Key.DirectionDown -> focusManager.moveFocus(FocusDirection.Down)
+            else -> false
+        }
+    }
 }
 
 /**

@@ -1083,7 +1083,7 @@ fun HomeScreen(
     }
     // The "For you" mix: the kinds the user chose, filled from Home's rows, followed teams'
     // games and news headlines. Kids profiles get titles only.
-    val billboardConfig by remember(context) { HomeBillboardPrefs.config(context) }.collectAsStateWithLifecycle()
+    val billboardConfig = uiState.homeBillboard
     val billboardShowsExtras = netflixBillboard && !kidsFilterState.isActive
     LaunchedEffect(billboardShowsExtras, billboardConfig) {
         billboardFeedViewModel.setActive(
@@ -1111,10 +1111,13 @@ fun HomeScreen(
         )
     }
     // The slide on screen is kept by key, so late slides (a game, the news) never move it.
-    val billboardSlideIndex = focusState.billboardSlideKey
-        ?.let { key -> billboardSlides.indexOfFirst { it.key == key } }
-        ?.takeIf { it >= 0 } ?: 0
+    val billboardSlideIndex = billboardSlideIndex(billboardSlides, focusState.billboardSlideKey)
     val billboardSlide = billboardSlides.getOrNull(billboardSlideIndex)
+    // That includes the first one Home shows, before anyone pressed a key: slides that load later
+    // are added around it.
+    LaunchedEffect(focusState, billboardSlide?.key, focusState.billboardSlideKey) {
+        billboardSlide?.let { focusState.billboardSlideKey = it.key }
+    }
     // The title the billboard shows: the slide's, or no title for a game or story slide.
     val billboardItem: MediaItem? = if (billboardSlides.isEmpty()) null else billboardSlide?.item
     val billboardKey = billboardItem?.let(::homeRowItemKey)

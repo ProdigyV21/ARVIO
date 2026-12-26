@@ -21,6 +21,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.arflix.tv.R
@@ -117,17 +118,21 @@ internal fun androidx.compose.ui.graphics.drawscope.DrawScope.drawLiveProgress(
     if (track <= 0f) return
     val top = size.height - bottom.toPx() - height
     drawRoundRect(color.copy(alpha = 0.18f), Offset(inset, top), Size(track, height), CornerRadius(height / 2f))
-    drawRoundRect(color.copy(alpha = 0.85f), Offset(inset, top), Size(track * progress.coerceIn(0f, 1f), height), CornerRadius(height / 2f))
+    val played = track * progress.coerceIn(0f, 1f)
+    val left = guideLeft(inset, played, size.width, layoutDirection == LayoutDirection.Rtl)
+    drawRoundRect(color.copy(alpha = 0.85f), Offset(left, top), Size(played, height), CornerRadius(height / 2f))
 }
 
 /** The bar sits right above the bottom edge of the cell, so it stays clear of the time line. */
 internal val LiveProgressBottom = 1.5.dp
 internal val LiveProgressHeight = 2.dp
 
-/** A small dot in the top corner of a show that has a reminder. */
+/** A small dot in the top corner of a show that has a reminder, at the end of its title line. */
 internal fun androidx.compose.ui.graphics.drawscope.DrawScope.drawReminderDot(color: androidx.compose.ui.graphics.Color) {
     val radius = 3.dp.toPx()
-    drawCircle(color, radius, Offset(size.width - 6.dp.toPx() - radius, 6.dp.toPx() + radius))
+    val fromStart = size.width - 6.dp.toPx() - radius * 2
+    val left = guideLeft(fromStart, radius * 2, size.width, layoutDirection == LayoutDirection.Rtl)
+    drawCircle(color, radius, Offset(left + radius, 6.dp.toPx() + radius))
 }
 
 /** Share of [program] that has played at [nowMillis], or 0 when it isn't on air. */

@@ -7,7 +7,9 @@ import androidx.datastore.preferences.preferencesDataStore
 
 val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(
     name = "settings_prefs",
-    produceMigrations = { listOf(HomePresentationMigration()) }
+    produceMigrations = { context ->
+        listOf(HomePresentationMigration(), com.arflix.tv.ui.screens.home.HomeBillboardMigration(context))
+    }
 )
 
 /**

@@ -77,6 +77,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.arflix.tv.ui.focus.isRtlLayout
 import com.arflix.tv.ui.theme.MotionDialog as Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.widget.doAfterTextChanged
@@ -247,6 +248,9 @@ private fun ProfileDialogContent(
     val confirmButtonFocusRequester = remember { FocusRequester() }
     val lockButtonFocusRequester = remember { FocusRequester() }
     val firstAvatarFocusRequester = remember { FocusRequester() }
+    val aboveNameFocusRequester = remember { FocusRequester() }
+    val belowNameFocusRequester = remember { FocusRequester() }
+    val isRtl = isRtlLayout()
     // Setting or removing a PIN swaps the lock buttons; keep focus on that row instead of
     // letting it fall back to the first avatar (where the next OK would change the avatar).
     var lastPin by remember { mutableStateOf(profile?.pin) }
@@ -635,18 +639,28 @@ private fun ProfileDialogContent(
                     Column(
                         modifier = Modifier
                             .width(200.dp)
-                            // RIGHT from anything in this column goes to the top of the avatar
-                            // picker; the default geometric search picked the Kids toggle or the
-                            // bottom avatar row. In the name field it only jumps at the text end.
+                            // The key toward the avatar picker (RIGHT, or LEFT in right-to-left)
+                            // goes to its top from anything in this column; the default geometric
+                            // search picked the Kids toggle or the bottom avatar row. In the name
+                            // field it only jumps at the edge of the text. UP and DOWN leave the
+                            // name field: a text field keeps them to itself, so with the keyboard
+                            // closed the cursor could not get out.
                             .onPreviewKeyEvent { event ->
-                                if (event.type != KeyEventType.KeyDown ||
-                                    event.nativeKeyEvent.keyCode != KeyEvent.KEYCODE_DPAD_RIGHT
-                                ) return@onPreviewKeyEvent false
-                                val et = editTextRef
-                                if (et != null && et.hasFocus() &&
-                                    et.selectionEnd < (et.text?.length ?: 0)
-                                ) return@onPreviewKeyEvent false
-                                runCatching { firstAvatarFocusRequester.requestFocus() }.isSuccess
+                                if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                                val keyCode = event.nativeKeyEvent.keyCode
+                                val nameField = editTextRef?.takeIf { it.hasFocus() }
+                                val target = when (keyCode) {
+                                    if (isRtl) KeyEvent.KEYCODE_DPAD_LEFT else KeyEvent.KEYCODE_DPAD_RIGHT ->
+                                        firstAvatarFocusRequester.takeIf {
+                                            nameField == null || nameField.isCursorAtEdge(keyCode)
+                                        }
+                                    KeyEvent.KEYCODE_DPAD_UP -> aboveNameFocusRequester.takeIf { nameField != null }
+                                    KeyEvent.KEYCODE_DPAD_DOWN -> belowNameFocusRequester.takeIf { nameField != null }
+                                    else -> null
+                                } ?: return@onPreviewKeyEvent false
+                                val moved = runCatching { target.requestFocus() }.isSuccess
+                                if (moved && nameField != null) hideKeyboard(nameField)
+                                moved
                             }
                             .verticalScroll(rememberScrollState())
                             // Room for the focused button's border at the bottom of the scroll.
@@ -680,7 +694,8 @@ private fun ProfileDialogContent(
                         AvatarImageButtons(
                             hasCustomAvatar = hasCustomAvatar,
                             onUpload = { launchAvatarPicker() },
-                            onRemove = onRemoveAvatarImage
+                            onRemove = onRemoveAvatarImage,
+                            lastButtonModifier = Modifier.focusRequester(aboveNameFocusRequester)
                         )
 
                         Spacer(modifier = Modifier.height(16.dp))
@@ -754,7 +769,8 @@ private fun ProfileDialogContent(
                                 onKidsProfileChange(it)
                             },
                             kidsAgeLevel = kidsAgeLevel,
-                            onKidsAgeLevelChange = onKidsAgeLevelChange
+                            onKidsAgeLevelChange = onKidsAgeLevelChange,
+                            toggleModifier = Modifier.focusRequester(belowNameFocusRequester)
                         )
                         Spacer(modifier = Modifier.height(12.dp))
 
@@ -1158,7 +1174,8 @@ private fun KidsProfileControls(
     isKidsProfile: Boolean,
     onKidsProfileChange: (Boolean) -> Unit,
     kidsAgeLevel: KidsAgeLevel,
-    onKidsAgeLevelChange: (KidsAgeLevel) -> Unit
+    onKidsAgeLevelChange: (KidsAgeLevel) -> Unit,
+    toggleModifier: Modifier = Modifier
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -1181,7 +1198,7 @@ private fun KidsProfileControls(
                 isPrimary = isKidsProfile,
                 icon = if (isKidsProfile) Icons.Default.Check else null,
                 onClick = { onKidsProfileChange(!isKidsProfile) },
-                modifier = Modifier.width(88.dp)
+                modifier = toggleModifier.width(88.dp)
             )
         }
         if (isKidsProfile) {
@@ -1228,7 +1245,8 @@ private fun kidsAgeLevelLabel(level: KidsAgeLevel): Int = when (level) {
 private fun AvatarImageButtons(
     hasCustomAvatar: Boolean,
     onUpload: () -> Unit,
-    onRemove: () -> Unit
+    onRemove: () -> Unit,
+    lastButtonModifier: Modifier = Modifier
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -1239,17 +1257,24 @@ private fun AvatarImageButtons(
             isPrimary = false,
             icon = Icons.Default.FileUpload,
             onClick = onUpload,
-            modifier = Modifier.fillMaxWidth()
+            modifier = (if (hasCustomAvatar) Modifier else lastButtonModifier).fillMaxWidth()
         )
         if (hasCustomAvatar) {
             DialogButton(
                 text = stringResource(R.string.profile_remove_photo),
                 isPrimary = false,
                 onClick = onRemove,
-                modifier = Modifier.fillMaxWidth()
+                modifier = lastButtonModifier.fillMaxWidth()
             )
         }
     }
+}
+
+/** Whether a Left or Right press would leave the text rather than move the cursor inside it. */
+private fun EditText.isCursorAtEdge(keyCode: Int): Boolean {
+    val isTextRtl = layout?.takeIf { it.lineCount > 0 }?.getParagraphDirection(0) == android.text.Layout.DIR_RIGHT_TO_LEFT
+    val movesForward = (keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) != isTextRtl
+    return if (movesForward) selectionEnd >= (text?.length ?: 0) else selectionStart <= 0
 }
 
 // ============================================================

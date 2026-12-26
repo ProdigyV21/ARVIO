@@ -72,6 +72,8 @@ import java.util.Calendar
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 import com.arflix.tv.util.ParsedCatalogUrl
+import com.arflix.tv.util.normalizeSearchTitle
+import com.arflix.tv.util.splitTitleYear
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -3471,12 +3473,12 @@ class MediaRepository @Inject constructor(
         val trimmed = query.trim()
         if (trimmed.isEmpty()) return@coroutineScope MediaSearchResults(emptyList(), emptyList())
 
-        val response = tmdbApi.searchMulti(apiKey, trimmed, language = contentLanguage)
-        val items = response.results
+        val results = searchTitlesAndPeople(trimmed)
+        val items = results
             .filter { it.mediaType == "movie" || it.mediaType == "tv" }
             .map { it.toMediaItem(if (it.mediaType == "tv") MediaType.TV else MediaType.MOVIE) }
             .distinctBy { it.mediaType to it.id }
-        val people = response.results
+        val people = results
             .asSequence()
             .filter { it.mediaType == "person" && it.id > 0 && !it.name.isNullOrBlank() }
             .distinctBy { it.id }
@@ -3506,6 +3508,30 @@ class MediaRepository @Inject constructor(
 
         cacheItems(items + rows.flatMap { it.items })
         MediaSearchResults(items, rows)
+    }
+
+    /**
+     * TMDB finds nothing for a title followed by its year ("the matrix 1999"). Unless the whole
+     * phrase is a title itself ("Blade Runner 2049"), the title is also searched without the year.
+     */
+    private suspend fun searchTitlesAndPeople(query: String): List<TmdbMediaItem> {
+        val results = tmdbApi.searchMulti(apiKey, query, language = contentLanguage).results
+        val titleYear = splitTitleYear(query) ?: return results
+        val wholePhrase = normalizeSearchTitle(query)
+        val isWholeTitle = results.any { result ->
+            listOfNotNull(result.title, result.name, result.originalTitle, result.originalName)
+                .any { normalizeSearchTitle(it) == wholePhrase }
+        }
+        if (isWholeTitle) return results
+        val withoutYear = try {
+            tmdbApi.searchMulti(apiKey, titleYear.title, language = contentLanguage).results
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (results.isEmpty()) throw e
+            emptyList()
+        }
+        return results + withoutYear
     }
 
     /** Native addon items matching [query] (see [StreamRepository.searchNativeAddonCatalogs]). */

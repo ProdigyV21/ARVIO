@@ -51,6 +51,8 @@ import androidx.tv.material3.Text
 import com.arflix.tv.R
 import com.arflix.tv.data.model.QualityFilterConfig
 import com.arflix.tv.ui.components.settingsFocusOutline
+import com.arflix.tv.ui.focus.isRtlLayout
+import com.arflix.tv.ui.focus.mirrorHorizontalForRtl
 import com.arflix.tv.ui.theme.ArflixTypography
 import com.arflix.tv.ui.theme.BackgroundElevated
 import com.arflix.tv.ui.theme.TextPrimary
@@ -70,6 +72,7 @@ internal fun QualityFiltersModal(
     focusedActionIndex: Int = -1,
     onFocusedActionIndexChange: (Int) -> Unit = {}
 ) {
+    val isRtl = isRtlLayout()
     val modalFocusRequester = remember { FocusRequester() }
     val listState = rememberLazyListState()
     val hasFilters = filters.isNotEmpty()
@@ -121,7 +124,7 @@ internal fun QualityFiltersModal(
                     .focusable()
                     .onPreviewKeyEvent { event ->
                         if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-                        when (event.key) {
+                        when (event.key.mirrorHorizontalForRtl(isRtl)) {
                             Key.Back, Key.Escape -> {
                                 onDismiss()
                                 true
@@ -323,6 +326,7 @@ internal fun QualityFilterEditorModal(
     onDismiss: () -> Unit,
     onSave: () -> Unit
 ) {
+    val isRtl = isRtlLayout()
     // Focus order: 0 device name, 1 regex, 2 cancel, 3 save
     var focusedIndex by remember { mutableIntStateOf(0) }
     val totalItems = 4
@@ -358,7 +362,7 @@ internal fun QualityFilterEditorModal(
                     .focusable()
                     .onPreviewKeyEvent { event ->
                         if (event.type == KeyEventType.KeyDown) {
-                            when (event.key) {
+                            when (event.key.mirrorHorizontalForRtl(isRtl)) {
                                 Key.Back, Key.Escape -> {
                                     onDismiss()
                                     true

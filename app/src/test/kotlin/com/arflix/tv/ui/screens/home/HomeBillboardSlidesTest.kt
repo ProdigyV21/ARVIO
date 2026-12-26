@@ -36,6 +36,21 @@ class HomeBillboardSlidesTest {
         assertEquals(listOf(1, 2, 4, 10, 11), slides.mapNotNull { it.item?.id })
     }
 
+    @Test fun `the slide on screen stays when others load around it`() {
+        fun slides(headlines: List<NewsArticle>, categories: List<Category>) = buildHomeBillboardSlides(
+            HomeBillboardConfig.DEFAULT, categories, popular, games = emptyList(), headlines = headlines,
+            watchlist = emptyList()) { false }
+        val first = slides(emptyList(), emptyList())
+        val shown = first[billboardSlideIndex(first, null)]
+        assertEquals(10, shown.item?.id)
+        val later = slides(listOf(article), listOf(watching))
+        assertTrue(later.first().key != shown.key)
+        assertEquals(shown.key, later[billboardSlideIndex(later, shown.key)].key)
+        // Gone (a kids profile, a title that was removed): start at the first one again.
+        assertEquals(0, billboardSlideIndex(later, "gone"))
+        assertEquals(0, billboardSlideIndex(emptyList(), shown.key))
+    }
+
     @Test fun `switched off kinds are left out and the order follows the setting`() {
         val config = HomeBillboardConfig.DEFAULT.toggled(HomeBillboardKind.CONTINUE).moved(HomeBillboardKind.POPULAR, -5)
         val slides = buildHomeBillboardSlides(config, listOf(watching, watchlist), popular, emptyList(), emptyList(), emptyList()) { false }
