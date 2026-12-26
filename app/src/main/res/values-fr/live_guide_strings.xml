@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="live_guide_none">En direct, pas de guide pour cette chaîne</string>
+    <string name="live_guide_none_long">Aucune information de programme pour cette chaîne.</string>
+    <string name="live_guide_watching">À l\'écran : %1$s</string>
+    <string name="live_guide_reminder_set">Rappel réglé pour %1$s</string>
+    <string name="live_guide_reminder_removed">Rappel supprimé</string>
+</resources>

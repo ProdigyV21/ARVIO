@@ -162,7 +162,7 @@ internal fun selectChannelLogo(
     return if (fallbackEnabled) alternatives.firstOrNull { it !in failed && !failedFallback(it) } else null
 }
 
-private object FailedChannelLogos {
+internal object FailedChannelLogos {
     private val failures = LinkedHashMap<String, Long>()
     @Synchronized fun contains(url: String): Boolean {
         val at = failures[url] ?: return false
@@ -192,7 +192,7 @@ internal fun initialsFor(name: String): String {
     }
 }
 
-private fun safeChannelLogoUrl(raw: String?): String? {
+internal fun safeChannelLogoUrl(raw: String?): String? {
     val trimmed = raw?.trim().orEmpty()
     if (trimmed.isBlank()) return null
     val normalized = when {

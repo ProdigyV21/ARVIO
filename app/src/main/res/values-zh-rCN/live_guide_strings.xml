@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="live_guide_none">直播中，此频道没有节目单</string>
+    <string name="live_guide_none_long">此频道没有节目信息。</string>
+    <string name="live_guide_watching">正在观看：%1$s</string>
+    <string name="live_guide_reminder_set">已设置 %1$s 的提醒</string>
+    <string name="live_guide_reminder_removed">提醒已移除</string>
+</resources>

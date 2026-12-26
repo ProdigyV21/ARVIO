@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="live_guide_none">Live, geen gids voor deze zender</string>
+    <string name="live_guide_none_long">Voor deze zender is geen programma-informatie.</string>
+    <string name="live_guide_watching">Je kijkt: %1$s</string>
+    <string name="live_guide_reminder_set">Herinnering gezet voor %1$s</string>
+    <string name="live_guide_reminder_removed">Herinnering verwijderd</string>
+</resources>

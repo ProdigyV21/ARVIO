@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="live_guide_none">Live, kein Programm für diesen Sender</string>
+    <string name="live_guide_none_long">Für diesen Sender gibt es keine Programminformationen.</string>
+    <string name="live_guide_watching">Du siehst: %1$s</string>
+    <string name="live_guide_reminder_set">Erinnerung für %1$s gesetzt</string>
+    <string name="live_guide_reminder_removed">Erinnerung entfernt</string>
+</resources>

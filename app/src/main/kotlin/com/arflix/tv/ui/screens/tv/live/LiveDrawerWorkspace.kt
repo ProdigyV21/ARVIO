@@ -3,6 +3,7 @@ package com.arflix.tv.ui.screens.tv.live
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -16,7 +17,9 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.unit.Constraints
@@ -44,6 +47,8 @@ internal fun LiveDrawerWorkspace(
     contentKey: String = "guide",
     sidebarWidth: androidx.compose.ui.unit.Dp = LiveDims.SidebarExpanded,
     cacheContentWhileSidebarFocused: Boolean = true,
+    /** The sidebar slides over the content instead of pushing it aside. */
+    overlay: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val destinations = rememberSaveableStateHolder()
@@ -60,32 +65,38 @@ internal fun LiveDrawerWorkspace(
     val sidebarPixels = with(density) { sidebarWidth.toPx() }
     Layout(modifier = modifier.fillMaxSize().clipToBounds(), content = {
         CompositionLocalProvider(LocalLiveDrawerVisible provides visible) {
-            Box(Modifier.fillMaxSize().onFocusChanged { sidebarFocused.value = it.hasFocus }) { sidebar() }
+            Box(Modifier.fillMaxSize().then(if (overlay) Modifier.background(LiveOverlayMenu) else Modifier).onFocusChanged { sidebarFocused.value = it.hasFocus }) { sidebar() }
         }
-        CompositionLocalProvider(LocalLiveDrawerTranslation provides { measuredSidebarWidth.intValue * (progress.value - target) }) {
+        CompositionLocalProvider(LocalLiveDrawerTranslation provides { if (overlay) 0f else measuredSidebarWidth.intValue * (progress.value - target) }) {
             Box(Modifier.fillMaxSize()) {
                 destinations.SaveableStateProvider(contentKey) { content() }
             }
         }
+        if (overlay) Box(Modifier.fillMaxSize().drawBehind { drawRect(Color.Black, alpha = 0.55f * progress.value) })
     }) { children, constraints ->
         val sideWidth = sidebarPixels.roundToInt().coerceAtMost(constraints.maxWidth / 2)
         measuredSidebarWidth.intValue = sideWidth
-        val reserved = if (expanded) sideWidth else 0
+        val reserved = if (expanded && !overlay) sideWidth else 0
         val side = children[0].measure(Constraints.fixed(sideWidth, constraints.maxHeight))
         val body = children[1].measure(Constraints.fixed(constraints.maxWidth - reserved, constraints.maxHeight))
+        val dim = children.getOrNull(2)?.measure(constraints)
         layout(constraints.maxWidth, constraints.maxHeight) {
             val direction = if (layoutDirection == LayoutDirection.Rtl) -1f else 1f
-            side.placeRelativeWithLayer(0, 0) {
+            // Above the page and its dim when it lies over them.
+            side.placeRelativeWithLayer(0, 0, zIndex = if (overlay) 1f else 0f) {
                 translationX = direction * sideWidth * (progress.value - 1f)
             }
             body.placeRelativeWithLayer(reserved, 0) {
-                translationX = direction * (sideWidth * progress.value - reserved)
+                translationX = if (overlay) 0f else direction * (sideWidth * progress.value - reserved)
                 compositingStrategy = if (cacheContentWhileSidebarFocused && sidebarFocused.value) {
                     CompositingStrategy.Offscreen
                 } else {
                     CompositingStrategy.Auto
                 }
             }
+            dim?.place(0, 0)
         }
     }
 }
+
+private val LiveOverlayMenu = Color(0xFF101217)

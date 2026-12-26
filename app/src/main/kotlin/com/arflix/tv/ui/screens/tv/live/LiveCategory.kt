@@ -93,7 +93,7 @@ private val TRIM_PUNCT = Regex("""^[\s\-|:•\u2022]+|[\s\-|:•\u2022]+$""")
 // Bucketing codes. Real ISO countries plus language prefixes commonly used in
 // IPTV playlists (EN, JA, KO, ZH, AR, SV, DA, EL, CS, HI, HE, FA) so groups
 // like "EN | CHRISTMAS 1 4K" resolve instead of falling into the null bucket.
-private val KNOWN_COUNTRIES = setOf(
+internal val KNOWN_COUNTRIES = setOf(
     // ISO 3166-1 alpha-2 plus the UK/GB, USA aliases
     "NL", "UK", "GB", "US", "USA", "DE", "FR", "IT", "ES", "PT",
     "BE", "TR", "AR", "IN", "BR", "PL", "EX", "SE", "DK", "NO",

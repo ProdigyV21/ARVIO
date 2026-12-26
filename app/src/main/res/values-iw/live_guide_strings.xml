@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="live_guide_none">שידור חי, אין לוח שידורים לערוץ זה</string>
+    <string name="live_guide_none_long">אין מידע על תוכניות לערוץ זה.</string>
+    <string name="live_guide_watching">בצפייה: %1$s</string>
+    <string name="live_guide_reminder_set">נקבעה תזכורת לשעה %1$s</string>
+    <string name="live_guide_reminder_removed">התזכורת הוסרה</string>
+</resources>

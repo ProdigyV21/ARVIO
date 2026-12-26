@@ -140,6 +140,7 @@ fun CategorySidebar(
     selectedProviderId: String = "all",
     onProviderSelect: (String) -> Unit = {},
     sidebarWidth: androidx.compose.ui.unit.Dp = LiveDims.SidebarExpanded,
+    background: Color = LiveColors.PanelDeep,
     modifier: Modifier = Modifier,
 ) {
     val playlistFocus = remember { FocusRequester() }
@@ -452,7 +453,7 @@ fun CategorySidebar(
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
             .width(animatedWidth)
             .fillMaxHeight()
-            .background(LiveColors.PanelDeep)
+            .background(background)
             .graphicsLayer {
                 alpha = contentAlpha
                 clip = true
