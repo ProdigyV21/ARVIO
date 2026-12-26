@@ -163,4 +163,24 @@ class AddonLiveLargeListTest {
         assertEquals(listOf("1", "4", "3"), AddonLiveChannels.keepMissing(loaded, previous, setOf("Sport")).map { it.id })
         assertEquals(listOf("1", "4", "2", "3"), AddonLiveChannels.keepMissing(loaded, previous, emptySet()).map { it.id })
     }
+
+    @Test
+    fun `favorite channels are known after a restart without loading the list`() = runBlocking {
+        val requests = AtomicInteger()
+        val first = repository(::pageOf)
+        val channels = first.loadChannels().take(2)
+        first.rememberFavorites(channels + IptvChannel(id = "list:1", name = "Playlist", streamUrl = "http://x/1", group = ""))
+
+        val restarted = repository { skip -> requests.incrementAndGet(); pageOf(skip) }
+        assertEquals(channels, restarted.rememberedFavorites(channels.map { it.id } + listOf("list:1", "$source:ch9")))
+        assertEquals(0, requests.get())
+    }
+
+    @Test
+    fun `a favorite of an add-on that is gone is not used`() = runBlocking {
+        val gone = IptvChannel(id = "addon~gone:ch1", name = "Gone", streamUrl = "arvio-addon://gone/tv/ch1", group = "")
+        val repository = repository(::pageOf)
+        repository.rememberFavorites(listOf(gone))
+        assertTrue(repository.rememberedFavorites(listOf(gone.id)).isEmpty())
+    }
 }

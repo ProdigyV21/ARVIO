@@ -1,6 +1,7 @@
 package com.arflix.tv.ui.screens.home
 
 import androidx.media3.common.Player
+import com.arflix.tv.data.model.MediaItem
 import com.arflix.tv.data.repository.ResolvedIptvChannelPolicy
 
 /** What one channel card's hero preview may do under its account's connection limit. */
@@ -16,7 +17,7 @@ internal fun HomeIptvPreviewGate?.refused(itemId: Int): HomeIptvPreviewGate? = i
 internal suspend fun readHomeIptvPreviewGate(itemId: Int, policy: suspend () -> ResolvedIptvChannelPolicy?): HomeIptvPreviewGate =
     runCatching {
         val read = policy()
-        HomeIptvPreviewGate(itemId, allowed = read?.allowsHomePreview == true, stopOnLeave = read?.limit != null)
+        HomeIptvPreviewGate(itemId, allowed = read?.allowsHomePreview == true, stopOnLeave = read?.stopsOnLeave != false)
     }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
         .getOrDefault(HomeIptvPreviewGate(itemId, allowed = false, stopOnLeave = true))
 
@@ -26,6 +27,13 @@ internal fun homeIptvPreviewUrl(
     gate: HomeIptvPreviewGate?,
     streamUrl: (Int) -> String?,
 ): String? = itemId?.takeIf { gate.allows(it) }?.let(streamUrl)
+
+/**
+ * The channel card whose preview may play. On TV the hero follows the focus with a delay that can
+ * outlast the rest time on a slow device; until it does, the channel that was just left must not start again.
+ */
+internal fun homeIptvPreviewItemId(isMobile: Boolean, hero: MediaItem?, focused: MediaItem?): Int? =
+    hero?.takeIf { isMobile || it.isSameHomeHero(focused) }?.id
 
 /** What a prepared hero must do when focus leaves, fixed when it was prepared, since the gate may answer for another card by then. */
 internal fun homeHeroStopsOnLeave(isHeroIptv: Boolean, gate: HomeIptvPreviewGate?): Boolean = isHeroIptv && gate?.stopOnLeave == true

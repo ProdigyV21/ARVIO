@@ -49,6 +49,8 @@ class AddonLiveChannelRepository @Inject constructor(
         /** Background stream lookups at once; a tune never waits on these. */
         const val PREFETCH_PARALLEL = 2
         const val STREAM_PREFS_KEY = "stream_cache_v1"
+        const val FAVORITES_PREFS_KEY = "favorite_channels_v1"
+        const val MAX_REMEMBERED_FAVORITES = 300
         /** A load where some catalogs did not answer is tried again this soon. */
         const val INCOMPLETE_CACHE_MS = 2 * 60_000L
         /** An add-on that had games only is asked again after this long. */
@@ -93,6 +95,10 @@ class AddonLiveChannelRepository @Inject constructor(
     private val prefetchPermits = Semaphore(PREFETCH_PARALLEL)
     // The channels the latest prefetch call asked for; queued older ones are dropped.
     @Volatile private var wantedPrefetch: Set<String> = emptySet()
+
+    private val favoriteLock = Any()
+    // Guarded by favoriteLock; null until read from disk.
+    private var rememberedFavorites: Map<String, IptvChannel>? = null
 
     // Sources that had channels in their last load (or in the channel cache at start).
     private val sourcesWithChannels = kotlinx.coroutines.flow.MutableStateFlow<Set<String>>(emptySet())
@@ -417,6 +423,38 @@ class AddonLiveChannelRepository @Inject constructor(
         }
     }
 
+    /**
+     * Keeps favorite channels on disk, so Home can play them after a restart without loading the
+     * add-on's whole list. Holds no playable address: a channel's own is only a marker.
+     */
+    fun rememberFavorites(channels: Collection<IptvChannel>) {
+        val addonChannels = channels.filter { AddonLiveChannels.isAddonChannelId(it.id) }
+        if (addonChannels.isEmpty()) return
+        synchronized(favoriteLock) {
+            val known = readFavorites()
+            val updated = LinkedHashMap(known)
+            addonChannels.forEach { updated[it.id] = it }
+            while (updated.size > MAX_REMEMBERED_FAVORITES) updated.remove(updated.keys.first())
+            if (updated == known) return
+            rememberedFavorites = updated
+            noChannelPrefs.edit().putString(FAVORITES_PREFS_KEY, addonChannelsToJson(updated.values)).apply()
+        }
+    }
+
+    /** The remembered channels of [ids] whose add-on is still installed and switched on. */
+    suspend fun rememberedFavorites(ids: Collection<String>): List<IptvChannel> = withContext(Dispatchers.IO) {
+        val known = synchronized(favoriteLock) { readFavorites() }
+        val channels = ids.mapNotNull { known[it] }
+        if (channels.isEmpty()) return@withContext emptyList()
+        val active = sources().mapTo(HashSet()) { it.id }
+        channels.filter { it.id.substringBefore(':') in active }
+    }
+
+    /** Caller holds [favoriteLock]. */
+    private fun readFavorites(): Map<String, IptvChannel> = rememberedFavorites
+        ?: addonChannelsFromJson(runCatching { noChannelPrefs.getString(FAVORITES_PREFS_KEY, null) }.getOrNull())
+            .associateBy { it.id }.also { rememberedFavorites = it }
+
     private fun fetchStreams(channel: IptvChannel, avoidUrl: String?, joinRunning: Boolean): kotlinx.coroutines.Deferred<List<AddonLiveStream>> {
         synchronized(inFlight) {
             if (joinRunning) inFlight[channel.id]?.takeIf { it.isActive }?.let { return it }
@@ -477,3 +515,28 @@ class AddonLiveChannelRepository @Inject constructor(
         streamPrefs.edit().putString(STREAM_PREFS_KEY, json).apply()
     }
 }
+
+internal fun addonChannelsToJson(channels: Collection<IptvChannel>): String =
+    org.json.JSONArray().apply {
+        channels.forEach { channel ->
+            put(org.json.JSONObject().put("id", channel.id).put("name", channel.name).put("stream", channel.streamUrl)
+                .put("group", channel.group).putOpt("logo", channel.logo).putOpt("quality", channel.qualityLabel))
+        }
+    }.toString()
+
+internal fun addonChannelsFromJson(json: String?): List<IptvChannel> = runCatching {
+    val array = org.json.JSONArray(json ?: return emptyList())
+    (0 until array.length()).mapNotNull { index ->
+        val item = array.optJSONObject(index) ?: return@mapNotNull null
+        fun text(key: String) = item.optString(key).takeIf { it.isNotBlank() }
+        val name = text("name") ?: return@mapNotNull null
+        IptvChannel(
+            id = text("id") ?: return@mapNotNull null,
+            name = name,
+            streamUrl = text("stream") ?: return@mapNotNull null,
+            group = item.optString("group"),
+            logo = text("logo"),
+            qualityLabel = text("quality"),
+        )
+    }
+}.getOrDefault(emptyList())

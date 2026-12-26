@@ -33,11 +33,13 @@ internal data class IptvStreamPolicy(
 )
 
 /**
- * A known channel owner, including an explicit No limit policy. A source with no panel to ask
- * (a plain M3U, or a login whose allowance was never read) may still preview: the preview then
- * counts as this device's one session on it, so it never opens beside other playback.
+ * A known channel owner, including an explicit No limit policy and an add-on, which has no
+ * account of ours to count against. [stopsOnLeave] gives a preview's connection back at once.
  */
-internal data class ResolvedIptvChannelPolicy(val limit: IptvStreamPolicy?) {
+internal data class ResolvedIptvChannelPolicy(
+    val limit: IptvStreamPolicy?,
+    val stopsOnLeave: Boolean = limit != null,
+) {
     val allowsHomePreview: Boolean
         get() = limit?.homePreviewAllowed ?: true
 }
@@ -65,8 +67,9 @@ internal fun iptvStreamPolicy(
     return IptvStreamPolicy(
         account,
         effectiveLimit = limit,
-        // Under Auto a preview still needs a spare slot: the panel confirms it when there is one to ask.
-        homePreviewAllowed = explicit == null || limit >= 2,
+        // Under Auto only a panel can confirm a spare slot. A source without one to ask (a plain M3U, a
+        // portal) could be playing on another device, so it previews only once a higher limit is chosen.
+        homePreviewAllowed = if (explicit == null) reliableAllowance != null else limit >= 2,
         matroskaIndexAllowed = limit >= 2,
         panelCheckAllowed = reliableAllowance != null
     )

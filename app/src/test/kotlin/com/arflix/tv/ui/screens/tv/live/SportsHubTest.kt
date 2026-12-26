@@ -195,6 +195,24 @@ class SportsHubTest {
         val before = listOf(SportsGuideRow(SPORTS_ROW_LIVE, "Live", listOf(a, b)))
         val after = stabilizeSportsRows(before, listOf(SportsGuideRow(SPORTS_ROW_LIVE, "Live", listOf(c, b, a))))
         assertEquals(listOf("a", "b", "c"), after.single().events.map { it.id })
+        // "b" was followed and is not any more: back between its neighbours, not at the end.
+        val moved = stabilizeSportsRows(listOf(SportsGuideRow(SPORTS_ROW_MINE, "Mine", listOf(b)), SportsGuideRow("FOOTBALL", "Football", listOf(a, c))),
+            listOf(SportsGuideRow("FOOTBALL", "Football", listOf(a, b, c))))
+        assertEquals(listOf("a", "b", "c"), moved.single().events.map { it.id })
+        // The game right before it is new itself, and new games come last.
+        val withNew = stabilizeSportsRows(listOf(SportsGuideRow(SPORTS_ROW_MINE, "Mine", listOf(c)), SportsGuideRow("FOOTBALL", "Football", listOf(a))),
+            listOf(SportsGuideRow("FOOTBALL", "Football", listOf(a, b, c))))
+        assertEquals(listOf("a", "c", "b"), withNew.single().events.map { it.id })
+    }
+
+    @Test fun aGameWithoutAnEndTimeCanBeRecordedWhileItIsOn() {
+        fun kickOff(minutesAgo: Long) = game("g", "A vs B", -minutesAgo * minute).let {
+            it.copy(programme = it.programme.copy(endUtcMillis = it.programme.startUtcMillis)) }
+        assertTrue(kickOff(30).canStillRecord(now))
+        assertFalse(kickOff(200).canStillRecord(now))
+        val finished = com.arflix.tv.data.model.SportsFixture("1", null, null, null, null, "finished", now, 1, 0, emptyList())
+        assertFalse(kickOff(30).copy(fixture = finished).canStillRecord(now))
+        assertEquals("Premier League", com.arflix.tv.data.model.SportsFollow(com.arflix.tv.data.model.SportsFollow.KIND_LEAGUE, "English Premier League", "FOOTBALL").shownName())
     }
 
     @Test fun scoresSurviveARefreshWithoutTheirFixture() {

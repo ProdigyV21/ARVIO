@@ -127,6 +127,8 @@ import com.arflix.tv.ui.components.AppTopBarHeight
 import com.arflix.tv.ui.components.slideWithTopBar
 import com.arflix.tv.ui.components.CardLayoutMode
 import com.arflix.tv.ui.components.CardClearLogo
+import com.arflix.tv.ui.components.ChannelPictureCard
+import com.arflix.tv.ui.components.rememberChannelPicture
 import com.arflix.tv.ui.components.HomeCardPictures
 import com.arflix.tv.ui.components.TrailerPlayer
 import com.arflix.tv.ui.components.WatchedBadge
@@ -234,6 +236,8 @@ internal data class NetflixHomeContent(
      */
     val channelPreviewPlayer: androidx.media3.exoplayer.ExoPlayer? = null,
     val channelPreviewItem: MediaItem? = null,
+    /** The channel whose last picture is kept while it previews. */
+    val channelPreviewPictureId: String? = null,
     /** Home finished loading with no billboard candidate: collapse the slot instead of a black box. */
     val billboardHidden: Boolean = false,
     /**
@@ -785,6 +789,7 @@ internal fun NetflixTvHomeRowsLayer(
                     player = previewPlayer,
                     focusedItem = focusedChannel,
                     streamItem = netflix.channelPreviewItem,
+                    pictureChannelId = netflix.channelPreviewPictureId,
                     modifier = Modifier
                         // Measured bounds are physical (from the left edge); anchor there in RTL too.
                         .align(AbsoluteAlignment.TopLeft)
@@ -1411,7 +1416,8 @@ private fun NetflixContentRow(
                                     focusedScale = 1f,
                                     animateFocus = false,
                                     enableSystemFocus = false,
-                                    artworkPainter = artwork,
+                                    // Without a logo there is nothing to paint; the card shows the channel's name then.
+                                    artworkPainter = artwork.takeUnless { item.isIptvChannel() && item.image.isBlank() },
                                     fillArtworkHeight = true,
                                     onClick = onClick
                                 )
@@ -2122,7 +2128,7 @@ private fun NetflixLiveLine(item: MediaItem) {
     }
 }
 
-/** An open channel card: its logo, and the border while focused. Its live preview is [NetflixChannelPreview]. */
+/** An open channel card: its last picture or its logo, and the border while focused. Its live preview is [NetflixChannelPreview]. */
 @Composable
 private fun NetflixChannelCard(
     item: MediaItem,
@@ -2165,6 +2171,11 @@ private fun channelLogoRequest(
 
 @Composable
 private fun NetflixChannelLogo(item: MediaItem) {
+    val picture = rememberChannelPicture(item)
+    if (picture != null) {
+        ChannelPictureCard(item, picture, Modifier.fillMaxSize())
+        return
+    }
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -2193,7 +2204,7 @@ private fun NetflixChannelLogo(item: MediaItem) {
 }
 
 /**
- * The live preview over the focused channel card. The logo covers the surface until the
+ * The live preview over the focused channel card. The channel's last picture or logo covers the surface until the
  * focused channel's own stream renders, so the previous channel's last frame never shows
  * on the new card.
  */
@@ -2202,6 +2213,7 @@ private fun NetflixChannelPreview(
     player: androidx.media3.exoplayer.ExoPlayer,
     focusedItem: MediaItem,
     streamItem: MediaItem?,
+    pictureChannelId: String?,
     modifier: Modifier = Modifier
 ) {
     var frameShown by remember(focusedItem.id) { mutableStateOf(false) }
@@ -2224,7 +2236,7 @@ private fun NetflixChannelPreview(
         onDispose { player.removeListener(listener) }
     }
     Box(modifier = modifier.clip(RoundedCornerShape(3.dp))) {
-        HomeHeroVideoSurface(player = player, modifier = Modifier.fillMaxSize())
+        HomeHeroVideoSurface(player = player, modifier = Modifier.fillMaxSize(), pictureChannelId = pictureChannelId)
         if (!frameShown) NetflixChannelLogo(focusedItem)
     }
 }

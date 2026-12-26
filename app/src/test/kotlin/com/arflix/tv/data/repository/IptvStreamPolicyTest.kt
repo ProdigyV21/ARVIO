@@ -36,8 +36,8 @@ class IptvStreamPolicyTest {
         )
         expected.forEach { (usage, shape) -> assertEquals("usage $usage", shape, shape(IptvConnectionLimit.AUTO, 3, usage)) }
         assertEquals(
-            "an answer without a reliable allowance is not trusted",
-            Shape(1, homePreview = true, matroskaIndex = false, panelCheck = false),
+            "an answer without a reliable allowance is not trusted, and without a panel to ask nothing previews",
+            Shape(1, homePreview = false, matroskaIndex = false, panelCheck = false),
             shape(IptvConnectionLimit.AUTO, null, IptvAccountUsage(0, 10))
         )
     }

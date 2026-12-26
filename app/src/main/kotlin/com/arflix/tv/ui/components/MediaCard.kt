@@ -141,6 +141,7 @@ fun MediaCard(
     // behavior (landscape uses backdrop art, poster uses image).
     val isCollectionTile = item.status?.startsWith("collection:") == true
     val isChannelLogo = item.status?.startsWith("iptv:") == true
+    val channelPicture = rememberChannelPicture(item)
     val isProviderLogo = item.status?.startsWith("collection:collection_service_") == true &&
         item.image.startsWith("https://image.tmdb.org/")
     val continueWatchingArtwork = item.episodeStill
@@ -262,7 +263,7 @@ fun MediaCard(
         ) { _ ->
             Box(modifier = Modifier.fillMaxSize()) {
                 // Channel logos can be transparent: never leave placeholder text behind them.
-                if (!artworkIsOpaque && artworkPainter == null) Box(
+                if (!artworkIsOpaque && artworkPainter == null && channelPicture == null) Box(
                     modifier = Modifier
                         .fillMaxSize()
                         .then(if (isChannelLogo) Modifier.background(ArvioSkin.colors.surface)
@@ -281,7 +282,9 @@ fun MediaCard(
                         )
                     }
                 }
-                if (artworkPainter != null) {
+                if (channelPicture != null) {
+                    ChannelPictureCard(item, channelPicture, Modifier.fillMaxSize())
+                } else if (artworkPainter != null) {
                     Image(artworkPainter, item.title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                 } else if (imageRequest != null) {
                     AsyncImage(

@@ -55,6 +55,13 @@ internal fun SportsGuideEvent.followOptions(): List<SportsFollow> = buildList {
 
 internal fun SportsGuideEvent.isFinished(): Boolean = fixture?.status == "finished"
 
+/** A game from the schedule feed has no end time, only a kick-off: a recording then runs for a set time. */
+internal fun SportsGuideEvent.canStillRecord(now: Long): Boolean =
+    !isFinished() && com.arflix.tv.recording.recordingWindowEnd(programme.startUtcMillis, programme.endUtcMillis) > now
+
+/** The name to show; the follow itself keeps the name of the feed. */
+internal fun SportsFollow.shownName(): String = if (kind == SportsFollow.KIND_LEAGUE) sportsLeagueName(name) else name
+
 /** Live first, then the soonest kick-off; finished games last. */
 internal fun mySportsEvents(events: List<SportsGuideEvent>, follows: Collection<SportsFollow>, now: Long): List<SportsGuideEvent> {
     if (follows.isEmpty()) return emptyList()
