@@ -62,12 +62,14 @@ internal object LiveGuideDims {
     val Left = 28.dp
     val ColumnWidth = 212.dp
     val TextLeft = 252.dp
+    /** Clear of the top bar. More than this costs a whole row. */
+    val Top = 5.dp
     val PreviewHeight = 119.dp
     val HeaderHeight = 31.dp
     val RowHeight = 36.dp
     val MenuWidth = 280.dp
     /** From the top of the page (under the top bar) to the first row. */
-    val AboveRows = PreviewHeight + 9.dp + HeaderHeight
+    val AboveRows = Top + PreviewHeight + 9.dp + HeaderHeight
 }
 
 /** What the guide page needs from the player's side of the screen. */
@@ -143,12 +145,12 @@ internal fun LiveGuidePage(
         GuideContent(channels, listKey, now, guideOf, favorites, remindedIds, isLoading, playingId)
     }
     Column(modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().height(LiveGuideDims.PreviewHeight).padding(start = LiveGuideDims.Left)) {
+        Row(Modifier.padding(top = LiveGuideDims.Top).fillMaxWidth().height(LiveGuideDims.PreviewHeight).padding(start = LiveGuideDims.Left)) {
             GuidePreview(player)
             Spacer(Modifier.width(LiveGuideDims.TextLeft - LiveGuideDims.Left - LiveGuideDims.ColumnWidth))
             GuideInfo({ selection }, now, Modifier.weight(1f).padding(end = 28.dp))
         }
-        Spacer(Modifier.height(LiveGuideDims.AboveRows - LiveGuideDims.PreviewHeight - LiveGuideDims.HeaderHeight))
+        Spacer(Modifier.height(LiveGuideDims.AboveRows - LiveGuideDims.Top - LiveGuideDims.PreviewHeight - LiveGuideDims.HeaderHeight))
         Box(Modifier.fillMaxWidth().weight(1f)) {
             GuideSurface(
                 state = state,
