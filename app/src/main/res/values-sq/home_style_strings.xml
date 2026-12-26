@@ -6,6 +6,8 @@
     <string name="home_style_cards_hero">Karta + sfond</string>
     <string name="home_style_classic_desc">TV: titulli i zgjedhur mbush ekranin, me rreshtat poshtë</string>
     <string name="home_style_cards_hero_desc">TV: karta që hapen gjerë mbi një sfond në ekran të plotë me zhanre, studio dhe vlerësime</string>
-    <string name="home_hero_studio">Studio</string>
-    <string name="home_hero_ended">Përfunduar</string>
+    <plurals name="home_hero_seasons">
+        <item quantity="one">%d sezon</item>
+        <item quantity="other">%d sezone</item>
+    </plurals>
 </resources>

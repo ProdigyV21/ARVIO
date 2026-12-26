@@ -6,6 +6,8 @@
     <string name="home_style_cards_hero">Kártyák + háttér</string>
     <string name="home_style_classic_desc">TV: a kiválasztott cím kitölti a képernyőt, alatta a sorok</string>
     <string name="home_style_cards_hero_desc">TV: szélesre nyíló kártyák teljes képernyős háttér előtt, műfajokkal, stúdióval és értékelésekkel</string>
-    <string name="home_hero_studio">Stúdió</string>
-    <string name="home_hero_ended">Befejeződött</string>
+    <plurals name="home_hero_seasons">
+        <item quantity="one">%d évad</item>
+        <item quantity="other">%d évad</item>
+    </plurals>
 </resources>

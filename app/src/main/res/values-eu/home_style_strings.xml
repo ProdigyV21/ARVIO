@@ -6,6 +6,8 @@
     <string name="home_style_cards_hero">Txartelak + atzealdea</string>
     <string name="home_style_classic_desc">TV: hautatutako izenburuak pantaila betetzen du, errenkadak azpian</string>
     <string name="home_style_cards_hero_desc">TV: pantaila osoko atzealde baten gainean irekitzen diren txartelak, generoekin, estudioarekin eta balorazioekin</string>
-    <string name="home_hero_studio">Estudioa</string>
-    <string name="home_hero_ended">Amaitua</string>
+    <plurals name="home_hero_seasons">
+        <item quantity="one">denboraldi %d</item>
+        <item quantity="other">%d denboraldi</item>
+    </plurals>
 </resources>

@@ -670,6 +670,7 @@ class HomeViewModel @Inject constructor(
         val networkLogo: String? = null,
         val seriesStatus: String? = null,
         val seasonCount: Int? = null,
+        val contentRating: String? = null,
         val genreIds: List<Int> = emptyList(),
         val fullyLoaded: Boolean = false
     )
@@ -1130,6 +1131,7 @@ class HomeViewModel @Inject constructor(
             networkLogo = snapshot.networkLogo ?: networkLogo,
             isOngoing = isOngoing || snapshot.seriesStatus == "Returning Series",
             seasonCount = snapshot.seasonCount ?: seasonCount,
+            contentRating = snapshot.contentRating ?: contentRating,
             genreIds = genreIds.ifEmpty { snapshot.genreIds }
         )
     }
@@ -1150,6 +1152,7 @@ class HomeViewModel @Inject constructor(
             networkLogo = cached.networkLogo,
             seriesStatus = cached.status,
             seasonCount = cached.seasonCount,
+            contentRating = cached.contentRating,
             genreIds = cached.genreIds,
             fullyLoaded = false
         )
@@ -1240,6 +1243,7 @@ class HomeViewModel @Inject constructor(
                 networkLogo = details?.networkLogo,
                 seriesStatus = details?.status,
                 seasonCount = details?.seasonCount,
+                contentRating = details?.contentRating,
                 genreIds = details?.genreIds.orEmpty(),
                 fullyLoaded = true
             )

@@ -6,6 +6,8 @@
     <string name="home_style_cards_hero">Kort + bakgrunn</string>
     <string name="home_style_classic_desc">TV: den valgte tittelen fyller skjermen med radene under</string>
     <string name="home_style_cards_hero_desc">TV: kort som åpnes bredt over en fullskjermsbakgrunn med sjangre, studio og vurderinger</string>
-    <string name="home_hero_studio">Studio</string>
-    <string name="home_hero_ended">Avsluttet</string>
+    <plurals name="home_hero_seasons">
+        <item quantity="one">%d sesong</item>
+        <item quantity="other">%d sesonger</item>
+    </plurals>
 </resources>

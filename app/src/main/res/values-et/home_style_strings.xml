@@ -6,6 +6,8 @@
     <string name="home_style_cards_hero">Kaardid + taust</string>
     <string name="home_style_classic_desc">TV: valitud pealkiri täidab ekraani, read selle all</string>
     <string name="home_style_cards_hero_desc">TV: laiaks avanevad kaardid täisekraani tausta kohal koos žanrite, stuudio ja hinnangutega</string>
-    <string name="home_hero_studio">Stuudio</string>
-    <string name="home_hero_ended">Lõppenud</string>
+    <plurals name="home_hero_seasons">
+        <item quantity="one">%d hooaeg</item>
+        <item quantity="other">%d hooaega</item>
+    </plurals>
 </resources>

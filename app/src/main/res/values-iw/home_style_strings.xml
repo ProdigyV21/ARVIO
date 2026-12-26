@@ -6,6 +6,10 @@
     <string name="home_style_cards_hero">כרטיסים + רקע</string>
     <string name="home_style_classic_desc">טלוויזיה: הכותר הנבחר ממלא את המסך, השורות מתחתיו</string>
     <string name="home_style_cards_hero_desc">טלוויזיה: כרטיסים שנפתחים מעל רקע במסך מלא עם ז\'אנרים, אולפן ודירוגים</string>
-    <string name="home_hero_studio">אולפן</string>
-    <string name="home_hero_ended">הסתיימה</string>
+    <plurals name="home_hero_seasons">
+        <item quantity="one">עונה אחת</item>
+        <item quantity="two">%d עונות</item>
+        <item quantity="many">%d עונות</item>
+        <item quantity="other">%d עונות</item>
+    </plurals>
 </resources>

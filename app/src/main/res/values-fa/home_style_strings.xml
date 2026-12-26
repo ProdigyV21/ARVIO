@@ -6,6 +6,8 @@
     <string name="home_style_cards_hero">کارت‌ها + پس‌زمینه</string>
     <string name="home_style_classic_desc">تلویزیون: عنوان انتخاب‌شده کل صفحه را پر می‌کند و ردیف‌ها زیر آن</string>
     <string name="home_style_cards_hero_desc">تلویزیون: کارت‌هایی که روی پس‌زمینه تمام‌صفحه باز می‌شوند با ژانر، استودیو و امتیاز</string>
-    <string name="home_hero_studio">استودیو</string>
-    <string name="home_hero_ended">پایان‌یافته</string>
+    <plurals name="home_hero_seasons">
+        <item quantity="one">%d فصل</item>
+        <item quantity="other">%d فصل</item>
+    </plurals>
 </resources>

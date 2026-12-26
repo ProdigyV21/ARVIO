@@ -6,6 +6,8 @@
     <string name="home_style_cards_hero">Tarxetas + fondo</string>
     <string name="home_style_classic_desc">TV: o título seleccionado enche a pantalla, coas filas debaixo</string>
     <string name="home_style_cards_hero_desc">TV: tarxetas que se abren sobre un fondo a pantalla completa con xéneros, estudio e valoracións</string>
-    <string name="home_hero_studio">Estudio</string>
-    <string name="home_hero_ended">Rematada</string>
+    <plurals name="home_hero_seasons">
+        <item quantity="one">%d temporada</item>
+        <item quantity="other">%d temporadas</item>
+    </plurals>
 </resources>

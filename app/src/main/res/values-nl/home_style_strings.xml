@@ -6,6 +6,8 @@
     <string name="home_style_cards_hero">Kaarten + hero</string>
     <string name="home_style_classic_desc">TV: de gefocuste titel vult het scherm, met de rijen eronder</string>
     <string name="home_style_cards_hero_desc">TV: kaarten die breed openen boven een schermvullende hero met genres, studio en beoordelingen</string>
-    <string name="home_hero_studio">Studio</string>
-    <string name="home_hero_ended">Afgelopen</string>
+    <plurals name="home_hero_seasons">
+        <item quantity="one">%d seizoen</item>
+        <item quantity="other">%d seizoenen</item>
+    </plurals>
 </resources>

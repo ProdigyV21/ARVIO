@@ -6,6 +6,8 @@
     <string name="home_style_cards_hero">কার্ড + হিরো</string>
     <string name="home_style_classic_desc">টিভি: নির্বাচিত শিরোনাম পুরো স্ক্রিন জুড়ে, নিচে সারি</string>
     <string name="home_style_cards_hero_desc">টিভি: পূর্ণ-স্ক্রিন হিরোর উপর চওড়া কার্ড, সাথে জনরা, স্টুডিও ও রেটিং</string>
-    <string name="home_hero_studio">স্টুডিও</string>
-    <string name="home_hero_ended">শেষ</string>
+    <plurals name="home_hero_seasons">
+        <item quantity="one">%dটি সিজন</item>
+        <item quantity="other">%dটি সিজন</item>
+    </plurals>
 </resources>

@@ -6,6 +6,10 @@
     <string name="home_style_cards_hero">Карточки + фон</string>
     <string name="home_style_classic_desc">ТВ: выбранный тайтл заполняет экран, ряды под ним</string>
     <string name="home_style_cards_hero_desc">ТВ: карточки раскрываются поверх полноэкранного фона с жанрами, студией и рейтингами</string>
-    <string name="home_hero_studio">Студия</string>
-    <string name="home_hero_ended">Завершён</string>
+    <plurals name="home_hero_seasons">
+        <item quantity="one">%d сезон</item>
+        <item quantity="few">%d сезона</item>
+        <item quantity="many">%d сезонов</item>
+        <item quantity="other">%d сезона</item>
+    </plurals>
 </resources>

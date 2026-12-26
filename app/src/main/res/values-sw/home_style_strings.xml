@@ -6,6 +6,8 @@
     <string name="home_style_cards_hero">Kadi + mandhari</string>
     <string name="home_style_classic_desc">TV: kichwa kilichochaguliwa kinajaza skrini, safu chini yake</string>
     <string name="home_style_cards_hero_desc">TV: kadi zinazofunguka juu ya mandhari ya skrini nzima yenye aina, studio na ukadiriaji</string>
-    <string name="home_hero_studio">Studio</string>
-    <string name="home_hero_ended">Imeisha</string>
+    <plurals name="home_hero_seasons">
+        <item quantity="one">Msimu %d</item>
+        <item quantity="other">Misimu %d</item>
+    </plurals>
 </resources>

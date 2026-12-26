@@ -6,6 +6,9 @@
     <string name="home_style_cards_hero">Cartões + fundo</string>
     <string name="home_style_classic_desc">TV: o título selecionado preenche o ecrã, com as filas por baixo</string>
     <string name="home_style_cards_hero_desc">TV: cartões que se abrem sobre um fundo em ecrã inteiro com géneros, estúdio e classificações</string>
-    <string name="home_hero_studio">Estúdio</string>
-    <string name="home_hero_ended">Terminada</string>
+    <plurals name="home_hero_seasons">
+        <item quantity="one">%d temporada</item>
+        <item quantity="many">%d temporadas</item>
+        <item quantity="other">%d temporadas</item>
+    </plurals>
 </resources>

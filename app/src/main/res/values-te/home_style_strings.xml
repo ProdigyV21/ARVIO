@@ -6,6 +6,8 @@
     <string name="home_style_cards_hero">కార్డులు + హీరో</string>
     <string name="home_style_classic_desc">టీవీ: ఎంచుకున్న టైటిల్ స్క్రీన్ నిండుతుంది, కింద వరుసలు</string>
     <string name="home_style_cards_hero_desc">టీవీ: ఫుల్-స్క్రీన్ హీరోపై వెడల్పుగా తెరుచుకునే కార్డులు, జానర్లు, స్టూడియో, రేటింగ్‌లతో</string>
-    <string name="home_hero_studio">స్టూడియో</string>
-    <string name="home_hero_ended">ముగిసింది</string>
+    <plurals name="home_hero_seasons">
+        <item quantity="one">%d సీజన్</item>
+        <item quantity="other">%d సీజన్‌లు</item>
+    </plurals>
 </resources>

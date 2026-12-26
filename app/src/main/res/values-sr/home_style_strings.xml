@@ -6,6 +6,9 @@
     <string name="home_style_cards_hero">Картице + позадина</string>
     <string name="home_style_classic_desc">ТВ: изабрани наслов попуњава екран, редови су испод</string>
     <string name="home_style_cards_hero_desc">ТВ: картице које се шире преко позадине преко целог екрана са жанровима, студијом и оценама</string>
-    <string name="home_hero_studio">Студио</string>
-    <string name="home_hero_ended">Завршено</string>
+    <plurals name="home_hero_seasons">
+        <item quantity="one">%d сезона</item>
+        <item quantity="few">%d сезоне</item>
+        <item quantity="other">%d сезона</item>
+    </plurals>
 </resources>
