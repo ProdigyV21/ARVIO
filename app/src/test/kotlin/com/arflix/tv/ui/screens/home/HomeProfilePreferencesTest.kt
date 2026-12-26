@@ -92,6 +92,7 @@ class HomeProfilePreferencesTest {
         assertThat(settings.trailerDelaySeconds).isEqualTo(2)
         assertThat(settings.trailerInCards).isTrue()
         assertThat(settings.netflixHomeStyle).isTrue()
+        assertThat(settings.netflixHomeBackdrop).isTrue()
         assertThat(settings.showBudget).isTrue()
         assertThat(settings.iptvFavoritesOnHome).isTrue()
         assertThat(settings.watchlistOnHome).isFalse()

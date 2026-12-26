@@ -101,7 +101,7 @@ export const SETTINGS_INDEX: SettingsIndexEntry[] = [
   { section: "appearance", label: "Pure black background", id: "oled", keywords: "oled dark", scope: "all" },
   { section: "appearance", label: "Card style", id: "card-layout", keywords: "poster landscape wide layout", scope: "all" },
   { section: "appearance", label: "Clock format", id: "clock", keywords: "12-hour 24-hour time", scope: "all" },
-  { section: "appearance", label: "Netflix-style Home", id: "netflix-home", keywords: "billboard hero", scope: "android" },
+  { section: "appearance", label: "Home style", id: "home-style", keywords: "netflix billboard hero cards classic layout", scope: "android" },
   { section: "appearance", label: "Show watchlist on Home", id: "watchlist-home", scope: "android" },
   { section: "appearance", label: "Show Search", id: "navigation-search", keywords: "navigation tabs hide sections menu", scope: "all" },
   { section: "appearance", label: "Show Library", id: "navigation-library", keywords: "navigation tabs hide sections watchlist menu", scope: "all" },

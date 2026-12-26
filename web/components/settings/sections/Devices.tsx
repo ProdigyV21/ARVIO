@@ -7,6 +7,7 @@ import { isAppleMobile, isLinux, isMac, isWindows, setVlcProtocolReady, triggerD
 import { useAppPick } from "@/lib/store";
 import { kidsLevelOf } from "@/lib/kids";
 import { navigationSectionVisible, withNavigationSectionVisible } from "@/lib/navigationVisibility";
+import { tvHomeStyleOf, withTvHomeStyle } from "@/lib/tvHomeStyle";
 import { DownloadsPanel } from "../DownloadsPanel";
 import { Group, Row, Segmented, Select, SectionHeader, Status, Swatches, TextInput, Toggle } from "../ui";
 
@@ -14,8 +15,15 @@ const settingsKey = "arvio.web.settings";
 
 /* ---------- Home and appearance ---------- */
 
+const HOME_STYLE_HINTS = {
+  cards_hero: "TV: cards that open wide over a full-screen hero with genres, studio and ratings",
+  cards: "TV: large \"For you\" banner (browse with left and right), focused card shows its description",
+  classic: "TV: the focused title fills the screen, with the rows below it"
+};
+
 export function AppearanceSection() {
   const { settings, updateSettings: set, activeProfile } = useAppPick("settings", "updateSettings", "activeProfile");
+  const homeStyle = tvHomeStyleOf(settings);
   return (
     <>
       <SectionHeader title="Home and appearance" description="How ARVIO looks, and what shows on Home." />
@@ -35,8 +43,9 @@ export function AppearanceSection() {
         </Row>
       </Group>
       <Group title="Home screen">
-        <Row id="netflix-home" label="Netflix-style Home" hint="A large featured billboard with trailer; the focused card expands with its description." scope="android">
-          <Toggle label="Netflix-style Home" value={settings.netflixHomeStyle ?? true} onChange={(v) => set({ netflixHomeStyle: v })} />
+        <Row id="home-style" label="Home style" hint={HOME_STYLE_HINTS[homeStyle]} scope="android" stack>
+          <Segmented label="Home style" value={homeStyle} onChange={(v) => set(withTvHomeStyle(v))}
+            options={[["cards_hero", "Cards + hero"], ["cards", "Cards"], ["classic", "Classic"]]} />
         </Row>
         <Row id="watchlist-home" label="Show watchlist on Home" hint="Place your watchlist below Continue Watching." scope="android">
           <Toggle label="Show watchlist on Home" value={settings.watchlistOnHome ?? false} onChange={(v) => set({ watchlistOnHome: v })} />

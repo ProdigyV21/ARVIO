@@ -394,9 +394,10 @@ class CloudSyncRepository @Inject constructor(
         val trailerSoundEnabled: Boolean = false,
         val trailerDelaySeconds: Int = com.arflix.tv.ui.screens.home.DEFAULT_TRAILER_DELAY_SECONDS,
         val trailerInCards: Boolean = true,
-        // Null from older clients: keep the local preference.
+        /** [com.arflix.tv.ui.screens.home.TvHomeStyle.id]. Null from older clients: keep the local style. */
+        val tvHomeStyle: String? = null,
+        // The style as older clients know it: written for them, never read back.
         val netflixHomeStyle: Boolean? = null,
-        // Null from older clients: keep the local preference.
         val netflixHomeBackdrop: Boolean? = null,
         /** Home banner slides and their order. Blank (never chosen) or null (older clients) keeps the local choice. */
         val homeBillboard: String? = null,
@@ -846,8 +847,9 @@ class CloudSyncRepository @Inject constructor(
                         trailerSoundEnabled = prefs[trailerSoundEnabledKeyFor(profile.id)] ?: false,
                         trailerDelaySeconds = prefs[trailerDelayKeyFor(profile.id)]?.toIntOrNull() ?: com.arflix.tv.ui.screens.home.DEFAULT_TRAILER_DELAY_SECONDS,
                         trailerInCards = prefs[trailerInCardsKeyFor(profile.id)] ?: true,
+                        tvHomeStyle = com.arflix.tv.ui.screens.home.storedTvHomeStyle(prefs, profile.id).id,
                         netflixHomeStyle = prefs[netflixHomeStyleKeyFor(profile.id)] ?: true,
-                        netflixHomeBackdrop = prefs[netflixHomeBackdropKeyFor(profile.id)] ?: false,
+                        netflixHomeBackdrop = prefs[netflixHomeBackdropKeyFor(profile.id)] ?: true,
                         homeBillboard = com.arflix.tv.ui.screens.home.storedHomeBillboard(prefs, profile.id),
                         watchlistOnHome = prefs[watchlistOnHomeKeyFor(profile.id)] ?: false,
                         hiddenNavigationSections = com.arflix.tv.util.navigationSectionsForCloud(prefs, profile.id),
@@ -1922,13 +1924,13 @@ class CloudSyncRepository @Inject constructor(
 
                         restoreHomePresentation(
                             prefs, profileId, state.homePresentationVersion,
-                            state.trailerAutoPlay, state.netflixHomeStyle
+                            state.trailerAutoPlay
                         )
+                        com.arflix.tv.ui.screens.home.restoreTvHomeStyle(prefs, profileId, state.tvHomeStyle)
                         prefs[trailerSoundEnabledKeyFor(profileId)] = state.trailerSoundEnabled
                         prefs[trailerDelayKeyFor(profileId)] = state.trailerDelaySeconds.toString()
                         prefs[trailerInCardsKeyFor(profileId)] = state.trailerInCards
                         state.watchlistOnHome?.let { prefs[watchlistOnHomeKeyFor(profileId)] = it }
-                        state.netflixHomeBackdrop?.let { prefs[netflixHomeBackdropKeyFor(profileId)] = it }
                         com.arflix.tv.ui.screens.home.restoreHomeBillboard(prefs, profileId, state.homeBillboard)
                         com.arflix.tv.util.restoreNavigationSections(prefs, profileId, state.hiddenNavigationSections)
                         prefs[clockFormatKeyFor(profileId)] = state.clockFormat

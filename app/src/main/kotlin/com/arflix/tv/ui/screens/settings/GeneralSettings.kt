@@ -139,7 +139,7 @@ internal fun TvGeneralSettingsRows(
     onTrailerInCardsToggle: (Boolean) -> Unit = {},
     netflixHomeStyle: Boolean = true,
     onNetflixHomeStyleToggle: (Boolean) -> Unit = {},
-    netflixHomeBackdrop: Boolean = false,
+    netflixHomeBackdrop: Boolean = true,
     onHomeStyleCycle: () -> Unit = {},
     watchlistOnHome: Boolean = false,
     comingUpOnHome: Boolean = false,

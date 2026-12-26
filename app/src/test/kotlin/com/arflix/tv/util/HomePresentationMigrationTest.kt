@@ -49,22 +49,18 @@ class HomePresentationMigrationTest {
     @Test
     fun `old cloud backups cannot undo defaults or later local choices`() = runTest {
         val prefs = HomePresentationMigration().migrate(mutablePreferencesOf()).toMutablePreferences()
-        restoreHomePresentation(prefs, "new", 0, false, false)
+        restoreHomePresentation(prefs, "new", 0, false)
         assertThat(prefs[key("new", "trailer_auto_play")]).isNull()
-        assertThat(prefs[key("new", "netflix_home_style")]).isNull()
         prefs[key("local", "trailer_auto_play")] = false
-        prefs[key("local", "netflix_home_style")] = false
-        restoreHomePresentation(prefs, "local", 0, true, true)
+        restoreHomePresentation(prefs, "local", 0, true)
         assertThat(prefs[key("local", "trailer_auto_play")]).isFalse()
-        assertThat(prefs[key("local", "netflix_home_style")]).isFalse()
     }
 
     @Test
     fun `new cloud backups preserve explicit opt outs and profile isolation`() {
-        val prefs = mutablePreferencesOf(key("other", "netflix_home_style") to true)
-        restoreHomePresentation(prefs, "a", HOME_PRESENTATION_VERSION, false, false)
+        val prefs = mutablePreferencesOf(key("other", "trailer_auto_play") to true)
+        restoreHomePresentation(prefs, "a", HOME_PRESENTATION_VERSION, false)
         assertThat(prefs[key("a", "trailer_auto_play")]).isFalse()
-        assertThat(prefs[key("a", "netflix_home_style")]).isFalse()
-        assertThat(prefs[key("other", "netflix_home_style")]).isTrue()
+        assertThat(prefs[key("other", "trailer_auto_play")]).isTrue()
     }
 }

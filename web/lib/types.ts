@@ -517,6 +517,9 @@ export interface QualityFilterConfig {
   createdAt?: number;
 }
 
+/** Android TV Home: cards over a full-screen hero (the default), cards under a banner, or the classic hero. */
+export type TvHomeStyle = "classic" | "cards" | "cards_hero";
+
 export interface AppSettings {
   // Playback
   autoPlayNext: boolean;
@@ -582,8 +585,11 @@ export interface AppSettings {
   oledBlack: boolean;
   clockFormat: "12h" | "24h";
   showBudget: boolean;
-  /** Android/TV home layout. Undefined = keep the app's value. */
+  /** Android TV home layout. Undefined = never chosen here and no updated app on the account yet. */
+  tvHomeStyle?: TvHomeStyle;
+  /** The same layout as apps before `tvHomeStyle` (and partner configurations) know it. */
   netflixHomeStyle?: boolean;
+  netflixHomeBackdrop?: boolean;
   watchlistOnHome?: boolean;
   /** Profile-scoped optional navigation tabs; absent in older cloud snapshots. */
   hiddenNavigationSections?: string[];
