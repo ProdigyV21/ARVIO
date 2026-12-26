@@ -195,7 +195,8 @@ fun NewsScreen(
             .padding(horizontal = if (compact) 14.dp else 26.dp)) {
             if (touch) Spacer(Modifier.height(10.dp))
             // Provider tabs. "All" mixes every followed provider.
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).heightIn(min = 48.dp)
+            Row(Modifier.fillMaxWidth().onFocusChanged { if (!touch && it.hasFocus) topBarReveal.onTopRowFocused() }
+                .horizontalScroll(rememberScrollState()).heightIn(min = 48.dp)
                 .padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 val chipFocus = Modifier.focusRequester(firstChip)

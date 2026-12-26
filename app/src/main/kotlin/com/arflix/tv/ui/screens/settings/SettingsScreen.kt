@@ -843,9 +843,8 @@ fun SettingsScreen(
                 }
 
                 if (event.type == KeyEventType.KeyDown) {
-                    // Long lists: only arriving at the top brings the bar back, not every step up.
                     topBarReveal.onKeyDown(event.key, activeZone == Zone.SIDEBAR,
-                        showOnUp = (if (activeZone == Zone.CONTENT) contentFocusIndex else sectionIndex) <= 1)
+                        reachesTop = (if (activeZone == Zone.CONTENT) contentFocusIndex else sectionIndex) <= 1)
                     val currentSection = linkedPage ?: sections[sectionIndex]
                     val focusedStremioAddon = stremioAddons.getOrNull(contentFocusIndex)
                     val focusedStremioAddonMaxAction = focusedStremioAddon

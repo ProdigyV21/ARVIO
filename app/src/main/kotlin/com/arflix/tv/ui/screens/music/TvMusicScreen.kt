@@ -342,6 +342,7 @@ fun TvMusicScreen(
                     onOpenFrom = { openedFrom = it },
                     nowPlayingFocus = nowPlayingFocus,
                     tabFocus = contentEntry,
+                    onTopRowFocused = topBarReveal::onTopRowFocused,
                     onSources = { sourcesDialog = true },
                     onTrackMenu = openTrackMenu,
                 )
@@ -442,6 +443,7 @@ private fun TvMusicPages(
     onOpenFrom: (String?) -> Unit,
     nowPlayingFocus: FocusRequester,
     tabFocus: FocusRequester,
+    onTopRowFocused: () -> Unit,
     onSources: () -> Unit,
     onTrackMenu: (MusicTrack, List<TvChoice>) -> Unit,
 ) {
@@ -465,7 +467,7 @@ private fun TvMusicPages(
         val key = shown?.let(::pageKey) ?: "library"
         saveable.SaveableStateProvider(key) {
             when (shown) {
-                null -> TvLibrary(state, playback, accent, tab, onTab, viewModel, cardFocus, openedFrom, onOpenFrom, nowPlayingFocus, tabFocus, onSources, onTrackMenu)
+                null -> TvLibrary(state, playback, accent, tab, onTab, viewModel, cardFocus, openedFrom, onOpenFrom, nowPlayingFocus, tabFocus, onTopRowFocused, onSources, onTrackMenu)
                 is MusicPage.Album -> TvAlbumPage(shown, state.collections, playback, accent, viewModel, nowPlayingFocus, onTrackMenu)
                 is MusicPage.Artist -> TvArtistPage(shown, state.collections, playback, accent, viewModel, nowPlayingFocus)
                 is MusicPage.Playlist -> TvPlaylistPage(shown, state.collections, playback, accent, viewModel, nowPlayingFocus, onTrackMenu)
@@ -493,6 +495,7 @@ private fun TvLibrary(
     onOpenFrom: (String?) -> Unit,
     nowPlayingFocus: FocusRequester,
     tabFocus: FocusRequester,
+    onTopRowFocused: () -> Unit,
     onSources: () -> Unit,
     onTrackMenu: (MusicTrack, List<TvChoice>) -> Unit,
 ) {
@@ -508,7 +511,8 @@ private fun TvLibrary(
 
     Column(Modifier.fillMaxSize()) {
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = TvGutter, vertical = 6.dp),
+            Modifier.fillMaxWidth().onFocusChanged { if (it.hasFocus) onTopRowFocused() }
+                .padding(horizontal = TvGutter, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {

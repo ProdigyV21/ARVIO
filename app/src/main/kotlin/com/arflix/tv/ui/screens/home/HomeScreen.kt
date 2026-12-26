@@ -3264,8 +3264,6 @@ internal fun HomeInputLayer(
                 focusState.horizontalHold = held && horizontal
                 focusState.verticalHold = held && !horizontal
             }
-            if (event.type == KeyEventType.KeyDown) focusState.topBar.onKeyDown(event.key, focusState.isSidebarFocused)
-
             // The trailing "View all" card is a virtual slot one past the row's last title.
             // getFocusedItem() falls back to the first title for that index, so Enter/Menu
             // must check this before resolving an item.
@@ -3315,6 +3313,12 @@ internal fun HomeInputLayer(
             // Reconcile against this render's data before applying new input, not in
             // an asynchronous effect after a background update and key press race.
             focusState.reconcile(categories, categoryHasMoreMap)
+            if (event.type == KeyEventType.KeyDown) {
+                // The top is the billboard, or the first row on a Home without one.
+                val rowsAboveTop = if (netflix?.hasBillboard == true) 0 else 1
+                focusState.topBar.onKeyDown(event.key, focusState.isSidebarFocused,
+                    reachesTop = focusState.isHeroFocused || focusState.currentRowIndex <= rowsAboveTop)
+            }
             if (netflix != null) {
                 handleNetflixHomeKey(
                     event = event,
