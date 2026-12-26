@@ -846,9 +846,9 @@ function addLanguageRedirect(file) {
   const block = languageRedirectScript();
   if (/<!-- lang-redirect:start -->[\s\S]*?<!-- lang-redirect:end -->/.test(html)) html = html.replace(/<!-- lang-redirect:start -->[\s\S]*?<!-- lang-redirect:end -->/, () => block);
   else html = html.replace(/(<meta name="viewport"[^>]*>)/, (match) => `${match}\n  ${block}`);
-  // Footer language picker on the main homepage (copied into pt-BR and es).
+  // Footer language picker on the main homepage (copied into every language).
   const links = `<a href="/" lang="en" hreflang="en">English</a>` + localeKeys.map((key) => `<a href="${pageMap.home[key]}" lang="${locales[key].htmlLang}" hreflang="${locales[key].hreflang}">${languageNames[key]}</a>`).join("");
-  html = html.replace(/(<nav aria-label="Language" class="language-links">)[\s\S]*?(<\/nav>)/, (_, start, end) => start + links + end);
+  html = html.replace(/(<nav aria-label="Language"[^>]* class="language-links">)[\s\S]*?(<\/nav>)/, (_, start, end) => start + links + end);
   fs.writeFileSync(file, html, "utf8");
 }
 
@@ -920,15 +920,11 @@ function structuredData(localeKey, key, page) {
   });
 }
 
-// The Downloader box on the Fire TV guide: same code and translated copy as the homepage.
+// The Downloader box on the Fire TV guide. The code is the one on the homepage.
 function tvInstallBox(localeKey) {
-  const homepage = fs.readFileSync(path.join(siteRoot, "index.html"), "utf8");
-  const box = homepage.match(/<div class="tv-install">.*?<\/div>/u)[0].replace(/ <span aria-hidden="true">·<\/span> <a [^>]*>[^<]*<\/a>/u, "");
-  const column = { pt: 1, es: 2 }[localeKey];
-  const strings = column
-    ? Object.fromEntries(JSON.parse(fs.readFileSync(path.join(siteRoot, "scripts/homepage-copy-v2.json"), "utf8")).map((entry) => [entry[0], entry[column]]))
-    : JSON.parse(fs.readFileSync(path.join(siteRoot, `scripts/homepage-locales/${localeKey}.json`), "utf8")).strings;
-  return box.replace(/>([^<>]+)</gu, (match, text) => strings[text] ? `>${strings[text]}<` : match);
+  const code = fs.readFileSync(path.join(siteRoot, "index.html"), "utf8").match(/class="tv-code"[^>]*>(\d+)</u)[1];
+  const [title, how, or] = JSON.parse(fs.readFileSync(path.join(homepageLocaleDir, `${localeKey}.json`), "utf8")).tvInstall;
+  return `<div class="tv-install"><p class="tv-install-title">${title}</p><p class="tv-code" dir="ltr">${code}</p><p class="tv-install-how">${how}</p><p class="tv-install-alt"><span>${or}</span> <strong dir="ltr">arvio.tv/apk</strong></p></div>`;
 }
 
 function renderFeaturePage(localeKey, key) {
@@ -1079,7 +1075,7 @@ function writeSitemap() {
       entries.push(`  <url>\n    <loc>${absolute(routes[localeKey])}</loc>\n    <lastmod>${updated}</lastmod>\n    <changefreq>${key === "home" ? "weekly" : "monthly"}</changefreq>\n    <priority>${localeKey === "en" ? priorities[key] : Math.max(Number(priorities[key]) - 0.1, 0.6).toFixed(1)}</priority>\n  </url>`);
     }
   }
-  for (const route of ["/premium/", "/media-kit/", "/sponsors/", "/terms/"]) entries.push(`  <url><loc>${absolute(route)}</loc></url>`);
+  for (const route of ["/premium/", "/screenshots/", "/media-kit/", "/sponsors/", "/terms/"]) entries.push(`  <url><loc>${absolute(route)}</loc></url>`);
   // Indexable Premium pages per language (scripts/build-localized-premium.mjs).
   const premiumList = premiumRoutesFile;
   if (fs.existsSync(premiumList)) for (const route of premiumRoutes) entries.push(`  <url><loc>${absolute(route)}</loc></url>`);

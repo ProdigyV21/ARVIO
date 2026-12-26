@@ -80,7 +80,8 @@
     "termsLink": "Terms and refunds",
     "priceMonthly": "$2.99",
     "priceYearly": "$25",
-    "priceLifetime": "$69"
+    "priceLifetime": "$69",
+    "pricePerMonth": "$2.08"
   },
   "sq-AL": {
     "label": "Albanian (Shqip)",
@@ -163,7 +164,8 @@
     "termsLink": "Terms and refunds",
     "priceMonthly": "$2.99",
     "priceYearly": "$25",
-    "priceLifetime": "$69"
+    "priceLifetime": "$69",
+    "pricePerMonth": "$2.08"
   },
   "ar-SA": {
     "label": "Arabic",
@@ -178,7 +180,7 @@
     "period": "/ شهر",
     "notice": "ARVIO هو مركز وسائط للمصادر التي تقوم بتكوينها. إدخالات الكتالوج لا تمنح حقوق المشاهدة. قم بتوصيل الخدمات والوسائط التي يُسمح لك باستخدامها فقط.",
     "language": "لغة التطبيق",
-    "home": "على أرضه",
+    "home": "الرئيسية",
     "library": "المكتبة",
     "server": "الخادم المنزلي",
     "tv": "البث المباشر",
@@ -246,7 +248,8 @@
     "termsLink": "الشروط واسترداد المبلغ",
     "priceMonthly": "2.99 $",
     "priceYearly": "25 $",
-    "priceLifetime": "69 $"
+    "priceLifetime": "69 $",
+    "pricePerMonth": "2.08 $"
   },
   "eu-ES": {
     "label": "Basque (Euskara)",
@@ -329,7 +332,8 @@
     "termsLink": "Terms and refunds",
     "priceMonthly": "$2.99",
     "priceYearly": "$25",
-    "priceLifetime": "$69"
+    "priceLifetime": "$69",
+    "pricePerMonth": "$2.08"
   },
   "bn-BD": {
     "label": "Bengali",
@@ -412,7 +416,8 @@
     "termsLink": "শর্তাবলি ও রিফান্ড",
     "priceMonthly": "$2.99",
     "priceYearly": "$25",
-    "priceLifetime": "$69"
+    "priceLifetime": "$69",
+    "pricePerMonth": "$2.08"
   },
   "bg-BG": {
     "label": "Bulgarian",
@@ -495,7 +500,8 @@
     "termsLink": "Terms and refunds",
     "priceMonthly": "$2.99",
     "priceYearly": "$25",
-    "priceLifetime": "$69"
+    "priceLifetime": "$69",
+    "pricePerMonth": "$2.08"
   },
   "ca-ES": {
     "label": "Catalan",
@@ -578,7 +584,8 @@
     "termsLink": "Terms and refunds",
     "priceMonthly": "$2.99",
     "priceYearly": "$25",
-    "priceLifetime": "$69"
+    "priceLifetime": "$69",
+    "pricePerMonth": "$2.08"
   },
   "zh-CN": {
     "label": "Chinese (Simplified)",
@@ -593,7 +600,7 @@
     "period": "/月",
     "notice": "ARVIO 是您配置的源的媒体中心。目录条目不授予查看权。仅连接您有权使用的服务和媒体。",
     "language": "应用语言",
-    "home": "主场",
+    "home": "首页",
     "library": "媒体库",
     "server": "家庭媒体服务器",
     "tv": "电视直播",
@@ -661,7 +668,8 @@
     "termsLink": "条款与退款",
     "priceMonthly": "$2.99",
     "priceYearly": "$25",
-    "priceLifetime": "$69"
+    "priceLifetime": "$69",
+    "pricePerMonth": "$2.08"
   },
   "zh-TW": {
     "label": "Chinese (Traditional)",
@@ -672,11 +680,11 @@
     "sync": "相同的配置文件、库和观看进度",
     "play": "瀏覽器播放並一鍵VLC",
     "free": "Android 和電視應用程式仍然完全免費",
-    "explore": "探索發現 ARVIO Web",
+    "explore": "探索 ARVIO Web",
     "period": "/月",
     "notice": "ARVIO 是您配置的來源的媒體中心。目錄條目不授予查看權。僅連接您有權使用的服務和媒體。",
     "language": "應用程式語言",
-    "home": "主場",
+    "home": "首頁",
     "library": "媒體庫",
     "server": "家庭媒體伺服器",
     "tv": "電視直播",
@@ -744,7 +752,8 @@
     "termsLink": "條款與退款",
     "priceMonthly": "$2.99",
     "priceYearly": "$25",
-    "priceLifetime": "$69"
+    "priceLifetime": "$69",
+    "pricePerMonth": "$2.08"
   },
   "hr-HR": {
     "label": "Croatian (Hrvatski)",
@@ -827,7 +836,8 @@
     "termsLink": "Terms and refunds",
     "priceMonthly": "$2.99",
     "priceYearly": "$25",
-    "priceLifetime": "$69"
+    "priceLifetime": "$69",
+    "pricePerMonth": "$2.08"
   },
   "cs-CZ": {
     "label": "Czech (Cesky)",
@@ -910,7 +920,8 @@
     "termsLink": "Podmínky a vrácení peněz",
     "priceMonthly": "2,99 $",
     "priceYearly": "25 $",
-    "priceLifetime": "69 $"
+    "priceLifetime": "69 $",
+    "pricePerMonth": "2,08 $"
   },
   "da-DK": {
     "label": "Danish (Dansk)",
@@ -993,7 +1004,8 @@
     "termsLink": "Vilkår og refusion",
     "priceMonthly": "2,99 $",
     "priceYearly": "25 $",
-    "priceLifetime": "69 $"
+    "priceLifetime": "69 $",
+    "pricePerMonth": "2,08 $"
   },
   "nl-NL": {
     "label": "Dutch (Nederlands)",
@@ -1008,7 +1020,7 @@
     "period": "/ maand",
     "notice": "ARVIO is een mediahub voor bronnen die u configureert. Catalogusitems verlenen geen kijkrechten. Sluit alleen services en media aan waarvoor u bevoegd bent om deze te gebruiken.",
     "language": "App-taal",
-    "home": "Thuis",
+    "home": "Start",
     "library": "Bibliotheek",
     "server": "Thuisserver",
     "tv": "Live-tv in je browser",
@@ -1076,7 +1088,8 @@
     "termsLink": "Voorwaarden en terugbetaling",
     "priceMonthly": "$2,99",
     "priceYearly": "$25",
-    "priceLifetime": "$69"
+    "priceLifetime": "$69",
+    "pricePerMonth": "$2,08"
   },
   "en-US": {
     "label": "English",
@@ -1159,7 +1172,8 @@
     "termsLink": "Terms and refunds",
     "priceMonthly": "$2.99",
     "priceYearly": "$25",
-    "priceLifetime": "$69"
+    "priceLifetime": "$69",
+    "pricePerMonth": "$2.08"
   },
   "et-EE": {
     "label": "Estonian",
@@ -1242,7 +1256,8 @@
     "termsLink": "Terms and refunds",
     "priceMonthly": "$2.99",
     "priceYearly": "$25",
-    "priceLifetime": "$69"
+    "priceLifetime": "$69",
+    "pricePerMonth": "$2.08"
   },
   "tl-PH": {
     "label": "Filipino/Tagalog",
@@ -1325,7 +1340,8 @@
     "termsLink": "Terms and refunds",
     "priceMonthly": "$2.99",
     "priceYearly": "$25",
-    "priceLifetime": "$69"
+    "priceLifetime": "$69",
+    "pricePerMonth": "$2.08"
   },
   "fi-FI": {
     "label": "Finnish (Suomi)",
@@ -1408,7 +1424,8 @@
     "termsLink": "Ehdot ja hyvitykset",
     "priceMonthly": "2,99 $",
     "priceYearly": "25 $",
-    "priceLifetime": "69 $"
+    "priceLifetime": "69 $",
+    "pricePerMonth": "2,08 $"
   },
   "fr-FR": {
     "label": "French (Français)",
@@ -1423,7 +1440,7 @@
     "period": "/ mois",
     "notice": "ARVIO est un centre multimédia pour les sources que vous configurez. La présence d’un titre dans le catalogue ne confère aucun droit de visionnage. Connectez uniquement les services et médias que vous êtes autorisé à utiliser.",
     "language": "Langue de l’app",
-    "home": "Domicile",
+    "home": "Accueil",
     "library": "Bibliothèque",
     "server": "Serveur domestique",
     "tv": "TV en direct dans votre navigateur",
@@ -1491,7 +1508,8 @@
     "termsLink": "Conditions et remboursement",
     "priceMonthly": "2,99 $",
     "priceYearly": "25 $",
-    "priceLifetime": "69 $"
+    "priceLifetime": "69 $",
+    "pricePerMonth": "2,08 $"
   },
   "gl-ES": {
     "label": "Galician (Galego)",
@@ -1574,7 +1592,8 @@
     "termsLink": "Terms and refunds",
     "priceMonthly": "$2.99",
     "priceYearly": "$25",
-    "priceLifetime": "$69"
+    "priceLifetime": "$69",
+    "pricePerMonth": "$2.08"
   },
   "de-DE": {
     "label": "German (Deutsch)",
@@ -1589,7 +1608,7 @@
     "period": "/ Monat",
     "notice": "ARVIO ist ein Media-Hub für Quellen, die du selbst einrichtest. Katalogeinträge verleihen keine Rechte zum Ansehen. Verbinde nur Dienste und Medien, die du nutzen darfst.",
     "language": "App-Sprache",
-    "home": "Heim",
+    "home": "Start",
     "library": "Bibliothek",
     "server": "Heimserver",
     "tv": "Live-TV im Browser",
@@ -1657,7 +1676,8 @@
     "termsLink": "Bedingungen und Erstattung",
     "priceMonthly": "2,99 $",
     "priceYearly": "25 $",
-    "priceLifetime": "69 $"
+    "priceLifetime": "69 $",
+    "pricePerMonth": "2,08 $"
   },
   "el-GR": {
     "label": "Greek",
@@ -1740,7 +1760,8 @@
     "termsLink": "Όροι και επιστροφές χρημάτων",
     "priceMonthly": "2,99 $",
     "priceYearly": "25 $",
-    "priceLifetime": "69 $"
+    "priceLifetime": "69 $",
+    "pricePerMonth": "2,08 $"
   },
   "gu-IN": {
     "label": "Gujarati",
@@ -1823,7 +1844,8 @@
     "termsLink": "Terms and refunds",
     "priceMonthly": "$2.99",
     "priceYearly": "$25",
-    "priceLifetime": "$69"
+    "priceLifetime": "$69",
+    "pricePerMonth": "$2.08"
   },
   "he-IL": {
     "label": "Hebrew",
@@ -1838,7 +1860,7 @@
     "period": "לחודש",
     "notice": "ARVIO הוא מרכז מדיה למקורות שאתה מגדיר. ערכי קטלוג אינם מעניקים זכויות צפייה. חבר רק שירותים ומדיה שבהם אתה מורשה להשתמש.\nניווט",
     "language": "שפת האפליקציה",
-    "home": "בית",
+    "home": "מסך הבית",
     "library": "ספרייה",
     "server": "שרת ביתי",
     "tv": "שידור חי",
@@ -1906,7 +1928,8 @@
     "termsLink": "תנאים והחזרים",
     "priceMonthly": "‎$2.99",
     "priceYearly": "‎$25",
-    "priceLifetime": "‎$69"
+    "priceLifetime": "‎$69",
+    "pricePerMonth": "‎$2.08"
   },
   "hi-IN": {
     "label": "Hindi",
@@ -1989,7 +2012,8 @@
     "termsLink": "शर्तें और रिफ़ंड",
     "priceMonthly": "$2.99",
     "priceYearly": "$25",
-    "priceLifetime": "$69"
+    "priceLifetime": "$69",
+    "pricePerMonth": "$2.08"
   },
   "hu-HU": {
     "label": "Hungarian (Magyar)",
@@ -2072,7 +2096,8 @@
     "termsLink": "Feltételek és visszatérítés",
     "priceMonthly": "2,99 $",
     "priceYearly": "25 $",
-    "priceLifetime": "69 $"
+    "priceLifetime": "69 $",
+    "pricePerMonth": "2,08 $"
   },
   "id-ID": {
     "label": "Indonesian",
@@ -2155,7 +2180,8 @@
     "termsLink": "Ketentuan dan pengembalian dana",
     "priceMonthly": "$2,99",
     "priceYearly": "$25",
-    "priceLifetime": "$69"
+    "priceLifetime": "$69",
+    "pricePerMonth": "$2,08"
   },
   "it-IT": {
     "label": "Italian (Italiano)",
@@ -2238,7 +2264,8 @@
     "termsLink": "Condizioni e rimborsi",
     "priceMonthly": "2,99 $",
     "priceYearly": "25 $",
-    "priceLifetime": "69 $"
+    "priceLifetime": "69 $",
+    "pricePerMonth": "2,08 $"
   },
   "ja-JP": {
     "label": "Japanese",
@@ -2321,7 +2348,8 @@
     "termsLink": "利用条件と返金",
     "priceMonthly": "$2.99",
     "priceYearly": "$25",
-    "priceLifetime": "$69"
+    "priceLifetime": "$69",
+    "pricePerMonth": "$2.08"
   },
   "kn-IN": {
     "label": "Kannada",
@@ -2404,7 +2432,8 @@
     "termsLink": "Terms and refunds",
     "priceMonthly": "$2.99",
     "priceYearly": "$25",
-    "priceLifetime": "$69"
+    "priceLifetime": "$69",
+    "pricePerMonth": "$2.08"
   },
   "ko-KR": {
     "label": "Korean",
@@ -2487,7 +2516,8 @@
     "termsLink": "이용 조건 및 환불",
     "priceMonthly": "$2.99",
     "priceYearly": "$25",
-    "priceLifetime": "$69"
+    "priceLifetime": "$69",
+    "pricePerMonth": "$2.08"
   },
   "lv-LV": {
     "label": "Latvian",
@@ -2570,7 +2600,8 @@
     "termsLink": "Terms and refunds",
     "priceMonthly": "$2.99",
     "priceYearly": "$25",
-    "priceLifetime": "$69"
+    "priceLifetime": "$69",
+    "pricePerMonth": "$2.08"
   },
   "lt-LT": {
     "label": "Lithuanian",
@@ -2653,7 +2684,8 @@
     "termsLink": "Terms and refunds",
     "priceMonthly": "$2.99",
     "priceYearly": "$25",
-    "priceLifetime": "$69"
+    "priceLifetime": "$69",
+    "pricePerMonth": "$2.08"
   },
   "ms-MY": {
     "label": "Malay",
@@ -2736,7 +2768,8 @@
     "termsLink": "Terms and refunds",
     "priceMonthly": "$2.99",
     "priceYearly": "$25",
-    "priceLifetime": "$69"
+    "priceLifetime": "$69",
+    "pricePerMonth": "$2.08"
   },
   "ml-IN": {
     "label": "Malayalam",
@@ -2819,7 +2852,8 @@
     "termsLink": "Terms and refunds",
     "priceMonthly": "$2.99",
     "priceYearly": "$25",
-    "priceLifetime": "$69"
+    "priceLifetime": "$69",
+    "pricePerMonth": "$2.08"
   },
   "mr-IN": {
     "label": "Marathi",
@@ -2902,7 +2936,8 @@
     "termsLink": "Terms and refunds",
     "priceMonthly": "$2.99",
     "priceYearly": "$25",
-    "priceLifetime": "$69"
+    "priceLifetime": "$69",
+    "pricePerMonth": "$2.08"
   },
   "no-NO": {
     "label": "Norwegian (Norsk)",
@@ -2985,7 +3020,8 @@
     "termsLink": "Vilkår og refusjon",
     "priceMonthly": "2,99 $",
     "priceYearly": "25 $",
-    "priceLifetime": "69 $"
+    "priceLifetime": "69 $",
+    "pricePerMonth": "2,08 $"
   },
   "fa-IR": {
     "label": "Persian (Farsi)",
@@ -3068,7 +3104,8 @@
     "termsLink": "Terms and refunds",
     "priceMonthly": "$2.99",
     "priceYearly": "$25",
-    "priceLifetime": "$69"
+    "priceLifetime": "$69",
+    "pricePerMonth": "$2.08"
   },
   "pl-PL": {
     "label": "Polish (Polski)",
@@ -3083,7 +3120,7 @@
     "period": "/ miesiąc",
     "notice": "ARVIO to centrum multimedialne dla konfigurowanych przez Ciebie źródeł. Wpisy do katalogu nie uprawniają do przeglądania. Podłącz tylko te usługi i media, do których masz uprawnienia.",
     "language": "Język aplikacji",
-    "home": "Dom",
+    "home": "Start",
     "library": "Biblioteka",
     "server": "Serwer domowy",
     "tv": "Live TV",
@@ -3151,7 +3188,8 @@
     "termsLink": "Warunki i zwroty",
     "priceMonthly": "2,99 $",
     "priceYearly": "25 $",
-    "priceLifetime": "69 $"
+    "priceLifetime": "69 $",
+    "pricePerMonth": "2,08 $"
   },
   "pt-PT": {
     "label": "Portuguese (Portugues)",
@@ -3234,7 +3272,8 @@
     "termsLink": "Condições e reembolsos",
     "priceMonthly": "2,99 $",
     "priceYearly": "25 $",
-    "priceLifetime": "69 $"
+    "priceLifetime": "69 $",
+    "pricePerMonth": "2,08 $"
   },
   "pt-BR": {
     "label": "Português (Brasil)",
@@ -3317,7 +3356,8 @@
     "termsLink": "Termos e reembolsos",
     "priceMonthly": "US$ 2,99",
     "priceYearly": "US$ 25",
-    "priceLifetime": "US$ 69"
+    "priceLifetime": "US$ 69",
+    "pricePerMonth": "US$ 2,08"
   },
   "pa-IN": {
     "label": "Punjabi",
@@ -3400,7 +3440,8 @@
     "termsLink": "Terms and refunds",
     "priceMonthly": "$2.99",
     "priceYearly": "$25",
-    "priceLifetime": "$69"
+    "priceLifetime": "$69",
+    "pricePerMonth": "$2.08"
   },
   "ro-RO": {
     "label": "Romanian (Romana)",
@@ -3483,7 +3524,8 @@
     "termsLink": "Condiții și rambursări",
     "priceMonthly": "2,99 $",
     "priceYearly": "25 $",
-    "priceLifetime": "69 $"
+    "priceLifetime": "69 $",
+    "pricePerMonth": "2,08 $"
   },
   "ru-RU": {
     "label": "Russian",
@@ -3498,7 +3540,7 @@
     "period": "/ месяц",
     "notice": "ARVIO — это медиа-хаб для настраиваемых вами источников. Записи каталога не предоставляют права просмотра. Подключайте только те службы и носители, на использование которых вам разрешено.",
     "language": "Язык приложения",
-    "home": "Дома",
+    "home": "Главная",
     "library": "Библиотека",
     "server": "Домашний сервер",
     "tv": "Live TV",
@@ -3566,7 +3608,8 @@
     "termsLink": "Условия и возврат денег",
     "priceMonthly": "2,99 $",
     "priceYearly": "25 $",
-    "priceLifetime": "69 $"
+    "priceLifetime": "69 $",
+    "pricePerMonth": "2,08 $"
   },
   "sr-RS": {
     "label": "Serbian (Srpski)",
@@ -3649,7 +3692,8 @@
     "termsLink": "Terms and refunds",
     "priceMonthly": "$2.99",
     "priceYearly": "$25",
-    "priceLifetime": "$69"
+    "priceLifetime": "$69",
+    "pricePerMonth": "$2.08"
   },
   "sk-SK": {
     "label": "Slovak (Slovensky)",
@@ -3732,7 +3776,8 @@
     "termsLink": "Terms and refunds",
     "priceMonthly": "$2.99",
     "priceYearly": "$25",
-    "priceLifetime": "$69"
+    "priceLifetime": "$69",
+    "pricePerMonth": "$2.08"
   },
   "sl-SI": {
     "label": "Slovenian (Slovenscina)",
@@ -3815,7 +3860,8 @@
     "termsLink": "Terms and refunds",
     "priceMonthly": "$2.99",
     "priceYearly": "$25",
-    "priceLifetime": "$69"
+    "priceLifetime": "$69",
+    "pricePerMonth": "$2.08"
   },
   "es-ES": {
     "label": "Spanish (Espanol)",
@@ -3898,7 +3944,8 @@
     "termsLink": "Condiciones y reembolsos",
     "priceMonthly": "2,99 $",
     "priceYearly": "25 $",
-    "priceLifetime": "69 $"
+    "priceLifetime": "69 $",
+    "pricePerMonth": "2,08 $"
   },
   "sw-KE": {
     "label": "Swahili",
@@ -3981,7 +4028,8 @@
     "termsLink": "Terms and refunds",
     "priceMonthly": "$2.99",
     "priceYearly": "$25",
-    "priceLifetime": "$69"
+    "priceLifetime": "$69",
+    "pricePerMonth": "$2.08"
   },
   "sv-SE": {
     "label": "Swedish (Svenska)",
@@ -4064,7 +4112,8 @@
     "termsLink": "Villkor och återbetalning",
     "priceMonthly": "2,99 $",
     "priceYearly": "25 $",
-    "priceLifetime": "69 $"
+    "priceLifetime": "69 $",
+    "pricePerMonth": "2,08 $"
   },
   "ta-IN": {
     "label": "Tamil",
@@ -4147,7 +4196,8 @@
     "termsLink": "Terms and refunds",
     "priceMonthly": "$2.99",
     "priceYearly": "$25",
-    "priceLifetime": "$69"
+    "priceLifetime": "$69",
+    "pricePerMonth": "$2.08"
   },
   "te-IN": {
     "label": "Telugu",
@@ -4230,7 +4280,8 @@
     "termsLink": "Terms and refunds",
     "priceMonthly": "$2.99",
     "priceYearly": "$25",
-    "priceLifetime": "$69"
+    "priceLifetime": "$69",
+    "pricePerMonth": "$2.08"
   },
   "th-TH": {
     "label": "Thai",
@@ -4313,7 +4364,8 @@
     "termsLink": "เงื่อนไขและการคืนเงิน",
     "priceMonthly": "$2.99",
     "priceYearly": "$25",
-    "priceLifetime": "$69"
+    "priceLifetime": "$69",
+    "pricePerMonth": "$2.08"
   },
   "tr-TR": {
     "label": "Turkish (Turkce)",
@@ -4328,7 +4380,7 @@
     "period": "/ ay",
     "notice": "ARVIO, yapılandırdığınız kaynaklar için bir medya merkezidir. Katalog girişleri görüntüleme hakkı vermez. Yalnızca kullanmaya yetkili olduğunuz hizmetleri ve medyayı bağlayın.",
     "language": "Uygulama dili",
-    "home": "İç saha",
+    "home": "Ana sayfa",
     "library": "Kütüphane",
     "server": "Ev sunucusu",
     "tv": "Canlı TV",
@@ -4396,7 +4448,8 @@
     "termsLink": "Koşullar ve para iadesi",
     "priceMonthly": "2,99 $",
     "priceYearly": "25 $",
-    "priceLifetime": "69 $"
+    "priceLifetime": "69 $",
+    "pricePerMonth": "2,08 $"
   },
   "uk-UA": {
     "label": "Ukrainian",
@@ -4479,7 +4532,8 @@
     "termsLink": "Умови та повернення коштів",
     "priceMonthly": "2,99 $",
     "priceYearly": "25 $",
-    "priceLifetime": "69 $"
+    "priceLifetime": "69 $",
+    "pricePerMonth": "2,08 $"
   },
   "ur-PK": {
     "label": "Urdu",
@@ -4562,7 +4616,8 @@
     "termsLink": "شرائط اور رقم کی واپسی",
     "priceMonthly": "‎$2.99",
     "priceYearly": "‎$25",
-    "priceLifetime": "‎$69"
+    "priceLifetime": "‎$69",
+    "pricePerMonth": "‎$2.08"
   },
   "vi-VN": {
     "label": "Vietnamese",
@@ -4645,7 +4700,8 @@
     "termsLink": "Điều khoản và hoàn tiền",
     "priceMonthly": "$2,99",
     "priceYearly": "$25",
-    "priceLifetime": "$69"
+    "priceLifetime": "$69",
+    "pricePerMonth": "$2,08"
   },
   "en-GB": {
     "label": "English (UK)",
@@ -4728,6 +4784,7 @@
     "termsLink": "Terms and refunds",
     "priceMonthly": "$2.99",
     "priceYearly": "$25",
-    "priceLifetime": "$69"
+    "priceLifetime": "$69",
+    "pricePerMonth": "$2.08"
   }
 }

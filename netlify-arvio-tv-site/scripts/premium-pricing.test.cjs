@@ -9,20 +9,26 @@ const app = load('lib/premiumPrices.ts');
 const read = file => fs.readFileSync(path.join(site, file), 'utf8');
 
 test('The website shows the same prices as the hosted app', () => {
-  for (const file of ['index.html', 'premium/index.html']) {
-    const page = read(file);
-    for (const price of [app.MONTHLY_PRICE, app.YEARLY_PRICE, app.LIFETIME_PRICE]) assert.ok(new RegExp(`<strong data-copy="price\\w+">\\${price}</strong>`).test(page), `${file}: ${price}`);
-    assert.ok(page.includes(`Best value · save ${app.YEARLY_SAVING}`), file);
-  }
+  const page = read('premium/index.html');
+  for (const price of [app.MONTHLY_PRICE, app.YEARLY_PRICE, app.LIFETIME_PRICE]) assert.ok(new RegExp(`<strong data-copy="price\\w+">\\${price}</strong>`).test(page), price);
+  assert.ok(page.includes(`Best value · save ${app.YEARLY_SAVING}`));
+  assert.ok(read('index.html').includes(`>Save ${app.YEARLY_SAVING}<`));
 });
 
 test('Every language has the same three prices, for every country', () => {
-  const pages = fs.readdirSync(site).filter(name => fs.existsSync(path.join(site, name, 'premium/index.html')))
-    .flatMap(name => [`${name}/index.html`, `${name}/premium/index.html`]);
-  assert.ok(pages.length >= 36);
-  for (const file of pages) {
-    const prices = [...read(file).matchAll(/<p class="plan-price">[\s\S]*?<strong data-copy="price\w+">([^<]+)<\/strong>/g)].map(match => match[1].replace(/[^\d.,]/g, '').replace(',', '.'));
-    assert.deepEqual(prices.slice(0, 3), [app.MONTHLY_PRICE, app.YEARLY_PRICE, app.LIFETIME_PRICE].map(price => price.slice(1)), file);
+  const number = price => price.replace(/[^\d.,]/g, '').replace(',', '.');
+  const pages = fs.readdirSync(site).filter(name => fs.existsSync(path.join(site, name, 'premium/index.html')));
+  assert.ok(pages.length >= 18);
+  for (const name of pages) {
+    const prices = [...read(`${name}/premium/index.html`).matchAll(/<p class="plan-price">[\s\S]*?<strong data-copy="price\w+">([^<]+)<\/strong>/g)].map(match => number(match[1]));
+    assert.deepEqual(prices.slice(0, 3), [app.MONTHLY_PRICE, app.YEARLY_PRICE, app.LIFETIME_PRICE].map(number), name);
+  }
+  const perMonth = (Number(number(app.YEARLY_PRICE)) / 12).toFixed(2);
+  for (const file of ['index.html', ...pages.map(name => `${name}/index.html`)]) {
+    const plans = [...read(file).matchAll(/<article class="plan(?: top)?">[\s\S]*?<\/article>/g)].map(match => match[0]);
+    assert.deepEqual(plans.map(plan => number(plan.match(/<strong data-copy="price\w+">([^<]+)</)[1])), [number(app.MONTHLY_PRICE), perMonth, number(app.LIFETIME_PRICE)], file);
+    // The amount that is really paid stands in the text and on the button of the 12-month plan.
+    assert.equal((plans[1].match(new RegExp(`(?<!\\d)${number(app.YEARLY_PRICE)}(?!\\d)`, 'g')) || []).length, 2, file);
   }
 });
 test('Included AI subtitle hours and assistant requests match the web app everywhere they are promised',()=>{
