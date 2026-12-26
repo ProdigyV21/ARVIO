@@ -185,6 +185,17 @@ class IptvConnectionLimitPersistenceTest {
         assertEquals(cloudBefore, repo.exportCloudConfigForProfile("main"))
     }
 
+    @Test fun anAddonChannelPreviewsWithoutCountingAgainstAnyList() = runBlocking {
+        val repo = repository()
+        repo.savePlaylists(listOf(xtream))
+        val channel = IptvChannel(id = "addon~org.example:one", name = "One", streamUrl = "arvio-addon://org.example/tv/one", group = "News")
+        val read = repo.resolveChannelStreamPolicy(channel)!!
+        assertNull(read.limit)
+        assertTrue(read.allowsHomePreview)
+        assertTrue("its connection goes back on leave", read.stopsOnLeave)
+        assertNull("Live TV plays it as before", repo.streamPolicyFor(channel))
+    }
+
     @Test fun autoTrustsOnlyAMatchingActiveAllowanceAndMakesNoNetworkCall() = runBlocking {
         val repo = repository()
         repo.savePlaylists(listOf(xtream))
@@ -199,7 +210,7 @@ class IptvConnectionLimitPersistenceTest {
         val stale = repo.streamPolicyFor(xtreamChannel())!!
         assertEquals(1, stale.effectiveLimit)
         assertFalse(stale.panelCheckAllowed)
-        assertTrue(stale.homePreviewAllowed)
+        assertFalse("nothing to confirm a spare slot with", stale.homePreviewAllowed)
         repo.storeAllowance(saved, 4, IptvAccountInfo.STATUS_EXPIRED)
         assertFalse(repo.streamPolicyFor(xtreamChannel())!!.panelCheckAllowed)
         assertEquals(0, requests.get())

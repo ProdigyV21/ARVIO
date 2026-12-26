@@ -121,13 +121,7 @@ object HomeCardPictures {
             .build()
         val bitmap = ((context.imageLoader.execute(request) as? SuccessResult)?.drawable as? BitmapDrawable)?.bitmap
             ?: return null
-        val small = Bitmap.createScaledBitmap(bitmap, PICTURE_GRID_WIDTH, PICTURE_GRID_HEIGHT, true)
-        val pixels = IntArray(PICTURE_GRID_WIDTH * PICTURE_GRID_HEIGHT)
-        small.getPixels(pixels, 0, PICTURE_GRID_WIDTH, 0, 0, PICTURE_GRID_WIDTH, PICTURE_GRID_HEIGHT)
-        return FloatArray(pixels.size) { index ->
-            val color = pixels[index]
-            0.299f * (color shr 16 and 0xFF) + 0.587f * (color shr 8 and 0xFF) + 0.114f * (color and 0xFF)
-        }
+        return greyPicture(bitmap)
     }
 
     private fun fileOf(url: String?): String? = url?.substringAfterLast('/')?.let { "/$it" }
@@ -135,6 +129,17 @@ object HomeCardPictures {
 
 internal const val PICTURE_GRID_WIDTH = 32
 internal const val PICTURE_GRID_HEIGHT = 18
+
+/** [bitmap] as [PICTURE_GRID_WIDTH] x [PICTURE_GRID_HEIGHT] grey values. */
+internal fun greyPicture(bitmap: Bitmap): FloatArray {
+    val small = Bitmap.createScaledBitmap(bitmap, PICTURE_GRID_WIDTH, PICTURE_GRID_HEIGHT, true)
+    val pixels = IntArray(PICTURE_GRID_WIDTH * PICTURE_GRID_HEIGHT)
+    small.getPixels(pixels, 0, PICTURE_GRID_WIDTH, 0, 0, PICTURE_GRID_WIDTH, PICTURE_GRID_HEIGHT)
+    return FloatArray(pixels.size) { index ->
+        val color = pixels[index]
+        0.299f * (color shr 16 and 0xFF) + 0.587f * (color shr 8 and 0xFF) + 0.114f * (color and 0xFF)
+    }
+}
 
 /**
  * From this [pictureSimilarity] on two pictures count as the same artwork in another crop or colour.
@@ -145,9 +150,11 @@ internal const val SAME_ARTWORK_SIMILARITY = 0.55f
 /** Below this spread of grey values a picture is nearly empty: a plain colour, or almost black. */
 private const val MIN_PICTURE_CONTRAST = 14f
 
+internal fun isEmptyPicture(picture: FloatArray): Boolean = contrast(picture) < MIN_PICTURE_CONTRAST
+
 /** True when [other] is worth showing next to [main]: not the same artwork, and not an empty picture. */
 internal fun isAnotherScene(main: FloatArray, other: FloatArray): Boolean =
-    contrast(other) >= MIN_PICTURE_CONTRAST && pictureSimilarity(main, other) < SAME_ARTWORK_SIMILARITY
+    !isEmptyPicture(other) && pictureSimilarity(main, other) < SAME_ARTWORK_SIMILARITY
 
 private fun contrast(picture: FloatArray): Float {
     val mean = picture.average().toFloat()

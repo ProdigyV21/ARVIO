@@ -1349,7 +1349,36 @@ class HomeViewModel @Inject constructor(
     /** Null until the card's channel is known; the hero opens nothing until it has an answer. */
     internal suspend fun iptvPreviewGate(itemId: Int): HomeIptvPreviewGate? {
         val channel = iptvChannelMap[itemId] ?: return null
-        return readHomeIptvPreviewGate(itemId) { iptvRepository.resolveChannelStreamPolicy(channel) }
+        return readHomeIptvPreviewGate(itemId) {
+            val read = iptvRepository.resolveChannelStreamPolicy(channel)
+            val limit = read?.limit
+            if (limit == null || limit.homePreviewAllowed || limit.panelCheckAllowed) return@readHomeIptvPreviewGate read
+            // A login whose allowance was never read: ask for it once, then the panel can confirm a spare slot.
+            iptvRepository.bootstrapAccountAllowance(
+                com.arflix.tv.data.repository.StalkerPortalSupport.playlistIdFromChannelId(channel.id)
+            ).join()
+            iptvRepository.resolveChannelStreamPolicy(channel)
+        }
+    }
+
+    /** The channel whose picture Home may keep while it previews; null for one behind a PIN or an adult one. */
+    internal suspend fun iptvPictureChannelId(itemId: Int): String? {
+        val channel = iptvChannelMap[itemId] ?: return null
+        val locked = iptvRepository.observeLockedGroups().first().toSet()
+        return channel.id.takeIf { com.arflix.tv.ui.screens.tv.live.keepsChannelPicture(channel, locked) }
+    }
+
+    /**
+     * An add-on takes seconds to hand out a stream. Asks it ahead for the channel card in focus
+     * and the cards next to it, as Live TV does; no stream is opened.
+     */
+    internal fun prefetchAddonPreviews(itemId: Int) {
+        val row = _uiState.value.categories.firstOrNull { it.id == FAVORITE_TV_CATEGORY_ID }?.items ?: return
+        val index = row.indexOfFirst { it.id == itemId }
+        if (index < 0) return
+        iptvRepository.prefetchAddonChannelStreams(
+            listOf(index, index + 1, index - 1, index + 2).mapNotNull { row.getOrNull(it) }.mapNotNull { iptvChannelMap[it.id] }
+        )
     }
 
     /** A preview must resolve to a known owner, even when that owner explicitly allows unlimited playback. */
