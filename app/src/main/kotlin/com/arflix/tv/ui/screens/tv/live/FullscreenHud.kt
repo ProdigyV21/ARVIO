@@ -750,6 +750,7 @@ fun FullscreenHud(
                                         icon = Icons.Filled.AspectRatio,
                                         label = pictureLabel,
                                         touch = touchControls,
+                                        showsValue = true,
                                         onClick = onPictureClick,
                                     )
                                 }
@@ -759,6 +760,7 @@ fun FullscreenHud(
                                         icon = Icons.Filled.Bedtime,
                                         label = sleepLabel,
                                         touch = touchControls,
+                                        showsValue = true,
                                         active = sleepActive,
                                         onClick = onSleepClick,
                                     )

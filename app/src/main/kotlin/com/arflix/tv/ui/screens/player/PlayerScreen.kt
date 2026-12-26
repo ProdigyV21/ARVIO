@@ -31,7 +31,6 @@ import android.view.SurfaceView
 import android.view.TextureView
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
-import kotlin.math.roundToInt
 import com.arflix.tv.BuildConfig
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -129,9 +128,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -6255,29 +6252,6 @@ private val PlayerTopScrim = Brush.verticalGradient(
     1f to Color.Transparent,
 )
 
-/** The name of the focused button, above it. Takes no room, so the row does not shift. */
-@Composable
-private fun PlayerButtonName(name: String, modifier: Modifier = Modifier) {
-    Text(
-        text = name,
-        style = ArflixTypography.caption.copy(fontSize = 12.sp, fontWeight = FontWeight.Medium),
-        color = Color.White,
-        maxLines = 1,
-        modifier = modifier
-            .layout { measurable, _ ->
-                val label = measurable.measure(androidx.compose.ui.unit.Constraints())
-                layout(0, 0) {
-                    // A long name on the first button must not run off the left edge.
-                    val center = coordinates?.positionInRoot()?.x ?: Float.MAX_VALUE
-                    val x = maxOf(-label.width / 2f, 24.dp.toPx() - center)
-                    label.place(x.roundToInt(), -label.height - 6.dp.roundToPx())
-                }
-            }
-            .background(Color.Black.copy(alpha = 0.72f), RoundedCornerShape(6.dp))
-            .padding(horizontal = 8.dp, vertical = 3.dp)
-    )
-}
-
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 private fun PlayerIconButton(
@@ -6329,9 +6303,6 @@ private fun PlayerIconButton(
             tint = if (focused) Color.Black else Color.White.copy(alpha = 0.6f),
             modifier = Modifier.size(iconSize)
         )
-        if (focused && !LocalDeviceType.current.isTouchDevice()) {
-            PlayerButtonName(contentDescription, Modifier.align(Alignment.TopCenter))
-        }
     }
 }
 

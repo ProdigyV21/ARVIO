@@ -317,10 +317,10 @@ internal fun rememberAppClockFormat(): String {
 }
 
 /**
- * A control in the button row. On a remote it is a round icon whose caption appears just below it
- * while it has focus, so the row stays one short line; the caption is laid out outside the
- * button and never moves its neighbours. On a touch screen there is no focus to reveal a
- * caption, so the label is written out next to the icon instead.
+ * A control in the button row. On a remote it is a round icon without its name. A button that
+ * steps through values the icon cannot show (picture format, sleep timer) sets [showsValue]: the
+ * value then appears just below it while it has focus, laid out outside the button so it never
+ * moves its neighbours. On a touch screen the label is written out next to the icon.
  */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
@@ -332,6 +332,7 @@ internal fun PlayerActionButton(
     touch: Boolean = false,
     emphasis: Boolean = false,
     active: Boolean = false,
+    showsValue: Boolean = false,
     focusRequester: FocusRequester? = null,
 ) {
     if (touch) {
@@ -370,7 +371,7 @@ internal fun PlayerActionButton(
                     )
                 }
             }
-            Text(
+            if (showsValue) Text(
                 text = label,
                 style = LiveType.Badge.copy(color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, lineHeight = 16.sp),
                 maxLines = 1,
@@ -386,10 +387,10 @@ internal fun PlayerActionButton(
         },
     ) { measurables, constraints ->
         val button = measurables[0].measure(constraints.copy(minWidth = 0, minHeight = 0))
-        val caption = measurables[1].measure(androidx.compose.ui.unit.Constraints())
+        val caption = measurables.getOrNull(1)?.measure(androidx.compose.ui.unit.Constraints())
         layout(button.width, button.height) {
             button.placeRelative(0, 0)
-            caption.placeRelative((button.width - caption.width) / 2, button.height + gapPx)
+            caption?.placeRelative((button.width - caption.width) / 2, button.height + gapPx)
         }
     }
 }
