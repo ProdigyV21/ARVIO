@@ -132,6 +132,7 @@ import com.arflix.tv.ui.components.TrailerPlayer
 import com.arflix.tv.ui.components.WatchedBadge
 import com.arflix.tv.ui.components.MediaCard
 import com.arflix.tv.ui.components.rememberCatalogueRowLayoutMode
+import com.arflix.tv.ui.skin.CardCornerRadius
 import com.arflix.tv.ui.skin.focusRingColor
 import com.arflix.tv.ui.skin.trackFocusedCard
 import com.arflix.tv.ui.theme.ArflixTypography
@@ -823,7 +824,7 @@ private fun NetflixBillboard(
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(10.dp)
     val borderAlpha = animateFloatAsState(
         targetValue = if (isFocused) 0.85f else 0.12f,
         animationSpec = tween(160),
@@ -841,13 +842,13 @@ private fun NetflixBillboard(
                         (if (isFocused) ringColor() else Color.White).copy(alpha = borderAlpha.value),
                         Offset(stroke / 2f, stroke / 2f),
                         Size(size.width - stroke, size.height - stroke),
-                        androidx.compose.ui.geometry.CornerRadius(16.dp.toPx() - stroke / 2f),
+                        androidx.compose.ui.geometry.CornerRadius(10.dp.toPx() - stroke / 2f),
                         style = androidx.compose.ui.graphics.drawscope.Stroke(stroke)
                     )
                 }
                 // The border stays outside the media, which must not be covered.
                 .padding(3.dp)
-                .clip(RoundedCornerShape(13.dp))
+                .clip(RoundedCornerShape(7.dp))
                 .background(Color.Black),
             contentAlignment = Alignment.Center
         ) {
@@ -1610,8 +1611,8 @@ private fun Modifier.netflixPosterPlace(
     alpha = if (end > start) 1f else 0f
     if (end > start && (start > 0f || end < size.width)) {
         clip = true
-        shape = if (isRtl) NetflixSliceShape(size.width - end, size.width - start, 10.dp.toPx())
-            else NetflixSliceShape(start, end, 10.dp.toPx())
+        shape = if (isRtl) NetflixSliceShape(size.width - end, size.width - start, CardCornerRadius.toPx())
+            else NetflixSliceShape(start, end, CardCornerRadius.toPx())
     }
 }
 
@@ -1621,7 +1622,7 @@ private fun Modifier.netflixWindowPlace(
 ): Modifier = graphicsLayer {
     translationX = geometry.windowShift(index, rail.position) * (if (isRtl) -1f else 1f)
     clip = true
-    shape = RoundedCornerShape(10.dp)
+    shape = RoundedCornerShape(CardCornerRadius)
 }.drawWithContent {
     drawContent()
     val shade = geometry.pictureShade(index, rail.position)
@@ -1632,7 +1633,7 @@ private fun Modifier.netflixWindowPlace(
         ringColor(),
         Offset(stroke / 2f, stroke / 2f),
         Size(size.width - stroke, size.height - stroke),
-        androidx.compose.ui.geometry.CornerRadius(10.dp.toPx() - stroke / 2f),
+        androidx.compose.ui.geometry.CornerRadius(CardCornerRadius.toPx() - stroke / 2f),
         style = androidx.compose.ui.graphics.drawscope.Stroke(stroke)
     )
 }
@@ -1692,7 +1693,7 @@ internal fun NetflixSliceTitle(
     var logoLoaded by remember(logoUrl, imageLoader) { mutableStateOf(false) }
     Box(
         modifier
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(CardCornerRadius))
             .background(Brush.verticalGradient(0.55f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.7f)))
     ) {
         if (!logoUrl.isNullOrBlank()) {
@@ -1997,7 +1998,7 @@ private fun NetflixFeaturedCard(
             .width(width)
             .height(height)
             // The row's window draws the focus ring.
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(CardCornerRadius))
             .background(Color.Black)
             .testTag("netflix_card_${item.mediaType}_${item.id}")
     ) {
@@ -2135,7 +2136,7 @@ private fun NetflixChannelCard(
             .then(if (isFocused) Modifier.netflixFocusRing(focusRingColor()) else Modifier)
             .padding(CHANNEL_CARD_PADDING)
             .then(if (onMediaPlaced != null) Modifier.onGloballyPositioned(onMediaPlaced) else Modifier)
-            .clip(RoundedCornerShape(7.dp))
+            .clip(RoundedCornerShape(3.dp))
             .testTag("netflix_channel_${item.id}")
     ) {
         NetflixChannelLogo(item)
@@ -2220,7 +2221,7 @@ private fun NetflixChannelPreview(
         player.addListener(listener)
         onDispose { player.removeListener(listener) }
     }
-    Box(modifier = modifier.clip(RoundedCornerShape(7.dp))) {
+    Box(modifier = modifier.clip(RoundedCornerShape(3.dp))) {
         HomeHeroVideoSurface(player = player, modifier = Modifier.fillMaxSize())
         if (!frameShown) NetflixChannelLogo(focusedItem)
     }
@@ -2260,7 +2261,7 @@ private fun Modifier.netflixFocusRing(ringColor: () -> Color): Modifier = drawWi
     drawContent()
     val stroke = 2.dp.toPx()
     val inset = stroke / 2f - 0.5f
-    val radius = androidx.compose.ui.geometry.CornerRadius(10.dp.toPx() + inset)
+    val radius = androidx.compose.ui.geometry.CornerRadius(CardCornerRadius.toPx() + inset)
     drawRoundRect(
         ringColor(),
         androidx.compose.ui.geometry.Offset(-inset, -inset),
