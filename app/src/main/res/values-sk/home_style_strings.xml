@@ -5,7 +5,7 @@
     <string name="home_style_cards">Karty</string>
     <string name="home_style_cards_hero">Karty + pozadie</string>
     <string name="home_style_classic_desc">TV: vybraný titul vyplní obrazovku, rady sú pod ním</string>
-    <string name="home_style_cards_hero_desc">TV: karty, ktoré sa roztvoria nad celoobrazovkovým pozadím so žánrami, štúdiom, hodnoteniami a rozpočtom</string>
+    <string name="home_style_cards_hero_desc">TV: karty, ktoré sa roztvoria nad celoobrazovkovým pozadím so žánrami, štúdiom a hodnoteniami</string>
     <string name="home_hero_studio">Štúdio</string>
     <string name="home_hero_ended">Ukončené</string>
 </resources>

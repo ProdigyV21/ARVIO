@@ -5,7 +5,7 @@
     <string name="home_style_cards">Kad</string>
     <string name="home_style_cards_hero">Kad + latar</string>
     <string name="home_style_classic_desc">TV: tajuk yang dipilih memenuhi skrin, baris di bawahnya</string>
-    <string name="home_style_cards_hero_desc">TV: kad yang terbuka luas di atas latar skrin penuh dengan genre, studio, penarafan dan bajet</string>
+    <string name="home_style_cards_hero_desc">TV: kad yang terbuka luas di atas latar skrin penuh dengan genre, studio dan penarafan</string>
     <string name="home_hero_studio">Studio</string>
     <string name="home_hero_ended">Tamat</string>
 </resources>

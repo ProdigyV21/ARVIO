@@ -5,7 +5,7 @@
     <string name="home_style_cards">Kartītes</string>
     <string name="home_style_cards_hero">Kartītes + fons</string>
     <string name="home_style_classic_desc">TV: izvēlētais nosaukums aizpilda ekrānu, rindas zem tā</string>
-    <string name="home_style_cards_hero_desc">TV: plaši atveramas kartītes virs pilnekrāna fona ar žanriem, studiju, vērtējumiem un budžetu</string>
+    <string name="home_style_cards_hero_desc">TV: plaši atveramas kartītes virs pilnekrāna fona ar žanriem, studiju un vērtējumiem</string>
     <string name="home_hero_studio">Studija</string>
     <string name="home_hero_ended">Beidzies</string>
 </resources>

@@ -5,7 +5,7 @@
     <string name="home_style_cards">Carduri</string>
     <string name="home_style_cards_hero">Carduri + fundal</string>
     <string name="home_style_classic_desc">TV: titlul selectat umple ecranul, cu rândurile dedesubt</string>
-    <string name="home_style_cards_hero_desc">TV: carduri care se deschid peste un fundal pe tot ecranul cu genuri, studio, evaluări și buget</string>
+    <string name="home_style_cards_hero_desc">TV: carduri care se deschid peste un fundal pe tot ecranul cu genuri, studio și evaluări</string>
     <string name="home_hero_studio">Studio</string>
     <string name="home_hero_ended">Încheiat</string>
 </resources>
