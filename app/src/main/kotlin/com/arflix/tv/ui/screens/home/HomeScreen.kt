@@ -2457,7 +2457,8 @@ private fun HeroSection(
 
                 Spacer(modifier = Modifier.height(8.dp))
 
-                LocalHeroBecauseWatched.current?.let { watched ->
+                val becauseWatched = LocalHeroBecauseWatched.current
+                becauseWatched?.let { watched ->
                     BecauseWatchedLine(watched, fontSize = 14, shadow = textShadow, modifier = Modifier.width(heroTextWidth))
                     Spacer(modifier = Modifier.height(4.dp))
                 }
@@ -2480,8 +2481,10 @@ private fun HeroSection(
                             shadow = textShadow
                         ),
                         color = Color.White,
-                        // Larger text, one line fewer: the block keeps its old height.
-                        maxLines = if (compactForTrailer || configuration.screenHeightDp < 450) 2 else 3,
+                        // Larger text, one line fewer: the block keeps its old height. The line that says
+                        // why a title is recommended takes the place of one more.
+                        maxLines = (if (compactForTrailer || configuration.screenHeightDp < 450) 2 else 3) -
+                            (if (becauseWatched != null) 1 else 0),
                         overflow = TextOverflow.Ellipsis
                     )
                 }

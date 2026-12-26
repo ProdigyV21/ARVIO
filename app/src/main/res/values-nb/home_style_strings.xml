@@ -5,7 +5,7 @@
     <string name="home_style_cards">Kort</string>
     <string name="home_style_cards_hero">Kort + bakgrunn</string>
     <string name="home_style_classic_desc">TV: den valgte tittelen fyller skjermen med radene under</string>
-    <string name="home_style_cards_hero_desc">TV: kort som åpnes bredt over en fullskjermsbakgrunn med sjangre, studio, vurderinger og budsjett</string>
+    <string name="home_style_cards_hero_desc">TV: kort som åpnes bredt over en fullskjermsbakgrunn med sjangre, studio og vurderinger</string>
     <string name="home_hero_studio">Studio</string>
     <string name="home_hero_ended">Avsluttet</string>
 </resources>
