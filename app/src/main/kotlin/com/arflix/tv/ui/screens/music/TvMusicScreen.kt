@@ -31,6 +31,9 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -350,6 +353,7 @@ fun TvMusicScreen(
                     nowPlayingFocus = nowPlayingFocus,
                     tabFocus = contentEntry,
                     onTopRowFocusChanged = topBarReveal::onTopRowFocusChanged,
+                    onMenu = { runCatching { topFocus.requestFocus() } },
                     onSources = { sourcesDialog = true },
                     onAddSource = { addingSource = true },
                     onTrackMenu = openTrackMenu,
@@ -469,6 +473,7 @@ private fun TvMusicPages(
     nowPlayingFocus: FocusRequester,
     tabFocus: FocusRequester,
     onTopRowFocusChanged: (Boolean) -> Unit,
+    onMenu: () -> Unit,
     onSources: () -> Unit,
     onAddSource: () -> Unit,
     onTrackMenu: (MusicTrack, List<TvChoice>) -> Unit,
@@ -493,7 +498,7 @@ private fun TvMusicPages(
         val key = shown?.let(::pageKey) ?: "library"
         saveable.SaveableStateProvider(key) {
             when (shown) {
-                null -> TvLibrary(state, playback, accent, tab, onTab, viewModel, cardFocus, openedFrom, onOpenFrom, nowPlayingFocus, tabFocus, onTopRowFocusChanged, onSources, onAddSource, onTrackMenu)
+                null -> TvLibrary(state, playback, accent, tab, onTab, viewModel, cardFocus, openedFrom, onOpenFrom, nowPlayingFocus, tabFocus, onTopRowFocusChanged, onMenu, onSources, onAddSource, onTrackMenu)
                 is MusicPage.Album -> TvAlbumPage(shown, state.collections, playback, accent, viewModel, nowPlayingFocus, onTrackMenu)
                 is MusicPage.Artist -> TvArtistPage(shown, state.collections, playback, accent, viewModel, nowPlayingFocus)
                 is MusicPage.Shelf -> TvShelfPage(shown, state.collections, playback, accent, viewModel, nowPlayingFocus)
@@ -524,6 +529,7 @@ private fun TvLibrary(
     nowPlayingFocus: FocusRequester,
     tabFocus: FocusRequester,
     onTopRowFocusChanged: (Boolean) -> Unit,
+    onMenu: () -> Unit,
     onSources: () -> Unit,
     onAddSource: () -> Unit,
     onTrackMenu: (MusicTrack, List<TvChoice>) -> Unit,
@@ -549,6 +555,13 @@ private fun TvLibrary(
     Column(Modifier.fillMaxSize()) {
         Row(
             Modifier.fillMaxWidth().onFocusChanged { onTopRowFocusChanged(it.hasFocus) }
+                // While the menu still slides in it is not above this row yet, and a quick second Up
+                // would find another tab instead.
+                .onPreviewKeyEvent { event ->
+                    if (event.key != Key.DirectionUp) return@onPreviewKeyEvent false
+                    if (event.type == KeyEventType.KeyDown) onMenu()
+                    true
+                }
                 .padding(horizontal = TvGutter, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -586,7 +599,12 @@ private fun TvLibrary(
             NowPlayingChip(playback, accent, nowPlayingFocus) { viewModel.setPlayerOpen(true) }
         }
 
-        Box(Modifier.fillMaxSize()) {
+        // Left and Right stay in the page: past the last card the nearest target is a tab, which would open.
+        Box(
+            Modifier.fillMaxSize().focusProperties {
+                onExit = { if (requestedFocusDirection == FocusDirection.Left || requestedFocusDirection == FocusDirection.Right) cancelFocusChange() }
+            }.focusGroup(),
+        ) {
             when (tab) {
                 TvMusicTab.HOME -> TvHome(state, accent, viewModel, cardFocus, hero, { focusedItem = it }, onAddSource, open)
                 TvMusicTab.MINE -> TvMine(state, accent, viewModel, cardFocus, open)
@@ -1104,7 +1122,7 @@ private fun PageHeader(
         Text(title, color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 31.sp)
         if (subtitle != null) {
             if (onSubtitle != null) {
-                TvFocusBox(shape = RoundedCornerShape(8.dp), modifier = Modifier.padding(top = 4.dp), focusedScale = 1.03f, onClick = onSubtitle) { focused ->
+                TvFocusBox(shape = RoundedCornerShape(8.dp), modifier = Modifier.offset(x = (-8).dp).padding(top = 4.dp), focusedScale = 1.03f, onClick = onSubtitle) { focused ->
                     Text(
                         subtitle, color = if (focused) Color.Black else accent, fontSize = 17.sp, fontWeight = FontWeight.SemiBold,
                         maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -1118,8 +1136,9 @@ private fun PageHeader(
         if (!meta.isNullOrEmpty()) Text(meta, color = Faint, fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp))
         Spacer(Modifier.height(18.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            TvPillButton(stringResource(R.string.music_play), Icons.Default.PlayArrow, accent, filled = true, enabled = canPlay,
-                modifier = Modifier.focusRequester(playFocus), tag = "tv-music-play", onClick = onPlay)
+            // Holds the focus while the songs load; otherwise it would sit on the Back button.
+            TvPillButton(stringResource(R.string.music_play), Icons.Default.PlayArrow, accent, filled = true, enabled = true,
+                modifier = Modifier.focusRequester(playFocus).alpha(if (canPlay) 1f else 0.5f), tag = "tv-music-play") { if (canPlay) onPlay() }
             if (onShuffle != null) {
                 TvPillButton(stringResource(R.string.music_shuffle), Icons.Default.Shuffle, accent, filled = false, enabled = canPlay, onClick = onShuffle)
             }
@@ -1428,7 +1447,7 @@ private fun TvPlayer(
         CompositionLocalProvider(LocalTvFocusEnabled provides !queueOpen) {
         Row(
             // With the lyrics on, every bit of height goes to them.
-            Modifier.fillMaxSize().padding(horizontal = if (lyricsOn) 56.dp else 72.dp, vertical = if (lyricsOn) 28.dp else 56.dp),
+            Modifier.fillMaxSize().padding(horizontal = if (lyricsOn) 56.dp else 72.dp, vertical = if (lyricsOn) 28.dp else 44.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             val coverSize by animateDpAsState(if (lyricsOn) 250.dp else 340.dp, tween(280, easing = FastOutSlowInEasing), label = "tv-cover-size")
@@ -1529,17 +1548,19 @@ private fun TvPlayer(
                     TvIconButton(Icons.Default.MoreVert, stringResource(R.string.music_more), accent) { onTrackMenu(track, emptyList()) }
                 }
                 if (!lyricsOn) {
-                    // One line fewer while the sleep timer line shows above the seek bar, so nothing is cut at the bottom.
-                    val upNext = playback.upNext.take(if (playback.sleepTimerOn || note != null) 1 else 2).mapNotNull { playback.queue.getOrNull(it) }
-                    if (upNext.isNotEmpty()) {
-                        Spacer(Modifier.height(28.dp))
-                        Text(stringResource(R.string.music_up_next), color = Faint, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                        upNext.forEach { next ->
-                            Text(
-                                next.title + (if (next.artist.isNotBlank()) "  ·  " + next.artist else ""),
-                                color = Muted, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.padding(top = 6.dp),
-                            )
+                    // Only as many songs as fit whole: a long title or a note above leaves room for fewer.
+                    BoxWithConstraints(Modifier.weight(1f, fill = false)) {
+                        val line = with(LocalDensity.current) { 22.sp.toDp() } + 6.dp
+                        val upNext = playback.upNext.take(((maxHeight - 20.dp) / line).toInt().minus(1).coerceIn(0, 2)).mapNotNull { playback.queue.getOrNull(it) }
+                        if (upNext.isNotEmpty()) Column(Modifier.padding(top = 20.dp)) {
+                            Text(stringResource(R.string.music_up_next), color = Faint, fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold)
+                            upNext.forEach { next ->
+                                Text(
+                                    next.title + (if (next.artist.isNotBlank()) "  ·  " + next.artist else ""),
+                                    color = Muted, fontSize = 16.sp, lineHeight = 22.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.padding(top = 6.dp),
+                                )
+                            }
                         }
                     }
                 }
@@ -1579,7 +1600,7 @@ private fun TvQueuePanel(playback: MusicPlaybackState, accent: Color, viewModel:
     }
     val upNext = playback.upNext
     Column(
-        Modifier.width(520.dp).fillMaxHeight().background(Color(0xF20B0B0B)).padding(top = 40.dp).testTag("tv-music-queue-panel"),
+        Modifier.width(520.dp).fillMaxHeight().background(Color(0xFF0B0B0B)).padding(top = 40.dp).testTag("tv-music-queue-panel"),
     ) {
         Text(stringResource(R.string.music_queue), color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(horizontal = 32.dp))

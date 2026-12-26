@@ -10,6 +10,7 @@ import androidx.compose.foundation.gestures.BringIntoViewSpec
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -59,6 +60,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -109,6 +111,8 @@ private val HeroHeight = 150.dp
 private val WelcomeHeight = 212.dp
 /** From the top of a row to its cards: the title and the space around it. */
 private val RowTitleHeight = 48.dp
+/** The lowest row there is, the genre tiles with their title. */
+private val LastRowHeight = 160.dp
 
 /** Puts the row the remote is on right under the hero, its title included. */
 @OptIn(ExperimentalFoundationApi::class)
@@ -135,13 +139,22 @@ internal fun TvHeroBackdrop(item: TvHeroItem?) {
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Black, 0.12f to tint, 0.8f to Color.Black))) {
         Crossfade(
-            targetState = shown?.coverUrl,
+            targetState = shown,
             animationSpec = tween(if (still) 0 else 450),
             label = "tv-hero-cover",
             modifier = Modifier.align(Alignment.TopEnd).width(430.dp).height(330.dp),
-        ) { url ->
-            if (url != null) AsyncImage(
-                model = url, contentDescription = null, contentScale = ContentScale.Crop,
+        ) { item ->
+            val url = item?.coverUrl
+            var failed by remember(url) { mutableStateOf(false) }
+            if (item != null && (url == null || failed)) {
+                // Without a picture a soft glow keeps the corner from being an empty black hole.
+                val glow = tileColor(Math.floorMod(item.title.hashCode(), 10))
+                Box(Modifier.fillMaxSize().drawWithContent {
+                    drawRect(Brush.radialGradient(listOf(glow.copy(alpha = 0.7f), Color.Transparent), center = Offset(size.width * (if (rtl) 0.35f else 0.65f), size.height * 0.4f), radius = size.height * 0.6f))
+                })
+            }
+            if (url != null && !failed) AsyncImage(
+                model = url, contentDescription = null, contentScale = ContentScale.Crop, onError = { failed = true },
                 modifier = Modifier.fillMaxSize()
                     .graphicsLayer(alpha = 0.8f, compositingStrategy = CompositingStrategy.Offscreen)
                     .drawWithContent {
@@ -242,7 +255,9 @@ internal fun TvHome(
             )
             shelves.isEmpty() && state.collections.isEmpty -> TvMessage(stringResource(R.string.music_nothing_here))
             else -> CompositionLocalProvider(LocalBringIntoViewSpec provides pageSpec) {
-                LazyColumn(Modifier.fillMaxSize().testTag("tv-music-home"), contentPadding = PaddingValues(bottom = 64.dp)) {
+                // Room under the last row, so that it too can move up until it is whole under the hero.
+                BoxWithConstraints(Modifier.fillMaxSize()) {
+                LazyColumn(Modifier.fillMaxSize().testTag("tv-music-home"), contentPadding = PaddingValues(bottom = (maxHeight - LastRowHeight).coerceAtLeast(64.dp))) {
                     items(rows, key = { it.key }, contentType = { it::class }) { row ->
                         // Along a row the lists scroll the way they do everywhere else.
                         CompositionLocalProvider(LocalBringIntoViewSpec provides rowSpec) {
@@ -294,6 +309,7 @@ internal fun TvHome(
                             modifier = Modifier.padding(horizontal = TvGutter, vertical = 20.dp),
                         )
                     }
+                }
                 }
             }
         }

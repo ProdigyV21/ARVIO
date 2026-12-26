@@ -1271,7 +1271,7 @@ private fun playbackNoteText(playback: MusicPlaybackState, short: Boolean): Stri
                 ?: stringResource(R.string.music_error_addon)
             MusicPlaybackProblem.Kind.STREAM_ERROR -> stringResource(R.string.music_error_stream)
             MusicPlaybackProblem.Kind.NO_CONNECTION -> stringResource(R.string.music_error_offline)
-            MusicPlaybackProblem.Kind.NOT_IN_SOURCES -> {
+            MusicPlaybackProblem.Kind.NOT_IN_SOURCES -> if (short) stringResource(R.string.music_not_in_sources) else {
                 val missing = LocalMissingSongs.current
                 // The player tried the songs after it too before it gave up.
                 if (playback.queue.count { MusicMatch.isMissing(missing, it) } > 1) stringResource(R.string.music_error_list_not_found)
