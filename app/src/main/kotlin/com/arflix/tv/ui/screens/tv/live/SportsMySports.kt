@@ -133,17 +133,19 @@ internal fun sportsEventsForDay(
     return onDay + extra
 }
 
-/** Day view rows: followed games first, then one row per sport in kick-off order. */
-internal fun sportsDayRows(events: List<SportsGuideEvent>, follows: Collection<SportsFollow>, now: Long): List<SportsGuideRow> {
+/** Day view rows: followed games first, then one row per sport in kick-off order. [once] leaves out repeats. */
+internal fun sportsDayRows(events: List<SportsGuideEvent>, follows: Collection<SportsFollow>, now: Long, once: Boolean = false): List<SportsGuideRow> {
     val ordered = events.sortedWith(compareBy<SportsGuideEvent> { it.programme.startUtcMillis }
         .thenByDescending { it.prominence }.thenBy { it.id })
     return buildList {
         val mine = ordered.filter { it.isFollowed(follows) }
         if (mine.isNotEmpty()) add(SportsGuideRow(SPORTS_ROW_MINE, "My sports", mine))
-        val live = ordered.filter { it.isOnAir(now) && !it.channelOnly }
+        val placed = if (once) mine.mapTo(hashSetOf()) { it.id } else hashSetOf()
+        val live = ordered.filter { it.isOnAir(now) && !it.channelOnly && it.id !in placed }
+        if (once) live.mapTo(placed) { it.id }
         if (live.isNotEmpty()) add(SportsGuideRow(SPORTS_ROW_DAY_LIVE, "Live now", live))
         GuideSport.entries.forEach { sport ->
-            val items = ordered.filter { it.sport == sport && !it.channelOnly }
+            val items = ordered.filter { it.sport == sport && !it.channelOnly && it.id !in placed }
             if (items.isNotEmpty()) add(SportsGuideRow("day-${sport.name}", sport.title, items))
         }
     }

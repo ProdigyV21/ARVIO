@@ -65,7 +65,7 @@ internal data class SportsBoardTeam(val name: String, val badge: String?, val fl
 /** What a card says. Two cards that say the same are the same drawing. */
 internal data class SportsBoardCard(
     val key: String,
-    /** "20:45", "63 min in" or "Finished". */
+    /** "20:45", "LIVE · 19:45" or "Finished". */
     val time: String,
     val live: Boolean,
     val channel: String?,

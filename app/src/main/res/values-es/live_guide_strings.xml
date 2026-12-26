@@ -6,4 +6,5 @@
     <string name="live_guide_reminder_set">Recordatorio para las %1$s</string>
     <string name="live_guide_reminder_removed">Recordatorio eliminado</string>
     <string name="sports_board_empty">No hay partidos en tus canales ahora mismo. Los canales deportivos con guía de TV o un complemento de deportes llenan esta página.</string>
+    <string name="sports_hold_ok_hint">Mantén OK: grabar, seguir y otros canales</string>
 </resources>

@@ -6,4 +6,5 @@
     <string name="live_guide_reminder_set">Promemoria impostato per le %1$s</string>
     <string name="live_guide_reminder_removed">Promemoria rimosso</string>
     <string name="sports_board_empty">Nessuna partita sui tuoi canali al momento. I canali sportivi con guida TV o un componente aggiuntivo sportivo riempiono questa pagina.</string>
+    <string name="sports_hold_ok_hint">Tieni premuto OK: registra, segui e altri canali</string>
 </resources>

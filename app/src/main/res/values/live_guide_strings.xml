@@ -6,4 +6,5 @@
     <string name="live_guide_reminder_set">Reminder set for %1$s</string>
     <string name="live_guide_reminder_removed">Reminder removed</string>
     <string name="sports_board_empty">No games on your channels right now. Sports channels with a TV guide or a sports add-on fill this page.</string>
+    <string name="sports_hold_ok_hint">Hold OK: record, follow and other channels</string>
 </resources>

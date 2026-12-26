@@ -6,4 +6,5 @@
     <string name="live_guide_reminder_set">已设置 %1$s 的提醒</string>
     <string name="live_guide_reminder_removed">提醒已移除</string>
     <string name="sports_board_empty">您的频道目前没有比赛。带有节目指南的体育频道或体育插件会填充此页面。</string>
+    <string name="sports_hold_ok_hint">长按确认键：录制、关注和其他频道</string>
 </resources>
