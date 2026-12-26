@@ -5,8 +5,7 @@
     <string name="home_style_cards">Cartes</string>
     <string name="home_style_cards_hero">Cartes + fond</string>
     <string name="home_style_classic_desc">TV : le titre sélectionné remplit l\'écran, les rangées en dessous</string>
-    <string name="home_style_cards_hero_desc">TV : des cartes qui s\'ouvrent sur un fond plein écran avec genres, studio, notes et budget</string>
+    <string name="home_style_cards_hero_desc">TV : des cartes qui s\'ouvrent sur un fond plein écran avec genres, studio et notes</string>
     <string name="home_hero_studio">Studio</string>
-    <string name="home_hero_box_office">Box-office</string>
     <string name="home_hero_ended">Terminée</string>
 </resources>

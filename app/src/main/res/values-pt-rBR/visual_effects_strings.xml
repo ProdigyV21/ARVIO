@@ -2,7 +2,7 @@
 <resources>
     <!-- Settings > Interface: visual effects -->
     <string name="title_colors">Cores do título</string>
-    <string name="title_colors_desc">Luz suave atrás das fileiras e uma moldura de foco na cor do título selecionado</string>
+    <string name="title_colors_desc">Luz suave atrás das fileiras na cor do título selecionado</string>
     <string name="light_mode">Modo leve</string>
     <string name="light_mode_desc">Para TV boxes mais lentos: sem trailers automáticos, zoom entre páginas nem luz colorida</string>
     <!-- Heading of a group of settings: colours, subtitle style -->

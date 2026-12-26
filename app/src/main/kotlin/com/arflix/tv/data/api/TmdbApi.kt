@@ -177,7 +177,9 @@ interface TmdbApi {
     suspend fun getImages(
         @Path("media_type") mediaType: String,
         @Path("id") id: Int,
-        @Query("api_key") apiKey: String
+        @Query("api_key") apiKey: String,
+        /** "null" asks only for artwork without text, a much smaller answer. */
+        @Query("include_image_language") imageLanguages: String? = null
     ): TmdbImagesResponse
 
     @GET("{media_type}/{id}/videos")
@@ -543,12 +545,24 @@ data class TmdbTvSeason(
 )
 
 /** Artwork without baked-in title text (TMDB marks it with no language), so a clear logo can sit on top. */
-data class TextlessArtwork(val posterPath: String?, val backdropPath: String?)
+data class TextlessArtwork(
+    val posterPath: String?,
+    val backdropPath: String?,
+    /** Every sharp enough backdrop without text, in TMDB's own order: most liked first. */
+    val backdropPaths: List<String> = emptyList()
+)
+
+private const val MIN_SCENE_WIDTH = 1280
+private const val MAX_SCENES = 12
 
 internal fun pickTextlessArtwork(images: TmdbImagesResponse): TextlessArtwork {
     fun best(list: List<TmdbImage>) = list.asSequence()
         .filter { it.iso6391.isNullOrBlank() && !it.filePath.isNullOrBlank() }
         .sortedWith(compareByDescending<TmdbImage> { it.voteAverage }.thenByDescending { it.voteCount }.thenByDescending { it.width })
         .firstOrNull()?.filePath
-    return TextlessArtwork(best(images.posters), best(images.backdrops))
+    val scenes = images.backdrops.asSequence()
+        .filter { it.iso6391.isNullOrBlank() && it.width >= MIN_SCENE_WIDTH }
+        .mapNotNull { it.filePath?.takeIf(String::isNotBlank) }
+        .take(MAX_SCENES).toList()
+    return TextlessArtwork(best(images.posters), best(images.backdrops), scenes)
 }

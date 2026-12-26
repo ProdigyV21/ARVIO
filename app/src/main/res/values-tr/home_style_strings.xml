@@ -5,8 +5,7 @@
     <string name="home_style_cards">Kartlar</string>
     <string name="home_style_cards_hero">Kartlar + arka plan</string>
     <string name="home_style_classic_desc">TV: seçili yapım ekranı doldurur, satırlar altında</string>
-    <string name="home_style_cards_hero_desc">TV: tam ekran arka planın üzerinde genişleyen kartlar; türler, stüdyo, puanlar ve bütçeyle</string>
+    <string name="home_style_cards_hero_desc">TV: tam ekran arka planın üzerinde genişleyen kartlar; türler, stüdyo ve puanlarla</string>
     <string name="home_hero_studio">Stüdyo</string>
-    <string name="home_hero_box_office">Gişe</string>
     <string name="home_hero_ended">Sona erdi</string>
 </resources>

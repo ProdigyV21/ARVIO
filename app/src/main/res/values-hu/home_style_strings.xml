@@ -5,8 +5,7 @@
     <string name="home_style_cards">Kártyák</string>
     <string name="home_style_cards_hero">Kártyák + háttér</string>
     <string name="home_style_classic_desc">TV: a kiválasztott cím kitölti a képernyőt, alatta a sorok</string>
-    <string name="home_style_cards_hero_desc">TV: szélesre nyíló kártyák teljes képernyős háttér előtt, műfajokkal, stúdióval, értékelésekkel és költségvetéssel</string>
+    <string name="home_style_cards_hero_desc">TV: szélesre nyíló kártyák teljes képernyős háttér előtt, műfajokkal, stúdióval és értékelésekkel</string>
     <string name="home_hero_studio">Stúdió</string>
-    <string name="home_hero_box_office">Bevétel</string>
     <string name="home_hero_ended">Befejeződött</string>
 </resources>

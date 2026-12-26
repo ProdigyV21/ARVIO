@@ -61,28 +61,29 @@ class NetflixContinueWatchingDeviceTest {
             progress = 55, season = 4, episode = 29, isUpNext = true
         ).toMediaItem()
         val context = fixture(listOf(current, movie(), next), locale)
-        assertStatus("TV_123", context.getString(R.string.continue_season_episode, 2, 9), progress = true)
+        assertStatus("episode_TV_123", context.getString(R.string.component_season_episode_marker, 2, 9))
+        assertStatus("status_TV_123", context.getString(R.string.component_time_left_minutes, 22), progress = true)
         capture("$screenshotPrefix-current-episode.png")
 
         compose.onRoot().performKeyInput { pressKey(Key.DirectionRight) }
         compose.waitForIdle()
-        assertStatus("MOVIE_456", context.getString(R.string.component_time_left_hours_minutes, 1, 15), progress = true)
-        compose.onNodeWithTag("netflix_continue_status_TV_123", useUnmergedTree = true).assertDoesNotExist()
+        assertStatus("status_MOVIE_456", context.getString(R.string.component_time_left_hours_minutes, 1, 15), progress = true)
         capture("$screenshotPrefix-movie-time-left.png")
 
         compose.onRoot().performKeyInput { pressKey(Key.DirectionRight) }
         compose.waitForIdle()
-        assertStatus("TV_789", context.getString(R.string.component_next_season_episode, 4, 29), progress = false)
+        assertStatus("episode_TV_789", context.getString(R.string.component_season_episode_marker, 4, 29), progress = false)
         capture("$screenshotPrefix-next-episode.png")
     }
 
-    private fun assertStatus(identity: String, expected: String, progress: Boolean) {
-        val status = compose.onNodeWithTag("netflix_continue_status_$identity", useUnmergedTree = true)
+    private fun assertStatus(tag: String, expected: String, progress: Boolean = true) {
+        val identity = tag.substringAfter('_')
+        val status = compose.onNodeWithTag("netflix_continue_$tag", useUnmergedTree = true)
         status.assertIsDisplayed().assertTextEquals(expected)
         val cardBounds = compose.onNodeWithTag("netflix_card_$identity", useUnmergedTree = true)
             .fetchSemanticsNode().boundsInRoot
         val statusBounds = status.fetchSemanticsNode().boundsInRoot
-        assertTrue("Status stays inside the focused artwork", cardBounds.contains(statusBounds.topLeft) &&
+        assertTrue("Status stays inside the artwork", cardBounds.contains(statusBounds.topLeft) &&
             cardBounds.contains(statusBounds.bottomRight))
         val bar = compose.onNodeWithTag("netflix_continue_progress_$identity", useUnmergedTree = true)
         if (progress) bar.assertExists() else bar.assertDoesNotExist()

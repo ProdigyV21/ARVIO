@@ -32,12 +32,4 @@ class CinematicHomeHeroTest {
         assertThat(heroSeasonCount(card)).isNull()
         assertThat(heroSeasonCount(card.copy(seasonCount = 5))).isEqualTo(5)
     }
-
-    @Test
-    fun moneyIsCompact() {
-        assertThat(formatMoneyCompact(200_000_000L)).isEqualTo("$200M")
-        assertThat(formatMoneyCompact(1_234_000_000L)).isEqualTo("$1.2B")
-        assertThat(formatMoneyCompact(2_500_000L)).isEqualTo("$2.5M")
-        assertThat(formatMoneyCompact(850_000L)).isEqualTo("$850K")
-    }
 }

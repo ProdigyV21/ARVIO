@@ -5,8 +5,7 @@
     <string name="home_style_cards">Kartu</string>
     <string name="home_style_cards_hero">Kartu + latar</string>
     <string name="home_style_classic_desc">TV: judul terpilih memenuhi layar, baris di bawahnya</string>
-    <string name="home_style_cards_hero_desc">TV: kartu yang terbuka lebar di atas latar layar penuh dengan genre, studio, rating, dan anggaran</string>
+    <string name="home_style_cards_hero_desc">TV: kartu yang terbuka lebar di atas latar layar penuh dengan genre, studio, dan rating</string>
     <string name="home_hero_studio">Studio</string>
-    <string name="home_hero_box_office">Box office</string>
     <string name="home_hero_ended">Selesai</string>
 </resources>

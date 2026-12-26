@@ -5,8 +5,7 @@
     <string name="home_style_cards">Kortelės</string>
     <string name="home_style_cards_hero">Kortelės + fonas</string>
     <string name="home_style_classic_desc">TV: pasirinktas pavadinimas užpildo ekraną, eilutės apačioje</string>
-    <string name="home_style_cards_hero_desc">TV: plačiai atsiveriančios kortelės virš viso ekrano fono su žanrais, studija, įvertinimais ir biudžetu</string>
+    <string name="home_style_cards_hero_desc">TV: plačiai atsiveriančios kortelės virš viso ekrano fono su žanrais, studija ir įvertinimais</string>
     <string name="home_hero_studio">Studija</string>
-    <string name="home_hero_box_office">Pajamos</string>
     <string name="home_hero_ended">Baigtas</string>
 </resources>
