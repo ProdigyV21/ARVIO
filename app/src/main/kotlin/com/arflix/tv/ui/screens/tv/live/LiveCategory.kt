@@ -1,5 +1,6 @@
 package com.arflix.tv.ui.screens.tv.live
 
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -10,8 +11,15 @@ import com.arflix.tv.data.model.IptvChannel
 import com.arflix.tv.data.repository.StalkerPortalSupport
 
 /** Broad channel genre derived from M3U group name. */
-enum class Genre {
-    Sports, Movies, Series, News, Kids, Music, Docs, General;
+enum class Genre(@StringRes val labelRes: Int) {
+    Sports(R.string.live_cat_sports),
+    Movies(R.string.movies),
+    Series(R.string.series),
+    News(R.string.nav_news),
+    Kids(R.string.tmdb_genre_kids),
+    Music(R.string.live_cat_music),
+    Docs(R.string.live_cat_documentary),
+    General(R.string.general);
 }
 
 /** Picture quality tier derived from channel name / group. */

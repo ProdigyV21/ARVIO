@@ -630,6 +630,9 @@ public class MatroskaExtractor implements Extractor {
     int getTrackNumber();
   }
 
+  // ARVIO: stock media3 refuses the whole file when one track is zlib-compressed.
+  private final ZlibSampleInput zlibSampleInput = new ZlibSampleInput();
+
   // Reading state.
   private boolean haveOutputSample;
 
@@ -815,7 +818,7 @@ public class MatroskaExtractor implements Extractor {
 
   @Override
   public final void release() {
-    // Do nothing
+    zlibSampleInput.release();
   }
 
   @Override
@@ -1060,6 +1063,10 @@ public class MatroskaExtractor implements Extractor {
       case ID_CONTENT_ENCODING:
         // TODO: check and fail if more than one content encoding is present.
         break;
+      case ID_CONTENT_COMPRESSION:
+        // zlib is the default, for files that leave ContentCompAlgo out.
+        getCurrentTrack(id).hasZlibCompression = true;
+        break;
       case ID_CONTENT_ENCRYPTION:
         getCurrentTrack(id).hasContentEncryption = true;
         break;
@@ -1212,7 +1219,8 @@ public class MatroskaExtractor implements Extractor {
         break;
       case ID_CONTENT_ENCODINGS:
         assertInTrackEntry(id);
-        if (currentTrack.hasContentEncryption && currentTrack.sampleStrippedBytes != null) {
+        if (currentTrack.hasContentEncryption
+            && (currentTrack.sampleStrippedBytes != null || currentTrack.hasZlibCompression)) {
           throw ParserException.createForMalformedContainer(
               "Combining encryption and compression is not supported", /* cause= */ null);
         }
@@ -1411,11 +1419,12 @@ public class MatroskaExtractor implements Extractor {
         }
         break;
       case ID_CONTENT_COMPRESSION_ALGORITHM:
-        // This extractor only supports header stripping.
-        if (value != 3) {
+        // This extractor only supports zlib (0) and header stripping (3).
+        if (value != 0 && value != 3) {
           throw ParserException.createForMalformedContainer(
               "ContentCompAlgo " + value + " not supported", /* cause= */ null);
         }
+        getCurrentTrack(id).hasZlibCompression = value == 0;
         break;
       case ID_CONTENT_ENCRYPTION_ALGORITHM:
         // Only the value 5 (AES) is allowed according to the WebM specification.
@@ -1674,7 +1683,7 @@ public class MatroskaExtractor implements Extractor {
         break;
       case ID_CONTENT_COMPRESSION_SETTINGS:
         assertInTrackEntry(id);
-        // This extractor only supports header stripping, so the payload is the stripped bytes.
+        // Only header stripping has settings, so the payload is the stripped bytes.
         currentTrack.sampleStrippedBytes = new byte[contentSize];
         input.readFully(currentTrack.sampleStrippedBytes, 0, contentSize);
         break;
@@ -1807,7 +1816,7 @@ public class MatroskaExtractor implements Extractor {
           // sample metadata.
           while (blockSampleIndex < blockSampleCount) {
             int sampleSize =
-                writeSampleData(
+                writeBlockSampleData(
                     input, track, blockSampleSizes[blockSampleIndex], /* isBlockGroup= */ false);
             long sampleTimeUs =
                 blockTimeUs + (blockSampleIndex * track.defaultSampleDurationNs) / 1000;
@@ -1823,7 +1832,7 @@ public class MatroskaExtractor implements Extractor {
           // the sample data, storing the final sample sizes for when we commit the metadata.
           while (blockSampleIndex < blockSampleCount) {
             blockSampleSizes[blockSampleIndex] =
-                writeSampleData(
+                writeBlockSampleData(
                     input, track, blockSampleSizes[blockSampleIndex], /* isBlockGroup= */ true);
             blockSampleIndex++;
           }
@@ -2021,6 +2030,17 @@ public class MatroskaExtractor implements Extractor {
     scratch.setLimit(requiredLength);
   }
 
+  /** ARVIO: like {@link #writeSampleData}, but unpacks the sample first if the track needs it. */
+  @RequiresNonNull("#2.output")
+  private int writeBlockSampleData(
+      ExtractorInput input, Track track, int size, boolean isBlockGroup) throws IOException {
+    if (!track.hasZlibCompression) {
+      return writeSampleData(input, track, size, isBlockGroup);
+    }
+    int unpackedSize = zlibSampleInput.load(input, size);
+    return writeSampleData(zlibSampleInput, track, unpackedSize, isBlockGroup);
+  }
+
   /**
    * Writes data for a single sample to the track output.
    *
@@ -2146,7 +2166,7 @@ public class MatroskaExtractor implements Extractor {
             sampleBytesWritten += subsampleDataSize;
           }
         }
-      } else if (track.sampleStrippedBytes != null) {
+      } else if (track.sampleStrippedBytes != null && !track.hasZlibCompression) {
         // If the sample has header stripping, prepare to read/output the stripped bytes first.
         sampleStrippedBytes.reset(track.sampleStrippedBytes, track.sampleStrippedBytes.length);
       }
@@ -3070,6 +3090,7 @@ public class MatroskaExtractor implements Extractor {
     public int maxBlockAdditionId;
     private int blockAddIdType;
     public boolean hasContentEncryption;
+    public boolean hasZlibCompression;
     public byte @MonotonicNonNull [] sampleStrippedBytes;
     public TrackOutput.@MonotonicNonNull CryptoData cryptoData;
     public byte @MonotonicNonNull [] codecPrivate;

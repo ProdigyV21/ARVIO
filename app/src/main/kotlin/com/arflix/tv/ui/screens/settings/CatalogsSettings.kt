@@ -60,6 +60,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -69,14 +70,18 @@ import com.arflix.tv.R
 import com.arflix.tv.data.model.CatalogConfig
 import com.arflix.tv.data.model.CatalogKind
 import com.arflix.tv.data.model.CatalogSourceType
+import com.arflix.tv.data.model.Category
+import com.arflix.tv.data.model.CollectionGroupKind
 import com.arflix.tv.data.model.effectivePackName
 import com.arflix.tv.data.model.isBulkDeletablePack
+import com.arflix.tv.data.repository.MediaRepository
 import com.arflix.tv.data.repository.YouTubeCollection
 import com.arflix.tv.ui.components.CatalogueRowLayoutToggleButton
 import com.arflix.tv.ui.components.DragHandleReorderColumn
 import com.arflix.tv.ui.components.MobileSettingsCategory
 import com.arflix.tv.ui.components.MobileSettingsRow
 import com.arflix.tv.ui.components.SettingsRow
+import com.arflix.tv.ui.screens.home.localizedCategoryTitle
 import com.arflix.tv.ui.skin.resolveAccentColor
 import com.arflix.tv.ui.theme.ArflixTypography
 import com.arflix.tv.ui.theme.BackgroundElevated
@@ -146,7 +151,8 @@ internal fun CatalogsSettings(
                     ) { catalog, shownIndex, previousCatalog, handle, isHeld ->
                         // Pack headers follow the order as shown, so they stay right while a row is held.
                         val index = shownIndex
-                        val title = if (catalog.isPreinstalled && catalog.collectionRailKey == null) { when (catalog.kind) { CatalogKind.COLLECTION -> stringResource(R.string.settings_title_builtin_collection, catalog.title); CatalogKind.COLLECTION_RAIL -> stringResource(R.string.settings_title_builtin_rail, catalog.title); else -> stringResource(R.string.settings_title_builtin, catalog.title) } } else catalog.title
+                        val catalogTitle = localizedCatalogTitle(catalog)
+                        val title = if (catalog.isPreinstalled && catalog.collectionRailKey == null) { when (catalog.kind) { CatalogKind.COLLECTION -> stringResource(R.string.settings_title_builtin_collection, catalogTitle); CatalogKind.COLLECTION_RAIL -> stringResource(R.string.settings_title_builtin_rail, catalogTitle); else -> stringResource(R.string.settings_title_builtin, catalogTitle) } } else catalogTitle
                         val currentPackId = catalog.packId
                         val prevPackId = previousCatalog?.packId
                         val showPackHeader = currentPackId != null && currentPackId != prevPackId && catalog.isBulkDeletablePack
@@ -155,11 +161,11 @@ internal fun CatalogsSettings(
                         val subtitle = run {
                             val baseSubtitle = when {
                                 catalog.kind == CatalogKind.COLLECTION_RAIL -> {
-                                    val group = (if (catalog.collectionRailKey != null) catalog.packName else catalog.collectionGroup?.name?.lowercase()?.replaceFirstChar { it.uppercase() }) ?: collectionFallback
+                                    val group = (if (catalog.collectionRailKey != null) catalog.packName else catalog.collectionGroup?.let { localizedGroupName(it) }) ?: collectionFallback
                                     stringResource(R.string.settings_group_rail, group)
                                 }
                                 catalog.kind == CatalogKind.COLLECTION -> {
-                                    val group = catalog.collectionGroup?.name?.lowercase()?.replaceFirstChar { it.uppercase() } ?: collectionFallback
+                                    val group = catalog.collectionGroup?.let { localizedGroupName(it) } ?: collectionFallback
                                     stringResource(R.string.settings_group_collection, group)
                                 }
                                 catalog.sourceType == CatalogSourceType.PREINSTALLED -> stringResource(R.string.settings_preinstalled_catalog)
@@ -171,7 +177,7 @@ internal fun CatalogsSettings(
                                 catalog.sourceType == CatalogSourceType.YOUTUBE -> stringResource(R.string.youtube_video_count, YouTubeCollection.decode(catalog.sourceRef).size)
                                 else -> catalog.sourceUrl ?: stringResource(R.string.settings_custom_catalog)
                             }
-                            "Pack: ${catalog.effectivePackName} • $baseSubtitle"
+                            stringResource(R.string.settings_catalog_pack_line, localizedPackName(catalog), baseSubtitle)
                         }
                         val isSelected = selectedIds.contains(catalog.id)
                         val layoutToggleEnabled = catalog.kind != CatalogKind.COLLECTION_RAIL
@@ -195,7 +201,7 @@ internal fun CatalogsSettings(
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Text(
-                                        text = catalog.effectivePackName.uppercase(),
+                                        text = localizedPackName(catalog).uppercase(),
                                         style = ArflixTypography.caption.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, letterSpacing = androidx.compose.ui.unit.TextUnit.Unspecified),
                                         color = Pink
                                     )
@@ -361,7 +367,7 @@ private fun TvCatalogSettingsRow(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = catalog.effectivePackName.uppercase(),
+                            text = localizedPackName(catalog).uppercase(),
                             style = ArflixTypography.caption.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, letterSpacing = androidx.compose.ui.unit.TextUnit.Unspecified),
                             color = Pink
                         )
@@ -369,17 +375,20 @@ private fun TvCatalogSettingsRow(
                     Spacer(modifier = Modifier.height(8.dp))
                 }
 
-                val title = if (catalog.isPreinstalled && catalog.collectionRailKey == null) { when (catalog.kind) { CatalogKind.COLLECTION -> stringResource(R.string.settings_title_builtin_collection, catalog.title); CatalogKind.COLLECTION_RAIL -> stringResource(R.string.settings_title_builtin_rail, catalog.title); else -> stringResource(R.string.settings_title_builtin, catalog.title) } } else catalog.title
+                val catalogTitle = localizedCatalogTitle(catalog)
+                val title = if (catalog.isPreinstalled && catalog.collectionRailKey == null) { when (catalog.kind) { CatalogKind.COLLECTION -> stringResource(R.string.settings_title_builtin_collection, catalogTitle); CatalogKind.COLLECTION_RAIL -> stringResource(R.string.settings_title_builtin_rail, catalogTitle); else -> stringResource(R.string.settings_title_builtin, catalogTitle) } } else catalogTitle
                 val collectionFallback = stringResource(R.string.settings_collection_fallback)
                 val addonFallback = stringResource(R.string.settings_source_addon)
+                val shownUrl = catalog.sourceUrl.takeIf { showsSourceUrl(catalog) }
                 val subtitle = run {
                     val baseSubtitle = when {
+                        shownUrl != null -> ""
                         catalog.kind == CatalogKind.COLLECTION_RAIL -> {
-                            val group = (if (catalog.collectionRailKey != null) catalog.packName else catalog.collectionGroup?.name?.lowercase()?.replaceFirstChar { it.uppercase() }) ?: collectionFallback
+                            val group = (if (catalog.collectionRailKey != null) catalog.packName else catalog.collectionGroup?.let { localizedGroupName(it) }) ?: collectionFallback
                             stringResource(R.string.settings_group_rail, group)
                         }
                         catalog.kind == CatalogKind.COLLECTION -> {
-                            val group = catalog.collectionGroup?.name?.lowercase()?.replaceFirstChar { it.uppercase() } ?: collectionFallback
+                            val group = catalog.collectionGroup?.let { localizedGroupName(it) } ?: collectionFallback
                             stringResource(R.string.settings_group_collection, group)
                         }
                         catalog.sourceType == CatalogSourceType.PREINSTALLED -> stringResource(R.string.settings_preinstalled_catalog)
@@ -391,7 +400,7 @@ private fun TvCatalogSettingsRow(
                         catalog.sourceType == CatalogSourceType.YOUTUBE -> stringResource(R.string.youtube_video_count, YouTubeCollection.decode(catalog.sourceRef).size)
                         else -> catalog.sourceUrl ?: stringResource(R.string.settings_custom_catalog)
                     }
-                    "Pack: ${catalog.effectivePackName} • $baseSubtitle"
+                    stringResource(R.string.settings_catalog_pack_line, localizedPackName(catalog), baseSubtitle)
                 }
                 val layoutToggleEnabled = catalog.kind != CatalogKind.COLLECTION_RAIL
                 val layoutRowKey = remember(catalog.id, catalog.kind) { catalogueLayoutRowKey(catalog) }
@@ -404,7 +413,17 @@ private fun TvCatalogSettingsRow(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(title, style = ArflixTypography.cardTitle.copy(fontSize = 16.sp), color = if (isRowFocused || isSelected) TextPrimary else TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Spacer(modifier = Modifier.height(4.dp))
-                        Text(subtitle, style = ArflixTypography.caption.copy(fontSize = 13.sp), color = TextSecondary.copy(alpha = 0.7f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        val subtitleStyle = ArflixTypography.caption.copy(fontSize = 13.sp)
+                        val subtitleColor = TextSecondary.copy(alpha = 0.7f)
+                        Row {
+                            Text(subtitle, style = subtitleStyle, color = subtitleColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            // On its own: cutting a link inside right-to-left text draws it over the buttons.
+                            if (shownUrl != null) Text(
+                                shownUrl, Modifier.weight(1f, fill = false),
+                                style = subtitleStyle.copy(textDirection = TextDirection.Ltr),
+                                color = subtitleColor, maxLines = 1, overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
                     CatalogActionChip(icon = Icons.Default.Edit, isFocused = isRowFocused && focusedActionIndex == 0, onClick = { onRenameCatalog(catalog) })
                     Spacer(modifier = Modifier.width(6.dp))
@@ -489,5 +508,55 @@ internal fun CatalogActionChip(
             tint = fgColor,
             modifier = Modifier.size(16.dp)
         )
+    }
+}
+
+private val builtInCatalogTitles by lazy {
+    MediaRepository.buildPreinstalledDefaults().associate { it.id to it.title }
+}
+
+/** A built-in catalog as Home names it, in the app's language; a name the user chose stays. */
+@Composable
+private fun localizedCatalogTitle(catalog: CatalogConfig): String =
+    if (catalog.isPreinstalled && builtInCatalogTitles[catalog.id] == catalog.title) {
+        // Home gives a rail of collections an id of its own.
+        val rail = catalog.collectionGroup.takeIf { catalog.kind == CatalogKind.COLLECTION_RAIL }
+        val rowId = rail?.let { "collection_row_${it.name.lowercase(java.util.Locale.US)}" } ?: catalog.id
+        localizedCategoryTitle(Category(rowId, catalog.title, emptyList()))
+    } else {
+        catalog.title
+    }
+
+@Composable
+private fun localizedGroupName(group: CollectionGroupKind): String = stringResource(
+    when (group) {
+        CollectionGroupKind.FEATURED -> R.string.featured
+        CollectionGroupKind.SERVICE -> R.string.services
+        CollectionGroupKind.GENRE -> R.string.genres
+        CollectionGroupKind.DECADE -> R.string.decades
+        CollectionGroupKind.FRANCHISE -> R.string.franchises
+        CollectionGroupKind.NETWORK -> R.string.networks
+    }
+)
+
+/** Whether the row names its catalog by the link it came from, having nothing better to show. */
+private fun showsSourceUrl(catalog: CatalogConfig): Boolean =
+    catalog.sourceUrl != null && catalog.kind == CatalogKind.STANDARD && catalog.sourceType !in setOf(
+        CatalogSourceType.PREINSTALLED, CatalogSourceType.ADDON, CatalogSourceType.HOME_SERVER, CatalogSourceType.YOUTUBE
+    )
+
+/** [effectivePackName] in the app's language; the packs people import keep their own names. */
+@Composable
+private fun localizedPackName(catalog: CatalogConfig): String {
+    if (catalog.packName != null) return catalog.packName
+    return when (catalog.sourceType) {
+        CatalogSourceType.PREINSTALLED -> stringResource(R.string.settings_pack_system)
+        CatalogSourceType.ADDON -> stringResource(R.string.settings_pack_addons)
+        CatalogSourceType.HOME_SERVER -> stringResource(R.string.settings_pack_home_server)
+        CatalogSourceType.TRAKT -> stringResource(R.string.settings_pack_from, "Trakt")
+        CatalogSourceType.SIMKL -> stringResource(R.string.settings_pack_from, "SIMKL")
+        CatalogSourceType.MDBLIST -> stringResource(R.string.settings_pack_from, "MDBList")
+        CatalogSourceType.TMDB -> stringResource(R.string.settings_pack_from, "TMDB")
+        CatalogSourceType.YOUTUBE -> catalog.effectivePackName
     }
 }

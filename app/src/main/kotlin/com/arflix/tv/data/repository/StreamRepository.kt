@@ -41,6 +41,7 @@ import com.arflix.tv.util.AppLogger
 import com.arflix.tv.util.BRAZILIAN_PORTUGUESE
 import com.arflix.tv.util.Constants
 import com.arflix.tv.util.settingsDataStore
+import com.arflix.tv.util.videoResolution
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -5426,25 +5427,16 @@ class StreamRepository @Inject constructor(
     // ========== Helpers ==========
 
     private fun getQualityScore(quality: String): Int {
-        return when {
-            quality.contains("4K", ignoreCase = true) ||
-            quality.contains("2160p", ignoreCase = true) -> 100
-            quality.contains("1080p", ignoreCase = true) -> 80
-            quality.contains("720p", ignoreCase = true) -> 60
-            quality.contains("480p", ignoreCase = true) -> 40
+        return when (videoResolution(quality)) {
+            "4K" -> 100
+            "1080p" -> 80
+            "720p" -> 60
+            "480p" -> 40
             else -> 20
         }
     }
 
-    private fun parseQuality(text: String): String {
-        return when {
-            text.contains("2160p", ignoreCase = true) || text.contains("4K", ignoreCase = true) -> "4K"
-            text.contains("1080p", ignoreCase = true) -> "1080p"
-            text.contains("720p", ignoreCase = true) -> "720p"
-            text.contains("480p", ignoreCase = true) -> "480p"
-            else -> "Unknown"
-        }
-    }
+    private fun parseQuality(text: String): String = videoResolution(text) ?: "Unknown"
 
     fun getAddonHealthBias(addonId: String): Int {
         if (addonId.isBlank()) return 0

@@ -175,7 +175,16 @@
     <string name="lib_type">סוג</string>
     <string name="lib_watchlists">רשימות צפייה</string>
     <string name="lib_empty_lists_hint">הקטלוגים המותאמים והרשימות האישיות שלך מופיעים כאן.</string>
+    <string name="lib_count_list">רשימה</string>
     <string name="lib_count_lists">רשימות</string>
+    <string name="lib_count_title">כותר</string>
+    <string name="settings_value_landscape">לרוחב</string>
+    <string name="settings_value_poster">פוסטר</string>
+    <string name="settings_catalog_pack_line">חבילה: %1$s • %2$s</string>
+    <string name="settings_pack_system">קטלוגים מובנים</string>
+    <string name="settings_pack_addons">קטלוגים של תוספים</string>
+    <string name="settings_pack_from">קטלוגים של %1$s</string>
+    <string name="settings_pack_home_server">קטלוגים של שרת ביתי</string>
     <string name="lib_count_titles">כותרים</string>
     <string name="trailer_embed_blocked">YouTube אינו מאפשר הטמעה ישירה של הטריילר הזה.</string>
     <string name="trailer_watch_on_youtube">צפייה ב-YouTube</string>

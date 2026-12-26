@@ -20,6 +20,7 @@ import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Restore
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.LayoutDirection
 import com.arflix.tv.ui.theme.ArflixTypography
 import com.arflix.tv.ui.theme.TextPrimary
 import androidx.compose.foundation.focusable
@@ -1068,7 +1069,9 @@ fun EpgGrid(
                             val lastItemBottom = visibleItems.lastOrNull()?.let { (it.offset + it.size).toFloat() } ?: 0f
                             val lineHeight = minOf(size.height, lastItemBottom)
                             if (lineHeight > 0f) {
-                                drawRect(nowLineColor, Offset(x, 0f), Size(1.dp.toPx(), lineHeight))
+                                val lineWidth = 1.dp.toPx()
+                                val left = guideLeft(x, lineWidth, size.width, layoutDirection == LayoutDirection.Rtl)
+                                drawRect(nowLineColor, Offset(left, 0f), Size(lineWidth, lineHeight))
                             }
                         }
                     }
@@ -1077,6 +1080,13 @@ fun EpgGrid(
         }
     }
 }
+
+/**
+ * Left edge of something drawn [fromStart] into the guide. A canvas is not mirrored like the rows
+ * are: in right-to-left the times run from its right edge.
+ */
+internal fun guideLeft(fromStart: Float, width: Float, canvasWidth: Float, isRtl: Boolean): Float =
+    if (isRtl) canvasWidth - fromStart - width else fromStart
 
 private val GuideListStatesSaver = listSaver<LinkedHashMap<String, LazyListState>, Any>(
     save = { states ->

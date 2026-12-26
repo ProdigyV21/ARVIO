@@ -63,7 +63,6 @@ import androidx.tv.material3.Text
 import com.arflix.tv.R
 import com.arflix.tv.data.model.IptvNowNext
 import com.arflix.tv.data.model.IptvProgram
-import com.arflix.tv.util.formatGenreName
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -398,7 +397,7 @@ private fun SearchResultRow(
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = matchText ?: formatGenreName(channel.genre.name),
+                text = matchText ?: stringResource(channel.genre.labelRes),
                 style = LiveType.SectionTag.copy(color = LiveColors.FgMute),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

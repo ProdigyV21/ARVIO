@@ -58,6 +58,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.arflix.tv.ui.focus.isRtlLayout
+import com.arflix.tv.ui.focus.mirrorHorizontalForRtl
 import com.arflix.tv.ui.theme.MotionDialog as Dialog
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -141,6 +143,7 @@ internal fun MultiviewOverlay(
     /** Fetches a sports add-on's streams for a game, for tiles that play from an add-on. */
     resolveAddon: suspend (com.arflix.tv.data.model.SportsAddonEvent) -> List<com.arflix.tv.data.repository.SportsAddonStream> = { emptyList() },
 ) {
+    val isRtl = isRtlLayout()
     val channelMode = channelCatalog != null
     val addLabel = stringResource(if (channelMode) R.string.multiview_add_channel else R.string.multiview_add_game)
     val canAdd = tiles.size < capacity
@@ -190,7 +193,7 @@ internal fun MultiviewOverlay(
             .focusRequester(rootFocus)
             .onPreviewKeyEvent { event ->
                 if (event.type != KeyEventType.KeyDown || menuFor != null || pickerFor != null) return@onPreviewKeyEvent false
-                val direction = when (event.key) {
+                val direction = when (event.key.mirrorHorizontalForRtl(isRtl)) {
                     Key.DirectionLeft -> MultiviewDirection.Left
                     Key.DirectionRight -> MultiviewDirection.Right
                     Key.DirectionUp -> MultiviewDirection.Up

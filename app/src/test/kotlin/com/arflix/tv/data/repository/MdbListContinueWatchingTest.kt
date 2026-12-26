@@ -53,6 +53,14 @@ class MdbListContinueWatchingTest {
         }
     }
 
+    @Test fun `the last date a movie was watched is kept with the history`() = runTest {
+        fun row(date: String?) = com.arflix.tv.data.api.MdbWatchedMovieRow(date, MdbMovieInfo("Movie", 2026, MdbIds(tmdb = 9)))
+        coEvery { api.getWatched(any(), any(), any(), any(), any()) } returns
+            MdbWatchedResponse(movies = listOf(row("2026-09-02T00:00:00Z"), row("2026-09-01T00:00:00Z"), row(null)))
+        assertEquals(setOf(9), repository.getWatchedMovies())
+        assertEquals(mapOf(9 to java.time.Instant.parse("2026-09-02T00:00:00Z").toEpochMilli()), repository.getMovieWatchDates())
+    }
+
     @Test fun `paused sessions never come from the HTTP cache`() = runTest {
         repository.getContinueWatching()
         coVerify { api.getPlayback(null, "key", "no-cache") }

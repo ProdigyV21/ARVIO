@@ -1,5 +1,7 @@
 package com.arflix.tv.ui.screens.search
 
+import androidx.compose.ui.input.key.Key
+
 /**
  * Why the search screen must not start in typing mode, and what decides it.
  *
@@ -42,3 +44,13 @@ internal const val SEARCH_SELECT_SUPPRESS_MS = 150L
  */
 internal fun searchEditingSurvivesKeyboard(imeVisible: Boolean, keyboardWasSeen: Boolean): Boolean =
     imeVisible || !keyboardWasSeen
+
+/**
+ * Whether a key that reached the screen during typing shows that the keyboard is gone.
+ *
+ * For devices that never report their keyboard (Android 9 boxes): a remote's Up, Down and Back
+ * belong to the keyboard for as long as it is on screen, so one that arrives here has no keyboard
+ * in front of it. It then does what it does on the search bar, instead of being swallowed.
+ */
+internal fun keyEndsSearchEditing(key: Key, imeVisible: Boolean): Boolean =
+    !imeVisible && (key == Key.DirectionUp || key == Key.DirectionDown || key == Key.Back || key == Key.Escape)

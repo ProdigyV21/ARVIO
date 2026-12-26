@@ -59,6 +59,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.arflix.tv.ui.focus.isRtlLayout
+import com.arflix.tv.ui.focus.mirrorHorizontalForRtl
 import com.arflix.tv.ui.theme.MotionDialog as Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.arflix.tv.R
@@ -209,6 +211,7 @@ private fun GuideOffsetRow(
     onChange: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val isRtl = isRtlLayout()
     var focused by remember { mutableStateOf(false) }
     val step = IptvGuideFixes.OFFSET_STEP_MINUTES
     val max = IptvGuideFixes.MAX_OFFSET_MINUTES
@@ -223,7 +226,7 @@ private fun GuideOffsetRow(
             .onFocusChanged { focused = it.hasFocus }
             .onKeyEvent { event ->
                 if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
-                when (event.key) {
+                when (event.key.mirrorHorizontalForRtl(isRtl)) {
                     Key.DirectionLeft -> { change(-step); true }
                     Key.DirectionRight -> { change(step); true }
                     else -> false

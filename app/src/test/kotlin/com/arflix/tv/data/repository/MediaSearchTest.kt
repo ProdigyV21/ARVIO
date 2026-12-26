@@ -33,6 +33,27 @@ class MediaSearchTest {
         coVerify(exactly = 0) { api.getPersonDetails(any(), any(), any(), any()) }
     }
 
+    @Test fun aTitleWithItsYearIsAlsoSearchedWithoutIt() = runBlocking {
+        val film = TmdbMediaItem(id = 5, title = "Fixture", mediaType = "movie", releaseDate = "1999-03-30")
+        coEvery { api.searchMulti(any(), "Fixture 1999", any(), any()) } returns TmdbListResponse()
+        coEvery { api.searchMulti(any(), "Fixture", any(), any()) } returns TmdbListResponse(results = listOf(film))
+        assertEquals(listOf(5), repository.searchWithPeople("Fixture 1999").items.map { it.id })
+    }
+
+    @Test fun aNumberInTheTitleNeedsNoSecondSearch() = runBlocking {
+        val film = TmdbMediaItem(id = 6, title = "Localized", originalTitle = "Fixture 2049", mediaType = "movie")
+        coEvery { api.searchMulti(any(), "fixture 2049", any(), any()) } returns TmdbListResponse(results = listOf(film))
+        assertEquals(listOf(6), repository.searchWithPeople("fixture 2049").items.map { it.id })
+        coVerify(exactly = 1) { api.searchMulti(any(), any(), any(), any()) }
+    }
+
+    @Test fun aFailedSecondSearchKeepsWhatTheFirstOneFound() = runBlocking {
+        val film = TmdbMediaItem(id = 7, title = "Making of Fixture 1999", mediaType = "movie")
+        coEvery { api.searchMulti(any(), "Fixture 1999", any(), any()) } returns TmdbListResponse(results = listOf(film))
+        coEvery { api.searchMulti(any(), "Fixture", any(), any()) } throws java.io.IOException("offline")
+        assertEquals(listOf(7), repository.searchWithPeople("Fixture 1999").items.map { it.id })
+    }
+
     @Test fun blankQueryDoesNotMakeNetworkRequests() = runBlocking {
         assertTrue(repository.searchWithPeople("  ").items.isEmpty())
         coVerify(exactly = 0) { api.searchMulti(any(), any(), any(), any()) }

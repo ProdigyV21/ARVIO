@@ -39,6 +39,7 @@ import com.arflix.tv.ui.theme.Pink
 import com.arflix.tv.ui.theme.SuccessGreen
 import com.arflix.tv.ui.theme.TextPrimary
 import com.arflix.tv.ui.theme.TextSecondary
+import com.arflix.tv.util.videoResolution
 
 /**
  * Source info overlay for the video player
@@ -201,11 +202,10 @@ fun PlayerInfoBar(
  * Get color based on quality string
  */
 private fun getQualityColor(quality: String): Color {
-    return when {
-        quality.contains("4K", ignoreCase = true) ||
-        quality.contains("2160p", ignoreCase = true) -> Color(0xFFFFD700) // Gold
-        quality.contains("1080p", ignoreCase = true) -> Pink
-        quality.contains("720p", ignoreCase = true) -> Color(0xFF3B82F6) // Blue
+    return when (videoResolution(quality)) {
+        "4K" -> Color(0xFFFFD700) // Gold
+        "1080p" -> Pink
+        "720p" -> Color(0xFF3B82F6) // Blue
         else -> TextSecondary
     }
 }

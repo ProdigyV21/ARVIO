@@ -789,7 +789,9 @@ class MdbListRepository @Inject constructor(
         /** [watchHistoryGeneration] when the read started; a later change on this device voids it. */
         val generation: Long,
         val movies: Set<Int>,
-        val shows: List<MdbShowWatchedProgress>
+        val shows: List<MdbShowWatchedProgress>,
+        /** When each movie was last watched; empty for a copy saved before this was kept. */
+        val movieDates: Map<Int, Long>
     ) {
         val episodes: Set<String> by lazy {
             shows.flatMapTo(hashSetOf()) { show ->
@@ -806,7 +808,8 @@ class MdbListRepository @Inject constructor(
         val marks: String?,
         val readAtMs: Long,
         val movies: List<Int>?,
-        val shows: List<MdbShowWatchedProgress>?
+        val shows: List<MdbShowWatchedProgress>?,
+        val movieDates: Map<Int, Long>? = null
     )
 
     @Volatile private var watchHistory: WatchHistory? = null
@@ -849,6 +852,7 @@ class MdbListRepository @Inject constructor(
             var lastMs = 0L
         }
         val movies = mutableSetOf<Int>()
+        val movieDates = mutableMapOf<Int, Long>()
         val byShow = mutableMapOf<Int, Acc>()
         var offset = 0
         val limit = 1000
@@ -856,7 +860,12 @@ class MdbListRepository @Inject constructor(
             val resp = executeWithAuth(targetProfile) { authHeader, apiKey ->
                 api.getWatched(authHeader = authHeader, apiKey = apiKey, limit = limit, offset = offset, cacheControl = "no-cache")
             } ?: break
-            resp.movies?.forEach { row -> row.movie?.ids?.tmdb?.let(movies::add) }
+            resp.movies?.forEach { row ->
+                val tmdbId = row.movie?.ids?.tmdb ?: return@forEach
+                movies.add(tmdbId)
+                val watchedAt = parseIsoMillis(row.lastWatchedAt)
+                if (watchedAt > (movieDates[tmdbId] ?: 0L)) movieDates[tmdbId] = watchedAt
+            }
             resp.episodes?.forEach { row ->
                 val ep = row.episode ?: return@forEach
                 val showTmdb = ep.show?.ids?.tmdb ?: return@forEach
@@ -882,7 +891,7 @@ class MdbListRepository @Inject constructor(
                 lastWatchedAtMs = acc.lastMs
             )
         }
-        return WatchHistory(targetProfile, marks, clock(), generation, movies, shows)
+        return WatchHistory(targetProfile, marks, clock(), generation, movies, shows, movieDates)
     }
 
     private fun watchHistoryFile(profileId: String): java.io.File? {
@@ -902,14 +911,16 @@ class MdbListRepository @Inject constructor(
                 show.title != null && show.year != null
         } ?: return null
         if (saved.profileId != profileId || saved.readAtMs <= 0L || saved.movies == null) return null
-        WatchHistory(profileId, saved.marks, saved.readAtMs, 0L, saved.movies.toSet(), shows)
+        WatchHistory(profileId, saved.marks, saved.readAtMs, 0L, saved.movies.toSet(), shows, saved.movieDates.orEmpty())
     }.getOrNull()
 
     private fun saveWatchHistory(history: WatchHistory) {
         val file = watchHistoryFile(history.profileId) ?: return
         runCatching {
             val json = gson.toJson(
-                SavedWatchHistory(history.profileId, history.marks, history.readAtMs, history.movies.toList(), history.shows)
+                SavedWatchHistory(
+                    history.profileId, history.marks, history.readAtMs, history.movies.toList(), history.shows, history.movieDates
+                )
             )
             val temporary = java.io.File(file.parentFile, "${file.name}.tmp")
             temporary.writeText(json)
@@ -946,6 +957,16 @@ class MdbListRepository @Inject constructor(
         } catch (e: Exception) {
             if (e is kotlinx.coroutines.CancellationException) throw e
             emptySet()
+        }
+    }
+
+    /** When each watched movie was last watched (epoch ms), where MDBList says so. */
+    suspend fun getMovieWatchDates(): Map<Int, Long> = withContext(Dispatchers.IO) {
+        try {
+            watchHistory(profileManager.getProfileIdSync()).movieDates
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            emptyMap()
         }
     }
 

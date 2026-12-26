@@ -47,6 +47,8 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Text
 import com.arflix.tv.R
+import com.arflix.tv.ui.focus.isRtlLayout
+import com.arflix.tv.ui.focus.mirrorHorizontalForRtl
 import com.arflix.tv.ui.skin.ArvioSkin
 
 @OptIn(ExperimentalTvMaterial3Api::class)
@@ -59,6 +61,7 @@ fun QuickActionMenu(
     onRemoveContinueWatching: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val isRtl = isRtlLayout()
     var focusedIndex by remember { mutableIntStateOf(0) }
     var ignoreNextEnter by remember { mutableStateOf(true) }
     val focusRequester = remember { FocusRequester() }
@@ -88,7 +91,7 @@ fun QuickActionMenu(
                 .focusable()
                 .onPreviewKeyEvent { event ->
                     if (event.type == KeyEventType.KeyDown) {
-                        when (event.key) {
+                        when (event.key.mirrorHorizontalForRtl(isRtl)) {
                             Key.DirectionLeft -> {
                                 if (focusedIndex > 0) focusedIndex--
                                 true

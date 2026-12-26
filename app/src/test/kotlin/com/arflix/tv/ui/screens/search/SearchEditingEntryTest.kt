@@ -1,5 +1,6 @@
 package com.arflix.tv.ui.screens.search
 
+import androidx.compose.ui.input.key.Key
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -128,5 +129,17 @@ class SearchEditingKeyboardTest {
             if (!searchEditingSurvivesKeyboard(visible, seen)) editing = false
         }
         assertFalse("typing mode must be off once the keyboard is gone", editing)
+    }
+
+    @Test
+    fun `a key that gets past an unreported keyboard ends typing`() {
+        listOf(Key.DirectionUp, Key.DirectionDown, Key.Back, Key.Escape).forEach {
+            assertTrue(keyEndsSearchEditing(it, imeVisible = false))
+            assertFalse(keyEndsSearchEditing(it, imeVisible = true))
+        }
+        // These move the text cursor or belong to a hardware keyboard.
+        listOf(Key.DirectionLeft, Key.DirectionRight, Key.A, Key.Enter).forEach {
+            assertFalse(keyEndsSearchEditing(it, imeVisible = false))
+        }
     }
 }

@@ -51,6 +51,8 @@ import androidx.tv.material3.Text
 import com.arflix.tv.R
 import com.arflix.tv.data.model.CatalogPackManifest
 import com.arflix.tv.ui.components.LoadingIndicator
+import com.arflix.tv.ui.focus.isRtlLayout
+import com.arflix.tv.ui.focus.mirrorHorizontalForRtl
 import com.arflix.tv.ui.skin.resolveAccentColor
 import com.arflix.tv.ui.theme.ArflixTypography
 import com.arflix.tv.ui.theme.BackgroundElevated
@@ -69,6 +71,7 @@ internal fun CatalogPackImportDialog(
     onConfirm: (CatalogPackManifest) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val isRtl = isRtlLayout()
     val focusRequester = remember { FocusRequester() }
     var focusedIndex by remember(pendingPack) { mutableIntStateOf(0) } // 0 = Confirm, 1 = Cancel/Dismiss
     val isTouchDevice = LocalDeviceType.current.isTouchDevice()
@@ -98,7 +101,7 @@ internal fun CatalogPackImportDialog(
                     .focusable()
                     .onPreviewKeyEvent { event ->
                         if (event.type == KeyEventType.KeyDown) {
-                            when (event.key) {
+                            when (event.key.mirrorHorizontalForRtl(isRtl)) {
                                 Key.Back, Key.Escape -> {
                                     onDismiss()
                                     true
@@ -310,6 +313,7 @@ internal fun CatalogPackDeleteConfirmDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val isRtl = isRtlLayout()
     val focusRequester = remember { FocusRequester() }
     var focusedIndex by remember { mutableIntStateOf(0) } // 0 = Confirm, 1 = Cancel
     val isTouchDevice = LocalDeviceType.current.isTouchDevice()
@@ -339,7 +343,7 @@ internal fun CatalogPackDeleteConfirmDialog(
                     .focusable()
                     .onPreviewKeyEvent { event ->
                         if (event.type == KeyEventType.KeyDown) {
-                            when (event.key) {
+                            when (event.key.mirrorHorizontalForRtl(isRtl)) {
                                 Key.Back, Key.Escape -> {
                                     onDismiss()
                                     true

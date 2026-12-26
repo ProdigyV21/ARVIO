@@ -398,6 +398,8 @@ class CloudSyncRepository @Inject constructor(
         val netflixHomeStyle: Boolean? = null,
         // Null from older clients: keep the local preference.
         val netflixHomeBackdrop: Boolean? = null,
+        /** Home banner slides and their order. Blank (never chosen) or null (older clients) keeps the local choice. */
+        val homeBillboard: String? = null,
         val watchlistOnHome: Boolean? = null,
         val hiddenNavigationSections: List<String>? = null,
         val clockFormat: String = "24h",
@@ -846,6 +848,7 @@ class CloudSyncRepository @Inject constructor(
                         trailerInCards = prefs[trailerInCardsKeyFor(profile.id)] ?: true,
                         netflixHomeStyle = prefs[netflixHomeStyleKeyFor(profile.id)] ?: true,
                         netflixHomeBackdrop = prefs[netflixHomeBackdropKeyFor(profile.id)] ?: false,
+                        homeBillboard = com.arflix.tv.ui.screens.home.storedHomeBillboard(prefs, profile.id),
                         watchlistOnHome = prefs[watchlistOnHomeKeyFor(profile.id)] ?: false,
                         hiddenNavigationSections = com.arflix.tv.util.navigationSectionsForCloud(prefs, profile.id),
                         clockFormat = prefs[clockFormatKeyFor(profile.id)] ?: "24h",
@@ -1926,6 +1929,7 @@ class CloudSyncRepository @Inject constructor(
                         prefs[trailerInCardsKeyFor(profileId)] = state.trailerInCards
                         state.watchlistOnHome?.let { prefs[watchlistOnHomeKeyFor(profileId)] = it }
                         state.netflixHomeBackdrop?.let { prefs[netflixHomeBackdropKeyFor(profileId)] = it }
+                        com.arflix.tv.ui.screens.home.restoreHomeBillboard(prefs, profileId, state.homeBillboard)
                         com.arflix.tv.util.restoreNavigationSections(prefs, profileId, state.hiddenNavigationSections)
                         prefs[clockFormatKeyFor(profileId)] = state.clockFormat
                         // Older clients omit this field; keep the local preference in that case.

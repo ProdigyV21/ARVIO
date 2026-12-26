@@ -750,6 +750,7 @@ fun FullscreenHud(
                                         icon = Icons.Filled.AspectRatio,
                                         label = pictureLabel,
                                         touch = touchControls,
+                                        showsValue = true,
                                         onClick = onPictureClick,
                                     )
                                 }
@@ -759,6 +760,7 @@ fun FullscreenHud(
                                         icon = Icons.Filled.Bedtime,
                                         label = sleepLabel,
                                         touch = touchControls,
+                                        showsValue = true,
                                         active = sleepActive,
                                         onClick = onSleepClick,
                                     )
@@ -1077,7 +1079,7 @@ internal fun playerMinutesLeft(now: com.arflix.tv.data.model.IptvProgram, clockM
 }
 
 @Composable
-private fun playerTimeLeftLabel(minutes: Long): String =
+internal fun playerTimeLeftLabel(minutes: Long): String =
     if (minutes >= 60) stringResource(R.string.live_player_hours_left, (minutes / 60).toInt(), (minutes % 60).toInt())
     else stringResource(R.string.live_player_minutes_left, minutes.toInt())
 
