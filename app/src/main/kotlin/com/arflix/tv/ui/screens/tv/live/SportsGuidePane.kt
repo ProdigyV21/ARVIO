@@ -81,7 +81,6 @@ import java.util.Date
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.gestures.animateScrollBy
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.zIndex
 
@@ -567,7 +566,7 @@ internal fun SportsGuidePane(
             event.followOptions().firstOrNull()?.let { option ->
                 val on = follows.any { it.key == option.key }
                 add(SportsHeroAction("follow",
-                    context.getString(if (on) R.string.sports_following else R.string.sports_follow, option.name),
+                    context.getString(if (on) R.string.sports_following else R.string.sports_follow, option.shownName()),
                     if (on) Icons.Default.Star else Icons.Default.StarBorder, active = on) { onToggleFollow(option) })
             }
             if (canWatch(event) && onMultiview != null) add(SportsHeroAction("multiview", labelMultiview,
@@ -590,13 +589,13 @@ internal fun SportsGuidePane(
         })
         // Recording needs one of the user's own channels; add-on streams are not recorded.
         val recorded = event.id in recordedEventIds
-        if (sources.isNotEmpty() && onRecord != null && (recorded || !event.isFinished() && event.programme.endUtcMillis > now)) {
+        if (sources.isNotEmpty() && onRecord != null && (recorded || event.canStillRecord(now))) {
             add(SportsHeroAction("record", context.getString(if (recorded) R.string.recording_scheduled_chip else R.string.recording_record),
                 Icons.Default.FiberManualRecord, active = recorded) { onRecord(event, sources) })
         }
         event.followOptions().forEach { option ->
             val on = follows.any { it.key == option.key }
-            add(SportsHeroAction("follow-${option.key}", context.getString(if (on) R.string.sports_following else R.string.sports_follow, option.name),
+            add(SportsHeroAction("follow-${option.key}", context.getString(if (on) R.string.sports_following else R.string.sports_follow, option.shownName()),
                 if (on) Icons.Default.Star else Icons.Default.StarBorder, active = on) { onToggleFollow(option) })
         }
         if (!event.isFinished() && event.followsTeam(follows)) add(SportsHeroAction("alerts",
@@ -635,7 +634,7 @@ internal fun SportsGuidePane(
         else listOfNotNull(context.getString(R.string.sports_starts_at, eventTime(event)), ends).joinToString(" · ")
     }
     fun heroCompetition(event: SportsGuideEvent): String =
-        event.competition?.takeIf { it.isNotBlank() } ?: event.fixture?.league?.takeIf { it.isNotBlank() } ?: context.getString(event.sport.titleRes)
+        event.competitionName() ?: context.getString(event.sport.titleRes)
     // ---- Filters ------------------------------------------------------------------------
     val railCounts = summary.railCounts
     val mineCount = summary.mineCount
@@ -1097,7 +1096,9 @@ internal fun SportsGuidePane(
                     showScore = showScore,
                     spoilerSensitive = event.isFinished() || event.isConfirmedLive(now),
                     load = loadGameDetails,
-                    modifier = Modifier.weight(1f, fill = false).heightIn(max = configuration.screenHeightDp.dp * .55f),
+                    // One height on a TV, so the window does not grow again when the details come in.
+                    modifier = Modifier.weight(1f, fill = false)
+                        .heightIn(min = if (tv) configuration.screenHeightDp.dp * .55f else 0.dp, max = configuration.screenHeightDp.dp * .55f),
                 )
             } else {
             Row(Modifier.fillMaxWidth().padding(top = 9.dp, bottom = 5.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -1166,8 +1167,7 @@ internal fun SportsGuidePane(
             val game = event ?: selection
             Column(Modifier.ignoreHeldOk().graphicsLayer { alpha = sheetShown.value; translationY = (1f - sheetShown.value) * 28.dp.toPx() }
                 .width(720.dp).heightIn(max = configuration.screenHeightDp.dp * .86f)
-                .clip(RoundedCornerShape(16.dp)).background(SportsBoardColors.Card)
-                .animateContentSize(tween(180))) {
+                .clip(RoundedCornerShape(16.dp)).background(SportsBoardColors.Card)) {
                 val times = remember(now) { SportsTimeLabels(context, now) { synchronized(timeFormat) { timeFormat.format(Date(it)) } } }
                 SportsGameSheetHeader(game, now, times.of(game))
                 Row(Modifier.weight(1f, fill = false).padding(start = 16.dp, end = 24.dp, top = 6.dp, bottom = 18.dp)) {
@@ -1226,7 +1226,7 @@ internal fun SportsGuidePane(
             )
             if (!actionEvent.isNetwork && event != null && (sourceChannels.isNotEmpty() || event.addonSources.isNotEmpty())) SportsWatchActions(
                 canWatch = canOpenChannel,
-                canRecord = sourceChannels.isNotEmpty() && !event.isFinished() && event.programme.endUtcMillis > now,
+                canRecord = sourceChannels.isNotEmpty() && event.canStillRecord(now),
                 recorded = event.id in recordedEventIds,
                 onMultiview = onMultiview?.let { add -> { dismiss(); add(event, sourceChannels) } },
                 // Recording needs one of the user's own channels; add-on streams are not recorded.
@@ -1394,7 +1394,7 @@ private fun SportsEventActions(
         options.forEach { option ->
             val on = option.key in followed
             SportsActionChip(
-                label = stringResource(if (on) R.string.sports_following else R.string.sports_follow, option.name),
+                label = stringResource(if (on) R.string.sports_following else R.string.sports_follow, option.shownName()),
                 icon = if (on) Icons.Default.Star else Icons.Default.StarBorder,
                 active = on,
             ) { onToggleFollow(option) }
@@ -1559,7 +1559,7 @@ private fun SportsGameInfo(
             }
         }
         if (info.standings.isNotEmpty()) {
-            item(key = "table-title") { GameInfoTitle(listOfNotNull(stringResource(R.string.sports_standings), info.standingsTitle).joinToString(" · ")) }
+            item(key = "table-title") { GameInfoTitle(listOfNotNull(stringResource(R.string.sports_standings), info.standingsTitle?.let(::sportsLeagueName)).joinToString(" · ")) }
             if (hidden) { val m = lineModifier(); item(key = "table-hidden") {
                 GameInfoLine(m) { Text(stringResource(R.string.sports_details_hidden), color = LiveColors.FgDim, fontSize = 12.sp) }
             } } else {

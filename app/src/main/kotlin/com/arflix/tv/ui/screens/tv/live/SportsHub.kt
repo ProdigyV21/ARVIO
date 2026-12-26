@@ -144,18 +144,27 @@ internal fun sportsHubRows(
 /**
  * A refresh keeps the games already on screen in the order they were shown, and adds
  * new ones after them. Re-sorting a row under the remote moved the focused card away
- * (or out of the row) every time the schedule refreshed.
+ * (or out of the row) every time the schedule refreshed. A game that only changed rows
+ * (no longer followed, or it has begun) is not new: it goes to its own place at once.
  */
 internal fun stabilizeSportsRows(previous: List<SportsGuideRow>, next: List<SportsGuideRow>): List<SportsGuideRow> {
     if (previous.isEmpty()) return next
     val old = previous.associateBy { it.id }
+    val known = previous.flatMapTo(hashSetOf()) { row -> row.events.map { it.id } }
     return next.map { row ->
-        val before = old[row.id] ?: return@map row
-        val rank = HashMap<String, Int>(before.events.size * 2)
-        before.events.forEachIndexed { index, event -> rank.putIfAbsent(event.id, index) }
-        val kept = row.events.filter { it.id in rank }.sortedBy { rank.getValue(it.id) }
-        if (kept.size == row.events.size && kept.map { it.id } == row.events.map { it.id }) row
-        else row.copy(events = kept + row.events.filter { it.id !in rank })
+        val shown = old[row.id] ?: return@map row
+        val rank = HashMap<String, Int>(shown.events.size * 2)
+        shown.events.forEachIndexed { index, event -> rank.putIfAbsent(event.id, index) }
+        val (kept, added) = row.events.partition { it.id in rank }
+        val events = kept.sortedBy { rank.getValue(it.id) }.toMutableList()
+        val (moved, new) = added.partition { it.id in known }
+        moved.forEach { event ->
+            // After the nearest game before it that is on screen, or first.
+            val before = row.events.takeWhile { it.id != event.id }.mapTo(hashSetOf()) { it.id }
+            events.add(events.indexOfLast { it.id in before } + 1, event)
+        }
+        events += new
+        if (events.map { it.id } == row.events.map { it.id }) row else row.copy(events = events)
     }
 }
 

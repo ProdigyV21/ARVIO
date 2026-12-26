@@ -361,7 +361,7 @@ private fun SportsResultCard(game: SportsTeamGame, sport: GuideSport?, modifier:
 @Composable
 private fun SportsTeamTable(page: SportsTeamPage, rows: Int) {
     if (page.standings.isEmpty()) return
-    SportsTeamSectionTitle(page.standingsTitle ?: stringResource(R.string.sports_team_standings))
+    SportsTeamSectionTitle(page.standingsTitle?.let(::sportsLeagueName) ?: stringResource(R.string.sports_team_standings))
     val shown = remember(page.standings, rows) { page.standings.aroundTeam(rows) }
     Column(Modifier.clip(RoundedCornerShape(12.dp)).background(Color.White.copy(alpha = .04f)).padding(vertical = 4.dp)) {
         SportsTableRow("#", null, null, stringResource(R.string.sports_team_played), stringResource(R.string.sports_team_diff),
