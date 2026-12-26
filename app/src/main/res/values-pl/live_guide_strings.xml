@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="live_guide_none">Na żywo, brak programu dla tego kanału</string>
+    <string name="live_guide_none_long">Brak informacji o programie tego kanału.</string>
+    <string name="live_guide_watching">Oglądasz: %1$s</string>
+    <string name="live_guide_reminder_set">Przypomnienie ustawione na %1$s</string>
+    <string name="live_guide_reminder_removed">Przypomnienie usunięte</string>
+</resources>

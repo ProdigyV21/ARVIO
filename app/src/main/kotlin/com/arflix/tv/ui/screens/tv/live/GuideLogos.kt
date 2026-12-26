@@ -1,0 +1,103 @@
+package com.arflix.tv.ui.screens.tv.live
+
+import android.content.Context
+import android.graphics.drawable.BitmapDrawable
+import android.os.SystemClock
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.nativeKeyEvent
+import androidx.core.graphics.drawable.toBitmap
+import coil.imageLoader
+import coil.request.ImageRequest
+import coil.request.SuccessResult
+import coil.size.Precision
+import coil.size.Scale
+import com.arflix.tv.BuildConfig
+import com.arflix.tv.data.repository.ChannelLogoDirectory
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
+
+/** How long the key is held: 0 is the press itself. */
+internal fun guideKeyRepeat(event: KeyEvent): Int = event.nativeKeyEvent.repeatCount
+
+/**
+ * Channel logos as plain bitmaps for the guide, which draws its rows itself. The same sources in
+ * the same order as [ChannelLogo]: the playlist's own logo, then the public logo directory.
+ */
+internal class GuideLogos(
+    private val context: Context,
+    private val scope: CoroutineScope,
+    private val widthPx: Int,
+    private val heightPx: Int,
+) : GuideLogoSource {
+    private val loaded = mutableStateMapOf<String, ImageBitmap>()
+    private val order = ArrayDeque<String>()
+    /** Asked before, and when to try again if nothing came. */
+    private val retryAt = HashMap<String, Long>()
+    private val gate = Semaphore(4)
+
+    override fun logo(channel: EnrichedChannel): ImageBitmap? {
+        loaded[channel.id]?.let { return it }
+        val now = SystemClock.elapsedRealtime()
+        if (now >= (retryAt[channel.id] ?: 0L)) {
+            retryAt[channel.id] = now + RETRY_MS
+            scope.launch { gate.withPermit { load(channel) }?.let { keep(channel.id, it) } }
+        }
+        return null
+    }
+
+    /** The logo directory was switched on or off: channels without a logo get another try. */
+    fun retryMissing() = retryAt.clear()
+
+    private fun keep(id: String, logo: ImageBitmap) {
+        loaded[id] = logo
+        order += id
+        while (order.size > KEEP) order.removeFirst().let { old ->
+            loaded.remove(old)
+            retryAt.remove(old)
+        }
+    }
+
+    private suspend fun load(channel: EnrichedChannel): ImageBitmap? {
+        val own = safeChannelLogoUrl(channel.logo)
+        if (own != null) bitmap(own, fromDirectory = false)?.let { return it }
+        if (!ChannelLogoDirectory.fallbackEnabled(context).value) return null
+        val source = channel.source
+        for (url in ChannelLogoDirectory.candidates(context, source.epgId, channel.name, source.tvgName).take(4)) {
+            if (FailedChannelLogos.contains(url)) continue
+            bitmap(url, fromDirectory = true)?.let { return it }
+            FailedChannelLogos.add(url)
+        }
+        return null
+    }
+
+    private suspend fun bitmap(url: String, fromDirectory: Boolean): ImageBitmap? {
+        val request = ImageRequest.Builder(context)
+            .data(url)
+            .apply {
+                // Wikimedia rejects the generic okhttp agent.
+                if (fromDirectory) setHeader("User-Agent", "ARVIO/${BuildConfig.VERSION_NAME} (https://arvio.tv)")
+            }
+            .size(widthPx, heightPx)
+            .scale(Scale.FIT)
+            .precision(Precision.INEXACT)
+            .build()
+        val drawable = (context.imageLoader.execute(request) as? SuccessResult)?.drawable ?: return null
+        val bitmap = (drawable as? BitmapDrawable)?.bitmap ?: runCatching {
+            drawable.toBitmap(
+                drawable.intrinsicWidth.takeIf { it > 0 } ?: widthPx,
+                drawable.intrinsicHeight.takeIf { it > 0 } ?: heightPx,
+            )
+        }.getOrNull()
+        return bitmap?.takeIf { it.width > 1 && it.height > 1 }?.asImageBitmap()
+    }
+
+    private companion object {
+        const val KEEP = 300
+        const val RETRY_MS = 90_000L
+    }
+}

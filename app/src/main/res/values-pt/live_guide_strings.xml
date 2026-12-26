@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="live_guide_none">Em direto, sem guia para este canal</string>
+    <string name="live_guide_none_long">Não há informação de programação para este canal.</string>
+    <string name="live_guide_watching">Está a ver: %1$s</string>
+    <string name="live_guide_reminder_set">Lembrete definido para as %1$s</string>
+    <string name="live_guide_reminder_removed">Lembrete removido</string>
+</resources>

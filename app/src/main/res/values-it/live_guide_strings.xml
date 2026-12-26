@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="live_guide_none">In diretta, nessuna guida per questo canale</string>
+    <string name="live_guide_none_long">Non ci sono informazioni sui programmi di questo canale.</string>
+    <string name="live_guide_watching">Stai guardando: %1$s</string>
+    <string name="live_guide_reminder_set">Promemoria impostato per le %1$s</string>
+    <string name="live_guide_reminder_removed">Promemoria rimosso</string>
+</resources>
