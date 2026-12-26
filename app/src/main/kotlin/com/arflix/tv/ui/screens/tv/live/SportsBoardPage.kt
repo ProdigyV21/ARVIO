@@ -146,7 +146,14 @@ internal fun SportsGuideEvent.toBoardCard(key: String, now: Long, time: String, 
 }
 
 internal fun SportsGuideEvent.competitionName(): String? =
-    competition?.takeIf { it.isNotBlank() } ?: fixture?.league?.takeIf { it.isNotBlank() }
+    (competition?.takeIf { it.isNotBlank() } ?: fixture?.league?.takeIf { it.isNotBlank() })?.let(::sportsLeagueName)
+
+/** "English Premier League" is the Premier League to everyone, and only that fits on a card. */
+internal fun sportsLeagueName(name: String): String =
+    if (leaguesNamedAfterCountry.any { it.equals(name.trim(), ignoreCase = true) }) name.trim().substringAfter(' ') else name
+
+private val leaguesNamedAfterCountry =
+    listOf("English Premier League", "Spanish La Liga", "Italian Serie A", "German Bundesliga", "French Ligue 1", "Dutch Eredivisie")
 
 /**
  * When a game is on, as short as it can be: "20:45" today, "Tomorrow 20:45", "Sat 20:45", "3 Jan 20:45".

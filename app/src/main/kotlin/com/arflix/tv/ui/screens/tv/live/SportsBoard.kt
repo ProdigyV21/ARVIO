@@ -64,6 +64,7 @@ internal data class SportsBoardTeam(val name: String, val badge: String?, val fl
 
 /** What a card says. Two cards that say the same are the same drawing. */
 internal data class SportsBoardCard(
+    /** The row and the game: "live-now|123". */
     val key: String,
     /** "20:45", "LIVE · 19:45" or "Finished". */
     val time: String,
@@ -74,7 +75,10 @@ internal data class SportsBoardCard(
     val teams: List<SportsBoardTeam>,
     val title: String,
     val reminded: Boolean,
-)
+) {
+    /** The game without its row: the same one in another row has the same. */
+    val game: String get() = key.substringAfter('|')
+}
 
 internal class SportsBoardRow(
     val id: String,
@@ -233,6 +237,8 @@ internal class SportsBoardState {
                 column = 0
                 rememberCursor()
             }
+            // Followed, or it has begun: the game has a place in another row now, and the cursor goes with it.
+            moveWithGame(next) -> jump = true
             else -> {
                 val target = next.rows.indexOfFirst { it.id == cursorRowId }.takeIf { it >= 0 } ?: row.coerceAtMost(next.rows.lastIndex)
                 val cards = next.rows[target].cards
@@ -255,6 +261,21 @@ internal class SportsBoardState {
             }
         }
         settle(animate = !jump)
+    }
+
+    private fun moveWithGame(next: SportsBoardContent): Boolean {
+        val key = cursorKey ?: return false
+        if (next.rows.any { it.id == cursorRowId && it.cards.any { card -> card.key == key } }) return false
+        next.rows.forEachIndexed { index, other ->
+            val at = other.cards.indexOfFirst { it.game == key.substringAfter('|') }
+            if (at >= 0) {
+                row = index
+                column = at
+                rememberCursor()
+                return true
+            }
+        }
+        return false
     }
 
     fun resize(widthDp: Float, heightDp: Float) {

@@ -146,7 +146,9 @@ internal fun SportsGameSheetActions(actions: List<SportsHeroAction>, firstFocus:
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(action.icon, null, tint = if (action.active) Color.White else GuideColors.Time, modifier = Modifier.size(17.dp))
-                    SheetText(action.label, 12.5f, GuideColors.Text, if (action.active) FontWeight.SemiBold else FontWeight.Medium, Modifier.padding(start = 10.dp))
+                    SheetText(action.label, 12.5f, GuideColors.Text, if (action.active) FontWeight.SemiBold else FontWeight.Medium,
+                        // Some languages put the verb last: a cut off name would hide what the button does.
+                        Modifier.padding(start = 10.dp), lines = 2)
                 }
             }
         }

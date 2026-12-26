@@ -128,7 +128,7 @@ internal fun sportsHubRows(
         addRow(SPORTS_ROW_LIVE, labels.live, live.distinctBy { it.id })
         addRow(SPORTS_ROW_SOON, labels.soon, soon)
         if (byCompetition) {
-            rest.groupBy { it.competition?.takeIf { name -> name.isNotBlank() } ?: it.fixture?.league?.takeIf { name -> name.isNotBlank() } ?: labels.sportTitle(it.sport) }
+            rest.groupBy { it.competitionName() ?: labels.sportTitle(it.sport) }
                 .entries.sortedWith(compareByDescending<Map.Entry<String, List<SportsGuideEvent>>> { entry -> entry.value.maxOf { it.prominence } }
                     .thenBy { entry -> entry.value.minOf { it.programme.startUtcMillis } })
                 .forEach { (name, items) -> addRow("competition-${name.lowercase(Locale.ROOT)}", name, items) }

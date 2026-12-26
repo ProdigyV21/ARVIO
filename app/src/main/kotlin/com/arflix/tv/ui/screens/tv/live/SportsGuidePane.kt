@@ -81,6 +81,7 @@ import java.util.Date
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.zIndex
 
@@ -1165,7 +1166,8 @@ internal fun SportsGuidePane(
             val game = event ?: selection
             Column(Modifier.ignoreHeldOk().graphicsLayer { alpha = sheetShown.value; translationY = (1f - sheetShown.value) * 28.dp.toPx() }
                 .width(720.dp).heightIn(max = configuration.screenHeightDp.dp * .86f)
-                .clip(RoundedCornerShape(16.dp)).background(SportsBoardColors.Card)) {
+                .clip(RoundedCornerShape(16.dp)).background(SportsBoardColors.Card)
+                .animateContentSize(tween(180))) {
                 val times = remember(now) { SportsTimeLabels(context, now) { synchronized(timeFormat) { timeFormat.format(Date(it)) } } }
                 SportsGameSheetHeader(game, now, times.of(game))
                 Row(Modifier.weight(1f, fill = false).padding(start = 16.dp, end = 24.dp, top = 6.dp, bottom = 18.dp)) {
@@ -1485,7 +1487,11 @@ private fun SportsGameInfo(
     val first = remember(fixture.id) { FocusRequester() }
     val touch = com.arflix.tv.util.LocalDeviceType.current.isTouchDevice()
     LaunchedEffect(fixture.id, loading) {
-        if (!touch && !loading) { withFrameNanos { }; runCatching { first.requestFocus() } }
+        // The list places its first line a frame or more after the details are in.
+        if (!touch && !loading) for (attempt in 0 until 20) {
+            withFrameNanos { }
+            if (runCatching { first.requestFocus() }.isSuccess) break
+        }
     }
     val info = details
     LazyColumn(modifier.fillMaxWidth().padding(top = 8.dp).testTag("sports-game-details")) {

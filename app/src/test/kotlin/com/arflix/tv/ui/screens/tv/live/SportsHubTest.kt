@@ -79,6 +79,10 @@ class SportsHubTest {
         val events = listOf(game("1", "Arsenal vs Chelsea", 5 * hour), game("3", "Ajax vs PSV", 6 * hour, competition = "Eredivisie"))
         val rows = sportsHubRows(events, now, byCompetition = true, labels)
         assertEquals(listOf("Premier League", "Eredivisie"), rows.map { it.title })
+        // The schedule feed and the guide have their own name for the same league.
+        assertEquals(listOf("Premier League"), sportsHubRows(listOf(events[0], game("2", "Everton vs Fulham", 5 * hour, competition = "English Premier League")),
+            now, byCompetition = true, labels).map { it.title })
+        assertEquals("Scottish Premier League", sportsLeagueName("Scottish Premier League"))
     }
 
     @Test fun railCountsGamesAndLiveGames() {
