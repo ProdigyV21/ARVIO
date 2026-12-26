@@ -306,6 +306,12 @@ private fun GuideProgrammeSummary(
     }
 }
 
+/** The preview on the TV page; it fills the place it gets. */
+@Composable
+internal fun GuidePreviewVideo(
+    exoPlayer: ExoPlayer, channel: EnrichedChannel?, playerActive: Boolean, status: () -> LivePreviewStatus,
+) = VideoCard(exoPlayer, channel, playerActive = playerActive, status = status, showLiveBug = false, modifier = Modifier.fillMaxSize())
+
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 private fun VideoCard(
@@ -317,6 +323,7 @@ private fun VideoCard(
     status: () -> LivePreviewStatus = { LivePreviewStatus.PLAYING },
     onFullscreenClick: (() -> Unit)? = null,
     onVideoBoundsPositioned: ((Rect) -> Unit)? = null,
+    showLiveBug: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     val deviceType = LocalDeviceType.current
@@ -412,7 +419,7 @@ private fun VideoCard(
                         alpha = playerAlpha
                     },
             )
-            LiveBug(
+            if (showLiveBug) LiveBug(
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .padding(10.dp)

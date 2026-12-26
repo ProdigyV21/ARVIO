@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="live_guide_none">Ao vivo, sem guia para este canal</string>
+    <string name="live_guide_none_long">Não há informações de programação para este canal.</string>
+    <string name="live_guide_watching">Você está assistindo: %1$s</string>
+    <string name="live_guide_reminder_set">Lembrete definido para %1$s</string>
+    <string name="live_guide_reminder_removed">Lembrete removido</string>
+    <string name="sports_board_empty">Nenhum jogo nos seus canais agora. Canais de esportes com guia de TV ou um addon de esportes preenchem esta página.</string>
+</resources>

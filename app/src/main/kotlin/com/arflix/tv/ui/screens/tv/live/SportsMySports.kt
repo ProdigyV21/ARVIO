@@ -135,7 +135,7 @@ internal fun sportsDayRows(events: List<SportsGuideEvent>, follows: Collection<S
         val mine = ordered.filter { it.isFollowed(follows) }
         if (mine.isNotEmpty()) add(SportsGuideRow(SPORTS_ROW_MINE, "My sports", mine))
         val live = ordered.filter { it.isOnAir(now) && !it.channelOnly }
-        if (live.isNotEmpty()) add(SportsGuideRow("day-live", "Live now", live))
+        if (live.isNotEmpty()) add(SportsGuideRow(SPORTS_ROW_DAY_LIVE, "Live now", live))
         GuideSport.entries.forEach { sport ->
             val items = ordered.filter { it.sport == sport && !it.channelOnly }
             if (items.isNotEmpty()) add(SportsGuideRow("day-${sport.name}", sport.title, items))
@@ -144,6 +144,7 @@ internal fun sportsDayRows(events: List<SportsGuideEvent>, follows: Collection<S
 }
 
 internal const val SPORTS_ROW_MINE = "my-sports"
+internal const val SPORTS_ROW_DAY_LIVE = "day-live"
 
 // ── Reminders ──────────────────────────────────────────────────────────────
 

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="live_guide_none">Прямой эфир, программы для канала нет</string>
+    <string name="live_guide_none_long">Для этого канала нет программы передач.</string>
+    <string name="live_guide_watching">Вы смотрите: %1$s</string>
+    <string name="live_guide_reminder_set">Напоминание на %1$s</string>
+    <string name="live_guide_reminder_removed">Напоминание удалено</string>
+    <string name="sports_board_empty">Сейчас на ваших каналах нет матчей. Эту страницу заполнят спортивные каналы с телегидом или спортивное дополнение.</string>
+</resources>

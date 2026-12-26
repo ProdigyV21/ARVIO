@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="live_guide_none">Live, no guide for this channel</string>
+    <string name="live_guide_none_long">There is no programme information for this channel.</string>
+    <string name="live_guide_watching">You\'re watching: %1$s</string>
+    <string name="live_guide_reminder_set">Reminder set for %1$s</string>
+    <string name="live_guide_reminder_removed">Reminder removed</string>
+    <string name="sports_board_empty">No games on your channels right now. Sports channels with a TV guide or a sports add-on fill this page.</string>
+</resources>

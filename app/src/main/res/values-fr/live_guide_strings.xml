@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="live_guide_none">En direct, pas de guide pour cette chaîne</string>
+    <string name="live_guide_none_long">Aucune information de programme pour cette chaîne.</string>
+    <string name="live_guide_watching">À l\'écran : %1$s</string>
+    <string name="live_guide_reminder_set">Rappel réglé pour %1$s</string>
+    <string name="live_guide_reminder_removed">Rappel supprimé</string>
+    <string name="sports_board_empty">Aucun match sur vos chaînes pour le moment. Des chaînes de sport avec un guide TV ou une extension sport rempliront cette page.</string>
+</resources>

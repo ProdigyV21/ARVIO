@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="live_guide_none">En directo, sin guía para este canal</string>
+    <string name="live_guide_none_long">No hay información de programación para este canal.</string>
+    <string name="live_guide_watching">Estás viendo: %1$s</string>
+    <string name="live_guide_reminder_set">Recordatorio para las %1$s</string>
+    <string name="live_guide_reminder_removed">Recordatorio eliminado</string>
+    <string name="sports_board_empty">No hay partidos en tus canales ahora mismo. Los canales deportivos con guía de TV o un complemento de deportes llenan esta página.</string>
+</resources>

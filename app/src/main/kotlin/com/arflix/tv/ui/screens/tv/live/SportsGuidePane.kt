@@ -23,17 +23,13 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SportsSoccer
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.GridView
-import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material.icons.filled.FiberManualRecord
 import androidx.compose.material.icons.outlined.ChevronRight
-import androidx.compose.material.icons.outlined.Menu
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -297,7 +293,7 @@ internal fun SportsGuidePane(
                         .let { sportsDayRows(it, follows, now) }
                         .map { row -> when (row.id) {
                             SPORTS_ROW_MINE -> row.copy(title = labelMySports)
-                            "day-live" -> row.copy(title = labelLiveNow)
+                            SPORTS_ROW_DAY_LIVE -> row.copy(title = labelLiveNow)
                             else -> GuideSport.entries.firstOrNull { row.id == "day-${it.name}" }
                                 ?.let { sport -> row.copy(title = hubLabels.sportTitle(sport)) } ?: row
                         } }
@@ -343,15 +339,11 @@ internal fun SportsGuidePane(
         }
     }
     var selected by remember { mutableStateOf<SportsGuideEvent?>(null) }
-    // The game the D-pad is on, shown large above the rows. Only the preview reads it.
-    var previewEvent by remember { mutableStateOf<SportsGuideEvent?>(null) }
     var returnFocus by remember { mutableStateOf<FocusRequester?>(null) }
     // Scores are shown everywhere on this page; the game info follows that.
     val showScore = true
     var showDetails by remember { mutableStateOf(false) }
     val firstFocus = remember { FocusRequester() }
-    // Something for the remote to rest on while the schedule loads.
-    val loadingFocus = remember { FocusRequester() }
     val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
     val categoriesFocus = remember { FocusRequester() }
     val dayChipsFocus = remember { FocusRequester() }
@@ -364,7 +356,6 @@ internal fun SportsGuidePane(
     val scope = rememberCoroutineScope()
     var navigationJob by remember { mutableStateOf<Job?>(null) }
     var navigationTarget by remember { mutableStateOf<Pair<Int, Int>?>(null) }
-    var handledFocusSignal by remember { mutableIntStateOf(0) }
     fun leaveCards() {
         navigationJob?.cancel()
         navigationTarget = null
@@ -378,14 +369,8 @@ internal fun SportsGuidePane(
     val listOffset = remember { intArrayOf(0) }
     // The card focus was last on (row, column), to come back to from the rail and the game panel.
     val lastCard = remember { intArrayOf(-1, -1) }
-    var activeRowId by remember { mutableStateOf<String?>(null) }
-    // After a new filter or day: start at the top of the new rows (and, from the empty
-    // state's button, put focus on them).
+    // After a new filter or day: start at the top of the new rows.
     var scrollTopPending by remember { mutableStateOf(false) }
-    var focusFirstPending by remember { mutableStateOf(false) }
-    val railFocus = remember { FocusRequester() }
-    val jumpFocus = remember { FocusRequester() }
-    val heroFocus = remember { FocusRequester() }
     // Up/Down lands on the card that is visually above/below, even when the two rows
     // are scrolled differently.
     fun alignedColumn(fromRow: Int, fromColumn: Int, toRow: Int): Int {
@@ -491,15 +476,6 @@ internal fun SportsGuidePane(
         }
         return "$day ${timeFormat.format(Date(event.programme.startUtcMillis))}"
     }
-    LaunchedEffect(focusSignal, rows.isEmpty(), sidebarOpen) {
-        if (!touch && focusSignal > handledFocusSignal && !sidebarOpen) {
-            // Lazy cards are attached after the drawer starts its layout transition.
-            withFrameNanos { }
-            withFrameNanos { }
-            if (focusSignal > handledFocusSignal && runCatching { firstFocus.requestFocus() }.isFailure &&
-                runCatching { railFocus.requestFocus() }.isFailure) runCatching { loadingFocus.requestFocus() }
-        }
-    }
     LaunchedEffect(selected) {
         if (!touch && selected == null) returnFocus?.let { runCatching { it.requestFocus() } }
     }
@@ -518,14 +494,8 @@ internal fun SportsGuidePane(
             runCatching { listState.scrollToItem(0) }
             rowStates.values.forEach { runCatching { it.scrollToItem(0) } }
         }
-        if (focusFirstPending && rows.isNotEmpty()) {
-            focusFirstPending = false
-            if (!touch) moveTo(0, 0)
-        }
     }
-    val railLayout = !touch && !narrow
-    // The drawer takes the rail's place while it is open.
-    val showRail = railLayout && !sidebarOpen
+    val tv = !touch && !narrow
     listOffset[0] = 0
     // ---- The game panel: what it says and what its buttons do --------------------------
     val labelLiveStatus = stringResource(R.string.sports_live_status)
@@ -542,27 +512,42 @@ internal fun SportsGuidePane(
         navigationJob?.cancel(); navigationTarget = null
         returnFocus = from; showDetails = false; selected = event
     }
-    fun heroActions(event: SportsGuideEvent, from: FocusRequester?): List<SportsHeroAction> = buildList {
-        val canWatch = event.isOnAir(now) || event.isScheduledNow(now)
+    /** Plays the best source straight away; the sheet with every source only when none plays here. */
+    fun watch(event: SportsGuideEvent, from: FocusRequester?) {
         val sources = heroSources(event)
-        if (canWatch && (sources.isNotEmpty() || event.addonSources.isNotEmpty())) add(SportsHeroAction("watch", labelWatch, Icons.Default.PlayArrow, primary = true) {
-            val channel = sources.firstOrNull()
-            if (channel != null) {
-                if (onPlayFromEvent != null) onPlayFromEvent(event, channel, sources) else onPlay(channel)
-            } else scope.launch {
-                // Add-on only: play its first stream straight away; the sheet only when none plays here.
-                val found = event.addonSources.filter { it.isLive(now) || it.startsAt == null || it.startsAt <= now }
-                    .ifEmpty { event.addonSources }
-                    .firstNotNullOfOrNull { source ->
-                        val streams = try { resolveAddon(source) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { emptyList() }
-                        sportsWatchStream(streams)?.let { source to it }
-                    }
-                if (found != null) onPlayAddon(found.first, found.second) else openSheet(event, from)
-            }
-        })
+        val channel = sources.firstOrNull()
+        if (channel != null) {
+            if (onPlayFromEvent != null) onPlayFromEvent(event, channel, sources) else onPlay(channel)
+            return
+        }
+        scope.launch {
+            val found = event.addonSources.filter { it.isLive(now) || it.startsAt == null || it.startsAt <= now }
+                .ifEmpty { event.addonSources }
+                .firstNotNullOfOrNull { source ->
+                    val streams = try { resolveAddon(source) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { emptyList() }
+                    sportsWatchStream(streams)?.let { source to it }
+                }
+            if (found != null) onPlayAddon(found.first, found.second) else openSheet(event, from)
+        }
+    }
+    fun canWatch(event: SportsGuideEvent) = (event.isOnAir(now) || event.isScheduledNow(now)) &&
+        (heroSources(event).isNotEmpty() || event.addonSources.isNotEmpty())
+    fun canRemind(event: SportsGuideEvent) = !event.isNetwork && !event.isFinished() && !event.isOnAir(now) && event.programme.startUtcMillis > now
+    /** OK on a card of the TV page: the obvious thing at once, the sheet when there is none. */
+    fun openGame(event: SportsGuideEvent) {
+        if (canWatch(event)) return watch(event, firstFocus)
+        if (!canRemind(event)) return openSheet(event, firstFocus)
+        val on = event.id !in remindedIds
+        onToggleReminder(event, on)
+        android.widget.Toast.makeText(context,
+            if (on) context.getString(R.string.live_guide_reminder_set, eventTime(event)) else context.getString(R.string.live_guide_reminder_removed),
+            android.widget.Toast.LENGTH_SHORT).show()
+    }
+    fun heroActions(event: SportsGuideEvent, from: FocusRequester?): List<SportsHeroAction> = buildList {
+        val sources = heroSources(event)
+        if (canWatch(event)) add(SportsHeroAction("watch", labelWatch, Icons.Default.PlayArrow, primary = true) { watch(event, from) })
         if (!event.isNetwork) {
-            val canRemind = !event.isFinished() && !event.isOnAir(now) && event.programme.startUtcMillis > now
-            if (canRemind) {
+            if (canRemind(event)) {
                 val reminded = event.id in remindedIds
                 add(SportsHeroAction("remind", if (reminded) labelReminderOn else labelRemind,
                     if (reminded) Icons.Default.NotificationsActive else Icons.Default.NotificationsNone,
@@ -574,7 +559,7 @@ internal fun SportsGuidePane(
                     context.getString(if (on) R.string.sports_following else R.string.sports_follow, option.name),
                     if (on) Icons.Default.Star else Icons.Default.StarBorder, active = on) { onToggleFollow(option) })
             }
-            if (canWatch && onMultiview != null && (sources.isNotEmpty() || event.addonSources.isNotEmpty())) add(SportsHeroAction("multiview", labelMultiview,
+            if (canWatch(event) && onMultiview != null) add(SportsHeroAction("multiview", labelMultiview,
                 Icons.Default.GridView, iconOnly = true) { onMultiview(event, sources) })
         }
         add(SportsHeroAction("sources", labelAllSources, Icons.Default.Tv, iconOnly = true) { openSheet(event, from) })
@@ -607,35 +592,27 @@ internal fun SportsGuidePane(
         else if (event.isFinished()) null
         else listOfNotNull(context.getString(R.string.sports_starts_at, eventTime(event)), ends).joinToString(" · ")
     }
-    fun heroChannels(event: SportsGuideEvent): List<String> =
-        (heroSources(event).map { sportsChannelBadge(it.name) } + event.addonSources.map { it.addonName }).distinct()
     fun heroCompetition(event: SportsGuideEvent): String =
         event.competition?.takeIf { it.isNotBlank() } ?: event.fixture?.league?.takeIf { it.isNotBlank() } ?: context.getString(event.sport.titleRes)
-    // ---- Filters, as rail entries (TV) or pills (phone) ---------------------------------
+    // ---- Filters ------------------------------------------------------------------------
     val railCounts = summary.railCounts
     val mineCount = summary.mineCount
     val labelAllSports = stringResource(R.string.sports_filter_all)
     val labelYourTeams = stringResource(R.string.sports_your_teams)
-    val yourTeamsDetail = if (follows.isEmpty()) stringResource(R.string.sports_your_teams_none)
-        else stringResource(R.string.sports_followed_count, follows.size)
-    fun gamesDetail(count: SportsRailCount?): String? = count?.games?.let { context.getString(R.string.sports_games_count, it) }
-    fun liveDetail(count: SportsRailCount?): String? = count?.live?.takeIf { it > 0 }?.let { context.getString(R.string.sports_live_count, it) }
     val filterEntries = buildList {
-        add(SportsRailEntry(SPORTS_FILTER_LIVE, labelLiveNow, count = liveCount, liveDot = true,
+        add(SportsFilterEntry(SPORTS_FILTER_LIVE, labelLiveNow, count = liveCount, liveDot = true,
             selected = sportsFilter == SPORTS_FILTER_LIVE))
-        add(SportsRailEntry(SPORTS_FILTER_MINE, labelYourTeams, detail = if (railLayout) yourTeamsDetail else null,
-            count = mineCount.takeIf { follows.isNotEmpty() }, icon = SportsRailTeamsIcon, selected = sportsFilter == SPORTS_FILTER_MINE))
-        add(SportsRailEntry(SPORTS_FILTER_ALL, labelAllSports, detail = gamesDetail(railCounts[null]), liveDetail = liveDetail(railCounts[null]),
-            icon = Icons.Default.SportsSoccer, selected = sportsFilter == SPORTS_FILTER_ALL,
-            count = if (railLayout) null else railCounts[null]?.games))
-        sportsRailOptions(filterSports).forEach { sport ->
-            val count = railCounts[sport]
-            add(SportsRailEntry(sport.name, context.getString(sport.titleRes), detail = gamesDetail(count) ?: sportCounts[sport]?.let { context.getString(R.string.sports_games_count, it) },
-                liveDetail = liveDetail(count), sport = sport, selected = sportsFilter == sport.name,
-                count = if (railLayout) null else (count?.games ?: sportCounts[sport])))
+        add(SportsFilterEntry(SPORTS_FILTER_MINE, labelYourTeams, count = mineCount.takeIf { follows.isNotEmpty() },
+            icon = SportsTeamsIcon, selected = sportsFilter == SPORTS_FILTER_MINE))
+        add(SportsFilterEntry(SPORTS_FILTER_ALL, labelAllSports, icon = Icons.Default.SportsSoccer,
+            selected = sportsFilter == SPORTS_FILTER_ALL, count = railCounts[null]?.games))
+        // A phone always lists the big sports; on TV every step counts, so only what has games.
+        val sports = sportsRailOptions(filterSports).filter { !tv || it in filterSports || it.name == sportsFilter }
+        sports.forEach { sport ->
+            add(SportsFilterEntry(sport.name, context.getString(sport.titleRes), sport = sport, selected = sportsFilter == sport.name,
+                count = railCounts[sport]?.games ?: sportCounts[sport]))
         }
     }.let { entries -> if (entries.none { it.selected }) entries.map { if (it.key == SPORTS_FILTER_ALL) it.copy(selected = true) else it } else entries }
-        .map { if (it.selected) it.copy(focus = railFocus) else it }
     fun pickFilter(key: String) {
         if (key != sportsFilter) scrollTopPending = true
         sportsFilter = key
@@ -644,33 +621,65 @@ internal fun SportsGuidePane(
         focusedOrder[0] = null
         lastCard[0] = -1; lastCard[1] = -1
     }
-    fun focusRail() {
-        navigationJob?.cancel(); navigationTarget = null
-        if (runCatching { railFocus.requestFocus() }.isFailure) leaveCards()
-    }
-    fun focusContent() {
-        if (rows.isEmpty()) { if (runCatching { firstFocus.requestFocus() }.isFailure) runCatching { jumpFocus.requestFocus() }; return }
-        val row = lastCard[0].takeIf { it in rows.indices } ?: 0
-        moveTo(row, if (row == lastCard[0]) lastCard[1] else 0)
-    }
-    fun focusAboveRows() {
-        navigationJob?.cancel(); navigationTarget = null
-        if (runCatching { heroFocus.requestFocus() }.isFailure && runCatching { jumpFocus.requestFocus() }.isFailure) focusRail()
-    }
     CompositionLocalProvider(LocalTextStyle provides LocalTextStyle.current.copy(fontFamily = LiveFontFamily)) {
     BoxWithConstraints(modifier.fillMaxSize().background(LiveColors.Bg).onKeyEvent { key ->
         // Up that nothing on the page used: move up inside the page, or leave it for the top bar.
         if (touch || onExitUp == null || key.type != KeyEventType.KeyDown || key.key != Key.DirectionUp) false
         else { if (!focusManager.moveFocus(androidx.compose.ui.focus.FocusDirection.Up)) onExitUp(); true }
     }) {
+    // Rows are built a frame after new events arrive; never flash an empty state then.
+    val isProcessing = loading || presentationLoading ||
+        (rows.isEmpty() && builtFor !== events)
+    val browsing = dayOffset != null || sportsFilter != SPORTS_FILTER_ALL
+    if (tv) {
+        val waiting = rows.isEmpty() && (isProcessing || dayLoading)
+        SportsBoardPage(
+            rows = rows,
+            view = "${builtView?.first}@${builtView?.second}",
+            pills = buildList {
+                add(SportsBoardPill(SportsBoardState.PillDay, sportsDayLabel(dayOffset, todayDate) + " ▾", selected = dayOffset != null))
+                // All first: it is where the page starts.
+                filterEntries.sortedByDescending { it.key == SPORTS_FILTER_ALL }.forEach { add(SportsBoardPill(it.key, it.label, it.selected, it.liveDot)) }
+                if (rows.isEmpty() && !waiting && !browsing) add(SportsBoardPill("tool-retry", stringResource(R.string.retry), tool = true))
+                if (follows.any { it.kind == SportsFollow.KIND_TEAM }) add(SportsBoardPill("tool-teams", stringResource(R.string.sports_team_pages), tool = true))
+                if (onOpenMultiview != null) add(SportsBoardPill("tool-multiview", stringResource(R.string.multiview_title), tool = true))
+                if (onOpenRecordings != null) add(SportsBoardPill("tool-recordings", stringResource(R.string.recordings_title), tool = true))
+            },
+            now = now,
+            loading = waiting,
+            emptyText = stringResource(when {
+                sportsFilter == SPORTS_FILTER_MINE -> R.string.sports_your_teams_empty
+                browsing -> R.string.sports_no_games_selection
+                failed -> R.string.live_sports_schedule_unavailable
+                else -> R.string.sports_board_empty
+            }),
+            remindedIds = remindedIds,
+            formatTime = { millis -> synchronized(timeFormat) { timeFormat.format(Date(millis)) } },
+            focusSignal = focusSignal,
+            active = !sidebarOpen,
+            focusRequester = firstFocus,
+            onFocused = onContentFocused,
+            onPill = { key ->
+                when (key) {
+                    SportsBoardState.PillDay -> picker = SportsPicker.Day
+                    "tool-retry" -> onRetry()
+                    "tool-teams" -> teamPagesOpen = true
+                    "tool-multiview" -> onOpenMultiview?.invoke()
+                    "tool-recordings" -> onOpenRecordings?.invoke()
+                    else -> pickFilter(key)
+                }
+            },
+            onGame = ::openGame,
+            onDetails = { openSheet(it, firstFocus) },
+            onOpenCategories = onOpenCategories,
+            onExitUp = { onExitUp?.invoke() },
+        )
+        return@BoxWithConstraints
+    }
     // Use full-screen dimensions so opening the drawer never resizes loaded artwork.
     val viewport = configuration.screenWidthDp.dp
     val cardWidth = if (narrow) {
         184.dp
-    } else if (railLayout) {
-        val available = viewport - SportsRailWidth - LiveDims.SidebarCollapsed
-        val columns = if (available >= 690.dp) 4 else 3
-        (available - 36.dp - 12.dp * (columns - 1)) / columns
     } else {
         val columns = when {
             viewport >= 850.dp -> 5
@@ -689,37 +698,8 @@ internal fun SportsGuidePane(
     // TV grow by more than a fixed padding. The outer padding gives back what the inner
     // padding takes, so the first card still lines up with the row title.
     val cardRowPadding = remember(cardWidth, touch) { sportsCardRowPadding(cardWidth, cardArtSize.height, touch) }
-    Row(Modifier.fillMaxSize()) {
-    if (showRail) SportsRail(
-        title = stringResource(R.string.live_quick_sports),
-        filters = filterEntries,
-        tools = buildList {
-            add(SportsRailEntry("day", sportsDayLabel(dayOffset, todayDate), icon = SportsRailDayIcon, chevron = true,
-                selected = dayOffset != null, focus = dayChipsFocus))
-            add(SportsRailEntry("tool-teams", stringResource(R.string.sports_team_pages), icon = SportsTeamPagesIcon))
-            if (onOpenSearch != null) add(SportsRailEntry("tool-search", stringResource(R.string.search), icon = Icons.Default.Search))
-            if (onOpenMultiview != null) add(SportsRailEntry("tool-multiview", stringResource(R.string.multiview_title), icon = Icons.Default.GridView))
-            if (onOpenRecordings != null) add(SportsRailEntry("tool-recordings", stringResource(R.string.recordings_title), icon = Icons.Default.VideoLibrary))
-        },
-        backFocus = categoriesFocus,
-        onBack = if (showHeader) onOpenCategories else null,
-        onPick = { key ->
-            when (key) {
-                "day" -> picker = SportsPicker.Day
-                "tool-teams" -> { teamPagesOpen = true }
-                "tool-search" -> onOpenSearch?.invoke()
-                "tool-multiview" -> onOpenMultiview?.invoke()
-                "tool-recordings" -> onOpenRecordings?.invoke()
-                else -> pickFilter(key)
-            }
-        },
-        onRight = ::focusContent,
-        onLeft = ::leaveCards,
-        sectionLabel = stringResource(R.string.sports_rail_section),
-        onUpFromTop = onExitUp,
-    )
-    Column(Modifier.weight(1f).fillMaxHeight()) {
-        if (showHeader && !railLayout) {
+    Column(Modifier.fillMaxSize()) {
+        if (showHeader) {
             if (!sidebarOpen) {
                 Row(
                     modifier = Modifier
@@ -765,19 +745,10 @@ internal fun SportsGuidePane(
                 }
             }
         }
-        // Rows are built a frame after new events arrive; never flash an empty state then.
-        val isProcessing = loading || presentationLoading ||
-            (rows.isEmpty() && builtFor !== events)
-        val browsing = dayOffset != null || sportsFilter != SPORTS_FILTER_ALL
         if (rows.isEmpty() && !browsing && isProcessing) {
             // Shaped like the page that is coming, so it does not jump when rows arrive.
-            SportsSkeletonRows(cardWidth, Modifier.fillMaxSize().padding(top = 4.dp)
-                .then(if (touch) Modifier else Modifier.focusRequester(loadingFocus).focusable().onPreviewKeyEvent { key ->
-                    if (railLayout && key.type == KeyEventType.KeyDown && key.key.mirrorHorizontalForRtl(isRtl) == Key.DirectionLeft) {
-                        focusRail(); true
-                    } else false
-                }),
-                rows = if (railLayout) 2 else 3, hub = railLayout, label = stringResource(R.string.live_sports_reading_schedule))
+            SportsSkeletonRows(cardWidth, Modifier.fillMaxSize().padding(top = 4.dp), rows = 3,
+                label = stringResource(R.string.live_sports_reading_schedule))
         } else if (rows.isEmpty() && !browsing) {
             Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally) {
@@ -791,65 +762,12 @@ internal fun SportsGuidePane(
                 )
                 Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     SportsPill(stringResource(R.string.retry), null, touch = touch,
-                        modifier = Modifier.focusRequester(firstFocus).onPreviewKeyEvent { key ->
-                            if (railLayout && key.type == KeyEventType.KeyDown && key.key.mirrorHorizontalForRtl(isRtl) == Key.DirectionLeft) {
-                                focusRail(); true
-                            } else false
-                        }) { onRetry() }
+                        modifier = Modifier.focusRequester(firstFocus)) { onRetry() }
                     SportsPill(stringResource(R.string.live_groups_title), null, touch = touch, onClick = onOpenCategories)
                 }
             }
         } else Column(Modifier.fillMaxSize()) {
-            if (railLayout) {
-                // Jump to: one chip per row. Reads the active row here only, so moving
-                // between rows recomposes the chips and nothing else.
-                val chips: @Composable () -> Unit = {
-                    SportsJumpChips(
-                        chips = rows.map { SportsJumpChip(it.id, it.title, it.total, live = it.id == SPORTS_ROW_LIVE) },
-                        activeRowId = activeRowId,
-                        label = stringResource(R.string.sports_jump_to),
-                        firstFocus = jumpFocus,
-                        onJump = { id -> rows.indexOfFirst { it.id == id }.takeIf { it >= 0 }?.let { moveTo(it, 0) } },
-                        onUp = { if (onExitUp != null) onExitUp() else runCatching { dayChipsFocus.requestFocus() } },
-                        onDown = { if (runCatching { heroFocus.requestFocus() }.isFailure) focusContent() },
-                        onLeftEdge = ::focusRail,
-                    )
-                }
-                if (rows.isNotEmpty()) chips()
-                // The game the D-pad is on, large, with its buttons. Reads the focused game
-                // here only, so moving focus recomposes this panel and not the rows.
-                val hero: @Composable () -> Unit = {
-                    // While the D-pad is held the panel waits until focus settles, so a fast
-                    // run through a row doesn't crossfade art and reload colours per card.
-                    var settled by remember { mutableStateOf(previewEvent) }
-                    LaunchedEffect(previewEvent) {
-                        if (settled != null && previewEvent != null) kotlinx.coroutines.delay(110)
-                        settled = previewEvent
-                    }
-                    val event = settled?.let { focusedEvent -> rows.firstNotNullOfOrNull { row -> row.events.firstOrNull { it.id == focusedEvent.id } } }
-                        ?: rows.firstOrNull()?.events?.firstOrNull()
-                    if (event != null) {
-                        val (status, statusLive) = heroStatus(event)
-                        SportsHero(
-                            event = event,
-                            competition = heroCompetition(event),
-                            status = status,
-                            statusLive = statusLive,
-                            timeLine = heroTimeLine(event),
-                            channelNames = heroChannels(event),
-                            channelsLabel = stringResource(R.string.sports_on_your_channels),
-                            score = event.scoreLine(now),
-                            progress = if (statusLive) liveProgrammeProgress(event.programme, now) else 0f,
-                            actions = heroActions(event, heroFocus),
-                            firstFocus = heroFocus,
-                            onUp = { if (runCatching { jumpFocus.requestFocus() }.isFailure) focusRail() },
-                            onDown = ::focusContent,
-                            onLeftEdge = ::focusRail,
-                        )
-                    }
-                }
-                if (rows.isNotEmpty()) hero()
-            } else if (touch) {
+            if (touch) {
                 SportsPhoneFilters(
                     dayLabel = sportsDayLabel(dayOffset, todayDate),
                     dayActive = dayOffset != null,
@@ -891,14 +809,9 @@ internal fun SportsGuidePane(
                 Text(stringResource(if (sportsFilter == SPORTS_FILTER_MINE) R.string.sports_your_teams_empty else R.string.sports_no_games_selection),
                     color = LiveColors.FgDim, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                     modifier = Modifier.padding(14.dp).widthIn(max = 420.dp))
-                // Something to land on, so the remote never gets stuck on an empty page.
-                if (railLayout) SportsPill(labelAllSports, Icons.Default.SportsSoccer, touch = touch,
-                    modifier = Modifier.focusRequester(firstFocus).onPreviewKeyEvent { key ->
-                        if (key.type == KeyEventType.KeyDown && key.key.mirrorHorizontalForRtl(isRtl) == Key.DirectionLeft) { focusRail(); true } else false
-                    }) { pickFilter(SPORTS_FILTER_ALL); dayOffset = null; scrollTopPending = true; focusFirstPending = true }
             } else {
             // The phone's featured game sits at the top of the list and scrolls away with it.
-            val phoneHero = if (touch && !railLayout && selectedDate == null) rows.firstOrNull()?.events?.firstOrNull() else null
+            val phoneHero = if (touch && selectedDate == null) rows.firstOrNull()?.events?.firstOrNull() else null
             listOffset[0] = if (phoneHero != null) 1 else 0
             // TV: rows and cards are scrolled by moveTo(); focus's own bring-into-view
             // would fight it and leave half a row showing under the preview.
@@ -970,10 +883,7 @@ internal fun SportsGuidePane(
                                 .onFocusChanged {
                                     focused = it.isFocused
                                     if (it.isFocused) {
-                                        previewEvent = event
                                         lastCard[0] = rowIndex; lastCard[1] = index
-                                        if (activeRowId != row.id) activeRowId = row.id
-                                        handledFocusSignal = focusSignal
                                         onContentFocused()
                                         if (focusedOrder[0]?.first != row.id) {
                                             focusedOrder[0] = row.id to row.events.map { it.id }
@@ -989,7 +899,6 @@ internal fun SportsGuidePane(
                                                     val fromRow = navigationTarget?.first ?: rowIndex
                                                     moveTo(fromRow - 1, alignedColumn(fromRow, navigationTarget?.second ?: index, fromRow - 1))
                                                 }
-                                                else if (railLayout) focusAboveRows()
                                                 else {
                                                     navigationJob?.cancel(); navigationTarget = null
                                                     if (runCatching { dayChipsFocus.requestFocus() }.isFailure) {
@@ -1000,7 +909,7 @@ internal fun SportsGuidePane(
                                                 val fromRow = navigationTarget?.first ?: rowIndex
                                                 moveTo(fromRow + 1, alignedColumn(fromRow, navigationTarget?.second ?: index, fromRow + 1))
                                             }
-                                            Key.DirectionLeft -> if ((navigationTarget?.second ?: index) == 0) { if (railLayout) focusRail() else leaveCards() }
+                                            Key.DirectionLeft -> if ((navigationTarget?.second ?: index) == 0) leaveCards()
                                                 else moveTo(navigationTarget?.first ?: rowIndex, (navigationTarget?.second ?: index) - 1)
                                             Key.DirectionRight -> moveTo(navigationTarget?.first ?: rowIndex, (navigationTarget?.second ?: index) + 1)
                                         }
@@ -1053,7 +962,6 @@ internal fun SportsGuidePane(
         }
     }
     }
-    }
     if (teamPagesOpen) SportsTeamPagesDialog(follows, onDismiss = { teamPagesOpen = false })
     when (picker) {
         SportsPicker.Day -> SportsPickerDialog(
@@ -1092,7 +1000,7 @@ internal fun SportsGuidePane(
         if (picker == null && closed != null && !touch) {
             withFrameNanos { }
             withFrameNanos { }
-            runCatching { (if (closed == SportsPicker.Sport) sportPillFocus else dayChipsFocus).requestFocus() }
+            runCatching { (if (tv) firstFocus else if (closed == SportsPicker.Sport) sportPillFocus else dayChipsFocus).requestFocus() }
         }
     }
     val selection = selected
