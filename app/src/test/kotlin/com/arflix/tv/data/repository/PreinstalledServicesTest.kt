@@ -19,10 +19,14 @@ class PreinstalledServicesTest {
         assertTrue(ids.containsAll(slugs.map { "collection_service_$it" }))
     }
 
-    @Test fun `every service has movies and series without an addon`() {
+    @Test fun `every service has what it offers without an addon`() {
+        // Criterion and Mubi are film services, Hayu has series only.
+        val moviesOnly = setOf("collection_service_criterion", "collection_service_mubi")
+        val seriesOnly = setOf("collection_service_hayu")
         tiles(CollectionGroupKind.SERVICE).forEach {
             val types = it.collectionSources.map { s -> s.mediaType }.toSet()
-            assertTrue(it.id, types.containsAll(setOf("movie", "tv")))
+            assertEquals(it.id, it.id !in seriesOnly, "movie" in types)
+            assertEquals(it.id, it.id !in moviesOnly, "tv" in types)
             assertTrue(it.id, it.requiredAddonUrls.isEmpty())
         }
     }
