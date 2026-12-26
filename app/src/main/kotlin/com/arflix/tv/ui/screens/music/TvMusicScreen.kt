@@ -326,6 +326,7 @@ fun TvMusicScreen(
                     onConnect = viewModel::connect,
                     onAddAddon = viewModel::addAddon,
                     onClose = if (state.hasSources) ({ addingSource = false }) else null,
+                    onTopRowFocusChanged = topBarReveal::onTopRowFocusChanged,
                 )
                 else -> TvMusicPages(
                     state = state,
@@ -342,7 +343,7 @@ fun TvMusicScreen(
                     onOpenFrom = { openedFrom = it },
                     nowPlayingFocus = nowPlayingFocus,
                     tabFocus = contentEntry,
-                    onTopRowFocused = topBarReveal::onTopRowFocused,
+                    onTopRowFocusChanged = topBarReveal::onTopRowFocusChanged,
                     onSources = { sourcesDialog = true },
                     onTrackMenu = openTrackMenu,
                 )
@@ -443,7 +444,7 @@ private fun TvMusicPages(
     onOpenFrom: (String?) -> Unit,
     nowPlayingFocus: FocusRequester,
     tabFocus: FocusRequester,
-    onTopRowFocused: () -> Unit,
+    onTopRowFocusChanged: (Boolean) -> Unit,
     onSources: () -> Unit,
     onTrackMenu: (MusicTrack, List<TvChoice>) -> Unit,
 ) {
@@ -467,7 +468,7 @@ private fun TvMusicPages(
         val key = shown?.let(::pageKey) ?: "library"
         saveable.SaveableStateProvider(key) {
             when (shown) {
-                null -> TvLibrary(state, playback, accent, tab, onTab, viewModel, cardFocus, openedFrom, onOpenFrom, nowPlayingFocus, tabFocus, onTopRowFocused, onSources, onTrackMenu)
+                null -> TvLibrary(state, playback, accent, tab, onTab, viewModel, cardFocus, openedFrom, onOpenFrom, nowPlayingFocus, tabFocus, onTopRowFocusChanged, onSources, onTrackMenu)
                 is MusicPage.Album -> TvAlbumPage(shown, state.collections, playback, accent, viewModel, nowPlayingFocus, onTrackMenu)
                 is MusicPage.Artist -> TvArtistPage(shown, state.collections, playback, accent, viewModel, nowPlayingFocus)
                 is MusicPage.Playlist -> TvPlaylistPage(shown, state.collections, playback, accent, viewModel, nowPlayingFocus, onTrackMenu)
@@ -495,7 +496,7 @@ private fun TvLibrary(
     onOpenFrom: (String?) -> Unit,
     nowPlayingFocus: FocusRequester,
     tabFocus: FocusRequester,
-    onTopRowFocused: () -> Unit,
+    onTopRowFocusChanged: (Boolean) -> Unit,
     onSources: () -> Unit,
     onTrackMenu: (MusicTrack, List<TvChoice>) -> Unit,
 ) {
@@ -511,7 +512,7 @@ private fun TvLibrary(
 
     Column(Modifier.fillMaxSize()) {
         Row(
-            Modifier.fillMaxWidth().onFocusChanged { if (it.hasFocus) onTopRowFocused() }
+            Modifier.fillMaxWidth().onFocusChanged { onTopRowFocusChanged(it.hasFocus) }
                 .padding(horizontal = TvGutter, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -1992,6 +1993,7 @@ private fun TvConnectView(
     onConnect: (MusicServerType, String, String, String) -> Unit,
     onAddAddon: (String) -> Unit,
     onClose: (() -> Unit)?,
+    onTopRowFocusChanged: (Boolean) -> Unit,
 ) {
     var kind by rememberSaveable { mutableStateOf(TvSourceKind.ADDON) }
     var url by rememberSaveable { mutableStateOf("") }
@@ -2029,7 +2031,8 @@ private fun TvConnectView(
             Text(stringResource(R.string.music_tv_sources_hint), color = Faint, fontSize = 15.sp, lineHeight = 21.sp)
         }
         Column(Modifier.weight(1f).padding(top = 24.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.onFocusChanged { onTopRowFocusChanged(it.hasFocus) },
+                horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (onClose != null) TvIconButton(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.music_back), accent, onClick = onClose)
                 listOf(
                     TvSourceKind.ADDON to R.string.music_source_addon,

@@ -395,7 +395,7 @@ fun WatchlistScreen(
                 )
             }
             Row(Modifier.fillMaxWidth().testTag("library-section-tabs")
-                .onFocusChanged { if (!touch && it.hasFocus) topBarReveal.onTopRowFocused() }.then(if (compact) Modifier.horizontalScroll(rememberScrollState()) else Modifier)
+                .onFocusChanged { if (!touch) topBarReveal.onTopRowFocusChanged(it.hasFocus) }.then(if (compact) Modifier.horizontalScroll(rememberScrollState()) else Modifier)
                 .heightIn(min = 48.dp)
                 .padding(bottom = if(compact) 10.dp else 6.dp), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 8.dp)) {

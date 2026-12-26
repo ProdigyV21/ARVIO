@@ -39,6 +39,28 @@ class TopBarRevealTest {
     }
 
     @Test
+    fun `going down from the top row hides the bar only when the cursor leaves it`() {
+        val bar = TopBarReveal()
+        bar.onTopRowFocusChanged(true)
+        bar.onKeyDown(Key.DirectionDown, barFocused = false)
+        assertTrue(bar.shown)
+        bar.onTopRowFocusChanged(false)
+        assertFalse(bar.shown)
+        bar.onKeyDown(Key.DirectionUp, barFocused = false)
+        bar.onTopRowFocusChanged(true)
+        assertTrue(bar.shown)
+    }
+
+    @Test
+    fun `leaving the top row sideways or to the bar keeps it`() {
+        val bar = TopBarReveal()
+        bar.onTopRowFocusChanged(true)
+        bar.onKeyDown(Key.DirectionUp, barFocused = false)
+        bar.onTopRowFocusChanged(false)
+        assertTrue(bar.shown)
+    }
+
+    @Test
     fun `Back brings it back from anywhere`() {
         val bar = TopBarReveal()
         bar.onKeyDown(Key.DirectionDown, barFocused = false)

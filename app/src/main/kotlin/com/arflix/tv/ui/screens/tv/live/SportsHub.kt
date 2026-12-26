@@ -540,9 +540,10 @@ internal fun SportsRail(
     modifier: Modifier = Modifier,
     // Up from the first entry: leaves the page for the app's top bar.
     onUpFromTop: (() -> Unit)? = null,
+    onTopFocused: () -> Unit = {},
 ) {
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    fun keys(top: Boolean) = Modifier.onPreviewKeyEvent { key ->
+    fun keys(top: Boolean) = Modifier.onFocusChanged { if (top && it.hasFocus) onTopFocused() }.onPreviewKeyEvent { key ->
         if (key.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
         when (key.key.mirrorHorizontalForRtl(isRtl)) {
             Key.DirectionRight -> { onRight(); true }

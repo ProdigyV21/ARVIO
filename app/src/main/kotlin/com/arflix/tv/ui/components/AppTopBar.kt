@@ -217,7 +217,7 @@ private val TopBarFocusedContent = Color(0xFF0B0B0D)
 private val TopBarContent = Color.White.copy(alpha = 0.88f)
 private val TopBarSelectedFill = Color.White.copy(alpha = 0.18f)
 
-private val TopBarGlassTint = Color(0xFF101116).copy(alpha = 0.48f)
+private val TopBarGlassTint = Color(0xFF101116).copy(alpha = 0.54f)
 
 /** The tint and the light falling on it from above, mixed beforehand so the glass is one fill. */
 private val TopBarGlassFill = Brush.verticalGradient(

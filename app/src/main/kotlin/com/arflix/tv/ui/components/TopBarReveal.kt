@@ -51,8 +51,10 @@ class TopBarReveal(initiallyShown: Boolean = true) {
 
     fun hide() { shown = false }
 
-    /** The last key was Up: focus that lands on the top row now was brought there by the viewer. */
-    private var goingUp = false
+    /** The last key: focus that lands on the top row after Up was brought there by the viewer. */
+    private var lastKey: Key? = null
+
+    private var onTopRow = false
 
     /**
      * Call for every key press the page handles. [barFocused]: the first Down steps from the bar
@@ -61,9 +63,10 @@ class TopBarReveal(initiallyShown: Boolean = true) {
      * where the cursor went calls [onTopRowFocused] instead.
      */
     fun onKeyDown(key: Key, barFocused: Boolean, reachesTop: Boolean = false) {
-        goingUp = key == Key.DirectionUp
+        lastKey = key
         when (key) {
-            Key.DirectionDown -> if (!barFocused) hide()
+            // From the top row it leaves together with the cursor: there may be nothing below.
+            Key.DirectionDown -> if (!barFocused && !onTopRow) hide()
             Key.DirectionUp -> if (reachesTop || barFocused) show()
             Key.Back, Key.Escape -> show()
             else -> Unit
@@ -75,7 +78,14 @@ class TopBarReveal(initiallyShown: Boolean = true) {
      * its focus there for a moment before going back to the title it was left on.
      */
     fun onTopRowFocused() {
-        if (goingUp) show()
+        if (lastKey == Key.DirectionUp) show()
+    }
+
+    /** The same for a top row that stays on the page and also reports when the cursor leaves it. */
+    fun onTopRowFocusChanged(focused: Boolean) {
+        if (focused == onTopRow) return
+        onTopRow = focused
+        if (focused) onTopRowFocused() else if (lastKey == Key.DirectionDown) hide()
     }
 
     /**
