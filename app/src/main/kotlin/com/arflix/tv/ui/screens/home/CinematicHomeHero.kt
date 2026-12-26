@@ -26,7 +26,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -60,20 +62,25 @@ import com.arflix.tv.util.isInCinema
 import com.arflix.tv.util.parseRatingValue
 
 /** Lines the hero's overview may take on the card Home with a hero background. */
-private const val CINEMATIC_OVERVIEW_LINES = 4
+private const val CINEMATIC_OVERVIEW_LINES = 3
+
+/** Genres named below the overview. */
+private const val CINEMATIC_GENRES = 3
 
 /** Fade-in of the hero's text when focus lands on another title. */
 private const val CINEMATIC_HERO_FADE_MS = 220
 
 private val CinematicLogoWidth = 300.dp
 private val CinematicLogoHeight = 60.dp
+private val CinematicNetworkLogoHeight = 13.dp
 /** About as wide as the open card below it, so the text stays clear of the picture's subject. */
 private val CinematicOverviewMaxWidth = 400.dp
 /**
  * The hero keeps this height whatever a title has to show, so the logo and the line below it stay
- * in one place while focus moves along a row: logo, info and four lines of overview.
+ * in one place while focus moves along a row: logo, info, three lines of overview
+ * and the genres.
  */
-private val CinematicHeroHeight = 158.dp
+private val CinematicHeroHeight = 160.dp
 
 /** What the hero of the card Home with a hero background shows. */
 @Immutable
@@ -85,8 +92,8 @@ internal data class CinematicHeroContent(
 
 /**
  * The details of the focused title above the rows of the card Home with a hero background:
- * its logo, one short line of facts and the overview. Text only, laid out once per title; it
- * fades in through its graphics layer.
+ * its logo, one short line of facts, the overview, and a quiet line with the network or studio and
+ * the genres. Text only, laid out once per title; it fades in through its graphics layer.
  */
 @Composable
 internal fun CinematicHomeHero(
@@ -115,8 +122,11 @@ internal fun CinematicHomeHero(
                     text = overview,
                     maxLines = CINEMATIC_OVERVIEW_LINES,
                     maxWidth = CinematicOverviewMaxWidth,
-                    modifier = Modifier.padding(top = 6.dp)
+                    modifier = Modifier.padding(top = 5.dp)
                 )
+            }
+            if (item.status?.startsWith("iptv:") != true && item.status?.startsWith("collection:") != true) {
+                CinematicGenresLine(item)
             }
         }
     }
@@ -169,7 +179,7 @@ private fun CinematicHeroLogo(item: MediaItem, logoUrl: String?) {
 }
 
 /**
- * "IMDb 8.6  2021–2024 · 4 seasons · Drama [16]", or the runtime for a movie. No word for series or
+ * "IMDb 8.6  2021–2024 · 4 seasons [16]", or the runtime for a movie. No word for series or
  * movie, nor for ended or ongoing: the seasons and the years say so already.
  */
 @Composable
@@ -184,7 +194,6 @@ private fun CinematicMetaLine(item: MediaItem, width: Dp) {
             } else {
                 item.duration.takeIf { it.isNotBlank() && it != "0m" }?.let(::add)
             }
-            context.genreNames(item.mediaType, item.genreIds).firstOrNull()?.let(::add)
         }
         buildAnnotatedString {
             parts.forEachIndexed { index, part ->
@@ -325,6 +334,60 @@ internal fun wholeSentences(text: String, atLeast: Int, atMost: Int): String {
             word.length > 1 && '.' !in word && word.lowercase() !in Abbreviations && next?.isLowerCase() != true
         } ?: return text
     return text.substring(0, end.range.last + 1)
+}
+
+/** "HBO  Drama, Crime": a series' network as a logo, otherwise its name or a movie's studio, then the genres. */
+@Composable
+private fun CinematicGenresLine(item: MediaItem) {
+    val context = LocalContext.current
+    val networkLogo = item.networkLogo?.takeIf { it.isNotBlank() && item.mediaType == MediaType.TV }
+    val maker = item.studio?.substringBefore(',')?.trim()?.takeIf { it.isNotEmpty() && networkLogo == null }
+    val genres = remember(item, context) {
+        context.genreNames(item.mediaType, item.genreIds).take(CINEMATIC_GENRES).joinToString(", ")
+    }
+    if (networkLogo == null && maker == null && genres.isEmpty()) return
+    Row(
+        modifier = Modifier.padding(top = 4.dp).heightIn(min = 14.dp).widthIn(max = CinematicOverviewMaxWidth),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        if (networkLogo != null) {
+            val request = remember(networkLogo, context) {
+                ImageRequest.Builder(context)
+                    .data(networkLogo)
+                    .bitmapConfig(Bitmap.Config.ARGB_8888)
+                    .allowRgb565(false)
+                    .build()
+            }
+            AsyncImage(
+                model = request,
+                imageLoader = context.imageLoader,
+                contentDescription = item.studio,
+                contentScale = ContentScale.Fit,
+                alignment = Alignment.CenterStart,
+                // Network logos come in any colour, many dark: draw them white on the dark hero.
+                colorFilter = ColorFilter.tint(Color.White.copy(alpha = 0.75f), BlendMode.SrcIn),
+                modifier = Modifier.height(CinematicNetworkLogoHeight).widthIn(max = 84.dp)
+            )
+        }
+        if (maker != null || genres.isNotEmpty()) {
+            Text(
+                text = remember(maker, genres) {
+                    buildAnnotatedString {
+                        if (maker != null) {
+                            withStyle(SpanStyle(color = Color.White.copy(alpha = 0.5f))) { append(maker) }
+                            if (genres.isNotEmpty()) append("   ")
+                        }
+                        append(genres)
+                    }
+                },
+                style = ArflixTypography.caption.copy(fontSize = 11.sp, shadow = NetflixTextShadow),
+                color = Color.White.copy(alpha = 0.72f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
 }
 
 /** Strength of a card Home's rows while another row has focus. */
