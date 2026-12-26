@@ -168,24 +168,17 @@ test('a preference change during play startup cannot leak autoplay', async () =>
   assert.equal(f.video.paused, true);
 });
 
-for (const file of ['index.html', 'es/index.html', 'pt-br/index.html']) {
-  test(`${file}: full tour has controls, inline playback and a download fallback`, () => {
-    const html = fs.readFileSync(path.join(root, file), 'utf8');
-    assert.match(html, /href="#demo"/);
-    assert.match(html, /<video[^>]+controls autoplay muted loop playsinline preload="none"/);
-    // Stream the lighter web encode; the download keeps the full-quality file the README links to.
-    assert.match(html, /data-src="\/assets\/promo\/arvio-tour-web.mp4"/);
-    assert.match(html, /href="\/assets\/promo\/arvio-promo-1080p.mp4" download/);
-    assert.match(html, /promo-video.js\?v=2/);
-    const hero = html.match(/<section class="hero hero-v\d+"[^>]*>([\s\S]*?)<\/section>/)?.[1];
-    assert.ok(hero?.includes('href="#demo"'), 'The hero links to the tour');
-    const tour = html.match(/<section id="demo"[^>]*>([\s\S]*?)<\/section>/)?.[1];
-    assert.ok(tour?.includes('id="promo-video"'), 'The tour section holds the video');
-    assert.ok(html.includes('id="demo"'), 'README links must still target the tour');
-    assert.equal((html.match(/<video\b/g) || []).length, 1, 'Only one tour video');
-    assert.doesNotMatch(hero, /id="hero-screen"|class="scene-phone"|class="chapter-dock"/);
-  });
-}
+test('the screenshots page has the full tour with controls, inline playback and a download', () => {
+  const html = fs.readFileSync(path.join(root, 'screenshots/index.html'), 'utf8');
+  assert.match(html, /<video[^>]+controls muted loop playsinline preload="none"/);
+  // Stream the lighter web encode; the download keeps the full-quality file the README links to.
+  assert.match(html, /data-src="\/assets\/promo\/arvio-tour-web.mp4"/);
+  assert.match(html, /href="\/assets\/promo\/arvio-promo-1080p.mp4" download/);
+  assert.match(html, /promo-video.js\?v=2/);
+  assert.ok(html.match(/<section id="demo"[^>]*>([\s\S]*?)<\/section>/)?.[1].includes('id="promo-video"'), 'The tour section holds the video');
+  assert.equal((html.match(/<figure>/g) || []).length, 40);
+  for (const [, file] of html.matchAll(/(?:src|href)="(\/assets\/[^"?]+)/g)) assert.ok(fs.existsSync(path.join(root, file)), file);
+});
 
 test('Web encodes stay light enough for the homepage and Premium page', () => {
   for (const file of ['assets/promo/arvio-tour-web.mp4', 'assets/promo/arvio-premium-poster.webp']) {
@@ -202,7 +195,7 @@ test('Web encodes stay light enough for the homepage and Premium page', () => {
 test('README leads with a linked animated preview before downloads and long-form sections', () => {
   const readme = fs.readFileSync(path.join(root, '../README.md'), 'utf8');
   assert.doesNotMatch(readme, /screenshots-v2|## Screenshots/);
-  assert.match(readme, /arvio-tour-preview.gif\)\]\(https:\/\/arvio.tv\/#demo\)/);
+  assert.match(readme, /arvio-tour-preview.gif\)\]\(https:\/\/arvio.tv\/screenshots\/#demo\)/);
   assert.match(readme, /arvio-tour-720p.mp4/);
   const preview = readme.indexOf('arvio-tour-preview.gif');
   assert.ok(preview < readme.indexOf('\n## '), 'Keep the tour above all major sections');
