@@ -328,6 +328,8 @@ fun CategorySidebar(
             userChoseSearch = false
             categoryHasHadFocus = false
             claimingCategoryFocus = false
+            // The next time the menu opens on what is shown, not where the cursor was left.
+            lastFocusedCategoryKey = null
         }
     }
 
@@ -349,7 +351,7 @@ fun CategorySidebar(
         if (activeMenu != null || (categoryHasHadFocus && sidebarHasFocus && !searchHasFocus)) return@LaunchedEffect
         claimingCategoryFocus = true
         try {
-            repeat(LiveTvStartup.INITIAL_FOCUS_ATTEMPTS) {
+            repeat(LiveTvStartup.INITIAL_FOCUS_ATTEMPTS) { attempt ->
                 if (activeMenu != null || (categoryHasHadFocus && sidebarHasFocus && !searchHasFocus)) return@LaunchedEffect
                 // 1. If we remember the last focused item in the sidebar, try restoring focus to it
                 val lastKey = lastFocusedCategoryKey
@@ -370,6 +372,12 @@ fun CategorySidebar(
                 if (selectedReq != null && runCatching { selectedReq.requestFocus() }.isSuccess) {
                     delay(LiveTvStartup.INITIAL_FOCUS_RETRY_MS)
                     if (sidebarHasFocus && !searchHasFocus) return@LaunchedEffect
+                }
+
+                // The list may still have to scroll to it; any other row is second best.
+                if (attempt < 3 && tree.byId(selectedId) != null) {
+                    delay(LiveTvStartup.INITIAL_FOCUS_RETRY_MS / 2)
+                    return@repeat
                 }
 
                 // 3. Try visible items in LazyColumn

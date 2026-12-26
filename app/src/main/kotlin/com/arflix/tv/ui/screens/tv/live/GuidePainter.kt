@@ -1,5 +1,6 @@
 package com.arflix.tv.ui.screens.tv.live
 
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -7,12 +8,15 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.GraphicsContext
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
@@ -110,21 +114,32 @@ internal class GuidePainter(
         )
     }
 
-    /** Rows on screen first, then the next ones in both directions. */
-    fun rowsToPrepare(top: Int, fullRows: Int, count: Int): List<Int> {
-        val order = ArrayList<Int>(fullRows + 6)
-        for (index in top..(top + fullRows)) order += index
-        for (step in 1..2) {
+    /** [near]: the rows on screen and the next ones in both directions. Otherwise those further away. */
+    fun rowsToPrepare(top: Int, fullRows: Int, count: Int, near: Boolean): List<Int> {
+        val order = ArrayList<Int>(fullRows + 12)
+        if (near) for (index in top..(top + fullRows)) order += index
+        for (step in if (near) 1..2 else 3..8) {
             order += top + fullRows + step
             order += top - step
         }
         return order.filter { it in 0 until count }
     }
 
-    fun prepare(state: GuideSurfaceState, index: Int) {
-        val content = state.content ?: return
-        val channel = content.channels.getOrNull(index) ?: return
-        row(state, content, index, channel)
+    /** Draws a row ahead of time, its programmes and its channel each in a frame of their own. */
+    suspend fun prepare(state: GuideSurfaceState, index: Int) {
+        for (programmes in listOf(true, false)) {
+            val content = state.content ?: return
+            val channel = content.channels.getOrNull(index) ?: return
+            if (isReady(state, content, channel, programmes)) continue
+            withFrameNanos { row(state, content, index, channel, strip = programmes, channelCell = !programmes) }
+        }
+    }
+
+    private fun isReady(state: GuideSurfaceState, content: GuideContent, channel: EnrichedChannel, programmes: Boolean): Boolean {
+        val row = rows[channel.id] ?: return false
+        return if (programmes) row.cells === state.cells(channel) && row.viewStart == state.viewStart &&
+            row.reminded === content.remindedIds && row.now == content.now && row.loading == content.isLoading(channel)
+        else row.source === channel
     }
 
     fun release() {
@@ -137,9 +152,12 @@ internal class GuidePainter(
         graphics.releaseGraphicsLayer(row.channel)
     }
 
-    private fun row(state: GuideSurfaceState, content: GuideContent, index: Int, channel: EnrichedChannel): Row {
+    private fun row(
+        state: GuideSurfaceState, content: GuideContent, index: Int, channel: EnrichedChannel,
+        strip: Boolean = true, channelCell: Boolean = true,
+    ): Row {
         val row = rows.getOrPut(channel.id) {
-            if (rows.size >= 32) {
+            if (rows.size >= MaxRows) {
                 val oldest = rows.minBy { it.value.usedAt }
                 rows.remove(oldest.key)
                 oldest.value.cells = null
@@ -149,8 +167,8 @@ internal class GuidePainter(
         }
         row.usedAt = ++uses
         val cells = state.cells(channel)
-        val loading = channel.id in content.loadingIds
-        if (row.cells !== cells || row.viewStart != state.viewStart || row.reminded !== content.remindedIds || row.loading != loading || row.now != content.now) {
+        val loading = content.isLoading(channel)
+        if (strip && (row.cells !== cells || row.viewStart != state.viewStart || row.reminded !== content.remindedIds || row.loading != loading || row.now != content.now)) {
             row.cells = cells
             row.viewStart = state.viewStart
             row.reminded = content.remindedIds
@@ -158,6 +176,7 @@ internal class GuidePainter(
             row.now = content.now
             recordStrip(row, state, content, channel)
         }
+        if (!channelCell) return row
         val logo = logos?.logo(channel)
         val favorite = channel.id in content.favorites
         val playing = channel.id == content.playingId
@@ -229,7 +248,7 @@ internal class GuidePainter(
         }
         val readable = cell.focusable
         val reminded = content.remindedIds.isNotEmpty() && programmeReminderId(channel.id, program) in content.remindedIds
-        val titleRoom = if (reminded) available - px(9f) else available
+        val titleRoom = if (reminded) available - px(BellSize + 3f) else available
         val title = line(program.title, titleStyle, titleRoom)
         val times = line(
             if (available >= px(70f) * textScale) clock.range(program.startUtcMillis, program.endUtcMillis)
@@ -241,8 +260,8 @@ internal class GuidePainter(
         // "20:…" says nothing.
         if (times.size.width <= available) drawText(times, if (readable) GuideColors.Time else GuideColors.Past, Offset(mirror(textLeft, times.size.width.toFloat()), textTop + title.size.height))
         if (reminded) {
-            val dot = px(3f)
-            drawCircle(GuideColors.Text, dot, Offset(mirror(boxLeft + boxWidth - pad, 0f), top + px(8f)))
+            val bell = px(BellSize)
+            drawBell(GuideColors.Text, Offset(mirror(boxLeft + boxWidth - pad + px(2f) - bell, bell), top + px(4f)), bell)
         }
     }
 
@@ -334,7 +353,7 @@ internal class GuidePainter(
         clipRect(timelineStart, body, timelineEnd, size.height) {
             // Behind the programmes, so it only shows between them and never runs through a title.
             if (nowX >= timelineLeftPx) {
-                drawRect(GuideColors.Now, Offset(mirror(nowX - px(0.75f), px(1.5f)), body), Size(px(1.5f), size.height - body))
+                drawRect(GuideColors.Now, Offset(mirror(nowX - px(0.75f), px(1.5f)), body), Size(px(1.5f), (rowTop(content.channels.size, scroll.y) - body).coerceIn(0f, size.height - body)))
             }
             for (index in first..last) {
                 val row = row(state, content, index, content.channels[index])
@@ -445,7 +464,21 @@ internal class GuidePainter(
     private companion object {
         /** Recorded beyond both edges, for the time the timeline is moving. */
         const val StripMargin = 60L * GuideMinuteMs
+        const val MaxRows = 40
+        const val BellSize = 11f
     }
+}
+
+/** The bell of a reminder. */
+internal fun DrawScope.drawBell(color: Color, topLeft: Offset, size: Float) {
+    translate(topLeft.x, topLeft.y) { scale(size / 24f, Offset.Zero) { drawPath(BellPath, color) } }
+}
+
+private val BellPath: Path by lazy {
+    PathParser().parsePathString(
+        "M12,22c1.1,0 2,-0.9 2,-2h-4c0,1.1 0.9,2 2,2zM18,16v-5c0,-3.07 -1.63,-5.64 -4.5,-6.32V4c0,-0.83 -0.67,-1.5 -1.5,-1.5" +
+            "s-1.5,0.67 -1.5,1.5v0.68C7.64,5.36 6,7.92 6,11v5l-2,2v1h16v-1l-2,-2z",
+    ).toPath()
 }
 
 internal object GuideColors {

@@ -47,6 +47,8 @@ private class SportsBoardGames(val view: String, val rows: List<SportsBoardRow>,
 /** The Sports page on TV: turns the games into cards and answers for what is pressed. */
 @Composable
 internal fun SportsBoardPage(
+    /** Kept by the screen: a game that plays takes this page away, and it comes back as it was. */
+    state: SportsBoardState,
     rows: List<SportsGuideRow>,
     view: String,
     pills: List<SportsBoardPill>,
@@ -69,7 +71,6 @@ internal fun SportsBoardPage(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    val state = remember { SportsBoardState() }
     val games by produceState<SportsBoardGames?>(null, rows, view, now, remindedIds) {
         value = withContext(Dispatchers.Default) { sportsBoardGames(context, rows, view, now, remindedIds, formatTime) }
     }

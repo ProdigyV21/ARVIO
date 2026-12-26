@@ -1106,6 +1106,7 @@ fun LiveTvScreen(
     var focusZone by rememberSaveable { mutableStateOf(if (isTouchDevice) LiveTvFocusZone.CATEGORY_LIST else LiveTvFocusZone.EPG) }
     // Kept here: full screen takes the guide off the page, and it comes back as it was.
     val guideState = remember(currentProfile?.id) { GuideSurfaceState(System.currentTimeMillis()) }
+    val sportsBoardState = remember(currentProfile?.id) { SportsBoardState() }
     val topBarReveal = com.arflix.tv.ui.components.rememberTopBarReveal(focusZone == LiveTvFocusZone.TOPBAR)
     // Not saved: coming back to this page puts the menu cursor on this page again.
     var topBarFocusIndex by remember {
@@ -1951,6 +1952,13 @@ fun LiveTvScreen(
             if (favSet.isNotEmpty()) selectedCategoryId = "fav"
             currentMode = LiveTvStartup.initialMode(isTouchDevice, null, null)
         }
+        // It was left through the top bar or the menu; the cursor belongs in the page again.
+        if (fresh && !isTouchDevice) {
+            categoryDrawerOpen = false
+            sportsBoardState.startOver()
+            focusZone = if (sportsSelected) LiveTvFocusZone.SPORTS else LiveTvFocusZone.EPG
+            if (sportsSelected) sportsFocusSignal++
+        }
     }
     LaunchedEffect(sportsSelected) {
         if (sportsSelected && sportsError && !sportsLoading) sportsRetryOnOpen++
@@ -2110,7 +2118,7 @@ fun LiveTvScreen(
         state.config.playlists.associate { it.id to it.name } + state.config.stalkerPortals.associate { it.id to it.name }
     }
     val sportsSidebarTree = remember(visibleEnrichedState.value.tree, quickGuideRows) {
-        val tree = visibleEnrichedState.value.tree.withSportsDestination()
+        val tree = visibleEnrichedState.value.tree.withSportsDestination(ownEntry = !isTouchDevice)
         tree.copy(top = tree.top.map { category ->
             quickGuideRows[category.id]?.let { category.copy(count = it.size) } ?: category
         })
@@ -2790,6 +2798,7 @@ fun LiveTvScreen(
         return true
     }
 
+    var categoryDrawerOpenedByBack by remember { mutableStateOf(false) }
     fun focusPlaylistSearch() {
         noteGuideUserNavigation()
         categoryDrawerOpen = true
@@ -2798,8 +2807,9 @@ fun LiveTvScreen(
         runCatching { sidebarFocus.requestFocus() }
     }
 
-    fun openCategoryDrawer() {
+    fun openCategoryDrawer(byBack: Boolean = false) {
         noteGuideUserNavigation()
+        categoryDrawerOpenedByBack = byBack
         categoryDrawerOpen = true
         focusCategoryAfterDrawerOpen = true
         focusZone = LiveTvFocusZone.CATEGORY_LIST
@@ -2821,7 +2831,8 @@ fun LiveTvScreen(
                 channelsLoaded = channelsReady,
             )
         ) {
-            runCatching { sidebarFocus.requestFocus() }
+            // An opening menu picks its own row; this would put the cursor on the search field.
+            if (!focusCategoryAfterDrawerOpen) runCatching { sidebarFocus.requestFocus() }
         }
     }
 
@@ -2910,6 +2921,7 @@ fun LiveTvScreen(
     fun requestCategorySelection(categoryId: String, closeDrawer: Boolean = true) {
         if (categoryId == SPORTS_GUIDE_CATEGORY) {
             sportsSelected = true
+            sportsBoardState.startOver()
             focusGuideAfterDrawerClose = false
             categoryDrawerOpen = false
             if (!isTouchDevice) {
@@ -2967,6 +2979,23 @@ fun LiveTvScreen(
         delay(16L)
         focusGuideAfterDrawerClose = false
         focusChannelList(target)
+    }
+
+    /** From the category menu back to the page beside it, where the cursor was. */
+    fun leaveCategoryDrawer() {
+        categoryDrawerOpen = false
+        focusGuideAfterDrawerClose = false
+        if (sportsSelected) {
+            focusZone = LiveTvFocusZone.SPORTS
+            sportsFocusSignal++
+            return
+        }
+        focusChannelList(
+            rememberedChannelByCategory[categoryScope]?.takeIf { it in filteredChannelIndexById }
+                ?: playingChannelId?.let { displayChannelIdFor(it, visibleEnrichedState.value.index.byId, variantGroups) }
+                    ?.takeIf { it in filteredChannelIndexById }
+                ?: filteredChannels.firstOrNull()?.id
+        )
     }
 
     fun exitFullScreenPlayback() {
@@ -4591,13 +4620,15 @@ fun LiveTvScreen(
     BackHandler(enabled = !searchOpen && channelMenu == null && variantPickerChannel == null && !isFullScreen) {
         // From a later or earlier programme the first Back returns to now.
         if (!isTouchDevice && !sportsSelected && focusZone == LiveTvFocusZone.EPG && guideState.backToNow()) return@BackHandler
-        topBarReveal.show()
-        when (LiveTvStartup.guideBackAction(isTouchDevice, categoryDrawerOpen, currentMode)) {
+        val action = LiveTvStartup.guideBackAction(isTouchDevice, categoryDrawerOpen, currentMode, categoryDrawerOpenedByBack)
+        if (action != LiveTvStartup.GuideBackAction.CLOSE_CATEGORIES) topBarReveal.show()
+        when (action) {
             LiveTvStartup.GuideBackAction.OPEN_GROUP_HOME -> {
                 sportsSelected = false
                 currentMode = LiveTvStartup.LiveTvMode.GroupHome
             }
-            LiveTvStartup.GuideBackAction.OPEN_CATEGORIES -> openCategoryDrawer()
+            LiveTvStartup.GuideBackAction.OPEN_CATEGORIES -> openCategoryDrawer(byBack = true)
+            LiveTvStartup.GuideBackAction.CLOSE_CATEGORIES -> leaveCategoryDrawer()
             LiveTvStartup.GuideBackAction.EXIT_TV -> onBack()
         }
     }
@@ -5089,7 +5120,7 @@ fun LiveTvScreen(
                         reminders = sportsReminders,
                         fixtures = sportsArtwork,
                         loadDayFixtures = viewModel::loadSportsMetadataDay,
-                        onToggleFollow = { follow -> coroutineScope.launch { viewModel.sportsPreferences.toggleFollow(follow) } },
+                        onToggleFollow = { follow -> coroutineScope.launch { viewModel.sportsPreferences.toggleFollow(follow, sportsDisplayEvents) } },
                         onToggleReminder = { event, on ->
                             coroutineScope.launch { viewModel.sportsPreferences.updateReminders { it.withReminder(event, on) } }
                         },
@@ -5198,25 +5229,12 @@ fun LiveTvScreen(
                     lockedGroupKeys = lockedGroupSet,
                     onToggleCategoryLock = ::requestCategoryLockToggle,
                     onFocusEnter = {
-                        if (focusZone != LiveTvFocusZone.TOPBAR) {
+                        // A menu that is closing can still get the focus for a moment.
+                        if (focusZone != LiveTvFocusZone.TOPBAR && categoryDrawerOpen) {
                             focusZone = LiveTvFocusZone.CATEGORY_LIST
                         }
                     },
-                    onMoveRight = {
-                        categoryDrawerOpen = false
-                        focusGuideAfterDrawerClose = false
-                        if (sportsSelected) {
-                            focusZone = LiveTvFocusZone.SPORTS
-                            sportsFocusSignal++
-                        } else {
-                        val target = rememberedChannelByCategory[categoryScope]
-                            ?.takeIf { it in filteredChannelIndexById }
-                            ?: playingChannelId?.let { displayChannelIdFor(it, visibleEnrichedState.value.index.byId, variantGroups) }
-                                ?.takeIf { it in filteredChannelIndexById }
-                            ?: filteredChannels.firstOrNull()?.id
-                        focusChannelList(target)
-                        }
-                    },
+                    onMoveRight = { leaveCategoryDrawer() },
                     onMoveUpFromSearch = {
                         topBarFocusIndex = topBarSelectedIndex(SidebarItem.TV, hasProfile).coerceIn(0, maxTopBarIndex)
                             .coerceIn(0, maxTopBarIndex)
@@ -5244,6 +5262,7 @@ fun LiveTvScreen(
                         onContentFocused = { focusZone = LiveTvFocusZone.SPORTS; categoryDrawerOpen = false },
                         onOpenCategories = { openCategoryDrawer() },
                         onTopFocused = topBarReveal::onTopRowFocused,
+                        board = sportsBoardState,
                         onExitUp = {
                             topBarFocusIndex = topBarSelectedIndex(SidebarItem.TV, hasProfile).coerceIn(0, maxTopBarIndex)
                             focusZone = LiveTvFocusZone.TOPBAR
@@ -5266,7 +5285,7 @@ fun LiveTvScreen(
                         reminders = sportsReminders,
                         fixtures = sportsArtwork,
                         loadDayFixtures = viewModel::loadSportsMetadataDay,
-                        onToggleFollow = { follow -> coroutineScope.launch { viewModel.sportsPreferences.toggleFollow(follow) } },
+                        onToggleFollow = { follow -> coroutineScope.launch { viewModel.sportsPreferences.toggleFollow(follow, sportsDisplayEvents) } },
                         onToggleReminder = { event, on ->
                             coroutineScope.launch { viewModel.sportsPreferences.updateReminders { it.withReminder(event, on) } }
                         },
@@ -5276,7 +5295,7 @@ fun LiveTvScreen(
                         state = guideState,
                         channels = filteredChannels,
                         listKey = filteredChannelsScopeKey,
-                        title = sportsSidebarTree.byId(selectedCategoryId)?.let { customGroupName(it, liveGroupNames) ?: it.label }
+                        title = sportsSidebarTree.byId(selectedCategoryId)?.let { customGroupName(it, liveGroupNames) ?: liveCategoryLabel(it.label) }
                             ?: stringResource(R.string.live_label_all_channels),
                         now = guideClockMillis,
                         nowNext = effectiveGuideNowNext,
@@ -5284,6 +5303,8 @@ fun LiveTvScreen(
                         favorites = favSet,
                         remindedIds = remindedProgrammeIds,
                         loadingIds = state.epgLoadingChannelIds,
+                        attemptedIds = state.epgAttemptedChannelIds,
+                        hasGuideSource = state.hasPotentialGuideSource,
                         playingId = playingDisplayChannelId ?: playingChannelId,
                         selectedId = selectedDisplayChannelId,
                         player = LiveGuidePlayer(exoPlayer, playingDisplayChannel, miniPlayerActive) {
@@ -5300,7 +5321,7 @@ fun LiveTvScreen(
                             },
                             onSelect = ::selectInGuide,
                             onMenu = ::openChannelMenu,
-                            onOpenCategories = ::openCategoryDrawer,
+                            onOpenCategories = { openCategoryDrawer() },
                             onExitUp = {
                                 topBarFocusIndex = topBarSelectedIndex(SidebarItem.TV, hasProfile).coerceIn(0, maxTopBarIndex)
                                 focusZone = LiveTvFocusZone.TOPBAR
@@ -5311,7 +5332,7 @@ fun LiveTvScreen(
                         focusSignal = focusSelectedChannelSignal,
                         focusChannelId = focusedChannelId,
                         active = focusZone == LiveTvFocusZone.EPG && !searchOpen && !multiviewOpen && !recordingsOpen &&
-                            variantPickerChannel == null && guideFixChannel == null && sourcesChannel == null,
+                            variantPickerChannel == null && guideFixChannel == null && sourcesChannel == null && !ReminderBannerFocus.active,
                         focusRequester = epgFocus,
                     )
                 }

@@ -140,15 +140,18 @@ internal const val SPORTS_CARD_FOCUS_SCALE = 1.07f
  * The label stays in English so grouping and comparison keep working;
  * liveCategoryLabel() localizes it at render time like the other categories.
  *
+ * On TV [ownEntry] keeps it at the top level: under "All Channels" it only shows once
+ * that is opened, and nobody finds it there.
+ *
  * Applying this twice changes nothing.
  */
-internal fun LiveCategoryTree.withSportsDestination(): LiveCategoryTree {
+internal fun LiveCategoryTree.withSportsDestination(ownEntry: Boolean = false): LiveCategoryTree {
     val guide = LiveCategory(SPORTS_GUIDE_CATEGORY, "Sports", 0, CategoryIcon.Sport)
     val withoutGuide = top.filterNot { it.id == SPORTS_GUIDE_CATEGORY }.map { category ->
         if (category.id != "all") category
         else category.copy(children = category.children.filterNot { it.id == SPORTS_GUIDE_CATEGORY })
     }
-    val beside = withoutGuide.any { category ->
+    val beside = !ownEntry && withoutGuide.any { category ->
         category.id == "all" && category.children.any { it.id == SPORTS_CHANNEL_CATEGORY }
     }
     if (!beside) {
@@ -217,6 +220,8 @@ internal fun SportsGuidePane(
     onExitUp: (() -> Unit)? = null,
     // The cursor reached the top of the page, still one step below the top bar.
     onTopFocused: () -> Unit = {},
+    /** The cursor and scroll of the TV page. */
+    board: SportsBoardState = remember { SportsBoardState() },
 ) {
     val context = LocalContext.current
     // Scores stay on their games while the score feed catches up after a refresh.
@@ -634,15 +639,19 @@ internal fun SportsGuidePane(
         (rows.isEmpty() && builtFor !== events)
     val browsing = dayOffset != null || sportsFilter != SPORTS_FILTER_ALL
     if (tv) {
-        val waiting = rows.isEmpty() && (isProcessing || dayLoading)
+        val shownView = builtView ?: (sportsFilter to selectedDate)
+        // Until the first build these rows are the remembered overview, which is not the filter that is on.
+        val shownRows = if (builtView == null && browsing) emptyList() else rows
+        val waiting = shownRows.isEmpty() && (builtView == null || isProcessing || dayLoading)
         SportsBoardPage(
-            rows = rows,
-            view = "${builtView?.first}@${builtView?.second}",
+            state = board,
+            rows = shownRows,
+            view = "${shownView.first}@${shownView.second}",
             pills = buildList {
                 add(SportsBoardPill(SportsBoardState.PillDay, sportsDayLabel(dayOffset, todayDate) + " ▾", selected = dayOffset != null))
                 // All first: it is where the page starts.
                 filterEntries.sortedByDescending { it.key == SPORTS_FILTER_ALL }.forEach { add(SportsBoardPill(it.key, it.label, it.selected, it.liveDot)) }
-                if (rows.isEmpty() && !waiting && !browsing) add(SportsBoardPill("tool-retry", stringResource(R.string.retry), tool = true))
+                if (shownRows.isEmpty() && !waiting && !browsing) add(SportsBoardPill("tool-retry", stringResource(R.string.retry), tool = true))
                 if (follows.any { it.kind == SportsFollow.KIND_TEAM }) add(SportsBoardPill("tool-teams", stringResource(R.string.sports_team_pages), tool = true))
                 if (onOpenMultiview != null) add(SportsBoardPill("tool-multiview", stringResource(R.string.multiview_title), tool = true))
                 if (onOpenRecordings != null) add(SportsBoardPill("tool-recordings", stringResource(R.string.recordings_title), tool = true))
@@ -671,7 +680,8 @@ internal fun SportsGuidePane(
                     else -> pickFilter(key)
                 }
             },
-            onGame = ::openGame,
+            // Not ::openGame: that compares equal to the one from before a reminder was set.
+            onGame = { openGame(it) },
             onDetails = { openSheet(it, firstFocus) },
             onOpenCategories = onOpenCategories,
             onExitUp = { onExitUp?.invoke() },

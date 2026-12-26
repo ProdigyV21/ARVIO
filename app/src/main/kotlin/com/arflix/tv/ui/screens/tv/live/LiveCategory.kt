@@ -114,6 +114,7 @@ private val COUNTRY_ALIASES = mapOf("GB" to "UK", "USA" to "US")
 // producing a recognisable flag glyph.
 private val FLAG_SUBSTITUTES = mapOf(
     "EN" to "GB",
+    "UK" to "GB",
     "JA" to "JP",
     "KO" to "KR",
     "ZH" to "CN",

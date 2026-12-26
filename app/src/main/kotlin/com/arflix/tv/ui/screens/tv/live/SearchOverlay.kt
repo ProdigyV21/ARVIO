@@ -265,12 +265,6 @@ fun SearchOverlay(
                         inner()
                     },
                 )
-                if (!isCompact) {
-                    Text(
-                        "ESC",
-                        style = LiveType.NumberMono.copy(color = LiveColors.FgMute),
-                    )
-                }
             }
             Box(
                 modifier = Modifier

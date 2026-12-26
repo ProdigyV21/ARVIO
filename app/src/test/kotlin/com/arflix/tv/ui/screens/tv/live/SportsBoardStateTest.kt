@@ -23,6 +23,33 @@ class SportsBoardStateTest {
     }
     private val SportsBoardState.at get() = card()?.key ?: pill()?.key
 
+    @Test fun `a page that is built again keeps its rows and cursor while it loads`() {
+        val state = state()
+        repeat(2) { state.moveRows(1) }
+        assertEquals("football0", state.at)
+        state.update(SportsBoardContent("all", pills, emptyList(), loading = true))
+        assertEquals("football0", state.at)
+        // First only part of the page comes back, then the row of the cursor.
+        state.update(content(rows.take(2)))
+        state.update(content())
+        assertEquals("football0", state.at)
+        state.startOver()
+        assertEquals("live0", state.at)
+        assertEquals(0f, state.scrollTarget, 0f)
+    }
+
+    @Test fun `a new first row comes in above without a cut off edge`() {
+        val state = state()
+        state.moveColumns(1)
+        state.update(content(listOf(row("mine", 2)) + rows))
+        assertEquals("live1", state.at)
+        assertEquals(0f, state.scrollTarget, 0f)
+        // Further down the page a row above it moves the page to the start of a row.
+        repeat(3) { state.moveRows(1) }
+        state.update(content(listOf(row("extra", 2), row("mine", 2)) + rows))
+        assertTrue(state.content!!.rows.indices.any { kotlin.math.abs(state.top(it) - 6f - state.scrollTarget) < 0.01f })
+    }
+
     @Test fun `the page opens on the first game`() = assertEquals("live0", state().at)
 
     @Test fun `up and down go to the card right above or below`() {

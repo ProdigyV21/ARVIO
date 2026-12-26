@@ -25,7 +25,7 @@ object LiveTvStartup {
 
     fun consumeFreshVisit(): Boolean = freshVisitPending.also { freshVisitPending = false }
 
-    enum class GuideBackAction { OPEN_CATEGORIES, OPEN_GROUP_HOME, EXIT_TV }
+    enum class GuideBackAction { OPEN_CATEGORIES, CLOSE_CATEGORIES, OPEN_GROUP_HOME, EXIT_TV }
 
     /**
      * Which channel Live TV should open on.
@@ -120,10 +120,13 @@ object LiveTvStartup {
         isTouchDevice: Boolean,
         categoryDrawerOpen: Boolean,
         mode: LiveTvMode = LiveTvMode.Guide,
+        /** Opened with Left the menu is a side step, and Back undoes it. Opened with Back it is on the way out. */
+        categoryDrawerOpenedByBack: Boolean = true,
     ): GuideBackAction = when {
         isTouchDevice && mode == LiveTvMode.Guide -> GuideBackAction.OPEN_GROUP_HOME
         isTouchDevice -> GuideBackAction.EXIT_TV
         !categoryDrawerOpen -> GuideBackAction.OPEN_CATEGORIES
+        !categoryDrawerOpenedByBack -> GuideBackAction.CLOSE_CATEGORIES
         else -> GuideBackAction.EXIT_TV
     }
 

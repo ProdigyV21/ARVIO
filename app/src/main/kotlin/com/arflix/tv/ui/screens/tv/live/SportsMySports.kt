@@ -5,9 +5,11 @@ import com.arflix.tv.data.model.SportsEventArtwork
 import com.arflix.tv.data.model.SportsFollow
 import com.arflix.tv.data.model.SportsReminder
 import com.arflix.tv.data.model.sportsFollowKey
+import com.arflix.tv.data.repository.SportsPreferencesRepository
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import kotlinx.coroutines.flow.first
 
 /*
  * "My sports", day tabs, filters and reminders. Pure functions over the sports
@@ -21,6 +23,10 @@ internal fun SportsGuideEvent.teamNames(): List<String> {
     val home = teamArtwork?.homeTeam
     val away = teamArtwork?.awayTeam
     if (!home.isNullOrBlank() && !away.isNullOrBlank()) return listOf(home, away)
+    return matchupTeamNames(title)
+}
+
+private fun matchupTeamNames(title: String): List<String> {
     val plain = title.substringAfterLast(": ").trim()
     val parts = plain.split(matchupSplit).map { it.trim() }.filter { it.isNotEmpty() }
     return if (parts.size == 2) parts else emptyList()
@@ -202,6 +208,28 @@ internal fun List<SportsReminder>.withAutoReminders(
     }.map { it.toReminder(auto = true) }
     val result = kept + added
     return if (result == this) this else result
+}
+
+/**
+ * Without the automatic reminders of teams that are not followed any more: they would still
+ * switch to the game. [events] knows the teams; a game that is not in it goes by its title.
+ */
+internal fun List<SportsReminder>.withoutUnfollowed(events: List<SportsGuideEvent>, follows: Collection<SportsFollow>): List<SportsReminder> {
+    val autoIds = filter { it.auto }.mapTo(hashSetOf()) { it.eventId }
+    if (autoIds.isEmpty()) return this
+    val known = events.filter { it.id in autoIds }.associate { it.id to it.teamNames() }
+    val teams = follows.filter { it.kind == SportsFollow.KIND_TEAM }.mapTo(hashSetOf()) { sportsFollowKey(it.name) }
+    return filterNot { reminder ->
+        val names = known[reminder.eventId] ?: matchupTeamNames(reminder.title)
+        reminder.auto && names.isNotEmpty() && names.none { sportsFollowKey(it) in teams }
+    }
+}
+
+/** Follows or unfollows; the reminders that came with a team go with it. */
+internal suspend fun SportsPreferencesRepository.toggleFollow(follow: SportsFollow, events: List<SportsGuideEvent>) {
+    toggleFollow(follow)
+    val now = follows.first()
+    if (now.none { it.key == follow.key }) updateReminders { it.withoutUnfollowed(events, now) }
 }
 
 /** The reminder whose countdown should show now, if any. */

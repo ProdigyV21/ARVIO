@@ -142,6 +142,14 @@ class LiveTvStartupTest {
     }
 
     @Test
+    fun backOnlyClosesACategoryDrawerThatWasOpenedWithLeft() {
+        assertThat(LiveTvStartup.guideBackAction(isTouchDevice = false, categoryDrawerOpen = true, categoryDrawerOpenedByBack = false))
+            .isEqualTo(LiveTvStartup.GuideBackAction.CLOSE_CATEGORIES)
+        assertThat(LiveTvStartup.guideBackAction(isTouchDevice = false, categoryDrawerOpen = false, categoryDrawerOpenedByBack = false))
+            .isEqualTo(LiveTvStartup.GuideBackAction.OPEN_CATEGORIES)
+    }
+
+    @Test
     fun largePlaylistWindowIsAnchoredBeforeTheLastChannel() {
         assertThat(LiveTvStartup.anchoredWindowOffset(channelIndex = 20_000, visibleRowsBeforeAnchor = 16))
             .isEqualTo(19_984)

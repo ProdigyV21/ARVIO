@@ -19,6 +19,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -93,6 +94,8 @@ internal fun LiveGuidePage(
     favorites: Set<String>,
     remindedIds: Set<String>,
     loadingIds: Set<String>,
+    attemptedIds: Set<String>,
+    hasGuideSource: Boolean,
     playingId: String?,
     selectedId: String?,
     player: LiveGuidePlayer,
@@ -128,8 +131,16 @@ internal fun LiveGuidePage(
         }
         lookup
     }
-    val content = remember(channels, listKey, now, guideOf, favorites, remindedIds, loadingIds, playingId) {
-        GuideContent(channels, listKey, now, guideOf, favorites, remindedIds, loadingIds, playingId)
+    // Channels are asked for in turn. After this long, one that was never asked has no guide either.
+    val opening by produceState(true, listKey) { value = true; delay(30_000L); value = false }
+    val isLoading = remember(loadingIds, attemptedIds, hasGuideSource, opening) {
+        { channel: EnrichedChannel ->
+            channel.id in loadingIds || opening && hasGuideSource && channel.id !in attemptedIds &&
+                (!channel.source.epgId.isNullOrBlank() || !channel.source.tvgName.isNullOrBlank())
+        }
+    }
+    val content = remember(channels, listKey, now, guideOf, favorites, remindedIds, isLoading, playingId) {
+        GuideContent(channels, listKey, now, guideOf, favorites, remindedIds, isLoading, playingId)
     }
     Column(modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().height(LiveGuideDims.PreviewHeight).padding(start = LiveGuideDims.Left)) {
@@ -277,7 +288,7 @@ private fun GuideInfo(selection: () -> GuideSelection?, now: Long, modifier: Mod
             fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(top = 5.dp, bottom = 4.dp).testTag("live-programme-title"))
         if (program == null) {
-            Text(stringResource(R.string.live_guide_none_long), color = GuideColors.Time, fontFamily = LiveFontFamily,
+            Text(stringResource(if (current.loading) R.string.live_placeholder_loading_guide else R.string.live_guide_none_long), color = GuideColors.Time, fontFamily = LiveFontFamily,
                 fontSize = 12.5.sp, lineHeight = 17.5.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
             return@Column
         }

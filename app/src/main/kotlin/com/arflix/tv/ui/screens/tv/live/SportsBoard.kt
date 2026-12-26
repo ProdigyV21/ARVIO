@@ -158,6 +158,7 @@ internal class SportsBoardState {
     internal var measurePills: (List<SportsBoardPill>, width: Float) -> SportsPillLayout = { pills, _ ->
         SportsPillLayout(FloatArray(pills.size), FloatArray(pills.size), 0f)
     }
+    private var shown: SportsBoardContent? = null
     var pillLayout: SportsPillLayout? = null
         private set
     private var width = 960f
@@ -170,6 +171,8 @@ internal class SportsBoardState {
 
     private class RowPlace(var first: Int = 0) { val offset = Animatable(0f) }
     private val places = HashMap<String, RowPlace>()
+    /** The game the viewer went to. It keeps the cursor when it is gone for a moment and comes back. */
+    private var cursorRowId: String? = null
     private var cursorKey: String? = null
 
     fun top(row: Int): Float = tops.getOrElse(row) { SportsBoardDims.FirstRow }
@@ -181,13 +184,32 @@ internal class SportsBoardState {
     fun pill(): SportsBoardPill? = if (row == Pills) content?.pills?.getOrNull(column) else null
     fun card(): SportsBoardCard? = content?.rows?.getOrNull(row)?.cards?.getOrNull(column)
 
-    fun update(next: SportsBoardContent) {
+    /** Sports was chosen in the menu: start at the first game, not where the last visit ended. */
+    fun startOver() {
+        movedByViewer = false
+        places.clear()
+        val rows = content?.rows.orEmpty()
+        row = if (rows.isEmpty()) Pills else 0
+        column = if (rows.isEmpty()) content?.let(::selectedPill) ?: 0 else 0
+        rememberCursor()
+        settle(animate = false)
+    }
+
+    private fun rememberCursor() {
+        cursorRowId = content?.rows?.getOrNull(row)?.id
+        cursorKey = card()?.key
+    }
+
+    fun update(latest: SportsBoardContent) {
         val previous = content
-        if (previous === next) return
+        // Back from a game the page is built again: what it showed stays until it is ready.
+        val next = if (latest.loading && latest.rows.isEmpty() && previous != null && previous.view == latest.view && previous.rows.isNotEmpty())
+            SportsBoardContent(latest.view, latest.pills, previous.rows, latest.loading) else latest
+        if (previous === next || shown === latest) return
+        shown = latest
         content = next
         if (previous?.pills != next.pills || pillLayout == null) pillLayout = measurePills(next.pills, width)
         val oldTop = top(row)
-        val oldRowId = previous?.rows?.getOrNull(row)?.id
         val oldTops = tops
         measureRows(next)
         val otherView = previous != null && previous.view != next.view
@@ -201,6 +223,7 @@ internal class SportsBoardState {
                 row = Pills
                 column = selectedPill(next)
                 jump = true
+                movedByViewer = false
             } else column = pillAfter(previous, next)
             // On a filter: it was just chosen there, and the games change below it.
             row == Pills && movedByViewer -> column = pillAfter(previous, next)
@@ -208,9 +231,10 @@ internal class SportsBoardState {
                 jump = jump || row != 0 || column != 0 || !oldTops.contentEquals(tops)
                 row = 0
                 column = 0
+                rememberCursor()
             }
             else -> {
-                val target = next.rows.indexOfFirst { it.id == oldRowId }.takeIf { it >= 0 } ?: row.coerceAtMost(next.rows.lastIndex)
+                val target = next.rows.indexOfFirst { it.id == cursorRowId }.takeIf { it >= 0 } ?: row.coerceAtMost(next.rows.lastIndex)
                 val cards = next.rows[target].cards
                 val found = cards.indexOfFirst { it.key == cursorKey }
                 val at = if (found >= 0) found else column.coerceAtMost(cards.lastIndex)
@@ -222,14 +246,14 @@ internal class SportsBoardState {
                     }
                 }
                 if (target != row || top(target) != oldTop) {
-                    scrollTo += top(target) - oldTop
+                    // From the top of the page a new first row just comes in above.
+                    if (scrollTo > 0f) scrollTo += top(target) - oldTop
                     jump = true
                 }
                 row = target
                 column = at
             }
         }
-        cursorKey = card()?.key
         settle(animate = !jump)
     }
 
@@ -298,10 +322,12 @@ internal class SportsBoardState {
     fun moveTo(targetRow: Int, targetColumn: Int) {
         row = targetRow
         column = targetColumn
-        cursorKey = card()?.key
+        rememberCursor()
         movedByViewer = true
         settle(animate = true)
     }
+
+    private fun scrollStop(row: Int) = if (row == 0) 0f else top(row) - RowMargin
 
     private fun pillLeft(layout: SportsPillLayout, index: Int) =
         layout.lefts[index] - if (content?.pills?.getOrNull(index)?.tool == true) 0f else pillsTo
@@ -338,12 +364,10 @@ internal class SportsBoardState {
             val cardTop = top(row) + SportsBoardDims.RowTitle
             val bottom = cardTop + SportsBoardDims.height(current.big)
             target = Rect(left, cardTop, left + cardWidth(current.big), bottom)
-            scrollTo = if (row == 0) 0f else {
-                val needed = bottom + (if (row < content.rows.lastIndex) SportsBoardDims.NextRow else SportsBoardDims.RowGap) - height
-                // Always ends on a whole row, never halfway through the cards of one.
-                val whole = if (scrollTo >= needed) scrollTo else (1..row).map { top(it) - RowMargin }.first { it >= needed || it == top(row) - RowMargin }
-                whole.coerceIn(0f, top(row) - RowMargin)
-            }
+            val needed = bottom + (if (row < content.rows.lastIndex) SportsBoardDims.NextRow else SportsBoardDims.RowGap) - height
+            // Always starts on a whole row, never halfway through the cards of one.
+            val least = maxOf(scrollTo, needed) - 0.5f
+            scrollTo = (0..row).map(::scrollStop).firstOrNull { it >= least } ?: scrollStop(row)
         }
         cursorLeft = target.left
         if (scope == null) return
@@ -414,8 +438,13 @@ internal fun SportsBoard(
     var focused by remember { mutableStateOf(false) }
     LaunchedEffect(focusSignal, active) {
         if (!active || focusSignal == 0) return@LaunchedEffect
-        repeat(6) {
-            if (!focused) runCatching { focusRequester.requestFocus() }
+        // A closing menu or the player's surface can hold on to it for a while.
+        var kept = 0
+        repeat(120) {
+            if (focused) { if (++kept > 6) return@LaunchedEffect } else {
+                kept = 0
+                runCatching { focusRequester.requestFocus() }
+            }
             withFrameNanos { }
         }
     }

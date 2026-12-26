@@ -192,11 +192,16 @@ internal class SportsBoardPainter(
         val time = line(card.time, timeStyle, (right - left) * 0.7f)
         val dot = if (card.live) px(DotRoom) else 0f
         val other = if (drawn.big) card.competition else card.channel ?: card.competition
-        val otherText = other?.let { line(it, quietStyle, right - left - time.size.width - dot - px(12f)) }
+        val otherText = other?.let { line(it, quietStyle, right - left - time.size.width - dot - px(12f) - if (card.reminded) px(BellSize + 4f) else 0f) }
         val timeLeft = if (drawn.big) right - time.size.width - dot else left
         if (card.live) drawCircle(SportsBoardColors.Live, px(3f), Offset(mirror(timeLeft + px(3f), 0f), y + time.size.height / 2f))
         drawText(time, GuideColors.Text, Offset(mirror(timeLeft + dot, time.size.width.toFloat()), y))
-        if (card.reminded) drawCircle(Color.White, px(2.5f), Offset(mirror(timeLeft + dot + time.size.width + px(7f), 0f), y + time.size.height / 2f))
+        if (card.reminded) {
+            // After the time, or before it where the time ends at the edge.
+            val bell = px(BellSize)
+            val bellLeft = if (drawn.big) timeLeft - px(4f) - bell else timeLeft + dot + time.size.width + px(4f)
+            drawBell(Color.White, Offset(mirror(bellLeft, bell), y + (time.size.height - bell) / 2f), bell)
+        }
         if (otherText != null) {
             val otherLeft = if (drawn.big) left else right - otherText.size.width
             drawText(otherText, GuideColors.Time, Offset(mirror(otherLeft, otherText.size.width.toFloat()), y))
@@ -349,6 +354,7 @@ internal class SportsBoardPainter(
         const val DotRoom = 10.5f
         const val CardRadius = 7f
         const val MaxCards = 48
+        const val BellSize = 12f
     }
 }
 
