@@ -219,6 +219,8 @@ internal fun SportsGuidePane(
     onOpenRecordings: (() -> Unit)? = null,
     // D-pad Up from the top of the page: hand focus to the app's top bar.
     onExitUp: (() -> Unit)? = null,
+    // The cursor reached the top of the page, still one step below the top bar.
+    onTopFocused: () -> Unit = {},
 ) {
     val context = LocalContext.current
     // Scores stay on their games while the score feed catches up after a refresh.
@@ -717,6 +719,7 @@ internal fun SportsGuidePane(
         onLeft = ::leaveCards,
         sectionLabel = stringResource(R.string.sports_rail_section),
         onUpFromTop = onExitUp,
+        onTopFocused = onTopFocused,
     )
     Column(Modifier.weight(1f).fillMaxHeight()) {
         if (showHeader && !railLayout) {
@@ -813,6 +816,7 @@ internal fun SportsGuidePane(
                         onUp = { if (onExitUp != null) onExitUp() else runCatching { dayChipsFocus.requestFocus() } },
                         onDown = { if (runCatching { heroFocus.requestFocus() }.isFailure) focusContent() },
                         onLeftEdge = ::focusRail,
+                        modifier = Modifier.onFocusChanged { if (it.hasFocus) onTopFocused() },
                     )
                 }
                 if (rows.isNotEmpty()) chips()

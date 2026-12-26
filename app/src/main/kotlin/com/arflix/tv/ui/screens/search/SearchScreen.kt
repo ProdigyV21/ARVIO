@@ -229,6 +229,7 @@ fun SearchScreen(
 
     var focusZone by rememberSaveable { mutableStateOf(FocusZone.SEARCH_INPUT) }
     val topBarReveal = com.arflix.tv.ui.components.rememberTopBarReveal(focusZone == FocusZone.SIDEBAR)
+    LaunchedEffect(focusZone) { if (focusZone == FocusZone.SEARCH_INPUT) topBarReveal.onTopRowFocused() }
     val hasProfile = currentProfile != null
     val maxSidebarIndex = topBarMaxIndex(hasProfile)
     var sidebarFocusIndex by remember { mutableIntStateOf(com.arflix.tv.ui.components.topBarSelectedIndex(SidebarItem.SEARCH, hasProfile).coerceAtLeast(0)) }
