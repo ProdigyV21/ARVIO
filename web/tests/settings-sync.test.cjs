@@ -210,3 +210,25 @@ test('returning from a settings section does not leave the app history stuck', (
   const ai = playerSource();
   assert.match(ai, /Boolean\(languageCode\(settings\.defaultSubtitle\)\) && languageCode\(settings\.defaultSubtitle\) !== "en"/, '"Forced" is not a translation target');
 });
+
+test('a TV Home style chosen on the web reaches updated and older apps', async () => {
+  const { tvHomeStyleOf, withTvHomeStyle } = load('lib/tvHomeStyle.ts');
+  const h = cloudHarness({ profileSettingsById: { p1: { netflixHomeStyle: true, netflixHomeBackdrop: false, homePresentationVersion: 1 } } });
+  const pulled = await h.cloud.pullCloudPayload(h.auth, 'p1');
+  const base = { ...webDefaults(), ...pulled.settings };
+  assert.equal(tvHomeStyleOf(base), 'cards', 'shows what the TV that has not updated yet uses');
+  // An unrelated save must not claim a choice: the updated app would take it for one.
+  await h.cloud.saveCloudSettings(h.auth, { ...base, showBudget: !base.showBudget }, [], 'p1', [], base);
+  assert.equal('tvHomeStyle' in h.remote().profileSettingsById.p1, false);
+  for (const style of ['classic', 'cards', 'cards_hero']) {
+    const before = { ...webDefaults(), ...(await h.cloud.pullCloudPayload(h.auth, 'p1')).settings };
+    await h.cloud.saveCloudSettings(h.auth, { ...before, ...withTvHomeStyle(style) }, [], 'p1', [], before);
+    const profile = h.remote().profileSettingsById.p1;
+    assert.equal(profile.tvHomeStyle, style);
+    assert.equal(profile.netflixHomeStyle, style !== 'classic');
+    assert.equal(profile.netflixHomeBackdrop, style === 'cards_hero');
+    assert.ok(h.remote().fieldUpdatedAt['p:p1:tvHomeStyle'] > 0);
+    assert.equal(tvHomeStyleOf({ ...webDefaults(), ...(await h.cloud.pullCloudPayload(h.auth, 'p1')).settings }), style);
+  }
+  assert.equal(tvHomeStyleOf({}), 'cards_hero', 'the default of the app');
+});

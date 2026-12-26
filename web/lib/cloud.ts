@@ -16,6 +16,7 @@ import { normalizeGuideOffsets, normalizeGuideSources } from "./iptvGuideFixes";
 import { legacyStalkerFields, mergeStalkerPortalEdits, migrateIptvCloudState, migrateLegacyStalkerChannelIds, migrateLegacyStalkerKeys, normalizeStalkerPortals, portalsFromCloud } from "./stalkerPortals";
 import type { StalkerPortalEntry } from "./types";
 import { tmdbImageUrl } from "./mediaImages";
+import { isTvHomeStyle } from "./tvHomeStyle";
 import { applyRowLayoutModes, normalizedRowLayoutModes } from "./homeRows";
 import type { TraktToken } from "./trakt";
 import { isYouTubeItem } from "./youtubeCollection";
@@ -527,6 +528,7 @@ function androidProfileSettings(settings: AppSettings) {
     streamSearchMode: settings.streamSearchMode === "sequential" ? "sequential" : "parallel",
     // Optional on Android: only sent once chosen here, so the app keeps its own value otherwise.
     ...(settings.netflixHomeStyle !== undefined ? { netflixHomeStyle: settings.netflixHomeStyle } : {}),
+    ...(settings.tvHomeStyle !== undefined ? { tvHomeStyle: settings.tvHomeStyle, netflixHomeBackdrop: settings.tvHomeStyle === "cards_hero" } : {}),
     ...(settings.watchlistOnHome !== undefined ? { watchlistOnHome: settings.watchlistOnHome } : {}),
     ...(Array.isArray(settings.hiddenNavigationSections) ? { hiddenNavigationSections: normalizedHiddenNavigationSections(settings.hiddenNavigationSections) } : {}),
     ...(settings.guideRowCount !== undefined ? { guideRowCount: settings.guideRowCount } : {}),
@@ -588,6 +590,8 @@ function settingsFromAndroidProfile(value: unknown): Partial<AppSettings> {
   if ("animeEpisodeStructuring" in state) partial.animeEpisodeStructuring = String(state.animeEpisodeStructuring).toLowerCase() === "standard" ? "standard" : "broadcast";
   if ("streamSearchMode" in state) partial.streamSearchMode = String(state.streamSearchMode).toLowerCase() === "sequential" ? "sequential" : "parallel";
   if (typeof state.netflixHomeStyle === "boolean") partial.netflixHomeStyle = state.netflixHomeStyle;
+  if (typeof state.netflixHomeBackdrop === "boolean") partial.netflixHomeBackdrop = state.netflixHomeBackdrop;
+  if (isTvHomeStyle(state.tvHomeStyle)) partial.tvHomeStyle = state.tvHomeStyle;
   if (typeof state.watchlistOnHome === "boolean") partial.watchlistOnHome = state.watchlistOnHome;
   if (Array.isArray(state.hiddenNavigationSections)) partial.hiddenNavigationSections = normalizedHiddenNavigationSections(state.hiddenNavigationSections);
   if (state.guideRowCount !== undefined && state.guideRowCount !== null && Number.isFinite(Number(state.guideRowCount))) partial.guideRowCount = Number(state.guideRowCount);

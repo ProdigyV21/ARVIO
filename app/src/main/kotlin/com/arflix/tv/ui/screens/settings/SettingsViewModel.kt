@@ -262,7 +262,7 @@ data class SettingsUiState(
     val guideRowCount: Int = 0,
     val trailerInCards: Boolean = true,
     val netflixHomeStyle: Boolean = true,
-    val netflixHomeBackdrop: Boolean = false,
+    val netflixHomeBackdrop: Boolean = true,
     val homeBillboard: com.arflix.tv.ui.screens.home.HomeBillboardConfig = com.arflix.tv.ui.screens.home.HomeBillboardConfig.DEFAULT,
     val watchlistOnHome: Boolean = false,
     val comingUpOnHome: Boolean = false,
@@ -982,7 +982,7 @@ class SettingsViewModel @Inject constructor(
                 ?.takeIf { it in 6..10 } ?: 0
             val trailerInCards = prefs[trailerInCardsKey()] ?: true
             val netflixHomeStyle = prefs[netflixHomeStyleKey()] ?: true
-            val netflixHomeBackdrop = prefs[netflixHomeBackdropKey()] ?: false
+            val netflixHomeBackdrop = prefs[netflixHomeBackdropKey()] ?: true
             val watchlistOnHome = prefs[watchlistOnHomeKey()] ?: false
             val comingUpOnHome = prefs[comingUpOnHomeKey()] ?: false
             val homeBillboard = com.arflix.tv.ui.screens.home.HomeBillboardConfig.decode(

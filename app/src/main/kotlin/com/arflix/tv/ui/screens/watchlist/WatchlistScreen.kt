@@ -88,6 +88,7 @@ import coil.compose.AsyncImage
 import com.arflix.tv.data.model.*
 import com.arflix.tv.data.repository.*
 import com.arflix.tv.ui.components.*
+import com.arflix.tv.ui.skin.CardCornerRadius
 import com.arflix.tv.ui.skin.resolveAccentColor
 import com.arflix.tv.util.LocalDeviceType
 import com.arflix.tv.util.tr
@@ -1156,12 +1157,12 @@ private fun OledCollection(source: WatchlistSourceItem, cover: String?, width: D
     val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     Column(Modifier.width(width).onFocusChanged { focused = it.isFocused }
         .then(if (touch) Modifier.mobilePressScale(press) else Modifier)
-        .clip(RoundedCornerShape(if (touch) 14.dp else 8.dp))
+        .clip(RoundedCornerShape(CardCornerRadius))
         .clickable(interactionSource = press, indication = androidx.compose.foundation.LocalIndication.current, onClick = onClick)) {
         // TV keeps the stacked-card hint; on phones it read as a stray grey bar above the artwork.
         Box(Modifier.fillMaxWidth().padding(top = if (touch) 0.dp else 5.dp)) {
             if (!touch) Box(Modifier.padding(horizontal = 10.dp).offset(y = (-5).dp).fillMaxWidth().height(8.dp).background(BackgroundElevated, RoundedCornerShape(8.dp)))
-            AsyncImage(cover, source.title, modifier = Modifier.fillMaxWidth().aspectRatio(2.2f).clip(RoundedCornerShape(if (touch) 14.dp else 8.dp)).background(BackgroundCard), contentScale = ContentScale.Crop)
+            AsyncImage(cover, source.title, modifier = Modifier.fillMaxWidth().aspectRatio(2.2f).clip(RoundedCornerShape(CardCornerRadius)).background(BackgroundCard), contentScale = ContentScale.Crop)
         }
         Column(Modifier.fillMaxWidth().background(if(focused) accent else Color.Black).padding(horizontal = if (touch) 2.dp else 10.dp, vertical = 10.dp)) {
             val ink = if(focused && accent.luminance() > .4f) Color.Black else Color.White
@@ -1325,7 +1326,7 @@ private fun LibraryLoadingSkeleton(columns: Int, width: Dp, poster: Boolean) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 repeat(columns) {
                     Column(Modifier.padding(6.dp).width(width - 12.dp)) {
-                        SkeletonBox(Modifier.fillMaxWidth().aspectRatio(if (poster) 2f / 3f else 16f / 9f), RoundedCornerShape(10.dp))
+                        SkeletonBox(Modifier.fillMaxWidth().aspectRatio(if (poster) 2f / 3f else 16f / 9f), RoundedCornerShape(CardCornerRadius))
                         Spacer(Modifier.height(8.dp))
                         SkeletonBox(Modifier.fillMaxWidth(0.7f).height(12.dp), RoundedCornerShape(6.dp))
                     }

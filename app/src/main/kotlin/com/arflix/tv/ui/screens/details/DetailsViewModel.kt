@@ -158,8 +158,6 @@ data class DetailsUiState(
     // Genre names
     val genres: List<String> = emptyList(),
     val language: String? = null,
-    // Budget (movies only)
-    val budget: String? = null,
     // Show status
     val showStatus: String? = null,
     // Streaming services from TMDB watch providers
@@ -244,18 +242,6 @@ private val languages = mapOf(
     "nl" to "Dutch", "sv" to "Swedish", "pl" to "Polish", "tr" to "Turkish",
     "th" to "Thai", "vi" to "Vietnamese", "id" to "Indonesian", "tl" to "Tagalog"
 )
-
-/**
- * Format budget number to human-readable string
- */
-private fun formatBudget(budget: Long): String {
-    return when {
-        budget >= 1_000_000_000 -> "$${budget / 1_000_000_000.0}B"
-        budget >= 1_000_000 -> "$${budget / 1_000_000}M"
-        budget >= 1_000 -> "$${budget / 1_000}K"
-        else -> "$$budget"
-    }
-}
 
 enum class ToastType {
     SUCCESS, ERROR, INFO
@@ -542,7 +528,6 @@ class DetailsViewModel @Inject constructor(
     }
     private fun autoPlaySingleSourceKey() = profileManager.profileBooleanKey("auto_play_single_source")
     private fun autoPlayMinQualityKey() = profileManager.profileStringKey("auto_play_min_quality")
-    private fun showBudgetKey() = profileManager.profileBooleanKey("show_budget_on_home")
     private fun showEpisodeRatingsKey() = profileManager.profileBooleanKey("show_episode_ratings")
     private fun defaultAudioLanguageKey() = profileManager.profileStringKey("default_audio_language")
     private fun animeStructuringStyleKey() = profileManager.profileStringKey(AnimeStructuringStyle.PREFERENCE_KEY)
@@ -586,7 +571,10 @@ class DetailsViewModel @Inject constructor(
             seasonCount = primary.seasonCount ?: fallback.seasonCount,
             budget = primary.budget ?: fallback.budget,
             revenue = primary.revenue ?: fallback.revenue,
-            status = primary.status ?: fallback.status
+            status = primary.status ?: fallback.status,
+            studio = primary.studio ?: fallback.studio,
+            endYear = primary.endYear ?: fallback.endYear,
+            networkLogo = primary.networkLogo ?: fallback.networkLogo
         )
     }
 
@@ -617,7 +605,6 @@ class DetailsViewModel @Inject constructor(
                 val prefs = context.settingsDataStore.data.first()
                 val autoPlaySingleSource = prefs[autoPlaySingleSourceKey()] ?: true
                 val autoPlayMinQuality = normalizeAutoPlayMinQuality(prefs[autoPlayMinQualityKey()])
-                val showBudget = prefs[showBudgetKey()] ?: true
                 val showEpisodeRatings = prefs[showEpisodeRatingsKey()] ?: false
                 val preferredAudioLanguage = prefs[defaultAudioLanguageKey()]
                     ?.trim()
@@ -909,12 +896,6 @@ class DetailsViewModel @Inject constructor(
                 // Get language name
                 val languageName = mergedItem.originalLanguage?.let { languages[it] ?: it.uppercase() }
 
-                // Format budget for movies
-                val budgetDisplay = if (mediaType == MediaType.MOVIE && mergedItem.budget != null && mergedItem.budget > 0) {
-                    formatBudget(mergedItem.budget)
-                } else null
-                val visibleBudget = if (showBudget) budgetDisplay else null
-
                 // Get show status
                 val showStatus = if (mediaType == MediaType.TV) mergedItem.status else null
 
@@ -951,7 +932,6 @@ class DetailsViewModel @Inject constructor(
                     initialSeasonIndex = initialSeasonIndex,
                     genres = genreNames,
                     language = languageName,
-                    budget = visibleBudget,
                     showStatus = showStatus,
                     playSeason = displayTarget?.displaySeason ?: _uiState.value.playSeason,
                     playEpisode = displayTarget?.displayEpisode ?: _uiState.value.playEpisode,

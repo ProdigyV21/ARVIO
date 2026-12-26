@@ -42,12 +42,8 @@ internal fun restoreHomePresentation(
     prefs: MutablePreferences,
     profileId: String,
     cloudVersion: Int,
-    trailerAutoPlay: Boolean,
-    netflixHomeStyle: Boolean?
+    trailerAutoPlay: Boolean
 ) {
     if (cloudVersion < HOME_PRESENTATION_VERSION) return
     prefs[booleanPreferencesKey("profile_${profileId}_trailer_auto_play")] = trailerAutoPlay
-    netflixHomeStyle?.let {
-        prefs[booleanPreferencesKey("profile_${profileId}_netflix_home_style")] = it
-    }
 }

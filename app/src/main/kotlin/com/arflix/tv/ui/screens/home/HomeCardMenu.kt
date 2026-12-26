@@ -65,6 +65,7 @@ import coil.compose.AsyncImage
 import com.arflix.tv.data.model.MediaItem
 import com.arflix.tv.ui.components.CardClearLogo
 import com.arflix.tv.ui.components.MediaMenuItem
+import com.arflix.tv.ui.skin.CardCornerRadius
 import com.arflix.tv.ui.theme.ArflixTypography
 import com.arflix.tv.ui.theme.BackgroundElevated
 import com.arflix.tv.ui.theme.Motion
@@ -142,7 +143,7 @@ internal fun HomeCardMenu(
                 .fillMaxSize()
                 .testTag("home_card_menu")
                 .drawWithCache {
-                    val radius = CornerRadius(10.dp.toPx())
+                    val radius = CornerRadius((CardCornerRadius + 2.dp).toPx())
                     val dim = Path().apply {
                         fillType = PathFillType.EvenOdd
                         addRect(Rect(0f, 0f, size.width, size.height))

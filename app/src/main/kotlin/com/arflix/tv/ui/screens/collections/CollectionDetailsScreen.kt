@@ -95,6 +95,7 @@ import com.arflix.tv.ui.components.rememberCatalogueRowLayoutMode
 import com.arflix.tv.ui.components.tvGenreNameRes
 import com.arflix.tv.ui.focus.arvioDpadFocusGroup
 import com.arflix.tv.ui.screens.home.stableHomeRowItemKeys
+import com.arflix.tv.ui.skin.CardCornerRadius
 import com.arflix.tv.ui.theme.ArflixTypography
 import com.arflix.tv.ui.theme.appBackgroundDark
 import com.arflix.tv.ui.theme.TextPrimary
@@ -1410,7 +1411,7 @@ internal fun CollectionItemsGrid(
                     modifier = (if (isMobile) Modifier.fillMaxWidth() else Modifier)
                         .width(cardWidth)
                         .height(cardHeight)
-                        .clip(RoundedCornerShape(8.dp))
+                        .clip(RoundedCornerShape(CardCornerRadius))
                         .background(Color.White.copy(alpha = 0.05f))
                 )
                 }

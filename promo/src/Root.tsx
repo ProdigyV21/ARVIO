@@ -1,5 +1,6 @@
 import React from "react";
 import { Composition, Folder } from "remotion";
+import { ASSISTANT_DURATION, ASSISTANT_FPS, AssistantFilm } from "./Assistant";
 import { Promo, PROMO_DURATION, SCENES } from "./Promo";
 import { FPS, loadBrandFonts } from "./theme";
 
@@ -14,6 +15,14 @@ export const RemotionRoot: React.FC = () => (
       height={1080}
       fps={FPS}
       durationInFrames={PROMO_DURATION}
+    />
+    <Composition
+      id="Assistant"
+      component={AssistantFilm}
+      width={1920}
+      height={1080}
+      fps={ASSISTANT_FPS}
+      durationInFrames={ASSISTANT_DURATION}
     />
     <Folder name="Scenes">
       {SCENES.map((s) => (

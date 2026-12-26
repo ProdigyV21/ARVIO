@@ -40,6 +40,9 @@ data class ArvioSpacingTokens(
     val x16: Dp,
 )
 
+/** The corners of every poster, backdrop and channel card, on the card itself and its focus ring. */
+val CardCornerRadius = 6.dp
+
 @Immutable
 data class ArvioRadiusTokens(
     val sm: Dp,
@@ -117,8 +120,8 @@ data class ArvioSkinTokens(
                     x16 = 64.dp,
                 ),
                 radius = ArvioRadiusTokens(
-                    sm = 8.dp,
-                    md = 12.dp,
+                    sm = 4.dp,
+                    md = CardCornerRadius,
                     lg = 16.dp,
                 ),
                 typography = ArvioTypographyTokens(

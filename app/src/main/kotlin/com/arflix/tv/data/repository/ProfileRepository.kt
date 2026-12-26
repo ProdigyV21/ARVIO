@@ -3,7 +3,6 @@ package com.arflix.tv.data.repository
 import com.arflix.tv.util.AppLogger
 
 import android.content.Context
-import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
@@ -104,13 +103,6 @@ class ProfileRepository @Inject constructor(
             parentPin = parentPin,
             updatedAt = System.currentTimeMillis()
         )
-
-        // New profiles start on the "Cards + hero" TV Home. Written explicitly so profiles that
-        // already exist (and have no stored value) keep their current style.
-        context.effectiveSettingsDataStore.edit { prefs ->
-            prefs[booleanPreferencesKey("profile_${profile.id}_${com.arflix.tv.ui.screens.home.NETFLIX_HOME_STYLE_KEY}")] = true
-            prefs[booleanPreferencesKey("profile_${profile.id}_${com.arflix.tv.ui.screens.home.NETFLIX_HOME_BACKDROP_KEY}")] = true
-        }
 
         context.profilesDataStore.edit { prefs ->
             val currentList = decodeProfiles(prefs[PROFILES_KEY]).toMutableList()

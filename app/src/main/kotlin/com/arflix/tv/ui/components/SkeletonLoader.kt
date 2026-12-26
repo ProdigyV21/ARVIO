@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.unit.sp
 import com.arflix.tv.util.LocalDeviceType
+import com.arflix.tv.ui.skin.CardCornerRadius
 import com.arflix.tv.ui.theme.BackgroundCard
 import com.arflix.tv.ui.theme.BackgroundElevated
 import com.arflix.tv.ui.theme.BorderLight
@@ -89,7 +90,7 @@ fun shimmerBrush(): Brush = ShimmerState.getShimmerBrush()
 @Composable
 fun SkeletonBox(
     modifier: Modifier = Modifier,
-    shape: RoundedCornerShape = RoundedCornerShape(8.dp)
+    shape: RoundedCornerShape = RoundedCornerShape(CardCornerRadius)
 ) {
     Box(
         modifier = modifier
