@@ -1412,7 +1412,8 @@ private fun NetflixContentRow(
                                     focusedScale = 1f,
                                     animateFocus = false,
                                     enableSystemFocus = false,
-                                    artworkPainter = artwork,
+                                    // Without a logo there is nothing to paint; the card shows the channel's name then.
+                                    artworkPainter = artwork.takeUnless { item.isIptvChannel() && item.image.isBlank() },
                                     fillArtworkHeight = true,
                                     onClick = onClick
                                 )

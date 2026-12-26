@@ -1465,7 +1465,9 @@ fun HomeScreen(
         serviceHeroVideoUrl != null -> serviceHeroVideoUrl
         suppressHeroVideoPlayback -> null
         // The gate's effect keys on the channels version, so this re-evaluates once resolveIptvChannels() finds the channel.
-        isHeroIptv -> homeIptvPreviewUrl(displayHeroItem?.id, heroIptvPreviewGate, viewModel::getIptvStreamUrl)
+        isHeroIptv -> homeIptvPreviewUrl(
+            homeIptvPreviewItemId(isMobile, displayHeroItem, focusedHomeItem), heroIptvPreviewGate, viewModel::getIptvStreamUrl
+        )
         else -> null
     }
     // A focused channel card whose channel isn't known yet: look it up now rather than

@@ -1,6 +1,8 @@
 package com.arflix.tv.ui.screens.home
 
 import androidx.media3.common.Player
+import com.arflix.tv.data.model.MediaItem
+import com.arflix.tv.data.model.MediaType
 import com.arflix.tv.data.repository.IptvConnectionLimit
 import com.arflix.tv.data.repository.ResolvedIptvChannelPolicy
 import com.arflix.tv.data.repository.iptvStreamPolicy
@@ -49,6 +51,15 @@ class HomeIptvPreviewSessionsTest {
         assertNull(preview.admit(player) { autoReliable })
         assertEquals(2, checks)
         assertEquals(0, table.openCount())
+    }
+
+    @Test fun theChannelJustLeftNeverPlaysAgainWhileTheHeroStillShowsIt() {
+        val left = MediaItem(id = 1, title = "One", mediaType = MediaType.TV, status = "iptv:list:1")
+        val focused = MediaItem(id = 2, title = "Two", mediaType = MediaType.TV, status = "iptv:list:2")
+        assertNull(homeIptvPreviewItemId(isMobile = false, hero = left, focused = focused))
+        assertNull(homeIptvPreviewItemId(isMobile = false, hero = left, focused = null))
+        assertEquals(2, homeIptvPreviewItemId(isMobile = false, hero = focused, focused = focused))
+        assertEquals("a phone has no focused card", 1, homeIptvPreviewItemId(isMobile = true, hero = left, focused = null))
     }
 
     @Test fun leavingALimitedPreviewStopsItsStreamAndClosesItsSession() = runTest {

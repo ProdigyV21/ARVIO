@@ -1423,6 +1423,7 @@ class HomeViewModel @Inject constructor(
                 if (missing.isNotEmpty()) {
                     iptvRepository.pagedChannelsByIds(missing).forEach { byId[it.id] = it }
                 }
+                iptvRepository.completeAddonChannels(byId, pending.keys)
                 byId.values
             }.getOrDefault(emptyList())
             var added = false
@@ -1526,13 +1527,16 @@ class HomeViewModel @Inject constructor(
         if (missing.isNotEmpty()) {
             iptvRepository.pagedChannelsByIds(missing).forEach { byId[it.id] = it }
         }
+        iptvRepository.completeAddonChannels(byId, favoriteIds)
 
-        if (byId.isEmpty()) {
-            // Nothing resolved. Only call that authoritative once the channel data is
-            // actually loaded; otherwise this is a cold cache and the row must stay put.
+        if (byId.isEmpty() || (snapshot.channels.isEmpty() && favoriteIds.any { it !in byId })) {
+            // Nothing resolved, or a part before the lists are in. Only call that authoritative
+            // once the channel data is actually loaded; otherwise this is a cold cache and the
+            // row must stay put.
             val storeReady = snapshot.channels.isNotEmpty() ||
                 runCatching { iptvRepository.pagedChannelsReady() }.getOrDefault(false)
-            return if (storeReady) FavoriteTvOutcome.Empty else FavoriteTvOutcome.Unavailable
+            if (!storeReady) return FavoriteTvOutcome.Unavailable
+            if (byId.isEmpty()) return FavoriteTvOutcome.Empty
         }
 
         // Re-derive now/next from cached programs so "Now" shifts when a program ends.

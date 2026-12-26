@@ -341,6 +341,18 @@ class IptvRepository @Inject constructor(
         return addonLiveChannelsProvider?.get()?.resolveStream(channel, nextSource)
     }
 
+    /**
+     * Fills [found] up with the add-on channels of [wanted] it lacks. With add-ons as the only TV
+     * source their lists are first loaded when Live TV opens, so Home knows no channel until then.
+     */
+    suspend fun completeAddonChannels(found: MutableMap<String, IptvChannel>, wanted: Collection<String>) {
+        if (wanted.none { AddonLiveChannels.isAddonChannelId(it) }) return
+        val repository = addonLiveChannelsProvider?.get() ?: return
+        repository.rememberFavorites(found.values)
+        val missing = wanted.filter { it !in found && AddonLiveChannels.isAddonChannelId(it) }
+        if (missing.isNotEmpty()) repository.rememberedFavorites(missing).forEach { found[it.id] = it }
+    }
+
     /** Asks add-ons for these channels' streams in the background so tuning them starts at once. */
     fun prefetchAddonChannelStreams(
         channels: List<IptvChannel>,
