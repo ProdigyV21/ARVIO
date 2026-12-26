@@ -291,7 +291,7 @@ internal fun heroSeasonCount(item: MediaItem): Int? = item.seasonCount?.takeIf {
 
 /**
  * A title's overview. A text that is too long stops after its last whole sentence when that fills at
- * least two lines, and only otherwise ends in an ellipsis.
+ * least two lines, and only otherwise ends in an ellipsis, after a whole word.
  */
 @Composable
 internal fun HomeOverviewText(text: String, maxLines: Int, maxWidth: Dp, modifier: Modifier = Modifier) {
@@ -307,7 +307,7 @@ internal fun HomeOverviewText(text: String, maxLines: Int, maxWidth: Dp, modifie
         val width = with(density) { maxWidth.roundToPx() }
         val layout = measurer.measure(text, style, maxLines = maxLines, constraints = Constraints(maxWidth = width))
         if (!layout.hasVisualOverflow || layout.lineCount < 2) text
-        else wholeSentences(text, atLeast = layout.getLineEnd(0), atMost = layout.getLineEnd(layout.lineCount - 1))
+        else shortenOverview(text, atLeast = layout.getLineEnd(0), atMost = layout.getLineEnd(layout.lineCount - 1))
     }
     Text(
         text = shown,
@@ -319,11 +319,17 @@ internal fun HomeOverviewText(text: String, maxLines: Int, maxWidth: Dp, modifie
     )
 }
 
+/** Characters given up for the ellipsis, which is wider than one narrow letter. */
+private const val ELLIPSIS_ROOM = 3
+
 private val SentenceEnd = Regex("""[.!?]["'”’)\]]*(?=\s)|[。！？][」』”]*""")
 private val Abbreviations = setOf("mr", "mrs", "ms", "dr", "st", "jr", "sr", "vs", "lt", "sgt", "capt", "col", "gen", "prof", "no")
 
-/** [text] up to its last sentence that ends between [atLeast] and [atMost], or all of it when none does. */
-internal fun wholeSentences(text: String, atLeast: Int, atMost: Int): String {
+/**
+ * [text] up to its last sentence that ends between [atLeast] and [atMost], the first character that
+ * no longer fits. Without such a sentence it stops after the last whole word that leaves room for an ellipsis.
+ */
+internal fun shortenOverview(text: String, atLeast: Int, atMost: Int): String {
     val end = SentenceEnd.findAll(text)
         .filter { it.range.last < atMost && it.range.last >= atLeast }
         .lastOrNull { match ->
@@ -332,8 +338,13 @@ internal fun wholeSentences(text: String, atLeast: Int, atMost: Int): String {
             val next = text.substring(match.range.last + 1).trimStart().firstOrNull()
             // Not "Mr. Smith", "J. Doe", "U.S. agent" or "in... Hollywood".
             word.length > 1 && '.' !in word && word.lowercase() !in Abbreviations && next?.isLowerCase() != true
-        } ?: return text
-    return text.substring(0, end.range.last + 1)
+        }
+    if (end != null) return text.substring(0, end.range.last + 1)
+    val room = (atMost - ELLIPSIS_ROOM).coerceAtLeast(0)
+    val space = text.lastIndexOf(' ', startIndex = room)
+    // Languages written without spaces have no whole word to stop at.
+    val cut = text.take(if (space >= atLeast) space else room)
+    return cut.trimEnd { it.isWhitespace() || it in ",;:-–—" } + "…"
 }
 
 /** "HBO  Drama, Crime": a series' network as a logo, otherwise its name or a movie's studio, then the genres. */
