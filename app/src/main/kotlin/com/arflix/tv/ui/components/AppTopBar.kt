@@ -31,17 +31,21 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.ExperimentalTvMaterial3Api
+import androidx.tv.material3.LocalTextStyle
 import androidx.tv.material3.Text
 import com.arflix.tv.data.model.Profile
 import com.arflix.tv.ui.skin.ArvioSkin
@@ -136,12 +140,13 @@ fun AppTopBar(
             .fillMaxWidth()
             .height(AppTopBarContentTopInset)
             .then(if (reveal != null) Modifier.graphicsLayer { with(reveal) { placeBar() } } else Modifier)
-            // Only a hint of shade: the glass groups carry their own tint.
+            // The glass itself is nearly clear, so this soft shade keeps white labels readable
+            // over a bright sky. It fades out below the bar and has no visible edge.
             .background(
                 Brush.verticalGradient(
                     colors = listOf(
-                        Color.Black.copy(alpha = 0.34f),
-                        Color.Black.copy(alpha = 0.14f),
+                        Color.Black.copy(alpha = 0.40f),
+                        Color.Black.copy(alpha = 0.26f),
                         Color.Transparent
                     )
                 )
@@ -204,7 +209,8 @@ fun AppTopBar(
                     text = currentTime,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Normal,
-                    color = TopBarContent
+                    color = TopBarContent,
+                    style = LocalTextStyle.current.merge(TopBarLabelShadow)
                 )
             }
         }
@@ -213,25 +219,30 @@ fun AppTopBar(
 
 private val TopBarFocusedContent = Color(0xFF0B0B0D)
 
-/** Labels at rest. Close to white, because artwork shines through the glass behind them. */
-private val TopBarContent = Color.White.copy(alpha = 0.88f)
+/** Labels at rest. Practically white, because artwork shines through the glass behind them. */
+private val TopBarContent = Color.White.copy(alpha = 0.96f)
 private val TopBarSelectedFill = Color.White.copy(alpha = 0.18f)
 
-private val TopBarGlassTint = Color(0xFF101116).copy(alpha = 0.54f)
+/** Lifts a label off a busy picture where the clear glass itself does not. */
+private val TopBarLabelShadow = TextStyle(
+    shadow = Shadow(color = Color.Black.copy(alpha = 0.50f), offset = Offset(0f, 2f), blurRadius = 6f)
+)
+
+private val TopBarGlassTint = Color(0xFF101116).copy(alpha = 0.32f)
 
 /** The tint and the light falling on it from above, mixed beforehand so the glass is one fill. */
 private val TopBarGlassFill = Brush.verticalGradient(
     listOf(
-        Color.White.copy(alpha = 0.17f).compositeOver(TopBarGlassTint),
-        Color.White.copy(alpha = 0.06f).compositeOver(TopBarGlassTint),
+        Color.White.copy(alpha = 0.16f).compositeOver(TopBarGlassTint),
+        Color.White.copy(alpha = 0.05f).compositeOver(TopBarGlassTint),
     )
 )
 
 /** A bright upper rim that fades down the sides and catches a little light again below. */
 private val TopBarGlassEdge = Brush.verticalGradient(
-    0f to Color.White.copy(alpha = 0.42f),
-    0.55f to Color.White.copy(alpha = 0.10f),
-    1f to Color.White.copy(alpha = 0.18f),
+    0f to Color.White.copy(alpha = 0.55f),
+    0.55f to Color.White.copy(alpha = 0.14f),
+    1f to Color.White.copy(alpha = 0.26f),
 )
 
 /**
@@ -316,6 +327,8 @@ private fun TopBarNavChip(
             // Keep label metrics stable when selection/focus moves between pages.
             fontWeight = FontWeight.SemiBold,
             color = textColor,
+            // The focus pill is solid white: dark text on it needs no shadow.
+            style = if (isFocused) LocalTextStyle.current else LocalTextStyle.current.merge(TopBarLabelShadow),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )

@@ -1730,12 +1730,13 @@ fun HomeScreen(
                             )
                             val topScrim = Brush.verticalGradient(
                                 colorStops = arrayOf(
-                                    // Behind the menu the picture is only a glimmer: no faces between its buttons.
-                                    0.0f to Color.Black.copy(alpha = 0.85f),
-                                    0.08f to Color.Black.copy(alpha = 0.74f),
-                                    0.14f to Color.Black.copy(alpha = 0.55f),
-                                    0.22f to Color.Black.copy(alpha = 0.26f),
-                                    0.30f to Color.Black.copy(alpha = 0.08f),
+                                    // Light enough for the picture to show through the glass menu, which
+                                    // brings its own shade. The hero text has the scrim at its side.
+                                    0.0f to Color.Black.copy(alpha = 0.50f),
+                                    0.08f to Color.Black.copy(alpha = 0.36f),
+                                    0.14f to Color.Black.copy(alpha = 0.26f),
+                                    0.22f to Color.Black.copy(alpha = 0.13f),
+                                    0.30f to Color.Black.copy(alpha = 0.04f),
                                     0.36f to Color.Transparent,
                                     1.0f to Color.Transparent
                                 ),
