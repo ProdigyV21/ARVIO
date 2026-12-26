@@ -44,6 +44,7 @@ import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import com.arflix.tv.R
+import com.arflix.tv.ui.focus.dpadLeavesTextField
 import com.arflix.tv.ui.theme.ArflixTypography
 import com.arflix.tv.ui.theme.BackgroundElevated
 import com.arflix.tv.ui.theme.Pink
@@ -196,7 +197,7 @@ internal fun AiApiKeyDialog(
                     onValueChange = { value = it },
                     placeholder = { Text(placeholder, color = TextSecondary.copy(alpha = 0.4f)) },
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth().focusRequester(inputFocusRequester),
+                    modifier = Modifier.fillMaxWidth().dpadLeavesTextField().focusRequester(inputFocusRequester),
                     colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
                         focusedTextColor = TextPrimary,
                         unfocusedTextColor = TextPrimary,

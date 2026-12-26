@@ -120,6 +120,7 @@ data class HomeUiState(
     val trailerInCards: Boolean = true,
     val netflixHomeStyle: Boolean = true,
     val netflixHomeBackdrop: Boolean = false,
+    val homeBillboard: HomeBillboardConfig = HomeBillboardConfig.DEFAULT,
     // Home hero metadata visibility toggles (issue #72)
     val showBudget: Boolean = true,
     val heroOverviewOverride: String? = null,
@@ -2614,6 +2615,7 @@ class HomeViewModel @Inject constructor(
                         trailerInCards = preferences.trailerInCards,
                         netflixHomeStyle = preferences.netflixHomeStyle,
                         netflixHomeBackdrop = preferences.netflixHomeBackdrop,
+                        homeBillboard = preferences.homeBillboard,
                         showBudget = preferences.showBudget,
                         clockFormat = preferences.clockFormat,
                         smoothScrolling = preferences.smoothScrolling
@@ -3213,7 +3215,7 @@ class HomeViewModel @Inject constructor(
      *  CatalogConfig keeps the English title (used for matching/dedup); only the
      *  ephemeral Category/MediaItem shown on the home screen is translated. */
     private fun localizedCollectionTitle(title: String): String =
-        collectionTitleResById[title]?.let { context.getString(it) } ?: title
+        collectionTitleResById[title]?.let { appText(it) } ?: title
 
     private fun toCollectionCategory(row: HomeCollectionRow): Category {
         val items = row.items.mapIndexed { index, config ->

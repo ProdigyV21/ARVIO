@@ -55,6 +55,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.arflix.tv.ui.focus.isRtlLayout
+import com.arflix.tv.ui.focus.mirrorHorizontalForRtl
 import com.arflix.tv.ui.theme.MotionDialog as Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.tv.material3.ExperimentalTvMaterial3Api
@@ -103,6 +105,7 @@ fun AppUpdateModal(
     onDismiss: () -> Unit,
     onIgnore: () -> Unit
 ) {
+    val isRtl = isRtlLayout()
     val labelClose = stringResource(R.string.close)
     val labelIgnore = stringResource(R.string.update_btn_ignore)
     val labelDownload = stringResource(R.string.update_btn_download)
@@ -205,7 +208,7 @@ fun AppUpdateModal(
                     .focusable()
                     .onPreviewKeyEvent { event ->
                         if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-                        when (event.key) {
+                        when (event.key.mirrorHorizontalForRtl(isRtl)) {
                             Key.Back, Key.Escape -> { onDismiss(); true }
                             Key.DirectionLeft -> {
                                 focusedIndex = (focusedIndex - 1).coerceAtLeast(0)

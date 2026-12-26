@@ -2504,7 +2504,7 @@ internal fun formatLanguageDisplayName(code: String?): String = getFullLanguageN
 /** "Unknown" stays the grouping key; only the shown label is translated. */
 @Composable
 private fun subtitleLanguageDisplayName(name: String): String =
-    if (name == "Unknown") stringResource(R.string.mplayer_unknown_language) else name
+    com.arflix.tv.ui.components.localizeLanguageLabel(name)
 
 /** Aspect labels stay English as stored keys; this only translates what is shown. */
 @Composable

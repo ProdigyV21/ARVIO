@@ -152,6 +152,7 @@ class TraktRepository @Inject constructor(
     @Synchronized
     private fun clearProfileScopedMemoryCaches(clearPreloaded: Boolean) {
         watchedMoviesCache.clear()
+        movieWatchedAtMs.clear()
         watchedEpisodesCache.clear()
         episodeWriteGenerations.clear()
         movieWriteGenerations.clear()
@@ -506,7 +507,11 @@ class TraktRepository @Inject constructor(
     suspend fun getWatchedMovies(): Set<Int> {
         val auth = getAuthHeader() ?: return emptySet()
         return try {
+            val profileId = currentProfileId()
             val watched = getAllWatchedMovies(auth)
+            rememberMovieWatchDates(profileId, watched.mapNotNull { row ->
+                row.movie.ids.tmdb?.let { it to parseIso8601(row.lastWatchedAt.orEmpty()) }
+            })
             watched.mapNotNull { it.movie.ids.tmdb }.toSet()
         } catch (e: java.io.IOException) {
             com.arflix.tv.util.AppLogger.e("TraktRepository", "Network or IO error, returning default", e)
@@ -2027,7 +2032,7 @@ class TraktRepository @Inject constructor(
                         val tmdbId = movie.ids.tmdb ?: continue
                         val key = "${MediaType.MOVIE}:$tmdbId:-1:-1"
                         if (key in processedKeys) continue
-                        if (isMovieWatched(tmdbId)) continue
+                        if (isMovieFinished(tmdbId, parseIso8601(item.pausedAt ?: ""), item.progress.toInt())) continue
                         candidates.add(
                             ContinueWatchingCandidate(
                                 item = ContinueWatchingItem(
@@ -2442,7 +2447,7 @@ class TraktRepository @Inject constructor(
         // Drop already-watched items (Supabase remains the watched source of truth).
         val pausedCandidates = paused.mapNotNull { item ->
             val alreadyWatched = if (item.mediaType == MediaType.MOVIE) {
-                isMovieWatched(item.id)
+                isMovieFinished(item.id, item.updatedAtMs, item.progress)
             } else {
                 val s = item.season
                 val e = item.episode
@@ -5318,6 +5323,8 @@ class TraktRepository @Inject constructor(
 
     // In-memory cache for watched status (mirrors Supabase data)
     private val watchedMoviesCache = mutableSetOf<Int>()
+    /** When each movie was last finished, where the tracker says so; missing means unknown. */
+    private val movieWatchedAtMs = ConcurrentHashMap<Int, Long>()
     private val watchedEpisodesCache = mutableSetOf<String>()
     // Issue 4 (Option B): monotonic local write-generation fence against Trakt
     // replication lag. Every local user-intent write bumps [watchedWriteGeneration]
@@ -5348,6 +5355,7 @@ class TraktRepository @Inject constructor(
         watchedCacheGeneration++
         watchedCacheReloads.invalidated()
         watchedMoviesCache.clear()
+        movieWatchedAtMs.clear()
         watchedEpisodesCache.clear()
         episodeWriteGenerations.clear()
         movieWriteGenerations.clear()
@@ -5396,7 +5404,10 @@ class TraktRepository @Inject constructor(
                 // MDBList profiles: also pull watched state marked outside Arvio (e.g. the
                 // MDBList website) so those badges show up. Keys are already cache-compatible.
                 val useMdbList = com.arflix.tv.data.repository.sync.SyncProvider.MDBLIST in readProviders
-                if (useMdbList) addHistory({ mdbListRepository.getWatchedMovies() }, { mdbListRepository.getWatchedEpisodes() })
+                if (useMdbList) {
+                    addHistory({ mdbListRepository.getWatchedMovies() }, { mdbListRepository.getWatchedEpisodes() })
+                    rememberMovieWatchDates(profileId, mdbListRepository.getMovieWatchDates().toList())
+                }
                 val useSimkl = com.arflix.tv.data.repository.sync.SyncProvider.SIMKL in readProviders
                 if (useSimkl) addHistory({ simklSyncService.getWatchedMovies() }, { simklSyncService.getWatchedEpisodes() })
                 if (com.arflix.tv.data.repository.sync.SyncProvider.WETRAKR in readProviders) addHistory({ weTrakrProvider.getWatchedMovies() }, { weTrakrProvider.getWatchedEpisodes() })
@@ -5443,6 +5454,7 @@ class TraktRepository @Inject constructor(
             } else {
                 watchedMoviesCache.remove(tmdbId)
             }
+            movieWatchedAtMs.remove(tmdbId)
             // Issue 4: fence local movie writes (kept for symmetry; the episode
             // path is where stale remote overwrites regress badges today).
             movieWriteGenerations[tmdbId] = watchedWriteGeneration.incrementAndGet()
@@ -5466,6 +5478,22 @@ class TraktRepository @Inject constructor(
             episodeWriteGenerations[key] = watchedWriteGeneration.incrementAndGet()
         }
     }
+
+    /** Keeps the latest date per movie, as several trackers can report the same one. */
+    @Synchronized
+    private fun rememberMovieWatchDates(profileId: String, dates: List<Pair<Int, Long>>) {
+        ensureProfileCacheScope()
+        if (profileId != activeCacheProfileId) return
+        dates.forEach { (tmdbId, watchedAt) ->
+            // A mark made on this device has no date to compare with; it wins until the next reload.
+            if (watchedAt <= 0L || movieWriteGenerations.containsKey(tmdbId)) return@forEach
+            movieWatchedAtMs[tmdbId] = maxOf(watchedAt, movieWatchedAtMs[tmdbId] ?: 0L)
+        }
+    }
+
+    /** Whether a paused session belongs to a movie that was finished, and not started again since. */
+    private fun isMovieFinished(tmdbId: Int, pausedAtMs: Long, progress: Int): Boolean =
+        isMovieWatched(tmdbId) && !isRewatchInProgress(movieWatchedAtMs[tmdbId], pausedAtMs, progress)
 
     /**
      * Check if movie is watched (uses cache)

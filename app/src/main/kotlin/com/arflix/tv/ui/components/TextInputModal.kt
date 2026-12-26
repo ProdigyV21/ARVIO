@@ -62,6 +62,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Text
+import com.arflix.tv.ui.focus.isRtlLayout
+import com.arflix.tv.ui.focus.mirrorHorizontalForRtl
 import com.arflix.tv.ui.theme.ArflixTypography
 import com.arflix.tv.ui.theme.BackgroundElevated
 import com.arflix.tv.ui.theme.Pink
@@ -86,6 +88,7 @@ fun TextInputModal(
     onConfirm: (String) -> Unit,
     onCancel: () -> Unit
 ) {
+    val isRtl = isRtlLayout()
     var inputText by remember(isVisible) { mutableStateOf(initialValue) }
     var focusedButton by remember(isVisible) { mutableIntStateOf(-1) } // -1 = input, 0 = cancel, 1 = ok
     var isInputFocused by remember { mutableStateOf(false) }
@@ -149,7 +152,7 @@ fun TextInputModal(
                 .focusRequester(modalFocusRequester)
                 .onKeyEvent { event ->
                     if (event.type == KeyEventType.KeyDown) {
-                        when (event.key) {
+                        when (event.key.mirrorHorizontalForRtl(isRtl)) {
                             Key.Back, Key.Escape -> {
                                 hideKeyboard()
                                 onCancel()

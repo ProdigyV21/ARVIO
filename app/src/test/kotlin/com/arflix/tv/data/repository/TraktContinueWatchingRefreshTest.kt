@@ -117,6 +117,27 @@ class TraktContinueWatchingRefreshTest {
         coVerify(exactly = 1) { api.getShowProgress(any(), any(), any(), any(), any(), any(), any()) }
     }
 
+    @Test fun aMovieStartedAgainAfterItWasFinishedComesBack() = runBlocking {
+        coEvery { repositoryProviders.readProviders(any()) } returns setOf(SyncProvider.TRAKT)
+        coEvery { api.getWatchedShows(any(), any(), any(), any(), any(), any()) } returns emptyList()
+        fun movie(id: Int) = TraktMovieInfo("Movie $id", 2026, TraktIds(trakt = id, tmdb = id))
+        coEvery { api.getWatchedMovies(any(), any(), any(), any(), any(), any()) } answers {
+            if (arg<Int?>(3) == 1) listOf(
+                TraktWatchedMovie(1, "2026-09-01T10:00:00Z", null, movie(501)),
+                TraktWatchedMovie(1, "2026-09-20T10:00:00Z", null, movie(502)),
+                TraktWatchedMovie(1, null, null, movie(503))
+            ) else emptyList()
+        }
+        coEvery { api.getPlaybackProgress(any(), any(), any(), any(), any(), any(), any()) } answers {
+            if (arg<Int?>(4) == 1) listOf(501, 502, 503, 504).map { id ->
+                TraktPlaybackItem(id.toLong(), 40f, "2026-09-10T10:00:00Z", "movie", movie(id), null, null)
+            } else emptyList()
+        }
+        repository.initializeWatchedCache()
+        // 501 was paused after it was finished. 502 was finished later; 503 has no date to compare.
+        assertEquals(setOf(501, 504), repository.getContinueWatching(true).map { it.id }.toSet())
+    }
+
     @Test fun explicitFreshSyncDoesNotAcceptAPartiallyCachedSnapshot() = runBlocking {
         val saved = repository.getContinueWatching(true)
         coEvery { api.getPlaybackProgress(any(), any(), any(), any(), any(), any(), any()) } throws java.io.IOException("offline")

@@ -5,7 +5,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -31,17 +30,31 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.util.lerp
 import androidx.tv.material3.ExperimentalTvMaterial3Api
+import androidx.tv.material3.LocalTextStyle
 import androidx.tv.material3.Text
 import com.arflix.tv.data.model.Profile
 import com.arflix.tv.ui.skin.ArvioSkin
@@ -54,6 +67,7 @@ import com.arflix.tv.data.repository.effectiveSettingsDataStore as settingsDataS
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 
@@ -62,7 +76,8 @@ val AppTopBarTopPadding = 0.dp
 val AppTopBarContentTopInset = 98.dp
 /** On mobile/tablet where the topbar is hidden, use a small status-bar-like inset instead. */
 val MobileContentTopInset = 16.dp
-val AppTopBarHorizontalPadding = 28.dp
+/** Lines the avatar and the clock up with the text and rows of the page below. */
+val AppTopBarHorizontalPadding = 33.dp
 
 /**
  * The part of the bar that takes focus on pages where the system finds the next stop by position.
@@ -73,7 +88,7 @@ val TopBarFocusStripHeight = 12.dp
 /** How far those pages move up while the bar is away: their first control then sits 18 dp from the top. */
 val TopBarPageLift = 56.dp
 
-// Navigation items that appear CENTERED in the top bar (Search, Home, Watchlist, TV).
+// Navigation items at the start of the top bar (Search, Home, Watchlist, TV).
 // Settings is NOT in this list — it's rendered as a standalone gear icon on the right.
 private val NAV_ITEMS: List<SidebarItem>
     get() = visibleNavigationItems().filter { it != SidebarItem.SETTINGS }
@@ -104,6 +119,10 @@ fun topBarFocusedItem(focusedIndex: Int, hasProfile: Boolean): SidebarItem? {
     return NAV_ITEMS.getOrNull(itemIndex)
 }
 
+/**
+ * The menu lies straight on the picture: no bar or capsule behind it, only a soft shade that fades
+ * out below. At rest it is a row of icons; their names unfold while the cursor is in the menu.
+ */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 fun AppTopBar(
@@ -129,6 +148,12 @@ fun AppTopBar(
     val settingsIndex = topBarMaxIndex(hasProfile)
     val settingsFocused = isFocused && safeFocusedIndex == settingsIndex
     val settingsSelected = selectedItem == SidebarItem.SETTINGS
+    // Read only while laying out and drawing, so unfolding does not recompose the bar.
+    val unfolded = animateFloatAsState(
+        targetValue = if (isFocused) 1f else 0f,
+        animationSpec = spring(dampingRatio = 1f, stiffness = 520f, visibilityThreshold = 0.002f),
+        label = "topbar_names"
+    )
 
     Box(
         modifier = modifier
@@ -136,16 +161,27 @@ fun AppTopBar(
             .fillMaxWidth()
             .height(AppTopBarContentTopInset)
             .then(if (reveal != null) Modifier.graphicsLayer { with(reveal) { placeBar() } } else Modifier)
-            // Only a hint of shade: the glass groups carry their own tint.
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(
-                        Color.Black.copy(alpha = 0.34f),
-                        Color.Black.copy(alpha = 0.14f),
-                        Color.Transparent
-                    )
+            .drawWithCache {
+                // The end corner is often the brightest part of a picture, and there is no text
+                // scrim there as on the start side: a soft glow of shade sits behind the clock.
+                val fromEnd = AppTopBarHorizontalPadding + 40.dp
+                val clock = Offset(
+                    x = if (layoutDirection == LayoutDirection.Rtl) fromEnd.toPx() else size.width - fromEnd.toPx(),
+                    y = 47.dp.toPx()
                 )
-            )
+                val radius = size.height - clock.y
+                val cornerShade = Brush.radialGradient(
+                    0f to Color.Black.copy(alpha = 0.36f),
+                    0.5f to Color.Black.copy(alpha = 0.26f),
+                    1f to Color.Transparent,
+                    center = clock,
+                    radius = radius
+                )
+                onDrawBehind {
+                    drawRect(TopBarShade, alpha = 0.86f + 0.14f * unfolded.value)
+                    scale(scaleX = 3f, scaleY = 1f, pivot = clock) { drawCircle(cornerShade, radius, clock) }
+                }
+            }
     ) {
         Row(
             modifier = Modifier
@@ -160,38 +196,33 @@ fun AppTopBar(
                     profile = profile,
                     isFocused = isFocused && safeFocusedIndex == 0
                 )
-                Spacer(modifier = Modifier.width(16.dp))
+                Spacer(modifier = Modifier.width(10.dp))
             }
 
-            // ── CENTER: Navigation chips (Search, Home, Watchlist, TV) ──
+            // ── Navigation (Search, Home, Watchlist, TV) ──
             Row(
                 modifier = Modifier.weight(1f),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center
+                horizontalArrangement = Arrangement.spacedBy(2.dp)
             ) {
-                Row(
-                    modifier = Modifier.glassTopBarGroup().padding(6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    navItems.forEachIndexed { index, item ->
-                        val itemFocusIndex = if (hasProfile) index + 1 else index
-                        TopBarNavChip(
-                            item = item,
-                            isFocused = isFocused && safeFocusedIndex == itemFocusIndex,
-                            isSelected = selectedIndex == itemFocusIndex,
-                            // A hidden bar must not keep drawing the bouncing song bars.
-                            onScreen = reveal?.shown != false,
-                        )
-                    }
+                navItems.forEachIndexed { index, item ->
+                    val itemFocusIndex = if (hasProfile) index + 1 else index
+                    TopBarNavChip(
+                        item = item,
+                        isFocused = isFocused && safeFocusedIndex == itemFocusIndex,
+                        isSelected = selectedIndex == itemFocusIndex,
+                        unfolded = { unfolded.value },
+                        // A hidden bar must not keep drawing the bouncing song bars.
+                        onScreen = reveal?.shown != false,
+                    )
                 }
             }
 
             // ── RIGHT: Settings gear + clock ──
             Row(
-                modifier = Modifier.glassTopBarGroup().padding(start = 6.dp, top = 6.dp, end = 16.dp, bottom = 6.dp),
+                modifier = Modifier.padding(end = 3.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End)
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
             ) {
                 // Settings gear icon (no text label)
                 TopBarSettingsGear(
@@ -203,8 +234,9 @@ fun AppTopBar(
                 Text(
                     text = currentTime,
                     fontSize = 15.sp,
-                    fontWeight = FontWeight.Normal,
-                    color = TopBarContent
+                    fontWeight = FontWeight.Medium,
+                    color = Color.White,
+                    style = LocalTextStyle.current.merge(TopBarLabelShadow)
                 )
             }
         }
@@ -213,34 +245,66 @@ fun AppTopBar(
 
 private val TopBarFocusedContent = Color(0xFF0B0B0D)
 
-/** Labels at rest. Close to white, because artwork shines through the glass behind them. */
-private val TopBarContent = Color.White.copy(alpha = 0.88f)
-private val TopBarSelectedFill = Color.White.copy(alpha = 0.18f)
+/** Icons and names at rest. */
+private val TopBarContent = Color.White.copy(alpha = 0.86f)
 
-private val TopBarGlassTint = Color(0xFF101116).copy(alpha = 0.54f)
-
-/** The tint and the light falling on it from above, mixed beforehand so the glass is one fill. */
-private val TopBarGlassFill = Brush.verticalGradient(
-    listOf(
-        Color.White.copy(alpha = 0.17f).compositeOver(TopBarGlassTint),
-        Color.White.copy(alpha = 0.06f).compositeOver(TopBarGlassTint),
-    )
+/** The only thing between the menu and the picture. Fades out without a visible edge. */
+private val TopBarShade = Brush.verticalGradient(
+    0f to Color.Black.copy(alpha = 0.56f),
+    0.3f to Color.Black.copy(alpha = 0.47f),
+    0.5f to Color.Black.copy(alpha = 0.36f),
+    0.75f to Color.Black.copy(alpha = 0.14f),
+    1f to Color.Transparent,
 )
 
-/** A bright upper rim that fades down the sides and catches a little light again below. */
-private val TopBarGlassEdge = Brush.verticalGradient(
-    0f to Color.White.copy(alpha = 0.42f),
-    0.55f to Color.White.copy(alpha = 0.10f),
-    1f to Color.White.copy(alpha = 0.18f),
+/** Lifts white text off a bright picture. */
+private val TopBarLabelShadow = TextStyle(
+    shadow = Shadow(color = Color.Black.copy(alpha = 0.60f), offset = Offset(0f, 1f), blurRadius = 8f)
 )
 
-/**
- * The glass capsule a part of the bar floats on. The page behind it stays visible; there is no
- * live blur, since that would draw the page a second time for every frame it moves.
- */
-private fun Modifier.glassTopBarGroup(): Modifier = this
-    .background(TopBarGlassFill, CircleShape)
-    .border(1.dp, TopBarGlassEdge, CircleShape)
+private val TopBarChipPadding = 10.dp
+private val TopBarLabelGap = 8.dp
+
+/** An icon with the same lift as the labels: a second, dark copy just below it. */
+@Composable
+private fun TopBarIcon(imageVector: ImageVector, contentDescription: String?, tint: Color, size: Dp, shadow: Boolean) {
+    Box {
+        if (shadow) Icon(
+            imageVector = imageVector,
+            contentDescription = null,
+            tint = Color.Black.copy(alpha = 0.40f),
+            modifier = Modifier.offset(y = 1.dp).size(size)
+        )
+        Icon(
+            imageVector = imageVector,
+            contentDescription = contentDescription,
+            tint = tint,
+            modifier = Modifier.size(size)
+        )
+    }
+}
+
+/** Marks the current page: a dot under its icon, which becomes a line under its name. */
+private fun DrawScope.drawTopBarMarker(color: Color, unfolded: Float) {
+    val height = 2.5.dp.toPx()
+    val width = lerp(4.dp.toPx(), size.width - TopBarChipPadding.toPx() * 2f, unfolded)
+    val start = Offset((size.width - width) / 2f, size.height - height - 1.dp.toPx())
+    val radius = CornerRadius(height / 2f)
+    drawRoundRect(Color.Black.copy(alpha = 0.35f), start + Offset(0f, 1.dp.toPx()), Size(width, height), radius)
+    drawRoundRect(color, start, Size(width, height), radius)
+}
+
+/** Takes no width while folded and grows to the name's own width, next to the icon. */
+private fun Modifier.unfoldTopBarLabel(unfolded: () -> Float): Modifier = this
+    .layout { measurable, constraints ->
+        val label = measurable.measure(constraints)
+        val gap = TopBarLabelGap.roundToPx()
+        layout(((label.width + gap) * unfolded()).roundToInt(), label.height) { label.placeRelative(gap, 0) }
+    }
+    .graphicsLayer {
+        // The name appears once there is some room for it.
+        alpha = (unfolded() * 1.6f - 0.6f).coerceIn(0f, 1f)
+    }
 
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
@@ -248,16 +312,14 @@ private fun TopBarNavChip(
     item: SidebarItem,
     isFocused: Boolean,
     isSelected: Boolean,
+    unfolded: () -> Float,
     onScreen: Boolean = true,
 ) {
     val accent = resolveAccentColor(fallback = Color.White)
 
     val containerColor by animateColorAsState(
-        targetValue = when {
-            isFocused -> Color.White  // solid white pill: readable from the sofa on any artwork
-            isSelected -> TopBarSelectedFill
-            else -> Color.Transparent
-        },
+        // Solid white pill: readable from the sofa on any artwork.
+        targetValue = if (isFocused) Color.White else Color.Transparent,
         animationSpec = tween(if (isFocused) AnimationConstants.DURATION_FAST else 0),
         label = "topbar_chip_bg"
     )
@@ -297,25 +359,24 @@ private fun TopBarNavChip(
                 scaleX = scale
                 scaleY = scale
             }
-            .padding(horizontal = 14.dp, vertical = 9.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+            .drawBehind { if (isSelected && !isFocused) drawTopBarMarker(accent, unfolded()) }
+            .padding(horizontal = TopBarChipPadding, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
         if (song != null) {
             NowPlayingBars(iconColor, song.isPlaying && onScreen, Modifier.size(15.dp))
-        } else Icon(
-            imageVector = item.icon,
-            contentDescription = label,
-            tint = iconColor,
-            modifier = Modifier.size(18.dp)
-        )
+        } else TopBarIcon(item.icon, label, iconColor, 18.dp, shadow = !isFocused)
         Text(
             text = label,
-            modifier = if (song != null) Modifier.widthIn(max = 180.dp) else Modifier,
+            modifier = Modifier
+                .unfoldTopBarLabel(unfolded)
+                .then(if (song != null) Modifier.widthIn(max = 180.dp) else Modifier),
             fontSize = 14.sp,
             // Keep label metrics stable when selection/focus moves between pages.
             fontWeight = FontWeight.SemiBold,
             color = textColor,
+            // The focus pill is solid white: dark text on it needs no shadow.
+            style = if (isFocused) LocalTextStyle.current else LocalTextStyle.current.merge(TopBarLabelShadow),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
@@ -338,17 +399,14 @@ private fun TopBarSettingsGear(
         targetValue = when {
             isFocused -> TopBarFocusedContent  // dark on the white focus circle (wins over selected)
             isSelected -> accent  // selected settings gear gets accent
-            else -> TopBarContent
+            else -> Color.White  // on the bright side of the picture, like the clock
         },
         animationSpec = tween(if (isFocused) AnimationConstants.DURATION_FAST else 0),
         label = "topbar_settings_color"
     )
     val containerColor by animateColorAsState(
-        targetValue = when {
-            isFocused -> Color.White  // solid white pill: readable from the sofa on any artwork
-            isSelected -> TopBarSelectedFill
-            else -> Color.Transparent
-        },
+        // Solid white pill: readable from the sofa on any artwork.
+        targetValue = if (isFocused) Color.White else Color.Transparent,
         animationSpec = tween(if (isFocused) AnimationConstants.DURATION_FAST else 0),
         label = "topbar_settings_bg"
     )
@@ -363,15 +421,11 @@ private fun TopBarSettingsGear(
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
-            },
+            }
+            .drawBehind { if (isSelected && !isFocused) drawTopBarMarker(accent, 0f) },
         contentAlignment = Alignment.Center
     ) {
-        Icon(
-            imageVector = Icons.Outlined.Settings,
-            contentDescription = stringResource(R.string.settings),
-            tint = iconColor,
-            modifier = Modifier.size(20.dp)
-        )
+        TopBarIcon(Icons.Outlined.Settings, stringResource(R.string.settings), iconColor, 20.dp, shadow = !isFocused)
 
         // Update Badge
         if (hasBadge) {

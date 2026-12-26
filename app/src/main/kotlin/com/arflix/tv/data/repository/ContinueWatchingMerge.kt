@@ -6,6 +6,15 @@ import com.arflix.tv.data.model.SportsAddonCapabilities
 import com.arflix.tv.util.Constants
 import java.time.Instant
 
+/**
+ * A movie marked as watched that was started again afterwards, so it belongs in Continue Watching.
+ * Without a [watchedAtMs] the mark wins, as an old paused session of a finished movie would
+ * otherwise come back. A few seconds of looking into it are no second viewing.
+ */
+internal fun isRewatchInProgress(watchedAtMs: Long?, pausedAtMs: Long, progress: Int): Boolean =
+    watchedAtMs != null && watchedAtMs > 0L && pausedAtMs > watchedAtMs &&
+        progress in Constants.MIN_PROGRESS_THRESHOLD until Constants.WATCHED_THRESHOLD
+
 /** Combines tracker results with profile-scoped resume data. */
 internal object ContinueWatchingMerge {
     private fun ContinueWatchingItem.showKey() = "${mediaType}:${id}"
