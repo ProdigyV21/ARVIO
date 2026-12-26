@@ -22,6 +22,17 @@ class TextlessArtworkTest {
     }
 
     @Test
+    fun scenesKeepTmdbsOrderAndLeaveOutTitledAndSmallPictures() {
+        val art = pickTextlessArtwork(TmdbImagesResponse(backdrops = listOf(
+            TmdbImage("/titled.jpg", "en", width = 3840),
+            TmdbImage("/first.jpg", null, width = 3840, voteAverage = 5f),
+            TmdbImage("/small.jpg", null, width = 780),
+            TmdbImage("/second.jpg", null, width = 1920, voteAverage = 5.3f),
+        )))
+        assertThat(art.backdropPaths).containsExactly("/first.jpg", "/second.jpg").inOrder()
+    }
+
+    @Test
     fun cardRatingUsesTheFirstRealScore() {
         assertThat(mobileCardRating("", "7.36", "")).isEqualTo("7.4")
         assertThat(mobileCardRating("8.1/10", "7.0")).isEqualTo("8.1")

@@ -5,8 +5,7 @@
     <string name="home_style_cards">Kartice</string>
     <string name="home_style_cards_hero">Kartice + pozadina</string>
     <string name="home_style_classic_desc">TV: odabrani naslov ispunjava zaslon, redovi su ispod</string>
-    <string name="home_style_cards_hero_desc">TV: kartice koje se šire preko pozadine preko cijelog zaslona sa žanrovima, studijem, ocjenama i budžetom</string>
+    <string name="home_style_cards_hero_desc">TV: kartice koje se šire preko pozadine preko cijelog zaslona sa žanrovima, studijem i ocjenama</string>
     <string name="home_hero_studio">Studio</string>
-    <string name="home_hero_box_office">Zarada</string>
     <string name="home_hero_ended">Završeno</string>
 </resources>

@@ -35,7 +35,7 @@ private const val RAIL_KEEP_SPEED_NANOS = 64_000_000L
  * constant speed that follows the pace of the steps; on release, and for single presses, a
  * critically damped spring brings it to rest without passing the card.
  */
-internal class RailMotion {
+internal class RailMotion(private val spring: Float = RAIL_SPRING) {
     var position = 0f
         private set
 
@@ -44,7 +44,7 @@ internal class RailMotion {
         private set
     private var cruise = 0f
     private var held = false
-    private var stiffness = RAIL_SPRING
+    private var stiffness = spring
 
     val atRest: Boolean get() = position == 0f && velocity == 0f
 
@@ -60,10 +60,10 @@ internal class RailMotion {
         cruise = abs(distance) * 1000f / RAIL_CRUISE_MS
         if (!held && distance != 0f && velocity * distance < 0f) {
             // Already on its way: land with the speed it has, without overshooting the card.
-            stiffness = (abs(velocity) / abs(distance)).coerceIn(RAIL_SPRING, RAIL_SPRING_MAX)
+            stiffness = (abs(velocity) / abs(distance)).coerceIn(spring, RAIL_SPRING_MAX)
             velocity = -sign(distance) * min(abs(velocity), stiffness * abs(distance))
         } else {
-            stiffness = RAIL_SPRING
+            stiffness = spring
         }
     }
 
@@ -78,7 +78,7 @@ internal class RailMotion {
         val direction = -sign(position)
         val eased = velocity + (direction * cruise - velocity) * (1f - exp(-dt / RAIL_CRUISE_EASE))
         // Slows down only when no further step follows, as at the end of a row.
-        velocity = if (eased * direction > 0f) direction * min(abs(eased), RAIL_SPRING * abs(position)) else eased
+        velocity = if (eased * direction > 0f) direction * min(abs(eased), spring * abs(position)) else eased
         val next = position + velocity * dt
         position = if (next * position < 0f) 0f else next
     }
@@ -92,8 +92,8 @@ internal class RailMotion {
 }
 
 /** Runs a [RailMotion] frame by frame. One per list, so the speed survives effect restarts. */
-internal class RailGlide {
-    private val motion = RailMotion()
+internal class RailGlide(spring: Float = RAIL_SPRING) {
+    private val motion = RailMotion(spring)
     private var lastFrameNanos = 0L
 
     /** A glide is under way, or was cut short by a newer target. */
