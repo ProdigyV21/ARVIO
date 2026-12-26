@@ -31,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -38,6 +39,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.layout
@@ -47,6 +49,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
@@ -158,8 +161,26 @@ fun AppTopBar(
             .fillMaxWidth()
             .height(AppTopBarContentTopInset)
             .then(if (reveal != null) Modifier.graphicsLayer { with(reveal) { placeBar() } } else Modifier)
-            .drawBehind {
-                drawRect(TopBarShade, alpha = 0.86f + 0.14f * unfolded.value)
+            .drawWithCache {
+                // The end corner is often the brightest part of a picture, and there is no text
+                // scrim there as on the start side: a soft glow of shade sits behind the clock.
+                val fromEnd = AppTopBarHorizontalPadding + 40.dp
+                val clock = Offset(
+                    x = if (layoutDirection == LayoutDirection.Rtl) fromEnd.toPx() else size.width - fromEnd.toPx(),
+                    y = 47.dp.toPx()
+                )
+                val radius = size.height - clock.y
+                val cornerShade = Brush.radialGradient(
+                    0f to Color.Black.copy(alpha = 0.36f),
+                    0.5f to Color.Black.copy(alpha = 0.26f),
+                    1f to Color.Transparent,
+                    center = clock,
+                    radius = radius
+                )
+                onDrawBehind {
+                    drawRect(TopBarShade, alpha = 0.86f + 0.14f * unfolded.value)
+                    scale(scaleX = 3f, scaleY = 1f, pivot = clock) { drawCircle(cornerShade, radius, clock) }
+                }
             }
     ) {
         Row(
@@ -378,7 +399,7 @@ private fun TopBarSettingsGear(
         targetValue = when {
             isFocused -> TopBarFocusedContent  // dark on the white focus circle (wins over selected)
             isSelected -> accent  // selected settings gear gets accent
-            else -> TopBarContent
+            else -> Color.White  // on the bright side of the picture, like the clock
         },
         animationSpec = tween(if (isFocused) AnimationConstants.DURATION_FAST else 0),
         label = "topbar_settings_color"
