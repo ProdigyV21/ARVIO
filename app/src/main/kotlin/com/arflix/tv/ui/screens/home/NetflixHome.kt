@@ -1283,6 +1283,13 @@ private fun NetflixContentRow(
         indices.forEach { index ->
             val item = items.getOrNull(index)?.takeUnless { it.isPlaceholder } ?: return@forEach
             launch {
+                if (item.isIptvChannel()) {
+                    // Without its logo in memory a channel slides in as an empty window.
+                    if (item.image.isNotBlank()) {
+                        loader.enqueue(channelLogoRequest(prefetchContext, prefetchDensity, item, wideWidth, bigCardHeight))
+                    }
+                    return@launch
+                }
                 if (heroShowsTitle) HomeCardPictures.load(prefetchContext, item)
                 // The cards of a wide row are on screen and load their own picture.
                 if (wideRow) return@launch
@@ -2122,7 +2129,7 @@ private fun NetflixChannelCard(
             .width(width)
             .height(height)
             .then(if (isFocused) Modifier.netflixFocusRing(focusRingColor()) else Modifier)
-            .padding(4.dp)
+            .padding(CHANNEL_CARD_PADDING)
             .then(if (onMediaPlaced != null) Modifier.onGloballyPositioned(onMediaPlaced) else Modifier)
             .clip(RoundedCornerShape(7.dp))
             .testTag("netflix_channel_${item.id}")
@@ -2130,6 +2137,24 @@ private fun NetflixChannelCard(
         NetflixChannelLogo(item)
     }
 }
+
+private const val CHANNEL_LOGO_WIDTH = 0.4f
+private const val CHANNEL_LOGO_HEIGHT = 0.5f
+private val CHANNEL_CARD_PADDING = 4.dp
+
+/** The logo of an open channel card, in the size [NetflixChannelLogo] asks for. */
+private fun channelLogoRequest(
+    context: android.content.Context, density: androidx.compose.ui.unit.Density, item: MediaItem, width: Dp, height: Dp
+): ImageRequest =
+    with(density) {
+        ImageRequest.Builder(context)
+            .data(item.image)
+            .size(
+                ((width - CHANNEL_CARD_PADDING * 2) * CHANNEL_LOGO_WIDTH).roundToPx().coerceAtLeast(1),
+                ((height - CHANNEL_CARD_PADDING * 2) * CHANNEL_LOGO_HEIGHT).roundToPx().coerceAtLeast(1)
+            )
+            .build()
+    }
 
 @Composable
 private fun NetflixChannelLogo(item: MediaItem) {
@@ -2145,8 +2170,8 @@ private fun NetflixChannelLogo(item: MediaItem) {
                 contentDescription = item.title,
                 contentScale = ContentScale.Fit,
                 modifier = Modifier
-                    .fillMaxWidth(0.4f)
-                    .fillMaxHeight(0.5f)
+                    .fillMaxWidth(CHANNEL_LOGO_WIDTH)
+                    .fillMaxHeight(CHANNEL_LOGO_HEIGHT)
             )
         } else {
             Text(

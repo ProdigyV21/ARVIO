@@ -582,6 +582,15 @@ internal fun homeRowSupportsViewAll(category: Category, hasMore: Boolean): Boole
 internal fun homeRowViewAllIndex(category: Category, hasMore: Boolean): Int =
     if (homeRowSupportsViewAll(category, hasMore)) category.items.count { !it.isPlaceholder } else -1
 
+/**
+ * The title the hero shows for a place in a row. "View all" follows the last title, so holding
+ * Right to the end does not leave the hero on a title it passed on the way.
+ */
+internal fun homeHeroItemAt(category: Category, index: Int): MediaItem? {
+    val titles = category.items.count { !it.isPlaceholder }
+    return category.items.getOrNull(if (index == titles) titles - 1 else index)
+}
+
 @androidx.compose.runtime.Immutable
 private data class HomeFocusedHeroSnapshot(
     val heroFocused: Boolean,
@@ -1313,8 +1322,7 @@ fun HomeScreen(
         snapshotFlow {
             val focusedItem = latestDisplayCategories
                 .getOrNull(focusState.currentRowIndex)
-                ?.items
-                ?.getOrNull(focusState.currentItemIndex)
+                ?.let { homeHeroItemAt(it, focusState.currentItemIndex) }
             HomeFocusedHeroSnapshot(
                 heroFocused = focusState.isHeroFocused,
                 rowIndex = focusState.currentRowIndex,
@@ -1334,8 +1342,7 @@ fun HomeScreen(
                 if (focusSnapshot.focusedItemKey.isBlank()) return@collectLatest
                 if (focusSnapshot.focusedItemKey == focusSnapshot.heroItemKey) return@collectLatest
                 categoriesSnapshot.getOrNull(focusSnapshot.rowIndex)
-                    ?.items
-                    ?.getOrNull(focusSnapshot.itemIndex)
+                    ?.let { homeHeroItemAt(it, focusSnapshot.itemIndex) }
                     ?: return@collectLatest
 
                 val now = SystemClock.elapsedRealtime()
@@ -1353,8 +1360,7 @@ fun HomeScreen(
                 }
                 val latestFocusedItem = latestDisplayCategories
                     .getOrNull(focusSnapshot.rowIndex)
-                    ?.items
-                    ?.getOrNull(focusSnapshot.itemIndex)
+                    ?.let { homeHeroItemAt(it, focusSnapshot.itemIndex) }
                     ?: return@collectLatest
                 if (homeRowItemKey(latestFocusedItem) != focusSnapshot.focusedItemKey) {
                     return@collectLatest
