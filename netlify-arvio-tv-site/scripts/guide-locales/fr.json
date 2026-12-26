@@ -753,18 +753,6 @@
    "Comparez l'auto-hébergement gratuit, Premium en option, les profils et la compatibilité du navigateur."
   ]
  },
- "entryCopy": {
-  "title": "ARVIO en français - Centre multimédia gratuit pour Android TV",
-  "description": "Découvrez ARVIO en français : un centre multimédia gratuit et open source pour Android TV, serveurs domestiques, TV en direct, Trakt, Simkl et sous-titres.",
-  "eyebrow": "ARVIO en français",
-  "h1": "Vos médias, élégamment réunis.",
-  "lead": "ARVIO réunit les serveurs, services et outils de lecture que vous utilisez déjà dans une expérience rapide pour Android TV, Google TV et Android. ARVIO Web, en option, étend l'accès à l'iPhone, l'iPad, Windows, Mac et d'autres navigateurs compatibles.",
-  "sectionTitle": "Découvrez les principales fonctions.",
-  "sectionCopy": "Commencez par la présentation générale ou ouvrez un guide dédié à votre serveur, service de suivi, fournisseur ou appareil.",
-  "guidesButton": "Voir tous les guides",
-  "freeTitle": "Gratuit et open source sur Android.",
-  "freeCopy": "Premium est un complément facultatif pour navigateur ; l'application Android reste gratuite."
- },
  "guideCopy": {
   "title": "Guides ARVIO - Android TV, serveurs, suivi et TV en direct",
   "description": "Guides ARVIO en français pour Android TV, Jellyfin, Plex, Emby, Trakt, Simkl, TV en direct, sous-titres, debrid, Usenet et accès par navigateur.",

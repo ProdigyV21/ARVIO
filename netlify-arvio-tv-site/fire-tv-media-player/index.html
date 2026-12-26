@@ -29,15 +29,15 @@
   <meta property="og:title" content="Install ARVIO on Fire TV: APK &amp; Fire OS Setup Guide">
   <meta property="og:description" content="Install ARVIO on compatible Fire TV devices with the official signed APK. Check Fire OS vs Vega OS, follow sideload steps and fix common install problems.">
   <meta property="og:url" content="https://arvio.tv/fire-tv-media-player/">
-  <meta property="og:image" content="https://arvio.tv/assets/screenshots-v2/tv/01-home.webp">
+  <meta property="og:image" content="https://arvio.tv/assets/home/img/tv-home.webp">
   <meta property="article:modified_time" content="2026-12-24">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Install ARVIO on Fire TV: APK &amp; Fire OS Setup Guide">
   <meta name="twitter:description" content="Install ARVIO on compatible Fire TV devices with the official signed APK. Check Fire OS vs Vega OS, follow sideload steps and fix common install problems.">
-  <meta name="twitter:image" content="https://arvio.tv/assets/screenshots-v2/tv/01-home.webp">
+  <meta name="twitter:image" content="https://arvio.tv/assets/home/img/tv-home.webp">
   <script type="application/ld+json">
   {"@context":"https://schema.org","@graph":[
-    {"@type":"TechArticle","headline":"Install ARVIO on Fire TV.","description":"Install ARVIO on compatible Fire TV devices with the official signed APK. Check Fire OS vs Vega OS, follow sideload steps and fix common install problems.","dateModified":"2026-12-24","inLanguage":"en","author":{"@type":"Organization","name":"ARVIO"},"url":"https://arvio.tv/fire-tv-media-player/","image":"https://arvio.tv/assets/screenshots-v2/tv/01-home.webp"},
+    {"@type":"TechArticle","headline":"Install ARVIO on Fire TV.","description":"Install ARVIO on compatible Fire TV devices with the official signed APK. Check Fire OS vs Vega OS, follow sideload steps and fix common install problems.","dateModified":"2026-12-24","inLanguage":"en","author":{"@type":"Organization","name":"ARVIO"},"url":"https://arvio.tv/fire-tv-media-player/","image":"https://arvio.tv/assets/home/img/tv-home.webp"},
     {"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"ARVIO","item":"https://arvio.tv/"},{"@type":"ListItem","position":2,"name":"Guides","item":"https://arvio.tv/guides/"},{"@type":"ListItem","position":3,"name":"Fire TV setup","item":"https://arvio.tv/fire-tv-media-player/"}]},
     {"@type":"FAQPage","mainEntity":[
       {"@type":"Question","name":"Is this a dedicated Amazon Appstore build?","acceptedAnswer":{"@type":"Answer","text":"No. This guide installs ARVIO's general Android sideload APK from the official GitHub releases. It is not a dedicated Amazon Appstore build, and compatibility depends on your Fire OS device and the release requirements."}},
@@ -47,23 +47,26 @@
     ]}
   ]}
   </script>
+<script defer src="/guides/toc.js"></script>
 </head>
-<body class="practical-guide">
+<body class="practical-guide has-toc">
   <a class="skip-link" href="#content">Skip to content</a>
-  <header class="site-header"><div class="header-inner"><a class="brand-link" href="/" aria-label="ARVIO home"><img src="/assets/arvio-wordmark.png" alt="ARVIO" width="144" height="34"></a><nav class="header-nav" aria-label="Main navigation"><a href="/">Home</a><a href="/guides/">Guides</a><a href="https://github.com/ProdigyV21/ARVIO">GitHub</a><a class="play-link" href="/apk">Free APK</a></nav></div></header>
+  <!-- nav:start --><header class="nav">
+  <a class="logo" href="/" aria-label="ARVIO"><img src="/assets/home/arvio-wordmark.svg" alt="ARVIO" width="118" height="13"></a>
+  <nav aria-label="Main navigation"><a href="/guides/">Guides</a><a href="/premium/">Premium</a></nav>
+  <div class="nav-go"><a class="ghl" href="https://github.com/ProdigyV21/ARVIO" aria-label="ARVIO on GitHub"><svg class="gh" viewBox="16 15 98.5 97" width="20" height="20" aria-hidden="true"><use href="/assets/home/icons.svg#i-gh"/></svg><span>GitHub</span></a><a class="btn small line get" href="/#get-app">Get the app</a><a class="btn small web" href="https://web.arvio.tv/" data-premium-placement="header-membership">Open web app</a></div>
+</header><!-- nav:end -->
   <main id="content">
     <section class="guide-intro"><div class="shell">
       <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/">ARVIO</a><span aria-hidden="true">/</span><a href="/guides/">Guides</a><span aria-hidden="true">/</span><span>Fire TV setup</span></nav>
-      <p class="eyebrow">Official Android APK · Compatible Fire OS devices</p>
       <h1>Install ARVIO on Fire TV.</h1>
       <p class="lead">Sideload the free ARVIO Android APK on a compatible Fire TV Stick, Cube or television running Fire OS. Check your operating system first: the APK cannot be installed locally on Vega OS.</p>
       <div class="actions"><a class="button" href="#compatibility">Check compatibility</a><a class="button secondary" href="#install">Get the Downloader code</a></div>
-      <nav class="guide-jump" aria-label="On this page"><a href="#compatibility">Fire OS or Vega OS?</a><a href="#install">Install the APK</a><a href="#first-run">First playback</a><a href="#updates">Updates</a><a href="#help">Troubleshooting</a><a href="#faq">FAQ</a></nav>
       <p class="guide-updated">Updated <time datetime="2026-12-24">24 December 2026</time> · By the ARVIO project</p>
     </div></section>
+<nav class="guide-jump" aria-label="On this page"><a href="#compatibility">Fire OS or Vega OS?</a><a href="#install">Install the APK</a><a href="#first-run">First playback</a><a href="#updates">Updates</a><a href="#help">Troubleshooting</a><a href="#faq">FAQ</a></nav>
 
     <section class="section compact" id="compatibility"><div class="shell guide-reading">
-      <p class="eyebrow">Before downloading</p>
       <h2>Check Fire OS, not just the Fire TV name.</h2>
       <p>Open <strong>Settings → My Fire TV → About</strong> and check the device and software details. Some televisions call this menu <strong>Device &amp; Software</strong> or <strong>Device</strong>. Match the exact model and generation to <a href="https://developer.amazon.com/docs/fire-tv/fire-os-overview.html">Amazon's Fire TV operating-system table</a> if the screen is unclear.</p>
       <h3>Fire OS: check the APK requirements.</h3>
@@ -74,7 +77,6 @@
     </div></section>
 
     <section class="section" id="install"><div class="shell guide-reading">
-      <p class="eyebrow">Step by step · Fire OS only</p>
       <h2>Sideload the official signed APK.</h2>
       <p>You need a compatible Fire OS device, an internet connection and enough free storage for the download and installation. These steps use an on-device installer; ADB debugging is not required.</p>
       <div class="tv-install"><p class="tv-install-title">Install on your TV</p><p class="tv-code" dir="ltr">2513172</p><p class="tv-install-how">Open the free Downloader app on your Fire TV and enter this code.</p><p class="tv-install-alt"><span>Or type</span> <strong dir="ltr">arvio.tv/apk</strong></p></div>
@@ -89,7 +91,7 @@
       <p>If the download does not start in your downloader, download the same official APK on a computer or phone and transfer it over your home network with a file-transfer app you trust. Open it with your chosen Fire TV file manager and grant that app installation permission when prompted.</p>
     </div></section>
 
-    <section class="screen-band"><div class="shell"><figure class="guide-capture"><img src="/assets/screenshots-v2/tv/01-home.webp" alt="ARVIO's TV interface with media artwork and library navigation" width="1920" height="1080" loading="lazy"><figcaption>ARVIO's Android TV interface. This is an app screenshot, not a Fire OS settings screen. Libraries and services shown are examples and are not included.</figcaption></figure></div></section>
+    <section class="screen-band"><div class="shell"><figure class="guide-capture"><img src="/assets/home/img/tv-home.webp" alt="ARVIO's TV interface with media artwork and library navigation" width="1920" height="1080" loading="lazy"><figcaption>ARVIO's Android TV interface. This is an app screenshot, not a Fire OS settings screen. Libraries and services shown are examples and are not included.</figcaption></figure></div></section>
 
     <section class="section" id="first-run"><div class="shell guide-reading">
       <h2>Connect one source and test playback.</h2>
@@ -104,7 +106,6 @@
     </div></section>
 
     <section class="section" id="help"><div class="shell guide-reading">
-      <p class="eyebrow">Troubleshooting</p>
       <h2>Find the step that failed.</h2>
       <h3>Installation is blocked or permission is missing.</h3>
       <p>Confirm that the device runs Fire OS, then check permission for the app actually opening the APK. A downloader and a file manager are separate installation sources. If your menus differ, follow the system prompt. If Fire OS reports a security or device-policy block, record the message and check with Amazon or ARVIO support before proceeding.</p>
@@ -130,7 +131,12 @@
     <section class="section"><div class="shell"><h2>Keep building your setup.</h2><div class="related-grid"><a class="related-link" href="/android-tv-media-hub/"><small>Android &amp; TV</small><strong>Set up your first source</strong><span>Profiles, libraries and watch tracking.</span></a><a class="related-link" href="/plex-emby-jellyfin/"><small>Home servers</small><strong>Connect your media library</strong><span>Jellyfin, Plex and Emby setup.</span></a><a class="related-link" href="/live-tv-epg/"><small>Live TV</small><strong>Add a playlist and guide</strong><span>Your channels and EPG, step by step.</span></a></div></div></section>
     <section class="cta-band"><div class="shell cta-inner"><div><h2>Ready for a compatible Fire OS device?</h2><p>Get the free signed Android APK from the official release.</p></div><div class="actions"><a class="button" href="https://github.com/ProdigyV21/ARVIO/releases/latest">Open APK release</a><a class="button secondary" href="#install">Back to install steps</a></div></div></section>
   </main>
-  <footer class="site-footer"><div class="shell"><div class="footer-main"><div class="footer-brand"><img src="/assets/arvio-wordmark.png" alt="ARVIO" width="144" height="34"><p>Free, open-source media management for Android TV, Google TV and Android mobile.</p></div><nav class="footer-links" aria-label="Footer navigation"><a href="/">Home</a><a href="/guides/">Guides</a><a href="/privacy">Privacy</a><a href="https://github.com/ProdigyV21/ARVIO">GitHub</a></nav></div><div class="footer-bottom"><span>© 2026 ARVIO</span><span>ARVIO includes no media. ARVIO is not affiliated with Amazon.</span></div></div></footer>
+  <!-- footer:start --><footer>
+  <p class="foot-note">ARVIO includes no media. ARVIO is not affiliated with Amazon.</p>
+  <nav aria-label="Footer"><a href="/guides/">Guides</a><a href="/premium/">Premium</a><a href="https://discord.gg/UavuEYMfQ4">Discord</a><a href="https://github.com/ProdigyV21/ARVIO">GitHub</a><a href="https://auth.arvio.tv/">Account</a><a href="/screenshots/" hreflang="en">Screenshots</a><a href="/media-kit/">Media kit</a><a href="/sponsors/">Sponsors</a><a href="/credits/">Credits</a><a href="/terms/" hreflang="en">Terms and refunds</a><a href="https://arvio.tv/privacy">Privacy</a></nav>
+  <nav aria-label="Language" class="language-links"><a href="/fire-tv-media-player/" lang="en" hreflang="en">English</a><a href="/pt-br/arvio-fire-tv/" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a><a href="/es/arvio-fire-tv/" lang="es" hreflang="es">Español</a><a href="/ar/" lang="ar" hreflang="ar">العربية</a><a href="/bn/" lang="bn" hreflang="bn">বাংলা</a><a href="/da/arvio-fire-tv/" lang="da" hreflang="da">Dansk</a><a href="/de/arvio-fire-tv/" lang="de" hreflang="de">Deutsch</a><a href="/fi/arvio-fire-tv/" lang="fi" hreflang="fi">Suomi</a><a href="/fr/arvio-fire-tv/" lang="fr" hreflang="fr">Français</a><a href="/he/arvio-fire-tv/" lang="he" hreflang="he">עברית</a><a href="/hi/arvio-fire-tv/" lang="hi" hreflang="hi">हिन्दी</a><a href="/id/" lang="id" hreflang="id">Bahasa Indonesia</a><a href="/it/arvio-fire-tv/" lang="it" hreflang="it">Italiano</a><a href="/no/arvio-fire-tv/" lang="nb" hreflang="nb">Norsk</a><a href="/nl/arvio-fire-tv/" lang="nl" hreflang="nl">Nederlands</a><a href="/ru/" lang="ru" hreflang="ru">Русский</a><a href="/sv/arvio-fire-tv/" lang="sv" hreflang="sv">Svenska</a><a href="/ur/" lang="ur" hreflang="ur">اردو</a><a href="/zh/" lang="zh-CN" hreflang="zh-CN">简体中文</a></nav>
+  <svg class="big" viewBox="0 -822 3850 834" aria-hidden="true"><use href="/assets/home/icons.svg#i-word"/></svg>
+</footer><!-- footer:end -->
 <script defer src="/assets/support-nudge.js?v=2"></script>
 </body>
 </html>

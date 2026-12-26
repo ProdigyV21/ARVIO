@@ -753,18 +753,6 @@
    "Vertaa ilmaista omaa ylläpitoa, valinnaista Premiumia, profiileja ja selainyhteensopivuutta."
   ]
  },
- "entryCopy": {
-  "title": "ARVIO suomeksi - ilmainen mediakeskus Android TV:lle",
-  "description": "ARVIO suomeksi: ilmainen avoimen lähdekoodin mediakeskus Android TV:lle, kotipalvelimille, suoralle TV:lle, Traktille, Simklille ja tekstityksille.",
-  "eyebrow": "ARVIO suomeksi",
-  "h1": "Kaikki mitä katsot. Yksi selkeä käyttöliittymä.",
-  "lead": "ARVIO kokoaa jo käyttämäsi palvelimet, palvelut ja toistotyökalut nopeaksi kokonaisuudeksi Android TV:lle, Google TV:lle ja Androidille. Valinnainen ARVIO Web laajentaa käytön iPhoneen, iPadiin, Windowsiin, Maciin ja muihin tuettuihin selaimiin.",
-  "sectionTitle": "Tutustu tärkeimpiin ominaisuuksiin.",
-  "sectionCopy": "Aloita yleiskatsauksesta tai avaa opas omalle palvelimellesi, seurantapalvelullesi, palveluntarjoajallesi tai laitteellesi.",
-  "guidesButton": "Avaa kaikki oppaat",
-  "freeTitle": "Ilmainen ja avointa lähdekoodia Androidilla.",
-  "freeCopy": "Premium on valinnainen selainlisä; Android-sovellus pysyy ilmaisena."
- },
  "guideCopy": {
   "title": "ARVIO-oppaat - Android TV, palvelimet, seuranta ja suora TV",
   "description": "ARVIOn suomenkieliset oppaat: Android TV, Jellyfin, Plex, Emby, Trakt, Simkl, suora TV, tekstitykset, debrid, Usenet ja selainkäyttö.",

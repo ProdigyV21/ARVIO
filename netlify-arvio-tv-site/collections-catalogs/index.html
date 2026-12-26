@@ -21,22 +21,23 @@
     {"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"ARVIO","item":"https://arvio.tv/"},{"@type":"ListItem","position":2,"name":"Guides","item":"https://arvio.tv/guides/"},{"@type":"ListItem","position":3,"name":"Collections and catalogs","item":"https://arvio.tv/collections-catalogs/"}]}
   ]}
   </script>
+<script defer src="/guides/toc.js"></script>
 </head>
-<body>
+<body class="practical-guide has-toc">
   <a class="skip-link" href="#content">Skip to content</a>
-  <header class="site-header"><div class="header-inner">
-    <a class="brand-link" href="/" aria-label="ARVIO home"><img src="/assets/arvio-wordmark.png" alt="ARVIO"></a>
-    <nav class="header-nav" aria-label="Main navigation"><a href="/">Home</a><a href="/guides/">Guides</a><a href="https://github.com/ProdigyV21/ARVIO">GitHub</a><a class="play-link" href="https://play.google.com/store/apps/details?id=com.arvio.tv">Google Play</a></nav>
-  </div></header>
+  <!-- nav:start --><header class="nav">
+  <a class="logo" href="/" aria-label="ARVIO"><img src="/assets/home/arvio-wordmark.svg" alt="ARVIO" width="118" height="13"></a>
+  <nav aria-label="Main navigation"><a href="/guides/">Guides</a><a href="/premium/">Premium</a></nav>
+  <div class="nav-go"><a class="ghl" href="https://github.com/ProdigyV21/ARVIO" aria-label="ARVIO on GitHub"><svg class="gh" viewBox="16 15 98.5 97" width="20" height="20" aria-hidden="true"><use href="/assets/home/icons.svg#i-gh"/></svg><span>GitHub</span></a><a class="btn small line get" href="/#get-app">Get the app</a><a class="btn small web" href="https://web.arvio.tv/" data-premium-placement="header-membership">Open web app</a></div>
+</header><!-- nav:end -->
   <main id="content">
     <section class="guide-intro"><div class="shell guide-reading">
       <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/">ARVIO</a><span aria-hidden="true">/</span><a href="/guides/">Guides</a><span aria-hidden="true">/</span><span>Collections and catalogs</span></nav>
-      <p class="eyebrow">Make Home your own</p>
       <h1>Collections and catalogs</h1>
       <p class="lead">Create folders of movies and shows, add your favorite lists, and organize them into your own Home rows. Build in your browser with Collection Studio, or start with the ready-to-import JSON example.</p>
       <p class="guide-updated">Updated 8 October 2026 &middot; Android TV, Android mobile and ARVIO Web</p>
-      <nav class="guide-jump" aria-label="On this page"><a href="#create">Create a collection</a><a href="#host">Get a public URL</a><a href="#import">Import into ARVIO</a><a href="#catalogs">Add catalogs</a><a href="#help">Troubleshooting</a></nav>
     </div></section>
+<nav class="guide-jump" aria-label="On this page"><a href="#create">Create a collection</a><a href="#host">Get a public URL</a><a href="#import">Import into ARVIO</a><a href="#catalogs">Add catalogs</a><a href="#help">Troubleshooting</a></nav>
 
     <section class="section compact"><div class="shell guide-reading">
       <div class="note"><h2>No file uploads yet</h2><p><strong>Uploading a file directly into ARVIO is not yet supported.</strong> Use a public URL to your JSON file, or paste the JSON text into the collection import field. Uploading a file to GitHub or another host is different: ARVIO reads it from the link you provide.</p></div>
@@ -46,7 +47,7 @@
     </div></section>
 
     <section class="section" id="create"><div class="shell guide-reading">
-      <p class="eyebrow">1. Create</p><h2>Start with a working collection</h2>
+<h2>Start with a working collection</h2>
       <h3>Build in Collection Studio</h3>
       <p>Want to try a complete example first? Open <a href="/collection-studio/#examples">Weekend discoveries, Highly rated picks, or Animation and sci-fi</a>. Preview one without changing your current draft, make your own copy, or download its ready-to-import JSON. The queries supply discovery metadata, not media files.</p>
       <p><a href="/collection-studio/">Open Collection Studio</a> to name one Home row, add up to eight folders, choose a TMDB discovery preset or a public MDBList or numeric Trakt list, and preview the layout. It runs in your browser without an account.</p>
@@ -91,7 +92,7 @@
     </div></section>
 
     <section class="section" id="host"><div class="shell guide-reading">
-      <p class="eyebrow">2. Host</p><h2>Get a free, public JSON URL</h2>
+<h2>Get a free, public JSON URL</h2>
       <h3>GitHub: use the raw file link</h3>
       <ol class="setup-list">
         <li>Create a GitHub account, then a <strong>public repository</strong>, for example <code>arvio-collections</code>. Adding a README when creating it makes the next step easy.</li>
@@ -109,7 +110,7 @@
     </div></section>
 
     <section class="section" id="import"><div class="shell guide-reading">
-      <p class="eyebrow">3. Import</p><h2>Add the collection to ARVIO</h2>
+<h2>Add the collection to ARVIO</h2>
       <h3>Android TV and Android mobile</h3>
       <ol class="setup-list">
         <li>Switch to the profile that should receive the collection.</li>
@@ -123,7 +124,7 @@
     </div></section>
 
     <section class="section" id="catalogs"><div class="shell guide-reading">
-      <p class="eyebrow">Just want a list?</p><h2>Add a catalog without creating JSON</h2>
+<h2>Add a catalog without creating JSON</h2>
       <p>You do not need hosting for an existing public Trakt or MDBList list. The list service already supplies the URL.</p>
       <h3>On Android</h3>
       <ol class="setup-list">
@@ -151,6 +152,11 @@ https://trakt.tv/users/YOUR-USERNAME/lists/YOUR-LIST</code></pre>
       <p class="guide-subheading"><a href="/guides/">Back to all guides</a> &middot; <a href="https://web.arvio.tv">Open web app</a> &middot; <a href="https://arvio-ui.web.app/">Open dashboard</a></p>
     </div></section>
   </main>
-  <footer class="site-footer"><div class="shell"><div class="footer-main"><div class="footer-brand"><img src="/assets/arvio-wordmark.png" alt="ARVIO"><p>Open-source media management for Android TV, Google TV and Android mobile.</p></div><nav class="footer-links" aria-label="Footer navigation"><a href="/">Home</a><a href="/guides/">Guides</a><a href="/privacy">Privacy</a><a href="https://github.com/ProdigyV21/ARVIO">GitHub</a></nav></div><div class="footer-bottom"><span>&copy; 2026 ARVIO</span><span>ARVIO provides software, not media.</span></div></div></footer>
+  <!-- footer:start --><footer>
+  <p class="foot-note">ARVIO provides software, not media.</p>
+  <nav aria-label="Footer"><a href="/guides/">Guides</a><a href="/premium/">Premium</a><a href="https://discord.gg/UavuEYMfQ4">Discord</a><a href="https://github.com/ProdigyV21/ARVIO">GitHub</a><a href="https://auth.arvio.tv/">Account</a><a href="/screenshots/" hreflang="en">Screenshots</a><a href="/media-kit/">Media kit</a><a href="/sponsors/">Sponsors</a><a href="/credits/">Credits</a><a href="/terms/" hreflang="en">Terms and refunds</a><a href="https://arvio.tv/privacy">Privacy</a></nav>
+  <nav aria-label="Language" class="language-links"><a href="/" lang="en" hreflang="en">English</a><a href="/pt-br/" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a><a href="/es/" lang="es" hreflang="es">Español</a><a href="/ar/" lang="ar" hreflang="ar">العربية</a><a href="/bn/" lang="bn" hreflang="bn">বাংলা</a><a href="/da/" lang="da" hreflang="da">Dansk</a><a href="/de/" lang="de" hreflang="de">Deutsch</a><a href="/fi/" lang="fi" hreflang="fi">Suomi</a><a href="/fr/" lang="fr" hreflang="fr">Français</a><a href="/he/" lang="he" hreflang="he">עברית</a><a href="/hi/" lang="hi" hreflang="hi">हिन्दी</a><a href="/id/" lang="id" hreflang="id">Bahasa Indonesia</a><a href="/it/" lang="it" hreflang="it">Italiano</a><a href="/no/" lang="nb" hreflang="nb">Norsk</a><a href="/nl/" lang="nl" hreflang="nl">Nederlands</a><a href="/ru/" lang="ru" hreflang="ru">Русский</a><a href="/sv/" lang="sv" hreflang="sv">Svenska</a><a href="/ur/" lang="ur" hreflang="ur">اردو</a><a href="/zh/" lang="zh-CN" hreflang="zh-CN">简体中文</a></nav>
+  <svg class="big" viewBox="0 -822 3850 834" aria-hidden="true"><use href="/assets/home/icons.svg#i-word"/></svg>
+</footer><!-- footer:end -->
 </body>
 </html>

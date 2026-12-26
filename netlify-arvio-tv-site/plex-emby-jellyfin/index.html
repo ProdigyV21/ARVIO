@@ -57,25 +57,29 @@
   </script>
   <script defer src="/assets/premium-journey.js?v=2"></script>
 <script defer src="/assets/support-nudge.js?v=2"></script>
+<script defer src="/guides/toc.js"></script>
 </head>
-<body class="practical-guide">
+<body class="practical-guide has-toc">
 <a class="skip-link" href="#content">Skip to content</a>
-<header class="site-header"><div class="header-inner"><a class="brand-link" href="/" aria-label="ARVIO home"><img src="/assets/arvio-wordmark.png" alt="ARVIO" width="630" height="135"></a><nav class="header-nav" aria-label="Main navigation"><a href="/">Home</a><a href="/guides/">Guides</a><a href="/premium/">Premium</a><a class="play-link" href="/apk">Free APK</a></nav></div></header>
+<!-- nav:start --><header class="nav">
+  <a class="logo" href="/" aria-label="ARVIO"><img src="/assets/home/arvio-wordmark.svg" alt="ARVIO" width="118" height="13"></a>
+  <nav aria-label="Main navigation"><a href="/guides/">Guides</a><a href="/premium/">Premium</a></nav>
+  <div class="nav-go"><a class="ghl" href="https://github.com/ProdigyV21/ARVIO" aria-label="ARVIO on GitHub"><svg class="gh" viewBox="16 15 98.5 97" width="20" height="20" aria-hidden="true"><use href="/assets/home/icons.svg#i-gh"/></svg><span>GitHub</span></a><a class="btn small line get" href="/#get-app">Get the app</a><a class="btn small web" href="https://web.arvio.tv/" data-premium-placement="header-membership">Open web app</a></div>
+</header><!-- nav:end -->
 <main id="content">
   <section class="guide-intro"><div class="shell">
     <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/">ARVIO</a><span aria-hidden="true">/</span><a href="/guides/">Guides</a><span aria-hidden="true">/</span><span>Plex, Emby and Jellyfin</span></nav>
-    <p class="eyebrow">Multiple media servers · One client</p>
     <h1>Plex, Emby and Jellyfin in one Android TV app.</h1>
     <p class="lead">Use ARVIO to access your Plex, Emby and Jellyfin libraries without changing server software or moving your files. Save each connection, give it a recognizable name and browse its libraries from the same Android TV, Google TV or Android mobile app.</p>
     <div class="actions"><a class="button" href="https://play.google.com/store/apps/details?id=com.arvio.tv">Get the free Android app</a><a class="button secondary" href="#setup">Connect your servers</a></div>
     <p class="guide-updated">Updated 8 October 2026 · By the ARVIO project</p>
-    <nav class="guide-jump" aria-label="On this page"><a href="#first-session">First session</a><a href="#setup">Android setup</a><a href="#libraries">Library navigation</a><a href="#web">Web differences</a><a href="#help">Troubleshooting</a></nav>
   </div></section>
+<nav class="guide-jump" aria-label="On this page"><a href="#first-session">First session</a><a href="#setup">Android setup</a><a href="#libraries">Library navigation</a><a href="#web">Web differences</a><a href="#help">Troubleshooting</a></nav>
 
   <section class="screen-band"><div class="shell"><figure class="guide-capture"><img src="/assets/screenshots-v2/tv/04-homeserver.webp" alt="ARVIO Homeserver library on Android TV showing a named Jellyfin server, Movies and Shows, and a Connect server option" width="1920" height="1080" loading="lazy" decoding="async"><figcaption>Existing ARVIO Android TV screenshot showing a Jellyfin connection. Other servers are added separately; the example titles are not included with ARVIO.</figcaption></figure></div></section>
 
   <section class="section" id="first-session"><div class="shell guide-reading">
-    <p class="eyebrow">A practical first session</p><h2>Try two servers before moving your routine.</h2>
+<h2>Try two servers before moving your routine.</h2>
     <p>You do not need to move files, rebuild libraries or stop using your existing clients. Install ARVIO beside them and check the workflow with media you are authorized to access.</p>
     <ol class="setup-list">
       <li><h3>Name each connection clearly</h3><p>Use names such as “Living room Jellyfin” and “Plex library.” Add one server first, open a known title, then add the second. Your server password belongs in the app's connection form, never a shareable collection.</p></li>
@@ -87,7 +91,7 @@
   </div></section>
 
   <section class="section" id="setup"><div class="shell guide-reading">
-    <p class="eyebrow">Android TV, Google TV and Android mobile</p><h2>How to connect each media server.</h2>
+<h2>How to connect each media server.</h2>
     <p>Install ARVIO from <a href="https://play.google.com/store/apps/details?id=com.arvio.tv">Google Play</a> or the <a href="https://github.com/ProdigyV21/ARVIO/releases/latest">official APK release</a>. You need an account authorized to access each server and an address the device can reach. Prefer HTTPS and include any required port or reverse-proxy base path.</p>
     <ol class="setup-list">
       <li><h3>Jellyfin: add a server or use Quick Connect</h3><p>Open Settings → Home Server → Add server. Enter an optional Server name, the Server URL, Username and your password in Password / token. Alternatively, choose Connect with code, enter the Jellyfin URL and approve the code from a signed-in Jellyfin client. The <a href="/jellyfin-android-tv/">Jellyfin Android TV guide</a> explains the full flow.</p></li>
@@ -99,7 +103,7 @@
   </div></section>
 
   <section class="section" id="libraries"><div class="shell">
-    <div class="section-head"><p class="eyebrow">Separate libraries, familiar controls</p><h2>What “one app” means in practice.</h2><p>ARVIO provides a common interface for connected servers. It does not combine their databases or change which titles an account is allowed to access.</p></div>
+    <div class="section-head"><h2>What “one app” means in practice.</h2><p>ARVIO provides a common interface for connected servers. It does not combine their databases or change which titles an account is allowed to access.</p></div>
     <div class="feature-list">
       <article class="feature-item"><h3>Choose a named server library</h3><p>In Library → Homeserver, choose the library belonging to the server you want. Names help distinguish, for example, a local Jellyfin movie library from a shared Plex movie library.</p></article>
       <article class="feature-item"><h3>Search, sort and refresh</h3><p>Search the selected library or open Filters. Sort options include Recently added and Title A-Z; Refresh reloads the library. Clear active filters if expected titles are missing.</p></article>
@@ -109,7 +113,7 @@
   </div></section>
 
   <section class="section" id="web"><div class="shell guide-reading">
-    <p class="eyebrow">Browser companion</p><h2>Connecting servers in ARVIO Web is different.</h2>
+<h2>Connecting servers in ARVIO Web is different.</h2>
     <p>In the web app, open Settings → Home Server, choose Jellyfin / Silo, Emby or Plex, and enter a name and server URL. Use the following credentials, click Test, then Add to save a working connection.</p>
     <div class="guide-table-wrap" role="region" aria-label="ARVIO Web server sign-in methods" tabindex="0"><table class="guide-table"><thead><tr><th scope="col">Server</th><th scope="col">Credentials in the web form</th></tr></thead><tbody>
       <tr><th scope="row">Jellyfin or Emby</th><td>An authorized API token or the server username and password. The Android code-sign-in instructions do not describe this web form.</td></tr>
@@ -120,7 +124,7 @@
   </div></section>
 
   <section class="section" id="help"><div class="shell">
-    <div class="section-head"><p class="eyebrow">Practical answers</p><h2>Multi-server setup FAQ.</h2></div>
+    <div class="section-head"><h2>Multi-server setup FAQ.</h2></div>
     <div class="faq-list">
       <details><summary>Can I connect Plex, Emby and Jellyfin at the same time?</summary><p>Yes. ARVIO supports multiple saved home-server connections. Add each server separately and choose its library in the Library screen. Each server keeps its own files, accounts, permissions and library organization.</p></details>
       <details><summary>Does ARVIO merge duplicate movies across servers?</summary><p>No automatic cross-server library deduplication is promised. You browse identifiable server libraries, and matched titles can have multiple source choices. ARVIO does not move files or combine the servers into a new shared database.</p></details>
@@ -134,6 +138,11 @@
 
   <section class="section"><div class="shell"><h2>Guides for the rest of your setup.</h2><div class="related-grid"><a class="related-link" href="/jellyfin-android-tv/"><strong>Jellyfin client for Android TV</strong><span>Detailed setup, Quick Connect and library troubleshooting.</span></a><a class="related-link" href="/android-tv-media-hub/"><strong>Install ARVIO on Android TV</strong><span>Official APK, Google Play and first sources.</span></a><a class="related-link" href="/arvio-web/"><strong>Use ARVIO in a browser</strong><span>Self-hosting, optional managed hosting and playback limits.</span></a></div></div></section>
 </main>
-<footer class="site-footer"><div class="shell"><p>Free, open-source software. Optional hosting that supports its future.</p><nav class="footer-links" aria-label="Footer"><a href="/guides/">Guides</a><a href="/media-kit/">Media kit</a><a href="https://discord.gg/UavuEYMfQ4">Discord</a><a href="https://github.com/ProdigyV21/ARVIO">GitHub</a><a href="/privacy">Privacy</a></nav><p>ARVIO includes no movies, channels or third-party subscriptions and is not affiliated with Plex, Emby or Jellyfin.</p></div></footer>
+<!-- footer:start --><footer>
+  <p class="foot-note">ARVIO includes no movies, channels or third-party subscriptions and is not affiliated with Plex, Emby or Jellyfin.</p>
+  <nav aria-label="Footer"><a href="/guides/">Guides</a><a href="/premium/">Premium</a><a href="https://discord.gg/UavuEYMfQ4">Discord</a><a href="https://github.com/ProdigyV21/ARVIO">GitHub</a><a href="https://auth.arvio.tv/">Account</a><a href="/screenshots/" hreflang="en">Screenshots</a><a href="/media-kit/">Media kit</a><a href="/sponsors/">Sponsors</a><a href="/credits/">Credits</a><a href="/terms/" hreflang="en">Terms and refunds</a><a href="https://arvio.tv/privacy">Privacy</a></nav>
+  <nav aria-label="Language" class="language-links"><a href="/plex-emby-jellyfin/" lang="en" hreflang="en">English</a><a href="/pt-br/plex-emby-jellyfin/" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a><a href="/es/plex-emby-jellyfin/" lang="es" hreflang="es">Español</a><a href="/ar/" lang="ar" hreflang="ar">العربية</a><a href="/bn/" lang="bn" hreflang="bn">বাংলা</a><a href="/da/plex-emby-jellyfin/" lang="da" hreflang="da">Dansk</a><a href="/de/plex-emby-jellyfin/" lang="de" hreflang="de">Deutsch</a><a href="/fi/plex-emby-jellyfin/" lang="fi" hreflang="fi">Suomi</a><a href="/fr/plex-emby-jellyfin/" lang="fr" hreflang="fr">Français</a><a href="/he/plex-emby-jellyfin/" lang="he" hreflang="he">עברית</a><a href="/hi/plex-emby-jellyfin/" lang="hi" hreflang="hi">हिन्दी</a><a href="/id/" lang="id" hreflang="id">Bahasa Indonesia</a><a href="/it/plex-emby-jellyfin/" lang="it" hreflang="it">Italiano</a><a href="/no/plex-emby-jellyfin/" lang="nb" hreflang="nb">Norsk</a><a href="/nl/plex-emby-jellyfin/" lang="nl" hreflang="nl">Nederlands</a><a href="/ru/" lang="ru" hreflang="ru">Русский</a><a href="/sv/plex-emby-jellyfin/" lang="sv" hreflang="sv">Svenska</a><a href="/ur/" lang="ur" hreflang="ur">اردو</a><a href="/zh/" lang="zh-CN" hreflang="zh-CN">简体中文</a></nav>
+  <svg class="big" viewBox="0 -822 3850 834" aria-hidden="true"><use href="/assets/home/icons.svg#i-word"/></svg>
+</footer><!-- footer:end -->
 </body>
 </html>

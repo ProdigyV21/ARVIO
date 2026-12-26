@@ -73,18 +73,6 @@
       "قارن الاستضافة الذاتية المجانية وPremium الاختياري والملفات الشخصية ودعم المتصفحات."
     ]
   },
-  "entryCopy": {
-    "title": "ARVIO بالعربية - مركز وسائط مجاني لـ Android TV",
-    "description": "ARVIO مركز وسائط مجاني ومفتوح المصدر لـ Android TV يدعم Jellyfin وPlex وEmby والبث المباشر وTrakt وSimkl والترجمات.",
-    "eyebrow": "ARVIO بالعربية",
-    "h1": "كل ما تشاهده، في واجهة واحدة مرتبة.",
-    "lead": "يجمع ARVIO الخوادم والخدمات وأدوات التشغيل التي تستخدمها بالفعل في تجربة واحدة سريعة على Android TV وGoogle TV وAndroid. ويتيح ARVIO Web الاختياري الوصول من iPhone وiPad وWindows وMac والمتصفحات المدعومة الأخرى.",
-    "sectionTitle": "اكتشف الميزات الرئيسية.",
-    "sectionCopy": "ابدأ بالنظرة العامة أو افتح دليلًا لخادمك أو خدمة التتبع أو مزوّد البث أو جهازك.",
-    "guidesButton": "عرض كل الأدلة",
-    "freeTitle": "مجاني ومفتوح المصدر على Android.",
-    "freeCopy": "Premium إضافة اختيارية للمتصفح، وتطبيق Android يبقى مجانيًا."
-  },
   "guideCopy": {
     "title": "أدلة ARVIO - Android TV والخوادم والتتبع والبث المباشر",
     "description": "أدلة ARVIO لـ Android TV وJellyfin وPlex وEmby وTrakt وSimkl والبث المباشر والترجمات وDebrid وUsenet والمتصفح.",

@@ -72,18 +72,6 @@
       "Bandingkan self-hosting gratis, Premium opsional, profil, dan dukungan browser."
     ]
   },
-  "entryCopy": {
-    "title": "ARVIO dalam Bahasa Indonesia - pusat media gratis untuk Android TV",
-    "description": "ARVIO adalah pusat media gratis dan open-source untuk Android TV dengan Jellyfin, Plex, Emby, TV langsung, Trakt, Simkl, dan subtitle.",
-    "eyebrow": "ARVIO dalam Bahasa Indonesia",
-    "h1": "Semua tontonan Anda, dalam satu tampilan yang rapi.",
-    "lead": "ARVIO menyatukan server, layanan, dan alat pemutaran yang sudah Anda pakai dalam satu pengalaman cepat di Android TV, Google TV, dan Android. ARVIO Web opsional memperluas akses ke iPhone, iPad, Windows, Mac, dan browser lain yang didukung.",
-    "sectionTitle": "Kenali fitur utamanya.",
-    "sectionCopy": "Mulai dari ringkasan, atau buka panduan untuk server, pelacak, penyedia, atau perangkat Anda.",
-    "guidesButton": "Lihat semua panduan",
-    "freeTitle": "Gratis dan open source di Android.",
-    "freeCopy": "Premium adalah tambahan opsional untuk browser; aplikasi Android tetap gratis."
-  },
   "guideCopy": {
     "title": "Panduan ARVIO - Android TV, server, pelacakan, TV langsung",
     "description": "Panduan ARVIO untuk Android TV, Jellyfin, Plex, Emby, Trakt, Simkl, TV langsung, subtitle, Debrid, Usenet, dan browser.",

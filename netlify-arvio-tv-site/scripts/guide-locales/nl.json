@@ -753,18 +753,6 @@
    "Vergelijk gratis zelf hosten, het optionele Premium, profielen en browserondersteuning."
   ]
  },
- "entryCopy": {
-  "title": "ARVIO in het Nederlands - gratis mediacentrum voor Android TV",
-  "description": "ARVIO in het Nederlands: een gratis, open-source mediacentrum voor Android TV, thuisservers, live tv, Trakt, Simkl en ondertitels.",
-  "eyebrow": "ARVIO in het Nederlands",
-  "h1": "Alles wat je kijkt. Eén overzichtelijke interface.",
-  "lead": "ARVIO brengt de servers, diensten en afspeeltools die je al gebruikt samen in één snelle ervaring voor Android TV, Google TV en Android. Het optionele ARVIO Web breidt de toegang uit naar iPhone, iPad, Windows, Mac en andere ondersteunde browsers.",
-  "sectionTitle": "Ontdek de belangrijkste functies.",
-  "sectionCopy": "Begin met het overzicht of open een handleiding voor je server, tracker, provider of apparaat.",
-  "guidesButton": "Alle handleidingen bekijken",
-  "freeTitle": "Gratis en open source op Android.",
-  "freeCopy": "Premium is een optionele aanvulling voor de browser; de Android-app blijft gratis."
- },
  "guideCopy": {
   "title": "ARVIO-handleidingen - Android TV, servers, tracking, live tv",
   "description": "Nederlandstalige ARVIO-handleidingen voor Android TV, Jellyfin, Plex, Emby, Trakt, Simkl, live tv, ondertitels, debrid, Usenet en de browser.",

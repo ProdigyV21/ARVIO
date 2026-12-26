@@ -130,19 +130,24 @@
   </script>
   <script defer src="/assets/premium-journey.js?v=2"></script>
 <script defer src="/assets/support-nudge.js?v=2"></script>
+<script defer src="/guides/toc.js"></script>
 </head>
-<body class="practical-guide">
+<body class="practical-guide has-toc">
 <a class="skip-link" href="#content">Skip to content</a>
-<header class="site-header"><div class="header-inner"><a class="brand-link" href="/" aria-label="ARVIO home"><img src="/assets/arvio-wordmark.png" alt="ARVIO" width="134" height="34"></a><nav class="header-nav" aria-label="Main navigation"><a href="/">Home</a><a href="/guides/">Guides</a><a href="/premium/">Premium</a><a class="play-link" href="/apk">Free APK</a></nav></div></header>
+<!-- nav:start --><header class="nav">
+  <a class="logo" href="/" aria-label="ARVIO"><img src="/assets/home/arvio-wordmark.svg" alt="ARVIO" width="118" height="13"></a>
+  <nav aria-label="Main navigation"><a href="/guides/">Guides</a><a href="/premium/">Premium</a></nav>
+  <div class="nav-go"><a class="ghl" href="https://github.com/ProdigyV21/ARVIO" aria-label="ARVIO on GitHub"><svg class="gh" viewBox="16 15 98.5 97" width="20" height="20" aria-hidden="true"><use href="/assets/home/icons.svg#i-gh"/></svg><span>GitHub</span></a><a class="btn small line get" href="/#get-app">Get the app</a><a class="btn small web" href="https://web.arvio.tv/" data-premium-placement="header-membership">Open web app</a></div>
+</header><!-- nav:end -->
 <main id="content">
 <section class="guide-intro"><div class="shell">
 <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/">ARVIO</a><span aria-hidden="true">/</span><a href="/guides/">Guides</a><span aria-hidden="true">/</span><span>ARVIO Web</span></nav>
-<p class="eyebrow">Browser access · No Android APK required</p><h1>ARVIO on iPhone, iPad, Windows and Mac.</h1>
+<h1>ARVIO on iPhone, iPad, Windows and Mac.</h1>
 <p class="lead">Open ARVIO Web in your browser to use your libraries and supported sources. You do not need to install an Android APK on your phone or computer. Choose the ARVIO-hosted service, or run the open-source web app yourself.</p>
 <div class="actions"><a class="button" href="https://web.arvio.tv/">Open ARVIO Web</a><a class="button secondary" href="/self-host-arvio-web/">Self-host for free</a></div>
 <p class="guide-updated">Updated 24 October 2026 · By the ARVIO project</p>
-<nav class="guide-jump" aria-label="On this page"><a href="#devices">Your device</a><a href="#hosting">Hosting &amp; login</a><a href="#setup">Setup</a><a href="#playback">Playback</a><a href="#help">Troubleshooting</a></nav>
 </div></section>
+<nav class="guide-jump" aria-label="On this page"><a href="#devices">Your device</a><a href="#hosting">Hosting &amp; login</a><a href="#setup">Setup</a><a href="#playback">Playback</a><a href="#help">Troubleshooting</a></nav>
 <section class="section compact" id="devices"><div class="shell guide-reading">
 <h2>Use the browser version on your device</h2>
 <div class="feature-list">
@@ -151,7 +156,7 @@
 </div><p>On Android TV or Google TV, start with the <a href="/android-tv-media-hub/">free Android app</a>. TV browser support varies by model; do not assume a smart TV or Apple TV offers the same browser experience as a computer.</p>
 </div></section>
 <section class="section" id="hosting"><div class="shell guide-reading">
-<p class="eyebrow">Two ways to run ARVIO Web</p><h2>Hosted login or free self-hosting?</h2>
+<h2>Hosted login or free self-hosting?</h2>
 <div class="guide-table-wrap" role="region" aria-label="ARVIO Web hosting comparison" tabindex="0"><table class="guide-table"><thead><tr><th scope="col">What to expect</th><th scope="col">ARVIO-hosted</th><th scope="col">Self-hosted</th></tr></thead><tbody>
 <tr><th scope="row">Where to open it</th><td><a href="https://web.arvio.tv/">web.arvio.tv</a></td><td>Your own server address</td></tr>
 <tr><th scope="row">Sign-in</th><td>Your ARVIO Cloud account and intended profile</td><td>Create or choose a local profile; no ARVIO login or subscription</td></tr>
@@ -164,7 +169,7 @@
 </div></section>
 <section class="screen-band"><div class="shell"><figure class="guide-capture"><img src="/assets/screenshots-v2/web/01-home.webp" alt="ARVIO Web home screen showing media library rows in a desktop browser interface" width="1920" height="1080" loading="lazy"><figcaption>ARVIO Web interface. Example libraries are shown; media is not included.</figcaption></figure></div></section>
 <section class="section" id="setup"><div class="shell guide-reading">
-<p class="eyebrow">First session</p><h2>Set up ARVIO Web</h2>
+<h2>Set up ARVIO Web</h2>
 <ol class="setup-list">
 <li><h3>Open the correct app</h3><p>Open <a href="https://web.arvio.tv/">ARVIO Web</a> and sign in with your ARVIO Cloud account. You can look around and set things up for free; ARVIO Web asks you to choose a plan when you press Play. If you prefer running it yourself, follow the <a href="/self-host-arvio-web/">Docker or Node.js setup guide</a> and open your own installation.</p></li>
 <li><h3>Choose the intended profile</h3><p>On the hosted service, use the same account and profile as your existing ARVIO setup. Self-hosted profiles are local to the current browser, so you configure that installation separately.</p></li>
@@ -178,7 +183,7 @@
 <p>A home server also needs to be reachable through the full connection path. Hosted ARVIO Web's server requests cannot reach a private LAN address such as <code>192.168.x.x</code> just because your browser is on that network. A trusted self-hosted setup has different networking options; HTTPS, cross-origin rules and browser restrictions still matter. Do not disable server authentication or expose it publicly just to work around an error.</p>
 <div class="actions"><a class="button" href="/browser-playback-guide/">Follow the playback checklist</a><a class="button secondary" href="/self-host-arvio-web/#network">Read self-hosting network guidance</a></div>
 </div></section>
-<section class="section" id="help"><div class="shell guide-reading"><p class="eyebrow">Common questions</p><h2>Setup and troubleshooting</h2><div class="faq-list">
+<section class="section" id="help"><div class="shell guide-reading"><h2>Setup and troubleshooting</h2><div class="faq-list">
 <details><summary>Is ARVIO available on iPhone and iPad?</summary><p>This guide covers ARVIO Web in the browser on iPhone and iPad. An Android APK cannot be installed on iOS. Use the hosted web app or your own self-hosted installation, and test the formats and sources you use on that device.</p></details>
 <details><summary>How do I use ARVIO on Windows or Mac?</summary><p>Open web.arvio.tv in a current browser for the hosted app, or open your self-hosted ARVIO address. This browser route does not require a Windows EXE, Mac DMG or Android emulator.</p></details>
 <details><summary>Do I need Premium to use ARVIO Web?</summary><p>Premium is required to play on the optional ARVIO-hosted service. You can sign in and look around first; ARVIO Web asks you to choose a plan, $2.99/month or a $25 12-month pass, when you press Play. You can self-host the open-source web app without an ARVIO subscription using your own hosting and API credentials. The Android app is also free.</p></details>
@@ -187,6 +192,11 @@
 <details><summary>Does self-hosting sync all my Android settings?</summary><p>No. Self-hosted profiles, settings and history live in the current browser and do not use ARVIO Cloud. Connected Trakt or Simkl accounts can sync their own supported data, not your full ARVIO setup. Clearing site data removes browser-local data.</p></details>
 </div><p>Still stuck? <a href="https://discord.gg/UavuEYMfQ4">Ask in the ARVIO Discord</a> with your device, app or browser version and the error message. Do not share passwords, access tokens or private provider URLs.</p></div></section>
 </main>
-<footer class="site-footer"><div class="shell"><p>Free, open-source software. Optional hosting that supports its future.</p><nav class="footer-links" aria-label="Footer"><a href="/guides/">Guides</a><a href="/media-kit/">Media kit</a><a href="https://discord.gg/UavuEYMfQ4">Discord</a><a href="https://github.com/ProdigyV21/ARVIO">GitHub</a><a href="/privacy">Privacy</a></nav><p>ARVIO includes no movies, channels or third-party subscriptions.</p></div></footer>
+<!-- footer:start --><footer>
+  <p class="foot-note">ARVIO includes no movies, channels or third-party subscriptions.</p>
+  <nav aria-label="Footer"><a href="/guides/">Guides</a><a href="/premium/">Premium</a><a href="https://discord.gg/UavuEYMfQ4">Discord</a><a href="https://github.com/ProdigyV21/ARVIO">GitHub</a><a href="https://auth.arvio.tv/">Account</a><a href="/screenshots/" hreflang="en">Screenshots</a><a href="/media-kit/">Media kit</a><a href="/sponsors/">Sponsors</a><a href="/credits/">Credits</a><a href="/terms/" hreflang="en">Terms and refunds</a><a href="https://arvio.tv/privacy">Privacy</a></nav>
+  <nav aria-label="Language" class="language-links"><a href="/arvio-web/" lang="en" hreflang="en">English</a><a href="/pt-br/arvio-web/" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a><a href="/es/arvio-web/" lang="es" hreflang="es">Español</a><a href="/ar/" lang="ar" hreflang="ar">العربية</a><a href="/bn/" lang="bn" hreflang="bn">বাংলা</a><a href="/da/arvio-web/" lang="da" hreflang="da">Dansk</a><a href="/de/arvio-web/" lang="de" hreflang="de">Deutsch</a><a href="/fi/arvio-web/" lang="fi" hreflang="fi">Suomi</a><a href="/fr/arvio-web/" lang="fr" hreflang="fr">Français</a><a href="/he/arvio-web/" lang="he" hreflang="he">עברית</a><a href="/hi/arvio-web/" lang="hi" hreflang="hi">हिन्दी</a><a href="/id/" lang="id" hreflang="id">Bahasa Indonesia</a><a href="/it/arvio-web/" lang="it" hreflang="it">Italiano</a><a href="/no/arvio-web/" lang="nb" hreflang="nb">Norsk</a><a href="/nl/arvio-web/" lang="nl" hreflang="nl">Nederlands</a><a href="/ru/" lang="ru" hreflang="ru">Русский</a><a href="/sv/arvio-web/" lang="sv" hreflang="sv">Svenska</a><a href="/ur/" lang="ur" hreflang="ur">اردو</a><a href="/zh/" lang="zh-CN" hreflang="zh-CN">简体中文</a></nav>
+  <svg class="big" viewBox="0 -822 3850 834" aria-hidden="true"><use href="/assets/home/icons.svg#i-word"/></svg>
+</footer><!-- footer:end -->
 </body>
 </html>
