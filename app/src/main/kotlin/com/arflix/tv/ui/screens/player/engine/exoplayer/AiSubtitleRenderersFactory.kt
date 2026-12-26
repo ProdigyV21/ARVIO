@@ -189,7 +189,7 @@ class AiSubtitleRenderersFactory(
             scope = scope
         )
         val startIndex = out.size
-        super.buildTextRenderers(context, translatingOutput, outputLooper, extensionRendererMode, out)
+        out.add(androidx.media3.exoplayer.text.TextRenderer(translatingOutput, outputLooper, VobSubAwareDecoders))
         offsetRenderers.clear()
         for (index in startIndex until out.size) {
             // Picture subtitles arrive undecoded, see SelectedBitmapSubtitles.
