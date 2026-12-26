@@ -8,6 +8,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -72,6 +73,9 @@ private const val CINEMATIC_HERO_FADE_MS = 220
 
 private val CinematicLogoWidth = 300.dp
 private val CinematicLogoHeight = 60.dp
+/** Between the logo and the line of facts below it. */
+internal val CinematicLogoGap = 9.dp
+private val CinematicTitleMaxWidth = 640.dp
 private val CinematicNetworkLogoHeight = 13.dp
 /** About as wide as the open card below it, so the text stays clear of the picture's subject. */
 private val CinematicOverviewMaxWidth = 400.dp
@@ -109,45 +113,62 @@ internal fun CinematicHomeHero(
             modifier = modifier.heightIn(min = CinematicHeroHeight).graphicsLayer { this.alpha = alpha.value }
         ) {
             CinematicHeroLogo(item, content.logoUrl)
-            Spacer(Modifier.height(9.dp))
-            if (item.status?.startsWith("iptv:") == true) {
-                if (item.subtitle.isNotBlank()) CinematicMetaText(AnnotatedString(item.subtitle), Modifier.widthIn(max = textWidth))
-            } else if (item.status?.startsWith("collection:") != true) {
-                // A service, genre or franchise is no title: its name says it all.
-                CinematicMetaLine(item, textWidth)
-            }
-            val overview = content.overview?.takeIf { it.isNotBlank() } ?: item.overview
-            if (overview.isNotBlank()) {
-                HomeOverviewText(
-                    text = overview,
-                    maxLines = CINEMATIC_OVERVIEW_LINES,
-                    maxWidth = CinematicOverviewMaxWidth,
-                    modifier = Modifier.padding(top = 5.dp)
-                )
-            }
-            if (item.status?.startsWith("iptv:") != true && item.status?.startsWith("collection:") != true) {
-                CinematicGenresLine(item)
-            }
+            Spacer(Modifier.height(CinematicLogoGap))
+            CinematicTitleInfo(item, content.overview, textWidth)
         }
     }
 }
 
+/**
+ * What stands below a title's logo on the card Home with a hero background and on the TV details
+ * page: one short line of facts, the overview, and the network or studio with the genres.
+ */
 @Composable
-private fun CinematicHeroLogo(item: MediaItem, logoUrl: String?) {
+internal fun ColumnScope.CinematicTitleInfo(item: MediaItem, overview: String?, textWidth: Dp) {
+    if (item.status?.startsWith("iptv:") == true) {
+        if (item.subtitle.isNotBlank()) CinematicMetaText(AnnotatedString(item.subtitle), Modifier.widthIn(max = textWidth))
+    } else if (item.status?.startsWith("collection:") != true) {
+        // A service, genre or franchise is no title: its name says it all.
+        CinematicMetaLine(item, textWidth)
+    }
+    val text = overview?.takeIf { it.isNotBlank() } ?: item.overview
+    if (text.isNotBlank()) {
+        HomeOverviewText(
+            text = text,
+            maxLines = CINEMATIC_OVERVIEW_LINES,
+            maxWidth = CinematicOverviewMaxWidth,
+            modifier = Modifier.padding(top = 5.dp)
+        )
+    }
+    if (item.status?.startsWith("iptv:") != true && item.status?.startsWith("collection:") != true) {
+        CinematicGenresLine(item)
+    }
+}
+
+/** [wrapLongTitle] sets a title without a logo smaller, on two lines, when one line cuts it off. */
+@Composable
+internal fun CinematicHeroLogo(item: MediaItem, logoUrl: String?, wrapLongTitle: Boolean = false) {
     Box(Modifier.height(CinematicLogoHeight), contentAlignment = Alignment.BottomStart) {
         if (logoUrl.isNullOrBlank()) {
+            val style = ArflixTypography.heroTitle.copy(
+                fontFamily = InterHeadingFontFamily,
+                fontSize = 32.sp,
+                fontWeight = FontWeight.Bold,
+                shadow = NetflixTextShadow
+            )
+            val measurer = rememberTextMeasurer(cacheSize = 0)
+            val density = LocalDensity.current
+            val wraps = wrapLongTitle && remember(item.title, style, density, measurer) {
+                val width = with(density) { CinematicTitleMaxWidth.roundToPx() }
+                measurer.measure(item.title, style, maxLines = 1, constraints = Constraints(maxWidth = width)).hasVisualOverflow
+            }
             Text(
                 text = item.title,
-                style = ArflixTypography.heroTitle.copy(
-                    fontFamily = InterHeadingFontFamily,
-                    fontSize = 32.sp,
-                    fontWeight = FontWeight.Bold,
-                    shadow = NetflixTextShadow
-                ),
+                style = if (wraps) style.copy(fontSize = 22.sp, lineHeight = 27.sp) else style,
                 color = Color.White,
-                maxLines = 1,
+                maxLines = if (wraps) 2 else 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.widthIn(max = 640.dp)
+                modifier = Modifier.widthIn(max = CinematicTitleMaxWidth)
             )
             return@Box
         }
