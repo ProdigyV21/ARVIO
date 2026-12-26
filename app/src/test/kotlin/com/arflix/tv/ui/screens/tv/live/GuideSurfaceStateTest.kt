@@ -53,6 +53,16 @@ class GuideSurfaceStateTest {
         assertTrue(guideCells(channel("x", catchupDays = 3), guides["c0"], now).first().focusable)
     }
 
+    @Test fun `Up and Back leave a group without channels`() {
+        val state = state()
+        state.moveLater()
+        state.update(content(list = emptyList(), key = "empty"), null)
+        assertFalse(state.moveRows(-1))
+        assertTrue(state.moveRows(1))
+        assertFalse(state.moveEarlier())
+        assertFalse(state.backToNow())
+    }
+
     @Test fun `right goes later and left ends at now`() {
         val state = state()
         assertEquals("On air", state.title)
