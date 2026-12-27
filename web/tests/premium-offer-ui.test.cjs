@@ -54,7 +54,7 @@ test('TV-class browsers get a pay-on-phone QR; pop-ups start on their main butto
   const plans = read('components/shell/PremiumPlans.tsx');
   assert.match(plans, /navigator\.maxTouchPoints === 0/, 'phones and tablets are not TV-class');
   assert.match(plans, /https:\/\/arvio\.tv\//);
-  assert.match(read('components/profile/PinDialog.tsx'), /input\.current\?\.focus\(\)/);
+  assert.match(read('components/profile/PinDialog.tsx'), /middleKey\.current\?\.focus\(\)/);
   assert.match(read('components/livetv/SportsGuidePane.tsx'), /onKeyDown=\{\(event\) => \{ if \(event\.key === "Escape"\)/);
 });
 

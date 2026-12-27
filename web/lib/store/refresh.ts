@@ -29,7 +29,7 @@ import { filterWatchedContinueWatching, hydrateContinueWatchingItems, isPausedPl
 import type { StoreCore } from "./core";
 
 export function useRefreshData(store: StoreCore) {
-  const { accountRevisionRef, activeProfileId, activeProfileIdRef, personalAddonsRef: addonsRef, cwSourceRef, lastRefreshStartedRef, lastSyncedSettingsRef, refreshGenerationRef, refreshInFlightRef, refreshKeyRef, setAddons, setAddonsReady, setBusy, setCatalogConfigs, setCategories, setContinueWatching, setMdblistConnected, setSettings, setSettingsSyncState, setSimklConnected, setToast, setTrackingPreferences, setTraktConnected, setWatchedKeys, setWatchlist, personalSettingsRef: settingsRef, managed, traktActivityRef, watchedKeys } = store;
+  const { accountRevisionRef, activeProfileId, activeProfileIdRef, personalAddonsRef: addonsRef, cwSourceRef, lastRefreshStartedRef, lastSyncedSettingsRef, refreshGenerationRef, refreshInFlightRef, refreshKeyRef, setAddons, setAddonsReady, setBusy, setCatalogConfigs, setCategories, setContinueWatching, setMdblistConnected, setSettings, setSettingsLoadedFor, setSettingsSyncState, setSimklConnected, setToast, setTrackingPreferences, setTraktConnected, setWatchedKeys, setWatchlist, personalSettingsRef: settingsRef, managed, traktActivityRef, watchedKeys } = store;
   // `restart`: the account has news, so do not wait for a refresh that already read it before that.
   const refreshData = useCallback((profileIdOverride?: string | null, background = false, restart = false) => {
     const profileId = profileIdOverride ?? activeProfileId;
@@ -174,6 +174,7 @@ export function useRefreshData(store: StoreCore) {
         }
         if (!sameSettings(settingsRef.current, effectiveSettings)) setSettings(effectiveSettings);
         savePlaylists(effectiveSettings.iptvPlaylists);
+        setSettingsLoadedFor(profileId);
       } else if (settingsChangedDuringPull) {
         effectiveSettings = settingsRef.current;
       }

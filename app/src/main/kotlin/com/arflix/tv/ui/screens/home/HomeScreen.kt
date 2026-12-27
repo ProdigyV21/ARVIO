@@ -1009,6 +1009,10 @@ fun HomeScreen(
     )
     val displayHeroOverview = uiState.heroOverviewOverride
     val latestDisplayCategories by rememberUpdatedState(displayCategories)
+    val hasSomethingToShow = displayCategories.isNotEmpty() || uiState.error != null
+    LaunchedEffect(hasSomethingToShow) {
+        if (hasSomethingToShow) com.arflix.tv.ui.screens.profile.ProfileChoose.onHomeReady()
+    }
     val latestDisplayHeroItem by rememberUpdatedState(displayHeroItem)
 
     val context = LocalContext.current

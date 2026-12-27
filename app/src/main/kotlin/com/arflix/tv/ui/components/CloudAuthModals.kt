@@ -99,7 +99,10 @@ fun CloudEmailPasswordModal(
     onDismiss: () -> Unit,
     onSignIn: () -> Unit,
     onCreateAccount: () -> Unit,
-    onOpenPrivacy: () -> Unit = {}
+    onOpenPrivacy: () -> Unit = {},
+    // Why the sign-in is asked, when it is not to connect this device.
+    reason: String? = null,
+    canCreateAccount: Boolean = true
 ) {
     val isRtl = isRtlLayout()
     val touchDevice = LocalDeviceType.current.isTouchDevice()
@@ -188,7 +191,7 @@ fun CloudEmailPasswordModal(
                                 Key.DirectionRight -> {
                                     focusedIndex = when (focusedIndex) {
                                         2 -> 3
-                                        3 -> 4
+                                        3 -> if (canCreateAccount) 4 else 3
                                         else -> focusedIndex
                                     }
                                     true
@@ -212,7 +215,14 @@ fun CloudEmailPasswordModal(
                     text = stringResource(R.string.settings_cloud_signin_title),
                     style = ArflixTypography.sectionTitle,
                     color = TextPrimary,
-                    modifier = Modifier.padding(bottom = 24.dp)
+                    modifier = Modifier.padding(bottom = if (reason == null) 24.dp else 8.dp)
+                )
+                if (reason != null) Text(
+                    text = reason,
+                    style = ArflixTypography.body,
+                    color = TextSecondary,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(bottom = 20.dp)
                 )
 
                 Column(modifier = Modifier.fillMaxWidth()) {
@@ -339,7 +349,7 @@ fun CloudEmailPasswordModal(
                     }
 
                     val isCreateFocused = focusedIndex == 4
-                    Box(
+                    if (canCreateAccount) Box(
                         modifier = Modifier
                             .weight(1f)
                             .clip(RoundedCornerShape(8.dp))
@@ -413,6 +423,8 @@ fun CloudPairModal(
     isWorking: Boolean,
     onDismiss: () -> Unit,
     onUseEmailPassword: () -> Unit,
+    // Why the sign-in is asked, when it is not to connect this device.
+    reason: String? = null,
 ) {
     val isRtl = isRtlLayout()
     val effectiveVerificationUrl = remember(verificationUrl, userCode) {
@@ -492,7 +504,7 @@ fun CloudPairModal(
 
                     if (isMobile) {
                         Text(
-                            text = stringResource(R.string.settings_pair_signin_link_device),
+                            text = reason ?: stringResource(R.string.settings_pair_signin_link_device),
                             style = ArflixTypography.body,
                             color = TextSecondary,
                             textAlign = TextAlign.Center,
@@ -500,7 +512,7 @@ fun CloudPairModal(
                         )
                     } else {
                         Text(
-                            text = stringResource(R.string.settings_pair_scan_qr_link_tv),
+                            text = reason ?: stringResource(R.string.settings_pair_scan_qr_link_tv),
                             style = ArflixTypography.body,
                             color = TextSecondary,
                             textAlign = TextAlign.Center,

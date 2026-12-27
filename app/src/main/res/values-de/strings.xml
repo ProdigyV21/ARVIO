@@ -910,7 +910,6 @@
     <string name="list_update_failed">%1$s konnte nicht aktualisiert werden</string>
     <string name="profile_parent_pin_set">Eltern-PIN für dieses Kinderprofil festlegen</string>
     <string name="profile_parent_pin_enter">Eltern-PIN</string>
-    <string name="profile_parent_pin_hint">4–5 Ziffern. Wird zum Ändern oder Löschen dieses Kinderprofils gebraucht, nicht zum Schauen.</string>
     <string name="youtube_add_link">YouTube-Link hinzufügen</string>
     <string name="youtube_link_label">YouTube-Link</string>
     <string name="youtube_add_link_desc">Einen youtu.be- oder youtube.com-Videolink einfügen</string>
@@ -1381,9 +1380,6 @@
     <string name="mdblist_disconnect_confirm_desc">Dein Sehverlauf und deine Listen werden nicht mehr synchronisiert.</string>
     <string name="refresh_addons">Addons aktualisieren</string>
     <string name="avatar_cat_animals">Tiere</string>
-    <string name="avatar_cat_characters">Figuren</string>
-    <string name="avatar_cat_media">Medien</string>
-    <string name="avatar_cat_nature">Natur</string>
     <string name="context_press_back_cancel">Zurück drücken zum Abbrechen</string>
     <string name="telegram_connecting">Verbinden…</string>
     <string name="telegram_preparing_qr">QR-Code wird vorbereitet…</string>
@@ -1455,14 +1451,11 @@
     <string name="profile_change_pin">PIN ändern</string>
     <string name="profile_remove_pin">PIN entfernen</string>
     <string name="profile_kids">Kinderprofil</string>
-    <string name="profile_kids_on">An</string>
     <string name="profile_kids_off">Aus</string>
     <string name="profile_kids_badge">Kinder</string>
-    <string name="profile_kids_max_age">Höchstalter</string>
     <string name="profile_kids_little">Bis 7</string>
     <string name="profile_kids_older">Bis 10</string>
     <string name="profile_kids_teens">Bis 14</string>
-    <string name="profile_kids_hint">Nur Titel, die für dieses Alter freigegeben sind. Titel ohne Altersfreigabe und Live-TV werden ausgeblendet.</string>
     <string name="kids_title_blocked">In diesem Kinderprofil nicht verfügbar</string>
     <string name="kids_row_movies">Filme für Kinder</string>
     <string name="kids_row_shows">Kinderserien</string>
@@ -1474,12 +1467,8 @@
     <string name="profile_remove_photo">Foto entfernen</string>
     <string name="profile_enter_pin">PIN eingeben</string>
     <string name="profile_pin_entry_cd">PIN-Eingabe</string>
-    <string name="profile_confirm_pin">PIN bestätigen</string>
-    <string name="profile_pin_setup_hint">4–5 Ziffern zum Sperren dieses Profils</string>
     <string name="profile_pin_reenter">PIN zur Bestätigung erneut eingeben</string>
     <string name="profile_clear">Löschen</string>
-    <string name="profile_pin_invalid">PIN muss 4–5 Ziffern haben</string>
-    <string name="profile_pin_mismatch">PINs stimmen nicht überein</string>
     <string name="login_tagline_main">Deine Bibliothek, gemacht für den TV.</string>
     <string name="login_tagline_sub">Merkliste, Verlauf und Trakt-Sync bleiben an dein Konto gebunden.</string>
     <string name="login_create_account">Konto erstellen</string>
@@ -1860,10 +1849,7 @@
     <string name="telegram_search_timed_out">Telegram-Suche abgelaufen</string>
     <string name="profile_avatar_import_failed">Avatar-Bild konnte nicht importiert werden</string>
     <string name="profile_created_success">Profil erfolgreich erstellt</string>
-    <string name="profile_updated">Profil aktualisiert</string>
     <string name="profile_deleted">Profil gelöscht</string>
-    <string name="profile_pin_set_success">Profil-PIN erfolgreich festgelegt</string>
-    <string name="profile_pin_removed_success">Profil-PIN entfernt</string>
     <string name="tv_failed_load_iptv">IPTV konnte nicht geladen werden</string>
     <string name="tv_link_failed_start">TV-Authentifizierung konnte nicht gestartet werden</string>
     <string name="tv_link_failed_poll">Status der TV-Authentifizierung konnte nicht abgefragt werden</string>

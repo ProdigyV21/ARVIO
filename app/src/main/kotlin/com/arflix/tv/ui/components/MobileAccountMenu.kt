@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.arflix.tv.R
 import com.arflix.tv.data.model.Profile
+import com.arflix.tv.ui.screens.profile.profileChooseTarget
 import kotlinx.coroutines.launch
 
 /** Destinations that left the phone tab bar and now live behind the profile avatar. */
@@ -104,7 +105,7 @@ fun MobileAccountButton(
         contentAlignment = Alignment.Center,
     ) {
         Box(
-            Modifier.size(size).clip(CircleShape)
+            Modifier.size(size).profileChooseTarget().clip(CircleShape)
                 .background(Color.White.copy(alpha = 0.10f))
                 .border(1.dp, Color.White.copy(alpha = 0.22f), CircleShape),
             contentAlignment = Alignment.Center,
