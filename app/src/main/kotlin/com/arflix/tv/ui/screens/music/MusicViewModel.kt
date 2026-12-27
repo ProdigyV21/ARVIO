@@ -306,7 +306,14 @@ class MusicViewModel @Inject constructor(
     override fun toggleFavorite(track: MusicTrack) = edit { it.toggleFavorite(track) }
     override fun toggleFavorite(album: MusicAlbum) = edit { it.toggleFavorite(album) }
 
-    override fun openPlaylist(id: String) = _state.update { it.copy(pages = it.pages + MusicPage.Playlist(id)) }
+    override fun openPlaylist(id: String) { show(MusicPage.Playlist(id)) }
+
+    /** Opens [page]; false when it is already the one on top, as after pressing a card twice. */
+    private fun show(page: MusicPage): Boolean {
+        if (_state.value.pages.lastOrNull()?.let(::pageKey) == pageKey(page)) return false
+        _state.update { it.copy(pages = it.pages + page) }
+        return true
+    }
 
     override fun createPlaylist(name: String, tracks: List<MusicTrack>) {
         _state.update { it.copy(addingToPlaylist = null) }
@@ -507,7 +514,7 @@ class MusicViewModel @Inject constructor(
 
     override fun openAlbum(album: MusicAlbum) {
         val source = source()
-        _state.update { it.copy(pages = it.pages + MusicPage.Album(album)) }
+        if (!show(MusicPage.Album(album))) return
         viewModelScope.launch {
             val result = runCatching { source.albumTracks(album.id) }
             replacePage<MusicPage.Album>({ it.album.id == album.id }) { page ->
@@ -525,12 +532,11 @@ class MusicViewModel @Inject constructor(
         }
     }
 
-    override fun openShelf(key: String, title: String, albums: List<MusicAlbum>) =
-        _state.update { it.copy(pages = it.pages + MusicPage.Shelf(key, title, albums)) }
+    override fun openShelf(key: String, title: String, albums: List<MusicAlbum>) { show(MusicPage.Shelf(key, title, albums)) }
 
     override fun openArtist(artist: MusicArtist) {
         val source = source()
-        _state.update { it.copy(pages = it.pages + MusicPage.Artist(artist)) }
+        if (!show(MusicPage.Artist(artist))) return
         viewModelScope.launch {
             val result = runCatching { source.artistAlbums(artist.id) }
             replacePage<MusicPage.Artist>({ it.artist.id == artist.id }) { page ->

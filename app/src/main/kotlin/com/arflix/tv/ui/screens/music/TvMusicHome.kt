@@ -146,15 +146,16 @@ internal fun TvHeroBackdrop(item: TvHeroItem?) {
         ) { item ->
             val url = item?.coverUrl
             var failed by remember(url) { mutableStateOf(false) }
-            if (item != null && (url == null || failed)) {
-                // Without a picture a soft glow keeps the corner from being an empty black hole.
+            var loaded by remember(url) { mutableStateOf(false) }
+            if (item != null && !loaded) {
+                // Until the picture is there, or without one, a soft glow keeps the corner from being an empty black hole.
                 val glow = tileColor(Math.floorMod(item.title.hashCode(), 10))
                 Box(Modifier.fillMaxSize().drawWithContent {
                     drawRect(Brush.radialGradient(listOf(glow.copy(alpha = 0.7f), Color.Transparent), center = Offset(size.width * (if (rtl) 0.35f else 0.65f), size.height * 0.4f), radius = size.height * 0.6f))
                 })
             }
             if (url != null && !failed) AsyncImage(
-                model = url, contentDescription = null, contentScale = ContentScale.Crop, onError = { failed = true },
+                model = url, contentDescription = null, contentScale = ContentScale.Crop, onSuccess = { loaded = true }, onError = { failed = true },
                 modifier = Modifier.fillMaxSize()
                     .graphicsLayer(alpha = 0.8f, compositingStrategy = CompositingStrategy.Offscreen)
                     .drawWithContent {
