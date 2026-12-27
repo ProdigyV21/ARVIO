@@ -218,7 +218,7 @@ fun PinEntryDialog(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(ProfileBackground.copy(alpha = 0.97f))
+                .background(ProfileBackground)
                 .onPreviewKeyEvent { event ->
                     // Number keys type the PIN directly, wherever the focus is.
                     val code = event.nativeKeyEvent.keyCode

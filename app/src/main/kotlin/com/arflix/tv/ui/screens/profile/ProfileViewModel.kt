@@ -270,6 +270,11 @@ class ProfileViewModel @Inject constructor(
         }
     }
 
+    /** The profile did not open in time: the picker can be used again. */
+    fun openingFailed() {
+        _uiState.value = _uiState.value.copy(selectingProfile = null)
+    }
+
     private fun selectProfile(profile: Profile) {
         if (_uiState.value.isSwitchingProfile) return
 

@@ -421,6 +421,7 @@ private fun NameField(name: String, onNameChange: (String) -> Unit, onDone: () -
     val hint = stringResource(R.string.profile_name_hint)
     val done by rememberUpdatedState(onDone)
     var field by remember { mutableStateOf<EditText?>(null) }
+    var focused by remember { mutableStateOf(false) }
 
     fun keyboard(): InputMethodManager? = context.getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as? InputMethodManager
     fun hideKeyboard() {
@@ -460,6 +461,7 @@ private fun NameField(name: String, onNameChange: (String) -> Unit, onDone: () -
                 imeOptions = EditorInfo.IME_ACTION_DONE or EditorInfo.IME_FLAG_NO_EXTRACT_UI
                 isFocusable = true
                 isFocusableInTouchMode = true
+                setOnFocusChangeListener { _, hasFocus -> focused = hasFocus }
                 doAfterTextChanged { onNameChange(it?.toString().orEmpty()) }
                 setOnEditorActionListener { _, action, event ->
                     val enter = event?.keyCode == KeyEvent.KEYCODE_ENTER && event.action == KeyEvent.ACTION_DOWN
@@ -488,8 +490,8 @@ private fun NameField(name: String, onNameChange: (String) -> Unit, onDone: () -
                 true
             }
             .clip(RoundedCornerShape(14.dp))
-            .background(Color.White.copy(alpha = 0.10f))
-            .border(1.5.dp, Color.White.copy(alpha = 0.35f), RoundedCornerShape(14.dp))
+            .background(Color.White.copy(alpha = if (focused) 0.16f else 0.10f))
+            .border(if (focused) 2.5.dp else 1.5.dp, Color.White.copy(alpha = if (focused) 1f else 0.35f), RoundedCornerShape(14.dp))
     )
 }
 

@@ -56,6 +56,7 @@ fun Toast(
     type: ToastType = ToastType.INFO,
     isVisible: Boolean,
     durationMs: Long = 3000,
+    alignment: Alignment = Alignment.BottomCenter,
     onDismiss: () -> Unit = {}
 ) {
     var visible by remember(isVisible, message, type) { mutableStateOf(isVisible) }
@@ -69,14 +70,15 @@ fun Toast(
         }
     }
 
+    val atTop = alignment == Alignment.TopCenter
     Box(
         modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.BottomCenter
+        contentAlignment = alignment
     ) {
         AnimatedVisibility(
             visible = visible,
-            enter = fadeIn() + slideInVertically(initialOffsetY = { it }),
-            exit = fadeOut() + slideOutVertically(targetOffsetY = { it })
+            enter = fadeIn() + slideInVertically(initialOffsetY = { if (atTop) -it else it }),
+            exit = fadeOut() + slideOutVertically(targetOffsetY = { if (atTop) -it else it })
         ) {
             val (accentColor, icon, iconBgColor) = when (type) {
                 ToastType.SUCCESS -> Triple(
@@ -98,7 +100,7 @@ fun Toast(
 
             Row(
                 modifier = Modifier
-                    .padding(bottom = 48.dp)
+                    .padding(vertical = 48.dp)
                     .shadow(
                         elevation = 18.dp,
                         shape = RoundedCornerShape(16.dp),

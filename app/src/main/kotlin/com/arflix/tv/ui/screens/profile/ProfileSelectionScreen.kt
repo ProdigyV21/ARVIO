@@ -36,6 +36,7 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -108,6 +109,7 @@ fun ProfileSelectionScreen(
     val actions = remember(viewModel) {
         ProfileSelectionActions(
             openProfile = viewModel::openProfile,
+            openingFailed = viewModel::openingFailed,
             preloadForProfile = viewModel::preloadForProfile,
             showAddDialog = viewModel::showAddDialog,
             showEditDialog = viewModel::showEditDialog,
@@ -144,6 +146,7 @@ fun ProfileSelectionScreen(
 
 internal data class ProfileSelectionActions(
     val openProfile: (Profile) -> Unit = { _ -> },
+    val openingFailed: () -> Unit = { },
     val preloadForProfile: (Profile) -> Unit = { _ -> },
     val showAddDialog: () -> Unit = { },
     val showEditDialog: (Profile) -> Unit = { _ -> },
@@ -187,13 +190,15 @@ internal fun ProfileSelectionContent(
         if (ready && !opening && !uiState.isSwitchingProfile) action()
     }
 
-    OpenChosenProfile(uiState, onProfileSelected) { profile ->
+    // Null until the animation runs: OK alone must not make anything disappear yet.
+    var run by remember { mutableStateOf<ChooseRun?>(null) }
+    OpenChosenProfile(uiState, onProfileSelected, onFailed = { run = null; actions.openingFailed() }) { profile ->
         ChooseRun(
             profile = profile,
             from = tiles[profile.id]?.takeIf { it.isAttached }?.boundsInWindow()?.takeUnless { it.isEmpty },
             fromCorner = with(density) { TILE_CORNER.toPx() },
             calm = motionOff
-        )
+        ).also { run = it }
     }
 
     // The light follows the focus on a TV. A phone has none, so it stays with who watched last.
@@ -206,7 +211,7 @@ internal fun ProfileSelectionContent(
         contentAlignment = Alignment.Center
     ) {
         val screenWidth = maxWidth
-        if (lit != null && !opening) {
+        if (lit != null && run == null) {
             ProfileGlow(ProfilePictures.glowOf(lit), x = if (touch) 0.5f else litAt, y = if (touch) 0.2f else 0.48f)
         }
         val entrance = remember { Animatable(if (motionOff) ENTRANCE_MS else 0f) }
@@ -224,14 +229,14 @@ internal fun ProfileSelectionContent(
                 painter = painterResource(id = R.drawable.ic_arvio_wordmark),
                 contentDescription = "ARVIO",
                 contentScale = ContentScale.Fit,
-                modifier = Modifier.height(if (touch) 20.dp else 18.dp).fadesAway(opening)
+                modifier = Modifier.height(if (touch) 20.dp else 18.dp).fadesAway(run)
             )
             Spacer(Modifier.height(if (touch) 28.dp else 30.dp))
             ProfileHeading(
                 text = stringResource(if (uiState.isManageMode) R.string.manage_profiles else R.string.whos_watching),
                 large = true,
                 align = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp).fadesAway(opening)
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp).fadesAway(run)
             )
             Spacer(Modifier.height(if (touch) 32.dp else 18.dp))
 
@@ -240,6 +245,7 @@ internal fun ProfileSelectionContent(
             } else {
                 ProfileTiles(
                     uiState = uiState,
+                    run = run,
                     screenWidth = screenWidth,
                     entrance = { entrance.value },
                     onPositioned = { id, at -> tiles[id] = at },
@@ -261,15 +267,17 @@ internal fun ProfileSelectionContent(
             ProfileButton(
                 text = stringResource(if (uiState.isManageMode) R.string.done else R.string.manage_profiles),
                 onClick = { ifReady(actions.toggleManageMode) },
-                modifier = Modifier.fadesAway(opening)
+                modifier = Modifier.fadesAway(run)
             )
-            CloudActions(uiState, isCloudConnected, Modifier.fadesAway(opening), actions, ::ifReady)
+            CloudActions(uiState, isCloudConnected, Modifier.fadesAway(run), actions, ::ifReady)
         }
 
         ProfileDialogs(uiState, actions)
 
         Toast(
             message = uiState.toastMessage ?: "",
+            // At the top: the buttons are at the bottom.
+            alignment = Alignment.TopCenter,
             type = uiState.toastType,
             isVisible = uiState.showToast,
             onDismiss = actions.dismissToast
@@ -281,16 +289,21 @@ private val TILE_CORNER = 22.dp
 private const val ENTRANCE_MS = 760f
 
 /** Everything around the chosen picture leaves the stage. */
-private fun Modifier.fadesAway(opening: Boolean): Modifier = if (!opening) this else graphicsLayer {
-    val time = ProfileChoose.run?.time?.value ?: Float.MAX_VALUE
-    alpha = 1f - easeOut(part(time, 40f, 220f))
+private fun Modifier.fadesAway(run: ChooseRun?): Modifier = if (run == null) this else graphicsLayer {
+    alpha = 1f - easeOut(part(run.time.value, 40f, 220f))
 }
 
 /** Plays the choose animation for the profile that is being opened, then goes to Home. */
 @Composable
-private fun OpenChosenProfile(uiState: ProfileUiState, onProfileSelected: (String) -> Unit, createRun: (Profile) -> ChooseRun) {
+private fun OpenChosenProfile(
+    uiState: ProfileUiState,
+    onProfileSelected: (String) -> Unit,
+    onFailed: () -> Unit,
+    createRun: (Profile) -> ChooseRun
+) {
     val state by rememberUpdatedState(uiState)
     val open by rememberUpdatedState(onProfileSelected)
+    val failed by rememberUpdatedState(onFailed)
     val profile = uiState.selectingProfile
     LaunchedEffect(profile?.id) {
         if (profile == null) return@LaunchedEffect
@@ -301,6 +314,7 @@ private fun OpenChosenProfile(uiState: ProfileUiState, onProfileSelected: (Strin
         val opened = withTimeoutOrNull(OPEN_TIMEOUT_MS) { snapshotFlow { state.canFinishSelection(profile.id) }.first { it } }
         if (opened == null) {
             ProfileChoose.cancel()
+            failed()
         } else {
             run.entered = true
             open(profile.id)
@@ -327,6 +341,7 @@ private fun ProfilesLoading() {
 @Composable
 private fun ProfileTiles(
     uiState: ProfileUiState,
+    run: ChooseRun?,
     screenWidth: Dp,
     entrance: () -> Float,
     onPositioned: (String, LayoutCoordinates) -> Unit,
@@ -358,14 +373,16 @@ private fun ProfileTiles(
         }
     }
 
+    // By profile, not by place: a new profile takes the place of the Add tile, but not its focus.
     @Composable
-    fun tile(index: Int, size: Dp) {
+    fun tile(index: Int, size: Dp) = key(profiles.getOrNull(index)?.id ?: ADD_KEY) {
         val profile = profiles.getOrNull(index)
         ProfileTile(
             profile = profile,
             size = size,
             index = index,
             chosen = chosen,
+            run = run,
             isManageMode = uiState.isManageMode,
             entrance = entrance,
             onPositioned = { if (profile != null) onPositioned(profile.id, it) },
@@ -410,6 +427,7 @@ private fun ProfileTile(
     size: Dp,
     index: Int,
     chosen: Int,
+    run: ChooseRun?,
     isManageMode: Boolean,
     entrance: () -> Float,
     onPositioned: (LayoutCoordinates) -> Unit,
@@ -431,15 +449,14 @@ private fun ProfileTile(
                 val arrived = easeOut(part(entrance(), 100f + index * 55f, 380f))
                 translationY = (1f - arrived) * 25.dp.toPx()
                 alpha = arrived * if (touch) 1f else mix(0.66f, 1f, focus.value)
-                if (chosen >= 0) {
+                if (chosen >= 0 && run != null) {
                     // The others sink away, the nearest first; the chosen one goes on in the overlay.
-                    val run = ProfileChoose.run
-                    val time = run?.time?.value ?: if (run == null) Float.MAX_VALUE else 0f
+                    val time = run.time.value
                     val distance = abs(index - chosen)
-                    if (index == chosen) alpha = if (run == null) 1f else 0f
+                    if (index == chosen) alpha = 0f
                     else {
                         alpha *= 1f - easeOut(part(time, 30f * distance, 220f))
-                        if (run?.calm == false) translationY += easeOut(part(time, 30f * distance, 240f)) * 19.dp.toPx()
+                        if (!run.calm) translationY += easeOut(part(time, 30f * distance, 240f)) * 19.dp.toPx()
                     }
                 }
             }

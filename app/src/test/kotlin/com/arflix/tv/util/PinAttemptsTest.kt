@@ -7,9 +7,9 @@ import org.junit.Test
 
 class PinAttemptsTest {
     private var clock = 1_000L
-    private var saved: Map<String, Int> = emptyMap()
+    private var saved = PinAttempts.Saved()
     private val stored = PinUtil.hashPin("1234")
-    private fun attempts() = PinAttempts(now = { clock }, load = { saved }, save = { saved = it.toMap() })
+    private fun attempts() = PinAttempts(now = { clock }, load = { saved }, save = { saved = it })
 
     private fun PinAttempts.fail(times: Int) = repeat(times) { assertFalse(check("0000", stored)) }
 
@@ -23,7 +23,7 @@ class PinAttemptsTest {
         clock += 30_000L
         assertEquals(0, attempts.secondsLeft())
         assertTrue(attempts.check("1234", stored))
-        assertTrue(saved.isEmpty())
+        assertTrue(saved.wrong.isEmpty())
     }
 
     @Test fun `the wait doubles and stops growing at eight minutes`() {
@@ -39,7 +39,7 @@ class PinAttemptsTest {
         val attempts = attempts()
         attempts.fail(5)
         attempts.fail(20)
-        assertEquals(5, saved[stored])
+        assertEquals(5, saved.wrong[stored])
     }
 
     @Test fun `opening another profile or restarting does not start over`() {
@@ -51,13 +51,30 @@ class PinAttemptsTest {
         assertEquals(30, restarted.secondsLeft())
     }
 
+    @Test fun `restarting the app does not end the wait`() {
+        attempts().fail(5)
+        clock += 16_000L
+        val restarted = attempts()
+        assertEquals(14, restarted.secondsLeft())
+        assertFalse(restarted.check("1234", stored))
+        clock += 14_000L
+        assertTrue(restarted.check("1234", stored))
+    }
+
+    @Test fun `a clock that was set back does not make the wait endless`() {
+        clock = 1_000_000_000L
+        attempts().fail(5)
+        clock = 1_000L
+        assertEquals(480, attempts().secondsLeft())
+    }
+
     @Test fun `an older PIN of five digits is not counted as wrong`() {
         val long = PinUtil.hashPin("12345")
         val attempts = attempts()
         assertFalse(attempts.check("1234", long))
         assertFalse(attempts.checkLonger("12340", long))
         assertTrue(attempts.checkLonger("12345", long))
-        assertTrue(saved.isEmpty())
+        assertTrue(saved.wrong.isEmpty())
     }
 
     @Test fun `a new PIN after signing in ends the wait`() {
