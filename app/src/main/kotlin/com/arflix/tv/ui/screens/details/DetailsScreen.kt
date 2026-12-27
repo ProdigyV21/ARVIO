@@ -1247,7 +1247,8 @@ fun DetailsScreen(
         // so are links to other apps (WatchHub), which can't be downloaded.
         val opensAppHint = stringResource(R.string.source_opens_in_app)
         val isTvDevice = !LocalDeviceType.current.isTouchDevice()
-        val listedNotices = if (streamSelectorForDownload) uiState.addonNotices.filterNot { it.opensOtherApp } else uiState.addonNotices
+        val listedNotices = uiState.addonNotices.filterNot { streamSelectorForDownload && it.opensOtherApp } +
+            uiState.homeServerNotices
         val selectorStreams = remember(
             uiState.streams, listedNotices, telegramRowLabel, youTubeRowLabel, iptvVodSearchRowLabel, addSourceRow, opensAppHint
         ) {

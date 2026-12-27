@@ -65,5 +65,8 @@
   "Score alerts": "Mga alerto sa iskor",
   "League networks": "Mga channel ng liga",
   "Score update": "Update sa iskor",
-  "Full time": "Tapos na"
+  "Full time": "Tapos na",
+  "The sign-in for {value0} has expired. Connect it again in Settings.": "Nag-expire na ang pag-sign in sa {value0}. Ikonekta itong muli sa Mga Setting.",
+  "ARVIO can't reach {value0}. Check that the server is on and that this device can connect to it.": "Hindi maabot ng ARVIO ang {value0}. Tiyaking naka-on ang server at makakakonekta rito ang device na ito.",
+  "{value0} refuses access. Check that your account on the server is allowed to use it.": "Tinatanggihan ng {value0} ang access. Tingnan kung pinapayagan ang account mo sa server na gamitin ito."
 }

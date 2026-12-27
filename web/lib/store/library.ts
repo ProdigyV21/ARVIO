@@ -2,6 +2,7 @@
 import { prepareWatchlistChange, queueWatchlistChange, flushWatchlistOutbox } from "../watchlistOutbox";
 import { useCallback, useMemo } from "react";
 import { removeContinueWatchingProgress, saveWatchedState } from "../cloud";
+import { sendHomeServerWatchedMark } from "../homeServerWatch";
 import { activeSyncProvider, syncClient } from "../sync";
 import type { MediaItem } from "../types";
 import { isMediaWatched, mediaWatchKey } from "./watchHistory";
@@ -10,7 +11,7 @@ import { cwCacheKeyFor, readCachedList, saveCachedList, slimCacheItem, watchlist
 import type { StoreCore } from "./core";
 
 export function useWatchState(store: StoreCore) {
-  const { setCategories, setContinueWatching, setWatchedKeys, watchedKeys } = store;
+  const { activeProfileIdRef, setCategories, setContinueWatching, setWatchedKeys, settingsRef, watchedKeys } = store;
   const isWatched = useCallback((item: MediaItem, seasonNumber?: number | null, episodeNumber?: number | null) => (
     isMediaWatched(item, watchedKeys, seasonNumber, episodeNumber)
   ), [watchedKeys]);
@@ -26,6 +27,7 @@ export function useWatchState(store: StoreCore) {
   const markWatchedLocally = useCallback((item: { mediaType: MediaItem["mediaType"]; id: number; season?: number | null; episode?: number | null }, watched = true) => {
     const target = { ...item, seasonNumber: item.season ?? null, episodeNumber: item.episode ?? null } as unknown as MediaItem;
     const key = mediaWatchKey(target, item.season, item.episode);
+    sendHomeServerWatchedMark(settingsRef.current.homeServers, item, watched, activeProfileIdRef.current);
     setWatchedKeys((prev) => {
       const next = new Set(prev);
       if (watched) next.add(key); else next.delete(key);

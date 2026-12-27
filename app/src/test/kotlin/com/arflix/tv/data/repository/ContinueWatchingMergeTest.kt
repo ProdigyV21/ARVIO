@@ -246,4 +246,86 @@ class ContinueWatchingMergeTest {
         assertFalse(ContinueWatchingMerge.isLocalPositionStale(episodeRemote, undated))
         assertFalse(ContinueWatchingMerge.isLocalPositionStale(episodeRemote.copy(updatedAtMs = 0), episodeLocal))
     }
+
+    // ── What a home server remembers ──
+
+    private fun onServer(episode: Int, positionMs: Long, at: Long, id: Int = 30) = HomeServerWatchEntry(
+        mediaType = MediaType.TV, tmdbId = id, title = "Show", year = 2020, season = 6, episode = episode,
+        episodeTitle = "Episode", positionMs = positionMs, durationMs = 2_700_000, lastPlayedAtMs = at
+    ).toContinueWatchingItem()
+
+    private val minute = 60_000L
+
+    private fun mergeServer(
+        local: List<ContinueWatchingItem>,
+        server: List<ContinueWatchingItem>,
+        finished: Map<ContinueWatchingMerge.WatchedTitle, Long> = emptyMap(),
+        isComplete: Boolean = true
+    ) = ContinueWatchingMerge.mergeHomeServerProgress(local, server, finished, isComplete)
+
+    @Test
+    fun serverProgressBecomesAResumePositionUnlessItIsNearlyDone() {
+        val item = onServer(4, positionMs = 1_350_000, at = 5)!!
+        assertEquals(50, item.progress)
+        assertEquals(1_350L, item.resumePositionSeconds)
+        assertTrue(onServer(5, positionMs = 0, at = 5)!!.isUpNext)
+        assertEquals(null, onServer(4, positionMs = 2_690_000, at = 5))
+        assertEquals(null, onServer(4, positionMs = 10_000, at = 5))
+    }
+
+    @Test
+    fun serverProgressReplacesOwnProgressOnlyWhenWatchedLater() {
+        val own = episodeLocal.copy(streamAddonId = "addon", streamKey = "source", streamTitle = "Source")
+        val sameTime = onServer(4, 1_350_000, own.updatedAtMs + minute)!!
+        assertEquals(listOf(own), mergeServer(listOf(own), listOf(sameTime)))
+
+        val later = mergeServer(listOf(own), listOf(sameTime.copy(updatedAtMs = own.updatedAtMs + 5 * minute))).single()
+        assertEquals(1_350L, later.resumePositionSeconds)
+        // Resuming goes on with the source it was started with here.
+        assertEquals("source", later.streamKey)
+        assertEquals("addon", later.streamAddonId)
+
+        val nextEpisode = onServer(5, 1_350_000, own.updatedAtMs + 5 * minute)!!
+        assertEquals(listOf(nextEpisode), mergeServer(listOf(own), listOf(nextEpisode)))
+    }
+
+    @Test
+    fun titleFinishedOnTheServerLeavesTheRow() {
+        val title = ContinueWatchingMerge.WatchedTitle(MediaType.TV, 30, 6, 4)
+        assertEquals(
+            emptyList<ContinueWatchingItem>(),
+            mergeServer(listOf(episodeLocal), emptyList(), mapOf(title to episodeLocal.updatedAtMs + 1))
+        )
+        // Started again here after it was finished there.
+        assertEquals(
+            listOf(episodeLocal),
+            mergeServer(listOf(episodeLocal), emptyList(), mapOf(title to episodeLocal.updatedAtMs - 1))
+        )
+    }
+
+    @Test
+    fun entryGoneFromTheServerIsKeptWhileAServerDidNotAnswer() {
+        val saved = onServer(4, 1_350_000, 5)!!
+        assertEquals(listOf(saved), mergeServer(listOf(saved), emptyList(), isComplete = false))
+        assertEquals(emptyList<ContinueWatchingItem>(), mergeServer(listOf(saved), emptyList(), isComplete = true))
+        assertEquals(listOf(episodeLocal), mergeServer(listOf(episodeLocal), emptyList(), isComplete = true))
+    }
+
+    @Test
+    fun serverProgressShowsNextToATracker() {
+        val other = onServer(1, 1_350_000, episodeRemote.updatedAtMs - minute, id = 31)!!
+        val next = onServer(2, 0, episodeRemote.updatedAtMs - 2 * minute, id = 32)!!
+        assertEquals(
+            listOf(30, 31, 32),
+            ContinueWatchingMerge.merge(listOf(episodeRemote), listOf(other, next)).map { it.id }
+        )
+    }
+
+    @Test
+    fun laterEpisodeOnTheServerReplacesTheOneOfTheTracker() {
+        val ahead = onServer(5, 1_350_000, episodeRemote.updatedAtMs + 5 * minute)!!
+        assertEquals(5, ContinueWatchingMerge.merge(listOf(episodeRemote), listOf(ahead)).single().episode)
+        val behind = onServer(3, 1_350_000, episodeRemote.updatedAtMs - 5 * minute)!!
+        assertEquals(4, ContinueWatchingMerge.merge(listOf(episodeRemote), listOf(behind)).single().episode)
+    }
 }
