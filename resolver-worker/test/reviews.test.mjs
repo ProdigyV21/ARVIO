@@ -176,6 +176,17 @@ test("a skipped or garbled translation gets one more try", async () => {
   assert.ok(page.reviews.every((row) => row.translation.startsWith("NL ")));
 });
 
+test("a review that goes wrong twice keeps its original and is not paid for again", async () => {
+  const comments = [comment(), comment(), comment()];
+  const { fetcher, claude } = world({ comments, claude: (sources) => ({ rows: sources.map(({ id, text }) => ({ id, text: id === `trakt-${comments[0].id}` ? `Str\u0430nge ${text}` : `NL ${text}` })) }) });
+  const options = { store: memory(), budget: counter(), fetcher };
+  const page = await reviewPage(TARGET, "nl", true, ENV, options);
+  assert.equal(page.pending, false);
+  assert.equal(page.reviews.filter((row) => row.translation).length, 2);
+  await reviewPage(TARGET, "nl", true, ENV, options);
+  assert.equal(claude().length, 2);
+});
+
 test("letters of another alphabet are noticed, names in Latin letters are not", () => {
   assert.equal(hasStrayLetters("Strange", "\u0633\u062a\u0440", "ar"), true);
   assert.equal(hasStrayLetters("Strange", "\u0633\u062a\u0631 Marvel", "ar"), false);

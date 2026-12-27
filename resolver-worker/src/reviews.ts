@@ -365,7 +365,7 @@ export function hasStrayLetters(text: string, translated: string, language: stri
     script !== "Latn" && !wanted.includes(script) && letters.test(translated) && !letters.test(text));
 }
 
-async function translateChunk(chunk: Source[], language: string, client: Anthropic, budget: UsageCounter, month: string, limit: number): Promise<Translations> {
+async function translateChunk(chunk: Source[], language: string, client: Anthropic, budget: UsageCounter, month: string, limit: number, lastTry = false): Promise<Translations> {
   if (!(await budget.reserve(month, RESERVED_MICROS, limit)).allowed) return {};
   let message: Anthropic.Message;
   try {
@@ -400,7 +400,11 @@ async function translateChunk(chunk: Source[], language: string, client: Anthrop
   const made: Translations = {};
   for (const { id, text } of chunk) {
     const translated = rows.find((row) => row.id === id)?.text;
-    if (typeof translated !== "string" || !translated.trim() || hasStrayLetters(text, translated, language)) continue;
+    if (typeof translated !== "string" || !translated.trim() || hasStrayLetters(text, translated, language)) {
+      // Kept as "show the original", or every visitor would pay for another try.
+      if (lastTry) made[id] = { of: textHash(text), text: "" };
+      continue;
+    }
     made[id] = { of: textHash(text), text: sameTags(text, translated) ? translated.trim() : "" };
   }
   return made;
@@ -447,7 +451,7 @@ export async function reviewPage(
   // What it skipped or spoiled gets one more try. All of them missing means the AI or the budget is out, so that waits.
   const again = missing.filter(({ id }) => !fresh[id]);
   if (again.length && again.length < missing.length) {
-    for (const chunk of chunksOf(again)) Object.assign(fresh, await translateChunk(chunk, language, client, budget, monthOf(now), limit));
+    for (const chunk of chunksOf(again)) Object.assign(fresh, await translateChunk(chunk, language, client, budget, monthOf(now), limit, true));
   }
   // Only what is on the page now is kept, so a stored entry can't grow forever.
   const kept: Translations = Object.fromEntries(sources.flatMap(({ id }) => { const entry = fresh[id] ?? stored[id]; return entry ? [[id, entry]] : []; }));
