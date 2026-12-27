@@ -116,7 +116,7 @@ class ProfileViewModelFlowTest {
         assertFalse(model.state.showPinDialog)
     }
 
-    @Test fun `a child cannot add or manage profiles, and the parent is asked once`() {
+    @Test fun `a child cannot add or manage profiles, and the parent is asked once per job`() {
         val model = viewModel(last = "kids")
         model.showAddDialog()
         assertFalse(model.state.showAddDialog)
@@ -126,10 +126,25 @@ class ProfileViewModelFlowTest {
         model.confirmPin("1111")
         assertTrue(model.state.isManageMode)
 
-        model.toggleManageMode()
+        // Still managing: not asked again.
         model.showAddDialog()
         assertTrue(model.state.showAddDialog)
         assertFalse(model.state.showPinDialog)
+        model.hideAddDialog()
+
+        // Done: the child has the remote again.
+        model.toggleManageMode()
+        model.openProfile(adult)
+        assertNull(model.state.selectingProfile)
+        assertEquals(parentPin, model.state.expectedPin)
+        model.hidePinDialog()
+
+        model.showAddDialog()
+        model.confirmPin("1111")
+        assertTrue(model.state.showAddDialog)
+        model.hideAddDialog()
+        model.openProfile(adult)
+        assertNull(model.state.selectingProfile)
     }
 
     @Test fun `a locked profile asks its own PIN only`() {

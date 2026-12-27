@@ -43,8 +43,10 @@ export function ProfileSelectionScreen() {
   const [openingId, setOpeningId] = useState<string | null>(null);
   const row = useRef<HTMLDivElement>(null);
   const focused = useRef(false);
-  // The kids profile whose parent PIN was given during this visit: not asked again for it.
+  // The kids profile whose parent PIN was given: not asked again for it until the parent is done
+  // managing or adding, because then the device goes back to the child.
   const unlockedId = useRef<string | null>(null);
+  useEffect(() => { if (!manageMode && !dialog && !request) unlockedId.current = null; }, [manageMode, dialog, request]);
 
   // Remote users start on the profile they used last.
   const lastUsed = profiles.find((profile) => profile.id === activeProfile?.id)

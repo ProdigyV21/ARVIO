@@ -365,7 +365,9 @@ private fun PinKeys(
     onDismiss: () -> Unit
 ) {
     val touch = LocalDeviceType.current.isTouchDevice()
-    val gap = if (touch) 14.dp else 10.dp
+    // A phone on its side is lower than a TV: every key and Cancel have to fit.
+    val low = touch && LocalConfiguration.current.screenHeightDp < 480
+    val gap = if (low) 8.dp else if (touch) 14.dp else 10.dp
     Column(
         modifier = Modifier.widthIn(max = if (touch) 300.dp else 250.dp),
         verticalArrangement = Arrangement.spacedBy(gap)
@@ -411,7 +413,9 @@ private fun PinKey(
     ProfilePressable(
         onClick = onClick,
         shape = RoundedCornerShape(if (touch) 22.dp else 14.dp),
-        modifier = modifier.height(if (touch) 64.dp else 50.dp),
+        modifier = modifier.height(
+            if (!touch) 50.dp else if (LocalConfiguration.current.screenHeightDp < 480) 46.dp else 64.dp
+        ),
         zoom = 1.06f
     ) { focused ->
         val tint = if (focused) Color.Black else Color.White

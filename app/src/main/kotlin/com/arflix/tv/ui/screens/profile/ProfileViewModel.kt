@@ -56,7 +56,8 @@ data class ProfileUiState(
     // Chosen last on this device (ProfileRepository.lastProfileId): where the picker starts, and
     // the profile whose parent PIN guards the way out when it is a kids profile.
     val lastProfileId: String? = null,
-    // The kids profile whose parent PIN was given during this visit: not asked again for it.
+    // The kids profile whose parent PIN was given: not asked again for it until the parent is done
+    // managing or adding, because then the phone or the remote goes back to the child.
     val parentUnlockedId: String? = null,
     // What waits for the parent PIN of a kids profile that is being left.
     val pendingGateAction: ProfileGateAction? = null,
@@ -115,6 +116,9 @@ data class PinRecovery(val profile: Profile, val isParentPin: Boolean, val pinCo
 /** The kids profile whose parent PIN is needed to get out of it, unless it was just given. */
 internal val ProfileUiState.guard: Profile?
     get() = KidsGate.guarding(profiles, lastProfileId)?.takeIf { it.id != parentUnlockedId }
+
+/** The parent PIN counts for one job: once that is done, it is asked again. */
+private fun ProfileUiState.lockedUnlessManaging(): ProfileUiState = if (isManageMode) this else copy(parentUnlockedId = null)
 
 /** The stored PIN the open pad asks for. */
 internal val ProfileUiState.expectedPin: String?
@@ -272,7 +276,7 @@ class ProfileViewModel @Inject constructor(
 
     /** The profile did not open in time: the picker can be used again. */
     fun openingFailed() {
-        _uiState.value = _uiState.value.copy(selectingProfile = null)
+        _uiState.value = _uiState.value.copy(selectingProfile = null).lockedUnlessManaging()
     }
 
     private fun selectProfile(profile: Profile) {
@@ -379,7 +383,7 @@ class ProfileViewModel @Inject constructor(
     }
 
     fun hideAddDialog() {
-        _uiState.value = _uiState.value.copy(showAddDialog = false)
+        _uiState.value = _uiState.value.copy(showAddDialog = false).lockedUnlessManaging()
     }
 
     fun setNewProfileName(name: String) {
@@ -495,7 +499,7 @@ class ProfileViewModel @Inject constructor(
                 pendingParentPin = null,
                 isSavingProfile = false,
                 createdProfileId = profile.id
-            )
+            ).lockedUnlessManaging()
             showToast(context.getString(R.string.profile_created_success), ToastType.SUCCESS)
             runCatching { cloudSyncRepository.pushToCloud(force = true) }
         }
@@ -591,11 +595,11 @@ class ProfileViewModel @Inject constructor(
 
     fun toggleManageMode() {
         if (!_uiState.value.isManageMode && askParentFirst(ProfileGateAction.Manage)) return
-        _uiState.value = _uiState.value.copy(isManageMode = !_uiState.value.isManageMode)
+        _uiState.value = _uiState.value.copy(isManageMode = !_uiState.value.isManageMode).lockedUnlessManaging()
     }
 
     fun exitManageMode() {
-        _uiState.value = _uiState.value.copy(isManageMode = false)
+        _uiState.value = _uiState.value.copy(isManageMode = false).lockedUnlessManaging()
     }
 
     /** Deletes the profile that is being edited. Its PIN was asked to open the editor. */

@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -38,6 +40,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -62,7 +65,9 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -177,6 +182,8 @@ private fun PhonePage(
     title: String,
     onBack: () -> Unit,
     bottom: (@Composable () -> Unit)? = null,
+    maxWidth: Dp = 560.dp,
+    scrolls: Boolean = true,
     content: @Composable ColumnScope.() -> Unit
 ) {
     Column(
@@ -207,8 +214,9 @@ private fun PhonePage(
             )
         }
         Column(
-            modifier = Modifier.weight(1f).widthIn(max = 560.dp).fillMaxWidth()
-                .verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
+            modifier = Modifier.weight(1f).widthIn(max = maxWidth).fillMaxWidth()
+                .then(if (scrolls) Modifier.verticalScroll(rememberScrollState()) else Modifier)
+                .padding(horizontal = 20.dp, vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             content = content
         )
@@ -431,6 +439,12 @@ private fun NameField(name: String, onNameChange: (String) -> Unit, onDone: () -
         }
     }
 
+    // The next page has nothing to type: its pictures need the room.
+    val view = LocalView.current
+    DisposableEffect(view) {
+        onDispose { keyboard()?.hideSoftInputFromWindow(view.windowToken, 0) }
+    }
+
     LaunchedEffect(field) {
         val text = field ?: return@LaunchedEffect
         delay(120)
@@ -548,20 +562,35 @@ private fun PicturePage(uiState: ProfileUiState, actions: ProfileEditorActions) 
     }
 
     if (touch) {
-        PhonePage(title, actions.back, bottom = {
+        val done: @Composable () -> Unit = {
             ProfileButton(doneLabel(uiState), actions.done, Modifier.fillMaxWidth(), primary = true, enabled = !uiState.isSavingProfile)
-        }) {
-            DraftPicture(uiState.draft(), uiState.selectedAvatarImageUri, 124.dp)
-            Spacer(Modifier.height(20.dp))
+        }
+        val choices: @Composable (Int) -> Unit = { columns ->
             PictureTabs(tab, null, onTab = { tab = it })
             Spacer(Modifier.height(16.dp))
             PictureChoices(
-                uiState, tab, columns = 4,
+                uiState, tab, columns = columns,
                 onPicture = actions.setPicture,
                 onColor = actions.setLetterColor,
                 onPickPhoto = ::pickPhoto,
                 onRemovePhoto = { actions.setLetterColor(uiState.selectedColorIndex) }
             )
+        }
+        val sideways = LocalConfiguration.current.let { it.screenHeightDp < 480 && it.screenWidthDp > it.screenHeightDp }
+        if (sideways) PhonePage(title, actions.back, maxWidth = 900.dp, scrolls = false) {
+            // Under each other the pictures would start below the screen.
+            Row(horizontalArrangement = Arrangement.spacedBy(28.dp)) {
+                Column(Modifier.width(170.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    DraftPicture(uiState.draft(), uiState.selectedAvatarImageUri, 132.dp)
+                    Spacer(Modifier.height(18.dp))
+                    done()
+                }
+                Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(6.dp)) { choices(5) }
+            }
+        } else PhonePage(title, actions.back, bottom = done) {
+            DraftPicture(uiState.draft(), uiState.selectedAvatarImageUri, 124.dp)
+            Spacer(Modifier.height(20.dp))
+            choices(4)
         }
         return
     }
@@ -632,14 +661,11 @@ private fun PicturePage(uiState: ProfileUiState, actions: ProfileEditorActions) 
 }
 
 /** On a TV a tab opens when the remote reaches it. */
-@OptIn(ExperimentalTvMaterial3Api::class)
+@OptIn(ExperimentalTvMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 private fun PictureTabs(selected: PictureTab, selectedFocus: FocusRequester?, onTab: (PictureTab) -> Unit) {
     val touch = LocalDeviceType.current.isTouchDevice()
-    Row(
-        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = if (touch) 0.dp else 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
+    val tabs: @Composable () -> Unit = {
         PictureTab.entries.forEach { tab ->
             val isSelected = tab == selected
             ProfilePressable(
@@ -662,11 +688,20 @@ private fun PictureTabs(selected: PictureTab, selectedFocus: FocusRequester?, on
                     fontWeight = FontWeight.SemiBold,
                     fontFamily = InterHeadingFontFamily,
                     maxLines = 1,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                    modifier = Modifier.padding(horizontal = if (touch) 13.dp else 16.dp, vertical = 8.dp)
                 )
             }
         }
     }
+    // A phone shows them all, on two lines when a language needs that.
+    if (touch) FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(7.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) { tabs() } else Row(
+        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) { tabs() }
 }
 
 @OptIn(ExperimentalTvMaterial3Api::class)
