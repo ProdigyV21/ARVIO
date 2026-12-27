@@ -229,7 +229,7 @@ class IptvListReloadTest {
         answers.remove("two.example")
         repository.savePlaylists(listOf(two, three))
         val channels = repository.reload().channels
-        assertEquals(listOf(0, 7, 3), listOf("list_a", "list_b", "list_c").map(channels::of))
+        assertEquals(listOf(0, 7, 3), listOf("list_a", "list_b", "list_c").map { channels.of(it) })
         assertEquals(10, repository.storedCount())
         assertEquals(7, repository.observeSourceStatuses().first().getValue("list_b").channels)
 
