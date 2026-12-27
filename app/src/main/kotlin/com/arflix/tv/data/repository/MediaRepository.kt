@@ -2932,6 +2932,16 @@ class MediaRepository @Inject constructor(
         }.getOrNull()
     }
 
+    /** A film's name and year without the ratings lookup of [getMovieDetails]; null when TMDB doesn't answer. */
+    suspend fun getLightweightMovie(movieId: Int): MediaItem? =
+        getCachedItem(MediaType.MOVIE, movieId) ?: try {
+            tmdbApi.getMovieDetails(movieId, apiKey, language = contentLanguage).toMediaItem()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+
     suspend fun getLightweightTvTitle(tvId: Int, language: String = contentLanguage): String? {
         return runCatching {
             // TMDB uses 'name' for series instead of 'title'

@@ -1,6 +1,7 @@
 package com.arflix.tv.ui.screens.settings
 
 import android.text.format.DateUtils
+import android.view.WindowManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -40,6 +41,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.collectAsState
@@ -97,6 +99,7 @@ import com.arflix.tv.ui.theme.TextSecondary
 import com.arflix.tv.ui.theme.appBackgroundDark
 import com.arflix.tv.ui.theme.contrastingContentColor
 import com.arflix.tv.util.LocalDeviceType
+import com.arflix.tv.util.findActivity
 import java.util.Locale
 import kotlin.math.abs
 
@@ -177,6 +180,7 @@ internal fun AssistantScreen(
             settings.placeOf(setting.id)?.let(onOpenSetting)
         },
     )
+    if (touch) KeyboardResizesOnly()
     LaunchedEffect(Unit) { viewModel.start(question, settings) }
     // A setting may have been changed by hand on the page this screen opened.
     LifecycleResumeEffect(settingsViewModel) {
@@ -229,6 +233,18 @@ internal fun AssistantScreen(
                 onCancel = { typing = false },
             )
         }
+    }
+}
+
+/** Without this Android also slides the window up for the keyboard, on top of imePadding. */
+@Composable
+private fun KeyboardResizesOnly() {
+    val window = LocalContext.current.findActivity()?.window ?: return
+    DisposableEffect(window) {
+        val before = window.attributes.softInputMode
+        @Suppress("DEPRECATION")
+        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        onDispose { window.setSoftInputMode(before) }
     }
 }
 
@@ -357,7 +373,9 @@ private fun AssistantConversation(
                 }
                 if (proposal.changes.isNotEmpty()) AssistantChangesCard(proposal)
                 AssistantDecision(exchange, proposal, exchange === state.current, state.working, actionFocus, onApply, onUndo)
-                if (newest && !state.sharesHistory && proposal.catalogs.any { it.suggestions }) AssistantHistorySwitch(false, onShareHistory)
+                // Stays after switching on, so the person sees that it is on.
+                val offersHistory = remember { !state.sharesHistory }
+                if (newest && offersHistory && proposal.catalogs.any { it.suggestions }) AssistantHistorySwitch(state.sharesHistory, onShareHistory)
             }
             exchange.error?.let { Text(assistantErrorText(it), style = ArflixTypography.body, color = TextSecondary) }
         }

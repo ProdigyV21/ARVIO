@@ -964,7 +964,9 @@ class SearchViewModel @Inject constructor(
     fun search() {
         val query = _uiState.value.query.trim(); if (query.isEmpty()) return
         if (searchJob?.isActive == true && activeSearchQuery == query && _uiState.value.error == null) return
-        val aiQuery = parseSmartQuery(query); if (aiQuery != null) { executeSmartSearch(aiQuery); return }
+        // The guess hides the assistant row, and the assistant answers such a sentence better.
+        val aiQuery = if (assistantOffered.value) null else parseSmartQuery(query)
+        if (aiQuery != null) { executeSmartSearch(aiQuery); return }
         searchJob?.cancel()
         activeSearchQuery = query
         searchJob = viewModelScope.launch {
