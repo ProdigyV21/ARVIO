@@ -97,7 +97,12 @@ internal suspend fun IptvRepository.loadSnapshotImpl(
                 loadStalkerChannels(
                     stalkerPortals,
                     freshSinceMs = if (forcePlaylistReload) requestedAtMs else 0L
-                )
+                ).also { (_, portalChannels) ->
+                    // Told as soon as it is known: a slow playlist next to it may take a minute more.
+                    // A refresh that was replaced by a newer one says nothing.
+                    currentCoroutineContext().ensureActive()
+                    recordPortalStatuses(config, stalkerPortals, portalChannels)
+                }
             }
         } else {
             null
@@ -112,7 +117,6 @@ internal suspend fun IptvRepository.loadSnapshotImpl(
             }
             val (stalkerApis, portalChannels) = stalkerChannelsDeferred?.await()
                 ?: (emptyMap<String, com.arflix.tv.data.api.StalkerApi>() to emptyList<IptvChannel>())
-            recordPortalStatuses(config, stalkerPortals, portalChannels)
             unreachableSourceNames.value = stalkerPortals.filter { it.id !in stalkerApis.keys }.map { it.name.ifBlank { it.id } }
             // A portal that is down keeps the channels it had.
             val keptPortalChannels = stalkerPortals
@@ -222,7 +226,6 @@ internal suspend fun IptvRepository.loadSnapshotImpl(
                 if (stalkerApis.isNotEmpty()) {
                     cachedStalkerApis = stalkerApis
                 }
-                recordPortalStatuses(config, stalkerPortals, stalkerChannels)
                 if (stalkerChannels.isNotEmpty()) {
                     // cachedChannels may already contain Stalker entries merged by a
                     // previous load (memory) or read from the disk cache — drop those
@@ -265,6 +268,8 @@ internal suspend fun IptvRepository.loadSnapshotImpl(
                                 }
                         } catch (error: Throwable) {
                             if (error is kotlinx.coroutines.CancellationException) throw error
+                            // A request that was cut off by a newer refresh is no failure of the list.
+                            currentCoroutineContext().ensureActive()
                             synchronized(playlistResultsLock) {
                                 playlistErrors[playlistIndex] = error
                             }
@@ -273,6 +278,13 @@ internal suspend fun IptvRepository.loadSnapshotImpl(
                                     error.message
                             )
                             emptyList()
+                        }
+                        if (playlist.importLiveTv != false) {
+                            val error = synchronized(playlistResultsLock) { playlistErrors[playlistIndex] }
+                            sourceStatusStore.record(
+                                sourceStatusKey(config),
+                                mapOf(playlist.id to (error?.let(::sourceFailed) ?: sourceLoaded(playlistChannels.size))),
+                            )
                         }
                         if (playlistChannels.isNotEmpty()) {
                             val currentList = synchronized(playlistResultsLock) {
@@ -294,13 +306,6 @@ internal suspend fun IptvRepository.loadSnapshotImpl(
                 synchronized(playlistResultsLock) {
                     failedPlaylistNames = activePlaylists.filterIndexed { index, _ -> playlistErrors[index] != null }
                         .map { it.name.ifBlank { it.id } }
-                    sourceStatusStore.record(
-                        currentEpgIndexKey(config),
-                        activePlaylists.indices.filter { activePlaylists[it].importLiveTv != false }.associate { index ->
-                            activePlaylists[index].id to (playlistErrors[index]?.let(::sourceFailed)
-                                ?: sourceLoaded(playlistResults[index].orEmpty().size))
-                        },
-                    )
                     if (playlistResults.all { it.isNullOrEmpty() } && stalkerPortals.isEmpty()) {
                         unreachableSourceNames.value = emptyList()
                         playlistErrors.firstOrNull { it != null }?.let { throw it }
@@ -321,7 +326,6 @@ internal suspend fun IptvRepository.loadSnapshotImpl(
                 val failedPortalNames = stalkerPortals.filter { it.id !in stalkerApis.keys }
                     .map { it.name.ifBlank { it.portalUrl } }
                 unreachableSourceNames.value = failedPlaylistNames + failedPortalNames
-                recordPortalStatuses(config, stalkerPortals, stalkerChannels)
                 val addonChannels = addonChannelsAsync().await()
                 if (addonChannels != null) addonStoreSyncPending = true
                 val keptPortalChannels = stalkerPortals
@@ -977,7 +981,7 @@ private suspend fun IptvRepository.fetchFreshChannelsForStartup(config: IptvConf
                     fetchChannelsForPlaylistWithRetries(playlist) { }
                         .also {
                             if (playlist.importLiveTv != false) {
-                                sourceStatusStore.record(currentEpgIndexKey(config), mapOf(playlist.id to sourceLoaded(it.size)))
+                                sourceStatusStore.record(sourceStatusKey(config), mapOf(playlist.id to sourceLoaded(it.size)))
                             }
                         }
                         .map { channel ->
@@ -1009,7 +1013,7 @@ private fun IptvRepository.recordPortalStatuses(
     portals: List<StalkerPortalEntry>,
     channels: List<IptvChannel>,
 ) = sourceStatusStore.record(
-    currentEpgIndexKey(config),
+    sourceStatusKey(config),
     portals.associate { portal ->
         val count = channels.count { it.id.startsWith("stalker:${portal.id}:") }
         portal.id to if (count > 0) sourceLoaded(count) else sourceFailed(null)

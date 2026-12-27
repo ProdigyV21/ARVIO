@@ -100,10 +100,17 @@ internal fun sourceFailed(error: Throwable?): IptvSourceStatus = IptvSourceStatu
     },
 )
 
+/**
+ * What the status of [config] is saved under. Made from the setup itself, not from the key of the
+ * list in memory: right after a list was saved that one can still be the key of the setup before it.
+ */
+internal fun IptvRepository.sourceStatusKey(config: IptvConfig): String =
+    epgIndexKey(profileManager.getProfileIdSync(), config)
+
 /** Status per playlist and portal id of the profile's current setup. */
 internal fun IptvRepository.observeSourceStatusesImpl(): Flow<Map<String, IptvSourceStatus>> =
     combine(observeConfig(), sourceStatusStore.changes) { config, _ ->
-        sourceStatusStore.read(epgIndexKey(profileManager.getProfileIdSync(), config))
+        sourceStatusStore.read(sourceStatusKey(config))
     }.distinctUntilChanged().flowOn(Dispatchers.IO)
 
 /** True when a playlist was not downloaded for a day, so its saved channels may be out of date. */
@@ -111,7 +118,7 @@ internal suspend fun IptvRepository.savedChannelListsAreOldImpl(): Boolean = wit
     val config = observeConfig().first()
     val playlists = activePlaylists(config).filter { it.importLiveTv != false }
     if (playlists.isEmpty()) return@withContext false
-    val statuses = sourceStatusStore.read(epgIndexKey(profileManager.getProfileIdSync(), config))
+    val statuses = sourceStatusStore.read(sourceStatusKey(config))
     val now = System.currentTimeMillis()
     playlists.any { IptvSourceAge.isDue(statuses[it.id], now) }
 }
