@@ -100,9 +100,21 @@ object NewsTopicClassifier {
     fun matches(article: NewsArticle, topic: NewsTopic): Boolean =
         topic in topicsOf(article) || topic == NewsTopic.FILM && mentionsFilm(article)
 
+    /** For a section feed that covers more than [topic]: the headline and summary count as well. */
+    fun isAbout(article: NewsArticle, topic: NewsTopic): Boolean =
+        matches(article, topic) || topic == NewsTopic.CLIMATE && words(article).any { it in climateWords }
+
+    private val climateWords = setOf(
+        "climate", "emissions", "carbon", "warming", "fossil", "net-zero", "greenhouse", "renewable", "renewables", "biodiversity", "pollution", "polluted",
+        "flood", "floods", "flooding", "drought", "droughts", "heatwave", "heatwaves", "wildfire", "wildfires", "storm", "storms", "glacier", "glaciers",
+        "wildlife", "conservation", "extinction", "endangered", "species", "rainforest", "deforestation", "sewage", "recycling", "environmental",
+    )
+
     /** A culture section files films under "culture"; there the headline and summary tell. */
     private fun mentionsFilm(article: NewsArticle): Boolean =
-        (article.title + " " + article.summary).lowercase().split(textSplitter).any { it in filmWords }
+        words(article).any { it in filmWords }
+
+    private fun words(article: NewsArticle): List<String> = (article.title + " " + article.summary).lowercase().split(textSplitter)
 
     private val textSplitter = Regex("[^\\p{L}\\p{N}+-]+")
 

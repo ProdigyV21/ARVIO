@@ -42,7 +42,8 @@ object NewsProviders {
             SPORTS to feed("https://feeds.bbci.co.uk/sport/rss.xml"),
             HEALTH to feed("https://feeds.bbci.co.uk/news/health/rss.xml"),
             SCIENCE to feed("https://feeds.bbci.co.uk/news/science_and_environment/rss.xml"),
-            CLIMATE to feed("https://feeds.bbci.co.uk/news/science_and_environment/rss.xml"),
+            // One feed for both: here only what is about the climate and nature.
+            CLIMATE to feed("https://feeds.bbci.co.uk/news/science_and_environment/rss.xml").copy(narrowTo = CLIMATE),
             ENTERTAINMENT to feed("https://feeds.bbci.co.uk/news/entertainment_and_arts/rss.xml"),
         )),
         p("aljazeera", "Al Jazeera English", INTERNATIONAL, "en", "https://www.aljazeera.com/xml/rss/all.xml", mapOf(

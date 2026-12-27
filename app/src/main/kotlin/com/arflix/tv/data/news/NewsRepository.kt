@@ -98,7 +98,7 @@ class NewsRepository @Inject constructor(@ApplicationContext context: Context, o
                 async {
                     attempt {
                         val articles = read(provider.copy(url = url))
-                        if (narrowTo == null) articles else articles.filter { NewsTopicClassifier.matches(it, narrowTo) }
+                        if (narrowTo == null) articles else articles.filter { NewsTopicClassifier.isAbout(it, narrowTo) }
                     }
                 }
             }
