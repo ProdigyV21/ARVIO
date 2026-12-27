@@ -65,7 +65,7 @@ class HomeServerConnectionTest {
 
     private fun success(request: Request): Pair<Int, String> = when {
         request.url.encodedPath.endsWith("/System/Info/Public") ->
-            200 to """{"Id":"server","ServerName":"Home","ProductName":"Emby Server"}"""
+            200 to """{"Id":"server","ServerName":"Home"}"""
         request.url.encodedPath.endsWith("/Users/AuthenticateByName") ->
             200 to """{"AccessToken":"token","ServerId":"server","User":{"Id":"member","Name":"Member"}}"""
         request.url.encodedPath.endsWith("/Users/member/Views") ->
