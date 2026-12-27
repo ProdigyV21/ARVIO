@@ -78,6 +78,14 @@ class IptvRepository @Inject constructor(
      */
     val unreachableSources: kotlinx.coroutines.flow.StateFlow<List<String>> = unreachableSourceNames
 
+    internal val sourceStatusStore by lazy { IptvSourceStatusStore(context, gson) }
+
+    /** Channel count, last download and last problem per playlist or portal id. */
+    internal fun observeSourceStatuses(): Flow<Map<String, IptvSourceStatus>> = observeSourceStatusesImpl()
+
+    /** A playlist was last downloaded more than a day ago; a reload brings new channels in. */
+    suspend fun savedChannelListsAreOld(): Boolean = savedChannelListsAreOldImpl()
+
     @Volatile
     internal var cachedChannels: List<IptvChannel> = emptyList()
     @Volatile
@@ -293,6 +301,12 @@ class IptvRepository @Inject constructor(
 
     /** The add-on channels in memory were saved by an earlier start, and the add-ons were not asked since. */
     @Volatile internal var savedAddonListUnchecked = false
+
+    /** Portal id -> when it last gave no session for the guide. */
+    internal val stalkerGuideFailedAt = java.util.concurrent.ConcurrentHashMap<String, Long>()
+
+    /** Live TV shows portal channels that an earlier start saved; a normal load asks the portals again. */
+    suspend fun savedPortalListUnchecked(): Boolean = savedPortalListUncheckedImpl()
 
     /** Add-ons that put 24/7 channels into Live TV ([AddonLiveChannels]). */
     fun observeAddonLiveSources(): Flow<List<AddonLiveSource>> =
@@ -510,21 +524,22 @@ class IptvRepository @Inject constructor(
 
     /** Personal settings only: used by editing screens and cloud snapshot writers. */
     fun observePersonalConfig(): Flow<IptvConfig> =
-        profileManager.activeProfileId.combine(context.settingsDataStore.data) { _, prefs ->
-            val playlists = decodePlaylists(prefs[playlistsKey()].orEmpty())
+        profileManager.activeProfileId.combine(context.settingsDataStore.data) { profileId, prefs ->
+            val playlists = decodePlaylists(prefs[playlistsKeyFor(profileId)].orEmpty())
             val primary = playlists.firstOrNull()
-            val legacyM3uUrl = normalizeStoredIptvUrl(decryptConfigValue(prefs[m3uUrlKey()].orEmpty()))
-            val legacyEpgUrls = normalizeStoredEpgInputs(decryptConfigValue(prefs[epgUrlKey()].orEmpty()))
+            val legacyM3uUrl = normalizeStoredIptvUrl(decryptConfigValue(prefs[m3uUrlKeyFor(profileId)].orEmpty()))
+            val legacyEpgUrls = normalizeStoredEpgInputs(decryptConfigValue(prefs[epgUrlKeyFor(profileId)].orEmpty()))
             IptvConfig(
                 m3uUrl = primary?.m3uUrl ?: legacyM3uUrl,
                 epgUrl = primary?.epgUrl ?: legacyEpgUrls.firstOrNull().orEmpty(),
                 playlists = playlists,
-                stalkerPortals = readStalkerPortals(prefs),
-                sortOrder = normalizeIptvSortOrder(prefs[sortOrderKey()])
+                stalkerPortals = readStalkerPortalsFor(prefs, profileId),
+                sortOrder = normalizeIptvSortOrder(prefs[sortOrderKeyFor(profileId)])
             )
         // Decrypting the stored URLs runs on every settings write (zapping saves the last
         // channel); keep it off the main thread, where it showed up during channel changes.
-        }.flowOn(Dispatchers.Default)
+        // Not on the CPU threads either: the key store is another process, and there are only a few of them.
+        }.flowOn(Dispatchers.IO)
 
     fun observeFavoriteGroups(): Flow<List<String>> =
         profileManager.activeProfileId.combine(context.settingsDataStore.data) { _, prefs ->
@@ -767,6 +782,15 @@ class IptvRepository @Inject constructor(
         profileManager.activeProfileId.combine(context.settingsDataStore.data) { _, prefs ->
             decodeGroupNames(prefs[groupNamesKey()].orEmpty())
         }.distinctUntilChanged()
+
+    /** Keeps [IptvChannelEdits] on the active profile's channel names and folders while collected. */
+    suspend fun showChannelEdits() {
+        profileManager.activeProfileId.combine(context.settingsDataStore.data) { _, prefs ->
+            prefs[channelNamesKey()].orEmpty() to prefs[channelFoldersKey()].orEmpty()
+        }.distinctUntilChanged().collect { (names, folders) ->
+            IptvChannelEdits.show(decodeChannelNames(names), decodeChannelFolders(folders))
+        }
+    }
 
     /** The user's guide corrections: guide picked per channel and time offset per playlist. */
     fun observeGuideFixes(): Flow<IptvGuideFixes> =
@@ -1365,8 +1389,14 @@ class IptvRepository @Inject constructor(
             channelStore.indexOfId(currentEpgIndexKey, playlistId, groupTitle, channelId)
         }.getOrDefault(-1)
 
-    fun pagedSearchChannels(query: String, limit: Int): List<IptvChannel> =
-        runCatching { channelStore.search(currentEpgIndexKey, query, limit) }.getOrDefault(emptyList())
+    fun pagedSearchChannels(query: String, limit: Int): List<IptvChannel> {
+        val found = runCatching { channelStore.search(currentEpgIndexKey, query, limit) }.getOrDefault(emptyList())
+        // The store knows the playlist's names only.
+        val wanted = query.trim().ifEmpty { return found }
+        val renamed = IptvChannelEdits.names.filterValues { it.contains(wanted, ignoreCase = true) }.keys.take(limit)
+        if (renamed.isEmpty()) return found
+        return (pagedChannelsByIds(renamed) + found).distinctBy { it.id }
+    }
 
     fun pagedChannelVariants(targetId: String?): List<IptvChannel> =
         channelStore.findChannelVariants(currentEpgIndexKey, targetId)
@@ -1443,8 +1473,15 @@ class IptvRepository @Inject constructor(
      */
     internal val activeSourceUrls = java.util.concurrent.ConcurrentHashMap<String, String>()
 
+    /** Portal id -> the backup address this session uses; absent while the main one works. */
+    internal val stalkerServersInUse = java.util.concurrent.ConcurrentHashMap<String, StalkerServer>()
+
+    /** Tries a source from the form before it is saved. */
+    suspend fun testSource(draft: IptvSourceDraft): IptvSourceTestResult = testSourceImpl(draft)
+
     /** [url] moved onto the server [channel]'s source currently plays from (main unless it failed). */
     suspend fun applySourceFailover(channel: IptvChannel, url: String): String {
+        if (channel.id.startsWith("stalker:")) return onStalkerServerInUse(channel, url)
         if (activeSourceUrls.isEmpty()) return url
         val playlist = playlistForChannel(observeConfig().first(), channel.id) ?: return url
         val target = activeSourceUrls[playlist.id] ?: return url
@@ -1458,6 +1495,7 @@ class IptvRepository @Inject constructor(
 
     /** Servers [channel]'s source can play from; 0 or 1 means there is nothing to switch to. */
     suspend fun sourceServerCount(channel: IptvChannel): Int {
+        stalkerServerCount(channel)?.let { return it }
         val playlist = playlistForChannel(observeConfig().first(), channel.id) ?: return 0
         return IptvSourceFailover.candidates(playlist.m3uUrl, playlist.backupUrls).size
     }
@@ -1467,6 +1505,7 @@ class IptvRepository @Inject constructor(
      * (wrapping back to the main URL). False when the source has no backup URLs.
      */
     suspend fun switchToNextSourceServer(channel: IptvChannel): Boolean {
+        if (channel.id.startsWith("stalker:")) return switchToNextStalkerServer(channel)
         val playlist = playlistForChannel(observeConfig().first(), channel.id) ?: return false
         val candidates = IptvSourceFailover.candidates(playlist.m3uUrl, playlist.backupUrls)
         // A stream on a host the source does not list (a CDN) cannot be moved.

@@ -2,6 +2,7 @@ package com.arflix.tv.data.model
 
 import java.time.Instant
 import java.time.LocalDate
+import java.time.YearMonth
 
 enum class ReleaseCalendarSource(val id: String, val label: String) {
     ALL("all", "All watchlists"),
@@ -35,5 +36,15 @@ data class CalendarRelease(
     val episodeTitle: String? = null,
     val sourceIds: Set<String> = emptySet(),
     val logoUrl: String? = null,
-    val region: String? = null
+    val region: String? = null,
+    val runtimeMinutes: Int? = null,
+    /** Season and number of the episode before this one; null for the first episode and for films. */
+    val previousEpisode: Pair<Int, Int>? = null
 )
+
+/** The days a calendar view needs, first and last included. */
+data class CalendarPeriod(val first: LocalDate, val last: LocalDate) {
+    operator fun contains(date: LocalDate): Boolean = date in first..last
+}
+
+fun YearMonth.asPeriod(): CalendarPeriod = CalendarPeriod(atDay(1), atEndOfMonth())

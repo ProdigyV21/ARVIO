@@ -88,6 +88,12 @@ private fun airingStart(airing: CalendarTvAiring, zone: ZoneId, locale: Locale, 
     }
 }
 
+/** "On TV · Tue 21:00 · Channel", or "On now · Channel". */
+@Composable
+internal fun calendarAiringLabel(airing: CalendarTvAiring, zone: ZoneId, locale: Locale): String =
+    if (airing.isLive(System.currentTimeMillis())) stringResource(R.string.calendar_tv_on_now, airing.channelName)
+    else stringResource(R.string.calendar_tv_on_tv, airingStart(airing, zone, locale) + " · " + airing.channelName)
+
 /** The line under a calendar card that says where the title is on TV. */
 @Composable
 internal fun CalendarOnTvPill(
@@ -104,8 +110,7 @@ internal fun CalendarOnTvPill(
     val live = first.isLive(now)
     val reminded = airings.any { it.isReminded(remindedIds) }
     var focused by remember { mutableStateOf(false) }
-    val label = if (live) stringResource(R.string.calendar_tv_on_now, first.channelName)
-    else stringResource(R.string.calendar_tv_on_tv, airingStart(first, zone, locale) + " · " + first.channelName)
+    val label = calendarAiringLabel(first, zone, locale)
     Row(
         modifier
             .onFocusChanged { focused = it.isFocused }

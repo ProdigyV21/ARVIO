@@ -1,5 +1,6 @@
 package com.arflix.tv.data.repository
 
+import com.arflix.tv.data.model.Profile
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -24,6 +25,14 @@ internal object ProfileListMerge {
 
     /** Most recent deletions kept; older ids are long gone from every device. */
     private const val DELETED_LIMIT = 100
+
+    /**
+     * True when [cloud] has no photo while this device does, and [cloud] is not a newer edit: an
+     * older app or a stale copy lost it. A newer edit without one means the photo was removed.
+     */
+    fun keepsLocalPhoto(local: Profile, cloud: Profile): Boolean =
+        local.avatarImageVersion > 0L && cloud.avatarImageVersion <= 0L &&
+            (cloud.updatedAt ?: 0L) <= (local.updatedAt ?: 0L)
 
     fun deletedIds(root: JSONObject): Set<String> {
         val array = root.optJSONArray(DELETED_KEY) ?: return emptySet()

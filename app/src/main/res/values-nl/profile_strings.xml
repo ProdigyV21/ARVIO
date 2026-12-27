@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="profile_picture">Afbeelding</string>
+    <string name="profile_parent_pin_change">Ouder-pincode wijzigen</string>
+    <string name="profile_parent_pin_use">Beschermt de instellingen, de andere profielen en wijzigingen aan dit profiel. Kijken kan altijd zonder.</string>
+    <string name="profile_delete">Profiel verwijderen</string>
+    <string name="profile_delete_question">%1$s verwijderen?</string>
+    <string name="profile_delete_explain">De kijklijst, kijkgeschiedenis en instellingen verdwijnen op al je apparaten. Dit kan niet ongedaan worden gemaakt.</string>
+    <string name="profile_choose_picture">Kies een afbeelding</string>
+    <string name="profile_pictures_heroes">Filmhelden</string>
+    <string name="profile_pictures_photo">Foto</string>
+    <string name="profile_pictures_letter">Letter</string>
+    <string name="profile_photo_hint">Gebruik een foto van dit apparaat.</string>
+    <string name="profile_photo_hint_tv">Het makkelijkst op je telefoon: open dit profiel daar in de ARVIO-app en voeg de foto toe. Hij verschijnt dan ook hier.</string>
+    <string name="profile_for_whom">Voor wie is het?</string>
+    <string name="profile_for_everyone">Iedereen</string>
+    <string name="profile_for_everyone_desc">Alle films, series en live-tv</string>
+    <string name="profile_kids_little_desc">Tekenfilms en films voor jonge kinderen</string>
+    <string name="profile_kids_older_desc">Ook familiefilms en series</string>
+    <string name="profile_kids_teens_desc">Ook films en series voor tieners</string>
+    <string name="profile_kids_explain">Een kinderprofiel toont alleen titels voor de leeftijd die je kiest. Live-tv en titels zonder leeftijdskeuring zijn verborgen. Je kiest een ouder-pincode die de instellingen en de andere profielen beschermt.</string>
+    <string name="profile_ask_grown_up">Vraag een volwassene om de ouder-pincode</string>
+    <string name="profile_pin_hello">Hoi %1$s, voer je pincode in</string>
+    <string name="profile_pin_wait">Te veel pogingen. Wacht %1$s s.</string>
+    <string name="profile_pin_forgot">Pincode vergeten?</string>
+    <string name="profile_pin_recover_reason">Log in op je ARVIO-account om een nieuwe pincode te kiezen.</string>
+    <string name="profile_pin_other_account">Dat is niet het account van dit apparaat.</string>
+    <string name="profile_pin_repeat">Herhaal de pincode</string>
+    <string name="profile_pin_new_hint">Kies 4 cijfers.</string>
+    <string name="profile_pin_mismatch_retry">De pincodes waren verschillend. Kies er opnieuw een.</string>
+</resources>

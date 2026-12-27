@@ -9,6 +9,7 @@ import android.widget.EditText
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -44,6 +45,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -68,6 +70,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -79,6 +82,8 @@ import androidx.core.widget.doAfterTextChanged
 import com.arflix.tv.R
 import com.arflix.tv.data.repository.IptvConnectionLimit
 import com.arflix.tv.data.repository.IptvConnectionLimitState
+import com.arflix.tv.data.repository.IptvSourceDraft
+import com.arflix.tv.data.repository.IptvSourceTestResult
 import com.arflix.tv.server.PhoneInputServer
 import com.arflix.tv.ui.skin.resolveAccentColor
 import com.arflix.tv.ui.theme.ArflixTypography
@@ -113,6 +118,8 @@ fun IptvPlaylistModal(
     initialEpg: String = "",
     /** Backup server URLs, one per line. */
     initialBackupUrls: String = "",
+    /** Other addresses of the portal, one per line. */
+    initialStalkerBackupUrls: String = "",
     initialMacAddress: String = "",
     initialImportLiveTv: Boolean = true,
     initialImportVod: Boolean = true,
@@ -134,7 +141,8 @@ fun IptvPlaylistModal(
         macAddress: String,
         importLiveTv: Boolean,
         importVod: Boolean,
-        importSeries: Boolean
+        importSeries: Boolean,
+        backupUrls: String
     ) -> Unit,
     onDismiss: () -> Unit,
     /** "Last checked: …" of the saved source; null hides nothing, it just omits the line. */
@@ -149,6 +157,8 @@ fun IptvPlaylistModal(
     onStepConnectionLimit: (() -> Unit)? = null,
     /** Adding a new source: receives the row's choice just before the save callback; null hides the row. */
     onNewSourceConnectionLimit: ((IptvConnectionLimit) -> Unit)? = null,
+    /** Tries the filled-in source without saving it; null hides the Test button. */
+    onTestSource: (suspend (IptvSourceDraft) -> IptvSourceTestResult)? = null,
 ) {
     val isRtl = isRtlLayout()
     // A new source has no id to store a limit under yet, so the row steps a choice kept here until the save.
@@ -204,6 +214,17 @@ fun IptvPlaylistModal(
         mutableStateOf(if (initialSourceType == IptvSourceType.STALKER) initialUrl else "")
     }
     var stalkerMac by remember(initialMacAddress) { mutableStateOf(initialMacAddress) }
+    var stalkerBackupUrls by remember(initialStalkerBackupUrls) { mutableStateOf(initialStalkerBackupUrls) }
+    val sourceTester = rememberIptvSourceTester(
+        draft = when (sourceType) {
+            IptvSourceType.STALKER -> IptvSourceDraft.portal(stalkerPortalUrl, stalkerMac, stalkerBackupUrls)
+            IptvSourceType.XTREAM -> IptvSourceDraft.playlist(playlistUrl, xtreamUser, xtreamPass, backupUrls)
+            IptvSourceType.M3U -> IptvSourceDraft.playlist(playlistUrl, "", "", backupUrls)
+        },
+        onTest = onTestSource,
+    )
+    // Columns of the row with the buttons: Cancel, then Test where the form has one, then Save.
+    val saveColumn = if (sourceTester != null) 2 else 1
 
     var importLiveTv by remember(initialImportLiveTv) { mutableStateOf(initialImportLiveTv) }
     var importVod by remember(initialImportVod) { mutableStateOf(initialImportVod) }
@@ -225,7 +246,7 @@ fun IptvPlaylistModal(
     }
 
     // Right pane grid: Name, URL, EPG/User/MAC, Password and EPG (Xtream), then actions.
-    // rightFocusedColumn: 0 = Input field, 1 = Paste button (or Save button on actions row)
+    // rightFocusedColumn: 0 = Input field, 1 = Paste button; on the actions row see saveColumn
     var rightFocusedRow by remember { mutableIntStateOf(0) }
     var rightFocusedColumn by remember { mutableIntStateOf(0) }
 
@@ -247,18 +268,14 @@ fun IptvPlaylistModal(
     LaunchedEffect(leftPaneEndFocused, leftPaneScrollState.maxValue) {
         if (leftPaneEndFocused) leftPaneScrollState.animateScrollTo(leftPaneScrollState.maxValue)
     }
-    // The last row skips its own reveal: a second scroll could stop the one above short of the card.
-    fun revealsLeftRow(index: Int?): Boolean =
-        activePane == ActivePane.LEFT && leftFocusedIndex == index && !leftPaneEndFocused
-
-    // 0: Name, 1: URL/Host, 2: EPG/User/MAC, 3: Pass or Backup URLs (M3U), 4: EPG (Xtream), 5: Backup URLs (Xtream)
+    // 0: Name, 1: URL/Host, 2: EPG/User/MAC, 3: Pass or Backup URLs (M3U, Stalker), 4: EPG (Xtream), 5: Backup URLs (Xtream)
     val editTextRefs = remember { MutableList<EditText?>(6) { null } }
 
-    // M3U and Xtream end with a Backup URLs row; Stalker has none.
+    // Every source type ends with a Backup URLs row.
     fun actionsRow(): Int = when (sourceType) {
         IptvSourceType.XTREAM -> 6
         IptvSourceType.M3U -> 4
-        IptvSourceType.STALKER -> 3
+        IptvSourceType.STALKER -> 4
     }
     fun hasPasteButton(row: Int): Boolean = row in 1 until actionsRow()
 
@@ -271,6 +288,10 @@ fun IptvPlaylistModal(
     }
 
     fun hideKeyboardAll() {
+        // A field that loses the focus hands it to the next one, which reports itself as the chosen row.
+        val pane = activePane
+        val row = rightFocusedRow
+        val column = rightFocusedColumn
         val imm = context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
         editTextRefs.forEach { edit ->
             if (edit != null) {
@@ -282,6 +303,9 @@ fun IptvPlaylistModal(
         // `view` belongs to the activity behind the dialog. On a remote the focus has
         // to come back into the dialog, or the highlight is gone after typing.
         if (isTvLayout) returnFocusToDialog() else view.requestFocus()
+        activePane = pane
+        rightFocusedRow = row
+        rightFocusedColumn = column
     }
 
     fun showKeyboardFor(row: Int) {
@@ -298,7 +322,7 @@ fun IptvPlaylistModal(
         hideKeyboardAll()
         if (addsConnectionLimit) onNewSourceConnectionLimit?.invoke(newSourceConnectionLimit)
         if (sourceType == IptvSourceType.STALKER) {
-            onSaveStalker(stalkerName, stalkerPortalUrl, stalkerMac, importLiveTv, importVod, importSeries)
+            onSaveStalker(stalkerName, stalkerPortalUrl, stalkerMac, importLiveTv, importVod, importSeries, stalkerBackupUrls)
         } else {
             onSaveIptv(
                 playlistName,
@@ -314,88 +338,67 @@ fun IptvPlaylistModal(
         }
     }
 
+    // The text fields from top to bottom; their order matches the rows above.
+    fun formFields(): List<IptvFormField> {
+        val name = IptvFormField(R.string.settings_label_playlist_name, value = playlistName) { playlistName = it }
+        val guide = IptvFormField(
+            R.string.settings_label_epg_sources, "https://provider.com/epg.xml.gz", epgSources, singleLine = false
+        ) { epgSources = it }
+        return when (sourceType) {
+            IptvSourceType.M3U -> listOf(
+                name,
+                IptvFormField(R.string.settings_label_m3u_url, "https://example.com/playlist.m3u", playlistUrl) { playlistUrl = it },
+                guide,
+                IptvFormField(
+                    R.string.settings_label_backup_urls, "https://backup.example.com/playlist.m3u", backupUrls, singleLine = false
+                ) { backupUrls = it },
+            )
+            IptvSourceType.XTREAM -> listOf(
+                name,
+                IptvFormField(R.string.settings_label_server_url, "http://provider.host:port", playlistUrl) { playlistUrl = it },
+                IptvFormField(R.string.settings_label_username, value = xtreamUser) { xtreamUser = it },
+                IptvFormField(R.string.settings_label_password, value = xtreamPass, isSecret = true) { xtreamPass = it },
+                guide,
+                IptvFormField(
+                    R.string.settings_label_backup_urls, "http://backup.host:port", backupUrls, singleLine = false
+                ) { backupUrls = it },
+            )
+            IptvSourceType.STALKER -> listOf(
+                IptvFormField(
+                    R.string.settings_stalker_portal_name_label,
+                    value = stalkerName,
+                    placeholderRes = R.string.settings_stalker_portal_name_placeholder
+                ) { stalkerName = it },
+                IptvFormField(
+                    R.string.settings_stalker_label_portal_url,
+                    value = stalkerPortalUrl,
+                    placeholderRes = R.string.settings_stalker_ph_portal_url
+                ) { stalkerPortalUrl = it },
+                IptvFormField(
+                    R.string.settings_stalker_label_mac,
+                    value = stalkerMac,
+                    placeholderRes = R.string.settings_stalker_ph_mac
+                ) { stalkerMac = it },
+                IptvFormField(
+                    R.string.settings_label_backup_urls, "http://backup.example.com/c/", stalkerBackupUrls, singleLine = false
+                ) { stalkerBackupUrls = it },
+            )
+        }
+    }
+
     fun pasteClipboardIntoRow(row: Int) {
         val text = clipboardManager.getText()?.text?.toString() ?: return
-        when (sourceType) {
-            IptvSourceType.M3U -> {
-                when (row) {
-                    0 -> {
-                        playlistName = text
-                        editTextRefs[0]?.setText(text)
-                        editTextRefs[0]?.setSelection(text.length)
-                    }
-                    1 -> {
-                        playlistUrl = text
-                        editTextRefs[1]?.setText(text)
-                        editTextRefs[1]?.setSelection(text.length)
-                    }
-                    2 -> {
-                        epgSources = text
-                        editTextRefs[2]?.setText(text)
-                        editTextRefs[2]?.setSelection(text.length)
-                    }
-                    3 -> {
-                        backupUrls = text
-                        editTextRefs[3]?.setText(text)
-                        editTextRefs[3]?.setSelection(text.length)
-                    }
-                }
-            }
-            IptvSourceType.XTREAM -> {
-                when (row) {
-                    0 -> {
-                        playlistName = text
-                        editTextRefs[0]?.setText(text)
-                        editTextRefs[0]?.setSelection(text.length)
-                    }
-                    1 -> {
-                        playlistUrl = text
-                        editTextRefs[1]?.setText(text)
-                        editTextRefs[1]?.setSelection(text.length)
-                    }
-                    2 -> {
-                        xtreamUser = text
-                        editTextRefs[2]?.setText(text)
-                        editTextRefs[2]?.setSelection(text.length)
-                    }
-                    3 -> {
-                        xtreamPass = text
-                        editTextRefs[3]?.setText(text)
-                        editTextRefs[3]?.setSelection(text.length)
-                    }
-                    4 -> {
-                        epgSources = text
-                        editTextRefs[4]?.setText(text)
-                        editTextRefs[4]?.setSelection(text.length)
-                    }
-                    5 -> {
-                        backupUrls = text
-                        editTextRefs[5]?.setText(text)
-                        editTextRefs[5]?.setSelection(text.length)
-                    }
-                }
-            }
-            IptvSourceType.STALKER -> {
-                when (row) {
-                    0 -> {
-                        stalkerName = text
-                        editTextRefs[0]?.setText(text)
-                        editTextRefs[0]?.setSelection(text.length)
-                    }
-                    1 -> {
-                        stalkerPortalUrl = text
-                        editTextRefs[1]?.setText(text)
-                        editTextRefs[1]?.setSelection(text.length)
-                    }
-                    2 -> {
-                        stalkerMac = text
-                        editTextRefs[2]?.setText(text)
-                        editTextRefs[2]?.setSelection(text.length)
-                    }
-                }
-            }
+        formFields().getOrNull(row)?.let { field ->
+            field.onValueChange(text)
+            editTextRefs[row]?.setText(text)
+            editTextRefs[row]?.setSelection(text.length)
         }
         modalFocusRequester.requestFocus()
+    }
+
+    fun cancel() {
+        hideKeyboardAll()
+        onDismiss()
     }
 
     Dialog(
@@ -461,9 +464,9 @@ fun IptvPlaylistModal(
                             Key.DirectionLeft -> {
                                 if (anyEditTextFocused()) return@onPreviewKeyEvent false
                                 if (activePane == ActivePane.RIGHT) {
-                                    if (rightFocusedColumn == 1) {
-                                        // On paste button or Save button -> move left to Input field or Cancel
-                                        rightFocusedColumn = 0
+                                    if (rightFocusedColumn > 0) {
+                                        // From the paste button to its field, or one button to the left
+                                        rightFocusedColumn--
                                         true
                                     } else {
                                         // Jump across to Left Pane
@@ -510,9 +513,12 @@ fun IptvPlaylistModal(
                                     }
                                 } else {
                                     // In Right Pane
-                                    if (rightFocusedColumn == 0 && (hasPasteButton(rightFocusedRow) || rightFocusedRow == actionsRow())) {
-                                        rightFocusedColumn = 1 // Move to paste button or Save button
+                                    val lastColumn = when {
+                                        rightFocusedRow == actionsRow() -> saveColumn
+                                        hasPasteButton(rightFocusedRow) -> 1
+                                        else -> 0
                                     }
+                                    if (rightFocusedColumn < lastColumn) rightFocusedColumn++
                                     true
                                 }
                             }
@@ -579,11 +585,13 @@ fun IptvPlaylistModal(
                                     true
                                 } else {
                                     if (rightFocusedRow == actionsRow()) {
-                                        if (rightFocusedColumn == 0) {
-                                            hideKeyboardAll()
-                                            onDismiss()
-                                        } else {
-                                            saveSource()
+                                        when (rightFocusedColumn) {
+                                            0 -> {
+                                                hideKeyboardAll()
+                                                onDismiss()
+                                            }
+                                            saveColumn -> saveSource()
+                                            else -> sourceTester?.run()
                                         }
                                         true
                                     } else {
@@ -601,1206 +609,641 @@ fun IptvPlaylistModal(
                         }
                     }
             ) {
+                // Keep each layout a composable of its own. With both written out in this block its method grew past
+                // 256 registers, R8 turned that into code Android refuses to load, and opening the form crashed.
+                val fields = formFields()
+                val options = IptvFormOptions(
+                    imports = listOf(
+                        IptvFormToggle(R.string.live, importLiveTv) { importLiveTv = !importLiveTv },
+                        IptvFormToggle(R.string.movies, importVod) { importVod = !importVod },
+                        IptvFormToggle(R.string.series, importSeries) { importSeries = !importSeries },
+                    ),
+                    connectionLimitLabel = shownConnectionLimitLabel,
+                    onStepConnectionLimit = stepConnectionLimit,
+                    allowanceLabel = providerAllowanceLabel,
+                    checkedAtLabel = accountCheckedAtLabel,
+                    isRefreshing = isAccountRefreshing,
+                    onRefresh = onRefreshAccount,
+                )
                 if (isTvLayout) {
+                    val leftRow = if (activePane == ActivePane.LEFT) leftFocusedIndex else null
+                    val rightRow = if (activePane == ActivePane.RIGHT) rightFocusedRow else null
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(22.dp)
                     ) {
-                        // Left Pane: Source Type & Content Selection
-                        // Scrolls because a saved source's rows can outgrow a 1080p TV's dialog.
-                        Column(
-                            modifier = Modifier
-                                .width(240.dp)
-                                .verticalScroll(leftPaneScrollState)
-                        ) {
-                            Text(
-                                text = stringResource(
-                                    when {
-                                        isEditing && sourceType == IptvSourceType.STALKER -> R.string.settings_cd_edit_stalker_config
-                                        isEditing -> R.string.settings_edit_tv_playlist
-                                        sourceType == IptvSourceType.STALKER -> R.string.settings_add_stalker_portal_button
-                                        else -> R.string.settings_add_tv_playlist
-                                    }
-                                ),
-                                style = ArflixTypography.sectionTitle,
-                                color = TextPrimary
-                            )
-
-                            Spacer(modifier = Modifier.height(18.dp))
-
-                            Text(
-                                text = stringResource(R.string.settings_source_type),
-                                style = ArflixTypography.caption,
-                                color = TextSecondary,
-                                fontWeight = FontWeight.SemiBold
-                            )
-
-                            Spacer(modifier = Modifier.height(8.dp))
-
-                            // 3 Source Type Tabs: M3U | Xtream | Stalker
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .revealFocusedField(activePane == ActivePane.LEFT && leftFocusedIndex in 0..2),
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                SourceTypeTab(
-                                    label = "M3U",
-                                    isSelected = sourceType == IptvSourceType.M3U,
-                                    isFocused = activePane == ActivePane.LEFT && leftFocusedIndex == 0,
-                                    onClick = {
-                                        activePane = ActivePane.LEFT
-                                        leftFocusedIndex = 0
-                                        sourceType = IptvSourceType.M3U
-                                    },
-                                    modifier = Modifier.weight(1f)
-                                )
-
-                                SourceTypeTab(
-                                    label = "Xtream",
-                                    isSelected = sourceType == IptvSourceType.XTREAM,
-                                    isFocused = activePane == ActivePane.LEFT && leftFocusedIndex == 1,
-                                    onClick = {
-                                        activePane = ActivePane.LEFT
-                                        leftFocusedIndex = 1
-                                        sourceType = IptvSourceType.XTREAM
-                                    },
-                                    modifier = Modifier.weight(1.1f)
-                                )
-
-                                SourceTypeTab(
-                                    label = "Stalker",
-                                    isSelected = sourceType == IptvSourceType.STALKER,
-                                    isFocused = activePane == ActivePane.LEFT && leftFocusedIndex == 2,
-                                    onClick = {
-                                        activePane = ActivePane.LEFT
-                                        leftFocusedIndex = 2
-                                        sourceType = IptvSourceType.STALKER
-                                    },
-                                    modifier = Modifier.weight(1.1f)
-                                )
-                            }
-
-                            Spacer(modifier = Modifier.height(20.dp))
-
-                            Text(
-                                text = stringResource(R.string.settings_content_to_import),
-                                style = ArflixTypography.caption,
-                                color = TextSecondary,
-                                fontWeight = FontWeight.SemiBold
-                            )
-
-                            Spacer(modifier = Modifier.height(8.dp))
-
-                            ToggleRow(
-                                label = stringResource(R.string.live),
-                                value = importLiveTv,
-                                modifier = Modifier.revealFocusedField(revealsLeftRow(3)),
-                                isFocused = activePane == ActivePane.LEFT && leftFocusedIndex == 3,
-                                onClick = {
-                                    activePane = ActivePane.LEFT
-                                    leftFocusedIndex = 3
-                                    importLiveTv = !importLiveTv
-                                }
-                            )
-
-                            Spacer(modifier = Modifier.height(8.dp))
-
-                            ToggleRow(
-                                label = stringResource(R.string.movies),
-                                value = importVod,
-                                modifier = Modifier.revealFocusedField(revealsLeftRow(4)),
-                                isFocused = activePane == ActivePane.LEFT && leftFocusedIndex == 4,
-                                onClick = {
-                                    activePane = ActivePane.LEFT
-                                    leftFocusedIndex = 4
-                                    importVod = !importVod
-                                }
-                            )
-
-                            Spacer(modifier = Modifier.height(8.dp))
-
-                            ToggleRow(
-                                label = stringResource(R.string.series),
-                                value = importSeries,
-                                modifier = Modifier.revealFocusedField(revealsLeftRow(5)),
-                                isFocused = activePane == ActivePane.LEFT && leftFocusedIndex == 5,
-                                onClick = {
-                                    activePane = ActivePane.LEFT
-                                    leftFocusedIndex = 5
-                                    importSeries = !importSeries
-                                }
-                            )
-
-                            if (stepConnectionLimit != null) {
-                                Spacer(modifier = Modifier.height(8.dp))
-                                ConnectionLimitRow(
-                                    value = shownConnectionLimitLabel,
-                                    modifier = Modifier.revealFocusedField(revealsLeftRow(connectionLimitLeftIndex)),
-                                    isFocused = activePane == ActivePane.LEFT && leftFocusedIndex == connectionLimitLeftIndex,
-                                    onClick = {
-                                        activePane = ActivePane.LEFT
-                                        leftFocusedIndex = connectionLimitLeftIndex ?: leftFocusedIndex
-                                        stepConnectionLimit()
-                                    }
-                                )
-                            }
-
-                            if (onRefreshAccount != null) {
-                                Spacer(modifier = Modifier.height(16.dp))
-                                AccountRefreshBlock(
-                                    allowanceLabel = providerAllowanceLabel,
-                                    checkedAtLabel = accountCheckedAtLabel,
-                                    isRefreshing = isAccountRefreshing,
-                                    isFocused = activePane == ActivePane.LEFT && leftFocusedIndex == refreshLeftIndex,
-                                    onClick = {
-                                        activePane = ActivePane.LEFT
-                                        leftFocusedIndex = refreshLeftIndex ?: leftFocusedIndex
-                                        if (!isAccountRefreshing) onRefreshAccount()
-                                    }
-                                )
-                            }
-
-                            if (sourceType == IptvSourceType.STALKER) {
-                                Spacer(modifier = Modifier.height(16.dp))
-
-                                // Stalker Portal Info Card
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .background(Color.White.copy(alpha = 0.05f))
-                                        .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(12.dp))
-                                        .padding(12.dp)
-                                ) {
-                                    Text(
-                                        text = stringResource(R.string.settings_stalker_middleware_hint),
-                                        style = ArflixTypography.caption.copy(fontWeight = FontWeight.SemiBold),
-                                        color = TextPrimary
-                                    )
-                                    Spacer(modifier = Modifier.height(4.dp))
-                                    Text(
-                                        text = stringResource(R.string.settings_stalker_desc),
-                                        style = ArflixTypography.caption.copy(fontSize = 11.sp),
-                                        color = TextSecondary
-                                    )
-                                }
-                            }
-
-                            // On a TV, on demand: fill the form from the phone. An empty phone field leaves the TV's as it is.
-                            Spacer(modifier = Modifier.height(16.dp))
-                            val epgLabel = stringResource(R.string.settings_label_epg_sources)
-                            val backupLabel = stringResource(R.string.settings_label_backup_urls)
-                            val phoneFields = when (sourceType) {
-                                IptvSourceType.M3U -> listOf(
-                                    PhoneInputServer.Field(stringResource(R.string.settings_label_playlist_name), playlistName),
-                                    PhoneInputServer.Field(stringResource(R.string.settings_label_m3u_url), playlistUrl),
-                                    PhoneInputServer.Field(epgLabel, epgSources, multiline = true),
-                                    PhoneInputServer.Field(backupLabel, backupUrls, multiline = true),
-                                )
-                                IptvSourceType.XTREAM -> listOf(
-                                    PhoneInputServer.Field(stringResource(R.string.settings_label_playlist_name), playlistName),
-                                    PhoneInputServer.Field(stringResource(R.string.settings_label_server_url), playlistUrl),
-                                    PhoneInputServer.Field(stringResource(R.string.settings_label_username), xtreamUser),
-                                    PhoneInputServer.Field(stringResource(R.string.settings_label_password), xtreamPass, secret = true),
-                                    PhoneInputServer.Field(epgLabel, epgSources, multiline = true),
-                                    PhoneInputServer.Field(backupLabel, backupUrls, multiline = true),
-                                )
-                                IptvSourceType.STALKER -> listOf(
-                                    PhoneInputServer.Field(stringResource(R.string.settings_stalker_portal_name_label), stalkerName),
-                                    PhoneInputServer.Field(stringResource(R.string.settings_stalker_label_portal_url), stalkerPortalUrl),
-                                    PhoneInputServer.Field(stringResource(R.string.settings_stalker_label_mac), stalkerMac),
-                                )
-                            }
-                            PhoneInputButton(
-                                revealed = phoneRevealed,
-                                focused = activePane == ActivePane.LEFT && leftFocusedIndex == phoneLeftIndex,
-                                modifier = Modifier.fillMaxWidth().revealFocusedField(revealsLeftRow(phoneLeftIndex)),
-                                onClick = {
-                                    activePane = ActivePane.LEFT
-                                    leftFocusedIndex = phoneLeftIndex
-                                    phoneRevealed = !phoneRevealed
-                                },
-                            )
-                            if (phoneRevealed) {
-                                Spacer(modifier = Modifier.height(10.dp))
-                                PhoneInputPanel(
-                                    title = "IPTV · ${sourceType.name}",
-                                    fields = phoneFields,
-                                    onValues = { values ->
-                                        fun v(i: Int) = values.getOrNull(i)?.takeIf { it.isNotEmpty() }
-                                        when (sourceType) {
-                                            IptvSourceType.M3U -> {
-                                                v(0)?.let { playlistName = it }; v(1)?.let { playlistUrl = it }; v(2)?.let { epgSources = it }
-                                                v(3)?.let { backupUrls = it }
-                                            }
-                                            IptvSourceType.XTREAM -> {
-                                                v(0)?.let { playlistName = it }; v(1)?.let { playlistUrl = it }
-                                                v(2)?.let { xtreamUser = it }; v(3)?.let { xtreamPass = it }; v(4)?.let { epgSources = it }
-                                                v(5)?.let { backupUrls = it }
-                                            }
-                                            IptvSourceType.STALKER -> {
-                                                v(0)?.let { stalkerName = it }; v(1)?.let { stalkerPortalUrl = it }; v(2)?.let { stalkerMac = it }
-                                            }
-                                        }
-                                    },
-                                    qrSize = 88.dp,
-                                )
-                            }
-                        }
-
-                        // Right Pane: Input Form Fields & Action Buttons
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .verticalScroll(formScrollState)
-                        ) {
-                            when (sourceType) {
-                                IptvSourceType.M3U -> {
-                                    // Row 0: Playlist Name (Input only, NO paste button)
-                                    InputFieldBlock(
-                                        stepNumber = 1,
-                                        label = stringResource(R.string.settings_label_playlist_name),
-                                        placeholder = stringResource(R.string.settings_label_playlist_name),
-                                        value = playlistName,
-                                        isFocused = activePane == ActivePane.RIGHT && rightFocusedRow == 0,
-                                        onValueChange = { playlistName = it },
-                                        onRegisterEditText = { editTextRefs[0] = it },
-                                        onKeyboardClosed = returnFocusToDialog,
-                                        onGainNativeFocus = {
-                                            activePane = ActivePane.RIGHT
-                                            rightFocusedRow = 0
-                                            rightFocusedColumn = 0
-                                        },
-                                        onDpadDown = {
-                                            rightFocusedRow = 1
-                                            rightFocusedColumn = 0
-                                            modalFocusRequester.requestFocus()
-                                        }
-                                    )
-
-                                    Spacer(modifier = Modifier.height(14.dp))
-
-                                    // Row 1: M3U URL (with inline Paste button)
-                                    InputFieldWithPaste(
-                                        stepNumber = 2,
-                                        label = stringResource(R.string.settings_label_m3u_url),
-                                        placeholder = "https://example.com/playlist.m3u",
-                                        value = playlistUrl,
-                                        isInputFocused = activePane == ActivePane.RIGHT && rightFocusedRow == 1 && rightFocusedColumn == 0,
-                                        isPasteFocused = activePane == ActivePane.RIGHT && rightFocusedRow == 1 && rightFocusedColumn == 1,
-                                        onValueChange = { playlistUrl = it },
-                                        onRegisterEditText = { editTextRefs[1] = it },
-                                        onKeyboardClosed = returnFocusToDialog,
-                                        onGainNativeFocus = {
-                                            activePane = ActivePane.RIGHT
-                                            rightFocusedRow = 1
-                                            rightFocusedColumn = 0
-                                        },
-                                        onDpadUp = {
-                                            rightFocusedRow = 0
-                                            rightFocusedColumn = 0
-                                            modalFocusRequester.requestFocus()
-                                        },
-                                        onDpadDown = {
-                                            rightFocusedRow = 2
-                                            rightFocusedColumn = 0
-                                            modalFocusRequester.requestFocus()
-                                        },
-                                        onDpadRight = {
-                                            rightFocusedColumn = 1
-                                            modalFocusRequester.requestFocus()
-                                        },
-                                        onPasteClick = {
-                                            activePane = ActivePane.RIGHT
-                                            rightFocusedRow = 1
-                                            rightFocusedColumn = 1
-                                            pasteClipboardIntoRow(1)
-                                        }
-                                    )
-
-                                    Spacer(modifier = Modifier.height(14.dp))
-
-                                    // Row 2: EPG Sources (with inline Paste button)
-                                    InputFieldWithPaste(
-                                        stepNumber = 3,
-                                        label = stringResource(R.string.settings_label_epg_sources),
-                                        placeholder = "https://provider.com/epg.xml.gz",
-                                        value = epgSources,
-                                        singleLine = false,
-                                        isInputFocused = activePane == ActivePane.RIGHT && rightFocusedRow == 2 && rightFocusedColumn == 0,
-                                        isPasteFocused = activePane == ActivePane.RIGHT && rightFocusedRow == 2 && rightFocusedColumn == 1,
-                                        onValueChange = { epgSources = it },
-                                        onRegisterEditText = { editTextRefs[2] = it },
-                                        onKeyboardClosed = returnFocusToDialog,
-                                        onGainNativeFocus = {
-                                            activePane = ActivePane.RIGHT
-                                            rightFocusedRow = 2
-                                            rightFocusedColumn = 0
-                                        },
-                                        onDpadUp = {
-                                            rightFocusedRow = 1
-                                            rightFocusedColumn = 0
-                                            modalFocusRequester.requestFocus()
-                                        },
-                                        onDpadDown = {
-                                            rightFocusedRow = 3
-                                            rightFocusedColumn = 0
-                                            modalFocusRequester.requestFocus()
-                                        },
-                                        onDpadRight = {
-                                            rightFocusedColumn = 1
-                                            modalFocusRequester.requestFocus()
-                                        },
-                                        onPasteClick = {
-                                            activePane = ActivePane.RIGHT
-                                            rightFocusedRow = 2
-                                            rightFocusedColumn = 1
-                                            pasteClipboardIntoRow(2)
-                                        }
-                                    )
-
-                                    Spacer(modifier = Modifier.height(14.dp))
-
-                                    // Row 3: Backup URLs, tried in order when the main URL fails
-                                    InputFieldWithPaste(
-                                        stepNumber = 4,
-                                        label = stringResource(R.string.settings_label_backup_urls),
-                                        placeholder = "https://backup.example.com/playlist.m3u",
-                                        value = backupUrls,
-                                        singleLine = false,
-                                        isInputFocused = activePane == ActivePane.RIGHT && rightFocusedRow == 3 && rightFocusedColumn == 0,
-                                        isPasteFocused = activePane == ActivePane.RIGHT && rightFocusedRow == 3 && rightFocusedColumn == 1,
-                                        onValueChange = { backupUrls = it },
-                                        onRegisterEditText = { editTextRefs[3] = it },
-                                        onKeyboardClosed = returnFocusToDialog,
-                                        onGainNativeFocus = {
-                                            activePane = ActivePane.RIGHT
-                                            rightFocusedRow = 3
-                                            rightFocusedColumn = 0
-                                        },
-                                        onDpadUp = {
-                                            rightFocusedRow = 2
-                                            rightFocusedColumn = 0
-                                            modalFocusRequester.requestFocus()
-                                        },
-                                        onDpadDown = {
-                                            rightFocusedRow = 4
-                                            rightFocusedColumn = 0
-                                            modalFocusRequester.requestFocus()
-                                        },
-                                        onDpadRight = {
-                                            rightFocusedColumn = 1
-                                            modalFocusRequester.requestFocus()
-                                        },
-                                        onPasteClick = {
-                                            activePane = ActivePane.RIGHT
-                                            rightFocusedRow = 3
-                                            rightFocusedColumn = 1
-                                            pasteClipboardIntoRow(3)
-                                        }
-                                    )
-                                }
-
-                                IptvSourceType.XTREAM -> {
-                                    // Row 0: Playlist Name (Input only, NO paste button)
-                                    InputFieldBlock(
-                                        stepNumber = 1,
-                                        label = stringResource(R.string.settings_label_playlist_name),
-                                        placeholder = stringResource(R.string.settings_label_playlist_name),
-                                        value = playlistName,
-                                        isFocused = activePane == ActivePane.RIGHT && rightFocusedRow == 0,
-                                        onValueChange = { playlistName = it },
-                                        onRegisterEditText = { editTextRefs[0] = it },
-                                        onKeyboardClosed = returnFocusToDialog,
-                                        onGainNativeFocus = {
-                                            activePane = ActivePane.RIGHT
-                                            rightFocusedRow = 0
-                                            rightFocusedColumn = 0
-                                        },
-                                        onDpadDown = {
-                                            rightFocusedRow = 1
-                                            rightFocusedColumn = 0
-                                            modalFocusRequester.requestFocus()
-                                        }
-                                    )
-
-                                    Spacer(modifier = Modifier.height(14.dp))
-
-                                    // Row 1: Server URL (with inline Paste button)
-                                    InputFieldWithPaste(
-                                        stepNumber = 2,
-                                        label = stringResource(R.string.settings_label_server_url),
-                                        placeholder = "http://provider.host:port",
-                                        value = playlistUrl,
-                                        isInputFocused = activePane == ActivePane.RIGHT && rightFocusedRow == 1 && rightFocusedColumn == 0,
-                                        isPasteFocused = activePane == ActivePane.RIGHT && rightFocusedRow == 1 && rightFocusedColumn == 1,
-                                        onValueChange = { playlistUrl = it },
-                                        onRegisterEditText = { editTextRefs[1] = it },
-                                        onKeyboardClosed = returnFocusToDialog,
-                                        onGainNativeFocus = {
-                                            activePane = ActivePane.RIGHT
-                                            rightFocusedRow = 1
-                                            rightFocusedColumn = 0
-                                        },
-                                        onDpadUp = {
-                                            rightFocusedRow = 0
-                                            rightFocusedColumn = 0
-                                            modalFocusRequester.requestFocus()
-                                        },
-                                        onDpadDown = {
-                                            rightFocusedRow = 2
-                                            rightFocusedColumn = 0
-                                            modalFocusRequester.requestFocus()
-                                        },
-                                        onDpadRight = {
-                                            rightFocusedColumn = 1
-                                            modalFocusRequester.requestFocus()
-                                        },
-                                        onPasteClick = {
-                                            activePane = ActivePane.RIGHT
-                                            rightFocusedRow = 1
-                                            rightFocusedColumn = 1
-                                            pasteClipboardIntoRow(1)
-                                        }
-                                    )
-
-                                    Spacer(modifier = Modifier.height(14.dp))
-
-                                    // Row 2: Username (with inline Paste button)
-                                    InputFieldWithPaste(
-                                        stepNumber = 3,
-                                        label = stringResource(R.string.settings_label_username),
-                                        placeholder = stringResource(R.string.settings_label_username),
-                                        value = xtreamUser,
-                                        isInputFocused = activePane == ActivePane.RIGHT && rightFocusedRow == 2 && rightFocusedColumn == 0,
-                                        isPasteFocused = activePane == ActivePane.RIGHT && rightFocusedRow == 2 && rightFocusedColumn == 1,
-                                        onValueChange = { xtreamUser = it },
-                                        onRegisterEditText = { editTextRefs[2] = it },
-                                        onKeyboardClosed = returnFocusToDialog,
-                                        onGainNativeFocus = {
-                                            activePane = ActivePane.RIGHT
-                                            rightFocusedRow = 2
-                                            rightFocusedColumn = 0
-                                        },
-                                        onDpadUp = {
-                                            rightFocusedRow = 1
-                                            rightFocusedColumn = 0
-                                            modalFocusRequester.requestFocus()
-                                        },
-                                        onDpadDown = {
-                                            rightFocusedRow = 3
-                                            rightFocusedColumn = 0
-                                            modalFocusRequester.requestFocus()
-                                        },
-                                        onDpadRight = {
-                                            rightFocusedColumn = 1
-                                            modalFocusRequester.requestFocus()
-                                        },
-                                        onPasteClick = {
-                                            activePane = ActivePane.RIGHT
-                                            rightFocusedRow = 2
-                                            rightFocusedColumn = 1
-                                            pasteClipboardIntoRow(2)
-                                        }
-                                    )
-
-                                    Spacer(modifier = Modifier.height(14.dp))
-
-                                    // Row 3: Password (with inline Paste button)
-                                    InputFieldWithPaste(
-                                        stepNumber = 4,
-                                        label = stringResource(R.string.settings_label_password),
-                                        placeholder = stringResource(R.string.settings_label_password),
-                                        value = xtreamPass,
-                                        isSecret = true,
-                                        isInputFocused = activePane == ActivePane.RIGHT && rightFocusedRow == 3 && rightFocusedColumn == 0,
-                                        isPasteFocused = activePane == ActivePane.RIGHT && rightFocusedRow == 3 && rightFocusedColumn == 1,
-                                        onValueChange = { xtreamPass = it },
-                                        onRegisterEditText = { editTextRefs[3] = it },
-                                        onKeyboardClosed = returnFocusToDialog,
-                                        onGainNativeFocus = {
-                                            activePane = ActivePane.RIGHT
-                                            rightFocusedRow = 3
-                                            rightFocusedColumn = 0
-                                        },
-                                        onDpadUp = {
-                                            rightFocusedRow = 2
-                                            rightFocusedColumn = 0
-                                            modalFocusRequester.requestFocus()
-                                        },
-                                        onDpadDown = {
-                                            rightFocusedRow = 4
-                                            rightFocusedColumn = 0
-                                            modalFocusRequester.requestFocus()
-                                        },
-                                        onDpadRight = {
-                                            rightFocusedColumn = 1
-                                            modalFocusRequester.requestFocus()
-                                        },
-                                        onPasteClick = {
-                                            activePane = ActivePane.RIGHT
-                                            rightFocusedRow = 3
-                                            rightFocusedColumn = 1
-                                            pasteClipboardIntoRow(3)
-                                        }
-                                    )
-
-                                    Spacer(modifier = Modifier.height(14.dp))
-
-                                    InputFieldWithPaste(
-                                        stepNumber = 5,
-                                        label = stringResource(R.string.settings_label_epg_sources),
-                                        placeholder = "https://provider.com/epg.xml.gz",
-                                        value = epgSources,
-                                        singleLine = false,
-                                        isInputFocused = activePane == ActivePane.RIGHT && rightFocusedRow == 4 && rightFocusedColumn == 0,
-                                        isPasteFocused = activePane == ActivePane.RIGHT && rightFocusedRow == 4 && rightFocusedColumn == 1,
-                                        onValueChange = { epgSources = it },
-                                        onRegisterEditText = { editTextRefs[4] = it },
-                                        onKeyboardClosed = returnFocusToDialog,
-                                        onGainNativeFocus = {
-                                            activePane = ActivePane.RIGHT
-                                            rightFocusedRow = 4
-                                            rightFocusedColumn = 0
-                                        },
-                                        onDpadUp = {
-                                            rightFocusedRow = 3
-                                            rightFocusedColumn = 0
-                                            modalFocusRequester.requestFocus()
-                                        },
-                                        onDpadDown = {
-                                            rightFocusedRow = 5
-                                            rightFocusedColumn = 0
-                                            modalFocusRequester.requestFocus()
-                                        },
-                                        onDpadRight = {
-                                            rightFocusedColumn = 1
-                                            modalFocusRequester.requestFocus()
-                                        },
-                                        onPasteClick = {
-                                            activePane = ActivePane.RIGHT
-                                            rightFocusedRow = 4
-                                            rightFocusedColumn = 1
-                                            pasteClipboardIntoRow(4)
-                                        }
-                                    )
-
-                                    Spacer(modifier = Modifier.height(14.dp))
-
-                                    // Row 5: Backup URLs, tried in order when the main URL fails
-                                    InputFieldWithPaste(
-                                        stepNumber = 6,
-                                        label = stringResource(R.string.settings_label_backup_urls),
-                                        placeholder = "http://backup.host:port",
-                                        value = backupUrls,
-                                        singleLine = false,
-                                        isInputFocused = activePane == ActivePane.RIGHT && rightFocusedRow == 5 && rightFocusedColumn == 0,
-                                        isPasteFocused = activePane == ActivePane.RIGHT && rightFocusedRow == 5 && rightFocusedColumn == 1,
-                                        onValueChange = { backupUrls = it },
-                                        onRegisterEditText = { editTextRefs[5] = it },
-                                        onKeyboardClosed = returnFocusToDialog,
-                                        onGainNativeFocus = {
-                                            activePane = ActivePane.RIGHT
-                                            rightFocusedRow = 5
-                                            rightFocusedColumn = 0
-                                        },
-                                        onDpadUp = {
-                                            rightFocusedRow = 4
-                                            rightFocusedColumn = 0
-                                            modalFocusRequester.requestFocus()
-                                        },
-                                        onDpadDown = {
-                                            rightFocusedRow = 6
-                                            rightFocusedColumn = 0
-                                            modalFocusRequester.requestFocus()
-                                        },
-                                        onDpadRight = {
-                                            rightFocusedColumn = 1
-                                            modalFocusRequester.requestFocus()
-                                        },
-                                        onPasteClick = {
-                                            activePane = ActivePane.RIGHT
-                                            rightFocusedRow = 5
-                                            rightFocusedColumn = 1
-                                            pasteClipboardIntoRow(5)
-                                        }
-                                    )
-                                }
-
-                                IptvSourceType.STALKER -> {
-                                    // Row 0: Portal Name (Input only, NO paste button)
-                                    InputFieldBlock(
-                                        stepNumber = 1,
-                                        label = stringResource(R.string.settings_stalker_portal_name_label),
-                                        placeholder = stringResource(R.string.settings_stalker_portal_name_placeholder),
-                                        value = stalkerName,
-                                        isFocused = activePane == ActivePane.RIGHT && rightFocusedRow == 0,
-                                        onValueChange = { stalkerName = it },
-                                        onRegisterEditText = { editTextRefs[0] = it },
-                                        onKeyboardClosed = returnFocusToDialog,
-                                        onGainNativeFocus = {
-                                            activePane = ActivePane.RIGHT
-                                            rightFocusedRow = 0
-                                            rightFocusedColumn = 0
-                                        },
-                                        onDpadDown = {
-                                            rightFocusedRow = 1
-                                            rightFocusedColumn = 0
-                                            modalFocusRequester.requestFocus()
-                                        }
-                                    )
-
-                                    Spacer(modifier = Modifier.height(14.dp))
-
-                                    // Row 1: Portal URL (with inline Paste button)
-                                    InputFieldWithPaste(
-                                        stepNumber = 2,
-                                        label = stringResource(R.string.settings_stalker_label_portal_url),
-                                        placeholder = stringResource(R.string.settings_stalker_ph_portal_url),
-                                        value = stalkerPortalUrl,
-                                        isInputFocused = activePane == ActivePane.RIGHT && rightFocusedRow == 1 && rightFocusedColumn == 0,
-                                        isPasteFocused = activePane == ActivePane.RIGHT && rightFocusedRow == 1 && rightFocusedColumn == 1,
-                                        onValueChange = { stalkerPortalUrl = it },
-                                        onRegisterEditText = { editTextRefs[1] = it },
-                                        onKeyboardClosed = returnFocusToDialog,
-                                        onGainNativeFocus = {
-                                            activePane = ActivePane.RIGHT
-                                            rightFocusedRow = 1
-                                            rightFocusedColumn = 0
-                                        },
-                                        onDpadUp = {
-                                            rightFocusedRow = 0
-                                            rightFocusedColumn = 0
-                                            modalFocusRequester.requestFocus()
-                                        },
-                                        onDpadDown = {
-                                            rightFocusedRow = 2
-                                            rightFocusedColumn = 0
-                                            modalFocusRequester.requestFocus()
-                                        },
-                                        onDpadRight = {
-                                            rightFocusedColumn = 1
-                                            modalFocusRequester.requestFocus()
-                                        },
-                                        onPasteClick = {
-                                            activePane = ActivePane.RIGHT
-                                            rightFocusedRow = 1
-                                            rightFocusedColumn = 1
-                                            pasteClipboardIntoRow(1)
-                                        }
-                                    )
-
-                                    Spacer(modifier = Modifier.height(14.dp))
-
-                                    // Row 2: MAC Address (with inline Paste button)
-                                    InputFieldWithPaste(
-                                        stepNumber = 3,
-                                        label = stringResource(R.string.settings_stalker_label_mac),
-                                        placeholder = stringResource(R.string.settings_stalker_ph_mac),
-                                        value = stalkerMac,
-                                        isInputFocused = activePane == ActivePane.RIGHT && rightFocusedRow == 2 && rightFocusedColumn == 0,
-                                        isPasteFocused = activePane == ActivePane.RIGHT && rightFocusedRow == 2 && rightFocusedColumn == 1,
-                                        onValueChange = { stalkerMac = it },
-                                        onRegisterEditText = { editTextRefs[2] = it },
-                                        onKeyboardClosed = returnFocusToDialog,
-                                        onGainNativeFocus = {
-                                            activePane = ActivePane.RIGHT
-                                            rightFocusedRow = 2
-                                            rightFocusedColumn = 0
-                                        },
-                                        onDpadUp = {
-                                            rightFocusedRow = 1
-                                            rightFocusedColumn = 0
-                                            modalFocusRequester.requestFocus()
-                                        },
-                                        onDpadDown = {
-                                            rightFocusedRow = 3
-                                            rightFocusedColumn = 0
-                                            modalFocusRequester.requestFocus()
-                                        },
-                                        onDpadRight = {
-                                            rightFocusedColumn = 1
-                                            modalFocusRequester.requestFocus()
-                                        },
-                                        onPasteClick = {
-                                            activePane = ActivePane.RIGHT
-                                            rightFocusedRow = 2
-                                            rightFocusedColumn = 1
-                                            pasteClipboardIntoRow(2)
-                                        }
-                                    )
-                                }
-                            }
-
-                            Spacer(modifier = Modifier.height(22.dp))
-
-                            // Bottom Action Row: Cancel and Save
-                            val actRow = actionsRow()
-                            val isCancelFocused = activePane == ActivePane.RIGHT && rightFocusedRow == actRow && rightFocusedColumn == 0
-                            val isSaveFocused = activePane == ActivePane.RIGHT && rightFocusedRow == actRow && rightFocusedColumn == 1
-
-                            Row(
-                                modifier = Modifier.fillMaxWidth()
-                                    .revealFocusedField(isCancelFocused || isSaveFocused),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .background(
-                                            if (isCancelFocused) Color.White else Color.Black.copy(alpha = 0.82f),
-                                            RoundedCornerShape(12.dp)
-                                        )
-                                        .border(
-                                            width = 1.dp,
-                                            color = if (isCancelFocused) Color.White else Color.White.copy(alpha = 0.14f),
-                                            shape = RoundedCornerShape(12.dp)
-                                        )
-                                        .clickable {
-                                            hideKeyboardAll()
-                                            onDismiss()
-                                        }
-                                        .padding(vertical = 12.dp),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        text = tr("Cancel"),
-                                        style = ArflixTypography.button,
-                                        color = if (isCancelFocused) Color.Black else Color.White
-                                    )
-                                }
-
-                                Box(
-                                    modifier = Modifier
-                                        .weight(1.3f)
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .background(
-                                            if (isSaveFocused) Color.White else Color.Black.copy(alpha = 0.82f),
-                                            RoundedCornerShape(12.dp)
-                                        )
-                                        .border(
-                                            width = 1.dp,
-                                            color = if (isSaveFocused) Color.White else Color.White.copy(alpha = 0.14f),
-                                            shape = RoundedCornerShape(12.dp)
-                                        )
-                                        .clickable { saveSource() }
-                                        .padding(vertical = 12.dp),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        text = stringResource(
-                                            if (sourceType == IptvSourceType.STALKER) R.string.settings_save_portal
-                                            else R.string.settings_save_playlist
-                                        ),
-                                        style = ArflixTypography.button,
-                                        color = if (isSaveFocused) Color.Black else Color.White
-                                    )
-                                }
-                            }
-                        }
+                        IptvTvSourcePane(
+                            isEditing = isEditing,
+                            sourceType = sourceType,
+                            fields = fields,
+                            options = options,
+                            focusedIndex = leftRow,
+                            // The last row skips its own reveal: a second scroll could stop the one above short of the card.
+                            revealedIndex = leftRow.takeUnless { leftPaneEndFocused },
+                            connectionLimitIndex = connectionLimitLeftIndex,
+                            refreshIndex = refreshLeftIndex,
+                            phoneIndex = phoneLeftIndex,
+                            phoneRevealed = phoneRevealed,
+                            scrollState = leftPaneScrollState,
+                            onFocus = { index ->
+                                activePane = ActivePane.LEFT
+                                leftFocusedIndex = index
+                            },
+                            onSelectType = { sourceType = it },
+                            onTogglePhone = { phoneRevealed = !phoneRevealed },
+                        )
+                        IptvTvFieldsPane(
+                            sourceType = sourceType,
+                            fields = fields,
+                            focusedRow = rightRow,
+                            focusedColumn = rightFocusedColumn,
+                            saveColumn = saveColumn,
+                            sourceTester = sourceTester,
+                            scrollState = formScrollState,
+                            onRegisterEditText = { row, editText -> editTextRefs[row] = editText },
+                            onKeyboardClosed = returnFocusToDialog,
+                            onFocus = { row, column ->
+                                activePane = ActivePane.RIGHT
+                                rightFocusedRow = row
+                                rightFocusedColumn = column
+                            },
+                            onLeaveField = { row, column ->
+                                rightFocusedRow = row
+                                rightFocusedColumn = column
+                                modalFocusRequester.requestFocus()
+                            },
+                            onPaste = { pasteClipboardIntoRow(it) },
+                            onCancel = { cancel() },
+                            onTest = { sourceTester?.run() },
+                            onSave = { saveSource() },
+                            modifier = Modifier.weight(1f)
+                        )
                     }
                 } else {
-                    // Mobile / Touchscreen Layout (matches InputModal / Add Addons design)
-                    var mobileFocusedIndex by remember(sourceType) { mutableIntStateOf(1) }
-
-                    fun mobilePasteTargetIndex(): Int {
-                        val maxField = when (sourceType) {
-                            IptvSourceType.XTREAM -> 5
-                            IptvSourceType.M3U -> 3
-                            IptvSourceType.STALKER -> 2
-                        }
-                        return mobileFocusedIndex.coerceIn(0, maxField)
-                    }
-
-                    val pasteTargetLabel = when (sourceType) {
-                        IptvSourceType.M3U -> when (mobilePasteTargetIndex()) {
-                            0 -> stringResource(R.string.settings_label_playlist_name)
-                            2 -> stringResource(R.string.settings_label_epg_sources)
-                            3 -> stringResource(R.string.settings_label_backup_urls)
-                            else -> stringResource(R.string.settings_label_m3u_url)
-                        }
-                        IptvSourceType.XTREAM -> when (mobilePasteTargetIndex()) {
-                            0 -> stringResource(R.string.settings_label_playlist_name)
-                            2 -> stringResource(R.string.settings_label_username)
-                            3 -> stringResource(R.string.settings_label_password)
-                            4 -> stringResource(R.string.settings_label_epg_sources)
-                            5 -> stringResource(R.string.settings_label_backup_urls)
-                            else -> stringResource(R.string.settings_label_server_url)
-                        }
-                        IptvSourceType.STALKER -> when (mobilePasteTargetIndex()) {
-                            0 -> stringResource(R.string.settings_stalker_portal_name_label)
-                            2 -> stringResource(R.string.settings_stalker_label_mac)
-                            else -> stringResource(R.string.settings_stalker_label_portal_url)
-                        }
-                    }
-
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(
-                            text = stringResource(
-                                when {
-                                    isEditing && sourceType == IptvSourceType.STALKER -> R.string.settings_cd_edit_stalker_config
-                                    isEditing -> R.string.settings_edit_tv_playlist
-                                    sourceType == IptvSourceType.STALKER -> R.string.settings_add_stalker_portal_button
-                                    else -> R.string.settings_add_tv_playlist
-                                }
-                            ),
-                            style = ArflixTypography.sectionTitle,
-                            color = TextPrimary
-                        )
-                        Text(
-                            text = stringResource(R.string.settings_modal_hint_touch),
-                            style = ArflixTypography.caption,
-                            color = TextSecondary.copy(alpha = 0.75f),
-                            modifier = Modifier.padding(top = 2.dp, bottom = 12.dp)
-                        )
-
-                        // Source Type Tabs
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            SourceTypeTab(
-                                label = "M3U",
-                                isSelected = sourceType == IptvSourceType.M3U,
-                                isFocused = false,
-                                onClick = {
-                                    sourceType = IptvSourceType.M3U
-                                    if (!isEditing && playlistName.isBlank()) playlistName = "Playlist 1"
-                                },
-                                modifier = Modifier.weight(1f)
-                            )
-                            SourceTypeTab(
-                                label = "Xtream",
-                                isSelected = sourceType == IptvSourceType.XTREAM,
-                                isFocused = false,
-                                onClick = {
-                                    sourceType = IptvSourceType.XTREAM
-                                    if (!isEditing && playlistName.isBlank()) playlistName = "Playlist 1"
-                                },
-                                modifier = Modifier.weight(1.1f)
-                            )
-                            SourceTypeTab(
-                                label = "Stalker",
-                                isSelected = sourceType == IptvSourceType.STALKER,
-                                isFocused = false,
-                                onClick = {
-                                    sourceType = IptvSourceType.STALKER
-                                    if (!isEditing && stalkerName.isBlank()) stalkerName = "Portal 1"
-                                },
-                                modifier = Modifier.weight(1.1f)
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.height(14.dp))
-
-                        // Scrollable middle section for fields and toggles
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .weight(1f, fill = false)
-                                .verticalScroll(formScrollState)
-                        ) {
-                            when (sourceType) {
-                                IptvSourceType.M3U -> {
-                                    InputFieldBlock(
-                                        stepNumber = 1,
-                                        label = stringResource(R.string.settings_label_playlist_name),
-                                        placeholder = stringResource(R.string.settings_label_playlist_name),
-                                        value = playlistName,
-                                        isFocused = mobileFocusedIndex == 0,
-                                        onValueChange = { playlistName = it },
-                                        onRegisterEditText = { editTextRefs[0] = it },
-                                        onGainNativeFocus = { mobileFocusedIndex = 0 }
-                                    )
-                                    Spacer(modifier = Modifier.height(12.dp))
-                                    InputFieldBlock(
-                                        stepNumber = 2,
-                                        label = stringResource(R.string.settings_label_m3u_url),
-                                        placeholder = "https://example.com/playlist.m3u",
-                                        value = playlistUrl,
-                                        isFocused = mobileFocusedIndex == 1,
-                                        onValueChange = { playlistUrl = it },
-                                        onRegisterEditText = { editTextRefs[1] = it },
-                                        onGainNativeFocus = { mobileFocusedIndex = 1 }
-                                    )
-                                    Spacer(modifier = Modifier.height(12.dp))
-                                    InputFieldBlock(
-                                        stepNumber = 3,
-                                        label = stringResource(R.string.settings_label_epg_sources),
-                                        placeholder = "https://provider.com/epg.xml.gz",
-                                        value = epgSources,
-                                        singleLine = false,
-                                        isFocused = mobileFocusedIndex == 2,
-                                        onValueChange = { epgSources = it },
-                                        onRegisterEditText = { editTextRefs[2] = it },
-                                        onGainNativeFocus = { mobileFocusedIndex = 2 }
-                                    )
-                                    Spacer(modifier = Modifier.height(12.dp))
-                                    InputFieldBlock(
-                                        stepNumber = 4,
-                                        label = stringResource(R.string.settings_label_backup_urls),
-                                        placeholder = "https://backup.example.com/playlist.m3u",
-                                        value = backupUrls,
-                                        singleLine = false,
-                                        isFocused = mobileFocusedIndex == 3,
-                                        onValueChange = { backupUrls = it },
-                                        onRegisterEditText = { editTextRefs[3] = it },
-                                        onGainNativeFocus = { mobileFocusedIndex = 3 }
-                                    )
-                                }
-                                IptvSourceType.XTREAM -> {
-                                    InputFieldBlock(
-                                        stepNumber = 1,
-                                        label = stringResource(R.string.settings_label_playlist_name),
-                                        placeholder = stringResource(R.string.settings_label_playlist_name),
-                                        value = playlistName,
-                                        isFocused = mobileFocusedIndex == 0,
-                                        onValueChange = { playlistName = it },
-                                        onRegisterEditText = { editTextRefs[0] = it },
-                                        onGainNativeFocus = { mobileFocusedIndex = 0 }
-                                    )
-                                    Spacer(modifier = Modifier.height(12.dp))
-                                    InputFieldBlock(
-                                        stepNumber = 2,
-                                        label = stringResource(R.string.settings_label_server_url),
-                                        placeholder = "http://provider.host:port",
-                                        value = playlistUrl,
-                                        isFocused = mobileFocusedIndex == 1,
-                                        onValueChange = { playlistUrl = it },
-                                        onRegisterEditText = { editTextRefs[1] = it },
-                                        onGainNativeFocus = { mobileFocusedIndex = 1 }
-                                    )
-                                    Spacer(modifier = Modifier.height(12.dp))
-                                    InputFieldBlock(
-                                        stepNumber = 3,
-                                        label = stringResource(R.string.settings_label_username),
-                                        placeholder = stringResource(R.string.settings_label_username),
-                                        value = xtreamUser,
-                                        isFocused = mobileFocusedIndex == 2,
-                                        onValueChange = { xtreamUser = it },
-                                        onRegisterEditText = { editTextRefs[2] = it },
-                                        onGainNativeFocus = { mobileFocusedIndex = 2 }
-                                    )
-                                    Spacer(modifier = Modifier.height(12.dp))
-                                    InputFieldBlock(
-                                        stepNumber = 4,
-                                        label = stringResource(R.string.settings_label_password),
-                                        placeholder = stringResource(R.string.settings_label_password),
-                                        value = xtreamPass,
-                                        isSecret = true,
-                                        isFocused = mobileFocusedIndex == 3,
-                                        onValueChange = { xtreamPass = it },
-                                        onRegisterEditText = { editTextRefs[3] = it },
-                                        onGainNativeFocus = { mobileFocusedIndex = 3 }
-                                    )
-                                    Spacer(modifier = Modifier.height(12.dp))
-                                    InputFieldBlock(
-                                        stepNumber = 5,
-                                        label = stringResource(R.string.settings_label_epg_sources),
-                                        placeholder = "https://provider.com/epg.xml.gz",
-                                        value = epgSources,
-                                        singleLine = false,
-                                        isFocused = mobileFocusedIndex == 4,
-                                        onValueChange = { epgSources = it },
-                                        onRegisterEditText = { editTextRefs[4] = it },
-                                        onGainNativeFocus = { mobileFocusedIndex = 4 }
-                                    )
-                                    Spacer(modifier = Modifier.height(12.dp))
-                                    InputFieldBlock(
-                                        stepNumber = 6,
-                                        label = stringResource(R.string.settings_label_backup_urls),
-                                        placeholder = "http://backup.host:port",
-                                        value = backupUrls,
-                                        singleLine = false,
-                                        isFocused = mobileFocusedIndex == 5,
-                                        onValueChange = { backupUrls = it },
-                                        onRegisterEditText = { editTextRefs[5] = it },
-                                        onGainNativeFocus = { mobileFocusedIndex = 5 }
-                                    )
-                                }
-                                IptvSourceType.STALKER -> {
-                                    Column(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clip(RoundedCornerShape(12.dp))
-                                            .background(Color.White.copy(alpha = 0.05f))
-                                            .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(12.dp))
-                                            .padding(12.dp)
-                                    ) {
-                                        Text(
-                                            text = stringResource(R.string.settings_stalker_middleware_hint),
-                                            style = ArflixTypography.caption.copy(fontWeight = FontWeight.SemiBold),
-                                            color = TextPrimary
-                                        )
-                                        Spacer(modifier = Modifier.height(4.dp))
-                                        Text(
-                                            text = stringResource(R.string.settings_stalker_desc),
-                                            style = ArflixTypography.caption.copy(fontSize = 11.sp),
-                                            color = TextSecondary
-                                        )
-                                    }
-                                    Spacer(modifier = Modifier.height(12.dp))
-                                    InputFieldBlock(
-                                        stepNumber = 1,
-                                        label = stringResource(R.string.settings_stalker_portal_name_label),
-                                        placeholder = stringResource(R.string.settings_stalker_portal_name_placeholder),
-                                        value = stalkerName,
-                                        isFocused = mobileFocusedIndex == 0,
-                                        onValueChange = { stalkerName = it },
-                                        onRegisterEditText = { editTextRefs[0] = it },
-                                        onGainNativeFocus = { mobileFocusedIndex = 0 }
-                                    )
-                                    Spacer(modifier = Modifier.height(12.dp))
-                                    InputFieldBlock(
-                                        stepNumber = 2,
-                                        label = stringResource(R.string.settings_stalker_label_portal_url),
-                                        placeholder = stringResource(R.string.settings_stalker_ph_portal_url),
-                                        value = stalkerPortalUrl,
-                                        isFocused = mobileFocusedIndex == 1,
-                                        onValueChange = { stalkerPortalUrl = it },
-                                        onRegisterEditText = { editTextRefs[1] = it },
-                                        onGainNativeFocus = { mobileFocusedIndex = 1 }
-                                    )
-                                    Spacer(modifier = Modifier.height(12.dp))
-                                    InputFieldBlock(
-                                        stepNumber = 3,
-                                        label = stringResource(R.string.settings_stalker_label_mac),
-                                        placeholder = stringResource(R.string.settings_stalker_ph_mac),
-                                        value = stalkerMac,
-                                        isFocused = mobileFocusedIndex == 2,
-                                        onValueChange = { stalkerMac = it },
-                                        onRegisterEditText = { editTextRefs[2] = it },
-                                        onGainNativeFocus = { mobileFocusedIndex = 2 }
-                                    )
+                    IptvPhoneForm(
+                        isEditing = isEditing,
+                        sourceType = sourceType,
+                        fields = fields,
+                        options = options,
+                        saveColumn = saveColumn,
+                        sourceTester = sourceTester,
+                        scrollState = formScrollState,
+                        onSelectType = { type ->
+                            sourceType = type
+                            if (!isEditing) {
+                                if (type == IptvSourceType.STALKER) {
+                                    if (stalkerName.isBlank()) stalkerName = "Portal 1"
+                                } else if (playlistName.isBlank()) {
+                                    playlistName = "Playlist 1"
                                 }
                             }
-
-                            Spacer(modifier = Modifier.height(14.dp))
-                            ToggleRow(
-                                label = stringResource(R.string.live),
-                                value = importLiveTv,
-                                isFocused = false,
-                                onClick = { importLiveTv = !importLiveTv }
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            ToggleRow(
-                                label = stringResource(R.string.movies),
-                                value = importVod,
-                                isFocused = false,
-                                onClick = { importVod = !importVod }
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            ToggleRow(
-                                label = stringResource(R.string.series),
-                                value = importSeries,
-                                isFocused = false,
-                                onClick = { importSeries = !importSeries }
-                            )
-                            if (stepConnectionLimit != null) {
-                                Spacer(modifier = Modifier.height(8.dp))
-                                ConnectionLimitRow(
-                                    value = shownConnectionLimitLabel,
-                                    isFocused = false,
-                                    onClick = stepConnectionLimit
-                                )
-                            }
-                            if (onRefreshAccount != null) {
-                                Spacer(modifier = Modifier.height(12.dp))
-                                AccountRefreshBlock(
-                                    allowanceLabel = providerAllowanceLabel,
-                                    checkedAtLabel = accountCheckedAtLabel,
-                                    isRefreshing = isAccountRefreshing,
-                                    isFocused = false,
-                                    onClick = { if (!isAccountRefreshing) onRefreshAccount() }
-                                )
-                            }
-                        }
-
-                        // Dedicated Full-Width Paste Button (mirroring InputModal)
-                        Spacer(modifier = Modifier.height(14.dp))
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(Color.Black.copy(alpha = 0.82f), RoundedCornerShape(12.dp))
-                                .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(12.dp))
-                                .clickable {
-                                    pasteClipboardIntoRow(mobilePasteTargetIndex())
-                                }
-                                .padding(vertical = 12.dp, horizontal = 14.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.ContentPaste,
-                                contentDescription = stringResource(R.string.settings_cd_paste),
-                                tint = Color.White,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = stringResource(R.string.settings_paste_into, pasteTargetLabel),
-                                style = ArflixTypography.button,
-                                color = Color.White,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-
-                        // Bottom Action Buttons (mirroring InputModal)
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(Color.Black.copy(alpha = 0.82f), RoundedCornerShape(12.dp))
-                                    .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(12.dp))
-                                    .clickable {
-                                        hideKeyboardAll()
-                                        onDismiss()
-                                    }
-                                    .padding(vertical = 12.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = tr("Cancel"),
-                                    style = ArflixTypography.button,
-                                    color = Color.White
-                                )
-                            }
-
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(Color.White, RoundedCornerShape(12.dp))
-                                    .clickable { saveSource() }
-                                    .padding(vertical = 12.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = stringResource(
-                                        if (sourceType == IptvSourceType.STALKER) R.string.settings_save_portal
-                                        else R.string.settings_save_playlist
-                                    ),
-                                    style = ArflixTypography.button,
-                                    color = Color.Black
-                                )
-                            }
-                        }
-                    }
+                        },
+                        onRegisterEditText = { row, editText -> editTextRefs[row] = editText },
+                        onPaste = { pasteClipboardIntoRow(it) },
+                        onCancel = { cancel() },
+                        onTest = {
+                            hideKeyboardAll()
+                            sourceTester?.run()
+                        },
+                        onSave = { saveSource() },
+                    )
                 }
             }
         }
+    }
+}
+
+/** One text field of the form; the TV and the phone layout show the same ones. */
+private class IptvFormField(
+    val labelRes: Int,
+    /** An example address; without one the field shows [placeholderRes]. */
+    val example: String? = null,
+    val value: String,
+    val singleLine: Boolean = true,
+    val isSecret: Boolean = false,
+    val placeholderRes: Int = labelRes,
+    val onValueChange: (String) -> Unit,
+)
+
+private class IptvFormToggle(val labelRes: Int, val value: Boolean, val onToggle: () -> Unit)
+
+/** The rows that are not text: what to import, the connection limit and the saved source's account. */
+private class IptvFormOptions(
+    val imports: List<IptvFormToggle>,
+    val connectionLimitLabel: String,
+    val onStepConnectionLimit: (() -> Unit)?,
+    val allowanceLabel: String?,
+    val checkedAtLabel: String?,
+    val isRefreshing: Boolean,
+    val onRefresh: (() -> Unit)?,
+)
+
+/** Source type, what to import and filling the form from a phone. */
+@Composable
+private fun IptvTvSourcePane(
+    isEditing: Boolean,
+    sourceType: IptvSourceType,
+    fields: List<IptvFormField>,
+    options: IptvFormOptions,
+    /** The row with the focus, null while the fields have it. */
+    focusedIndex: Int?,
+    revealedIndex: Int?,
+    connectionLimitIndex: Int?,
+    refreshIndex: Int?,
+    phoneIndex: Int,
+    phoneRevealed: Boolean,
+    scrollState: ScrollState,
+    onFocus: (Int) -> Unit,
+    onSelectType: (IptvSourceType) -> Unit,
+    onTogglePhone: () -> Unit,
+) {
+    // Scrolls because a saved source's rows can outgrow a 1080p TV's dialog.
+    Column(
+        modifier = Modifier
+            .width(240.dp)
+            .verticalScroll(scrollState)
+    ) {
+        IptvFormTitle(isEditing, sourceType)
+
+        Spacer(modifier = Modifier.height(18.dp))
+
+        Text(
+            text = stringResource(R.string.settings_source_type),
+            style = ArflixTypography.caption,
+            color = TextSecondary,
+            fontWeight = FontWeight.SemiBold
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        IptvSourceTypeTabs(
+            sourceType = sourceType,
+            focusedIndex = focusedIndex,
+            spacing = 6.dp,
+            onSelect = { index, type ->
+                onFocus(index)
+                onSelectType(type)
+            },
+            modifier = Modifier.revealFocusedField(focusedIndex != null && focusedIndex in 0..2)
+        )
+
+        Spacer(modifier = Modifier.height(20.dp))
+
+        Text(
+            text = stringResource(R.string.settings_content_to_import),
+            style = ArflixTypography.caption,
+            color = TextSecondary,
+            fontWeight = FontWeight.SemiBold
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        IptvFormOptionRows(
+            options = options,
+            focusedIndex = focusedIndex,
+            revealedIndex = revealedIndex,
+            connectionLimitIndex = connectionLimitIndex,
+            refreshIndex = refreshIndex,
+            refreshSpacing = 16.dp,
+            onFocus = onFocus,
+        )
+
+        if (sourceType == IptvSourceType.STALKER) {
+            Spacer(modifier = Modifier.height(16.dp))
+            StalkerInfoCard()
+        }
+
+        // On demand: fill the form from the phone. An empty phone field leaves the TV's as it is.
+        Spacer(modifier = Modifier.height(16.dp))
+        PhoneInputButton(
+            revealed = phoneRevealed,
+            focused = focusedIndex == phoneIndex,
+            modifier = Modifier.fillMaxWidth().revealFocusedField(revealedIndex == phoneIndex),
+            onClick = {
+                onFocus(phoneIndex)
+                onTogglePhone()
+            },
+        )
+        if (phoneRevealed) {
+            Spacer(modifier = Modifier.height(10.dp))
+            PhoneInputPanel(
+                title = "IPTV · ${sourceType.name}",
+                fields = fields.map { field ->
+                    PhoneInputServer.Field(
+                        label = stringResource(field.labelRes),
+                        value = field.value,
+                        secret = field.isSecret,
+                        multiline = !field.singleLine
+                    )
+                },
+                onValues = { values ->
+                    fields.zip(values).forEach { (field, value) ->
+                        if (value.isNotEmpty()) field.onValueChange(value)
+                    }
+                },
+                qrSize = 88.dp,
+            )
+        }
+    }
+}
+
+/** The text fields and the buttons below them, for the remote. */
+@Composable
+private fun IptvTvFieldsPane(
+    sourceType: IptvSourceType,
+    fields: List<IptvFormField>,
+    /** The row with the focus, null while the left pane has it. The buttons are the row after the last field. */
+    focusedRow: Int?,
+    focusedColumn: Int,
+    saveColumn: Int,
+    sourceTester: IptvSourceTester?,
+    scrollState: ScrollState,
+    onRegisterEditText: (Int, EditText) -> Unit,
+    onKeyboardClosed: () -> Unit,
+    onFocus: (row: Int, column: Int) -> Unit,
+    /** The remote moved out of a field that had the keyboard. */
+    onLeaveField: (row: Int, column: Int) -> Unit,
+    onPaste: (Int) -> Unit,
+    onCancel: () -> Unit,
+    onTest: () -> Unit,
+    onSave: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier.verticalScroll(scrollState)) {
+        fields.forEachIndexed { row, field ->
+            // The native text field keeps the callbacks it was made with, so another source type needs new ones.
+            key(sourceType, row) {
+                if (row > 0) Spacer(modifier = Modifier.height(14.dp))
+                val placeholder = field.example ?: stringResource(field.placeholderRes)
+                if (row == 0) {
+                    // The name has no paste button.
+                    InputFieldBlock(
+                        stepNumber = 1,
+                        label = stringResource(field.labelRes),
+                        placeholder = placeholder,
+                        value = field.value,
+                        isFocused = focusedRow == 0,
+                        onValueChange = field.onValueChange,
+                        onRegisterEditText = { onRegisterEditText(0, it) },
+                        onKeyboardClosed = onKeyboardClosed,
+                        onGainNativeFocus = { onFocus(0, 0) },
+                        onDpadDown = { onLeaveField(1, 0) }
+                    )
+                } else {
+                    InputFieldWithPaste(
+                        stepNumber = row + 1,
+                        label = stringResource(field.labelRes),
+                        placeholder = placeholder,
+                        value = field.value,
+                        isSecret = field.isSecret,
+                        singleLine = field.singleLine,
+                        isInputFocused = focusedRow == row && focusedColumn == 0,
+                        isPasteFocused = focusedRow == row && focusedColumn == 1,
+                        onValueChange = field.onValueChange,
+                        onRegisterEditText = { onRegisterEditText(row, it) },
+                        onKeyboardClosed = onKeyboardClosed,
+                        onGainNativeFocus = { onFocus(row, 0) },
+                        onDpadUp = { onLeaveField(row - 1, 0) },
+                        onDpadDown = { onLeaveField(row + 1, 0) },
+                        onDpadRight = { onLeaveField(row, 1) },
+                        onPasteClick = {
+                            onFocus(row, 1)
+                            onPaste(row)
+                        }
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(22.dp))
+
+        IptvFormButtons(
+            sourceType = sourceType,
+            sourceTester = sourceTester,
+            litColumn = if (focusedRow == fields.size) focusedColumn else null,
+            saveColumn = saveColumn,
+            saveWeight = 1.3f,
+            onCancel = onCancel,
+            onTest = onTest,
+            onSave = onSave,
+            modifier = Modifier.revealFocusedField(focusedRow == fields.size)
+        )
+    }
+}
+
+/** The form on phones and tablets (matches the InputModal / Add Addons design). */
+@Composable
+private fun IptvPhoneForm(
+    isEditing: Boolean,
+    sourceType: IptvSourceType,
+    fields: List<IptvFormField>,
+    options: IptvFormOptions,
+    saveColumn: Int,
+    sourceTester: IptvSourceTester?,
+    scrollState: ScrollState,
+    onSelectType: (IptvSourceType) -> Unit,
+    onRegisterEditText: (Int, EditText) -> Unit,
+    onPaste: (Int) -> Unit,
+    onCancel: () -> Unit,
+    onTest: () -> Unit,
+    onSave: () -> Unit,
+) {
+    // The field last tapped, which the paste button fills; the address until then.
+    var focusedField by remember(sourceType) { mutableIntStateOf(1) }
+
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        IptvFormTitle(isEditing, sourceType)
+        Text(
+            text = stringResource(R.string.settings_modal_hint_touch),
+            style = ArflixTypography.caption,
+            color = TextSecondary.copy(alpha = 0.75f),
+            modifier = Modifier.padding(top = 2.dp, bottom = 12.dp)
+        )
+
+        IptvSourceTypeTabs(
+            sourceType = sourceType,
+            focusedIndex = null,
+            spacing = 8.dp,
+            onSelect = { _, type -> onSelectType(type) }
+        )
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        // Scrollable middle section for fields and toggles
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f, fill = false)
+                .verticalScroll(scrollState)
+        ) {
+            if (sourceType == IptvSourceType.STALKER) {
+                StalkerInfoCard()
+                Spacer(modifier = Modifier.height(12.dp))
+            }
+            fields.forEachIndexed { row, field ->
+                // The native text field keeps the callbacks it was made with, so another source type needs new ones.
+                key(sourceType, row) {
+                    if (row > 0) Spacer(modifier = Modifier.height(12.dp))
+                    InputFieldBlock(
+                        stepNumber = row + 1,
+                        label = stringResource(field.labelRes),
+                        placeholder = field.example ?: stringResource(field.placeholderRes),
+                        value = field.value,
+                        isSecret = field.isSecret,
+                        singleLine = field.singleLine,
+                        isFocused = focusedField == row,
+                        onValueChange = field.onValueChange,
+                        onRegisterEditText = { onRegisterEditText(row, it) },
+                        onGainNativeFocus = { focusedField = row }
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+            IptvFormOptionRows(options = options, refreshSpacing = 12.dp)
+        }
+
+        // Dedicated Full-Width Paste Button (mirroring InputModal)
+        Spacer(modifier = Modifier.height(14.dp))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(Color.Black.copy(alpha = 0.82f), RoundedCornerShape(12.dp))
+                .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(12.dp))
+                .clickable { onPaste(focusedField) }
+                .padding(vertical = 12.dp, horizontal = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
+        ) {
+            Icon(
+                imageVector = Icons.Default.ContentPaste,
+                contentDescription = stringResource(R.string.settings_cd_paste),
+                tint = Color.White,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = stringResource(
+                    R.string.settings_paste_into,
+                    stringResource(fields[focusedField.coerceIn(fields.indices)].labelRes)
+                ),
+                style = ArflixTypography.button,
+                color = Color.White,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+        IptvFormButtons(
+            sourceType = sourceType,
+            sourceTester = sourceTester,
+            litColumn = saveColumn,
+            saveColumn = saveColumn,
+            saveWeight = 1f,
+            onCancel = onCancel,
+            onTest = onTest,
+            onSave = onSave
+        )
+    }
+}
+
+@Composable
+private fun IptvFormTitle(isEditing: Boolean, sourceType: IptvSourceType) {
+    Text(
+        text = stringResource(
+            when {
+                isEditing && sourceType == IptvSourceType.STALKER -> R.string.settings_cd_edit_stalker_config
+                isEditing -> R.string.settings_edit_tv_playlist
+                sourceType == IptvSourceType.STALKER -> R.string.settings_add_stalker_portal_button
+                else -> R.string.settings_add_tv_playlist
+            }
+        ),
+        style = ArflixTypography.sectionTitle,
+        color = TextPrimary
+    )
+}
+
+/** M3U | Xtream | Stalker */
+@Composable
+private fun IptvSourceTypeTabs(
+    sourceType: IptvSourceType,
+    focusedIndex: Int?,
+    spacing: Dp,
+    onSelect: (Int, IptvSourceType) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(spacing)
+    ) {
+        SourceTypeTab(
+            label = "M3U",
+            isSelected = sourceType == IptvSourceType.M3U,
+            isFocused = focusedIndex == 0,
+            onClick = { onSelect(0, IptvSourceType.M3U) },
+            modifier = Modifier.weight(1f)
+        )
+        SourceTypeTab(
+            label = "Xtream",
+            isSelected = sourceType == IptvSourceType.XTREAM,
+            isFocused = focusedIndex == 1,
+            onClick = { onSelect(1, IptvSourceType.XTREAM) },
+            modifier = Modifier.weight(1.1f)
+        )
+        SourceTypeTab(
+            label = "Stalker",
+            isSelected = sourceType == IptvSourceType.STALKER,
+            isFocused = focusedIndex == 2,
+            onClick = { onSelect(2, IptvSourceType.STALKER) },
+            modifier = Modifier.weight(1.1f)
+        )
+    }
+}
+
+/** Without the indices (phones) no row shows the remote's focus. */
+@Composable
+private fun IptvFormOptionRows(
+    options: IptvFormOptions,
+    refreshSpacing: Dp,
+    focusedIndex: Int? = null,
+    revealedIndex: Int? = null,
+    connectionLimitIndex: Int? = null,
+    refreshIndex: Int? = null,
+    onFocus: (Int) -> Unit = {},
+) {
+    options.imports.forEachIndexed { position, toggle ->
+        val index = position + 3 // after the three source types
+        if (position > 0) Spacer(modifier = Modifier.height(8.dp))
+        ToggleRow(
+            label = stringResource(toggle.labelRes),
+            value = toggle.value,
+            modifier = Modifier.revealFocusedField(revealedIndex == index),
+            isFocused = focusedIndex == index,
+            onClick = {
+                onFocus(index)
+                toggle.onToggle()
+            }
+        )
+    }
+
+    if (options.onStepConnectionLimit != null) {
+        Spacer(modifier = Modifier.height(8.dp))
+        ConnectionLimitRow(
+            value = options.connectionLimitLabel,
+            modifier = Modifier.revealFocusedField(revealedIndex != null && revealedIndex == connectionLimitIndex),
+            isFocused = focusedIndex != null && focusedIndex == connectionLimitIndex,
+            onClick = {
+                connectionLimitIndex?.let(onFocus)
+                options.onStepConnectionLimit.invoke()
+            }
+        )
+    }
+
+    if (options.onRefresh != null) {
+        Spacer(modifier = Modifier.height(refreshSpacing))
+        AccountRefreshBlock(
+            allowanceLabel = options.allowanceLabel,
+            checkedAtLabel = options.checkedAtLabel,
+            isRefreshing = options.isRefreshing,
+            isFocused = focusedIndex != null && focusedIndex == refreshIndex,
+            onClick = {
+                refreshIndex?.let(onFocus)
+                if (!options.isRefreshing) options.onRefresh.invoke()
+            }
+        )
+    }
+}
+
+@Composable
+private fun StalkerInfoCard() {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(Color.White.copy(alpha = 0.05f))
+            .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(12.dp))
+            .padding(12.dp)
+    ) {
+        Text(
+            text = stringResource(R.string.settings_stalker_middleware_hint),
+            style = ArflixTypography.caption.copy(fontWeight = FontWeight.SemiBold),
+            color = TextPrimary
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = stringResource(R.string.settings_stalker_desc),
+            style = ArflixTypography.caption.copy(fontSize = 11.sp),
+            color = TextSecondary
+        )
+    }
+}
+
+/** Cancel, Test where the form has one, and Save, with the test's result above them. */
+@Composable
+private fun IptvFormButtons(
+    sourceType: IptvSourceType,
+    sourceTester: IptvSourceTester?,
+    /** The white button: the focused one on a TV, always Save on a phone. */
+    litColumn: Int?,
+    saveColumn: Int,
+    saveWeight: Float,
+    onCancel: () -> Unit,
+    onTest: () -> Unit,
+    onSave: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    if (sourceTester != null) IptvSourceTestLine(sourceTester)
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        IptvFormButton(
+            text = tr("Cancel"),
+            isLit = litColumn == 0,
+            onClick = onCancel,
+            modifier = Modifier.weight(1f)
+        )
+        if (sourceTester != null) {
+            IptvSourceTestButton(
+                isFocused = litColumn == 1,
+                onClick = onTest,
+                modifier = Modifier.weight(1f)
+            )
+        }
+        IptvFormButton(
+            text = stringResource(
+                if (sourceType == IptvSourceType.STALKER) R.string.settings_save_portal
+                else R.string.settings_save_playlist
+            ),
+            isLit = litColumn == saveColumn,
+            onClick = onSave,
+            modifier = Modifier.weight(saveWeight)
+        )
+    }
+}
+
+@Composable
+private fun IptvFormButton(text: String, isLit: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val shape = RoundedCornerShape(12.dp)
+    Box(
+        modifier = modifier
+            .clip(shape)
+            .background(if (isLit) Color.White else Color.Black.copy(alpha = 0.82f), shape)
+            .border(1.dp, if (isLit) Color.White else Color.White.copy(alpha = 0.14f), shape)
+            .clickable(onClick = onClick)
+            .padding(vertical = 12.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = text,
+            style = ArflixTypography.button,
+            color = if (isLit) Color.Black else Color.White
+        )
     }
 }
 

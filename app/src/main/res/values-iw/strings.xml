@@ -981,9 +981,6 @@
     <string name="settings_dns_system">DNS של המערכת</string>
     <!-- Avatar category headers (display-only; Map keys stay English) -->
     <string name="avatar_cat_animals">חיות</string>
-    <string name="avatar_cat_characters">תווים</string>
-    <string name="avatar_cat_media">מדיה</string>
-    <string name="avatar_cat_nature">טבע</string>
     <!-- Context menu hint -->
     <string name="context_press_back_cancel">יש לבחור את השורה שנשמעה בזמן הלחיצה על \"סנכרון\". לביטול, יש ללחוץ חזרה.</string>
 
@@ -1071,23 +1068,18 @@
 
     <!-- Extracted from code: Profile, Login and Collections -->
     <string name="profile_edit_title">עריכת פרופיל</string>
-    <string name="profile_choose_avatar">בחירת אווטאר</string>
     <string name="profile_name_hint">שם פרופיל</string>
     <string name="profile_lock">נעילת פרופיל</string>
     <string name="profile_lock_desc">דרישת PIN לגישה לפרופיל זה</string>
-    <string name="profile_pin_active">הגנת PIN פעילה</string>
     <string name="profile_set_pin">הגדרת סיסמה</string>
     <string name="profile_change_pin">שינוי סיסמה</string>
     <string name="profile_remove_pin">הסרת סיסמה</string>
     <string name="profile_kids">פרופיל ילדים</string>
-    <string name="profile_kids_on">פעיל</string>
     <string name="profile_kids_off">כבוי</string>
     <string name="profile_kids_badge">ילדים</string>
-    <string name="profile_kids_max_age">גיל מקסימלי</string>
     <string name="profile_kids_little">עד 7</string>
     <string name="profile_kids_older">עד 10</string>
     <string name="profile_kids_teens">עד 14</string>
-    <string name="profile_kids_hint">רק כותרות המדורגות לגיל זה. כותרות ללא דירוג ושידור חי מוסתרים.</string>
     <string name="kids_title_blocked">לא זמין בפרופיל ילדים זה</string>
     <string name="kids_row_movies">סרטים לילדים</string>
     <string name="kids_row_shows">סדרות לילדים</string>
@@ -1098,12 +1090,8 @@
     <string name="profile_remove_photo">הסרת תמונה</string>
     <string name="profile_enter_pin">סיסמה</string>
     <string name="profile_pin_entry_cd">הזנת PIN</string>
-    <string name="profile_confirm_pin">אישור PIN</string>
-    <string name="profile_pin_setup_hint">4-5 ספרות לנעילת הפרופיל</string>
     <string name="profile_pin_reenter">יש להזין שוב את ה-PIN לאישור</string>
     <string name="profile_clear">ניקוי</string>
-    <string name="profile_pin_invalid">ה-PIN חייב להכיל 4-5 ספרות</string>
-    <string name="profile_pin_mismatch">קודי ה-PIN אינם תואמים</string>
     <string name="login_tagline_main">הספרייה שלך, מותאמת לטלוויזיה.</string>
     <string name="login_tagline_sub">רשימת הצפייה, ההיסטוריה וסנכרון Trakt נשמרים בחשבון שלך.</string>
     <string name="login_create_account">יצירת חשבון</string>
@@ -1850,10 +1838,7 @@
     <string name="profile_avatar_import_failed">לא ניתן היה לייבא את תמונת האווטאר</string>
     <string name="profile_image_picker_unavailable">אין בורר תמונות נגיש במכשיר זה. יש לבחור אווטאר מובנה.</string>
     <string name="profile_created_success">הפרופיל נוצר בהצלחה</string>
-    <string name="profile_updated">הפרופיל עודכן</string>
     <string name="profile_deleted">הפרופיל נמחק</string>
-    <string name="profile_pin_set_success">ה-PIN של הפרופיל הוגדר בהצלחה</string>
-    <string name="profile_pin_removed_success">ה-PIN של הפרופיל הוסר</string>
     <string name="tv_failed_load_iptv">טעינת IPTV נכשלה</string>
     <string name="tv_link_failed_start">התחלת אימות הטלוויזיה נכשלה</string>
     <string name="tv_link_failed_poll">בדיקת סטטוס אימות הטלוויזיה נכשלה</string>
@@ -2101,7 +2086,6 @@
     <string name="list_update_failed">לא ניתן לעדכן את %1$s</string>
     <string name="profile_parent_pin_set">הגדרת PIN הורה לפרופיל הילדים הזה</string>
     <string name="profile_parent_pin_enter">PIN הורה</string>
-    <string name="profile_parent_pin_hint">4-5 ספרות. נדרש לשינוי או למחיקה של פרופיל הילדים הזה, לא לצפייה.</string>
     <!-- YouTube collection -->
     <string name="youtube_add_link">הוספת קישור YouTube</string>
     <string name="youtube_link_label">קישור YouTube</string>
@@ -2268,8 +2252,8 @@
     <string name="playback_buffer_auto">אוטומטי</string>
     <string name="playback_buffer_large">גדול</string>
     <string name="playback_buffer_maximum">מקסימלי</string>
-    <string name="iptv_source_unreachable_one">לא ניתן היה להתחבר אל %1$s. הערוצים שלו חסרים עד שיגיב שוב.</string>
-    <string name="iptv_source_unreachable_many">לא ניתן היה להתחבר למקורות האלה: %1$s. הערוצים שלהם חסרים עד שיגיבו שוב.</string>
+    <string name="iptv_source_unreachable_one">לא ניתן להגיע אל %1$s. עד שהמקור יענה שוב מוצגים הערוצים השמורים.</string>
+    <string name="iptv_source_unreachable_many">לא ניתן להגיע למקורות האלה: %1$s. עד שיענו שוב מוצגים הערוצים השמורים.</string>
     <string name="usenet_title">Usenet</string>
     <string name="usenet_settings_desc">הזרמת NZB מספק ה-Usenet ומהאינדקסרים שלך</string>
     <string name="usenet_intro">הוסף את ספק ה-Usenet שלך ולפחות אינדקסר Newznab אחד. סרטים ופרקים יציגו אז גרסאות Usenet תחת מקורות, ו-ARVIO יזרים אותן ישירות מהספק שלך: הניגון מתחיל אחרי כמה מאמרים, לא אחרי הורדה מלאה.</string>

@@ -10,12 +10,38 @@ private val GUIDE_PREFIX_REGEX = Regex("""^\s*[a-z]{2,4}\s*[\|:：/\-]+\s*""", R
 
 internal fun normalizeChannelKey(value: String): String = value.trim().lowercase(Locale.US)
 
-/** Lowercase, then keep only a-z and 0-9 (same result as removing `[^a-z0-9]`, without a regex). */
+/**
+ * Lowercase letters and digits only. Accents are dropped from the letter they stand on ("Télé" and
+ * "Tele" are the same name), and letters of other scripts stay: without them every Arabic or
+ * Russian name would come down to the same empty key.
+ */
 internal fun normalizeLooseKey(value: String): String {
     val lower = normalizeChannelKey(value)
-    val out = StringBuilder(lower.length)
-    for (c in lower) if (c in 'a'..'z' || c in '0'..'9') out.append(c)
+    val plain = if (lower.all { it.code < 128 }) lower else {
+        java.text.Normalizer.normalize(lower, java.text.Normalizer.Form.NFD)
+    }
+    val out = StringBuilder(plain.length)
+    for (c in plain) if (c in 'a'..'z' || c in '0'..'9' || (c.code >= 128 && isOtherScriptLetter(c))) out.append(c)
     return out.toString()
+}
+
+/** Decorative Latin such as the raised "HD" some providers add stays out, as it always did. */
+private fun isOtherScriptLetter(c: Char): Boolean {
+    if (!c.isLetter()) return false
+    return when (Character.UnicodeBlock.of(c)) {
+        Character.UnicodeBlock.LATIN_1_SUPPLEMENT,
+        Character.UnicodeBlock.LATIN_EXTENDED_A,
+        Character.UnicodeBlock.LATIN_EXTENDED_B,
+        Character.UnicodeBlock.LATIN_EXTENDED_ADDITIONAL,
+        Character.UnicodeBlock.IPA_EXTENSIONS,
+        Character.UnicodeBlock.PHONETIC_EXTENSIONS,
+        Character.UnicodeBlock.PHONETIC_EXTENSIONS_SUPPLEMENT,
+        Character.UnicodeBlock.SPACING_MODIFIER_LETTERS,
+        Character.UnicodeBlock.SUPERSCRIPTS_AND_SUBSCRIPTS,
+        Character.UnicodeBlock.LETTERLIKE_SYMBOLS,
+        Character.UnicodeBlock.HALFWIDTH_AND_FULLWIDTH_FORMS -> false
+        else -> true
+    }
 }
 
 internal fun IptvRepository.buildChannelKeyLookup(channels: List<IptvChannel>): Map<String, List<IptvChannel>> {

@@ -72,8 +72,8 @@
     <string name="playback_buffer_auto">Automatisch</string>
     <string name="playback_buffer_large">Groot</string>
     <string name="playback_buffer_maximum">Maximaal</string>
-    <string name="iptv_source_unreachable_one">%1$s is niet bereikbaar. De zenders ervan ontbreken tot de bron weer antwoordt.</string>
-    <string name="iptv_source_unreachable_many">Deze bronnen zijn niet bereikbaar: %1$s. Hun zenders ontbreken tot ze weer antwoorden.</string>
+    <string name="iptv_source_unreachable_one">%1$s is niet bereikbaar. Je ziet de opgeslagen zenders tot de bron weer antwoordt.</string>
+    <string name="iptv_source_unreachable_many">Deze bronnen zijn niet bereikbaar: %1$s. Je ziet hun opgeslagen zenders tot ze weer antwoorden.</string>
     <string name="settings_label_backup_urls">Back-up-URL\'s (optioneel, één per regel)</string>
     <string name="live_diag_switching_server">Overschakelen naar back-upserver</string>
     <string name="usenet_settings_desc">Stream NZB\'s via je eigen Usenet-provider en indexers</string>

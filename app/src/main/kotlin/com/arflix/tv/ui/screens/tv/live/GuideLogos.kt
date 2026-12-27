@@ -91,7 +91,7 @@ internal class GuideLogos(
         if (own != null) bitmap(own, fromDirectory = false)?.let { return it }
         if (!ChannelLogoDirectory.fallbackEnabled(context).value) return null
         val source = channel.source
-        for (url in ChannelLogoDirectory.candidates(context, source.epgId, channel.name, source.tvgName).take(4)) {
+        for (url in ChannelLogoDirectory.candidates(context, source.epgId, source.name, source.tvgName).take(4)) {
             if (FailedChannelLogos.contains(url)) continue
             bitmap(url, fromDirectory = true)?.let { return it }
             FailedChannelLogos.add(url)

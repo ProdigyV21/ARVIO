@@ -987,9 +987,6 @@
     <string name="settings_dns_system">System DNS</string>
     <!-- Avatar category headers (display-only; Map keys stay English) -->
     <string name="avatar_cat_animals">Animals</string>
-    <string name="avatar_cat_characters">Characters</string>
-    <string name="avatar_cat_media">Media</string>
-    <string name="avatar_cat_nature">Nature</string>
     <!-- Context menu hint -->
     <string name="context_press_back_cancel">Press Back to cancel</string>
 
@@ -1077,23 +1074,18 @@
 
     <!-- Extracted from code: Profile, Login and Collections -->
     <string name="profile_edit_title">Edit Profile</string>
-    <string name="profile_choose_avatar">Choose an avatar</string>
     <string name="profile_name_hint">Profile name</string>
     <string name="profile_lock">Profile Lock</string>
     <string name="profile_lock_desc">Require a PIN to access this profile</string>
-    <string name="profile_pin_active">PIN protection is active</string>
     <string name="profile_set_pin">Set PIN</string>
     <string name="profile_change_pin">Change PIN</string>
     <string name="profile_remove_pin">Remove PIN</string>
     <string name="profile_kids">Kids Profile</string>
-    <string name="profile_kids_on">On</string>
     <string name="profile_kids_off">Off</string>
     <string name="profile_kids_badge">Kids</string>
-    <string name="profile_kids_max_age">Max age</string>
     <string name="profile_kids_little">Up to 7</string>
     <string name="profile_kids_older">Up to 10</string>
     <string name="profile_kids_teens">Up to 14</string>
-    <string name="profile_kids_hint">Only titles rated for this age. Unrated titles and Live TV are hidden.</string>
     <string name="kids_title_blocked">Not available on this kids profile</string>
     <string name="kids_row_movies">Movies for Kids</string>
     <string name="kids_row_shows">Kids Shows</string>
@@ -1104,12 +1096,8 @@
     <string name="profile_remove_photo">Remove Photo</string>
     <string name="profile_enter_pin">Enter PIN</string>
     <string name="profile_pin_entry_cd">PIN Entry</string>
-    <string name="profile_confirm_pin">Confirm PIN</string>
-    <string name="profile_pin_setup_hint">4-5 digits to lock this profile</string>
     <string name="profile_pin_reenter">Re-enter PIN to confirm</string>
     <string name="profile_clear">Clear</string>
-    <string name="profile_pin_invalid">PIN must be 4-5 digits</string>
-    <string name="profile_pin_mismatch">PINs do not match</string>
     <string name="login_tagline_main">Your library, tuned for TV.</string>
     <string name="login_tagline_sub">Keep your watchlist, history, and Trakt sync tied to your account.</string>
     <string name="login_create_account">Create your account</string>
@@ -1883,10 +1871,7 @@
     <string name="profile_avatar_import_failed">Could not import avatar image</string>
     <string name="profile_image_picker_unavailable">No accessible image picker on this device. Choose a built-in avatar instead.</string>
     <string name="profile_created_success">Profile created successfully</string>
-    <string name="profile_updated">Profile updated</string>
     <string name="profile_deleted">Profile deleted</string>
-    <string name="profile_pin_set_success">Profile PIN set successfully</string>
-    <string name="profile_pin_removed_success">Profile PIN removed</string>
     <string name="tv_failed_load_iptv">Failed to load IPTV</string>
     <string name="tv_link_failed_start">Failed to start TV auth</string>
     <string name="tv_link_failed_poll">Failed to poll TV auth status</string>
@@ -2134,7 +2119,6 @@
     <string name="list_update_failed">Could not update %1$s</string>
     <string name="profile_parent_pin_set">Set a parent PIN for this kids profile</string>
     <string name="profile_parent_pin_enter">Parent PIN</string>
-    <string name="profile_parent_pin_hint">4-5 digits. Needed to change or delete this kids profile, not to watch.</string>
     <!-- YouTube collection -->
     <string name="youtube_add_link">Add YouTube link</string>
     <string name="youtube_link_label">YouTube link</string>
@@ -2312,8 +2296,8 @@
     <string name="playback_buffer_auto">Auto</string>
     <string name="playback_buffer_large">Large</string>
     <string name="playback_buffer_maximum">Maximum</string>
-    <string name="iptv_source_unreachable_one">%1$s could not be reached. Its channels are missing until it answers again.</string>
-    <string name="iptv_source_unreachable_many">These sources could not be reached: %1$s. Their channels are missing until they answer again.</string>
+    <string name="iptv_source_unreachable_one">%1$s could not be reached. You see its saved channels until it answers again.</string>
+    <string name="iptv_source_unreachable_many">These sources could not be reached: %1$s. You see their saved channels until they answer again.</string>
     <string name="settings_label_backup_urls">Backup URLs (optional, one per line)</string>
     <string name="live_diag_switching_server">Switching to backup server</string>
     <string name="usenet_title">Usenet</string>

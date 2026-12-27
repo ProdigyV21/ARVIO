@@ -255,7 +255,7 @@ internal suspend fun IptvRepository.loadAddonOnlySnapshot(
         }
         return null
     }
-    val paged = storeAddonOnlyChannels(key, channels) && channels.size > LargeIptvListChannelCount
+    val paged = storeWholeList(key, channels) && channels.size > LargeIptvListChannelCount
     val shown = if (paged) channels.take(LargeListMemoryChannelLimit) else channels
     return addonOnlySnapshot(config, shown, channels.size, allowNetworkEpgFetch)
 }
@@ -286,8 +286,8 @@ private suspend fun IptvRepository.addonOnlySnapshot(
     )
 }
 
-/** Saves an add-on-only list. True when the store holds it. */
-private fun IptvRepository.storeAddonOnlyChannels(key: String, channels: List<IptvChannel>): Boolean = runCatching {
+/** Saves a list of add-on and portal channels, so the next start shows it at once. True when the store holds it. */
+internal fun IptvRepository.storeWholeList(key: String, channels: List<IptvChannel>): Boolean = runCatching {
     val existingCount = channelStore.count(key)
     val unchanged = when {
         existingCount != channels.size -> false
@@ -295,21 +295,22 @@ private fun IptvRepository.storeAddonOnlyChannels(key: String, channels: List<Ip
             stored.size == channels.size && stored.indices.all { index ->
                 val old = stored[index]
                 val new = channels[index]
-                old.id == new.id && old.name == new.name && old.group == new.group && old.logo == new.logo
+                old.id == new.id && old.name == new.name && old.group == new.group && old.logo == new.logo &&
+                    old.streamUrl == new.streamUrl
             }
         }
-        else -> channelStore.idsWithPrefix(key, AddonLiveChannels.SOURCE_PREFIX).let { storedIds ->
+        else -> listOf(AddonLiveChannels.SOURCE_PREFIX, "stalker:").flatMapTo(HashSet()) { channelStore.idsWithPrefix(key, it) }.let { storedIds ->
             storedIds.size == channels.size && channels.all { it.id in storedIds }
         }
     }
     if (!unchanged) {
         channelStore.replaceAll(key, channels, System.currentTimeMillis())
         invalidatePagedChannelStoreCount()
-        System.err.println("[IPTV-Paged] Add-on only store $existingCount -> ${channels.size}")
+        System.err.println("[IPTV-Paged] Whole list $existingCount -> ${channels.size}")
     }
     releaseStoredAddonChannels(key)
     true
 }.getOrElse {
-    System.err.println("[IPTV-Paged] add-on only store failed: ${it.message}")
+    System.err.println("[IPTV-Paged] whole list not saved: ${it.message}")
     false
 }

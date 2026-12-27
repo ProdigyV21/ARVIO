@@ -9,7 +9,7 @@ internal object IptvCloudFields {
     private val fields = setOf("m3uUrl", "epgUrl", "playlists", "stalkerPortals", "stalkerPortalUrl",
         "stalkerMacAddress", "favoriteGroups", "favoriteChannels", "hiddenGroups", "lockedGroups",
         "groupOrder", "groupOrderSchema", "sortOrder", "channelOrder", "groupNames",
-        "guideSources", "guideOffsets", "startLastChannel")
+        "guideSources", "guideOffsets", "startLastChannel", "channelNames", "channelFolders")
     private val timestampKey = stringPreferencesKey("cloud_sync_field_ts")
     private val baselineKey = stringPreferencesKey("cloud_sync_field_base")
 

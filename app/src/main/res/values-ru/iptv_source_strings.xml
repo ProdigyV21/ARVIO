@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="iptv_delete_all_title">Удалить все источники IPTV?</string>
+    <string name="iptv_delete_all_desc">Все плейлисты и порталы этого профиля будут удалены вместе с данными для входа.</string>
+    <string name="iptv_delete_one_title">Удалить %1$s?</string>
+    <string name="iptv_delete_some_title">Удалить источники (%1$d)?</string>
+    <string name="iptv_delete_one_desc">Каналы исчезнут из раздела ТВ, а данные для входа будут удалены.</string>
+</resources>

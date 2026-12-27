@@ -1,5 +1,6 @@
 package com.arflix.tv.data.repository
 
+import com.arflix.tv.data.model.asPeriod
 import android.os.Bundle
 import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -76,7 +77,7 @@ class ReleaseCalendarLiveDeviceTest {
         var lastReleaseMs = 0L
         val discovered = mutableSetOf<String>()
         var lists = CalendarWatchlists(profile, emptyMap())
-        val cold = repository.loadCalendar(profile, month, timezone, "NL") { progress ->
+        val cold = repository.loadCalendar(profile, month.asPeriod(), timezone, "NL") { progress ->
             lists = progress.watchlists
             if (firstReleaseMs == null && progress.month.entries.isNotEmpty()) {
                 firstReleaseMs = SystemClock.elapsedRealtime() - start
@@ -94,7 +95,7 @@ class ReleaseCalendarLiveDeviceTest {
         assertTrue("The configured account must have releases this month", cold.entries.isNotEmpty())
         val warmStart = SystemClock.elapsedRealtime()
         var warmFirstMs: Long? = null
-        val warm = repository.loadMonth(lists, month, timezone, "NL") { progress ->
+        val warm = repository.loadPeriod(lists, month.asPeriod(), timezone, "NL") { progress ->
             if (warmFirstMs == null && progress.entries.isNotEmpty()) warmFirstMs = SystemClock.elapsedRealtime() - warmStart
         }
         val warmMs = SystemClock.elapsedRealtime() - warmStart
@@ -108,14 +109,14 @@ class ReleaseCalendarLiveDeviceTest {
             requests.clear()
             val nextMonth = month.plusMonths(offset)
             val nextStart = SystemClock.elapsedRealtime()
-            val next = repository.loadMonth(lists, nextMonth, timezone, "NL")
+            val next = repository.loadPeriod(lists, nextMonth.asPeriod(), timezone, "NL")
             val elapsed = SystemClock.elapsedRealtime() - nextStart
             instrumentation.sendStatus(0, Bundle().apply {
                 putString("stream", "CALENDAR_NEW_MONTH month=$nextMonth complete=${elapsed}ms releases=${next.entries.size} warnings=${next.warnings.size}\n" +
                     "CALENDAR_REQUESTS ${requests.joinToString("; ")}\n" +
                     next.entries.joinToString("\n") { "CALENDAR_ENTRY ${it.date} ${it.releaseInstant} ${it.media.id} ${it.media.title} S${it.seasonNumber}E${it.episodeNumber}" } + "\n")
             })
-            val repeated = repository.loadMonth(lists, nextMonth, timezone, "NL")
+            val repeated = repository.loadPeriod(lists, nextMonth.asPeriod(), timezone, "NL")
             assertEquals(next.entries.map { it.id }.toSet(), repeated.entries.map { it.id }.toSet())
             if (InstrumentationRegistry.getArguments().getString("calendarRequireFast") == "true") {
                 assertTrue("New month took ${elapsed}ms (target <10000ms)", elapsed < 10_000)

@@ -33,11 +33,24 @@ object KidsCertification {
         "M" to 15
     )
 
+    /**
+     * Marks that mean something else per country: "A" is for everyone in Denmark and Spain, but
+     * adults only in India. Checked before [NAMED_AGES].
+     */
+    private val COUNTRY_AGES = mapOf(
+        "IT" to mapOf("T" to 0),
+        "SE" to mapOf("BTL" to 0),
+        "DK" to mapOf("A" to 0),
+        "ES" to mapOf("A" to 0, "AI" to 0, "A/I" to 0, "APTA" to 0, "TP" to 0),
+        "IN" to mapOf("U" to 0, "UA" to 12, "U/A" to 12, "A" to 18, "S" to 18)
+    )
+
     private val DIGITS = Regex("""(\d{1,2})""")
 
-    /** The minimum age for [certification], or null when it cannot be read. */
-    fun minimumAge(certification: String?): Int? {
+    /** The minimum age for [certification] as used in [region], or null when it cannot be read. */
+    fun minimumAge(certification: String?, region: String? = null): Int? {
         val value = certification?.trim()?.uppercase()?.takeIf { it.isNotEmpty() } ?: return null
+        COUNTRY_AGES[region?.uppercase()]?.get(value)?.let { return it }
         NAMED_AGES[value]?.let { return it }
         val digits = DIGITS.findAll(value).toList()
         // "MA15+", "PG12", "FSK 16" carry one number; anything with two is not a rating.
@@ -50,15 +63,15 @@ object KidsCertification {
      * filter trusts whichever asks for the higher age. One readable value is enough.
      */
     fun forMovie(response: TmdbReleaseDatesResponse?, region: String): Int? = strictest(
-        ContentRating.selectMovie(response, region)?.certification,
-        ContentRating.selectMovie(response, ContentRating.FALLBACK_REGION)?.certification
+        ContentRating.selectMovie(response, region),
+        ContentRating.selectMovie(response, ContentRating.FALLBACK_REGION)
     )
 
     fun forTv(response: TmdbContentRatingsResponse?, region: String): Int? = strictest(
-        ContentRating.selectTv(response, region)?.certification,
-        ContentRating.selectTv(response, ContentRating.FALLBACK_REGION)?.certification
+        ContentRating.selectTv(response, region),
+        ContentRating.selectTv(response, ContentRating.FALLBACK_REGION)
     )
 
-    private fun strictest(own: String?, us: String?): Int? =
-        listOfNotNull(minimumAge(own), minimumAge(us)).maxOrNull()
+    private fun strictest(vararg ratings: ContentRating.Selection?): Int? =
+        ratings.mapNotNull { it?.let { rating -> minimumAge(rating.certification, rating.region) } }.maxOrNull()
 }

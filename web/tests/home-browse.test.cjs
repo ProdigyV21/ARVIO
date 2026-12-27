@@ -418,6 +418,7 @@ test('calendar list view groups a month by day in date order', () => {
     { id: 'x', date: '2026-11-01' }
   ];
   same(agendaDays(rows, '2026-10').map((day) => [day.date, day.entries.map((row) => row.id)]), [['2026-10-03', ['c']], ['2026-10-20', ['a', 'b']]]);
+  same(agendaDays(rows, '2026-10', '2026-11-15').map((day) => day.date), ['2026-10-03', '2026-10-20', '2026-11-01']);
 });
 
 test('calendar list view starts at today and keeps earlier days one tap away', () => {

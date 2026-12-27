@@ -19,8 +19,7 @@ internal suspend fun IptvRepository.loadStalkerCategories(
     kind: StalkerCatalogKind,
     fetchCategories: suspend (StalkerPortalEntry, StalkerCatalogKind) ->
         List<com.arflix.tv.data.api.StalkerApi.StalkerCategory>? = { entry, requestedKind ->
-            val api = com.arflix.tv.data.api.StalkerApi(entry.portalUrl, entry.macAddress)
-            if (!api.handshake()) null else {
+            openStalkerPortal(entry, fromCurrent = true)?.let { api ->
                 api.getProfile()
                 when (requestedKind) {
                     StalkerCatalogKind.MOVIES -> api.getVodCategories()

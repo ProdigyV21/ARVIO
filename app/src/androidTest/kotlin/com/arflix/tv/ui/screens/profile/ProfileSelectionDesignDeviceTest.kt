@@ -41,9 +41,9 @@ class ProfileSelectionDesignDeviceTest {
         compose.setContent {
             CompositionLocalProvider(LocalDeviceType provides if (phone) DeviceType.PHONE else DeviceType.TV) {
                 Box(Modifier.testTag("profile-fixture").size(if (phone) 360.dp else 960.dp, if (phone) 520.dp else 540.dp)) {
-                    ProfileSelectionContent(state.collectAsState().value, ProfileSelectionActions(toggleManageMode = { manageClicks++ }, retryCloudRestore = { restoreRetries++ }, selectProfile = {
+                    ProfileSelectionContent(state.collectAsState().value, ProfileSelectionActions(toggleManageMode = { manageClicks++ }, retryCloudRestore = { restoreRetries++ }, openProfile = {
                         selections++
-                        state.value = state.value.copy(activeProfile = it, isSwitchingProfile = false)
+                        state.value = state.value.copy(selectingProfile = it, activeProfile = it, isSwitchingProfile = false)
                     }), { entered = it })
                 }
             }
@@ -87,6 +87,8 @@ class ProfileSelectionDesignDeviceTest {
         fixture(false, 3)
         screenshot("profiles-tv")
         val device = androidx.test.uiautomator.UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+        // The picker does not take a press in its first moment: it can belong to the screen before.
+        android.os.SystemClock.sleep(400)
         device.pressDPadRight()
         compose.waitForIdle()
         device.pressDPadCenter()

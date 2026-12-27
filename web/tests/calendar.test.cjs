@@ -157,6 +157,27 @@ test('region, TV release type, stable order and distinct day previews agree with
   assert.equal(calendar.calendarPreviewTitles([unknown, timed]).length, 1);
 });
 
+test('a missing regional digital date is filled with the labelled American one', () => {
+  const load = dutch => loader().movieCalendarReleases({ item: movie, sources: ['arvio'] }, { release_dates: { results: [
+    { iso_3166_1: 'NL', release_dates: dutch },
+    { iso_3166_1: 'US', release_dates: [{ type: 3, release_date: '2026-10-01' }, { type: 4, release_date: '2026-10-20' }] }
+  ] } }, 'NL').map(row => [row.region, row.kind, row.date]);
+  const cinema = { type: 3, release_date: '2026-10-04' };
+  assert.deepEqual(json(load([cinema])), [['NL', 'cinema', '2026-10-04'], ['US', 'digital', '2026-10-20']]);
+  assert.deepEqual(json(load([cinema, { type: 4, release_date: '2026-10-25' }])).map(row => row[0]), ['NL', 'NL']);
+});
+
+test('a season drop is one card and series watched in ARVIO are followed', () => {
+  const episode = number => ({ id: `e${number}`, item: show, sources: ['arvio'], kind: 'episode', date: '2026-10-04', season: 2, episode: number });
+  const film = { id: 'film', item: movie, sources: ['arvio'], kind: 'digital', date: '2026-10-04' };
+  const cards = calendar.calendarDayCards([episode(1), film, episode(2), episode(3)]);
+  assert.deepEqual(json(cards.map(rows => rows.length)), [3, 1]);
+  assert.deepEqual(json(calendar.calendarEpisodeRange(cards[0])), { season: 2, range: '1–3' });
+  const followed = calendar.calendarFollowedShows([{ id: 5, title: 'Five', mediaType: 'tv', image: '' }, { id: 6, title: 'Film', mediaType: 'movie', image: '' }],
+    new Set(['tv:5:1:1', 'tv:7:1:1', 'tv:7:1:2', 'movie:9']));
+  assert.deepEqual(json(followed.map(row => row.id)), [5, 7]);
+});
+
 test('25 unknown seasons load in two batches without losing any episodes', async () => {
   const calls = [];
   const module = loader(async (path, params) => {
