@@ -88,7 +88,10 @@ fun ProfileAvatarVisual(
             return@Box
         }
 
-        if (profile.avatarId > 0) {
+        val picture = ProfilePictures[profile.avatarId]
+        if (picture != null) {
+            ProfilePictureImage(picture)
+        } else if (profile.avatarId > 0) {
             val (c1, c2) = AvatarRegistry.gradientColors(profile.avatarId)
             Box(
                 modifier = Modifier
@@ -117,6 +120,35 @@ fun ProfileAvatarVisual(
             }
         }
     }
+}
+
+/**
+ * One of ARVIO's own pictures, filling the space it gets. Decoded off the main thread and kept in
+ * memory once, so the tile, the menu and the choose animation show the same bitmap without a gap.
+ */
+@Composable
+internal fun ProfilePictureImage(
+    picture: ProfilePicture,
+    modifier: Modifier = Modifier,
+    // For a page full of them: a quarter of the memory.
+    small: Boolean = false
+) {
+    val context = LocalContext.current
+    val request = remember(picture, context, small) {
+        val key = "profile-picture-${picture.drawable}"
+        ImageRequest.Builder(context)
+            .data(picture.drawable)
+            .memoryCacheKey(if (small) "$key-small" else key)
+            .placeholderMemoryCacheKey(if (small) "$key-small" else key)
+            .size(if (small) coil.size.Size(256, 256) else coil.size.Size.ORIGINAL)
+            .build()
+    }
+    AsyncImage(
+        model = request,
+        contentDescription = null,
+        contentScale = ContentScale.Crop,
+        modifier = modifier.fillMaxSize().background(picture.base)
+    )
 }
 
 @EntryPoint

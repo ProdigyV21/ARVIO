@@ -150,6 +150,8 @@ import com.arflix.tv.navigation.PartnerOpenTarget
 import com.arflix.tv.navigation.PendingPartnerOpenLink
 import com.arflix.tv.navigation.partnerOpenNavigationOptions
 import com.arflix.tv.ui.screens.login.LoginScreen
+import com.arflix.tv.ui.screens.profile.ProfileChoose
+import com.arflix.tv.ui.screens.profile.ProfileChooseOverlay
 import com.arflix.tv.ui.startup.StartupViewModel
 import com.arflix.tv.ui.theme.ArflixTvTheme
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -386,7 +388,11 @@ class MainActivity : ComponentActivity() {
                     val profiles = profileRepository.get()
                     val activeProfile = profiles.getActiveProfile()
                     if (activeProfile == null) {
-                        val fallbackProfile = profiles.getProfiles().maxByOrNull { it.lastUsedAt }
+                        // This device's own last choice: lastUsedAt also counts the other devices.
+                        val lastId = profiles.lastProfileId.first()
+                        val fallbackProfile = profiles.getProfiles().let { list ->
+                            list.firstOrNull { it.id == lastId } ?: list.maxByOrNull { it.lastUsedAt }
+                        }
                             ?: profiles.createDefaultProfileIfNeeded()
                         if (fallbackProfile != null) {
                             profiles.setActiveProfile(fallbackProfile.id)
@@ -1028,7 +1034,12 @@ fun ArflixApp(
                     .fillMaxSize()
                     .then(if (isMobile) Modifier.nestedScroll(barScrollConnection) else Modifier)
             ) {
-                AppNavigation(
+                // Home settles into place behind the picture of the profile that was just chosen.
+                val choosing = ProfileChoose.run != null
+                Box(if (!choosing) Modifier else Modifier.graphicsLayer {
+                    scaleX = ProfileChoose.homeScale()
+                    scaleY = scaleX
+                }) { AppNavigation(
                     navController = navController,
                     startDestination = startDestination,
                     navigationRailInset = if (isLandscapeRail) LANDSCAPE_RAIL_WIDTH_DP.dp + railCutoutInset else 0.dp,
@@ -1058,7 +1069,7 @@ fun ArflixApp(
                         isSettingsSubPage = isSubPage
                     },
                     onExitApp = onExitApp
-                )
+                ) }
             }
 
         }
@@ -1106,6 +1117,9 @@ fun ArflixApp(
                     }
             )
         }
+
+        // Last, so over the bars too: it runs from the profile picker into Home.
+        ProfileChooseOverlay()
     }
 
     LaunchedEffect(activeProfile?.id, canOpenPendingLink, pendingLauncherRequest) {

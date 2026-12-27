@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="profile_picture">Imagem</string>
+    <string name="profile_parent_pin_change">Alterar PIN dos pais</string>
+    <string name="profile_parent_pin_use">Protege as configurações, os outros perfis e as mudanças neste. Nunca é pedido para assistir.</string>
+    <string name="profile_delete">Excluir perfil</string>
+    <string name="profile_delete_question">Excluir %1$s?</string>
+    <string name="profile_delete_explain">A lista, o histórico e as configurações serão removidos de todos os seus aparelhos. Isso não pode ser desfeito.</string>
+    <string name="profile_choose_picture">Escolha uma imagem</string>
+    <string name="profile_pictures_heroes">Heróis do cinema</string>
+    <string name="profile_pictures_photo">Foto</string>
+    <string name="profile_pictures_letter">Letra</string>
+    <string name="profile_photo_hint">Use uma foto deste aparelho.</string>
+    <string name="profile_photo_hint_tv">É mais fácil no celular: abra este perfil no app ARVIO e adicione a foto. Ela aparecerá aqui também.</string>
+    <string name="profile_for_whom">Para quem é?</string>
+    <string name="profile_for_everyone">Todos</string>
+    <string name="profile_for_everyone_desc">Todos os filmes, séries e TV ao vivo</string>
+    <string name="profile_kids_little_desc">Desenhos e filmes para crianças pequenas</string>
+    <string name="profile_kids_older_desc">Inclui filmes e séries para a família</string>
+    <string name="profile_kids_teens_desc">Inclui filmes e séries para adolescentes</string>
+    <string name="profile_kids_explain">Um perfil infantil mostra só títulos classificados para a idade escolhida. TV ao vivo e títulos sem classificação ficam ocultos. Você escolhe um PIN dos pais que protege as configurações e os outros perfis.</string>
+    <string name="profile_ask_grown_up">Peça o PIN dos pais a um adulto</string>
+    <string name="profile_pin_hello">Oi, %1$s, digite seu PIN</string>
+    <string name="profile_pin_wait">Muitas tentativas. Aguarde %1$d s.</string>
+    <string name="profile_pin_forgot">Esqueceu o PIN?</string>
+    <string name="profile_pin_recover_reason">Entre na sua conta ARVIO para escolher um novo PIN.</string>
+    <string name="profile_pin_other_account">Essa não é a conta usada neste aparelho.</string>
+    <string name="profile_pin_repeat">Repita o PIN</string>
+    <string name="profile_pin_new_hint">Escolha 4 dígitos.</string>
+    <string name="profile_pin_mismatch_retry">Os PINs eram diferentes. Escolha um novamente.</string>
+</resources>

@@ -33,6 +33,9 @@ class ProfileRepository @Inject constructor(
     companion object {
         private val PROFILES_KEY = stringPreferencesKey("profiles")
         private val ACTIVE_PROFILE_KEY = stringPreferencesKey("active_profile_id")
+        // The profile chosen last on this device. Unlike the active one it survives "switch profile"
+        // and is never taken from the cloud: the picker starts on it and a kids profile guards it.
+        private val LAST_PROFILE_KEY = stringPreferencesKey("last_profile_id")
         // Profiles deleted on this device; the cloud merge removes only these (ProfileListMerge).
         private val DELETED_PROFILE_IDS_KEY = stringSetPreferencesKey("deleted_profile_ids")
     }
@@ -53,6 +56,15 @@ class ProfileRepository @Inject constructor(
      */
     val activeProfileId: Flow<String?> = context.profilesDataStore.data.map { prefs ->
         prefs[ACTIVE_PROFILE_KEY]
+    }
+
+    /** The profile chosen last on this device, also after "switch profile". */
+    val lastProfileId: Flow<String?> = context.profilesDataStore.data.map { prefs ->
+        prefs[LAST_PROFILE_KEY] ?: prefs[ACTIVE_PROFILE_KEY]
+    }
+
+    suspend fun rememberLastProfile(profileId: String) {
+        context.profilesDataStore.edit { prefs -> prefs[LAST_PROFILE_KEY] = profileId }
     }
 
     /**
@@ -159,6 +171,7 @@ class ProfileRepository @Inject constructor(
     suspend fun setActiveProfile(profileId: String) {
         context.profilesDataStore.edit { prefs ->
             prefs[ACTIVE_PROFILE_KEY] = profileId
+            prefs[LAST_PROFILE_KEY] = profileId
 
             // Update lastUsedAt
             val currentList = decodeProfiles(prefs[PROFILES_KEY]).toMutableList()
@@ -177,6 +190,7 @@ class ProfileRepository @Inject constructor(
      */
     suspend fun clearActiveProfile() {
         context.profilesDataStore.edit { prefs ->
+            if (prefs[LAST_PROFILE_KEY] == null) prefs[ACTIVE_PROFILE_KEY]?.let { prefs[LAST_PROFILE_KEY] = it }
             prefs.remove(ACTIVE_PROFILE_KEY)
         }
         invalidationBus.markDirty(CloudSyncScope.PROFILES, reason = "clear active profile")
@@ -190,11 +204,7 @@ class ProfileRepository @Inject constructor(
         val localProfilesById = getProfiles().associateBy { it.id }
         val mergedProfiles = profiles.map { cloudProfile ->
             val localProfile = localProfilesById[cloudProfile.id]
-            if (
-                localProfile != null &&
-                localProfile.avatarImageVersion > 0L &&
-                cloudProfile.avatarImageVersion <= 0L
-            ) {
+            if (localProfile != null && ProfileListMerge.keepsLocalPhoto(localProfile, cloudProfile)) {
                 cloudProfile.copy(
                     avatarId = 0,
                     avatarImageVersion = localProfile.avatarImageVersion,

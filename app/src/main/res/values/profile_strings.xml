@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="profile_picture">Picture</string>
+    <string name="profile_parent_pin_change">Change parent PIN</string>
+    <string name="profile_parent_pin_use">Protects Settings, the other profiles and changes to this one. Watching never asks for it.</string>
+    <string name="profile_delete">Delete profile</string>
+    <string name="profile_delete_question">Delete %1$s?</string>
+    <string name="profile_delete_explain">Its watchlist, history and settings are removed on all your devices. This cannot be undone.</string>
+    <string name="profile_choose_picture">Choose a picture</string>
+    <string name="profile_pictures_heroes">Film heroes</string>
+    <string name="profile_pictures_photo">Photo</string>
+    <string name="profile_pictures_letter">Letter</string>
+    <string name="profile_photo_hint">Use a photo from this device.</string>
+    <string name="profile_photo_hint_tv">Easiest on your phone: open this profile in the ARVIO app there and add the photo. It then shows here too.</string>
+    <string name="profile_for_whom">Who is it for?</string>
+    <string name="profile_for_everyone">Everyone</string>
+    <string name="profile_for_everyone_desc">All films, series and Live TV</string>
+    <string name="profile_kids_little_desc">Cartoons and films for young children</string>
+    <string name="profile_kids_older_desc">Adds family films and series</string>
+    <string name="profile_kids_teens_desc">Adds films and series for teenagers</string>
+    <string name="profile_kids_explain">A kids profile only shows titles rated for the age you pick. Live TV and titles without a rating are hidden. You choose a parent PIN that protects the settings and the other profiles.</string>
+    <string name="profile_ask_grown_up">Ask a grown-up for the parent PIN</string>
+    <string name="profile_pin_hello">Hi %1$s, enter your PIN</string>
+    <string name="profile_pin_wait">Too many tries. Wait %1$d s.</string>
+    <string name="profile_pin_forgot">Forgot PIN?</string>
+    <string name="profile_pin_recover_reason">Sign in to your ARVIO account to choose a new PIN.</string>
+    <string name="profile_pin_other_account">That is not the account used on this device.</string>
+    <string name="profile_pin_repeat">Repeat the PIN</string>
+    <string name="profile_pin_new_hint">Choose 4 digits.</string>
+    <string name="profile_pin_mismatch_retry">The PINs were different. Choose one again.</string>
+</resources>

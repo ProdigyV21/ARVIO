@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="profile_picture">תמונה</string>
+    <string name="profile_parent_pin_change">שינוי קוד ההורים</string>
+    <string name="profile_parent_pin_use">מגן על ההגדרות, על הפרופילים האחרים ועל שינויים בפרופיל הזה. לצפייה הוא אף פעם לא נדרש.</string>
+    <string name="profile_delete">מחיקת הפרופיל</string>
+    <string name="profile_delete_question">למחוק את %1$s?</string>
+    <string name="profile_delete_explain">הרשימה, ההיסטוריה וההגדרות יימחקו מכל המכשירים שלך. אי אפשר לבטל את הפעולה.</string>
+    <string name="profile_choose_picture">בחירת תמונה</string>
+    <string name="profile_pictures_heroes">גיבורי קולנוע</string>
+    <string name="profile_pictures_photo">תצלום</string>
+    <string name="profile_pictures_letter">אות</string>
+    <string name="profile_photo_hint">אפשר להשתמש בתצלום מהמכשיר הזה.</string>
+    <string name="profile_photo_hint_tv">הכי קל בטלפון: פותחים שם את הפרופיל הזה באפליקציית ARVIO ומוסיפים את התצלום. הוא יופיע גם כאן.</string>
+    <string name="profile_for_whom">למי הפרופיל?</string>
+    <string name="profile_for_everyone">לכולם</string>
+    <string name="profile_for_everyone_desc">כל הסרטים, הסדרות והטלוויזיה בשידור חי</string>
+    <string name="profile_kids_little_desc">סרטים מצוירים וסרטים לילדים קטנים</string>
+    <string name="profile_kids_older_desc">בתוספת סרטים וסדרות לכל המשפחה</string>
+    <string name="profile_kids_teens_desc">בתוספת סרטים וסדרות לבני נוער</string>
+    <string name="profile_kids_explain">פרופיל ילדים מציג רק תוכן שמתאים לגיל שנבחר. טלוויזיה בשידור חי ותוכן ללא דירוג גיל מוסתרים. בוחרים קוד הורים שמגן על ההגדרות ועל הפרופילים האחרים.</string>
+    <string name="profile_ask_grown_up">צריך לבקש ממבוגר את קוד ההורים</string>
+    <string name="profile_pin_hello">היי %1$s, יש להזין את הקוד</string>
+    <string name="profile_pin_wait">יותר מדי ניסיונות. יש להמתין %1$d שנ\'.</string>
+    <string name="profile_pin_forgot">שכחת את הקוד?</string>
+    <string name="profile_pin_recover_reason">יש להתחבר לחשבון ARVIO כדי לבחור קוד חדש.</string>
+    <string name="profile_pin_other_account">זה לא החשבון שבשימוש במכשיר הזה.</string>
+    <string name="profile_pin_repeat">יש להזין את הקוד שוב</string>
+    <string name="profile_pin_new_hint">יש לבחור 4 ספרות.</string>
+    <string name="profile_pin_mismatch_retry">הקודים היו שונים. יש לבחור קוד מחדש.</string>
+</resources>

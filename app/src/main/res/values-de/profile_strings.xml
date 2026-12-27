@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="profile_picture">Bild</string>
+    <string name="profile_parent_pin_change">Eltern-PIN ändern</string>
+    <string name="profile_parent_pin_use">Schützt die Einstellungen, die anderen Profile und Änderungen an diesem Profil. Zum Ansehen wird sie nie abgefragt.</string>
+    <string name="profile_delete">Profil löschen</string>
+    <string name="profile_delete_question">%1$s löschen?</string>
+    <string name="profile_delete_explain">Merkliste, Verlauf und Einstellungen werden auf all deinen Geräten gelöscht. Das lässt sich nicht rückgängig machen.</string>
+    <string name="profile_choose_picture">Bild auswählen</string>
+    <string name="profile_pictures_heroes">Filmhelden</string>
+    <string name="profile_pictures_photo">Foto</string>
+    <string name="profile_pictures_letter">Buchstabe</string>
+    <string name="profile_photo_hint">Verwende ein Foto von diesem Gerät.</string>
+    <string name="profile_photo_hint_tv">Am einfachsten geht es am Handy: Öffne dieses Profil dort in der ARVIO-App und füge das Foto hinzu. Es erscheint dann auch hier.</string>
+    <string name="profile_for_whom">Für wen ist es?</string>
+    <string name="profile_for_everyone">Alle</string>
+    <string name="profile_for_everyone_desc">Alle Filme, Serien und Live-TV</string>
+    <string name="profile_kids_little_desc">Zeichentrick und Filme für kleine Kinder</string>
+    <string name="profile_kids_older_desc">Dazu Familienfilme und Serien</string>
+    <string name="profile_kids_teens_desc">Dazu Filme und Serien für Jugendliche</string>
+    <string name="profile_kids_explain">Ein Kinderprofil zeigt nur Titel, die für das gewählte Alter freigegeben sind. Live-TV und Titel ohne Freigabe sind ausgeblendet. Du wählst eine Eltern-PIN, die die Einstellungen und die anderen Profile schützt.</string>
+    <string name="profile_ask_grown_up">Frag einen Erwachsenen nach der Eltern-PIN</string>
+    <string name="profile_pin_hello">Hallo %1$s, gib deine PIN ein</string>
+    <string name="profile_pin_wait">Zu viele Versuche. Warte %1$d s.</string>
+    <string name="profile_pin_forgot">PIN vergessen?</string>
+    <string name="profile_pin_recover_reason">Melde dich bei deinem ARVIO-Konto an, um eine neue PIN zu wählen.</string>
+    <string name="profile_pin_other_account">Das ist nicht das Konto dieses Geräts.</string>
+    <string name="profile_pin_repeat">PIN wiederholen</string>
+    <string name="profile_pin_new_hint">Wähle 4 Ziffern.</string>
+    <string name="profile_pin_mismatch_retry">Die PINs waren verschieden. Wähle noch einmal eine.</string>
+</resources>

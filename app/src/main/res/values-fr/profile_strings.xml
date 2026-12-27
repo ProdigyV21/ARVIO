@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="profile_picture">Image</string>
+    <string name="profile_parent_pin_change">Changer le code parental</string>
+    <string name="profile_parent_pin_use">Protège les réglages, les autres profils et les modifications de celui-ci. Il n\'est jamais demandé pour regarder.</string>
+    <string name="profile_delete">Supprimer le profil</string>
+    <string name="profile_delete_question">Supprimer %1$s ?</string>
+    <string name="profile_delete_explain">Sa liste, son historique et ses réglages seront supprimés sur tous vos appareils. Cette action est irréversible.</string>
+    <string name="profile_choose_picture">Choisir une image</string>
+    <string name="profile_pictures_heroes">Héros de cinéma</string>
+    <string name="profile_pictures_photo">Photo</string>
+    <string name="profile_pictures_letter">Lettre</string>
+    <string name="profile_photo_hint">Utilisez une photo de cet appareil.</string>
+    <string name="profile_photo_hint_tv">Le plus simple est sur votre téléphone : ouvrez-y ce profil dans l\'application ARVIO et ajoutez la photo. Elle apparaîtra aussi ici.</string>
+    <string name="profile_for_whom">Pour qui est-ce ?</string>
+    <string name="profile_for_everyone">Tout le monde</string>
+    <string name="profile_for_everyone_desc">Tous les films, les séries et la TV en direct</string>
+    <string name="profile_kids_little_desc">Dessins animés et films pour les jeunes enfants</string>
+    <string name="profile_kids_older_desc">Avec en plus des films et séries en famille</string>
+    <string name="profile_kids_teens_desc">Avec en plus des films et séries pour adolescents</string>
+    <string name="profile_kids_explain">Un profil enfant n\'affiche que les titres adaptés à l\'âge choisi. La TV en direct et les titres sans classification sont masqués. Vous choisissez un code parental qui protège les réglages et les autres profils.</string>
+    <string name="profile_ask_grown_up">Demande le code parental à un adulte</string>
+    <string name="profile_pin_hello">Bonjour %1$s, saisissez votre code</string>
+    <string name="profile_pin_wait">Trop d\'essais. Attendez %1$d s.</string>
+    <string name="profile_pin_forgot">Code oublié ?</string>
+    <string name="profile_pin_recover_reason">Connectez-vous à votre compte ARVIO pour choisir un nouveau code.</string>
+    <string name="profile_pin_other_account">Ce n\'est pas le compte utilisé sur cet appareil.</string>
+    <string name="profile_pin_repeat">Répétez le code</string>
+    <string name="profile_pin_new_hint">Choisissez 4 chiffres.</string>
+    <string name="profile_pin_mismatch_retry">Les codes étaient différents. Choisissez-en un à nouveau.</string>
+</resources>

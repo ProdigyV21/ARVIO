@@ -1156,6 +1156,7 @@ fun DetailsScreen(
             PinEntryDialog(
                 title = stringResource(R.string.youtube_parent_pin_title),
                 onPinConfirmed = viewModel::submitYouTubeParentPin,
+                storedPin = currentProfile?.parentPin,
                 onDismiss = viewModel::dismissYouTubeParentPin
             )
         }
