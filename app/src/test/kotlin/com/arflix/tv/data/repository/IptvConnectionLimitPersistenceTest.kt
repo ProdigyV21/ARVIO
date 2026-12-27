@@ -200,7 +200,7 @@ class IptvConnectionLimitPersistenceTest {
         val stale = repo.streamPolicyFor(xtreamChannel())!!
         assertEquals(1, stale.effectiveLimit)
         assertFalse(stale.panelCheckAllowed)
-        assertFalse("nothing to confirm a spare slot with", stale.homePreviewAllowed)
+        assertTrue("previews as this device's only session", stale.homePreviewAllowed)
         repo.storeAllowance(saved, 4, IptvAccountInfo.STATUS_EXPIRED)
         assertFalse(repo.streamPolicyFor(xtreamChannel())!!.panelCheckAllowed)
         assertEquals(0, requests.get())

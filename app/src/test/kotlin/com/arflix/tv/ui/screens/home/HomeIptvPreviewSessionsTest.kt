@@ -100,28 +100,27 @@ class HomeIptvPreviewSessionsTest {
         assertEquals(0, table.openCount())
     }
 
-    @Test fun anAccountWithNoPanelToAskPreviewsOnlyWithAChosenLimit() = runTest {
+    @Test fun anAccountWithNoPanelToAskPreviewsAsThisDevicesOnlySession() = runTest {
         val table = table()
         val preview = HomeIptvPreviewSessions(table, checkAccount = noPanel)
-        assertNull("another device may be using the only connection", preview.admit(player) { autoUnknown })
-        val session = preview.admit(player) { twoUnknown }!!.session!!
+        val session = preview.admit(player) { autoUnknown }!!.session!!
         assertEquals("counted like any playback", 1, table.openCount(alice))
         assertTrue("stops rather than pauses", preview.leave(player, stopOnLeave = true))
         assertTrue(session.isClosed)
         session.close().join()
 
         val m3u = IptvProviderAccount.m3u("http://lists.test/playlist.m3u")!!
-        fun m3u(limit: IptvConnectionLimit) = ResolvedIptvChannelPolicy(iptvStreamPolicy(m3u, limit, null))
-        val lists = HomeIptvPreviewSessions(table, checkAccount = noPanel)
-        assertNull("a plain M3U has no panel at all", lists.admit(player) { m3u(IptvConnectionLimit.AUTO) })
-        assertNotNull(lists.admit(player) { m3u(IptvConnectionLimit.TWO) }!!.session)
+        val m3uAuto = ResolvedIptvChannelPolicy(iptvStreamPolicy(m3u, IptvConnectionLimit.AUTO, null))
+        assertNotNull("a plain M3U has no panel at all", HomeIptvPreviewSessions(table, checkAccount = noPanel).admit(player) { m3uAuto }!!.session)
         assertEquals(1, table.openCount(m3u))
     }
 
     @Test fun anAccountWithNoPanelDoesNotPreviewBesideOtherPlayback() = runTest {
         val table = table()
-        val playback = listOf(table.open(alice, 2), table.open(alice, 2))
         val preview = HomeIptvPreviewSessions(table, checkAccount = noPanel)
+        val playback = mutableListOf(table.open(alice, 2))
+        assertNull("Auto counts one stream", preview.admit(player) { autoUnknown })
+        playback += table.open(alice, 2)
         assertNull(preview.admit(player) { twoUnknown })
         assertTrue(playback.none { it.isClosed })
         assertEquals(2, table.openCount(alice))
