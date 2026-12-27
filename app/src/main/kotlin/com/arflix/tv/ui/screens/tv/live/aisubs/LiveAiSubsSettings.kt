@@ -5,9 +5,12 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.arflix.tv.data.repository.CloudSyncScope
 import com.arflix.tv.data.repository.effectiveSettingsDataStore as settingsDataStore
+import com.arflix.tv.di.RepositoryAccessEntryPoint
 import com.arflix.tv.ui.screens.player.subtitles.SubtitleAiModel
 import com.arflix.tv.ui.screens.player.subtitles.ai.SUBTITLE_AI_PREMIUM_KEY
+import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -51,9 +54,15 @@ internal object LiveAiSubsPrefs {
 
     suspend fun setEnabled(context: Context, enabled: Boolean) {
         context.settingsDataStore.edit { it[ENABLED] = enabled }
+        uploadSoon(context)
     }
 
     suspend fun setAutoStart(context: Context, autoStart: Boolean) {
         context.settingsDataStore.edit { it[AUTO_START] = autoStart }
+        uploadSoon(context)
     }
+
+    private fun uploadSoon(context: Context) =
+        EntryPointAccessors.fromApplication(context, RepositoryAccessEntryPoint::class.java)
+            .cloudSyncInvalidationBus().markDirty(CloudSyncScope.PROFILE_SETTINGS, reason = "live AI subtitles")
 }

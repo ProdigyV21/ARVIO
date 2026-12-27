@@ -4,6 +4,8 @@ import com.arflix.tv.data.model.AutoplayLimits
 
 import android.content.Context
 import android.util.Log
+import androidx.datastore.preferences.core.MutablePreferences
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -13,10 +15,12 @@ import com.arflix.tv.data.model.CatalogConfig
 import com.arflix.tv.data.model.Profile
 import com.arflix.tv.data.model.StreamSearchMode
 import com.arflix.tv.data.repository.ContinueWatchingItem
+import com.arflix.tv.data.news.NewsSourcePreferences
 import com.arflix.tv.network.OkHttpProvider
 import com.arflix.tv.ui.components.CARD_LAYOUT_MODE_LANDSCAPE
 import com.arflix.tv.ui.components.catalogueRowLayoutKeyFromPreferenceName
 import com.arflix.tv.ui.components.catalogueRowLayoutPreferencePrefixFor
+import com.arflix.tv.ui.components.mobileHeroStyleKey
 import com.arflix.tv.ui.components.normalizeCardLayoutMode
 import com.arflix.tv.ui.components.profileCatalogueRowLayoutModeKey
 import com.arflix.tv.util.LAST_APP_LANGUAGE_KEY
@@ -30,12 +34,16 @@ import com.arflix.tv.util.BackgroundThreadPriority
 import com.arflix.tv.util.ACCENT_COLOR_KEY
 import com.arflix.tv.util.OLED_BLACK_BACKGROUND_KEY
 import com.arflix.tv.util.SKIP_PROFILE_SELECTION_KEY
+import com.arflix.tv.util.cloudSyncStateDataStore
 import com.arflix.tv.util.settingsDataStore
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.SupervisorJob
@@ -130,6 +138,12 @@ class CloudSyncRepository @Inject constructor(
     // diffing without hooking every write site.
     private val cloudSyncFieldTsKey = stringPreferencesKey("cloud_sync_field_ts")
     private val cloudSyncFieldBaseKey = stringPreferencesKey("cloud_sync_field_base")
+    // The same for single items of a list (ItemChangeMerge). In a file of their own: the settings
+    // file is written again on every setting change, and these can hold thousands of entries.
+    private val itemStampsKey = stringPreferencesKey("item_stamps")
+    private val itemBaseKey = stringPreferencesKey("item_base")
+    // The save time of the newest account document this device knows completely.
+    private val knownDocumentAtKey = longPreferencesKey("known_document_at")
     private val globalDnsProviderKey = stringPreferencesKey(OkHttpProvider.DNS_PROVIDER_PREF_KEY)
     private val customUserAgentKey = stringPreferencesKey(OkHttpProvider.USER_AGENT_PREF_KEY)
     @Volatile
@@ -227,8 +241,8 @@ class CloudSyncRepository @Inject constructor(
      */
     private val cloudSyncMutex = Mutex()
 
-    /** Callback invoked after a successful push so realtime listeners can skip the echo. */
-    var onPushCompleted: (() -> Unit)? = null
+    /** Called after a successful push; true when the account also held changes this device has not read. */
+    var onPushCompleted: ((behind: Boolean) -> Unit)? = null
 
     /**
      * Dirty flag: set to true when a push fails, cleared on next successful push.
@@ -249,33 +263,49 @@ class CloudSyncRepository @Inject constructor(
      * clears it, so nothing older than the running operation is ever reused.
      */
     private var operationRemotePayload: String? = null
+    private var operationRemoteRevision: String? = null
     private var operationRemotePayloadLoaded = false
 
     private fun forgetOperationRemotePayload() {
         operationRemotePayload = null
+        operationRemoteRevision = null
         operationRemotePayloadLoaded = false
     }
 
     private suspend fun loadRemotePayloadForOperation(): Result<String?> {
         if (operationRemotePayloadLoaded) return Result.success(operationRemotePayload)
-        val result = authRepository.loadAccountSyncPayload()
+        val result = authRepository.loadAccountSyncDocument()
         result.onSuccess {
-            operationRemotePayload = it
+            operationRemotePayload = it?.payload
+            operationRemoteRevision = it?.revision
             operationRemotePayloadLoaded = true
         }
-        return result
+        return result.map { it?.payload }
     }
 
     /**
-     * True when another device saved the account document since the last check. Costs one tiny
-     * request and downloads nothing; a failed read is never reported as a change.
+     * True when the account holds something this device has not read or written itself. Costs one tiny
+     * request and downloads nothing; a failed request is never reported as news.
      */
-    suspend fun remoteChangedSinceLastCheck(): Boolean =
-        remoteRevision.observe(authRepository.getAccountSyncRevision().getOrNull())
+    suspend fun remoteHasNews(): Boolean {
+        val revision = authRepository.getAccountSyncRevision().getOrNull() ?: return false
+        // A push or pull under way may be reading or writing this very revision.
+        return cloudSyncMutex.withLock { isNewRemoteRevision(revision) }
+    }
 
-    /** Call after this device pulled, so that pull is not mistaken for another device's save. */
-    suspend fun rememberRemoteRevision() {
-        remoteRevision.rebase(authRepository.getAccountSyncRevision().getOrNull())
+    /** The live channel named the account's newest [revision]. False when this device already has it. */
+    fun isNewRemoteRevision(revision: String?): Boolean = !remoteRevision.isKnown(revision)
+
+    /** After this device read or wrote the whole document as [revision], saved at [documentAt]. */
+    private suspend fun rememberKnownDocument(revision: String?, documentAt: Long) {
+        remoteRevision.rebase(revision)
+        if (documentAt > 0L) context.cloudSyncStateDataStore.edit { it[knownDocumentAtKey] = documentAt }
+    }
+
+    /** An edit by the user in a place that does not report to the sync itself: uploads it within a second. */
+    fun uploadSoon(reason: String) {
+        markLocalStateDirty()
+        invalidationBus.markUserDirty(CloudSyncScope.PROFILE_SETTINGS, reason = reason)
     }
 
     fun markLocalStateDirty() {
@@ -353,19 +383,48 @@ class CloudSyncRepository @Inject constructor(
         val cloudUpdatedAt = try { JSONObject(payload).optLong("updatedAt", 0L) } catch (e: Exception) { 0L }
         context.settingsDataStore.edit { prefs ->
             prefs[cloudSyncLastAppliedAtKey] = cloudUpdatedAt.takeIf { it > 0L } ?: System.currentTimeMillis()
-            prefs[androidx.datastore.preferences.core.intPreferencesKey("cloud_sync_last_applied_hash")] = payloadHash
+            prefs[lastAppliedHashKey] = payloadHash
         }
-        appliedPayloadCount.incrementAndGet()
+        val scopes = lastAppliedScopes
+        if (scopes.any { it in homeRowScopes }) homeRowsCount.incrementAndGet()
+        if (scopes.any { it in continueWatchingScopes }) continueWatchingCount.incrementAndGet()
+        if (scopes.isNotEmpty()) _remoteChanges.tryEmit(scopes)
     }
 
-    private val appliedPayloadCount = java.util.concurrent.atomic.AtomicLong(0L)
+    private val lastAppliedHashKey = androidx.datastore.preferences.core.intPreferencesKey("cloud_sync_last_applied_hash")
 
     /**
-     * How many cloud payloads this process has written into local state. A pull that finds
-     * the payload it already applied still reports [RestoreResult.RESTORED], so screens that
-     * reload after a pull compare this instead: unchanged means there is nothing new to show.
+     * Still RESTORED: local state already matches the cloud. Screens that show synced state follow
+     * [remoteChanges], which stays silent in this case.
      */
-    val appliedPayloadGeneration: Long get() = appliedPayloadCount.get()
+    private suspend fun alreadyUpToDate(payload: String): RestoreResult {
+        Log.i(TAG, "Pull skipped identical payload")
+        AppLogger.breadcrumb(tag = "CloudSync", message = "pull_skipped_identical_payload", severity = "info")
+        rememberKnownDocument(operationRemoteRevision, documentTime(payload))
+        return RestoreResult.RESTORED
+    }
+
+    private val homeRowsCount = java.util.concurrent.atomic.AtomicLong(0L)
+    private val continueWatchingCount = java.util.concurrent.atomic.AtomicLong(0L)
+
+    /** Counts the applied changes Home's rows must be loaded again for. */
+    val homeRowsGeneration: Long get() = homeRowsCount.get()
+
+    /** The same for Continue Watching. */
+    val continueWatchingGeneration: Long get() = continueWatchingCount.get()
+
+    // Home follows the watchlist, the live channels and the observed settings by itself.
+    private val homeRowScopes = setOf(CloudSyncScope.PROFILE_SETTINGS, CloudSyncScope.PROFILES, CloudSyncScope.ADDONS, CloudSyncScope.CATALOGS, CloudSyncScope.ACCOUNT)
+    private val continueWatchingScopes = setOf(CloudSyncScope.LOCAL_HISTORY, CloudSyncScope.PROFILE_SETTINGS, CloudSyncScope.PROFILES, CloudSyncScope.ACCOUNT)
+
+    /** What the last applied payload changed on this device; empty when it only confirmed what was here. */
+    @Volatile
+    private var lastAppliedScopes: Set<CloudSyncScope> = emptySet()
+
+    private val _remoteChanges = MutableSharedFlow<Set<CloudSyncScope>>(extraBufferCapacity = 16)
+
+    /** Another device's changes, right after they were stored here, for the screens that show them. */
+    val remoteChanges: Flow<Set<CloudSyncScope>> = _remoteChanges.asSharedFlow()
 
     enum class RestoreResult { RESTORED, NO_BACKUP, FAILED }
 
@@ -459,6 +518,13 @@ class CloudSyncRepository @Inject constructor(
         val autoSkipIntro: Boolean? = null,
         val autoSkipOutro: Boolean? = null,
         val audioNormalization: Boolean? = null,
+        /** The exact subtitle size and height behind the named steps above. */
+        val subtitleSizePct: Int? = null,
+        val subtitleVerticalPct: Int? = null,
+        val newsSourcesJson: String? = null,
+        val mobileHomeHeroStyle: String? = null,
+        /** Show a channel that several sources carry once in Live TV (default on). */
+        val iptvMergeSourceChannels: Boolean? = null,
     )
 
     // ── DataStore key helpers ──
@@ -633,7 +699,7 @@ class CloudSyncRepository @Inject constructor(
         "dnsProvider", "subtitleAiEnabled", "subtitleAiAutoSelect", "subtitleAiFindBestMatch",
         "subtitlePreloadEnabled", "dolbyVisionCompatEnabled", "subtitleAiApiKey",
         "subtitleAiModel", "subtitleAiPremium", "subtitleRemoveHearingImpaired", "telegramSearchOnClickOnly",
-        "subtitleHearingSyncV2", "liveAiSubsEnabled", "liveAiSubsAutoStart"
+        "subtitleHearingSyncV2", "liveAiSubsEnabled", "liveAiSubsAutoStart", "pluginsEnabled", "liveNightAudio"
     )
     // Per-profile fields excluded from the generic merge (handled by their own logic / not values).
     private val profileMergeExclude = setOf("defaultSubtitle", "subtitleSettingsUpdatedAt")
@@ -711,7 +777,7 @@ class CloudSyncRepository @Inject constructor(
      */
     private suspend fun stampAndLoadFieldTs(localRoot: JSONObject, capturedTimestamps: JSONObject): JSONObject {
         var tsMap = JSONObject()
-        val now = System.currentTimeMillis()
+        val now = AccountClock.now()
         context.settingsDataStore.edit { prefs ->
             tsMap = prefs[cloudSyncFieldTsKey]?.let(::JSONObject) ?: JSONObject()
             val baseMap = prefs[cloudSyncFieldBaseKey]?.let(::JSONObject) ?: JSONObject()
@@ -726,6 +792,10 @@ class CloudSyncRepository @Inject constructor(
                     // so a fresh installation cannot overwrite a peer's existing preferences.
                     baseMap.put(key, current)
                     changed = true
+                } else if (base != current && sameJsonText(base, current)) {
+                    // The same content written in another order (by the server or the web) is no edit.
+                    baseMap.put(key, current)
+                    changed = true
                 } else if (base != current) {
                     baseMap.put(key, current)
                     tsMap.put(key, maxOf(now, tsMap.optLong(key, 0) + 1))
@@ -738,6 +808,20 @@ class CloudSyncRepository @Inject constructor(
             }
         }
         return tsMap
+    }
+
+    /** Puts `itemChangesByProfile` in [root], with a stamp for every list item changed since the last look. */
+    private suspend fun stampItemChanges(root: JSONObject) {
+        val stored = context.cloudSyncStateDataStore.data.first()
+        val state = ItemChangeMerge.LocalState.parse(stored[itemStampsKey], stored[itemBaseKey])
+        if (ItemChangeMerge.stampLocalChanges(root, state, AccountClock.now())) saveItemState(state)
+    }
+
+    private suspend fun saveItemState(state: ItemChangeMerge.LocalState) {
+        context.cloudSyncStateDataStore.edit {
+            it[itemStampsKey] = state.stamps.toString()
+            it[itemBaseKey] = state.base.toString()
+        }
     }
 
     /**
@@ -767,18 +851,26 @@ class CloudSyncRepository @Inject constructor(
         }
     }
 
-    private data class SettingsMergeResult(val json: String, val otherWonKeys: Set<String>)
+    /** [otherHadNews]: the other side held a newer change, of a setting or of a single list item. */
+    private data class SettingsMergeResult(val json: String, val otherHadNews: Boolean)
 
     /**
      * Field-level last-writer-wins: returns [baseStr] with each merge field replaced by [otherStr]'s
      * value where [otherStr]'s per-field timestamp is strictly newer; `fieldUpdatedAt` becomes the
-     * per-key max. `otherWonKeys` = the fields where [otherStr] won. Used both ways: on PUSH
+     * per-key max. Lists with per-item stamps merge item by item ([ItemChangeMerge]). Used both ways: on PUSH
      * base=local/other=remote (never write a field older than cloud's); on APPLY base=remote/
      * other=local (never let an older remote value overwrite a newer-unpushed local one).
      */
-    private fun mergeSettingsByTimestamp(baseStr: String, otherStr: String): SettingsMergeResult {
-        val base = try { JSONObject(baseStr) } catch (e: JSONException) { null } ?: return SettingsMergeResult(baseStr, emptySet())
-        val other = try { JSONObject(otherStr) } catch (e: JSONException) { null } ?: return SettingsMergeResult(baseStr, emptySet())
+    private fun mergeSettingsByTimestamp(
+        baseStr: String,
+        otherStr: String,
+        unstamped: ItemChangeMerge.Unstamped,
+    ): SettingsMergeResult {
+        val base = try { JSONObject(baseStr) } catch (e: JSONException) { null } ?: return SettingsMergeResult(baseStr, false)
+        val other = try { JSONObject(otherStr) } catch (e: JSONException) { null } ?: return SettingsMergeResult(baseStr, false)
+        // Read before the settings merge below replaces whole lists by the newest upload's.
+        val baseItems = ItemChangeMerge.read(base)
+        val otherItems = ItemChangeMerge.read(other)
         val baseTs = base.optJSONObject("fieldUpdatedAt") ?: JSONObject()
         val otherTs = other.optJSONObject("fieldUpdatedAt") ?: JSONObject()
         val mergedTs = try { JSONObject(baseTs.toString()) } catch (e: JSONException) { JSONObject() }
@@ -812,7 +904,8 @@ class CloudSyncRepository @Inject constructor(
         base.put("fieldUpdatedAt", mergedTs)
         otherWon.addAll(IptvCloudFields.merge(base, other))
         WatchlistCloudFields.merge(base, other)
-        return SettingsMergeResult(base.toString(), otherWon)
+        val otherHadNewerItems = ItemChangeMerge.mergeInto(base, baseItems, otherItems, unstamped, AccountClock.now())
+        return SettingsMergeResult(base.toString(), otherWon.isNotEmpty() || otherHadNewerItems)
     }
 
     // ══════════════════════════════════════════════════════════
@@ -823,7 +916,12 @@ class CloudSyncRepository @Inject constructor(
      * Builds the full cloud snapshot JSON for all profiles.
      * This replaces the SettingsViewModel version and does NOT reference any UI state.
      */
-    suspend fun buildCloudSnapshotJson(): String = withContext(Dispatchers.IO) { buildCloudSnapshotJsonOffMain() }
+    suspend fun buildCloudSnapshotJson(): String = withContext(Dispatchers.IO) {
+        // One at a time: an older reading that finishes later would look like the user undoing an edit.
+        snapshotMutex.withLock { buildCloudSnapshotJsonOffMain() }
+    }
+
+    private val snapshotMutex = Mutex()
 
     private suspend fun buildCloudSnapshotJsonOffMain(): String {
         val prefs = context.settingsDataStore.data.first()
@@ -914,13 +1012,18 @@ class CloudSyncRepository @Inject constructor(
                         autoSkipIntro = prefs[profileManager.profileBooleanKeyFor(profile.id, "auto_skip_intro")],
                         autoSkipOutro = prefs[profileManager.profileBooleanKeyFor(profile.id, "auto_skip_outro")],
                         audioNormalization = prefs[profileManager.profileBooleanKeyFor(profile.id, "audio_normalization")],
+                        subtitleSizePct = prefs[profileManager.profileIntKeyFor(profile.id, "subtitle_size_pct")],
+                        subtitleVerticalPct = prefs[profileManager.profileIntKeyFor(profile.id, "subtitle_vertical_pct")],
+                        newsSourcesJson = prefs[NewsSourcePreferences.key(profile.id)],
+                        mobileHomeHeroStyle = prefs[mobileHeroStyleKey(profile.id)],
+                        iptvMergeSourceChannels = prefs[profileManager.profileStringKeyFor(profile.id, "iptv_merge_source_channels")] != "false",
                     )
                 )
             }
         }
 
         root.put("version", 1)
-        root.put("updatedAt", System.currentTimeMillis())
+        root.put("updatedAt", AccountClock.now())
         // Legacy flat fields (for backward compat with older clients)
         root.put("defaultSubtitle", prefs[defaultSubtitleKey()] ?: "Off")
         root.put("defaultAudioLanguage", prefs[defaultAudioLanguageKey()] ?: "Auto (Original)")
@@ -955,6 +1058,8 @@ class CloudSyncRepository @Inject constructor(
         // Live TV AI subtitles (global, like the AI subtitle key they share).
         root.put("liveAiSubsEnabled", prefs[com.arflix.tv.ui.screens.tv.live.aisubs.LiveAiSubsPrefs.ENABLED] ?: false)
         root.put("liveAiSubsAutoStart", prefs[com.arflix.tv.ui.screens.tv.live.aisubs.LiveAiSubsPrefs.AUTO_START] ?: false)
+        // Only a choice that was made here, like the hearing sync below.
+        com.arflix.tv.ui.screens.tv.live.LivePlayerPrefs.nightAudioChoice(context)?.let { root.put("liveNightAudio", it) }
         root.put(
             "telegramSearchOnClickOnly",
             prefs[com.arflix.tv.data.telegram.TelegramRepository.KEY_SEARCH_ON_CLICK_ONLY] ?: true
@@ -1180,6 +1285,7 @@ class CloudSyncRepository @Inject constructor(
             JSONObject()
         }
         root.put("fieldUpdatedAt", stampAndLoadFieldTs(root, capturedTimestamps))
+        stampItemChanges(root)
 
         return root.toString()
     }
@@ -1300,8 +1406,9 @@ class CloudSyncRepository @Inject constructor(
             return try {
                 invalidationBus.suppressDuringRemoteApply {
                     clearStaleLocalDirtyBeforeRemoteRestore()
-                    applyCloudPayload(existingRemotePayload)
+                    applyCloudPayload(existingRemotePayload, readLocal())
                 }
+                rememberKnownDocument(operationRemoteRevision, documentTime(existingRemotePayload))
                 markCloudPayloadApplied(existingRemotePayload, existingRemotePayload.hashCode())
                 clearLocalDirtyAfterSuccessfulPush(uploadedVersion)
                 Log.i(TAG, "Restored richer remote snapshot before push")
@@ -1334,7 +1441,7 @@ class CloudSyncRepository @Inject constructor(
         // recently, but never overwrite a cloud field with an older local value. This is what stops
         // a stale device from reverting a peer's setting (even via the pull's pre-push).
         val timestampMerged = if (existingRemotePayload != null) {
-            mergeSettingsByTimestamp(baseStr = trackingMerged, otherStr = existingRemotePayload).json
+            mergeSettingsByTimestamp(trackingMerged, existingRemotePayload, ItemChangeMerge.Unstamped.KEEP_BOTH).json
         } else {
             trackingMerged
         }
@@ -1360,10 +1467,19 @@ class CloudSyncRepository @Inject constructor(
             return Result.success(Unit)
         }
 
-        val result = authRepository.saveAccountSyncPayload(effectivePayload)
+        val knownDocumentAt = context.cloudSyncStateDataStore.data.first()[knownDocumentAtKey] ?: 0L
+        val result = authRepository.saveAccountSyncDocument(effectivePayload, knownDocumentAt)
         // The server copy changed (or may have); a later read in this operation must download it.
         forgetOperationRemotePayload()
         if (result.isSuccess) {
+            // Nobody else saved since this device last read the account, so it still knows all of it.
+            // Otherwise the revision stays unknown and the other device's changes are read next.
+            val saved = result.getOrNull()
+            val behind = saved?.revision != null && !remoteRevision.isKnown(saved.previousRevision) &&
+                !remoteRevision.isKnown(saved.revision)
+            if (saved?.revision != null && !behind) {
+                rememberKnownDocument(saved.revision, documentTime(effectivePayload))
+            }
             clearLocalDirtyAfterSuccessfulPush(uploadedVersion)
             lastPushedPayloadHash = payloadHash
             rememberPushedSnapshot(userId, localSnapshotHash ?: localSnapshotContentHash(payload))
@@ -1374,7 +1490,7 @@ class CloudSyncRepository @Inject constructor(
                 message = "push_success size=${payloadSizeBucket(effectivePayload)} user=${userId.take(8)}",
                 severity = "info"
             )
-            onPushCompleted?.invoke()
+            onPushCompleted?.invoke(behind)
         } else {
             // Mark dirty so the next ON_RESUME or periodic sync retries the push.
             // Without this, a single network hiccup would permanently diverge the
@@ -1396,8 +1512,11 @@ class CloudSyncRepository @Inject constructor(
                 )
             )
         }
-        return result
+        return result.map { }
     }
+
+    private fun documentTime(payload: String): Long =
+        try { JSONObject(payload).optLong("updatedAt", 0L) } catch (_: JSONException) { 0L }
 
     private fun localSnapshotContentHash(payload: String): String? = try {
         val canonical = JSONObject(payload).apply { remove("updatedAt") }.toString()
@@ -1548,6 +1667,7 @@ class CloudSyncRepository @Inject constructor(
             "watchedReadMode",
             "writeToTrakt",
             "writeToSimkl",
+            "writeToWeTrakr",
             "updatedAt"
         ).forEach { field -> copyOptionalJsonField(local, remote, field) }
     }
@@ -1662,9 +1782,11 @@ class CloudSyncRepository @Inject constructor(
         }
 
         val remoteRestoreRank = accountSyncPayloadRestoreRank(payload)
-        val localRestoreRank = try {
-            accountSyncPayloadRestoreRank(buildCloudSnapshotJson())
-        } catch (e: Exception) { if (e is kotlinx.coroutines.CancellationException) throw e; 0 }
+        val payloadHash = payload.hashCode()
+        val alreadyApplied = context.settingsDataStore.data.first()[lastAppliedHashKey] == payloadHash
+        if (alreadyApplied && remoteRestoreRank > 10) return@withLock alreadyUpToDate(payload)
+        val local = readLocal()
+        val localRestoreRank = local?.json?.let(::accountSyncPayloadRestoreRank) ?: 0
         if (localRestoreRank > remoteRestoreRank && remoteRestoreRank <= 10) {
             AppLogger.breadcrumb(
                 tag = "CloudSync",
@@ -1718,29 +1840,16 @@ class CloudSyncRepository @Inject constructor(
             return@withLock RestoreResult.NO_BACKUP
         }
 
-        val prefs = context.settingsDataStore.data.first()
-        val lastAppliedHash = prefs[androidx.datastore.preferences.core.intPreferencesKey("cloud_sync_last_applied_hash")]
-        val payloadHash = payload.hashCode()
-
-        if (lastAppliedHash == payloadHash) {
-            // Still RESTORED: local state already matches the cloud. Callers that reload
-            // their screens check [appliedPayloadGeneration] to tell this case apart.
-            Log.i(TAG, "Pull skipped identical payload")
-            AppLogger.breadcrumb(
-                tag = "CloudSync",
-                message = "pull_skipped_identical_payload",
-                severity = "info"
-            )
-            return@withLock RestoreResult.RESTORED
-        }
+        if (alreadyApplied) return@withLock alreadyUpToDate(payload)
 
         try {
             invalidationBus.suppressDuringRemoteApply {
                 if (!pushPendingLocalFirst) {
                     clearStaleLocalDirtyBeforeRemoteRestore()
                 }
-                applyCloudPayload(payload)
+                applyCloudPayload(payload, local)
             }
+            rememberKnownDocument(operationRemoteRevision, documentTime(payload))
             markCloudPayloadApplied(payload, payloadHash)
             Log.i(TAG, "Pull restored size=${payloadSizeBucket(payload)}")
             AppLogger.breadcrumb(
@@ -1765,9 +1874,6 @@ class CloudSyncRepository @Inject constructor(
         }
     }
 
-    /**
-     * Applies a cloud JSON payload to all local repositories.
-     */
     /**
      * Profile ids that have a non-Trakt tracker (MDBList or Simkl) configured in
      * this snapshot. Those trackers decide which titles appear in Continue
@@ -1798,20 +1904,104 @@ class CloudSyncRepository @Inject constructor(
         }
     }
 
-    private suspend fun applyCloudPayload(payload: String) {
+    /** This device's state as a document, and the settings as they were just before it was made. */
+    private inner class LocalReading(val json: String, val settings: Preferences)
+
+    private suspend fun readLocal(): LocalReading? = try {
+        val settings = context.settingsDataStore.data.first()
+        LocalReading(buildCloudSnapshotJson(), settings)
+    } catch (e: Exception) {
+        if (e is kotlinx.coroutines.CancellationException) throw e
+        null
+    }
+
+    /**
+     * Writes a downloaded document to the settings without undoing what the user changes while that
+     * runs: a setting that no longer has the value it had in [expected] keeps the user's.
+     */
+    private inner class SettingsRestore(private var expected: Preferences) {
+        private val editedHere = HashSet<Preferences.Key<*>>()
+        private val before = expected
+        var keptUserEdit = false
+            private set
+        /** The settings that got another value. */
+        val written = HashSet<String>()
+
+        suspend fun edit(block: suspend (MutablePreferences) -> Unit) {
+            expected = context.settingsDataStore.edit { prefs ->
+                val current = prefs.asMap().toMap()
+                val known = expected.asMap()
+                (current.keys + known.keys).filterTo(editedHere) { current[it] != known[it] }
+                block(prefs)
+                val restored = prefs.asMap().toMap()
+                for (key in editedHere.filter { restored[it] != current[it] }) {
+                    keptUserEdit = true
+                    val merged = (restored[key] as? String)?.let { listWithUserEdit(key, current[key] as? String, it) }
+                    @Suppress("UNCHECKED_CAST")
+                    val value = merged ?: current[key]
+                    if (value == null) prefs.remove(key) else prefs[key as Preferences.Key<Any>] = value
+                }
+                val result = prefs.asMap()
+                (current.keys + result.keys).filter { current[it] != result[it] }.mapTo(written) { it.name }
+            }
+        }
+
+        /** A list keeps both: what the document brought and what the user just did. */
+        private fun listWithUserEdit(key: Preferences.Key<*>, current: String?, merged: String): String? {
+            val field = when {
+                key.name.endsWith("_music_collections_v1") -> "musicCollectionsJson"
+                key.name.endsWith("_music_addons_v1") -> "musicAddonsJson"
+                key.name.endsWith("_sports_follows_v1") -> "sportsFollowsJson"
+                else -> return null
+            }
+            return ItemChangeMerge.settingWithLocalEdits(field, before.asMap()[key] as? String, current, merged)
+        }
+    }
+
+    // Changed by every song or film, and followed live by the screens that show them.
+    private val observedSettings = listOf("_music_collections_v1", "_music_taste_v1", "_music_addons_v1", "_sports_follows_v1", "_subtitle_usage_v1",
+        "_news_sources", "_mobile_home_hero_style")
+
+    /** The names this version reads; a newer app's or the web's extra fields are nothing new here. */
+    private val profileSettingFields: Set<String> by lazy {
+        CloudProfileSettings::class.java.declaredFields.mapTo(HashSet()) { it.name } - setOf("netflixHomeStyle", "netflixHomeBackdrop")
+    }
+
+    private fun profileSettingsDiffer(root: JSONObject, localRoot: JSONObject): Boolean {
+        val remote = root.optJSONObject("profileSettingsById") ?: return true
+        val local = localRoot.optJSONObject("profileSettingsById") ?: return true
+        return remote.keys().asSequence().any { profileId ->
+            val incoming = remote.optJSONObject(profileId) ?: return@any false
+            val own = local.optJSONObject(profileId) ?: return@any true
+            incoming.keys().asSequence().any { it in profileSettingFields && !sameJson(incoming.opt(it), own.opt(it)) }
+        }
+    }
+
+    private suspend fun applyCloudPayload(payload: String, local: LocalReading?) {
         // Field-level merge BEFORE applying: overlay any local scalar setting that is NEWER than the
         // remote's onto the incoming payload, so a pull can't overwrite a not-yet-pushed local
         // change. `defaultSubtitle` is excluded (kept by its own subtitleSettingsUpdatedAt logic
         // below). Legacy payloads have timestamp zero; they must not undo a newer local deletion.
         // The rest of this function writes the merged values exactly as before.
-        val localSnapshotForMerge = try {
-            buildCloudSnapshotJson()
-        } catch (e: Exception) { if (e is kotlinx.coroutines.CancellationException) throw e; null }
-        val settingsMerge = localSnapshotForMerge?.let {
-            mergeSettingsByTimestamp(baseStr = payload, otherStr = it)
+        val settingsMerge = local?.let {
+            mergeSettingsByTimestamp(payload, it.json, ItemChangeMerge.Unstamped.ACCOUNT_DECIDES)
         }
-        var preservedLocalSettings = settingsMerge?.otherWonKeys?.isNotEmpty() == true
+        var preservedLocalSettings = settingsMerge?.otherHadNews == true
         val root = JSONObject(settingsMerge?.json ?: payload)
+        val localRoot = local?.let { JSONObject(it.json) } ?: JSONObject()
+        val remoteRoot by lazy { JSONObject(payload) }
+        val settings = SettingsRestore(local?.settings ?: context.settingsDataStore.data.first())
+        // Only what differs is written: another device's change of one setting must not make this
+        // one load its channels, addons and history again.
+        fun differs(vararg fields: String): Boolean =
+            local == null || fields.any { root.has(it) && !sameJson(root.opt(it), localRoot.opt(it)) }
+        // The parts whose content on this device really changed, for the screens that show them.
+        val scopes = mutableSetOf<CloudSyncScope>()
+        suspend fun <T> noting(scope: CloudSyncScope, read: suspend () -> T, write: suspend () -> Unit) {
+            val before = read()
+            write()
+            if (read() != before) scopes += scope
+        }
 
         val fallbackDefaultSubtitle = root.optString("defaultSubtitle", "Off")
         val fallbackDefaultAudioLanguage = root.optString("defaultAudioLanguage", "Auto (Original)")
@@ -1826,7 +2016,9 @@ class CloudSyncRepository @Inject constructor(
 
         // ── Profiles ──
         val avatarImagesById = root.optJSONObject("profileAvatarImagesById")
-        root.optJSONArray("profiles")?.toString()?.takeIf { it.isNotBlank() }?.let { json ->
+        root.optJSONArray("profiles")?.takeIf {
+            differs("profiles", "profileAvatarImagesById").also { if (it) scopes += CloudSyncScope.PROFILES }
+        }?.toString()?.takeIf { it.isNotBlank() }?.let { json ->
             val type = TypeToken.getParameterized(List::class.java, Profile::class.java).type
             val deletedIds = ProfileListMerge.deletedIds(root)
             val profiles: List<Profile> = (gson.fromJson<List<Profile>>(json, type) ?: emptyList())
@@ -1885,11 +2077,16 @@ class CloudSyncRepository @Inject constructor(
         val torrServerUrlsToImport = linkedMapOf<String, String?>()
 
         // ── Per-profile settings ──
-        root.optJSONObject("profileSettingsById")?.toString()?.takeIf { it.isNotBlank() }?.let { json ->
+        val settingsChanged = differs(*globalMergeKeys.toTypedArray()) || profileSettingsDiffer(root, localRoot)
+        val hasProfileSettings = root.optJSONObject("profileSettingsById") != null
+        if (settingsChanged && hasProfileSettings) root.optJSONObject("profileSettingsById")?.toString()?.let { json ->
             val type = TypeToken.getParameterized(Map::class.java, String::class.java, CloudProfileSettings::class.java).type
             val settingsByProfile: Map<String, CloudProfileSettings> = gson.fromJson(json, type) ?: emptyMap()
             if (settingsByProfile.isNotEmpty()) {
-                context.settingsDataStore.edit { prefs ->
+                val localSettings = localRoot.optJSONObject("profileSettingsById")
+                fun isNewHere(profileId: String, field: String, value: String) =
+                    localSettings?.optJSONObject(profileId)?.opt(field)?.toString() != value
+                settings.edit { prefs ->
                     settingsByProfile.forEach { (profileId, state) ->
                         val defaultSubtitleKey = defaultSubtitleKeyFor(profileId)
                         val subtitleUpdatedAtKey = subtitleSettingsUpdatedAtKeyFor(profileId)
@@ -1970,10 +2167,10 @@ class CloudSyncRepository @Inject constructor(
                         prefs[secondarySubtitleKeyFor(profileId)] = state.secondarySubtitle.ifBlank { "Off" }
                         prefs[filterSubtitlesByLanguageKeyFor(profileId)] = state.filterSubtitlesByLanguage
                         prefs[useForcedSubtitlesKeyFor(profileId)] = state.useForcedSubtitles
-                        state.homeServerConnectionJson?.let { homeServerConnectionJson ->
+                        state.homeServerConnectionJson?.takeIf { isNewHere(profileId, "homeServerConnectionJson", it) }?.let { homeServerConnectionJson ->
                             homeServerConnectionsToImport[profileId] = homeServerConnectionJson
                         }
-                        state.torrServerBaseUrl?.let { torrServerBaseUrl ->
+                        state.torrServerBaseUrl?.takeIf { isNewHere(profileId, "torrServerBaseUrl", it) }?.let { torrServerBaseUrl ->
                             torrServerUrlsToImport[profileId] = torrServerBaseUrl
                         }
                         val normalizedProfileLayout = normalizeCardLayoutMode(state.cardLayoutMode)
@@ -2009,6 +2206,14 @@ class CloudSyncRepository @Inject constructor(
                         state.autoSkipIntro?.let { prefs[profileManager.profileBooleanKeyFor(profileId, "auto_skip_intro")] = it }
                         state.autoSkipOutro?.let { prefs[profileManager.profileBooleanKeyFor(profileId, "auto_skip_outro")] = it }
                         state.audioNormalization?.let { prefs[profileManager.profileBooleanKeyFor(profileId, "audio_normalization")] = it }
+                        state.subtitleSizePct?.let { prefs[profileManager.profileIntKeyFor(profileId, "subtitle_size_pct")] = it.coerceIn(50, 250) }
+                        state.subtitleVerticalPct?.let { prefs[profileManager.profileIntKeyFor(profileId, "subtitle_vertical_pct")] = it.coerceIn(1, 88) }
+                        state.newsSourcesJson?.let { prefs[NewsSourcePreferences.key(profileId)] = it }
+                        state.mobileHomeHeroStyle?.let { prefs[mobileHeroStyleKey(profileId)] = it }
+                        state.iptvMergeSourceChannels?.let { merge ->
+                            val key = profileManager.profileStringKeyFor(profileId, "iptv_merge_source_channels")
+                            if (merge) prefs.remove(key) else prefs[key] = "false"
+                        }
                         state.kidsCatalogApprovals?.let { approvals ->
                             val approved = approvals.toSet()
                             val members = KidsTrustedCatalogs.membersKey(profileId)
@@ -2023,9 +2228,10 @@ class CloudSyncRepository @Inject constructor(
                     }
                 }
             }
-        } ?: run {
+        }
+        if (!hasProfileSettings) {
             // Legacy fallback: single-profile settings
-            context.settingsDataStore.edit { prefs ->
+            settings.edit { prefs ->
                 val defaultSubtitleKey = defaultSubtitleKeyFor(activeProfileId)
                 val subtitleUpdatedAtKey = subtitleSettingsUpdatedAtKeyFor(activeProfileId)
                 val localSubtitle = prefs[defaultSubtitleKey]?.trim().orEmpty()
@@ -2068,6 +2274,7 @@ class CloudSyncRepository @Inject constructor(
                 }
             }
         }
+        if (homeServerConnectionsToImport.isNotEmpty() || torrServerUrlsToImport.isNotEmpty()) scopes += CloudSyncScope.PROFILE_SETTINGS
         homeServerConnectionsToImport.forEach { (profileId, json) ->
             homeServerRepository.importCloudConnectionsJsonForProfile(profileId, json)
         }
@@ -2078,13 +2285,13 @@ class CloudSyncRepository @Inject constructor(
         var restoredDnsProvider: String? = null
         var restoredCustomUserAgent: String? = null
         if (
-            root.has("dnsProvider") ||
+            settingsChanged && (root.has("dnsProvider") ||
             root.has("customUserAgent") ||
             root.has("oledBlackBackground") ||
             root.has("accentColor") ||
-            root.has("focusBorderColor")
+            root.has("focusBorderColor"))
         ) {
-            context.settingsDataStore.edit { prefs ->
+            settings.edit { prefs ->
                 if (root.has("dnsProvider")) {
                     val dnsProvider = root.optString("dnsProvider", "system").ifBlank { "system" }
                     prefs[globalDnsProviderKey] = dnsProvider
@@ -2113,16 +2320,20 @@ class CloudSyncRepository @Inject constructor(
             restoredDnsProvider?.let { OkHttpProvider.setDnsProvider(OkHttpProvider.parseDnsProvider(it)) }
             restoredCustomUserAgent?.let { OkHttpProvider.setCustomUserAgent(it) }
         }
-        if (root.has("skipProfileSelection")) {
-            context.settingsDataStore.edit { prefs ->
+        if (settingsChanged && root.has("skipProfileSelection")) {
+            settings.edit { prefs ->
                 prefs[SKIP_PROFILE_SELECTION_KEY] = root.optBoolean("skipProfileSelection", false)
             }
         }
 
         // Global AI subtitle settings
         val hasAiSettings = root.has("subtitleAiEnabled") || root.has("subtitleAiApiKey")
-        if (hasAiSettings) {
-            context.settingsDataStore.edit { prefs ->
+        if (settingsChanged && root.has("liveNightAudio")) {
+            scopes += CloudSyncScope.PROFILE_SETTINGS
+            com.arflix.tv.ui.screens.tv.live.LivePlayerPrefs.saveNightAudio(context, root.optBoolean("liveNightAudio", false))
+        }
+        if (settingsChanged && hasAiSettings) {
+            settings.edit { prefs ->
                 prefs[subtitleAiEnabledKey] = root.optBoolean("subtitleAiEnabled", false)
                 prefs[subtitleAiAutoSelectKey] = root.optBoolean("subtitleAiAutoSelect", false)
                 prefs[subtitleAiFindBestMatchKey] = root.optBoolean("subtitleAiFindBestMatch", false)
@@ -2159,9 +2370,13 @@ class CloudSyncRepository @Inject constructor(
                 if (root.has("liveAiSubsAutoStart")) prefs[live.AUTO_START] = root.optBoolean("liveAiSubsAutoStart", false)
             }
         }
+        if (settings.written.isNotEmpty()) {
+            val observed = settings.written.all { name -> observedSettings.any { name.endsWith(it) } }
+            scopes += if (observed) CloudSyncScope.OBSERVED_SETTINGS else CloudSyncScope.PROFILE_SETTINGS
+        }
         if (preservedNewerLocalSubtitle) {
             markLocalStateDirty()
-        } else {
+        } else if (settingsChanged) {
             authRepository.saveDefaultSubtitleToProfile(fallbackDefaultSubtitle)
         }
         authRepository.saveAutoPlayNextToProfile(fallbackAutoPlayNext)
@@ -2171,7 +2386,7 @@ class CloudSyncRepository @Inject constructor(
 
         // ── MDBList selection (provider + API key) ──
         try {
-            root.optJSONObject("mdbListSyncByProfile")?.toString()?.takeIf { it.isNotBlank() }?.let { json ->
+            root.optJSONObject("mdbListSyncByProfile")?.takeIf { differs("mdbListSyncByProfile") }?.toString()?.let { json ->
                 val type = TypeToken.getParameterized(
                     Map::class.java,
                     String::class.java,
@@ -2179,7 +2394,9 @@ class CloudSyncRepository @Inject constructor(
                 ).type
                 val map: Map<String, com.arflix.tv.data.repository.sync.SyncProviderStore.ProfileSyncSelection> =
                     gson.fromJson(json, type) ?: emptyMap()
-                syncProviderStore.importForProfiles(map)
+                noting(CloudSyncScope.ACCOUNT, { syncProviderStore.exportForProfiles(allProfiles.map { it.id }) }) {
+                    syncProviderStore.importForProfiles(map)
+                }
             }
         } catch (e: Exception) {
             if (e is kotlinx.coroutines.CancellationException) throw e
@@ -2187,35 +2404,37 @@ class CloudSyncRepository @Inject constructor(
         }
 
         // ── Addons ──
-        try {
-            val cloudAddonsTs = root.optLong("addonsUpdatedAt", 0L)
-            val changeType = object : TypeToken<Map<String, AddonChange>>() {}.type
-            val changes: Map<String, AddonChange>? = root.optJSONObject("addonChanges")?.let {
-                gson.fromJson(it.toString(), changeType)
-            }
-            val cloudMetadataMap = parseAddonMetadataByKey(root)
-            if (cloudMetadataMap.isNotEmpty()) {
-                streamRepository.mergeAddonMetadataCache(cloudMetadataMap)
-            }
-            // Parsed entry by entry and null-safe (see AddonPayloadParsing.kt): web-written
-            // entries can lack Android-only fields, and one bad entry used to drop them all.
-            root.optJSONObject("addonsByProfile")?.toString()?.takeIf { it.isNotBlank() }?.let { json ->
-                val map = parseAddonsByProfileJson(gson, json)
-                val rootAddons = parseAddonListJson(gson, root.optJSONArray("addons")?.toString()).orEmpty()
-                val sharedAddons = enrichAddonsFromCloudMetadata(
-                    mergeAddonsForSharedRestore(map.values + listOf(rootAddons)),
-                    cloudMetadataMap
-                )
-                streamRepository.applyAddonCloudState(sharedAddons, cloudAddonsTs, changes)
-            }
-            root.optJSONArray("addons")?.toString()?.takeIf { it.isNotBlank() }?.let { json ->
-                if (!root.has("addonsByProfile")) {
-                    val addons = parseAddonListJson(gson, json).orEmpty()
-                    streamRepository.applyAddonCloudState(
-                        enrichAddonsFromCloudMetadata(addons, cloudMetadataMap),
-                        cloudAddonsTs,
-                        changes
+        if (differs("addonsByProfile", "addons", "addonsUpdatedAt", "addonChanges", "addonMetadataByKey")) try {
+            noting(CloudSyncScope.ADDONS, { streamRepository.exportAddonCloudState().addons }) {
+                val cloudAddonsTs = root.optLong("addonsUpdatedAt", 0L)
+                val changeType = object : TypeToken<Map<String, AddonChange>>() {}.type
+                val changes: Map<String, AddonChange>? = root.optJSONObject("addonChanges")?.let {
+                    gson.fromJson(it.toString(), changeType)
+                }
+                val cloudMetadataMap = parseAddonMetadataByKey(root)
+                if (cloudMetadataMap.isNotEmpty()) {
+                    streamRepository.mergeAddonMetadataCache(cloudMetadataMap)
+                }
+                // Parsed entry by entry and null-safe (see AddonPayloadParsing.kt): web-written
+                // entries can lack Android-only fields, and one bad entry used to drop them all.
+                root.optJSONObject("addonsByProfile")?.toString()?.takeIf { it.isNotBlank() }?.let { json ->
+                    val map = parseAddonsByProfileJson(gson, json)
+                    val rootAddons = parseAddonListJson(gson, root.optJSONArray("addons")?.toString()).orEmpty()
+                    val sharedAddons = enrichAddonsFromCloudMetadata(
+                        mergeAddonsForSharedRestore(map.values + listOf(rootAddons)),
+                        cloudMetadataMap
                     )
+                    streamRepository.applyAddonCloudState(sharedAddons, cloudAddonsTs, changes)
+                }
+                root.optJSONArray("addons")?.toString()?.takeIf { it.isNotBlank() }?.let { json ->
+                    if (!root.has("addonsByProfile")) {
+                        val addons = parseAddonListJson(gson, json).orEmpty()
+                        streamRepository.applyAddonCloudState(
+                            enrichAddonsFromCloudMetadata(addons, cloudMetadataMap),
+                            cloudAddonsTs,
+                            changes
+                        )
+                    }
                 }
             }
         } catch (e: Exception) {
@@ -2224,23 +2443,33 @@ class CloudSyncRepository @Inject constructor(
         }
 
         // Catalog lists and their hidden IDs must be restored as one profile transaction.
-        try {
-            val byProfile = linkedMapOf<String, MutableMap<String, String>>()
-            for (field in CatalogCloudFields.fields) {
-                val profiles = root.optJSONObject(field) ?: continue
-                for (id in profiles.keys()) {
-                    val value = profiles.optJSONArray(id) ?: continue
-                    byProfile.getOrPut(id) { linkedMapOf() }[field] = value.toString()
+        suspend fun catalogs() = allProfiles.map { profile ->
+            listOf(
+                catalogRepository.getCatalogsForProfile(profile.id),
+                catalogRepository.getHiddenPreinstalledCatalogIdsForProfile(profile.id),
+                catalogRepository.getHiddenAddonCatalogIdsForProfile(profile.id),
+                catalogRepository.getHiddenHomeServerCatalogIdsForProfile(profile.id),
+            )
+        }
+        if (differs(*CatalogCloudFields.fields.toTypedArray(), "catalogs", "hiddenPreinstalledCatalogs")) try {
+            noting(CloudSyncScope.CATALOGS, { catalogs() }) {
+                val byProfile = linkedMapOf<String, MutableMap<String, String>>()
+                for (field in CatalogCloudFields.fields) {
+                    val profiles = root.optJSONObject(field) ?: continue
+                    for (id in profiles.keys()) {
+                        val value = profiles.optJSONArray(id) ?: continue
+                        byProfile.getOrPut(id) { linkedMapOf() }[field] = value.toString()
+                    }
                 }
-            }
-            for ((legacy, field) in mapOf("catalogs" to "catalogsByProfile", "hiddenPreinstalledCatalogs" to "hiddenPreinstalledByProfile")) {
-                if (!root.has(field)) root.optJSONArray(legacy)?.let {
-                    byProfile.getOrPut(activeProfileId) { linkedMapOf() }[field] = it.toString()
+                for ((legacy, field) in mapOf("catalogs" to "catalogsByProfile", "hiddenPreinstalledCatalogs" to "hiddenPreinstalledByProfile")) {
+                    if (!root.has(field)) root.optJSONArray(legacy)?.let {
+                        byProfile.getOrPut(activeProfileId) { linkedMapOf() }[field] = it.toString()
+                    }
                 }
-            }
-            val timestamps = root.optJSONObject("fieldUpdatedAt") ?: JSONObject()
-            for ((id, fields) in byProfile) {
-                if (catalogRepository.applyCloudCatalogs(id, fields, timestamps)) preservedLocalSettings = true
+                val timestamps = root.optJSONObject("fieldUpdatedAt") ?: JSONObject()
+                for ((id, fields) in byProfile) {
+                    if (catalogRepository.applyCloudCatalogs(id, fields, timestamps)) preservedLocalSettings = true
+                }
             }
         } catch (e: Exception) {
             if (e is kotlinx.coroutines.CancellationException) throw e
@@ -2248,7 +2477,15 @@ class CloudSyncRepository @Inject constructor(
         }
 
         // ── IPTV config + favorites ──
-        try {
+        val iptvFields = arrayOf("iptvByProfile", "iptvM3uUrl", "iptvEpgUrl", "iptvFavoriteGroups", "iptvFavoriteChannels")
+        if (differs(*iptvFields)) try {
+            // What Live TV builds its channel list from. Favourites, hidden groups and the last
+            // watched channel are read where they are shown, so they need no new list.
+            fun channelListInput(state: IptvCloudProfileState) = state.copy(
+                tvSession = IptvTvSessionState(), favoriteGroups = emptyList(), favoriteChannels = emptyList(),
+                hiddenGroups = emptyList(), lockedGroups = emptyList(), startLastChannel = false,
+            )
+            val before = iptvRepository.exportCloudConfigForProfile(activeProfileId)
             var importedActiveProfileIptv = false
             root.optJSONObject("iptvByProfile")?.toString()?.takeIf { it.isNotBlank() }?.let { json ->
                 val type = TypeToken.getParameterized(Map::class.java, String::class.java, IptvCloudProfileState::class.java).type
@@ -2290,7 +2527,9 @@ class CloudSyncRepository @Inject constructor(
                 importedLegacyIptv = true
             }
 
-            if (importedActiveProfileIptv || importedLegacyIptv) {
+            val after = iptvRepository.exportCloudConfigForProfile(activeProfileId)
+            if (after.copy(tvSession = before.tvSession) != before) scopes += CloudSyncScope.IPTV
+            if (importedLegacyIptv || (importedActiveProfileIptv && channelListInput(after) != channelListInput(before))) {
                 try {
                     iptvRepository.invalidateCache()
                 } catch (e: Exception) {
@@ -2304,14 +2543,21 @@ class CloudSyncRepository @Inject constructor(
 
         // ── Watchlist ──
         var preservedLocalWatchlist = false
-        try {
+        suspend fun watchlistKeys() = allProfiles.associate { profile ->
+            profile.id to watchlistRepository.exportSyncStateForProfile(profile.id).items.map(::watchlistItemKey)
+        }
+        if (differs("watchlistByProfile", "watchlistChangesByProfile") ||
+            !sameJson(remoteRoot.opt("watchlistChangesByProfile"), root.opt("watchlistChangesByProfile"))
+        ) try {
             // Use the actual remote watchlist; comparing against the pre-merged root would hide
             // pending local operations and prevent them being uploaded after a remote-first pull.
-            val remoteWatchlists = WatchlistCloudFields.states(JSONObject(payload))
+            val remoteWatchlists = WatchlistCloudFields.states(remoteRoot)
             val watchlistProfiles = profileRepository.getProfiles().map { it.id }.toSet()
-            watchlistProfiles.forEach { profileId ->
-                val state = remoteWatchlists[profileId] ?: WatchlistSyncState()
-                preservedLocalWatchlist = watchlistRepository.importWatchlistForProfile(profileId, state.items, state.changes) || preservedLocalWatchlist
+            noting(CloudSyncScope.WATCHLIST, { watchlistKeys() }) {
+                watchlistProfiles.forEach { profileId ->
+                    val state = remoteWatchlists[profileId] ?: WatchlistSyncState()
+                    preservedLocalWatchlist = watchlistRepository.importWatchlistForProfile(profileId, state.items, state.changes) || preservedLocalWatchlist
+                }
             }
         } catch (e: Exception) {
             if (e is kotlinx.coroutines.CancellationException) throw e
@@ -2319,7 +2565,20 @@ class CloudSyncRepository @Inject constructor(
         }
 
         // ── Dismissed Continue Watching ──
-        try {
+        val historyDiffers = differs(
+            "dismissedContinueWatchingByProfile", "localContinueWatchingByProfile",
+            "localWatchedMoviesByProfile", "localWatchedEpisodesByProfile"
+        )
+        suspend fun history() = allProfiles.map { it.id }.let { ids ->
+            listOf(
+                traktRepository.exportDismissedContinueWatchingForProfiles(ids),
+                traktRepository.exportLocalContinueWatchingForProfiles(ids),
+                traktRepository.exportLocalWatchedMoviesForProfiles(ids).mapValues { it.value.toSet() },
+                traktRepository.exportLocalWatchedEpisodesForProfiles(ids).mapValues { it.value.toSet() },
+            )
+        }
+        val historyBefore = if (historyDiffers) history() else emptyList()
+        if (historyDiffers) try {
             root.optJSONObject("dismissedContinueWatchingByProfile")?.toString()?.takeIf { it.isNotBlank() }?.let { json ->
                 val type = TypeToken.getParameterized(Map::class.java, String::class.java, String::class.java).type
                 val map: Map<String, String> = gson.fromJson(json, type) ?: emptyMap()
@@ -2331,7 +2590,7 @@ class CloudSyncRepository @Inject constructor(
         }
 
         // ── Local Continue Watching ──
-        try {
+        if (historyDiffers) try {
             // A profile with no tracker takes the snapshot as its Continue
             // Watching list outright, because that list is all it has.
             //
@@ -2379,37 +2638,46 @@ class CloudSyncRepository @Inject constructor(
             AppLogger.recordException(e, mapOf("error_area" to "CloudSync", "cloud_flow" to "apply_local_cw"))
         }
 
-        try {
+        // Marks set or removed here since [local] was read stay on top of what the account says.
+        fun listsBefore(field: String): JSONObject? = localRoot.optJSONObject(field)
+        if (historyDiffers) try {
             root.optJSONObject("localWatchedMoviesByProfile")?.toString()?.takeIf { it.isNotBlank() }?.let { json ->
                 val type = TypeToken.getParameterized(Map::class.java, String::class.java, TypeToken.getParameterized(List::class.java, Int::class.javaObjectType).type).type
                 val map: Map<String, List<Int>> = gson.fromJson(json, type) ?: emptyMap()
-                traktRepository.importLocalWatchedMoviesForProfiles(map)
+                val known: Map<String, List<Int>> = listsBefore("localWatchedMoviesByProfile")?.let { gson.fromJson(it.toString(), type) } ?: emptyMap()
+                traktRepository.importLocalWatchedMoviesForProfiles(map, known)
             }
 
             root.optJSONObject("localWatchedEpisodesByProfile")?.toString()?.takeIf { it.isNotBlank() }?.let { json ->
                 val type = TypeToken.getParameterized(Map::class.java, String::class.java, TypeToken.getParameterized(List::class.java, String::class.java).type).type
                 val map: Map<String, List<String>> = gson.fromJson(json, type) ?: emptyMap()
-                traktRepository.importLocalWatchedEpisodesForProfiles(map)
+                val known: Map<String, List<String>> = listsBefore("localWatchedEpisodesByProfile")?.let { gson.fromJson(it.toString(), type) } ?: emptyMap()
+                traktRepository.importLocalWatchedEpisodesForProfiles(map, known)
             }
         } catch (e: Exception) {
             if (e is kotlinx.coroutines.CancellationException) throw e
             AppLogger.recordException(e, mapOf("error_area" to "CloudSync", "cloud_flow" to "apply_local_watched"))
         }
 
-        traktRepository.clearAllProfileCaches()
-        watchHistoryRepository.clearProfileCaches()
+        if (historyDiffers && history() != historyBefore) scopes += CloudSyncScope.LOCAL_HISTORY
+        if (CloudSyncScope.LOCAL_HISTORY in scopes || CloudSyncScope.ACCOUNT in scopes || CloudSyncScope.PROFILES in scopes) {
+            traktRepository.clearAllProfileCaches()
+            watchHistoryRepository.clearProfileCaches()
+        }
 
         // Restore plugin repositories and scrapers
-        try {
+        if (differs("pluginRepositories", "pluginScrapers", "pluginsEnabled")) try {
+            scopes += CloudSyncScope.PLUGINS
+            // The per-item merge already told an emptied list from one an older app never filled.
             root.optJSONArray("pluginRepositories")?.toString()?.takeIf { it.isNotBlank() }?.let { json ->
                 val type = com.google.gson.reflect.TypeToken.getParameterized(List::class.java, com.arflix.tv.domain.model.PluginRepository::class.java).type
                 val repos: List<com.arflix.tv.domain.model.PluginRepository> = gson.fromJson(json, type) ?: emptyList()
-                if (repos.isNotEmpty()) pluginDataStore.saveRepositories(repos)
+                pluginDataStore.saveRepositories(repos)
             }
             root.optJSONArray("pluginScrapers")?.toString()?.takeIf { it.isNotBlank() }?.let { json ->
                 val type = com.google.gson.reflect.TypeToken.getParameterized(List::class.java, com.arflix.tv.domain.model.ScraperInfo::class.java).type
                 val scrapers: List<com.arflix.tv.domain.model.ScraperInfo> = gson.fromJson(json, type) ?: emptyList()
-                if (scrapers.isNotEmpty()) pluginDataStore.saveScrapers(scrapers)
+                pluginDataStore.saveScrapers(scrapers)
             }
             if (root.has("pluginsEnabled")) pluginDataStore.setPluginsEnabled(root.optBoolean("pluginsEnabled", false))
         } catch (e: Exception) {
@@ -2423,9 +2691,11 @@ class CloudSyncRepository @Inject constructor(
         // merges by timestamp and can't revert a peer.
         if (root.has("fieldUpdatedAt")) {
             persistFieldStateFromApplied(root)
-            if (preservedLocalSettings) markLocalStateDirty()
         }
-        if (preservedLocalWatchlist) markLocalStateDirty()
+        // Under the snapshot lock, so a reading that is under way is not compared with the new state.
+        snapshotMutex.withLock { saveItemState(ItemChangeMerge.stateFromApplied(root)) }
+        if (preservedLocalSettings || preservedLocalWatchlist || settings.keptUserEdit) uploadSoon("newer change kept on this device")
+        lastAppliedScopes = scopes
 
         System.err.println("[CLOUD-SYNC] Full cloud restore applied successfully")
     }

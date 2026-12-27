@@ -17,6 +17,7 @@ import com.arflix.tv.util.AppLogger
 import com.arflix.tv.util.Constants
 import com.arflix.tv.util.AuthEmailValidator
 import com.arflix.tv.util.authDataStore
+import com.arflix.tv.util.cloudSyncStateDataStore
 import com.arflix.tv.util.profilesDataStore
 import com.arflix.tv.util.settingsDataStore
 import com.arflix.tv.util.telegramDataStore
@@ -121,10 +122,17 @@ private data class ProfileAccountSyncUpdate(
     val addons: String
 )
 
+/** The account document and the server's [revision] of it (null when the server does not say). */
+data class AccountSyncDocument(val payload: String, val revision: String?)
+
+/** A save: the document's new [revision] and the one it replaced. */
+data class AccountSyncSave(val revision: String?, val previousRevision: String?)
+
 private data class AccountSyncPayloadCandidate(
     val source: String,
     val payload: String,
-    val updatedAtMillis: Long
+    val updatedAtMillis: Long,
+    val revision: String? = null
 )
 
 private class AccountSyncPayloadRejectedException(message: String) : Exception(message)
@@ -937,6 +945,7 @@ class AuthRepository @Inject constructor(
             context.streamDataStore,
             context.traktDataStore,
             context.profilesDataStore,
+            context.cloudSyncStateDataStore,
             context.telegramDataStore
         ).forEach { store -> runCatching { store.edit { prefs -> prefs.clear() } } }
         runCatching { traktOutboxProvider.get().clearAll() }
@@ -1556,10 +1565,12 @@ class AuthRepository @Inject constructor(
         }
     }
 
-    suspend fun loadAccountSyncPayload(): Result<String?> =
-        withContext(Dispatchers.IO) { loadAccountSyncPayloadOffMain() }
+    suspend fun loadAccountSyncPayload(): Result<String?> = loadAccountSyncDocument().map { it?.payload }
 
-    private suspend fun loadAccountSyncPayloadOffMain(): Result<String?> {
+    suspend fun loadAccountSyncDocument(): Result<AccountSyncDocument?> =
+        withContext(Dispatchers.IO) { loadAccountSyncDocumentOffMain() }
+
+    private suspend fun loadAccountSyncDocumentOffMain(): Result<AccountSyncDocument?> {
         val userId = getCurrentUserIdForSync() ?: return Result.failure(Exception("Not logged in"))
         val netlifyResult = if (Constants.USE_NETLIFY_CLOUD_SYNC) {
             loadAccountSyncPayloadFromNetlify()
@@ -1637,7 +1648,7 @@ class AuthRepository @Inject constructor(
                         )
                     }
             }
-            return Result.success(bestPayload.payload)
+            return Result.success(AccountSyncDocument(bestPayload.payload, bestPayload.revision))
         }
 
         if (netlifyResult.isSuccess || accountSyncResult.isSuccess || userSettingsResult.isSuccess || profileResult.isSuccess) {
@@ -1671,6 +1682,7 @@ class AuthRepository @Inject constructor(
             AccountSyncPayloadCandidate(
                 source = ACCOUNT_SYNC_SOURCE_NETLIFY,
                 payload = payload,
+                revision = json.revision("revision"),
                 updatedAtMillis = maxOf(
                     payloadUpdatedAtMillis(payload),
                     parseInstantMillis(json.optString("updatedAt").takeIf { it.isNotBlank() }),
@@ -1698,15 +1710,18 @@ class AuthRepository @Inject constructor(
         }
     }
 
-    suspend fun saveAccountSyncPayload(payload: String): Result<Unit> {
+    suspend fun saveAccountSyncPayload(payload: String): Result<Unit> = saveAccountSyncDocument(payload).map { }
+
+    /** [baseUpdatedAtMs]: the save time of the newest document this device knows completely; 0 when unknown. */
+    suspend fun saveAccountSyncDocument(payload: String, baseUpdatedAtMs: Long = 0L): Result<AccountSyncSave> {
         val userId = getCurrentUserIdForSync() ?: return Result.failure(Exception("Not logged in"))
         if (Constants.USE_NETLIFY_CLOUD_SYNC) {
-            val netlifyResult = saveAccountSyncPayloadToNetlify(payload)
+            val netlifyResult = saveAccountSyncPayloadToNetlify(payload, baseUpdatedAtMs)
             if (netlifyResult.isSuccess) {
                 if (com.arflix.tv.BuildConfig.ENABLE_SUPABASE_SYNC_MIRROR) {
                     runCatching { saveAccountSyncPayloadViaRpc(userId, payload) }
                 }
-                return Result.success(Unit)
+                return netlifyResult
             }
             val netlifyException = netlifyResult.exceptionOrNull()
             if (netlifyException is AccountSyncPayloadRejectedException) {
@@ -1732,7 +1747,7 @@ class AuthRepository @Inject constructor(
                     severity = "warning"
                 )
             }
-            return Result.success(Unit)
+            return Result.success(AccountSyncSave(null, null))
         }
 
         val rpcException = rpcResult.exceptionOrNull()
@@ -1757,7 +1772,7 @@ class AuthRepository @Inject constructor(
                     severity = "warning"
                 )
             }
-            return Result.success(Unit)
+            return Result.success(AccountSyncSave(null, null))
         }
         AppLogger.breadcrumb(
             tag = "CloudSync",
@@ -1778,7 +1793,7 @@ class AuthRepository @Inject constructor(
                 profileAddonsSaved = profileAddonsResult.isSuccess
             )
         ) {
-            return Result.success(Unit)
+            return Result.success(AccountSyncSave(null, null))
         }
 
         return Result.failure(
@@ -1790,11 +1805,24 @@ class AuthRepository @Inject constructor(
         )
     }
 
-    private suspend fun saveAccountSyncPayloadToNetlify(payload: String): Result<Unit> {
+    /** Names this running app to the live channel, so it can tell its own saves from another device's. */
+    val syncClientId: String = java.util.UUID.randomUUID().toString()
+
+    /** Other devices listening on the live channel; null while this device is not connected to it. */
+    @Volatile
+    var livePeers: Int? = null
+
+    private fun JSONObject.revision(name: String): String? = optString(name, "").takeIf { it.isNotBlank() && it != "null" }
+
+    private suspend fun saveAccountSyncPayloadToNetlify(payload: String, baseUpdatedAtMs: Long): Result<AccountSyncSave> {
         return try {
             val payloadValue = try { JSONObject(payload) } catch (e: JSONException) { null } ?: payload
             val body = JSONObject()
                 .put("payload", payloadValue)
+                .put("clientId", syncClientId)
+                .put("clientNow", AccountClock.now())
+                .apply { livePeers?.let { put("livePeers", it) } }
+                .apply { if (baseUpdatedAtMs > 0L) put("baseUpdatedAtMs", baseUpdatedAtMs) }
                 .toString()
             val responseBody = callNetlifyFunction(
                 url = Constants.NETLIFY_ACCOUNT_SYNC_PUSH_URL,
@@ -1805,12 +1833,20 @@ class AuthRepository @Inject constructor(
                 val reason = responseJson?.optString("reason", "invalid_response") ?: "invalid_response"
                 throw AccountSyncPayloadRejectedException("Cloud sync upload rejected: $reason")
             }
-            Result.success(Unit)
+            Result.success(AccountSyncSave(responseJson.revision("revision"), responseJson.revision("previousRevision")))
         } catch (e: Exception) {
             if (e is kotlinx.coroutines.CancellationException) throw e
 
             Result.failure(e)
         }
+    }
+
+    /** The live channel's address and a ticket for it, valid for about a week. Null when it is switched off. */
+    suspend fun getLiveChannel(): LiveChannelAccess? {
+        if (!Constants.USE_NETLIFY_CLOUD_SYNC) return null
+        val json = JSONObject(callNetlifyFunction(url = Constants.ACCOUNT_LIVE_URL, body = JSONObject().toString()))
+        if (!json.optBoolean("enabled", false)) return null
+        return LiveChannelAccess(json.getString("url"), json.getString("ticket"))
     }
 
     private suspend fun saveAccountSyncPayloadViaRpc(userId: String, payload: String): Result<Unit> {
@@ -1885,7 +1921,7 @@ class AuthRepository @Inject constructor(
                 url = Constants.NETLIFY_ACCOUNT_SYNC_CURSOR_URL,
                 body = JSONObject().toString()
             )
-            JSONObject(response).optString("revision", "").takeIf { it.isNotBlank() && it != "null" }
+            JSONObject(response).revision("revision")
         }
     }
 
@@ -1955,6 +1991,7 @@ class AuthRepository @Inject constructor(
                 .build()
 
             okHttpClient.newCall(request).execute().use { response ->
+                AccountClock.observe(response.headers.getDate("Date")?.time)
                 val responseBody = response.body?.string().orEmpty()
                 if (!response.isSuccessful) {
                     throw IllegalStateException(

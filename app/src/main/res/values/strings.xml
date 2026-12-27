@@ -561,7 +561,6 @@
     <string name="settings_working">Working</string>
     <string name="settings_idle">Idle</string>
     <string name="settings_pill_catalogs">%1$d catalogs</string>
-    <string name="settings_cloud_synced">Cloud synced</string>
     <string name="settings_pill_installed">%1$d installed</string>
     <string name="settings_profile_scoped">Profile scoped</string>
     <string name="settings_cloud_connected">Cloud connected</string>

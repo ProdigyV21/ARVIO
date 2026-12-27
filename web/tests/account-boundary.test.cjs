@@ -15,7 +15,7 @@ function fixture(owner = 'inviter@example.test', pull = async () => ({ profiles:
     refreshData: async () => {},
   }, { get: (target, key) => key.startsWith('set') ? value => { state[key] = value; } : target[key] });
   const m = load('lib/store/profiles.ts', {
-    react: { useEffect: fn => effects.push(fn), useCallback: fn => fn },
+    react: { useRef: value => ({ current: value }), useEffect: fn => effects.push(fn), useCallback: fn => fn },
     '../wetrakr': {}, '../watchlistOutbox': {}, '../config': { config: {} },
     '../cloud': { pullCloudProfiles: pull },
     '../storage': { loadStored: (key, fallback) => saved.has(key) ? saved.get(key) : fallback, saveStored: (key, value) => saved.set(key, value) },

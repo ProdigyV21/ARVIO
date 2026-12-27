@@ -102,7 +102,7 @@ export function useStoreCore(initialView?: AppView) {
   // The profile whose own settings were read from the account since this page opened.
   const [settingsLoadedFor, setSettingsLoadedFor] = useState<string | null>(null);
   const [cloudProfilesHydrated, setCloudProfilesHydrated] = useState(() => !authClient.session);
-  const refreshInFlightRef = useRef<{ key: string; promise: Promise<void> } | null>(null);
+  const refreshInFlightRef = useRef<{ key: string; promise: Promise<void>; noted: boolean } | null>(null);
   const lastRefreshStartedRef = useRef<number | null>(null);
   const previousSectionRef = useRef(section);
   const iptvGuideInFlightRef = useRef(new Set<string>());

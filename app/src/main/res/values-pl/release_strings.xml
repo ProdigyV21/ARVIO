@@ -773,7 +773,6 @@
     <string name="settings_working">Pracuje</string>
     <string name="settings_idle">Bezczynne</string>
     <string name="settings_pill_catalogs">Katalogi: %1$d</string>
-    <string name="settings_cloud_synced">Chmura zsynchronizowana</string>
     <string name="settings_pill_installed">Zainstalowano: %1$d</string>
     <string name="settings_profile_scoped">Dla profilu</string>
     <string name="settings_cloud_connected">Chmura połączona</string>

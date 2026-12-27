@@ -50,8 +50,7 @@ data class WatchHistoryEntry(
 class WatchHistoryRepository @Inject constructor(
     private val authRepositoryProvider: Provider<AuthRepository>,
     private val supabaseApi: SupabaseApi,
-    private val profileManager: ProfileManager,
-    private val realtimeSyncManagerProvider: Provider<RealtimeSyncManager>
+    private val profileManager: ProfileManager
 ) {
     // In-memory cache of the last successful CW fetch. When the Supabase REST call
     // fails (network timeout, 401, etc.), we return this cached list instead of an
@@ -193,12 +192,6 @@ class WatchHistoryRepository @Inject constructor(
                 }
             }
             cachedContinueWatchingByProfile[profileId] = cachedContinueWatching
-            try {
-                realtimeSyncManagerProvider.get().markLocalWatchHistoryWrite()
-            } catch (e: Exception) {
-                if (e is kotlinx.coroutines.CancellationException) throw e
-                AppLogger.recordException(e, mapOf("error_area" to "WatchHistoryRepository", "watch_history_phase" to "mark_local_write"))
-            }
             return
         }
 
@@ -249,12 +242,6 @@ class WatchHistoryRepository @Inject constructor(
                 }
             }
             cachedContinueWatchingByProfile[profileId] = cachedContinueWatching
-            try {
-                realtimeSyncManagerProvider.get().markLocalWatchHistoryWrite()
-            } catch (e: Exception) {
-                if (e is kotlinx.coroutines.CancellationException) throw e
-                AppLogger.recordException(e, mapOf("error_area" to "WatchHistoryRepository", "watch_history_phase" to "mark_local_write"))
-            }
         }
     }
 

@@ -773,7 +773,6 @@
     <string name="settings_working">In corso</string>
     <string name="settings_idle">Inattivo</string>
     <string name="settings_pill_catalogs">%1$d cataloghi</string>
-    <string name="settings_cloud_synced">Cloud sincronizzato</string>
     <string name="settings_pill_installed">%1$d installati</string>
     <string name="settings_profile_scoped">Per profilo</string>
     <string name="settings_cloud_connected">Cloud connesso</string>

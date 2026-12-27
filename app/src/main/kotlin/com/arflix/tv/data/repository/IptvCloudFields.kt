@@ -47,7 +47,7 @@ internal object IptvCloudFields {
         return won
     }
 
-    fun stamp(prefs: MutablePreferences, profileId: String, values: JSONObject, now: Long = System.currentTimeMillis()) {
+    fun stamp(prefs: MutablePreferences, profileId: String, values: JSONObject, now: Long = AccountClock.now()) {
         val timestamps = parse(prefs[timestampKey])
         val baseline = parse(prefs[baselineKey])
         for (field in values.keys()) {

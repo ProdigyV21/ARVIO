@@ -1,3 +1,4 @@
+const { isDeepStrictEqual } = require("node:util");
 const {
   json,
   options,
@@ -12,6 +13,11 @@ const {
 } = require("./_backend");
 const { preserveWatchlistChanges } = require("./_watchlist-sync");
 const { mergeProfileList, mergeAccountFields } = require("./_sync-merge");
+const { correctClock } = require("./_item-changes");
+const { notifyAccountChanged } = require("./_live");
+
+// A save that changes nothing still refreshes the document this often.
+const UNCHANGED_SAVE_MS = 24 * 60 * 60 * 1000;
 
 const TRACKING_V2_FIELDS = [
   "provider",
@@ -175,7 +181,18 @@ function mergeWithStoredSnapshot(existing, payload, baseUpdatedAtMs) {
   }
 }
 
-exports._test = { preserveTrackingRouting, preserveTraktTokens, preserveIptvFields, preserveWatchlistChanges, mergeWithStoredSnapshot };
+/** Whether saving `payload` would only change its save time. */
+function savesNothingNew(snapshot, payload) {
+  const stored = storedPayloadOf(snapshot);
+  if (!stored) return false;
+  const savedAt = Date.parse(snapshot.updatedAt || "");
+  if (!Number.isFinite(savedAt) || Date.now() - savedAt > UNCHANGED_SAVE_MS) return false;
+  const content = ({ updatedAt, userId, ...rest }) => rest;
+  // Through JSON, so a value that would not be stored (undefined) is no difference.
+  return isDeepStrictEqual(content(stored), content(JSON.parse(JSON.stringify(payload))));
+}
+
+exports._test = { savesNothingNew, preserveTrackingRouting, preserveTraktTokens, preserveIptvFields, preserveWatchlistChanges, mergeWithStoredSnapshot };
 
 exports.handler = async (event) => {
   const cors = options(event);
@@ -200,7 +217,8 @@ exports.handler = async (event) => {
       const { snapshot: existing, etag } = await loadSnapshotForUpdate(event, identity);
       // Server-side addon wipe guard: refuse pushes that catastrophically shrink
       // the addon list (recurring client bug); existing addons are merged back.
-      const { payload: addonGuardedPayload, guarded } = applyAddonWipeGuard(existing, parsedPayload);
+      const clockedPayload = correctClock(storedPayloadOf(existing), parsedPayload, body.clientNow);
+      const { payload: addonGuardedPayload, guarded } = applyAddonWipeGuard(existing, clockedPayload);
       const guardedPayload = mergeWithStoredSnapshot(existing, addonGuardedPayload, Number(body.baseUpdatedAtMs) || 0);
       if (guarded) {
         console.warn("account-sync-push: addon wipe guard engaged", {
@@ -223,6 +241,21 @@ exports.handler = async (event) => {
         });
       }
 
+      // `revision` names the document as it is now, `previousRevision` as this save found it: a
+      // device whose last read was that one has missed nothing of the others.
+      const summary = {
+        accepted: true,
+        addonGuard: guarded,
+        restoreRank: incoming.restoreRank,
+        profileCount: incoming.profileCount,
+        scopedCoverage: incoming.scopedCoverage,
+        previousRevision: etag || null
+      };
+      // Two devices that already agree must not keep waking each other with identical saves.
+      if (etag && savesNothingNew(existing, incoming.payload)) {
+        return json(200, { ...summary, unchanged: true, revision: etag });
+      }
+
       const saved = await saveSnapshotToBlobs(event, identity, {
         payload: incoming.payload,
         payloadVersion: incoming.payloadVersion,
@@ -233,15 +266,13 @@ exports.handler = async (event) => {
         source: "netlify"
       }, { etag });
       if (!saved) continue;
-      await appendSnapshotEvent(event, identity, saved);
+      const revision = saved.revision || null;
+      await Promise.all([
+        appendSnapshotEvent(event, identity, saved),
+        notifyAccountChanged(event, identity, { revision, origin: body.clientId, peers: body.livePeers })
+      ]);
 
-      return json(200, {
-        accepted: true,
-        addonGuard: guarded,
-        restoreRank: incoming.restoreRank,
-        profileCount: incoming.profileCount,
-        scopedCoverage: incoming.scopedCoverage
-      });
+      return json(200, { ...summary, revision });
     }
     return json(409, { accepted: false, reason: "snapshot_write_conflict" });
   } catch (error) {

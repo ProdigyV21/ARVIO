@@ -7,7 +7,7 @@ import { useCallback, useEffect } from "react";
 import { shouldRefreshAutomatically } from "../automaticRefresh";
 import { loadLocalAddons, normalizeAddons, saveLocalAddons } from "../addons";
 import { mergeCatalogs, storedCatalogs } from "../catalogs";
-import { getContinueWatching, pullCloudContinueWatchingDismissals, pullCloudPayload, pullCloudRevision, pullCloudTrackingSelection, pullCloudWatchedKeys, pullCloudWatchlist, pullHomeServersOfOtherProfiles, saveCloudAddons, saveCloudTrackingSelection } from "../cloud";
+import { getContinueWatching, invalidateRawPayloadCache, liveChannelAccess, pullCloudContinueWatchingDismissals, pullCloudPayload, pullCloudRevision, pullCloudTrackingSelection, pullCloudWatchedKeys, pullCloudWatchlist, pullHomeServersOfOtherProfiles, saveCloudAddons, saveCloudTrackingSelection } from "../cloud";
 import { completionTimes, includeIptvContinueWatching, mergePartialContinueWatching, mergeTrackerContinueWatching, pruneCompletedResume } from "../continueWatching";
 import { homeServerWatchState, mergeHomeServerProgress } from "../homeServerWatch";
 import { episodeAvailabilityKey } from "../episodeAvailability";
@@ -17,6 +17,7 @@ import { removeStored } from "../storage";
 import { flushSettingsOutbox, hasPendingSettings, settingsWithPendingEdits } from "../settingsOutbox";
 import { continueWatchingActivitySignature, createTraktActivityCheck } from "../traktActivity";
 import { createAccountChangeCheck } from "../accountChange";
+import { announceAccountDocument, createLiveSyncSchedule, onAccountDocument, onOwnSave, openLiveChannel } from "../liveSync";
 import { mdblistClient } from "../mdblist";
 import { simklClient } from "../simkl";
 import { defaultTrackingPreferences, loadTrackingPreferences, readsFrom, sameTrackingSources, saveTrackingPreferences, syncClient } from "../sync";
@@ -28,14 +29,17 @@ import { filterWatchedContinueWatching, hydrateContinueWatchingItems, isPausedPl
 import type { StoreCore } from "./core";
 
 export function useRefreshData(store: StoreCore) {
-  const { activeProfileId, activeProfileIdRef, personalAddonsRef: addonsRef, cwSourceRef, lastRefreshStartedRef, lastSyncedSettingsRef, refreshGenerationRef, refreshInFlightRef, refreshKeyRef, setAddons, setAddonsReady, setBusy, setCatalogConfigs, setCategories, setContinueWatching, setMdblistConnected, setSettings, setSettingsLoadedFor, setSettingsSyncState, setSimklConnected, setToast, setTrackingPreferences, setTraktConnected, setWatchedKeys, setWatchlist, personalSettingsRef: settingsRef, managed, traktActivityRef, watchedKeys } = store;
-  const refreshData = useCallback((profileIdOverride?: string | null, background = false) => {
+  const { accountRevisionRef, activeProfileId, activeProfileIdRef, personalAddonsRef: addonsRef, cwSourceRef, lastRefreshStartedRef, lastSyncedSettingsRef, refreshGenerationRef, refreshInFlightRef, refreshKeyRef, setAddons, setAddonsReady, setBusy, setCatalogConfigs, setCategories, setContinueWatching, setMdblistConnected, setSettings, setSettingsLoadedFor, setSettingsSyncState, setSimklConnected, setToast, setTrackingPreferences, setTraktConnected, setWatchedKeys, setWatchlist, personalSettingsRef: settingsRef, managed, traktActivityRef, watchedKeys } = store;
+  // `restart`: the account has news, so do not wait for a refresh that already read it before that.
+  const refreshData = useCallback((profileIdOverride?: string | null, background = false, restart = false) => {
     const profileId = profileIdOverride ?? activeProfileId;
     const accountId = authClient.session?.userId;
     const key = `${accountId ?? "local"}:${profileId ?? "no-profile"}`;
     refreshKeyRef.current = key;
     const existing = refreshInFlightRef.current;
-    if (existing?.key === key) return existing.promise;
+    if (existing?.key === key && !restart) return existing.promise;
+    // A restarted refresh takes over the "Syncing catalogs" note of the one it replaces.
+    const noted = !background || (existing?.key === key && existing.noted);
     lastRefreshStartedRef.current = performance.now();
     const generation = ++refreshGenerationRef.current;
     const isCurrent = () => refreshGenerationRef.current === generation && refreshKeyRef.current === key &&
@@ -90,6 +94,14 @@ export function useRefreshData(store: StoreCore) {
       const localAddons = loadLocalAddons();
       await flushSettingsOutbox(authClient).catch(() => setSettingsSyncState("error"));
       const cloud = authClient.session && !hasPendingSettings(authClient, profileId) ? await pullCloudPayload(authClient, profileId).catch(() => null) : null;
+      if (cloud && isCurrent()) {
+        // This version is on screen from here on; only a later one is news (useRefreshTriggers).
+        const known = accountRevisionRef.current;
+        const revision = cloud.revision ?? (known?.key === key ? known.revision : null);
+        accountRevisionRef.current = revision ? { key, revision } : null;
+        // Profiles, music and followed teams keep their own copy of their part.
+        announceAccountDocument(key, revision);
+      }
       let effectiveSettings = currentSettings;
       if (authClient.session && profileId) {
         const cloudTracking = await pullCloudTrackingSelection(authClient, profileId).catch(() => null);
@@ -442,10 +454,10 @@ export function useRefreshData(store: StoreCore) {
           if (!background) setToast(error instanceof Error ? error.message : "Failed to load ARVIO");
         }
       } finally {
-        if (isCurrent() && !background) setBusy("");
+        if (isCurrent() && noted) setBusy("");
       }
     })();
-    refreshInFlightRef.current = { key, promise: run };
+    refreshInFlightRef.current = { key, promise: run, noted };
     return run.finally(() => {
       if (refreshInFlightRef.current?.promise === run) refreshInFlightRef.current = null;
     });
@@ -453,6 +465,12 @@ export function useRefreshData(store: StoreCore) {
   }, [activeProfileId]);
   return { refreshData };
 }
+
+/** A hidden page lets go of the live channel after a while; it catches up when it is shown again. */
+const LIVE_HIDDEN_MS = 5 * 60_000;
+const LIVE_CHECK_MS = 10 * 60_000;
+/** By then a refresh has read the account and is busy with trackers and artwork, which can take long. */
+const ACCOUNT_READ_MS = 1_500;
 
 export function useRefreshTriggers(store: StoreCore & Pick<ReturnType<typeof useRefreshData>, "refreshData">) {
   const { accountRevisionRef, activeProfileId, auth, cloudProfilesHydrated, lastRefreshStartedRef, playingRef, previousSectionRef, refreshData, refreshInFlightRef, section, traktActivityRef, traktConnected, view } = store;
@@ -481,20 +499,94 @@ export function useRefreshTriggers(store: StoreCore & Pick<ReturnType<typeof use
   }, [activeProfileId, auth?.userId, cloudProfilesHydrated, refreshData, traktConnected, view]);
 
   useEffect(() => {
-    // Other devices save to the account document, and nothing tells this page. Once a minute, while
-    // the page is visible and idle, ask the server whether the document changed (a metadata read,
-    // no download) and refresh only if it did. Unchanged costs one tiny request.
+    // Other devices save to the account document. The live channel says so within a second, and
+    // then only the new version is read. Without a channel the page asks once a minute whether the
+    // document changed (a metadata read, no download), and with one every ten minutes to be sure.
     if (view !== "app" || !authClient.session || !cloudProfilesHydrated) return;
+    const key = `${auth?.userId ?? "local"}:${activeProfileId}`;
+    const canRefresh = () => document.visibilityState === "visible" && !playingRef.current &&
+      (!refreshInFlightRef.current || performance.now() - (lastRefreshStartedRef.current ?? 0) > ACCOUNT_READ_MS);
     const monitor = createAccountChangeCheck({
-      key: `${auth?.userId ?? "local"}:${activeProfileId}`,
+      key,
       snapshot: accountRevisionRef,
-      isActive: () => document.visibilityState === "visible" && !playingRef.current && !refreshInFlightRef.current,
+      isActive: canRefresh,
       read: () => pullCloudRevision(authClient),
-      refresh: () => refreshData(undefined, true)
+      refresh: async () => {
+        const before = accountRevisionRef.current;
+        invalidateRawPayloadCache();
+        // Done once the account is read: the next change need not wait for the rest of the refresh.
+        let stop = () => {};
+        const read = new Promise<void>((resolve) => { stop = onAccountDocument(resolve); });
+        await Promise.race([refreshData(undefined, true, true), read]).finally(() => stop());
+        return accountRevisionRef.current !== before;
+      }
     });
-    const timer = window.setInterval(() => { void monitor.check(); }, 60_000);
-    return () => { monitor.dispose(); window.clearInterval(timer); };
-  }, [accountRevisionRef, activeProfileId, auth?.userId, cloudProfilesHydrated, playingRef, refreshData, refreshInFlightRef, view]);
+    const schedule = createLiveSyncSchedule();
+    let disposed = false;
+    let timer: number | undefined;
+    let reading = false;
+    let heard: string | null = null;
+    let live = false;
+    let lastCheckAt = Date.now();
+    const next = () => {
+      if (disposed || reading) return;
+      window.clearTimeout(timer);
+      const delay = schedule.delayMs();
+      if (delay === null) return;
+      // What changed while a film plays or the page is hidden is read right after.
+      timer = window.setTimeout(() => { void (canRefresh() && schedule.delayMs() === 0 ? readAccount() : next()); }, canRefresh() ? delay : Math.max(delay, 1_000));
+    };
+    const readAccount = async () => {
+      const revision = heard;
+      heard = null;
+      reading = true;
+      lastCheckAt = Date.now();
+      schedule.readStarted();
+      try { await monitor.check(revision); } finally { schedule.readEnded(); reading = false; next(); }
+    };
+    const request = (isProgress: boolean, revision: string | null) => {
+      heard = revision;
+      schedule.request(isProgress);
+      next();
+    };
+    const stopOwnSaves = onOwnSave((save) => {
+      const known = accountRevisionRef.current;
+      // Saved on top of what is on screen, so there is nothing new to read.
+      if (!save.history && save.revision && known?.key === key && known.revision === save.previousRevision) {
+        accountRevisionRef.current = { key, revision: save.revision };
+      } else request(save.history, save.revision);
+    });
+    const openChannel = () => openLiveChannel({
+      access: (renew) => liveChannelAccess(authClient, renew),
+      onConnected: (connected) => {
+        live = connected;
+        // Whatever was saved while nobody was listening.
+        if (connected) request(false, null);
+      },
+      onChanged: (change) => request(change.isProgress, change.revision)
+    });
+    let channel: ReturnType<typeof openLiveChannel> | null = document.visibilityState === "visible" ? openChannel() : null;
+    let hiddenTimer: number | undefined;
+    const followVisibility = () => {
+      window.clearTimeout(hiddenTimer);
+      if (document.visibilityState === "visible") { channel ??= openChannel(); next(); }
+      else hiddenTimer = window.setTimeout(() => { channel?.close(); channel = null; }, LIVE_HIDDEN_MS);
+    };
+    document.addEventListener("visibilitychange", followVisibility);
+    const poll = window.setInterval(() => {
+      if (canRefresh() && Date.now() - lastCheckAt >= (live ? LIVE_CHECK_MS : 55_000)) request(false, null);
+    }, 60_000);
+    return () => {
+      disposed = true;
+      monitor.dispose();
+      stopOwnSaves();
+      channel?.close();
+      document.removeEventListener("visibilitychange", followVisibility);
+      window.clearTimeout(timer);
+      window.clearTimeout(hiddenTimer);
+      window.clearInterval(poll);
+    };
+  }, [accountRevisionRef, activeProfileId, auth?.userId, cloudProfilesHydrated, lastRefreshStartedRef, playingRef, refreshData, refreshInFlightRef, view]);
 
   useEffect(() => {
     if (view === "login" || (authClient.session && !cloudProfilesHydrated)) return undefined;

@@ -37,6 +37,10 @@ internal object LivePlayerPrefs {
     fun nightAudio(context: Context): Boolean =
         context.getSharedPreferences(FILE, Context.MODE_PRIVATE).getBoolean(NIGHT_AUDIO, false)
 
+    /** What was chosen here or on another device; null when nobody ever did. */
+    fun nightAudioChoice(context: Context): Boolean? =
+        context.getSharedPreferences(FILE, Context.MODE_PRIVATE).let { if (it.contains(NIGHT_AUDIO)) it.getBoolean(NIGHT_AUDIO, false) else null }
+
     fun saveNightAudio(context: Context, on: Boolean) {
         context.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit().putBoolean(NIGHT_AUDIO, on).apply()
     }

@@ -555,7 +555,6 @@
     <string name="settings_working">פועל</string>
     <string name="settings_idle">במצב סרק</string>
     <string name="settings_pill_catalogs">%1$d קטלוגים</string>
-    <string name="settings_cloud_synced">סונכרן בענן</string>
     <string name="settings_pill_installed">%1$d מותקנים</string>
     <string name="settings_profile_scoped">לפי פרופיל</string>
     <string name="settings_cloud_connected">הענן מחובר</string>

@@ -3,7 +3,9 @@
 // Android app through the cloud profile settings).
 import { useSyncExternalStore } from "react";
 import { loadStored, saveStored } from "../storage";
-import { pullCloudMusic, saveCloudMusic, type CloudMusicField } from "../cloud";
+import { musicChanges, pullCloudMusic, readAfterOwnWrites, saveCloudMusic, type CloudMusicField } from "../cloud";
+import { onAccountDocument } from "../liveSync";
+import type { ItemChanges } from "../itemChanges";
 import { authClient } from "../store/clients";
 import type { HomeServerConfig } from "../types";
 import {
@@ -111,7 +113,11 @@ export function syncMusicProfile(accountId: string | undefined, profileId: strin
     homeServer, language, synced: !authClient.session
   });
   if (!profileId || !authClient.session) return;
-  void pullCloudMusic(authClient, profileId).then((cloud) => {
+  readCloudMusic(profileId, generation);
+}
+
+function readCloudMusic(profileId: string, generation: number) {
+  void readAfterOwnWrites(authClient, () => pullCloudMusic(authClient, profileId)).then((cloud) => {
     if (generation !== loadGeneration) return;
     const patch: Partial<MusicLibraryState> = { synced: true };
     // A change made here that has not reached the cloud yet wins over the copy read back.
@@ -131,31 +137,62 @@ export function syncMusicProfile(accountId: string | undefined, profileId: strin
   }).catch(() => { if (generation === loadGeneration) set({ synced: true }); });
 }
 
-const pending = new Map<CloudMusicField, number>();
+const activeProfileId = () => state.profileKey?.split(":").slice(1).join(":");
 
-function persist(field: CloudMusicField, json: string) {
+// Another device changed the account: show its likes, playlists, addons and history here too.
+onAccountDocument(() => {
+  const profileId = activeProfileId();
+  if (profileId && authClient.session) readCloudMusic(profileId, loadGeneration);
+});
+
+interface PendingMusicChange { profileId: string; json: string; changes: ItemChanges; timer: number }
+const pending = new Map<CloudMusicField, PendingMusicChange>();
+const SAVE_DELAY_MS = 1500;
+const SAVE_RETRY_MS = 60_000;
+
+function persist(field: CloudMusicField, before: unknown, after: unknown) {
+  const json = JSON.stringify(after);
   saveStored(storageKey(field === "musicAddonsJson" ? "addons" : field === "musicTasteJson" ? "taste" : "collections"), json);
-  const profileId = state.profileKey?.split(":").slice(1).join(":");
+  const profileId = activeProfileId();
   if (!profileId || !authClient.session) return;
-  window.clearTimeout(pending.get(field));
+  let waiting = pending.get(field);
+  if (waiting && waiting.profileId !== profileId) { upload(field, waiting); waiting = undefined; }
+  window.clearTimeout(waiting?.timer);
   // Changes in quick succession (liking several songs) go up as one write.
-  pending.set(field, window.setTimeout(() => {
-    pending.delete(field);
-    void saveCloudMusic(authClient, profileId, field, json).catch(() => undefined);
-  }, 1500));
+  schedule(field, { profileId, json, changes: { ...waiting?.changes, ...musicChanges(field, before, after) } }, SAVE_DELAY_MS);
+}
+
+function schedule(field: CloudMusicField, change: Omit<PendingMusicChange, "timer">, delay: number) {
+  const entry: PendingMusicChange = { ...change, timer: window.setTimeout(() => upload(field, entry), delay) };
+  pending.set(field, entry);
+}
+
+function upload(field: CloudMusicField, change: PendingMusicChange) {
+  window.clearTimeout(change.timer);
+  if (pending.get(field) === change) pending.delete(field);
+  const accountId = authClient.session?.userId;
+  void saveCloudMusic(authClient, change.profileId, field, change.json, change.changes).catch(() => {
+    if (authClient.session?.userId !== accountId || activeProfileId() !== change.profileId) return;
+    // A later change of the same list takes this one along; otherwise it is tried again.
+    const later = pending.get(field);
+    if (later) later.changes = { ...change.changes, ...later.changes };
+    else schedule(field, change, SAVE_RETRY_MS);
+  });
 }
 
 export function updateCollections(transform: (c: MusicCollections) => MusicCollections) {
-  const collections = transform(state.collections);
+  const before = state.collections;
+  const collections = transform(before);
   set({ collections });
-  persist("musicCollectionsJson", JSON.stringify(collections));
+  persist("musicCollectionsJson", before, collections);
 }
 
 function updateTaste(transform: (t: MusicTaste) => MusicTaste) {
-  const taste = transform(state.taste);
-  if (taste === state.taste) return;
+  const before = state.taste;
+  const taste = transform(before);
+  if (taste === before) return;
   set({ taste });
-  persist("musicTasteJson", JSON.stringify(taste));
+  persist("musicTasteJson", before, taste);
 }
 
 /** A song was listened to (half of it, or four minutes): feeds "Because you listened to". */
@@ -179,8 +216,9 @@ function detectCountry(): string | null {
 }
 
 function setAddons(addons: MusicAddon[]) {
+  const before = state.addons;
   set({ addons });
-  persist("musicAddonsJson", JSON.stringify(addons));
+  persist("musicAddonsJson", before, addons);
 }
 
 export async function addMusicAddon(url: string) {

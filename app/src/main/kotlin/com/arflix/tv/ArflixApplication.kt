@@ -145,6 +145,7 @@ class ArflixApplication : Application(), Configuration.Provider, ImageLoaderFact
         super.onCreate()
         instance = this
         if (crashProcess) return
+        com.arflix.tv.util.AppForeground.register(this)
 
         // Initialize global DNS provider and user agent from DataStore before network calls.
         appScope.launch(Dispatchers.IO) {
@@ -189,7 +190,7 @@ class ArflixApplication : Application(), Configuration.Provider, ImageLoaderFact
         // builds the repository graph, off the main thread.
         appScope.launch {
             try {
-                cloudSyncRepository.onPushCompleted = { realtimeSyncManager.markPush() }
+                cloudSyncRepository.onPushCompleted = { behind -> realtimeSyncManager.onPushed(behind) }
             } catch (e: Exception) {
                 AppLogger.recordException(e)
             }

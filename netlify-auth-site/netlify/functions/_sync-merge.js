@@ -17,12 +17,14 @@
 // stored value carries a newer one, which is exactly today's behaviour for
 // clients that never stamp anything.
 
+const { mergeItemChanges } = require("./_item-changes");
+
 const GLOBAL_MERGE_KEYS = [
   "accentColor", "oledBlackBackground", "skipProfileSelection", "customUserAgent",
   "dnsProvider", "subtitleAiEnabled", "subtitleAiAutoSelect", "subtitleAiFindBestMatch",
   "subtitlePreloadEnabled", "dolbyVisionCompatEnabled", "subtitleAiApiKey",
-  "subtitleAiModel", "subtitleRemoveHearingImpaired", "telegramSearchOnClickOnly",
-  "subtitleHearingSyncV2"
+  "subtitleAiModel", "subtitleAiPremium", "subtitleRemoveHearingImpaired", "telegramSearchOnClickOnly",
+  "subtitleHearingSyncV2", "liveAiSubsEnabled", "liveAiSubsAutoStart", "pluginsEnabled", "liveNightAudio"
 ];
 // Android: profileMergeExclude. defaultSubtitle follows subtitleSettingsUpdatedAt.
 const PROFILE_MERGE_EXCLUDE = new Set(["defaultSubtitle", "subtitleSettingsUpdatedAt"]);
@@ -492,7 +494,7 @@ function mergeAccountFields(storedPayload, incoming, options = {}) {
   let output = mergeTimestampedSettings(storedPayload, incoming);
   output = mergeContinueWatching(storedPayload, output, cutoff);
   output = mergeContinueWatchingDismissals(storedPayload, output);
-  return output;
+  return mergeItemChanges(storedPayload, incoming, output);
 }
 
 // ── Single progress operation (account-sync-progress) ─────────────────────────

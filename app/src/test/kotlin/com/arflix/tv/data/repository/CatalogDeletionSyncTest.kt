@@ -228,10 +228,13 @@ class CatalogDeletionSyncTest {
         val stale = payload("[{\"id\":\"removed\"}]", 100)
         val deleted = payload("[]", 200)
         val merge = CloudSyncRepository::class.java.getDeclaredMethod(
-            "mergeSettingsByTimestamp", String::class.java, String::class.java
+            "mergeSettingsByTimestamp", String::class.java, String::class.java, ItemChangeMerge.Unstamped::class.java
         ).apply { isAccessible = true }
-        for ((base, other) in listOf(stale to deleted, deleted to stale)) {
-            val result = merge.invoke(cloud, base, other)
+        for ((base, other, unstamped) in listOf(
+            Triple(stale, deleted, ItemChangeMerge.Unstamped.KEEP_BOTH),
+            Triple(deleted, stale, ItemChangeMerge.Unstamped.ACCOUNT_DECIDES)
+        )) {
+            val result = merge.invoke(cloud, base, other, unstamped)
             val json = result.javaClass.getDeclaredField("json").apply { isAccessible = true }.get(result) as String
             val merged = JSONObject(json)
             assertEquals("[]", CatalogCloudFields.value(merged, "c:default:catalogsByProfile").toString())

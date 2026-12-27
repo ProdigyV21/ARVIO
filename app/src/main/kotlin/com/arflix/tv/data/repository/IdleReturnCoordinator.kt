@@ -73,11 +73,14 @@ class IdleReturnCoordinator internal constructor(
 
     private var syncJob: Job? = null
 
+    private val _playerOpen = MutableStateFlow(false)
+    val playerOpen: StateFlow<Boolean> = _playerOpen.asStateFlow()
+
     /** A player screen is on display (set by the player while it is composed). */
-    @Volatile
-    var isPlayerOpen: Boolean = false
+    var isPlayerOpen: Boolean
+        get() = _playerOpen.value
         set(value) {
-            field = value
+            _playerOpen.value = value
             if (value) stalePlayer = false
         }
 

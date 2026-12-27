@@ -1,6 +1,7 @@
 package com.arflix.tv.data.repository
 
 import app.cash.turbine.test
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -54,6 +55,22 @@ class CloudSyncInvalidationBusTest {
 
             bus.markDirty(CloudSyncScope.ADDONS, "main", "local addon edit")
             assertEquals("local addon edit", awaitItem().reason)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `an edit elsewhere during a remote apply is not swallowed`() = runTest {
+        val bus = CloudSyncInvalidationBus()
+
+        bus.events.test {
+            bus.suppressDuringRemoteApply {
+                kotlinx.coroutines.yield()
+                bus.markDirty(CloudSyncScope.ADDONS, "main", "remote addon restore")
+                this@runTest.launch { bus.markDirty(CloudSyncScope.CATALOGS, "main", "user edit") }.join()
+            }
+            assertEquals("user edit", awaitItem().reason)
+            expectNoEvents()
             cancelAndIgnoreRemainingEvents()
         }
     }
