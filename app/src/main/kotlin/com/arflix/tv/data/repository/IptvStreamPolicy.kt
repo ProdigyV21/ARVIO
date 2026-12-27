@@ -65,9 +65,9 @@ internal fun iptvStreamPolicy(
     return IptvStreamPolicy(
         account,
         effectiveLimit = limit,
-        // Under Auto a panel confirms the spare slot when there is one to ask. A source without one (a plain
-        // M3U, a portal) previews as this device's only session, so never beside its other playback.
-        homePreviewAllowed = explicit == null || limit >= 2,
+        // Under Auto only a panel can confirm a spare slot. A source without one to ask (a plain M3U, a
+        // portal) could be playing on another device, so it previews only once a higher limit is chosen.
+        homePreviewAllowed = if (explicit == null) reliableAllowance != null else limit >= 2,
         matroskaIndexAllowed = limit >= 2,
         panelCheckAllowed = reliableAllowance != null
     )
