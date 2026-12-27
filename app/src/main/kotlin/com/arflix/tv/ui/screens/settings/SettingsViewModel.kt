@@ -51,6 +51,7 @@ import com.arflix.tv.data.repository.CatalogDiscoveryRepository
 import com.arflix.tv.data.repository.CatalogRepository
 import com.arflix.tv.data.repository.CollectionTemplateManifest
 import com.arflix.tv.data.repository.CloudSyncRepository
+import com.arflix.tv.data.repository.CloudSyncScope
 import com.arflix.tv.data.repository.CommunityAddonRepository
 import com.arflix.tv.data.repository.HomeServerConnection
 import com.arflix.tv.data.repository.HomeServerRepository
@@ -751,14 +752,11 @@ class SettingsViewModel @Inject constructor(
     }
 
     init {
-        // Live TV AI subtitles settings are written by their own rows (LiveAiSubsSettingsRows);
-        // push them to the cloud like every other setting, once they settle.
+        // The rows on this page are read once; the lists below follow their own data.
         viewModelScope.launch {
-            com.arflix.tv.ui.screens.tv.live.aisubs.LiveAiSubsPrefs.flow(context)
-                .map { listOf(it.enabled, it.autoStart) }
-                .distinctUntilChanged()
-                .drop(1)
-                .collect { syncLocalStateToCloud(silent = true) }
+            cloudSyncRepository.remoteChanges.collect { changed ->
+                if (changed.any { it in settingsPageScopes }) loadSettings()
+            }
         }
         _uiState.value = _uiState.value.copy(
             diagnosticsSharingEnabled = DiagnosticsManager.isReportingEnabled(context),
@@ -947,6 +945,8 @@ class SettingsViewModel @Inject constructor(
 
     /** For a screen that comes back on top: settings may have been changed on another one meanwhile. */
     fun reloadSettings() = loadSettings()
+
+    private val settingsPageScopes get() = setOf(CloudSyncScope.PROFILE_SETTINGS, CloudSyncScope.PROFILES, CloudSyncScope.ACCOUNT)
 
     private fun loadSettings() {
         loadSettingsJob?.cancel()

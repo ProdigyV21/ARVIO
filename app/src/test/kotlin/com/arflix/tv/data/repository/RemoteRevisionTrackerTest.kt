@@ -5,47 +5,27 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class RemoteRevisionTrackerTest {
-    @Test fun `the first revision only sets the baseline`() {
-        val tracker = RemoteRevisionTracker()
-        assertFalse(tracker.observe("r1"))
+    @Test fun `nothing is known before the first read`() {
+        assertFalse(RemoteRevisionTracker().isKnown("r1"))
     }
 
-    @Test fun `an unchanged revision is not a change`() {
+    @Test fun `only the revision this device read or wrote is known`() {
         val tracker = RemoteRevisionTracker()
-        tracker.observe("r1")
-        assertFalse(tracker.observe("r1"))
-        assertFalse(tracker.observe("r1"))
-    }
-
-    @Test fun `a new revision is one change and then the new baseline`() {
-        val tracker = RemoteRevisionTracker()
-        tracker.observe("r1")
-        assertTrue(tracker.observe("r2"))
-        assertFalse(tracker.observe("r2"))
-        assertTrue(tracker.observe("r3"))
-    }
-
-    @Test fun `a missing or blank revision never counts as a change and keeps the baseline`() {
-        val tracker = RemoteRevisionTracker()
-        tracker.observe("r1")
-        assertFalse(tracker.observe(null))
-        assertFalse(tracker.observe(""))
-        assertFalse(tracker.observe("r1"))
-        assertTrue(tracker.observe("r2"))
-    }
-
-    @Test fun `rebasing after our own pull hides that revision but not later ones`() {
-        val tracker = RemoteRevisionTracker()
-        tracker.observe("r1")
+        tracker.rebase("r1")
+        assertTrue(tracker.isKnown("r1"))
+        assertFalse(tracker.isKnown("r2"))
         tracker.rebase("r2")
-        assertFalse(tracker.observe("r2"))
-        assertTrue(tracker.observe("r3"))
+        assertTrue(tracker.isKnown("r2"))
+        assertFalse(tracker.isKnown("r1"))
     }
 
-    @Test fun `reset forgets the baseline so the next revision is only a baseline again`() {
+    @Test fun `a missing or blank revision is never known and keeps what was`() {
         val tracker = RemoteRevisionTracker()
-        tracker.observe("r1")
-        tracker.reset()
-        assertFalse(tracker.observe("r2"))
+        tracker.rebase("r1")
+        tracker.rebase(null)
+        tracker.rebase("")
+        assertFalse(tracker.isKnown(null))
+        assertFalse(tracker.isKnown(""))
+        assertTrue(tracker.isKnown("r1"))
     }
 }

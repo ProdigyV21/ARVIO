@@ -43,6 +43,7 @@ import com.arflix.tv.data.repository.ContinueWatchingUpdate
 import com.arflix.tv.data.repository.ContinueWatchingUpdates
 import com.arflix.tv.data.repository.CatalogRepository
 import com.arflix.tv.data.repository.CloudSyncRepository
+import com.arflix.tv.data.repository.CloudSyncScope
 import com.arflix.tv.data.repository.LauncherContinueWatchingRepository
 import com.arflix.tv.data.repository.ProfileManager
 import com.arflix.tv.data.repository.SportsRepository
@@ -2045,10 +2046,10 @@ class HomeViewModel @Inject constructor(
     private val continueWatchingRequests = ContinueWatchingRefreshRequests()
     private var cwFetchJob: Job? = null
     @Volatile private var homeTrackingRevision = 0L
-    // Cloud payloads applied (CloudSyncRepository.appliedPayloadGeneration) when Home last read
+    // The cloud changes applied (CloudSyncRepository.homeRowsGeneration) when Home last read
     // its rows and its Continue Watching row. A cloud pull reloads only what is older than that.
-    @Volatile private var homeDataCloudGeneration = cloudSyncRepository.appliedPayloadGeneration
-    @Volatile private var continueWatchingCloudGeneration = cloudSyncRepository.appliedPayloadGeneration
+    @Volatile private var homeDataCloudGeneration = cloudSyncRepository.homeRowsGeneration
+    @Volatile private var continueWatchingCloudGeneration = cloudSyncRepository.continueWatchingGeneration
     // When a tracker read that bypassed every cache last landed. Home loads within
     // CONTINUE_WATCHING_REFRESH_MS of it reuse that answer instead of rebuilding the row.
     @Volatile private var lastFreshContinueWatchingAtMs = 0L
@@ -2678,66 +2679,6 @@ class HomeViewModel @Inject constructor(
             }
         }
 
-        // Subscribe to realtime watch_history events so Continue Watching refreshes on
-        // this device within a few seconds of another device updating the shared
-        // Supabase watch_history table. Before this, mid-playback updates from device A
-        // were only visible on device B after a manual Home ON_RESUME or the 5-minute
-        // periodic sync — so switching devices mid-episode always showed the stale
-        // resume position. Fixes #91.
-        viewModelScope.launch {
-            realtimeSyncManager.watchHistoryEvents.collect {
-                // Fast path: directly update the progress bar on existing CW cards using
-                // Supabase watch_history data (which Device A writes every ~5s). This gives
-                // immediate visual feedback without waiting for the full Trakt re-fetch
-                // (which can take 10+ seconds for profiles with hundreds of watched items).
-                runCatching {
-                    val historyEntries = watchHistoryRepository.getContinueWatching()
-                    if (historyEntries.isNotEmpty()) {
-                        val latestCategories = _uiState.value.categories.toMutableList()
-                        val cwIndex = latestCategories.indexOfFirst { it.id == "continue_watching" }
-                        if (cwIndex >= 0) {
-                            val existingCategory = latestCategories[cwIndex]
-                            val sortedHistory = historyEntries.sortedByDescending {
-                                it.updated_at ?: it.paused_at.orEmpty()
-                            }
-                            val updatedItems = existingCategory.items.map { mediaItem ->
-                                val mediaTypeKey = if (mediaItem.mediaType == MediaType.TV) "tv" else "movie"
-                                val itemSeason = mediaItem.nextEpisode?.seasonNumber
-                                val itemEpisode = mediaItem.nextEpisode?.episodeNumber
-                                val exactKey = "$mediaTypeKey:${mediaItem.id}:${itemSeason ?: -1}:${itemEpisode ?: -1}"
-                                val match = sortedHistory.firstOrNull { entry ->
-                                    "${entry.media_type}:${entry.show_tmdb_id}:${entry.season ?: -1}:${entry.episode ?: -1}" == exactKey
-                                }
-                                if (match != null) {
-                                    val storedProgress = (match.progress * 100f).toInt()
-                                    val derivedProgress = if (storedProgress <= 0 && match.duration_seconds > 0 && match.position_seconds > 0) {
-                                        ((match.position_seconds.toFloat() / match.duration_seconds.toFloat()) * 100f).toInt()
-                                    } else {
-                                        storedProgress
-                                    }
-                                    mediaItem.copy(progress = derivedProgress.coerceIn(0, 100))
-                                } else {
-                                    mediaItem
-                                }
-                            }
-                            latestCategories[cwIndex] = existingCategory.copy(items = updatedItems)
-                            _uiState.value = _uiState.value.copy(categories = latestCategories)
-                        }
-                    }
-                }
-                // Full refresh: re-resolve from all sources (Trakt, local, Supabase).
-                // This runs after the fast path so the progress bar updates immediately,
-                // then the authoritative Trakt data (with correct subtitle/resume label)
-                // replaces it when the fetch completes.
-                refreshContinueWatchingOnly(force = true)
-                try {
-                    launcherContinueWatchingRepository.refreshForCurrentProfile()
-                } catch (e: Exception) {
-                    if (e is CancellationException) throw e
-                }
-            }
-        }
-
         viewModelScope.launch {
             // The app came back to the foreground. Another device may have
             // watched something since, so ask the tracker again rather than
@@ -2806,12 +2747,14 @@ class HomeViewModel @Inject constructor(
             }
         }
 
-        // Reload home data when account_sync changes arrive from another device
-        // (catalogs, addons, settings pushed by TV/phone). This ensures the UI
-        // reflects the latest state without waiting for the next ON_RESUME.
+        // Another device's change was stored here, whichever screen or service brought it in.
         viewModelScope.launch {
-            realtimeSyncManager.accountSyncEvents.collect {
-                loadHomeData()
+            cloudSyncRepository.remoteChanges.collect { changed ->
+                reloadWhatCloudChanged()
+                // The rows stay as they are when only something was marked watched or unwatched.
+                if (changed.any { it == CloudSyncScope.LOCAL_HISTORY || it == CloudSyncScope.ACCOUNT || it == CloudSyncScope.PROFILES }) {
+                    refreshWatchedBadges(immediate = true, force = true)
+                }
                 try {
                     launcherContinueWatchingRepository.refreshForCurrentProfile()
                 } catch (e: Exception) {
@@ -3483,7 +3426,7 @@ class HomeViewModel @Inject constructor(
     private fun loadHomeData() {
         loadHomeJob?.cancel()
         homeDataLoadAttempted = true
-        homeDataCloudGeneration = cloudSyncRepository.appliedPayloadGeneration
+        homeDataCloudGeneration = cloudSyncRepository.homeRowsGeneration
         val requestId = ++loadHomeRequestId
         loadHomeJob = viewModelScope.launch loadHome@{
             // Skip delay - preloading now happens on profile focus for instant display
@@ -5221,31 +5164,10 @@ class HomeViewModel @Inject constructor(
     private val cloudPullThrottleMs = 30_000L
     private var cloudPullJob: Job? = null
 
-    /**
-     * Called about once a minute while Home is on screen. With cloud sync there is no live channel,
-     * so a change another device saved (progress, watchlist, addons, settings) would otherwise wait
-     * for the next resume. This asks the server whether the account document changed, which downloads
-     * nothing, and pulls only when it did.
-     */
-    fun checkForRemoteCloudChange() {
-        if (cloudPullJob?.isActive == true) return
-        viewModelScope.launch(Dispatchers.IO) {
-            val changed = runCatching { cloudSyncRepository.remoteChangedSinceLastCheck() }
-                .getOrElse { if (it is CancellationException) throw it else false }
-            // A change is remembered until a pull really starts, so it is not lost to a pull in flight.
-            if (changed) remoteChangePending = true
-            if (remoteChangePending && pullCloudStateOnResume(force = true)) remoteChangePending = false
-        }
-    }
-
-    @Volatile
-    private var remoteChangePending = false
-
-    /** Returns true when a pull was started. */
-    fun pullCloudStateOnResume(force: Boolean = false): Boolean {
+    fun pullCloudStateOnResume() {
         val now = android.os.SystemClock.elapsedRealtime()
-        if (cloudPullJob?.isActive == true) return false
-        if (!force && lastCloudPullTimestamp != 0L && now - lastCloudPullTimestamp < cloudPullThrottleMs) return false
+        if (cloudPullJob?.isActive == true) return
+        if (lastCloudPullTimestamp != 0L && now - lastCloudPullTimestamp < cloudPullThrottleMs) return
         lastCloudPullTimestamp = now
         cloudPullJob = viewModelScope.launch(Dispatchers.IO) {
             // Give the local Home/CW snapshots first access to IO and the main
@@ -5267,36 +5189,28 @@ class HomeViewModel @Inject constructor(
             val result = runCatching {
                 cloudSyncRepository.pullFromCloud()
             }
-            // This pull already brought in whatever the server holds now.
-            if (result.isSuccess) runCatching { cloudSyncRepository.rememberRemoteRevision() }
-            result.onSuccess { restoreResult ->
-                if (restoreResult != CloudSyncRepository.RestoreResult.RESTORED) return@onSuccess
-                // RESTORED also means "the cloud still holds what was applied before", which is
-                // what nearly every launch finds. Reloading then rebuilt Home and Continue
-                // Watching for nothing, seconds after they had settled. Reload only what was read
-                // before the latest apply, whether this pull made it or an earlier one did.
-                val applied = cloudSyncRepository.appliedPayloadGeneration
-                val homeStale = applied != homeDataCloudGeneration
-                val continueWatchingStale = applied != continueWatchingCloudGeneration
-                if (!homeStale && !continueWatchingStale) return@onSuccess
-                val profileId = profileManager.getProfileIdSync().ifBlank { "default" }
-                if (activeRuntimeProfileId != null && activeRuntimeProfileId != profileId) {
-                    resetProfileRuntimeState(profileId)
-                }
-                // Cloud state was applied — reload home data so catalog changes,
-                // addon changes, and settings from the other device take effect
-                // immediately without waiting for the observeCatalogs flow.
-                if (homeStale) loadHomeData()
-                if (continueWatchingStale) {
-                    lastFreshContinueWatchingAtMs = 0L
-                    refreshContinueWatchingOnly(force = true)
-                }
-            }.onFailure {
+            // What it changed comes back through CloudSyncRepository.remoteChanges.
+            result.onFailure {
                 if (it is CancellationException) throw it
                 android.util.Log.w("HomeViewModel", "ON_RESUME cloud pull failed: ${it.message}")
             }
         }
-        return true
+    }
+
+    /** Reads again only what was read before the latest cloud change that touches it. */
+    private fun reloadWhatCloudChanged() {
+        val homeStale = cloudSyncRepository.homeRowsGeneration != homeDataCloudGeneration
+        val continueWatchingStale = cloudSyncRepository.continueWatchingGeneration != continueWatchingCloudGeneration
+        if (!homeStale && !continueWatchingStale) return
+        val profileId = profileManager.getProfileIdSync().ifBlank { "default" }
+        if (activeRuntimeProfileId != null && activeRuntimeProfileId != profileId) {
+            resetProfileRuntimeState(profileId)
+        }
+        if (homeStale) loadHomeData()
+        if (continueWatchingStale) {
+            lastFreshContinueWatchingAtMs = 0L
+            refreshContinueWatchingOnly(force = true)
+        }
     }
 
     private fun forgetContinueWatchingRow() {
@@ -5510,7 +5424,7 @@ class HomeViewModel @Inject constructor(
 
     private suspend fun resolveContinueWatchingItemsStable(forceFresh: Boolean): List<ContinueWatchingItem> {
         // Everything a cloud pull applied up to now is in the local data this read uses.
-        continueWatchingCloudGeneration = cloudSyncRepository.appliedPayloadGeneration
+        continueWatchingCloudGeneration = cloudSyncRepository.continueWatchingGeneration
         val useRemoteSync = try {
             remoteSyncManager.isRemoteConnected(TrackingFeature.CONTINUE_WATCHING)
         } catch (e: kotlinx.coroutines.CancellationException) {

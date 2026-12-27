@@ -1,7 +1,8 @@
 "use client";
 import { useCallback, useEffect, useSyncExternalStore } from "react";
 import type { AuthClient } from "./auth";
-import { pullCloudSportsFollows, saveCloudSportsFollows } from "./cloud";
+import { pullCloudSportsFollows, readAfterOwnWrites, saveCloudSportsFollows } from "./cloud";
+import { onAccountDocument } from "./liveSync";
 import { sanitizeFollows, sanitizeReminders, toggleFollow, type SportsFollow, type SportsReminder } from "./sportsFollows";
 import { withRemembered, type SportsFailover } from "./sportsExtras";
 
@@ -91,18 +92,24 @@ export function useSportsPreferences(auth: AuthClient, profileId?: string | null
     ensureScope(scope);
     if (!auth.session || !profileId) return;
     let active = true;
-    void pullCloudSportsFollows(auth, profileId).then(json => {
+    const load = () => void readAfterOwnWrites(auth, () => pullCloudSportsFollows(auth, profileId)).then(json => {
       if (!active || json === null || state.scope !== scope) return;
-      try { setFollows(scope, sanitizeFollows(JSON.parse(json))); } catch { /* Keep the local list. */ }
+      let follows: SportsFollow[];
+      try { follows = sanitizeFollows(JSON.parse(json)); } catch { return; /* Keep the local list. */ }
+      if (JSON.stringify(follows) !== JSON.stringify(state.follows)) setFollows(scope, follows);
     }).catch(() => undefined);
-    return () => { active = false; };
+    load();
+    // Another device changed the account.
+    const stop = onAccountDocument(load);
+    return () => { active = false; stop(); };
   }, [auth, profileId, scope]);
   const current = snapshot.scope === scope ? snapshot : { follows: [] as SportsFollow[], reminders: [] as SportsReminder[], channelMemory: {} as Record<string, string>, scoreAlerts: true };
   const toggle = useCallback((follow: SportsFollow) => {
     ensureScope(scope);
-    const next = toggleFollow(state.follows, follow);
+    const before = state.follows;
+    const next = toggleFollow(before, follow);
     setFollows(scope, next);
-    if (auth.session && profileId) void saveCloudSportsFollows(auth, profileId, JSON.stringify(next)).catch(() => undefined);
+    if (auth.session && profileId) void saveCloudSportsFollows(auth, profileId, next, before).catch(() => undefined);
   }, [auth, profileId, scope]);
   const updateReminders = useCallback((transform: (current: SportsReminder[]) => SportsReminder[]) => updateSportsReminders(scope, transform), [scope]);
   const rememberChannel = useCallback((keys: string[], channelId: string) => rememberSportsChannel(scope, keys, channelId), [scope]);

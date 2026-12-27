@@ -34,7 +34,9 @@ exports.handler = async (event) => {
       payloadUpdatedAt: snapshot.payloadUpdatedAt || snapshot.payload_updated_at || null,
       profileCount: snapshot.profileCount ?? snapshot.profile_count ?? null,
       restoreRank: snapshot.restoreRank ?? snapshot.restore_rank ?? 0,
-      scopedCoverage: snapshot.scopedCoverage ?? snapshot.scoped_coverage ?? 0
+      scopedCoverage: snapshot.scopedCoverage ?? snapshot.scoped_coverage ?? 0,
+      // The version just read, so the device can tell later changes from this one.
+      revision: snapshot.revision || null
     });
   } catch (error) {
     console.error("account-sync-pull failed", error);

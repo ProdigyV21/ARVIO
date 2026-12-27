@@ -1406,6 +1406,7 @@ class StreamRepository @Inject constructor(
     suspend fun exportAddonCloudState(): AddonCloudState = addonCloudState(context.streamDataStore.data.first())
 
     suspend fun applyAddonCloudState(addons: List<Addon>, updatedAt: Long, changes: Map<String, AddonChange>?) {
+        var addonsChanged = false
         context.streamDataStore.edit { prefs ->
             val manifestCache = readManifestCacheMap(prefs)
             val enrichFromCache: (List<Addon>) -> List<Addon> = { list ->
@@ -1433,6 +1434,7 @@ class StreamRepository @Inject constructor(
                     updatedAt = maxOf(local.updatedAt, updatedAt))
             }
             val persistedAddons = enforceOpenSubtitles(resolved.addons).filterNot(::isIncompleteExternalAddon)
+            addonsChanged = persistedAddons != local.addons
             prefs[sharedAddonsKey] = gson.toJson(persistedAddons)
             prefs.remove(sharedPendingAddonsKey)
             prefs[addonChangesKey] = gson.toJson(resolved.changes)
@@ -1449,6 +1451,7 @@ class StreamRepository @Inject constructor(
             }
             if (cacheChanged) prefs[addonManifestCacheKey] = gson.toJson(manifestCache)
         }
+        if (!addonsChanged) return
         synchronized(streamResultCache) { streamResultCache.clear() }
         invalidationBus.markDirty(CloudSyncScope.ADDONS, profileManager.getProfileIdSync(), "apply addon cloud state")
     }
@@ -1478,7 +1481,7 @@ class StreamRepository @Inject constructor(
             val addons = transform(previous.addons).filterNot { PartnerCatalogs.isManaged(it.id) }
             if (stampChange && addons == previous.addons && addedIds.isEmpty() && removedIds.isEmpty()) return@edit
             if (stampChange) {
-                val timestamp = maxOf(System.currentTimeMillis(), previous.updatedAt + 1)
+                val timestamp = maxOf(AccountClock.now(), previous.updatedAt + 1)
                 val changes = recordAddonChanges(previous.changes, addedIds, removedIds, timestamp)
                 prefs[addonChangesKey] = gson.toJson(changes)
                 prefs[addonsUpdatedAtKey] = timestamp

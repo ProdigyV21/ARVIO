@@ -90,3 +90,25 @@ test('a save that lands during the refresh is noticed on the next check', async 
   await f.check.check();
   assert.deepEqual(f.refreshes, ['r2', 'r3']);
 });
+
+test('a version heard from another device refreshes without asking, also before the first read', async () => {
+  let reads = 0;
+  let refreshes = 0;
+  const snapshot = { current: null };
+  const check = createAccountChangeCheck({
+    key: 'user:p1', snapshot, isActive: () => true,
+    read: async () => { reads += 1; return 'r1'; }, refresh: async () => { refreshes += 1; }
+  });
+  await check.check('r2');
+  await check.check('r2');
+  assert.deepEqual([reads, refreshes, snapshot.current.revision], [0, 1, 'r2']);
+});
+
+test('a new version that could not be read stays news', async () => {
+  const snapshot = { current: { key: 'user:p1', revision: 'r1' } };
+  const check = createAccountChangeCheck({
+    key: 'user:p1', snapshot, isActive: () => true, read: async () => 'r2', refresh: async () => false
+  });
+  await check.check();
+  assert.equal(snapshot.current.revision, 'r1');
+});

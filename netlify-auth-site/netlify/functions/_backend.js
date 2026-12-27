@@ -2373,7 +2373,7 @@ async function getJSONOrNull(store, key) {
 async function loadSnapshotFromBlobs(event, identity) {
   const { snapshot, etag } = await loadSnapshotForUpdate(event, identity);
   if (!snapshot) return null;
-  if (etag) return { ...snapshot, source: snapshot.source || "netlify" };
+  if (etag) return { ...snapshot, source: snapshot.source || "netlify", revision: etag };
   // Import only if no push created the canonical blob while we read fallback
   // storage. A losing claim must use the newly saved snapshot, not overwrite it.
   const saved = await saveSnapshotToBlobs(event, identity, snapshot, { etag: null });
@@ -2433,6 +2433,8 @@ async function saveSnapshotToBlobs(event, identity, snapshot, condition) {
   });
   if (condition && !write.modified) return null;
   await stores.account.setJSON(keys.email, normalized, { metadata });
+  // Not stored: callers report it, and spreading the snapshot elsewhere must not carry it along.
+  Object.defineProperty(normalized, "revision", { value: write.etag || null, enumerable: false });
   return normalized;
 }
 
@@ -2668,6 +2670,8 @@ async function deleteUsageForAccount(event, accountId) {
     const date = new Date(Date.now() - daysAgo * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
     deleted += await deleteBlobPrefix(store, `date/${date}/account/${accountKey}/`);
   }
+  // The date this account last asked for a live sync channel (_live.js).
+  await getStore("live-accounts").delete(privacyHash("live-sync", accountId).slice(0, 32)).catch(() => {});
   return deleted;
 }
 

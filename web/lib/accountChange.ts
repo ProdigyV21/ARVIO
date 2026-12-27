@@ -13,6 +13,7 @@ export function createAccountChangeCheck(options: {
   snapshot: { current: AccountRevisionSnapshot };
   isActive: () => boolean;
   read: () => Promise<string | null>;
+  /** `false`: the new version could not be read after all. */
   refresh: () => Promise<unknown>;
 }) {
   let busy = false;
@@ -21,25 +22,26 @@ export function createAccountChangeCheck(options: {
   let attemptedAt = 0;
   return {
     dispose() { disposed = true; },
-    async check() {
+    /** `heard`: another device just said that the account is at this version now, so it need not be asked. */
+    async check(heard?: string | null) {
       if (disposed || busy || !options.isActive()) return;
       busy = true;
       try {
-        const revision = await options.read();
+        const revision = heard || await options.read();
         if (disposed || !options.isActive() || !revision) return;
         const previous = options.snapshot.current;
-        if (!previous || previous.key !== options.key) {
+        if (!heard && (!previous || previous.key !== options.key)) {
           options.snapshot.current = { key: options.key, revision };
           return;
         }
-        if (previous.revision === revision) return;
+        if (previous?.key === options.key && previous.revision === revision) return;
         if (revision === attemptedRevision && Date.now() - attemptedAt < 10 * 60_000) return;
         attemptedRevision = revision;
         attemptedAt = Date.now();
         // Record the revision the refresh was started for, so a save that lands during the
         // refresh still differs from it on the next check.
         options.snapshot.current = { key: options.key, revision };
-        await options.refresh();
+        if (await options.refresh() === false) options.snapshot.current = previous;
       } catch {
         // Keep the previous revision so the next successful check can retry.
       } finally {

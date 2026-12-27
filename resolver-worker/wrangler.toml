@@ -39,9 +39,18 @@ id = "26a386f371184d1b89c51940367e2d2c"
 name = "AI_USAGE"
 class_name = "AiUsage"
 
+# Live sync: one channel per account that tells its devices about a saved change.
+[[durable_objects.bindings]]
+name = "ACCOUNT_LIVE"
+class_name = "AccountLive"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["AiUsage"]
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["AccountLive"]
 
 # The assistant on someone's own AI key: requests per IP address per minute (one question takes two to four).
 [[ratelimits]]

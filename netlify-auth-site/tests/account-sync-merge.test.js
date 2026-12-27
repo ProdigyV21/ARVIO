@@ -388,7 +388,10 @@ test("the push endpoint applies the field merges and reads baseUpdatedAtMs from 
   vm.runInNewContext(fs.readFileSync(require.resolve("../netlify/functions/account-sync-push"), "utf8"), {
     exports, console,
     require: (name) => name === "./_watchlist-sync" ? require("../netlify/functions/_watchlist-sync")
-      : name === "./_sync-merge" ? require("../netlify/functions/_sync-merge") : {
+      : name === "./_sync-merge" ? require("../netlify/functions/_sync-merge")
+      : name === "./_item-changes" ? require("../netlify/functions/_item-changes")
+      : name === "./_live" ? { notifyAccountChanged: async () => false }
+      : name === "node:util" ? require("node:util") : {
         json: (statusCode, body) => ({ statusCode, body }), options: () => null, parseBody: (event) => event.body,
         resolveIdentity: async () => ({ supabaseUserId: "user-1" }),
         applyAddonWipeGuard: (_existing, incoming) => ({ payload: incoming, guarded: false }),

@@ -2299,6 +2299,11 @@ class TvViewModel @Inject constructor(
         }
     }
 
+    internal fun saveNightAudio(on: Boolean) {
+        com.arflix.tv.ui.screens.tv.live.LivePlayerPrefs.saveNightAudio(context, on)
+        cloudSyncRepository.uploadSoon("live night audio")
+    }
+
     internal fun rememberPlaybackHls(rawUrl: String, headers: Map<String, String>, playbackUrl: String) {
         iptvPlaybackUrlResolver.rememberHls(rawUrl, headers, playbackUrl)
     }

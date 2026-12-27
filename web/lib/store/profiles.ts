@@ -1,9 +1,10 @@
 import { weTrakrClient } from "../wetrakr";
 // App store (lib/store.tsx): Profiles: helpers, the cloud pull / local save effects and select, create, edit, delete.
 import { applyPendingWatchlist } from "../watchlistOutbox";
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { config, getAuthPortalUrl } from "../config";
-import { pullCloudProfiles, saveCloudProfiles } from "../cloud";
+import { pullCloudProfiles, readAfterOwnWrites, saveCloudProfiles } from "../cloud";
+import { onAccountDocument } from "../liveSync";
 import { loadStored, saveStored } from "../storage";
 import { saveLocalAddons } from "../addons";
 import { savePlaylists } from "../iptv";
@@ -110,7 +111,7 @@ export function makeProfile(name: string, avatarColor: number, avatarId = 0): Pr
 }
 
 export function useProfileSync(store: StoreCore & Pick<ReturnType<typeof useRefreshData>, "refreshData">) {
-  const { activeProfileId, activeProfileIdRef, auth, profiles, refreshData, setActiveProfileId, setAvatarImages, setCloudProfilesHydrated, setProfiles } = store;
+  const { activeProfileId, activeProfileIdRef, auth, avatarImages, profiles, refreshData, setActiveProfileId, setAvatarImages, setCloudProfilesHydrated, setProfiles, setView } = store;
   useEffect(() => {
     // Never relabel the old account's cache merely because auth changed. Signup
     // after logout and portal callbacks must reset it before the new cloud pull.
@@ -166,6 +167,32 @@ export function useProfileSync(store: StoreCore & Pick<ReturnType<typeof useRefr
       cancelled = true;
     };
   }, [auth, refreshData]);
+
+  const shownAvatars = useRef(avatarImages);
+  shownAvatars.current = avatarImages;
+  // Another device added, changed or removed a profile.
+  useEffect(() => {
+    if (!auth) return;
+    let cancelled = false;
+    const stop = onAccountDocument(() => {
+      const accountId = authClient.session?.userId;
+      if (!accountId || !localProfilesMatchAccount()) return;
+      void readAfterOwnWrites(authClient, () => pullCloudProfiles(authClient)).then((cloud) => {
+        if (cancelled || authClient.session?.userId !== accountId || !cloud.profiles.length) return;
+        setProfiles((current) => JSON.stringify(current) === JSON.stringify(cloud.profiles) ? current : cloud.profiles);
+        if (JSON.stringify(shownAvatars.current) !== JSON.stringify(cloud.avatarImages)) setAvatarImages(cloud.avatarImages);
+        // This page stays on its own profile, unless that one is gone.
+        const selectedId = hydratedProfileId(activeProfileIdRef.current, cloud.profiles, cloud.activeProfileId);
+        if (selectedId === activeProfileIdRef.current) return;
+        activeProfileIdRef.current = selectedId;
+        setActiveProfileId(selectedId);
+        // The next profile may be locked, so it is chosen, not opened.
+        setView("profiles");
+        void refreshData(selectedId);
+      }).catch(() => undefined);
+    });
+    return () => { cancelled = true; stop(); };
+  }, [activeProfileIdRef, auth, refreshData, setActiveProfileId, setAvatarImages, setProfiles, setView]);
   return {  };
 }
 

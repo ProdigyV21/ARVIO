@@ -141,7 +141,7 @@
   "Contains movie skip times from SkipDB (skipdb.tv), available under the Open Database License (opendatacommons.org/licenses/odbl/1-0).": "Bevat overslaantijden voor films van SkipDB (skipdb.tv), beschikbaar onder de Open Database License (opendatacommons.org/licenses/odbl/1-0).",
   "This copy of ARVIO Web keeps profiles and settings in this browser.": "Deze kopie van ARVIO Web bewaart profielen en instellingen in deze browser.",
   "Your ARVIO account keeps profiles, settings, addons and progress in sync between ARVIO Web and the Android and TV app.": "Je ARVIO-account houdt profielen, instellingen, add-ons en voortgang gelijk tussen ARVIO Web en de Android- en tv-app.",
-  "Settings marked “All devices” or “Android & TV” are saved to your account as you change them. The app picks them up the next time it opens or comes back to the foreground, or straight away from Settings → Sync on the TV.": "Instellingen met “Alle apparaten” of “Android en tv” worden meteen in je account opgeslagen. De app neemt ze over zodra je hem weer opent, of direct via Instellingen → Synchroniseren op de tv.",
+  "Settings marked “All devices” or “Android & TV” are saved to your account as you change them. Your other devices follow within seconds while ARVIO is open there. Older app versions pick them up the next time they open.": "Instellingen met “Alle apparaten” of “Android en tv” worden meteen in je account opgeslagen. Je andere apparaten volgen binnen enkele seconden als ARVIO daar openstaat. Oudere app-versies nemen ze over zodra je ze weer opent.",
   "Sync now": "Nu synchroniseren",
   "Status": "Status",
   "Use the same profile": "Gebruik hetzelfde profiel",

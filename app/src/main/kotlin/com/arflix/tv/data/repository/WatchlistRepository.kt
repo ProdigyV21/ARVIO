@@ -198,7 +198,7 @@ class WatchlistRepository @Inject constructor(
         var state = WatchlistSyncState()
         context.traktDataStore.edit { prefs ->
             val current = readSyncState(prefs, profileId)
-            val change = nextWatchlistChange(current.changes[key], removed, System.currentTimeMillis())
+            val change = nextWatchlistChange(current.changes[key], removed, AccountClock.now())
             val items = current.items.filterNot { watchlistItemKey(it) == key } + if (removed) emptyList() else listOf(item)
             state = mergeWatchlistStates(WatchlistSyncState(items, current.changes + (key to change)), WatchlistSyncState())
             prefs[watchlistKeyFor(profileId)] = gson.toJson(state.items)

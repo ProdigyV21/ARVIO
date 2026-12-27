@@ -70,6 +70,9 @@ import javax.inject.Singleton
  * - Mark watched/unwatched writes to Supabase first, then syncs to Trakt
  * - Continue Watching uses Supabase data augmented with Trakt progress API
  */
+/** How a list the user emptied is stored; a list that was never made has no value at all. */
+private const val EMPTY_LIST = "[]"
+
 @Singleton
 class TraktRepository @Inject constructor(
     @ApplicationContext private val context: Context,
@@ -292,12 +295,11 @@ class TraktRepository @Inject constructor(
         context.settingsDataStore.edit { prefs ->
             values.forEach { (profileId, raw) ->
                 val key = profileManager.profileStringKeyFor(profileId, "trakt_dismissed_continue_watching_v1")
-                val value = raw.trim()
-                if (value.isEmpty()) {
-                    prefs.remove(key)
-                } else {
-                    prefs[key] = value
-                }
+                // Both sides keep what they hid: the account may not have this device's last one yet. An
+                // entry that was watched again since is ignored by its time, so none has to be removed.
+                val hidden = parseDismissedMap(prefs[key])
+                parseDismissedMap(raw.trim()).forEach { (item, at) -> hidden[item] = maxOf(at, hidden[item] ?: 0L) }
+                if (hidden.isNotEmpty()) prefs[key] = encodeDismissedMap(hidden)
             }
         }
     }
@@ -310,7 +312,8 @@ class TraktRepository @Inject constructor(
             val json = prefs[key]?.trim().orEmpty()
             if (json.isBlank()) return@forEach
             val items = decodeContinueWatchingList(json)
-            if (items.isNotEmpty()) {
+            // An emptied list is told to the other devices too; only an unreadable one is left out.
+            if (items.isNotEmpty() || json == EMPTY_LIST) {
                 out[profileId] = items
             }
         }
@@ -326,7 +329,8 @@ class TraktRepository @Inject constructor(
                 if (items.isNotEmpty() && validItems.isEmpty()) return@forEach
                 val key = profileManager.profileStringKeyFor(profileId, "local_continue_watching_v1")
                 if (validItems.isEmpty()) {
-                    prefs.remove(key)
+                    // A device that never had a list says nothing; one that had stays an empty one.
+                    if (prefs[key] != null) prefs[key] = EMPTY_LIST
                 } else {
                     prefs[key] = gson.toJson(validItems.take(Constants.MAX_CONTINUE_WATCHING))
                 }
@@ -379,22 +383,21 @@ class TraktRepository @Inject constructor(
             val json = prefs[key]?.trim().orEmpty()
             if (json.isBlank()) return@forEach
             val ids = decodeIntList(json)
-            if (ids.isNotEmpty()) {
+            if (ids.isNotEmpty() || json == EMPTY_LIST) {
                 out[profileId] = ids
             }
         }
         return out
     }
 
-    suspend fun importLocalWatchedMoviesForProfiles(values: Map<String, List<Int>>) {
+    /** [known] is what this device held when the download was merged; marks changed since then are kept. */
+    suspend fun importLocalWatchedMoviesForProfiles(values: Map<String, List<Int>>, known: Map<String, List<Int>> = emptyMap()) {
         context.traktDataStore.edit { prefs ->
             values.forEach { (profileId, ids) ->
                 val key = profileManager.profileStringKeyFor(profileId, "local_watched_movies_v1")
-                if (ids.isEmpty()) {
-                    prefs.remove(key)
-                } else {
-                    prefs[key] = gson.toJson(ids.distinct())
-                }
+                val current = decodeIntList(prefs[key].orEmpty())
+                val merged = ItemChangeMerge.withLocalEdits(known[profileId] ?: current, current, ids.distinct())
+                if (merged.isNotEmpty() || prefs[key] != null) prefs[key] = gson.toJson(merged)
             }
         }
     }
@@ -407,22 +410,20 @@ class TraktRepository @Inject constructor(
             val json = prefs[key]?.trim().orEmpty()
             if (json.isBlank()) return@forEach
             val keys = decodeStringList(json)
-            if (keys.isNotEmpty()) {
+            if (keys.isNotEmpty() || json == EMPTY_LIST) {
                 out[profileId] = keys
             }
         }
         return out
     }
 
-    suspend fun importLocalWatchedEpisodesForProfiles(values: Map<String, List<String>>) {
+    suspend fun importLocalWatchedEpisodesForProfiles(values: Map<String, List<String>>, known: Map<String, List<String>> = emptyMap()) {
         context.traktDataStore.edit { prefs ->
             values.forEach { (profileId, keys) ->
                 val key = profileManager.profileStringKeyFor(profileId, "local_watched_episodes_v1")
-                if (keys.isEmpty()) {
-                    prefs.remove(key)
-                } else {
-                    prefs[key] = gson.toJson(keys.distinct())
-                }
+                val current = decodeStringList(prefs[key].orEmpty())
+                val merged = ItemChangeMerge.withLocalEdits(known[profileId] ?: current, current, keys.distinct())
+                if (merged.isNotEmpty() || prefs[key] != null) prefs[key] = gson.toJson(merged)
             }
         }
     }
@@ -3121,7 +3122,7 @@ class TraktRepository @Inject constructor(
             addonNativeId = addonNativeId,
             addonNativeAddonId = addonNativeAddonId,
             addonNativeType = addonNativeType,
-            updatedAtMs = System.currentTimeMillis()
+            updatedAtMs = AccountClock.now()
         )
 
         // Load existing items (raw - no enrichment needed when saving)

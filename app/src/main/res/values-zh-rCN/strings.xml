@@ -506,7 +506,6 @@
     <string name="settings_pill_connected_count">已连接 %1$d 个</string>
     <string name="settings_working">处理中</string>
     <string name="settings_pill_catalogs">%1$d 个目录</string>
-    <string name="settings_cloud_synced">已云同步</string>
     <string name="settings_pill_installed">已安装 %1$d 个</string>
     <string name="settings_profile_scoped">按用户档案生效</string>
     <string name="settings_cloud_connected">云端已连接</string>

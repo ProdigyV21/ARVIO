@@ -5970,7 +5970,7 @@ fun LiveTvScreen(
                     onPick = pick@{ key ->
                         if (key == LIVE_AUDIO_NIGHT) {
                             liveNightAudio = !liveNightAudio
-                            LivePlayerPrefs.saveNightAudio(context, liveNightAudio)
+                            viewModel.saveNightAudio(liveNightAudio)
                             return@pick
                         }
                         playingChannelId?.let { liveAudioChoices[it] = key }

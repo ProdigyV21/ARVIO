@@ -16,7 +16,10 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.arflix.tv.R
+import com.arflix.tv.data.repository.CloudSyncScope
+import com.arflix.tv.di.RepositoryAccessEntryPoint
 import com.arflix.tv.util.profilesDataStore
+import dagger.hilt.android.EntryPointAccessors
 import com.arflix.tv.data.repository.effectiveSettingsDataStore as settingsDataStore
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -67,6 +70,8 @@ fun MobileHomeHeroStyleSetting() {
                                 val profiles = context.profilesDataStore.data.first()
                                 val profile = profiles[stringPreferencesKey("active_profile_id")] ?: "default"
                                 context.settingsDataStore.edit { it[mobileHeroStyleKey(profile)] = option.name }
+                                EntryPointAccessors.fromApplication(context.applicationContext, RepositoryAccessEntryPoint::class.java)
+                                    .cloudSyncInvalidationBus().markUserDirty(CloudSyncScope.PROFILE_SETTINGS, profile, "phone home style")
                                 open = false
                             }
                         }), verticalAlignment = Alignment.CenterVertically) {

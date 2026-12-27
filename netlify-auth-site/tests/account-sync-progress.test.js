@@ -110,7 +110,10 @@ function endpoint(initial, { competing = null, alwaysConflict = false } = {}) {
   const identities = [];
   vm.runInNewContext(fs.readFileSync(require.resolve("../netlify/functions/account-sync-progress"), "utf8"), {
     exports, console,
-    require: (name) => name === "./_sync-merge" ? require("../netlify/functions/_sync-merge") : {
+    require: (name) => name === "./_sync-merge" ? require("../netlify/functions/_sync-merge")
+      : name === "./_item-changes" ? require("../netlify/functions/_item-changes")
+      : name === "./_live" ? { notifyAccountChanged: async () => false }
+      : name === "node:util" ? require("node:util") : {
       json: (statusCode, body) => ({ statusCode, body }),
       options: () => null,
       parseBody: (event) => JSON.parse(event.body),
@@ -139,7 +142,7 @@ test("the endpoint accepts the access token in the body for keepalive sends", as
   const fixture = endpoint(payload());
   const result = await fixture.request({ profileId: "p1", op: "upsert", item: webItem(), accessToken: "good-token" });
   assert.equal(result.statusCode, 200);
-  assert.deepEqual({ ...result.body }, { accepted: true, applied: true });
+  assert.deepEqual({ ...result.body }, { accepted: true, applied: true, revision: null, previousRevision: "1" });
   assert.equal(fixture.snapshot().payload.localContinueWatchingByProfile.p1[0].resumePositionSeconds, 1440);
   assert.equal(fixture.identities[0], "Bearer good-token");
 });
