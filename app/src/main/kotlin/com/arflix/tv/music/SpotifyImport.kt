@@ -137,14 +137,18 @@ object SpotifyImport {
     }
 
     /** Lower case, no accents, no brackets ("(feat. X)", "- Remastered 2011") and no punctuation. */
-    internal fun normalize(text: String): String {
-        val plain = Normalizer.normalize(text.lowercase(), Normalizer.Form.NFD).replace(Regex("\\p{Mn}+"), "")
-        return plain
-            .replace(Regex("[(\\[].*?[)\\]]"), " ")
-            .replace(Regex(" - .*(remaster|version|live|edit|mix|mono|stereo).*$"), " ")
-            .replace(Regex("[^\\p{L}\\p{N}]+"), " ")
+    internal fun normalize(text: String): String =
+        Normalizer.normalize(text.lowercase(), Normalizer.Form.NFD).replace(ACCENTS, "")
+            .replace(BRACKETS, " ")
+            .replace(VERSION, " ")
+            .replace(PUNCTUATION, " ")
             .trim()
-    }
+
+    // Made once: the charts run thousands of titles through these.
+    private val ACCENTS = Regex("\\p{Mn}+")
+    private val BRACKETS = Regex("[(\\[].*?[)\\]]")
+    private val VERSION = Regex(" - .*(remaster|version|live|edit|mix|mono|stereo).*$")
+    private val PUNCTUATION = Regex("[^\\p{L}\\p{N}]+")
 
     /** How well a found track fits the wanted one, 0..1; below [MATCH_THRESHOLD] it is not the same song. */
     internal fun score(wanted: ImportedTrack, found: MusicTrack): Double {
