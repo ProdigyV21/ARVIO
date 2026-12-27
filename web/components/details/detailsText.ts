@@ -25,6 +25,16 @@ export function cleanReviewText(input: string) {
     .trim();
 }
 
+/** The text cut at its `[spoiler]` tags; a part that is never closed runs to the end. */
+export function reviewParts(text: string): Array<{ text: string; spoiler: boolean }> {
+  let spoiler = false;
+  return text.split(/(\[\/?spoilers?\])/i).flatMap((piece) => {
+    const tag = piece.match(/^\[(\/?)spoilers?\]$/i);
+    if (tag) { spoiler = !tag[1]; return []; }
+    return piece ? [{ text: piece, spoiler }] : [];
+  });
+}
+
 export function buildDetailMeta(item: MediaItem, showBudget: boolean) {
   const meta = [
     formatDate(item.releaseDate) || item.year || null,

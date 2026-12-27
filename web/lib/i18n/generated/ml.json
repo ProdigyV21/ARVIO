@@ -1385,7 +1385,7 @@
   "Translate English subtitles to {value0}": "ഇംഗ്ലീഷ് സബ്‌ടൈറ്റിലുകൾ {value0} എന്നതിലേക്ക് വിവർത്തനം ചെയ്യുക",
   "Translate automatically": "സ്വയമേവ വിവർത്തനം ചെയ്യുക",
   "Translate into": "ഇതിലേക്ക് വിവർത്തനം ചെയ്യുക",
-  "Translating…": "വിവർത്തനം ചെയ്യുന്നു...",
+  "Translating…": "വിവർത്തനം ചെയ്യുന്നു…",
   "Trending in Anime": "Anime-ൽ ട്രെൻഡിംഗ്",
   "Trending in Movies": "സിനിമകളിൽ ട്രെൻഡിംഗ്\nഷോകളിൽ",
   "Trending in Shows": "ട്രെൻഡിംഗ്",
@@ -1673,5 +1673,17 @@
   "Open: %1$s": "തുറക്കുക: %1$s",
   "Use my watch history and watchlist": "എന്റെ കാഴ്ചാ ചരിത്രവും വാച്ച്‌ലിസ്റ്റും ഉപയോഗിക്കുക",
   "Sends the titles you watched and saved to the AI, for better suggestions and recaps. Only for this profile on this device.": "മികച്ച നിർദ്ദേശങ്ങൾക്കും സംഗ്രഹങ്ങൾക്കുമായി നിങ്ങൾ കണ്ടതും സംരക്ഷിച്ചതുമായ ശീർഷകങ്ങൾ AI-യിലേക്ക് അയയ്ക്കുന്നു. ഈ ഉപകരണത്തിലെ ഈ പ്രൊഫൈലിന് മാത്രം.",
-  "Second audio language": "രണ്ടാമത്തെ ഓഡിയോ ഭാഷ"
+  "Second audio language": "രണ്ടാമത്തെ ഓഡിയോ ഭാഷ",
+  "gave it a 7 or higher": "7 അല്ലെങ്കിൽ അതിൽ കൂടുതൽ നൽകി",
+  "{value0} ratings on Trakt": "Trakt-ൽ {value0} റേറ്റിംഗുകൾ",
+  "What people like": "ആളുകൾക്ക് ഇഷ്ടപ്പെട്ടത്",
+  "What people criticise": "ആളുകൾ വിമർശിക്കുന്നത്",
+  "Whole series": "മുഴുവൻ പരമ്പര",
+  "No reviews for this episode yet": "ഈ എപ്പിസോഡിന് ഇതുവരെ റിവ്യൂകളില്ല",
+  "This review gives away the plot": "ഈ റിവ്യൂ കഥ വെളിപ്പെടുത്തുന്നു",
+  "spoiler": "സ്പോയിലർ",
+  "Show spoilers": "സ്പോയിലറുകൾ കാണിക്കുക",
+  "Translated from {value0}": "{value0} ഭാഷയിൽ നിന്ന് വിവർത്തനം ചെയ്തത്",
+  "Show original": "യഥാർത്ഥ വാചകം കാണിക്കുക",
+  "Show translation": "വിവർത്തനം കാണിക്കുക"
 }

@@ -116,7 +116,23 @@ export interface ReviewInfo {
   content: string;
   rating?: number | null;
   createdAt?: string;
-  avatar?: string | null;
+  likes?: number;
+  /** Two-letter code of the language `content` is written in. */
+  language?: string;
+  /** The writer marked the whole review as a spoiler. */
+  spoiler?: boolean;
+  /** `content` in the interface language, when it was written in another one. */
+  translation?: string;
+}
+
+/** The reviews of a title or of one episode, with what stands above them. */
+export interface ReviewPage {
+  reviews: ReviewInfo[];
+  /** `distribution` holds the number of votes for 1 up to 10. */
+  summary: { votes: number; positive: number; distribution: number[] } | null;
+  points: { good: string[]; bad: string[] } | null;
+  /** Some of it is not in the interface language yet and can be translated. */
+  pending: boolean;
 }
 
 export interface Category {

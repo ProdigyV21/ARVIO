@@ -1348,7 +1348,7 @@
   "Translate English subtitles to {value0}": "Prevedi engleske titlove na {value0}",
   "Translate automatically": "Prevodi automatski",
   "Translate into": "Prevedi na",
-  "Translating…": "Prijevod...",
+  "Translating…": "Prevođenje…",
   "Trending in Anime": "Popularno u animeu",
   "Trending in Movies": "U trendu u filmovima",
   "Trending in Shows": "U trendu u emisijama",
@@ -1649,5 +1649,17 @@
   "Open: %1$s": "Otvori: %1$s",
   "Use my watch history and watchlist": "Koristi moju povijest gledanja i popis",
   "Sends the titles you watched and saved to the AI, for better suggestions and recaps. Only for this profile on this device.": "Šalje naslove koje ste gledali i spremili umjetnoj inteligenciji radi boljih prijedloga i sažetaka. Samo za ovaj profil na ovom uređaju.",
-  "Second audio language": "Drugi jezik zvuka"
+  "Second audio language": "Drugi jezik zvuka",
+  "gave it a 7 or higher": "dalo je 7 ili više",
+  "{value0} ratings on Trakt": "Ocjene na Traktu: {value0}",
+  "What people like": "Što se ljudima sviđa",
+  "What people criticise": "Što ljudi kritiziraju",
+  "Whole series": "Cijela serija",
+  "No reviews for this episode yet": "Još nema recenzija za ovu epizodu",
+  "This review gives away the plot": "Ova recenzija otkriva radnju",
+  "spoiler": "spojler",
+  "Show spoilers": "Prikaži spojlere",
+  "Translated from {value0}": "Prevedeno s jezika: {value0}",
+  "Show original": "Prikaži izvornik",
+  "Show translation": "Prikaži prijevod"
 }
