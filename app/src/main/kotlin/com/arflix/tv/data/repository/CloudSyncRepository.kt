@@ -453,9 +453,9 @@ class CloudSyncRepository @Inject constructor(
         val trailerSoundEnabled: Boolean = false,
         val trailerDelaySeconds: Int = com.arflix.tv.ui.screens.home.DEFAULT_TRAILER_DELAY_SECONDS,
         val trailerInCards: Boolean = true,
-        /** [com.arflix.tv.ui.screens.home.TvHomeStyle.id]. Null from older clients: keep the local style. */
+        /** [com.arflix.tv.ui.screens.home.TvHomeStyle.id], for the web app. This app reads the two toggles below. */
         val tvHomeStyle: String? = null,
-        // The style as older clients know it: written for them, never read back.
+        // The style as every app version knows it. Null from older clients: keep the local style.
         val netflixHomeStyle: Boolean? = null,
         val netflixHomeBackdrop: Boolean? = null,
         /** Home banner slides and their order. Blank (never chosen) or null (older clients) keeps the local choice. */
@@ -1964,7 +1964,7 @@ class CloudSyncRepository @Inject constructor(
 
     /** The names this version reads; a newer app's or the web's extra fields are nothing new here. */
     private val profileSettingFields: Set<String> by lazy {
-        CloudProfileSettings::class.java.declaredFields.mapTo(HashSet()) { it.name } - setOf("netflixHomeStyle", "netflixHomeBackdrop")
+        CloudProfileSettings::class.java.declaredFields.mapTo(HashSet()) { it.name } - "tvHomeStyle"
     }
 
     private fun profileSettingsDiffer(root: JSONObject, localRoot: JSONObject): Boolean {
@@ -2124,7 +2124,7 @@ class CloudSyncRepository @Inject constructor(
                             prefs, profileId, state.homePresentationVersion,
                             state.trailerAutoPlay
                         )
-                        com.arflix.tv.ui.screens.home.restoreTvHomeStyle(prefs, profileId, state.tvHomeStyle)
+                        com.arflix.tv.ui.screens.home.restoreTvHomeStyle(prefs, profileId, state)
                         prefs[trailerSoundEnabledKeyFor(profileId)] = state.trailerSoundEnabled
                         prefs[trailerDelayKeyFor(profileId)] = state.trailerDelaySeconds.toString()
                         prefs[trailerInCardsKeyFor(profileId)] = state.trailerInCards
