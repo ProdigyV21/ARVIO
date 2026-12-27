@@ -11,14 +11,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -83,13 +81,12 @@ internal fun TouchNewsPage(state: NewsUiState, actions: NewsPageActions) {
     val list = lists.getOrPut(section.id) { LazyListState() }
     var pulled by remember { mutableStateOf(false) }
     if (pulled && !section.isLoading) LaunchedEffect(Unit) { pulled = false }
-    val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
 
     val pull = rememberPullToRefreshState()
     val refreshing = pulled && section.isLoading
     PullToRefreshBox(
         isRefreshing = refreshing, onRefresh = { pulled = true; actions.refresh() }, modifier = Modifier.fillMaxSize(), state = pull,
-        indicator = { PullToRefreshDefaults.Indicator(pull, refreshing, Modifier.align(Alignment.TopCenter).padding(top = top + ChipsHeight)) },
+        indicator = { PullToRefreshDefaults.Indicator(pull, refreshing, Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = ChipsHeight)) },
     ) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val wide = maxWidth >= 720.dp
@@ -98,7 +95,7 @@ internal fun TouchNewsPage(state: NewsUiState, actions: NewsPageActions) {
             // Over the first story the topics float; over the list they get a ground to stand on.
             val onList by remember(list) { derivedStateOf { list.firstVisibleItemIndex > 0 || list.firstVisibleItemScrollOffset > 200 } }
             Box(Modifier.fillMaxWidth().background(if (onList) Brush.verticalGradient(0.86f to Color.Black, 1f to Color.Transparent) else Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.55f), Color.Transparent)))
-                .padding(top = top, bottom = 8.dp)) {
+                .statusBarsPadding().padding(bottom = 8.dp)) {
                 TouchTopics(state, sections, section.id, actions) { sectionId = it }
             }
         }
