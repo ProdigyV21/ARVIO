@@ -58,6 +58,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import org.json.JSONObject
 import com.google.gson.Gson
@@ -820,6 +821,7 @@ class MediaRepository @Inject constructor(
         private const val TMDB_CATALOG_MAX_ITEMS = 200
         // TMDB ranks about this many pages before its trending list becomes noise; the server looks as far.
         private const val TRENDING_PAGES = 25
+        private const val WATCHED_WAIT_MS = 5_000L
         private const val TRENDING_BATCH = 5
 
         /**
@@ -3904,10 +3906,28 @@ class MediaRepository @Inject constructor(
     }
 
     /** Titles of a row the Premium assistant made: a fixed list, or a live TMDB one. */
-    private suspend fun loadAssistantCatalogRefs(sourceRef: String): List<Pair<MediaType, Int>> = coroutineScope {
+    private suspend fun loadAssistantCatalogRefs(sourceRef: String): List<Pair<MediaType, Int>> {
+        val catalog = AssistantCatalogRef.parse(sourceRef)
+        val refs = loadAssistantCatalogRefs(sourceRef, catalog)
+        // After the cache: it belongs to no profile, and what was seen changes by the hour.
+        return if (catalog?.hideWatched == true) withoutWatched(refs) { it } else refs
+    }
+
+    /** [items] without the films this profile has seen and the series it has started. */
+    suspend fun <T> withoutWatched(items: List<T>, refOf: (T) -> Pair<MediaType, Int>): List<T> {
+        // Right after the start the history may still be loading; a row must not wait for a slow tracker.
+        withTimeoutOrNull(WATCHED_WAIT_MS) { traktRepository.initializeWatchedCache() }
+        val films = traktRepository.getWatchedMoviesFromCache()
+        return items.filterNot { item ->
+            val (type, id) = refOf(item)
+            if (type == MediaType.TV) traktRepository.hasWatchedEpisodes(id) else id in films
+        }
+    }
+
+    private suspend fun loadAssistantCatalogRefs(sourceRef: String, catalog: AssistantCatalogRef?): List<Pair<MediaType, Int>> = coroutineScope {
         val requestLanguage = contentLanguage
         val cacheKey = "$requestLanguage:$sourceRef"
-        when (val catalog = AssistantCatalogRef.parse(sourceRef)) {
+        when (catalog) {
             null -> emptyList()
             is AssistantCatalogRef.Titles -> catalog.refs
             is AssistantCatalogRef.Discover -> getFromCache(tmdbCatalogRefsCache, cacheKey) ?: run {

@@ -1,17 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="assistant_title">Помощник</string>
-    <string name="assistant_desc">Скажите, что хотите посмотреть. Помощник создаст каталог или настроит ТВ за вас.</string>
-    <string name="assistant_open_desc">Создавайте каталоги и настраивайте категории, каналы и программу передач своими словами.</string>
+    <string name="assistant_desc">Спросите, что посмотреть или что идёт по ТВ, попросите создать каталог, настроить ТВ-каналы или изменить настройку.</string>
+    <string name="assistant_open_desc">Спрашивайте, что посмотреть, создавайте каталоги, настраивайте ТВ-каналы и меняйте настройки своими словами.</string>
     <string name="assistant_usage">Использовано запросов в этом месяце: %1$d из %2$d</string>
     <string name="assistant_hint">Что вы хотите?</string>
     <string name="assistant_ask">Спросить</string>
     <string name="assistant_speak">Сказать</string>
     <string name="assistant_examples">Например</string>
-    <string name="assistant_example_1">Романтические сериалы 2010–2014 годов, сначала с высоким рейтингом</string>
-    <string name="assistant_example_2">20 лучших триллеров короче двух часов</string>
-    <string name="assistant_example_3">Показывать только категории спорта и новостей</string>
-    <string name="assistant_example_4">Сдвинь программу моего плейлиста на час позже</string>
+    <string name="assistant_example_1">Что посмотреть сегодня вечером?</string>
+    <string name="assistant_example_2">Что сегодня вечером по ТВ?</string>
+    <string name="assistant_example_3">На чём я остановился в сериале, который смотрю?</string>
+    <string name="assistant_example_4">20 лучших триллеров короче двух часов</string>
+    <string name="assistant_example_5">Сделай субтитры крупнее</string>
+    <string name="assistant_example_6">Показывать только категории спорта и новостей</string>
     <string name="assistant_working">Выполняется…</string>
     <string name="assistant_apply">Применить</string>
     <string name="assistant_undo">Отменить</string>
@@ -40,4 +42,13 @@
     <string name="assistant_change_guide_none">Без программы: %1$s</string>
     <string name="assistant_change_guide_reset">Исходная программа: %1$s</string>
     <string name="assistant_change_guide_offset">Сдвинуть программу %1$s: %2$s</string>
+    <string name="assistant_add_row">Добавить строкой на главную</string>
+    <string name="assistant_open_setting">Открыть: %1$s</string>
+    <string name="assistant_history">Использовать мою историю и список</string>
+    <string name="assistant_history_desc">Отправляет ИИ названия того, что вы смотрели и сохранили, чтобы советы и пересказы были точнее. Только для этого профиля на этом устройстве.</string>
+    <string name="assistant_change_setting">%1$s: с %2$s на %3$s</string>
+    <string name="assistant_change_setting_to">%1$s: %2$s</string>
+    <string name="search_ai_assistant">Спросить ассистента</string>
+    <string name="search_ai_assistant_desc">Фильмы, ТВ, каталоги и настройки</string>
+    <string name="search_ai_tonight_desc">Несколько идей, чтобы начать сразу</string>
 </resources>

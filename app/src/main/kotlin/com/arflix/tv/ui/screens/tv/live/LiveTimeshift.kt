@@ -50,9 +50,13 @@ object LiveTimeshiftPrefs {
     fun cycle(context: Context) {
         load(context)
         val index = STEPS.indexOf(minutesState.value).coerceAtLeast(0)
-        val next = STEPS[(index + 1) % STEPS.size]
-        context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit().putInt(MINUTES, next).apply()
-        minutesState.value = next
+        set(context, STEPS[(index + 1) % STEPS.size])
+    }
+
+    fun set(context: Context, minutes: Int) {
+        load(context)
+        context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit().putInt(MINUTES, minutes).apply()
+        minutesState.value = minutes
     }
 
     private fun load(context: Context) {

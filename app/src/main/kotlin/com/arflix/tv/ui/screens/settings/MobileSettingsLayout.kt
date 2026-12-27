@@ -136,6 +136,7 @@ internal fun MobileSettingsLayout(
     openCustomUserAgentDialog: () -> Unit = {},
     openCustomPosterDialog: () -> Unit = {},
     onNavigateToTelegram: () -> Unit = {},
+    onNavigateToAssistant: () -> Unit = {},
     onDisconnectCloud: () -> Unit = {},
     onDisconnectTrakt: () -> Unit = {}
 ) {
@@ -295,7 +296,8 @@ internal fun MobileSettingsLayout(
                 openAudioLanguagePicker = openAudioLanguagePicker,
                 openSecondaryAudioPicker = openSecondaryAudioPicker,
                 onSwitchProfile = onSwitchProfile,
-                onNavigateToTelegram = onNavigateToTelegram
+                onNavigateToTelegram = onNavigateToTelegram,
+                onNavigateToAssistant = onNavigateToAssistant
             )
         }
 
@@ -414,25 +416,28 @@ internal fun MobileSettingsLayout(
  * `when (page)` routing stays stable) to its localized display title.
  */
 @Composable
-private fun mobileCategoryTitle(page: String): String = when (page) {
-    "Stream Integrations" -> stringResource(R.string.settings_stream_integrations)
-    "Playback & Controls" -> stringResource(R.string.settings_cat_playback_controls)
-    "Audio & Subtitles" -> stringResource(R.string.settings_cat_audio_subtitles)
-    "Appearance" -> stringResource(R.string.interface_label)
-    "News" -> stringResource(R.string.nav_news)
-    "Music" -> stringResource(R.string.nav_music)
-    "Addons" -> stringResource(R.string.addons)
-    "Plugins & Extensions" -> stringResource(R.string.settings_cat_plugins_extensions)
-    "Catalogs" -> stringResource(R.string.catalogs)
-    "Assistant" -> stringResource(R.string.assistant_title)
-    "TV" -> stringResource(R.string.iptv)
-    "Home Server" -> stringResource(R.string.settings_home_server)
-    "Tracking Integrations" -> stringResource(R.string.settings_tracking_integrations)
-    "Privacy & Data" -> stringResource(R.string.settings_privacy_data_title)
-    "Cloud Sync & Account" -> stringResource(R.string.settings_cloud_account_sub_title)
-    "IPTV_CATEGORIES" -> stringResource(R.string.settings_iptv_categories)
-    "Device" -> stringResource(R.string.device_section)
-    else -> page
+private fun mobileCategoryTitle(page: String): String = mobilePageTitle(page)?.let { stringResource(it) } ?: page
+
+/** Name of a page of the phone layout; null for a page that is called what its id says. */
+internal fun mobilePageTitle(page: String): Int? = when (page) {
+    "Stream Integrations" -> R.string.settings_stream_integrations
+    "Playback & Controls" -> R.string.settings_cat_playback_controls
+    "Audio & Subtitles" -> R.string.settings_cat_audio_subtitles
+    "Appearance" -> R.string.interface_label
+    "News" -> R.string.nav_news
+    "Music" -> R.string.nav_music
+    "Addons" -> R.string.addons
+    "Plugins & Extensions" -> R.string.settings_cat_plugins_extensions
+    "Catalogs" -> R.string.catalogs
+    "Assistant" -> R.string.assistant_title
+    "TV" -> R.string.iptv
+    "Home Server" -> R.string.settings_home_server
+    "Tracking Integrations" -> R.string.settings_tracking_integrations
+    "Privacy & Data" -> R.string.settings_privacy_data_title
+    "Cloud Sync & Account" -> R.string.settings_cloud_account_sub_title
+    "IPTV_CATEGORIES" -> R.string.settings_iptv_categories
+    "Device" -> R.string.device_section
+    else -> null
 }
 
 @Composable
@@ -446,13 +451,10 @@ private fun MobileSettingsMainPage(
     openAudioLanguagePicker: () -> Unit,
     openSecondaryAudioPicker: () -> Unit,
     onSwitchProfile: () -> Unit,
-    onNavigateToTelegram: () -> Unit = {}
+    onNavigateToTelegram: () -> Unit = {},
+    onNavigateToAssistant: () -> Unit = {}
 ) {
     val context = LocalContext.current
-    var showAssistant by remember { mutableStateOf(false) }
-    if (showAssistant) {
-        AssistantDialog { showAssistant = false }
-    }
     var showCredits by remember { mutableStateOf(false) }
     if (showCredits) {
         com.arflix.tv.ui.components.AboutCreditsDialog { showCredits = false }
@@ -537,7 +539,7 @@ private fun MobileSettingsMainPage(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable { if (name == "Assistant") showAssistant = true else onNavigate(name) }
+                                .clickable { if (name == "Assistant") onNavigateToAssistant() else onNavigate(name) }
                                 .heightIn(min = 52.dp)
                                 .padding(horizontal = 4.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically

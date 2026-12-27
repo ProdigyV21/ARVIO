@@ -2,17 +2,19 @@
 <resources>
     <!-- The Premium assistant (ui/screens/settings/AssistantScreen.kt). -->
     <string name="assistant_title">Assistant</string>
-    <string name="assistant_desc">Say what you want to see. The assistant makes the catalog or arranges Live TV for you.</string>
-    <string name="assistant_open_desc">Make catalogs and arrange categories, channels and the guide in your own words.</string>
+    <string name="assistant_desc">Ask what to watch or what\'s on TV, let it make catalogs, arrange Live TV or change a setting.</string>
+    <string name="assistant_open_desc">Ask what to watch, make catalogs, arrange Live TV and change settings in your own words.</string>
     <string name="assistant_usage">%1$d of %2$d requests used this month</string>
     <string name="assistant_hint">What would you like?</string>
     <string name="assistant_ask">Ask</string>
     <string name="assistant_speak">Speak</string>
     <string name="assistant_examples">For example</string>
-    <string name="assistant_example_1">Romance series from 2010 to 2014, highest rated first</string>
-    <string name="assistant_example_2">The 20 best thrillers under two hours</string>
-    <string name="assistant_example_3">Only show the sports and news categories</string>
-    <string name="assistant_example_4">Move the guide of my playlist one hour later</string>
+    <string name="assistant_example_1">What should I watch tonight?</string>
+    <string name="assistant_example_2">What\'s on TV tonight?</string>
+    <string name="assistant_example_3">Where was I in the series I\'m watching?</string>
+    <string name="assistant_example_4">The 20 best thrillers under two hours</string>
+    <string name="assistant_example_5">Make the subtitles bigger</string>
+    <string name="assistant_example_6">Only show the sports and news categories</string>
     <string name="assistant_working">Working on it…</string>
     <string name="assistant_apply">Apply</string>
     <string name="assistant_undo">Undo</string>
@@ -41,4 +43,14 @@
     <string name="assistant_change_guide_none">No guide for: %1$s</string>
     <string name="assistant_change_guide_reset">Original guide for: %1$s</string>
     <string name="assistant_change_guide_offset">Shift the guide of %1$s: %2$s</string>
+    <string name="assistant_add_row">Add as a row on Home</string>
+    <string name="assistant_open_setting">Open: %1$s</string>
+    <string name="assistant_history">Use my watch history and watchlist</string>
+    <string name="assistant_history_desc">Sends the titles you watched and saved to the AI, for better suggestions and recaps. Only for this profile on this device.</string>
+    <string name="assistant_change_setting">%1$s: from %2$s to %3$s</string>
+    <string name="assistant_change_setting_to">%1$s: %2$s</string>
+    <string name="assistant_telegram" translatable="false">Telegram</string>
+    <string name="search_ai_assistant">Ask the assistant</string>
+    <string name="search_ai_assistant_desc">Films, TV, catalogs and settings</string>
+    <string name="search_ai_tonight_desc">A few picks to start right away</string>
 </resources>

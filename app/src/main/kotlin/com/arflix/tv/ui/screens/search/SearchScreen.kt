@@ -163,6 +163,7 @@ fun SearchScreen(
     onNavigateToWatchlist: () -> Unit = {},
     onNavigateToTv: () -> Unit = {},
     onNavigateToSettings: () -> Unit = {},
+    onNavigateToAssistant: (String?) -> Unit = {},
     onSwitchProfile: () -> Unit = {},
     onBack: () -> Unit = {}
 ) {
@@ -174,6 +175,7 @@ fun SearchScreen(
     }
     val recentSearches by viewModel.recentSearches.collectAsStateWithLifecycle()
     val aiSearchAvailable by viewModel.aiSearchAvailable.collectAsStateWithLifecycle()
+    val assistantOffered by viewModel.assistantOffered.collectAsStateWithLifecycle()
     val aiUsePosterCards = rememberCatalogueRowLayoutMode("search:ai") == CardLayoutMode.POSTER
     val configuration = LocalConfiguration.current
     val isCompactHeight = configuration.screenHeightDp <= 780
@@ -193,11 +195,12 @@ fun SearchScreen(
         isKidsProfile = kidsFilterState.isActive,
         hasSearchResults = hasSearchResults
     )
-    // "Search with AI": first on phones, where a typed sentence rarely matches a title; on TV
+    // The assistant, or "Search with AI": first on phones, where a typed sentence rarely matches a title; on TV
     // after the top results, so a plain title search still opens on its results.
     val aiRow = aiSearchCategory(
         state = uiState,
         available = aiSearchAvailable,
+        assistant = assistantOffered,
         hasSearchResults = hasSearchResults
     )
 
@@ -218,7 +221,7 @@ fun SearchScreen(
             if (isTouchDevice) youTubeRow?.let(list::add)
             list
         }
-        uiState.query.isEmpty() -> uiState.discoverCategories.filter { it.items.isNotEmpty() }
+        uiState.query.isEmpty() -> withAssistantRow(uiState.discoverCategories.filter { it.items.isNotEmpty() }, assistantOffered)
         else -> emptyList()
     }
     val gridItems = uiState.discoverGridItems
@@ -420,6 +423,7 @@ fun SearchScreen(
             if (event == Lifecycle.Event.ON_RESUME) {
                 // Back from a title's page: whatever was watched there gets its tick here too.
                 viewModel.refreshWatchedMarks()
+                viewModel.refreshAssistantOffer()
                 isSearchEditing = false
                 keyboardController?.hide()
                 suppressSelectUntilMs = SystemClock.elapsedRealtime() + SEARCH_SELECT_SUPPRESS_MS
@@ -446,7 +450,7 @@ fun SearchScreen(
         viewModel.rememberSearch()
         when {
             item.isYouTubeSearchAction() -> viewModel.searchYouTube()
-            item.isAiSearchAction() -> viewModel.searchWithAi()
+            item.isAiSearchAction() -> if (assistantOffered) onNavigateToAssistant(item.assistantQuestion(uiState.query)) else viewModel.searchWithAi()
             else -> onNavigateToDetails(item.mediaType, item.id)
         }
     }

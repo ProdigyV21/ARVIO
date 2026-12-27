@@ -223,6 +223,10 @@ data class PendingAddonInstall(
     val fromLink: Boolean = false
 )
 
+/** The accent colours, in the order the setting walks them. */
+internal val ACCENT_COLORS =
+    listOf("White", "Red", "Coral", "Orange", "Amber", "Yellow", "Green", "Teal", "Cyan", "Blue", "Indigo", "Violet", "Pink")
+
 data class SettingsUiState(
     val defaultSubtitle: String = "Off",
     val subtitleOptions: List<String> = emptyList(),
@@ -566,6 +570,9 @@ class SettingsViewModel @Inject constructor(
     private fun managedPermissions() = if (com.arflix.tv.BuildConfig.PARTNER_MANAGEMENT_ENABLED)
         partnerDelivery?.get()?.activeDelivery()?.permissions else null
 
+    /** An administrator decides about this device's settings, so the assistant only explains them. */
+    val isManaged: Boolean get() = managedPermissions() != null
+
     private fun canManage(permission: String): Boolean {
         val permissions = managedPermissions() ?: return true
         val allowed = when (permission) {
@@ -795,8 +802,11 @@ class SettingsViewModel @Inject constructor(
     /** Steps the playback cache size to the next choice that fits the free space, and applies it at once. */
     fun cyclePlaybackCacheSize() {
         val state = _uiState.value
-        val next = com.arflix.tv.player.cache.PlaybackCache.nextLimitGb(state.playbackCacheLimitGb, state.playbackCacheMaxBytes)
-        _uiState.value = state.copy(playbackCacheLimitGb = next)
+        setPlaybackCacheSize(com.arflix.tv.player.cache.PlaybackCache.nextLimitGb(state.playbackCacheLimitGb, state.playbackCacheMaxBytes))
+    }
+
+    fun setPlaybackCacheSize(next: Int) {
+        _uiState.value = _uiState.value.copy(playbackCacheLimitGb = next)
         viewModelScope.launch {
             withContext(Dispatchers.IO) {
                 runCatching { com.arflix.tv.player.cache.PlaybackCache.setLimitGb(context, next) }
@@ -937,6 +947,9 @@ class SettingsViewModel @Inject constructor(
         DiagnosticsManager.setUsageEnabled(context, enabled)
         _uiState.value = _uiState.value.copy(usageStatisticsEnabled = enabled)
     }
+
+    /** For a screen that comes back on top: settings may have been changed on another one meanwhile. */
+    fun reloadSettings() = loadSettings()
 
     private fun loadSettings() {
         loadSettingsJob?.cancel()
@@ -2108,7 +2121,6 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun cycleAutoPlayMinQuality() {
-        if (!canManage("playback")) return
         val current = normalizeAutoPlayMinQuality(_uiState.value.autoPlayMinQuality)
         val maximum = AutoplayLimits(_uiState.value.autoPlayMaxQuality).qualityScore
         val options = listOf("Any", "720p", "1080p", "4K").filter {
@@ -2118,9 +2130,13 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun cycleAutoPlayMaxQuality() {
-        if (!canManage("playback")) return
         val options = AutoplayLimits.qualityOptions
-        val next = options[(options.indexOf(_uiState.value.autoPlayMaxQuality) + 1) % options.size]
+        setAutoPlayMaxQuality(options[(options.indexOf(_uiState.value.autoPlayMaxQuality) + 1) % options.size])
+    }
+
+    fun setAutoPlayMaxQuality(quality: String) {
+        if (!canManage("playback")) return
+        val next = AutoplayLimits.normalizeQuality(quality)
         val key = profileManager.profileStringKey("auto_play_max_quality")
         val minKey = autoPlayMinQualityKey()
         val profileId = profileManager.getProfileIdSync()
@@ -2138,9 +2154,13 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun cycleAutoPlayMaxSize() {
-        if (!canManage("playback")) return
         val options = AutoplayLimits.sizeOptionsGb
-        val next = options[(options.indexOf(_uiState.value.autoPlayMaxSizeGb) + 1) % options.size]
+        setAutoPlayMaxSize(options[(options.indexOf(_uiState.value.autoPlayMaxSizeGb) + 1) % options.size])
+    }
+
+    fun setAutoPlayMaxSize(sizeGb: Int) {
+        if (!canManage("playback")) return
+        val next = AutoplayLimits.normalizeSizeGb(sizeGb)
         val key = profileManager.profileIntKey("auto_play_max_size_gb")
         val profileId = profileManager.getProfileIdSync()
         viewModelScope.launch {
@@ -2152,7 +2172,8 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    private fun setAutoPlayMinQuality(value: String) {
+    fun setAutoPlayMinQuality(value: String) {
+        if (!canManage("playback")) return
         val normalized = normalizeAutoPlayMinQuality(value)
         val minKey = autoPlayMinQualityKey()
         val maxKey = profileManager.profileStringKey("auto_play_max_quality")
@@ -2318,9 +2339,13 @@ class SettingsViewModel @Inject constructor(
 
     /** Home style on TV: the classic hero Home, the card Home with its banner, or the card Home over a full-screen hero. */
     fun cycleHomeStyle() {
-        if (!canManage("appearance")) return
         val state = _uiState.value
-        when (com.arflix.tv.ui.screens.home.TvHomeStyle.of(state.netflixHomeStyle, state.netflixHomeBackdrop).next()) {
+        setHomeStyle(com.arflix.tv.ui.screens.home.TvHomeStyle.of(state.netflixHomeStyle, state.netflixHomeBackdrop).next())
+    }
+
+    fun setHomeStyle(style: com.arflix.tv.ui.screens.home.TvHomeStyle) {
+        if (!canManage("appearance")) return
+        when (style) {
             com.arflix.tv.ui.screens.home.TvHomeStyle.CLASSIC -> setNetflixHomeStyle(false)
             com.arflix.tv.ui.screens.home.TvHomeStyle.CARDS -> {
                 setNetflixHomeBackdrop(false)
@@ -2357,17 +2382,20 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun cycleGuideRowCount() {
-        if (!canManage("appearance")) return
         val next = when (val n = _uiState.value.guideRowCount) {
             in 6..9 -> n + 1
             10 -> 0
             else -> 6
         }
-        preferenceWriter.save(guideRowCountKey(), next.toString(), { it.guideRowCount.toString() }, { state, value -> state.copy(guideRowCount = value.toInt()) })
+        setGuideRowCount(next)
+    }
+
+    fun setGuideRowCount(rows: Int) {
+        if (!canManage("appearance")) return
+        preferenceWriter.save(guideRowCountKey(), rows.toString(), { it.guideRowCount.toString() }, { state, value -> state.copy(guideRowCount = value.toInt()) })
     }
 
     fun cycleTrailerDelay() {
-        if (!canManage("playback")) return
         val next = when (_uiState.value.trailerDelaySeconds) {
             0 -> 1
             1 -> 2
@@ -2375,7 +2403,12 @@ class SettingsViewModel @Inject constructor(
             3 -> 5
             else -> 0
         }
-        preferenceWriter.save(trailerDelayKey(), next.toString(), { it.trailerDelaySeconds.toString() }, { state, value -> state.copy(trailerDelaySeconds = value.toInt()) })
+        setTrailerDelay(next)
+    }
+
+    fun setTrailerDelay(seconds: Int) {
+        if (!canManage("playback")) return
+        preferenceWriter.save(trailerDelayKey(), seconds.toString(), { it.trailerDelaySeconds.toString() }, { state, value -> state.copy(trailerDelaySeconds = value.toInt()) })
     }
 
     fun setShowBudget(enabled: Boolean) {
@@ -2441,9 +2474,13 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun cycleClockFormat() {
-        if (!canManage("appearance")) return
         val next = if (_uiState.value.clockFormat == "24h") "12h" else "24h"
-        preferenceWriter.save(clockFormatKey(), next, { it.clockFormat }, { state, value -> state.copy(clockFormat = value) })
+        setClockFormat(next)
+    }
+
+    fun setClockFormat(format: String) {
+        if (!canManage("appearance")) return
+        preferenceWriter.save(clockFormatKey(), format, { it.clockFormat }, { state, value -> state.copy(clockFormat = value) })
     }
 
     /**
@@ -2451,14 +2488,14 @@ class SettingsViewModel @Inject constructor(
      * Order: White → Red → Coral → Orange → Amber → Yellow → Green → Teal → Cyan → Blue → Indigo → Violet → Pink → White
      */
     fun cycleAccentColor() {
+        setAccentColor(ACCENT_COLORS[(ACCENT_COLORS.indexOf(_uiState.value.accentColor) + 1) % ACCENT_COLORS.size])
+    }
+
+    fun setAccentColor(color: String) {
         if (!canManage("appearance")) return
-        val colors = listOf("White", "Red", "Coral", "Orange", "Amber", "Yellow", "Green", "Teal", "Cyan", "Blue", "Indigo", "Violet", "Pink")
-        val current = _uiState.value.accentColor
-        val nextIndex = (colors.indexOf(current) + 1) % colors.size
-        val next = colors[nextIndex]
         viewModelScope.launch {
-            context.settingsDataStore.edit { it[com.arflix.tv.util.ACCENT_COLOR_KEY] = next }
-            _uiState.value = _uiState.value.copy(accentColor = next)
+            context.settingsDataStore.edit { it[com.arflix.tv.util.ACCENT_COLOR_KEY] = color }
+            _uiState.value = _uiState.value.copy(accentColor = color)
             syncLocalStateToCloud(silent = true)
         }
     }
@@ -2479,42 +2516,71 @@ class SettingsViewModel @Inject constructor(
             current < 15 -> 15
             else -> 0
         }
-        preferenceWriter.save(volumeBoostDbKey(), next.toString(), { it.volumeBoostDb.toString() }, { state, value -> state.copy(volumeBoostDb = value.toInt()) })
+        setVolumeBoost(next)
+    }
+
+    fun setVolumeBoost(decibels: Int) {
+        preferenceWriter.save(volumeBoostDbKey(), decibels.toString(), { it.volumeBoostDb.toString() }, { state, value -> state.copy(volumeBoostDb = value.toInt()) })
     }
 
     fun cycleSubtitleSize() {
         val next = when (_uiState.value.subtitleSize) { "Small" -> "Medium"; "Medium" -> "Large"; "Large" -> "Extra Large"; else -> "Small" }
-        preferenceWriter.save(subtitleSizeKey(), next, { it.subtitleSize }, { state, value -> state.copy(subtitleSize = value) })
+        setSubtitleSize(next)
+    }
+
+    fun setSubtitleSize(size: String) {
+        preferenceWriter.save(subtitleSizeKey(), size, { it.subtitleSize }, { state, value -> state.copy(subtitleSize = value) })
     }
 
     fun cycleSubtitleColor() {
         val next = when (_uiState.value.subtitleColor) { "White" -> "Yellow"; "Yellow" -> "Green"; "Green" -> "Cyan"; else -> "White" }
-        preferenceWriter.save(subtitleColorKey(), next, { it.subtitleColor }, { state, value -> state.copy(subtitleColor = value) })
+        setSubtitleColor(next)
+    }
+
+    fun setSubtitleColor(color: String) {
+        preferenceWriter.save(subtitleColorKey(), color, { it.subtitleColor }, { state, value -> state.copy(subtitleColor = value) })
     }
 
     fun cycleSubtitleOffset() {
         val next = when (_uiState.value.subtitleOffset) { "Bottom" -> "Low"; "Low" -> "Medium"; "Medium" -> "High"; else -> "Bottom" }
-        preferenceWriter.save(subtitleOffsetKey(), next, { it.subtitleOffset }, { state, value -> state.copy(subtitleOffset = value) })
+        setSubtitleOffset(next)
+    }
+
+    fun setSubtitleOffset(offset: String) {
+        preferenceWriter.save(subtitleOffsetKey(), offset, { it.subtitleOffset }, { state, value -> state.copy(subtitleOffset = value) })
     }
 
     fun cycleSubtitleStyle() {
         val next = com.arflix.tv.ui.screens.player.SubtitleEdgeStyle.nextStyle(_uiState.value.subtitleStyle)
-        preferenceWriter.save(subtitleStyleKey(), next, { it.subtitleStyle }, { state, value -> state.copy(subtitleStyle = value) })
+        setSubtitleStyle(next)
+    }
+
+    fun setSubtitleStyle(style: String) {
+        preferenceWriter.save(subtitleStyleKey(), style, { it.subtitleStyle }, { state, value -> state.copy(subtitleStyle = value) })
     }
 
     fun cycleSubtitleOutlineColor() {
         val next = com.arflix.tv.ui.screens.player.SubtitleEdgeStyle.nextOutlineColor(_uiState.value.subtitleOutlineColor)
-        preferenceWriter.save(subtitleOutlineColorKey(), next, { it.subtitleOutlineColor }, { state, value -> state.copy(subtitleOutlineColor = value) })
+        setSubtitleOutlineColor(next)
+    }
+
+    fun setSubtitleOutlineColor(color: String) {
+        preferenceWriter.save(subtitleOutlineColorKey(), color, { it.subtitleOutlineColor }, { state, value -> state.copy(subtitleOutlineColor = value) })
     }
 
     fun cycleSubtitleFont() {
         val next = SubtitleFontOption.nextPreference(_uiState.value.subtitleFont)
-        preferenceWriter.save(subtitleFontKey(), next, { it.subtitleFont }, { state, value -> state.copy(subtitleFont = value) })
+        setSubtitleFont(next)
     }
 
-    fun toggleSubtitleStylized() {
-        val next = !_uiState.value.subtitleStylized
-        preferenceWriter.save(subtitleStylizedKey(), next, { it.subtitleStylized }, { state, value -> state.copy(subtitleStylized = value) })
+    fun setSubtitleFont(font: String) {
+        preferenceWriter.save(subtitleFontKey(), font, { it.subtitleFont }, { state, value -> state.copy(subtitleFont = value) })
+    }
+
+    fun toggleSubtitleStylized() = setSubtitleStylized(!_uiState.value.subtitleStylized)
+
+    fun setSubtitleStylized(enabled: Boolean) {
+        preferenceWriter.save(subtitleStylizedKey(), enabled, { it.subtitleStylized }, { state, value -> state.copy(subtitleStylized = value) })
     }
 
     // -- AI Subtitles ---------------------------------------------------------
@@ -2821,6 +2887,13 @@ class SettingsViewModel @Inject constructor(
             }
             saveQualityFilters(nextPreset.toFilters())
         }
+    }
+
+    /** Picks a ready-made filter by its label. Filters the member wrote themselves are never replaced. */
+    fun setQualityFilterPreset(label: String) {
+        val preset = QualityFilterPreset.entries.firstOrNull { it.label == label && it != QualityFilterPreset.CUSTOM } ?: return
+        if (detectQualityFilterPreset(_uiState.value.qualityFilters) == QualityFilterPreset.CUSTOM) return
+        viewModelScope.launch { saveQualityFilters(preset.toFilters()) }
     }
 
     fun toggleQualityFilter(filterId: String) {

@@ -1,17 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="assistant_title">Assistant</string>
-    <string name="assistant_desc">Dites ce que vous voulez voir. L\'assistant crée le catalogue ou organise la TV en direct pour vous.</string>
-    <string name="assistant_open_desc">Créez des catalogues et organisez les catégories, les chaînes et le guide avec vos propres mots.</string>
+    <string name="assistant_desc">Demandez quoi regarder ou ce qui passe à la télé, faites créer des catalogues, organiser la TV en direct ou modifier un réglage.</string>
+    <string name="assistant_open_desc">Demandez quoi regarder, créez des catalogues, organisez la TV en direct et modifiez les réglages avec vos propres mots.</string>
     <string name="assistant_usage">%1$d demandes sur %2$d utilisées ce mois-ci</string>
     <string name="assistant_hint">Que souhaitez-vous ?</string>
     <string name="assistant_ask">Demander</string>
     <string name="assistant_speak">Parler</string>
     <string name="assistant_examples">Par exemple</string>
-    <string name="assistant_example_1">Séries romantiques de 2010 à 2014, les mieux notées d\'abord</string>
-    <string name="assistant_example_2">Les 20 meilleurs thrillers de moins de deux heures</string>
-    <string name="assistant_example_3">Afficher seulement les catégories sport et infos</string>
-    <string name="assistant_example_4">Décale le guide de ma playlist d\'une heure plus tard</string>
+    <string name="assistant_example_1">Que regarder ce soir ?</string>
+    <string name="assistant_example_2">Qu\'y a-t-il à la télé ce soir ?</string>
+    <string name="assistant_example_3">Où en étais-je dans la série que je regarde ?</string>
+    <string name="assistant_example_4">Les 20 meilleurs thrillers de moins de deux heures</string>
+    <string name="assistant_example_5">Agrandis les sous-titres</string>
+    <string name="assistant_example_6">Afficher seulement les catégories sport et infos</string>
     <string name="assistant_working">En cours…</string>
     <string name="assistant_apply">Appliquer</string>
     <string name="assistant_undo">Annuler</string>
@@ -40,4 +42,13 @@
     <string name="assistant_change_guide_none">Pas de guide pour : %1$s</string>
     <string name="assistant_change_guide_reset">Guide d\'origine pour : %1$s</string>
     <string name="assistant_change_guide_offset">Décaler le guide de %1$s : %2$s</string>
+    <string name="assistant_add_row">Ajouter comme rangée sur l\'accueil</string>
+    <string name="assistant_open_setting">Ouvrir : %1$s</string>
+    <string name="assistant_history">Utiliser mon historique et ma liste</string>
+    <string name="assistant_history_desc">Envoie à l\'IA les titres que vous avez vus et enregistrés, pour de meilleures suggestions et de meilleurs résumés. Uniquement pour ce profil sur cet appareil.</string>
+    <string name="assistant_change_setting">%1$s : de %2$s à %3$s</string>
+    <string name="assistant_change_setting_to">%1$s : %2$s</string>
+    <string name="search_ai_assistant">Demander à l\'assistant</string>
+    <string name="search_ai_assistant_desc">Films, télé, catalogues et réglages</string>
+    <string name="search_ai_tonight_desc">Quelques idées à lancer tout de suite</string>
 </resources>

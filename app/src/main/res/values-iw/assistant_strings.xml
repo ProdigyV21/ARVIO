@@ -1,17 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="assistant_title">עוזר</string>
-    <string name="assistant_desc">אמרו מה תרצו לראות, והעוזר ייצור את הקטלוג או יסדר את השידורים החיים בשבילכם.</string>
-    <string name="assistant_open_desc">יצירת קטלוגים וסידור קטגוריות, ערוצים ולוח השידורים במילים שלכם.</string>
+    <string name="assistant_desc">אפשר לשאול מה לראות או מה יש בטלוויזיה, לבקש קטלוג, לסדר את השידור החי או לשנות הגדרה.</string>
+    <string name="assistant_open_desc">לשאול מה לראות, ליצור קטלוגים, לסדר את השידור החי ולשנות הגדרות במילים שלך.</string>
     <string name="assistant_usage">נוצלו %1$d מתוך %2$d בקשות החודש</string>
     <string name="assistant_hint">מה תרצו?</string>
     <string name="assistant_ask">שאלה</string>
     <string name="assistant_speak">דיבור</string>
     <string name="assistant_examples">לדוגמה</string>
-    <string name="assistant_example_1">סדרות רומנטיות מ-2010 עד 2014, המדורגות ביותר קודם</string>
-    <string name="assistant_example_2">20 המותחנים הטובים ביותר באורך של פחות משעתיים</string>
-    <string name="assistant_example_3">הצג רק את קטגוריות הספורט והחדשות</string>
-    <string name="assistant_example_4">הזז את לוח השידורים של הרשימה שלי שעה קדימה</string>
+    <string name="assistant_example_1">מה כדאי לראות הערב?</string>
+    <string name="assistant_example_2">מה יש הערב בטלוויזיה?</string>
+    <string name="assistant_example_3">איפה עצרתי בסדרה שאני רואה?</string>
+    <string name="assistant_example_4">20 המותחנים הטובים ביותר באורך של פחות משעתיים</string>
+    <string name="assistant_example_5">הגדלת הכתוביות</string>
+    <string name="assistant_example_6">הצג רק את קטגוריות הספורט והחדשות</string>
     <string name="assistant_working">בעבודה…</string>
     <string name="assistant_apply">החלה</string>
     <string name="assistant_undo">ביטול הפעולה</string>
@@ -40,4 +42,13 @@
     <string name="assistant_change_guide_none">ללא לוח שידורים: %1$s</string>
     <string name="assistant_change_guide_reset">לוח השידורים המקורי: %1$s</string>
     <string name="assistant_change_guide_offset">הזזת לוח השידורים של %1$s: %2$s</string>
+    <string name="assistant_add_row">הוספה כשורה במסך הבית</string>
+    <string name="assistant_open_setting">פתיחה: %1$s</string>
+    <string name="assistant_history">שימוש בהיסטוריית הצפייה וברשימה שלי</string>
+    <string name="assistant_history_desc">שולח ל-AI את שמות התכנים שנצפו ונשמרו, להצעות ולתקצירים טובים יותר. רק לפרופיל הזה במכשיר הזה.</string>
+    <string name="assistant_change_setting">%1$s: מ-%2$s ל-%3$s</string>
+    <string name="assistant_change_setting_to">%1$s: %2$s</string>
+    <string name="search_ai_assistant">לשאול את העוזר</string>
+    <string name="search_ai_assistant_desc">סרטים, טלוויזיה, קטלוגים והגדרות</string>
+    <string name="search_ai_tonight_desc">כמה הצעות להתחיל מיד</string>
 </resources>

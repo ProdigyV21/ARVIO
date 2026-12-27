@@ -59,7 +59,7 @@ const TIMEOUT_MS = 60_000;
 const MAX_CHANGES = 20;
 const MAX_PROGRAMMES = 12;
 
-export const LIMITS = { message: 600, turns: 4, memo: 6_000, catalogs: 200, playlists: 30, groups: 600, channels: 500, settings: 150, options: 80, titles: 150, programmes: 300, name: 80, source: 300, reply: 1_500 };
+export const LIMITS = { message: 600, turns: 4, memo: 6_000, catalogs: 200, playlists: 30, groups: 600, channels: 500, settings: 150, options: 80, titles: 150, programmes: 300, name: 80, about: 120, source: 300, reply: 1_500 };
 
 export const CHANGE_TYPES = [
   "catalog_rename", "catalog_remove", "catalog_move",
@@ -92,7 +92,7 @@ export type AssistantRequest = {
   /** The member's own clock, "2026-12-27T20:15"; programme times are in the same time zone. */
   now: string;
   /** No options: the app can only open this setting, not change it. */
-  settings: Array<{ ref: string; name: string; where: string; value: string; options: string[] }>;
+  settings: Array<{ ref: string; name: string; where: string; about: string; value: string; options: string[] }>;
   /** What the profile watched and saved. Null while the member has not switched that on. */
   titles: Array<{ ref: string; title: string; year: number; media: "movie" | "tv"; state: "watching" | "watched" | "watchlist"; season: number; episode: number; next: boolean }> | null;
   /** Null until the app has answered a guide lookup. */
@@ -514,7 +514,7 @@ function dataBlock({ catalogs, playlists, groups, channels, version, now: clock,
       lines.push(some.length ? `${heading}:` : `${heading}: nothing`, ...some.map((row) => `${row.ref} ${row.title} (${row.year || "?"}, ${row.media === "tv" ? "series" : "film"}${place(row)})`));
     }
   } else if (version >= 2) lines.push("The member's titles: not shared");
-  if (settings.length) lines.push("Settings:", ...settings.map((row) => `${row.ref} ${row.name} [${row.where}]${row.value ? ` = ${row.value}` : ""}${row.options.length ? ` (options: ${row.options.join(" / ")})` : " (can only be opened)"}`));
+  if (settings.length) lines.push("Settings:", ...settings.map((row) => `${row.ref} ${row.name} [${row.where}]${row.value ? ` = ${row.value}` : ""}${row.options.length ? ` (options: ${row.options.join(" / ")})` : " (can only be opened)"}${row.about ? `. ${row.about}` : ""}`));
   return lines.join("\n");
 }
 
@@ -577,6 +577,7 @@ export function parseAssistantRequest(text: string): AssistantRequest | null {
       ref: row.ref,
       name: clean(row.name, LIMITS.name),
       where: clean(row.where, LIMITS.name),
+      about: clean(row.about, LIMITS.about),
       value: clean(row.value, LIMITS.name),
       options: words(row.options).slice(0, LIMITS.options).map((option) => option.slice(0, LIMITS.name))
     })) ?? [],

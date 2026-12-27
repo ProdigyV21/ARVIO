@@ -1,17 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="assistant_title">助手</string>
-    <string name="assistant_desc">说出你想看的内容，助手会为你创建目录或整理电视直播。</string>
-    <string name="assistant_open_desc">用你自己的话创建目录，整理分类、频道和节目指南。</string>
+    <string name="assistant_desc">问问看什么、电视上有什么，让它创建目录、整理电视直播或更改设置。</string>
+    <string name="assistant_open_desc">用你自己的话询问看什么、创建目录、整理电视直播和更改设置。</string>
     <string name="assistant_usage">本月已使用 %1$d/%2$d 次请求</string>
     <string name="assistant_hint">你想要什么？</string>
     <string name="assistant_ask">提问</string>
     <string name="assistant_speak">说话</string>
     <string name="assistant_examples">例如</string>
-    <string name="assistant_example_1">2010 到 2014 年的爱情剧，评分高的在前</string>
-    <string name="assistant_example_2">两小时以内最好的 20 部惊悚片</string>
-    <string name="assistant_example_3">只显示体育和新闻分类</string>
-    <string name="assistant_example_4">把我的播放列表的节目指南推后一小时</string>
+    <string name="assistant_example_1">今晚看什么好？</string>
+    <string name="assistant_example_2">今晚电视上有什么？</string>
+    <string name="assistant_example_3">我正在看的剧看到哪里了？</string>
+    <string name="assistant_example_4">两小时以内最好的 20 部惊悚片</string>
+    <string name="assistant_example_5">把字幕调大</string>
+    <string name="assistant_example_6">只显示体育和新闻分类</string>
     <string name="assistant_working">正在处理…</string>
     <string name="assistant_apply">应用</string>
     <string name="assistant_undo">撤销</string>
@@ -40,4 +42,13 @@
     <string name="assistant_change_guide_none">不使用节目指南：%1$s</string>
     <string name="assistant_change_guide_reset">恢复原节目指南：%1$s</string>
     <string name="assistant_change_guide_offset">调整 %1$s 的节目指南：%2$s</string>
+    <string name="assistant_add_row">添加为首页的一行</string>
+    <string name="assistant_open_setting">打开：%1$s</string>
+    <string name="assistant_history">使用我的观看记录和片单</string>
+    <string name="assistant_history_desc">将你看过和收藏的影片名称发送给 AI，以获得更好的推荐和回顾。仅限此设备上的这个用户资料。</string>
+    <string name="assistant_change_setting">%1$s：从 %2$s 改为 %3$s</string>
+    <string name="assistant_change_setting_to">%1$s：%2$s</string>
+    <string name="search_ai_assistant">问问助手</string>
+    <string name="search_ai_assistant_desc">影片、电视、目录和设置</string>
+    <string name="search_ai_tonight_desc">几个可以马上开始看的推荐</string>
 </resources>
