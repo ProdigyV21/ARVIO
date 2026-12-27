@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reviews_positive_share">7 veya üzeri verdi</string>
+    <string name="reviews_vote_count">Trakt’ta %1$s puan</string>
+    <string name="reviews_liked">Beğenilenler</string>
+    <string name="reviews_criticised">Eleştirilenler</string>
+    <string name="reviews_open_hint">Okumak için OK</string>
+    <string name="reviews_whole_series">Tüm dizi</string>
+    <string name="reviews_none_for_episode">Bu bölüm için henüz inceleme yok</string>
+    <string name="reviews_has_spoilers">Bu inceleme hikâyeyi açık ediyor</string>
+    <string name="reviews_spoiler_part">spoiler</string>
+    <string name="reviews_show_spoilers">Spoiler’ları göster</string>
+    <string name="reviews_translated_from">Çevrildiği dil: %1$s</string>
+    <string name="reviews_show_original">Orijinali göster</string>
+    <string name="reviews_show_translation">Çeviriyi göster</string>
+    <string name="reviews_translating">Çevriliyor…</string>
+    <string name="reviews_hint_other">diğer incelemeler</string>
+    <string name="reviews_hint_scroll">kaydır</string>
+    <string name="reviews_hint_close">Kapatmak için Geri</string>
+</resources>

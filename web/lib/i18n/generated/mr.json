@@ -1383,7 +1383,7 @@
   "Translate English subtitles to {value0}": "इंग्रजी उपशीर्षकांचे {value0} मध्ये भाषांतर करा",
   "Translate automatically": "आपोआप भाषांतर करा",
   "Translate into": "या भाषेत भाषांतर करा",
-  "Translating…": "भाषांतर करत आहे...",
+  "Translating…": "अनुवाद होत आहे…",
   "Trending in Anime": "ॲनिममध्ये ट्रेंडिंग",
   "Trending in Movies": "चित्रपटांमध्ये ट्रेंडिंग",
   "Trending in Shows": "शो मध्ये ट्रेंडिंग",
@@ -1670,5 +1670,17 @@
   "Open: %1$s": "उघडा: %1$s",
   "Use my watch history and watchlist": "माझा पाहण्याचा इतिहास आणि वॉचलिस्ट वापरा",
   "Sends the titles you watched and saved to the AI, for better suggestions and recaps. Only for this profile on this device.": "अधिक चांगल्या सूचना आणि सारांशासाठी तुम्ही पाहिलेली व जतन केलेली शीर्षके AI ला पाठवते. फक्त या डिव्हाइसवरील या प्रोफाइलसाठी.",
-  "Second audio language": "दुसरी ऑडिओ भाषा"
+  "Second audio language": "दुसरी ऑडिओ भाषा",
+  "gave it a 7 or higher": "7 किंवा अधिक दिले",
+  "{value0} ratings on Trakt": "Trakt वर {value0} रेटिंग",
+  "What people like": "लोकांना काय आवडते",
+  "What people criticise": "लोक कशावर टीका करतात",
+  "Whole series": "संपूर्ण मालिका",
+  "No reviews for this episode yet": "या भागासाठी अजून परीक्षणे नाहीत",
+  "This review gives away the plot": "हे परीक्षण कथा उघड करते",
+  "spoiler": "स्पॉयलर",
+  "Show spoilers": "स्पॉयलर दाखवा",
+  "Translated from {value0}": "{value0} मधून अनुवादित",
+  "Show original": "मूळ मजकूर दाखवा",
+  "Show translation": "अनुवाद दाखवा"
 }

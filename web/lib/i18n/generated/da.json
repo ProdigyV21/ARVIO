@@ -1348,7 +1348,7 @@
   "Translate English subtitles to {value0}": "Oversæt engelske undertekster til {value0}",
   "Translate automatically": "Oversæt automatisk",
   "Translate into": "Oversæt til",
-  "Translating…": "Oversætter...",
+  "Translating…": "Oversætter…",
   "Trending in Anime": "Trending i Anime",
   "Trending in Movies": "Trending i film",
   "Trending in Shows": "Trending i shows",
@@ -1641,5 +1641,17 @@
   "Open: %1$s": "Åbn: %1$s",
   "Use my watch history and watchlist": "Brug min historik og min liste",
   "Sends the titles you watched and saved to the AI, for better suggestions and recaps. Only for this profile on this device.": "Sender de titler, du har set og gemt, til AI'en for at give bedre forslag og resuméer. Kun for denne profil på denne enhed.",
-  "Second audio language": "Andet lydsprog"
+  "Second audio language": "Andet lydsprog",
+  "gave it a 7 or higher": "gav den 7 eller mere",
+  "{value0} ratings on Trakt": "{value0} bedømmelser på Trakt",
+  "What people like": "Hvad folk kan lide",
+  "What people criticise": "Hvad folk kritiserer",
+  "Whole series": "Hele serien",
+  "No reviews for this episode yet": "Ingen anmeldelser af dette afsnit endnu",
+  "This review gives away the plot": "Denne anmeldelse afslører handlingen",
+  "spoiler": "spoiler",
+  "Show spoilers": "Vis spoilere",
+  "Translated from {value0}": "Oversat fra {value0}",
+  "Show original": "Vis original",
+  "Show translation": "Vis oversættelse"
 }

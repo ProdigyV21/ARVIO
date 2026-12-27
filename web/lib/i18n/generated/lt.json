@@ -1622,5 +1622,17 @@
   "Open: %1$s": "Atidaryti: %1$s",
   "Use my watch history and watchlist": "Naudoti mano žiūrėjimo istoriją ir sąrašą",
   "Sends the titles you watched and saved to the AI, for better suggestions and recaps. Only for this profile on this device.": "Siunčia jūsų žiūrėtus ir išsaugotus pavadinimus DI, kad pasiūlymai ir santraukos būtų geresni. Tik šiam profiliui šiame įrenginyje.",
-  "Second audio language": "Antroji garso kalba"
+  "Second audio language": "Antroji garso kalba",
+  "gave it a 7 or higher": "skyrė 7 ar daugiau",
+  "{value0} ratings on Trakt": "Įvertinimų „Trakt“: {value0}",
+  "What people like": "Kas žmonėms patinka",
+  "What people criticise": "Ką žmonės kritikuoja",
+  "Whole series": "Visas serialas",
+  "No reviews for this episode yet": "Šios serijos atsiliepimų dar nėra",
+  "This review gives away the plot": "Šis atsiliepimas atskleidžia siužetą",
+  "spoiler": "siužeto atskleidimas",
+  "Show spoilers": "Rodyti siužeto atskleidimus",
+  "Translated from {value0}": "Išversta iš kalbos: {value0}",
+  "Show original": "Rodyti originalą",
+  "Show translation": "Rodyti vertimą"
 }

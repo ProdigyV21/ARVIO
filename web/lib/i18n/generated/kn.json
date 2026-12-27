@@ -1385,7 +1385,7 @@
   "Translate English subtitles to {value0}": "ಇಂಗ್ಲಿಷ್ ಉಪಶೀರ್ಷಿಕೆಗಳನ್ನು {value0} ಗೆ ಅನುವಾದಿಸಿ",
   "Translate automatically": "ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಅನುವಾದಿಸಿ",
   "Translate into": "ಇದಕ್ಕೆ ಅನುವಾದಿಸಿ",
-  "Translating…": "ಅನುವಾದಿಸಲಾಗುತ್ತಿದೆ...\nಅನಿಮೆಯಲ್ಲಿ",
+  "Translating…": "ಅನುವಾದಿಸಲಾಗುತ್ತಿದೆ…",
   "Trending in Anime": "ಟ್ರೆಂಡಿಂಗ್\nಚಲನಚಿತ್ರಗಳಲ್ಲಿ",
   "Trending in Movies": "ಟ್ರೆಂಡಿಂಗ್",
   "Trending in Shows": "ಶೋಗಳಲ್ಲಿ ಟ್ರೆಂಡಿಂಗ್",
@@ -1674,5 +1674,17 @@
   "Open: %1$s": "ತೆರೆಯಿರಿ: %1$s",
   "Use my watch history and watchlist": "ನನ್ನ ವೀಕ್ಷಣೆ ಇತಿಹಾಸ ಮತ್ತು ವಾಚ್‌ಲಿಸ್ಟ್ ಬಳಸಿ",
   "Sends the titles you watched and saved to the AI, for better suggestions and recaps. Only for this profile on this device.": "ಉತ್ತಮ ಸಲಹೆಗಳು ಮತ್ತು ಸಾರಾಂಶಗಳಿಗಾಗಿ ನೀವು ನೋಡಿದ ಮತ್ತು ಉಳಿಸಿದ ಶೀರ್ಷಿಕೆಗಳನ್ನು AI ಗೆ ಕಳುಹಿಸುತ್ತದೆ. ಈ ಸಾಧನದಲ್ಲಿ ಈ ಪ್ರೊಫೈಲ್‌ಗೆ ಮಾತ್ರ.",
-  "Second audio language": "ಎರಡನೇ ಆಡಿಯೊ ಭಾಷೆ"
+  "Second audio language": "ಎರಡನೇ ಆಡಿಯೊ ಭಾಷೆ",
+  "gave it a 7 or higher": "7 ಅಥವಾ ಹೆಚ್ಚು ನೀಡಿದ್ದಾರೆ",
+  "{value0} ratings on Trakt": "Trakt ನಲ್ಲಿ {value0} ರೇಟಿಂಗ್‌ಗಳು",
+  "What people like": "ಜನರಿಗೆ ಇಷ್ಟವಾದದ್ದು",
+  "What people criticise": "ಜನರು ಟೀಕಿಸಿದ್ದು",
+  "Whole series": "ಇಡೀ ಸರಣಿ",
+  "No reviews for this episode yet": "ಈ ಸಂಚಿಕೆಗೆ ಇನ್ನೂ ವಿಮರ್ಶೆಗಳಿಲ್ಲ",
+  "This review gives away the plot": "ಈ ವಿಮರ್ಶೆ ಕಥೆಯನ್ನು ಬಹಿರಂಗಪಡಿಸುತ್ತದೆ",
+  "spoiler": "ಸ್ಪಾಯ್ಲರ್",
+  "Show spoilers": "ಸ್ಪಾಯ್ಲರ್‌ಗಳನ್ನು ತೋರಿಸಿ",
+  "Translated from {value0}": "{value0} ನಿಂದ ಅನುವಾದಿಸಲಾಗಿದೆ",
+  "Show original": "ಮೂಲವನ್ನು ತೋರಿಸಿ",
+  "Show translation": "ಅನುವಾದವನ್ನು ತೋರಿಸಿ"
 }

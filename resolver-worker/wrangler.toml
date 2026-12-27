@@ -25,6 +25,10 @@ AI_SUBTITLE_MONTHLY_LINES = "25000"
 # ANTHROPIC_API_KEY and TMDB_API_KEY secrets; without them the feature stays off.
 ASSISTANT_MONTHLY_REQUESTS = "30"
 ASSISTANT_MONTHLY_BUDGET_USD = "80"
+# Reviews on the details page are translated once per title and language and
+# then stored. This is what that may cost per month; past it, reviews that are
+# not translated yet stay in their own language. Uses ANTHROPIC_API_KEY too.
+REVIEWS_MONTHLY_BUDGET_USD = "10"
 
 [[kv_namespaces]]
 binding = "RESOLVER_KV"
@@ -53,3 +57,9 @@ new_sqlite_classes = ["AccountLive"]
 name = "ASSISTANT_OWN_LIMIT"
 namespace_id = "1001"
 simple = { limit = 20, period = 60 }
+
+# Translating reviews: titles per IP address per minute.
+[[ratelimits]]
+name = "REVIEWS_LIMIT"
+namespace_id = "1002"
+simple = { limit = 30, period = 60 }

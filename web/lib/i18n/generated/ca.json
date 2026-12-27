@@ -1346,7 +1346,7 @@
   "Translate English subtitles to {value0}": "Tradueix subtítols en anglès a {value0}",
   "Translate automatically": "Tradueix automàticament",
   "Translate into": "Tradueix a",
-  "Translating…": "S'està traduint...",
+  "Translating…": "S’està traduint…",
   "Trending in Anime": "Tendència a l'anime",
   "Trending in Movies": "Tendències a les pel·lícules",
   "Trending in Shows": "Tendència als espectacles",
@@ -1647,5 +1647,17 @@
   "Open: %1$s": "Obre: %1$s",
   "Use my watch history and watchlist": "Fes servir el meu historial i la meva llista",
   "Sends the titles you watched and saved to the AI, for better suggestions and recaps. Only for this profile on this device.": "Envia a la IA els títols que has vist i desat, per a millors suggeriments i resums. Només per a aquest perfil en aquest dispositiu.",
-  "Second audio language": "Segon idioma d'àudio"
+  "Second audio language": "Segon idioma d'àudio",
+  "gave it a 7 or higher": "li ha posat un 7 o més",
+  "{value0} ratings on Trakt": "{value0} valoracions a Trakt",
+  "What people like": "El que agrada",
+  "What people criticise": "El que es critica",
+  "Whole series": "Tota la sèrie",
+  "No reviews for this episode yet": "Encara no hi ha ressenyes d’aquest episodi",
+  "This review gives away the plot": "Aquesta ressenya revela la trama",
+  "spoiler": "espòiler",
+  "Show spoilers": "Mostra els espòilers",
+  "Translated from {value0}": "Traduït de: {value0}",
+  "Show original": "Mostra l’original",
+  "Show translation": "Mostra la traducció"
 }
