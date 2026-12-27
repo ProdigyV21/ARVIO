@@ -9,6 +9,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.withLock
 
 internal suspend fun IptvRepository.getOrCreateStalkerApi(
@@ -157,3 +158,31 @@ private suspend fun fetchStalkerChannels(portal: StalkerPortalEntry): StalkerPor
  */
 internal fun IptvRepository.activeStalkerLiveTvPortals(config: IptvConfig): List<StalkerPortalEntry> =
     activeStalkerPortals(config).filter { it.importLiveTv ?: true }
+
+/** The channels on screen come from an earlier start: the portals, which are all there is, were not asked yet. */
+internal suspend fun IptvRepository.savedPortalListUncheckedImpl(): Boolean {
+    val config = observeConfig().first()
+    return activePlaylists(config).isEmpty() && activeStalkerLiveTvPortals(config).isNotEmpty() && cachedStalkerApis.isEmpty()
+}
+
+/**
+ * The portal sessions that can answer for the guide of [channels]. Channels that were saved by an
+ * earlier start show before their portal was asked for anything, so its session is opened here. A
+ * portal that is down is left alone for a while: the guide asks again with every row that is shown.
+ */
+internal suspend fun IptvRepository.stalkerSessionsFor(
+    config: IptvConfig,
+    channels: List<IptvChannel>,
+): Map<String, com.arflix.tv.data.api.StalkerApi> {
+    val portalIds = channels.mapNotNullTo(HashSet()) { StalkerPortalSupport.portalIdFromChannelId(it.id) }
+    val now = System.currentTimeMillis()
+    activeStalkerPortals(config).filter { it.id in portalIds && it.id !in cachedStalkerApis.keys }.forEach { portal ->
+        val failedAt = stalkerGuideFailedAt[portal.id]
+        if (failedAt != null && now - failedAt in 0 until STALKER_GUIDE_RETRY_MS) return@forEach
+        if (getOrCreateStalkerApi(portal, initializeProfile = true) == null) stalkerGuideFailedAt[portal.id] = now
+        else stalkerGuideFailedAt.remove(portal.id)
+    }
+    return cachedStalkerApis
+}
+
+private const val STALKER_GUIDE_RETRY_MS = 5 * 60_000L

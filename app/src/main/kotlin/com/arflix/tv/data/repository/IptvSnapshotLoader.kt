@@ -106,14 +106,18 @@ internal suspend fun IptvRepository.loadSnapshotImpl(
         // Stalker-only mode: no playlists configured → return Stalker channels directly.
         if (activePlaylists.isEmpty() && stalkerPortals.isNotEmpty()) {
             addonChannelsAsync()
+            // A list saved earlier shows at once, while the portals are asked again.
+            if (cachedChannels.isEmpty()) {
+                readChannelCache(config)?.channels?.takeIf { it.isNotEmpty() }?.let { saved -> runCatching { onChannelsReady(saved) } }
+            }
             val (stalkerApis, portalChannels) = stalkerChannelsDeferred?.await()
                 ?: (emptyMap<String, com.arflix.tv.data.api.StalkerApi>() to emptyList<IptvChannel>())
             recordPortalStatuses(config, stalkerPortals, portalChannels)
-            // One of several portals that is down keeps the channels it had.
-            val keptPortalChannels = if (portalChannels.isEmpty()) emptyList() else {
-                stalkerPortals.filter { portal -> portalChannels.none { it.id.startsWith("stalker:${portal.id}:") } }
-                    .flatMap { portal -> cachedChannels.filter { it.id.startsWith("stalker:${portal.id}:") } }
-            }
+            unreachableSourceNames.value = stalkerPortals.filter { it.id !in stalkerApis.keys }.map { it.name.ifBlank { it.id } }
+            // A portal that is down keeps the channels it had.
+            val keptPortalChannels = stalkerPortals
+                .filter { portal -> portalChannels.none { it.id.startsWith("stalker:${portal.id}:") } }
+                .flatMap { savedChannelsOf(config, "stalker:${it.id}:") }
             val stalkerChannels = portalChannels + keptPortalChannels + addonChannelsAsync().await().orEmpty()
             if (stalkerChannels.isEmpty()) {
                 return@withContext IptvSnapshot(
@@ -122,13 +126,18 @@ internal suspend fun IptvRepository.loadSnapshotImpl(
                 )
             }
             onProgress(IptvLoadProgress(context.getString(R.string.iptv_loaded_channels, stalkerChannels.size), 80))
-            val grouped = buildGroupedChannels(stalkerChannels)
+            // A long list is paged from the store, like a large playlist.
+            val isPaged = storeWholeList(currentEpgIndexKey(config), stalkerChannels) &&
+                stalkerChannels.size > LargeIptvListChannelCount
+            val shownChannels = if (isPaged) stalkerChannels.take(LargeListMemoryChannelLimit) else stalkerChannels
+            val grouped = buildGroupedChannels(shownChannels)
             val favGroups = observeFavoriteGroups().first()
             val favChannels = observeFavoriteChannels().first()
             val hiddenGroups = observeHiddenGroups().first()
             val groupOrder = observeGroupOrder().first()
-            cachedChannels = stalkerChannels
+            cachedChannels = shownChannels
             cachedGroupedChannels = grouped
+            cachedPlaylistAt = System.currentTimeMillis()
             cachedStalkerApis = stalkerApis
             System.err.println(
                 "[EPG] loadSnapshot Stalker-only: allowNetworkEpgFetch=$allowNetworkEpgFetch " +
@@ -146,13 +155,14 @@ internal suspend fun IptvRepository.loadSnapshotImpl(
                 }.getOrDefault(emptyMap())
             }
             val snapshot = IptvSnapshot(
-                channels = stalkerChannels,
+                channels = shownChannels,
                 grouped = grouped,
-                nowNext = stalkerNowNext,
+                nowNext = if (isPaged) retainGuideForMemory(shownChannels, stalkerNowNext, favChannels) else stalkerNowNext,
                 favoriteGroups = favGroups,
                 favoriteChannels = favChannels,
                 hiddenGroups = hiddenGroups,
                 groupOrder = groupOrder,
+                totalChannelCount = stalkerChannels.size,
                 loadedAt = Instant.now()
             )
             onProgress(IptvLoadProgress(context.getString(R.string.done), 100))

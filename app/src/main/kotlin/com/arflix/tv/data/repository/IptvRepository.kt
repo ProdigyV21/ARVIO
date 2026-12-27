@@ -302,6 +302,12 @@ class IptvRepository @Inject constructor(
     /** The add-on channels in memory were saved by an earlier start, and the add-ons were not asked since. */
     @Volatile internal var savedAddonListUnchecked = false
 
+    /** Portal id -> when it last gave no session for the guide. */
+    internal val stalkerGuideFailedAt = java.util.concurrent.ConcurrentHashMap<String, Long>()
+
+    /** Live TV shows portal channels that an earlier start saved; a normal load asks the portals again. */
+    suspend fun savedPortalListUnchecked(): Boolean = savedPortalListUncheckedImpl()
+
     /** Add-ons that put 24/7 channels into Live TV ([AddonLiveChannels]). */
     fun observeAddonLiveSources(): Flow<List<AddonLiveSource>> =
         addonLiveChannelsProvider?.get()?.observeSources() ?: kotlinx.coroutines.flow.flowOf(emptyList())

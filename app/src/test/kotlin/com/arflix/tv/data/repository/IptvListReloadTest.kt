@@ -6,6 +6,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.arflix.tv.data.model.IptvChannel
 import com.arflix.tv.util.settingsDataStore
 import io.mockk.every
 import io.mockk.mockk
@@ -146,5 +147,30 @@ class IptvListReloadTest {
         assertFalse(IptvSourceAge.isDue(IptvSourceStatus(5, now - 23 * hour, now - 23 * hour), now))
         assertFalse(IptvSourceAge.isDue(IptvSourceStatus(5, now - 30 * hour, now - hour, "unreachable"), now))
         assertTrue(IptvSourceAge.isDue(IptvSourceStatus(5, now + 48 * hour, now + 48 * hour), now))
+    }
+
+    @Test fun portalChannelsShowAtTheNextStartAndStayWhenThePortalIsDown() = runBlocking {
+        val portal = StalkerPortalEntry("stalker1", "Portal", "http://portal.invalid/c", "00:1A:79:00:00:01")
+        fun channels(count: Int) = (1..count).map {
+            IptvChannel(id = "stalker:stalker1:$it", name = "Channel $it", streamUrl = "http://portal.invalid/$it", group = "News")
+        }
+        val first = repository()
+        first.saveStalkerPortals(listOf(portal))
+        // The portal's answer; the load below shares it instead of asking again.
+        first.loadStalkerChannels(listOf(portal)) {
+            IptvRepository.StalkerPortalChannels(it.id, mockk(relaxed = true), channels(4))
+        }
+        assertEquals(4, first.loadSnapshot(allowNetworkEpgFetch = false).channels.size)
+        assertEquals(4, first.storedCount())
+        assertFalse(first.savedPortalListUnchecked())
+
+        val second = repository()
+        second.warmupFromCacheOnly()
+        assertEquals(4, second.getMemoryCachedSnapshot()?.channels?.size)
+        assertTrue(second.savedPortalListUnchecked())
+        // Nothing answers at this address now.
+        assertEquals(4, second.loadSnapshot(allowNetworkEpgFetch = false).channels.size)
+        assertEquals(listOf("Portal"), second.unreachableSources.value)
+        assertEquals(4, second.storedCount())
     }
 }

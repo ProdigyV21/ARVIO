@@ -430,8 +430,8 @@ class TvViewModel @Inject constructor(
                     } else {
                         System.err.println("[EPG] Startup: using warm cached EPG (age=${epgAgeMs / 1000}s)")
                     }
-                    // Add-ons alone: the saved list shows while they are asked for a newer one.
-                    if (addonSourcesChanged || iptvRepository.savedAddonListUnchecked) refresh(force = false, showLoading = false, forceEpg = false)
+                    // Add-ons or portals alone: the saved list shows while they are asked for a newer one.
+                    if (addonSourcesChanged || iptvRepository.savedAddonListUnchecked || iptvRepository.savedPortalListUnchecked()) refresh(force = false, showLoading = false, forceEpg = false)
                 }
                 } else {
                     refresh(force = false, showLoading = false, forceEpg = false)
