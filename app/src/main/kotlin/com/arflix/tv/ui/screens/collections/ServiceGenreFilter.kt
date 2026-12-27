@@ -1,6 +1,7 @@
 package com.arflix.tv.ui.screens.collections
 
 import com.arflix.tv.data.model.CatalogConfig
+import com.arflix.tv.data.model.CollectionGroupKind
 import com.arflix.tv.data.model.CollectionSourceConfig
 import com.arflix.tv.data.model.CollectionSourceKind
 import com.arflix.tv.data.repository.WatchProviderSort
@@ -26,6 +27,27 @@ internal object ServiceGenreFilter {
     fun supports(catalog: CatalogConfig): Boolean =
         catalog.collectionSources.isNotEmpty() &&
             catalog.collectionSources.all { it.kind == CollectionSourceKind.TMDB_WATCH_PROVIDER }
+
+    /**
+     * The catalog behind a service's grid. A built-in service is a folder of ready-made lists ("Top 10
+     * Movies", "New Series", ...), which cannot be narrowed to a genre: its grid asks for everything on
+     * the one provider those lists name instead. Any other catalog is returned as it is.
+     */
+    fun gridCatalog(catalog: CatalogConfig): CatalogConfig {
+        if (catalog.collectionGroup != CollectionGroupKind.SERVICE || supports(catalog)) return catalog
+        val (providers, region) = catalog.collectionSources.mapNotNull { source ->
+            source.discoverParams?.get("with_watch_providers")?.let { it to source.discoverParams["watch_region"] }
+        }.distinct().singleOrNull() ?: return catalog
+        val sources = providers.split('|', ',').mapNotNull { it.trim().toIntOrNull() }.flatMap { id ->
+            listOf("movie", "series").map { type ->
+                CollectionSourceConfig(
+                    kind = CollectionSourceKind.TMDB_WATCH_PROVIDER, mediaType = type,
+                    tmdbWatchProviderId = id, watchRegion = region, sortBy = "popularity.desc"
+                )
+            }
+        }
+        return if (sources.isEmpty()) catalog else catalog.copy(collectionSources = sources)
+    }
 
     /**
      * A service page lists the newest titles first, while its Home row keeps the template's
