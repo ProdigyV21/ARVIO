@@ -5,6 +5,8 @@ import { mergeAddonChanges, recordAddonChanges, type AddonChanges } from "./addo
 import { mergeWatchlistChanges, mergeWatchlistItems, watchlistChangesStorageKey, watchlistKey, type CloudWatchlistItem as AndroidWatchlistItem, type WatchlistChanges } from "./watchlistChanges";
 import { loadStored, saveStored } from "./storage";
 import { config, hasNetlifyBackendUrl } from "./config";
+import { itemChangesBetween, MUSIC_ADDON_LISTS, MUSIC_COLLECTION_LISTS, recordItemChanges, SPORTS_FOLLOW_LISTS, watchedEpisodeChangeKey, watchedMovieChangeKey, withItemChanges, type ItemChanges } from "./itemChanges";
+import { announceOwnSave, syncSender, type LiveChannelAccess } from "./liveSync";
 import { parseHomeServerConnectionJson, serializeHomeServerConnectionJson } from "./homeserver";
 import { jsonRequest } from "./http";
 import { findNextEpisode, type SeasonEpisodesLookup } from "./nextEpisode";
@@ -30,6 +32,8 @@ export interface CloudPayload {
   addons: InstalledAddon[];
   settings?: Partial<AppSettings>;
   updatedAt: number;
+  /** The version of the account document this was read from. */
+  revision?: string | null;
 }
 
 type RawPayload = Record<string, unknown>;
@@ -38,6 +42,7 @@ interface AccountSyncPullResponse {
   payload?: RawPayload | string | null;
   source?: string | null;
   updatedAt?: string | null;
+  revision?: string | null;
 }
 
 interface AndroidContinueWatchingItem {
@@ -801,6 +806,15 @@ let rawPayloadCache: { userId: string; at: number; payload: RawPayload } | null 
 let rawPayloadInFlight: { userId: string; promise: Promise<RawPayload> } | null = null;
 let rawPayloadGeneration = 0;
 const RAW_PAYLOAD_TTL_MS = 5_000;
+/** Which version of the account document each payload is. */
+const payloadRevisions = new WeakMap<RawPayload, string>();
+
+function copyPayload(payload: RawPayload): RawPayload {
+  const copy = structuredClone(payload);
+  const revision = payloadRevisions.get(payload);
+  if (revision) payloadRevisions.set(copy, revision);
+  return copy;
+}
 
 export function invalidateRawPayloadCache() {
   rawPayloadCache = null;
@@ -811,7 +825,9 @@ export function invalidateRawPayloadCache() {
 async function fetchRawPayload(auth: AuthClient): Promise<RawPayload> {
   if (canUseBackendSync(auth)) {
     const response = await backendRequest<AccountSyncPullResponse>(auth, "account-sync-pull", { method: "GET" });
-    return parsePayload(response.payload);
+    const payload = parsePayload(response.payload);
+    if (response.revision) payloadRevisions.set(payload, response.revision);
+    return payload;
   }
   const rows = await auth.supabase<Array<{ payload?: string | null }>>(
     `/rest/v1/account_sync_state?user_id=eq.${auth.session!.userId}&select=user_id,payload,updated_at`
@@ -840,10 +856,10 @@ export async function pullRawPayload(auth: AuthClient): Promise<RawPayload> {
   if (!auth.session) return {};
   const userId = auth.session.userId;
   if (rawPayloadCache && rawPayloadCache.userId === userId && Date.now() - rawPayloadCache.at < RAW_PAYLOAD_TTL_MS) {
-    return structuredClone(rawPayloadCache.payload);
+    return copyPayload(rawPayloadCache.payload);
   }
   if (rawPayloadInFlight && rawPayloadInFlight.userId === userId) {
-    return structuredClone(await rawPayloadInFlight.promise);
+    return copyPayload(await rawPayloadInFlight.promise);
   }
   const generation = rawPayloadGeneration;
   const promise = fetchRawPayload(auth)
@@ -855,10 +871,31 @@ export async function pullRawPayload(auth: AuthClient): Promise<RawPayload> {
       if (rawPayloadInFlight?.promise === promise) rawPayloadInFlight = null;
     });
   rawPayloadInFlight = { userId, promise };
-  return structuredClone(await promise);
+  return copyPayload(await promise);
 }
 
-async function writeRawPayload(auth: AuthClient, payload: RawPayload, baseUpdatedAtMs?: number) {
+const LIVE_TICKET_KEY = "arvio.web.liveTicket";
+const LIVE_TICKET_RENEW_MS = 10 * 60_000;
+
+/**
+ * Where the account's live channel is and the ticket that opens it, or null when it is switched
+ * off. A ticket lasts a week and is kept, so a page load costs no request for it.
+ */
+export async function liveChannelAccess(auth: AuthClient, renew = false): Promise<LiveChannelAccess | null> {
+  if (!auth.session || !canUseBackendSync(auth)) return null;
+  const userId = auth.session.userId;
+  const kept = loadStored<(LiveChannelAccess & { userId: string; at: number }) | null>(LIVE_TICKET_KEY, null);
+  if (kept?.userId === userId && kept.ticket && Date.parse(kept.expiresAt ?? "") - Date.now() > 60 * 60_000 &&
+    // A connection that failed was probably the network. Only an older ticket is worth replacing.
+    (!renew || Date.now() - kept.at < LIVE_TICKET_RENEW_MS)) return kept;
+  const result = await backendRequest<{ enabled?: boolean; url?: string; ticket?: string; expiresAt?: string }>(auth, "account-live");
+  if (!result.enabled || !result.url || !result.ticket) return null;
+  const access = { url: result.url, ticket: result.ticket, expiresAt: result.expiresAt ?? null };
+  if (auth.session?.userId === userId) saveStored(LIVE_TICKET_KEY, { ...access, userId, at: Date.now() });
+  return access;
+}
+
+async function writeRawPayload(auth: AuthClient, payload: RawPayload, baseUpdatedAtMs?: number, history = false) {
   if (!auth.session) return;
   payload.userId = auth.session.userId;
   payload.updatedAt = Date.now();
@@ -867,9 +904,9 @@ async function writeRawPayload(auth: AuthClient, payload: RawPayload, baseUpdate
     // baseUpdatedAtMs = when this document was read. The server keeps another
     // device's Continue Watching rows written after that instead of treating
     // their absence here as a removal (netlify-auth-site _sync-merge.js).
-    const result = await backendRequest<{ accepted?: boolean; reason?: string }>(auth, "account-sync-push", {
+    const result = await backendRequest<{ accepted?: boolean; reason?: string; revision?: string | null; previousRevision?: string | null }>(auth, "account-sync-push", {
       method: "POST",
-      body: JSON.stringify(baseUpdatedAtMs ? { payload, baseUpdatedAtMs } : { payload })
+      body: JSON.stringify({ payload, ...(baseUpdatedAtMs ? { baseUpdatedAtMs } : {}), ...syncSender() })
     });
     if (result.accepted !== true) {
       invalidateRawPayloadCache();
@@ -877,7 +914,10 @@ async function writeRawPayload(auth: AuthClient, payload: RawPayload, baseUpdate
     }
     // The server merges concurrent device edits. Read its acknowledged result,
     // not our submitted document (which may omit those edits).
-    if (auth.session?.userId === userId) invalidateRawPayloadCache();
+    if (auth.session?.userId === userId) {
+      invalidateRawPayloadCache();
+      announceOwnSave({ previousRevision: result.previousRevision ?? null, revision: result.revision ?? null, history });
+    }
     return;
   }
   await auth.supabase("/rest/v1/account_sync_state", {
@@ -912,7 +952,18 @@ async function runInMutationQueue<T>(userId: string, run: () => Promise<T>): Pro
   finally { if (mutationQueues.get(userId) === settled) mutationQueues.delete(userId); }
 }
 
-export async function mutateCloudPayload(auth: AuthClient, mutator: (root: RawPayload) => void) {
+/** Reads part of the account once this page's own changes are in it, so none of them is undone on screen. */
+export async function readAfterOwnWrites<T>(auth: AuthClient, read: () => Promise<T>): Promise<T> {
+  for (let attempt = 0; ; attempt += 1) {
+    await mutationQueues.get(auth.session?.userId ?? "")?.catch(() => undefined);
+    const generation = rawPayloadGeneration;
+    const value = await read();
+    if (generation === rawPayloadGeneration || attempt >= 4) return value;
+  }
+}
+
+/** `history`: the change is about what was watched (see OwnSave). */
+export async function mutateCloudPayload(auth: AuthClient, mutator: (root: RawPayload) => void, { history = false } = {}) {
   if (!auth.session) return;
   const userId = auth.session.userId;
   const task = (mutationQueues.get(userId) ?? Promise.resolve()).catch(() => undefined).then(async () => {
@@ -924,7 +975,7 @@ export async function mutateCloudPayload(auth: AuthClient, mutator: (root: RawPa
     const root = await pullRawPayload(auth);
     if (auth.session?.userId !== userId) throw new Error("Account changed before sync completed");
     mutator(root);
-    await writeRawPayload(auth, root, readAt);
+    await writeRawPayload(auth, root, readAt, history);
   });
   mutationQueues.set(userId, task);
   try { await task; }
@@ -1001,6 +1052,7 @@ export async function pullCloudPayload(auth: AuthClient, profileId?: string | nu
   }
   return {
     version: typeof root.version === "number" ? root.version : 1,
+    revision: payloadRevisions.get(root) ?? null,
     // Union the per-profile scope with the global list. An empty/partial profile
     // scope must never hide the shared library (that was a wipe amplifier).
     addons: enrichedAddons,
@@ -2162,17 +2214,17 @@ async function sendProgressOperation(auth: AuthClient, userId: string, operation
   const session = auth.session;
   if (!session || session.userId !== userId) throw new Error("Account changed before progress was saved");
   const token = session.accessToken && session.expiresAt - Date.now() > 60_000 ? session.accessToken : await auth.accessToken();
-  let result: { accepted?: boolean; applied?: boolean; reason?: string } | undefined;
+  let result: { accepted?: boolean; applied?: boolean; reason?: string; revision?: string | null; previousRevision?: string | null } | undefined;
   try {
     // text/plain + token in the body keeps this a CORS "simple" request: no
     // preflight, which keepalive requests on closing pages may not get.
-    result = await jsonRequest<{ accepted?: boolean; applied?: boolean; reason?: string }>(
+    result = await jsonRequest<NonNullable<typeof result>>(
       `${config.netlifyBackendUrl.replace(/\/+$/, "")}/${PROGRESS_ENDPOINT}`,
       {
         method: "POST",
         keepalive,
         headers: { "Content-Type": "text/plain;charset=UTF-8" },
-        body: JSON.stringify({ ...operation, accessToken: token })
+        body: JSON.stringify({ ...operation, ...syncSender(), accessToken: token })
       }
     );
   } catch (error) {
@@ -2195,6 +2247,9 @@ async function sendProgressOperation(auth: AuthClient, userId: string, operation
   }
   // "applied: false" (an older checkpoint, a deleted profile) is still an answer: nothing to retry.
   if (result?.accepted !== true) throw new Error(result?.reason || "Progress was not accepted");
+  if (result.applied !== false && auth.session?.userId === userId) {
+    announceOwnSave({ previousRevision: result.previousRevision ?? null, revision: result.revision ?? null, history: true });
+  }
   return "done";
 }
 
@@ -2210,7 +2265,7 @@ function progressTransport(auth: AuthClient, userId: string) {
       return unreachable ? "fallback" : result as ProgressSendResult;
     },
     fallback: async (operation: ProgressOperation) => {
-      await mutateCloudPayload(auth, (root) => applyProgressOperationToRoot(root, operation));
+      await mutateCloudPayload(auth, (root) => applyProgressOperationToRoot(root, operation), { history: true });
       // The account backend answered but the progress endpoint did not: treat it as missing for a while.
       if (unreachable) saveStored(ENDPOINT_MISSING_KEY, Date.now());
     },
@@ -2455,6 +2510,7 @@ export async function saveWatchedState(
       matches: (operation) => operation.op === "upsert" && isWatchedRow(operation.item)
     });
   }
+  const changedAt = Date.now();
   await mutateCloudPayload(auth, (root) => {
     if (item.mediaType === "movie") {
       const byProfile = objectRecord<unknown>(root.localWatchedMoviesByProfile);
@@ -2462,6 +2518,7 @@ export async function saveWatchedState(
       if (watched) ids.add(item.id); else ids.delete(item.id);
       byProfile[targetProfileId] = [...ids].sort((a, b) => a - b);
       root.localWatchedMoviesByProfile = byProfile;
+      recordItemChanges(root, targetProfileId, { [watchedMovieChangeKey(item.id)]: watched ? changedAt : -changedAt });
     } else if (item.seasonNumber != null && item.episodeNumber != null) {
       const byProfile = objectRecord<unknown>(root.localWatchedEpisodesByProfile);
       const episodeKey = `show_tmdb:${item.id}:${item.seasonNumber}:${item.episodeNumber}`;
@@ -2469,6 +2526,7 @@ export async function saveWatchedState(
       if (watched) keys.add(episodeKey); else keys.delete(episodeKey);
       byProfile[targetProfileId] = [...keys].sort();
       root.localWatchedEpisodesByProfile = byProfile;
+      recordItemChanges(root, targetProfileId, { [watchedEpisodeChangeKey(episodeKey)]: watched ? changedAt : -changedAt });
     }
 
     if (watched) {
@@ -2487,7 +2545,7 @@ export async function saveWatchedState(
         if (watched) values.set(exactKey, Date.now()); else values.delete(exactKey);
       });
     }
-  });
+  }, { history: true });
 }
 
 export async function markWatched(auth: AuthClient, entry: Omit<WatchHistoryEntry, "user_id" | "progress" | "position_seconds">, profileId?: string | null) {
@@ -2507,12 +2565,20 @@ export async function pullCloudSportsFollows(auth: AuthClient, profileId?: strin
   return typeof profile?.sportsFollowsJson === "string" ? profile.sportsFollowsJson : null;
 }
 
-/** Saves the followed teams and leagues with their own timestamp, so other devices adopt them. */
-export async function saveCloudSportsFollows(auth: AuthClient, profileId: string | null | undefined, json: string) {
+function jsonOrNull(value: unknown): unknown {
+  if (typeof value !== "string" || !value) return null;
+  try { return JSON.parse(value); } catch { return null; }
+}
+
+/** Saves the followed teams and leagues; `before` is the list this change was made on. */
+export async function saveCloudSportsFollows(auth: AuthClient, profileId: string | null | undefined, follows: unknown[], before: unknown[]) {
   if (!profileId) return;
+  const changes = itemChangesBetween(before, follows, SPORTS_FOLLOW_LISTS);
   await mutateCloudPayload(auth, root => {
     const existing = { ...((scopedValue<Record<string, unknown>>(root, "profileSettingsById", profileId) ?? {}) as Record<string, unknown>) };
-    existing.sportsFollowsJson = json;
+    const stored = jsonOrNull(existing.sportsFollowsJson);
+    existing.sportsFollowsJson = JSON.stringify(stored ? withItemChanges(stored, follows, changes, SPORTS_FOLLOW_LISTS) : follows);
+    recordItemChanges(root, profileId, changes);
     setScopedValue(root, "profileSettingsById", profileId, existing);
     bumpFieldTs(root, `p:${profileId}:sportsFollowsJson`);
   });
@@ -2534,10 +2600,20 @@ export async function pullCloudMusic(auth: AuthClient, profileId: string): Promi
   return out;
 }
 
-export async function saveCloudMusic(auth: AuthClient, profileId: string, field: CloudMusicField, json: string) {
+const MUSIC_LISTS = { musicAddonsJson: MUSIC_ADDON_LISTS, musicCollectionsJson: MUSIC_COLLECTION_LISTS, musicTasteJson: null };
+
+/** What changed between two versions of a music field (nothing for the listening history, which carries its own times). */
+export const musicChanges = (field: CloudMusicField, before: unknown, after: unknown): ItemChanges =>
+  MUSIC_LISTS[field] ? itemChangesBetween(before, after, MUSIC_LISTS[field]) : {};
+
+export async function saveCloudMusic(auth: AuthClient, profileId: string, field: CloudMusicField, json: string, changes: ItemChanges) {
   await mutateCloudPayload(auth, (root) => {
     const existing = objectRecord(scopedValue(root, "profileSettingsById", profileId));
-    setScopedValue(root, "profileSettingsById", profileId, { ...existing, [field]: json });
+    const stored = jsonOrNull(existing[field]);
+    const lists = MUSIC_LISTS[field];
+    const next = lists && stored ? JSON.stringify(withItemChanges(stored, jsonOrNull(json), changes, lists)) : json;
+    setScopedValue(root, "profileSettingsById", profileId, { ...existing, [field]: next });
+    recordItemChanges(root, profileId, changes);
     bumpFieldTs(root, `p:${profileId}:${field}`);
   });
 }
