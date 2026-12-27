@@ -14,8 +14,11 @@ import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -116,6 +119,25 @@ class IptvListReloadTest {
         assertEquals(7, status.getValue("list_b").channels)
         assertEquals(IptvSourceStatus.PROBLEM_UNREACHABLE, status.getValue("list_b").problem)
         assertTrue(status.getValue("list_b").loadedAtMs > 0L)
+    }
+
+    @Test fun aRefreshThatIsReplacedByANewerOneLeavesNoFailure() = runBlocking {
+        val repository = repository()
+        repository.savePlaylists(listOf(one))
+        answers["one.example"] = list("one.example", 5)
+        repository.loadSnapshot(forcePlaylistReload = true, allowNetworkEpgFetch = false)
+
+        // The setup changes and the refresh of the old one is cut off, as when Refresh is pressed right after saving.
+        repository.savePlaylists(listOf(one, two))
+        answers["two.example"] = list("two.example", 7)
+        val first = launch(Dispatchers.IO) { repository.loadSnapshot(forcePlaylistReload = true, allowNetworkEpgFetch = false) }
+        repository.purgeAllIptvSourceCaches(preserveLiveSnapshot = true)
+        first.cancelAndJoin()
+        repository.loadSnapshot(forcePlaylistReload = true, allowNetworkEpgFetch = false)
+
+        val status = repository.observeSourceStatuses().first()
+        assertEquals(mapOf("list_a" to 5, "list_b" to 7), status.mapValues { it.value.channels })
+        assertTrue(status.values.all { it.problem == null })
     }
 
     @Test fun anErrorPageLeavesTheSavedListAlone() = runBlocking {
