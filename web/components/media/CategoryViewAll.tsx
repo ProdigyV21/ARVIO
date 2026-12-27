@@ -4,6 +4,7 @@ import "@/app/collections.css";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowLeft, LoaderCircle, RotateCw } from "lucide-react";
+import { hidesWatched } from "@/lib/assistantCatalogRef";
 import { useTranslation } from "@/lib/i18n";
 import { useAppPick } from "@/lib/store";
 import { useKidsFilter } from "@/lib/useKids";
@@ -24,7 +25,7 @@ export function CategoryViewAll({ catalog, preview, onBack, onOpen }: {
   onOpen: (item: MediaItem) => void;
 }) {
   const translateUi = useTranslation();
-  const { loadCatalogRow, selected, settings } = useAppPick("loadCatalogRow", "selected", "settings");
+  const { loadCatalogRow, selected, settings, isSeen } = useAppPick("loadCatalogRow", "selected", "settings", "isSeen");
   const kids = useKidsFilter();
   const dialog = useRef<HTMLDialogElement>(null);
   const { onKeyDown, onCancel } = useModalDialog(dialog, { open: !selected, onClose: onBack });
@@ -54,7 +55,8 @@ export function CategoryViewAll({ catalog, preview, onBack, onOpen }: {
   const title = railTitle(preview, translateUi);
   const posterMode = preview.layout ? preview.layout === "poster" : settings.cardLayoutMode === "poster";
   const ranked = isRankedRow(preview.title);
-  const visible = kids.filter(items);
+  const allowed = kids.filter(items);
+  const visible = hidesWatched(catalog) ? allowed.filter((item) => !isSeen(item)) : allowed;
   return createPortal(<dialog ref={dialog} className="collection-page view-all-page" role="dialog" aria-label={title} onKeyDown={onKeyDown} onCancel={onCancel}>
     <div className="collection-page-body">
       <header className="collection-page-header">

@@ -11,6 +11,7 @@ import {
   remapGenreForType, withRecentSearch, type DiscoverFilters, type SearchType, type SortKey
 } from '@/lib/searchModel';
 import type { Category, MediaItem } from '@/lib/types';
+import { AssistantOffer, SearchAssistant, useAssistantOffered, useSearchAssistant } from '@/components/assistant/SearchAssistant';
 import { MediaCard } from '@/components/media/MediaCard';
 import { MediaRail } from '@/components/media/MediaRail';
 import '@/app/search.css';
@@ -74,6 +75,8 @@ export function SearchScreen() {
   const { query, setQuery, openDetails, settings, activeProfile } = useAppPick("query", "setQuery", "openDetails", "settings", "activeProfile");
   const kids = useKidsFilter();
   const phone = usePhone();
+  const assistantOffered = useAssistantOffered();
+  const assistant = useSearchAssistant();
   const posterMode = settings.cardLayoutMode === 'poster' || phone;
   const [filters, setFilters] = useState<DiscoverFilters>(readFilters);
   const [results, setResults] = useState<Results>(EMPTY_RESULTS);
@@ -223,7 +226,7 @@ export function SearchScreen() {
       <span className="search-icon-shell"><Search size={28} aria-hidden /></span>
       <div className="search-field">
         <input ref={input} type="search" value={query} enterKeyHint="search"
-          onChange={(event) => setQuery(event.target.value)}
+          onChange={(event) => { if (assistant.open) assistant.close(); setQuery(event.target.value); }}
           onKeyDown={(event) => {
             if (event.key === 'Enter' && results.items.length) remember(query);
             if (event.key === 'Escape') {
@@ -238,6 +241,9 @@ export function SearchScreen() {
         {query && <button type="button" className="search-clear" aria-label={translateUi('Clear search')} onClick={() => { setQuery(''); input.current?.focus(); }}><X size={20} /></button>}
       </div>
     </section>
+
+    {assistant.open ? <SearchAssistant question={assistant.question} onClose={assistant.close} /> : <>
+    {assistantOffered && !filtered && <AssistantOffer query={query} onAsk={assistant.ask} />}
 
     <div className="search-chips" role="toolbar" aria-label={translateUi('Filters')}>
       <div className="search-type" role="radiogroup" aria-label={translateUi('Type')}>
@@ -307,6 +313,7 @@ export function SearchScreen() {
       </> : visible.items.length > 0 && grid(visible.items)}
       <div className="search-pagination">{loading && results.items.length ? <span role="status"><LoaderCircle size={20} className="spin" />{translateUi('Loading')}</span>
         : results.hasMore && !error && <button className="secondary" onClick={() => void loadMore()}>{translateUi('Load more')}</button>}</div>
+    </>}
     </>}
   </div>;
 }

@@ -1640,5 +1640,13 @@
   "Account": "Conta",
   "Payment": "Pagamento",
   "Keep exploring": "Seguir explorando",
-  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "Aforra {value0} fronte a 12 pagamentos mensuais de $2.99 ($35.88)."
+  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "Aforra {value0} fronte a 12 pagamentos mensuais de $2.99 ($35.88).",
+  "Ask the assistant": "Pregúntalle ao asistente",
+  "What should I watch tonight?": "Que podo ver esta noite?",
+  "What's on TV tonight?": "Que botan na TV esta noite?",
+  "Add as a row on Home": "Engadir como fila en Inicio",
+  "Open: %1$s": "Abrir: %1$s",
+  "Use my watch history and watchlist": "Usar o meu historial e a miña lista",
+  "Sends the titles you watched and saved to the AI, for better suggestions and recaps. Only for this profile on this device.": "Envía á IA os títulos que viches e gardaches, para mellores suxestións e resumos. Só para este perfil neste dispositivo.",
+  "Second audio language": "Segundo idioma de audio"
 }

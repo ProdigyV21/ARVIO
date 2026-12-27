@@ -1612,5 +1612,13 @@
   "Account": "கணக்கு",
   "Payment": "கட்டணம்",
   "Keep exploring": "தொடர்ந்து பார்வையிடவும்",
-  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "$2.99 வீதம் 12 மாதாந்திரக் கட்டணங்களுடன் ($35.88) ஒப்பிடும்போது {value0} சேமிக்கவும்."
+  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "$2.99 வீதம் 12 மாதாந்திரக் கட்டணங்களுடன் ($35.88) ஒப்பிடும்போது {value0} சேமிக்கவும்.",
+  "Ask the assistant": "உதவியாளரிடம் கேளுங்கள்",
+  "What should I watch tonight?": "இன்றிரவு என்ன பார்க்கலாம்?",
+  "What's on TV tonight?": "இன்றிரவு டிவியில் என்ன?",
+  "Add as a row on Home": "முகப்பில் வரிசையாகச் சேர்",
+  "Open: %1$s": "திற: %1$s",
+  "Use my watch history and watchlist": "என் பார்வை வரலாறு மற்றும் கண்காணிப்புப் பட்டியலைப் பயன்படுத்து",
+  "Sends the titles you watched and saved to the AI, for better suggestions and recaps. Only for this profile on this device.": "சிறந்த பரிந்துரைகள் மற்றும் சுருக்கங்களுக்காக நீங்கள் பார்த்த, சேமித்த தலைப்புகளை AI-க்கு அனுப்புகிறது. இந்தச் சாதனத்தில் இந்தச் சுயவிவரத்திற்கு மட்டும்.",
+  "Second audio language": "இரண்டாவது ஆடியோ மொழி"
 }

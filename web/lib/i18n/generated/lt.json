@@ -1614,5 +1614,13 @@
   "Account": "Paskyra",
   "Payment": "Mokėjimas",
   "Keep exploring": "Naršyti toliau",
-  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "Sutaupykite {value0}, palyginti su 12 mėnesinių mokėjimų po $2.99 ($35.88)."
+  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "Sutaupykite {value0}, palyginti su 12 mėnesinių mokėjimų po $2.99 ($35.88).",
+  "Ask the assistant": "Klauskite asistento",
+  "What should I watch tonight?": "Ką man žiūrėti šįvakar?",
+  "What's on TV tonight?": "Kas šįvakar per TV?",
+  "Add as a row on Home": "Pridėti kaip eilutę pradžioje",
+  "Open: %1$s": "Atidaryti: %1$s",
+  "Use my watch history and watchlist": "Naudoti mano žiūrėjimo istoriją ir sąrašą",
+  "Sends the titles you watched and saved to the AI, for better suggestions and recaps. Only for this profile on this device.": "Siunčia jūsų žiūrėtus ir išsaugotus pavadinimus DI, kad pasiūlymai ir santraukos būtų geresni. Tik šiam profiliui šiame įrenginyje.",
+  "Second audio language": "Antroji garso kalba"
 }

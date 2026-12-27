@@ -1665,5 +1665,13 @@
   "Account": "ਖਾਤਾ",
   "Payment": "ਭੁਗਤਾਨ",
   "Keep exploring": "ਦੇਖਣਾ ਜਾਰੀ ਰੱਖੋ",
-  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "$2.99 ਦੇ 12 ਮਹੀਨਾਵਾਰ ਭੁਗਤਾਨਾਂ ($35.88) ਦੇ ਮੁਕਾਬਲੇ {value0} ਬਚਾਓ।"
+  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "$2.99 ਦੇ 12 ਮਹੀਨਾਵਾਰ ਭੁਗਤਾਨਾਂ ($35.88) ਦੇ ਮੁਕਾਬਲੇ {value0} ਬਚਾਓ।",
+  "Ask the assistant": "ਸਹਾਇਕ ਨੂੰ ਪੁੱਛੋ",
+  "What should I watch tonight?": "ਅੱਜ ਰਾਤ ਮੈਂ ਕੀ ਦੇਖਾਂ?",
+  "What's on TV tonight?": "ਅੱਜ ਰਾਤ ਟੀਵੀ 'ਤੇ ਕੀ ਹੈ?",
+  "Add as a row on Home": "ਹੋਮ 'ਤੇ ਕਤਾਰ ਵਜੋਂ ਜੋੜੋ",
+  "Open: %1$s": "ਖੋਲ੍ਹੋ: %1$s",
+  "Use my watch history and watchlist": "ਮੇਰਾ ਦੇਖਣ ਦਾ ਇਤਿਹਾਸ ਅਤੇ ਵਾਚਲਿਸਟ ਵਰਤੋ",
+  "Sends the titles you watched and saved to the AI, for better suggestions and recaps. Only for this profile on this device.": "ਬਿਹਤਰ ਸੁਝਾਵਾਂ ਅਤੇ ਸਾਰਾਂ ਲਈ ਤੁਹਾਡੇ ਦੇਖੇ ਅਤੇ ਸੰਭਾਲੇ ਸਿਰਲੇਖ AI ਨੂੰ ਭੇਜਦਾ ਹੈ। ਸਿਰਫ਼ ਇਸ ਡਿਵਾਈਸ 'ਤੇ ਇਸ ਪ੍ਰੋਫਾਈਲ ਲਈ।",
+  "Second audio language": "ਦੂਜੀ ਆਡੀਓ ਭਾਸ਼ਾ"
 }

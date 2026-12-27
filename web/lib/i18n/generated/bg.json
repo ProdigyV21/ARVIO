@@ -1613,5 +1613,13 @@
   "Account": "Акаунт",
   "Payment": "Плащане",
   "Keep exploring": "Продължете да разглеждате",
-  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "Спестявате {value0} спрямо 12 месечни плащания по $2.99 ($35.88)."
+  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "Спестявате {value0} спрямо 12 месечни плащания по $2.99 ($35.88).",
+  "Ask the assistant": "Попитай асистента",
+  "What should I watch tonight?": "Какво да гледам тази вечер?",
+  "What's on TV tonight?": "Какво дават по телевизията тази вечер?",
+  "Add as a row on Home": "Добави като ред в Начало",
+  "Open: %1$s": "Отвори: %1$s",
+  "Use my watch history and watchlist": "Използвай историята ми на гледане и списъка ми",
+  "Sends the titles you watched and saved to the AI, for better suggestions and recaps. Only for this profile on this device.": "Изпраща заглавията, които си гледал и запазил, до ИИ за по-добри предложения и обобщения. Само за този профил на това устройство.",
+  "Second audio language": "Втори език на аудиото"
 }

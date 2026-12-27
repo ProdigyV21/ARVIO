@@ -1613,5 +1613,13 @@
   "Account": "Račun",
   "Payment": "Plačilo",
   "Keep exploring": "Nadaljuj z ogledom",
-  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "Prihranite {value0} v primerjavi z 12 mesečnimi plačili po $2.99 ($35.88)."
+  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "Prihranite {value0} v primerjavi z 12 mesečnimi plačili po $2.99 ($35.88).",
+  "Ask the assistant": "Vprašaj pomočnika",
+  "What should I watch tonight?": "Kaj naj gledam nocoj?",
+  "What's on TV tonight?": "Kaj je nocoj na TV?",
+  "Add as a row on Home": "Dodaj kot vrstico na začetni zaslon",
+  "Open: %1$s": "Odpri: %1$s",
+  "Use my watch history and watchlist": "Uporabi mojo zgodovino ogledov in seznam",
+  "Sends the titles you watched and saved to the AI, for better suggestions and recaps. Only for this profile on this device.": "Pošlje naslove, ki ste jih gledali in shranili, umetni inteligenci za boljše predloge in povzetke. Samo za ta profil v tej napravi.",
+  "Second audio language": "Drugi jezik zvoka"
 }

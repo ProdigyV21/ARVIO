@@ -4,6 +4,12 @@ export interface WhatsNewEntry { id: string; date: string; title: string; body: 
 
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    id: "2026-12-assistant-answers",
+    date: "2026-12-27",
+    title: "Ask the assistant",
+    body: "Ask what to watch or what's on TV, let it make catalogs, arrange Live TV or change a setting."
+  },
+  {
     id: "2026-12-assistant",
     date: "2026-12-24",
     title: "Your own AI assistant",

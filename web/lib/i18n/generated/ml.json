@@ -1665,5 +1665,13 @@
   "Account": "അക്കൗണ്ട്",
   "Payment": "പേയ്മെന്റ്",
   "Keep exploring": "തുടർന്ന് കണ്ടെത്തുക",
-  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "$2.99 വീതമുള്ള 12 പ്രതിമാസ പേയ്മെന്റുകളെ ($35.88) അപേക്ഷിച്ച് {value0} ലാഭിക്കുക."
+  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "$2.99 വീതമുള്ള 12 പ്രതിമാസ പേയ്മെന്റുകളെ ($35.88) അപേക്ഷിച്ച് {value0} ലാഭിക്കുക.",
+  "Ask the assistant": "സഹായിയോട് ചോദിക്കൂ",
+  "What should I watch tonight?": "ഇന്ന് രാത്രി എന്ത് കാണണം?",
+  "What's on TV tonight?": "ഇന്ന് രാത്രി ടിവിയിൽ എന്താണ്?",
+  "Add as a row on Home": "ഹോമിൽ ഒരു വരിയായി ചേർക്കുക",
+  "Open: %1$s": "തുറക്കുക: %1$s",
+  "Use my watch history and watchlist": "എന്റെ കാഴ്ചാ ചരിത്രവും വാച്ച്‌ലിസ്റ്റും ഉപയോഗിക്കുക",
+  "Sends the titles you watched and saved to the AI, for better suggestions and recaps. Only for this profile on this device.": "മികച്ച നിർദ്ദേശങ്ങൾക്കും സംഗ്രഹങ്ങൾക്കുമായി നിങ്ങൾ കണ്ടതും സംരക്ഷിച്ചതുമായ ശീർഷകങ്ങൾ AI-യിലേക്ക് അയയ്ക്കുന്നു. ഈ ഉപകരണത്തിലെ ഈ പ്രൊഫൈലിന് മാത്രം.",
+  "Second audio language": "രണ്ടാമത്തെ ഓഡിയോ ഭാഷ"
 }

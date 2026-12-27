@@ -3,6 +3,7 @@ import { useTranslation } from "@/lib/i18n";
 
 import { RotateCw } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { hidesWatched } from "@/lib/assistantCatalogRef";
 import { homeFetchPriority } from "@/lib/fetchPriority";
 import { loadStored, saveStored } from "@/lib/storage";
 import { useAppPick } from "@/lib/store";
@@ -23,7 +24,7 @@ type CatalogRowCache = Record<string, { at: number; category: Category }>;
 
 export type LazyRailOutcome = "loading" | "ready" | "empty" | "error";
 
-export function LazyRail({ catalog, eager = false, posterMode, onOpen, onFocus, onLoaded, onSettled, emptyContent, onViewAll, limit = HOME_ROW_LIMIT, hideKeys, onShown }: {
+export function LazyRail({ catalog, eager = false, posterMode, onOpen, onFocus, onLoaded, onSettled, emptyContent, onViewAll, limit: shownLimit = HOME_ROW_LIMIT, hideKeys, onShown }: {
   catalog: CatalogConfig;
   eager?: boolean;
   posterMode?: boolean;
@@ -40,7 +41,10 @@ export function LazyRail({ catalog, eager = false, posterMode, onOpen, onFocus, 
   /** Reports the titles this row shows, so rows below can skip them. */
   onShown?: (catalogId: string, keys: string[]) => void;
 }) {
-  const { addons, settings } = useAppPick("addons", "settings");
+  const { addons, settings, isSeen } = useAppPick("addons", "settings", "isSeen");
+  const unseenOnly = hidesWatched(catalog);
+  // A row without the titles someone has seen starts from more of them, so it still fills up.
+  const limit = unseenOnly ? shownLimit * 3 : shownLimit;
   const translateUi = useTranslation();
   const sources = useRef({ addons, homeServers: settings.homeServers });
   sources.current = { addons, homeServers: settings.homeServers };
@@ -131,9 +135,13 @@ export function LazyRail({ catalog, eager = false, posterMode, onOpen, onFocus, 
     if (!category) return category;
     // Rows cached before release de-duplication still list each encode once.
     const unique = dedupeReleases(category.items);
-    const items = !hideKeys || isRankedRow(category.title) ? unique : trimRepeatedTitles(unique, hideKeys);
-    return items === category.items ? category : { ...category, items };
-  }, [category, hideKeys]);
+    const unrepeated = !hideKeys || isRankedRow(category.title) ? unique : trimRepeatedTitles(unique, hideKeys);
+    if (unseenOnly) {
+      const unseen = unrepeated.filter((item) => !isSeen(item));
+      return { ...category, items: unseen.slice(0, shownLimit), hasMore: category.hasMore || unseen.length > shownLimit };
+    }
+    return unrepeated === category.items ? category : { ...category, items: unrepeated };
+  }, [category, hideKeys, unseenOnly, isSeen, shownLimit]);
   const shownRef = useRef(onShown);
   shownRef.current = onShown;
   useEffect(() => {
@@ -141,6 +149,8 @@ export function LazyRail({ catalog, eager = false, posterMode, onOpen, onFocus, 
   }, [shown, catalog.id]);
 
   const title = catalog.isPreinstalled ? translateUi(catalog.name) : catalog.name;
+  // Everything in it has been seen.
+  if (unseenOnly && shown && !shown.items.length) return <>{emptyContent ?? null}</>;
   if (category && shown) {
     return <MediaRail category={shown} onOpen={onOpen} onFocus={onFocus} posterMode={effectivePosterMode}
       onViewAll={onViewAll && category.hasMore ? () => onViewAll(catalog, category) : undefined} />;

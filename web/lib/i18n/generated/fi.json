@@ -1606,5 +1606,13 @@
   "In ARVIO Web now. In the Android and TV app with the next update.": "Nyt ARVIO Webissä. Android- ja TV-sovelluksessa seuraavassa päivityksessä.",
   "{value0} requests a month": "{value0} pyyntöä kuukaudessa",
   "Reconnect Trakt": "Yhdistä Trakt uudelleen",
-  "Your Trakt authorization expired or was revoked. Connect Trakt again to resume syncing.": "Trakt-valtuutuksesi on vanhentunut tai peruttu. Jatka synkronointia yhdistämällä Trakt uudelleen."
+  "Your Trakt authorization expired or was revoked. Connect Trakt again to resume syncing.": "Trakt-valtuutuksesi on vanhentunut tai peruttu. Jatka synkronointia yhdistämällä Trakt uudelleen.",
+  "Ask the assistant": "Kysy avustajalta",
+  "What should I watch tonight?": "Mitä katsoisin tänään illalla?",
+  "What's on TV tonight?": "Mitä TV:stä tulee tänään illalla?",
+  "Add as a row on Home": "Lisää rivinä etusivulle",
+  "Open: %1$s": "Avaa: %1$s",
+  "Use my watch history and watchlist": "Käytä katseluhistoriaani ja katselulistaani",
+  "Sends the titles you watched and saved to the AI, for better suggestions and recaps. Only for this profile on this device.": "Lähettää katsomasi ja tallentamasi nimikkeet tekoälylle, jotta ehdotukset ja yhteenvedot ovat parempia. Vain tälle profiilille tällä laitteella.",
+  "Second audio language": "Toinen äänikieli"
 }

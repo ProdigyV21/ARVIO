@@ -1,6 +1,6 @@
 // App store (lib/store.tsx): Watched state, the watchlist and Continue Watching actions.
 import { prepareWatchlistChange, queueWatchlistChange, flushWatchlistOutbox } from "../watchlistOutbox";
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
 import { removeContinueWatchingProgress, saveWatchedState } from "../cloud";
 import { activeSyncProvider, syncClient } from "../sync";
 import type { MediaItem } from "../types";
@@ -14,6 +14,11 @@ export function useWatchState(store: StoreCore) {
   const isWatched = useCallback((item: MediaItem, seasonNumber?: number | null, episodeNumber?: number | null) => (
     isMediaWatched(item, watchedKeys, seasonNumber, episodeNumber)
   ), [watchedKeys]);
+
+  const startedSeries = useMemo(() => new Set([...watchedKeys].flatMap((key) => /^tv:(\d+)/.exec(key)?.[1] ?? [])), [watchedKeys]);
+  const isSeen = useCallback((item: Pick<MediaItem, "id" | "mediaType">) => (
+    item.mediaType === "movie" ? watchedKeys.has(`movie:${item.id}`) : startedSeries.has(String(item.id))
+  ), [watchedKeys, startedSeries]);
 
   // Optimistic watched-mark: badge + drop from Continue Watching instantly,
   // before the Trakt round-trip returns (used by the external-playback prompt
@@ -33,7 +38,7 @@ export function useWatchState(store: StoreCore) {
         : cat).filter((cat) => cat.id !== "continue_watching" || cat.items.length));
     }
   }, []);
-  return { isWatched, markWatchedLocally };
+  return { isWatched, isSeen, markWatchedLocally };
 }
 
 export function useLibraryActions(store: StoreCore & Pick<ReturnType<typeof useWatchState>, "isWatched" | "markWatchedLocally">) {

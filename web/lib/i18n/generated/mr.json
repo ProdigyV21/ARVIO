@@ -1662,5 +1662,13 @@
   "Account": "खाते",
   "Payment": "पेमेंट",
   "Keep exploring": "पाहत राहा",
-  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "$2.99 च्या 12 मासिक पेमेंटच्या ($35.88) तुलनेत {value0} वाचवा."
+  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "$2.99 च्या 12 मासिक पेमेंटच्या ($35.88) तुलनेत {value0} वाचवा.",
+  "Ask the assistant": "सहाय्यकाला विचारा",
+  "What should I watch tonight?": "आज रात्री काय पाहू?",
+  "What's on TV tonight?": "आज रात्री टीव्हीवर काय आहे?",
+  "Add as a row on Home": "होमवर ओळ म्हणून जोडा",
+  "Open: %1$s": "उघडा: %1$s",
+  "Use my watch history and watchlist": "माझा पाहण्याचा इतिहास आणि वॉचलिस्ट वापरा",
+  "Sends the titles you watched and saved to the AI, for better suggestions and recaps. Only for this profile on this device.": "अधिक चांगल्या सूचना आणि सारांशासाठी तुम्ही पाहिलेली व जतन केलेली शीर्षके AI ला पाठवते. फक्त या डिव्हाइसवरील या प्रोफाइलसाठी.",
+  "Second audio language": "दुसरी ऑडिओ भाषा"
 }

@@ -293,3 +293,21 @@
   .search-screen .search-person-photo { width: 72px; height: 72px; }
   .search-screen .search-discover-rows .rail-strip { grid-auto-columns: 40vw !important; }
 }
+
+/* the assistant */
+.search-assistant-offer { display: grid; align-self: start; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 12px; max-width: 760px; margin: 0 clamp(22px, 4.2vw, 78px) 18px; }
+.search-assistant-button { display: flex; align-items: center; gap: 14px; min-width: 0; padding: 13px 16px; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 14px; background: rgba(255, 255, 255, 0.05); color: #fff; font: inherit; text-align: start; cursor: pointer; }
+.search-assistant-button svg { flex: 0 0 auto; opacity: 0.8; }
+.search-assistant-button span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.search-assistant-button strong { font-size: 15px; font-weight: 600; }
+.search-assistant-button small { overflow: hidden; color: rgba(255, 255, 255, 0.65); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.search-assistant-button:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--accent, #fff); }
+@media (hover: hover) and (pointer: fine) { .search-assistant-button:hover { border-color: rgba(255, 255, 255, 0.3); } }
+.search-screen .search-assistant { min-width: 0; margin: 0 clamp(22px, 4.2vw, 78px) 48px; }
+.search-assistant > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.search-assistant h2 { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 22px; }
+.search-assistant .st-assistant { max-width: 900px; padding: 20px; border: 1px solid var(--st-line); border-radius: var(--st-radius); background: var(--st-card); }
+@media (max-width: 680px) {
+  .search-screen .search-assistant-offer, .search-screen .search-assistant { width: auto; margin-inline: var(--phone-gutter, 14px); }
+  .search-assistant .st-assistant { padding: 16px; }
+}

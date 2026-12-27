@@ -1615,5 +1615,13 @@
   "Account": "Konts",
   "Payment": "Maksājums",
   "Keep exploring": "Turpināt pārlūkot",
-  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "Ietaupiet {value0} salīdzinājumā ar 12 mēneša maksājumiem pa $2.99 ($35.88)."
+  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "Ietaupiet {value0} salīdzinājumā ar 12 mēneša maksājumiem pa $2.99 ($35.88).",
+  "Ask the assistant": "Jautāt asistentam",
+  "What should I watch tonight?": "Ko man šovakar skatīties?",
+  "What's on TV tonight?": "Kas šovakar ir TV?",
+  "Add as a row on Home": "Pievienot kā rindu sākumlapā",
+  "Open: %1$s": "Atvērt: %1$s",
+  "Use my watch history and watchlist": "Izmantot manu skatīšanās vēsturi un sarakstu",
+  "Sends the titles you watched and saved to the AI, for better suggestions and recaps. Only for this profile on this device.": "Nosūta MI jūsu skatītos un saglabātos nosaukumus, lai ieteikumi un kopsavilkumi būtu labāki. Tikai šim profilam šajā ierīcē.",
+  "Second audio language": "Otrā audio valoda"
 }

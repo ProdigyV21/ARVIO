@@ -1613,5 +1613,13 @@
   "Account": "Акаунт",
   "Payment": "Оплата",
   "Keep exploring": "Продовжити перегляд",
-  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "Економія {value0} порівняно з 12 щомісячними платежами по $2.99 ($35.88)."
+  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "Економія {value0} порівняно з 12 щомісячними платежами по $2.99 ($35.88).",
+  "Ask the assistant": "Запитати асистента",
+  "What should I watch tonight?": "Що подивитися сьогодні ввечері?",
+  "What's on TV tonight?": "Що сьогодні ввечері по ТБ?",
+  "Add as a row on Home": "Додати рядком на головну",
+  "Open: %1$s": "Відкрити: %1$s",
+  "Use my watch history and watchlist": "Використовувати мою історію переглядів і список",
+  "Sends the titles you watched and saved to the AI, for better suggestions and recaps. Only for this profile on this device.": "Надсилає ШІ назви, які ви переглянули та зберегли, для кращих порад і переказів. Лише для цього профілю на цьому пристрої.",
+  "Second audio language": "Друга мова аудіо"
 }

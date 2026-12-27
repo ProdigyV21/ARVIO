@@ -1641,5 +1641,13 @@
   "Account": "Llogaria",
   "Payment": "Pagesa",
   "Keep exploring": "Vazhdo eksplorimin",
-  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "Kurseni {value0} krahasuar me 12 pagesa mujore prej $2.99 ($35.88)."
+  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "Kurseni {value0} krahasuar me 12 pagesa mujore prej $2.99 ($35.88).",
+  "Ask the assistant": "Pyet asistentin",
+  "What should I watch tonight?": "Çfarë të shoh sonte?",
+  "What's on TV tonight?": "Çfarë ka në TV sonte?",
+  "Add as a row on Home": "Shto si rresht në Kreu",
+  "Open: %1$s": "Hap: %1$s",
+  "Use my watch history and watchlist": "Përdor historikun dhe listën time",
+  "Sends the titles you watched and saved to the AI, for better suggestions and recaps. Only for this profile on this device.": "I dërgon IA-së titujt që ke parë dhe ruajtur, për sugjerime dhe përmbledhje më të mira. Vetëm për këtë profil në këtë pajisje.",
+  "Second audio language": "Gjuha e dytë e audios"
 }

@@ -1640,5 +1640,13 @@
   "Account": "Účet",
   "Payment": "Platba",
   "Keep exploring": "Pokračovať v prehliadaní",
-  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "Ušetríte {value0} oproti 12 mesačným platbám po $2.99 ($35.88)."
+  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "Ušetríte {value0} oproti 12 mesačným platbám po $2.99 ($35.88).",
+  "Ask the assistant": "Opýtať sa asistenta",
+  "What should I watch tonight?": "Čo si mám dnes večer pozrieť?",
+  "What's on TV tonight?": "Čo dnes večer dávajú v TV?",
+  "Add as a row on Home": "Pridať ako riadok na Domov",
+  "Open: %1$s": "Otvoriť: %1$s",
+  "Use my watch history and watchlist": "Použiť moju históriu sledovania a zoznam",
+  "Sends the titles you watched and saved to the AI, for better suggestions and recaps. Only for this profile on this device.": "Odosiela tituly, ktoré ste videli a uložili, umelej inteligencii pre lepšie návrhy a zhrnutia. Len pre tento profil na tomto zariadení.",
+  "Second audio language": "Druhý jazyk zvuku"
 }

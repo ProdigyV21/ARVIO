@@ -1642,5 +1642,13 @@
   "Account": "Cont",
   "Payment": "Plată",
   "Keep exploring": "Continuați explorarea",
-  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "Economisiți {value0} față de 12 plăți lunare de $2.99 ($35.88)."
+  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "Economisiți {value0} față de 12 plăți lunare de $2.99 ($35.88).",
+  "Ask the assistant": "Întreabă asistentul",
+  "What should I watch tonight?": "Ce să văd diseară?",
+  "What's on TV tonight?": "Ce este la TV diseară?",
+  "Add as a row on Home": "Adaugă ca rând pe Acasă",
+  "Open: %1$s": "Deschide: %1$s",
+  "Use my watch history and watchlist": "Folosește istoricul și lista mea",
+  "Sends the titles you watched and saved to the AI, for better suggestions and recaps. Only for this profile on this device.": "Trimite către IA titlurile pe care le-ai văzut și salvat, pentru sugestii și rezumate mai bune. Doar pentru acest profil pe acest dispozitiv.",
+  "Second audio language": "A doua limbă audio"
 }
