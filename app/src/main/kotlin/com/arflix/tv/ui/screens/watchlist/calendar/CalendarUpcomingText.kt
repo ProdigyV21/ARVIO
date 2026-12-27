@@ -31,7 +31,8 @@ internal class CalendarUpcomingText(
     fun day(date: LocalDate): String = when (date) {
         today -> context.getString(R.string.calendar_today)
         today.plusDays(1) -> context.getString(R.string.calendar_tomorrow)
-        else -> date.dayOfWeek.getDisplayName(TextStyle.FULL_STANDALONE, locale)
+        // Not FULL_STANDALONE: on Android that gives the number of the day in many languages.
+        else -> date.dayOfWeek.getDisplayName(TextStyle.FULL, locale)
             .replaceFirstChar { if (it.isLowerCase()) it.titlecase(locale) else it.toString() }
     }
 
