@@ -3,6 +3,7 @@ package com.arflix.tv.ui.screens.player.subtitles.bilingual
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -40,6 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
@@ -49,10 +51,8 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
-import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -60,6 +60,8 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.arflix.tv.ui.screens.player.SubtitleFontOption
+import com.arflix.tv.ui.screens.settings.InputField
+import com.arflix.tv.ui.screens.settings.InputModal
 import com.arflix.tv.ui.skin.resolveAccentColor
 import com.arflix.tv.ui.theme.Pink
 import com.arflix.tv.ui.theme.SuccessGreen
@@ -423,57 +425,98 @@ private fun LanguageSection(title: String, style: BilingualLineStyle, onChange: 
 private fun ColorPicker(label: String, hex: String, onPick: (String) -> Unit) {
     var text by remember(hex) { mutableStateOf(hex) }
     val valid = BilingualColors.normalizeHex(text) != null
-    val focusManager = LocalFocusManager.current
+    val touch = LocalDeviceType.current.isTouchDevice()
+    // Where the focus lands coming from above or below: the colour in use, else the first one.
+    val start = remember { FocusRequester() }
+    val startIndex = BilingualColors.PRESETS.indexOfFirst { (_, preset) -> preset.equals(hex, ignoreCase = true) }.coerceAtLeast(0)
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(label, color = Ink, fontSize = 14.sp)
         Row(
-            modifier = Modifier.horizontalScroll(rememberScrollState()),
+            modifier = Modifier
+                .horizontalScroll(rememberScrollState())
+                .focusProperties {
+                    onEnter = {
+                        val fromAnotherRow = requestedFocusDirection == FocusDirection.Up || requestedFocusDirection == FocusDirection.Down
+                        if (!touch && fromAnotherRow) start.requestFocus()
+                    }
+                }
+                .focusGroup(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            BilingualColors.PRESETS.forEach { (_, preset) ->
+            BilingualColors.PRESETS.forEachIndexed { index, (_, preset) ->
                 val selected = preset.equals(hex, ignoreCase = true)
                 Box(
                     modifier = Modifier
                         .size(30.dp)
                         .clip(CircleShape)
+                        .then(if (index == startIndex) Modifier.focusRequester(start) else Modifier)
                         .tvFocusOutline(CircleShape)
                         .background(Color(BilingualColors.parseArgb(preset)))
                         .border(if (selected) 3.dp else 1.dp, if (selected) Accent else Color.White.copy(alpha = 0.4f), CircleShape)
                         .clickable { onPick(preset) }
                 )
             }
-            OutlinedTextField(
-                value = text,
-                onValueChange = { v ->
-                    text = v.take(9)
-                    BilingualColors.normalizeHex(text)?.let(onPick)
-                },
-                singleLine = true,
-                isError = !valid,
-                label = { Text("HEX", fontSize = 10.sp) },
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedTextColor = Ink,
-                    unfocusedTextColor = Ink,
-                    focusedBorderColor = Accent,
-                    unfocusedBorderColor = InkDim,
-                    focusedLabelColor = Accent,
-                    unfocusedLabelColor = InkDim,
-                    cursorColor = Accent,
-                ),
-                // A text field keeps Up and Down for itself, so a remote could not leave it.
-                modifier = Modifier.width(120.dp).onPreviewKeyEvent { event ->
-                    val way = when (event.key) {
-                        Key.DirectionUp -> FocusDirection.Up
-                        Key.DirectionDown -> FocusDirection.Down
-                        else -> return@onPreviewKeyEvent false
-                    }
-                    if (event.type == KeyEventType.KeyDown) focusManager.moveFocus(way)
-                    true
-                }
-            )
+            if (touch) {
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { v ->
+                        text = v.take(9)
+                        BilingualColors.normalizeHex(text)?.let(onPick)
+                    },
+                    singleLine = true,
+                    isError = !valid,
+                    label = { Text("HEX", fontSize = 10.sp) },
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = Ink,
+                        unfocusedTextColor = Ink,
+                        focusedBorderColor = Accent,
+                        unfocusedBorderColor = InkDim,
+                        focusedLabelColor = Accent,
+                        unfocusedLabelColor = InkDim,
+                        cursorColor = Accent,
+                    ),
+                    modifier = Modifier.width(120.dp)
+                )
+            } else {
+                RemoteColorCode(label, hex, onPick)
+            }
         }
+    }
+}
+
+/** A colour by its code with a remote: opens a page to type it, so the keyboard only comes after OK. */
+@Composable
+private fun RemoteColorCode(label: String, hex: String, onPick: (String) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(16.dp)
+    Box(
+        modifier = Modifier
+            .clip(shape)
+            .tvFocusOutline(shape)
+            .background(CardBg)
+            .clickable { open = true }
+            .padding(horizontal = 12.dp, vertical = 7.dp)
+    ) {
+        Text("HEX $hex", color = Ink, fontSize = 13.sp)
+    }
+    if (open) {
+        var typed by remember { mutableStateOf(hex) }
+        var wrong by remember { mutableStateOf(false) }
+        InputModal(
+            title = label,
+            fields = listOf(InputField(label = "HEX", value = typed, placeholder = "#FFFFFF", onValueChange = { typed = it.take(9); wrong = false })),
+            problem = if (wrong) "#RRGGBB" else null,
+            onConfirm = {
+                val code = BilingualColors.normalizeHex(typed)
+                if (code == null) wrong = true else {
+                    onPick(code)
+                    open = false
+                }
+            },
+            onDismiss = { open = false }
+        )
     }
 }
 
@@ -604,7 +647,13 @@ private fun ToggleLine(
             checked = checked,
             // With a remote the row is what takes OK, not the switch in it as well.
             onCheckedChange = if (LocalDeviceType.current.isTouchDevice()) onToggle else null,
-            colors = SwitchDefaults.colors(checkedTrackColor = SuccessGreen, checkedThumbColor = Color.White)
+            colors = SwitchDefaults.colors(
+                checkedTrackColor = SuccessGreen,
+                checkedThumbColor = Color.White,
+                uncheckedTrackColor = Color.White.copy(alpha = 0.16f),
+                uncheckedThumbColor = InkDim,
+                uncheckedBorderColor = Color.Transparent,
+            )
         )
     }
 }

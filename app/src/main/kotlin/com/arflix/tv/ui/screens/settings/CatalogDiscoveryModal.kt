@@ -371,9 +371,14 @@ internal fun CatalogDiscoveryModal(
                     onValueChange = { typed = it }
                 )
             ),
-            saveLabel = stringResource(if (search) R.string.settings_use_search else R.string.settings_use_url),
+            saveLabel = stringResource(if (search) R.string.search else R.string.settings_use_url),
             onConfirm = {
-                if (search) onQueryChange(typed.trim()) else onManualUrlChange(typed.trim())
+                if (search) {
+                    onQueryChange(typed.trim())
+                    onSearch()
+                } else {
+                    onManualUrlChange(typed.trim())
+                }
                 editingInput = null
             },
             onDismiss = { editingInput = null }
