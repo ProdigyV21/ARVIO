@@ -568,6 +568,8 @@ class SettingsViewModel @Inject constructor(
     private val activeProfileIsKids = MutableStateFlow(false)
     /** The active profile's hidden nav sections as stored; null until first read. */
     private val storedHiddenNavigationSections = MutableStateFlow<Set<String>?>(null)
+    /** The active profile's IPTV lists as stored; null until first read. See [observeIptvConfig]. */
+    private val storedIptvConfig = MutableStateFlow<IptvConfig?>(null)
     private var kidsListApprovalJob: Job? = null
     private var kidsListApprovalSession: KidsListApprovalSession? = null
     private fun managedPermissions() = if (com.arflix.tv.BuildConfig.PARTNER_MANAGEMENT_ENABLED)
@@ -3202,6 +3204,17 @@ class SettingsViewModel @Inject constructor(
 
     private fun observeIptvConfig() {
         viewModelScope.launch {
+            // Same repair as the hidden sections in observeProfileChanges: a stale state copy
+            // written back must not empty the lists. Adding a list saves "the lists shown" plus
+            // the new one, so an empty page could also lose the others.
+            _uiState.collect { state ->
+                val stored = storedIptvConfig.value ?: return@collect
+                if (!state.lostIptvLists(stored)) return@collect
+                android.util.Log.w("SettingsViewModel", "IPTV lists were missing from the settings page; put back")
+                _uiState.update { if (it.lostIptvLists(stored)) it.withIptvLists(stored) else it }
+            }
+        }
+        viewModelScope.launch {
             iptvRepository.observeAccountInfo().flowOn(Dispatchers.Default).collect { info ->
                 if (_uiState.value.iptvAccountInfo != info) {
                     _uiState.value = _uiState.value.copy(iptvAccountInfo = info)
@@ -3223,17 +3236,9 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             // Parsing stored playlists includes keystore decryption; never do it on the input thread.
             iptvRepository.observePersonalConfig().distinctUntilChanged().flowOn(Dispatchers.IO).collect { config ->
-                val current = _uiState.value
                 val stalkerConfigured = config.stalkerPortals.any { it.portalUrl.isNotBlank() }
-                if (current.iptvM3uUrl != config.m3uUrl || current.iptvEpgUrl != config.epgUrl || current.iptvStalkerPortals != config.stalkerPortals || current.iptvPlaylists != config.playlists || current.iptvSortOrder != config.sortOrder) {
-                    _uiState.value = current.copy(
-                        iptvM3uUrl = config.m3uUrl,
-                        iptvEpgUrl = config.epgUrl,
-                        iptvPlaylists = config.playlists,
-                        iptvStalkerPortals = config.stalkerPortals,
-                        iptvSortOrder = config.sortOrder
-                    )
-                }
+                storedIptvConfig.value = config
+                _uiState.update { it.withIptvLists(config) }
                 if (!hasObservedIptvConfig) {
                     hasObservedIptvConfig = true
                     lastObservedIptvM3u = config.m3uUrl
@@ -3295,9 +3300,10 @@ class SettingsViewModel @Inject constructor(
 
     private fun initializeCatalogs() {
         viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(
-                builtInCollectionsEnabled = catalogRepository.isBuiltInCollectionsEnabled()
-            )
+            // Read it first: a copy made around this suspending call wrote the state from before it back,
+            // and playlists that arrived in between were gone from the page until the app restarted.
+            val enabled = catalogRepository.isBuiltInCollectionsEnabled()
+            _uiState.update { it.copy(builtInCollectionsEnabled = enabled) }
         }
     }
 
@@ -4079,6 +4085,9 @@ class SettingsViewModel @Inject constructor(
         playlists: List<IptvPlaylistEntry>,
         portals: List<StalkerPortalEntry>,
     ) {
+        com.arflix.tv.data.repository.allowSourceRetry(
+            playlists.filter { it.id in changedIds }, portals.filter { it.id in changedIds }
+        )
         viewModelScope.launch {
             iptvRepository.retainAccountInfo((playlists.map { it.id } + portals.map { it.id }).toSet())
         }
@@ -4281,11 +4290,14 @@ class SettingsViewModel @Inject constructor(
                     forceEpgReload = refreshPolicy.forceEpgReload,
                     allowNetworkEpgFetch = refreshPolicy.allowNetworkEpgFetch,
                     onProgress = { progress ->
-                        _uiState.value = _uiState.value.copy(
-                            isIptvLoading = true,
-                            iptvProgressText = progress.message,
-                            iptvProgressPercent = progress.percent ?: _uiState.value.iptvProgressPercent
-                        )
+                        // Reported from the loader's thread, so it must not overwrite what the main thread just set.
+                        _uiState.update {
+                            it.copy(
+                                isIptvLoading = true,
+                                iptvProgressText = progress.message,
+                                iptvProgressPercent = progress.percent ?: it.iptvProgressPercent
+                            )
+                        }
                     }
                 )
                 // Totals come from the snapshot's full-catalog counters: on large
@@ -6159,6 +6171,19 @@ class SettingsViewModel @Inject constructor(
         stopAiKeyServerInternal()
     }
 }
+
+internal fun SettingsUiState.withIptvLists(config: IptvConfig): SettingsUiState = copy(
+    iptvM3uUrl = config.m3uUrl,
+    iptvEpgUrl = config.epgUrl,
+    iptvPlaylists = config.playlists,
+    iptvStalkerPortals = config.stalkerPortals,
+    iptvSortOrder = config.sortOrder,
+)
+
+/** Whether the page shows no list at all while [stored] has some; an edit on its way is not that. */
+internal fun SettingsUiState.lostIptvLists(stored: IptvConfig): Boolean =
+    iptvPlaylists.isEmpty() && iptvStalkerPortals.isEmpty() &&
+        (stored.playlists.isNotEmpty() || stored.stalkerPortals.isNotEmpty())
 
 internal fun IptvConfig.syncSignature(): String {
     val playlistsSignature = playlists

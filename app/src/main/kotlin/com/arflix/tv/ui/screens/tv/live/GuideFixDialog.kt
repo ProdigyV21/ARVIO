@@ -334,14 +334,9 @@ internal fun GuideOptionRow(
                 shape = RoundedCornerShape(12.dp),
             )
             .onFocusChanged { focused = it.hasFocus }
-            .focusable()
+            // clickable is the focus stop and answers OK itself; a second focusable() around it
+            // took the cursor first, so the first OK only moved it inside.
             .clickable(onClick = onClick)
-            .onKeyEvent { event ->
-                if (event.type == KeyEventType.KeyDown && (event.key == Key.DirectionCenter || event.key == Key.Enter)) {
-                    onClick()
-                    true
-                } else false
-            }
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),

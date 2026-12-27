@@ -1,6 +1,7 @@
 package com.arflix.tv.data.repository
 
 import com.arflix.tv.data.model.IptvChannel
+import com.arflix.tv.network.IptvProviderRequestGuard
 import com.arflix.tv.network.OkHttpProvider
 import com.arflix.tv.network.isIptvProviderRequestPaused
 import com.google.gson.JsonObject
@@ -81,10 +82,18 @@ internal suspend fun IptvRepository.testSourceImpl(draft: IptvSourceDraft): Iptv
     }
 }
 
+/** The user tests or just saved these sources, so their servers are asked again even right after an error. */
+internal fun allowSourceRetry(playlists: List<IptvPlaylistEntry>, portals: List<StalkerPortalEntry>) {
+    val addresses = playlists.flatMap { IptvSourceFailover.candidates(it.m3uUrl, it.backupUrls) } +
+        portals.flatMap { portal -> StalkerBackups.servers(portal).map { it.portalUrl } }
+    addresses.mapNotNull { it.toHttpUrlOrNull() }.forEach(IptvProviderRequestGuard.shared::allowRetryNow)
+}
+
 private suspend fun IptvRepository.testPlaylist(entry: IptvPlaylistEntry): IptvSourceTestResult {
     // Its own id and no guide discovery: a test must not touch what a saved source uses.
     val draft = normalizePlaylistEntry(entry.copy(id = TEST_SOURCE_ID, importLiveTv = true, epgEnabled = false), 0)
         ?: return IptvSourceTestResult.Unreachable
+    allowSourceRetry(listOf(draft), emptyList())
     val login = if (hasXtreamQueryLogin(draft.m3uUrl)) resolveXtreamCredentials(draft.m3uUrl) else null
     val answer = login?.let { askXtreamLogin(it) } ?: XtreamLoginAnswer.Unknown
     if (draft.backupUrls.isNullOrEmpty()) {
@@ -253,6 +262,7 @@ internal fun guideDaysAhead(answer: JsonObject?, nowMs: Long): Int? {
 private suspend fun IptvRepository.testPortal(entry: StalkerPortalEntry): IptvSourceTestResult {
     val draft = StalkerPortalSupport.normalizeStalkerPortalEntry(entry, 0) ?: return IptvSourceTestResult.Unreachable
     val servers = StalkerBackups.servers(draft)
+    allowSourceRetry(emptyList(), listOf(draft))
     // A second handshake can end the session of the portal that is playing, so an unchanged portal is asked through that one.
     val saved = configuredPortals().firstOrNull { StalkerBackups.servers(it) == servers }
     val api = if (saved != null) {

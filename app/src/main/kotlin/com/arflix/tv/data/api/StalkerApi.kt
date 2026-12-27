@@ -17,6 +17,10 @@ import kotlinx.coroutines.ensureActive
 import kotlin.coroutines.coroutineContext
 import java.io.FilterReader
 import java.io.Reader
+import java.net.ConnectException
+import java.net.NoRouteToHostException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 
@@ -110,12 +114,21 @@ open class StalkerApi(
                 }
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
+                // Nobody answers at this host, so its other paths would each only wait as long again.
+                if (isHostUnreachable(e)) throw e
                 // continue to next candidate
             }
         }
         // Fallback to root
         apiBase = cleanPortal
         apiBaseResolved = true
+    }
+
+    private fun isHostUnreachable(error: Exception): Boolean = when (error) {
+        is ConnectException, is NoRouteToHostException, is UnknownHostException -> true
+        // Reading can time out on one slow path; only failing to connect says something about the host.
+        is SocketTimeoutException -> error.message.orEmpty().contains("connect", ignoreCase = true)
+        else -> false
     }
 
     /** Step 2: Get profile (validates the connection) */

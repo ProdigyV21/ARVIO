@@ -24,6 +24,8 @@ internal class IptvProviderRequestGuard(
         var active = 0
         var nextStart = 0L
         var blockedUntil = 0L
+        /** The part of [blockedUntil] that the provider itself asked for. */
+        var askedToWaitUntil = 0L
         var playbackBlockedUntil = 0L
         val playbackFailures = LinkedHashMap<String, Long>()
     }
@@ -38,6 +40,9 @@ internal class IptvProviderRequestGuard(
         val cooldown = iptvProviderCooldownMs(response.code, response.header("Retry-After"), clock())
         if (cooldown > 0L) synchronized(provider) {
             provider.blockedUntil = maxOf(provider.blockedUntil, clock() + cooldown)
+            if (response.code == 429 || response.header("Retry-After") != null) {
+                provider.askedToWaitUntil = maxOf(provider.askedToWaitUntil, clock() + cooldown)
+            }
             if (playback) {
                 provider.playbackFailures[response.request.url.toString()] = clock() + cooldown
                 while (provider.playbackFailures.size > 256) {
@@ -48,6 +53,16 @@ internal class IptvProviderRequestGuard(
                 }
             }
         }
+    }
+
+    /**
+     * The user tests or saves a source: ends the pause that an earlier error started, so a corrected
+     * login or a server that is back is not refused for minutes. One more error starts the pause again,
+     * the number of requests per minute stays limited, and a wait the provider asked for is kept.
+     */
+    fun allowRetryNow(url: HttpUrl) {
+        val provider = provider(url)
+        synchronized(provider) { provider.blockedUntil = provider.askedToWaitUntil }
     }
 
     private fun playbackBlockedUntil(provider: Provider, url: HttpUrl): Long = maxOf(
