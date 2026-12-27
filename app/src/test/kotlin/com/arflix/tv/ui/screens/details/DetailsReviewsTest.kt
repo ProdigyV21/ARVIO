@@ -20,7 +20,20 @@ class DetailsReviewsTest {
 
     @Test fun datesAreShortAndInTheAppsLanguage() {
         assertEquals("Jul 2026", reviewDate("2026-07-14T10:00:00.000Z", Locale.US))
+        assertEquals("Dec 2014", reviewDate("2014-12-30", Locale.US))
         assertEquals("", reviewDate("", Locale.US))
+    }
+
+    @Test fun numbersKeepTheirPercentSignAndDigitsInArabic() {
+        assertEquals("96%", reviewPercent(96, Locale.US))
+        assertEquals("96%", reviewPercent(96, Locale.forLanguageTag("ar")))
+        assertTrue(reviewCount(43527, Locale.forLanguageTag("ar")).all { it in '0'..'9' || it == ',' })
+    }
+
+    @Test fun longPointsGetTwoLinesInsteadOfAThirdPoint() {
+        val short = listOf("Acting", "Music", "Pace")
+        assertEquals(short, pointsForTv(short))
+        assertEquals(2, pointsForTv(short.dropLast(1) + "Visually and technically stunning masterpiece").size)
     }
 
     @Test fun translationOfAnEpisodeLeavesTheSeriesPageAlone() {

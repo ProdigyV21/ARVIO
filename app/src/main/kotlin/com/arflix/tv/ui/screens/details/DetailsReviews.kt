@@ -39,6 +39,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -57,14 +58,17 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
@@ -231,9 +235,14 @@ internal fun DetailsReviewRail(
 }
 
 @Composable
-internal fun MobileReviews(reviews: DetailsReviews) {
+internal fun MobileReviews(reviews: DetailsReviews, reviewIndex: Int) {
     val state = reviews.state
     if (!state.isVisible) return
+    val rowState = rememberLazyListState()
+    // The reader can end on another review than it began with.
+    LaunchedEffect(reviewIndex, state.episode) { rowState.scrollToItem(reviewIndex) }
+    var contentHeight by remember { mutableIntStateOf(0) }
+    val loadingHeight = with(LocalDensity.current) { contentHeight.toDp() }
     Column(
         Modifier.fillMaxWidth().testTag("mobile_reviews").onGloballyPositioned { place ->
             if (place.boundsInWindow().height > 0f) reviews.onSeen()
@@ -260,26 +269,34 @@ internal fun MobileReviews(reviews: DetailsReviews) {
                 }
             }
         }
-        ReviewOverview(state.page, stacked = true, modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp))
-        if (state.page.reviews.isEmpty()) {
-            EmptyReviews(state.isLoading, Modifier.padding(horizontal = 16.dp).height(96.dp))
-            return@Column
-        }
-        LazyRow(
-            contentPadding = PaddingValues(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        // As high as it was while other reviews load, or the page would jump up.
+        Column(
+            Modifier
+                .onSizeChanged { if (!state.isLoading) contentHeight = it.height }
+                .heightIn(min = if (state.isLoading) loadingHeight else 0.dp)
         ) {
-            itemsIndexed(
-                state.page.reviews,
-                key = { index, review -> "mob_review_${review.id}_$index" },
-                contentType = { _, _ -> "review" }
-            ) { index, review ->
-                ReviewCard(
-                    review = review,
-                    isFocused = false,
-                    modifier = Modifier.width(300.dp).height(166.dp),
-                    onClick = { reviews.onOpen(index) }
-                )
+            ReviewOverview(state.page, stacked = true, modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp))
+            if (state.page.reviews.isEmpty()) {
+                EmptyReviews(state.isLoading, Modifier.padding(horizontal = 16.dp).height(96.dp))
+                return@Column
+            }
+            LazyRow(
+                state = rowState,
+                contentPadding = PaddingValues(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                itemsIndexed(
+                    state.page.reviews,
+                    key = { index, review -> "mob_review_${review.id}_$index" },
+                    contentType = { _, _ -> "review" }
+                ) { index, review ->
+                    ReviewCard(
+                        review = review,
+                        isFocused = false,
+                        modifier = Modifier.width(300.dp).height(166.dp),
+                        onClick = { reviews.onOpen(index) }
+                    )
+                }
             }
         }
     }
@@ -358,8 +375,8 @@ private fun ReviewOverview(page: ReviewPage, stacked: Boolean, modifier: Modifie
     } else {
         Row(modifier, horizontalArrangement = Arrangement.spacedBy(32.dp)) {
             page.summary?.let { ReviewScore(it) }
-            if (page.liked.isNotEmpty()) ReviewPoints(R.string.reviews_liked, page.liked, "+", Good, Modifier.weight(1f, fill = false))
-            if (page.criticised.isNotEmpty()) ReviewPoints(R.string.reviews_criticised, page.criticised, "−", Mixed, Modifier.weight(1f, fill = false))
+            if (page.liked.isNotEmpty()) ReviewPoints(R.string.reviews_liked, pointsForTv(page.liked), "+", Good, Modifier.weight(1f, fill = false))
+            if (page.criticised.isNotEmpty()) ReviewPoints(R.string.reviews_criticised, pointsForTv(page.criticised), "−", Mixed, Modifier.weight(1f, fill = false))
         }
     }
 }
@@ -370,7 +387,7 @@ private fun ReviewScore(summary: ReviewSummary) {
     Column {
         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             Text(
-                text = remember(summary, locale) { NumberFormat.getPercentInstance(locale).format(summary.positivePercent / 100.0) },
+                text = remember(summary, locale) { reviewPercent(summary.positivePercent, locale) },
                 style = ArvioSkin.typography.heroTitle.copy(fontSize = 34.sp, lineHeight = 38.sp, fontWeight = FontWeight.Bold),
                 color = Color.White,
                 maxLines = 1
@@ -394,11 +411,15 @@ private fun ReviewScore(summary: ReviewSummary) {
         val muted = ArvioSkin.typography.caption.copy(fontSize = 12.sp, lineHeight = 16.sp)
         Text(stringResource(R.string.reviews_positive_share), style = muted, color = Color.White.copy(alpha = 0.7f), maxLines = 1)
         Text(
-            stringResource(R.string.reviews_vote_count, remember(summary, locale) { NumberFormat.getIntegerInstance(locale).format(summary.votes) }),
+            stringResource(R.string.reviews_vote_count, remember(summary, locale) { reviewCount(summary.votes, locale) }),
             style = muted, color = Color.White.copy(alpha = 0.7f), maxLines = 1
         )
     }
 }
+
+/** On a TV there is room for three short lines or two long points, so nothing is cut off. */
+@VisibleForTesting
+internal fun pointsForTv(points: List<String>): List<String> = if (points.any { it.length > 44 }) points.take(2) else points
 
 @Composable
 private fun ReviewPoints(title: Int, points: List<String>, sign: String, color: Color, modifier: Modifier = Modifier) {
@@ -410,9 +431,9 @@ private fun ReviewPoints(title: Int, points: List<String>, sign: String, color: 
         )
         points.forEach { point ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                val style = ArvioSkin.typography.body.copy(fontSize = 13.sp, lineHeight = 18.sp)
+                val style = ArvioSkin.typography.body.copy(fontSize = 13.sp, lineHeight = 18.sp, textDirection = TextDirection.Content)
                 Text(sign, style = style.copy(fontWeight = FontWeight.Bold), color = color)
-                Text(point, style = style, color = Color.White.copy(alpha = 0.92f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(point, style = style, color = Color.White.copy(alpha = 0.92f), maxLines = 3, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -439,14 +460,14 @@ private fun ReviewCard(review: Review, isFocused: Boolean, modifier: Modifier, o
         ReviewHeader(review, large = false)
         Spacer(Modifier.height(10.dp))
         val spoilerLabel = stringResource(R.string.reviews_spoiler_part)
-        val style = ArvioSkin.typography.body.copy(fontSize = if (touch) 14.sp else 15.sp, lineHeight = if (touch) 21.sp else 22.sp)
+        val style = ArvioSkin.typography.body.copy(fontSize = if (touch) 14.sp else 15.sp, lineHeight = if (touch) 21.sp else 22.sp, textDirection = TextDirection.Content)
         if (review.isSpoiler) {
             Text(stringResource(R.string.reviews_has_spoilers), style = style, color = Color.White.copy(alpha = 0.65f), maxLines = 3)
         } else {
             val text = remember(review, spoilerLabel) {
                 reviewText((review.translation ?: review.content).replace(LineBreaks, " "), revealed = false, spoilerLabel)
             }
-            Text(text, style = style, color = Color.White.copy(alpha = 0.9f), maxLines = 4, overflow = TextOverflow.Ellipsis)
+            Text(text, style = style, color = Color.White.copy(alpha = 0.9f), maxLines = 4, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth())
         }
         if (isFocused && !touch) {
             Spacer(Modifier.weight(1f))
@@ -491,7 +512,7 @@ private fun ReviewHeader(review: Review, large: Boolean) {
         if (review.likes > 0) {
             Icon(Icons.Outlined.ThumbUp, contentDescription = null, tint = muted, modifier = Modifier.size(if (large) 14.dp else 12.dp))
             Spacer(Modifier.width(4.dp))
-            Text(remember(review.likes, locale) { NumberFormat.getIntegerInstance(locale).format(review.likes) }, style = style, color = muted)
+            Text(remember(review.likes, locale) { reviewCount(review.likes, locale) }, style = style, color = muted)
             Spacer(Modifier.width(10.dp))
         }
         Text(remember(review.createdAt, locale) { reviewDate(review.createdAt, locale) }, style = style, color = muted, maxLines = 1)
@@ -507,12 +528,24 @@ private fun KeyLabel(text: String) = Text(
     modifier = Modifier.background(Color.White, RoundedCornerShape(6.dp)).padding(horizontal = 8.dp, vertical = 3.dp)
 )
 
+/** 90% and not ٩٠٪: the other numbers on the page have these digits too, and the Arabic percent sign did not show. */
+private fun Locale.withPlainDigits(): Locale = Locale.Builder().setLocale(this).setUnicodeLocaleKeyword("nu", "latn").build()
+
+@VisibleForTesting
+internal fun reviewPercent(percent: Int, locale: Locale): String =
+    NumberFormat.getPercentInstance(locale.withPlainDigits()).format(percent / 100.0).filterNot { it in DirectionMarks }
+
+@VisibleForTesting
+internal fun reviewCount(count: Int, locale: Locale): String =
+    NumberFormat.getIntegerInstance(locale.withPlainDigits()).format(count)
+
+private const val DirectionMarks = "\u200E\u200F\u061C"
 private val LineBreaks = Regex("\\s*\\n\\s*")
 
-/** "Jul 2026" in the app's language; blank when [value] is not a date. */
+/** "Jul 2026" in the app's language; blank when [value] is not a date. Not LLL: on the TV that has no name for December. */
 @VisibleForTesting
 internal fun reviewDate(value: String, locale: Locale): String = runCatching {
-    LocalDate.parse(value.take(10)).format(DateTimeFormatter.ofPattern("LLL yyyy", locale))
+    LocalDate.parse(value.take(10)).format(DateTimeFormatter.ofPattern("MMM yyyy", locale))
 }.getOrDefault("")
 
 /** The review with its hidden parts either readable or replaced by a small label. */
@@ -629,12 +662,13 @@ private fun ReaderPage(review: Review, isRevealed: Boolean, showOriginal: Boolea
                     Locale.forLanguageTag(review.language).getDisplayLanguage(appLocale(language))
                 }),
                 style = ArvioSkin.typography.caption.copy(fontSize = 12.sp),
-                color = Color.White.copy(alpha = 0.55f),
-                modifier = Modifier.padding(top = 8.dp)
+                // Keeps its place, so the text doesn't jump when the original is shown.
+                color = Color.White.copy(alpha = if (showOriginal) 0f else 0.55f),
+                modifier = Modifier.padding(top = 8.dp).then(if (showOriginal) Modifier.clearAndSetSemantics {} else Modifier)
             )
         }
         Spacer(Modifier.height(16.dp))
-        val style = ArvioSkin.typography.body.copy(fontSize = 17.sp, lineHeight = 26.sp)
+        val style = ArvioSkin.typography.body.copy(fontSize = 17.sp, lineHeight = 26.sp, textDirection = TextDirection.Content)
         if (review.isSpoiler && !isRevealed) {
             Text(stringResource(R.string.reviews_has_spoilers), style = style, color = Color.White.copy(alpha = 0.7f))
         } else {

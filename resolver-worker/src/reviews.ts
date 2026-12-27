@@ -309,6 +309,7 @@ const systemPrompt = (language: string) => [
   "Translate every sentence, also the ones in capitals.",
   "Keep line breaks. Some parts sit between [spoiler] and [/spoiler]: keep both tags around the same part.",
   "Entries whose id starts with \"point\" are short labels in a list: keep them short, without a full stop.",
+  `Write in ${language} only, in its own alphabet, and read each text once more for wrong words before you answer.`,
   "Return every id once, with its translation."
 ].join("\n");
 
@@ -351,6 +352,19 @@ const sameTags = (a: string, b: string) => {
   return tags(a) === tags(b);
 };
 
+const SCRIPTS: Record<string, RegExp> = Object.fromEntries(
+  ["Latn", "Cyrl", "Grek", "Arab", "Hebr", "Hani", "Hira", "Kana", "Hang", "Thai", "Deva", "Beng", "Gujr", "Guru", "Knda", "Mlym", "Taml", "Telu"]
+    .map((script) => [script, new RegExp(`\\p{Script=${script}}`, "u")])
+);
+
+/** The model now and then slips letters of another alphabet into a word; Latin ones are names, so those are fine. */
+export function hasStrayLetters(text: string, translated: string, language: string) {
+  const own = new Intl.Locale(language).maximize().script ?? "Latn";
+  const wanted = own === "Jpan" ? ["Hani", "Hira", "Kana"] : own === "Kore" ? ["Hang", "Hani"] : own.startsWith("Han") ? ["Hani"] : [own];
+  return Object.entries(SCRIPTS).some(([script, letters]) =>
+    script !== "Latn" && !wanted.includes(script) && letters.test(translated) && !letters.test(text));
+}
+
 async function translateChunk(chunk: Source[], language: string, client: Anthropic, budget: UsageCounter, month: string, limit: number): Promise<Translations> {
   if (!(await budget.reserve(month, RESERVED_MICROS, limit)).allowed) return {};
   let message: Anthropic.Message;
@@ -386,7 +400,7 @@ async function translateChunk(chunk: Source[], language: string, client: Anthrop
   const made: Translations = {};
   for (const { id, text } of chunk) {
     const translated = rows.find((row) => row.id === id)?.text;
-    if (typeof translated !== "string" || !translated.trim()) continue;
+    if (typeof translated !== "string" || !translated.trim() || hasStrayLetters(text, translated, language)) continue;
     made[id] = { of: textHash(text), text: sameTags(text, translated) ? translated.trim() : "" };
   }
   return made;
@@ -417,7 +431,8 @@ export async function reviewPage(
   const sources = language ? sourcesOf(page, language) : [];
   if (!language || !sources.length) return page;
 
-  const key = `reviews:v1:${targetKey(target)}:${language}`;
+  // The number goes up when better translations should replace the stored ones.
+  const key = `reviews:v2:${targetKey(target)}:${language}`;
   const stored = (await store.read(key).catch(() => null)) ?? {};
   const missing = sources.filter(({ id, text }) => stored[id]?.of !== textHash(text));
   // Nothing more will come, so nobody has to ask again.
@@ -429,6 +444,11 @@ export async function reviewPage(
   const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, fetch: fetcher, maxRetries: 1, timeout: TRANSLATE_TIMEOUT_MS });
   const made = await Promise.all(chunksOf(missing).map((chunk) => translateChunk(chunk, language, client, budget, monthOf(now), limit)));
   const fresh: Translations = Object.assign({}, ...made);
+  // What it skipped or spoiled gets one more try. All of them missing means the AI or the budget is out, so that waits.
+  const again = missing.filter(({ id }) => !fresh[id]);
+  if (again.length && again.length < missing.length) {
+    for (const chunk of chunksOf(again)) Object.assign(fresh, await translateChunk(chunk, language, client, budget, monthOf(now), limit));
+  }
   // Only what is on the page now is kept, so a stored entry can't grow forever.
   const kept: Translations = Object.fromEntries(sources.flatMap(({ id }) => { const entry = fresh[id] ?? stored[id]; return entry ? [[id, entry]] : []; }));
   if (Object.keys(fresh).length) await store.write(key, kept).catch(() => undefined);

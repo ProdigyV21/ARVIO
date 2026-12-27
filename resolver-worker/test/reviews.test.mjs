@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { cleanReviewText, loadReviewPage, parseReviewLanguage, parseReviewTarget, pickReviews, pointsOf, reviewPage, summaryOf, MAX_CHARS } from "../src/reviews.ts";
+import { cleanReviewText, hasStrayLetters, loadReviewPage, parseReviewLanguage, parseReviewTarget, pickReviews, pointsOf, reviewPage, summaryOf, MAX_CHARS } from "../src/reviews.ts";
 
 const ENV = { TRAKT_CLIENT_ID: "trakt", TMDB_API_KEY: "tmdb", ANTHROPIC_API_KEY: "key", REVIEWS_MONTHLY_BUDGET_USD: "10" };
 const TARGET = { kind: "movie", imdb: "tt1234567" };
@@ -160,6 +160,28 @@ test("a translation that lost its spoiler tags is not shown", async () => {
   const page = await reviewPage(TARGET, "nl", true, ENV, { store: memory(), budget: counter(), fetcher });
   assert.deepEqual(page.reviews.map((row) => Boolean(row.translation)).sort(), [false, true, true]);
   assert.equal(page.pending, false);
+});
+
+test("a skipped or garbled translation gets one more try", async () => {
+  const comments = [comment(), comment(), comment()];
+  let asked = 0;
+  const { fetcher, claude } = world({ comments, claude: (sources) => {
+    asked += 1;
+    return { rows: sources.map(({ id, text }, index) => ({ id, text: asked === 1 && index === 0 ? `Str\u0430nge ${text}` : `NL ${text}` })).slice(0, asked === 1 ? 2 : 3) };
+  } });
+  const page = await reviewPage(TARGET, "nl", true, ENV, { store: memory(), budget: counter(), fetcher });
+  assert.equal(claude().length, 2);
+  assert.equal(JSON.parse(claude()[1].body.messages[0].content).length, 2);
+  assert.equal(page.pending, false);
+  assert.ok(page.reviews.every((row) => row.translation.startsWith("NL ")));
+});
+
+test("letters of another alphabet are noticed, names in Latin letters are not", () => {
+  assert.equal(hasStrayLetters("Strange", "\u0633\u062a\u0440", "ar"), true);
+  assert.equal(hasStrayLetters("Strange", "\u0633\u062a\u0631 Marvel", "ar"), false);
+  assert.equal(hasStrayLetters("Strange", "\u7279\u30ab\u306a", "ja"), false);
+  assert.equal(hasStrayLetters("Strange", "\u7279", "zh-TW"), false);
+  assert.equal(hasStrayLetters("\u0421\u0421\u0421\u0420", "de \u0421\u0421\u0421\u0420", "nl"), false);
 });
 
 test("without budget or when the AI fails the original stays, and it is tried again later", async () => {

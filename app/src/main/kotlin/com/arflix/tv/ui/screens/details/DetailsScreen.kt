@@ -341,7 +341,7 @@ fun DetailsScreen(
     var ratingsIndex by rememberSaveable { mutableIntStateOf(0) }
     var seasonIndex by rememberSaveable { mutableIntStateOf(0) }
     var castIndex by remember { mutableIntStateOf(0) }
-    var reviewIndex by remember { mutableIntStateOf(0) }
+    var reviewIndex by rememberSaveable(mediaType, mediaId) { mutableIntStateOf(0) }
     var reviewScopeIndex by remember { mutableIntStateOf(0) }
     // The review that is open in full, or null.
     var openReview by remember(mediaType, mediaId) { mutableStateOf<Int?>(null) }
@@ -369,7 +369,7 @@ fun DetailsScreen(
         val episode = uiState.reviews.episode
         if (episode != null && episode !in reviewEpisodes) detailsReviews.onScope(null)
     }
-    LaunchedEffect(focusedSection, isMobile) {
+    LaunchedEffect(focusedSection, isMobile, uiState.reviews.isVisible) {
         // From the cast row the reviews are in view, one row down.
         if (!isMobile && focusedSection in setOf(FocusSection.CAST, FocusSection.REVIEW_SCOPE, FocusSection.REVIEWS)) {
             viewModel.onReviewsSeen()
@@ -506,8 +506,9 @@ fun DetailsScreen(
         if (castIndex >= uiState.cast.size) {
             castIndex = (uiState.cast.size - 1).coerceAtLeast(0)
         }
-        if (reviewIndex >= uiState.reviews.page.reviews.size) {
-            reviewIndex = (uiState.reviews.page.reviews.size - 1).coerceAtLeast(0)
+        // While they load again after Back the place in the row is kept.
+        if (uiState.reviews.page.reviews.isNotEmpty() && reviewIndex >= uiState.reviews.page.reviews.size) {
+            reviewIndex = uiState.reviews.page.reviews.lastIndex
         }
         if (similarIndex >= uiState.similar.size) {
             similarIndex = (uiState.similar.size - 1).coerceAtLeast(0)
@@ -1019,7 +1020,7 @@ fun DetailsScreen(
                                     }
                                 }
                                 FocusSection.REVIEWS -> {
-                                    openReview = reviewIndex
+                                    if (reviewIndex in uiState.reviews.page.reviews.indices) openReview = reviewIndex
                                 }
                                 FocusSection.REVIEW_SCOPE -> {
                                     detailsReviews.onScope(reviewEpisodes.getOrNull(reviewScopeIndex - 1))
@@ -2192,7 +2193,7 @@ internal fun DetailsContent(
                     }
                 }
 
-                MobileReviews(reviews)
+                MobileReviews(reviews, reviewIndex)
 
                 // Bottom spacing
                 Spacer(modifier = Modifier.height(32.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + LocalBottomBarInset.current))
@@ -2521,7 +2522,8 @@ private fun DetailsTvRows(
         contentScrollState.scrollToItem(0, 0)
     }
 
-    LaunchedEffect(focusedSection, contentHasFocus, hasCollection, hasSimilar) {
+    // Rows that arrive later can hold the focus after Back, so each of them aligns again.
+    LaunchedEffect(focusedSection, contentHasFocus, hasCast, hasReviews, hasCollection, hasSimilar) {
         if (!contentHasFocus) return@LaunchedEffect
 
         val targetIndex = when (focusedSection) {
