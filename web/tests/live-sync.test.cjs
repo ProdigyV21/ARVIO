@@ -81,6 +81,20 @@ test('a connection that no longer answers is replaced', async () => {
   assert.deepEqual(f.connected, [true, false]);
 });
 
+test('each version of the account is announced once', () => {
+  const live = load('lib/liveSync.ts');
+  let heard = 0;
+  const stop = live.onAccountDocument(() => { heard += 1; });
+  live.announceAccountDocument('user:p1', 'r1');
+  live.announceAccountDocument('user:p1', 'r1');
+  live.announceAccountDocument('user:p1', 'r2');
+  live.announceAccountDocument('user:p2', 'r2');
+  assert.equal(heard, 3);
+  stop();
+  live.announceAccountDocument('user:p1', 'r3');
+  assert.equal(heard, 3);
+});
+
 test('switched off: no connection, and closing stops everything', async () => {
   const off = fixture({ access: async () => null });
   await settle();

@@ -36,9 +36,15 @@ const ownSaves = signal<OwnSave>();
 const documents = signal<void>();
 export const onOwnSave = ownSaves.on;
 export const announceOwnSave = ownSaves.emit;
-/** A newer version of the account was just read: whatever keeps its own copy of a part takes it over. */
+/** Another version of the account was just read: whatever keeps its own copy of a part takes it over. */
 export const onAccountDocument = (listener: () => void) => documents.on(listener);
-export const announceAccountDocument = () => documents.emit();
+let announced: string | null = null;
+export function announceAccountDocument(key: string, revision: string | null) {
+  const version = revision && `${key}|${revision}`;
+  if (version && version === announced) return;
+  announced = version;
+  documents.emit();
+}
 
 // ── When to read ──
 

@@ -100,7 +100,7 @@ export function useStoreCore(initialView?: AppView) {
   busyRef.current = busy;
   const [toast, setToast] = useState<string | null>(null);
   const [cloudProfilesHydrated, setCloudProfilesHydrated] = useState(() => !authClient.session);
-  const refreshInFlightRef = useRef<{ key: string; promise: Promise<void> } | null>(null);
+  const refreshInFlightRef = useRef<{ key: string; promise: Promise<void>; noted: boolean } | null>(null);
   const lastRefreshStartedRef = useRef<number | null>(null);
   const previousSectionRef = useRef(section);
   const iptvGuideInFlightRef = useRef(new Set<string>());

@@ -77,7 +77,7 @@ export function AccountSection() {
       {auth && !config.selfHosted && (
         <Group
           title="Sync with your Android and TV app"
-          description="Settings marked “All devices” or “Android & TV” are saved to your account as you change them. The app picks them up the next time it opens or comes back to the foreground, or straight away from Settings → Sync on the TV."
+          description="Settings marked “All devices” or “Android & TV” are saved to your account as you change them. Your other devices follow within seconds while ARVIO is open there. Older app versions pick them up the next time they open."
           footer={<>
             <button type="button" className="st-btn" disabled={syncBusy} onClick={() => void syncNow()}>
               <RefreshCw size={16} className={syncBusy ? "spin" : undefined} /> {translateUi(syncBusy ? "Syncing..." : "Sync now")}
