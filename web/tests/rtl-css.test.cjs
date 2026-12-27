@@ -14,9 +14,9 @@ const { APP_SHEETS } = require('../scripts/app-styles.cjs');
 const SHEETS = [...APP_SHEETS, 'app/migrate/setup.css'];
 // Physical on purpose: the video timeline and transport controls run left
 // to right in every language (and the double-tap seek zones stay put), the pointer-placed context menu and the guide's now line are
-// positioned by script, the on-screen keyboard is a Latin keyboard, and
-// safe-area insets belong to a physical side of the device.
-const PHYSICAL_SELECTORS = [/scrubber|player-progress|seek-preview|volume-slider|player-timeline/, /\.player-controls/, /player-skip-overlay/, /context-menu-card\.is-floating/, /livetv-guide-nowline/, /^\.osk/];
+// positioned by script, the on-screen keyboard is a Latin keyboard,
+// the light behind the profiles and the step to Home are placed by script, and safe-area insets belong to a physical side of the device.
+const PHYSICAL_SELECTORS = [/scrubber|player-progress|seek-preview|volume-slider|player-timeline/, /\.player-controls/, /player-skip-overlay/, /context-menu-card\.is-floating/, /livetv-guide-nowline/, /^\.osk/, /^\.profile-light$/, /^\.profile-choose/];
 const physicalRule = (rule) => rule.selectors.every((s) => PHYSICAL_SELECTORS.some((re) => re.test(s)));
 const physicalValue = (value) => /safe-area-inset-(left|right)/.test(value);
 

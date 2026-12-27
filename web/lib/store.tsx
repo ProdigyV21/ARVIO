@@ -54,7 +54,7 @@ export function AppProvider({
   useState(() => clearSignedOutAccountCache());
   const core = useStoreCore(initialView);
   const {
-    view, cloudProfilesHydrated, profiles, activeProfile, activeProfileId, avatarImages, manageMode, setManageMode,
+    view, cloudProfilesHydrated, settingsLoadedFor, profiles, activeProfile, activeProfileId, avatarImages, manageMode, setManageMode,
     section, setSection, categories, catalogConfigs, homeServerRows, continueWatching, watchlist, selected, streams, selectedEpisode,
     activeStream, activeChannel, addons, addonsReady, query, setQuery, results, searchState, settingsSyncState,
     settings, setSettings, auth, traktConnected, traktReconnect, mdblistConnected, simklConnected, trackingPreferences, deviceCode, simklDeviceCode, mdblistDeviceCode,
@@ -97,6 +97,7 @@ export function AppProvider({
     avatarImages,
     manageMode,
     setManageMode,
+    settingsLoadedFor,
     selectProfile,
     createProfile,
     updateProfile: updateProfileAction,
@@ -188,7 +189,7 @@ export function AppProvider({
     openContextMenu,
     closeContextMenu
   }), [
-    view, cloudProfilesHydrated, cloudLoginRequired, managedStatus, profiles, activeProfile, activeProfileId, avatarImages, manageMode,
+    view, cloudProfilesHydrated, settingsLoadedFor, cloudLoginRequired, managedStatus, profiles, activeProfile, activeProfileId, avatarImages, manageMode,
     selectProfile, createProfile, updateProfileAction, deleteProfileAction, switchProfile, goToLogin, backToProfiles,
     section, categories, catalogConfigs, loadCatalogRow, homeServerRows, continueWatching, watchlist, isWatched, isSeen, core.watchedKeys, selected, streams, selectedEpisode, loadEpisodeStreams, advanceEpisode, prefetchNextEpisode, activeStream, activeChannel,
     addons, addonsReady, liveSnapshot, addonTv, loadAddonTv, query, results, searchState, settingsSyncState, settings, auth, traktConnected, traktReconnect, mdblistConnected, simklConnected, trackingPreferences, deviceCode, simklDeviceCode, mdblistDeviceCode, busy, toast,

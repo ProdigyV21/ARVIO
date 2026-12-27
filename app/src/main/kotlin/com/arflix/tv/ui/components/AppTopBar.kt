@@ -64,6 +64,7 @@ import com.arflix.tv.ui.theme.ArflixTypography
 import androidx.compose.ui.res.stringResource
 import com.arflix.tv.R
 import com.arflix.tv.data.repository.effectiveSettingsDataStore as settingsDataStore
+import com.arflix.tv.ui.screens.profile.profileChooseTarget
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -474,6 +475,7 @@ private fun TopBarProfileAvatar(
         Box(
             modifier = Modifier
                 .size(34.dp)
+                .profileChooseTarget()
                 .clip(CircleShape)
                 .background(Color.Transparent),
             contentAlignment = Alignment.Center

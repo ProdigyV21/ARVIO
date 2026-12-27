@@ -33,7 +33,10 @@ import com.arflix.tv.data.model.StreamSource
 import com.arflix.tv.data.model.StreamBehaviorHints
 import com.arflix.tv.ui.screens.details.EpisodeCard
 import com.arflix.tv.ui.screens.details.SeasonButton
-import com.arflix.tv.ui.screens.profile.EditProfileDialog
+import com.arflix.tv.ui.screens.profile.ProfileEditor
+import com.arflix.tv.ui.screens.profile.ProfileEditorActions
+import com.arflix.tv.ui.screens.profile.ProfileEditorPage
+import com.arflix.tv.ui.screens.profile.ProfileUiState
 import com.arflix.tv.ui.screens.player.PlayerMetadataChrome
 import com.arflix.tv.ui.screens.player.PlayerUiState
 import com.arflix.tv.ui.screens.settings.SettingsScreen
@@ -255,49 +258,49 @@ class UiRefinementDeviceTest {
         screenshot("season-tabs")
     }
 
-    @Test fun profileDialogRetainsSaveCancelDeleteAndPinActions() {
-        var saved = 0
-        var cancelled = 0
-        var deleted = 0
+    @Test fun profileListReachesEveryRowAndAsksBeforeDeleting() {
+        val profile = Profile(id = "one", name = "Arvind", pin = "hash", isLocked = true)
+        val pages = mutableListOf<ProfileEditorPage>()
         var pin = 0
+        var removed = 0
+        var deleted = 0
         show {
-            EditProfileDialog(Profile(name = "Arvind"), "Arvind", onNameChange = {}, selectedColorIndex = 0,
-                onColorSelected = {}, onConfirm = { saved++ }, onDelete = { deleted++ }, onDismiss = { cancelled++ },
-                onShowPinSetup = { pin++ })
+            ProfileEditor(
+                ProfileUiState(
+                    profiles = listOf(profile, Profile(id = "two", name = "Maya")),
+                    editingProfile = profile, editorPage = ProfileEditorPage.LIST, newProfileName = profile.name
+                ),
+                ProfileEditorActions(openPage = { pages += it }, setPin = { pin++ }, removePin = { removed++ }, delete = { deleted++ })
+            )
         }
-        screenshot("profile-dialog")
-        activate(compose.onNodeWithText(text(R.string.profile_set_pin)))
-        activate(compose.onNodeWithText(text(R.string.cancel)))
-        activate(compose.onNodeWithText(text(R.string.delete)))
-        activate(compose.onNodeWithText(text(R.string.save)))
+        screenshot("profile-list")
+        activate(compose.onNodeWithText(text(R.string.profile_picture)))
+        activate(compose.onNodeWithText(text(R.string.profile_change_pin)))
+        activate(compose.onNodeWithText(text(R.string.profile_remove_pin)))
+        activate(compose.onNodeWithText(text(R.string.profile_delete)))
         compose.runOnIdle {
+            assertEquals(listOf(ProfileEditorPage.PICTURE), pages)
             assertEquals(1, pin)
-            assertEquals(1, cancelled)
-            assertEquals(1, deleted)
-            assertEquals(1, saved)
+            assertEquals(1, removed)
+            assertEquals("Deleting asks first", 0, deleted)
         }
+        activate(compose.onNodeWithText(text(R.string.delete)))
+        compose.runOnIdle { assertEquals(1, deleted) }
     }
 
-    @Test fun emptyProfileNameCannotBeSavedAndAvatarCanStillBeChanged() {
-        var saved = 0
-        var avatar = -1
-        show {
-            EditProfileDialog(Profile(name = "Arvind"), "", onNameChange = {}, selectedColorIndex = 0,
-                onColorSelected = {}, onAvatarSelected = { avatar = it }, onConfirm = { saved++ },
-                onDelete = {}, onDismiss = {})
-        }
-        compose.onNodeWithText(text(R.string.save)).assertIsNotEnabled().performTouchInput { click() }
-        assertEquals(0, saved)
-        activate(compose.onNodeWithText("Aa"))
-        assertEquals(0, avatar)
+    @Test fun emptyProfileNameCannotGoOn() {
+        var done = 0
+        show { ProfileEditor(ProfileUiState(showAddDialog = true), ProfileEditorActions(done = { done++ })) }
+        compose.onNodeWithText(text(R.string.next)).assertIsNotEnabled().performTouchInput { click() }
+        assertEquals(0, done)
     }
 
-    @Test fun profileNameInputAndImeSaveRemainConnected() {
-        val name = mutableStateOf("Arvind")
+    @Test fun profileNameInputAndKeyboardDoneRemainConnected() {
+        val state = mutableStateOf(ProfileUiState(showAddDialog = true, newProfileName = "Arvind"))
         var savedName = ""
         show {
-            EditProfileDialog(Profile(name = "Arvind"), name.value, onNameChange = { name.value = it }, selectedColorIndex = 0,
-                onColorSelected = {}, onConfirm = { savedName = name.value }, onDelete = {}, onDismiss = {})
+            ProfileEditor(state.value, ProfileEditorActions(
+                setName = { state.value = state.value.copy(newProfileName = it) }, done = { savedName = state.value.newProfileName }))
         }
         onView(withHint(text(R.string.profile_name_hint))).perform(replaceText("Test profile"), pressImeActionButton())
         compose.runOnIdle { assertEquals("Test profile", savedName) }

@@ -88,6 +88,14 @@ export class AuthClient {
     return this.session;
   }
 
+  /** Whether this is the password of the account in use. The session stays as it is. */
+  async verifyAccount(email: string, password: string): Promise<boolean> {
+    const current = this.session;
+    if (!current) return false;
+    const response = await this.netlifyAuth<SupabaseAuthResponse>("auth-login", { email, password });
+    return sessionFromResponse(response, email, "netlify").userId === current.userId;
+  }
+
   async signUp(email: string, password: string) {
     if (hasNetlifyBackendUrl()) {
       try {

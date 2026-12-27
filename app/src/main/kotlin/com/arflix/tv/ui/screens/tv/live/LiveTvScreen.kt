@@ -6320,6 +6320,7 @@ fun LiveTvScreen(
                         lockedGroupPinError = ""
                     },
                     pinError = lockedGroupPinError,
+                    storedPin = currentProfile?.pin,
                 )
             }
 
