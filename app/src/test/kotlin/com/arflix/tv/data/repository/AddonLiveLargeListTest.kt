@@ -104,6 +104,23 @@ class AddonLiveLargeListTest {
     }
 
     @Test
+    fun `an add-on that does not answer does not hold up a new list`() = runBlocking {
+        val silent = addon.copy(id = "com.example.silent", url = "https://silent.example/token/manifest.json")
+        val streams = mockk<StreamRepository>()
+        every { streams.installedAddons } returns flowOf(listOf(silent, addon))
+        val api = mockk<StreamApi>()
+        coEvery { api.getAddonCatalog(any()) } coAnswers {
+            val url = firstArg<String>()
+            if ("silent" in url) kotlinx.coroutines.awaitCancellation()
+            StremioCatalogResponse(metas = pageOf(Regex("skip=(\\d+)").find(url)!!.groupValues[1].toInt()))
+        }
+        val repository = AddonLiveChannelRepository(RuntimeEnvironment.getApplication(), streams, api)
+        val channels = withTimeout(20_000) { repository.loadChannels(isNew = { true }) }
+        assertTrue(channels.isNotEmpty())
+        assertTrue(channels.all { it.id.startsWith("$source:") })
+    }
+
+    @Test
     fun `a list the channel store holds is read back from there`() = runBlocking {
         val requests = AtomicInteger()
         val repository = repository { skip -> requests.incrementAndGet(); pageOf(skip) }
