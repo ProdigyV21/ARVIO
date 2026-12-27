@@ -511,18 +511,13 @@
     <string name="telegram_search_row_none">Nenhuma fonte do Telegram encontrada — selecione para pesquisar de novo</string>
     <string name="crash_details_body">ID: %1$s\nHora: %2$s\nVersão: %3$s\nErro: %4$s</string>
     <string name="crash_error_unexpected">Erro inesperado</string>
-    <string name="profile_choose_avatar">Escolha um avatar</string>
     <string name="profile_lock_desc">Exigir um PIN para acessar este perfil</string>
-    <string name="profile_pin_active">A proteção por PIN está ativa</string>
     <string name="profile_kids">Perfil infantil</string>
-    <string name="profile_kids_on">Ativado</string>
     <string name="profile_kids_off">Desativado</string>
     <string name="profile_kids_badge">Infantil</string>
-    <string name="profile_kids_max_age">Idade máxima</string>
     <string name="profile_kids_little">Até 7</string>
     <string name="profile_kids_older">Até 10</string>
     <string name="profile_kids_teens">Até 14</string>
-    <string name="profile_kids_hint">Apenas títulos classificados para esta idade. Títulos sem classificação e a TV ao vivo ficam ocultos.</string>
     <string name="kids_title_blocked">Não disponível neste perfil infantil</string>
     <string name="kids_row_movies">Filmes para crianças</string>
     <string name="kids_row_shows">Séries infantis</string>
@@ -840,7 +835,6 @@
     <string name="list_update_failed">Não foi possível atualizar %1$s</string>
     <string name="profile_parent_pin_set">Defina um PIN dos pais para este perfil infantil</string>
     <string name="profile_parent_pin_enter">PIN dos pais</string>
-    <string name="profile_parent_pin_hint">4 a 5 dígitos. Necessário para alterar ou excluir este perfil infantil, não para assistir.</string>
     <string name="youtube_add_link">Adicionar link do YouTube</string>
     <string name="youtube_link_label">Link do YouTube</string>
     <string name="youtube_add_link_desc">Cole um link de vídeo youtu.be ou youtube.com</string>

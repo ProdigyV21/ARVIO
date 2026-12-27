@@ -1357,7 +1357,7 @@ function writeSeasonEpisodesCache(key: string, episodes: EpisodeInfo[]) {
 export async function getReviews(item: { mediaType: MediaType; id: number }): Promise<ReviewInfo[]> {
   if (item.id <= 0) return [];
   try {
-    const response = await tmdb<{ results?: Array<{ id: string; author?: string; content?: string; created_at?: string; author_details?: { rating?: number | null; avatar_path?: string | null } }> }>(
+    const response = await tmdb<{ results?: Array<{ id: string; author?: string; content?: string; created_at?: string; author_details?: { rating?: number | null } }> }>(
       `${item.mediaType}/${item.id}/reviews`
     );
     return (response.results ?? []).slice(0, 12).map((review) => ({
@@ -1365,12 +1365,7 @@ export async function getReviews(item: { mediaType: MediaType; id: number }): Pr
       author: review.author || "Anonymous",
       content: review.content || "",
       rating: review.author_details?.rating ?? null,
-      createdAt: review.created_at,
-      avatar: review.author_details?.avatar_path
-        ? (review.author_details.avatar_path.startsWith("/http")
-            ? review.author_details.avatar_path.slice(1)
-            : `${config.imageBase}${review.author_details.avatar_path}`)
-        : null
+      createdAt: review.created_at
     }));
   } catch {
     return [];

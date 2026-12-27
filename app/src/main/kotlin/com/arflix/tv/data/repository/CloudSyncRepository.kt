@@ -1844,14 +1844,15 @@ class CloudSyncRepository @Inject constructor(
                     val localProfile = localProfilesById[profile.id]
                     val profileWithAvatarState = when {
                         profile.avatarImageVersion > 0L -> profile
-                        localProfile != null && localProfile.avatarImageVersion > 0L -> {
+                        localProfile != null && ProfileListMerge.keepsLocalPhoto(localProfile, profile) -> {
                             profile.copy(
                                 avatarId = 0,
                                 avatarImageVersion = localProfile.avatarImageVersion,
                                 avatarImageStoragePath = localProfile.avatarImageStoragePath
                             )
                         }
-                        !inlineAvatar.isNullOrBlank() -> {
+                        // Only payloads from before edits were stamped can hold a photo without its version.
+                        !inlineAvatar.isNullOrBlank() && profile.updatedAt == null -> {
                             profile.copy(
                                 avatarId = 0,
                                 avatarImageVersion = fallbackAvatarVersion,

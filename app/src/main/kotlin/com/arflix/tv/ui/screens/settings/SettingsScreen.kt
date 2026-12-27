@@ -2073,6 +2073,7 @@ fun SettingsScreen(
                 com.arflix.tv.ui.screens.profile.PinEntryDialog(
                     title = stringResource(R.string.profile_parent_pin_enter),
                     onPinConfirmed = viewModel::confirmYouTubeAddition,
+                    storedPin = currentProfile?.parentPin,
                     onDismiss = viewModel::dismissYouTubeApproval,
                     pinError = uiState.youTubeApprovalError?.localizedText().orEmpty()
                 )
@@ -2102,6 +2103,7 @@ fun SettingsScreen(
                     com.arflix.tv.ui.screens.profile.PinEntryDialog(
                         title = stringResource(R.string.profile_parent_pin_enter),
                         onPinConfirmed = viewModel::confirmKidsCatalogPin,
+                        storedPin = currentProfile?.parentPin,
                         onDismiss = viewModel::dismissKidsCatalogApproval,
                         pinError = approval.error?.localizedText().orEmpty()
                     )
@@ -2128,6 +2130,7 @@ fun SettingsScreen(
                     com.arflix.tv.ui.screens.profile.PinEntryDialog(
                         title = stringResource(R.string.profile_parent_pin_enter),
                         onPinConfirmed = viewModel::confirmKidsListPin,
+                        storedPin = currentProfile?.parentPin,
                         onDismiss = viewModel::dismissKidsListApproval,
                         pinError = approval.error?.localizedText().orEmpty()
                     )

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reviews_positive_share">gave it a 7 or higher</string>
+    <string name="reviews_vote_count">%1$s ratings on Trakt</string>
+    <string name="reviews_liked">What people like</string>
+    <string name="reviews_criticised">What people criticise</string>
+    <string name="reviews_open_hint">OK to read</string>
+    <string name="reviews_whole_series">Whole series</string>
+    <string name="reviews_none_for_episode">No reviews for this episode yet</string>
+    <string name="reviews_has_spoilers">This review gives away the plot</string>
+    <string name="reviews_spoiler_part">spoiler</string>
+    <string name="reviews_show_spoilers">Show spoilers</string>
+    <string name="reviews_translated_from">Translated from %1$s</string>
+    <string name="reviews_show_original">Show original</string>
+    <string name="reviews_show_translation">Show translation</string>
+    <string name="reviews_translating">Translating…</string>
+    <string name="reviews_hint_other">other reviews</string>
+    <string name="reviews_hint_scroll">scroll</string>
+    <string name="reviews_hint_close">Back to close</string>
+</resources>

@@ -286,7 +286,7 @@ class KidsContentFilter @Inject constructor(
     companion object {
         private const val TAG = "KidsContentFilter"
         // Versioned: bump when the way an age is derived changes, so stale ages are not reused.
-        private const val PREFS_NAME = "kids_content_ratings_v3"
+        private const val PREFS_NAME = "kids_content_ratings_v4"
         private const val LOOKUP_PARALLELISM = 6
         private const val FLUSH_INTERVAL_MS = 300L
         private const val MAX_STORED = 20_000

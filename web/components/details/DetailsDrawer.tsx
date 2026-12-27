@@ -27,14 +27,15 @@ import { authClient, getPriorityConfig, useAppPick } from "@/lib/store";
 import { simklClient, getSimklItemUrl } from "@/lib/simkl";
 import { syncClient, syncSeasonWatched } from "@/lib/sync";
 import { getLogoUrl, getPersonDetails } from "@/lib/tmdb";
-import type { EpisodeInfo, MediaItem, PersonCredit, PersonDetails, ReviewInfo, WatchHistoryEntry } from "@/lib/types";
+import type { EpisodeInfo, MediaItem, PersonCredit, PersonDetails, WatchHistoryEntry } from "@/lib/types";
 import { EpisodeCard } from "./EpisodeCard";
 import { preconnectOrigin } from "@/lib/preconnect";
 import { arvioAppLink } from "@/lib/appLink";
 import { isAndroid } from "@/lib/externalPlayers";
 import { config as appConfig } from "@/lib/config";
-import { loadDetails, loadReviews, loadSeasonEpisodes } from "./detailsLoaders";
-import { buildDetailMeta, cleanReviewText, formatDate } from "./detailsText";
+import { loadDetails, loadSeasonEpisodes } from "./detailsLoaders";
+import { ReviewsSection, type SeasonInView } from "./DetailsReviews";
+import { buildDetailMeta, formatDate } from "./detailsText";
 import { SourcePickerModal, useCompactSources } from "./SourcePicker";
 
 export function DetailsDrawer() {
@@ -112,7 +113,8 @@ function DetailsView({ item }: { item: MediaItem }) {
   const guest = guestBrowsingAvailable(Boolean(auth));
   const [detailsItem, setDetailsItem] = useState<MediaItem>(item);
   const [detailsLoading, setDetailsLoading] = useState(false);
-  const [reviews, setReviews] = useState<ReviewInfo[]>([]);
+  // The season the viewer is looking at: its episodes have reviews of their own.
+  const [seasonEpisodes, setSeasonEpisodes] = useState<SeasonInView | null>(null);
   const [person, setPerson] = useState<PersonDetails | null>(null);
   const [personLoading, setPersonLoading] = useState(false);
   const [personVisible, setPersonVisible] = useState(false);
@@ -232,15 +234,6 @@ function DetailsView({ item }: { item: MediaItem }) {
     // The store swaps the shallow item for the hydrated one under the same key:
     // the in-flight loader shares one request for both.
   }, [item, priorityConfig]);
-
-  // Below the fold: reviews load after the details payload, not alongside it.
-  useEffect(() => {
-    if (detailsLoading) return undefined;
-    let active = true;
-    void loadReviews(item).then((r) => active && setReviews(r)).catch(() => undefined);
-    return () => { active = false; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [item.id, item.mediaType, detailsLoading]);
 
   useEffect(() => {
     let active = true;
@@ -551,6 +544,7 @@ function DetailsView({ item }: { item: MediaItem }) {
               isWatched={isWatched}
               progress={episodeProgress}
               onPlayEpisode={(s, e) => void openEpisodeSources(s, e)}
+              onEpisodes={setSeasonEpisodes}
             />
           ) : null}
 
@@ -589,7 +583,8 @@ function DetailsView({ item }: { item: MediaItem }) {
             </section>
           ) : null}
 
-          {reviews.length > 0 && <ReviewsSection reviews={reviews} />}
+          {/* Below the fold: reviews load after the details payload, not alongside it. */}
+          {!detailsLoading ? <ReviewsSection item={displayItem} season={isTv ? seasonEpisodes : null} /> : null}
         </div>
       </div>
       <PersonModal
@@ -615,52 +610,6 @@ function DetailsView({ item }: { item: MediaItem }) {
         loading={busy === "Finding sources"}
       />
     </article>
-  );
-}
-
-const REVIEW_LIMIT = 3;
-
-function ReviewsSection({ reviews }: { reviews: ReviewInfo[] }) {
-  const translateUi = useTranslation();
-  const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
-  const [showAll, setShowAll] = useState(false);
-  const visible = showAll ? reviews : reviews.slice(0, REVIEW_LIMIT);
-  return (
-    <section className="detail-section detail-wide detail-reviews">
-      <h2 className="detail-section-title">{translateUi("Reviews")}</h2>
-      <div className="review-list">
-        {visible.map((review) => {
-          const text = cleanReviewText(review.content);
-          const open = expanded.has(review.id);
-          const long = text.length > 320;
-          return (
-            <article className="review-card" key={review.id}>
-              <div className="review-head">
-                {review.avatar ? <img src={review.avatar} alt="" loading="lazy" /> : <UserCircle size={26} />}
-                <strong>{review.author}</strong>
-                {review.rating != null && <span className="review-rating"><Star size={13} fill="currentColor" /> {review.rating}</span>}
-                {review.createdAt ? <time className="review-date" dateTime={review.createdAt}>{formatDate(review.createdAt)}</time> : null}
-              </div>
-              <p className={`review-text ${open || !long ? "is-open" : ""}`}>{text}</p>
-              {long ? (
-                <button type="button" className="review-more" aria-expanded={open} onClick={() => setExpanded((current) => {
-                  const next = new Set(current);
-                  if (next.has(review.id)) next.delete(review.id); else next.add(review.id);
-                  return next;
-                })}>
-                  {open ? translateUi("Show less") : translateUi("Read more")}
-                </button>
-              ) : null}
-            </article>
-          );
-        })}
-      </div>
-      {reviews.length > REVIEW_LIMIT ? (
-        <button type="button" className="secondary text-button review-all" onClick={() => setShowAll((value) => !value)}>
-          {showAll ? translateUi("Show fewer reviews") : translateUi("All {value0} reviews", { value0: reviews.length })}
-        </button>
-      ) : null}
-    </section>
   );
 }
 
@@ -747,7 +696,7 @@ function PersonModal({
   );
 }
 
-function SeasonEpisodes({ sectionRef, item, loadingDetails, selectedEpisode, preferredSeason, isWatched, progress, onPlayEpisode }: {
+function SeasonEpisodes({ sectionRef, item, loadingDetails, selectedEpisode, preferredSeason, isWatched, progress, onPlayEpisode, onEpisodes }: {
   sectionRef: React.RefObject<HTMLElement | null>;
   item: MediaItem;
   loadingDetails: boolean;
@@ -756,6 +705,7 @@ function SeasonEpisodes({ sectionRef, item, loadingDetails, selectedEpisode, pre
   isWatched: (item: MediaItem, seasonNumber?: number | null, episodeNumber?: number | null) => boolean;
   progress: Map<string, ResumePoint>;
   onPlayEpisode: (season: number, episode: number) => void;
+  onEpisodes: (season: SeasonInView) => void;
 }) {
   const translateUi = useTranslation();
   const { openContextMenu, setToast, settings, toggleWatched } = useAppPick("openContextMenu", "setToast", "settings", "toggleWatched");
@@ -791,11 +741,15 @@ function SeasonEpisodes({ sectionRef, item, loadingDetails, selectedEpisode, pre
     let active = true;
     setLoading(true);
     void loadSeasonEpisodes(item.id, season, "en-US", priorityConfig, metadataContext)
-      .then((eps) => { if (active) setEpisodes(eps); })
+      .then((eps) => {
+        if (!active) return;
+        setEpisodes(eps);
+        onEpisodes({ season, episodes: eps });
+      })
       .catch(() => undefined)
       .finally(() => active && setLoading(false));
     return () => { active = false; };
-  }, [item.id, metadataContext, priorityConfig, retryNonce, season]);
+  }, [item.id, metadataContext, onEpisodes, priorityConfig, retryNonce, season]);
 
   const pickSeason = (value: number) => {
     userPicked.current = true;

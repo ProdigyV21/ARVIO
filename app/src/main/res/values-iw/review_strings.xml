@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reviews_positive_share">נתנו 7 ומעלה</string>
+    <string name="reviews_vote_count">%1$s דירוגים ב-Trakt</string>
+    <string name="reviews_liked">מה אהבו</string>
+    <string name="reviews_criticised">על מה מתחו ביקורת</string>
+    <string name="reviews_open_hint">OK לקריאה</string>
+    <string name="reviews_whole_series">כל הסדרה</string>
+    <string name="reviews_none_for_episode">אין עדיין ביקורות על הפרק הזה</string>
+    <string name="reviews_has_spoilers">הביקורת הזו חושפת את העלילה</string>
+    <string name="reviews_spoiler_part">ספוילר</string>
+    <string name="reviews_show_spoilers">הצגת ספוילרים</string>
+    <string name="reviews_translated_from">תורגם מ: %1$s</string>
+    <string name="reviews_show_original">הצגת המקור</string>
+    <string name="reviews_show_translation">הצגת התרגום</string>
+    <string name="reviews_translating">מתרגם…</string>
+    <string name="reviews_hint_other">ביקורות נוספות</string>
+    <string name="reviews_hint_scroll">גלילה</string>
+    <string name="reviews_hint_close">חזרה לסגירה</string>
+</resources>

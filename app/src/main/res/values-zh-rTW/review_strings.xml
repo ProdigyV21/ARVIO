@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reviews_positive_share">給出 7 分或以上</string>
+    <string name="reviews_vote_count">Trakt 上有 %1$s 個評分</string>
+    <string name="reviews_liked">大家喜歡的</string>
+    <string name="reviews_criticised">大家批評的</string>
+    <string name="reviews_open_hint">按 OK 閱讀</string>
+    <string name="reviews_whole_series">整部影集</string>
+    <string name="reviews_none_for_episode">這一集還沒有評論</string>
+    <string name="reviews_has_spoilers">這則評論會劇透</string>
+    <string name="reviews_spoiler_part">劇透</string>
+    <string name="reviews_show_spoilers">顯示劇透</string>
+    <string name="reviews_translated_from">譯自%1$s</string>
+    <string name="reviews_show_original">顯示原文</string>
+    <string name="reviews_show_translation">顯示譯文</string>
+    <string name="reviews_translating">正在翻譯…</string>
+    <string name="reviews_hint_other">其他評論</string>
+    <string name="reviews_hint_scroll">捲動</string>
+    <string name="reviews_hint_close">按返回關閉</string>
+</resources>

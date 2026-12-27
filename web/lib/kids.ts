@@ -53,10 +53,22 @@ const NAMED_AGES: Record<string, number> = {
   "M": 15
 };
 
-/** The minimum age behind a certification, or null when it cannot be read. */
-export function minimumAge(certification: string | null | undefined): number | null {
+// Marks that mean something else per country: "A" is for everyone in Denmark and Spain, but adults
+// only in India. Checked before NAMED_AGES (Android COUNTRY_AGES).
+const COUNTRY_AGES: Record<string, Record<string, number>> = {
+  IT: { "T": 0 },
+  SE: { "BTL": 0 },
+  DK: { "A": 0 },
+  ES: { "A": 0, "AI": 0, "A/I": 0, "APTA": 0, "TP": 0 },
+  IN: { "U": 0, "UA": 12, "U/A": 12, "A": 18, "S": 18 }
+};
+
+/** The minimum age behind a certification as used in [region], or null when it cannot be read. */
+export function minimumAge(certification: string | null | undefined, region?: string): number | null {
   const value = (certification ?? "").trim().toUpperCase();
   if (!value) return null;
+  const own = region ? COUNTRY_AGES[region.toUpperCase()] : undefined;
+  if (own && value in own) return own[value];
   if (value in NAMED_AGES) return NAMED_AGES[value];
   const digits = value.match(/\d{1,2}/g) ?? [];
   // "MA15+", "PG12", "FSK 16" carry one number; anything with two is not a rating.
@@ -91,26 +103,20 @@ function tvCertification(response: TmdbContentRatings | null | undefined, region
   return rating || null;
 }
 
-/** Own-country certification, falling back to the US one (ContentRating.selectMovie/selectTv). */
-function selected(own: string | null, us: string | null, region: string) {
-  return own ?? (region === FALLBACK_REGION ? null : us);
-}
-
-function strictest(own: string | null | undefined, us: string | null | undefined): number | null {
-  const ages = [minimumAge(own), minimumAge(us)].filter((age): age is number => age !== null);
+/** The stricter of the own country's and the US rating (ContentRating.selectMovie/selectTv). */
+function strictest(own: string | null, us: string | null, region: string): number | null {
+  const ages = [minimumAge(own, region), minimumAge(us, FALLBACK_REGION)].filter((age): age is number => age !== null);
   return ages.length ? Math.max(...ages) : null;
 }
 
 /** Minimum age of a movie: the stricter of the own country's and the US rating; null when neither is readable. */
 export function movieAge(response: TmdbReleaseDates | null | undefined, region: string): number | null {
-  const own = movieCertification(response, region), us = movieCertification(response, FALLBACK_REGION);
-  return strictest(selected(own, us, region), us);
+  return strictest(movieCertification(response, region), movieCertification(response, FALLBACK_REGION), region);
 }
 
 /** Minimum age of a TV show: the stricter of the own country's and the US rating; null when neither is readable. */
 export function tvAge(response: TmdbContentRatings | null | undefined, region: string): number | null {
-  const own = tvCertification(response, region), us = tvCertification(response, FALLBACK_REGION);
-  return strictest(selected(own, us, region), us);
+  return strictest(tvCertification(response, region), tvCertification(response, FALLBACK_REGION), region);
 }
 
 export function ratingKey(region: string, mediaType: MediaType, tmdbId: number) {
@@ -151,7 +157,7 @@ export function isUnknownItem(item: MediaItem, region: string, ages: ReadonlyMap
 
 type Fetcher = (mediaType: MediaType, tmdbId: number) => Promise<TmdbReleaseDates | TmdbContentRatings>;
 
-const STORAGE_KEY = "arvio_kids_ratings_v3";
+const STORAGE_KEY = "arvio_kids_ratings_v4";
 const MAX_STORED = 20_000;
 const LOOKUP_PARALLELISM = 6;
 const FLUSH_INTERVAL_MS = 300;
