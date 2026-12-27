@@ -2,6 +2,7 @@ package com.arflix.tv.ui.screens.profile
 
 import android.content.Context
 import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.viewModelScope
 import com.arflix.tv.data.model.KidsAgeLevel
 import com.arflix.tv.data.model.Profile
 import com.arflix.tv.data.repository.AuthRepository
@@ -16,8 +17,11 @@ import io.mockk.mockk
 import io.mockk.slot
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -50,6 +54,7 @@ class ProfileViewModelFlowTest {
     private val profiles = MutableStateFlow(listOf(adult, locked, kids))
     private val lastProfile = MutableStateFlow<String?>(null)
     private val store = ViewModelStore()
+    private val jobs = mutableListOf<Job>()
 
     @Before fun setUp() {
         Dispatchers.setMain(Dispatchers.Unconfined)
@@ -70,6 +75,8 @@ class ProfileViewModelFlowTest {
     @After fun tearDown() {
         try {
             store.clear()
+            // Choosing a profile works on other threads and then returns to Main, which is gone after this.
+            runBlocking { withTimeout(5_000) { jobs.joinAll() } }
         } finally {
             Dispatchers.resetMain()
         }
@@ -80,7 +87,10 @@ class ProfileViewModelFlowTest {
         return ProfileViewModel(
             context, authRepository, repository, mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true),
             mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), cloudSync, mockk(relaxed = true)
-        ).also { store.put("profile", it) }
+        ).also {
+            store.put("profile", it)
+            jobs += it.viewModelScope.coroutineContext.job
+        }
     }
 
     private val ProfileViewModel.state get() = uiState.value
