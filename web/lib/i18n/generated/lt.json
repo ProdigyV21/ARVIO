@@ -1635,5 +1635,17 @@
   "Remove from folder": "Pašalinti iš aplanko",
   "Rename channel": "Pervadinti kanalą",
   "Restore original name": "Atkurti pradinį pavadinimą",
-  "To add a channel, hold OK or press long on it and choose Folders.": "Norėdami pridėti kanalą, palaikykite ant jo OK arba ilgai paspauskite ir pasirinkite Aplankai."
+  "To add a channel, hold OK or press long on it and choose Folders.": "Norėdami pridėti kanalą, palaikykite ant jo OK arba ilgai paspauskite ir pasirinkite Aplankai.",
+  "gave it a 7 or higher": "skyrė 7 ar daugiau",
+  "{value0} ratings on Trakt": "Įvertinimų „Trakt“: {value0}",
+  "What people like": "Kas žmonėms patinka",
+  "What people criticise": "Ką žmonės kritikuoja",
+  "Whole series": "Visas serialas",
+  "No reviews for this episode yet": "Šios serijos atsiliepimų dar nėra",
+  "This review gives away the plot": "Šis atsiliepimas atskleidžia siužetą",
+  "spoiler": "siužeto atskleidimas",
+  "Show spoilers": "Rodyti siužeto atskleidimus",
+  "Translated from {value0}": "Išversta iš kalbos: {value0}",
+  "Show original": "Rodyti originalą",
+  "Show translation": "Rodyti vertimą"
 }

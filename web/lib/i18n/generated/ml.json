@@ -1385,7 +1385,7 @@
   "Translate English subtitles to {value0}": "ഇംഗ്ലീഷ് സബ്‌ടൈറ്റിലുകൾ {value0} എന്നതിലേക്ക് വിവർത്തനം ചെയ്യുക",
   "Translate automatically": "സ്വയമേവ വിവർത്തനം ചെയ്യുക",
   "Translate into": "ഇതിലേക്ക് വിവർത്തനം ചെയ്യുക",
-  "Translating…": "വിവർത്തനം ചെയ്യുന്നു...",
+  "Translating…": "വിവർത്തനം ചെയ്യുന്നു…",
   "Trending in Anime": "Anime-ൽ ട്രെൻഡിംഗ്",
   "Trending in Movies": "സിനിമകളിൽ ട്രെൻഡിംഗ്\nഷോകളിൽ",
   "Trending in Shows": "ട്രെൻഡിംഗ്",
@@ -1686,5 +1686,17 @@
   "Remove from folder": "ഫോൾഡറിൽ നിന്ന് നീക്കം ചെയ്യുക",
   "Rename channel": "ചാനലിന്റെ പേര് മാറ്റുക",
   "Restore original name": "യഥാർത്ഥ പേര് പുനഃസ്ഥാപിക്കുക",
-  "To add a channel, hold OK or press long on it and choose Folders.": "ചാനൽ ചേർക്കാൻ അതിൽ OK അമർത്തിപ്പിടിക്കുക അല്ലെങ്കിൽ ദീർഘനേരം അമർത്തി ഫോൾഡറുകൾ തിരഞ്ഞെടുക്കുക."
+  "To add a channel, hold OK or press long on it and choose Folders.": "ചാനൽ ചേർക്കാൻ അതിൽ OK അമർത്തിപ്പിടിക്കുക അല്ലെങ്കിൽ ദീർഘനേരം അമർത്തി ഫോൾഡറുകൾ തിരഞ്ഞെടുക്കുക.",
+  "gave it a 7 or higher": "7 അല്ലെങ്കിൽ അതിൽ കൂടുതൽ നൽകി",
+  "{value0} ratings on Trakt": "Trakt-ൽ {value0} റേറ്റിംഗുകൾ",
+  "What people like": "ആളുകൾക്ക് ഇഷ്ടപ്പെട്ടത്",
+  "What people criticise": "ആളുകൾ വിമർശിക്കുന്നത്",
+  "Whole series": "മുഴുവൻ പരമ്പര",
+  "No reviews for this episode yet": "ഈ എപ്പിസോഡിന് ഇതുവരെ റിവ്യൂകളില്ല",
+  "This review gives away the plot": "ഈ റിവ്യൂ കഥ വെളിപ്പെടുത്തുന്നു",
+  "spoiler": "സ്പോയിലർ",
+  "Show spoilers": "സ്പോയിലറുകൾ കാണിക്കുക",
+  "Translated from {value0}": "{value0} ഭാഷയിൽ നിന്ന് വിവർത്തനം ചെയ്തത്",
+  "Show original": "യഥാർത്ഥ വാചകം കാണിക്കുക",
+  "Show translation": "വിവർത്തനം കാണിക്കുക"
 }

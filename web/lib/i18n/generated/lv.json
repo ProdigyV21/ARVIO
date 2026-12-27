@@ -1347,7 +1347,7 @@
   "Translate English subtitles to {value0}": "Tulkot subtitrus angļu valodā uz {value0}",
   "Translate automatically": "Tulkot automātiski",
   "Translate into": "Tulkot uz",
-  "Translating…": "Notiek tulkošana…",
+  "Translating…": "Tulko…",
   "Trending in Anime": "Populāri anime",
   "Trending in Movies": "Populārākās filmas",
   "Trending in Shows": "Populārākās pārraides",
@@ -1636,5 +1636,17 @@
   "Remove from folder": "Izņemt no mapes",
   "Rename channel": "Pārdēvēt kanālu",
   "Restore original name": "Atjaunot sākotnējo nosaukumu",
-  "To add a channel, hold OK or press long on it and choose Folders.": "Lai pievienotu kanālu, turiet uz tā OK vai turiet to nospiestu un izvēlieties Mapes."
+  "To add a channel, hold OK or press long on it and choose Folders.": "Lai pievienotu kanālu, turiet uz tā OK vai turiet to nospiestu un izvēlieties Mapes.",
+  "gave it a 7 or higher": "deva 7 vai vairāk",
+  "{value0} ratings on Trakt": "Vērtējumi Trakt: {value0}",
+  "What people like": "Kas cilvēkiem patīk",
+  "What people criticise": "Ko cilvēki kritizē",
+  "Whole series": "Viss seriāls",
+  "No reviews for this episode yet": "Šai sērijai vēl nav atsauksmju",
+  "This review gives away the plot": "Šī atsauksme atklāj sižetu",
+  "spoiler": "maiteklis",
+  "Show spoilers": "Rādīt maitekļus",
+  "Translated from {value0}": "Tulkots no valodas: {value0}",
+  "Show original": "Rādīt oriģinālu",
+  "Show translation": "Rādīt tulkojumu"
 }

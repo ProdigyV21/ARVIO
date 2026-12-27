@@ -1345,7 +1345,7 @@
   "Translate English subtitles to {value0}": "Превод на английски субтитри на {value0}",
   "Translate automatically": "Автоматичен превод",
   "Translate into": "Превод на",
-  "Translating…": "Превеждам...",
+  "Translating…": "Превеждане…",
   "Trending in Anime": "Тенденции в анимето",
   "Trending in Movies": "Популярни във филмите",
   "Trending in Shows": "Тенденции в предаванията",
@@ -1634,5 +1634,17 @@
   "Remove from folder": "Премахване от папката",
   "Rename channel": "Преименуване на канала",
   "Restore original name": "Възстановяване на първоначалното име",
-  "To add a channel, hold OK or press long on it and choose Folders.": "За да добавите канал, задръжте OK или натиснете продължително върху него и изберете Папки."
+  "To add a channel, hold OK or press long on it and choose Folders.": "За да добавите канал, задръжте OK или натиснете продължително върху него и изберете Папки.",
+  "gave it a 7 or higher": "дадоха 7 или повече",
+  "{value0} ratings on Trakt": "{value0} оценки в Trakt",
+  "What people like": "Какво харесват хората",
+  "What people criticise": "Какво критикуват хората",
+  "Whole series": "Целият сериал",
+  "No reviews for this episode yet": "Все още няма отзиви за този епизод",
+  "This review gives away the plot": "Този отзив разкрива сюжета",
+  "spoiler": "спойлер",
+  "Show spoilers": "Покажи спойлерите",
+  "Translated from {value0}": "Преведено от {value0}",
+  "Show original": "Покажи оригинала",
+  "Show translation": "Покажи превода"
 }

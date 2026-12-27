@@ -1659,5 +1659,17 @@
   "Remove from folder": "Eltávolítás a mappából",
   "Rename channel": "Csatorna átnevezése",
   "Restore original name": "Eredeti név visszaállítása",
-  "To add a channel, hold OK or press long on it and choose Folders.": "Csatorna hozzáadásához tartsd rajta az OK gombot, vagy nyomd meg hosszan, és válaszd a Mappák lehetőséget."
+  "To add a channel, hold OK or press long on it and choose Folders.": "Csatorna hozzáadásához tartsd rajta az OK gombot, vagy nyomd meg hosszan, és válaszd a Mappák lehetőséget.",
+  "gave it a 7 or higher": "adott 7-est vagy többet",
+  "{value0} ratings on Trakt": "{value0} értékelés a Trakton",
+  "What people like": "Ami tetszik a nézőknek",
+  "What people criticise": "Amit kritizálnak",
+  "Whole series": "Teljes sorozat",
+  "No reviews for this episode yet": "Ehhez az epizódhoz még nincs értékelés",
+  "This review gives away the plot": "Ez az értékelés elárulja a történetet",
+  "spoiler": "spoiler",
+  "Show spoilers": "Spoilerek megjelenítése",
+  "Translated from {value0}": "Fordítás erről a nyelvről: {value0}",
+  "Show original": "Eredeti megjelenítése",
+  "Show translation": "Fordítás megjelenítése"
 }

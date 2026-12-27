@@ -1345,7 +1345,7 @@
   "Translate English subtitles to {value0}": "Tafsiri manukuu ya Kiingereza hadi {value0}",
   "Translate automatically": "Tafsiri kiotomatiki",
   "Translate into": "Tafsiri kwenda",
-  "Translating…": "Inatafsiri...",
+  "Translating…": "Inatafsiri…",
   "Trending in Anime": "Zinazovuma katika Anime",
   "Trending in Movies": "Zinazovuma katika Filamu",
   "Trending in Shows": "Zinazovuma katika Maonyesho",
@@ -1634,5 +1634,17 @@
   "Remove from folder": "Ondoa kwenye folda",
   "Rename channel": "Badilisha jina la kituo",
   "Restore original name": "Rudisha jina la asili",
-  "To add a channel, hold OK or press long on it and choose Folders.": "Ili kuongeza kituo, shikilia OK au ubonyeze kwa muda mrefu kisha uchague Folda."
+  "To add a channel, hold OK or press long on it and choose Folders.": "Ili kuongeza kituo, shikilia OK au ubonyeze kwa muda mrefu kisha uchague Folda.",
+  "gave it a 7 or higher": "walitoa 7 au zaidi",
+  "{value0} ratings on Trakt": "Ukadiriaji {value0} kwenye Trakt",
+  "What people like": "Watu wanachopenda",
+  "What people criticise": "Watu wanachokosoa",
+  "Whole series": "Mfululizo wote",
+  "No reviews for this episode yet": "Bado hakuna maoni kuhusu kipindi hiki",
+  "This review gives away the plot": "Maoni haya yanafichua hadithi",
+  "spoiler": "kifichuzi",
+  "Show spoilers": "Onyesha vifichuzi",
+  "Translated from {value0}": "Imetafsiriwa kutoka {value0}",
+  "Show original": "Onyesha maandishi asili",
+  "Show translation": "Onyesha tafsiri"
 }

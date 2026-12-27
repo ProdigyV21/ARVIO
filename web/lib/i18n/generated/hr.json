@@ -1348,7 +1348,7 @@
   "Translate English subtitles to {value0}": "Prevedi engleske titlove na {value0}",
   "Translate automatically": "Prevodi automatski",
   "Translate into": "Prevedi na",
-  "Translating…": "Prijevod...",
+  "Translating…": "Prevođenje…",
   "Trending in Anime": "Popularno u animeu",
   "Trending in Movies": "U trendu u filmovima",
   "Trending in Shows": "U trendu u emisijama",
@@ -1662,5 +1662,17 @@
   "Remove from folder": "Ukloni iz mape",
   "Rename channel": "Preimenuj kanal",
   "Restore original name": "Vrati izvorni naziv",
-  "To add a channel, hold OK or press long on it and choose Folders.": "Za dodavanje kanala držite OK ili ga dugo pritisnite i odaberite Mape."
+  "To add a channel, hold OK or press long on it and choose Folders.": "Za dodavanje kanala držite OK ili ga dugo pritisnite i odaberite Mape.",
+  "gave it a 7 or higher": "dalo je 7 ili više",
+  "{value0} ratings on Trakt": "Ocjene na Traktu: {value0}",
+  "What people like": "Što se ljudima sviđa",
+  "What people criticise": "Što ljudi kritiziraju",
+  "Whole series": "Cijela serija",
+  "No reviews for this episode yet": "Još nema recenzija za ovu epizodu",
+  "This review gives away the plot": "Ova recenzija otkriva radnju",
+  "spoiler": "spojler",
+  "Show spoilers": "Prikaži spojlere",
+  "Translated from {value0}": "Prevedeno s jezika: {value0}",
+  "Show original": "Prikaži izvornik",
+  "Show translation": "Prikaži prijevod"
 }

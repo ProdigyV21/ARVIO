@@ -1385,7 +1385,7 @@
   "Translate English subtitles to {value0}": "ਅੰਗਰੇਜ਼ੀ ਉਪਸਿਰਲੇਖਾਂ ਦਾ {value0} ਵਿੱਚ ਅਨੁਵਾਦ ਕਰੋ",
   "Translate automatically": "ਆਪਣੇ-ਆਪ ਅਨੁਵਾਦ ਕਰੋ",
   "Translate into": "ਇਸ ਵਿੱਚ ਅਨੁਵਾਦ ਕਰੋ",
-  "Translating…": "ਅਨੁਵਾਦ ਕੀਤਾ ਜਾ ਰਿਹਾ ਹੈ...",
+  "Translating…": "ਅਨੁਵਾਦ ਹੋ ਰਿਹਾ ਹੈ…",
   "Trending in Anime": "ਐਨੀਮੇ ਵਿੱਚ ਪ੍ਰਚਲਿਤ",
   "Trending in Movies": "ਫ਼ਿਲਮਾਂ ਵਿੱਚ ਪ੍ਰਚਲਿਤ",
   "Trending in Shows": "ਸ਼ੋਅ ਵਿੱਚ ਪ੍ਰਚਲਿਤ",
@@ -1686,5 +1686,17 @@
   "Remove from folder": "ਫੋਲਡਰ ਵਿੱਚੋਂ ਹਟਾਓ",
   "Rename channel": "ਚੈਨਲ ਦਾ ਨਾਮ ਬਦਲੋ",
   "Restore original name": "ਅਸਲ ਨਾਮ ਵਾਪਸ ਲਿਆਓ",
-  "To add a channel, hold OK or press long on it and choose Folders.": "ਚੈਨਲ ਜੋੜਨ ਲਈ ਉਸ ਉੱਤੇ OK ਦਬਾਈ ਰੱਖੋ ਜਾਂ ਲੰਮਾ ਦਬਾਓ ਅਤੇ ਫੋਲਡਰ ਚੁਣੋ।"
+  "To add a channel, hold OK or press long on it and choose Folders.": "ਚੈਨਲ ਜੋੜਨ ਲਈ ਉਸ ਉੱਤੇ OK ਦਬਾਈ ਰੱਖੋ ਜਾਂ ਲੰਮਾ ਦਬਾਓ ਅਤੇ ਫੋਲਡਰ ਚੁਣੋ।",
+  "gave it a 7 or higher": "7 ਜਾਂ ਵੱਧ ਦਿੱਤੇ",
+  "{value0} ratings on Trakt": "Trakt ’ਤੇ {value0} ਰੇਟਿੰਗਾਂ",
+  "What people like": "ਲੋਕਾਂ ਨੂੰ ਕੀ ਪਸੰਦ ਹੈ",
+  "What people criticise": "ਲੋਕ ਕਿਸ ਦੀ ਆਲੋਚਨਾ ਕਰਦੇ ਹਨ",
+  "Whole series": "ਪੂਰੀ ਲੜੀ",
+  "No reviews for this episode yet": "ਇਸ ਐਪੀਸੋਡ ਲਈ ਅਜੇ ਕੋਈ ਸਮੀਖਿਆ ਨਹੀਂ",
+  "This review gives away the plot": "ਇਹ ਸਮੀਖਿਆ ਕਹਾਣੀ ਦੱਸ ਦਿੰਦੀ ਹੈ",
+  "spoiler": "ਸਪੌਇਲਰ",
+  "Show spoilers": "ਸਪੌਇਲਰ ਵਿਖਾਓ",
+  "Translated from {value0}": "{value0} ਤੋਂ ਅਨੁਵਾਦਿਤ",
+  "Show original": "ਮੂਲ ਵਿਖਾਓ",
+  "Show translation": "ਅਨੁਵਾਦ ਵਿਖਾਓ"
 }

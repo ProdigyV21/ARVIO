@@ -1348,7 +1348,7 @@
   "Translate English subtitles to {value0}": "Përkthe titrat anglisht në {value0}",
   "Translate automatically": "Përkthe automatikisht",
   "Translate into": "Përkthe në",
-  "Translating…": "Përkthimi…",
+  "Translating…": "Po përkthehet…",
   "Trending in Anime": "Tendenca në anime",
   "Trending in Movies": "Tendenca në filma",
   "Trending in Shows": "Tendenca në shfaqje",
@@ -1662,5 +1662,17 @@
   "Remove from folder": "Hiq nga dosja",
   "Rename channel": "Riemërto kanalin",
   "Restore original name": "Rikthe emrin origjinal",
-  "To add a channel, hold OK or press long on it and choose Folders.": "Për të shtuar një kanal, mbaj shtypur OK ose shtype gjatë dhe zgjidh Dosjet."
+  "To add a channel, hold OK or press long on it and choose Folders.": "Për të shtuar një kanal, mbaj shtypur OK ose shtype gjatë dhe zgjidh Dosjet.",
+  "gave it a 7 or higher": "i dhanë 7 ose më shumë",
+  "{value0} ratings on Trakt": "{value0} vlerësime në Trakt",
+  "What people like": "Çfarë u pëlqen njerëzve",
+  "What people criticise": "Çfarë kritikojnë njerëzit",
+  "Whole series": "I gjithë seriali",
+  "No reviews for this episode yet": "Ende nuk ka recensione për këtë episod",
+  "This review gives away the plot": "Ky recension zbulon ngjarjen",
+  "spoiler": "zbulim ngjarjeje",
+  "Show spoilers": "Shfaq zbulimet",
+  "Translated from {value0}": "Përkthyer nga: {value0}",
+  "Show original": "Shfaq origjinalin",
+  "Show translation": "Shfaq përkthimin"
 }

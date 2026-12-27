@@ -1627,5 +1627,17 @@
   "Remove from folder": "Poista kansiosta",
   "Rename channel": "Nimeä kanava uudelleen",
   "Restore original name": "Palauta alkuperäinen nimi",
-  "To add a channel, hold OK or press long on it and choose Folders.": "Lisää kanava pitämällä OK-painiketta pohjassa tai painamalla kanavaa pitkään ja valitsemalla Kansiot."
+  "To add a channel, hold OK or press long on it and choose Folders.": "Lisää kanava pitämällä OK-painiketta pohjassa tai painamalla kanavaa pitkään ja valitsemalla Kansiot.",
+  "gave it a 7 or higher": "antoi arvosanaksi 7 tai enemmän",
+  "{value0} ratings on Trakt": "{value0} arviota Traktissa",
+  "What people like": "Mistä pidetään",
+  "What people criticise": "Mitä kritisoidaan",
+  "Whole series": "Koko sarja",
+  "No reviews for this episode yet": "Tästä jaksosta ei ole vielä arvosteluja",
+  "This review gives away the plot": "Tämä arvostelu paljastaa juonen",
+  "spoiler": "juonipaljastus",
+  "Show spoilers": "Näytä juonipaljastukset",
+  "Translated from {value0}": "Käännetty kielestä: {value0}",
+  "Show original": "Näytä alkuperäinen",
+  "Show translation": "Näytä käännös"
 }

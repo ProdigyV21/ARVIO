@@ -1633,5 +1633,17 @@
   "Remove from folder": "فولڈر سے ہٹائیں",
   "Rename channel": "چینل کا نام بدلیں",
   "Restore original name": "اصل نام بحال کریں",
-  "To add a channel, hold OK or press long on it and choose Folders.": "چینل شامل کرنے کے لیے اس پر OK دبائے رکھیں یا دیر تک دبائیں اور فولڈرز منتخب کریں۔"
+  "To add a channel, hold OK or press long on it and choose Folders.": "چینل شامل کرنے کے لیے اس پر OK دبائے رکھیں یا دیر تک دبائیں اور فولڈرز منتخب کریں۔",
+  "gave it a 7 or higher": "نے 7 یا اس سے زیادہ دیا",
+  "{value0} ratings on Trakt": "Trakt پر {value0} ریٹنگز",
+  "What people like": "لوگوں کو کیا پسند ہے",
+  "What people criticise": "لوگ کس پر تنقید کرتے ہیں",
+  "Whole series": "پوری سیریز",
+  "No reviews for this episode yet": "اس قسط کے لیے ابھی کوئی ریویو نہیں",
+  "This review gives away the plot": "یہ ریویو کہانی ظاہر کرتا ہے",
+  "spoiler": "سپائلر",
+  "Show spoilers": "سپائلر دکھائیں",
+  "Translated from {value0}": "{value0} سے ترجمہ شدہ",
+  "Show original": "اصل دکھائیں",
+  "Show translation": "ترجمہ دکھائیں"
 }

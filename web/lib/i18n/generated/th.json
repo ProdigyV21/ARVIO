@@ -1345,7 +1345,7 @@
   "Translate English subtitles to {value0}": "แปลคำบรรยายภาษาอังกฤษเป็น {value0}",
   "Translate automatically": "แปลอัตโนมัติ",
   "Translate into": "แปลเป็น",
-  "Translating…": "กำลังแปล...",
+  "Translating…": "กำลังแปล…",
   "Trending in Anime": "กำลังมาแรงในอนิเมะ",
   "Trending in Movies": "กำลังมาแรงในภาพยนตร์",
   "Trending in Shows": "กำลังมาแรงในรายการ",
@@ -1634,5 +1634,17 @@
   "Remove from folder": "นำออกจากโฟลเดอร์",
   "Rename channel": "เปลี่ยนชื่อช่อง",
   "Restore original name": "คืนชื่อเดิม",
-  "To add a channel, hold OK or press long on it and choose Folders.": "หากต้องการเพิ่มช่อง ให้กด OK ค้างไว้หรือแตะค้างที่ช่องแล้วเลือกโฟลเดอร์"
+  "To add a channel, hold OK or press long on it and choose Folders.": "หากต้องการเพิ่มช่อง ให้กด OK ค้างไว้หรือแตะค้างที่ช่องแล้วเลือกโฟลเดอร์",
+  "gave it a 7 or higher": "ให้ 7 คะแนนขึ้นไป",
+  "{value0} ratings on Trakt": "{value0} การให้คะแนนบน Trakt",
+  "What people like": "สิ่งที่ผู้ชมชอบ",
+  "What people criticise": "สิ่งที่ผู้ชมติ",
+  "Whole series": "ทั้งซีรีส์",
+  "No reviews for this episode yet": "ยังไม่มีรีวิวสำหรับตอนนี้",
+  "This review gives away the plot": "รีวิวนี้เปิดเผยเนื้อเรื่อง",
+  "spoiler": "สปอยล์",
+  "Show spoilers": "แสดงสปอยล์",
+  "Translated from {value0}": "แปลจาก{value0}",
+  "Show original": "แสดงต้นฉบับ",
+  "Show translation": "แสดงคำแปล"
 }

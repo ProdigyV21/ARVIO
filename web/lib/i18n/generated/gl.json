@@ -1661,5 +1661,17 @@
   "Remove from folder": "Quitar do cartafol",
   "Rename channel": "Cambiar o nome da canle",
   "Restore original name": "Restaurar o nome orixinal",
-  "To add a channel, hold OK or press long on it and choose Folders.": "Para engadir unha canle, mantén premido OK ou preme nela un anaco e escolle Cartafoles."
+  "To add a channel, hold OK or press long on it and choose Folders.": "Para engadir unha canle, mantén premido OK ou preme nela un anaco e escolle Cartafoles.",
+  "gave it a 7 or higher": "deulle un 7 ou máis",
+  "{value0} ratings on Trakt": "{value0} valoracións en Trakt",
+  "What people like": "O que gusta",
+  "What people criticise": "O que se critica",
+  "Whole series": "Toda a serie",
+  "No reviews for this episode yet": "Aínda non hai recensións deste episodio",
+  "This review gives away the plot": "Esta recensión desvela a trama",
+  "spoiler": "spoiler",
+  "Show spoilers": "Mostrar spoilers",
+  "Translated from {value0}": "Traducido do {value0}",
+  "Show original": "Mostrar o orixinal",
+  "Show translation": "Mostrar a tradución"
 }

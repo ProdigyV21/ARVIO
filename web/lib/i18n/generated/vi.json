@@ -1346,7 +1346,7 @@
   "Translate English subtitles to {value0}": "Dịch phụ đề tiếng Anh sang {value0}",
   "Translate automatically": "Tự động dịch",
   "Translate into": "Dịch sang",
-  "Translating…": "Dịch…",
+  "Translating…": "Đang dịch…",
   "Trending in Anime": "Xu hướng trong Anime",
   "Trending in Movies": "Đang thịnh hành trong phim",
   "Trending in Shows": "Xu hướng trong các chương trình",
@@ -1635,5 +1635,17 @@
   "Remove from folder": "Xóa khỏi thư mục",
   "Rename channel": "Đổi tên kênh",
   "Restore original name": "Khôi phục tên gốc",
-  "To add a channel, hold OK or press long on it and choose Folders.": "Để thêm kênh, giữ OK hoặc nhấn giữ kênh đó rồi chọn Thư mục."
+  "To add a channel, hold OK or press long on it and choose Folders.": "Để thêm kênh, giữ OK hoặc nhấn giữ kênh đó rồi chọn Thư mục.",
+  "gave it a 7 or higher": "chấm 7 điểm trở lên",
+  "{value0} ratings on Trakt": "{value0} lượt đánh giá trên Trakt",
+  "What people like": "Điều khán giả thích",
+  "What people criticise": "Điều khán giả chê",
+  "Whole series": "Toàn bộ phim",
+  "No reviews for this episode yet": "Chưa có đánh giá nào cho tập này",
+  "This review gives away the plot": "Bài đánh giá này tiết lộ nội dung phim",
+  "spoiler": "tiết lộ nội dung",
+  "Show spoilers": "Hiện phần tiết lộ nội dung",
+  "Translated from {value0}": "Dịch từ {value0}",
+  "Show original": "Xem bản gốc",
+  "Show translation": "Xem bản dịch"
 }

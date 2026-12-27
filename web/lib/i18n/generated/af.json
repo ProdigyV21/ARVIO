@@ -1347,7 +1347,7 @@
   "Translate English subtitles to {value0}": "Vertaal Engelse onderskrifte na {value0}",
   "Translate automatically": "Vertaal outomaties",
   "Translate into": "Vertaal na",
-  "Translating…": "Vertaal...",
+  "Translating…": "Vertaal tans…",
   "Trending in Anime": "Neiging in anime",
   "Trending in Movies": "Neigings in flieks",
   "Trending in Shows": "Trending in programme",
@@ -1661,5 +1661,17 @@
   "Remove from folder": "Verwyder uit vouer",
   "Rename channel": "Hernoem kanaal",
   "Restore original name": "Herstel oorspronklike naam",
-  "To add a channel, hold OK or press long on it and choose Folders.": "Om 'n kanaal by te voeg, hou OK of druk lank daarop en kies Vouers."
+  "To add a channel, hold OK or press long on it and choose Folders.": "Om 'n kanaal by te voeg, hou OK of druk lank daarop en kies Vouers.",
+  "gave it a 7 or higher": "het dit ’n 7 of hoër gegee",
+  "{value0} ratings on Trakt": "{value0} graderings op Trakt",
+  "What people like": "Waarvan mense hou",
+  "What people criticise": "Wat mense kritiseer",
+  "Whole series": "Hele reeks",
+  "No reviews for this episode yet": "Nog geen resensies vir hierdie episode nie",
+  "This review gives away the plot": "Hierdie resensie verklap die storie",
+  "spoiler": "bederwer",
+  "Show spoilers": "Wys bederwers",
+  "Translated from {value0}": "Vertaal uit {value0}",
+  "Show original": "Wys oorspronklike",
+  "Show translation": "Wys vertaling"
 }

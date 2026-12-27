@@ -1347,7 +1347,7 @@
   "Translate English subtitles to {value0}": "Oversett engelske undertekster til {value0}",
   "Translate automatically": "Oversett automatisk",
   "Translate into": "Oversett til",
-  "Translating…": "Oversetter...",
+  "Translating…": "Oversetter…",
   "Trending in Anime": "Trender i anime",
   "Trending in Movies": "Trender innen filmer",
   "Trending in Shows": "Trender i programmer",
@@ -1637,5 +1637,17 @@
   "Remove from folder": "Fjern fra mappen",
   "Rename channel": "Gi kanalen nytt navn",
   "Restore original name": "Gjenopprett opprinnelig navn",
-  "To add a channel, hold OK or press long on it and choose Folders.": "Hold inne OK eller trykk lenge på en kanal og velg Mapper for å legge den til."
+  "To add a channel, hold OK or press long on it and choose Folders.": "Hold inne OK eller trykk lenge på en kanal og velg Mapper for å legge den til.",
+  "gave it a 7 or higher": "ga den 7 eller mer",
+  "{value0} ratings on Trakt": "{value0} vurderinger på Trakt",
+  "What people like": "Hva folk liker",
+  "What people criticise": "Hva folk kritiserer",
+  "Whole series": "Hele serien",
+  "No reviews for this episode yet": "Ingen anmeldelser av denne episoden ennå",
+  "This review gives away the plot": "Denne anmeldelsen røper handlingen",
+  "spoiler": "spoiler",
+  "Show spoilers": "Vis spoilere",
+  "Translated from {value0}": "Oversatt fra {value0}",
+  "Show original": "Vis original",
+  "Show translation": "Vis oversettelse"
 }

@@ -1346,7 +1346,7 @@
   "Translate English subtitles to {value0}": "Přeložte anglické titulky do {value0}",
   "Translate automatically": "Překládat automaticky",
   "Translate into": "Přeložit do",
-  "Translating…": "Překládám…",
+  "Translating…": "Překládá se…",
   "Trending in Anime": "Trendy v anime",
   "Trending in Movies": "Trendy ve filmech",
   "Trending in Shows": "Trendy v pořadech",
@@ -1660,5 +1660,17 @@
   "Remove from folder": "Odebrat ze složky",
   "Rename channel": "Přejmenovat kanál",
   "Restore original name": "Obnovit původní název",
-  "To add a channel, hold OK or press long on it and choose Folders.": "Chcete-li přidat kanál, podržte na něm OK nebo ho dlouze stiskněte a zvolte Složky."
+  "To add a channel, hold OK or press long on it and choose Folders.": "Chcete-li přidat kanál, podržte na něm OK nebo ho dlouze stiskněte a zvolte Složky.",
+  "gave it a 7 or higher": "dalo 7 nebo více",
+  "{value0} ratings on Trakt": "Hodnocení na Traktu: {value0}",
+  "What people like": "Co se lidem líbí",
+  "What people criticise": "Co lidé kritizují",
+  "Whole series": "Celý seriál",
+  "No reviews for this episode yet": "K této epizodě zatím nejsou recenze",
+  "This review gives away the plot": "Tato recenze prozrazuje děj",
+  "spoiler": "spoiler",
+  "Show spoilers": "Zobrazit spoilery",
+  "Translated from {value0}": "Přeloženo z jazyka: {value0}",
+  "Show original": "Zobrazit originál",
+  "Show translation": "Zobrazit překlad"
 }

@@ -1345,7 +1345,7 @@
   "Translate English subtitles to {value0}": "Перекласти англійські субтитри на {value0}",
   "Translate automatically": "Перекладати автоматично",
   "Translate into": "Перекласти на",
-  "Translating…": "Перекладаю…",
+  "Translating…": "Переклад…",
   "Trending in Anime": "Тенденції в аніме",
   "Trending in Movies": "Популярні фільми",
   "Trending in Shows": "Тенденції в шоу",
@@ -1634,5 +1634,17 @@
   "Remove from folder": "Прибрати з папки",
   "Rename channel": "Перейменувати канал",
   "Restore original name": "Відновити початкову назву",
-  "To add a channel, hold OK or press long on it and choose Folders.": "Щоб додати канал, утримуйте на ньому OK або довго натискайте й виберіть «Папки»."
+  "To add a channel, hold OK or press long on it and choose Folders.": "Щоб додати канал, утримуйте на ньому OK або довго натискайте й виберіть «Папки».",
+  "gave it a 7 or higher": "поставили 7 або вище",
+  "{value0} ratings on Trakt": "Оцінок на Trakt: {value0}",
+  "What people like": "Що подобається глядачам",
+  "What people criticise": "Що критикують глядачі",
+  "Whole series": "Увесь серіал",
+  "No reviews for this episode yet": "Відгуків про цю серію ще немає",
+  "This review gives away the plot": "Цей відгук розкриває сюжет",
+  "spoiler": "спойлер",
+  "Show spoilers": "Показати спойлери",
+  "Translated from {value0}": "Мова оригіналу: {value0}",
+  "Show original": "Показати оригінал",
+  "Show translation": "Показати переклад"
 }

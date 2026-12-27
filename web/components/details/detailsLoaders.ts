@@ -1,6 +1,8 @@
 import { getDetails, getReviews, getSeasonEpisodes } from "@/lib/tmdb";
 import type { ProviderPriorityConfig } from "@/lib/metadata/types";
-import type { EpisodeInfo, MediaItem, ReviewInfo } from "@/lib/types";
+import { fetchReviewPage, type ReviewTarget } from "@/lib/reviews";
+import type { EpisodeInfo, MediaItem, ReviewPage } from "@/lib/types";
+import { cleanReviewText } from "./detailsText";
 
 // One in-flight request per key. Opening a series used to fire tv/{id} three
 // times in the same millisecond (store.openDetails, the details view mount and
@@ -44,17 +46,38 @@ export function loadSeasonEpisodes(
   return seasonInFlight(key, () => getSeasonEpisodes(tvId, season, language, config, context));
 }
 
-// Reviews are below the fold and never change while details are open: one
-// request per title for the session (bounded).
-const reviewsInFlight = createInFlight<string, ReviewInfo[]>();
-const reviewsCache = new Map<string, ReviewInfo[]>();
-export function loadReviews(item: Pick<MediaItem, "mediaType" | "id">) {
-  const key = `${item.mediaType}:${item.id}`;
+// Reviews never change while details are open: each page is asked for once per
+// session (bounded). The translated page replaces the one it came from.
+const reviewsInFlight = createInFlight<string, ReviewPage>();
+const reviewsCache = new Map<string, ReviewPage>();
+export type ReviewRequest = ReviewTarget & { language: string };
+const reviewKey = ({ mediaType, id, season, episode, language }: ReviewRequest) => [mediaType, id, season ?? "", episode ?? "", language].join(":");
+
+function keepReviews(key: string, page: ReviewPage) {
+  reviewsCache.delete(key);
+  reviewsCache.set(key, page);
+  if (reviewsCache.size > 50) reviewsCache.delete(reviewsCache.keys().next().value!);
+  return page;
+}
+
+export function loadReviews(request: ReviewRequest): Promise<ReviewPage> {
+  const key = reviewKey(request);
   const hit = reviewsCache.get(key);
   if (hit) return Promise.resolve(hit);
-  return reviewsInFlight(key, () => getReviews(item).then((reviews) => {
-    reviewsCache.set(key, reviews);
-    if (reviewsCache.size > 50) reviewsCache.delete(reviewsCache.keys().next().value!);
-    return reviews;
-  }));
+  return reviewsInFlight(key, async () => {
+    const page = await fetchReviewPage(request, request.language, false);
+    if (page) return keepReviews(key, page);
+    // ARVIO's server can't be reached (or a self-hosted copy has none): TMDB's own reviews.
+    const reviews = request.season == null ? (await getReviews(request)).map((review) => ({ ...review, content: cleanReviewText(review.content) })) : [];
+    return { reviews, summary: null, points: null, pending: false };
+  });
+}
+
+/** The page in the interface language. It is asked for once: what stays behind keeps its own language. */
+export function translateReviews(request: ReviewRequest, page: ReviewPage): Promise<ReviewPage> {
+  const key = reviewKey(request);
+  return reviewsInFlight(`${key}:translate`, async () => {
+    const translated = await fetchReviewPage(request, request.language, true);
+    return keepReviews(key, { ...(translated?.reviews.length ? translated : page), pending: false });
+  });
 }

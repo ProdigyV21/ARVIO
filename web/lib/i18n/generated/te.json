@@ -1344,7 +1344,7 @@
   "Translate English subtitles to {value0}": "ఆంగ్ల ఉపశీర్షికలను {value0}కి అనువదించండి",
   "Translate automatically": "ఆటోమేటిక్‌గా అనువదించు",
   "Translate into": "దీనిలోకి అనువదించు",
-  "Translating…": "అనువదిస్తోంది…\nఅనిమేలో",
+  "Translating…": "అనువదిస్తోంది…",
   "Trending in Anime": "ట్రెండింగ్\nసినిమాల్లో",
   "Trending in Movies": "ట్రెండింగ్\nషోలలో",
   "Trending in Shows": "ట్రెండింగ్",
@@ -1631,5 +1631,17 @@
   "Remove from folder": "ఫోల్డర్ నుండి తీసివేయండి",
   "Rename channel": "ఛానెల్ పేరు మార్చండి",
   "Restore original name": "అసలు పేరును పునరుద్ధరించండి",
-  "To add a channel, hold OK or press long on it and choose Folders.": "ఛానెల్‌ను జోడించడానికి దానిపై OK నొక్కి పట్టుకోండి లేదా ఎక్కువసేపు నొక్కి ఫోల్డర్‌లు ఎంచుకోండి."
+  "To add a channel, hold OK or press long on it and choose Folders.": "ఛానెల్‌ను జోడించడానికి దానిపై OK నొక్కి పట్టుకోండి లేదా ఎక్కువసేపు నొక్కి ఫోల్డర్‌లు ఎంచుకోండి.",
+  "gave it a 7 or higher": "7 లేదా అంతకంటే ఎక్కువ ఇచ్చారు",
+  "{value0} ratings on Trakt": "Traktలో {value0} రేటింగ్‌లు",
+  "What people like": "ప్రేక్షకులకు నచ్చినవి",
+  "What people criticise": "ప్రేక్షకులు విమర్శించినవి",
+  "Whole series": "మొత్తం సిరీస్",
+  "No reviews for this episode yet": "ఈ ఎపిసోడ్‌కు ఇంకా సమీక్షలు లేవు",
+  "This review gives away the plot": "ఈ సమీక్ష కథను బయటపెడుతుంది",
+  "spoiler": "స్పాయిలర్",
+  "Show spoilers": "స్పాయిలర్‌లను చూపించు",
+  "Translated from {value0}": "{value0} నుండి అనువదించబడింది",
+  "Show original": "అసలు వచనాన్ని చూపించు",
+  "Show translation": "అనువాదాన్ని చూపించు"
 }

@@ -1349,7 +1349,7 @@
   "Translate English subtitles to {value0}": "Traduceți subtitrări în engleză în {value0}",
   "Translate automatically": "Traduceți automat",
   "Translate into": "Traduceți în",
-  "Translating…": "Se traduce...",
+  "Translating…": "Se traduce…",
   "Trending in Anime": "Tendințe în anime",
   "Trending in Movies": "Tendințe în filme",
   "Trending in Shows": "Tendințe în emisiuni",
@@ -1663,5 +1663,17 @@
   "Remove from folder": "Scoate din dosar",
   "Rename channel": "Redenumește canalul",
   "Restore original name": "Restabilește numele original",
-  "To add a channel, hold OK or press long on it and choose Folders.": "Pentru a adăuga un canal, ține apăsat OK sau apasă lung pe el și alege Dosare."
+  "To add a channel, hold OK or press long on it and choose Folders.": "Pentru a adăuga un canal, ține apăsat OK sau apasă lung pe el și alege Dosare.",
+  "gave it a 7 or higher": "au dat 7 sau mai mult",
+  "{value0} ratings on Trakt": "Evaluări pe Trakt: {value0}",
+  "What people like": "Ce le place oamenilor",
+  "What people criticise": "Ce critică oamenii",
+  "Whole series": "Tot serialul",
+  "No reviews for this episode yet": "Încă nu există recenzii pentru acest episod",
+  "This review gives away the plot": "Această recenzie dezvăluie povestea",
+  "spoiler": "spoiler",
+  "Show spoilers": "Arată spoilerele",
+  "Translated from {value0}": "Tradus din: {value0}",
+  "Show original": "Arată originalul",
+  "Show translation": "Arată traducerea"
 }

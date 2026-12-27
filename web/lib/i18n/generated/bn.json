@@ -1344,7 +1344,7 @@
   "Translate English subtitles to {value0}": "ইংরেজি সাবটাইটেল {value0} এ অনুবাদ করুন",
   "Translate automatically": "স্বয়ংক্রিয়ভাবে অনুবাদ করুন",
   "Translate into": "যে ভাষায় অনুবাদ",
-  "Translating…": "অনুবাদ করা হচ্ছে...",
+  "Translating…": "অনুবাদ হচ্ছে…",
   "Trending in Anime": "অ্যানিমে ট্রেন্ডিং",
   "Trending in Movies": "চলচ্চিত্রে প্রবণতা",
   "Trending in Shows": "শোতে প্রবণতা",
@@ -1632,5 +1632,17 @@
   "Remove from folder": "ফোল্ডার থেকে সরান",
   "Rename channel": "চ্যানেলের নাম বদলান",
   "Restore original name": "আসল নাম ফিরিয়ে আনুন",
-  "To add a channel, hold OK or press long on it and choose Folders.": "চ্যানেল যোগ করতে সেটির উপর OK ধরে রাখুন বা চেপে ধরুন এবং ফোল্ডার বেছে নিন।"
+  "To add a channel, hold OK or press long on it and choose Folders.": "চ্যানেল যোগ করতে সেটির উপর OK ধরে রাখুন বা চেপে ধরুন এবং ফোল্ডার বেছে নিন।",
+  "gave it a 7 or higher": "৭ বা তার বেশি দিয়েছেন",
+  "{value0} ratings on Trakt": "Trakt-এ {value0}টি রেটিং",
+  "What people like": "দর্শকদের যা ভালো লেগেছে",
+  "What people criticise": "দর্শকরা যার সমালোচনা করেছেন",
+  "Whole series": "পুরো সিরিজ",
+  "No reviews for this episode yet": "এই পর্বের কোনো রিভিউ এখনও নেই",
+  "This review gives away the plot": "এই রিভিউটি কাহিনি ফাঁস করে",
+  "spoiler": "স্পয়লার",
+  "Show spoilers": "স্পয়লার দেখান",
+  "Translated from {value0}": "{value0} থেকে অনূদিত",
+  "Show original": "মূল লেখা দেখান",
+  "Show translation": "অনুবাদ দেখান"
 }

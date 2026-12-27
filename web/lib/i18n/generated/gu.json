@@ -1383,7 +1383,7 @@
   "Translate English subtitles to {value0}": "અંગ્રેજી ઉપશીર્ષકોનો {value0}માં અનુવાદ કરો",
   "Translate automatically": "આપમેળે અનુવાદ કરો",
   "Translate into": "આમાં અનુવાદ કરો",
-  "Translating…": "અનુવાદ કરી રહ્યાં છીએ…",
+  "Translating…": "અનુવાદ થઈ રહ્યો છે…",
   "Trending in Anime": "એનાઇમમાં ટ્રેન્ડિંગ",
   "Trending in Movies": "મૂવીઝમાં ટ્રેન્ડિંગ",
   "Trending in Shows": "શોમાં વલણમાં છે",
@@ -1686,5 +1686,17 @@
   "Remove from folder": "ફોલ્ડરમાંથી દૂર કરો",
   "Rename channel": "ચેનલનું નામ બદલો",
   "Restore original name": "મૂળ નામ પાછું લાવો",
-  "To add a channel, hold OK or press long on it and choose Folders.": "ચેનલ ઉમેરવા માટે તેના પર OK દબાવી રાખો અથવા લાંબું દબાવો અને ફોલ્ડર્સ પસંદ કરો."
+  "To add a channel, hold OK or press long on it and choose Folders.": "ચેનલ ઉમેરવા માટે તેના પર OK દબાવી રાખો અથવા લાંબું દબાવો અને ફોલ્ડર્સ પસંદ કરો.",
+  "gave it a 7 or higher": "7 કે તેથી વધુ આપ્યા",
+  "{value0} ratings on Trakt": "Trakt પર {value0} રેટિંગ",
+  "What people like": "લોકોને શું ગમે છે",
+  "What people criticise": "લોકો શેની ટીકા કરે છે",
+  "Whole series": "આખી સિરીઝ",
+  "No reviews for this episode yet": "આ એપિસોડ માટે હજી કોઈ રિવ્યૂ નથી",
+  "This review gives away the plot": "આ રિવ્યૂ વાર્તા ખોલી દે છે",
+  "spoiler": "સ્પોઇલર",
+  "Show spoilers": "સ્પોઇલર બતાવો",
+  "Translated from {value0}": "{value0}માંથી અનુવાદિત",
+  "Show original": "મૂળ લખાણ બતાવો",
+  "Show translation": "અનુવાદ બતાવો"
 }

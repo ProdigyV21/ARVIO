@@ -181,18 +181,45 @@ data class CastMember(
 ) : Serializable
 
 /**
- * Community review shown on details pages.
+ * Community review shown on details pages. Parts of [content] and [translation] can sit between
+ * `[spoiler]` and `[/spoiler]`; they stay hidden until the person asks for them.
  */
 @Immutable
 data class Review(
     val id: String,
     val author: String,
     val authorUsername: String = "",
-    val authorAvatar: String? = null,
     val content: String,
+    /** 1 to 10, or null when the writer gave none. */
     val rating: Float? = null,
-    val createdAt: String = ""
+    val createdAt: String = "",
+    val likes: Int = 0,
+    /** Two-letter code of the language [content] is written in; blank when unknown. */
+    val language: String = "",
+    /** The writer marked the whole review as a spoiler. */
+    val isSpoiler: Boolean = false,
+    /** [content] in the app's language, when it was written in another one. */
+    val translation: String? = null
 ) : Serializable
+
+/** How people rated a title: [distribution] holds the number of votes for 1 up to 10. */
+@Immutable
+data class ReviewSummary(
+    val votes: Int,
+    val positivePercent: Int,
+    val distribution: List<Int>
+)
+
+/** The reviews of a title or of one episode, with what stands above them. */
+@Immutable
+data class ReviewPage(
+    val reviews: List<Review> = emptyList(),
+    val summary: ReviewSummary? = null,
+    val liked: List<String> = emptyList(),
+    val criticised: List<String> = emptyList(),
+    /** Some of it is not in the app's language yet and can be translated. */
+    val canTranslate: Boolean = false
+)
 
 /**
  * Person details (for cast modal)

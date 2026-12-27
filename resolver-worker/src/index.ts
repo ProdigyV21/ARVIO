@@ -2,14 +2,17 @@ import { audiusAddon, isAudiusAddonPath } from "./musicAudius";
 import { aiSubtitles, type AiEnv, type AiKind } from "./aiSubtitles";
 import type { AiUsage } from "./aiUsage";
 import { assistant, ownKeyAssistant, type AssistantEnv } from "./assistant";
+import { parseReviewLanguage, parseReviewTarget, reviewPage, type ReviewPage, type ReviewStore, type ReviewsEnv } from "./reviews";
 
 export { AiUsage } from "./aiUsage";
 
-type Env = AiEnv & AssistantEnv & {
+type Env = AiEnv & AssistantEnv & ReviewsEnv & {
   /** Subtitle lines per Premium account per month (see aiUsage.ts). */
   AI_USAGE?: DurableObjectNamespace<AiUsage>;
   /** Keeps /ai/assistant/own to a normal pace per IP address. */
   ASSISTANT_OWN_LIMIT?: RateLimit;
+  /** Keeps translating reviews to a normal pace per IP address. */
+  REVIEWS_LIMIT?: RateLimit;
   RESOLVER_KV?: KVNamespace;
   ALLOWED_ORIGINS?: string;
   SOURCE_CACHE_TTL_SECONDS?: string;
@@ -167,6 +170,43 @@ async function ownAssistant(request: Request, env: Env): Promise<Response> {
   }
   const reply = await ownKeyAssistant(request, env);
   return json(reply.body, request, env, reply.status);
+}
+
+const REVIEW_PAGE_SECONDS = 12 * 60 * 60;
+const REVIEW_TRANSLATION_SECONDS = 120 * 24 * 60 * 60;
+
+// Reviews on the details page (see reviews.ts). No account needed: they are public.
+async function titleReviews(url: URL, request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+  const target = parseReviewTarget(url.pathname);
+  if (!target) return json({ error: "invalid_request" }, request, env, 400);
+  let translate = url.searchParams.get("translate") === "1";
+  if (translate && env.REVIEWS_LIMIT) {
+    // Past the limit people still get the reviews, just not newly translated ones.
+    translate = (await env.REVIEWS_LIMIT.limit({ key: request.headers.get("cf-connecting-ip") ?? "unknown" })).success;
+  }
+  const cache = caches.default;
+  const cacheKey = new Request(`https://resolve.arvio.tv/reviews-page/v1${url.pathname}`);
+  const kv = env.RESOLVER_KV;
+  const store: ReviewStore = {
+    read: async (key) => (kv ? kv.get(key, "json") : null),
+    write: async (key, value) => { await kv?.put(key, JSON.stringify(value), { expirationTtl: REVIEW_TRANSLATION_SECONDS }); }
+  };
+  const page = await reviewPage(target, parseReviewLanguage(url.searchParams.get("lang")), translate, env, {
+    store,
+    budget: env.AI_USAGE && env.AI_USAGE.get(env.AI_USAGE.idFromName("reviews-budget")),
+    page: async (load) => {
+      const hit = await cache.match(cacheKey);
+      if (hit) return hit.json<ReviewPage>();
+      const { page, complete } = await load();
+      // A page with a source missing is tried again soon.
+      const seconds = complete ? REVIEW_PAGE_SECONDS : 60;
+      ctx.waitUntil(cache.put(cacheKey, new Response(JSON.stringify(page), { headers: { ...JSON_HEADERS, "cache-control": `public, max-age=${seconds}` } })));
+      return page;
+    }
+  });
+  const response = json(page, request, env);
+  if (!page.pending && page.reviews.length) response.headers.set("cache-control", "private, max-age=3600");
+  return response;
 }
 
 // "View on Trakt": redirect to the title's Trakt page, found by its IMDb or
@@ -361,7 +401,7 @@ export default {
         return await audiusAddon(request, (work) => ctx.waitUntil(work));
       }
       if (url.pathname === "/health") {
-        return json({ ok: true, service: "arvio-resolver", features: ["trakt-link"] }, request, env);
+        return json({ ok: true, service: "arvio-resolver", features: ["trakt-link", "reviews"] }, request, env);
       }
       if (url.pathname === "/sources" && request.method === "POST") {
         return sources(request, env);
@@ -386,6 +426,9 @@ export default {
       }
       if (url.pathname === "/ai/assistant/own" && request.method === "POST") {
         return await ownAssistant(request, env);
+      }
+      if (url.pathname.startsWith("/reviews/") && request.method === "GET") {
+        return await titleReviews(url, request, env, ctx);
       }
       if (url.pathname === "/trakt/link" && request.method === "GET") {
         return traktLink(url, env);

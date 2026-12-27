@@ -1659,5 +1659,17 @@
   "Remove from folder": "Eemalda kaustast",
   "Rename channel": "Nimeta kanal ümber",
   "Restore original name": "Taasta algne nimi",
-  "To add a channel, hold OK or press long on it and choose Folders.": "Kanali lisamiseks hoia sellel OK-nuppu või vajuta pikalt ja vali Kaustad."
+  "To add a channel, hold OK or press long on it and choose Folders.": "Kanali lisamiseks hoia sellel OK-nuppu või vajuta pikalt ja vali Kaustad.",
+  "gave it a 7 or higher": "andis hindeks 7 või rohkem",
+  "{value0} ratings on Trakt": "{value0} hinnangut Traktis",
+  "What people like": "Mis inimestele meeldib",
+  "What people criticise": "Mida inimesed kritiseerivad",
+  "Whole series": "Kogu sari",
+  "No reviews for this episode yet": "Selle osa kohta pole veel arvustusi",
+  "This review gives away the plot": "See arvustus reedab sisu",
+  "spoiler": "spoiler",
+  "Show spoilers": "Näita spoilereid",
+  "Translated from {value0}": "Tõlgitud keelest: {value0}",
+  "Show original": "Näita originaali",
+  "Show translation": "Näita tõlget"
 }

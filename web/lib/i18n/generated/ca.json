@@ -1346,7 +1346,7 @@
   "Translate English subtitles to {value0}": "Tradueix subtítols en anglès a {value0}",
   "Translate automatically": "Tradueix automàticament",
   "Translate into": "Tradueix a",
-  "Translating…": "S'està traduint...",
+  "Translating…": "S’està traduint…",
   "Trending in Anime": "Tendència a l'anime",
   "Trending in Movies": "Tendències a les pel·lícules",
   "Trending in Shows": "Tendència als espectacles",
@@ -1660,5 +1660,17 @@
   "Remove from folder": "Treu de la carpeta",
   "Rename channel": "Canvia el nom del canal",
   "Restore original name": "Restaura el nom original",
-  "To add a channel, hold OK or press long on it and choose Folders.": "Per afegir un canal, mantén premut OK o prem-lo una estona i tria Carpetes."
+  "To add a channel, hold OK or press long on it and choose Folders.": "Per afegir un canal, mantén premut OK o prem-lo una estona i tria Carpetes.",
+  "gave it a 7 or higher": "li ha posat un 7 o més",
+  "{value0} ratings on Trakt": "{value0} valoracions a Trakt",
+  "What people like": "El que agrada",
+  "What people criticise": "El que es critica",
+  "Whole series": "Tota la sèrie",
+  "No reviews for this episode yet": "Encara no hi ha ressenyes d’aquest episodi",
+  "This review gives away the plot": "Aquesta ressenya revela la trama",
+  "spoiler": "espòiler",
+  "Show spoilers": "Mostra els espòilers",
+  "Translated from {value0}": "Traduït de: {value0}",
+  "Show original": "Mostra l’original",
+  "Show translation": "Mostra la traducció"
 }

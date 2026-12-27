@@ -1634,5 +1634,17 @@
   "Remove from folder": "Уклони из фасцикле",
   "Rename channel": "Преименуј канал",
   "Restore original name": "Врати првобитни назив",
-  "To add a channel, hold OK or press long on it and choose Folders.": "Да бисте додали канал, држите OK или га дуго притисните и изаберите Фасцикле."
+  "To add a channel, hold OK or press long on it and choose Folders.": "Да бисте додали канал, држите OK или га дуго притисните и изаберите Фасцикле.",
+  "gave it a 7 or higher": "дало је 7 или више",
+  "{value0} ratings on Trakt": "Оцене на Trakt-у: {value0}",
+  "What people like": "Шта се људима свиђа",
+  "What people criticise": "Шта људи критикују",
+  "Whole series": "Цела серија",
+  "No reviews for this episode yet": "Још нема рецензија за ову епизоду",
+  "This review gives away the plot": "Ова рецензија открива радњу",
+  "spoiler": "спојлер",
+  "Show spoilers": "Прикажи спојлере",
+  "Translated from {value0}": "Преведено са језика: {value0}",
+  "Show original": "Прикажи оригинал",
+  "Show translation": "Прикажи превод"
 }

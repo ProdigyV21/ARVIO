@@ -1633,5 +1633,17 @@
   "Remove from folder": "Αφαίρεση από τον φάκελο",
   "Rename channel": "Μετονομασία καναλιού",
   "Restore original name": "Επαναφορά αρχικού ονόματος",
-  "To add a channel, hold OK or press long on it and choose Folders.": "Για να προσθέσετε ένα κανάλι, κρατήστε πατημένο το OK ή πατήστε το παρατεταμένα και επιλέξτε Φάκελοι."
+  "To add a channel, hold OK or press long on it and choose Folders.": "Για να προσθέσετε ένα κανάλι, κρατήστε πατημένο το OK ή πατήστε το παρατεταμένα και επιλέξτε Φάκελοι.",
+  "gave it a 7 or higher": "έδωσαν 7 ή περισσότερο",
+  "{value0} ratings on Trakt": "{value0} βαθμολογίες στο Trakt",
+  "What people like": "Τι αρέσει στον κόσμο",
+  "What people criticise": "Τι επικρίνει ο κόσμος",
+  "Whole series": "Ολόκληρη η σειρά",
+  "No reviews for this episode yet": "Δεν υπάρχουν ακόμη κριτικές για αυτό το επεισόδιο",
+  "This review gives away the plot": "Αυτή η κριτική αποκαλύπτει την πλοκή",
+  "spoiler": "σπόιλερ",
+  "Show spoilers": "Εμφάνιση σπόιλερ",
+  "Translated from {value0}": "Μετάφραση από: {value0}",
+  "Show original": "Εμφάνιση πρωτοτύπου",
+  "Show translation": "Εμφάνιση μετάφρασης"
 }

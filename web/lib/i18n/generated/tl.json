@@ -1355,7 +1355,7 @@
   "Translate English subtitles to {value0}": "Isalin ang English subtitle sa {value0}",
   "Translate automatically": "Awtomatikong isalin",
   "Translate into": "Isalin sa",
-  "Translating…": "Nagsasalin…",
+  "Translating…": "Isinasalin…",
   "Trending in Anime": "Trending sa Anime",
   "Trending in Movies": "Trending sa Mga Pelikula",
   "Trending in Shows": "Trending sa Mga Palabas",
@@ -1689,5 +1689,17 @@
   "Remove from folder": "Alisin sa folder",
   "Rename channel": "Palitan ang pangalan ng channel",
   "Restore original name": "Ibalik ang orihinal na pangalan",
-  "To add a channel, hold OK or press long on it and choose Folders.": "Para magdagdag ng channel, pindutin nang matagal ang OK o ang channel at piliin ang Mga folder."
+  "To add a channel, hold OK or press long on it and choose Folders.": "Para magdagdag ng channel, pindutin nang matagal ang OK o ang channel at piliin ang Mga folder.",
+  "gave it a 7 or higher": "nagbigay ng 7 o higit pa",
+  "{value0} ratings on Trakt": "{value0} rating sa Trakt",
+  "What people like": "Ang gusto ng mga tao",
+  "What people criticise": "Ang pinupuna ng mga tao",
+  "Whole series": "Buong serye",
+  "No reviews for this episode yet": "Wala pang review para sa episode na ito",
+  "This review gives away the plot": "Ibinubunyag ng review na ito ang kuwento",
+  "spoiler": "spoiler",
+  "Show spoilers": "Ipakita ang mga spoiler",
+  "Translated from {value0}": "Isinalin mula sa {value0}",
+  "Show original": "Ipakita ang orihinal",
+  "Show translation": "Ipakita ang salin"
 }

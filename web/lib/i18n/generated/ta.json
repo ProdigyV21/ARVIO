@@ -1633,5 +1633,17 @@
   "Remove from folder": "கோப்புறையிலிருந்து அகற்று",
   "Rename channel": "சேனலின் பெயரை மாற்று",
   "Restore original name": "அசல் பெயரை மீட்டெடு",
-  "To add a channel, hold OK or press long on it and choose Folders.": "சேனலைச் சேர்க்க, அதன் மீது OK-ஐ அழுத்திப் பிடித்து அல்லது நீண்ட நேரம் அழுத்தி கோப்புறைகள் என்பதைத் தேர்ந்தெடுக்கவும்."
+  "To add a channel, hold OK or press long on it and choose Folders.": "சேனலைச் சேர்க்க, அதன் மீது OK-ஐ அழுத்திப் பிடித்து அல்லது நீண்ட நேரம் அழுத்தி கோப்புறைகள் என்பதைத் தேர்ந்தெடுக்கவும்.",
+  "gave it a 7 or higher": "7 அல்லது அதற்கு மேல் கொடுத்தனர்",
+  "{value0} ratings on Trakt": "Trakt-இல் {value0} மதிப்பீடுகள்",
+  "What people like": "மக்களுக்குப் பிடித்தவை",
+  "What people criticise": "மக்கள் விமர்சிப்பவை",
+  "Whole series": "முழுத் தொடர்",
+  "No reviews for this episode yet": "இந்த அத்தியாயத்திற்கு இன்னும் விமர்சனங்கள் இல்லை",
+  "This review gives away the plot": "இந்த விமர்சனம் கதையை வெளிப்படுத்துகிறது",
+  "spoiler": "ஸ்பாய்லர்",
+  "Show spoilers": "ஸ்பாய்லர்களைக் காட்டு",
+  "Translated from {value0}": "{value0} மொழியிலிருந்து மொழிபெயர்க்கப்பட்டது",
+  "Show original": "மூலத்தைக் காட்டு",
+  "Show translation": "மொழிபெயர்ப்பைக் காட்டு"
 }

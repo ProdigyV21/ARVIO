@@ -1661,5 +1661,17 @@
   "Remove from folder": "Keluarkan dari folder",
   "Rename channel": "Ganti nama saluran",
   "Restore original name": "Pulihkan nama asli",
-  "To add a channel, hold OK or press long on it and choose Folders.": "Untuk menambahkan saluran, tahan OK atau tekan lama salurannya lalu pilih Folder."
+  "To add a channel, hold OK or press long on it and choose Folders.": "Untuk menambahkan saluran, tahan OK atau tekan lama salurannya lalu pilih Folder.",
+  "gave it a 7 or higher": "memberi nilai 7 atau lebih",
+  "{value0} ratings on Trakt": "{value0} penilaian di Trakt",
+  "What people like": "Yang disukai penonton",
+  "What people criticise": "Yang dikritik penonton",
+  "Whole series": "Seluruh serial",
+  "No reviews for this episode yet": "Belum ada ulasan untuk episode ini",
+  "This review gives away the plot": "Ulasan ini membocorkan cerita",
+  "spoiler": "bocoran",
+  "Show spoilers": "Tampilkan bocoran",
+  "Translated from {value0}": "Diterjemahkan dari {value0}",
+  "Show original": "Tampilkan teks asli",
+  "Show translation": "Tampilkan terjemahan"
 }

@@ -1634,5 +1634,17 @@
   "Remove from folder": "フォルダーから外す",
   "Rename channel": "チャンネル名を変更",
   "Restore original name": "元の名前に戻す",
-  "To add a channel, hold OK or press long on it and choose Folders.": "チャンネルを追加するには、チャンネルの上でOKを長押しして「フォルダー」を選びます。"
+  "To add a channel, hold OK or press long on it and choose Folders.": "チャンネルを追加するには、チャンネルの上でOKを長押しして「フォルダー」を選びます。",
+  "gave it a 7 or higher": "7点以上をつけた人",
+  "{value0} ratings on Trakt": "Traktの評価 {value0}件",
+  "What people like": "好評な点",
+  "What people criticise": "批判されている点",
+  "Whole series": "シリーズ全体",
+  "No reviews for this episode yet": "このエピソードのレビューはまだありません",
+  "This review gives away the plot": "このレビューは物語の核心に触れています",
+  "spoiler": "ネタバレ",
+  "Show spoilers": "ネタバレを表示",
+  "Translated from {value0}": "{value0}から翻訳",
+  "Show original": "原文を表示",
+  "Show translation": "翻訳を表示"
 }

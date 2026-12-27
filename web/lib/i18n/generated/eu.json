@@ -1635,5 +1635,17 @@
   "Remove from folder": "Kendu karpetatik",
   "Rename channel": "Aldatu kanalaren izena",
   "Restore original name": "Berrezarri jatorrizko izena",
-  "To add a channel, hold OK or press long on it and choose Folders.": "Kanal bat gehitzeko, eduki sakatuta OK edo sakatu luze kanalean eta aukeratu Karpetak."
+  "To add a channel, hold OK or press long on it and choose Folders.": "Kanal bat gehitzeko, eduki sakatuta OK edo sakatu luze kanalean eta aukeratu Karpetak.",
+  "gave it a 7 or higher": "7 edo gehiago eman diote",
+  "{value0} ratings on Trakt": "{value0} balorazio Trakt-en",
+  "What people like": "Jendeari gustatzen zaiona",
+  "What people criticise": "Jendeak kritikatzen duena",
+  "Whole series": "Serie osoa",
+  "No reviews for this episode yet": "Oraindik ez dago atal honen iritzirik",
+  "This review gives away the plot": "Iritzi honek istorioa argitzen du",
+  "spoiler": "spoilerra",
+  "Show spoilers": "Erakutsi spoilerrak",
+  "Translated from {value0}": "Itzulpenaren jatorria: {value0}",
+  "Show original": "Erakutsi jatorrizkoa",
+  "Show translation": "Erakutsi itzulpena"
 }
