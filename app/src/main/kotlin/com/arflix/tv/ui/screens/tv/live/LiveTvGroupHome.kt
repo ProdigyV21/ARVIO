@@ -434,7 +434,7 @@ private fun PlaylistSubwayTile(
     val allProvidersLabel = stringResource(R.string.live_home_all_providers)
     // Resolved here because semantics {} is not a composable scope.
     val playlistTileDescription =
-        stringResource(R.string.live_home_current_playlist, currentProvider?.label ?: allProvidersLabel)
+        stringResource(R.string.live_home_current_playlist, currentProvider?.shownName() ?: allProvidersLabel)
 
     Box(
         modifier = modifier
@@ -483,7 +483,7 @@ private fun PlaylistSubwayTile(
                 verticalArrangement = Arrangement.Center,
             ) {
                 Text(
-                    text = currentProvider?.label ?: allProvidersLabel,
+                    text = currentProvider?.shownName() ?: allProvidersLabel,
                     style = LiveType.CatLabel.copy(
                         fontSize = 14.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -602,7 +602,7 @@ private fun PlaylistSubwayTile(
                                         modifier = Modifier.size(18.dp),
                                     )
                                     Text(
-                                        text = provider.label,
+                                        text = provider.shownName(),
                                         style = LiveType.CatLabel.copy(
                                             fontSize = 14.sp,
                                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,

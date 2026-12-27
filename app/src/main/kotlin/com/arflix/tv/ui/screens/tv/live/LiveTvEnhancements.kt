@@ -73,6 +73,11 @@ data class TvProviderFilter(
     val count: Int,
 )
 
+/** The row for all sources together is named in the language of the app; a source has its own name. */
+@Composable
+internal fun TvProviderFilter.shownName(): String =
+    if (id == "all") stringResource(R.string.live_home_all_providers) else label
+
 data class PlaylistCategorySection(
     val id: String,
     val label: String,
@@ -409,7 +414,7 @@ fun ProviderSelector(
                             modifier = Modifier.size(15.dp),
                         )
                         Text(
-                            text = provider.label,
+                            text = provider.shownName(),
                             style = LiveType.CatLabel.copy(
                                 color = if (selected) LiveColors.Fg else LiveColors.FgDim,
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,

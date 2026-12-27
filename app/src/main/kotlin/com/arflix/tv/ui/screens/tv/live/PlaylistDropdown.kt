@@ -37,7 +37,7 @@ internal fun PlaylistDropdown(providers: List<TvProviderFilter>, selectedId: Str
     onSelect: (String) -> Unit, requester: FocusRequester, onUp: () -> Unit, onDown: () -> Unit) {
     var open by remember { mutableStateOf(false) }
     var focused by remember { mutableStateOf(false) }
-    val label = providers.firstOrNull { it.id == selectedId }?.label ?: stringResource(R.string.live_all_playlists)
+    val label = providers.firstOrNull { it.id == selectedId }?.shownName() ?: stringResource(R.string.live_all_playlists)
     Row(Modifier.fillMaxWidth().height(34.dp).focusRequester(requester)
         .onFocusChanged { focused = it.isFocused }
         .onPreviewKeyEvent { event ->
@@ -77,7 +77,7 @@ internal fun PlaylistDropdown(providers: List<TvProviderFilter>, selectedId: Str
             .border(1.dp, LiveColors.DividerStrong).padding(10.dp).verticalScroll(scrollState)) {
             providers.forEach { provider -> key(provider.id) {
                 var itemFocused by remember { mutableStateOf(false) }
-                Text(provider.label, color = LiveColors.Fg, fontSize = 14.sp,
+                Text(provider.shownName(), color = LiveColors.Fg, fontSize = 14.sp,
                     modifier = Modifier.fillMaxWidth()
                         .then(if (provider.id == selectedId || (providers.none { it.id == selectedId } && provider == providers.first())) Modifier
                             .focusRequester(initialFocus)
