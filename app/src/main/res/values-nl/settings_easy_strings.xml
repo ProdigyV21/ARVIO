@@ -149,7 +149,7 @@
     <string name="addon_form_gives_videos">Bronnen</string>
     <string name="addon_form_gives_subtitles">Ondertitels</string>
     <string name="addon_form_fact_gives">Wat hij brengt</string>
-    <string name="addon_form_fact_rows">Rijen voor Home</string>
+    <string name="addon_form_fact_rows">Rijen voor startscherm</string>
     <string name="source_state_off">Uitgeschakeld</string>
     <string name="source_move_hint">Druk omhoog of omlaag om te verplaatsen, OK als het goed staat</string>
     <string name="source_menu_move">Omhoog of omlaag verplaatsen</string>
@@ -206,7 +206,7 @@
     <string name="catalog_menu_unpack">Uit het pakket halen</string>
     <string name="catalog_menu_unpack_about">Daarna kun je hem los verwijderen</string>
     <string name="catalog_menu_remove">Deze rij verwijderen</string>
-    <string name="catalog_remove_about">Dit verdwijnt van Home. Je kunt het later weer toevoegen.</string>
+    <string name="catalog_remove_about">Dit verdwijnt van het startscherm. Je kunt het later weer toevoegen.</string>
     <string name="catalog_remove_some_title">%1$d rijen verwijderen?</string>
     <string name="find_setting">Zoek een instelling</string>
     <string name="find_setting_hint">Bijvoorbeeld ondertitels, trailer of Plex</string>
@@ -283,6 +283,6 @@
     <string name="source_search_together">Allemaal tegelijk</string>
     <string name="source_search_in_turn">Een voor een</string>
     <string name="menu_tab_about">Te zien in het menu van dit profiel</string>
-    <string name="card_layout_home_exception">De rijen op Home houden de vorm van je Home-stijl</string>
+    <string name="card_layout_home_exception">De rijen op het startscherm houden de vorm van de gekozen stijl</string>
     <string name="plugin_screen_installed_sources">Geïnstalleerde bronnen</string>
 </resources>

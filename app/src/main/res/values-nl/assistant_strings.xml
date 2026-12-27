@@ -42,7 +42,7 @@
     <string name="assistant_change_guide_none">Geen gids voor: %1$s</string>
     <string name="assistant_change_guide_reset">Oorspronkelijke gids voor: %1$s</string>
     <string name="assistant_change_guide_offset">Gids van %1$s verschuiven: %2$s</string>
-    <string name="assistant_add_row">Als rij op Home zetten</string>
+    <string name="assistant_add_row">Als rij op startscherm zetten</string>
     <string name="assistant_open_setting">Openen: %1$s</string>
     <string name="assistant_history">Mijn kijkgeschiedenis en kijklijst gebruiken</string>
     <string name="assistant_history_desc">Stuurt de titels die je keek en bewaarde naar de AI, voor betere suggesties en samenvattingen. Alleen voor dit profiel op dit apparaat.</string>

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="home_style">Home-stijl</string>
+    <string name="home_style">Stijl van startscherm</string>
     <string name="home_style_classic">Klassiek</string>
     <string name="home_style_cards">Kaarten</string>
     <string name="home_style_cards_hero">Kaarten + hero</string>
