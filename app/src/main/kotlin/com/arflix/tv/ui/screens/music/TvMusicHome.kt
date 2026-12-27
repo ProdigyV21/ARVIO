@@ -110,12 +110,12 @@ internal data class TvHeroItem(val label: String, val title: String, val subtitl
 private val HeroHeight = 150.dp
 private val WelcomeHeight = 212.dp
 /**
- * From just inside the top of a row to its cards. The row has 12 dp of space above its title; 8 of those
+ * From just inside the top of a row to its cards. The row has 12 dp of space above its title; 11 of those
  * may scroll away, so that the card growing under the remote never leaves a strip of the row above.
  */
-private val RowTitleHeight = 40.dp
+private val RowTitleHeight = 37.dp
 /** The lowest row there is, the genre tiles with their title. */
-private val LastRowHeight = 152.dp
+private val LastRowHeight = 149.dp
 
 /** Puts the row the remote is on right under the hero, its title included. */
 @OptIn(ExperimentalFoundationApi::class)
@@ -163,13 +163,13 @@ internal fun TvHeroBackdrop(item: TvHeroItem?) {
                     .graphicsLayer(alpha = 0.8f, compositingStrategy = CompositingStrategy.Offscreen)
                     .drawWithContent {
                         drawContent()
-                        val across = arrayOf(0f to Color.Transparent, 0.6f to Color.Black, 1f to Color.Black)
+                        val across = arrayOf(0.2f to Color.Transparent, 0.75f to Color.Black, 1f to Color.Black)
                         drawRect(
                             if (rtl) Brush.horizontalGradient(*across, startX = size.width, endX = 0f) else Brush.horizontalGradient(*across),
                             blendMode = BlendMode.DstIn,
                         )
                         drawRect(
-                            Brush.verticalGradient(0f to Color.Transparent, 0.16f to Color.Black, 0.45f to Color.Black, 1f to Color.Transparent),
+                            Brush.verticalGradient(0.06f to Color.Transparent, 0.34f to Color.Black, 0.5f to Color.Black, 1f to Color.Transparent),
                             blendMode = BlendMode.DstIn,
                         )
                     },
@@ -211,7 +211,7 @@ private fun TvWelcome(state: MusicUiState, accent: Color, viewModel: MusicAction
         )
         Text(
             stringResource(R.string.music_start_body), color = Muted, fontSize = 16.sp, lineHeight = 22.sp,
-            maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 600.dp).padding(top = 6.dp, bottom = 16.dp),
+            maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 540.dp).padding(top = 6.dp, bottom = 16.dp),
         )
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             TvPillButton(stringResource(R.string.music_start_free), Icons.Default.PlayArrow, accent, filled = true, enabled = !state.addingAddon,

@@ -1534,6 +1534,7 @@ private fun TvPlayer(
                     Modifier.padding(vertical = 6.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
+                    itemVerticalAlignment = Alignment.CenterVertically,
                 ) {
                     val liked = state.collections.isFavorite(track)
                     TvIconButton(if (liked) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
