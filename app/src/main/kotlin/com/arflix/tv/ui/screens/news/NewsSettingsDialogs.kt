@@ -196,11 +196,12 @@ private fun NewsSourcesDialog(
     val firstChip = remember { FocusRequester() }
     LaunchedEffect(Unit) { delay(80); runCatching { firstChip.requestFocus() } }
     val deviceCountry = remember { java.util.Locale.getDefault().country.uppercase() }
-    // The device's own country first, then international outlets, then the rest by name.
+    // The device's own country first, then international outlets, the countries already followed, and the rest by name.
     val countries = remember(deviceCountry) {
+        val followed = selection.providers.mapTo(LinkedHashSet()) { it.country }
         val all = NewsProviders.countries
         val rest = all.filter { it != deviceCountry && it != NewsProviders.INTERNATIONAL }
-            .sortedBy { java.util.Locale("", it).displayCountry }
+            .sortedBy { java.util.Locale("", it).displayCountry }.sortedByDescending { it in followed }
         listOfNotNull(deviceCountry.takeIf { it in all }, NewsProviders.INTERNATIONAL) + rest
     }
     var filter by remember {
@@ -222,8 +223,11 @@ private fun NewsSourcesDialog(
                         modifier = Modifier.testTag("news-sources-filter-$code"), onClick = { filter = SourceFilter.Country(code) })
                 }
             }
+            // A source that is switched off stays in the list, so that the cursor keeps its place.
+            val followedBefore = remember(filter) { selection.providers }
             val rows: List<Any> = when (val f = filter) {
-                SourceFilter.Selected -> selection.providers
+                SourceFilter.Selected -> followedBefore.filter { !it.isCustom || it.id in selection.selectedIds } +
+                    selection.providers.filter { now -> followedBefore.none { it.id == now.id } }
                 is SourceFilter.Country -> NewsProviders.presets.filter { it.country == f.code }
                 SourceFilter.All -> buildList {
                     countries.forEach { code ->

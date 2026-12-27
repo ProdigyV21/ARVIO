@@ -77,6 +77,7 @@ import com.arflix.tv.data.news.ArticleBlock
 import com.arflix.tv.data.news.NewsArticle
 import com.arflix.tv.data.news.NewsStory
 import com.arflix.tv.data.news.NewsTitle
+import com.arflix.tv.ui.components.LocalBottomBarInset
 import com.arflix.tv.ui.components.QrCodeImage
 import com.arflix.tv.ui.focus.mirrorHorizontalForRtl
 import com.arflix.tv.ui.screens.watchlist.OledControl
@@ -114,6 +115,9 @@ internal fun NewsReader(
     Box(Modifier.fillMaxSize().background(Color.Black).testTag("news-reader")) {
         if (touch) {
             NewsReaderText(state, reader, list, title, picture, touch = true, Modifier.statusBarsPadding(), onNext, onOpenTitle, onNeedPicture)
+            // The text fades out under the way back.
+            val scrolled by remember(list) { derivedStateOf { list.canScrollBackward } }
+            if (scrolled) Box(Modifier.fillMaxWidth().background(Brush.verticalGradient(0.72f to Color.Black, 1f to Color.Transparent)).statusBarsPadding().height(72.dp))
             Box(Modifier.align(Alignment.TopStart).statusBarsPadding().padding(8.dp).size(44.dp)
                 .clip(RoundedCornerShape(22.dp)).background(Color.Black.copy(alpha = 0.6f)).clickable(onClick = onClose),
                 contentAlignment = Alignment.Center) {
@@ -216,7 +220,7 @@ private fun NewsReaderText(
         // The picture takes at most about a third of the screen, so the opening paragraphs show without scrolling.
         val imageHeight = minOf(columnWidth * 9f / 16f, maxHeight * 0.36f)
         LazyColumn(state = list, modifier = Modifier.fillMaxHeight().widthIn(max = if (touch) 860.dp else 608.dp).fillMaxWidth(),
-            contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 56.dp, bottom = if (touch) 60.dp else 130.dp)) {
+            contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 56.dp, bottom = if (touch) LocalBottomBarInset.current + 28.dp else 130.dp)) {
             if (touch && picture != null) item("image") {
                 NewsPicture(article, picture, provider?.name, Modifier.fillMaxWidth().height(imageHeight).clip(RoundedCornerShape(12.dp)), onNeedPicture = onNeedPicture)
                 Spacer(Modifier.height(14.dp))

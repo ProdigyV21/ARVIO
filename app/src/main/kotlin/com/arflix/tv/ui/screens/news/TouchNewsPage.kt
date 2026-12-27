@@ -35,6 +35,8 @@ import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -83,7 +85,12 @@ internal fun TouchNewsPage(state: NewsUiState, actions: NewsPageActions) {
     if (pulled && !section.isLoading) LaunchedEffect(Unit) { pulled = false }
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
 
-    PullToRefreshBox(isRefreshing = pulled && section.isLoading, onRefresh = { pulled = true; actions.refresh() }, modifier = Modifier.fillMaxSize()) {
+    val pull = rememberPullToRefreshState()
+    val refreshing = pulled && section.isLoading
+    PullToRefreshBox(
+        isRefreshing = refreshing, onRefresh = { pulled = true; actions.refresh() }, modifier = Modifier.fillMaxSize(), state = pull,
+        indicator = { PullToRefreshDefaults.Indicator(pull, refreshing, Modifier.align(Alignment.TopCenter).padding(top = top + ChipsHeight)) },
+    ) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val wide = maxWidth >= 720.dp
             val leadHeight = if (wide) minOf(maxHeight * 0.62f, 440.dp) else minOf(maxHeight * 0.46f, 420.dp)

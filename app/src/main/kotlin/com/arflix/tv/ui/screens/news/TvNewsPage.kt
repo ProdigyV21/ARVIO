@@ -98,7 +98,7 @@ private val CardWidth = 212.dp
 private val CardHeight = 119.dp
 /** From the top of a row to its cards. */
 private val RowTitleHeight = 48.dp
-private val SourcesRowHeight = 122.dp
+private val SourcesRowHeight = 110.dp
 private const val SOURCES = "sources"
 private const val ALL = "all"
 private const val PAGE_CHOICES = 3
@@ -112,8 +112,14 @@ internal class TvNewsFocus(section: String?, link: String?) {
         private set
 
     /** Until the viewer moves, the first story stays under the remote, whichever story that becomes. */
-    var moved = section != null
+    private var moved = section != null
     private var rowIndex = 0
+
+    /**
+     * Where the cursor is being put. When the thing under the remote goes away, the system gives the
+     * focus to whatever comes first on the page; that is not a place the viewer went to.
+     */
+    private var bound: Pair<String, String>? = null
 
     val column = LazyListState()
     val cards = HashMap<String, FocusRequester>()
@@ -122,25 +128,45 @@ internal class TvNewsFocus(section: String?, link: String?) {
     fun row(section: String) = rows.getOrPut(section) { LazyListState() }
 
     fun onCard(section: String, link: String, rowIndex: Int = this.rowIndex) {
+        if (bound.let { it != null && it != section to link }) return
         this.section = section
         this.link = link
         this.rowIndex = rowIndex
     }
 
+    /** The next [request] goes to this card, whatever gets the focus until then. */
+    fun returnTo(section: String, link: String) {
+        bound = null
+        onCard(section, link)
+        bound = section to link
+        moved = true
+    }
+
     fun toStart() {
+        bound = null
         moved = false
         section = null
         link = null
+        rowIndex = 0
     }
 
-    /** Puts the cursor where it was, or on the nearest thing that is still there. */
-    suspend fun request(content: List<TvNewsRow>) {
-        if (content.isEmpty()) return
+    /** An arrow key: from now on the viewer decides where the cursor is. */
+    fun onArrow() {
+        bound = null
+        moved = true
+    }
+
+    /** Puts the cursor where it was, or on the nearest thing that is still there. False when that failed. */
+    suspend fun request(content: List<TvNewsRow>): Boolean = try { place(content) } finally { bound = null }
+
+    private suspend fun place(content: List<TvNewsRow>): Boolean {
+        if (content.isEmpty()) return false
         var index = if (moved) content.indexOfFirst { it.id == section } else 0
         if (index < 0) index = rowIndex.coerceIn(content.indices)
         val row = content[index]
         val card = (if (moved && row.id == section) row.links.indexOf(link) else 0).coerceAtLeast(0)
-        val wanted = row.links.getOrNull(card) ?: return
+        val wanted = row.links.getOrNull(card) ?: return false
+        bound = row.id to wanted
         val key = cardKey(row.id, wanted)
         if (!moved || cards[key] == null) {
             if (!moved || column.layoutInfo.visibleItemsInfo.none { it.key == row.id }) column.scrollToItem(index)
@@ -149,9 +175,10 @@ internal class TvNewsFocus(section: String?, link: String?) {
         }
         repeat(12) {
             val target = cards[key]
-            if (target != null && runCatching { target.requestFocus() }.isSuccess) return
+            if (target != null && runCatching { target.requestFocus() }.isSuccess) return true
             withFrameNanos { }
         }
+        return false
     }
 
     companion object {
@@ -237,6 +264,7 @@ private fun BackdropPicture(article: NewsArticle, url: String?, rtl: Boolean) {
 }
 
 private const val SMALL_PICTURE_PX = 560
+private const val LONG_TITLE = 64
 
 @Composable
 private fun TvNewsHero(state: NewsUiState, focus: TvNewsFocus, actions: NewsPageActions) {
@@ -258,9 +286,12 @@ private fun TvNewsHero(state: NewsUiState, focus: TvNewsFocus, actions: NewsPage
             },
             color = Color.White.copy(alpha = 0.75f), fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 470.dp),
         )
+        // A long headline is set smaller, so that all of it fits.
+        var long by remember(article.title) { mutableStateOf(article.title.length > LONG_TITLE) }
         Text(
-            article.title, color = Color.White, fontSize = 27.sp, lineHeight = 33.sp, fontFamily = InterHeadingFontFamily, fontWeight = FontWeight.Bold,
-            maxLines = 2, overflow = TextOverflow.Ellipsis, style = ContentDirection, modifier = Modifier.width(470.dp).padding(top = 5.dp).testTag("news-hero-title"),
+            article.title, color = Color.White, fontSize = if (long) 21.sp else 27.sp, lineHeight = if (long) 26.sp else 33.sp, fontFamily = InterHeadingFontFamily, fontWeight = FontWeight.Bold,
+            maxLines = if (long) 3 else 2, overflow = TextOverflow.Ellipsis, onTextLayout = { if (it.hasVisualOverflow) long = true },
+            style = ContentDirection, modifier = Modifier.width(470.dp).padding(top = 5.dp).testTag("news-hero-title"),
         )
         if (article.summary.isNotBlank()) Text(
             article.summary, color = Color.White.copy(alpha = 0.72f), fontSize = 14.sp, lineHeight = 20.sp,

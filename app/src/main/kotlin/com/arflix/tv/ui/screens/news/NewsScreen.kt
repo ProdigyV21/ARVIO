@@ -20,6 +20,7 @@ import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -27,6 +28,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -99,7 +101,7 @@ fun NewsScreen(
     var settings by remember { mutableStateOf<NewsSettingsDialog?>(null) }
     // The Home billboard's news slide opens its story straight in the reader; closing that
     // reader goes back to Home, where the story was picked.
-    var readerFromHome by remember { mutableStateOf(false) }
+    var readerFromHome by rememberSaveable { mutableStateOf(false) }
 
     LifecycleResumeEffect(viewModel) {
         viewModel.onShown()
@@ -112,12 +114,15 @@ fun NewsScreen(
             viewModel.openArticle(article)
         }
     }
+    // A story stays open behind the film it leads to; leaving News in any other way closes it.
+    var toFilm by remember { mutableStateOf(false) }
+    DisposableEffect(viewModel) { onDispose { if (!toFilm) viewModel.closeArticle() } }
     val openDetails by rememberUpdatedState(onNavigateToDetails)
     val actions = remember(viewModel) {
         NewsPageActions(
             openStory = viewModel::openStory,
             openArticle = viewModel::openArticle,
-            openTitle = { openDetails(if (it.isSeries) MediaType.TV else MediaType.MOVIE, it.id) },
+            openTitle = { toFilm = true; openDetails(if (it.isSeries) MediaType.TV else MediaType.MOVIE, it.id) },
             showSource = { focus.toStart(); viewModel.showSource(it) },
             chooseSources = { settings = NewsSettingsDialog.SOURCES },
             chooseTopics = { settings = NewsSettingsDialog.TOPICS },
@@ -135,7 +140,7 @@ fun NewsScreen(
             BackHandler(state.reader == null) { if (state.sourceId != null) viewModel.showSource(null) else onBack() }
             NewsContent(state, actions, emptyFocus = null) { TouchNewsPage(state, actions) }
         } else {
-            TvNewsScaffold(state, actions, focus, currentProfile, onNavigateToHome, onNavigateToSearch, onNavigateToWatchlist, onNavigateToTv,
+            TvNewsScaffold(state, actions, focus, menu != null || settings != null, currentProfile, onNavigateToHome, onNavigateToSearch, onNavigateToWatchlist, onNavigateToTv,
                 onNavigateToSettings, onSwitchProfile, onBack)
         }
         state.reader?.let { reader ->
@@ -145,7 +150,7 @@ fun NewsScreen(
                 onOpenTitle = actions.openTitle, onNeedPicture = viewModel::needPicture,
                 onClose = {
                     // The cursor goes back to the story that was read last, wherever it was opened from.
-                    reader.sectionId?.let { focus.onCard(it, reader.article.link); focus.moved = true }
+                    reader.sectionId?.let { focus.returnTo(it, reader.article.link) }
                     viewModel.closeArticle()
                     if (readerFromHome) {
                         readerFromHome = false
@@ -165,6 +170,7 @@ private fun TvNewsScaffold(
     state: NewsUiState,
     actions: NewsPageActions,
     focus: TvNewsFocus,
+    dialogOpen: Boolean,
     currentProfile: Profile?,
     onNavigateToHome: () -> Unit,
     onNavigateToSearch: () -> Unit,
@@ -175,13 +181,23 @@ private fun TvNewsScaffold(
     onBack: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
-    var topFocused by remember { mutableStateOf(false) }
+    // The menu bar also gets the focus when the card under the remote goes away. Then nobody asked
+    // for it, and the cursor goes back to the page.
+    var barFocused by remember { mutableStateOf(false) }
+    var wantsBar by remember { mutableStateOf(false) }
+    val topFocused = barFocused && wantsBar
     val topBarReveal = rememberTopBarReveal(topFocused)
     val topFocus = remember { FocusRequester() }
     val emptyFocus = remember { FocusRequester() }
     val rows = remember(state.sections, state.selection) { tvNewsRows(state) }
-    val enterPage: () -> Unit = { scope.launch { if (rows.isEmpty()) runCatching { emptyFocus.requestFocus() } else focus.request(rows) } }
-    val toMenuBar: () -> Unit = { topBarReveal.show(); runCatching { topFocus.requestFocus() } }
+    val currentRows by rememberUpdatedState(rows)
+    val toPage: suspend () -> Unit = {
+        wantsBar = false
+        val there = if (currentRows.isEmpty()) runCatching { emptyFocus.requestFocus() }.isSuccess else focus.request(currentRows)
+        if (!there) wantsBar = true
+    }
+    val enterPage: () -> Unit = { scope.launch { toPage() } }
+    val toMenuBar: () -> Unit = { wantsBar = true; topBarReveal.show(); runCatching { topFocus.requestFocus() } }
 
     BackHandler(state.reader == null) {
         when {
@@ -192,21 +208,22 @@ private fun TvNewsScaffold(
     }
     // Keeps the cursor on its story while headlines come in, and puts it back after the reader.
     val reading = state.reader != null
-    LaunchedEffect(rows, reading) {
-        if (!reading && !topFocused && state.isReady) {
-            if (rows.isEmpty()) runCatching { emptyFocus.requestFocus() } else focus.request(rows)
-        }
+    LaunchedEffect(rows, reading, dialogOpen) {
+        if (!reading && !dialogOpen && !topFocused && state.isReady) toPage()
     }
 
     Box(Modifier.fillMaxSize().onPreviewKeyEvent { event ->
         if (!reading && event.type == KeyEventType.KeyDown) {
             topBarReveal.onKeyDown(event.key, topFocused)
-            if (!topFocused && event.key in arrows) focus.moved = true
+            if (!topFocused && event.key in arrows) {
+                focus.onArrow()
+                if (event.key == Key.DirectionUp && rows.isEmpty()) { toMenuBar(); return@onPreviewKeyEvent true }
+            }
         }
         false
     }) {
         TvNewsBackdrop(state, focus)
-        TvNewsTopBar(topBarReveal, topFocus, topFocused, { topFocused = it }, currentProfile, enterPage) { item ->
+        TvNewsTopBar(topBarReveal, topFocus, topFocused, { barFocused = it; if (it && !wantsBar && state.isReady) enterPage() }, currentProfile, enterPage) { item ->
             when (item) {
                 SidebarItem.HOME -> onNavigateToHome()
                 SidebarItem.SEARCH -> onNavigateToSearch()
