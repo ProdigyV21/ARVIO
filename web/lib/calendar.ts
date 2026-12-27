@@ -74,6 +74,33 @@ export function calendarPreviewTitles(releases: CalendarRelease[]): CalendarRele
   return releases.filter(row => { const key = `${row.item.mediaType}:${row.item.id}`; if (seen.has(key)) return false; seen.add(key); return true; });
 }
 
+/** One card per title for the releases of one day: a season that comes out in one go is not eight cards. */
+export function calendarDayCards(releases: CalendarRelease[]): CalendarRelease[][] {
+  const cards = new Map<string, CalendarRelease[]>();
+  for (const row of releases) { const key = `${row.item.mediaType}:${row.item.id}`; cards.set(key, [...(cards.get(key) ?? []), row]); }
+  return [...cards.values()];
+}
+
+/** "1–8" for episodes that follow each other in one season, otherwise the first and last label. */
+export function calendarEpisodeRange(releases: CalendarRelease[]): { season?: number; range: string } {
+  const first = releases[0], last = releases[releases.length - 1];
+  return first.season === last.season ? { season: first.season, range: `${first.episode}–${last.episode}` }
+    : { range: `${calendarEpisodeLabel(first)} – ${calendarEpisodeLabel(last)}` };
+}
+
+/** Series the viewer follows in ARVIO itself. With a tracker connected, that tracker's own list says it better. */
+export function calendarFollowedShows(continueWatching: MediaItem[], watchedKeys: Iterable<string>): MediaItem[] {
+  const shows = new Map<number, MediaItem>();
+  for (const item of continueWatching) if (item.mediaType === "tv" && item.id > 0 && !item.isHomeServer) {
+    shows.set(item.id, { id: item.id, title: item.title, mediaType: "tv", image: item.image } as MediaItem);
+  }
+  for (const key of watchedKeys) {
+    const id = Number(/^tv:(\d+)/.exec(key)?.[1]);
+    if (id > 0 && !shows.has(id)) shows.set(id, { id, title: "", mediaType: "tv", image: "" } as MediaItem);
+  }
+  return [...shows.values()];
+}
+
 export function calendarRegion(language: string): string {
   try { return new Intl.Locale(language).region || "US"; } catch { return "US"; }
 }

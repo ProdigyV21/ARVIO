@@ -4,7 +4,6 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -15,8 +14,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -26,7 +23,6 @@ import androidx.compose.ui.focus.*
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.*
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -34,13 +30,12 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
-import com.arflix.tv.ui.theme.MotionDialog as Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.Lifecycle
@@ -58,11 +53,10 @@ import java.time.*
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
-import com.arflix.tv.ui.theme.BackgroundCard
-import com.arflix.tv.ui.theme.BackgroundDark
 import com.arflix.tv.ui.theme.BackgroundElevated
 import com.arflix.tv.ui.theme.BorderLight
 import com.arflix.tv.ui.theme.TextSecondary
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private val CalendarSecondary = TextSecondary
@@ -75,6 +69,8 @@ internal fun LibraryCalendarRoute(
     viewModel: ReleaseCalendarViewModel = hiltViewModel(),
     onOpenRelease: ((CalendarRelease) -> Unit)? = null,
     onOpenLiveTv: (() -> Unit)? = null,
+    onPlayRelease: ((CalendarRelease) -> Unit)? = null,
+    onPreview: (MediaItem?) -> Unit = {},
     tvViewModel: CalendarTvViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -89,15 +85,35 @@ internal fun LibraryCalendarRoute(
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer) }
     }
-    LibraryCalendarPane(state, viewModel::selectDate, viewModel::changeMonth,
-        viewModel::selectSource, viewModel::refresh, onOpenDetails, modifier, onExitUp, onOpenRelease,
-        tv = if (onOpenLiveTv == null) null else CalendarTvActions(
-            airings = tvAirings,
-            remindedIds = remindedIds,
-            lookup = tvViewModel::lookup,
-            toggleReminder = tvViewModel::toggleReminder,
-            watch = { release, airing -> tvViewModel.watch(release, airing); onOpenLiveTv() },
-        ))
+    val tv = if (onOpenLiveTv == null) null else CalendarTvActions(
+        airings = tvAirings,
+        remindedIds = remindedIds,
+        lookup = tvViewModel::lookup,
+        toggleReminder = tvViewModel::toggleReminder,
+        watch = { release, airing -> tvViewModel.watch(release, airing); onOpenLiveTv() },
+    )
+    // Releases come out, and the day changes, while the page is open.
+    var now by remember { mutableStateOf(Instant.now()) }
+    LaunchedEffect(viewModel) {
+        while (true) {
+            delay(60_000L - System.currentTimeMillis() % 60_000L)
+            now = Instant.now()
+            viewModel.updateToday()
+        }
+    }
+    if (state.view == CalendarView.MONTH) {
+        LibraryCalendarPane(state, viewModel::selectDate, viewModel::changeMonth,
+            viewModel::selectSource, viewModel::refresh, onOpenDetails, modifier, onExitUp, onOpenRelease,
+            tv = tv, showSourceFilter = false, onToday = viewModel::goToToday)
+        return
+    }
+    val reminders by viewModel.reminders.collectAsStateWithLifecycle()
+    val agenda = remember(state.upcoming, state.watched, state.selectedSourceId, state.typeFilter, state.today, now) { state.agenda(now) }
+    fun open(release: CalendarRelease) = onOpenRelease?.invoke(release) ?: onOpenDetails(release.media.mediaType, release.media.id)
+    CalendarUpcomingPane(state, agenda, reminders, CalendarUpcomingActions(
+        open = ::open, play = { onPlayRelease?.invoke(it) ?: open(it) },
+        toggleReminder = viewModel::toggleReminder, retry = viewModel::refresh, exitUp = onExitUp, preview = onPreview,
+    ), modifier, tv)
 }
 
 /** Live TV guide showings for the calendar (issue #1207). Null hides the feature. */
@@ -123,6 +139,9 @@ fun LibraryCalendarPane(
     onExitUp: () -> Unit = {},
     onOpenRelease: ((CalendarRelease) -> Unit)? = null,
     tv: CalendarTvActions? = null,
+    /** False when the page above the calendar already has a filter. */
+    showSourceFilter: Boolean = true,
+    onToday: (() -> Unit)? = null,
 ) {
     val touch = LocalDeviceType.current.isTouchDevice()
     val language = LocalAppLanguage.current
@@ -137,10 +156,10 @@ fun LibraryCalendarPane(
     val emptyAction = remember { FocusRequester() }
     val retryAction = remember { FocusRequester() }
     var showSources by remember { mutableStateOf(false) }
-    val releasesByDate = remember(state.entries, state.selectedSourceId) { state.releasesByDate }
+    val releasesByDate = remember(state.entries, state.selectedSourceId, state.typeFilter) { state.releasesByDate }
     val selectedReleases = releasesByDate[state.selectedDate].orEmpty()
-    val nextReleaseDate = releasesByDate.keys.filter { it > state.selectedDate && YearMonth.from(it) == state.month }.minOrNull()
-    val today = LocalDate.now(state.timezone)
+    val nextReleaseDate = remember(releasesByDate, state.upcoming, state.selectedDate, state.typeFilter) { state.nextReleaseDate() }
+    val today = state.today
     val hasProblem = state.selectedIncomplete
     val selectedDate = rememberUpdatedState(state.selectedDate)
     val selectDate = rememberUpdatedState(onSelectDate)
@@ -151,6 +170,8 @@ fun LibraryCalendarPane(
 
     LaunchedEffect(state.selectedDate, state.selectedSourceId) { releaseRail.scrollToItem(0) }
     val selectedIds = selectedReleases.map { it.id }
+    // A season that comes out in one go is one card, not eight.
+    val selectedCards = remember(selectedReleases, state.watched) { calendarDayCards(selectedReleases, state.watched) }
     LaunchedEffect(selectedIds, tv != null) { if (tv != null && selectedReleases.isNotEmpty()) tv.lookup(selectedReleases) }
     var tvRelease by remember { mutableStateOf<CalendarRelease?>(null) }
     // Results are kept for some minutes; leave out showings that ended since.
@@ -172,6 +193,18 @@ fun LibraryCalendarPane(
     }
 
     LaunchedEffect(Unit) { if (!touch) requesters[state.selectedDate]?.requestFocus() }
+    // "Next release" may be in another month; its day gets the focus once that month is on screen.
+    var focusDate by remember { mutableStateOf<LocalDate?>(null) }
+    LaunchedEffect(state.month) {
+        val date = focusDate ?: return@LaunchedEffect
+        focusDate = null
+        if (!touch) runCatching { requesters[date]?.requestFocus() }
+    }
+    val goToDate = { date: LocalDate ->
+        if (YearMonth.from(date) != state.month) focusDate = date
+        onSelectDate(date)
+        if (!touch && YearMonth.from(date) == state.month) requesters[date]?.requestFocus()
+    }
     val selectAndFocus = remember(touch, requesters) { { date: LocalDate ->
         // Keep remote movement on this month's stable nodes. A spillover cell
         // must not replace the grid while a repeated key is still being handled.
@@ -197,7 +230,8 @@ fun LibraryCalendarPane(
         CompositionLocalProvider(LocalBringIntoViewSpec provides pageBringIntoView) {
         Column(Modifier.fillMaxSize().then(if (scrollable) Modifier.verticalScroll(scroll) else Modifier)) {
             CalendarToolbar(state, locale, compactToolbar, monthButton, onChangeMonth,
-                onSources = { showSources = true }, onExitUp = onExitUp,
+                onSources = { showSources = true }.takeIf { showSourceFilter }, onExitUp = onExitUp,
+                onToday = onToday?.takeIf { state.selectedDate != today }?.let { { goToDate(today) } },
                 onEnterGrid = { requesters[state.selectedDate]?.requestFocus() })
             if (compact && hasProblem) {
                 CalendarButton(tr("Some release details unavailable") + " · " + tr("Retry"),
@@ -265,8 +299,9 @@ fun LibraryCalendarPane(
                 LazyRow(Modifier.fillMaxWidth().height((if (compact) 169.dp else 130.dp) + (if (railHasTv) (if (compact) 40.dp else 32.dp) else 0.dp))
                     .testTag("calendar-release-rail"), state = releaseRail,
                     horizontalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(top = 2.dp, bottom = 2.dp)) {
-                    itemsIndexed(selectedReleases, key = { _, item -> item.id }, contentType = { _, _ -> "LibraryCalendarPane.selectedReleases" }) { index, release ->
-                        CalendarReleaseCard(release, state.timezone, locale, if (compact) 280.dp else (this@BoxWithConstraints.maxWidth / 3.28f),
+                    itemsIndexed(selectedCards, key = { _, card -> card.key }, contentType = { _, _ -> "LibraryCalendarPane.selectedReleases" }) { index, card ->
+                        val release = card.lead
+                        CalendarReleaseCard(card, state.timezone, locale, if (compact) 280.dp else (this@BoxWithConstraints.maxWidth / 3.28f),
                             compact, Modifier.then(if (index == 0) Modifier.focusRequester(firstRelease) else Modifier)
                                 .onPreviewKeyEvent { event ->
                                     if (event.type == KeyEventType.KeyDown && event.key == Key.DirectionUp) {
@@ -298,7 +333,7 @@ fun LibraryCalendarPane(
                                     if (event.type == KeyEventType.KeyDown && event.key == Key.DirectionUp) {
                                         requesters[state.selectedDate]?.requestFocus(); true
                                     } else false
-                                }, onClick = { selectAndFocus(nextReleaseDate) })
+                                }, onClick = { goToDate(nextReleaseDate) })
                     }
                 }
             }
@@ -317,88 +352,12 @@ fun LibraryCalendarPane(
             onWatch = { tvRelease = null; tv.watch(openTv, it) },
             onDismiss = { tvRelease = null })
     }
-    if (showSources) Dialog(
-        onDismissRequest = { showSources = false },
-        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
-    ) {
-        val selectedSourceFocus = remember { FocusRequester() }
-        LaunchedEffect(Unit) { if (!touch) selectedSourceFocus.requestFocus() }
-        Box(
-            Modifier
-                .fillMaxSize()
-                .testTag("calendar-sources-dialog")
-        ) {
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.65f))
-                    .pointerInput(Unit) {
-                        detectTapGestures { showSources = false }
-                    }
-            )
-            Column(
-                Modifier
-                    .then(
-                        if (touch) {
-                            Modifier
-                                .align(Alignment.BottomCenter)
-                                .fillMaxWidth()
-                                .heightIn(max = 520.dp)
-                                .clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
-                                .background(BackgroundDark)
-                                .pointerInput(Unit) {
-                                    detectTapGestures { }
-                                }
-                                .padding(horizontal = 20.dp, vertical = 14.dp)
-                                .navigationBarsPadding()
-                        } else {
-                            Modifier
-                                .align(Alignment.Center)
-                                .widthIn(max = 300.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(BackgroundCard)
-                                .pointerInput(Unit) {
-                                    detectTapGestures { }
-                                }
-                                .padding(12.dp)
-                        }
-                    )
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                if (touch) {
-                    Box(Modifier.fillMaxWidth().padding(bottom = 8.dp), contentAlignment = Alignment.Center) {
-                        Box(Modifier.width(36.dp).height(4.dp).background(Color.White.copy(alpha = 0.35f), CircleShape))
-                    }
-                }
-                Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(tr("Watchlists"), color = Color.White, fontWeight = FontWeight.Bold, fontSize = if (touch) 20.sp else 16.sp, modifier = Modifier.weight(1f).padding(start = 4.dp))
-                    Box(
-                        modifier = Modifier
-                            .size(32.dp)
-                            .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.12f))
-                            .clickable { showSources = false },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(Icons.Outlined.Close, contentDescription = tr("Close"), tint = Color.White, modifier = Modifier.size(18.dp))
-                    }
-                }
-                state.sources.forEach { source ->
-                    CalendarSourceRow(source, source.id == state.selectedSourceId, state.sourceCounts[source.id],
-                        Modifier.fillMaxWidth().heightIn(min = 44.dp).testTag("calendar-source-${source.id}")
-                        .then(if (source.id == state.selectedSourceId && !touch) Modifier.focusRequester(selectedSourceFocus) else Modifier)
-                        .semantics { selected = source.id == state.selectedSourceId },
-                        onClick = { onSelectSource(source.id); showSources = false })
-                }
-            }
-        }
-    }
+    if (showSources) CalendarFilterDialog(state, onSelectSource, onSelectType = null) { showSources = false }
 }
 
 @Composable
 private fun CalendarToolbar(state: ReleaseCalendarUiState, locale: Locale, compactToolbar: Boolean, monthButton: FocusRequester,
-    onMonth: (Long) -> Unit, onSources: () -> Unit, onExitUp: () -> Unit, onEnterGrid: () -> Unit) {
+    onMonth: (Long) -> Unit, onSources: (() -> Unit)?, onExitUp: () -> Unit, onToday: (() -> Unit)?, onEnterGrid: () -> Unit) {
     val touch = LocalDeviceType.current.isTouchDevice()
     Column(Modifier.onPreviewKeyEvent {
         if (!touch && it.type == KeyEventType.KeyDown && it.key == Key.DirectionDown) { onEnterGrid(); true } else false
@@ -413,7 +372,8 @@ private fun CalendarToolbar(state: ReleaseCalendarUiState, locale: Locale, compa
                 textAlign = if (compactToolbar) androidx.compose.ui.text.style.TextAlign.Center else null,
                 modifier = Modifier.testTag("calendar-month-label").then(if (compactToolbar) Modifier.weight(1f) else Modifier))
             CalendarArrow(true, Modifier.testTag("calendar-next-month")) { onMonth(1) }
-            if (!compactToolbar) {
+            if (onToday != null) CalendarButton(tr("Today"), Modifier.testTag("calendar-go-today"), onClick = onToday)
+            if (!compactToolbar && onSources != null) {
                 Spacer(Modifier.width(6.dp))
                 CalendarButton(tr(state.sources.firstOrNull { it.id == state.selectedSourceId }?.label ?: "All watchlists"),
                     Modifier.testTag("calendar-source-filter"), dropdown = true, onClick = onSources)
@@ -426,7 +386,7 @@ private fun CalendarToolbar(state: ReleaseCalendarUiState, locale: Locale, compa
                 }
             }
         }
-        if (compactToolbar) Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically,
+        if (compactToolbar && onSources != null) Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             CalendarButton(tr(state.sources.firstOrNull { it.id == state.selectedSourceId }?.label ?: "All watchlists"),
                 Modifier.testTag("calendar-source-filter"), dropdown = true, onClick = onSources)
@@ -482,32 +442,6 @@ private fun CalendarButton(label: String, modifier: Modifier = Modifier, selecte
 }
 
 @Composable
-private fun CalendarSourceRow(source: ReleaseCalendarSource, selected: Boolean, count: Int?, modifier: Modifier, onClick: () -> Unit) {
-    var focused by remember { mutableStateOf(false) }
-    val foreground = if (focused) Color.Black else Color.White
-    Row(modifier.onFocusChanged { focused = it.isFocused }.clip(RoundedCornerShape(6.dp))
-        .background(if (focused) Color.White else Color.Transparent).clickable(onClick = onClick)
-        .padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        val icon = when (source) {
-            ReleaseCalendarSource.ALL -> R.drawable.ic_all_watchlists
-            ReleaseCalendarSource.ARVIO -> R.drawable.ic_arvio
-            ReleaseCalendarSource.TRAKT -> R.drawable.ic_trakt
-            ReleaseCalendarSource.SIMKL -> R.drawable.ic_simkl
-            ReleaseCalendarSource.MDBLIST -> R.drawable.ic_mdblist
-        }
-        Box(Modifier.size(22.dp), contentAlignment = Alignment.Center) {
-            Icon(painterResource(icon), null, Modifier.size(20.dp), tint = foreground)
-        }
-        Text(tr(source.label), Modifier.weight(1f), color = foreground, fontSize = 13.sp, maxLines = 2)
-        count?.let { Text(it.toString(), color = foreground.copy(.7f), fontSize = 11.sp) }
-        Box(Modifier.size(18.dp)) {
-            if (selected) Icon(Icons.Outlined.Check, tr("Selected"), tint = foreground, modifier = Modifier.testTag("calendar-source-check-${source.id}"))
-        }
-    }
-}
-
-@Composable
 private fun CalendarDay(date: LocalDate, month: YearMonth, releases: List<CalendarRelease>, selectedDate: State<LocalDate>, gridFocused: State<Boolean>,
     timezone: ZoneId, locale: Locale, compact: Boolean, today: Boolean, modifier: Modifier, onFocused: () -> Unit, onClick: () -> Unit) {
     // Only the previous/new day observe a changed value, not every artwork cell.
@@ -544,7 +478,7 @@ private fun CalendarDay(date: LocalDate, month: YearMonth, releases: List<Calend
     BoxWithConstraints(modifier.testTag("calendar-day-$date").semantics { contentDescription = accessibility; this.selected = selected }
         .onFocusChanged { if (it.isFocused) onFocused() }.clip(RoundedCornerShape(5.dp)).background(background).clickable(onClick = onClick)) {
         if (!selected && first != null && (compact || releases.size == 1)) {
-            AsyncImage(first.artwork(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            AsyncImage(first.calendarArtwork(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             Box(Modifier.fillMaxSize().background(if (compact) Brush.verticalGradient(listOf(Color.Black.copy(.72f), Color.Transparent, Color.Black.copy(.12f)))
                 else Brush.horizontalGradient(listOf(Color.Black.copy(.9f), Color.Black.copy(.65f), Color.Black.copy(.05f)).let { if (rtl) it.reversed() else it })))
         }
@@ -555,7 +489,7 @@ private fun CalendarDay(date: LocalDate, month: YearMonth, releases: List<Calend
         }
         if (first != null) {
             if (compact) {
-                if (selected) AsyncImage(first.artwork(), null, Modifier.fillMaxWidth().height((maxHeight - 22.dp).coerceAtLeast(22.dp)).align(Alignment.BottomCenter)
+                if (selected) AsyncImage(first.calendarArtwork(), null, Modifier.fillMaxWidth().height((maxHeight - 22.dp).coerceAtLeast(22.dp)).align(Alignment.BottomCenter)
                     .padding(3.dp).clip(RoundedCornerShape(3.dp)), contentScale = ContentScale.Crop)
                 Text(releases.size.toString(), Modifier.align(Alignment.BottomEnd).padding(4.dp).clip(RoundedCornerShape(8.dp))
                     .background(if (lit) Color.White else Color.Black.copy(.7f)).padding(horizontal = 4.dp, vertical = 1.dp)
@@ -574,7 +508,7 @@ private fun CalendarDay(date: LocalDate, month: YearMonth, releases: List<Calend
                             .background(if (lit) Color(0xFFE3E6E8) else BackgroundElevated)
                             .testTag("calendar-poster-$date-$index"), contentAlignment = Alignment.Center) {
                             Text(release.media.title.take(1), color = secondary, fontSize = 10.sp)
-                            AsyncImage(release.media.image.takeIf { it.isNotBlank() } ?: release.artwork(), null,
+                            AsyncImage(release.media.image.takeIf { it.isNotBlank() } ?: release.calendarArtwork(), null,
                                 Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                         }
                     }
@@ -592,7 +526,7 @@ private fun CalendarDay(date: LocalDate, month: YearMonth, releases: List<Calend
                 }
                 if (selected) Column(Modifier.align(Alignment.CenterEnd).padding(end = 5.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     releases.take(1).forEach { release ->
-                        AsyncImage(release.artwork(), null, Modifier.size(width = 39.dp, height = if (dense) 25.dp else 18.dp).clip(RoundedCornerShape(3.dp)), contentScale = ContentScale.Crop)
+                        AsyncImage(release.calendarArtwork(), null, Modifier.size(width = 39.dp, height = if (dense) 25.dp else 18.dp).clip(RoundedCornerShape(3.dp)), contentScale = ContentScale.Crop)
                     }
                 }
             }
@@ -601,11 +535,12 @@ private fun CalendarDay(date: LocalDate, month: YearMonth, releases: List<Calend
 }
 
 @Composable
-private fun CalendarReleaseCard(release: CalendarRelease, timezone: ZoneId, locale: Locale, width: Dp,
+private fun CalendarReleaseCard(card: CalendarCard, timezone: ZoneId, locale: Locale, width: Dp,
     compact: Boolean, modifier: Modifier, onClick: () -> Unit,
     airings: List<CalendarTvAiring> = emptyList(), remindedIds: Set<String> = emptySet(), onTvClick: () -> Unit = {}) {
+    val release = card.lead
     Column(Modifier.width(width)) {
-        CalendarReleaseCardBody(release, timezone, locale, width, compact, modifier, onClick)
+        CalendarReleaseCardBody(card, timezone, locale, width, compact, modifier, onClick)
         if (airings.isNotEmpty()) {
             CalendarOnTvPill(airings, remindedIds, timezone, locale, compact, onTvClick,
                 Modifier.padding(top = if (compact) 6.dp else 4.dp).testTag("calendar-on-tv-${release.id}"))
@@ -614,33 +549,31 @@ private fun CalendarReleaseCard(release: CalendarRelease, timezone: ZoneId, loca
 }
 
 @Composable
-private fun CalendarReleaseCardBody(release: CalendarRelease, timezone: ZoneId, locale: Locale, width: Dp,
+private fun CalendarReleaseCardBody(card: CalendarCard, timezone: ZoneId, locale: Locale, width: Dp,
     compact: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val release = card.lead
     var focused by remember { mutableStateOf(false) }
     Column(modifier.width(width).testTag("calendar-release-${release.id}").onFocusChanged { focused = it.isFocused }
         .clip(RoundedCornerShape(6.dp)).border(if (focused) 1.5.dp else 0.dp, if (focused) Color.White else Color.Transparent, RoundedCornerShape(6.dp))
         .clickable(onClick = onClick)) {
         Box(Modifier.fillMaxWidth().height(if (compact) 112.dp else 84.dp).clip(RoundedCornerShape(5.dp))) {
-            AsyncImage(release.artwork(), release.media.title, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            AsyncImage(release.calendarArtwork(), release.media.title, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             if (!release.logoUrl.isNullOrBlank()) {
                 Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(.45f)))))
                 AsyncImage(release.logoUrl, null, Modifier.align(Alignment.BottomEnd).padding(10.dp).width(width * .52f).height(43.dp), contentScale = ContentScale.Fit)
             }
+            if (card.watched) com.arflix.tv.ui.components.WatchedBadge(Modifier.align(Alignment.TopEnd).padding(8.dp), size = 18.dp)
         }
         // Inset from the rounded, bordered edge so the first letters are not clipped.
         Column(Modifier.padding(horizontal = if (compact) 2.dp else 6.dp).padding(bottom = 3.dp)) {
-        Text(release.media.title, color = Color.White, fontSize = if (compact) 14.sp else 12.sp, lineHeight = 15.sp,
+        Text(release.media.title, color = Color.White, fontSize = 14.sp, lineHeight = 17.sp,
             fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp))
-        Text(releaseSubtitle(release, timezone, locale, includeEpisodeTitle = true), color = CalendarSecondary, fontSize = if (compact) 11.sp else 10.sp,
-            lineHeight = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(release.sourceIds.mapNotNull { id -> ReleaseCalendarSource.entries.firstOrNull { it.id == id }?.label }
-            .joinToString(" + "), color = CalendarSecondary.copy(.85f), fontSize = 8.sp, lineHeight = 11.sp, maxLines = 1)
+        val episodes = if (card.episodeCount > 1) stringResource(R.string.calendar_episode_count, card.episodeCount) + " · " else ""
+        Text(episodes + releaseSubtitle(release, timezone, locale, includeEpisodeTitle = card.episodeCount == 1), color = CalendarSecondary,
+            fontSize = 12.sp, lineHeight = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
-
-private fun CalendarRelease.artwork(): String? = media.episodeStill?.takeIf { it.isNotBlank() }
-    ?: media.backdrop?.takeIf { it.isNotBlank() } ?: media.image.takeIf { it.isNotBlank() }
 
 @Composable
 private fun releaseSubtitle(release: CalendarRelease, timezone: ZoneId, locale: Locale, concise: Boolean = false, includeEpisodeTitle: Boolean = false): String {

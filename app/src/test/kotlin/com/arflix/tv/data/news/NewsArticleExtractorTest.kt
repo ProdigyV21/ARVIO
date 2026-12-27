@@ -89,4 +89,26 @@ class NewsArticleExtractorTest {
         assertEquals(3, article!!.blocks.size)
         assertNull(NewsArticleExtractor.fromFeedContent("<p>Only a teaser.</p>", "https://news.example.com/x"))
     }
+
+    @Test fun aStoryInBoxesWithinBoxesIsKeptWhole() {
+        fun block(vararg texts: String) = texts.joinToString("", "<div class=\"a1\"><div class=\"b2\">", "</div></div>") { "<p>$it</p>" }
+        val html = page("<article>" + block("The start. $para") + block("The middle. $para", "$para More.", "$para Even more.", "$para Most.") +
+            block("The end. $para") + "</article>")
+        val texts = NewsArticleExtractor.extract(html, "https://news.example.com/x")!!.blocks.filterIsInstance<ArticleBlock.Paragraph>().map { it.text }
+        assertEquals(6, texts.size)
+        assertTrue(texts.first().startsWith("The start.") && texts.last().startsWith("The end."))
+    }
+
+    @Test fun aSlideShowGivesPicturesInsteadOfBulletsAndLinksLoseTheirNote() {
+        val html = page("""
+            <article>
+              <p>$para</p><p>$para Two.</p><p>See <a href="/x">the plan (opent in nieuw venster)</a> for the details of this.</p>
+              <ul><li><figure><img src="https://cdn.example.com/one.jpg"><figcaption>The first bridge in the sun</figcaption></figure></li></ul>
+            </article>
+        """.trimIndent())
+        val blocks = NewsArticleExtractor.extract(html, "https://news.example.com/x")!!.blocks
+        assertTrue(blocks.none { it is ArticleBlock.ListItem })
+        assertEquals(ArticleBlock.Image("https://cdn.example.com/one.jpg", "The first bridge in the sun"), blocks.last())
+        assertTrue(ArticleBlock.Paragraph("See the plan for the details of this.") in blocks)
+    }
 }

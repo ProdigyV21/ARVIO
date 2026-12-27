@@ -167,7 +167,7 @@ internal suspend fun IptvRepository.refreshEpgForChannelsImpl(
         )
         if (stalkerRequestedChannels.isNotEmpty()) {
             val stalkerFresh = runCatching {
-                fetchStalkerEpgForActivePortals(cachedStalkerApis, stalkerRequestedChannels)
+                fetchStalkerEpgForActivePortals(stalkerSessionsFor(config, stalkerRequestedChannels), stalkerRequestedChannels)
             }.getOrElse { error ->
                 System.err.println("[EPG-Refresh] fetchStalkerEpgForActivePortals threw: ${error.message}")
                 emptyMap()

@@ -1,6 +1,7 @@
 # Library release calendar
 
 Library has a Calendar tab on Android TV, phones/tablets and the web app. It uses a
+"Coming up" list and a
 borderless month grid with artwork in release days, a white selected day, and a
 horizontal release strip beneath the month. Existing Library tabs remain available.
 
@@ -11,6 +12,8 @@ horizontal release strip beneath the month. Existing Library tabs remain availab
   Trakt and SIMKL also include shows currently being watched. Trakt hidden-progress
   shows are excluded; all watched-show and hidden-list pages are read without
   downloading per-episode viewing history.
+- Without a tracker, series watched in ARVIO itself join the ARVIO list, so the next
+  episode shows without adding the series to the watchlist.
 - Matching titles are deduplicated by media type and TMDB identity, retaining every
   contributing service as provenance. Reading the calendar does not modify lists.
 - TMDB supplies movie releases and episode dates/stills. Public Trakt episode
@@ -19,12 +22,35 @@ horizontal release strip beneath the month. Existing Library tabs remain availab
 - Confirmed timestamps are converted to the device's timezone. Date-only releases
   retain their published date and display **Time TBA**. Movie release regions are
   labelled, including a US fallback when no release is listed for the chosen region.
+  Many regions never list a digital date; the US digital date then fills the gap.
 - Missing metadata is reported as a partial result with a retry action, not as a
   confirmed empty day. The incomplete empty-day state respects the selected
-  service. An artwork failure must not discard a confirmed release date.
+  service. A title that TMDB does not have (404) is not a failure: a retry cannot
+  fix it. An artwork failure must not discard a confirmed release date.
 - Releases sort by date, confirmed local time, title and episode identity, with
   unknown times last. Movie release types include TV premieres. A nonempty US
   release list is used when the requested region has no usable dates.
+
+## Coming up
+
+The app opens the calendar on **Coming up**; **Month** is the second view and both
+share the filter for type and list. The view starts with what is out and not watched
+(episodes of the last 14 days, films of the last 30; a cinema release never counts as
+out), then lists the days from today on, across month ends. Films more than two weeks
+away have their own row. Several episodes of one title on one day are one card.
+`CalendarAgenda.kt` holds these rules as plain data.
+
+On TV the cards have the size of Home's Continue Watching cards. The focused title
+fills the page with its backdrop, logo, release moment and episode details; holding
+OK opens the options. Phones and tablets list the releases per day with a play button
+or a reminder bell.
+
+Reminders are kept per profile on the device (`CalendarReminderRepository`). A series
+reminder follows every new episode and moves along when a date moves. Phones and
+tablets show a notification through WorkManager, also with ARVIO closed. A TV shows a
+card inside ARVIO while it is open. A release without a time reminds at 09:00.
+
+On the web the list view continues for 30 days past today in the current month.
 
 ## Interaction and responsiveness
 
@@ -44,14 +70,15 @@ or captions. The web grid supports arrows, Home/End and Page Up/Down, with a sin
 tab stop for the selected day.
 
 Today has a marker independent of the selected date. An empty day offers **Next
-release** when a later loaded release exists in the visible month and chosen source;
+release** when a later loaded release exists for the chosen filter, also in a later month;
 the calendar never changes the selected day just because data arrives. On TV, OK on
 an empty day focuses this action (or Retry on a failed load), and Up returns to the
 day. Dense six-week months retain their extra-release counts.
 
 The Calendar uses the same full-size shared top bar as every other TV page. The
-toolbar only contains month navigation, the watchlist filter and connected-service
-branding; it has no Today button, timezone caption, refresh button or navigation
+toolbar contains month navigation, a Today button while another day is selected and,
+where the page has no filter of its own, the watchlist filter with connected-service
+branding; it has no timezone caption, refresh button or navigation
 instruction footer. Retry remains available when a source fails. Phone date cells prioritize artwork
 and release counts; complete titles and times remain in the selected-day strip.
 Calendar uses the same Library tab typography, shape, padding and vertical position

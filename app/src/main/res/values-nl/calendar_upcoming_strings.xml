@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calendar_coming_up">Binnenkort</string>
+    <string name="calendar_month_view">Maand</string>
+    <string name="calendar_filter">Filter</string>
+    <string name="calendar_out_now">Nu uit</string>
+    <string name="calendar_not_watched_yet">nog niet gezien</string>
+    <string name="calendar_not_watched">Niet gezien</string>
+    <string name="calendar_tomorrow">Morgen</string>
+    <string name="calendar_new_season">Nieuw seizoen</string>
+    <string name="calendar_new_series">Nieuwe serie</string>
+    <string name="calendar_new_episode">Nieuwe aflevering</string>
+    <string name="calendar_new_episodes">%1$d nieuwe afleveringen</string>
+    <string name="calendar_episode_count">%1$d afleveringen</string>
+    <string name="calendar_whole_season">Heel seizoen</string>
+    <string name="calendar_since">sinds %1$s</string>
+    <string name="calendar_films_later">Films later</string>
+    <string name="calendar_in_cinemas">In de bioscoop</string>
+    <string name="calendar_now_cinema">Nu in de bioscoop</string>
+    <string name="calendar_up_to_date">Je bent helemaal bij met deze serie.</string>
+    <string name="calendar_hold_ok">Houd OK ingedrukt voor een herinnering</string>
+    <string name="calendar_filter_show">Toon</string>
+    <string name="calendar_filter_lists">Lijsten</string>
+    <string name="calendar_filter_all">Alles</string>
+    <string name="calendar_remind_series">Herinner me aan elke nieuwe aflevering</string>
+    <string name="calendar_remind_film">Herinner me als hij uit is</string>
+    <string name="calendar_reminder_tv_hint">Op een tv zie je herinneringen zolang ARVIO open is.</string>
+    <string name="calendar_open_title">Openen</string>
+    <string name="calendar_nothing_upcoming">Er komt nog niets aan</string>
+    <string name="calendar_nothing_upcoming_hint">Zet series en films op je watchlist, dan zie je hier wanneer ze uitkomen.</string>
+    <string name="calendar_reminder_channel">Nieuwe releases</string>
+    <string name="calendar_season">Seizoen %1$d</string>
+    <string name="calendar_minutes">%1$d min</string>
+    <string name="calendar_release_film">Release</string>
+</resources>

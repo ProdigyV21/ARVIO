@@ -32,6 +32,8 @@ import androidx.test.espresso.matcher.ViewMatchers.hasFocus
 import androidx.test.espresso.matcher.ViewMatchers.withHint
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.arflix.tv.R
+import com.arflix.tv.data.repository.IptvSourceDraft
+import com.arflix.tv.data.repository.IptvSourceTestResult
 import com.arflix.tv.util.DeviceType
 import com.arflix.tv.util.LocalDeviceType
 import com.arflix.tv.util.LocalHasTouchScreen
@@ -62,6 +64,8 @@ class IptvPlaylistModalDeviceTest {
     private data class SavedPlaylist(val url: String, val user: String, val password: String, val epg: String)
     private var saved: SavedPlaylist? = null
     private var savedPortal: List<String>? = null
+    private var tested: IptvSourceDraft? = null
+    private var testResult: IptvSourceTestResult = IptvSourceTestResult.Works(12)
     private var limitChanges = 0
     private var accountRefreshes = 0
 
@@ -162,8 +166,32 @@ class IptvPlaylistModalDeviceTest {
         compose.onNodeWithText(compose.activity.getString(R.string.settings_save_portal)).performClick()
         compose.runOnIdle {
             assertNull(saved)
-            assertEquals(listOf("Test", HOST, "00:1A:79:12:34:56", "true", "true", "true"), savedPortal)
+            assertEquals(listOf("Test", HOST, "00:1A:79:12:34:56", "true", "true", "true", "http://backup.example/c"), savedPortal)
         }
+    }
+
+    @Test
+    fun tvRemoteCanTestThePortalAndThenSave() {
+        show(DeviceType.TV, IptvSourceType.STALKER, withTest = true)
+        // Name, address, MAC and backups, then the buttons: Cancel, Test, Save.
+        keys(List(4) { Key.DirectionDown } + listOf(Key.DirectionRight, Key.DirectionCenter))
+        compose.onNodeWithText(compose.activity.getString(R.string.iptv_test_works, "12")).assertIsDisplayed()
+        captureDialog("source-test")
+        assertNull(savedPortal)
+        assertEquals(
+            IptvSourceDraft.portal(HOST, "00:1A:79:12:34:56", "http://backup.example/c"), tested
+        )
+        keys(listOf(Key.DirectionRight, Key.DirectionCenter))
+        assertEquals("http://backup.example/c", savedPortal?.last())
+    }
+
+    @Test
+    fun mobileTestSaysThatNothingAnswered() {
+        testResult = IptvSourceTestResult.Unreachable
+        show(DeviceType.PHONE, withTest = true)
+        compose.onNodeWithText(compose.activity.getString(R.string.settings_test)).performClick()
+        compose.onNodeWithText(compose.activity.getString(R.string.iptv_test_unreachable)).assertIsDisplayed()
+        assertNull(saved)
     }
 
     @Test
@@ -268,7 +296,7 @@ class IptvPlaylistModalDeviceTest {
         }
     }
 
-    private fun show(device: DeviceType, source: IptvSourceType = IptvSourceType.XTREAM, accountControls: Boolean = false) {
+    private fun show(device: DeviceType, source: IptvSourceType = IptvSourceType.XTREAM, accountControls: Boolean = false, withTest: Boolean = false) {
         if (device == DeviceType.TV) {
             val config = compose.activity.resources.configuration
             assumeTrue("Run remote tests on a landscape TV emulator", config.screenWidthDp >= 600 && config.screenWidthDp > config.screenHeightDp)
@@ -278,20 +306,21 @@ class IptvPlaylistModalDeviceTest {
                 IptvPlaylistModal(
                     isEditing = true, initialSourceType = source, initialName = "Test", initialUrl = HOST,
                     initialXtreamUser = "user", initialXtreamPass = "password", initialEpg = GUIDES,
-                    initialMacAddress = "00:1A:79:12:34:56",
+                    initialMacAddress = "00:1A:79:12:34:56", initialStalkerBackupUrls = "http://backup.example/c",
                     onSaveIptv = { _, url, user, password, epg, _, _, _, _ ->
                         saved = SavedPlaylist(url, user, password, epg)
                     },
-                    onSaveStalker = { name, url, mac, importLiveTv, importVod, importSeries ->
+                    onSaveStalker = { name, url, mac, importLiveTv, importVod, importSeries, backupUrls ->
                         savedPortal = listOf(
                             name, url, mac,
-                            importLiveTv.toString(), importVod.toString(), importSeries.toString()
+                            importLiveTv.toString(), importVod.toString(), importSeries.toString(), backupUrls
                         )
                     },
                     onDismiss = {},
                     connectionLimitLabel = if (accountControls) "Auto" else null,
                     onStepConnectionLimit = if (accountControls) ({ limitChanges++; Unit }) else null,
                     onRefreshAccount = if (accountControls) ({ accountRefreshes++; Unit }) else null,
+                    onTestSource = if (withTest) ({ draft -> tested = draft; testResult }) else null,
                 )
             }
         }

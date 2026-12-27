@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="iptv_test_hint">Test, kanalların gelip gelmediğini denetler. Henüz bir şey kaydedilmez.</string>
+    <string name="iptv_test_running">Test ediliyor…</string>
+    <string name="iptv_test_works">Çalışıyor. Bulunan kanal sayısı: %1$s</string>
+    <string name="iptv_test_unreachable">Yanıt yok. Adresi kontrol edin veya daha sonra tekrar deneyin.</string>
+    <string name="iptv_test_no_channels">Yanıt veriyor ama kanal göndermiyor. Adresi ve giriş bilgilerini kontrol edin.</string>
+    <string name="iptv_status_loaded">Kanal: %1$s • Yenilendi: %2$s</string>
+    <string name="iptv_status_unreachable">Son yenilemede yanıt vermedi</string>
+    <string name="iptv_status_no_channels">Son yenilemede kanal göndermedi</string>
+</resources>

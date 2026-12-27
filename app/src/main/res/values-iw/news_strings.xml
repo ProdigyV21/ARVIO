@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="news_topic_film">סרטים וסדרות</string>
+    <string name="news_also_at">גם ב-%1$s</string>
+    <string name="news_next_story">הידיעה הבאה</string>
+    <string name="news_title_on_watchlist">%1$s · ברשימה שלך</string>
+    <string name="news_title_watching">%1$s · בצפייה כעת</string>
+    <string name="news_hold_ok">לחיצה ארוכה על OK</string>
+    <string name="news_open_title">פתיחת %1$s</string>
+    <string name="news_read_at">קריאה ב-%1$s</string>
+    <string name="news_more_from">עוד מ-%1$s</string>
+    <string name="news_all_sources">כל המקורות</string>
+    <string name="news_choose_sources">בחירת מקורות</string>
+    <string name="news_choose_topics">בחירת נושאים</string>
+    <string name="news_source_down">הטעינה נכשלה</string>
+    <plurals name="news_sources_count">
+        <item quantity="one">מקור אחד</item>
+        <item quantity="two">%d מקורות</item>
+        <item quantity="other">%d מקורות</item>
+    </plurals>
+</resources>

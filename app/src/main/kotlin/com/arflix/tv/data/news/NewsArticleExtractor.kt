@@ -73,6 +73,13 @@ object NewsArticleExtractor {
         RegexOption.IGNORE_CASE,
     )
 
+    /** Headings of what comes under a story. */
+    private val AFTER_STORY = Regex(
+        "(related( (topics|stories|articles|content))?|more on this story|more from .*|get in touch|read more|recommended( stories)?|lees ook|meer over .*|" +
+            "mehr zum thema|lesen sie auch|(à )?lire aussi|sur le même sujet|relaterat|så arbetar vi|relacionad[oa]s?|te puede interesar|leggi anche|leia também|les også|læs også|lue myös):?",
+        RegexOption.IGNORE_CASE,
+    )
+
     fun extract(html: String, baseUrl: String, title: String? = null): ExtractedArticle? =
         extract(Jsoup.parse(html, baseUrl), title)
 
@@ -109,7 +116,10 @@ object NewsArticleExtractor {
         val firstImage = blocks.firstOrNull() as? ArticleBlock.Image
         val hero = article.imageUrl ?: firstImage?.url
         val trimmed = if (firstImage != null && sameImage(firstImage.url, hero)) blocks.drop(1) else blocks
-        return article.copy(blocks = trimmed.take(MAX_BLOCKS), imageUrl = hero)
+        // The links to other stories below it are gone by now; so must their headings.
+        val end = trimmed.withIndex().indexOfFirst { (i, b) -> i > trimmed.size / 2 && b is ArticleBlock.Heading && AFTER_STORY.matches(b.text) }
+        val story = (if (end >= 0) trimmed.take(end) else trimmed).dropLastWhile { it is ArticleBlock.Heading }
+        return article.copy(blocks = story.take(MAX_BLOCKS), imageUrl = hero)
     }
 
     private fun sameImage(a: String, b: String?): Boolean {
@@ -121,6 +131,8 @@ object NewsArticleExtractor {
     // ---- cleaning ----
 
     private fun cleanUp(doc: Document) {
+        // Pictures that open large when pressed.
+        doc.select("button:has(img)").unwrap()
         doc.select(STRIP_TAGS).remove()
         doc.select("[hidden], [aria-hidden=true], [role=navigation], [role=complementary], [role=banner], " +
             "[role=contentinfo], [role=dialog], [role=alert]").remove()
@@ -178,14 +190,20 @@ object NewsArticleExtractor {
         val text = scores.keys.associateWith(::paragraphText)
         val most = text.values.maxOrNull() ?: 0
         var top = scores.keys.filter { (text[it] ?: 0) >= most * 0.3 }.maxByOrNull(::adjusted) ?: return null
-        // A story split into sibling blocks (one per paragraph group) lives in their common parent.
-        repeat(3) {
-            val parent = top.parent() ?: return top
+        // A story split into sibling blocks (one per paragraph group) lives in their common parent. The
+        // blocks are often wrapped in boxes of their own, which are passed on the way up.
+        var from = top
+        repeat(6) {
+            if (from.tagName() == "article" || from.tagName() == "main") return top
+            val parent = from.parent() ?: return top
             if (parent.tagName() == "body" || parent.tagName() == "html") return top
             val threshold = adjusted(top) * 0.4
-            val similar = parent.children().count { it !== top && adjusted(it) >= threshold }
-            if (similar == 0) return top
-            top = parent
+            val own = paragraphText(top)
+            val beside = parent.children().filter { it !== from }
+            val more = beside.any { adjusted(it) >= threshold } ||
+                beside.filter { linkDensity(it) < 0.3 }.sumOf(::paragraphText) >= own * 0.25
+            if (more) top = parent
+            from = parent
         }
         return top
     }
@@ -243,7 +261,11 @@ object NewsArticleExtractor {
                     ?.let { out += ArticleBlock.Quote(it) }
                 "ul", "ol" -> if (linkDensity(child) < 0.5) {
                     child.children().filter { it.tagName() == "li" }.forEach { li ->
-                        clean(li.text()).takeIf { it.length >= 15 }?.let { out += ArticleBlock.ListItem(it) }
+                        // A slide show is a list too: its items are pictures with their captions.
+                        val picture = li.selectFirst("img")
+                        if (picture != null && li.text().length > 300) walk(li, out)
+                        else if (picture != null) image(picture, clean((li.select("figcaption, p").lastOrNull() ?: li).text()).ifBlank { null })?.let(out::add)
+                        else clean(li.text()).takeIf { it.length >= 15 }?.let { out += ArticleBlock.ListItem(it) }
                     }
                 }
                 "figure", "picture" -> {
@@ -316,7 +338,15 @@ object NewsArticleExtractor {
         return runCatching { java.net.URL(java.net.URL(img.baseUri()), best).toString() }.getOrNull()
     }
 
-    private fun clean(text: String): String = text.replace(' ', ' ').replace(Regex("\\s+"), " ").trim()
+    private fun clean(text: String): String =
+        text.replace('\u00a0', ' ').replace(NEW_WINDOW, "").replace(Regex("\\s+"), " ").trim()
+
+    /** What sites add to their links for screen readers. */
+    private val NEW_WINDOW = Regex(
+        "\\s*[(\\[](opens? in (a )?new (window|tab)|(link )?opent in (een )?nieuw (venster|tabblad)|öffnet in (einem )?neuen (fenster|tab)|" +
+            "(s'ouvre dans une |ouvre une )?nouvelle fenêtre|se abre en (una )?(ventana nueva|nueva ventana)|external|externe link)[)\\]]",
+        RegexOption.IGNORE_CASE,
+    )
 
     // ---- structured data ----
 

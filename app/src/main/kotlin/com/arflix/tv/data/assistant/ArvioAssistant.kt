@@ -440,7 +440,9 @@ class ArvioAssistant @Inject constructor(
         val loaded = if (paged) emptyList() else loadedChannels()
         val found = words.flatMap { word ->
             if (paged) iptvRepository.pagedSearchChannels(word, share)
-            else loaded.asSequence().filter { it.name.contains(word, ignoreCase = true) }.take(share).toList()
+            else loaded.asSequence().filter {
+                it.name.contains(word, ignoreCase = true) || arrangement.channelNames[it.id]?.contains(word, ignoreCase = true) == true
+            }.take(share).toList()
         } + groups.flatMap { group ->
             if (paged) iptvRepository.pagedChannelWindow(group.playlistId, group.name, 0, share)
             else loaded.asSequence().filter { guidePlaylistIdOf(it.id) == group.playlistId && it.group.trim() == group.name }.take(share).toList()
@@ -454,7 +456,7 @@ class ArvioAssistant @Inject constructor(
             .filter { (_, key) -> key !in locked }
             .take(MAX_CHANNELS)
             .mapIndexed { index, (channel, key) ->
-                AssistantTvContext.Channel("h${index + 1}", channel.id, channel.name, key, fixes.guideChannelOf(channel.id) in withGuide)
+                AssistantTvContext.Channel("h${index + 1}", channel.id, arrangement.channelNames[channel.id] ?: channel.name, key, fixes.guideChannelOf(channel.id) in withGuide)
             }
     }
 

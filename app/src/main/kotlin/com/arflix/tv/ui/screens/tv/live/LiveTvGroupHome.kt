@@ -1,9 +1,12 @@
 package com.arflix.tv.ui.screens.tv.live
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import com.arflix.tv.data.repository.IptvChannelEdits
 import com.arflix.tv.ui.components.LocalBottomBarInset
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,6 +34,7 @@ import androidx.compose.material.icons.automirrored.filled.LibraryBooks
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ChildCare
+import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -123,6 +127,8 @@ fun LiveTvGroupHome(
     miniPlayerContent: (@Composable () -> Unit)? = null,
 ) {
     var previewExpanded by remember { mutableStateOf(false) }
+    val savedFolders = IptvChannelEdits.folders
+    val folders = remember(savedFolders) { savedFolders.map { folderCategory(it) } }
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -246,6 +252,21 @@ fun LiveTvGroupHome(
                     ),
                 )
             }
+        }
+
+        // The user's own folders come first.
+        items(
+            items = folders,
+            key = { folder -> "group_plank_${folder.id}" },
+            contentType = { "LiveTvGroupHome.items" },
+        ) { folder ->
+            GroupPlankTile(
+                category = folder,
+                onClick = { onSelectGroup(folder) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp),
+            )
         }
 
         // 4. Full-width group plank tiles (no "See all" affordance)
@@ -616,6 +637,7 @@ private fun PlaylistSubwayTile(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun GroupPlankTile(
     category: LiveCategory,
@@ -630,7 +652,11 @@ private fun GroupPlankTile(
         modifier = modifier
             .heightIn(min = 56.dp)
             .clip(RoundedCornerShape(6.dp))
-            .clickable(onClick = onClick)
+            .combinedClickable(
+                onClick = onClick,
+                // A folder of the user's own: rename, move or delete it.
+                onLongClick = folderIdOf(category.id)?.let { id -> { ChannelEditDialog.open = ChannelEditDialog.ManageFolder(id) } },
+            )
             .semantics {
                 role = Role.Button
                 contentDescription = plankDescription
@@ -710,4 +736,5 @@ private fun groupPlankIcon(category: LiveCategory): ImageVector = when (category
     CategoryIcon.Lock -> Icons.Filled.Lock
     CategoryIcon.Country -> Icons.Filled.Public
     CategoryIcon.SubEntry -> Icons.Filled.GridView
+    CategoryIcon.Folder -> Icons.Filled.Folder
 }

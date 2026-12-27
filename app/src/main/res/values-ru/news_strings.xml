@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="news_topic_film">Кино и сериалы</string>
+    <string name="news_also_at">Также в %1$s</string>
+    <string name="news_next_story">Следующая новость</string>
+    <string name="news_title_on_watchlist">%1$s · в вашем списке</string>
+    <string name="news_title_watching">%1$s · вы смотрите</string>
+    <string name="news_hold_ok">Удерживайте OK</string>
+    <string name="news_open_title">Открыть «%1$s»</string>
+    <string name="news_read_at">Читать в %1$s</string>
+    <string name="news_more_from">Ещё из %1$s</string>
+    <string name="news_all_sources">Все источники</string>
+    <string name="news_choose_sources">Выбрать источники</string>
+    <string name="news_choose_topics">Выбрать темы</string>
+    <string name="news_source_down">Не удалось загрузить</string>
+    <plurals name="news_sources_count">
+        <item quantity="one">%d источник</item>
+        <item quantity="few">%d источника</item>
+        <item quantity="many">%d источников</item>
+        <item quantity="other">%d источника</item>
+    </plurals>
+</resources>

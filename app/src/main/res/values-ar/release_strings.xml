@@ -2306,7 +2306,6 @@
     <string name="playback_compatibility_test_failed">تعذّر تشغيل اختبار الصيغ.</string>
     <string name="nav_news">الأخبار</string>
     <string name="navigation_show_news">إظهار الأخبار</string>
-    <string name="news_all">الكل</string>
     <string name="news_refresh">تحديث</string>
     <string name="news_sources_desc">اختر المزوّدين الظاهرين في صفحة الأخبار. تتبع علامات التبويب ترتيب اختيارك.</string>
     <string name="news_add_feed">إضافة موجز RSS</string>
@@ -2317,14 +2316,11 @@
     <string name="news_remove">إزالة</string>
     <string name="news_done">تم</string>
     <string name="news_no_sources">لا توجد مصادر أخبار بعد</string>
-    <string name="news_no_sources_desc">اختر مزوّدين أو أضف موجز RSS في الإعدادات، الأخبار.</string>
     <string name="news_no_articles">لا عناوين رئيسية الآن</string>
     <string name="news_load_failed">تعذّر تحميل %1$s</string>
-    <string name="news_read_hint">اضغط OK للملخص ورابط الخبر الكامل</string>
     <string name="settings_desc_news">علامة تبويب الأخبار ومصادرها ومواضيعها</string>
     <string name="news_topics_section">المواضيع</string>
     <string name="news_topics_desc">أظهر كل المواضيع أو التي تختارها فقط. الموجزات التي أضفتها بنفسك تظهر دائمًا.</string>
-    <string name="news_change_providers_hint">يمكن تغيير المزوّدين من الإعدادات ← الأخبار</string>
     <string name="news_open_article">فتح المقال كاملًا</string>
     <string name="news_scan_to_read">امسح لقراءة المقال كاملًا على هاتفك</string>
     <string name="news_saved_on_device">تُحفظ المصادر والمواضيع على هذا الجهاز فقط ولا تتم مزامنتها.</string>
@@ -2341,7 +2337,6 @@
     <string name="news_topics_active">المواضيع: %1$s</string>
     <string name="news_topics_uncovered">لا يوجد موجز لهذه المواضيع: %1$s</string>
     <string name="news_no_topic_sources">لا يغطي أي من مصادرك هذه المواضيع</string>
-    <string name="news_no_topic_sources_desc">اختر مواضيع أكثر أو مصادر أخرى في الإعدادات، الأخبار.</string>
     <string name="seek_thumbnails">صور مصغّرة للتنقل</string>
     <string name="seek_thumbnails_desc">عرض صور صغيرة للفيديو أثناء التنقل. تُنشأ على هذا الجهاز في الخلفية أثناء التشغيل؛ وتتوقف مؤقتًا عندما يحتاج التشغيل إلى الشبكة أو الذاكرة.</string>
     <string name="secondary_audio">صوت ثانوي</string>

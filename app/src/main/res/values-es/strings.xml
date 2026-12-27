@@ -2253,8 +2253,8 @@
     <string name="playback_buffer_auto">Automático</string>
     <string name="playback_buffer_large">Grande</string>
     <string name="playback_buffer_maximum">Máximo</string>
-    <string name="iptv_source_unreachable_one">No se ha podido conectar con %1$s. Sus canales faltarán hasta que vuelva a responder.</string>
-    <string name="iptv_source_unreachable_many">No se ha podido conectar con estas fuentes: %1$s. Sus canales faltarán hasta que vuelvan a responder.</string>
+    <string name="iptv_source_unreachable_one">No se pudo contactar con %1$s. Verás los canales guardados hasta que vuelva a responder.</string>
+    <string name="iptv_source_unreachable_many">No se pudo contactar con estas fuentes: %1$s. Verás los canales guardados hasta que vuelvan a responder.</string>
     <string name="usenet_title">Usenet</string>
     <string name="usenet_settings_desc">Reproduce NZBs desde tu propio proveedor Usenet e indexadores</string>
     <string name="usenet_intro">Añade tu proveedor Usenet y al menos un indexador Newznab. Las películas y episodios mostrarán entonces releases de Usenet en Fuentes, y ARVIO los reproduce directamente desde tu proveedor: la reproducción empieza tras unos pocos artículos, no tras una descarga completa.</string>

@@ -4,6 +4,7 @@ import { accessibleChannels, iptvPlaylistSignature, loadIptvChannelIdentities, l
 import { addonLiveSources, addonSourceSignature, isAddonChannelId, withAddonChannels } from "../addonLiveChannels";
 import { ADDON_LIST_TTL_MS, knownWithoutChannels, loadAddonLiveChannels, type AddonListError } from "../addonLiveLoader";
 import { cachedFavoriteChannels, favoriteCopyIsStale, resolveFavoriteChannels, saveFavoriteChannels } from "../favoriteTv";
+import { applyChannelNames } from "../iptvChannelEdits";
 import { isCurrentIptvSnapshot, normalizeTvSession } from "../iptvSession";
 import { shouldStartInLastChannel } from "../liveTvStartup";
 import { createIptvRefresher } from "../iptvRefresh";
@@ -160,8 +161,8 @@ export function useIptvState(store: StoreCore) {
     const favorites = settings.favoriteChannelIds ?? [];
     if (!settings.iptvFavoritesOnHome || !favorites.length) return [];
     const source = favoriteSourcesReady ? favoriteSourceChannels : cachedFavoriteChannels(iptvScopeKey, favoriteCopySignature)?.channels ?? favoriteSourceChannels;
-    return resolveFavoriteChannels(favorites, accessibleChannels(source, [...(settings.hiddenGroupIds ?? []), ...(settings.lockedIptvGroupIds ?? [])]));
-  }, [favoriteSourceChannels, favoriteSourcesReady, iptvScopeKey, favoriteCopySignature, settings.favoriteChannelIds, settings.iptvFavoritesOnHome, settings.hiddenGroupIds, settings.lockedIptvGroupIds]);
+    return applyChannelNames(resolveFavoriteChannels(favorites, accessibleChannels(source, [...(settings.hiddenGroupIds ?? []), ...(settings.lockedIptvGroupIds ?? [])])), settings.iptvChannelNames);
+  }, [favoriteSourceChannels, favoriteSourcesReady, iptvScopeKey, favoriteCopySignature, settings.favoriteChannelIds, settings.iptvFavoritesOnHome, settings.hiddenGroupIds, settings.lockedIptvGroupIds, settings.iptvChannelNames]);
   useEffect(() => {
     // An empty (cold or failed) playlist says nothing about the favorites: keep the copy.
     if (!favoriteSourcesReady) return;

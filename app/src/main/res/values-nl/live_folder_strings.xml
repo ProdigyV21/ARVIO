@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="live_menu_rename_channel">Zender hernoemen</string>
+    <string name="live_menu_restore_channel_name">Oorspronkelijke naam terugzetten</string>
+    <string name="live_menu_folders">Mappen</string>
+    <string name="live_folder_new">Nieuwe map</string>
+    <string name="live_folder_name">Naam van de map</string>
+    <string name="live_folder_rename">Map hernoemen</string>
+    <string name="live_folder_up">Map omhoog</string>
+    <string name="live_folder_down">Map omlaag</string>
+    <string name="live_folder_delete">Map verwijderen</string>
+    <string name="live_folder_delete_question">%1$s verwijderen?</string>
+    <string name="live_folder_delete_note">Alleen de map verdwijnt. De zenders blijven in je lijsten.</string>
+    <string name="live_folder_hint">Een zender toevoegen: houd OK of de zender lang ingedrukt en kies Mappen.</string>
+    <string name="live_folder_channel_up">Omhoog in map</string>
+    <string name="live_folder_channel_down">Omlaag in map</string>
+    <string name="live_folder_channel_remove">Uit map halen</string>
+</resources>

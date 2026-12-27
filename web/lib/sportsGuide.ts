@@ -114,7 +114,7 @@ export function buildSportsGuideEvents(channels: IptvChannel[], guide: Record<st
       const explicit = guideSports.find((s) => s.id !== "other" && s.pattern.test(`${programme.category ?? ""} ${programme.title}`));
       // A sports channel also broadcasts advertising, documentaries and downtime.
       const matchup = /\s+(?:vs?\.?|versus|at|[-–—])\s+/i.test(programme.title);
-      const channelSport = sportsChannelSport(`${channel.group} ${channel.name}`);
+      const channelSport = sportsChannelSport(`${channel.group} ${channel.listName ?? channel.name}`);
       const sport = explicit ?? (matchup ? channelSport : channelSport?.id === "other" && liveEventCue.test(programme.title) ? channelSport : undefined);
       const channelOnly = !sport && allowsChannelOnlyFallback(programme, channelSport) && programmeOnAir(programme, now) && !nonEvent.test(programme.title);
       if (!sport && !channelOnly) continue;

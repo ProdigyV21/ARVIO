@@ -3,10 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import { Tv } from "lucide-react";
 import { channelLogoCandidates, channelLogoFailed, failChannelLogo, providerLogoUrl } from "@/lib/channelLogos";
+import { channelListName } from "@/lib/iptvChannelEdits";
 import type { IptvChannel } from "@/lib/types";
 
 export function ChannelLogo({ channel, size = 24 }: { channel: IptvChannel; size?: number }) {
-  return <Logo key={`${channel.id}:${channel.logo}:${channel.tvgId}:${channel.name}`} channel={channel} size={size} />;
+  return <Logo key={`${channel.id}:${channel.logo}:${channel.tvgId}:${channelListName(channel)}`} channel={channel} size={size} />;
 }
 
 function Logo({ channel, size }: { channel: IptvChannel; size: number }) {
@@ -17,9 +18,9 @@ function Logo({ channel, size }: { channel: IptvChannel; size: number }) {
   const image = useRef<HTMLImageElement>(null);
   useEffect(() => {
     let active = true;
-    void channelLogoCandidates(channel.tvgId, channel.name).then(urls => { if (active) setAlternatives(urls); });
+    void channelLogoCandidates(channel.tvgId, channelListName(channel)).then(urls => { if (active) setAlternatives(urls); });
     return () => { active = false; };
-  }, [channel.tvgId, channel.name]);
+  }, [channel.tvgId, channelListName(channel)]);
   // Provider-generated text placeholders return HTTP 200 too. Prefer an exact
   // directory identity; ambiguous names still use the provider's own artwork.
   const url = [...alternatives, provider].find((candidate): candidate is string => Boolean(candidate && !failed.includes(candidate) && !channelLogoFailed(candidate)));

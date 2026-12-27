@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="live_menu_rename_channel">שינוי שם הערוץ</string>
+    <string name="live_menu_restore_channel_name">שחזור השם המקורי</string>
+    <string name="live_menu_folders">תיקיות</string>
+    <string name="live_folder_new">תיקייה חדשה</string>
+    <string name="live_folder_name">שם התיקייה</string>
+    <string name="live_folder_rename">שינוי שם התיקייה</string>
+    <string name="live_folder_up">העברת התיקייה למעלה</string>
+    <string name="live_folder_down">העברת התיקייה למטה</string>
+    <string name="live_folder_delete">מחיקת התיקייה</string>
+    <string name="live_folder_delete_question">למחוק את %1$s?</string>
+    <string name="live_folder_delete_note">רק התיקייה נמחקת. הערוצים נשארים ברשימות שלך.</string>
+    <string name="live_folder_hint">כדי להוסיף ערוץ, לחיצה ארוכה על OK או על הערוץ ואז תיקיות.</string>
+    <string name="live_folder_channel_up">למעלה בתיקייה</string>
+    <string name="live_folder_channel_down">למטה בתיקייה</string>
+    <string name="live_folder_channel_remove">הסרה מהתיקייה</string>
+</resources>

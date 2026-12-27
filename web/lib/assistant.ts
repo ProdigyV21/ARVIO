@@ -3,6 +3,7 @@ import type { AssistantTitle } from "./assistantHistory";
 import type { AuthClient } from "./auth";
 import { catalogsPatch, mergeCatalogs } from "./catalogs";
 import { config, hasResolverConfig } from "./config";
+import { applyChannelNames } from "./iptvChannelEdits";
 import { channelRef, groupDisplayName, groupNameOf, isFavoriteGroup, normalizeGroupNames, playlistGroupKey, replacePlaylistGroupOrder } from "./iptvGroups";
 import { GUIDE_SOURCE_NONE, guideChannelOf, normalizeGuideOffsets } from "./iptvGuideFixes";
 import { channelPlaylistId, stalkerPortalsOf } from "./stalkerPortals";
@@ -334,7 +335,9 @@ function findChannels(
   const share = Math.max(MIN_CHANNELS_PER_SEARCH, Math.floor(MAX_CHANNELS / Math.max(1, words.length + groupKeys.length)));
   const locked = new Set(settings.lockedIptvGroupIds ?? []);
   const keyOf = (channel: IptvChannel) => playlistGroupKey(channelPlaylistId(channel.id), channel.group);
-  const open = locked.size ? channels.filter((channel) => !locked.has(keyOf(channel))) : channels;
+  // The member speaks of a channel by the name they gave it.
+  const named = applyChannelNames(channels, settings.iptvChannelNames);
+  const open = locked.size ? named.filter((channel) => !locked.has(keyOf(channel))) : named;
   const take = (matches: (channel: IptvChannel) => boolean) => {
     const found: IptvChannel[] = [];
     for (const channel of open) if (matches(channel) && found.push(channel) >= share) break;

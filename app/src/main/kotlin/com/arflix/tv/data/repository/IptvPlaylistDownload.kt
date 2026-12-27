@@ -90,7 +90,11 @@ internal suspend fun IptvRepository.fetchChannelsForPlaylistWithRetries(
 private fun IptvRepository.channelOnMainServer(channel: IptvChannel, candidates: List<String>): IptvChannel {
     val mainUrl = IptvSourceFailover.rewrite(channel.streamUrl, candidates, candidates.first())
     if (mainUrl == null || mainUrl == channel.streamUrl) return channel
-    val id = if (channel.id.startsWith("m3u:")) buildChannelId(mainUrl, channel.epgId) else channel.id
+    val id = when {
+        !channel.id.startsWith("m3u:") -> channel.id
+        channel.id == buildChannelId(channel.streamUrl, channel.epgId) -> buildChannelId(mainUrl, channel.epgId)
+        else -> repeatedChannelId(buildChannelId(mainUrl, channel.epgId), channel.group)
+    }
     return channel.copy(id = id, streamUrl = mainUrl)
 }
 
@@ -314,6 +318,9 @@ private suspend fun <T> IptvRepository.requestJsonUnbudgeted(
     })
 }
 
+/** The address answered, but with a web page or an error message instead of a playlist. */
+internal class IptvNotAPlaylistException(message: String) : IllegalStateException(message)
+
 internal fun IptvRepository.fetchAndParseM3uOnce(
     url: String,
     onProgress: (IptvLoadProgress) -> Unit,
@@ -343,7 +350,7 @@ internal fun IptvRepository.fetchAndParseM3uOnce(
                 onProgress(IptvLoadProgress("Downloading playlist...", 15))
             }
         }
-        val stream = BufferedInputStream(progressStream, 256 * 1024)
+        val stream = BufferedInputStream(prepareInputStream(progressStream, url), 256 * 1024)
         if (!response.isSuccessful && !looksLikeM3u(stream)) {
             val rawPreview = response.peekBody(512).string().replace('\n', ' ').trim()
             // Strip HTML tags and CSS to produce a clean error message
@@ -363,6 +370,9 @@ internal fun IptvRepository.fetchAndParseM3uOnce(
                 else -> cleanPreview
             }
             throw IllegalStateException(context.getString(R.string.iptv_m3u_failed, response.code) + " " + detail)
+        }
+        if (looksLikeWebPage(stream)) {
+            throw IptvNotAPlaylistException(context.getString(R.string.iptv_no_channels))
         }
         onProgress(IptvLoadProgress("Parsing channels...", 78))
         val channels = parseM3u(stream, onProgress, discoverGuide)
@@ -384,7 +394,7 @@ private fun looksLikeM3u(source: InputStream): Boolean {
     val read = source.read(bytes)
     source.reset()
     if (read <= 0) return false
-    val text = String(bytes, 0, read, StandardCharsets.UTF_8).trimStart()
+    val text = String(bytes, 0, read, StandardCharsets.UTF_8).removePrefix("\uFEFF").trimStart()
     return text.startsWith("#EXTM3U", ignoreCase = true)
 }
 

@@ -2230,7 +2230,6 @@
     <string name="navigation_show_music_phone">Show Music on phones and tablets</string>
     <string name="navigation_show_music_tv">Show Music on TV</string>
     <string name="navigation_show_news">Show News</string>
-    <string name="news_all">All</string>
     <string name="news_refresh">Refresh</string>
     <string name="news_sources_desc">Pick the outlets shown on the News page, from any country. Tabs follow the order you pick them in.</string>
     <string name="news_add_feed">Add RSS feed</string>
@@ -2241,15 +2240,12 @@
     <string name="news_remove">Remove</string>
     <string name="news_done">Done</string>
     <string name="news_no_sources">No news sources yet</string>
-    <string name="news_no_sources_desc">Pick providers or add an RSS feed in Settings, News.</string>
     <string name="news_no_articles">No headlines right now</string>
     <string name="news_load_failed">Could not load %1$s</string>
-    <string name="news_read_hint">Press OK to read the full article</string>
     <string name="settings_desc_news">The News tab, its sources and topics</string>
     <string name="settings_desc_music">The Music tab on TV and on phones and tablets, your music sources and the song cache</string>
     <string name="news_topics_section">Topics</string>
     <string name="news_topics_desc">Show every topic, or only the ones you pick. Feeds you added yourself always appear.</string>
-    <string name="news_change_providers_hint">Providers can be changed in Settings → News</string>
     <string name="news_open_article">Open full article</string>
     <string name="news_scan_to_read">Scan to open the original article on your phone</string>
     <string name="news_saved_on_device">Sources and topics are saved on this device only and are not synced.</string>
@@ -2266,7 +2262,6 @@
     <string name="news_topics_active">Topics: %1$s</string>
     <string name="news_topics_uncovered">No feed for these topics: %1$s</string>
     <string name="news_no_topic_sources">None of your sources covers these topics</string>
-    <string name="news_no_topic_sources_desc">Pick more topics or other sources in Settings, News.</string>
     <string name="news_top_stories">Top stories</string>
     <string name="news_topic_national">National</string>
     <string name="news_topic_climate">Climate</string>
@@ -2295,8 +2290,8 @@
     <string name="playback_buffer_auto">Auto</string>
     <string name="playback_buffer_large">Large</string>
     <string name="playback_buffer_maximum">Maximum</string>
-    <string name="iptv_source_unreachable_one">%1$s could not be reached. Its channels are missing until it answers again.</string>
-    <string name="iptv_source_unreachable_many">These sources could not be reached: %1$s. Their channels are missing until they answer again.</string>
+    <string name="iptv_source_unreachable_one">%1$s could not be reached. You see its saved channels until it answers again.</string>
+    <string name="iptv_source_unreachable_many">These sources could not be reached: %1$s. You see their saved channels until they answer again.</string>
     <string name="settings_label_backup_urls">Backup URLs (optional, one per line)</string>
     <string name="live_diag_switching_server">Switching to backup server</string>
     <string name="usenet_title">Usenet</string>

@@ -3,10 +3,11 @@ import { premiumAllows } from "@/lib/premiumGate";
 import { useTranslation } from "@/lib/i18n";
 import "./livetv.css";
 
-import { ArrowDown, ArrowUp, PanelLeft, CalendarClock, ChevronDown, ExternalLink, Eye, EyeOff, History, LayoutGrid, List, ListVideo, Play, Plus, RefreshCw, Search, Star, Trophy, Tv, X } from "lucide-react";
+import { ArrowDown, ArrowUp, PanelLeft, CalendarClock, ChevronDown, ExternalLink, Eye, EyeOff, Folder, History, LayoutGrid, List, ListVideo, Pencil, Play, Plus, RefreshCw, Search, Star, Trophy, Tv, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { externalLaunchMode, openExternalPlayer } from "@/lib/externalPlayers";
 import { applyChannelOrder, groupNameOf, isFavoriteGroup, toggleFavoriteGroup } from "@/lib/iptvGroups";
+import { applyChannelNames, withChannelInFolder, withChannelMoved, withChannelName, withFolderMoved, withFolderName, withNewFolder } from "@/lib/iptvChannelEdits";
 import { channelPlaylistId, liveTvStalkerPortals, referencedStalkerPortalIds, stalkerPortalsOf, stalkerPortalsPatch, stalkerSourceSignature } from "@/lib/stalkerPortals";
 import { accessibleChannels, groupKey, loadXtreamCatchup, type CatchupProgram } from "@/lib/iptv";
 import { VirtualList } from "@/components/ui/VirtualList";
@@ -18,6 +19,7 @@ import { ChannelLogo } from "@/components/livetv/ChannelLogo";
 import { ChannelProgramInfo } from "@/components/livetv/ChannelProgramInfo";
 import { ChannelRow, GuideGrid, type GuideCallbacks } from "@/components/livetv/GuideGrid";
 import { ChannelMenu, type ChannelMenuState } from "@/components/livetv/ChannelMenu";
+import { ChannelFoldersDialog, FolderDialog, RenameChannelDialog } from "@/components/livetv/ChannelEditDialogs";
 import { GuideFixDialog } from "@/components/livetv/GuideFixDialog";
 import { peekStartupChannel, takeStartupChannel } from "@/lib/liveTvStartup";
 import { applyGuideFixes, guideChannelOf, normalizeGuideOffsets, type GuideFixes } from "@/lib/iptvGuideFixes";
@@ -36,7 +38,7 @@ import { playerIsOpen } from "@/lib/tvNav";
 import { loadStored, saveStored } from "@/lib/storage";
 import { authClient, useAppPick } from "@/lib/store";
 import { trackPremiumEvent } from "@/lib/premiumAnalytics";
-import type { IptvChannel } from "@/lib/types";
+import type { IptvChannel, IptvChannelFolder } from "@/lib/types";
 import { uiLocales } from "@/lib/uiLocale";
 import { matchesCategoryQuery, sharedCategoryPrefix, sharedChannelPrefix, withoutCategoryPrefix } from "@/lib/iptvCategoryFilter";
 
@@ -45,6 +47,8 @@ const GUIDE_BATCH_DELAY_MS = 500;
 const SEARCH_DEBOUNCE_MS = 150;
 const INFO_VISIBLE_MS = 5000;
 const STREAM_PREFETCH_DWELL_MS = 600;
+const NO_FOLDERS: IptvChannelFolder[] = [];
+const folderCategoryId = (id: string) => `folder:${id}`;
 const rowKey = (item: { id: string }) => item.id;
 
 /** Categories start collapsed below tablet-landscape width (phones and portrait tablets). */
@@ -136,7 +140,9 @@ export function LiveTvScreen() {
   const [zapInfo, setZapInfo] = useState<IptvChannel | null>(null);
   const tvSession = useMemo(() => normalizeTvSession(settings.iptvTvSession), [settings.iptvTvSession]);
 
-  const allChannels = iptvSnapshot.allChannels ?? iptvSnapshot.channels;
+  const listedChannels = iptvSnapshot.allChannels ?? iptvSnapshot.channels;
+  const allChannels = useMemo(() => applyChannelNames(listedChannels, settings.iptvChannelNames), [listedChannels, settings.iptvChannelNames]);
+  const folders = settings.iptvChannelFolders ?? NO_FOLDERS;
   const providerChannels = useMemo(() => provider === "all" ? allChannels : allChannels.filter((ch) => channelPlaylistId(ch.id) === provider), [allChannels, provider]);
   const channels = useMemo(() => accessibleChannels(providerChannels, [...hiddenGroups, ...(settings.lockedIptvGroupIds ?? [])]), [providerChannels, hiddenGroups, settings.lockedIptvGroupIds]);
   const groups = useMemo(() => {
@@ -159,6 +165,7 @@ export function LiveTvScreen() {
   const groupNameFor = useCallback((channel: IptvChannel) => (hasGroupNames ? groupNames?.[groupKey(channel)] : undefined) || channel.group,
     [groupNames, hasGroupNames]);
   const favoriteChannels = useMemo(() => resolveChannelReferences(favorites, channelById), [favorites, channelById]);
+  const folderChannels = useMemo(() => new Map(folders.map((folder) => [folderCategoryId(folder.id), resolveChannelReferences(folder.channels, channelById)])), [folders, channelById]);
   const favoriteIds = useMemo(() => new Set(favoriteChannels.map(channel => channel.id)), [favoriteChannels]);
   const recentChannels = useMemo(() => resolveChannelReferences([...tvSession.recentChannelIds].reverse(), channelById), [tvSession, channelById]);
   const isLoadingTv = addonTv.loading || Boolean(busy && (busy.toLowerCase().includes("syncing") || busy.toLowerCase().includes("loading tv")));
@@ -222,11 +229,14 @@ export function LiveTvScreen() {
       { id: "recent", label: "Recently Watched", custom: false, count: recentChannels.length, favorite: false, hidden: false },
       { id: "all", label: "All Channels", custom: false, count: channels.length, favorite: false, hidden: false },
       { id: "sports", label: "Sports", custom: false, count: 0, favorite: false, hidden: false },
+      ...folders.map((folder) => ({ id: folderCategoryId(folder.id), label: folder.name, custom: true,
+        count: folderChannels.get(folderCategoryId(folder.id))?.length ?? 0, favorite: false, hidden: false })),
       ...groupRows
     ];
-  }, [channels.length, favoriteChannels.length, recentChannels.length, favoriteGroups, groups, hiddenGroups, settings.groupOrder, settings.iptvSortOrder, groupNames]);
+  }, [channels.length, favoriteChannels.length, recentChannels.length, favoriteGroups, groups, hiddenGroups, settings.groupOrder, settings.iptvSortOrder, groupNames, folders, folderChannels]);
 
   const categoryChannels = useMemo(() => {
+    if (activeCategory.startsWith("folder:")) return folderChannels.get(activeCategory) ?? [];
     const base = activeCategory === "favorites"
       ? favoriteChannels
       : activeCategory === "recent" ? recentChannels
@@ -247,7 +257,7 @@ export function LiveTvScreen() {
     // A manual channel order set in Settings overrides the sort for that category only (as on Android).
     if (activeCategory.startsWith("group:")) return applyChannelOrder(sorted, settings.iptvChannelOrder?.[activeCategory.slice(6)]);
     return sorted;
-  }, [activeCategory, channels, favoriteChannels, recentChannels, groups, settings.iptvSortOrder, settings.iptvChannelOrder]);
+  }, [activeCategory, channels, favoriteChannels, recentChannels, folderChannels, groups, settings.iptvSortOrder, settings.iptvChannelOrder]);
   // The user's guide fixes (another channel's guide, none, or a time correction) apply
   // where the guide is shown; the loaded guide stays as the provider sent it.
   const guideFixes = useMemo<GuideFixes>(() => ({ sources: settings.iptvGuideSources ?? {}, offsets: settings.iptvGuideOffsets ?? {} }),
@@ -257,6 +267,9 @@ export function LiveTvScreen() {
   // Search also matches the titles of programmes whose guide is loaded.
   const nowNext = useMemo(() => applyGuideFixes(guideFixes, iptvSnapshot.nowNext), [guideFixes, iptvSnapshot.nowNext]);
   const [guideFixChannel, setGuideFixChannel] = useState<IptvChannel | null>(null);
+  const [renamedChannel, setRenamedChannel] = useState<IptvChannel | null>(null);
+  const [foldersChannel, setFoldersChannel] = useState<IptvChannel | null>(null);
+  const [managedFolderId, setManagedFolderId] = useState<string | null>(null);
   const sourceNames = useMemo(() => Object.fromEntries([
     ...playlists.map((playlist) => [playlist.id, playlist.name] as const),
     ...portals.map((portal) => [portal.id, portal.name || portal.id] as const),
@@ -407,6 +420,9 @@ export function LiveTvScreen() {
   const moveFavorite = useCallback((channelId: string, direction: -1 | 1) => {
     updateSettings({ favoriteChannelIds: moveFavoriteChannel(settingsRef.current.favoriteChannelIds, channelId, direction, channelByIdRef.current) });
   }, [updateSettings]);
+  const editFolders = (change: (list: IptvChannelFolder[]) => IptvChannelFolder[]) => {
+    updateSettings({ iptvChannelFolders: change(settingsRef.current.iptvChannelFolders ?? NO_FOLDERS) });
+  };
   const groupId = (group: string) => {
     const first = groups[group]?.[0];
     return first ? groupKey(first) : group;
@@ -526,9 +542,9 @@ export function LiveTvScreen() {
   };
 
   const activeCategoryEntry = categories.find((category) => category.id === activeCategory);
-  const groupCategories = useMemo(() => categories.filter((category) => category.id.startsWith("group:")), [categories]);
+  const groupCategories = useMemo(() => categories.filter((category) => category.id.startsWith("group:") || category.id.startsWith("folder:")), [categories]);
   // A single playlist prefixes every category with its name: show it once, in the heading.
-  const groupPrefix = useMemo(() => sharedCategoryPrefix(groupCategories.map((category) => category.label)), [groupCategories]);
+  const groupPrefix = useMemo(() => sharedCategoryPrefix(groupCategories.filter((category) => category.id.startsWith("group:")).map((category) => category.label)), [groupCategories]);
   const filteredGroupCategories = useMemo(() => categoryQuery.trim()
     ? groupCategories.filter((category) => matchesCategoryQuery(category.label, categoryQuery))
     : groupCategories, [groupCategories, categoryQuery]);
@@ -541,12 +557,16 @@ export function LiveTvScreen() {
       setActiveCategory(category.id); setSelectedChannelId(null);
       if (window.matchMedia("(max-width: 760px)").matches) setGroupsOpen(false);
     }}>
-    {category.id === "favorites" ? <Star size={20} /> : category.id === "recent" ? <History size={20} /> : category.id === "sports" ? <Trophy size={20} /> : <LayoutGrid size={20} />}
+    {category.id === "favorites" ? <Star size={20} /> : category.id === "recent" ? <History size={20} /> : category.id === "sports" ? <Trophy size={20} /> : category.id.startsWith("folder:") ? <Folder size={20} /> : <LayoutGrid size={20} />}
     <span>{category.id.startsWith("group:") ? withoutCategoryPrefix(categoryText(category), groupPrefix) : categoryText(category)}</span>{category.id !== "sports" && <em>{resolvingSavedChannels && ["favorites", "recent"].includes(category.id) && !category.count ? <RefreshCw size={14} className="is-spinning" aria-label={translateUi("Loading saved channels")} /> : category.count.toLocaleString(uiLocales())}</em>}
   </button>;
   const openCategories = () => { setGroupsOpen(true); requestAnimationFrame(() => document.querySelector<HTMLElement>(".livetv-cats button.is-active")?.focus()); };
   const hasSources = playlists.length > 0 || portals.length > 0 || addonTv.sources.length > 0;
   const hasContent = channels.length > 0 || hasSportsAddons;
+  const activeFolder = folders.find((folder) => folderCategoryId(folder.id) === activeCategory);
+  const activeFolderChannels = folderChannels.get(activeCategory) ?? [];
+  const menuFolderIndex = menu ? activeFolderChannels.findIndex((channel) => channel.id === menu.channel.id) : -1;
+  const managedFolder = folders.find((folder) => folder.id === managedFolderId);
   const menuFavoriteIndex = menu ? favoritePosition(favorites, menu.channel.id, channelById) : -1;
 
   return (
@@ -639,7 +659,7 @@ export function LiveTvScreen() {
                 const input = event.currentTarget.closest(".livetv-cats")?.querySelector<HTMLInputElement>(".livetv-search input");
                 if (input) { event.preventDefault(); event.stopPropagation(); input.focus(); }
               }
-            }}>{categories.filter(category => !category.id.startsWith("group:")).map(category => <div key={category.id}>{renderCategory(category)}</div>)}</div>
+            }}>{categories.filter(category => !category.id.startsWith("group:") && !category.id.startsWith("folder:")).map(category => <div key={category.id}>{renderCategory(category)}</div>)}</div>
             <div className="tv-sidebar-group-heading"><span title={groupPrefix ? groupPrefix.replace(/:\s*$/, "") : undefined}>{translateUi("Categories")}</span>
               <button type="button" title={translateUi("Manage playlists")} aria-label={translateUi("Manage playlists")} onClick={() => setManaging(value => !value)} aria-expanded={managing}><ListVideo size={18} /></button>
               <button type="button" title={translateUi("Refresh channels")} aria-label={translateUi("Refresh channels")} disabled={isLoadingTv} onClick={() => void refreshIptv({ fresh: true })}><RefreshCw size={16} className={isLoadingTv ? "is-spinning" : ""} /></button>
@@ -679,6 +699,9 @@ export function LiveTvScreen() {
                 <button type="button" className={view === "list" ? "is-active" : ""} aria-pressed={view === "list"} onClick={() => setView("list")} title={translateUi("List view")} aria-label={translateUi("List view")}><List size={18} /></button>
                 <button type="button" className={view === "guide" ? "is-active" : ""} aria-pressed={view === "guide"} onClick={() => setView("guide")} title={translateUi("Guide view")} aria-label={translateUi("Guide view")}><LayoutGrid size={18} /></button>
               </div>
+              {activeFolder && <div className="livetv-group-actions">
+                <button type="button" onClick={() => setManagedFolderId(activeFolder.id)} aria-label={`${translateUi("Edit")}: ${activeFolder.name}`} title={translateUi("Edit")}><Pencil size={15} /></button>
+              </div>}
               {activeCategory.startsWith("group:") && (
                 <div className="livetv-group-actions">
                   <button type="button" onClick={() => toggleGroupFavorite(activeCategory.slice(6))} aria-label={translateUi("Favorite this category")} title={translateUi("Favorite this category")}><Star size={15} /></button>
@@ -695,6 +718,7 @@ export function LiveTvScreen() {
                   : resolvingSavedChannels && ["favorites", "recent"].includes(activeCategory) ? translateUi("Loading saved channels...")
                   : needle ? translateUi("No channels or programmes match \"{value0}\".", { value0: query.trim() })
                   : activeCategory === "favorites" ? translateUi("No favorite channels yet. Hold OK on a channel, or use its star, to add one.")
+                  : activeFolder ? translateUi("To add a channel, hold OK or press long on it and choose Folders.")
                   : translateUi("No channels in this category.")}</p>
                 {queryInput.trim() && <button type="button" className="secondary" onClick={() => setQueryInput("")}>{translateUi("Clear search")}</button>}
               </div>
@@ -816,7 +840,36 @@ export function LiveTvScreen() {
         onMove={(direction) => moveFavorite(menu.channel.id, direction)}
         onHideGroup={() => hideChannelGroup(menu.channel)}
         onFixGuide={() => setGuideFixChannel(menu.channel)}
+        onRename={() => setRenamedChannel(menu.channel)}
+        onFolders={() => setFoldersChannel(menu.channel)}
+        folder={activeFolder && menuFolderIndex >= 0 ? {
+          canMoveUp: !needle && menuFolderIndex > 0,
+          canMoveDown: !needle && menuFolderIndex < activeFolderChannels.length - 1,
+          onMove: (direction) => editFolders((list) => withChannelMoved(list, activeFolder.id, menu.channel, direction, activeFolderChannels)),
+          onRemove: () => editFolders((list) => withChannelInFolder(list, activeFolder.id, menu.channel, false))
+        } : undefined}
         onClose={() => setMenu(null)}
+      />}
+      {renamedChannel && <RenameChannelDialog
+        channel={renamedChannel}
+        onSave={(name) => { updateSettings({ iptvChannelNames: withChannelName(settingsRef.current.iptvChannelNames, renamedChannel, name) }); setRenamedChannel(null); }}
+        onClose={() => setRenamedChannel(null)}
+      />}
+      {foldersChannel && <ChannelFoldersDialog
+        channel={foldersChannel}
+        folders={folders}
+        onToggle={(id, inside) => editFolders((list) => withChannelInFolder(list, id, foldersChannel, inside))}
+        onCreate={(name) => editFolders((list) => withNewFolder(list, crypto.randomUUID(), name, foldersChannel))}
+        onClose={() => setFoldersChannel(null)}
+      />}
+      {managedFolder && <FolderDialog
+        folder={managedFolder}
+        canMoveUp={folders[0] !== managedFolder}
+        canMoveDown={folders[folders.length - 1] !== managedFolder}
+        onRename={(name) => editFolders((list) => withFolderName(list, managedFolder.id, name))}
+        onMove={(direction) => editFolders((list) => withFolderMoved(list, managedFolder.id, direction))}
+        onDelete={() => { editFolders((list) => list.filter((folder) => folder.id !== managedFolder.id)); setManagedFolderId(null); }}
+        onClose={() => setManagedFolderId(null)}
       />}
       {guideFixChannel && <GuideFixDialog
         channel={guideFixChannel}

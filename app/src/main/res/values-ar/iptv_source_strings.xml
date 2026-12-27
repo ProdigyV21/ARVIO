@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="iptv_delete_all_title">حذف كل مصادر IPTV؟</string>
+    <string name="iptv_delete_all_desc">ستُزال كل قوائم التشغيل والبوابات في هذا الملف الشخصي مع بيانات الدخول.</string>
+    <string name="iptv_delete_one_title">حذف %1$s؟</string>
+    <string name="iptv_delete_some_title">حذف المصادر (%1$d)؟</string>
+    <string name="iptv_delete_one_desc">ستختفي قنواته من البث المباشر وتُزال بيانات الدخول.</string>
+</resources>

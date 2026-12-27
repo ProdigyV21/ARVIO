@@ -531,6 +531,9 @@ fun AppNavigation(
                     onNavigateToWatchlist = { navigateTopLevel(Screen.Watchlist.route) },
                     onNavigateToTv = { navigateTopLevel(Screen.Tv.createRoute()) },
                     onNavigateToSettings = { navigateTopLevel(Screen.Settings.route) },
+                    onNavigateToDetails = { mediaType, mediaId ->
+                        navController.navigate(Screen.Details.createRoute(mediaType, mediaId))
+                    },
                     onSwitchProfile = {
                         onSwitchProfile()
                         navController.navigateToProfileSelection()
@@ -580,6 +583,10 @@ fun AppNavigation(
                     onCalendarOpenRelease = { release ->
                         navController.navigate(Screen.Details.createRoute(release.media.mediaType, release.media.id,
                             release.seasonNumber, release.episodeNumber))
+                    },
+                    onCalendarPlayRelease = { release ->
+                        navController.navigate(Screen.Details.createRoute(release.media.mediaType, release.media.id,
+                            release.seasonNumber, release.episodeNumber, autoPlay = true))
                     },
                     currentProfile = currentProfile,
                     onNavigateToDetails = { mediaType, mediaId ->
@@ -1152,6 +1159,11 @@ fun AppNavigation(
             currentRoute.substringBefore('?') !in setOf(Screen.Login.route, Screen.ProfileSelection.route),
         isOnLiveTv = { navController.currentDestination?.route?.substringBefore('?') == "tv" },
         openLiveTv = { navigateTopLevel(Screen.Tv.createRoute()) },
+    )
+    // Calendar reminders on a TV, which has no notifications.
+    com.arflix.tv.ui.screens.watchlist.calendar.CalendarReminderHost(
+        enabled = !isKidsProfile && currentRoute != null &&
+            currentRoute.substringBefore('?') !in setOf(Screen.Login.route, Screen.ProfileSelection.route, "player"),
     )
     // Score alerts for followed teams, over whatever screen is open.
     com.arflix.tv.ui.screens.tv.live.SportsScoreAlertHost(

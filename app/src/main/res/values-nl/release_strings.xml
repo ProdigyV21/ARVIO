@@ -2061,7 +2061,6 @@
     <string name="playback_compatibility_test_failed">Kon de formaattest niet uitvoeren.</string>
     <string name="nav_news">Nieuws</string>
     <string name="navigation_show_news">Nieuws tonen</string>
-    <string name="news_all">Alle</string>
     <string name="news_refresh">Vernieuwen</string>
     <string name="news_sources_desc">Kies de providers die op de Nieuws-pagina worden getoond. Tabbladen volgen de volgorde waarin je ze kiest.</string>
     <string name="news_add_feed">RSS-feed toevoegen</string>
@@ -2072,14 +2071,11 @@
     <string name="news_remove">Verwijderen</string>
     <string name="news_done">Klaar</string>
     <string name="news_no_sources">Nog geen nieuwsbronnen</string>
-    <string name="news_no_sources_desc">Kies providers of voeg een RSS-feed toe in Instellingen, Nieuws.</string>
     <string name="news_no_articles">Op dit moment geen koppen</string>
     <string name="news_load_failed">Kon %1$s niet laden</string>
-    <string name="news_read_hint">Druk op OK voor de samenvatting en een link naar het volledige artikel</string>
     <string name="settings_desc_news">Het tabblad Nieuws, de bronnen en onderwerpen</string>
     <string name="news_topics_section">Onderwerpen</string>
     <string name="news_topics_desc">Toon alle onderwerpen, of alleen de onderwerpen die je kiest. Feeds die je zelf hebt toegevoegd verschijnen altijd.</string>
-    <string name="news_change_providers_hint">Providers kunnen worden gewijzigd in Instellingen → Nieuws</string>
     <string name="news_open_article">Volledig artikel openen</string>
     <string name="news_scan_to_read">Scan om het volledige artikel op je telefoon te lezen</string>
     <string name="news_saved_on_device">Bronnen en onderwerpen worden alleen op dit apparaat opgeslagen en niet gesynchroniseerd.</string>
@@ -2096,7 +2092,6 @@
     <string name="news_topics_active">Onderwerpen: %1$s</string>
     <string name="news_topics_uncovered">Geen feed voor deze onderwerpen: %1$s</string>
     <string name="news_no_topic_sources">Geen van je bronnen dekt deze onderwerpen</string>
-    <string name="news_no_topic_sources_desc">Kies meer onderwerpen of andere bronnen in Instellingen, Nieuws.</string>
     <string name="seek_thumbnails">Zoekminiaturen</string>
     <string name="seek_thumbnails_desc">Toon kleine afbeeldingen van de video tijdens het zoeken. Op dit apparaat op de achtergrond gemaakt tijdens het afspelen; pauzeert wanneer het afspelen netwerk of geheugen nodig heeft.</string>
     <string name="secondary_audio">Tweede audio</string>

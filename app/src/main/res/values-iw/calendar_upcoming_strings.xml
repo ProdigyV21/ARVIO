@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calendar_coming_up">בקרוב</string>
+    <string name="calendar_month_view">חודש</string>
+    <string name="calendar_filter">סינון</string>
+    <string name="calendar_out_now">זמין עכשיו</string>
+    <string name="calendar_not_watched_yet">עדיין לא נצפה</string>
+    <string name="calendar_not_watched">לא נצפה</string>
+    <string name="calendar_tomorrow">מחר</string>
+    <string name="calendar_new_season">עונה חדשה</string>
+    <string name="calendar_new_series">סדרה חדשה</string>
+    <string name="calendar_new_episode">פרק חדש</string>
+    <string name="calendar_new_episodes">%1$d פרקים חדשים</string>
+    <string name="calendar_episode_count">%1$d פרקים</string>
+    <string name="calendar_whole_season">עונה שלמה</string>
+    <string name="calendar_since">מאז %1$s</string>
+    <string name="calendar_films_later">סרטים בהמשך</string>
+    <string name="calendar_in_cinemas">בקולנוע</string>
+    <string name="calendar_now_cinema">עכשיו בקולנוע</string>
+    <string name="calendar_up_to_date">צפית בכל הפרקים שיצאו בסדרה הזו.</string>
+    <string name="calendar_hold_ok">לחיצה ארוכה על OK לתזכורת</string>
+    <string name="calendar_filter_show">הצגה</string>
+    <string name="calendar_filter_lists">רשימות</string>
+    <string name="calendar_filter_all">הכול</string>
+    <string name="calendar_remind_series">להזכיר לי כל פרק חדש</string>
+    <string name="calendar_remind_film">להזכיר לי כשיוצא</string>
+    <string name="calendar_reminder_tv_hint">בטלוויזיה התזכורות מופיעות כל עוד ARVIO פתוח.</string>
+    <string name="calendar_open_title">פתיחה</string>
+    <string name="calendar_nothing_upcoming">אין עדיין שום דבר בקרוב</string>
+    <string name="calendar_nothing_upcoming_hint">הוסיפו סדרות וסרטים לרשימת הצפייה והיציאות החדשות יופיעו כאן.</string>
+    <string name="calendar_reminder_channel">יציאות חדשות</string>
+    <string name="calendar_season">עונה %1$d</string>
+    <string name="calendar_minutes">%1$d דק\'</string>
+    <string name="calendar_release_film">יציאה</string>
+</resources>

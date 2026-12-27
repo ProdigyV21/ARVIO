@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="news_topic_film">電影與影集</string>
+    <string name="news_also_at">%1$s 也有報導</string>
+    <string name="news_next_story">下一則</string>
+    <string name="news_title_on_watchlist">%1$s · 在你的片單中</string>
+    <string name="news_title_watching">%1$s · 正在觀看</string>
+    <string name="news_hold_ok">長按 OK</string>
+    <string name="news_open_title">開啟《%1$s》</string>
+    <string name="news_read_at">在 %1$s 閱讀</string>
+    <string name="news_more_from">更多來自 %1$s</string>
+    <string name="news_all_sources">所有來源</string>
+    <string name="news_choose_sources">選擇來源</string>
+    <string name="news_choose_topics">選擇主題</string>
+    <string name="news_source_down">載入失敗</string>
+    <plurals name="news_sources_count">
+        <item quantity="other">%d 個來源</item>
+    </plurals>
+</resources>

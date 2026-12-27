@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="news_topic_film">电影与剧集</string>
+    <string name="news_also_at">%1$s 也有报道</string>
+    <string name="news_next_story">下一条</string>
+    <string name="news_title_on_watchlist">%1$s · 在你的片单中</string>
+    <string name="news_title_watching">%1$s · 正在观看</string>
+    <string name="news_hold_ok">长按 OK</string>
+    <string name="news_open_title">打开《%1$s》</string>
+    <string name="news_read_at">在 %1$s 阅读</string>
+    <string name="news_more_from">更多来自 %1$s</string>
+    <string name="news_all_sources">全部来源</string>
+    <string name="news_choose_sources">选择来源</string>
+    <string name="news_choose_topics">选择主题</string>
+    <string name="news_source_down">加载失败</string>
+    <plurals name="news_sources_count">
+        <item quantity="other">%d 个来源</item>
+    </plurals>
+</resources>

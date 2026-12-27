@@ -1,3 +1,4 @@
+import { applyChannelNames } from "./iptvChannelEdits";
 import { channelRef, isFavoriteGroup, playlistGroupKey } from "./iptvGroups";
 import { guidePrograms } from "./iptvGuide";
 import { guideChannelOf, resolveGuide, type GuideFixes } from "./iptvGuideFixes";
@@ -87,7 +88,7 @@ export async function findProgrammes({ lookup, groups, groupRefs, channels, sett
 }): Promise<AssistantProgramme[]> {
   const { start, end } = guideWindow(lookup, now);
   const fixes: GuideFixes = { sources: settings.iptvGuideSources ?? {}, offsets: settings.iptvGuideOffsets ?? {} };
-  const candidates = guideChannels(channels, groups, groupRefs, settings).filter((channel) => guideChannelOf(fixes, channel.id));
+  const candidates = applyChannelNames(guideChannels(channels, groups, groupRefs, settings).filter((channel) => guideChannelOf(fixes, channel.id)), settings.iptvChannelNames);
   const byId = new Map(channels.map((channel) => [channel.id, channel]));
   const sources = new Set(candidates.slice(0, MAX_CHANNELS).map((channel) => guideChannelOf(fixes, channel.id)!));
   const fresh = await inTime(load([...sources].flatMap((id) => byId.get(id) ?? [])));

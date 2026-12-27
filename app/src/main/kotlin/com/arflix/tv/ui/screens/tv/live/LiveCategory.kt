@@ -8,6 +8,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import com.arflix.tv.R
 import com.arflix.tv.data.model.IptvChannel
+import com.arflix.tv.data.repository.IptvChannelEdits
 import com.arflix.tv.data.repository.StalkerPortalSupport
 
 /** Broad channel genre derived from M3U group name. */
@@ -50,7 +51,8 @@ data class EnrichedChannel(
     val isAdult: Boolean,
 ) {
     val id: String get() = source.id
-    val name: String get() = source.name
+    /** The user's own name for the channel, else the playlist's. Matching and guides use [source]'s name. */
+    val name: String get() = IptvChannelEdits.names[source.id] ?: source.name
     val streamUrl: String get() = source.streamUrl
     val logo: String? get() = source.logo
     val catchupDays: Int get() = source.catchupDays
@@ -70,6 +72,7 @@ data class LiveCategoryIndex(
         return when (categoryId) {
             "fav" -> favorites.mapNotNull(byId::get).filterNot { it.isAdult || it.id in hiddenIds || it.id in restrictedIds }
             "recent" -> recents.toList().asReversed().mapNotNull(byId::get).filterNot { it.isAdult || it.id in hiddenIds || it.id in restrictedIds }
+            // Folders: LiveTvScreen reads their rows from rememberQuickGuideRows.
             else -> byCategory[categoryId].orEmpty().filterNot { it.id in restrictedIds }
         }
     }
@@ -398,7 +401,7 @@ internal fun sortChannelsByConfiguredOrder(
     else -> channels
 }
 
-enum class CategoryIcon { Favorite, Recent, All, Grid, Sport, Movie, News, Kids, Docs, Music, Lock, Country, SubEntry }
+enum class CategoryIcon { Favorite, Recent, All, Grid, Sport, Movie, News, Kids, Docs, Music, Lock, Country, SubEntry, Folder }
 
 /**
  * Display-localization for category labels. The stored [LiveCategory.label] stays in English
@@ -482,6 +485,7 @@ data class LiveCategoryTree(
 ) {
     val allSections: List<LiveSection> = listOf(global, countries, adult)
     fun byId(id: String): LiveCategory? {
+        if (folderIdOf(id) != null) return folderCategoryById(id)
         fun findIn(category: LiveCategory): LiveCategory? {
             if (category.id == id) return category
             category.children.forEach { child ->

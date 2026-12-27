@@ -15,4 +15,7 @@ data class IptvTvArrangement(
     val favoriteChannels: List<String> = emptyList(),
     val guideSources: Map<String, String> = emptyMap(),
     val guideOffsets: Map<String, Int> = emptyMap(),
+    /** Channel id -> the user's own name for it. */
+    val channelNames: Map<String, String> = emptyMap(),
+    val channelFolders: List<IptvChannelFolder> = emptyList(),
 )

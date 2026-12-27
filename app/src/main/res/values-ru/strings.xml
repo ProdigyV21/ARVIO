@@ -121,8 +121,8 @@
     <string name="playback_buffer_auto">Авто</string>
     <string name="playback_buffer_large">Большой</string>
     <string name="playback_buffer_maximum">Максимальный</string>
-    <string name="iptv_source_unreachable_one">Не удалось подключиться к %1$s. Его каналы будут отсутствовать, пока он снова не ответит.</string>
-    <string name="iptv_source_unreachable_many">Не удалось подключиться к этим источникам: %1$s. Их каналы будут отсутствовать, пока они снова не ответят.</string>
+    <string name="iptv_source_unreachable_one">Источник %1$s недоступен. Пока он не ответит, показаны сохранённые каналы.</string>
+    <string name="iptv_source_unreachable_many">Эти источники недоступны: %1$s. Пока они не ответят, показаны сохранённые каналы.</string>
     <string name="settings_label_backup_urls">Резервные URL (необязательно, по одному в строке)</string>
     <string name="live_diag_switching_server">Переключение на резервный сервер</string>
     <string name="usenet_title">Usenet</string>

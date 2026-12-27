@@ -274,7 +274,7 @@ internal fun IptvRepository.fetchAndParseEpg(
         // Try streaming parse first (avoids disk I/O for the common case).
         // Only spool to disk and retry if the stream parse fails.
         try {
-            val sanitized = BackslashEscapeSanitizingInputStream(prepared)
+            val sanitized = GuideTextRepairInputStream(BackslashEscapeSanitizingInputStream(prepared))
             val parsed = parseXmlTvToIndex(BufferedInputStream(sanitized), channels, checkActive, url)
             if (parsed.isNotEmpty()) {
                 saveEpgHttpCacheHeaders(url, safeResponse.header("ETag"), safeResponse.header("Last-Modified"))
@@ -311,15 +311,17 @@ internal fun IptvRepository.fetchAndParseEpg(
                 }
 
                 try {
+                    // The second try also takes a file that stays damaged or cut off, as far as it goes.
                     return FileInputStream(tmpFile).use { input ->
-                        parseXmlTvToIndex(BufferedInputStream(input), channels, checkActive, url)
+                        val sanitized = GuideTextRepairInputStream(BackslashEscapeSanitizingInputStream(BufferedInputStream(input)))
+                        parseXmlTvToIndex(BufferedInputStream(sanitized), channels, checkActive, url, keepPartial = true)
                     }
                 } catch (retryError: Exception) {
                     if (retryError is kotlinx.coroutines.CancellationException) throw retryError
                     checkActive()
                     // Final fallback: SAX parser (different engine).
                     return FileInputStream(tmpFile).use { input ->
-                        val sanitized2 = BackslashEscapeSanitizingInputStream(BufferedInputStream(input))
+                        val sanitized2 = GuideTextRepairInputStream(BackslashEscapeSanitizingInputStream(BufferedInputStream(input)))
                         if (channels.size > LargeIptvListChannelCount) throw retryError
                         parseXmlTvNowNextWithSax(BufferedInputStream(sanitized2), channels, checkActive)
                     }

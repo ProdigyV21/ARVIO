@@ -292,7 +292,6 @@
     <string name="playback_compatibility_test_failed">Der Formattest konnte nicht ausgeführt werden.</string>
     <string name="nav_news">News</string>
     <string name="navigation_show_news">News anzeigen</string>
-    <string name="news_all">Alle</string>
     <string name="news_refresh">Aktualisieren</string>
     <string name="news_sources_desc">Wähle die Anbieter, die auf der News-Seite angezeigt werden. Die Tabs folgen der Reihenfolge deiner Auswahl.</string>
     <string name="news_add_feed">RSS-Feed hinzufügen</string>
@@ -303,14 +302,11 @@
     <string name="news_remove">Entfernen</string>
     <string name="news_done">Fertig</string>
     <string name="news_no_sources">Noch keine News-Quellen</string>
-    <string name="news_no_sources_desc">Wähle Anbieter oder füge einen RSS-Feed unter Einstellungen, News hinzu.</string>
     <string name="news_no_articles">Gerade keine Schlagzeilen</string>
     <string name="news_load_failed">%1$s konnte nicht geladen werden</string>
-    <string name="news_read_hint">Drücke OK für die Zusammenfassung und einen Link zum ganzen Artikel</string>
     <string name="settings_desc_news">Der News-Tab, seine Quellen und Themen</string>
     <string name="news_topics_section">Themen</string>
     <string name="news_topics_desc">Zeige alle Themen oder nur die, die du auswählst. Selbst hinzugefügte Feeds erscheinen immer.</string>
-    <string name="news_change_providers_hint">Anbieter lassen sich unter Einstellungen → News ändern</string>
     <string name="news_open_article">Ganzen Artikel öffnen</string>
     <string name="news_scan_to_read">Scannen, um den ganzen Artikel auf dem Handy zu lesen</string>
     <string name="news_saved_on_device">Quellen und Themen werden nur auf diesem Gerät gespeichert und nicht synchronisiert.</string>
@@ -327,7 +323,6 @@
     <string name="news_topics_active">Themen: %1$s</string>
     <string name="news_topics_uncovered">Kein Feed für diese Themen: %1$s</string>
     <string name="news_no_topic_sources">Keine deiner Quellen deckt diese Themen ab</string>
-    <string name="news_no_topic_sources_desc">Wähle mehr Themen oder andere Quellen unter Einstellungen, News.</string>
     <string name="secondary_audio">Zweite Tonspur</string>
     <string name="secondary_audio_desc">Wird verwendet, wenn deine bevorzugte Audiosprache nicht im Stream vorhanden ist.</string>
     <string name="external_player">Externer Player</string>

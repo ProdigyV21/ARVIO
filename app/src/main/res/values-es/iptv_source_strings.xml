@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="iptv_delete_all_title">¿Eliminar todas las fuentes IPTV?</string>
+    <string name="iptv_delete_all_desc">Se eliminan todas las listas y portales de este perfil, con sus datos de acceso.</string>
+    <string name="iptv_delete_one_title">¿Eliminar %1$s?</string>
+    <string name="iptv_delete_some_title">¿Eliminar %1$d fuentes?</string>
+    <string name="iptv_delete_one_desc">Sus canales desaparecen de la TV en directo y se borran los datos de acceso.</string>
+</resources>

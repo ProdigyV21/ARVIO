@@ -58,6 +58,17 @@ test("web category names survive a push from an app that does not know the field
   assert.deepEqual(merge({ payload: previous }, newer).iptvByProfile.p1.groupNames, {});
 });
 
+test("own channel names and folders survive a push from an app that does not know them yet", () => {
+  const previous = payload(["a"], 100);
+  previous.iptvByProfile.p1.channelNames = { "list_1:a": "Mine" };
+  previous.iptvByProfile.p1.channelFolders = [{ id: "f1", name: "Evening", channels: ["list_1:a"] }];
+  previous.fieldUpdatedAt["i:p1:channelNames"] = 300;
+  previous.fieldUpdatedAt["i:p1:channelFolders"] = 300;
+  const kept = merge({ payload: previous }, payload(["a"], 100)).iptvByProfile.p1;
+  assert.deepEqual(kept.channelNames, previous.iptvByProfile.p1.channelNames);
+  assert.deepEqual(kept.channelFolders, previous.iptvByProfile.p1.channelFolders);
+});
+
 test("a web portal list survives a push from an app that only knows the single portal", () => {
   const portals = [{ id: "stalker1", name: "Home", portalUrl: "http://a.example", macAddress: "00:1A:79:00:00:01", enabled: true },
     { id: "stalker2", name: "Away", portalUrl: "http://b.example", macAddress: "00:1A:79:00:00:02", enabled: true }];

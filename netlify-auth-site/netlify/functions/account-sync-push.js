@@ -131,7 +131,7 @@ function preserveIptvFields(existingSnapshot, incomingPayload) {
   const fields = new Set(["m3uUrl", "epgUrl", "playlists", "stalkerPortals", "stalkerPortalUrl",
     "stalkerMacAddress", "favoriteGroups", "favoriteChannels", "hiddenGroups", "lockedGroups",
     "groupOrder", "groupOrderSchema", "sortOrder", "channelOrder", "groupNames",
-    "guideSources", "guideOffsets", "startLastChannel"]);
+    "guideSources", "guideOffsets", "startLastChannel", "channelNames", "channelFolders"]);
   const profiles = { ...incomingPayload.iptvByProfile };
   const timestamps = { ...incomingPayload.fieldUpdatedAt };
   const activeIds = Array.isArray(incomingPayload.profiles)
