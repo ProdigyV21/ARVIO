@@ -3,6 +3,7 @@ package com.arflix.tv.data.repository
 import android.content.Context
 import android.util.Log
 import androidx.datastore.preferences.core.edit
+import com.arflix.tv.data.model.StreamIntegrationType
 import com.arflix.tv.util.settingsDataStore
 import com.google.gson.Gson
 import com.google.gson.JsonParser
