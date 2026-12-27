@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { load } = require('./load.cjs');
 
-const trickplay = load('lib/trickplay.ts', { './homeserver': { ensureHomeServerSession: async () => null } });
+const trickplay = load('lib/trickplay.ts', { './homeserver': { ensureHomeServerSession: async () => null, withCurrentAddress: async (server) => server } });
 
 test('a time maps to the right tile and cell of a 10x10 grid', () => {
   assert.deepEqual({ ...trickplay.tilePosition(0, 10, 10, 10) }, { tile: 0, column: 0, row: 0 });

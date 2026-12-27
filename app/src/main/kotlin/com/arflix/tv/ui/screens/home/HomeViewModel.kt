@@ -55,6 +55,7 @@ import com.arflix.tv.data.repository.CloudSyncStatus
 import com.arflix.tv.data.repository.CollectionTemplateManifest
 import com.arflix.tv.data.repository.WatchHistoryRepository
 import com.arflix.tv.data.repository.WatchlistRepository
+import com.arflix.tv.data.repository.isHomeServerProgress
 import com.arflix.tv.data.repository.sync.SyncProvider
 import com.arflix.tv.data.repository.sync.TrackingFeature
 import com.arflix.tv.util.AppLogger
@@ -435,6 +436,7 @@ class HomeViewModel @Inject constructor(
     private val traktSyncService: TraktSyncService,
     private val iptvRepository: IptvRepository,
     private val homeServerRepository: HomeServerRepository,
+    private val homeServerWatchSync: com.arflix.tv.data.repository.HomeServerWatchSync,
     private val watchHistoryRepository: WatchHistoryRepository,
     private val watchlistRepository: WatchlistRepository,
     private val cloudSyncRepository: CloudSyncRepository,
@@ -3290,6 +3292,7 @@ class HomeViewModel @Inject constructor(
      * restarts and updates the CW row independently when the data arrives.
      */
     private fun launchContinueWatchingFetch() {
+        importHomeServerWatchState()
         // Every Home load ends here (startup, catalog changes, cloud pulls). A tracker read that
         // bypassed every cache moments ago already gave the row its answer: building it again
         // repaints the same row at best, and an older cached one in between at worst.
@@ -5309,7 +5312,28 @@ class HomeViewModel @Inject constructor(
         refreshContinueWatchingOnly(force = true)
     }
 
+    /** Picks up what was watched on the connected home servers with other apps; paced by the sync itself. */
+    private fun importHomeServerWatchState() {
+        viewModelScope.launch(Dispatchers.IO) {
+            val changed = try {
+                homeServerWatchSync.importIfDue()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (error: Exception) {
+                AppLogger.w("HomeServerWatchSync", "Import failed: ${error.message}")
+                false
+            }
+            if (!changed) return@launch
+            withContext(Dispatchers.Main.immediate) {
+                refreshContinueWatchingOnly(force = true)
+                refreshWatchedBadges(force = true)
+            }
+            runCatching { cloudSyncRepository.markLocalStateDirtyNow() }
+        }
+    }
+
     fun refreshContinueWatchingOnly(force: Boolean = false) {
+        if (!force) importHomeServerWatchState()
         val ticket = continueWatchingRequests.claim(force) ?: return
         refreshContinueWatchingJob = viewModelScope.launch {
             try {
@@ -5558,7 +5582,7 @@ class HomeViewModel @Inject constructor(
         localItems: List<ContinueWatchingItem>
     ): Set<Pair<MediaType, Int>> {
         val remoteTitles = remoteItems.mapTo(hashSetOf()) { it.mediaType to it.id }
-        val localOnly = localItems.filter { (it.mediaType to it.id) !in remoteTitles }
+        val localOnly = localItems.filter { (it.mediaType to it.id) !in remoteTitles && !it.isHomeServerProgress }
         if (localOnly.isEmpty()) return emptySet()
         return try {
             if (SyncProvider.TRAKT !in remoteSyncManager.continueWatchingProviders()) {

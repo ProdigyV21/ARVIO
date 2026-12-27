@@ -2031,7 +2031,7 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                                 sourceSearchStillActive
                             ) {
                                 pendingStartupFailover = true
-                                pendingStartupFailoverMessage = playbackErrorMessageFor(error, hasPlaybackStarted)
+                                pendingStartupFailoverMessage = playbackErrorMessageFor(error, hasPlaybackStarted, latestUiState.selectedStream)
                                 if (!pendingStartupFailureRecorded) {
                                     pendingStartupFailureRecorded = true
                                     viewModel.onSelectedStreamPlaybackFailure()
@@ -2045,7 +2045,7 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
                             if (!playbackIssueReported) {
                                 playbackIssueReported = true
                                 viewModel.onSelectedStreamPlaybackFailure()
-                                viewModel.reportPlaybackError(playbackErrorMessageFor(error, hasPlaybackStarted), playerStopped = true)
+                                viewModel.reportPlaybackError(playbackErrorMessageFor(error, hasPlaybackStarted, latestUiState.selectedStream), playerStopped = true)
                             }
                         }
                     }
@@ -5928,7 +5928,7 @@ private fun PlayerScreenContent(args: PlayerScreenArgs, viewModel: PlayerViewMod
             StreamSelector(
                 isVisible = showSourceMenu,
                 streams = uiState.streams + addonNoticeRows(
-                    uiState.addonNotices,
+                    uiState.addonNotices + uiState.homeServerNotices,
                     stringResource(R.string.source_opens_in_app),
                     isTv = !deviceType.isTouchDevice()
                 ),
@@ -8094,10 +8094,12 @@ private fun estimateInitialStartupTimeoutMs(
 
 private fun playbackErrorMessageFor(
     error: androidx.media3.common.PlaybackException,
-    hasPlaybackStarted: Boolean
+    hasPlaybackStarted: Boolean,
+    stream: StreamSource?
 ): PlayerMessage {
     // The Usenet server's reason is already a full sentence; don't wrap it in "... during startup".
     usenetFailureReason(error)?.let { return it }
+    homeServerRefusal(error, stream)?.let { return it }
     val reason: PlayerMessage = PlayerMessage.Res(
         when (error.errorCode) {
             androidx.media3.common.PlaybackException.ERROR_CODE_DECODER_INIT_FAILED,
@@ -8152,6 +8154,23 @@ private fun usenetFailureReason(error: androidx.media3.common.PlaybackException)
         cause = cause.cause
     }
     return null
+}
+
+/**
+ * A home server that lists a title and then refuses to play it. "Try another source" is of no use
+ * there: with Plex it mostly means playing away from home, which Plex asks a pass for.
+ */
+private fun homeServerRefusal(error: androidx.media3.common.PlaybackException, stream: StreamSource?): PlayerMessage? {
+    val session = stream?.homeServerSession ?: return null
+    val status = generateSequence<Throwable>(error) { it.cause }
+        .filterIsInstance<androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException>()
+        .firstOrNull()?.responseCode
+    if (status != 401 && status != 403) return null
+    return if (session.isPlex) {
+        PlayerMessage.Res(R.string.player_err_plex_refused)
+    } else {
+        PlayerMessage.Res(R.string.player_err_home_server_refused, listOf(stream.addonName))
+    }
 }
 
 /**
