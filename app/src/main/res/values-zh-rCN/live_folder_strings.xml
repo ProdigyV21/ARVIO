@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="live_menu_rename_channel">重命名频道</string>
+    <string name="live_menu_restore_channel_name">恢复原名称</string>
+    <string name="live_menu_folders">文件夹</string>
+    <string name="live_folder_new">新建文件夹</string>
+    <string name="live_folder_name">文件夹名称</string>
+    <string name="live_folder_rename">重命名文件夹</string>
+    <string name="live_folder_up">上移文件夹</string>
+    <string name="live_folder_down">下移文件夹</string>
+    <string name="live_folder_delete">删除文件夹</string>
+    <string name="live_folder_delete_question">删除 %1$s？</string>
+    <string name="live_folder_delete_note">只删除文件夹，频道仍保留在你的列表中。</string>
+    <string name="live_folder_hint">要添加频道，请长按 OK 键或该频道，然后选择“文件夹”。</string>
+    <string name="live_folder_channel_up">在文件夹中上移</string>
+    <string name="live_folder_channel_down">在文件夹中下移</string>
+    <string name="live_folder_channel_remove">从文件夹移除</string>
+</resources>

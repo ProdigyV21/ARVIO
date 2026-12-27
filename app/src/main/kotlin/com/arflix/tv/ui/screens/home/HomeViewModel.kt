@@ -1547,9 +1547,11 @@ class HomeViewModel @Inject constructor(
         // Keep the user's own favourite ordering — the paged store has no meaningful
         // list order to inherit, and this matches how the Live TV favourites category
         // is ordered.
+        val ownNames = runCatching { iptvRepository.readTvArrangement().channelNames }.getOrDefault(emptyMap())
         val items = favoriteIds.mapNotNull { id ->
             val channel = byId[id] ?: return@mapNotNull null
-            iptvChannelToMediaItem(channel, nowNext[id])
+            val item = iptvChannelToMediaItem(channel, nowNext[id])
+            ownNames[id]?.let { item.copy(title = it) } ?: item
         }
         if (items.isEmpty()) return FavoriteTvOutcome.Empty
 

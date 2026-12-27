@@ -113,6 +113,10 @@ data class IptvCloudProfileState(
      * whole profile on a fractional value.
      */
     val guideOffsets: Map<String, Double> = emptyMap(),
+    /** Channel id -> the user's own name for it. The playlist's name, guide and stream stay as they are. */
+    val channelNames: Map<String, String> = emptyMap(),
+    /** The user's own folders in Live TV, in order. */
+    val channelFolders: List<IptvChannelFolder> = emptyList(),
     /** Open the app straight into the last watched channel, full screen. */
     val startLastChannel: Boolean = false
 )

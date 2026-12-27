@@ -49,6 +49,7 @@ import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SportsSoccer
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.MusicNote
@@ -655,6 +656,7 @@ fun CategorySidebar(
                             lastFocusedCategoryKey = itemKey
                             onCategoryFocused()
                         },
+                        onLongClick = folderIdOf(cat.id)?.let { id -> { ChannelEditDialog.open = ChannelEditDialog.ManageFolder(id) } },
                         onClick = {
                             if (isAllGroup) {
                                 // Expanding must not close the drawer, or the
@@ -1434,6 +1436,7 @@ private fun iconFor(cat: LiveCategory): ImageVector? = when (cat.iconToken) {
     CategoryIcon.Lock -> Icons.Filled.Lock
     CategoryIcon.Country -> Icons.Filled.Public
     CategoryIcon.SubEntry -> null
+    CategoryIcon.Folder -> Icons.Filled.Folder
 }
 
 /** Compact human count: `4821` → `4.8k`. */

@@ -3,6 +3,7 @@ package com.arflix.tv.ui.screens.tv.live
 import com.arflix.tv.data.model.IptvGuideHistory
 import com.arflix.tv.data.model.IptvNowNext
 import com.arflix.tv.data.model.IptvProgram
+import com.arflix.tv.data.repository.IptvChannelEdits
 
 /*
  * The TV guide as plain data: which cells a channel has, where the cursor goes and which part of
@@ -170,6 +171,10 @@ private val GuideNameSuffix = Regex(
     """\s*[\[(|]?\s*\b(?:SD|HD|FHD|UHD|4K|8K|HDR|HEVC|H\.?26[45]|RAW|(?:720|1080|2160)[pi]?|(?:25|50|60)\s?FPS)\b\s*[\])|]?\s*$""",
     RegexOption.IGNORE_CASE,
 )
+
+/** A name the user typed is shown exactly like that. */
+internal fun guideName(channel: EnrichedChannel): GuideName =
+    IptvChannelEdits.names[channel.id]?.let { GuideName(it, null) } ?: guideName(channel.source.name)
 
 internal fun guideName(raw: String): GuideName {
     // Only a country goes: "RTL: 4" or "MTV | Hits" start with the channel itself.
