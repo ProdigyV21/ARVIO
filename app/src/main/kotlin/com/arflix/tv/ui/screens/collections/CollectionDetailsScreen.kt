@@ -242,8 +242,8 @@ class CollectionDetailsViewModel @Inject constructor(
             val serviceRow = if (baseCatalog != null && serviceRowId != null) {
                 ServiceHome.gridRow(baseCatalog, java.time.LocalDate.now(), serviceRowId, filter)
             } else null
-            val catalog = if (serviceRowId == null) baseCatalog else serviceRow?.catalog
-            if (catalog == null) {
+            val pageCatalog = if (serviceRowId == null) baseCatalog else serviceRow?.catalog
+            if (pageCatalog == null) {
                 _uiState.value = CollectionDetailsUiState(
                     isLoadingMovies = false,
                     isLoadingSeries = false,
@@ -252,16 +252,17 @@ class CollectionDetailsViewModel @Inject constructor(
                 return@launch
             }
             // Touch devices keep a service's grid, but a folder of catalogs shows its rows everywhere.
-            if (serviceHome && ServiceHome.supports(catalog) && (!touch || ServiceHome.isCatalogFolder(catalog))) {
+            if (serviceHome && ServiceHome.supports(pageCatalog) && (!touch || ServiceHome.isCatalogFolder(pageCatalog))) {
                 // ServiceHomeViewModel loads the page's rows; the grid's tabs are never needed.
                 _uiState.value = CollectionDetailsUiState(
-                    catalog = catalog,
+                    catalog = pageCatalog,
                     isLoadingMovies = false,
                     isLoadingSeries = false,
                     serviceHome = true
                 )
                 return@launch
             }
+            val catalog = if (serviceRowId == null) ServiceGenreFilter.gridCatalog(pageCatalog) else pageCatalog
             val genreFilterable = ServiceGenreFilter.supports(catalog)
             val requestedTab = serviceRow?.viewAll?.tab
                 ?: ServiceHome.grid(filter).tab.takeIf { serviceFilter != null && genreFilterable }

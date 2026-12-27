@@ -111,6 +111,24 @@ class CollectionDetailsLoadingTest {
         assertEquals("popularity.desc", source.sortBy)
     }
 
+    @Test fun filterOfABuiltInServiceNarrowsTheWholeServiceToAGenre() = runTest {
+        val netflix = com.arflix.tv.data.repository.ArvioCollections.tileCatalogs.first { it.title == "Netflix" }
+        coEvery { catalogs.getCatalogs() } returns listOf(netflix)
+        val calls = mutableListOf<CatalogConfig>()
+        coEvery { media.loadCollectionCatalogPage(capture(calls), any(), any(), MediaType.TV, any()) } returns
+            page(listOf(item(1).copy(mediaType = MediaType.TV)))
+        model.load(netflix.id, serviceFilter = "SERIES")
+        advanceUntilIdle()
+        assertTrue(model.uiState.value.genreFilterable)
+        assertEquals(CollectionTab.SERIES, model.uiState.value.initialTab)
+        calls.clear()
+        model.selectGenre(CollectionTab.SERIES, 10764)
+        advanceUntilIdle()
+        val source = calls.single().collectionSources.single()
+        assertEquals("10764", source.discoverParams?.get("with_genres"))
+        assertEquals("8|1796", source.discoverParams?.get("with_watch_providers"))
+    }
+
     @Test fun viewAllTopRatedRetainsTheVoteFilterAndSort() = runTest {
         coEvery { catalogs.getCatalogs() } returns listOf(service)
         val calls = mutableListOf<CatalogConfig>()

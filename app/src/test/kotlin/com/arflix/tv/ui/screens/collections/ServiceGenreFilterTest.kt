@@ -3,8 +3,10 @@ package com.arflix.tv.ui.screens.collections
 import com.arflix.tv.data.model.CatalogConfig
 import com.arflix.tv.data.model.CatalogKind
 import com.arflix.tv.data.model.CatalogSourceType
+import com.arflix.tv.data.model.CollectionGroupKind
 import com.arflix.tv.data.model.CollectionSourceConfig
 import com.arflix.tv.data.model.CollectionSourceKind
+import com.arflix.tv.data.repository.ArvioCollections
 import com.arflix.tv.ui.components.movieGenreNameRes
 import com.arflix.tv.ui.components.tvGenreNameRes
 import java.time.LocalDate
@@ -32,6 +34,28 @@ class ServiceGenreFilterTest {
         assertFalse(ServiceGenreFilter.supports(catalog()))
         assertFalse(ServiceGenreFilter.supports(catalog(provider("movie"),
             CollectionSourceConfig(kind = CollectionSourceKind.TMDB_COLLECTION, mediaType = "movie", tmdbCollectionId = 10))))
+    }
+
+    @Test
+    fun `the grid of every built-in service has genres for films and series`() {
+        val services = ArvioCollections.tileCatalogs.filter { it.collectionGroup == CollectionGroupKind.SERVICE }
+        assertTrue(services.isNotEmpty())
+        services.forEach { service ->
+            val grid = ServiceGenreFilter.gridCatalog(service)
+            assertTrue(service.title, ServiceGenreFilter.supports(grid))
+            assertEquals(service.title, setOf("movie", "series"), grid.collectionSources.map { it.mediaType }.toSet())
+        }
+        val netflix = ServiceGenreFilter.gridCatalog(services.first { it.title == "Netflix" })
+        assertEquals(setOf(8, 1796), netflix.collectionSources.map { it.tmdbWatchProviderId }.toSet())
+        assertEquals(setOf("US"), netflix.collectionSources.map { it.watchRegion }.toSet())
+    }
+
+    @Test
+    fun `the grid of other catalogs keeps its own lists`() {
+        ArvioCollections.tileCatalogs.filter { it.collectionGroup != CollectionGroupKind.SERVICE }
+            .forEach { assertSame(it, ServiceGenreFilter.gridCatalog(it)) }
+        val service = catalog(provider("movie"), provider("series")).copy(collectionGroup = CollectionGroupKind.SERVICE)
+        assertSame(service, ServiceGenreFilter.gridCatalog(service))
     }
 
     @Test
