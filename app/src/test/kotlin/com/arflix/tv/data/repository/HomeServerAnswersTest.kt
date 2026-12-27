@@ -138,7 +138,7 @@ class HomeServerAnswersTest {
         assertEquals(HomeServerProblemReason.REFUSED, repository(HomeServerKind.PLEX).findConnectionProblems().single().reason)
         val offline = repository(HomeServerKind.JELLYFIN)
         server.shutdown()
-        assertEquals(HomeServerConnectionProblem("Home", HomeServerProblemReason.UNREACHABLE), offline.findConnectionProblems().single())
+        assertEquals(HomeServerConnectionProblem("Jellyfin Home", HomeServerProblemReason.UNREACHABLE), offline.findConnectionProblems().single())
     }
 
     @Test fun `a server saved as unknown is recognised as Emby`() = runBlocking {
