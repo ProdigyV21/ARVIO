@@ -73,6 +73,13 @@ object NewsArticleExtractor {
         RegexOption.IGNORE_CASE,
     )
 
+    /** Headings of what comes under a story. */
+    private val AFTER_STORY = Regex(
+        "(related( (topics|stories|articles|content))?|more on this story|more from .*|get in touch|read more|recommended( stories)?|lees ook|meer over .*|" +
+            "mehr zum thema|lesen sie auch|(à )?lire aussi|sur le même sujet|relaterat|så arbetar vi|relacionad[oa]s?|te puede interesar|leggi anche|leia também|les også|læs også|lue myös):?",
+        RegexOption.IGNORE_CASE,
+    )
+
     fun extract(html: String, baseUrl: String, title: String? = null): ExtractedArticle? =
         extract(Jsoup.parse(html, baseUrl), title)
 
@@ -109,7 +116,10 @@ object NewsArticleExtractor {
         val firstImage = blocks.firstOrNull() as? ArticleBlock.Image
         val hero = article.imageUrl ?: firstImage?.url
         val trimmed = if (firstImage != null && sameImage(firstImage.url, hero)) blocks.drop(1) else blocks
-        return article.copy(blocks = trimmed.take(MAX_BLOCKS), imageUrl = hero)
+        // The links to other stories below it are gone by now; so must their headings.
+        val end = trimmed.withIndex().indexOfFirst { (i, b) -> i > trimmed.size / 2 && b is ArticleBlock.Heading && AFTER_STORY.matches(b.text) }
+        val story = (if (end >= 0) trimmed.take(end) else trimmed).dropLastWhile { it is ArticleBlock.Heading }
+        return article.copy(blocks = story.take(MAX_BLOCKS), imageUrl = hero)
     }
 
     private fun sameImage(a: String, b: String?): Boolean {
@@ -121,6 +131,8 @@ object NewsArticleExtractor {
     // ---- cleaning ----
 
     private fun cleanUp(doc: Document) {
+        // Pictures that open large when pressed.
+        doc.select("button:has(img)").unwrap()
         doc.select(STRIP_TAGS).remove()
         doc.select("[hidden], [aria-hidden=true], [role=navigation], [role=complementary], [role=banner], " +
             "[role=contentinfo], [role=dialog], [role=alert]").remove()
@@ -250,7 +262,9 @@ object NewsArticleExtractor {
                 "ul", "ol" -> if (linkDensity(child) < 0.5) {
                     child.children().filter { it.tagName() == "li" }.forEach { li ->
                         // A slide show is a list too: its items are pictures with their captions.
-                        if (li.selectFirst("figure, picture, img") != null) walk(li, out)
+                        val picture = li.selectFirst("img")
+                        if (picture != null && li.text().length > 300) walk(li, out)
+                        else if (picture != null) image(picture, clean((li.select("figcaption, p").lastOrNull() ?: li).text()).ifBlank { null })?.let(out::add)
                         else clean(li.text()).takeIf { it.length >= 15 }?.let { out += ArticleBlock.ListItem(it) }
                     }
                 }
