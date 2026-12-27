@@ -103,8 +103,7 @@ internal fun MobileSettingsSubPage(
     onImportCatalogPackClick: () -> Unit,
     onRenameCatalogClick: (CatalogConfig) -> Unit,
     onDeleteCatalogClick: (CatalogConfig) -> Unit,
-    onConnectHomeServerClick: () -> Unit,
-    onConnectPlexHomeServerClick: () -> Unit,
+    onOpenHomeServer: (com.arflix.tv.data.repository.HomeServerConnection?) -> Unit,
     onAddCustomAddonClick: () -> Unit,
     onBrowseCommunityAddonsClick: () -> Unit,
     openCustomUserAgentDialog: () -> Unit = {},
@@ -984,14 +983,9 @@ internal fun MobileSettingsSubPage(
                 HomeServerSettings(
                     connections = uiState.homeServerConnections,
                     isWorking = uiState.isHomeServerConnecting,
-                    isPlexWorking = uiState.isPlexHomeServerPolling || uiState.plexHomeServerAuth != null,
                     error = uiState.homeServerError?.localizedText(),
                     focusedIndex = -1,
-                    onConnect = onConnectHomeServerClick,
-                    onConnectPlex = onConnectPlexHomeServerClick,
-                    onEditConnection = { connection ->
-                        onConnectHomeServerClick()
-                    },
+                    onOpen = onOpenHomeServer,
                     onTest = { viewModel.testHomeServerConnection() },
                     onDisconnect = { viewModel.disconnectHomeServer() }
                 )

@@ -116,6 +116,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -443,8 +444,6 @@ data class SettingsUiState(
     val homeServerConnections: List<HomeServerConnection> = emptyList(),
     val isHomeServerConnecting: Boolean = false,
     val homeServerError: SettingsMessage? = null,
-    val plexHomeServerAuth: PlexPinAuthSession? = null,
-    val isPlexHomeServerPolling: Boolean = false,
     // Content language (TMDB metadata)
     val contentLanguage: String = "en-US",
     // Device mode override
@@ -690,9 +689,6 @@ class SettingsViewModel @Inject constructor(
     private var loadSettingsJob: Job? = null
     private var integrationMetadataJob: Job? = null
     private var syncSummaryJob: Job? = null
-    private var plexHomeServerPollingJob: Job? = null
-    private var plexHomeServerUrl: String? = null
-    private var plexHomeServerDisplayName: String? = null
     private var iptvLoadJob: Job? = null
     private var catalogSearchJob: Job? = null
     private var aiKeyServer: AiKeyConfigServer? = null
@@ -2885,10 +2881,24 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    fun addCustomAddon(url: String) {
-        if (!canManage("connections")) return
-        requestAddonInstall(url, fromLink = false)
-    }
+    /** Whether this profile may add lists, servers and add-ons; says why when it may not. */
+    internal fun mayConnect(): Boolean = canManage("connections")
+
+    /** The add-on behind [url], with the setups of it that are already installed. */
+    internal suspend fun findAddon(url: String, fromLink: Boolean = false): Result<PendingAddonInstall> =
+        streamRepository.prepareCustomAddon(url).map { addon ->
+            val existing = addon.manifest?.id?.let { manifestId ->
+                streamRepository.installedAddons.first().filter { it.manifest?.id == manifestId && it.id != addon.id }
+            }
+            PendingAddonInstall(addon, existing.orEmpty(), fromLink)
+        }
+
+    /** Installs what [findAddon] found, in place of the setups already there with [replace]. */
+    internal suspend fun installFoundAddon(pending: PendingAddonInstall, replace: Boolean): Result<Unit> =
+        // Once started it finishes, also when the form is closed meanwhile.
+        viewModelScope.async {
+            installPrepared(pending.addon, if (replace) pending.existing.map { it.id }.toSet() else emptySet())
+        }.await()
 
     private var addonInstallJob: Job? = null
 
@@ -2904,22 +2914,13 @@ class SettingsViewModel @Inject constructor(
                 isAddonInstallLoading = fromLink,
                 pendingAddonInstall = null
             )
-            val result = streamRepository.prepareCustomAddon(url)
+            val result = findAddon(url, fromLink)
             _uiState.value = _uiState.value.copy(isAddonInstallLoading = false)
-            result.onSuccess { addon ->
-                val manifestId = addon.manifest?.id
-                val existing = if (manifestId == null) {
-                    emptyList()
+            result.onSuccess { found ->
+                if (fromLink || found.existing.isNotEmpty()) {
+                    _uiState.value = _uiState.value.copy(pendingAddonInstall = found)
                 } else {
-                    streamRepository.installedAddons.first()
-                        .filter { it.manifest?.id == manifestId && it.id != addon.id }
-                }
-                if (fromLink || existing.isNotEmpty()) {
-                    _uiState.value = _uiState.value.copy(
-                        pendingAddonInstall = PendingAddonInstall(addon, existing, fromLink)
-                    )
-                } else {
-                    installAddon(addon, replaceAddonIds = emptySet())
+                    installAddon(found.addon, replaceAddonIds = emptySet())
                 }
             }.onFailure { error ->
                 _uiState.value = _uiState.value.copy(
@@ -2948,21 +2949,30 @@ class SettingsViewModel @Inject constructor(
         _uiState.value = _uiState.value.copy(pendingAddonInstall = null, isAddonInstallLoading = false)
     }
 
+    private suspend fun installPrepared(addon: Addon, replaceAddonIds: Set<String>): Result<Unit> = try {
+        streamRepository.installPreparedAddon(addon, replaceAddonIds)
+        // Small delay to let DataStore flush the write before reading back
+        delay(150)
+        val currentAddons = streamRepository.installedAddons.first()
+        runCatching {
+            // Installing is a request to see the addon's rows, including any the
+            // user deleted under an earlier install of it.
+            catalogRepository.restoreHiddenAddonCatalogs(addon)
+            catalogRepository.syncAddonCatalogs(currentAddons)
+        }
+        _uiState.value = _uiState.value.copy(addons = currentAddons)
+        syncLocalStateToCloud(silent = true)
+        Result.success(Unit)
+    } catch (error: Exception) {
+        if (error is CancellationException) throw error
+        Result.failure(error)
+    }
+
     private suspend fun installAddon(addon: Addon, replaceAddonIds: Set<String>) {
-        runCatching { streamRepository.installPreparedAddon(addon, replaceAddonIds) }
+        installPrepared(addon, replaceAddonIds)
             .onSuccess {
-                // Small delay to let DataStore flush the write before reading back
-                delay(150)
-                val currentAddons = streamRepository.installedAddons.first()
                 val importedCatalogs = addon.manifest?.catalogs?.size ?: 0
-                runCatching {
-                    // Installing is a request to see the addon's rows, including any the
-                    // user deleted under an earlier install of it.
-                    catalogRepository.restoreHiddenAddonCatalogs(addon)
-                    catalogRepository.syncAddonCatalogs(currentAddons)
-                }
                 _uiState.value = _uiState.value.copy(
-                    addons = currentAddons,
                     toastMessage = if (importedCatalogs > 0) {
                         SettingsMessage.Res(
                             R.string.settings_addon_added_with_catalogs,
@@ -2976,9 +2986,7 @@ class SettingsViewModel @Inject constructor(
                     },
                     toastType = ToastType.SUCCESS
                 )
-                syncLocalStateToCloud(silent = true)
             }.onFailure { error ->
-                if (error is kotlinx.coroutines.CancellationException) throw error
                 _uiState.value = _uiState.value.copy(
                     toastMessage = error.message.orMessage(
                         SettingsMessage.Res(R.string.addon_failed_add)
@@ -4815,187 +4823,46 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    fun connectHomeServer(serverUrl: String, username: String, password: String, displayName: String = "") {
-        if (!canManage("connections")) return
-        if (_uiState.value.isHomeServerConnecting) return
+    /** Signs in to home servers for the form; [replaces] is the server that is being changed. */
+    internal fun serverSignIn(replaces: HomeServerConnection?): ServerSignIn = object : ServerSignIn {
+        private val name = replaces?.displayName.orEmpty()
+
+        override suspend fun connect(draft: ServerDraft) =
+            homeServerRepository.connect(draft.address.trim(), draft.loginName, draft.loginPassword, name)
+                .onSuccess { onHomeServerConnected(it, replaces) }
+
+        override suspend fun startCode(address: String) = homeServerRepository.startHomeServerCodeAuth(address)
+
+        override suspend fun useCode(session: PlexPinAuthSession, address: String) =
+            homeServerRepository.pollHomeServerCodeAuth(session, preferredServerUrl = address, displayName = name)
+                .onSuccess { connection -> connection?.let { onHomeServerConnected(it, replaces) } }
+
+        override fun rename(connection: HomeServerConnection, name: String) = renameHomeServer(connection.connectionId, name)
+    }
+
+    private fun onHomeServerConnected(connection: HomeServerConnection, replaces: HomeServerConnection?) {
         viewModelScope.launch {
-            cancelPlexHomeServerAuth(updateState = false)
-            _uiState.value = _uiState.value.copy(
-                isHomeServerConnecting = true,
-                homeServerError = null,
-                toastMessage = SettingsMessage.Res(R.string.settings_homeserver_connecting),
-                toastType = ToastType.INFO
-            )
-            val result = homeServerRepository.connect(serverUrl, username, password, displayName)
-            result.onSuccess { connection ->
-                val connections = homeServerRepository.personalConnections.first()
-                _uiState.value = _uiState.value.copy(
-                    isHomeServerConnecting = false,
-                    homeServerConnection = connection,
-                    homeServerConnections = connections,
-                    homeServerError = null,
-                    toastMessage = SettingsMessage.Res(R.string.settings_homeserver_connected),
-                    toastType = ToastType.SUCCESS
-                )
-                syncLocalStateToCloud(silent = true)
-                // Catalog enumeration is not part of signing in and can involve other servers.
-                try {
-                    syncHomeServerCatalogsFromConnections()
-                } catch (error: Exception) {
-                    if (error is CancellationException) throw error
-                    android.util.Log.w("SettingsViewModel", "Home server connected; catalog discovery deferred")
-                }
-            }.onFailure { error ->
-                _uiState.value = _uiState.value.copy(
-                    isHomeServerConnecting = false,
-                    homeServerError = error.message.orMessage(
-                        SettingsMessage.Res(R.string.homeserver_connection_failed)
-                    ),
-                    toastMessage = error.message.orMessage(
-                        SettingsMessage.Res(R.string.homeserver_connection_failed)
-                    ),
-                    toastType = ToastType.ERROR
-                )
+            // Another address or account gives another connection; the old one is not a second server.
+            if (replaces != null && replaces.connectionId != connection.connectionId) {
+                homeServerRepository.disconnect(replaces.connectionId)
+            }
+            _uiState.value = _uiState.value.copy(homeServerError = null)
+            syncLocalStateToCloud(silent = true)
+            // Catalog enumeration is not part of signing in and can involve other servers.
+            try {
+                syncHomeServerCatalogsFromConnections()
+            } catch (error: Exception) {
+                if (error is CancellationException) throw error
+                android.util.Log.w("SettingsViewModel", "Home server connected; catalog discovery deferred")
             }
         }
     }
 
-    fun startPlexHomeServerAuth(serverUrl: String, displayName: String = "") {
+    fun renameHomeServer(connectionId: String, name: String) {
         if (!canManage("connections")) return
-        if (_uiState.value.isHomeServerConnecting || _uiState.value.isPlexHomeServerPolling) return
-        val trimmedUrl = serverUrl.trim()
-
         viewModelScope.launch {
-            cancelPlexHomeServerAuth(updateState = false)
-            plexHomeServerUrl = trimmedUrl
-            plexHomeServerDisplayName = displayName.trim()
-            _uiState.value = _uiState.value.copy(
-                isHomeServerConnecting = true,
-                homeServerError = null,
-                plexHomeServerAuth = null,
-                isPlexHomeServerPolling = false,
-                toastMessage = SettingsMessage.Res(R.string.settings_homeserver_code_starting),
-                toastType = ToastType.INFO
-            )
-            val result = homeServerRepository.startHomeServerCodeAuth(trimmedUrl)
-            result.onSuccess { session ->
-                _uiState.value = _uiState.value.copy(
-                    isHomeServerConnecting = false,
-                    plexHomeServerAuth = session,
-                    isPlexHomeServerPolling = true,
-                    homeServerError = null,
-                    toastMessage = SettingsMessage.Res(R.string.settings_homeserver_enter_code),
-                    toastType = ToastType.INFO
-                )
-                startPlexHomeServerPolling(trimmedUrl, session)
-            }.onFailure { error ->
-                plexHomeServerUrl = null
-                plexHomeServerDisplayName = null
-                _uiState.value = _uiState.value.copy(
-                    isHomeServerConnecting = false,
-                    plexHomeServerAuth = null,
-                    isPlexHomeServerPolling = false,
-                    homeServerError = error.message.orMessage(
-                        SettingsMessage.Res(R.string.homeserver_code_signin_failed)
-                    ),
-                    toastMessage = error.message.orMessage(
-                        SettingsMessage.Res(R.string.homeserver_code_signin_failed)
-                    ),
-                    toastType = ToastType.ERROR
-                )
-            }
-        }
-    }
-
-    private fun startPlexHomeServerPolling(serverUrl: String, session: PlexPinAuthSession) {
-        plexHomeServerPollingJob?.cancel()
-        plexHomeServerPollingJob = viewModelScope.launch {
-            val deadline = System.currentTimeMillis() + (session.expiresIn.coerceIn(60, 900) * 1000L)
-            var lastFailure: String? = null
-            while (System.currentTimeMillis() < deadline) {
-                delay(session.interval.coerceIn(2, 15) * 1000L)
-                val connectionResult = homeServerRepository.pollHomeServerCodeAuth(
-                    session = session,
-                    preferredServerUrl = serverUrl,
-                    displayName = plexHomeServerDisplayName.orEmpty()
-                )
-                val connection = connectionResult.getOrElse { error ->
-                    lastFailure = error.message
-                    null
-                }
-                if (connection == null) {
-                    continue
-                }
-
-                _uiState.value = _uiState.value.copy(
-                    isHomeServerConnecting = true,
-                    toastMessage = SettingsMessage.Res(R.string.settings_homeserver_connecting_server),
-                    toastType = ToastType.INFO
-                )
-                runCatching {
-                    syncHomeServerCatalogsFromConnections()
-                    val connections = homeServerRepository.personalConnections.first()
-                    plexHomeServerUrl = null
-                    plexHomeServerDisplayName = null
-                    _uiState.value = _uiState.value.copy(
-                        isHomeServerConnecting = false,
-                        homeServerConnection = connection,
-                        homeServerConnections = connections,
-                        plexHomeServerAuth = null,
-                        isPlexHomeServerPolling = false,
-                        homeServerError = null,
-                        toastMessage = SettingsMessage.Res(R.string.settings_homeserver_server_connected),
-                        toastType = ToastType.SUCCESS
-                    )
-                    syncLocalStateToCloud(silent = true)
-                    return@launch
-                }.onFailure { error ->
-                    plexHomeServerUrl = null
-                    plexHomeServerDisplayName = null
-                    _uiState.value = _uiState.value.copy(
-                        isHomeServerConnecting = false,
-                        plexHomeServerAuth = null,
-                        isPlexHomeServerPolling = false,
-                        homeServerError = error.message.orMessage(
-                            SettingsMessage.Res(R.string.homeserver_server_connection_failed)
-                        ),
-                        toastMessage = error.message.orMessage(
-                            SettingsMessage.Res(R.string.homeserver_server_connection_failed)
-                        ),
-                        toastType = ToastType.ERROR
-                    )
-                    return@launch
-                }
-            }
-
-            plexHomeServerUrl = null
-            plexHomeServerDisplayName = null
-            _uiState.value = _uiState.value.copy(
-                isHomeServerConnecting = false,
-                plexHomeServerAuth = null,
-                isPlexHomeServerPolling = false,
-                homeServerError = lastFailure.orMessage(
-                    SettingsMessage.Res(R.string.settings_homeserver_code_expired)
-                ),
-                toastMessage = lastFailure.orMessage(
-                    SettingsMessage.Res(R.string.settings_homeserver_code_expired)
-                ),
-                toastType = ToastType.ERROR
-            )
-        }
-    }
-
-    fun cancelPlexHomeServerAuth(updateState: Boolean = true) {
-        plexHomeServerPollingJob?.cancel()
-        plexHomeServerPollingJob = null
-        plexHomeServerUrl = null
-        plexHomeServerDisplayName = null
-        if (updateState) {
-            _uiState.value = _uiState.value.copy(
-                isHomeServerConnecting = false,
-                plexHomeServerAuth = null,
-                isPlexHomeServerPolling = false
-            )
+            homeServerRepository.rename(connectionId, name)
+            syncLocalStateToCloud(silent = true)
         }
     }
 
@@ -5042,14 +4909,11 @@ class SettingsViewModel @Inject constructor(
     fun disconnectHomeServer() {
         if (!canManage("connections")) return
         viewModelScope.launch {
-            cancelPlexHomeServerAuth(updateState = false)
             homeServerRepository.disconnect()
             catalogRepository.syncHomeServerCatalogs(emptyList())
             _uiState.value = _uiState.value.copy(
                 homeServerConnection = null,
                 homeServerConnections = emptyList(),
-                plexHomeServerAuth = null,
-                isPlexHomeServerPolling = false,
                 homeServerError = null,
                 toastMessage = SettingsMessage.Res(R.string.settings_homeserver_disconnected),
                 toastType = ToastType.INFO
@@ -6297,7 +6161,6 @@ class SettingsViewModel @Inject constructor(
         simklPollingJob?.cancel()
         mdbListPollingJob?.cancel()
         stopAiKeyServerInternal()
-        plexHomeServerPollingJob?.cancel()
     }
 }
 

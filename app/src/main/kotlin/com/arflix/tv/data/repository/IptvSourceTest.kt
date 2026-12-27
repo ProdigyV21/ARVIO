@@ -1,5 +1,6 @@
 package com.arflix.tv.data.repository
 
+import com.arflix.tv.data.model.IptvChannel
 import com.arflix.tv.network.OkHttpProvider
 import com.arflix.tv.network.isIptvProviderRequestPaused
 import com.google.gson.JsonObject

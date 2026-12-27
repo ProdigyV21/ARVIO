@@ -442,7 +442,6 @@ class HomeServerRepository @Inject constructor(
 
     private val gson = Gson()
     private val jsonMediaType = "application/json; charset=utf-8".toMediaType()
-    private class HomeServerRequestException(val statusCode: Int, message: String) : IllegalStateException(message)
     private data class CachedHomeServerSources(
         val sources: List<StreamSource>,
         val createdAtMs: Long
@@ -562,11 +561,17 @@ class HomeServerRepository @Inject constructor(
                 val serverUrl = normalizeServerUrl(rawUrl)
                 val trimmedUsername = username.trim()
                 val trimmedDisplayName = displayName.trim()
-                require(serverUrl.isNotBlank()) { context.getString(R.string.homeserver_enter_url) }
+                if (serverUrl.isBlank()) {
+                    throw HomeServerSignInException(HomeServerSignInProblem.NO_ANSWER, context.getString(R.string.homeserver_enter_url))
+                }
 
                 val publicInfo = fetchPublicInfo(serverUrl)
                 val detectedKind = publicInfo.serverKind
                 if (detectedKind == HomeServerKind.PLEX) {
+                    // Plex takes a token here, never a name with a password.
+                    if (trimmedUsername.isNotBlank()) {
+                        throw HomeServerSignInException(HomeServerSignInProblem.IS_PLEX, context.getString(R.string.homeserver_connection_failed))
+                    }
                     require(password.isNotBlank()) { context.getString(R.string.homeserver_enter_password) }
                     val connection = buildPlexConnection(
                         accountToken = password,
@@ -662,6 +667,14 @@ class HomeServerRepository @Inject constructor(
         }
     }
 
+    suspend fun rename(connectionId: String, name: String) = withContext(Dispatchers.IO) {
+        saveConnections(currentConnections().map { if (it.connectionId == connectionId) it.copy(displayName = name.trim()) else it })
+    }
+
+    suspend fun disconnect(connectionId: String) = withContext(Dispatchers.IO) {
+        saveConnections(currentConnections().filterNot { it.connectionId == connectionId })
+    }
+
     suspend fun disconnect() {
         clearSourceCache()
         val profileId = profileManager.getProfileId()
@@ -680,8 +693,8 @@ class HomeServerRepository @Inject constructor(
             val session = when (detectedKind) {
                 HomeServerKind.JELLYFIN -> startJellyfinQuickConnect(normalizedUrl)
                 HomeServerKind.PLEX -> startPlexPinAuthInternal().copy(serverUrl = normalizedUrl)
-                HomeServerKind.EMBY -> error("Code sign in is not supported by Emby. Use username and password.")
-                HomeServerKind.UNKNOWN -> error("Could not detect this server. Use username and password, or leave URL empty for Plex.")
+                HomeServerKind.EMBY, HomeServerKind.UNKNOWN ->
+                    throw HomeServerSignInException(HomeServerSignInProblem.NOT_A_SERVER, context.getString(R.string.homeserver_code_signin_failed))
             }
             Result.success(session)
         } catch (e: Throwable) {
@@ -1911,13 +1924,13 @@ class HomeServerRepository @Inject constructor(
         newHomeServerCall(request, setupRequest).execute().use { response ->
             val body = response.body?.string().orEmpty()
             if (request.url.encodedPath.endsWith("/Users/AuthenticateByName")) {
-                val message = when (HomeServerLoginFailure.detect(response.code, body)) {
-                    HomeServerLoginFailure.PROFILE -> R.string.homeserver_silo_profile
-                    HomeServerLoginFailure.PIN -> R.string.homeserver_silo_pin
-                    HomeServerLoginFailure.ENDPOINT -> R.string.homeserver_compat_endpoint
+                val failure = when (HomeServerLoginFailure.detect(response.code, body)) {
+                    HomeServerLoginFailure.PROFILE -> HomeServerSignInProblem.PROFILE to R.string.homeserver_silo_profile
+                    HomeServerLoginFailure.PIN -> HomeServerSignInProblem.PIN to R.string.homeserver_silo_pin
+                    HomeServerLoginFailure.ENDPOINT -> HomeServerSignInProblem.NOT_A_SERVER to R.string.homeserver_compat_endpoint
                     null -> null
                 }
-                if (message != null) error(context.getString(message))
+                if (failure != null) throw HomeServerSignInException(failure.first, context.getString(failure.second))
             }
             if (!response.isSuccessful) {
                 throw HomeServerRequestException(response.code, context.getString(R.string.homeserver_signin_failed_code, response.code))
@@ -2079,7 +2092,9 @@ class HomeServerRepository @Inject constructor(
                 .takeIf { it.isNotBlank() }
             ?: trimmedAccountToken
         val candidateUrls = plexCandidateServerUrls(normalizedPreferredUrl, targetDevice)
-        require(candidateUrls.isNotEmpty()) { context.getString(R.string.homeserver_no_reachable_url) }
+        if (candidateUrls.isEmpty()) {
+            throw HomeServerSignInException(HomeServerSignInProblem.NOTHING_SHARED, context.getString(R.string.homeserver_no_reachable_url))
+        }
 
         var lastError: Throwable? = null
         candidateUrls.forEach { candidateUrl ->
@@ -2130,7 +2145,7 @@ class HomeServerRepository @Inject constructor(
         }
 
         throw lastError?.takeUnless { it.message.isNullOrBlank() }
-            ?: IllegalStateException(context.getString(R.string.homeserver_no_libraries))
+            ?: HomeServerSignInException(HomeServerSignInProblem.NOTHING_SHARED, context.getString(R.string.homeserver_no_libraries))
     }
 
     private fun fetchPlexResources(accountToken: String): List<PlexResourceDevice> {

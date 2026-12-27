@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.QrCode
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -33,12 +32,10 @@ import com.arflix.tv.util.LocalDeviceType
 internal fun HomeServerSettings(
     connections: List<HomeServerConnection>,
     isWorking: Boolean,
-    isPlexWorking: Boolean,
     error: String?,
     focusedIndex: Int,
-    onConnect: () -> Unit,
-    onConnectPlex: () -> Unit,
-    onEditConnection: (HomeServerConnection) -> Unit,
+    /** The form for this server, or for a new one. */
+    onOpen: (HomeServerConnection?) -> Unit,
     onTest: () -> Unit,
     onDisconnect: () -> Unit
 ) {
@@ -55,16 +52,8 @@ internal fun HomeServerSettings(
                     subtitle = stringResource(R.string.settings_add_server_subtitle),
                     value = if (isWorking) stringResource(R.string.settings_working) else if (hasConnections) stringResource(R.string.settings_add_another) else "",
                     isFocused = false,
-                    onClick = onConnect
-                )
-                MobileSettingsRow(
-                    icon = Icons.Default.QrCode,
-                    title = stringResource(R.string.settings_connect_with_code),
-                    subtitle = stringResource(R.string.settings_connect_code_subtitle),
-                    value = if (isPlexWorking) stringResource(R.string.settings_waiting) else "",
-                    isFocused = false,
                     showDivider = hasConnections,
-                    onClick = onConnectPlex
+                    onClick = { onOpen(null) }
                 )
                 connections.forEachIndexed { index, connection ->
                     val libraries = connection.collections.count { it.enabled }
@@ -80,7 +69,7 @@ internal fun HomeServerSettings(
                         value = "",
                         isFocused = false,
                         showDivider = index < connections.size - 1,
-                        onClick = { onEditConnection(connection) }
+                        onClick = { onOpen(connection) }
                     )
                 }
             }
@@ -121,19 +110,8 @@ internal fun HomeServerSettings(
                 subtitle = stringResource(R.string.settings_add_server_subtitle),
                 value = if (isWorking) stringResource(R.string.settings_working) else if (hasConnections) stringResource(R.string.settings_add_another) else stringResource(R.string.connect),
                 isFocused = focusedIndex == 0,
-                onClick = onConnect,
+                onClick = { onOpen(null) },
                 modifier = Modifier.settingsFocusSlot(0)
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            SettingsActionRow(
-                title = stringResource(R.string.settings_connect_with_code),
-                description = stringResource(R.string.settings_connect_code_description),
-                actionLabel = if (isPlexWorking) stringResource(R.string.settings_waiting) else stringResource(R.string.settings_code),
-                isFocused = focusedIndex == 1,
-                onClick = onConnectPlex,
-                modifier = Modifier.settingsFocusSlot(1)
             )
 
             connections.forEachIndexed { index, connection ->
@@ -149,14 +127,14 @@ internal fun HomeServerSettings(
                     title = connection.displayName.ifBlank { connection.serverName }.ifBlank { connection.serverUrl },
                     description = description,
                     actionLabel = stringResource(R.string.settings_change),
-                    isFocused = focusedIndex == index + 2,
-                    onClick = { onEditConnection(connection) },
-                    modifier = Modifier.settingsFocusSlot(index + 2)
+                    isFocused = focusedIndex == index + 1,
+                    onClick = { onOpen(connection) },
+                    modifier = Modifier.settingsFocusSlot(index + 1)
                 )
             }
 
-            val testIndex = connections.size + 2
-            val disconnectIndex = connections.size + 3
+            val testIndex = connections.size + 1
+            val disconnectIndex = connections.size + 2
 
             Spacer(modifier = Modifier.height(16.dp))
 

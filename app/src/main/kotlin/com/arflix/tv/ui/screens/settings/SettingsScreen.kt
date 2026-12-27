@@ -71,7 +71,7 @@ import com.arflix.tv.data.model.effectivePackId
 import com.arflix.tv.data.model.effectivePackName
 import com.arflix.tv.data.model.isBulkDeletablePack
 import com.arflix.tv.data.model.settingsPageUrl
-import com.arflix.tv.data.repository.HomeServerKind
+import com.arflix.tv.data.repository.HomeServerConnection
 import com.arflix.tv.ui.components.AppTopBar
 import com.arflix.tv.ui.components.AppTopBarContentTopInset
 import com.arflix.tv.ui.components.CloudEmailPasswordModal
@@ -313,8 +313,7 @@ fun SettingsScreen(
     }
 
     // Input modal states
-    var showCustomAddonInput by remember { mutableStateOf(false) }
-    var customAddonUrl by remember { mutableStateOf("") }
+    var showAddonForm by remember { mutableStateOf(false) }
     // The form for a new TV list, or for the one it names; null while it is closed.
     var tvListForm by remember { mutableStateOf<TvListForm?>(null) }
     var showStalkerRename by remember { mutableStateOf(false) }
@@ -351,14 +350,10 @@ fun SettingsScreen(
     var showCustomPosterDialog by remember { mutableStateOf(false) }
     var showCustomUserAgentDialog by remember { mutableStateOf(false) }
     var qualityFilterRegexPattern by remember { mutableStateOf("") }
-    var showHomeServerInput by remember { mutableStateOf(false) }
-    var showPlexHomeServerInput by remember { mutableStateOf(false) }
-    var homeServerUrl by remember { mutableStateOf("") }
-    var homeServerDisplayName by remember { mutableStateOf("") }
-    var homeServerUsername by remember { mutableStateOf("") }
-    var homeServerPassword by remember { mutableStateOf("") }
-    var plexHomeServerDisplayName by remember { mutableStateOf("") }
-    var plexHomeServerUrl by remember { mutableStateOf("") }
+    var serverForm by remember { mutableStateOf<ServerForm?>(null) }
+    val openTvListForm: (String?) -> Unit = { if (viewModel.mayConnect()) tvListForm = TvListForm(it) }
+    val openServerForm: (HomeServerConnection?) -> Unit = { if (viewModel.mayConnect()) serverForm = ServerForm(it) }
+    val openAddonForm: () -> Unit = { if (viewModel.mayConnect()) showAddonForm = true }
 
     val stremioAddons = remember(uiState.addons) {
         uiState.addons.filter { it.runtimeKind == RuntimeKind.STREMIO }
@@ -402,7 +397,7 @@ fun SettingsScreen(
                 9 + uiState.iptvPlaylists.size + uiState.iptvStalkerPortals.size
             }
             "stream_integrations" -> uiState.streamProviderItems.size
-            "home_server" -> uiState.homeServerConnections.size + 3
+            "home_server" -> uiState.homeServerConnections.size + 2
             "catalogs" -> uiState.catalogs.size + 2 // Add + Import + Built-in collections toggle + catalogs
             "stremio" -> stremioAddons.size + 2 // rows + refresh + community + add button
             "plugins" -> pluginsMaxIndex
@@ -554,12 +549,11 @@ fun SettingsScreen(
     }
 
     val hasBlockingModal by remember { derivedStateOf {
-        showCustomAddonInput ||
+        showAddonForm ||
         showCommunityAddons ||
         tvListForm != null ||
         showStalkerRename ||
-        showHomeServerInput ||
-        showPlexHomeServerInput ||
+        serverForm != null ||
         showCatalogInput ||
         showCatalogRename ||
         kidsCatalogOptions != null ||
@@ -590,7 +584,6 @@ fun SettingsScreen(
         uiState.simklUserCode != null ||
         uiState.mdbListCode != null ||
         uiState.showMdbListApiKeyDialog ||
-        uiState.plexHomeServerAuth != null ||
         uiState.showAppUpdateDialog ||
         uiState.showUnknownSourcesDialog ||
         showCloudDisconnectConfirm ||
@@ -1221,7 +1214,7 @@ fun SettingsScreen(
                                                 val stalkerEnd = m3uCount + stalkerCount
                                                 when {
                                                     contentFocusIndex == 0 -> {
-                                                        tvListForm = TvListForm()
+                                                        openTvListForm(null)
                                                     }
                                                     contentFocusIndex in 1..m3uCount -> {
                                                         val idx = contentFocusIndex - 1
@@ -1234,7 +1227,7 @@ fun SettingsScreen(
                                                                     updated[idx] = playlist.copy(enabled = !playlist.enabled)
                                                                     viewModel.saveIptvPlaylists(updated)
                                                                 }
-                                                                2 -> tvListForm = TvListForm(playlist.id)
+                                                                2 -> openTvListForm(playlist.id)
                                                                 3 -> {
                                                                     if (idx > 0) {
                                                                         val item = updated.removeAt(idx)
@@ -1260,7 +1253,7 @@ fun SettingsScreen(
                                                             when (iptvActionIndex) {
                                                                 0 -> openIptvCategories(portal.id)
                                                                 1 -> viewModel.onToggleStalkerPortal(portal.id)
-                                                                2 -> tvListForm = TvListForm(portal.id)
+                                                                2 -> openTvListForm(portal.id)
                                                                 3 -> viewModel.onMoveStalkerPortalUp(portal.id)
                                                                 4 -> viewModel.onMoveStalkerPortalDown(portal.id)
                                                                 else -> viewModel.askIptvDelete(IptvDeleteRequest(portalIds = setOf(portal.id)))
@@ -1317,28 +1310,11 @@ fun SettingsScreen(
                                         }
                                         "home_server" -> {
                                             when (contentFocusIndex) {
-                                       0 -> {
-                                           homeServerUrl = ""
-                                           homeServerDisplayName = ""
-                                           homeServerUsername = ""
-                                           homeServerPassword = ""
-                                           showHomeServerInput = true
-                                       }
-                                       1 -> {
-                                           plexHomeServerDisplayName = ""
-                                           plexHomeServerUrl = ""
-                                           showPlexHomeServerInput = true
-                                       }
-                                       in 2..(uiState.homeServerConnections.size + 1) -> {
-                                           val connection = uiState.homeServerConnections.getOrNull(contentFocusIndex - 2)
-                                           homeServerUrl = connection?.serverUrl.orEmpty()
-                                           homeServerDisplayName = connection?.displayName.orEmpty()
-                                           homeServerUsername = connection?.userName.orEmpty()
-                                           homeServerPassword = ""
-                                           showHomeServerInput = true
-                                       }
-                                                uiState.homeServerConnections.size + 2 -> viewModel.testHomeServerConnection()
-                                                uiState.homeServerConnections.size + 3 -> viewModel.disconnectHomeServer()
+                                                0 -> openServerForm(null)
+                                                in 1..uiState.homeServerConnections.size ->
+                                                    openServerForm(uiState.homeServerConnections[contentFocusIndex - 1])
+                                                uiState.homeServerConnections.size + 1 -> viewModel.testHomeServerConnection()
+                                                uiState.homeServerConnections.size + 2 -> viewModel.disconnectHomeServer()
                                             }
                                         }
                                         "assistant" -> openAssistant()
@@ -1408,7 +1384,7 @@ fun SettingsScreen(
                                                     showCommunityAddons = true
                                                 }
                                                 else -> {
-                                                    showCustomAddonInput = true
+                                                    openAddonForm()
                                                 }
                                             }
                                         }
@@ -1538,10 +1514,10 @@ fun SettingsScreen(
                 onSubtitleAiModelClick = { showAiModelDialog = true },
                 onSubtitleAiApiKeyClick = { showAiApiKeyDialog = true },
                 onSubtitleAiQrClick = { viewModel.startAiKeyServer() },
-                onAddIptvClick = { tvListForm = TvListForm() },
-                onEditIptvClick = { idx -> tvListForm = uiState.iptvPlaylists.getOrNull(idx)?.let { TvListForm(it.id) } },
-                onAddStalkerPortal = { tvListForm = TvListForm() },
-                onEditStalkerPortal = { portal -> tvListForm = TvListForm(portal.id) },
+                onAddIptvClick = { openTvListForm(null) },
+                onEditIptvClick = { idx -> uiState.iptvPlaylists.getOrNull(idx)?.let { openTvListForm(it.id) } },
+                onAddStalkerPortal = { openTvListForm(null) },
+                onEditStalkerPortal = { portal -> openTvListForm(portal.id) },
                 onAddCatalogClick = { showCatalogInput = true },
                 onImportCatalogPackClick = { showCatalogPackInput = true },
                 onRenameCatalogClick = { catalog ->
@@ -1560,20 +1536,8 @@ fun SettingsScreen(
                         viewModel.removeCatalog(catalog.id)
                     }
                 },
-                onConnectHomeServerClick = {
-                    val connection = uiState.homeServerConnection
-                    homeServerUrl = connection?.serverUrl.orEmpty()
-                    homeServerDisplayName = connection?.displayName.orEmpty()
-                    homeServerUsername = connection?.userName.orEmpty()
-                    homeServerPassword = ""
-                    showHomeServerInput = true
-                },
-                onConnectPlexHomeServerClick = {
-                    plexHomeServerDisplayName = ""
-                    plexHomeServerUrl = ""
-                    showPlexHomeServerInput = true
-                },
-                onAddCustomAddonClick = { showCustomAddonInput = true },
+                onOpenHomeServer = openServerForm,
+                onAddCustomAddonClick = openAddonForm,
                 onBrowseCommunityAddonsClick = { showCommunityAddons = true },
                 openCustomUserAgentDialog = { showCustomUserAgentDialog = true },
                 openCustomPosterDialog = { showCustomPosterDialog = true },
@@ -1968,12 +1932,12 @@ fun SettingsScreen(
                             progressPercent = uiState.iptvProgressPercent,
                             focusedIndex = if (activeZone == Zone.CONTENT) contentFocusIndex else -1,
                             focusedActionIndex = iptvActionIndex,
-                            onConfigure = { tvListForm = TvListForm() },
+                            onConfigure = { openTvListForm(null) },
                             onDeleteSelectedPlaylists = { viewModel.askIptvDelete(IptvDeleteRequest(playlistIds = it)) },
                             onDeleteSelectedPortals = { viewModel.askIptvDelete(IptvDeleteRequest(portalIds = it)) },
                             stalkerPortals = uiState.iptvStalkerPortals,
-                            onAddStalkerPortal = { tvListForm = TvListForm() },
-                            onEditStalkerPortal = { portal -> tvListForm = TvListForm(portal.id) },
+                            onAddStalkerPortal = { openTvListForm(null) },
+                            onEditStalkerPortal = { portal -> openTvListForm(portal.id) },
                             onToggleStalkerPortal = { id -> viewModel.onToggleStalkerPortal(id) },
                             onMoveStalkerPortalUp = { id -> viewModel.onMoveStalkerPortalUp(id) },
                             onMoveStalkerPortalDown = { id -> viewModel.onMoveStalkerPortalDown(id) },
@@ -1982,7 +1946,7 @@ fun SettingsScreen(
                             onRenameStalkerPortal = { portal -> stalkerRenameId = portal.id; stalkerRenameName = portal.name; showStalkerRename = true },
                             accountInfo = uiState.iptvAccountInfo,
                             sourceStatuses = uiState.iptvSourceStatuses,
-                            onEditPlaylist = { idx -> tvListForm = uiState.iptvPlaylists.getOrNull(idx)?.let { TvListForm(it.id) } },
+                            onEditPlaylist = { idx -> uiState.iptvPlaylists.getOrNull(idx)?.let { openTvListForm(it.id) } },
                             onTogglePlaylist = { idx ->
                                 val updated = uiState.iptvPlaylists.toMutableList()
                                 val item = updated.getOrNull(idx) ?: return@IptvSettings
@@ -2035,12 +1999,12 @@ fun SettingsScreen(
                             progressPercent = uiState.iptvProgressPercent,
                             focusedIndex = if (activeZone == Zone.CONTENT) contentFocusIndex else -1,
                             focusedActionIndex = iptvActionIndex,
-                            onConfigure = { tvListForm = TvListForm() },
+                            onConfigure = { openTvListForm(null) },
                             onDeleteSelectedPlaylists = { viewModel.askIptvDelete(IptvDeleteRequest(playlistIds = it)) },
                             onDeleteSelectedPortals = { viewModel.askIptvDelete(IptvDeleteRequest(portalIds = it)) },
                             stalkerPortals = uiState.iptvStalkerPortals,
-                            onAddStalkerPortal = { tvListForm = TvListForm() },
-                            onEditStalkerPortal = { portal -> tvListForm = TvListForm(portal.id) },
+                            onAddStalkerPortal = { openTvListForm(null) },
+                            onEditStalkerPortal = { portal -> openTvListForm(portal.id) },
                             onToggleStalkerPortal = { id -> viewModel.onToggleStalkerPortal(id) },
                             onMoveStalkerPortalUp = { id -> viewModel.onMoveStalkerPortalUp(id) },
                             onMoveStalkerPortalDown = { id -> viewModel.onMoveStalkerPortalDown(id) },
@@ -2049,7 +2013,7 @@ fun SettingsScreen(
                             onRenameStalkerPortal = { portal -> stalkerRenameId = portal.id; stalkerRenameName = portal.name; showStalkerRename = true },
                             accountInfo = uiState.iptvAccountInfo,
                             sourceStatuses = uiState.iptvSourceStatuses,
-                            onEditPlaylist = { idx -> tvListForm = uiState.iptvPlaylists.getOrNull(idx)?.let { TvListForm(it.id) } },
+                            onEditPlaylist = { idx -> uiState.iptvPlaylists.getOrNull(idx)?.let { openTvListForm(it.id) } },
                             onTogglePlaylist = { idx ->
                                 val updated = uiState.iptvPlaylists.toMutableList()
                                 val item = updated.getOrNull(idx) ?: return@IptvSettings
@@ -2094,28 +2058,9 @@ fun SettingsScreen(
                         "home_server" -> HomeServerSettings(
                             connections = uiState.homeServerConnections,
                             isWorking = uiState.isHomeServerConnecting,
-                            isPlexWorking = uiState.isPlexHomeServerPolling || uiState.plexHomeServerAuth != null,
                             error = uiState.homeServerError?.localizedText(),
                             focusedIndex = if (activeZone == Zone.CONTENT) contentFocusIndex else -1,
-                            onConnect = {
-                                homeServerUrl = ""
-                                homeServerDisplayName = ""
-                                homeServerUsername = ""
-                                homeServerPassword = ""
-                                showHomeServerInput = true
-                            },
-                            onConnectPlex = {
-                                plexHomeServerDisplayName = ""
-                                plexHomeServerUrl = ""
-                                showPlexHomeServerInput = true
-                            },
-                            onEditConnection = { connection ->
-                                homeServerUrl = connection.serverUrl
-                                homeServerDisplayName = connection.displayName
-                                homeServerUsername = connection.userName
-                                homeServerPassword = ""
-                                showHomeServerInput = true
-                            },
+                            onOpen = openServerForm,
                             onTest = { viewModel.testHomeServerConnection() },
                             onDisconnect = { viewModel.disconnectHomeServer() }
                         )
@@ -2160,7 +2105,7 @@ fun SettingsScreen(
                             onToggleAddon = { viewModel.toggleAddon(it) },
                             onDeleteAddon = { viewModel.removeAddon(it) },
                             onConfigureAddon = { addonConfigureTarget = it },
-                            onAddCustomAddon = { showCustomAddonInput = true },
+                            onAddCustomAddon = openAddonForm,
                             onBrowseCommunityAddons = { showCommunityAddons = true },
                             onRefreshAddons = { viewModel.refreshAddons() }
                         )
@@ -2232,112 +2177,22 @@ fun SettingsScreen(
             }
         }
 
-        // Custom Addon Input Modal
-        if (showCustomAddonInput) {
-            InputModal(
-                title = stringResource(R.string.add_addon),
-                phoneInput = true,
-                fields = listOf(
-                    InputField(label = stringResource(R.string.settings_label_url), value = customAddonUrl, onValueChange = { customAddonUrl = it })
-                ),
-                onConfirm = {
-                    if (customAddonUrl.isNotBlank()) {
-                        viewModel.addCustomAddon(customAddonUrl.trim())
-                        customAddonUrl = ""
-                        showCustomAddonInput = false
-                    }
+        if (showAddonForm) {
+            AddonFormHost(
+                viewModel = viewModel,
+                onBrowse = {
+                    showAddonForm = false
+                    showCommunityAddons = true
                 },
-                onDismiss = {
-                    customAddonUrl = ""
-                    showCustomAddonInput = false
-                }
+                onSetUp = { addon ->
+                    showAddonForm = false
+                    if (isTouchDevice) addon.settingsPageUrl?.let { openExternalUrl(context, it) } else addonConfigureTarget = addon
+                },
+                onDismiss = { showAddonForm = false },
             )
         }
-
-        if (showHomeServerInput) {
-            InputModal(
-                title = stringResource(R.string.settings_home_server),
-                phoneInput = true,
-                supportingText = stringResource(R.string.settings_home_server_https_note) + "\n\n" + stringResource(R.string.homeserver_silo_help),
-                fields = listOf(
-                    InputField(
-                        label = stringResource(R.string.settings_label_server_name),
-                        value = homeServerDisplayName,
-                        placeholder = stringResource(R.string.settings_ph_server_name),
-                        onValueChange = { homeServerDisplayName = it }
-                    ),
-                    InputField(
-                        label = stringResource(R.string.settings_label_server_url),
-                        value = homeServerUrl,
-                        placeholder = stringResource(R.string.settings_ph_server_url),
-                        onValueChange = { homeServerUrl = it }
-                    ),
-                    InputField(
-                        label = stringResource(R.string.settings_label_username),
-                        value = homeServerUsername,
-                        placeholder = stringResource(R.string.settings_ph_username_token),
-                        onValueChange = { homeServerUsername = it }
-                    ),
-                    InputField(
-                        label = stringResource(R.string.settings_label_password_token),
-                        value = homeServerPassword,
-                        isSecret = true,
-                        onValueChange = { homeServerPassword = it }
-                    )
-                ),
-                onConfirm = {
-                    if (homeServerUrl.isNotBlank()) {
-                        viewModel.connectHomeServer(
-                            serverUrl = homeServerUrl.trim(),
-                            username = homeServerUsername.trim(),
-                            password = homeServerPassword,
-                            displayName = homeServerDisplayName.trim()
-                        )
-                        homeServerDisplayName = ""
-                        homeServerPassword = ""
-                        showHomeServerInput = false
-                    }
-                },
-                onDismiss = {
-                    homeServerDisplayName = ""
-                    homeServerPassword = ""
-                    showHomeServerInput = false
-                }
-            )
-        }
-        if (showPlexHomeServerInput) {
-            InputModal(
-                title = stringResource(R.string.settings_connect_with_code),
-                supportingText = stringResource(R.string.settings_home_server_https_note),
-                fields = listOf(
-                    InputField(
-                        label = stringResource(R.string.settings_label_server_name),
-                        value = plexHomeServerDisplayName,
-                        placeholder = stringResource(R.string.settings_ph_server_name),
-                        onValueChange = { plexHomeServerDisplayName = it }
-                    ),
-                    InputField(
-                        label = stringResource(R.string.settings_label_server_url_optional),
-                        value = plexHomeServerUrl,
-                        placeholder = stringResource(R.string.settings_ph_server_url_discover),
-                        onValueChange = { plexHomeServerUrl = it }
-                    )
-                ),
-                onConfirm = {
-                    viewModel.startPlexHomeServerAuth(
-                        serverUrl = plexHomeServerUrl.trim(),
-                        displayName = plexHomeServerDisplayName.trim()
-                    )
-                    plexHomeServerDisplayName = ""
-                    plexHomeServerUrl = ""
-                    showPlexHomeServerInput = false
-                },
-                onDismiss = {
-                    plexHomeServerDisplayName = ""
-                    plexHomeServerUrl = ""
-                    showPlexHomeServerInput = false
-                }
-            )
+        serverForm?.let { form ->
+            ServerSetupHost(connection = form.connection, viewModel = viewModel, onDismiss = { serverForm = null })
         }
         tvListForm?.let { form ->
             TvListSetupHost(
@@ -2908,24 +2763,6 @@ fun SettingsScreen(
                 connecting = uiState.mdbListConnecting,
                 onConnect = { key -> viewModel.connectMdbListApiKey(key) },
                 onDismiss = { viewModel.dismissMdbListApiKeyDialog() }
-            )
-        }
-
-        uiState.plexHomeServerAuth?.let { plexAuth ->
-            TraktActivationModal(
-                title = stringResource(R.string.settings_connect_with_code),
-                instruction = when (plexAuth.serverKind) {
-                    HomeServerKind.JELLYFIN -> stringResource(R.string.settings_jellyfin_auth_instruction)
-                    else -> if (LocalDeviceType.current.isTouchDevice()) {
-                        stringResource(R.string.settings_plex_auth_touch_instruction)
-                    } else {
-                        stringResource(R.string.settings_plex_auth_tv_instruction)
-                    }
-                },
-                verificationUrl = plexAuth.verificationUrl,
-                userCode = plexAuth.code,
-                onOpenUrl = { openExternalUrl(context, plexAuth.verificationUrl) },
-                onDismiss = { viewModel.cancelPlexHomeServerAuth() }
             )
         }
 

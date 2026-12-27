@@ -18,6 +18,10 @@ internal class SetupPage(
     val fields: List<SetupField> = emptyList(),
     val rows: List<SetupRow> = emptyList(),
     val buttons: List<SetupButton> = emptyList(),
+    /** Shown as a code for the camera of a phone. */
+    val code: String = "",
+    /** What the page is waiting for, while there is nothing to do here. */
+    val waiting: String = "",
     /** A quiet line next to the buttons. */
     val note: String = "",
     val firstFocus: String? = null,

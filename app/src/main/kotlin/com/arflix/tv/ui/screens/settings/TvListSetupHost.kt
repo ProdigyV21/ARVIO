@@ -24,7 +24,6 @@ import com.arflix.tv.ui.components.setup.SetupPhoneCard
 import com.arflix.tv.ui.components.setup.SetupScreen
 import com.arflix.tv.ui.theme.MotionDialog
 import com.arflix.tv.util.LocalDeviceType
-import com.arflix.tv.util.isTouchDevice
 import java.util.UUID
 
 /** The open form: a new list, or the one with [sourceId]. */

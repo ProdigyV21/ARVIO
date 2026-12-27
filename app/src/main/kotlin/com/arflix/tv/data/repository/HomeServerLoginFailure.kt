@@ -1,6 +1,7 @@
 package com.arflix.tv.data.repository
 
 import com.google.gson.JsonParser
+import java.io.IOException
 
 /** Interpret Silo's Jellyfin-compatible login failures without displaying server-supplied secrets. */
 internal enum class HomeServerLoginFailure {
@@ -21,4 +22,30 @@ internal enum class HomeServerLoginFailure {
             }
         }
     }
+}
+
+/** Why connecting a server did not work, as far as something can be done about it. */
+internal enum class HomeServerSignInProblem {
+    LOGIN_REFUSED, NO_ANSWER, NOT_A_SERVER, NOT_ALLOWED, PROFILE, PIN,
+
+    /** Another kind of server was chosen, but this is Plex, which has no login of its own. */
+    IS_PLEX,
+
+    /** The account works, but there is nothing on it to watch. */
+    NOTHING_SHARED,
+}
+
+internal class HomeServerSignInException(val problem: HomeServerSignInProblem, message: String) : IllegalStateException(message)
+
+internal class HomeServerRequestException(val statusCode: Int, message: String) : IllegalStateException(message)
+
+/** Null when it is none of the known ones; the message of [error] is all there is to say then. */
+internal fun homeServerSignInProblem(error: Throwable): HomeServerSignInProblem? = when {
+    error is HomeServerSignInException -> error.problem
+    error is HomeServerRequestException && error.statusCode == 401 -> HomeServerSignInProblem.LOGIN_REFUSED
+    error is HomeServerRequestException && error.statusCode == 403 -> HomeServerSignInProblem.NOT_ALLOWED
+    error is HomeServerRequestException && (error.statusCode == 429 || error.statusCode >= 500) -> HomeServerSignInProblem.NO_ANSWER
+    error is HomeServerRequestException && error.statusCode == 404 -> HomeServerSignInProblem.NOT_A_SERVER
+    error is IOException -> HomeServerSignInProblem.NO_ANSWER
+    else -> null
 }

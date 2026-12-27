@@ -67,6 +67,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.arflix.tv.ui.components.QrCodeImage
 import com.arflix.tv.ui.screens.settings.isRepeatedSettingsSelect
 import com.arflix.tv.ui.skin.resolveAccentColor
 import com.arflix.tv.ui.theme.ArflixTypography
@@ -178,8 +179,19 @@ private fun TvPage(
                         page.cards.forEach { TvCard(it, it.id == focused, Modifier.weight(1f).fillMaxHeight()) }
                     }
                 }
-                if (page.facts.isNotEmpty()) {
-                    FactRow(page.facts, Modifier.padding(bottom = 14.dp))
+                if (page.code.isNotEmpty()) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(212.dp).clip(RoundedCornerShape(16.dp)).background(Color.White).padding(14.dp)) {
+                            QrCodeImage(page.code, sizePx = 512, modifier = Modifier.fillMaxSize())
+                        }
+                        Column(Modifier.weight(1f).padding(start = 32.dp)) {
+                            page.facts.forEach { BigFact(it) }
+                            Waiting(page.waiting)
+                        }
+                    }
+                } else {
+                    if (page.facts.isNotEmpty()) FactRow(page.facts, Modifier.padding(bottom = 14.dp))
+                    Waiting(page.waiting)
                 }
                 SetupFields(page.fields, focused, touch = false, inputs, onLeaveField)
                 SetupRows(page.rows, focused, touch = false)
@@ -235,8 +247,10 @@ private fun TouchPage(
             SetupHeading(page, touch = true)
             Spacer(Modifier.height(18.dp))
             page.cards.forEach { TouchCard(it) }
-            page.facts.chunked(2).forEach { FactRow(it, Modifier.padding(bottom = 10.dp), columns = 2) }
+            if (page.waiting.isEmpty()) page.facts.chunked(2).forEach { FactRow(it, Modifier.padding(bottom = 10.dp), columns = 2) }
+            else page.facts.forEach { BigFact(it) }
             if (page.facts.isNotEmpty()) Spacer(Modifier.height(6.dp))
+            Waiting(page.waiting)
             SetupFields(page.fields, null, touch = true, inputs, onLeaveField)
             SetupRows(page.rows, null, touch = true)
             if (page.note.isNotEmpty()) Text(page.note, style = small(), color = TextSecondary, modifier = Modifier.padding(top = 12.dp))
@@ -350,6 +364,24 @@ private fun FactRow(facts: List<SetupFact>, modifier: Modifier, columns: Int = f
             }
         }
         repeat(columns - facts.size) { Spacer(Modifier.weight(1f)) }
+    }
+}
+
+/** Something to read across the room and type elsewhere. */
+@Composable
+private fun BigFact(fact: SetupFact) {
+    Column(Modifier.padding(bottom = 18.dp)) {
+        Text(fact.label, style = small(), color = TextSecondary)
+        Text(fact.value, style = heading(40).copy(letterSpacing = 4.sp), color = TextPrimary, maxLines = 1)
+    }
+}
+
+@Composable
+private fun Waiting(text: String) {
+    if (text.isEmpty()) return
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        CircularProgressIndicator(Modifier.size(18.dp), color = TextSecondary, strokeWidth = 2.dp)
+        Text(text, style = small(), color = TextSecondary, modifier = Modifier.padding(start = 12.dp))
     }
 }
 

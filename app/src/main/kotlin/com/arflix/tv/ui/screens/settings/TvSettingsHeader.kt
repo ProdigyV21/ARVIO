@@ -392,7 +392,7 @@ private fun tvSettingsSectionPills(
         )
         "home_server" -> listOf(
             stringResource(R.string.settings_pill_connected_count, uiState.homeServerConnections.size),
-            if (uiState.isHomeServerConnecting || uiState.isPlexHomeServerPolling) stringResource(R.string.settings_working) else stringResource(R.string.settings_idle)
+            if (uiState.isHomeServerConnecting) stringResource(R.string.settings_working) else stringResource(R.string.settings_idle)
         )
         "catalogs" -> listOf(stringResource(R.string.settings_pill_catalogs, uiState.catalogs.size),
             stringResource(if (uiState.isLoggedIn) R.string.settings_cloud_synced else R.string.settings_cloud_off))
@@ -461,7 +461,7 @@ private fun tvSettingsPanelFacts(
         )
         "home_server" -> listOf(
             stringResource(R.string.settings_fact_servers) to uiState.homeServerConnections.size.toString(),
-            stringResource(R.string.settings_fact_status) to if (uiState.isHomeServerConnecting || uiState.isPlexHomeServerPolling) stringResource(R.string.settings_working) else stringResource(R.string.settings_ready)
+            stringResource(R.string.settings_fact_status) to if (uiState.isHomeServerConnecting) stringResource(R.string.settings_working) else stringResource(R.string.settings_ready)
         )
         "catalogs" -> listOf(
             stringResource(R.string.catalogs) to uiState.catalogs.size.toString(),
@@ -557,7 +557,6 @@ private fun tvSettingsFocusedHelp(section: String, focusedIndex: Int): TvSetting
         "assistant" -> TvSettingsHelp(stringResource(R.string.assistant_title), stringResource(R.string.assistant_desc))
         "home_server" -> when (focusedIndex) {
             0 -> TvSettingsHelp(stringResource(R.string.settings_help_add_server), stringResource(R.string.settings_help_add_server_desc))
-            1 -> TvSettingsHelp(stringResource(R.string.settings_connect_with_code), stringResource(R.string.settings_help_connect_code_desc))
             else -> TvSettingsHelp(stringResource(R.string.settings_help_server_connection), stringResource(R.string.settings_help_server_connection_desc))
         }
         "catalogs" -> when (focusedIndex) {
