@@ -12,6 +12,7 @@ import com.arflix.tv.R
 import com.arflix.tv.data.model.Profile
 import com.arflix.tv.util.Constants
 import com.arflix.tv.util.ProfileAvatarFiles
+import com.arflix.tv.util.appString
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -47,7 +48,7 @@ class ProfileAvatarImageManager @Inject constructor(
                     bitmap.compress(Bitmap.CompressFormat.JPEG, 86, out)
                 }
                 bitmap.recycle()
-            } ?: throw IllegalArgumentException(context.getString(R.string.avatar_decode_failed))
+            } ?: throw IllegalArgumentException(context.appString(R.string.avatar_decode_failed))
 
             ProfileAvatarFiles.cleanupProfile(context, profileId, keepVersion = version)
             ImportedProfileAvatar(
@@ -193,7 +194,7 @@ class ProfileAvatarImageManager @Inject constructor(
                 }
                 val userId = authRepository.getCurrentUserId().orEmpty()
                 val token = authRepository.getAccessToken().orEmpty()
-                if (userId.isBlank() || token.isBlank()) error(context.getString(R.string.error_not_logged_in))
+                if (userId.isBlank() || token.isBlank()) error(context.appString(R.string.error_not_logged_in))
 
                 val path = "$userId/$profileId/$version.jpg"
                 val request = Request.Builder()
@@ -206,7 +207,7 @@ class ProfileAvatarImageManager @Inject constructor(
                     .post(file.asRequestBody("image/jpeg".toMediaType()))
                     .build()
                 httpClient.newCall(request).execute().use { response ->
-                    if (!response.isSuccessful) error(context.getString(R.string.avatar_upload_failed, response.code))
+                    if (!response.isSuccessful) error(context.appString(R.string.avatar_upload_failed, response.code))
                 }
                 Result.success(path)
             } catch (e: kotlinx.coroutines.CancellationException) {
@@ -225,7 +226,7 @@ class ProfileAvatarImageManager @Inject constructor(
                     error("Remote avatar storage is handled by account sync")
                 }
                 val token = authRepository.getAccessToken().orEmpty()
-                if (token.isBlank()) error(context.getString(R.string.error_not_logged_in))
+                if (token.isBlank()) error(context.appString(R.string.error_not_logged_in))
                 val request = Request.Builder()
                     .url("${Constants.SUPABASE_URL.trimEnd('/')}/storage/v1/object/$BUCKET/$storagePath")
                     .header("apikey", Constants.SUPABASE_ANON_KEY)
@@ -233,8 +234,8 @@ class ProfileAvatarImageManager @Inject constructor(
                     .get()
                     .build()
                 httpClient.newCall(request).execute().use { response ->
-                    if (!response.isSuccessful) error(context.getString(R.string.avatar_download_failed, response.code))
-                    val bytes = response.body?.bytes() ?: error(context.getString(R.string.avatar_response_empty))
+                    if (!response.isSuccessful) error(context.appString(R.string.avatar_download_failed, response.code))
+                    val bytes = response.body?.bytes() ?: error(context.appString(R.string.avatar_response_empty))
                     destination.writeBytes(bytes)
                 }
                 Result.success(Unit)

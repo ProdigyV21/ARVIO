@@ -1,6 +1,31 @@
 package com.arflix.tv.server
 
+import androidx.annotation.StringRes
+import com.arflix.tv.R
+import com.arflix.tv.util.uiText
+import java.util.Locale
+
 object AiKeyWebPage {
+
+    private val RTL_LANGUAGES = setOf("ar", "he", "iw", "fa", "ur")
+
+    /** The page follows the language of the app, which is also the default locale. */
+    private val htmlAttributes: String
+        get() = Locale.getDefault().let {
+            "lang=\"${it.toLanguageTag()}\" dir=\"${if (it.language in RTL_LANGUAGES) "rtl" else "ltr"}\""
+        }
+
+    private fun html(text: String): String =
+        text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
+
+    /** [text] as a JavaScript string literal, quotes included. */
+    private fun js(text: String): String =
+        "'" + text.replace("\\", "\\\\").replace("'", "\\'").replace("<", "\\u003c").replace("\n", " ") + "'"
+
+    private fun htmlWithLink(english: String, @StringRes id: Int, url: String, label: String): String =
+        html(uiText(english, id, LINK_MARK)).replace(LINK_MARK, "<a href=\"$url\" target=\"_blank\">$label</a>")
+
+    private const val LINK_MARK = "{link}"
 
     private val sharedCss = """
 <meta charset="UTF-8">
@@ -43,9 +68,9 @@ object AiKeyWebPage {
 
     fun getLandingHtml(): String = """
 <!DOCTYPE html>
-<html lang="en">
+<html $htmlAttributes>
 <head>
-<title>Arvio – AI Translation Key</title>
+<title>Arvio – ${html(uiText("AI Subtitle Translation – API Key Setup", R.string.ai_page_title))}</title>
 $sharedCss
 <style>
   .provider-btn { display: flex; flex-direction: column; align-items: flex-start; width: 100%; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1); border-radius: 16px; padding: 1.25rem 1.5rem; color: #fff; font-family: inherit; cursor: pointer; transition: all 0.25s ease; text-decoration: none; margin-bottom: 1rem; }
@@ -62,27 +87,27 @@ $sharedCss
 <div class="page">
   <div class="header">
     <img src="/logo.png" alt="Arvio" class="header-logo">
-    <p>AI Subtitle Translation – API Key Setup</p>
+    <p>${html(uiText("AI Subtitle Translation – API Key Setup", R.string.ai_page_title))}</p>
   </div>
 
-  <p style="font-size:0.85rem; color:rgba(255,255,255,0.35); margin-bottom:1.5rem;">Choose your AI provider to set its API key:</p>
+  <p style="font-size:0.85rem; color:rgba(255,255,255,0.35); margin-bottom:1.5rem;">${html(uiText("Choose your AI provider to set its API key:", R.string.ai_page_choose))}</p>
 
   <a id="groqLink" href="/groq" class="provider-btn">
-    <span class="badge badge-groq">DEFAULT</span>
+    <span class="badge badge-groq">${html(uiText("DEFAULT", R.string.ai_page_default))}</span>
     <span class="name">Groq</span>
-    <span class="model">Llama 3.3 70B · Free tier: 1K RPM / 500K RPD</span>
+    <span class="model">Llama 3.3 70B · ${html(uiText("Free tier: 1,000 requests/day", R.string.ai_page_free_limit))}</span>
   </a>
 
   <a id="geminiLink" href="/gemini" class="provider-btn">
-    <span class="badge badge-gemini">BETTER QUALITY</span>
+    <span class="badge badge-gemini">${html(uiText("BETTER QUALITY", R.string.ai_page_better))}</span>
     <span class="name">Google Gemini</span>
-    <span class="model">Gemini 3.5 Flash · Free tier available</span>
+    <span class="model">Gemini 3.5 Flash · ${html(uiText("Free tier available", R.string.ai_page_free))}</span>
   </a>
 
   <a id="claudeLink" href="/claude" class="provider-btn">
-    <span class="badge badge-claude">PAID</span>
+    <span class="badge badge-claude">${html(uiText("PAID", R.string.ai_page_paid))}</span>
     <span class="name">Anthropic Claude</span>
-    <span class="model">Claude Haiku 5.5 · Paid API key</span>
+    <span class="model">Claude Haiku 5.5 · ${html(uiText("Paid API key", R.string.ai_page_paid_key))}</span>
   </a>
 </div>
 <script>
@@ -100,33 +125,33 @@ if (t) {
 
     fun getGroqHtml(): String = """
 <!DOCTYPE html>
-<html lang="en">
+<html $htmlAttributes>
 <head>
-<title>Arvio – Groq API Key</title>
+<title>Arvio – ${html(uiText("%1\$s API Key", R.string.ai_page_label, "Groq"))}</title>
 $sharedCss
 </head>
 <body>
 <div class="page">
   <div class="header">
     <img src="/logo.png" alt="Arvio" class="header-logo">
-    <p>Set your Groq API Key</p>
+    <p>${html(uiText("Set your %1\$s API Key", R.string.ai_page_set_key, "Groq"))}</p>
   </div>
 
-  <a href="/" class="back">← Back</a>
+  <a href="/" class="back">← ${html(uiText("Back", R.string.back))}</a>
 
-  <label for="apiKey">Groq API Key</label>
+  <label for="apiKey">${html(uiText("%1\$s API Key", R.string.ai_page_label, "Groq"))}</label>
   <input type="password" id="apiKey" placeholder="gsk_..." autocomplete="off" autocapitalize="off" spellcheck="false">
   <div class="show-toggle" onclick="toggleShow()">
     <svg id="eyeIcon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-    <span id="showLabel">Show key</span>
+    <span id="showLabel">${html(uiText("Show key", R.string.ai_page_show_key))}</span>
   </div>
 
   <p class="hint">
-    Get your free key at <a href="https://console.groq.com/keys" target="_blank">console.groq.com/keys</a><br>
-    Free tier: 1,000 requests/day
+    ${htmlWithLink("Get your free key at %1\$s", R.string.ai_page_get_free, "https://console.groq.com/keys", "console.groq.com/keys")}<br>
+    ${html(uiText("Free tier: 1,000 requests/day", R.string.ai_page_free_limit))}
   </p>
 
-  <button class="btn" id="saveBtn" onclick="saveKey()">Save to TV</button>
+  <button class="btn" id="saveBtn" onclick="saveKey()">${html(uiText("Save to TV", R.string.ai_page_save))}</button>
   <div class="status" id="status"></div>
 </div>
 
@@ -135,7 +160,7 @@ var showing = false;
 function toggleShow() {
   showing = !showing;
   document.getElementById('apiKey').type = showing ? 'text' : 'password';
-  document.getElementById('showLabel').textContent = showing ? 'Hide key' : 'Show key';
+  document.getElementById('showLabel').textContent = showing ? ${js(uiText("Hide key", R.string.ai_page_hide_key))} : ${js(uiText("Show key", R.string.ai_page_show_key))};
 }
 async function saveKey() {
   var key = document.getElementById('apiKey').value.trim();
@@ -152,11 +177,11 @@ async function saveKey() {
     var data = await res.json();
     if (data.status === 'saved') {
       status.className = 'status success';
-      status.textContent = key ? 'Groq API key saved to TV.' : 'Key cleared.';
+      status.textContent = key ? ${js(uiText("%1\$s API key saved to TV.", R.string.ai_page_saved, "Groq"))} : ${js(uiText("Key cleared.", R.string.ai_page_cleared))};
     } else { throw new Error(); }
   } catch(e) {
     status.className = 'status error';
-    status.textContent = 'Failed to save. Make sure your phone and TV are on the same network.';
+    status.textContent = ${js(uiText("Failed to save. Make sure your phone and TV are on the same network.", R.string.ai_page_failed))};
   }
   btn.disabled = false;
 }
@@ -168,32 +193,32 @@ document.getElementById('apiKey').addEventListener('keydown', function(e) { if (
 
     fun getGeminiHtml(): String = """
 <!DOCTYPE html>
-<html lang="en">
+<html $htmlAttributes>
 <head>
-<title>Arvio – Gemini API Key</title>
+<title>Arvio – ${html(uiText("%1\$s API Key", R.string.ai_page_label, "Gemini"))}</title>
 $sharedCss
 </head>
 <body>
 <div class="page">
   <div class="header">
     <img src="/logo.png" alt="Arvio" class="header-logo">
-    <p>Set your Google Gemini API Key</p>
+    <p>${html(uiText("Set your %1\$s API Key", R.string.ai_page_set_key, "Google Gemini"))}</p>
   </div>
 
-  <a href="/" class="back">← Back</a>
+  <a href="/" class="back">← ${html(uiText("Back", R.string.back))}</a>
 
-  <label for="apiKey">Google Gemini API Key</label>
+  <label for="apiKey">${html(uiText("%1\$s API Key", R.string.ai_page_label, "Google Gemini"))}</label>
   <input type="password" id="apiKey" placeholder="AIzaSy..." autocomplete="off" autocapitalize="off" spellcheck="false">
   <div class="show-toggle" onclick="toggleShow()">
     <svg id="eyeIcon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-    <span id="showLabel">Show key</span>
+    <span id="showLabel">${html(uiText("Show key", R.string.ai_page_show_key))}</span>
   </div>
 
   <p class="hint">
-    Get your free key at <a href="https://aistudio.google.com/apikey" target="_blank">aistudio.google.com/apikey</a>
+    ${htmlWithLink("Get your free key at %1\$s", R.string.ai_page_get_free, "https://aistudio.google.com/apikey", "aistudio.google.com/apikey")}
   </p>
 
-  <button class="btn" id="saveBtn" onclick="saveKey()">Save to TV</button>
+  <button class="btn" id="saveBtn" onclick="saveKey()">${html(uiText("Save to TV", R.string.ai_page_save))}</button>
   <div class="status" id="status"></div>
 </div>
 
@@ -202,7 +227,7 @@ var showing = false;
 function toggleShow() {
   showing = !showing;
   document.getElementById('apiKey').type = showing ? 'text' : 'password';
-  document.getElementById('showLabel').textContent = showing ? 'Hide key' : 'Show key';
+  document.getElementById('showLabel').textContent = showing ? ${js(uiText("Hide key", R.string.ai_page_hide_key))} : ${js(uiText("Show key", R.string.ai_page_show_key))};
 }
 async function saveKey() {
   var key = document.getElementById('apiKey').value.trim();
@@ -216,11 +241,11 @@ async function saveKey() {
     var data = await res.json();
     if (data.status === 'saved') {
       status.className = 'status success';
-      status.textContent = key ? 'Gemini API key saved to TV.' : 'Key cleared.';
+      status.textContent = key ? ${js(uiText("%1\$s API key saved to TV.", R.string.ai_page_saved, "Gemini"))} : ${js(uiText("Key cleared.", R.string.ai_page_cleared))};
     } else { throw new Error(); }
   } catch(e) {
     status.className = 'status error';
-    status.textContent = 'Failed to save. Make sure your phone and TV are on the same network.';
+    status.textContent = ${js(uiText("Failed to save. Make sure your phone and TV are on the same network.", R.string.ai_page_failed))};
   }
   btn.disabled = false;
 }
@@ -232,32 +257,32 @@ document.getElementById('apiKey').addEventListener('keydown', function(e) { if (
 
     fun getClaudeHtml(): String = """
 <!DOCTYPE html>
-<html lang="en">
+<html $htmlAttributes>
 <head>
-<title>Arvio – Claude API Key</title>
+<title>Arvio – ${html(uiText("%1\$s API Key", R.string.ai_page_label, "Claude"))}</title>
 $sharedCss
 </head>
 <body>
 <div class="page">
   <div class="header">
     <img src="/logo.png" alt="Arvio" class="header-logo">
-    <p>Set your Anthropic Claude API Key</p>
+    <p>${html(uiText("Set your %1\$s API Key", R.string.ai_page_set_key, "Anthropic Claude"))}</p>
   </div>
 
-  <a href="/" class="back">← Back</a>
+  <a href="/" class="back">← ${html(uiText("Back", R.string.back))}</a>
 
-  <label for="apiKey">Anthropic API Key</label>
+  <label for="apiKey">${html(uiText("%1\$s API Key", R.string.ai_page_label, "Anthropic"))}</label>
   <input type="password" id="apiKey" placeholder="sk-ant-..." autocomplete="off" autocapitalize="off" spellcheck="false">
   <div class="show-toggle" onclick="toggleShow()">
     <svg id="eyeIcon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-    <span id="showLabel">Show key</span>
+    <span id="showLabel">${html(uiText("Show key", R.string.ai_page_show_key))}</span>
   </div>
 
   <p class="hint">
-    Create a key at <a href="https://console.anthropic.com/settings/keys" target="_blank">console.anthropic.com</a> (paid, pay-as-you-go)
+    ${htmlWithLink("Create a key at %1\$s (paid, pay-as-you-go)", R.string.ai_page_create_paid, "https://console.anthropic.com/settings/keys", "console.anthropic.com")}
   </p>
 
-  <button class="btn" id="saveBtn" onclick="saveKey()">Save to TV</button>
+  <button class="btn" id="saveBtn" onclick="saveKey()">${html(uiText("Save to TV", R.string.ai_page_save))}</button>
   <div class="status" id="status"></div>
 </div>
 
@@ -266,7 +291,7 @@ var showing = false;
 function toggleShow() {
   showing = !showing;
   document.getElementById('apiKey').type = showing ? 'text' : 'password';
-  document.getElementById('showLabel').textContent = showing ? 'Hide key' : 'Show key';
+  document.getElementById('showLabel').textContent = showing ? ${js(uiText("Hide key", R.string.ai_page_hide_key))} : ${js(uiText("Show key", R.string.ai_page_show_key))};
 }
 async function saveKey() {
   var key = document.getElementById('apiKey').value.trim();
@@ -280,11 +305,11 @@ async function saveKey() {
     var data = await res.json();
     if (data.status === 'saved') {
       status.className = 'status success';
-      status.textContent = key ? 'Claude API key saved to TV.' : 'Key cleared.';
+      status.textContent = key ? ${js(uiText("%1\$s API key saved to TV.", R.string.ai_page_saved, "Claude"))} : ${js(uiText("Key cleared.", R.string.ai_page_cleared))};
     } else { throw new Error(); }
   } catch(e) {
     status.className = 'status error';
-    status.textContent = 'Failed to save. Make sure your phone and TV are on the same network.';
+    status.textContent = ${js(uiText("Failed to save. Make sure your phone and TV are on the same network.", R.string.ai_page_failed))};
   }
   btn.disabled = false;
 }

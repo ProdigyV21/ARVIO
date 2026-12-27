@@ -11,6 +11,7 @@ import com.arflix.tv.data.model.ProxyHeaders
 import com.arflix.tv.data.model.StreamBehaviorHints
 import com.arflix.tv.data.model.StreamSource
 import com.arflix.tv.util.Constants
+import com.arflix.tv.util.appString
 import com.arflix.tv.util.isUhdVideo
 import com.google.gson.Gson
 import com.google.gson.JsonArray
@@ -72,7 +73,7 @@ class HttpLocalScraperRuntime @Inject constructor(
             id = stableId,
             name = sanitizeProviderLabel(customName?.trim()?.takeIf { it.isNotBlank() } ?: manifest.name),
             version = manifest.version,
-            description = context.getString(R.string.addon_http_local_scraper_description, httpScrapers.size),
+            description = context.appString(R.string.addon_http_local_scraper_description, httpScrapers.size),
             types = listOf("movie", "series"),
             resources = listOf(
                 AddonResource(

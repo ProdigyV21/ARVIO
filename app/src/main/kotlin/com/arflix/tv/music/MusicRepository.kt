@@ -6,11 +6,13 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.arflix.tv.R
 import com.arflix.tv.data.repository.CloudSyncInvalidationBus
 import com.arflix.tv.data.repository.CloudSyncScope
 import com.arflix.tv.data.repository.ProfileManager
 import com.arflix.tv.util.resolveAppLanguage
 import com.arflix.tv.util.settingsDataStore
+import com.arflix.tv.util.uiText
 import com.google.gson.Gson
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -241,7 +243,7 @@ class MusicRepository @Inject constructor(
         val name = resolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
             if (cursor.moveToFirst()) cursor.getString(0) else null
         } ?: uri.lastPathSegment.orEmpty()
-        val bytes = resolver.openInputStream(uri)?.use { it.readBytes() } ?: throw MusicServerException("Could not read $name")
+        val bytes = resolver.openInputStream(uri)?.use { it.readBytes() } ?: throw MusicServerException(uiText("Could not read %1\$s", R.string.music_err_file, name))
         return name to bytes
     }
 
@@ -279,7 +281,7 @@ class MusicRepository @Inject constructor(
     /** Checks the login against the server and saves it only when it works. */
     suspend fun connect(type: MusicServerType, url: String, username: String, password: String): MusicServerConfig {
         val baseUrl = normalizeServerUrl(url)
-        if (baseUrl.isEmpty()) throw MusicServerException("Enter the server address")
+        if (baseUrl.isEmpty()) throw MusicServerException(uiText("Enter the server address", R.string.music_err_server_address))
         val config = when (type) {
             MusicServerType.SUBSONIC -> {
                 val (token, salt) = SubsonicSource.credentials(password)

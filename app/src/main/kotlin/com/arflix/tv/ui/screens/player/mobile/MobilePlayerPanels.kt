@@ -757,7 +757,7 @@ fun MobileSubtitlesSheet(
         currentView == "tracks" -> selectedLanguageName?.let { stringResource(R.string.mplayer_language_subtitles, subtitleLanguageDisplayName(it)) }
             ?: stringResource(R.string.subtitles)
         currentView == "substyle" -> stringResource(R.string.subtitle_settings_title)
-        currentView == "bilingual" -> com.arflix.tv.ui.screens.player.subtitles.bilingual.bt("Bilingual Subtitles")
+        currentView == "bilingual" -> com.arflix.tv.ui.screens.player.subtitles.bilingual.bt("Subtitles in two languages")
         else -> stringResource(R.string.subtitles)
     }
     val showBack = viewStack.size > 1
@@ -2775,7 +2775,7 @@ private fun BilingualEntryRow(onClick: () -> Unit) {
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = com.arflix.tv.ui.screens.player.subtitles.bilingual.bt("Bilingual Subtitles"),
+                text = com.arflix.tv.ui.screens.player.subtitles.bilingual.bt("Subtitles in two languages"),
                 color = MobilePlayerTokens.InkPrimary,
                 fontSize = 13.5.sp,
                 fontWeight = FontWeight.SemiBold

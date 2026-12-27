@@ -1,11 +1,13 @@
 package com.arflix.tv.data.repository
 
+import com.arflix.tv.R
 import com.arflix.tv.data.model.MediaType
 import com.arflix.tv.data.model.StalkerCatalogKind
 import com.arflix.tv.data.repository.IptvRepository.VodCatalogSeed
 import com.arflix.tv.data.repository.IptvRepository.VodLibrary
 import com.arflix.tv.data.repository.IptvRepository.VodLibraryCategory
 import com.arflix.tv.data.repository.IptvRepository.VodLibraryPage
+import com.arflix.tv.util.appString
 import java.io.IOException
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
@@ -229,11 +231,11 @@ internal suspend fun IptvRepository.vodLibraryPageImpl(
     val portal = vodLibraryPortal(config, sourceId)
         ?: return@withContext VodLibraryPage(emptyList(), null, 0)
     val api = getOrCreateStalkerApi(portal, initializeProfile = true)
-        ?: throw IOException("Portal not reachable")
+        ?: throw IOException(context.appString(R.string.iptv_err_portal_down))
     // Stalker pages on the portal side; its page size is the portal's own.
     val search = query.trim().takeIf { it.isNotEmpty() }
     val (seeds, total, size) = if (mediaType == MediaType.MOVIE) {
-        val result = api.getVodPage(categoryId, pageIndex, search) ?: throw IOException("Portal did not answer")
+        val result = api.getVodPage(categoryId, pageIndex, search) ?: throw IOException(context.appString(R.string.iptv_err_portal_silent))
         Triple(result.items.mapNotNull { item ->
             val title = item.name?.trim().orEmpty()
             if (title.isBlank() || item.cmd.isNullOrBlank()) return@mapNotNull null
@@ -241,7 +243,7 @@ internal suspend fun IptvRepository.vodLibraryPageImpl(
                 title, parseYear(item.year ?: title), item.categoryId?.trim(), 0L)
         }, result.totalItems, result.items.size)
     } else {
-        val result = api.getSeriesPage(categoryId, pageIndex, search) ?: throw IOException("Portal did not answer")
+        val result = api.getSeriesPage(categoryId, pageIndex, search) ?: throw IOException(context.appString(R.string.iptv_err_portal_silent))
         Triple(result.items.mapNotNull { item ->
             val title = item.name?.trim().orEmpty()
             if (title.isBlank()) return@mapNotNull null

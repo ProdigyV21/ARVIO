@@ -6,6 +6,7 @@ import com.arflix.tv.data.model.CatalogDiscoveryResult
 import com.arflix.tv.data.model.CatalogSourceType
 import com.arflix.tv.R
 import com.arflix.tv.util.Constants
+import com.arflix.tv.util.appString
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -55,7 +56,7 @@ class CatalogDiscoveryRepository @Inject constructor(
             Result.failure(
                 trakt.exceptionOrNull()
                     ?: mdblist.exceptionOrNull()
-                    ?: IllegalStateException(context.getString(R.string.catalog_failed_search))
+                    ?: IllegalStateException(context.appString(R.string.catalog_failed_search))
             )
         }
     }

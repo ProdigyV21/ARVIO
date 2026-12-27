@@ -6,6 +6,7 @@ import com.arflix.tv.data.model.IptvNowNext
 import com.arflix.tv.data.model.IptvSnapshot
 import com.arflix.tv.data.repository.IptvRepository.EpgNotModifiedException
 import com.arflix.tv.util.AppLogger
+import com.arflix.tv.util.appString
 import java.time.Instant
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CancellationException
@@ -48,7 +49,7 @@ internal suspend fun IptvRepository.loadSnapshotImpl(
     return withContext(Dispatchers.IO) {
         loadMutex.withLock {
         cleanupStaleEpgTempFiles()
-        onProgress(IptvLoadProgress(context.getString(R.string.iptv_starting_load), 2))
+        onProgress(IptvLoadProgress(context.appString(R.string.iptv_starting_load), 2))
         val now = System.currentTimeMillis()
         val config = observeConfig().first()
         val profileId = profileManager.getProfileIdSync()
@@ -93,7 +94,7 @@ internal suspend fun IptvRepository.loadSnapshotImpl(
         // on every playlist toggle).
         val stalkerChannelsDeferred = if (stalkerPortals.isNotEmpty()) {
             async {
-                onProgress(IptvLoadProgress(context.getString(R.string.iptv_connecting_stalker), 10))
+                onProgress(IptvLoadProgress(context.appString(R.string.iptv_connecting_stalker), 10))
                 loadStalkerChannels(
                     stalkerPortals,
                     freshSinceMs = if (forcePlaylistReload) requestedAtMs else 0L
@@ -129,7 +130,7 @@ internal suspend fun IptvRepository.loadSnapshotImpl(
                     loadedAt = Instant.now()
                 )
             }
-            onProgress(IptvLoadProgress(context.getString(R.string.iptv_loaded_channels, stalkerChannels.size), 80))
+            onProgress(IptvLoadProgress(context.appString(R.string.iptv_loaded_channels, stalkerChannels.size), 80))
             // A long list is paged from the store, like a large playlist.
             val isPaged = storeWholeList(currentEpgIndexKey(config), stalkerChannels) &&
                 stalkerChannels.size > LargeIptvListChannelCount
@@ -170,7 +171,7 @@ internal suspend fun IptvRepository.loadSnapshotImpl(
                 totalChannelCount = stalkerChannels.size,
                 loadedAt = Instant.now()
             )
-            onProgress(IptvLoadProgress(context.getString(R.string.done), 100))
+            onProgress(IptvLoadProgress(context.appString(R.string.done), 100))
             return@withContext snapshot
         }
 
@@ -390,12 +391,12 @@ internal suspend fun IptvRepository.loadSnapshotImpl(
             reDeriveCachedNowNext(channels.asSequence().map { it.id }.toSet()) ?: cachedNowNext
         }
         val nowNext = if (shouldUseCachedEpg) {
-            onProgress(IptvLoadProgress(context.getString(R.string.epg_using_cached), 92))
+            onProgress(IptvLoadProgress(context.appString(R.string.epg_using_cached), 92))
             System.err.println("[EPG] Using cached EPG (${cachedNowNext.size} channels, age=${(now - cachedEpgAt)/1000}s)")
             cachedFallbackNowNext
         } else if (!allowNetworkEpgFetch) {
             if (cachedFallbackNowNext.isNotEmpty()) {
-                onProgress(IptvLoadProgress(context.getString(R.string.epg_using_cached), 92))
+                onProgress(IptvLoadProgress(context.appString(R.string.epg_using_cached), 92))
                 System.err.println("[EPG] Skipping broad network EPG fetch and using cached fallback (${cachedFallbackNowNext.size} channels)")
                 cachedFallbackNowNext
             } else {
@@ -404,11 +405,11 @@ internal suspend fun IptvRepository.loadSnapshotImpl(
             }
         } else if (epgCandidates.isEmpty() && !hasXtreamChannels) {
             if (cachedFallbackNowNext.isNotEmpty()) {
-                onProgress(IptvLoadProgress(context.getString(R.string.epg_using_cached), 92))
+                onProgress(IptvLoadProgress(context.appString(R.string.epg_using_cached), 92))
                 System.err.println("[EPG] No active EPG source, keeping cached EPG fallback (${cachedFallbackNowNext.size} channels)")
                 cachedFallbackNowNext
             } else {
-                onProgress(IptvLoadProgress(context.getString(R.string.epg_no_url), 90))
+                onProgress(IptvLoadProgress(context.appString(R.string.epg_no_url), 90))
                 System.err.println("[EPG] No EPG URL and no Xtream creds - skipping EPG")
                 emptyMap()
             }
@@ -477,7 +478,7 @@ internal suspend fun IptvRepository.loadSnapshotImpl(
                     val candidateChannels = channelsForScopedEpgCandidate(candidate, xmlChannels, config)
                     if (candidateChannels.isEmpty()) continue
                     val pct = (90 + ((index * 8) / epgCandidatesToTry.size.coerceAtLeast(1))).coerceIn(90, 98)
-                    onProgress(IptvLoadProgress(context.getString(R.string.iptv_progress_loading_full_epg, index + 1, epgCandidatesToTry.size), pct))
+                    onProgress(IptvLoadProgress(context.appString(R.string.iptv_progress_loading_full_epg, index + 1, epgCandidatesToTry.size), pct))
                     val attempt = runCatching {
                         // 300 s: some providers (like TX-4K) serve a 100 MB
                         // XMLTV dump that needs 2-3 min on a TV's WiFi.
@@ -488,7 +489,7 @@ internal suspend fun IptvRepository.loadSnapshotImpl(
                                 fetchAndParseEpg(epgUrl, candidateChannels) { jobContext.ensureActive() }
                             }
                         }
-                            ?: throw java.util.concurrent.TimeoutException(context.getString(R.string.epg_timeout, epgUrl.take(80)))
+                            ?: throw java.util.concurrent.TimeoutException(context.appString(R.string.epg_timeout, epgUrl.take(80)))
                     }
                     if (attempt.isSuccess) {
                         val parsed = attempt.getOrDefault(emptyMap())
@@ -813,7 +814,7 @@ internal suspend fun IptvRepository.loadSnapshotImpl(
                     persistChannels = false
                 )
             }
-            onProgress(IptvLoadProgress(context.getString(R.string.iptv_loaded_channels, channels.size), 100))
+            onProgress(IptvLoadProgress(context.appString(R.string.iptv_loaded_channels, channels.size), 100))
         }
         }
     }

@@ -8,6 +8,7 @@ import com.arflix.tv.R
 import com.arflix.tv.data.api.*
 import com.arflix.tv.data.model.MediaType
 import com.arflix.tv.util.Constants
+import com.arflix.tv.util.appString
 import com.arflix.tv.util.traktDataStore
 import com.google.gson.Gson
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -123,7 +124,7 @@ class TraktSyncService @Inject constructor(
 
     suspend fun performFullSync(): SyncResult = withContext(Dispatchers.IO) {
         if (_isSyncing.value) {
-            return@withContext SyncResult.Error(context.getString(R.string.sync_in_progress))
+            return@withContext SyncResult.Error(context.appString(R.string.sync_in_progress))
         }
 
         _isSyncing.value = true
@@ -145,7 +146,7 @@ class TraktSyncService @Inject constructor(
 
             if (hasSupabase) {
                 try {
-                    val supabaseUserId = userId ?: return@withContext SyncResult.Error(context.getString(R.string.error_not_logged_in))
+                    val supabaseUserId = userId ?: return@withContext SyncResult.Error(context.appString(R.string.error_not_logged_in))
                     updateSyncState(supabaseUserId, syncInProgress = true, lastError = null)
                 } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
@@ -347,7 +348,7 @@ class TraktSyncService @Inject constructor(
             } catch (_: Exception) {
             }
 
-            SyncResult.Error(e.message ?: context.getString(R.string.error_unknown),
+            SyncResult.Error(e.message ?: context.appString(R.string.error_unknown),
                 reconnectRequired = (e as? TraktAuthUnavailable)?.reconnectRequired == true)
         } finally {
             _isSyncing.value = false
@@ -361,7 +362,7 @@ class TraktSyncService @Inject constructor(
 
     suspend fun performIncrementalSync(): SyncResult = withContext(Dispatchers.IO) {
         if (_isSyncing.value) {
-            return@withContext SyncResult.Error(context.getString(R.string.sync_in_progress))
+            return@withContext SyncResult.Error(context.appString(R.string.sync_in_progress))
         }
 
         _isSyncing.value = true
@@ -376,7 +377,7 @@ class TraktSyncService @Inject constructor(
                 _isSyncing.value = false
                 return@withContext performFullSync()
             }
-            val safeUserId = userId ?: return@withContext SyncResult.Error(context.getString(R.string.error_not_logged_in))
+            val safeUserId = userId ?: return@withContext SyncResult.Error(context.appString(R.string.error_not_logged_in))
 
             var syncState: SyncStateRecord? = null
             try {
@@ -545,7 +546,7 @@ class TraktSyncService @Inject constructor(
                 status = SyncStatus.ERROR,
                 message = "Sync failed: ${e.message}"
             )
-            SyncResult.Error(e.message ?: context.getString(R.string.error_unknown),
+            SyncResult.Error(e.message ?: context.appString(R.string.error_unknown),
                 reconnectRequired = (e as? TraktAuthUnavailable)?.reconnectRequired == true)
         } finally {
             _isSyncing.value = false
@@ -2030,7 +2031,7 @@ class TraktSyncService @Inject constructor(
             }
             auth = if (!refreshed.isNullOrBlank()) "Bearer $refreshed" else null
         }
-        if (auth == null) throw IllegalStateException(context.getString(R.string.sync_supabase_auth_failed))
+        if (auth == null) throw IllegalStateException(context.appString(R.string.sync_supabase_auth_failed))
         return try {
             block(auth)
         } catch (e: HttpException) {

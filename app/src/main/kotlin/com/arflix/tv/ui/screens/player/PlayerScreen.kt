@@ -8147,7 +8147,7 @@ private fun usenetFailureReason(error: androidx.media3.common.PlaybackException)
                 val text = cause.responseBody.toString(Charsets.UTF_8).trim().take(200)
                 if (text.isEmpty()) return null
                 val sentence = text.trimEnd('.').replaceFirstChar { it.uppercase() }
-                return PlayerMessage.Raw("Usenet: $sentence. Pick another release.")
+                return PlayerMessage.Res(R.string.usenet_err_player, listOf(sentence))
             }
             return null
         }
@@ -8688,7 +8688,7 @@ private fun PlayerSubtitleSettingsPanel(
         )
         if (onOpenBilingualSettings != null) {
             PlayerSubtitleSettingRow(
-                label = com.arflix.tv.ui.screens.player.subtitles.bilingual.bt("Bilingual Subtitles"),
+                label = com.arflix.tv.ui.screens.player.subtitles.bilingual.bt("Subtitles in two languages"),
                 value = bilingualValue,
                 selected = selectedRow == 3,
                 accent = accent,

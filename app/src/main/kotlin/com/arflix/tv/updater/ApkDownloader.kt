@@ -2,6 +2,7 @@ package com.arflix.tv.updater
 
 import android.content.Context
 import com.arflix.tv.R
+import com.arflix.tv.util.appString
 import dagger.hilt.android.qualifiers.ApplicationContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -33,10 +34,10 @@ class ApkDownloader @Inject constructor(
             val request = Request.Builder().url(url).build()
             downloadClient.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) {
-                    error(context.getString(R.string.update_error_download_http, response.code))
+                    error(context.appString(R.string.update_error_download_http, response.code))
                 }
 
-                val body = response.body ?: error(context.getString(R.string.update_error_empty_download_body))
+                val body = response.body ?: error(context.appString(R.string.update_error_empty_download_body))
                 val total = body.contentLength().takeIf { it > 0L }
                 body.byteStream().use { input ->
                     FileOutputStream(destinationFile).use { output ->

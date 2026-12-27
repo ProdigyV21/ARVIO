@@ -110,6 +110,19 @@ fun tr(text: String): String {
     if (text.isBlank()) return text
     @StringRes val resId: Int? = when (text.trim()) {
         "Homeserver" -> R.string.library_homeserver_tab
+        "Recently added" -> R.string.music_shelf_newest
+        "Title A-Z" -> R.string.lib_sort_title
+        "Highest rated" -> R.string.lib_sort_rating
+        "Newest release" -> R.string.lib_sort_newest
+        "Oldest release" -> R.string.lib_sort_oldest
+        "All" -> R.string.search_filter_all
+        "Watching" -> R.string.watchlist_simkl_watching
+        "Watched" -> R.string.watched
+        "On hold" -> R.string.watchlist_simkl_on_hold
+        "Dropped" -> R.string.watchlist_simkl_dropped
+        "TV release" -> R.string.calendar_release_tv
+        "Release" -> R.string.calendar_release_film
+        "Release schedule incomplete" -> R.string.calendar_incomplete
         // Library / watchlist
         "Choose a source or add titles to your watchlist." -> R.string.lib_choose_source_hint
         "Choose library" -> R.string.lib_choose_library

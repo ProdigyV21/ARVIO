@@ -2,6 +2,7 @@ package com.arflix.tv.data.repository
 
 import android.content.Context
 import com.arflix.tv.R
+import com.arflix.tv.util.appString
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
@@ -19,7 +20,7 @@ class TraktManualSync @Inject constructor(
         val id = profiles.getProfileIdSync()
         val connection = repository.connection.first()
         if (connection.profileId != id) throw CancellationException("Profile changed before Trakt sync")
-        if (!connection.connected) return SyncResult.Error(context.getString(
+        if (!connection.connected) return SyncResult.Error(context.appString(
             if (connection.reconnectRequired) R.string.trakt_reconnect_required else R.string.trakt_not_authenticated
         ), reconnectRequired = connection.reconnectRequired)
         val result = service.performFullSync()
@@ -38,7 +39,7 @@ class TraktManualSync @Inject constructor(
         } catch (error: Exception) {
             if (error is CancellationException) throw error
             val state = repository.connection.first()
-            SyncResult.Error(context.getString(R.string.trakt_sync_refresh_failed), state.reconnectRequired)
+            SyncResult.Error(context.appString(R.string.trakt_sync_refresh_failed), state.reconnectRequired)
         }
     }
 }

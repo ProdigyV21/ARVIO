@@ -23,6 +23,7 @@ import com.arflix.tv.data.model.SportsAddonCapabilities
 import com.arflix.tv.navigation.Screen
 import com.arflix.tv.util.AppLogger
 import com.arflix.tv.util.Constants
+import com.arflix.tv.util.appString
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -238,7 +239,7 @@ class LauncherContinueWatchingRepository @Inject constructor(
 
         val channel = Channel.Builder()
             .setType(TvContractCompat.Channels.TYPE_PREVIEW)
-            .setDisplayName(context.getString(R.string.continue_watching))
+            .setDisplayName(context.appString(R.string.continue_watching))
             .setDescription("Resume watching in Arvio")
             .setInternalProviderId(CHANNEL_INTERNAL_ID)
             .build()
@@ -261,7 +262,7 @@ class LauncherContinueWatchingRepository @Inject constructor(
         val program = PreviewProgram.Builder()
             .setChannelId(channelId)
             .setType(item.toPreviewType())
-            .setTitle(item.title.ifBlank { context.getString(R.string.continue_watching) })
+            .setTitle(item.title.ifBlank { context.appString(R.string.continue_watching) })
             .setDescription(item.buildSubtitle())
             .setInternalProviderId(item.previewProgramId())
             .setPosterArtUri(artwork.uri)
@@ -286,7 +287,7 @@ class LauncherContinueWatchingRepository @Inject constructor(
     private fun insertWatchNextProgram(item: ContinueWatchingItem, artwork: LauncherArtwork, index: Int) {
         val builder = WatchNextProgram.Builder()
             .setType(item.toPreviewType())
-            .setTitle(item.title.ifBlank { context.getString(R.string.continue_watching) })
+            .setTitle(item.title.ifBlank { context.appString(R.string.continue_watching) })
             .setDescription(item.buildSubtitle())
             .setInternalProviderId(item.watchNextProgramId())
             .setIntentUri(buildLaunchIntent(item).toUri(Intent.URI_INTENT_SCHEME).let(Uri::parse))
@@ -447,16 +448,16 @@ class LauncherContinueWatchingRepository @Inject constructor(
 
     private fun ContinueWatchingItem.buildSubtitle(): String {
         val episodeLabel = if (mediaType == MediaType.TV && season != null && episode != null) {
-            context.getString(R.string.continue_season_episode, season, episode)
+            context.appString(R.string.continue_season_episode, season, episode)
         } else {
-            context.getString(R.string.continue_label)
+            context.appString(R.string.continue_label)
         }
         val resumeClock = resumePositionSeconds.takeIf { it > 0L }?.let(::formatResumeClock)
         return when {
             !resumeClock.isNullOrBlank() ->
-                context.getString(R.string.launcher_continue_from, episodeLabel, resumeClock)
+                context.appString(R.string.launcher_continue_from, episodeLabel, resumeClock)
             !episodeTitle.isNullOrBlank() ->
-                context.getString(R.string.launcher_continue_dash, episodeLabel, episodeTitle)
+                context.appString(R.string.launcher_continue_dash, episodeLabel, episodeTitle)
             else -> episodeLabel
         }
     }

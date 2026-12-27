@@ -48,7 +48,7 @@ class AiKeyConfigServer(
     }
 
     private fun serveHtml(html: String): Response =
-        newFixedLengthResponse(Response.Status.OK, "text/html", html)
+        newFixedLengthResponse(Response.Status.OK, "text/html; charset=utf-8", html)
 
     private fun serveLogo(): Response {
         val bytes = logoProvider?.invoke()

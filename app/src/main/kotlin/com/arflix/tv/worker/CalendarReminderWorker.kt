@@ -20,6 +20,7 @@ import com.arflix.tv.data.model.CalendarReminder
 import com.arflix.tv.data.model.MediaType
 import com.arflix.tv.data.repository.CalendarReminderRepository
 import com.arflix.tv.navigation.PartnerOpenRequest
+import com.arflix.tv.util.appString
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import java.util.Locale
@@ -58,7 +59,7 @@ class CalendarReminderWorker @AssistedInject constructor(
             val manager = NotificationManagerCompat.from(context)
             manager.createNotificationChannel(
                 NotificationChannelCompat.Builder(CHANNEL_ID, NotificationManagerCompat.IMPORTANCE_DEFAULT)
-                    .setName(context.getString(R.string.calendar_reminder_channel)).build()
+                    .setName(context.appString(R.string.calendar_reminder_channel)).build()
             )
             // The same link that partner apps use: it opens the title and never plays by itself.
             val link = PartnerOpenRequest(mediaType = reminder.mediaType, tmdbId = reminder.mediaId,
@@ -86,12 +87,12 @@ internal fun calendarReminderText(context: Context, reminder: CalendarReminder):
         String.format(Locale.ROOT, "S%02d E%02d", reminder.season, reminder.episode)
     } else null
     return when {
-        reminder.mediaType == MediaType.MOVIE -> context.getString(when (reminder.kind) {
+        reminder.mediaType == MediaType.MOVIE -> context.appString(when (reminder.kind) {
             CalendarReleaseKind.CINEMA -> R.string.calendar_now_cinema
             else -> R.string.calendar_out_now
         })
-        reminder.episodeCount > 1 -> context.getString(R.string.calendar_new_episodes, reminder.episodeCount)
-        else -> listOfNotNull(context.getString(R.string.calendar_new_episode), marker, reminder.episodeTitle?.takeIf { it.isNotBlank() })
+        reminder.episodeCount > 1 -> context.appString(R.string.calendar_new_episodes, reminder.episodeCount)
+        else -> listOfNotNull(context.appString(R.string.calendar_new_episode), marker, reminder.episodeTitle?.takeIf { it.isNotBlank() })
             .joinToString(" · ")
     }
 }

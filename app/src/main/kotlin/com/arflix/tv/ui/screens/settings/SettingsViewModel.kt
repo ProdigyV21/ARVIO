@@ -106,6 +106,7 @@ import com.arflix.tv.updater.VersionUtils
 import com.arflix.tv.updater.installableApk
 import com.arflix.tv.util.AuthEmailValidator
 import com.arflix.tv.util.LAST_APP_LANGUAGE_KEY
+import com.arflix.tv.util.appString
 import com.arflix.tv.util.resolveAppLanguage
 import com.arflix.tv.util.IPTV_EPG_VOD_ACTIONS_ENABLED_KEY
 import com.arflix.tv.util.IPTV_VOD_SEARCH_ENABLED_KEY
@@ -589,7 +590,7 @@ class SettingsViewModel @Inject constructor(
             else -> permissions.editPlayback
         }
         if (!allowed) _uiState.value = _uiState.value.copy(
-            toastMessage = SettingsMessage.Raw("This setting is managed by your administrator."), toastType = ToastType.ERROR)
+            toastMessage = SettingsMessage.Res(R.string.settings_admin_managed), toastType = ToastType.ERROR)
         return allowed
     }
     private val preferenceWriter by lazy {
@@ -1824,7 +1825,7 @@ class SettingsViewModel @Inject constructor(
                             syncedAny = true
                         }
                         .onFailure { error ->
-                            failures += "MDBList: ${error.message ?: "request failed"}"
+                            failures += "MDBList: ${error.message ?: context.appString(R.string.err_request_failed)}"
                         }
                 }
                 if (_uiState.value.isSimklConnected) {
@@ -1836,7 +1837,7 @@ class SettingsViewModel @Inject constructor(
                         totalEpisodes += simklEpisodes.size
                         syncedAny = true
                     } else {
-                        failures += "Simkl: request failed"
+                        failures += "Simkl: ${context.appString(R.string.err_request_failed)}"
                     }
                 }
 
@@ -4350,7 +4351,7 @@ class SettingsViewModel @Inject constructor(
                     iptvError = null,
                     iptvStatusMessage = doneMsg,
                     iptvStatusType = if (snapshot.epgWarning != null) ToastType.INFO else ToastType.SUCCESS,
-                    iptvProgressText = context.getString(R.string.done),
+                    iptvProgressText = context.appString(R.string.done),
                     iptvProgressPercent = 100,
                     toastMessage = if (showToast) {
                         SettingsMessage.Res(
@@ -5334,7 +5335,7 @@ class SettingsViewModel @Inject constructor(
                 installAppUpdateOrRequestPermission()
             }.onFailure { error ->
                 updateStatusManager.updateStatus(
-                    com.arflix.tv.updater.UpdateStatus.Failure(error.message ?: context.getString(R.string.update_download_failed), update)
+                    com.arflix.tv.updater.UpdateStatus.Failure(error.message ?: context.appString(R.string.update_download_failed), update)
                 )
             }
         }
@@ -6100,7 +6101,7 @@ class SettingsViewModel @Inject constructor(
                 }
             } catch (e: CancellationException) { throw e }
             catch (e: Exception) {
-                if (profileManager.getProfileIdSync() == profile) _uiState.value = _uiState.value.copy(toastMessage = SettingsMessage.Raw(e.message ?: "WeTrakr unavailable"), toastType = ToastType.ERROR)
+                if (profileManager.getProfileIdSync() == profile) _uiState.value = _uiState.value.copy(toastMessage = SettingsMessage.Raw(e.message ?: context.appString(R.string.err_unavailable, "WeTrakr")), toastType = ToastType.ERROR)
             } finally {
                 if (profileManager.getProfileIdSync() == profile) {
                     val prefs = syncProviderStore.getTrackingPreferences()

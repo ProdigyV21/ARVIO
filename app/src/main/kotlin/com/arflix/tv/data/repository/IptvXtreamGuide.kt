@@ -9,6 +9,7 @@ import com.arflix.tv.data.model.IptvGuideHistory
 import com.arflix.tv.data.model.IptvNowNext
 import com.arflix.tv.data.model.IptvProgram
 import com.arflix.tv.network.OkHttpProvider
+import com.arflix.tv.util.appString
 import com.google.gson.JsonObject
 import java.nio.charset.StandardCharsets
 import java.time.LocalDateTime
@@ -183,7 +184,7 @@ internal suspend fun IptvRepository.fetchXtreamShortEpgForActiveProviders(
         if (providerChannels.isEmpty()) return@forEachIndexed
         onProgress(
             IptvLoadProgress(
-                context.getString(R.string.iptv_progress_loading_epg_provider, index + 1, groups.size),
+                context.appString(R.string.iptv_progress_loading_epg_provider, index + 1, groups.size),
                 90 + ((index * 6) / groups.size.coerceAtLeast(1))
             )
         )
@@ -208,7 +209,7 @@ internal suspend fun IptvRepository.fetchXtreamFullEpgForActiveProviders(
         if (providerChannels.isEmpty()) return@forEachIndexed
         onProgress(
             IptvLoadProgress(
-                context.getString(R.string.iptv_progress_loading_xtream_guide, index + 1, groups.size),
+                context.appString(R.string.iptv_progress_loading_xtream_guide, index + 1, groups.size),
                 90 + ((index * 6) / groups.size.coerceAtLeast(1))
             )
         )
@@ -254,7 +255,7 @@ private suspend fun IptvRepository.fetchXtreamShortEpg(
         }
     }
 
-    onProgress(IptvLoadProgress("Loading EPG (fast Xtream API)...", 90))
+    onProgress(IptvLoadProgress(context.appString(R.string.iptv_progress_loading_xtream_epg), 90))
 
     // Prioritize: favorite channels first, then favorite groups, then rest.
     // Deduplicate stream IDs so we don't fetch the same channel twice.
@@ -307,7 +308,7 @@ private suspend fun IptvRepository.fetchXtreamShortEpg(
         if (hadError) errors++
         if (fetched % 50 == 0) {
             val pct = (90 + ((fetched.toLong() * 8L) / total.toLong())).toInt().coerceIn(90, 98)
-            onProgress(IptvLoadProgress("Loading EPG... $fetched/$total streams", pct))
+            onProgress(IptvLoadProgress(context.appString(R.string.iptv_progress_loading_full_epg_streams, fetched, total), pct))
         }
     }
     System.err.println("[EPG] Xtream short EPG done: ${allListings.size} listings, $fetched fetched, $errors errors")
@@ -317,7 +318,7 @@ private suspend fun IptvRepository.fetchXtreamShortEpg(
     }
     if (allListings.isEmpty()) return null
 
-    onProgress(IptvLoadProgress("Parsing EPG data (${allListings.size} listings)...", 98))
+    onProgress(IptvLoadProgress(context.appString(R.string.iptv_load_guide, allListings.size), 98))
     return buildNowNextFromXtreamListings(
         creds = creds,
         listings = allListings,
@@ -359,7 +360,7 @@ private suspend fun IptvRepository.fetchXtreamFullEpg(
     val streamIds = representatives.streamIds
     if (streamIds.isEmpty()) return null
 
-    onProgress(IptvLoadProgress(context.getString(R.string.iptv_progress_loading_xtream_epg), 90))
+    onProgress(IptvLoadProgress(context.appString(R.string.iptv_progress_loading_xtream_epg), 90))
     System.err.println(
         "[EPG] Xtream full EPG: fetching ${streamIds.size} representative streams " +
             "for ${xtreamChannels.size}/${channels.size} channels skippedNoGuide=${representatives.skippedWithoutGuideKey}"
@@ -391,7 +392,7 @@ private suspend fun IptvRepository.fetchXtreamFullEpg(
             if (hadError) errors++
             if (fetched % 50 == 0) {
                 val pct = (90 + ((fetched.toLong() * 8L) / total.toLong())).toInt().coerceIn(90, 98)
-                onProgress(IptvLoadProgress(context.getString(R.string.iptv_progress_loading_full_epg_streams, fetched, total), pct))
+                onProgress(IptvLoadProgress(context.appString(R.string.iptv_progress_loading_full_epg_streams, fetched, total), pct))
             }
         }
         if (batchListings.isEmpty()) continue
@@ -707,7 +708,7 @@ internal fun IptvRepository.buildNowNextFromXtreamListings(
         // Skip programs that ended before the oldest possible catchup window.
         if (stopMs < oldestRecentCutoff) continue
 
-        val title = decodeBase64Field(listing.title).ifBlank { context.getString(R.string.program_no_title) }
+        val title = decodeBase64Field(listing.title).ifBlank { context.appString(R.string.program_no_title) }
         val description = decodeBase64Field(listing.description).takeIf { it.isNotBlank() }
 
         val program = IptvProgram(

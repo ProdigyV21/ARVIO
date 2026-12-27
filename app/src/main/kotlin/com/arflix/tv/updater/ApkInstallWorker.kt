@@ -8,6 +8,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import com.arflix.tv.R
+import com.arflix.tv.util.appString
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import java.io.File
@@ -36,7 +37,7 @@ class ApkInstallWorker @AssistedInject constructor(
             Result.success()
         } else {
             updateStatusManager.updateStatus(
-                UpdateStatus.Failure(applicationContext.getString(R.string.update_install_failed))
+                UpdateStatus.Failure(applicationContext.appString(R.string.update_install_failed))
             )
             Result.failure()
         }

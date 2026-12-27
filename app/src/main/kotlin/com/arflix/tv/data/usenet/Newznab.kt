@@ -1,5 +1,7 @@
 package com.arflix.tv.data.usenet
 
+import com.arflix.tv.R
+import com.arflix.tv.util.uiText
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
@@ -31,14 +33,20 @@ data class NewznabResult(
     val category: String? = null
 )
 
-class NewznabException(message: String) : IOException(message)
+class NewznabException(message: String) : IOException(message) {
+    /** The indexer turned the key down, so another search with it fails the same way. */
+    val keyRefused: Boolean get() = message == indexerKeyRefused() || message?.contains("credentials", true) == true
+}
+
+private fun indexerKeyRefused(): String =
+    uiText("Indexer refused the API key (incorrect user credentials)", R.string.usenet_err_key)
 
 class NewznabClient(private val http: OkHttpClient) {
 
     /** "https://indexer.tld" or ".../api" -> the API endpoint. */
     fun apiUrl(indexer: NewznabIndexer): HttpUrl {
         val raw = indexer.url.trim().let { if ("://" in it) it else "https://$it" }
-        val base = raw.toHttpUrlOrNull() ?: throw NewznabException("Invalid indexer URL")
+        val base = raw.toHttpUrlOrNull() ?: throw NewznabException(uiText("Invalid indexer URL", R.string.usenet_err_indexer_url))
         val segments = base.pathSegments.filter { it.isNotEmpty() }
         return if (segments.lastOrNull()?.equals("api", ignoreCase = true) == true) {
             base.newBuilder().query(null).build()
@@ -52,7 +60,7 @@ class NewznabClient(private val http: OkHttpClient) {
         if (imdbDigits != null) {
             val byId = runCatching { query(indexer, mapOf("t" to "movie", "imdbid" to imdbDigits, "cat" to "2000")) }
             byId.getOrNull()?.takeIf { it.isNotEmpty() }?.let { return it }
-            byId.exceptionOrNull()?.let { if (it is NewznabException && it.message?.contains("credentials", true) == true) throw it }
+            byId.exceptionOrNull()?.let { if (it is NewznabException && it.keyRefused) throw it }
         }
         if (title.isBlank()) return emptyList()
         val q = listOfNotNull(title, year?.toString()).joinToString(" ")
@@ -69,7 +77,7 @@ class NewznabClient(private val http: OkHttpClient) {
         }
         for (params in idQueries) {
             val r = runCatching { query(indexer, params) }
-            r.exceptionOrNull()?.let { if (it is NewznabException && it.message?.contains("credentials", true) == true) throw it }
+            r.exceptionOrNull()?.let { if (it is NewznabException && it.keyRefused) throw it }
             val hits = r.getOrNull().orEmpty().filter { UsenetReleaseMatch.episodeMatches(it.title, season, episode) }
             if (hits.isNotEmpty()) return hits
         }
@@ -95,7 +103,7 @@ class NewznabClient(private val http: OkHttpClient) {
             val body = resp.body?.bytes() ?: ByteArray(0)
             if (!resp.isSuccessful) {
                 parseError(body)?.let { throw NewznabException(it) }
-                throw NewznabException("Indexer answered HTTP ${resp.code}")
+                throw NewznabException(uiText("Indexer answered HTTP %1\$d", R.string.usenet_err_indexer_http, resp.code))
             }
             return parse(body, indexer)
         }
@@ -107,7 +115,7 @@ class NewznabClient(private val http: OkHttpClient) {
             val doc = try {
                 xmlFactory().newDocumentBuilder().parse(ByteArrayInputStream(body))
             } catch (e: Exception) {
-                throw NewznabException("Indexer sent no valid results")
+                throw NewznabException(uiText("Indexer sent no valid results", R.string.usenet_err_indexer_results))
             }
             val items = doc.getElementsByTagName("item")
             val out = ArrayList<NewznabResult>()
@@ -152,8 +160,8 @@ class NewznabClient(private val http: OkHttpClient) {
             val code = Regex("""code="(\d+)"""").find(head)?.groupValues?.get(1)
             val desc = Regex("""description="([^"]*)"""").find(head)?.groupValues?.get(1)
             return when (code) {
-                "100", "101", "102" -> "Indexer refused the API key (incorrect user credentials)"
-                else -> desc?.takeIf { it.isNotBlank() } ?: "Indexer error $code"
+                "100", "101", "102" -> indexerKeyRefused()
+                else -> desc?.takeIf { it.isNotBlank() } ?: uiText("Indexer error %1\$s", R.string.usenet_err_indexer_code, code.orEmpty())
             }
         }
 

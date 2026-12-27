@@ -1,5 +1,7 @@
 package com.arflix.tv.music
 
+import com.arflix.tv.R
+import com.arflix.tv.util.uiText
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import kotlinx.coroutines.Dispatchers
@@ -29,10 +31,10 @@ class JellyfinMusicSource(
             .header("Authorization", authorization(config.deviceId, config.token))
             .get().build()
         http.newCall(request).execute().use { response ->
-            if (response.code == 401) throw MusicServerException("Signed out of Jellyfin")
+            if (response.code == 401) throw MusicServerException(uiText("Signed out of Jellyfin", R.string.music_err_signed_out))
             if (!response.isSuccessful) throw MusicServerException("HTTP ${response.code}")
             runCatching { JsonParser.parseString(response.body?.string().orEmpty()).asJsonObject }
-                .getOrElse { throw MusicServerException("Unexpected Jellyfin response") }
+                .getOrElse { throw MusicServerException(uiText("The server sent an unexpected response", R.string.music_err_unexpected)) }
         }
     }
 
@@ -211,12 +213,12 @@ class JellyfinMusicSource(
                 .header("Authorization", authorization(deviceId))
                 .post(body).build()
             http.newCall(request).execute().use { response ->
-                if (response.code == 401) throw MusicServerException("Wrong username or password")
+                if (response.code == 401) throw MusicServerException(uiText("Wrong username or password", R.string.music_err_login))
                 if (!response.isSuccessful) throw MusicServerException("HTTP ${response.code}")
                 val json = runCatching { JsonParser.parseString(response.body?.string().orEmpty()).asJsonObject }
-                    .getOrElse { throw MusicServerException("Not a Jellyfin server") }
-                val token = json.str("AccessToken") ?: throw MusicServerException("Not a Jellyfin server")
-                val userId = json.obj("User").str("Id") ?: throw MusicServerException("Not a Jellyfin server")
+                    .getOrElse { throw MusicServerException(uiText("Not a %1\$s server", R.string.music_err_not_server, "Jellyfin")) }
+                val token = json.str("AccessToken") ?: throw MusicServerException(uiText("Not a %1\$s server", R.string.music_err_not_server, "Jellyfin"))
+                val userId = json.obj("User").str("Id") ?: throw MusicServerException(uiText("Not a %1\$s server", R.string.music_err_not_server, "Jellyfin"))
                 token to userId
             }
         }

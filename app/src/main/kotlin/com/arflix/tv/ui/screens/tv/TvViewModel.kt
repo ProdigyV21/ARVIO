@@ -28,6 +28,7 @@ import com.arflix.tv.network.OkHttpProvider
 import com.arflix.tv.util.AppLogger
 import com.arflix.tv.util.IPTV_EPG_VOD_ACTIONS_ENABLED_KEY
 import com.arflix.tv.data.repository.effectiveSettingsDataStore as settingsDataStore
+import com.arflix.tv.util.appString
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -43,6 +44,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.ensureActive
 import com.arflix.tv.ui.screens.tv.live.SportsBroadcasterIndex
 import com.arflix.tv.ui.screens.tv.live.SportsBroadcasterIndexKey
+import com.arflix.tv.util.uiText
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.isActive
@@ -123,6 +125,9 @@ private data class IptvGroupPreferences(
     val groupOrder: List<String>,
     val lockedGroups: List<String>,
 )
+
+/** Its text follows the app language, so logging recognises the time-out by type. */
+private class IptvLoadTimeoutException(message: String) : IllegalStateException(message)
 
 @HiltViewModel
 class TvViewModel @Inject constructor(
@@ -571,7 +576,7 @@ class TvViewModel @Inject constructor(
                     isLoading = true,
                     error = null,
                     epgWarning = null,
-                    loadingMessage = "Starting IPTV load...",
+                    loadingMessage = context.appString(R.string.iptv_starting_load),
                     loadingPercent = 2
                 )
             }
@@ -647,7 +652,7 @@ class TvViewModel @Inject constructor(
                             startCompleteEpgBackfill()
                         }
                     )
-                } ?: throw IllegalStateException("IPTV load timed out")
+                } ?: throw IptvLoadTimeoutException(uiText("The connection timed out", R.string.live_fail_timeout))
             }.onSuccess { snapshot ->
                 val currentState = _uiState.value
                 if (currentState.isConfigured && snapshot.channels.isEmpty() && currentState.snapshot.channels.isNotEmpty()) {
@@ -731,7 +736,7 @@ class TvViewModel @Inject constructor(
                         // start another forced download in invokeOnCompletion below.
                         _uiState.value = currentState.copy(
                             isLoading = false,
-                            error = error.message ?: context.getString(R.string.tv_failed_load_iptv),
+                            error = error.message ?: context.appString(R.string.tv_failed_load_iptv),
                             loadingMessage = null,
                             loadingPercent = 0
                         )
@@ -739,7 +744,7 @@ class TvViewModel @Inject constructor(
                     }
                     _uiState.value = _uiState.value.copy(
                         isLoading = false,
-                        error = error.message ?: context.getString(R.string.tv_failed_load_iptv),
+                        error = error.message ?: context.appString(R.string.tv_failed_load_iptv),
                         loadingMessage = null,
                         loadingPercent = 0
                     )
@@ -2360,7 +2365,7 @@ class TvViewModel @Inject constructor(
         // for its stream now; a retry moves on to the add-on's next stream.
         val rawUrl = if (program == null && AddonLiveChannels.isAddonChannelId(channel.id)) {
             iptvRepository.resolveAddonChannelStream(channel, nextSource = forceRefresh)?.url
-                ?: throw IllegalStateException(context.getString(R.string.live_diag_no_playable_stream))
+                ?: throw IllegalStateException(context.appString(R.string.live_diag_no_playable_stream))
         } else {
             iptvRepository.applySourceFailover(channel, sourceUrl)
         }
@@ -2412,7 +2417,7 @@ class TvViewModel @Inject constructor(
             if (StalkerPortalSupport.isRoutableStreamAddress(rawAddress)) rawAddress else ""
         }
         if (playable.isBlank()) {
-            throw IllegalStateException("Stalker portal returned no playable link")
+            throw IllegalStateException(context.appString(R.string.live_diag_no_playable_stream))
         }
         synchronized(resolvedStalkerStreamCache) {
             resolvedStalkerStreamCache[cacheKey] = CachedStalkerStream(playable, now)
@@ -2464,9 +2469,9 @@ class TvViewModel @Inject constructor(
         hasExistingChannels: Boolean
     ) {
         val message = error.message.orEmpty()
-        val expected = message.contains("IPTV load timed out", ignoreCase = true) ||
-            message.contains("Playlist loaded but contains no channels", ignoreCase = true) ||
-            message.contains("Xtream provider timed out", ignoreCase = true)
+        val expected = error is IptvLoadTimeoutException ||
+            message.contains(context.appString(R.string.iptv_no_channels), ignoreCase = true) ||
+            message.contains(context.appString(R.string.iptv_xtream_timeout), ignoreCase = true)
 
         if (expected) {
             AppLogger.breadcrumb(

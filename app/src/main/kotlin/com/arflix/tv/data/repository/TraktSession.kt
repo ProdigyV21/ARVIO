@@ -4,12 +4,14 @@ import android.content.Context
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
+import com.arflix.tv.R
 import com.arflix.tv.data.api.RefreshTokenRequest
 import com.arflix.tv.data.api.TraktApi
 import com.arflix.tv.data.api.TraktToken
 import com.arflix.tv.util.AppLogger
 import com.arflix.tv.util.Constants
 import com.arflix.tv.util.traktDataStore
+import com.arflix.tv.util.uiText
 import com.google.gson.JsonParser
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
@@ -34,7 +36,7 @@ data class TraktConnection(val profileId: String, val connected: Boolean, val re
 data class TraktSyncPause(val profileId: String, val since: Long)
 
 class TraktAuthUnavailable(val reconnectRequired: Boolean) : IllegalStateException(
-    if (reconnectRequired) "Reconnect Trakt to continue syncing" else "Trakt is temporarily unavailable"
+    if (reconnectRequired) uiText("Reconnect %1\$s to continue syncing", R.string.err_reconnect, "Trakt") else uiText("%1\$s is temporarily unavailable", R.string.err_unavailable, "Trakt")
 )
 
 /**

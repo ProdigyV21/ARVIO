@@ -1,5 +1,7 @@
 package com.arflix.tv.data.repository.simkl
 
+import com.arflix.tv.R
+import com.arflix.tv.util.uiText
 import com.google.gson.Gson
 import com.google.gson.JsonObject
 import kotlinx.coroutines.Dispatchers
@@ -17,13 +19,13 @@ import java.security.SecureRandom
 import okio.ByteString.Companion.toByteString
 
 class SimklListsException(val reason: String, val status: Int = 0) : IOException(when (reason) {
-    "premium_only" -> "SIMKL custom lists require a SIMKL PRO or VIP account."
-    "oauth2_token_required", "user_token_required", "invalid_grant", "user_token_failed", "expired_token" -> "Connect SIMKL Lists in Add catalogue to access custom lists."
+    "premium_only" -> uiText("SIMKL custom lists require a SIMKL PRO or VIP account.", R.string.simkl_err_premium)
+    "oauth2_token_required", "user_token_required", "invalid_grant", "user_token_failed", "expired_token" -> uiText("Connect SIMKL Lists in Add catalogue to access custom lists.", R.string.simkl_err_connect)
     "invalid_client", "client_id_failed" -> "SIMKL Lists requires ARVIO's AUTH V2 client configuration."
-    "private_list" -> "This SIMKL list is private. Connect an account that has access."
-    "url_failed" -> "This SIMKL list could not be found."
-    "rate_limit", "slow_down" -> "SIMKL is limiting requests. Please try again later."
-    else -> "SIMKL could not load this list ($reason)."
+    "private_list" -> uiText("This SIMKL list is private. Connect an account that has access.", R.string.simkl_err_private)
+    "url_failed" -> uiText("This SIMKL list could not be found.", R.string.simkl_err_missing)
+    "rate_limit", "slow_down" -> uiText("%1\$s is limiting requests. Please try again later.", R.string.err_busy, "SIMKL")
+    else -> uiText("SIMKL could not load this list (%1\$s).", R.string.simkl_err_failed, reason)
 })
 
 data class SimklListItem(

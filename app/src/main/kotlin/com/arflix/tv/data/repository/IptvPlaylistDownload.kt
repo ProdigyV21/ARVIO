@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.edit
 import com.arflix.tv.R
 import com.arflix.tv.data.model.IptvChannel
 import com.arflix.tv.network.OkHttpProvider
+import com.arflix.tv.util.appString
 import com.arflix.tv.util.replaceLiteral
 import com.google.gson.reflect.TypeToken
 import java.io.BufferedInputStream
@@ -113,11 +114,11 @@ if (playlist.importLiveTv == false) {
         return emptyList()
 }
 resolveXtreamCredentials(playlist)?.let { creds ->
-    onProgress(IptvLoadProgress(context.getString(R.string.iptv_xtream_detected), 6))
+    onProgress(IptvLoadProgress(context.appString(R.string.iptv_xtream_detected), 6))
     val apiResult = runCatching {
         withTimeoutOrNull(60_000L) {
             fetchXtreamLiveChannels(creds, onProgress)
-        } ?: throw IllegalStateException(context.getString(R.string.iptv_xtream_timeout))
+        } ?: throw IllegalStateException(context.appString(R.string.iptv_xtream_timeout))
     }
     apiResult.exceptionOrNull()?.let { error ->
         if (error is kotlinx.coroutines.CancellationException) throw error
@@ -126,7 +127,7 @@ resolveXtreamCredentials(playlist)?.let { creds ->
     if (providerOrdered.isNotEmpty()) {
         onProgress(
             IptvLoadProgress(
-                context.getString(R.string.iptv_loaded_api, providerOrdered.size),
+                context.appString(R.string.iptv_loaded_api, providerOrdered.size),
                 95,
             )
         )
@@ -148,14 +149,14 @@ private suspend fun IptvRepository.fetchAndParseM3uWithRetries(
     var lastError: Throwable? = null
     val maxAttempts = 2
     repeat(maxAttempts) { attempt ->
-        onProgress(IptvLoadProgress("Connecting to playlist (attempt ${attempt + 1}/$maxAttempts)...", 5))
+        onProgress(IptvLoadProgress(context.appString(R.string.iptv_load_connecting, attempt + 1, maxAttempts), 5))
         runCatching {
             withTimeoutOrNull(90_000L) {
                 fetchAndParseM3uOnce(normalizedUrl, onProgress, discoverGuide = discoverGuide)
-            } ?: throw IllegalStateException(context.getString(R.string.iptv_playlist_timeout))
+            } ?: throw IllegalStateException(context.appString(R.string.iptv_playlist_timeout))
         }.onSuccess { channels ->
             if (channels.isNotEmpty()) return channels
-            lastError = IllegalStateException(context.getString(R.string.iptv_no_channels))
+            lastError = IllegalStateException(context.appString(R.string.iptv_no_channels))
         }.onFailure { error ->
             if (error is kotlinx.coroutines.CancellationException) throw error
             lastError = error
@@ -163,11 +164,11 @@ private suspend fun IptvRepository.fetchAndParseM3uWithRetries(
 
         if (attempt < maxAttempts - 1) {
             val backoffMs = (1_000L * (attempt + 1)).coerceAtMost(2_000L)
-            onProgress(IptvLoadProgress("Retrying in ${backoffMs / 1000}s...", 5))
+            onProgress(IptvLoadProgress(context.appString(R.string.iptv_load_retrying, backoffMs / 1000), 5))
             delay(backoffMs)
         }
     }
-    throw (lastError ?: IllegalStateException(context.getString(R.string.iptv_failed_load_m3u)))
+    throw (lastError ?: IllegalStateException(context.appString(R.string.iptv_failed_load_m3u)))
 }
 
 private suspend fun IptvRepository.fetchXtreamLiveChannels(
@@ -177,7 +178,7 @@ private suspend fun IptvRepository.fetchXtreamLiveChannels(
     val categoriesUrl = "${creds.baseUrl}/player_api.php?username=${creds.username}&password=${creds.password}&action=get_live_categories"
     val streamsUrl = "${creds.baseUrl}/player_api.php?username=${creds.username}&password=${creds.password}&action=get_live_streams"
 
-    onProgress(IptvLoadProgress("Loading categories...", 10))
+    onProgress(IptvLoadProgress(context.appString(R.string.iptv_load_categories), 10))
     val categories: List<XtreamLiveCategory> =
         requestJson(
             categoriesUrl,
@@ -193,7 +194,7 @@ private suspend fun IptvRepository.fetchXtreamLiveChannels(
         categoryOrder += categoryId
     }
 
-    onProgress(IptvLoadProgress(context.getString(R.string.iptv_progress_loading_live), 35))
+    onProgress(IptvLoadProgress(context.appString(R.string.iptv_progress_loading_live), 35))
     val streams: List<XtreamLiveStream> =
         requestJson(
             streamsUrl,
@@ -206,7 +207,7 @@ private suspend fun IptvRepository.fetchXtreamLiveChannels(
     val categorizedChannels = streams.mapIndexedNotNull { index, stream ->
         if (index % 500 == 0) {
             val pct = (35 + ((index.toLong() * 55L) / total.toLong())).toInt().coerceIn(35, 90)
-            onProgress(IptvLoadProgress("Parsing provider streams... $index/$total", pct))
+            onProgress(IptvLoadProgress(context.appString(R.string.iptv_load_streams, index, total), pct))
         }
 
         val streamId = stream.streamId ?: return@mapIndexedNotNull null
@@ -343,14 +344,14 @@ internal fun IptvRepository.fetchAndParseM3uOnce(
         if (response.code == 304) {
             throw IOException("Playlist returned HTTP 304 without a complete cached response")
         }
-        val raw = response.body?.byteStream() ?: throw IllegalStateException(context.getString(R.string.iptv_m3u_empty))
+        val raw = response.body?.byteStream() ?: throw IllegalStateException(context.appString(R.string.iptv_m3u_empty))
         val contentLength = response.body?.contentLength()?.takeIf { it > 0L }
         val progressStream = ProgressInputStream(raw) { bytesRead ->
             if (contentLength != null) {
                 val pct = ((bytesRead * 70L) / contentLength).toInt().coerceIn(8, 74)
-                onProgress(IptvLoadProgress("Downloading playlist... $pct%", pct))
+                onProgress(IptvLoadProgress(context.appString(R.string.iptv_load_download_percent, pct), pct))
             } else {
-                onProgress(IptvLoadProgress("Downloading playlist...", 15))
+                onProgress(IptvLoadProgress(context.appString(R.string.iptv_load_download), 15))
             }
         }
         val stream = BufferedInputStream(prepareInputStream(progressStream, url), 256 * 1024)
@@ -366,18 +367,18 @@ internal fun IptvRepository.fetchAndParseM3uOnce(
                 .trim()
                 .take(150)
             val detail = when {
-                response.code == 403 -> "Access denied by the server. The IPTV provider may be blocking this request."
-                response.code == 404 -> "Playlist URL not found. Check the M3U URL in settings."
-                response.code in 500..599 -> "Server error (${response.code}). The IPTV provider may be temporarily down."
+                response.code == 403 -> context.appString(R.string.iptv_err_denied)
+                response.code == 404 -> context.appString(R.string.iptv_err_missing)
+                response.code in 500..599 -> context.appString(R.string.iptv_err_server, response.code)
                 cleanPreview.isBlank() -> "HTTP ${response.code}"
                 else -> cleanPreview
             }
-            throw IptvPlaylistStatusException(response.code, context.getString(R.string.iptv_m3u_failed, response.code) + " " + detail)
+            throw IptvPlaylistStatusException(response.code, context.appString(R.string.iptv_m3u_failed, response.code) + " " + detail)
         }
         if (looksLikeWebPage(stream)) {
-            throw IptvNotAPlaylistException(context.getString(R.string.iptv_no_channels))
+            throw IptvNotAPlaylistException(context.appString(R.string.iptv_no_channels))
         }
-        onProgress(IptvLoadProgress("Parsing channels...", 78))
+        onProgress(IptvLoadProgress(context.appString(R.string.iptv_load_channels), 78))
         val channels = parseM3u(stream, onProgress, discoverGuide)
         System.err.println(
             "[IPTV-Timing] playlist fetch+parse channels=${channels.size} " +

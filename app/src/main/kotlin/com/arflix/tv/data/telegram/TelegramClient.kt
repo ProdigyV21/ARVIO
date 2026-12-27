@@ -7,6 +7,7 @@ import android.util.Log
 import com.arflix.tv.BuildConfig
 import com.arflix.tv.R
 import com.arflix.tv.util.DeviceType
+import com.arflix.tv.util.appString
 import com.arflix.tv.util.detectDeviceType
 import java.util.Locale
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -70,12 +71,12 @@ class TelegramClient @Inject constructor(
             if (client != null) return@launch
             stepLog("checking library availability")
             if (!isAvailable) {
-                _authState.value = TelegramAuthState.Error(context.getString(R.string.telegram_tdlib_unavailable))
+                _authState.value = TelegramAuthState.Error(context.appString(R.string.telegram_tdlib_unavailable))
                 return@launch
             }
             if (!TelegramConfig.isConfigured) {
                 stepLog("Telegram not configured - aborting initialization")
-                _authState.value = TelegramAuthState.Error(context.getString(R.string.telegram_not_configured))
+                _authState.value = TelegramAuthState.Error(context.appString(R.string.telegram_not_configured))
                 return@launch
             }
             stepLog("library loaded OK")
@@ -98,7 +99,7 @@ class TelegramClient @Inject constructor(
             } catch (e: Throwable) {
                 Log.e(TAG, "TDLib Client.create failed", e)
                 stepLog("EXCEPTION: ${e.message}")
-                _authState.value = TelegramAuthState.Error(context.getString(R.string.telegram_tdlib_failed, e.message ?: ""))
+                _authState.value = TelegramAuthState.Error(context.appString(R.string.telegram_tdlib_failed, e.message ?: ""))
             }
         }
     }
@@ -199,7 +200,7 @@ class TelegramClient @Inject constructor(
 
                         Log.w(TAG, "Failed to load the authenticated Telegram user", e)
                         _authState.value = TelegramAuthState.Error(
-                            context.getString(R.string.telegram_error_raw, e.message ?: "")
+                            context.appString(R.string.telegram_error_raw, e.message ?: "")
                         )
                     }
                 }

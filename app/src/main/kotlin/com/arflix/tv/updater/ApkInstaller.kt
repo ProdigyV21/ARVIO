@@ -15,6 +15,7 @@ import androidx.profileinstaller.DeviceProfileWriter
 import androidx.profileinstaller.ProfileInstaller
 import com.arflix.tv.BuildConfig
 import com.arflix.tv.R
+import com.arflix.tv.util.appString
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileInputStream
@@ -110,7 +111,7 @@ object ApkInstaller {
             }
 
             if (installedSigs.isNotEmpty() && apkSigs.isNotEmpty() && installedSigs != apkSigs) {
-                return context.getString(
+                return context.appString(
                     R.string.update_error_signature_conflict,
                     context.applicationInfo.loadLabel(pm)
                 )

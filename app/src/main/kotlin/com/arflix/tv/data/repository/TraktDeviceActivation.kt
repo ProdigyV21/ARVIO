@@ -1,5 +1,7 @@
 package com.arflix.tv.data.repository
 
+import com.arflix.tv.R
+import com.arflix.tv.util.uiText
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.ensureActive
@@ -61,7 +63,7 @@ internal class TraktDeviceActivation(
         } catch (error: TimeoutCancellationException) {
             // Ordinary user cancellation still propagates; only our own deadline becomes an error.
             kotlinx.coroutines.currentCoroutineContext().ensureActive()
-            throw java.net.SocketTimeoutException("Trakt activation timed out. Please check your connection and try again.")
+            throw java.net.SocketTimeoutException(uiText("Trakt activation timed out. Please check your connection and try again.", R.string.trakt_err_timeout))
         }
     }
 }

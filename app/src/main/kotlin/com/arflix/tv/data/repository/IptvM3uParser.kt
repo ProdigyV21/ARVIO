@@ -1,7 +1,9 @@
 package com.arflix.tv.data.repository
 
+import com.arflix.tv.R
 import com.arflix.tv.data.model.DrmInfo
 import com.arflix.tv.data.model.IptvChannel
+import com.arflix.tv.util.appString
 import com.arflix.tv.util.replaceLiteral
 import java.io.BufferedReader
 import java.io.InputStream
@@ -150,12 +152,12 @@ internal fun IptvRepository.parseM3u(
             pendingDrmProps.clear()
             parsedCount++
             if (parsedCount % 5000 == 0) {
-                onProgress(IptvLoadProgress("Parsing channels... $parsedCount found", 85))
+                onProgress(IptvLoadProgress(context.appString(R.string.iptv_load_found, parsedCount), 85))
             }
         }
     }
 
-    onProgress(IptvLoadProgress("Finalizing ${channels.size} channels...", 95))
+    onProgress(IptvLoadProgress(context.appString(R.string.iptv_load_finishing, channels.size), 95))
     return channels
 }
 

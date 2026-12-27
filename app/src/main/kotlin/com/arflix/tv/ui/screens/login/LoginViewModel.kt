@@ -11,6 +11,7 @@ import com.arflix.tv.data.repository.AuthState
 import com.arflix.tv.data.repository.CloudSyncRepository
 import com.arflix.tv.data.repository.StreamRepository
 import com.arflix.tv.util.AuthEmailValidator
+import com.arflix.tv.util.appString
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -52,12 +53,12 @@ class LoginViewModel @Inject constructor(
     fun signIn(email: String, password: String) {
         val normalizedEmail = AuthEmailValidator.normalize(email)
         AuthEmailValidator.validate(normalizedEmail, rejectDisposable = false)?.let { messageRes ->
-            val message = context.getString(messageRes)
+            val message = context.appString(messageRes)
             _uiState.update { it.copy(error = message) }
             return
         }
         if (password.isBlank()) {
-            _uiState.update { it.copy(error = context.getString(R.string.login_error_enter_password)) }
+            _uiState.update { it.copy(error = context.appString(R.string.login_error_enter_password)) }
             return
         }
 
@@ -99,24 +100,24 @@ class LoginViewModel @Inject constructor(
     fun signUp(email: String, password: String) {
         val normalizedEmail = AuthEmailValidator.normalize(email)
         AuthEmailValidator.validate(normalizedEmail)?.let { messageRes ->
-            val message = context.getString(messageRes)
+            val message = context.appString(messageRes)
             _uiState.update { it.copy(error = message) }
             return
         }
         if (password.isBlank()) {
-            _uiState.update { it.copy(error = context.getString(R.string.login_error_enter_password)) }
+            _uiState.update { it.copy(error = context.appString(R.string.login_error_enter_password)) }
             return
         }
 
         if (password.length < 6) {
-            _uiState.update { it.copy(error = context.getString(R.string.login_error_password_short)) }
+            _uiState.update { it.copy(error = context.appString(R.string.login_error_password_short)) }
             return
         }
         val now = System.currentTimeMillis()
         val remainingCooldownMs = 60_000L - (now - lastSignUpAttemptMs)
         if (remainingCooldownMs > 0L) {
             val seconds = ((remainingCooldownMs + 999L) / 1000L).coerceAtLeast(1L)
-            _uiState.update { it.copy(error = context.getString(R.string.login_error_wait_seconds, seconds)) }
+            _uiState.update { it.copy(error = context.appString(R.string.login_error_wait_seconds, seconds)) }
             return
         }
         lastSignUpAttemptMs = now

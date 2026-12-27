@@ -19,6 +19,7 @@ import com.arflix.tv.util.EpisodeProgressSnapshot
 import com.arflix.tv.util.WatchedEpisodeSnapshot
 import com.arflix.tv.util.Constants
 import com.arflix.tv.util.AppLogger
+import com.arflix.tv.util.appString
 import com.arflix.tv.util.settingsDataStore
 import com.arflix.tv.util.traktDataStore
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -4279,7 +4280,7 @@ class TraktRepository @Inject constructor(
                 MediaItem(
                     id = tmdbId,
                     title = movie.title,
-                    subtitle = context.getString(R.string.movie),
+                    subtitle = context.appString(R.string.movie),
                     overview = "",
                     year = movie.year?.toString().orEmpty(),
                     mediaType = MediaType.MOVIE,
@@ -4294,7 +4295,7 @@ class TraktRepository @Inject constructor(
                 MediaItem(
                     id = tmdbId,
                     title = show.title,
-                    subtitle = context.getString(R.string.component_label_tv_series),
+                    subtitle = context.appString(R.string.component_label_tv_series),
                     overview = "",
                     year = show.year?.toString().orEmpty(),
                     mediaType = MediaType.TV,
@@ -4352,7 +4353,7 @@ class TraktRepository @Inject constructor(
                     MediaItem(
                         id = details.id,
                         title = details.title,
-                        subtitle = context.getString(R.string.movie),
+                        subtitle = context.appString(R.string.movie),
                         overview = details.overview ?: "",
                         year = details.releaseDate?.take(4) ?: "",
                         tmdbRating = String.format(Locale.US, "%.1f", details.voteAverage),
@@ -4373,7 +4374,7 @@ class TraktRepository @Inject constructor(
                     MediaItem(
                         id = details.id,
                         title = details.name,
-                        subtitle = context.getString(R.string.component_label_tv_series),
+                        subtitle = context.appString(R.string.component_label_tv_series),
                         overview = details.overview ?: "",
                         year = details.firstAirDate?.take(4) ?: "",
                         tmdbRating = String.format(Locale.US, "%.1f", details.voteAverage),
@@ -4401,7 +4402,7 @@ class TraktRepository @Inject constructor(
         return MediaItem(
             id = tmdbId,
             title = movie.title,
-            subtitle = context.getString(R.string.movie),
+            subtitle = context.appString(R.string.movie),
             overview = "",
             year = movie.year?.toString().orEmpty(),
             mediaType = MediaType.MOVIE,
@@ -4421,7 +4422,7 @@ class TraktRepository @Inject constructor(
         return MediaItem(
             id = tmdbId,
             title = show.title,
-            subtitle = context.getString(R.string.component_label_tv_series),
+            subtitle = context.appString(R.string.component_label_tv_series),
             overview = "",
             year = show.year?.toString().orEmpty(),
             mediaType = MediaType.TV,
@@ -5710,23 +5711,23 @@ data class ContinueWatchingItem(
         val subtitle = if (mediaType == MediaType.TV && season != null && episode != null) {
             val shownSeason = displaySeason ?: season
             val shownEpisode = displayEpisode ?: episode
-            val base = context?.getString(R.string.continue_season_episode, shownSeason, shownEpisode)
+            val base = context?.appString(R.string.continue_season_episode, shownSeason, shownEpisode)
                 ?: "Continue S${shownSeason}E${shownEpisode}"
             if (!resumeLabel.isNullOrBlank()) {
-                context?.getString(R.string.continue_from, resumeLabel) ?: "$base from $resumeLabel"
+                context?.appString(R.string.continue_from, resumeLabel) ?: "$base from $resumeLabel"
             } else {
                 base
             }
         } else {
             if (mediaType == MediaType.MOVIE) {
                 if (!resumeLabel.isNullOrBlank()) {
-                    context?.getString(R.string.continue_from, resumeLabel)
+                    context?.appString(R.string.continue_from, resumeLabel)
                         ?: "Continue from $resumeLabel"
                 } else {
-                    context?.getString(R.string.continue_label) ?: "Continue"
+                    context?.appString(R.string.continue_label) ?: "Continue"
                 }
             } else {
-                context?.getString(R.string.component_label_tv_series) ?: "TV Series"
+                context?.appString(R.string.component_label_tv_series) ?: "TV Series"
             }
         }
 

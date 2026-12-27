@@ -133,7 +133,7 @@ fun BilingualSubtitleSettingsPanel(
         if (showPreview) Preview(settings)
 
         // ── Smart bilingual (source selection) ──────────────────────────────
-        SectionTitle(bt("Bilingual subtitles"))
+        SectionTitle(bt("Subtitles in two languages"))
         ToggleLine(
             label = bt("Bilingual subtitles on"),
             checked = settings.smartEnabled,
@@ -351,7 +351,7 @@ private fun Preview(settings: BilingualSubtitleSettings) {
         Text(bt("Preview"), color = Color.White.copy(alpha = 0.5f), fontSize = 10.sp, modifier = Modifier.padding(8.dp))
         if (blocks.isEmpty()) {
             Text(
-                bt("Subtitles off"),
+                bt("Subtitles Off"),
                 color = InkDim,
                 fontSize = 12.sp,
                 modifier = Modifier.align(Alignment.Center)

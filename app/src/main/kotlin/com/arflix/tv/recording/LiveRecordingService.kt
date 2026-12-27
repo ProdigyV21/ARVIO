@@ -22,6 +22,7 @@ import com.arflix.tv.network.IptvPlaybackConnections
 import com.arflix.tv.network.IptvProviderRequestGuard
 import com.arflix.tv.network.OkHttpProvider
 import com.arflix.tv.ui.screens.player.safePlaybackHeaders
+import com.arflix.tv.util.appString
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -92,7 +93,7 @@ class LiveRecordingService : Service() {
                     RecordingDue.Missed -> if (running[recording.id]?.isActive != true) {
                         LiveRecordingStore.modify(this, recording.id) {
                             if (it.bytes > 0) it.copy(status = LiveRecording.STATUS_DONE)
-                            else it.copy(status = LiveRecording.STATUS_FAILED, error = getString(R.string.recording_error_missed))
+                            else it.copy(status = LiveRecording.STATUS_FAILED, error = appString(R.string.recording_error_missed))
                         }
                     }
                     else -> Unit
@@ -142,7 +143,7 @@ class LiveRecordingService : Service() {
             }
             if (channel.drmInfo != null) {
                 unusable += channel.id
-                lastError = getString(R.string.recording_error_protected)
+                lastError = appString(R.string.recording_error_protected)
                 continue
             }
             val policy = runCatching { iptvRepository.streamPolicyFor(channel) }.getOrNull()
@@ -150,7 +151,7 @@ class LiveRecordingService : Service() {
             if (policy != null && session == null) {
                 // Every connection the subscription allows is in use (on this device). Wait for one
                 // rather than cut off whoever is watching.
-                LiveRecordingStore.modify(this, id) { it.copy(status = LiveRecording.STATUS_WAITING, error = getString(R.string.recording_waiting_connection)) }
+                LiveRecordingStore.modify(this, id) { it.copy(status = LiveRecording.STATUS_WAITING, error = appString(R.string.recording_waiting_connection)) }
                 updateNotification()
                 delay(WAIT_FOR_CONNECTION_MS)
                 continue
@@ -191,24 +192,24 @@ class LiveRecordingService : Service() {
             when (outcome) {
                 is RecordOutcome.Completed -> break
                 is RecordOutcome.DiskFull -> {
-                    lastError = getString(R.string.recording_error_disk_full)
+                    lastError = appString(R.string.recording_error_disk_full)
                     break
                 }
                 is RecordOutcome.Unsupported -> {
                     unusable += channel.id
-                    lastError = getString(R.string.recording_error_protected)
+                    lastError = appString(R.string.recording_error_protected)
                 }
                 is RecordOutcome.StreamFailed -> {
                     // The next channel carrying the game continues the same file.
                     tried += channel.id
-                    lastError = getString(R.string.recording_error_stream, outcome.reason)
+                    lastError = appString(R.string.recording_error_stream, outcome.reason)
                 }
             }
         }
         LiveRecordingStore.modify(this, id) {
             if (it.status == LiveRecording.STATUS_CANCELLED) it
-            else if (bytes > 0) it.copy(status = LiveRecording.STATUS_DONE, error = lastError?.takeIf { e -> e == getString(R.string.recording_error_disk_full) })
-            else it.copy(status = LiveRecording.STATUS_FAILED, error = lastError ?: getString(R.string.recording_error_missed))
+            else if (bytes > 0) it.copy(status = LiveRecording.STATUS_DONE, error = lastError?.takeIf { e -> e == appString(R.string.recording_error_disk_full) })
+            else it.copy(status = LiveRecording.STATUS_FAILED, error = lastError ?: appString(R.string.recording_error_missed))
         }
         updateNotification()
     }
@@ -217,14 +218,14 @@ class LiveRecordingService : Service() {
         val raw = channel.streamUrl.trim()
         if (com.arflix.tv.data.repository.AddonLiveChannels.isAddonChannelId(channel.id)) {
             return iptvRepository.resolveAddonChannelStream(channel)?.url
-                ?: throw IllegalStateException("The add-on returned no playable stream")
+                ?: throw IllegalStateException(appString(R.string.live_diag_no_playable_stream))
         }
         if (!channel.id.startsWith("stalker:") || StalkerPortalSupport.canPlayDirectLiveStream(channel, raw, isCatchup = false)) return raw
         val resolved = iptvRepository.resolveStalkerStreamUrl(channel.id, raw)?.trim().orEmpty()
         if (resolved.isNotBlank()) return resolved
         val direct = StalkerPortalSupport.sanitizePlaybackCommand(raw)
         if (StalkerPortalSupport.isRoutableStreamAddress(direct)) return direct
-        throw IllegalStateException("Stalker portal returned no playable link")
+        throw IllegalStateException(appString(R.string.live_diag_no_playable_stream))
     }
 
     private fun startInForeground() {
@@ -248,9 +249,9 @@ class LiveRecordingService : Service() {
         val active = list.filter { it.isActive }
         val next = list.filter { it.status == LiveRecording.STATUS_SCHEDULED }.minByOrNull { it.recordFrom }
         val title = when {
-            active.isNotEmpty() -> getString(R.string.recording_notification_recording, active.joinToString(", ") { it.title })
-            next != null -> getString(R.string.recording_notification_scheduled, next.title)
-            else -> getString(R.string.recording_notification_idle)
+            active.isNotEmpty() -> appString(R.string.recording_notification_recording, active.joinToString(", ") { it.title })
+            next != null -> appString(R.string.recording_notification_scheduled, next.title)
+            else -> appString(R.string.recording_notification_idle)
         }
         val builder = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_launcher_monochrome)
@@ -264,7 +265,7 @@ class LiveRecordingService : Service() {
         }
         active.firstOrNull()?.let { recording ->
             val stop = Intent(this, LiveRecordingService::class.java).setAction(ACTION_STOP).putExtra(EXTRA_ID, recording.id)
-            builder.addAction(0, getString(R.string.recording_stop),
+            builder.addAction(0, appString(R.string.recording_stop),
                 PendingIntent.getService(this, recording.id.hashCode(), stop, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
         }
         return builder.build()
@@ -289,7 +290,7 @@ class LiveRecordingService : Service() {
         fun ensureChannel(context: Context) {
             NotificationManagerCompat.from(context).createNotificationChannel(
                 NotificationChannelCompat.Builder(CHANNEL_ID, NotificationManagerCompat.IMPORTANCE_LOW)
-                    .setName(context.getString(R.string.recording_channel_name))
+                    .setName(context.appString(R.string.recording_channel_name))
                     .build()
             )
         }

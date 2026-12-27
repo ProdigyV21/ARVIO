@@ -1,5 +1,7 @@
 package com.arflix.tv.data.usenet
 
+import com.arflix.tv.R
+import com.arflix.tv.util.uiText
 import org.w3c.dom.Element
 import java.io.ByteArrayInputStream
 import java.util.Locale
@@ -61,11 +63,11 @@ object NzbParser {
             builder.setEntityResolver { _, _ -> org.xml.sax.InputSource(ByteArrayInputStream(ByteArray(0))) }
             builder.parse(ByteArrayInputStream(bytes))
         } catch (e: Exception) {
-            throw NzbParseException("Not a valid NZB: ${e.message}")
+            throw NzbParseException(uiText("This NZB file is not valid", R.string.usenet_err_nzb))
         }
-        val root = doc.documentElement ?: throw NzbParseException("Empty NZB")
+        val root = doc.documentElement ?: throw NzbParseException(uiText("This NZB file is not valid", R.string.usenet_err_nzb))
         if (!root.tagName.equals("nzb", ignoreCase = true) && !root.tagName.endsWith(":nzb")) {
-            throw NzbParseException("Not an NZB (root <${root.tagName}>)")
+            throw NzbParseException(uiText("This NZB file is not valid", R.string.usenet_err_nzb))
         }
         val meta = LinkedHashMap<String, String>()
         root.children("head").firstOrNull()?.children("meta")?.forEach { m ->
@@ -91,7 +93,7 @@ object NzbParser {
                 segments = segments
             )
         }
-        if (files.isEmpty()) throw NzbParseException("NZB lists no files")
+        if (files.isEmpty()) throw NzbParseException(uiText("This NZB file is not valid", R.string.usenet_err_nzb))
         return Nzb(files, meta)
     }
 

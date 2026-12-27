@@ -16,6 +16,7 @@ import com.arflix.tv.R
 import com.arflix.tv.network.OkHttpProvider
 import com.arflix.tv.ui.screens.player.audiosync.asr.AsrModel
 import com.arflix.tv.ui.screens.player.subtitles.SubtitleSyncMatcher
+import com.arflix.tv.util.appString
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -298,7 +299,7 @@ internal class ArvioAudioSync(
                         }
                         SyncLog.i("steady: the timing keeps reversing, no better fallback — keeping the current one")
                         mainHandler.post {
-                            Toast.makeText(appContext, appContext.getString(R.string.player_audio_sync_unsteady), Toast.LENGTH_LONG).show()
+                            Toast.makeText(appContext, appContext.appString(R.string.player_audio_sync_unsteady), Toast.LENGTH_LONG).show()
                         }
                     }
                     is SteadyMapping.Decision.Show -> {
@@ -313,7 +314,7 @@ internal class ArvioAudioSync(
                             mainHandler.post {
                                 Toast.makeText(
                                     appContext,
-                                    appContext.getString(R.string.player_audio_sync_adjusted, formatOffset(nowMs)),
+                                    appContext.appString(R.string.player_audio_sync_adjusted, formatOffset(nowMs)),
                                     Toast.LENGTH_SHORT,
                                 ).show()
                             }
@@ -381,22 +382,22 @@ internal class ArvioAudioSync(
         // Announced by the ticker when it actually reaches the screen (SteadyMapping may hold it back).
         if (status is AudioSyncStatus.Adjusted) return
         val message = when (status) {
-            AudioSyncStatus.Listening -> appContext.getString(R.string.player_audio_sync_listening)
-            AudioSyncStatus.Withdrawn -> appContext.getString(R.string.player_audio_sync_withdrawn)
+            AudioSyncStatus.Listening -> appContext.appString(R.string.player_audio_sync_listening)
+            AudioSyncStatus.Withdrawn -> appContext.appString(R.string.player_audio_sync_withdrawn)
             is AudioSyncStatus.ModelDownloading ->
-                appContext.getString(R.string.player_audio_sync_model_downloading, status.megabytes.toString())
-            is AudioSyncStatus.LiveOnly -> appContext.getString(
+                appContext.appString(R.string.player_audio_sync_model_downloading, status.megabytes.toString())
+            is AudioSyncStatus.LiveOnly -> appContext.appString(
                 R.string.player_audio_sync_live_only,
                 status.mimeType.substringAfter('/').uppercase(),
             )
             is AudioSyncStatus.Estimated ->
-                appContext.getString(R.string.player_audio_sync_estimated, formatOffset(status.offsetMs))
-            is AudioSyncStatus.Synced -> appContext.getString(
+                appContext.appString(R.string.player_audio_sync_estimated, formatOffset(status.offsetMs))
+            is AudioSyncStatus.Synced -> appContext.appString(
                 if (status.rateCorrected) R.string.player_audio_sync_synced_rate else R.string.player_audio_sync_synced,
                 formatOffset(status.offsetMs),
             )
             is AudioSyncStatus.Adjusted ->
-                appContext.getString(R.string.player_audio_sync_adjusted, formatOffset(status.offsetMs))
+                appContext.appString(R.string.player_audio_sync_adjusted, formatOffset(status.offsetMs))
         }
         mainHandler.post { Toast.makeText(appContext, message, Toast.LENGTH_SHORT).show() }
     }

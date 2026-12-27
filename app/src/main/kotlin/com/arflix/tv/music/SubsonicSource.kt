@@ -1,5 +1,7 @@
 package com.arflix.tv.music
 
+import com.arflix.tv.R
+import com.arflix.tv.util.uiText
 import com.google.gson.JsonArray
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
@@ -153,9 +155,9 @@ class SubsonicSource(
         /** Returns the "subsonic-response" object, or throws with the server's own error message. */
         fun parseResponse(body: String): JsonObject {
             val root = runCatching { JsonParser.parseString(body).asJsonObject }.getOrNull()
-                ?: throw MusicServerException("Not a Subsonic server")
+                ?: throw MusicServerException(uiText("Not a %1\$s server", R.string.music_err_not_server, "Subsonic"))
             val response = root.obj("subsonic-response")
-            if (!response.has("status")) throw MusicServerException("Not a Subsonic server")
+            if (!response.has("status")) throw MusicServerException(uiText("Not a %1\$s server", R.string.music_err_not_server, "Subsonic"))
             if (response.str("status") != "ok") {
                 val error = response.obj("error")
                 throw MusicServerException(error.str("message") ?: "Subsonic error ${error.int("code") ?: ""}".trim())

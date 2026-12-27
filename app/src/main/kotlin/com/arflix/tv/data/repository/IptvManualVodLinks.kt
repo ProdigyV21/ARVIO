@@ -3,6 +3,7 @@ package com.arflix.tv.data.repository
 import com.arflix.tv.R
 import com.arflix.tv.data.model.IptvVodSourceIds
 import com.arflix.tv.data.model.StreamSource
+import com.arflix.tv.util.appString
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -73,7 +74,7 @@ internal fun IptvRepository.manualProviderLabel(providerName: String): String {
 }
 
 private fun IptvRepository.manualVodLinkLabel(): String =
-    runCatching { context.getString(R.string.iptv_vod_manual_link_label) }.getOrDefault("Linked by you")
+    runCatching { context.appString(R.string.iptv_vod_manual_link_label) }.getOrDefault("Linked by you")
 
 /** The playable movie sources of manual links whose playlist is still configured. */
 internal fun IptvRepository.manualMovieLinkSources(

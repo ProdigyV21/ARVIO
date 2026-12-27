@@ -1,5 +1,7 @@
 package com.arflix.tv.music
 
+import com.arflix.tv.R
+import com.arflix.tv.util.uiText
 import com.google.gson.JsonObject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -55,9 +57,9 @@ class ChartsSource(
             val body = withContext(Dispatchers.IO) { MusicAddonSource.fetchJson(http, url) }
             val error = body.get("error")?.takeIf { it.isJsonObject }?.asJsonObject
             if (error == null) return@withPermit body
-            if (attempt == 0 && error.int("code") == QUOTA_ERROR) delay(1_500) else throw MusicServerException(error.str("message") ?: "Charts unavailable")
+            if (attempt == 0 && error.int("code") == QUOTA_ERROR) delay(1_500) else throw MusicServerException(error.str("message") ?: uiText("Charts unavailable", R.string.music_err_charts))
         }
-        throw MusicServerException("Charts unavailable")
+        throw MusicServerException(uiText("Charts unavailable", R.string.music_err_charts))
     }
 
     override suspend fun shelves(): List<MusicShelf> = coroutineScope {
@@ -102,7 +104,7 @@ class ChartsSource(
             fresh.forEach { seen += it.album.id; seen += ChartPlaylists.titleKey(it.album.name) }
             MusicShelf(key = SHELF_PREFIX + row.key, title = row.title, albums = fresh.map { it.album })
         }
-        if (result.isEmpty()) throw MusicServerException("Charts unavailable")
+        if (result.isEmpty()) throw MusicServerException(uiText("Charts unavailable", R.string.music_err_charts))
         // After a failed request rows are missing, so the next load asks again instead of keeping this for the day.
         val complete = chartsResult.isSuccess && foundResults.all { it.isSuccess }
         cacheFile?.takeIf { complete }?.let { file ->

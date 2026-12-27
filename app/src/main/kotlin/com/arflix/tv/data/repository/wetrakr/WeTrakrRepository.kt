@@ -1,8 +1,10 @@
 package com.arflix.tv.data.repository.wetrakr
 
 import android.content.Context
+import com.arflix.tv.R
 import com.arflix.tv.data.repository.ProfileManager
 import com.arflix.tv.util.SecureStorage
+import com.arflix.tv.util.uiText
 import com.google.gson.Gson
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
@@ -29,11 +31,11 @@ internal fun JsonObject.tmdb(): Int? = obj("ids").int("tmdb")?.takeIf { it > 0 }
 
 class WeTrakrError(val status: Int, val reason: String, val retrySeconds: Long = 5) : Exception(
     when {
-        status == 429 -> "WeTrakr is limiting requests. Please try again later."
-        reason == "expired_token" -> "The WeTrakr code expired. Request a new code."
-        reason == "access_denied" -> "WeTrakr connection was declined."
-        status == 401 -> "Please reconnect WeTrakr on this device."
-        else -> "WeTrakr could not complete this request. Please try again."
+        status == 429 -> uiText("%1\$s is limiting requests. Please try again later.", R.string.err_busy, "WeTrakr")
+        reason == "expired_token" -> uiText("The WeTrakr code expired. Request a new code.", R.string.wetrakr_err_expired)
+        reason == "access_denied" -> uiText("WeTrakr connection was declined.", R.string.wetrakr_err_declined)
+        status == 401 -> uiText("Please reconnect WeTrakr on this device.", R.string.wetrakr_err_reconnect)
+        else -> uiText("WeTrakr could not complete this request. Please try again.", R.string.wetrakr_err_failed)
     }
 )
 

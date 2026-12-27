@@ -5,6 +5,7 @@ import com.arflix.tv.data.model.IptvChannel
 import com.arflix.tv.data.model.IptvNowNext
 import com.arflix.tv.data.repository.IptvRepository.EpgNotModifiedException
 import com.arflix.tv.network.OkHttpProvider
+import com.arflix.tv.util.appString
 import com.google.gson.reflect.TypeToken
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
@@ -263,12 +264,12 @@ internal fun IptvRepository.fetchAndParseEpg(
     }
     response.use { safeResponse ->
         checkActive()
-        val stream = safeResponse.body?.byteStream() ?: throw IllegalStateException(context.getString(R.string.epg_empty))
+        val stream = safeResponse.body?.byteStream() ?: throw IllegalStateException(context.appString(R.string.epg_empty))
         val prepared = BufferedInputStream(prepareInputStream(stream, url))
         if (!safeResponse.isSuccessful && !looksLikeXmlTv(prepared)) {
             val preview = safeResponse.peekBody(220).string().replace('\n', ' ').trim()
             val detail = if (preview.isBlank()) "No response body." else preview
-            throw IllegalStateException(context.getString(R.string.epg_failed, safeResponse.code) + " " + detail)
+            throw IllegalStateException(context.appString(R.string.epg_failed, safeResponse.code) + " " + detail)
         }
 
         // Try streaming parse first (avoids disk I/O for the common case).
@@ -296,7 +297,7 @@ internal fun IptvRepository.fetchAndParseEpg(
                     checkActive()
                     guideRequestBudget.onResponse(url, rr.code, rr.header("Retry-After")?.toLongOrNull())
                     val retryStream = rr.body?.byteStream()
-                        ?: throw IllegalStateException(context.getString(R.string.epg_retry_empty))
+                        ?: throw IllegalStateException(context.appString(R.string.epg_retry_empty))
                     BufferedInputStream(prepareInputStream(retryStream, url)).use { input ->
                         BufferedOutputStream(tmpFile.outputStream()).use { output ->
                             val buffer = ByteArray(DEFAULT_BUFFER_SIZE)

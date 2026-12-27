@@ -1,5 +1,7 @@
 package com.arflix.tv.data.usenet
 
+import com.arflix.tv.R
+import com.arflix.tv.util.uiText
 import java.io.IOException
 import java.util.LinkedHashMap
 import java.util.Locale
@@ -260,7 +262,7 @@ class UsenetMediaPreparer(
 
     private fun prepareInner(nzb: Nzb): PreparedMedia {
         val files = nzb.files.filterNot { UsenetMedia.isJunk(it) }
-        if (files.isEmpty()) throw UsenetUnsupportedException("NZB holds only repair or info files")
+        if (files.isEmpty()) throw UsenetUnsupportedException(uiText("No playable video found in this NZB", R.string.usenet_err_no_video))
 
         val videos = files.filter { it.extension in UsenetMedia.VIDEO_EXTENSIONS }
         val rarGroups = UsenetMedia.rarGroups(files)
@@ -319,7 +321,7 @@ class UsenetMediaPreparer(
         val first = reader(volumes.first()).also { it.ensureLayout() }
         val firstVol = parseVolume(first)
         val entry = firstVol.entries.firstOrNull { !it.directory }
-            ?: throw UsenetUnsupportedException("RAR holds no file")
+            ?: throw UsenetUnsupportedException(uiText("The RAR archive could not be read", R.string.usenet_err_rar))
         checkEntry(entry, firstVol)
         val fileName = entry.name.substringAfterLast('/').substringAfterLast('\\')
         if (!entry.continuesInNext || volumes.size == 1) {
@@ -327,9 +329,9 @@ class UsenetMediaPreparer(
         }
         val n = volumes.size
         val second = reader(volumes[1]).also { it.ensureLayout() }
-        val e2 = parseVolume(second).entries.firstOrNull() ?: throw IOException("RAR volume 2 unreadable")
+        val e2 = parseVolume(second).entries.firstOrNull() ?: throw IOException(uiText("The RAR archive could not be read", R.string.usenet_err_rar))
         val lastReader = if (n > 2) reader(volumes.last()).also { it.ensureLayout() } else second
-        val eLast = if (n > 2) parseVolume(lastReader).entries.firstOrNull() ?: throw IOException("Last RAR volume unreadable") else e2
+        val eLast = if (n > 2) parseVolume(lastReader).entries.firstOrNull() ?: throw IOException(uiText("The RAR archive could not be read", R.string.usenet_err_rar)) else e2
         val uniformTotal = entry.dataSize + (n - 2).coerceAtLeast(0) * e2.dataSize + (if (n > 2) eLast.dataSize else 0L)
         val middleSegments = volumes.subList(1, (n - 1).coerceAtLeast(1)).map { it.segments.size }.distinct()
         val pieces: List<ConcatSource.Piece> = if (uniformTotal == entry.unpackedSize && middleSegments.size <= 1) {
@@ -352,7 +354,7 @@ class UsenetMediaPreparer(
         }
         val source = ConcatSource(pieces)
         if (source.size < entry.unpackedSize) {
-            throw UsenetUnsupportedException("RAR set is incomplete (${volumes.size} volumes)")
+            throw UsenetUnsupportedException(uiText("RAR set is incomplete (%1\$d volumes)", R.string.usenet_err_incomplete, volumes.size))
         }
         return PreparedMedia(fileName, source)
     }
@@ -361,8 +363,8 @@ class UsenetMediaPreparer(
         RarStore.parseVolume(r.size, maxEntries = 1) { off, len -> r.readFully(off, len) }
 
     private fun checkEntry(entry: RarStore.Entry, volume: RarStore.Volume) {
-        if (volume.headersEncrypted || entry.encrypted) throw UsenetUnsupportedException("Archive is password protected")
-        if (!entry.stored) throw UsenetUnsupportedException("Archive is compressed; only stored RAR can be streamed")
+        if (volume.headersEncrypted || entry.encrypted) throw UsenetUnsupportedException(uiText("Archive is password protected", R.string.usenet_err_password))
+        if (!entry.stored) throw UsenetUnsupportedException(uiText("Archive is compressed; only stored RAR can be streamed", R.string.usenet_err_compressed))
     }
 
     private fun prepareByContent(files: List<NzbFile>): PreparedMedia {
@@ -384,7 +386,7 @@ class UsenetMediaPreparer(
                 }
             }
         }
-        throw UsenetUnsupportedException("No playable video found in this NZB")
+        throw UsenetUnsupportedException(uiText("No playable video found in this NZB", R.string.usenet_err_no_video))
     }
 
     private fun checkHealth(media: PreparedMedia) {
@@ -395,7 +397,7 @@ class UsenetMediaPreparer(
         var missing = 0
         futures.forEach { f -> if (runCatching { f.get() }.getOrDefault(true) == false) missing++ }
         if (missing > 0) {
-            throw UsenetUnsupportedException("$missing of ${ids.size} checked articles are gone from your provider${if (pool is NntpProviderGroup && pool.pools.size > 1) "s" else ""}")
+            throw UsenetUnsupportedException(uiText("%1\$d of %2\$d checked articles are gone from your provider", R.string.usenet_err_gone, missing, ids.size))
         }
         media.source.prefetch(0)
     }
