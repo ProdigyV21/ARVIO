@@ -140,7 +140,9 @@ internal fun ProfilePictureImage(
             .data(picture.drawable)
             .memoryCacheKey(if (small) "$key-small" else key)
             .placeholderMemoryCacheKey(if (small) "$key-small" else key)
-            .size(if (small) coil.size.Size(256, 256) else coil.size.Size.ORIGINAL)
+            // The size of the files. Not Size.ORIGINAL: for a resource without a density (nodpi) Coil
+            // then scales by the density it does not have, which leaves a few pixels.
+            .size(if (small) 256 else 512)
             .build()
     }
     AsyncImage(
