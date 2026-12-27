@@ -1,5 +1,6 @@
 package com.arflix.tv.ui.screens.profile
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -186,6 +187,8 @@ internal fun ProfileSelectionContent(
         delay(300)
         ready = true
     }
+    // Back is Done while managing; without this it would close the app.
+    BackHandler(enabled = uiState.isManageMode && !opening) { actions.toggleManageMode() }
     fun ifReady(action: () -> Unit) {
         if (ready && !opening && !uiState.isSwitchingProfile) action()
     }
