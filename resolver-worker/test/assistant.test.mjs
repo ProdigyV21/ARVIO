@@ -325,6 +325,15 @@ test("film length is checked title by title, because TMDB's filter lets longer f
   assert.deepEqual([named.show, named.preview[0].why], ["titles", "tense"]);
 });
 
+test("suggestions without a name are still shown, named after the question", async () => {
+  const blank = { ...SPEC, title: "", genres: [], keywords: [], exclude_genres: [] };
+  const { fetcher, calls } = world(answer({ catalogs: [blank, { ...SPEC, title: "", show: "titles", titles: [{ title: "Short", year: 0, media: "movie", why: "" }] }] }), { "/search/movie": { results: [{ id: 2, title: "Short" }] } });
+  const { body } = await assistant(post({ message: "Something short", version: 2 }), ENV, counters(), { now: NOW, fetcher });
+  assert.deepEqual(body.catalogs.map((row) => [row.title, row.sourceRef]), [["Something short", "tmdb:titles:m2"]]);
+  const { schema } = calls.find((call) => call.url.hostname === "api.anthropic.com").body.output_config.format;
+  assert.equal(Object.keys(schema.properties).at(-1), "reply");
+});
+
 const HOME = {
   ...GUIDE, version: 2, message: "Wat is er vanavond?", now: "2026-12-27T20:15:00",
   settings: [{ ref: "s1", name: "Subtitle size", where: "Subtitles", value: "Medium", options: ["Small", "Medium", "Large"] }, { ref: "s2", name: "Debrid", where: "Accounts" }]
