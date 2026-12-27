@@ -109,10 +109,13 @@ internal data class TvHeroItem(val label: String, val title: String, val subtitl
 
 private val HeroHeight = 150.dp
 private val WelcomeHeight = 212.dp
-/** From the top of a row to its cards: the title and the space around it. */
-private val RowTitleHeight = 48.dp
+/**
+ * From just inside the top of a row to its cards. The row has 12 dp of space above its title; 8 of those
+ * may scroll away, so that the card growing under the remote never leaves a strip of the row above.
+ */
+private val RowTitleHeight = 40.dp
 /** The lowest row there is, the genre tiles with their title. */
-private val LastRowHeight = 160.dp
+private val LastRowHeight = 152.dp
 
 /** Puts the row the remote is on right under the hero, its title included. */
 @OptIn(ExperimentalFoundationApi::class)
