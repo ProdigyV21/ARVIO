@@ -101,7 +101,6 @@ internal suspend fun IptvRepository.saveConfigImpl(m3uUrl: String, epgUrl: Strin
         epgUrl = normalizedEpg,
         playlists = primary,
     )
-    val previousSourceKey = epgIndexKey(profileId, previousConfig)
     val sourceChanged = buildSourceSignature(previousConfig) != buildSourceSignature(nextConfig)
     context.settingsDataStore.edit { prefs ->
         val previous = decodePlaylists(prefs[playlistsKey()].orEmpty())
@@ -124,7 +123,7 @@ internal suspend fun IptvRepository.saveConfigImpl(m3uUrl: String, epgUrl: Strin
     }
     groupOrderLocallyDirty = true
     if (sourceChanged) {
-        withContext(Dispatchers.IO) { deletePersistedSourceCaches(previousSourceKey) }
+        withContext(Dispatchers.IO) { replaceSavedSources(previousConfig) }
     }
     invalidateCache()
     invalidationBus.markDirty(CloudSyncScope.IPTV, profileManager.getProfileIdSync(), "save iptv config")
@@ -144,7 +143,6 @@ internal suspend fun IptvRepository.savePlaylistsImpl(playlists: List<IptvPlayli
         epgUrl = primary?.epgUrl.orEmpty(),
         playlists = normalized,
     )
-    val previousSourceKey = epgIndexKey(profileId, previousConfig)
     val sourceChanged = buildSourceSignature(previousConfig) != buildSourceSignature(nextConfig)
 
     context.settingsDataStore.edit { prefs ->
@@ -166,14 +164,13 @@ internal suspend fun IptvRepository.savePlaylistsImpl(playlists: List<IptvPlayli
     }
     groupOrderLocallyDirty = true
     if (sourceChanged) {
-        withContext(Dispatchers.IO) { deletePersistedSourceCaches(previousSourceKey) }
+        withContext(Dispatchers.IO) { replaceSavedSources(previousConfig) }
     }
     invalidateCache()
     invalidationBus.markDirty(CloudSyncScope.IPTV, profileManager.getProfileIdSync(), "save iptv playlists")
 }
 
 internal suspend fun IptvRepository.saveStalkerConfigImpl(portalUrl: String, macAddress: String) {
-    val profileId = profileManager.getProfileIdSync()
     val previousConfig = observeConfig().first()
     val normalizedUrl = stripInvisibleInputChars(portalUrl).trim().trimEnd('/')
     val normalizedMac = stripInvisibleInputChars(macAddress).trim().uppercase().let { mac ->
@@ -190,7 +187,6 @@ internal suspend fun IptvRepository.saveStalkerConfigImpl(portalUrl: String, mac
         }
     }
     val nextConfig = previousConfig.copy(stalkerPortals = nextPortals)
-    val previousSourceKey = epgIndexKey(profileId, previousConfig)
     val sourceChanged = buildSourceSignature(previousConfig) != buildSourceSignature(nextConfig)
     editLocalIptvSettings { prefs ->
         prefs[stalkerPortalsKey()] = gson.toJson(nextPortals)
@@ -203,16 +199,14 @@ internal suspend fun IptvRepository.saveStalkerConfigImpl(portalUrl: String, mac
     stalkerGuideFailedAt.clear()
     groupOrderLocallyDirty = true
     if (sourceChanged) {
-        withContext(Dispatchers.IO) { deletePersistedSourceCaches(previousSourceKey) }
+        withContext(Dispatchers.IO) { replaceSavedSources(previousConfig) }
     }
     invalidateCache()
     invalidationBus.markDirty(CloudSyncScope.IPTV, profileManager.getProfileIdSync(), "save stalker config")
 }
 
 internal suspend fun IptvRepository.clearStalkerConfigImpl() {
-    val profileId = profileManager.getProfileIdSync()
     val previousConfig = observeConfig().first()
-    val previousSourceKey = epgIndexKey(profileId, previousConfig)
     val sourceChanged = previousConfig.stalkerPortals.isNotEmpty()
     editLocalIptvSettings { prefs ->
         prefs.remove(stalkerPortalsKey())
@@ -228,21 +222,19 @@ internal suspend fun IptvRepository.clearStalkerConfigImpl() {
     stalkerGuideFailedAt.clear()
     groupOrderLocallyDirty = true
     if (sourceChanged) {
-        withContext(Dispatchers.IO) { deletePersistedSourceCaches(previousSourceKey) }
+        withContext(Dispatchers.IO) { replaceSavedSources(previousConfig) }
     }
     invalidateCache()
     invalidationBus.markDirty(CloudSyncScope.IPTV, profileManager.getProfileIdSync(), "clear stalker config")
 }
 
 internal suspend fun IptvRepository.saveStalkerPortalsImpl(portals: List<StalkerPortalEntry>) {
-    val profileId = profileManager.getProfileIdSync()
     val previousConfig = observeConfig().first()
     val normalized = StalkerPortalSupport.normalizeStalkerPortals(
         portals,
         MAX_STALKER_PORTALS,
     )
     val nextConfig = previousConfig.copy(stalkerPortals = normalized)
-    val previousSourceKey = epgIndexKey(profileId, previousConfig)
     val sourceChanged = buildSourceSignature(previousConfig) != buildSourceSignature(nextConfig)
 
     val removedIds = previousConfig.stalkerPortals
@@ -262,7 +254,7 @@ internal suspend fun IptvRepository.saveStalkerPortalsImpl(portals: List<Stalker
     stalkerGuideFailedAt.clear()
     groupOrderLocallyDirty = true
     if (sourceChanged) {
-        withContext(Dispatchers.IO) { deletePersistedSourceCaches(previousSourceKey) }
+        withContext(Dispatchers.IO) { replaceSavedSources(previousConfig) }
     }
     invalidateCache()
     invalidationBus.markDirty(CloudSyncScope.IPTV, profileManager.getProfileIdSync(), "save stalker portals")

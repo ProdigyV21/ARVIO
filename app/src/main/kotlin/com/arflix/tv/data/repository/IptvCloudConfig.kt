@@ -10,7 +10,6 @@ import kotlinx.coroutines.withContext
 internal suspend fun IptvRepository.clearConfigImpl() {
     val profileId = profileManager.getProfileIdSync()
     val previousConfig = observeConfig().first()
-    val previousSourceKey = epgIndexKey(profileId, previousConfig)
     context.settingsDataStore.edit { prefs ->
         prefs.remove(m3uUrlKey())
         prefs.remove(epgUrlKey())
@@ -45,7 +44,7 @@ internal suspend fun IptvRepository.clearConfigImpl() {
     cachedStalkerApis = emptyMap()
     stalkerServersInUse.clear()
     stalkerGuideFailedAt.clear()
-    withContext(Dispatchers.IO) { deletePersistedSourceCaches(previousSourceKey) }
+    withContext(Dispatchers.IO) { replaceSavedSources(previousConfig) }
     invalidateCache()
     invalidationBus.markDirty(CloudSyncScope.IPTV, profileManager.getProfileIdSync(), "clear iptv config")
 }
@@ -263,6 +262,8 @@ internal suspend fun IptvRepository.importCloudConfigForProfileImpl(
             .distinct()
             .takeLast(40),
     )
+    val isActiveProfile = profileManager.getProfileIdSync() == safeProfileId
+    val previousConfig = if (sourcesChanged && isActiveProfile) observeConfig().first() else null
     var preservedConcurrentEdit = false
     context.settingsDataStore.edit { prefs ->
         if (incomingFieldTimestamps != null &&
@@ -316,6 +317,7 @@ internal suspend fun IptvRepository.importCloudConfigForProfileImpl(
     if (preservedConcurrentEdit) return true
     groupOrderLocallyDirty = false
     if (sourcesChanged && profileManager.getProfileIdSync() == safeProfileId) {
+        if (previousConfig != null) withContext(Dispatchers.IO) { runCatching { keepChannelsOfUnchangedSources(previousConfig) } }
         cachedStalkerApis = emptyMap()
         stalkerServersInUse.clear()
         stalkerGuideFailedAt.clear()

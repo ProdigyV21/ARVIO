@@ -82,6 +82,15 @@ internal class IptvSourceStatusStore(private val context: Context, private val g
         changes.value++
     }
 
+    /** What is known of the sources [ids] stays known when the setup around them changes. */
+    @Synchronized
+    fun copy(fromKey: String, toKey: String, ids: Set<String>) {
+        val known = read(fromKey).filterKeys { it in ids }
+        if (known.isEmpty()) return
+        prefs.edit().putString(toKey, gson.toJson(read(toKey) + known, type)).apply()
+        changes.value++
+    }
+
     private companion object {
         const val FORGET_AFTER_MS = 60L * 24 * 60 * 60_000L
     }
@@ -128,6 +137,7 @@ internal suspend fun IptvRepository.savedChannelListsAreOldImpl(): Boolean = wit
  * down does not take its channels out of Live TV. [idPrefix] is what the source's channel ids start with.
  */
 internal fun IptvRepository.savedChannelsOf(config: IptvConfig, idPrefix: String): List<com.arflix.tv.data.model.IptvChannel> {
-    val stored = runCatching { channelStore.channelsWithPrefix(currentEpgIndexKey(config), idPrefix) }.getOrDefault(emptyList())
-    return stored.ifEmpty { cachedChannels.filter { it.id.startsWith(idPrefix) } }
+    val key = currentEpgIndexKey(config)
+    val stored = runCatching { channelStore.channelsWithPrefix(key, idPrefix) }.getOrDefault(emptyList())
+    return stored.ifEmpty { keptChannelsOf(key, idPrefix) }.ifEmpty { cachedChannels.filter { it.id.startsWith(idPrefix) } }
 }
