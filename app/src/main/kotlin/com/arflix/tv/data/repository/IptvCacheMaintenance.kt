@@ -85,8 +85,8 @@ internal suspend fun IptvRepository.purgeAllIptvSourceCachesImpl(preserveLiveSna
     }
 }
 
-internal fun IptvRepository.deletePersistedSourceCaches(sourceKey: String) {
-    runCatching { channelStore.deleteSource(sourceKey) }
+internal fun IptvRepository.deletePersistedSourceCaches(sourceKey: String, keepChannels: Boolean = false) {
+    if (!keepChannels) runCatching { channelStore.deleteSource(sourceKey) }
     invalidatePagedChannelStoreCount()
     runCatching { epgIndex.deleteSource(sourceKey) }
     runCatching { cacheFile().delete() }

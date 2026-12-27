@@ -229,6 +229,59 @@ class IptvListReloadTest {
         assertTrue(repository.activeSourceUrls.isEmpty())
     }
 
+    private suspend fun IptvRepository.reload() = loadSnapshot(forcePlaylistReload = true, allowNetworkEpgFetch = false)
+    private fun List<IptvChannel>.of(listId: String) = count { it.id.startsWith("$listId:") }
+
+    @Test fun removingAListKeepsTheOthersThatDoNotAnswer() = runBlocking {
+        val three = IptvPlaylistEntry("list_c", "Three", "http://three.example/list.m3u")
+        val repository = repository()
+        repository.savePlaylists(listOf(one, two, three))
+        answers["one.example"] = list("one.example", 5)
+        answers["two.example"] = list("two.example", 7)
+        answers["three.example"] = list("three.example", 3)
+        repository.reload()
+
+        answers.remove("two.example")
+        repository.savePlaylists(listOf(two, three))
+        val channels = repository.reload().channels
+        assertEquals(listOf(0, 7, 3), listOf("list_a", "list_b", "list_c").map { channels.of(it) })
+        assertEquals(10, repository.storedCount())
+        assertEquals(7, repository.observeSourceStatuses().first().getValue("list_b").channels)
+
+        // The next start reads the same list from the disk.
+        val second = repository()
+        second.warmupFromCacheOnly()
+        assertEquals(7, second.getMemoryCachedSnapshot()?.channels?.of("list_b"))
+    }
+
+    @Test fun twoChangesInARowKeepTheChannelsAlsoWhenNothingAnswers() = runBlocking {
+        val repository = repository()
+        repository.savePlaylists(listOf(one))
+        answers["one.example"] = list("one.example", 5)
+        repository.reload()
+
+        answers.clear()
+        repository.savePlaylists(listOf(one, two))
+        repository.savePlaylists(listOf(one.copy(name = "Renamed"), two))
+        assertEquals(5, repository.reload().channels.of("list_a"))
+        assertEquals(listOf("Renamed", "Two"), repository.unreachableSources.value)
+        assertEquals(5, repository.storedCount())
+        assertEquals("only the list in use is left", 1, repository.channelStore.sourceUpdatedTimes().size)
+    }
+
+    @Test fun aListWithAnotherAddressDoesNotKeepTheOldChannels() = runBlocking {
+        val repository = repository()
+        repository.savePlaylists(listOf(one, two))
+        answers["one.example"] = list("one.example", 5)
+        answers["two.example"] = list("two.example", 7)
+        repository.reload()
+
+        repository.savePlaylists(listOf(one.copy(m3uUrl = "http://gone.example/list.m3u"), two))
+        val channels = repository.reload().channels
+        assertEquals(0, channels.of("list_a"))
+        assertEquals(7, channels.of("list_b"))
+    }
+
     @Test fun aListThatIsCutOffOnceStillWorks() = runBlocking {
         val repository = repository()
         val draft = IptvSourceDraft.playlist(one.m3uUrl, "", "", "")

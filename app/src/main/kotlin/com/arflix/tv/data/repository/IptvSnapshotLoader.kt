@@ -133,6 +133,7 @@ internal suspend fun IptvRepository.loadSnapshotImpl(
             // A long list is paged from the store, like a large playlist.
             val isPaged = storeWholeList(currentEpgIndexKey(config), stalkerChannels) &&
                 stalkerChannels.size > LargeIptvListChannelCount
+            releaseKeptChannels(config)
             val shownChannels = if (isPaged) stalkerChannels.take(LargeListMemoryChannelLimit) else stalkerChannels
             val grouped = buildGroupedChannels(shownChannels)
             val favGroups = observeFavoriteGroups().first()
@@ -308,7 +309,9 @@ internal suspend fun IptvRepository.loadSnapshotImpl(
                         .map { it.name.ifBlank { it.id } }
                     if (playlistResults.all { it.isNullOrEmpty() } && stalkerPortals.isEmpty()) {
                         unreachableSourceNames.value = emptyList()
-                        playlistErrors.firstOrNull { it != null }?.let { throw it }
+                        // After a change of the setup nothing else holds the channels from before it.
+                        val hasKept = activePlaylists.any { keptChannelsOf(currentEpgIndexKey(config), "${it.id}:").isNotEmpty() }
+                        if (!hasKept) playlistErrors.firstOrNull { it != null }?.let { throw it }
                     }
                     activePlaylists.indices.flatMap { index ->
                         if (playlistErrors[index] == null) playlistResults[index].orEmpty()
@@ -358,6 +361,7 @@ internal suspend fun IptvRepository.loadSnapshotImpl(
                 persistChannels = true,
                 listIsComplete = listIsComplete,
             )
+            if (listIsComplete) releaseKeptChannels(config)
         }
 
         if (allowNetworkEpgFetch) {
@@ -774,7 +778,10 @@ internal suspend fun IptvRepository.loadSnapshotImpl(
         // Coverage for large lists comes from the SQLite index: the
         // in-memory map intentionally holds only a sample window, so
         // counting it would report ~0% on a healthy 17k-channel guide.
-        val fullChannelCount = channels.size
+        // After a restart [channels] is only the first window of a large list.
+        val fullChannelCount = if (isLargePagedSnapshot) {
+            maxOf(channels.size, runCatching { channelStore.count(currentEpgIndexKey(config)) }.getOrDefault(0))
+        } else channels.size
         val memoryCoveredCount = channels.count { hasProgramData(finalNowNext[it.id]) }
         val fullEpgCoveredCount = if (isLargePagedSnapshot) {
             maxOf(memoryCoveredCount, countIndexedGuideChannels()).coerceAtMost(fullChannelCount)
@@ -995,7 +1002,7 @@ private suspend fun IptvRepository.fetchFreshChannelsForStartup(config: IptvConf
                     System.err.println(
                         "IptvRepository: startup prefetch skipped failed playlist ${playlist.id}: ${error.message}"
                     )
-                    emptyList()
+                    savedChannelsOf(config, "${playlist.id}:")
                 }
             }
         }.awaitAll().flatten()
@@ -1004,7 +1011,10 @@ private suspend fun IptvRepository.fetchFreshChannelsForStartup(config: IptvConf
         Triple(playlists, sa, sc)
     }
 
-    val merged = playlistChannels + stalkerChannels
+    val keptPortalChannels = stalkerPortals
+        .filter { portal -> stalkerChannels.none { it.id.startsWith("stalker:${portal.id}:") } }
+        .flatMap { savedChannelsOf(config, "stalker:${it.id}:") }
+    val merged = playlistChannels + stalkerChannels + keptPortalChannels
     return if (merged.isNotEmpty()) merged to stalkerApis else null
 }
 
