@@ -21,7 +21,7 @@
     <string name="profile_kids_explain">A kids profile only shows titles rated for the age you pick. Live TV and titles without a rating are hidden. You choose a parent PIN that protects the settings and the other profiles.</string>
     <string name="profile_ask_grown_up">Ask a grown-up for the parent PIN</string>
     <string name="profile_pin_hello">Hi %1$s, enter your PIN</string>
-    <string name="profile_pin_wait">Too many tries. Wait %1$d s.</string>
+    <string name="profile_pin_wait">Too many tries. Wait %1$s s.</string>
     <string name="profile_pin_forgot">Forgot PIN?</string>
     <string name="profile_pin_recover_reason">Sign in to your ARVIO account to choose a new PIN.</string>
     <string name="profile_pin_other_account">That is not the account used on this device.</string>

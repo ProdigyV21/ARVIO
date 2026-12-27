@@ -32,6 +32,8 @@ import { PremiumPurchaseIntent } from "./PremiumPurchaseIntent";
 import { GuestBanner } from "./GuestBanner";
 import { SportsReminderHost } from "./SportsReminderHost";
 import { SportsLiveHost } from "./SportsLiveHost";
+import { KidsStarterRows } from "./KidsStarterRows";
+import { ParentGate } from "./ParentGate";
 
 // The shell re-renders whenever the view, section, details or player change.
 // Its always-mounted children subscribe to the store fields they show
@@ -146,6 +148,12 @@ export function AppShell() {
   useEffect(() => {
     if (kidsProfile && (section === "tv" || section === "music")) setSection("home");
   }, [kidsProfile, section, setSection]);
+  // The parent PIN opens the settings of a kids profile until they are left.
+  const [settingsUnlockedFor, setSettingsUnlockedFor] = useState<string | null>(null);
+  const inSettings = view === "app" && (section === "settings" || section === "addons");
+  useEffect(() => {
+    if (!inSettings) setSettingsUnlockedFor(null);
+  }, [inSettings]);
   const [mounted, setMounted] = useState(false);
   const [collectionOpen, setCollectionOpen] = useState(false);
   // The music player (and its code) loads with the first visit to Music, then stays for the session.
@@ -261,8 +269,8 @@ export function AppShell() {
             {section === "watchlist" && <ScreenBoundary screen="library"><WatchlistScreen /></ScreenBoundary>}
             {section === "tv" && !kidsProfile && <ScreenBoundary screen="tv"><LiveTvScreen /></ScreenBoundary>}
             {section === "music" && !kidsProfile && <ScreenBoundary screen="music"><MusicScreen /></ScreenBoundary>}
-            {section === "addons" && <ScreenBoundary screen="addons"><AddonsScreen /></ScreenBoundary>}
-            {section === "settings" && <ScreenBoundary screen="settings"><SettingsScreen /></ScreenBoundary>}
+            {section === "addons" && <ScreenBoundary screen="addons"><ParentGate unlockedFor={settingsUnlockedFor} onUnlock={setSettingsUnlockedFor}><AddonsScreen /></ParentGate></ScreenBoundary>}
+            {section === "settings" && <ScreenBoundary screen="settings"><ParentGate unlockedFor={settingsUnlockedFor} onUnlock={setSettingsUnlockedFor}><SettingsScreen /></ParentGate></ScreenBoundary>}
           </>
         )}
       </section>
@@ -279,6 +287,7 @@ export function AppShell() {
       {!kidsProfile && !guest && <SportsReminderHost />}
       {!kidsProfile && !guest && <SportsLiveHost />}
       <MediaContextMenu />
+      {kidsProfile && <KidsStarterRows />}
       {!guest && <PremiumUsage />}
       <BackHandler />
       <Toast />

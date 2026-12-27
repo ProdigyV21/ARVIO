@@ -21,7 +21,7 @@
     <string name="profile_kids_explain">В детском профиле видны только фильмы и сериалы для выбранного возраста. ТВ-каналы и всё без возрастной отметки скрыты. Вы задаёте родительский PIN, который защищает настройки и другие профили.</string>
     <string name="profile_ask_grown_up">Попроси взрослого ввести родительский PIN</string>
     <string name="profile_pin_hello">%1$s, введите свой PIN</string>
-    <string name="profile_pin_wait">Слишком много попыток. Подождите %1$d с.</string>
+    <string name="profile_pin_wait">Слишком много попыток. Подождите %1$s с.</string>
     <string name="profile_pin_forgot">Забыли PIN?</string>
     <string name="profile_pin_recover_reason">Войдите в аккаунт ARVIO, чтобы задать новый PIN.</string>
     <string name="profile_pin_other_account">Это не тот аккаунт, который используется на этом устройстве.</string>

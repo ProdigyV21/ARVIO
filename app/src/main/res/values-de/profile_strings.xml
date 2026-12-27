@@ -21,7 +21,7 @@
     <string name="profile_kids_explain">Ein Kinderprofil zeigt nur Titel, die für das gewählte Alter freigegeben sind. Live-TV und Titel ohne Freigabe sind ausgeblendet. Du wählst eine Eltern-PIN, die die Einstellungen und die anderen Profile schützt.</string>
     <string name="profile_ask_grown_up">Frag einen Erwachsenen nach der Eltern-PIN</string>
     <string name="profile_pin_hello">Hallo %1$s, gib deine PIN ein</string>
-    <string name="profile_pin_wait">Zu viele Versuche. Warte %1$d s.</string>
+    <string name="profile_pin_wait">Zu viele Versuche. Warte %1$s s.</string>
     <string name="profile_pin_forgot">PIN vergessen?</string>
     <string name="profile_pin_recover_reason">Melde dich bei deinem ARVIO-Konto an, um eine neue PIN zu wählen.</string>
     <string name="profile_pin_other_account">Das ist nicht das Konto dieses Geräts.</string>

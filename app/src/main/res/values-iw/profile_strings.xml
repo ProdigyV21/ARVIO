@@ -21,7 +21,7 @@
     <string name="profile_kids_explain">פרופיל ילדים מציג רק תוכן שמתאים לגיל שנבחר. טלוויזיה בשידור חי ותוכן ללא דירוג גיל מוסתרים. בוחרים קוד הורים שמגן על ההגדרות ועל הפרופילים האחרים.</string>
     <string name="profile_ask_grown_up">צריך לבקש ממבוגר את קוד ההורים</string>
     <string name="profile_pin_hello">היי %1$s, יש להזין את הקוד</string>
-    <string name="profile_pin_wait">יותר מדי ניסיונות. יש להמתין %1$d שנ\'.</string>
+    <string name="profile_pin_wait">יותר מדי ניסיונות. יש להמתין %1$s שנ\'.</string>
     <string name="profile_pin_forgot">שכחת את הקוד?</string>
     <string name="profile_pin_recover_reason">יש להתחבר לחשבון ARVIO כדי לבחור קוד חדש.</string>
     <string name="profile_pin_other_account">זה לא החשבון שבשימוש במכשיר הזה.</string>

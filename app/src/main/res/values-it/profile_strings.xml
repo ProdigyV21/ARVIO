@@ -21,7 +21,7 @@
     <string name="profile_kids_explain">Un profilo bambini mostra solo i titoli adatti all\'età scelta. La TV in diretta e i titoli senza classificazione sono nascosti. Scegli un PIN genitori che protegge le impostazioni e gli altri profili.</string>
     <string name="profile_ask_grown_up">Chiedi il PIN genitori a un adulto</string>
     <string name="profile_pin_hello">Ciao %1$s, inserisci il tuo PIN</string>
-    <string name="profile_pin_wait">Troppi tentativi. Attendi %1$d s.</string>
+    <string name="profile_pin_wait">Troppi tentativi. Attendi %1$s s.</string>
     <string name="profile_pin_forgot">PIN dimenticato?</string>
     <string name="profile_pin_recover_reason">Accedi al tuo account ARVIO per scegliere un nuovo PIN.</string>
     <string name="profile_pin_other_account">Non è l\'account usato su questo dispositivo.</string>

@@ -21,7 +21,7 @@
     <string name="profile_kids_explain">Çocuk profili yalnızca seçtiğin yaşa uygun içerikleri gösterir. Canlı TV ve yaş derecesi olmayanlar gizlenir. Ayarları ve diğer profilleri koruyan bir ebeveyn PIN\'i seçersin.</string>
     <string name="profile_ask_grown_up">Ebeveyn PIN\'i için bir yetişkine sor</string>
     <string name="profile_pin_hello">Merhaba %1$s, PIN\'ini gir</string>
-    <string name="profile_pin_wait">Çok fazla deneme. %1$d sn bekle.</string>
+    <string name="profile_pin_wait">Çok fazla deneme. %1$s sn bekle.</string>
     <string name="profile_pin_forgot">PIN\'ini mi unuttun?</string>
     <string name="profile_pin_recover_reason">Yeni bir PIN seçmek için ARVIO hesabına giriş yap.</string>
     <string name="profile_pin_other_account">Bu, bu cihazda kullanılan hesap değil.</string>

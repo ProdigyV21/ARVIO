@@ -24,17 +24,9 @@ export function colorToCss(argb: number): string {
   return `#${rgb}`;
 }
 
-export const TOTAL_AVATARS = 84;
-
-export const avatarCategories: Array<{ label: string; ids: number[] }> = [
-  { label: "Animals", ids: [1, 2, 3, 4, 5, 6, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39] },
-  { label: "Characters", ids: [7, 8, 9, 10, 11, 12, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54] },
-  { label: "Media", ids: [13, 14, 15, 16, 17, 18, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69] },
-  { label: "Nature", ids: [19, 20, 21, 22, 23, 24, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84] }
-];
-
 export function avatarSrc(avatarId: number): string {
-  return `/avatars/avatar_${avatarId}.png`;
+  // From 85 on: ARVIO's own pictures (lib/avatars.ts).
+  return `/avatars/avatar_${avatarId}.${avatarId >= 85 ? "webp" : "png"}`;
 }
 
 /** Gradient backgrounds per avatar — ported from Android AvatarRegistry.gradientColors. */

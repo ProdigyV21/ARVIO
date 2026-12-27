@@ -21,7 +21,7 @@
     <string name="profile_kids_explain">يعرض ملف الأطفال فقط العناوين المناسبة للعمر الذي تختاره. يُخفى البث المباشر والعناوين غير المصنفة. تختار رمزًا للوالدين يحمي الإعدادات والملفات الأخرى.</string>
     <string name="profile_ask_grown_up">اطلب رمز الوالدين من شخص بالغ</string>
     <string name="profile_pin_hello">مرحبًا %1$s، أدخل رمزك</string>
-    <string name="profile_pin_wait">محاولات كثيرة. انتظر %1$d ث.</string>
+    <string name="profile_pin_wait">محاولات كثيرة. انتظر %1$s ث.</string>
     <string name="profile_pin_forgot">هل نسيت الرمز؟</string>
     <string name="profile_pin_recover_reason">سجّل الدخول إلى حساب ARVIO لاختيار رمز جديد.</string>
     <string name="profile_pin_other_account">هذا ليس الحساب المستخدم على هذا الجهاز.</string>

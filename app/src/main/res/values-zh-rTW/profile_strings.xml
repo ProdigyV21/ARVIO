@@ -21,7 +21,7 @@
     <string name="profile_kids_explain">兒童資料只顯示符合所選年齡分級的內容。直播電視和沒有分級的內容會隱藏。你需要設定家長 PIN，用來保護設定和其他個人資料。</string>
     <string name="profile_ask_grown_up">請讓大人輸入家長 PIN</string>
     <string name="profile_pin_hello">%1$s，你好，請輸入 PIN</string>
-    <string name="profile_pin_wait">嘗試次數過多，請等待 %1$d 秒。</string>
+    <string name="profile_pin_wait">嘗試次數過多，請等待 %1$s 秒。</string>
     <string name="profile_pin_forgot">忘記 PIN？</string>
     <string name="profile_pin_recover_reason">登入你的 ARVIO 帳號以設定新的 PIN。</string>
     <string name="profile_pin_other_account">這不是此裝置使用的帳號。</string>

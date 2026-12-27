@@ -21,7 +21,7 @@
     <string name="profile_kids_explain">Een kinderprofiel toont alleen titels voor de leeftijd die je kiest. Live-tv en titels zonder leeftijdskeuring zijn verborgen. Je kiest een ouder-pincode die de instellingen en de andere profielen beschermt.</string>
     <string name="profile_ask_grown_up">Vraag een volwassene om de ouder-pincode</string>
     <string name="profile_pin_hello">Hoi %1$s, voer je pincode in</string>
-    <string name="profile_pin_wait">Te veel pogingen. Wacht %1$d s.</string>
+    <string name="profile_pin_wait">Te veel pogingen. Wacht %1$s s.</string>
     <string name="profile_pin_forgot">Pincode vergeten?</string>
     <string name="profile_pin_recover_reason">Log in op je ARVIO-account om een nieuwe pincode te kiezen.</string>
     <string name="profile_pin_other_account">Dat is niet het account van dit apparaat.</string>
