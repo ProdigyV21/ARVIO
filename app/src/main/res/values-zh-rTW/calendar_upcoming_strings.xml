@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calendar_coming_up">即將上線</string>
+    <string name="calendar_month_view">月</string>
+    <string name="calendar_filter">篩選</string>
+    <string name="calendar_out_now">現已上線</string>
+    <string name="calendar_not_watched_yet">尚未觀看</string>
+    <string name="calendar_not_watched">未觀看</string>
+    <string name="calendar_tomorrow">明天</string>
+    <string name="calendar_new_season">新一季</string>
+    <string name="calendar_new_series">新影集</string>
+    <string name="calendar_new_episode">新一集</string>
+    <string name="calendar_new_episodes">%1$d 集新內容</string>
+    <string name="calendar_episode_count">%1$d 集</string>
+    <string name="calendar_whole_season">整季</string>
+    <string name="calendar_since">自 %1$s 起</string>
+    <string name="calendar_films_later">稍後上映的電影</string>
+    <string name="calendar_in_cinemas">戲院上映</string>
+    <string name="calendar_now_cinema">正在戲院上映</string>
+    <string name="calendar_up_to_date">這部影集你已看到最新一集。</string>
+    <string name="calendar_hold_ok">長按 OK 設定提醒</string>
+    <string name="calendar_filter_show">顯示</string>
+    <string name="calendar_filter_lists">清單</string>
+    <string name="calendar_filter_all">全部</string>
+    <string name="calendar_remind_series">每有新一集都提醒我</string>
+    <string name="calendar_remind_film">上線時提醒我</string>
+    <string name="calendar_reminder_tv_hint">在電視上，提醒只在 ARVIO 開啟時顯示。</string>
+    <string name="calendar_open_title">開啟</string>
+    <string name="calendar_nothing_upcoming">目前沒有即將上線的內容</string>
+    <string name="calendar_nothing_upcoming_hint">把影集和電影加入觀看清單，它們的新內容就會顯示在這裡。</string>
+    <string name="calendar_reminder_channel">新上線</string>
+    <string name="calendar_season">第 %1$d 季</string>
+    <string name="calendar_minutes">%1$d 分鐘</string>
+    <string name="calendar_release_film">上映</string>
+</resources>

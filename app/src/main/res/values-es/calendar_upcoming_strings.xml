@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calendar_coming_up">Próximamente</string>
+    <string name="calendar_month_view">Mes</string>
+    <string name="calendar_filter">Filtrar</string>
+    <string name="calendar_out_now">Ya disponible</string>
+    <string name="calendar_not_watched_yet">sin ver todavía</string>
+    <string name="calendar_not_watched">Sin ver</string>
+    <string name="calendar_tomorrow">Mañana</string>
+    <string name="calendar_new_season">Nueva temporada</string>
+    <string name="calendar_new_series">Nueva serie</string>
+    <string name="calendar_new_episode">Nuevo episodio</string>
+    <string name="calendar_new_episodes">%1$d episodios nuevos</string>
+    <string name="calendar_episode_count">%1$d episodios</string>
+    <string name="calendar_whole_season">Temporada completa</string>
+    <string name="calendar_since">desde el %1$s</string>
+    <string name="calendar_films_later">Películas más adelante</string>
+    <string name="calendar_in_cinemas">En cines</string>
+    <string name="calendar_now_cinema">Ya en cines</string>
+    <string name="calendar_up_to_date">Estás al día con esta serie.</string>
+    <string name="calendar_hold_ok">Mantén pulsado OK para un recordatorio</string>
+    <string name="calendar_filter_show">Mostrar</string>
+    <string name="calendar_filter_lists">Listas</string>
+    <string name="calendar_filter_all">Todo</string>
+    <string name="calendar_remind_series">Recordarme cada episodio nuevo</string>
+    <string name="calendar_remind_film">Recordarme cuando salga</string>
+    <string name="calendar_reminder_tv_hint">En un televisor, los recordatorios aparecen mientras ARVIO está abierto.</string>
+    <string name="calendar_open_title">Abrir</string>
+    <string name="calendar_nothing_upcoming">Aún no hay nada próximo</string>
+    <string name="calendar_nothing_upcoming_hint">Añade series y películas a tu lista y sus estrenos aparecerán aquí.</string>
+    <string name="calendar_reminder_channel">Estrenos</string>
+    <string name="calendar_season">Temporada %1$d</string>
+    <string name="calendar_minutes">%1$d min</string>
+    <string name="calendar_release_film">Estreno</string>
+</resources>
