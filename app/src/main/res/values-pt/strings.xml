@@ -791,9 +791,6 @@
     <string name="settings_dns_system">DNS do sistema</string>
     <!-- Avatar category headers (display-only; Map keys stay English) -->
     <string name="avatar_cat_animals">Animais</string>
-    <string name="avatar_cat_characters">Personagens</string>
-    <string name="avatar_cat_media">Mídia</string>
-    <string name="avatar_cat_nature">Natureza</string>
     <!-- Context menu hint -->
     <string name="context_press_back_cancel">Pressione Voltar para cancelar</string>
 
@@ -865,12 +862,8 @@
     <string name="profile_remove_photo">Remover foto</string>
     <string name="profile_enter_pin">Digite o PIN</string>
     <string name="profile_pin_entry_cd">Inserção de PIN</string>
-    <string name="profile_confirm_pin">Confirmar PIN</string>
-    <string name="profile_pin_setup_hint">4 a 5 dígitos para proteger este perfil</string>
     <string name="profile_pin_reenter">Digite o PIN novamente para confirmar</string>
     <string name="profile_clear">Limpar</string>
-    <string name="profile_pin_invalid">O PIN deve ter 4 ou 5 dígitos</string>
-    <string name="profile_pin_mismatch">Os PINs não coincidem</string>
     <string name="login_tagline_main">Sua biblioteca, otimizada para TV.</string>
     <string name="login_tagline_sub">Mantenha sua lista, histórico e sincronização com o Trakt vinculados à sua conta.</string>
     <string name="login_create_account">Criar sua conta</string>
@@ -1290,6 +1283,11 @@
     <string name="settings_homeserver_code_expired">Código de ativação expirado</string>
     <string name="settings_homeserver_reachable">Servidor local acessível</string>
     <string name="settings_homeserver_disconnected">Servidor local desconectado</string>
+    <string name="homeserver_problem_sign_in">A sessão em %1$s expirou. Volte a ligar o servidor nas Definições.</string>
+    <string name="homeserver_problem_unreachable">O ARVIO não consegue aceder a %1$s. Verifique se o servidor está ligado e se este dispositivo consegue ligar-se a ele.</string>
+    <string name="homeserver_problem_refused">%1$s recusou o acesso. Verifique se a sua conta no servidor tem permissão para o utilizar.</string>
+    <string name="player_err_plex_refused">O Plex recusou a reprodução. Fora da sua rede doméstica, o Plex pode exigir um Plex Pass ou um Remote Watch Pass.</string>
+    <string name="player_err_home_server_refused">%1$s recusou a reprodução. Verifique o que a sua conta pode reproduzir no servidor ou volte a ligar o servidor nas Definições.</string>
 
     <!-- SettingsViewModel messages: Trakt, Simkl and sign-out -->
     <string name="settings_trakt_activation_failed_code">Falha na ativação do Trakt (%1$d)</string>
@@ -1370,10 +1368,7 @@
     <!-- Extracted from code: Profile / TV / device-auth -->
     <string name="profile_avatar_import_failed">Não foi possível importar a imagem do avatar</string>
     <string name="profile_created_success">Perfil criado com sucesso</string>
-    <string name="profile_updated">Perfil atualizado</string>
     <string name="profile_deleted">Perfil excluído</string>
-    <string name="profile_pin_set_success">PIN do perfil definido com sucesso</string>
-    <string name="profile_pin_removed_success">PIN do perfil removido</string>
     <string name="tv_failed_load_iptv">Falha ao carregar IPTV</string>
     <string name="tv_link_failed_start">Falha ao iniciar autenticação da TV</string>
     <string name="tv_link_failed_poll">Falha ao verificar status de autenticação da TV</string>

@@ -8,7 +8,7 @@ export const app={
  loadTraktLists:async()=>["Friday night","Science fiction essentials","Family favourites","Hidden gems","Weekend series","Award winners"].map((name,index)=>({id:String(index),name})),
  loadTraktListItems:async(id:string)=>{const offset=Number(id.split(":").at(-1))||0;return [...titles.slice(offset,offset+24)];},
  loadTrackerLibrary:async()=>titles, loadCatalogRow:async()=>({items:titles}),
- openDetails:(item:unknown)=>{(window as any).openedLibraryItem=item;},isWatched:()=>false,openContextMenu:()=>{},setSection:()=>{}
+ openDetails:(item:unknown)=>{(window as any).openedLibraryItem=item;},isWatched:()=>false,continueWatching:[],watchedKeys:new Set<string>(),openContextMenu:()=>{},setSection:()=>{}
 };
 export const useApp=()=>app;
 export const useAppPick=(..._keys:string[])=>app;

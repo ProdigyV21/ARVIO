@@ -7,8 +7,9 @@ import { useCallback, useEffect } from "react";
 import { shouldRefreshAutomatically } from "../automaticRefresh";
 import { loadLocalAddons, normalizeAddons, saveLocalAddons } from "../addons";
 import { mergeCatalogs, storedCatalogs } from "../catalogs";
-import { getContinueWatching, pullCloudContinueWatchingDismissals, pullCloudPayload, pullCloudRevision, pullCloudTrackingSelection, pullCloudWatchedKeys, pullCloudWatchlist, saveCloudAddons, saveCloudTrackingSelection } from "../cloud";
+import { getContinueWatching, pullCloudContinueWatchingDismissals, pullCloudPayload, pullCloudRevision, pullCloudTrackingSelection, pullCloudWatchedKeys, pullCloudWatchlist, pullHomeServersOfOtherProfiles, saveCloudAddons, saveCloudTrackingSelection } from "../cloud";
 import { completionTimes, includeIptvContinueWatching, mergePartialContinueWatching, mergeTrackerContinueWatching, pruneCompletedResume } from "../continueWatching";
+import { homeServerWatchState, mergeHomeServerProgress } from "../homeServerWatch";
 import { episodeAvailabilityKey } from "../episodeAvailability";
 import { savePlaylists } from "../iptv";
 import { dedupeMedia, historyToItem, hydrateTraktItems, traktItemToMedia, traktPlaybackToMedia } from "../mappers";
@@ -27,7 +28,7 @@ import { filterWatchedContinueWatching, hydrateContinueWatchingItems, isPausedPl
 import type { StoreCore } from "./core";
 
 export function useRefreshData(store: StoreCore) {
-  const { activeProfileId, activeProfileIdRef, personalAddonsRef: addonsRef, cwSourceRef, lastRefreshStartedRef, lastSyncedSettingsRef, refreshGenerationRef, refreshInFlightRef, refreshKeyRef, setAddons, setAddonsReady, setBusy, setCatalogConfigs, setCategories, setContinueWatching, setMdblistConnected, setSettings, setSettingsSyncState, setSimklConnected, setToast, setTrackingPreferences, setTraktConnected, setWatchedKeys, setWatchlist, personalSettingsRef: settingsRef, managed, traktActivityRef, watchedKeys } = store;
+  const { activeProfileId, activeProfileIdRef, personalAddonsRef: addonsRef, cwSourceRef, lastRefreshStartedRef, lastSyncedSettingsRef, refreshGenerationRef, refreshInFlightRef, refreshKeyRef, setAddons, setAddonsReady, setBusy, setCatalogConfigs, setCategories, setContinueWatching, setMdblistConnected, setSettings, setSettingsLoadedFor, setSettingsSyncState, setSimklConnected, setToast, setTrackingPreferences, setTraktConnected, setWatchedKeys, setWatchlist, personalSettingsRef: settingsRef, managed, traktActivityRef, watchedKeys } = store;
   const refreshData = useCallback((profileIdOverride?: string | null, background = false) => {
     const profileId = profileIdOverride ?? activeProfileId;
     const accountId = authClient.session?.userId;
@@ -161,6 +162,7 @@ export function useRefreshData(store: StoreCore) {
         }
         if (!sameSettings(settingsRef.current, effectiveSettings)) setSettings(effectiveSettings);
         savePlaylists(effectiveSettings.iptvPlaylists);
+        setSettingsLoadedFor(profileId);
       } else if (settingsChangedDuringPull) {
         effectiveSettings = settingsRef.current;
       }
@@ -196,6 +198,13 @@ export function useRefreshData(store: StoreCore) {
       effectiveSettings = managed.applySettings(effectiveSettings);
       const effectiveCatalogs = mergeCatalogs(effectiveSettings.catalogs, effectiveSettings.hiddenCatalogIds, effectiveSettings.hiddenAddonCatalogIds);
       setCatalogConfigs(effectiveCatalogs.filter((catalog) => catalog.enabled && catalog.sourceType !== "home-server"));
+
+      const homeServerRead = (async () => {
+        const servers = effectiveSettings.homeServers ?? [];
+        if (!servers.length) return { watched: [], items: [] };
+        const others = authClient.session ? await pullHomeServersOfOtherProfiles(authClient, profileId) : [];
+        return homeServerWatchState(servers, others, profileId);
+      })().catch(() => ({ watched: [], items: [] }));
 
       const client = syncClient();
       const traktReady = client.isConnected;
@@ -349,7 +358,9 @@ export function useRefreshData(store: StoreCore) {
         : { items: [] as MediaItem[], fetchFailures: 0 };
       const upNextRows = await validateEpisodes(upNext.items);
       if (!isCurrent()) return;
-      const watchedKeys = new Set([...traktWatchedKeys(watchedMoviesRows, watchedShowsRows), ...cloudWatchedKeys]);
+      const homeServer = await homeServerRead;
+      if (!isCurrent()) return;
+      const watchedKeys = new Set([...traktWatchedKeys(watchedMoviesRows, watchedShowsRows), ...cloudWatchedKeys, ...homeServer.watched.map(({ key }) => key)]);
       // Cloud watched flags may be older than a provider's reset/progress response.
       // Keep those flags for badges, but do not let them veto tracker Continue Watching.
       const traktCw = mergeTraktWithLocalResume(
@@ -363,7 +374,11 @@ export function useRefreshData(store: StoreCore) {
       // Order newest-activity-first across playback + up-next (matches the app's
       // updatedAt-descending sort) so the row leads with what you last watched.
       const cwSorted = dedupeMedia(cwBase).filter((item) => !isDismissed(item)).sort((a, b) => (b.activityAt ?? 0) - (a.activityAt ?? 0));
-      const cw = await hydrateContinueWatchingItems(filterWatchedContinueWatching(cwSorted, traktReady ? cwWatchedKeys : watchedKeys, addonState, traktReady ? cwCompletions : undefined));
+      const cwUnwatched = filterWatchedContinueWatching(cwSorted, traktReady ? cwWatchedKeys : watchedKeys, addonState, traktReady ? cwCompletions : undefined);
+      const cw = await hydrateContinueWatchingItems(mergeHomeServerProgress(cwUnwatched, {
+        ...homeServer,
+        items: pruneCompletedResume(homeServer.items.filter((item) => !isDismissed(item)), cwCompletions)
+      }));
       // Trakt outage guard: when Trakt is connected but every read came back
       // empty, the calls were blocked (Cloudflare challenges the CORS
       // preflight intermittently, especially on VPN/datacenter IPs) — keep

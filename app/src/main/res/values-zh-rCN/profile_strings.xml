@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="profile_picture">头像</string>
+    <string name="profile_parent_pin_change">更改家长 PIN</string>
+    <string name="profile_parent_pin_use">保护设置、其他个人资料以及对此资料的更改。观看时无需输入。</string>
+    <string name="profile_delete">删除个人资料</string>
+    <string name="profile_delete_question">要删除“%1$s”吗？</string>
+    <string name="profile_delete_explain">其片单、观看记录和设置将从你的所有设备上移除，且无法撤销。</string>
+    <string name="profile_choose_picture">选择头像</string>
+    <string name="profile_pictures_heroes">电影角色</string>
+    <string name="profile_pictures_photo">照片</string>
+    <string name="profile_pictures_letter">字母</string>
+    <string name="profile_photo_hint">使用此设备上的照片。</string>
+    <string name="profile_photo_hint_tv">用手机最方便：在手机上的 ARVIO 应用中打开此个人资料并添加照片，它也会显示在这里。</string>
+    <string name="profile_for_whom">给谁使用？</string>
+    <string name="profile_for_everyone">所有人</string>
+    <string name="profile_for_everyone_desc">全部电影、剧集和直播电视</string>
+    <string name="profile_kids_little_desc">适合幼儿的动画和电影</string>
+    <string name="profile_kids_older_desc">另含家庭电影和剧集</string>
+    <string name="profile_kids_teens_desc">另含适合青少年的电影和剧集</string>
+    <string name="profile_kids_explain">儿童资料只显示符合所选年龄分级的内容。直播电视和没有分级的内容会被隐藏。你需要设置家长 PIN，用来保护设置和其他个人资料。</string>
+    <string name="profile_ask_grown_up">请让大人输入家长 PIN</string>
+    <string name="profile_pin_hello">%1$s，你好，请输入 PIN</string>
+    <string name="profile_pin_wait">尝试次数过多，请等待 %1$s 秒。</string>
+    <string name="profile_pin_forgot">忘记 PIN？</string>
+    <string name="profile_pin_recover_reason">登录你的 ARVIO 账号以设置新的 PIN。</string>
+    <string name="profile_pin_other_account">这不是此设备使用的账号。</string>
+    <string name="profile_pin_repeat">再次输入 PIN</string>
+    <string name="profile_pin_new_hint">请设置 4 位数字。</string>
+    <string name="profile_pin_mismatch_retry">两次输入的 PIN 不同，请重新设置。</string>
+</resources>

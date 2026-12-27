@@ -2,7 +2,7 @@
 // already have them: Jellyfin trickplay tiles and Plex BIF index files. They
 // load straight from the person's own server, never through ARVIO's servers,
 // and a server without them (or without HTTPS/CORS) simply shows no preview.
-import { ensureHomeServerSession } from "./homeserver";
+import { ensureHomeServerSession, withCurrentAddress } from "./homeserver";
 import type { HomeServerConfig, StreamSource } from "./types";
 
 export type SeekPreview =
@@ -125,7 +125,8 @@ async function plexTrickplay(stream: StreamSource, server: HomeServerConfig, sig
 export async function loadTrickplay(stream: StreamSource, servers: HomeServerConfig[], aspect: number, signal: AbortSignal): Promise<Trickplay | null> {
   const id = stream.homeServer?.serverId ?? stream.playbackSession?.serverId;
   if (!id) return null;
-  const server = servers.find((candidate) => (candidate.id === id || candidate.serverId === id) && candidate.enabled);
+  const saved = servers.find((candidate) => (candidate.id === id || candidate.serverId === id) && candidate.enabled);
+  const server = saved && await withCurrentAddress(saved);
   if (!server) return null;
   if (server.type === "jellyfin") return jellyfinTrickplay(stream, server, aspect, signal);
   if (server.type === "plex") return plexTrickplay(stream, server, signal);

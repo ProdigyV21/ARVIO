@@ -89,6 +89,7 @@ import dev.chrisbanes.haze.hazeChild
 import com.arflix.tv.util.LocalDeviceType
 import com.arflix.tv.R
 import com.arflix.tv.navigation.Screen
+import com.arflix.tv.ui.screens.profile.profileChooseTarget
 import androidx.compose.material3.Icon
 import kotlin.math.roundToInt
 
@@ -311,7 +312,7 @@ fun AppBottomBar(
                             .clickable(onClickLabel = stringResource(R.string.switch_profile), onClick = onSwitchProfile),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Box(Modifier.size(32.dp).clip(CircleShape)) {
+                        Box(Modifier.size(32.dp).profileChooseTarget().clip(CircleShape)) {
                             ProfileAvatarVisual(profile = currentProfile, letterFontSize = 14.sp, iconPadding = 4.dp)
                         }
                     }

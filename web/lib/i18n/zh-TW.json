@@ -108,5 +108,7 @@
   "Seasons": "季數",
   "Details": "詳細資料",
   "Overview": "簡介",
-  "Calendar": "行事曆"
+  "Calendar": "行事曆",
+  "{value0} ratings on Trakt": "Trakt 上有 {value0} 個評分",
+  "Translated from {value0}": "譯自{value0}"
 }

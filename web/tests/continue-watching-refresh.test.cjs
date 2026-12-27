@@ -60,6 +60,8 @@ function harness(options = {}) {
   const noop = () => {};
   const globals = {
     managed: { applySettings: value => value },
+    homeServerWatchState: async () => options.homeServer ?? { watched: [], items: [] }, pullHomeServersOfOtherProfiles: async () => [],
+    mergeHomeServerProgress: load('lib/homeServerWatch.ts', { './continueWatching': cw, './homeserver': {}, './storage': {} }).mergeHomeServerProgress,
     episodeAvailabilityKey: availability.episodeAvailabilityKey,
     validateContinueWatchingEpisodes: availability.createEpisodeValidator(options.episodeLookup ?? (async () => ({ exists: true, airDate: '2020-01-01' }))),
     ...cw, activeProfileId: 'a', activeProfileIdRef: { current: 'a' },
@@ -67,7 +69,7 @@ function harness(options = {}) {
     refreshInFlightRef: { current: null }, lastRefreshStartedRef: { current: null },
     performance, cwSourceRef: { current: initial.length ? 'seed' : 'none' },
     traktActivityRef: { current: null }, continueWatchingActivitySignature: load('lib/traktActivity.ts').continueWatchingActivitySignature,
-    settingsRef: { current: { disabledAddonIds: [], catalogs: [], hiddenCatalogIds: [] } },
+    settingsRef: { current: { disabledAddonIds: [], catalogs: [], hiddenCatalogIds: [], homeServers: options.homeServer ? [{ id: 'server' }] : [] } },
     addonsRef: { current: [] }, lastSyncedSettingsRef: { current: null },
     traktClient: tracker, mdblistClient: tracker, simklClient: tracker, weTrakrClient: tracker,
     loadTrackingPreferences: () => ({}), setTrackingPreferences: noop,
@@ -323,4 +325,19 @@ test('legacy AUTO profiles use the canonical Trakt source instead of merging pro
   const rows = await sync.syncClient().watched('shows', 'continueWatching');
   assert.equal(rows.length, 1);
   assert.equal(rows[0].name, 'trakt');
+});
+
+test('what was watched on a home server joins the tracker row, badges and saved row', async () => {
+  const later = Date.parse(after) + 10 * 60_000;
+  const onServer = { id: 3, title: 'On the server', mediaType: 'movie', progress: 50, activityAt: later, isHomeServerProgress: true };
+  const done = { id: 4, title: 'Finished there', mediaType: 'movie', progress: 40, activityAt: before };
+  const h = harness({ initial: [], playback: [done], watched: async () => [],
+    homeServer: { watched: [{ key: 'movie:4', at: later }], items: [onServer] } });
+  let watched = new Set();
+  h.globals.setWatchedKeys = (keys) => { watched = keys; };
+  await extracted('refreshData', h.globals)();
+  await flush();
+  assert.deepEqual(h.state.errors, []);
+  assert.equal(h.state.cw.map((item) => item.id).join(), '3');
+  assert.ok(watched.has('movie:4'));
 });

@@ -985,9 +985,6 @@
     <string name="settings_dns_system">DNS del sistema</string>
     <!-- Avatar category headers (display-only; Map keys stay English) -->
     <string name="avatar_cat_animals">Animales</string>
-    <string name="avatar_cat_characters">Personajes</string>
-    <string name="avatar_cat_media">Medios</string>
-    <string name="avatar_cat_nature">Naturaleza</string>
     <!-- Context menu hint -->
     <string name="context_press_back_cancel">Pulsa Atrás para cancelar</string>
 
@@ -1056,23 +1053,18 @@
 
     <!-- Extracted from code: Profile, Login and Collections -->
     <string name="profile_edit_title">Editar perfil</string>
-    <string name="profile_choose_avatar">Elige un avatar</string>
     <string name="profile_name_hint">Nombre del perfil</string>
     <string name="profile_lock">Bloqueo de perfil</string>
     <string name="profile_lock_desc">Pedir un PIN para acceder a este perfil</string>
-    <string name="profile_pin_active">La protección con PIN está activada</string>
     <string name="profile_set_pin">Establecer PIN</string>
     <string name="profile_change_pin">Cambiar PIN</string>
     <string name="profile_remove_pin">Eliminar PIN</string>
     <string name="profile_kids">Perfil infantil</string>
-    <string name="profile_kids_on">Sí</string>
     <string name="profile_kids_off">No</string>
     <string name="profile_kids_badge">Infantil</string>
-    <string name="profile_kids_max_age">Edad máxima</string>
     <string name="profile_kids_little">Hasta 7 años</string>
     <string name="profile_kids_older">Hasta 10 años</string>
     <string name="profile_kids_teens">Hasta 14 años</string>
-    <string name="profile_kids_hint">Solo títulos aptos para esta edad. Se ocultan los títulos sin clasificación y la TV en vivo.</string>
     <string name="kids_title_blocked">No disponible en este perfil infantil</string>
     <string name="kids_row_movies">Películas para niños</string>
     <string name="kids_row_shows">Series infantiles</string>
@@ -1083,12 +1075,8 @@
     <string name="profile_remove_photo">Eliminar foto</string>
     <string name="profile_enter_pin">Introduce el PIN</string>
     <string name="profile_pin_entry_cd">Entrada de PIN</string>
-    <string name="profile_confirm_pin">Confirmar PIN</string>
-    <string name="profile_pin_setup_hint">4-5 dígitos para bloquear este perfil</string>
     <string name="profile_pin_reenter">Vuelve a introducir el PIN para confirmar</string>
     <string name="profile_clear">Borrar</string>
-    <string name="profile_pin_invalid">El PIN debe tener de 4 a 5 dígitos</string>
-    <string name="profile_pin_mismatch">Los PINs no coinciden</string>
     <string name="login_tagline_main">Tu biblioteca, adaptada para TV.</string>
     <string name="login_tagline_sub">Mantén tu lista, historial y sincronización con Trakt vinculados a tu cuenta.</string>
     <string name="login_create_account">Crea tu cuenta</string>
@@ -1737,6 +1725,11 @@
     <string name="settings_homeserver_code_expired">El código de activación ha caducado</string>
     <string name="settings_homeserver_reachable">El Servidor Local es accesible</string>
     <string name="settings_homeserver_disconnected">Servidor Local desconectado</string>
+    <string name="homeserver_problem_sign_in">La sesión en %1$s ha caducado. Vuelve a conectar el servidor en Ajustes.</string>
+    <string name="homeserver_problem_unreachable">ARVIO no puede acceder a %1$s. Comprueba que el servidor está encendido y que este dispositivo puede conectarse a él.</string>
+    <string name="homeserver_problem_refused">%1$s deniega el acceso. Comprueba que tu cuenta en el servidor tiene permiso para usarlo.</string>
+    <string name="player_err_plex_refused">Plex ha rechazado la reproducción. Fuera de tu red doméstica, Plex puede pedir un Plex Pass o un Remote Watch Pass.</string>
+    <string name="player_err_home_server_refused">%1$s ha rechazado la reproducción. Comprueba qué puede reproducir tu cuenta en el servidor o vuelve a conectar el servidor en Ajustes.</string>
 
     <!-- SettingsViewModel messages: Trakt, Simkl and sign-out -->
     <string name="settings_trakt_activation_failed_code">La activación de Trakt falló (%1$d)</string>
@@ -1842,10 +1835,7 @@
     <string name="profile_avatar_import_failed">No se pudo importar la imagen del avatar</string>
     <string name="profile_image_picker_unavailable">No hay selector de imágenes accesible en este dispositivo. Elige un avatar integrado en su lugar.</string>
     <string name="profile_created_success">Perfil creado con éxito</string>
-    <string name="profile_updated">Perfil actualizado</string>
     <string name="profile_deleted">Perfil eliminado</string>
-    <string name="profile_pin_set_success">PIN de perfil establecido con éxito</string>
-    <string name="profile_pin_removed_success">PIN de perfil eliminado</string>
     <string name="tv_failed_load_iptv">Error al cargar IPTV</string>
     <string name="tv_link_failed_start">Error al iniciar la autorización de TV</string>
     <string name="tv_link_failed_poll">Error al consultar el estado de la autorización de TV</string>
@@ -2093,7 +2083,6 @@
     <string name="list_update_failed">No se pudo actualizar %1$s</string>
     <string name="profile_parent_pin_set">Establece un PIN parental para este perfil infantil</string>
     <string name="profile_parent_pin_enter">PIN parental</string>
-    <string name="profile_parent_pin_hint">4-5 dígitos. Se necesita para cambiar o eliminar este perfil infantil, no para ver contenido.</string>
     <!-- YouTube collection -->
     <string name="youtube_add_link">Añadir enlace de YouTube</string>
     <string name="youtube_link_label">Enlace de YouTube</string>

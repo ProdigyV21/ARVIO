@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calendar_coming_up">À venir</string>
+    <string name="calendar_month_view">Mois</string>
+    <string name="calendar_filter">Filtrer</string>
+    <string name="calendar_out_now">Déjà sorti</string>
+    <string name="calendar_not_watched_yet">pas encore vu</string>
+    <string name="calendar_not_watched">Non vu</string>
+    <string name="calendar_tomorrow">Demain</string>
+    <string name="calendar_new_season">Nouvelle saison</string>
+    <string name="calendar_new_series">Nouvelle série</string>
+    <string name="calendar_new_episode">Nouvel épisode</string>
+    <string name="calendar_new_episodes">%1$d nouveaux épisodes</string>
+    <string name="calendar_episode_count">%1$d épisodes</string>
+    <string name="calendar_whole_season">Saison complète</string>
+    <string name="calendar_since">depuis %1$s</string>
+    <string name="calendar_films_later">Films plus tard</string>
+    <string name="calendar_in_cinemas">Au cinéma</string>
+    <string name="calendar_now_cinema">Actuellement au cinéma</string>
+    <string name="calendar_up_to_date">Vous êtes à jour dans cette série.</string>
+    <string name="calendar_hold_ok">Maintenez OK pour un rappel</string>
+    <string name="calendar_filter_show">Afficher</string>
+    <string name="calendar_filter_lists">Listes</string>
+    <string name="calendar_filter_all">Tout</string>
+    <string name="calendar_remind_series">Me rappeler chaque nouvel épisode</string>
+    <string name="calendar_remind_film">Me rappeler sa sortie</string>
+    <string name="calendar_reminder_tv_hint">Sur un téléviseur, les rappels s\'affichent tant qu\'ARVIO est ouvert.</string>
+    <string name="calendar_open_title">Ouvrir</string>
+    <string name="calendar_nothing_upcoming">Rien à venir pour le moment</string>
+    <string name="calendar_nothing_upcoming_hint">Ajoutez des séries et des films à votre liste et leurs sorties apparaîtront ici.</string>
+    <string name="calendar_reminder_channel">Nouvelles sorties</string>
+    <string name="calendar_season">Saison %1$d</string>
+    <string name="calendar_minutes">%1$d min</string>
+    <string name="calendar_release_film">Sortie</string>
+</resources>

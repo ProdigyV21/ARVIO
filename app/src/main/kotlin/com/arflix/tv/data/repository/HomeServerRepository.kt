@@ -1,11 +1,14 @@
 package com.arflix.tv.data.repository
 
 import android.content.Context
+import android.net.ConnectivityManager
 import android.provider.Settings
+import androidx.annotation.StringRes
 import androidx.datastore.preferences.core.edit
 import com.arflix.tv.BuildConfig
 import com.arflix.tv.R
 import com.arflix.tv.data.api.TmdbApi
+import com.arflix.tv.data.api.TmdbTranslations
 import com.arflix.tv.data.model.Episode
 import com.arflix.tv.data.model.HomeServerPlaybackSession
 import com.arflix.tv.data.model.MediaType
@@ -14,9 +17,11 @@ import com.arflix.tv.data.model.StreamBehaviorHints
 import com.arflix.tv.data.model.StreamSource
 import com.arflix.tv.data.model.StreamPreviewKind
 import com.arflix.tv.data.model.StreamPreviewMetadata
+import com.arflix.tv.data.model.Subtitle
 import com.arflix.tv.util.Constants
 import com.arflix.tv.util.SecureStorage
 import com.arflix.tv.util.isUhdVideo
+import com.arflix.tv.util.normalizeLanguageCode
 import com.arflix.tv.util.settingsDataStore
 import com.google.gson.Gson
 import com.google.gson.JsonElement
@@ -32,13 +37,18 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.sync.Mutex
@@ -59,9 +69,11 @@ import java.net.URLEncoder
 import java.text.Normalizer
 import java.time.Instant
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.coroutines.resume
 import kotlin.math.abs
 
 enum class HomeServerKind {
@@ -112,6 +124,52 @@ data class PlexPinAuthSession(
     val serverUrl: String = ""
 )
 
+/** A film or episode as watched or part-watched on a home server, with TMDB's id of the film or series. */
+data class HomeServerWatchEntry(
+    val mediaType: MediaType,
+    val tmdbId: Int,
+    val title: String,
+    val year: Int?,
+    val season: Int?,
+    val episode: Int?,
+    val episodeTitle: String?,
+    val positionMs: Long,
+    val durationMs: Long,
+    val lastPlayedAtMs: Long
+)
+
+/** What a home server remembers of its user's viewing. */
+data class HomeServerWatchState(
+    val watched: List<HomeServerWatchEntry> = emptyList(),
+    val inProgress: List<HomeServerWatchEntry> = emptyList(),
+    /** The episode after the last one watched, dated by that last one. */
+    val nextUp: List<HomeServerWatchEntry> = emptyList()
+) {
+    operator fun plus(other: HomeServerWatchState) =
+        HomeServerWatchState(watched + other.watched, inProgress + other.inProgress, nextUp + other.nextUp)
+}
+
+/** All [connections] after a check; the [failed] ones keep what was saved of them. */
+data class HomeServerTestResult(
+    val connections: List<HomeServerConnection>,
+    val failed: List<HomeServerTestFailure>
+)
+
+/** [reason] is null when the cause is not one of the known ones; [message] then says what came back. */
+data class HomeServerTestFailure(val serverName: String, val reason: HomeServerProblemReason?, val message: String)
+
+/** A connected server that cannot be used at the moment. */
+data class HomeServerConnectionProblem(val serverName: String, val reason: HomeServerProblemReason)
+
+enum class HomeServerProblemReason(
+    /** What is wrong and what to do about it; takes the server's name. */
+    @param:StringRes val messageRes: Int
+) {
+    SIGN_IN_EXPIRED(R.string.homeserver_problem_sign_in),
+    UNREACHABLE(R.string.homeserver_problem_unreachable),
+    REFUSED(R.string.homeserver_problem_refused)
+}
+
 data class HomeServerCatalogCandidate(
     val title: String,
     val sourceRef: String,
@@ -160,6 +218,29 @@ internal fun homeServerHomeRowSort(sourceRef: String?): HomeServerLibrarySort {
     return if (collectionId.startsWith("collection:")) HomeServerLibrarySort.TITLE
     else HomeServerLibrarySort.RECENTLY_ADDED
 }
+
+/**
+ * What a server that answers /System/Info is. Jellyfin and Silo name their product there and Emby
+ * does not, so an answer without one is Emby's. The name its owner gave the server only counts
+ * when the product says nothing recognisable.
+ */
+internal fun homeServerKindOf(productName: String, serverName: String): HomeServerKind {
+    fun kindIn(text: String): HomeServerKind? = when {
+        text.contains("jellyfin", ignoreCase = true) || text.trim().equals("Silo", ignoreCase = true) ||
+            text.trim().equals("Silo Server", ignoreCase = true) -> HomeServerKind.JELLYFIN
+        text.contains("emby", ignoreCase = true) -> HomeServerKind.EMBY
+        text.contains("plex", ignoreCase = true) -> HomeServerKind.PLEX
+        else -> null
+    }
+    kindIn(productName)?.let { return it }
+    if (productName.isNotBlank()) return kindIn(serverName) ?: HomeServerKind.UNKNOWN
+    return if (kindIn(serverName) == HomeServerKind.JELLYFIN) HomeServerKind.JELLYFIN else HomeServerKind.EMBY
+}
+
+private const val HOME_SERVER_SUBTITLE_PREFIX = "home_server_subtitle_"
+
+/** A subtitle file that lies next to the video on the home server, so it was made for that file. */
+internal val Subtitle.isHomeServerFile: Boolean get() = id.startsWith(HOME_SERVER_SUBTITLE_PREFIX)
 
 /** Jellyfin/Emby PlayMethod for a negotiated stream URL, as shown in the server's dashboard. */
 internal fun homeServerPlayMethod(url: String): String {
@@ -312,6 +393,19 @@ class HomeServerRepository @Inject constructor(
         /** How long TMDB may take when the number alone finds nothing, so only it can help. */
         private const val TMDB_EPISODE_PATIENT_WAIT_MS = 15_000L
         private const val TMDB_SEASON_CACHE_MAX_ENTRIES = 40
+        private const val TITLE_SEARCH_LIMIT = 25
+        private const val TICKS_PER_MS = 10_000L
+        private const val WATCH_STATE_PAGE = 200
+        private const val MAX_WATCHED_READ = 10_000
+        private const val MAX_IN_PROGRESS_READ = 100
+        private const val MAX_ID_LOOKUPS = 40
+        private const val NEXT_UP_MAX_AGE_MS = 60L * 24 * 60 * 60 * 1000
+        private const val PLEX_SAVED_ADDRESS_HEAD_START_MS = 500L
+        private const val PLEX_ADDRESS_TIMEOUT_MS = 2_500L
+        private const val WORKING_CONNECTION_TTL_MS = 5 * 60_000L
+        private const val FAILED_CONNECTION_TTL_MS = 45_000L
+        private const val MAX_OTHER_TITLES = 6
+        private const val KNOWN_TITLES_CACHE_MAX_ENTRIES = 60
         private const val SOURCE_CACHE_TTL_MS = 30L * 60L * 1000L
         private const val EMPTY_SOURCE_CACHE_TTL_MS = 30L * 1000L
 
@@ -401,6 +495,16 @@ class HomeServerRepository @Inject constructor(
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, CachedTmdbSeason>?): Boolean =
             size > TMDB_SEASON_CACHE_MAX_ENTRIES
     }
+    private val knownTitlesCache = object : LinkedHashMap<String, Deferred<KnownTitles>>(16, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Deferred<KnownTitles>>?): Boolean =
+            size > KNOWN_TITLES_CACHE_MAX_ENTRIES
+    }
+    private val serverLanguageCache = ConcurrentHashMap<String, Set<String>>()
+    private class PlexAddress(val url: String, val network: String, val validUntilMs: Long)
+    private val plexAddresses = ConcurrentHashMap<String, PlexAddress>()
+    private val plexAddressLocks = ConcurrentHashMap<String, Mutex>()
+    private class ConnectionCheck(val problem: HomeServerConnectionProblem?, val validUntilMs: Long)
+    private val connectionChecks = ConcurrentHashMap<String, ConnectionCheck>()
     private val libraryRecoveryMutex = Mutex()
 
     val personalConnections: Flow<List<HomeServerConnection>> = combine(
@@ -462,8 +566,6 @@ class HomeServerRepository @Inject constructor(
 
                 val publicInfo = fetchPublicInfo(serverUrl)
                 val detectedKind = publicInfo.serverKind
-                    .takeUnless { it == HomeServerKind.UNKNOWN }
-                    ?: detectServerKind(publicInfo.productName, publicInfo.serverName)
                 if (detectedKind == HomeServerKind.PLEX) {
                     require(password.isNotBlank()) { context.getString(R.string.homeserver_enter_password) }
                     val connection = buildPlexConnection(
@@ -525,17 +627,35 @@ class HomeServerRepository @Inject constructor(
             }
         }
 
-    suspend fun testConnection(): Result<HomeServerConnection> = withContext(Dispatchers.IO) {
-        testConnections().map { it.first() }
-    }
-
-    suspend fun testConnections(): Result<List<HomeServerConnection>> = withContext(Dispatchers.IO) {
+    /** Checks every connected server and renews what is saved of the ones that work. */
+    suspend fun testConnections(): Result<HomeServerTestResult> = withContext(Dispatchers.IO) {
         try {
             val current = currentConnections()
             require(current.isNotEmpty()) { context.getString(R.string.homeserver_none_connected) }
-            val refreshed = current.map { refreshConnection(it) }
-            saveConnections(refreshed)
-            Result.success(refreshed)
+            plexAddresses.clear()
+            connectionChecks.clear()
+            val results = coroutineScope {
+                current.map { connection ->
+                    async {
+                        connection to try {
+                            Result.success(refreshConnection(connection))
+                        } catch (e: Exception) {
+                            if (e is CancellationException) throw e
+                            Result.failure(e)
+                        }
+                    }
+                }.awaitAll()
+            }
+            val connections = results.map { (saved, result) -> result.getOrDefault(saved) }
+            if (results.any { (_, result) -> result.isSuccess }) saveConnections(connections)
+            Result.success(HomeServerTestResult(
+                connections = connections,
+                failed = results.mapNotNull { (connection, result) ->
+                    result.exceptionOrNull()?.let {
+                        HomeServerTestFailure(connection.displayLabel(), homeServerProblemReason(it), it.message.orEmpty())
+                    }
+                }
+            ))
         } catch (e: Throwable) {
             if (e is CancellationException) throw e
             Result.failure(e)
@@ -557,8 +677,6 @@ class HomeServerRepository @Inject constructor(
 
             val publicInfo = fetchPublicInfo(normalizedUrl)
             val detectedKind = publicInfo.serverKind
-                .takeUnless { it == HomeServerKind.UNKNOWN }
-                ?: detectServerKind(publicInfo.productName, publicInfo.serverName)
             val session = when (detectedKind) {
                 HomeServerKind.JELLYFIN -> startJellyfinQuickConnect(normalizedUrl)
                 HomeServerKind.PLEX -> startPlexPinAuthInternal().copy(serverUrl = normalizedUrl)
@@ -786,19 +904,7 @@ class HomeServerRepository @Inject constructor(
                             }
                             if (collections.isEmpty()) return@withPermit
                             // Publish each healthy server without waiting for an offline one.
-                            context.settingsDataStore.edit { prefs ->
-                                val key = connectionKeyFor(profileId)
-                                val current = parseConnections(prefs[key])
-                                // Never restore a server deleted or edited during discovery.
-                                val updated = current.map {
-                                    if (it == connection) it.copy(collections = collections) else it
-                                }
-                                if (updated != current) {
-                                    prefs[key] = gson.toJson(HomeServerProfileConfig(
-                                        connections = updated.map { it.sanitized().encryptedForStorage() }
-                                    ))
-                                }
-                            }
+                            updateSavedConnection(profileId, connection) { it.copy(collections = collections) }
                         }
                     } }.awaitAll()
                 }
@@ -806,9 +912,50 @@ class HomeServerRepository @Inject constructor(
         }
     }
 
+    /**
+     * Emby never says what it is, so ARVIO saved it as an unknown server before it could tell. Such
+     * a server misses what depends on its kind: play reports, collections, previews, its name.
+     */
+    suspend fun recogniseUnknownServers() = withContext(Dispatchers.IO) {
+        libraryRecoveryMutex.withLock {
+            val profileId = profileManager.getProfileId()
+            currentConnectionsForProfile(profileId)
+                .filter { it.isUsable && it.serverKind == HomeServerKind.UNKNOWN }
+                .forEach { connection ->
+                    val kind = try {
+                        fetchPublicInfo(connection.serverUrl).serverKind
+                    } catch (e: Exception) {
+                        if (e is CancellationException) throw e
+                        HomeServerKind.UNKNOWN
+                    }
+                    if (kind != HomeServerKind.UNKNOWN) {
+                        clearSourceCache()
+                        updateSavedConnection(profileId, connection) { it.copy(serverKind = kind) }
+                    }
+                }
+        }
+    }
+
+    /** Changes one saved server, unless it was removed or edited since [connection] was read. */
+    private suspend fun updateSavedConnection(
+        profileId: String,
+        connection: HomeServerConnection,
+        change: (HomeServerConnection) -> HomeServerConnection
+    ) {
+        context.settingsDataStore.edit { prefs ->
+            val key = connectionKeyFor(profileId)
+            val current = parseConnections(prefs[key])
+            val updated = current.map { if (it == connection) change(it) else it }
+            if (updated != current) {
+                prefs[key] = gson.toJson(HomeServerProfileConfig(
+                    connections = updated.map { it.sanitized().encryptedForStorage() }
+                ))
+            }
+        }
+    }
+
     suspend fun getCatalogCandidates(): List<HomeServerCatalogCandidate> = withContext(Dispatchers.IO) {
-        currentConnections()
-            .filter { it.isUsable }
+        withCurrentAddresses(currentConnections().filter { it.isUsable })
             .flatMap { connection ->
                 val libraryCandidates = getSavedCatalogCandidates(listOf(connection))
                 val serverCollectionCandidates = try {
@@ -834,6 +981,7 @@ class HomeServerRepository @Inject constructor(
         val (serverKey, collectionId, collectionType) = parsed
         val connection = currentConnections()
             .firstOrNull { it.isUsable && catalogServerKey(it) == serverKey }
+            ?.let { withCurrentAddress(it) }
             ?: return@withContext HomeServerCatalogPage(emptyList(), hasMore = false)
         val loader = {
             loadConnectionCatalogItems(connection, collectionId, collectionType, offset, limit, sort, mediaType, searchQuery)
@@ -857,10 +1005,7 @@ class HomeServerRepository @Inject constructor(
         tmdbId: Int?,
         allowedProviderIds: Set<String>? = null
     ): List<StreamSource> = withContext(Dispatchers.IO) {
-        val connections = currentConnections().filter {
-            it.isUsable && (allowedProviderIds == null ||
-                "homeserver:${it.connectionId.ifBlank { it.serverId }}" in allowedProviderIds)
-        }
+        val connections = withCurrentAddresses(currentConnections().filter { it.isUsable && it.isAllowedBy(allowedProviderIds) })
         if (connections.isEmpty()) return@withContext emptyList()
         val cacheKey = sourceCacheKey(
             type = "movie",
@@ -902,10 +1047,7 @@ class HomeServerRepository @Inject constructor(
         tvdbId: Int?,
         allowedProviderIds: Set<String>? = null
     ): List<StreamSource> = withContext(Dispatchers.IO) {
-        val connections = currentConnections().filter {
-            it.isUsable && (allowedProviderIds == null ||
-                "homeserver:${it.connectionId.ifBlank { it.serverId }}" in allowedProviderIds)
-        }
+        val connections = withCurrentAddresses(currentConnections().filter { it.isUsable && it.isAllowedBy(allowedProviderIds) })
         if (connections.isEmpty()) return@withContext emptyList()
         val cacheKey = sourceCacheKey(
             type = "episode",
@@ -979,6 +1121,269 @@ class HomeServerRepository @Inject constructor(
     }
 
     /**
+     * The servers whose viewing belongs to this profile alone. When a second ARVIO profile is signed
+     * in with the same server account, the server cannot tell the two people apart.
+     */
+    suspend fun connectionsOfThisProfileOnly(allProfileIds: List<String>): List<HomeServerConnection> =
+        withContext(Dispatchers.IO) {
+            fun HomeServerConnection.account() = listOf(
+                serverId.ifBlank { serverUrl },
+                if (serverKind == HomeServerKind.PLEX) userName else userId
+            ).joinToString("|").lowercase(Locale.US)
+
+            val profileId = profileManager.getProfileId()
+            val shared = allProfileIds.filter { it != profileId }
+                .flatMapTo(HashSet()) { other -> currentConnectionsForProfile(other).map { it.account() } }
+            currentConnectionsForProfile(profileId).filter { it.isUsable && it.account() !in shared }
+        }
+
+    /** Names a server in what is stored per server. */
+    fun watchStateKey(connection: HomeServerConnection): String =
+        "${catalogServerKey(connection)}|${if (connection.serverKind == HomeServerKind.PLEX) connection.userName else connection.userId}"
+
+    /** Reads what was watched on this server from [sinceMs] on, and everything that was left halfway. */
+    suspend fun readWatchState(savedConnection: HomeServerConnection, sinceMs: Long): HomeServerWatchState =
+        withContext(Dispatchers.IO) {
+            val connection = withCurrentAddress(savedConnection)
+            val (watched, inProgress) = if (connection.serverKind == HomeServerKind.PLEX) {
+                val libraries = connection.collections.filter { it.enabled }.mapNotNull { library ->
+                    when (homeServerCatalogMediaType(library.type)) {
+                        MediaType.MOVIE -> library.id to "1"
+                        MediaType.TV -> library.id to "4"
+                        null -> null
+                    }
+                }
+                fun read(filter: Pair<String, String>, sinceMs: Long, max: Int) = libraries.flatMap { (id, type) ->
+                    readWatchedItems(sinceMs, max) { offset ->
+                        getJson(
+                            buildUrl(
+                                connection.serverUrl,
+                                "/library/sections/$id/all",
+                                mapOf(
+                                    "type" to type,
+                                    filter,
+                                    "sort" to "lastViewedAt:desc",
+                                    "includeGuids" to "1",
+                                    "X-Plex-Container-Start" to offset.toString(),
+                                    "X-Plex-Container-Size" to WATCH_STATE_PAGE.toString()
+                                )
+                            ),
+                            connection
+                        ).metadataItems(connection.serverKind)
+                    }
+                }
+                read("unwatched" to "0", sinceMs, MAX_WATCHED_READ) to read("inProgress" to "1", 0L, MAX_IN_PROGRESS_READ)
+            } else {
+                fun read(filter: String, sinceMs: Long, max: Int) = readWatchedItems(sinceMs, max) { offset ->
+                    getJson(
+                        buildUrl(
+                            connection.serverUrl,
+                            "/Users/${connection.userId}/Items",
+                            mapOf(
+                                "Recursive" to "true",
+                                "IncludeItemTypes" to "Movie,Episode",
+                                "Filters" to filter,
+                                "SortBy" to "DatePlayed",
+                                "SortOrder" to "Descending",
+                                "Fields" to "ProviderIds,UserDataLastPlayedDate",
+                                "EnableImages" to "false",
+                                "StartIndex" to offset.toString(),
+                                "Limit" to WATCH_STATE_PAGE.toString()
+                            )
+                        ),
+                        connection
+                    ).items()
+                }
+                read("IsPlayed", sinceMs, MAX_WATCHED_READ) to read("IsResumable", 0L, MAX_IN_PROGRESS_READ)
+            }
+            val recentlyWatched = System.currentTimeMillis() - NEXT_UP_MAX_AGE_MS
+            val lastWatchedInSeries = watched
+                .filter { it.seriesId.isNotBlank() && it.lastPlayedAtMs >= recentlyWatched }
+                .groupBy { it.seriesId }
+                .mapValues { (_, episodes) -> episodes.maxOf { it.lastPlayedAtMs } }
+            val nextUp = (if (lastWatchedInSeries.isEmpty()) emptyList() else readNextUp(connection))
+                .filter { it.positionMs <= 0L }
+                .mapNotNull { item -> lastWatchedInSeries[item.seriesId]?.let { item.copy(lastPlayedAtMs = it) } }
+            val ids = WatchedTitleIds(connection)
+            ids.loadSeries(watched + inProgress + nextUp)
+            HomeServerWatchState(
+                watched = watched
+                    .filter { it.isWatched && (it.lastPlayedAtMs == 0L || it.lastPlayedAtMs >= sinceMs) }
+                    .mapNotNull { ids.entryOf(it) },
+                inProgress = inProgress.filter { it.positionMs > 0L }.mapNotNull { ids.entryOf(it) },
+                nextUp = nextUp.mapNotNull { ids.entryOf(it) }
+            )
+        }
+
+    private fun readNextUp(connection: HomeServerConnection): List<HomeServerItem> = try {
+        if (connection.serverKind == HomeServerKind.PLEX) {
+            getJson(buildUrl(connection.serverUrl, "/library/onDeck"), connection).metadataItems(connection.serverKind)
+        } else {
+            getJson(
+                buildUrl(
+                    connection.serverUrl,
+                    "/Shows/NextUp",
+                    // Emby 4.10 answers with an empty list without LegacyNextUp. Jellyfin ignores it.
+                    mapOf("UserId" to connection.userId, "Limit" to "50", "EnableImages" to "false", "LegacyNextUp" to "true")
+                ),
+                connection
+            ).items()
+        }
+    } catch (e: HomeServerRequestException) {
+        emptyList()
+    }
+
+    /** Reads page after page, newest first, until one ends before [sinceMs]. */
+    private inline fun readWatchedItems(
+        sinceMs: Long,
+        max: Int,
+        readPage: (offset: Int) -> List<HomeServerItem>
+    ): List<HomeServerItem> {
+        val items = LinkedHashMap<String, HomeServerItem>()
+        while (items.size < max) {
+            val page = readPage(items.size)
+            val sizeBefore = items.size
+            page.forEach { items[it.id] = it }
+            // The last test ends it for a server that ignores the offset.
+            if (page.size < WATCH_STATE_PAGE || page.last().lastPlayedAtMs < sinceMs || items.size == sizeBefore) break
+        }
+        return items.values.toList()
+    }
+
+    /** TMDB ids of the titles in one read. Episodes only point at their series, so those are asked for. */
+    private inner class WatchedTitleIds(private val connection: HomeServerConnection) {
+        private val series = HashMap<String, HomeServerItem>()
+        private val tmdbIds = HashMap<String, Int?>()
+        private var lookups = 0
+
+        fun loadSeries(items: List<HomeServerItem>) {
+            items.map { it.seriesId }.filter { it.isNotBlank() }.distinct().chunked(50).forEach { ids ->
+                val found = if (connection.serverKind == HomeServerKind.PLEX) {
+                    getJson(
+                        buildUrl(connection.serverUrl, "/library/metadata/${ids.joinToString(",")}", mapOf("includeGuids" to "1")),
+                        connection
+                    ).metadataItems(connection.serverKind)
+                } else {
+                    getJson(
+                        buildUrl(
+                            connection.serverUrl,
+                            "/Users/${connection.userId}/Items",
+                            mapOf("Ids" to ids.joinToString(","), "Fields" to "ProviderIds", "EnableImages" to "false")
+                        ),
+                        connection
+                    ).items()
+                }
+                found.forEach { series[it.id] = it }
+            }
+        }
+
+        suspend fun entryOf(item: HomeServerItem): HomeServerWatchEntry? {
+            val isMovie = item.type.equals("movie", ignoreCase = true)
+            if (!isMovie && (item.parentIndexNumber == null || item.indexNumber == null)) return null
+            val title = if (isMovie) item else series[item.seriesId] ?: return null
+            return HomeServerWatchEntry(
+                mediaType = if (isMovie) MediaType.MOVIE else MediaType.TV,
+                tmdbId = tmdbIdOf(title, isMovie) ?: return null,
+                title = title.name,
+                year = title.productionYear,
+                season = item.parentIndexNumber.takeUnless { isMovie },
+                episode = item.indexNumber.takeUnless { isMovie },
+                episodeTitle = item.name.takeUnless { isMovie },
+                positionMs = item.positionMs,
+                durationMs = item.durationMs,
+                lastPlayedAtMs = item.lastPlayedAtMs
+            )
+        }
+
+        private suspend fun tmdbIdOf(title: HomeServerItem, isMovie: Boolean): Int? {
+            title.providerIds["tmdb"]?.toIntOrNull()?.takeIf { it > 0 }?.let { return it }
+            if (title.id in tmdbIds) return tmdbIds[title.id]
+            val external = title.providerIds["imdb"]?.takeIf { it.startsWith("tt") }?.let { it to "imdb_id" }
+                ?: title.providerIds["tvdb"]?.takeIf { it.isNotBlank() }?.let { it to "tvdb_id" }
+                ?: return null
+            if (++lookups > MAX_ID_LOOKUPS) return null
+            val found = try {
+                tmdbApi?.get()?.findByExternalId(external.first, Constants.TMDB_API_KEY, external.second)
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                null
+            }
+            return (if (isMovie) found?.movieResults else found?.tvResults)?.firstOrNull()?.id
+                .also { tmdbIds[title.id] = it }
+        }
+    }
+
+    /**
+     * Passes a watched mark made in ARVIO on to every connected server that has the title, in the
+     * background: a server that is off must not hold up the mark. [season] is null for a film.
+     */
+    fun sendWatchedMark(tmdbId: Int, season: Int?, episodes: List<Int>, watched: Boolean) {
+        sourceRequestScope.launch {
+            val saved = try {
+                currentConnections().filter { it.isUsable }
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                return@launch
+            }
+            withCurrentAddresses(saved).forEach { connection ->
+                launch {
+                    try {
+                        markOnServer(connection, tmdbId, season, episodes, watched)
+                    } catch (e: Exception) {
+                        if (e is CancellationException) throw e
+                        android.util.Log.w("HomeServerRepository", "Watched mark not passed on: ${e.message}")
+                    }
+                }
+            }
+        }
+    }
+
+    private suspend fun markOnServer(
+        connection: HomeServerConnection,
+        tmdbId: Int,
+        season: Int?,
+        episodes: List<Int>,
+        watched: Boolean
+    ) {
+        val items = if (season == null) {
+            findMovieMatches(connection, null, "", null, tmdbId)
+        } else {
+            findSeriesMatches(connection, null, "", null, tmdbId, null)
+                .flatMap { series -> seasonEpisodes(connection, series.id, season) }
+                .filter { it.parentIndexNumber == season && it.indexNumber in episodes }
+        }
+        // What the server already has stays as it is: another mark would count as a second viewing.
+        items.filter { it.isWatched != watched }.forEach { item ->
+            val request = if (connection.serverKind == HomeServerKind.PLEX) {
+                requestBuilder(
+                    buildUrl(
+                        connection.serverUrl,
+                        if (watched) "/:/scrobble" else "/:/unscrobble",
+                        mapOf("key" to item.id, "identifier" to "com.plexapp.plugins.library")
+                    ),
+                    connection
+                ).get()
+            } else {
+                val url = buildUrl(connection.serverUrl, "/Users/${connection.userId}/PlayedItems/${item.id}")
+                requestBuilder(url, connection).run { if (watched) post(ByteArray(0).toRequestBody(null)) else delete() }
+            }
+            newHomeServerCall(request.build(), setupRequest = false).execute().close()
+        }
+    }
+
+    private fun seasonEpisodes(connection: HomeServerConnection, seriesId: String, season: Int): List<HomeServerItem> {
+        if (connection.serverKind == HomeServerKind.PLEX) return findPlexSeasonEpisodes(connection, seriesId, season).orEmpty()
+        return getJson(
+            buildUrl(
+                connection.serverUrl,
+                "/Shows/$seriesId/Episodes",
+                mapOf("UserId" to connection.userId, "Season" to season.toString(), "EnableImages" to "false")
+            ),
+            connection
+        ).items()
+    }
+
+    /**
      * Checks whether any connected home server currently has a movie or series matching the item.
      */
     suspend fun hasTitleMatch(
@@ -988,7 +1393,7 @@ class HomeServerRepository @Inject constructor(
         year: Int?,
         tmdbId: Int?
     ): Boolean = withContext(Dispatchers.IO) {
-        val connections = currentConnections().filter { it.isUsable }
+        val connections = withCurrentAddresses(currentConnections().filter { it.isUsable })
         if (connections.isEmpty()) return@withContext false
         for (connection in connections) {
             val matched = try {
@@ -1005,6 +1410,121 @@ class HomeServerRepository @Inject constructor(
         false
     }
 
+    /**
+     * Which connected servers cannot be used right now, and why. A lookup leaves that open: a
+     * server that is off and one without the title both give no sources.
+     */
+    suspend fun findConnectionProblems(
+        allowedProviderIds: Set<String>? = null
+    ): List<HomeServerConnectionProblem> = withContext(Dispatchers.IO) {
+        coroutineScope {
+            withCurrentAddresses(currentConnections().filter { it.isUsable && it.isAllowedBy(allowedProviderIds) })
+                .map { connection -> async { connectionProblem(connection) } }
+                .awaitAll()
+                .filterNotNull()
+        }
+    }
+
+    private fun HomeServerConnection.isAllowedBy(providerIds: Set<String>?): Boolean =
+        providerIds == null || "homeserver:${connectionId.ifBlank { serverId }}" in providerIds
+
+    private fun connectionProblem(connection: HomeServerConnection): HomeServerConnectionProblem? {
+        val key = "${connectionIdentity(connection)}|${connection.serverUrl}|${connection.accessToken.hashCode()}|${activeNetworkId()}"
+        val now = System.currentTimeMillis()
+        connectionChecks[key]?.takeIf { now < it.validUntilMs }?.let { return it.problem }
+        val path = if (connection.serverKind == HomeServerKind.PLEX) "/library/sections" else "/Users/${connection.userId}/Views"
+        val reason = try {
+            getJson(buildUrl(connection.serverUrl, path), connection, setupRequest = true)
+            null
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            homeServerProblemReason(e)
+        }
+        val problem = reason?.let { HomeServerConnectionProblem(connection.displayLabel(), it) }
+        connectionChecks[key] = ConnectionCheck(
+            problem,
+            now + if (problem == null) WORKING_CONNECTION_TTL_MS else FAILED_CONNECTION_TTL_MS
+        )
+        return problem
+    }
+
+    /** Null when the server answered, even if that answer was of no use. */
+    private fun homeServerProblemReason(error: Throwable): HomeServerProblemReason? = when {
+        error is HomeServerRequestException && error.statusCode == 401 -> HomeServerProblemReason.SIGN_IN_EXPIRED
+        error is HomeServerRequestException && error.statusCode == 403 -> HomeServerProblemReason.REFUSED
+        error is HomeServerRequestException && error.statusCode >= 500 -> HomeServerProblemReason.UNREACHABLE
+        error is IOException -> HomeServerProblemReason.UNREACHABLE
+        else -> null
+    }
+
+    private suspend fun withCurrentAddresses(connections: List<HomeServerConnection>): List<HomeServerConnection> =
+        coroutineScope { connections.map { async { withCurrentAddress(it) } }.awaitAll() }
+
+    /**
+     * The same Plex server at an address that works from here. Its saved address is the one of the
+     * network the login was done on; away from home, or after the router gave the server another
+     * address, it leads nowhere while plex.tv knows the current ones. Not saved: other devices of
+     * this profile may be on another network.
+     */
+    private suspend fun withCurrentAddress(connection: HomeServerConnection): HomeServerConnection {
+        if (connection.serverKind != HomeServerKind.PLEX || connection.accountToken.isBlank() || connection.serverId.isBlank()) {
+            return connection
+        }
+        val key = "${connectionIdentity(connection)}|${connection.serverUrl}"
+        return plexAddressLocks.getOrPut(key) { Mutex() }.withLock {
+            val network = activeNetworkId()
+            val known = plexAddresses[key]
+                ?.takeIf { it.network == network && System.currentTimeMillis() < it.validUntilMs }
+            val address = known ?: run {
+                val found = findPlexAddress(connection)
+                PlexAddress(
+                    url = found ?: connection.serverUrl,
+                    network = network,
+                    validUntilMs = System.currentTimeMillis() +
+                        if (found == null) FAILED_CONNECTION_TTL_MS else WORKING_CONNECTION_TTL_MS
+                ).also { plexAddresses[key] = it }
+            }
+            connection.copy(serverUrl = address.url)
+        }
+    }
+
+    /** The first address to answer as this server; the saved one gets a head start, relays come last. */
+    private suspend fun findPlexAddress(connection: HomeServerConnection): String? = channelFlow {
+        val saved = async { answersAsPlexServer(connection.serverUrl, connection.serverId) }
+        launch { if (saved.await()) send(connection.serverUrl) }
+        if (withTimeoutOrNull(PLEX_SAVED_ADDRESS_HEAD_START_MS) { saved.await() } == true) return@channelFlow
+        val device = sourceRequestScope.async { fetchPlexResources(connection.accountToken) }.await()
+            .firstOrNull { it.clientIdentifier == connection.serverId }
+        device?.connections.orEmpty().forEach { option ->
+            launch {
+                delay(if (option.relay) 1_000L else if (option.local) 0L else 250L)
+                if (answersAsPlexServer(option.uri, connection.serverId)) send(option.uri)
+            }
+        }
+    }.firstOrNull()
+
+    /** Asks without the login, as the address may have passed to another machine. */
+    private suspend fun answersAsPlexServer(url: String, serverId: String): Boolean = try {
+        withTimeoutOrNull(PLEX_ADDRESS_TIMEOUT_MS) {
+            val call = okHttpClient.newCall(Request.Builder().url(buildUrl(url, "/identity")).header("Accept", "application/json").build())
+            suspendCancellableCoroutine<String?> { continuation ->
+                continuation.invokeOnCancellation { call.cancel() }
+                call.enqueue(object : okhttp3.Callback {
+                    override fun onFailure(call: Call, e: IOException) = continuation.resume(null)
+                    override fun onResponse(call: Call, response: okhttp3.Response) =
+                        continuation.resume(runCatching { response.use { it.body?.string() } }.getOrNull())
+                })
+            }
+        }?.let { parsePlexIdentity(it).second == serverId } == true
+    } catch (e: Exception) {
+        if (e is CancellationException) throw e
+        false
+    }
+
+    private fun activeNetworkId(): String = runCatching {
+        (context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager)?.activeNetwork?.toString()
+    }.getOrNull().orEmpty()
+
     private suspend fun saveConnection(connection: HomeServerConnection) {
         clearSourceCache()
         val existing = currentConnections()
@@ -1013,7 +1533,7 @@ class HomeServerRepository @Inject constructor(
             existing
                 .filterNot {
                     connectionIdentity(it) == key ||
-                        (connection.serverKind == it.serverKind &&
+                        ((connection.serverKind == it.serverKind || it.serverKind == HomeServerKind.UNKNOWN) &&
                             connection.serverId.isNotBlank() &&
                             connection.serverId == it.serverId)
                 }
@@ -1177,7 +1697,7 @@ class HomeServerRepository @Inject constructor(
             val enabledCollections = connection.collections
                 .filter { it.enabled }
                 .joinToString(",") { it.id }
-            "${connectionIdentity(connection)}:${connection.lastConnectedAt}:$enabledCollections"
+            "${connectionIdentity(connection)}:${connection.serverUrl}:${connection.lastConnectedAt}:$enabledCollections"
         }
         return listOf(
             type,
@@ -1237,15 +1757,6 @@ class HomeServerRepository @Inject constructor(
 
     private fun normalizeServerUrl(rawUrl: String): String = normalizeHomeServerUrl(rawUrl)
 
-    private fun detectServerKind(productName: String, serverName: String): HomeServerKind {
-        val text = "$productName $serverName".lowercase(Locale.US)
-        return when {
-            "plex" in text -> HomeServerKind.PLEX
-            "emby" in text -> HomeServerKind.EMBY
-            "jellyfin" in text || productName.equals("Silo", ignoreCase = true) || productName.equals("Silo Server", ignoreCase = true) -> HomeServerKind.JELLYFIN
-            else -> HomeServerKind.UNKNOWN
-        }
-    }
 
     private fun deviceId(): String {
         return Settings.Secure.getString(context.contentResolver, Settings.Secure.ANDROID_ID)
@@ -1386,7 +1897,7 @@ class HomeServerRepository @Inject constructor(
         newHomeServerCall(request, setupRequest).execute().use { response ->
             val body = response.body?.string().orEmpty()
             if (!response.isSuccessful) {
-                error(context.getString(R.string.homeserver_request_failed, response.code))
+                throw HomeServerRequestException(response.code, context.getString(R.string.homeserver_request_failed, response.code))
             }
             return body
         }
@@ -1429,7 +1940,7 @@ class HomeServerRepository @Inject constructor(
                 serverName = info.string("ServerName"),
                 serverId = info.string("Id"),
                 productName = info.string("ProductName"),
-                serverKind = detectServerKind(info.string("ProductName"), info.string("ServerName"))
+                serverKind = homeServerKindOf(info.string("ProductName"), info.string("ServerName"))
             )
         }
 
@@ -1464,7 +1975,7 @@ class HomeServerRepository @Inject constructor(
             serverName = info.string("ServerName"),
             serverId = info.string("Id"),
             productName = info.string("ProductName"),
-            serverKind = detectServerKind(info.string("ProductName"), info.string("ServerName"))
+            serverKind = homeServerKindOf(info.string("ProductName"), info.string("ServerName"))
         )
     }
 
@@ -1618,8 +2129,8 @@ class HomeServerRepository @Inject constructor(
             }
         }
 
-        val message = lastError?.message?.takeIf { it.isNotBlank() }
-        error(message ?: context.getString(R.string.homeserver_no_libraries))
+        throw lastError?.takeUnless { it.message.isNullOrBlank() }
+            ?: IllegalStateException(context.getString(R.string.homeserver_no_libraries))
     }
 
     private fun fetchPlexResources(accountToken: String): List<PlexResourceDevice> {
@@ -1757,9 +2268,7 @@ class HomeServerRepository @Inject constructor(
             )
         }
         val info = fetchSystemInfo(connection)
-        val kind = info.serverKind.takeUnless { it == HomeServerKind.UNKNOWN }
-            ?: detectServerKind(info.productName, info.serverName).takeUnless { it == HomeServerKind.UNKNOWN }
-            ?: connection.serverKind
+        val kind = info.serverKind.takeUnless { it == HomeServerKind.UNKNOWN } ?: connection.serverKind
         val shell = connection.copy(
             serverName = info.serverName.ifBlank { connection.serverName },
             serverKind = kind,
@@ -2016,42 +2525,148 @@ class HomeServerRepository @Inject constructor(
         title: String,
         year: Int?,
         tmdbId: Int?
+    ): List<HomeServerItem> = findTitleMatches(connection, "Movie", imdbId, title, year, tmdbId, null)
+
+    /**
+     * The entries of one title on one server. Only Emby can look a title up by its id; the others
+     * find it by the name it has there, which need not be the one ARVIO shows ("Binnenstebuiten"
+     * for "Inside Out"). So when ARVIO's name finds nothing, the names TMDB knows are tried, and
+     * the ids on the server's entries decide whether it is the same title.
+     */
+    private suspend fun findTitleMatches(
+        connection: HomeServerConnection,
+        itemTypes: String,
+        imdbId: String?,
+        title: String,
+        year: Int?,
+        tmdbId: Int?,
+        tvdbId: Int?
     ): List<HomeServerItem> {
         val candidates = linkedMapOf<String, HomeServerItem>()
+        var titleHits = 0
         coroutineScope {
-            val plexTitleResults = async {
-                if (connection.serverKind == HomeServerKind.PLEX && title.isNotBlank()) {
-                    queryItems(connection, "Movie", mapOf("SearchTerm" to title, "Limit" to "25"))
-                } else emptyList()
-            }
-            providerQueries(imdbId, tmdbId, null)
-                .distinctBy { if (connection.serverKind == HomeServerKind.PLEX) it.lowercase(Locale.US) else it }
-                .map { providerId ->
+            val titleResults = async { searchByTitle(connection, itemTypes, title) }
+            val findsIds = connection.serverKind == HomeServerKind.EMBY || connection.serverKind == HomeServerKind.UNKNOWN
+            (if (findsIds) providerQueries(imdbId, tmdbId, tvdbId) else emptyList()).map { providerId ->
                 async {
                     try {
-                        queryItems(
-                            connection,
-                            itemTypes = "Movie",
-                            query = mapOf("AnyProviderIdEquals" to providerId, "Limit" to "10")
-                        )
-                    } catch (e: Exception) { if (e is kotlinx.coroutines.CancellationException) throw e; emptyList() }
+                        queryItems(connection, itemTypes, mapOf("AnyProviderIdEquals" to providerId, "Limit" to "10"))
+                    } catch (e: Exception) { if (e is CancellationException) throw e; emptyList() }
                 }
             }.awaitAll().flatten().forEach { candidates[it.id] = it }
-            plexTitleResults.await().forEach { candidates.putIfAbsent(it.id, it) }
+            titleResults.await().also { titleHits = it.size }.forEach { candidates.putIfAbsent(it.id, it) }
         }
-        val bestById = bestCandidate(candidates.values, title, year, imdbId, tmdbId, null)
-        val bestByIdScore = bestById?.let {
-            HomeServerMatcher.score(title, year, imdbId, tmdbId, null, it.info())
-        } ?: 0
+        // Separate HD/UHD libraries may have distinct series ids, even on one server.
+        matchingCandidates(candidates.values, title, year, imdbId, tmdbId, tvdbId)
+            .takeIf { it.isNotEmpty() }?.let { return it }
 
-        if (title.isNotBlank() && connection.serverKind != HomeServerKind.PLEX && bestByIdScore < 900) {
+        val known = knownTitles(itemTypes == "Movie", tmdbId) ?: return emptyList()
+        val knownYear = year ?: known.year
+        suspend fun find(name: String, alreadyFull: Boolean): List<HomeServerItem> {
+            fun List<HomeServerItem>.matches() = matchingCandidates(this, name, knownYear, imdbId, tmdbId, tvdbId)
+            val hits = if (alreadyFull) emptyList() else searchByTitle(connection, itemTypes, name)
+            hits.matches().takeIf { it.isNotEmpty() }?.let { return it }
+            // A short name such as "It" has more hits than one answer holds; its year narrows them down.
+            if (knownYear == null || !(alreadyFull || hits.size >= TITLE_SEARCH_LIMIT)) return emptyList()
+            return searchByTitle(connection, itemTypes, name, knownYear).matches()
+        }
+        val otherNames = known.namesFor(serverLanguages(connection)).filterNot { it.equals(title.trim(), ignoreCase = true) }
+        return coroutineScope {
+            (otherNames.map { async { find(it, alreadyFull = false) } } +
+                listOfNotNull(if (titleHits >= TITLE_SEARCH_LIMIT) async { find(title, alreadyFull = true) } else null))
+                .awaitAll()
+                .flatten()
+                .distinctBy { it.id }
+        }
+    }
+
+    private fun searchByTitle(
+        connection: HomeServerConnection,
+        itemTypes: String,
+        title: String,
+        year: Int? = null
+    ): List<HomeServerItem> {
+        if (title.isBlank()) return emptyList()
+        return try {
             queryItems(
                 connection,
-                itemTypes = "Movie",
-                query = mapOf("SearchTerm" to title, "Limit" to "25")
-            ).forEach { candidates[it.id] = it }
+                itemTypes,
+                mapOf(
+                    "SearchTerm" to title,
+                    "Limit" to TITLE_SEARCH_LIMIT.toString(),
+                    "Years" to year?.let { "${it - 1},$it,${it + 1}" }
+                )
+            )
+        } catch (e: Exception) { if (e is CancellationException) throw e; emptyList() }
+    }
+
+    /** What TMDB calls a title: originally, in English and in every other language. */
+    private class KnownTitles(
+        val year: Int?,
+        val original: String,
+        private val english: String,
+        private val translated: List<Pair<String, String>>
+    ) {
+        fun namesFor(languages: Set<String>): List<String> =
+            (listOf(original, english) + translated.filter { it.first in languages }.map { it.second })
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
+                .distinctBy { it.lowercase(Locale.ROOT) }
+                .take(MAX_OTHER_TITLES)
+    }
+
+    /** Null when TMDB is not there in time; its answer is then ready for the next try. */
+    private suspend fun knownTitles(isMovie: Boolean, tmdbId: Int?): KnownTitles? {
+        val api = tmdbApi?.get() ?: return null
+        val id = tmdbId?.takeIf { it > 0 } ?: return null
+        val key = "$isMovie|$id"
+        val request = synchronized(knownTitlesCache) {
+            // A failed request counts as cancelled and is not remembered.
+            knownTitlesCache[key]?.takeUnless { it.isCancelled } ?: sourceRequestScope.async {
+                fun names(translations: TmdbTranslations?) = translations?.translations.orEmpty().mapNotNull { entry ->
+                    val name = entry.data?.title?.takeIf { it.isNotBlank() } ?: entry.data?.name
+                    entry.language?.lowercase(Locale.US)?.let { language -> name?.let { language to it } }
+                }
+                if (isMovie) {
+                    val details = api.getMovieDetails(id, Constants.TMDB_API_KEY, language = "en-US", appendToResponse = "translations")
+                    KnownTitles(details.releaseDate?.take(4)?.toIntOrNull(), details.originalTitle.orEmpty(), details.title, names(details.translations))
+                } else {
+                    val details = api.getTvDetails(id, Constants.TMDB_API_KEY, language = "en-US", appendToResponse = "translations")
+                    KnownTitles(details.firstAirDate?.take(4)?.toIntOrNull(), details.originalName.orEmpty(), details.name, names(details.translations))
+                }
+            }.also { knownTitlesCache[key] = it }
         }
-        return matchingCandidates(candidates.values, title, year, imdbId, tmdbId)
+        return try {
+            withTimeoutOrNull(TMDB_EPISODE_WAIT_MS) { request.await() }
+        } catch (e: Exception) {
+            currentCoroutineContext().ensureActive()
+            null
+        }
+    }
+
+    /** The languages a server keeps its titles in ("de"). Empty when it does not say. */
+    private fun serverLanguages(connection: HomeServerConnection): Set<String> {
+        if (connection.serverKind == HomeServerKind.EMBY) return emptySet()
+        val key = connectionIdentity(connection)
+        serverLanguageCache[key]?.let { return it }
+        val codes = try {
+            if (connection.serverKind == HomeServerKind.PLEX) {
+                getJson(buildUrl(connection.serverUrl, "/library/sections"), connection)
+                    .array("MediaContainer", "Directory")
+                    .mapNotNull { it.asJsonObjectOrNull()?.string("language") }
+            } else {
+                listOf(getJson(buildUrl(connection.serverUrl, "/System/Configuration"), connection).string("PreferredMetadataLanguage"))
+            }
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            // A server that refuses the question keeps refusing it; an unreachable one is asked again.
+            if (e !is HomeServerRequestException) return emptySet()
+            emptyList()
+        }
+        return codes.map { it.substringBefore('-').substringBefore('_').lowercase(Locale.US) }
+            .filter { it.length == 2 }
+            .toSet()
+            .also { serverLanguageCache[key] = it }
     }
 
     private fun matchingCandidates(
@@ -2082,35 +2697,7 @@ class HomeServerRepository @Inject constructor(
         year: Int?,
         tmdbId: Int?,
         tvdbId: Int?
-    ): List<HomeServerItem> {
-        val candidates = linkedMapOf<String, HomeServerItem>()
-        coroutineScope {
-            val titleResults = async {
-                if (title.isBlank()) emptyList() else try {
-                    queryItems(connection, "Series", mapOf("SearchTerm" to title, "Limit" to "25"))
-                } catch (e: Exception) {
-                    if (e is kotlinx.coroutines.CancellationException) throw e
-                    emptyList()
-                }
-            }
-            providerQueries(imdbId, tmdbId, tvdbId)
-                .distinctBy { if (connection.serverKind == HomeServerKind.PLEX) it.lowercase(Locale.US) else it }
-                .map { providerId ->
-                async {
-                    try {
-                        queryItems(
-                            connection,
-                            itemTypes = "Series",
-                            query = mapOf("AnyProviderIdEquals" to providerId, "Limit" to "10")
-                        )
-                    } catch (e: Exception) { if (e is kotlinx.coroutines.CancellationException) throw e; emptyList() }
-                }
-            }.awaitAll().flatten().forEach { candidates[it.id] = it }
-            titleResults.await().forEach { candidates.putIfAbsent(it.id, it) }
-        }
-        // Separate HD/UHD libraries may have distinct series ids, even on one server.
-        return matchingCandidates(candidates.values, title, year, imdbId, tmdbId, tvdbId)
-    }
+    ): List<HomeServerItem> = findTitleMatches(connection, "Series", imdbId, title, year, tmdbId, tvdbId)
 
     private fun providerQueries(imdbId: String?, tmdbId: Int?, tvdbId: Int?): List<String> {
         return buildList {
@@ -2325,13 +2912,7 @@ class HomeServerRepository @Inject constructor(
         tvdbId: Int?
     ): List<HomeServerItem> {
         if (connection.serverKind != HomeServerKind.PLEX) return emptyList()
-        val originalTitle = tmdbId?.takeIf { it > 0 }?.let { id ->
-            try {
-                withTimeoutOrNull(TMDB_EPISODE_WAIT_MS) {
-                    tmdbApi?.get()?.getTvDetails(id, Constants.TMDB_API_KEY, language = metadataLanguage)?.originalName
-                }
-            } catch (e: Exception) { if (e is CancellationException) throw e; null }
-        }
+        val originalTitle = knownTitles(isMovie = false, tmdbId)?.original
         return listOfNotNull(title, originalTitle).filter { it.isNotBlank() }.distinct().firstNotNullOfOrNull { name ->
             val word = name.split(HomeServerRegexes.NON_WORD_REGEX).maxByOrNull { it.length }.orEmpty().ifBlank { return@firstNotNullOfOrNull null }
             val candidates = eligibleCollections(connection, "Series").flatMap { collection ->
@@ -2361,10 +2942,7 @@ class HomeServerRepository @Inject constructor(
         tvdbId: Int? = null,
         allowedProviderIds: Set<String>? = null
     ): List<Episode> = withContext(Dispatchers.IO) {
-        val connections = currentConnections().filter {
-            it.isUsable && (allowedProviderIds == null ||
-                "homeserver:${it.connectionId.ifBlank { it.serverId }}" in allowedProviderIds)
-        }
+        val connections = withCurrentAddresses(currentConnections().filter { it.isUsable && it.isAllowedBy(allowedProviderIds) })
         extraEpisodes(connections, imdbId, title, tmdbId, tvdbId).map { it.episode }
     }
 
@@ -2581,18 +3159,6 @@ class HomeServerRepository @Inject constructor(
         }
         val limit = query["Limit"]?.takeIf { it.isNotBlank() } ?: "25"
         val collections = eligibleCollections(connection, itemTypes)
-        query["AnyProviderIdEquals"]?.takeIf { it.isNotBlank() }?.let { providerId ->
-            val guidQueries = plexGuidQueries(providerId)
-            if (guidQueries.isNotEmpty()) {
-                val providerResults = guidQueries.flatMap { guid ->
-                    queryPlexByGuid(connection, collections, plexType, guid, limit)
-                }.distinctBy { it.id }
-                if (providerResults.isNotEmpty()) return providerResults
-            }
-            // Text search for a literal IMDb/TMDB id is not a provider-id lookup.
-            // Shared servers may reject GUID filtering; the caller searches the title next.
-        }
-
         val searchTerm = query["SearchTerm"]?.takeIf { it.isNotBlank() } ?: return emptyList()
         val globalResults = queryPlexSearch(connection, searchTerm, plexType, limit)
             .filter { item -> itemBelongsToEnabledPlexCollection(item, collections) }
@@ -2624,35 +3190,6 @@ class HomeServerRepository @Inject constructor(
         val results = globalResults + sectionResults
 
         return filterPlexEpisodeNumbers(results, query).distinctBy { it.id }
-    }
-
-    private fun queryPlexByGuid(
-        connection: HomeServerConnection,
-        collections: List<HomeServerCollection>,
-        plexType: String?,
-        guid: String,
-        limit: String
-    ): List<HomeServerItem> {
-        val targetCollections = collections.ifEmpty {
-            connection.collections.filter { it.enabled }
-        }
-        return targetCollections.flatMap { collection ->
-            try {
-                getJson(
-                    buildUrl(
-                        connection.serverUrl,
-                        "/library/sections/${collection.id}/all",
-                        mapOf(
-                            "type" to plexType,
-                            "guid" to guid,
-                            "includeGuids" to "1",
-                            "limit" to limit
-                        )
-                    ),
-                    connection
-                ).metadataItems(connection.serverKind)
-            } catch (e: Exception) { if (e is kotlinx.coroutines.CancellationException) throw e; emptyList() }
-        }
     }
 
     private fun queryPlexSearch(
@@ -2698,20 +3235,6 @@ class HomeServerRepository @Inject constructor(
     ): Boolean {
         if (collections.isEmpty()) return true
         return item.librarySectionId.isBlank() || collections.any { it.id == item.librarySectionId }
-    }
-
-    private fun plexGuidQueries(providerId: String): List<String> {
-        val provider = providerId.substringBefore('.', missingDelimiterValue = "")
-            .lowercase(Locale.US)
-        val id = providerId.substringAfter('.', missingDelimiterValue = "")
-            .trim()
-        if (provider.isBlank() || id.isBlank()) return emptyList()
-        return when (provider) {
-            "imdb" -> listOf("imdb://$id")
-            "tmdb" -> listOf("tmdb://$id")
-            "tvdb" -> listOf("tvdb://$id")
-            else -> emptyList()
-        }
     }
 
     private fun eligibleCollections(connection: HomeServerConnection, itemTypes: String): List<HomeServerCollection> {
@@ -2848,12 +3371,43 @@ class HomeServerRepository @Inject constructor(
             url = url,
             preview = previewMetadata(connection, item),
             homeServerSession = playbackSession(connection, item, url),
+            subtitles = subtitleFiles.mapNotNull { it.toSubtitle(connection, item.id, id, serverLabel) },
             behaviorHints = StreamBehaviorHints(
                 cached = true,
                 filename = name.ifBlank { item.name },
                 videoSize = sizeBytes.takeIf { it > 0L },
                 proxyHeaders = ProxyHeaders(request = headersForPlayback(connection, url))
             )
+        )
+    }
+
+    /** A subtitle file next to the video on the server, as one more choice in the subtitle menu. */
+    private fun HomeServerSubtitleFile.toSubtitle(
+        connection: HomeServerConnection,
+        itemId: String,
+        mediaSourceId: String,
+        serverLabel: String
+    ): Subtitle? {
+        val base = connection.serverUrl.toHttpUrlOrNull() ?: return null
+        val isPlex = connection.serverKind == HomeServerKind.PLEX
+        val location = when {
+            // Both the server's address and its own links can hold the path it is served under.
+            url.isNotBlank() -> absoluteUrl(connection.serverUrl, url.removePrefix(base.encodedPath.trimEnd('/')))
+            else -> buildUrl(connection.serverUrl, "/Videos/$itemId/$mediaSourceId/Subtitles/$index/0/Stream.$extension")
+        }.toHttpUrlOrNull() ?: return null
+        val link = if (!sameOrigin(base, location)) location else location.newBuilder().apply {
+            // The player goes by the extension; Plex keeps the file's own format and accepts it for ASS only.
+            if (isPlex && extension == "ass") encodedPath(location.encodedPath + ".ass")
+            val tokenNames = if (isPlex) listOf("X-Plex-Token") else listOf("ApiKey", "api_key")
+            tokenNames.forEach { setQueryParameter(it, connection.accessToken) }
+        }.build()
+        return Subtitle(
+            id = "$HOME_SERVER_SUBTITLE_PREFIX${connectionIdentity(connection)}_${mediaSourceId}_$index",
+            url = link.toString(),
+            lang = normalizeLanguageCode(language.ifBlank { "und" }),
+            label = label.ifBlank { serverLabel },
+            provider = serverLabel,
+            isForced = isForced
         )
     }
 
@@ -3191,6 +3745,7 @@ class HomeServerRepository @Inject constructor(
         if (kind == HomeServerKind.PLEX) {
             val providerIds = array("Guid")
                 .mapNotNull { it.asJsonObjectOrNull()?.string("id") }
+                .ifEmpty { listOf(legacyPlexGuid(string("guid"), string("type"))) }
                 .mapNotNull { guid ->
                     val provider = guid.substringBefore("://").lowercase(Locale.US)
                     val id = guid.substringAfter("://", missingDelimiterValue = "").substringBefore("?")
@@ -3213,6 +3768,12 @@ class HomeServerRepository @Inject constructor(
                 parentIndexNumber = int("parentIndex"),
                 airDate = string("originallyAvailableAt").take(10),
                 runtimeMinutes = ((long("duration") ?: 0L) / 60_000L).toInt(),
+                seriesId = string("grandparentRatingKey"),
+                seriesName = string("grandparentTitle"),
+                isWatched = (int("viewCount") ?: 0) > 0,
+                positionMs = long("viewOffset") ?: 0L,
+                durationMs = long("duration") ?: 0L,
+                lastPlayedAtMs = (long("lastViewedAt") ?: 0L) * 1000L,
                 mediaSources = array("Media")
                     .mapNotNull { it.asJsonObjectOrNull() }
                     .flatMapIndexed { mediaIndex, media ->
@@ -3227,6 +3788,7 @@ class HomeServerRepository @Inject constructor(
             ?.associate { it.key.lowercase(Locale.US) to it.value.asStringOrNull().orEmpty() }
             .orEmpty()
         val year = int("ProductionYear") ?: string("PremiereDate").take(4).toIntOrNull()
+        val userData = obj("UserData")
         return HomeServerItem(
             id = string("Id"),
             name = string("Name"),
@@ -3241,8 +3803,25 @@ class HomeServerRepository @Inject constructor(
             librarySectionId = "",
             indexNumber = int("IndexNumber"),
             parentIndexNumber = int("ParentIndexNumber"),
+            seriesId = string("SeriesId"),
+            seriesName = string("SeriesName"),
+            isWatched = userData?.boolean("Played") == true,
+            positionMs = (userData?.long("PlaybackPositionTicks") ?: 0L) / TICKS_PER_MS,
+            durationMs = (long("RunTimeTicks") ?: 0L) / TICKS_PER_MS,
+            lastPlayedAtMs = runCatching { Instant.parse(userData?.string("LastPlayedDate").orEmpty()).toEpochMilli() }.getOrDefault(0L),
             mediaSources = mediaSources()
         )
+    }
+
+    /** Libraries on Plex's old agents name the id in the item's own guid, not in a Guid list. */
+    private fun legacyPlexGuid(guid: String, type: String): String {
+        if (type != "movie" && type != "show") return ""
+        return when (guid.substringBefore("://", missingDelimiterValue = "").substringAfterLast('.')) {
+            "imdb" -> "imdb://"
+            "themoviedb" -> "tmdb://"
+            "thetvdb" -> "tvdb://"
+            else -> return ""
+        } + guid.substringAfter("://")
     }
 
     private fun JsonObject.toMediaSource(
@@ -3293,7 +3872,22 @@ class HomeServerRepository @Inject constructor(
                 mediaIndex = mediaIndex,
                 previewDurationMs = long("duration") ?: parentMedia?.long("duration") ?: 0L,
                 previewPartCount = parentMedia?.array("Part")?.size ?: 1,
-                partIndex = partIndex
+                partIndex = partIndex,
+                // Only a file of its own has a key; tracks inside the video are read by the player.
+                subtitleFiles = streams
+                    .filter { it.string("streamType") == "3" && it.string("key").isNotBlank() }
+                    .mapNotNull { stream ->
+                        subtitleExtension(stream.string("codec"))?.let { extension ->
+                            HomeServerSubtitleFile(
+                                index = stream.string("id"),
+                                extension = extension,
+                                language = stream.string("languageTag").ifBlank { stream.string("languageCode") },
+                                label = stream.string("title").ifBlank { stream.string("displayTitle") },
+                                isForced = stream.string("forced") == "1" || stream.boolean("forced") == true,
+                                url = stream.string("key")
+                            )
+                        }
+                    }
             )
         }
 
@@ -3317,8 +3911,30 @@ class HomeServerRepository @Inject constructor(
             }?.toMap().orEmpty(),
             videoWidth = videoStream?.int("Width") ?: 0,
             previewDurationMs = (long("RunTimeTicks") ?: 0L) / 10_000L,
-            videoHeight = videoStream?.int("Height") ?: 0
+            videoHeight = videoStream?.int("Height") ?: 0,
+            subtitleFiles = streams
+                .filter { it.string("Type").equals("Subtitle", ignoreCase = true) && it.boolean("IsExternal") == true }
+                .mapNotNull { stream ->
+                    subtitleExtension(stream.string("Codec"))?.let { extension ->
+                        HomeServerSubtitleFile(
+                            index = stream.string("Index"),
+                            extension = extension,
+                            language = stream.string("Language"),
+                            label = stream.string("Title").ifBlank { stream.string("DisplayTitle") },
+                            isForced = stream.boolean("IsForced") == true,
+                            url = stream.string("DeliveryUrl")
+                        )
+                    }
+                }
         )
+    }
+
+    /** Null for picture subtitles (PGS, VobSub), which the player cannot load as a separate file. */
+    private fun subtitleExtension(codec: String): String? = when (codec.trim().lowercase(Locale.US)) {
+        "srt", "subrip" -> "srt"
+        "vtt", "webvtt" -> "vtt"
+        "ass", "ssa" -> "ass"
+        else -> null
     }
 
     private fun JsonObject.string(name: String): String = get(name)?.asStringOrNull().orEmpty()
@@ -3406,6 +4022,12 @@ class HomeServerRepository @Inject constructor(
         val parentIndexNumber: Int?,
         val airDate: String = "",
         val runtimeMinutes: Int = 0,
+        val seriesId: String = "",
+        val seriesName: String = "",
+        val isWatched: Boolean = false,
+        val positionMs: Long = 0L,
+        val durationMs: Long = 0L,
+        val lastPlayedAtMs: Long = 0L,
         val mediaSources: List<HomeServerMediaSource>
     ) {
         fun info() = HomeServerCandidateInfo(
@@ -3477,7 +4099,18 @@ class HomeServerRepository @Inject constructor(
         val mediaIndex: Int = 0,
         val previewDurationMs: Long = 0L,
         val previewPartCount: Int = 1,
-        val partIndex: Int = 0
+        val partIndex: Int = 0,
+        val subtitleFiles: List<HomeServerSubtitleFile> = emptyList()
+    )
+
+    private data class HomeServerSubtitleFile(
+        val index: String,
+        val extension: String,
+        val language: String,
+        val label: String,
+        val isForced: Boolean,
+        /** Where the server says the file is; blank when the address follows from [index]. */
+        val url: String
     )
 
 }

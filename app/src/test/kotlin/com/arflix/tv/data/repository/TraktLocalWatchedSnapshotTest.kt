@@ -5,6 +5,7 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.*
 import com.arflix.tv.data.api.*
+import com.arflix.tv.data.model.MediaType
 import com.arflix.tv.data.repository.sync.SyncProviderStore
 import com.arflix.tv.util.settingsDataStore
 import com.arflix.tv.util.traktDataStore
@@ -184,5 +185,31 @@ class TraktLocalWatchedSnapshotTest {
         one.join()
         two.join()
         assertEquals(setOf(1, 3, 4), storedMovies())
+    }
+
+    @Test fun watchedOnAHomeServerIsAddedToTheStoredHistory() = runBlocking {
+        val now = System.currentTimeMillis()
+        fun entry(type: MediaType, id: Int, season: Int?, episode: Int?, positionMs: Long = 0L) = HomeServerWatchEntry(
+            mediaType = type, tmdbId = id, title = "Title $id", year = null, season = season, episode = episode,
+            episodeTitle = null, positionMs = positionMs, durationMs = 3_600_000L, lastPlayedAtMs = now - 1_000L
+        )
+        // Unmarked here, so what the server still says of it is old.
+        repository.markMovieUnwatched(5)
+        val state = HomeServerWatchState(
+            watched = listOf(entry(MediaType.MOVIE, 4, null, null), entry(MediaType.MOVIE, 5, null, null),
+                entry(MediaType.TV, 10, 1, 2)),
+            inProgress = listOf(entry(MediaType.MOVIE, 6, null, null, positionMs = 1_800_000L)),
+            nextUp = listOf(entry(MediaType.TV, 10, 1, 3))
+        )
+        assertTrue(repository.importHomeServerWatchState(state, isComplete = true))
+        assertEquals(setOf(1, 2, 3, 4), storedMovies())
+        assertEquals(setOf("show_tmdb:10:1:1", "show_tmdb:10:1:2"), storedEpisodes())
+        val row = gson.fromJson(store.data.value[stringPreferencesKey("local_continue_watching_v1")],
+            Array<ContinueWatchingItem>::class.java)
+        assertEquals(setOf(6, 10), row.map { it.id }.toSet())
+        assertEquals(1_800L, row.single { it.id == 6 }.resumePositionSeconds)
+        assertFalse("nothing new the second time", repository.importHomeServerWatchState(state, isComplete = true))
+        // Nothing of this goes to a tracker.
+        coVerify(exactly = 0) { syncService.markMovieWatched(any(), any()) }
     }
 }
