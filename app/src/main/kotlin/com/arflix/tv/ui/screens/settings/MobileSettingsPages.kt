@@ -929,6 +929,7 @@ internal fun MobileSettingsSubPage(
                     onManageStalkerCategories = { id -> viewModel.setIptvSelectedPlaylistId(id); onNavigate("IPTV_CATEGORIES") },
                     onRenameStalkerPortal = { portal -> stalkerRenameId = portal.id; stalkerRenameName = portal.name; showStalkerRename = true },
                     accountInfo = uiState.iptvAccountInfo,
+                    sourceStatuses = uiState.iptvSourceStatuses,
                     onEditPlaylist = onEditIptvClick,
                     onTogglePlaylist = { idx ->
                         val updated = uiState.iptvPlaylists.toMutableList()

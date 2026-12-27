@@ -170,4 +170,34 @@ class IptvListFormatsTest {
         assertEquals(parseFixedXmlTvDate("20260903214500 +0000"), parseFixedXmlTvDate("202609032145 +0000"))
         assertNull(parseFixedXmlTvDate("2026090321"))
     }
+
+    @Test fun theEpisodeStandsInFrontOfTheDescription() {
+        val episode = "<sub-title>The party</sub-title><episode-num system=\"xmltv_ns\">1.4.0/2</episode-num>"
+        val xml = "<tv>${programme(-10, 20, "<title>Show</title>$episode<desc>A surprise.</desc>")}${programme(20, 50, "<title>Film</title><desc>Plain.</desc>")}</tv>"
+        for (result in listOf(guide(xml), repository.parseXmlTvNowNextWithSax(repaired(xml), listOf(channel))["c"])) {
+            assertEquals("S2 E5 · The party. A surprise.", result?.now?.description)
+            assertEquals("Plain.", result?.next?.description)
+        }
+    }
+
+    @Test fun episodeNumbersInTheirUsualForms() {
+        assertEquals("S2 E5", GuideEpisode.episodeNumber("1 . 4 . ", "xmltv_ns"))
+        assertEquals("E13", GuideEpisode.episodeNumber(".12.", "xmltv_ns"))
+        assertNull(GuideEpisode.episodeNumber("1..", "xmltv_ns"))
+        assertEquals("S2 E5", GuideEpisode.episodeNumber("S02E05", "onscreen"))
+        assertEquals("S2 E5", GuideEpisode.episodeNumber("2x05", null))
+        assertEquals("E7", GuideEpisode.episodeNumber("Episode 7", "onscreen"))
+        assertNull(GuideEpisode.episodeNumber("EP01234567.0005", "dd_progid"))
+    }
+
+    @Test fun anEpisodeThatTheDescriptionNamesIsNotRepeated() {
+        val episode = GuideEpisode()
+        episode.offerNumber("S02E05", "onscreen")
+        episode.offerTitle("The party", null)
+        assertEquals("The party. S2 E5: a surprise", episode.inFrontOf("S2 E5: a surprise"))
+        assertEquals("S2 E5. The party goes on", episode.inFrontOf("The party goes on"))
+        assertEquals("S2 E5 · The party", episode.inFrontOf(null))
+        episode.clear()
+        assertNull(episode.inFrontOf(null))
+    }
 }

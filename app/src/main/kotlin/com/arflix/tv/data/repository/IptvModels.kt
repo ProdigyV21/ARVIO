@@ -64,7 +64,12 @@ data class StalkerPortalEntry(
     // and VOD for existing users. Always read them as `importLiveTv ?: true`.
     val importLiveTv: Boolean? = true,
     val importVod: Boolean? = true,
-    val importSeries: Boolean? = true
+    val importSeries: Boolean? = true,
+    /**
+     * Other addresses of the same portal, tried in order when [portalUrl] does not answer or play
+     * ([StalkerBackups]). A line may end with its own MAC address. Null for the same reason as above.
+     */
+    val backupUrls: List<String>? = null
 )
 
 data class IptvLoadProgress(

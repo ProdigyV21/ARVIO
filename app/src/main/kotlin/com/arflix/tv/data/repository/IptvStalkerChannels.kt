@@ -19,8 +19,7 @@ internal suspend fun IptvRepository.getOrCreateStalkerApi(
     cachedStalkerApis[portal.id]?.let { return it }
     return stalkerApiMutex.withLock {
         cachedStalkerApis[portal.id]?.let { return it }
-        com.arflix.tv.data.api.StalkerApi(portal.portalUrl, portal.macAddress)
-            .takeIf { it.handshake() }
+        openStalkerPortal(portal, fromCurrent = true)
             ?.also { api ->
                 if (initializeProfile) api.getProfile()
                 cachedStalkerApis = cachedStalkerApis + (portal.id to api)
@@ -37,7 +36,7 @@ internal fun activeStalkerPortals(config: IptvConfig): List<StalkerPortalEntry> 
  * the portal URL and MAC address never travel further than this function.
  */
 private fun stalkerPortalKey(portal: StalkerPortalEntry): String {
-    val raw = listOf(portal.id.trim(), portal.portalUrl.trim(), portal.macAddress.trim())
+    val raw = (listOf(portal.id.trim(), portal.portalUrl.trim(), portal.macAddress.trim()) + portal.backupUrls.orEmpty())
         .joinToString("|")
     return MessageDigest.getInstance("SHA-256")
         .digest(raw.toByteArray(StandardCharsets.UTF_8))
@@ -123,12 +122,10 @@ internal suspend fun IptvRepository.loadStalkerChannels(
  * not answer returns no session and no channels, which is what keeps its
  * failure out of [stalkerChannelListLoader]'s memory.
  */
-private suspend fun fetchStalkerChannels(portal: StalkerPortalEntry): StalkerPortalChannels =
+private suspend fun IptvRepository.fetchStalkerChannels(portal: StalkerPortalEntry): StalkerPortalChannels =
     runCatching {
-        val stalker = com.arflix.tv.data.api.StalkerApi(portal.portalUrl, portal.macAddress)
-        if (!stalker.handshake()) {
-            return@runCatching StalkerPortalChannels(portal.id, null, emptyList())
-        }
+        val stalker = openStalkerPortal(portal, fromCurrent = false)
+            ?: return@runCatching StalkerPortalChannels(portal.id, null, emptyList())
         stalker.getProfile()
         val channels = stalker.getChannels().map { it.copy(id = "stalker:${portal.id}:${it.id}") }
         // Asked here, not from the settings screen. A portal keeps an idle

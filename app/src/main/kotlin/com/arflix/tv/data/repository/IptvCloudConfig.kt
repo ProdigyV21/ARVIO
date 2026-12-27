@@ -40,6 +40,8 @@ internal suspend fun IptvRepository.clearConfigImpl() {
     }
     groupOrderLocallyDirty = true
     cachedStalkerApis = emptyMap()
+    stalkerServersInUse.clear()
+    stalkerGuideFailedAt.clear()
     withContext(Dispatchers.IO) { deletePersistedSourceCaches(previousSourceKey) }
     invalidateCache()
     invalidationBus.markDirty(CloudSyncScope.IPTV, profileManager.getProfileIdSync(), "clear iptv config")
@@ -304,6 +306,8 @@ internal suspend fun IptvRepository.importCloudConfigForProfileImpl(
     groupOrderLocallyDirty = false
     if (sourcesChanged && profileManager.getProfileIdSync() == safeProfileId) {
         cachedStalkerApis = emptyMap()
+        stalkerServersInUse.clear()
+        stalkerGuideFailedAt.clear()
         invalidateCache()
     }
     return false

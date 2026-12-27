@@ -193,6 +193,7 @@ internal fun IptvRepository.parseXmlTvNowNext(
     var currentStop = 0L
     val currentTitle = GuideLanguageText()
     val currentDesc = GuideLanguageText()
+    val currentEpisode = GuideEpisode()
 
     fun emit(key: String, resolvedChannels: List<IptvChannel>, program: IptvProgram) {
         if (onProgram != null) {
@@ -271,6 +272,7 @@ internal fun IptvRepository.parseXmlTvNowNext(
                                 currentStop = stop
                                 currentTitle.clear()
                                 currentDesc.clear()
+                                currentEpisode.clear()
                                 currentArtwork = null
                                 currentCategory = null
                             }
@@ -286,6 +288,14 @@ internal fun IptvRepository.parseXmlTvNowNext(
                                 val lang = parser.getAttributeValue(null, "lang")
                                 currentDesc.offer(parser.readGuideText(), lang)
                             }
+                        }
+                        "sub-title" -> if (currentChannelKey != null) {
+                            val lang = parser.getAttributeValue(null, "lang")
+                            currentEpisode.offerTitle(parser.readGuideText(), lang)
+                        }
+                        "episode-num" -> if (currentChannelKey != null) {
+                            val system = parser.getAttributeValue(null, "system")
+                            currentEpisode.offerNumber(parser.readGuideText(), system)
                         }
                         "icon" -> if (currentChannelKey != null) {
                             currentArtwork = com.arflix.tv.data.model.safeSportsImage(parser.getAttributeValue(null, "src"))
@@ -312,7 +322,7 @@ internal fun IptvRepository.parseXmlTvNowNext(
                             programmesRead++
                             val program = IptvProgram(
                                 title = currentTitle.value ?: context.getString(R.string.program_unknown),
-                                description = currentDesc.value,
+                                description = currentEpisode.inFrontOf(currentDesc.value),
                                 startUtcMillis = currentStart,
                                 endUtcMillis = currentStop,
                                 artworkUrl = currentArtwork,
@@ -393,10 +403,13 @@ internal fun IptvRepository.parseXmlTvNowNextWithSax(
     var currentStop = 0L
     val currentTitle = GuideLanguageText()
     val currentDesc = GuideLanguageText()
+    val currentEpisode = GuideEpisode()
     var readingDisplayName = false
     var readingTitle = false
     var readingDesc = false
     var readingCategory = false
+    var readingEpisode = false
+    var currentEpisodeSystem: String? = null
     var currentArtwork: String? = null
     var currentCategory: String? = null
     val textBuffer = StringBuilder(128)
@@ -435,6 +448,7 @@ internal fun IptvRepository.parseXmlTvNowNextWithSax(
                     }
                     currentTitle.clear()
                     currentDesc.clear()
+                    currentEpisode.clear()
                     currentArtwork = null
                     currentCategory = null
                 }
@@ -455,6 +469,12 @@ internal fun IptvRepository.parseXmlTvNowNextWithSax(
                 "icon" -> if (!currentChannelKey.isNullOrBlank()) {
                     currentArtwork = com.arflix.tv.data.model.safeSportsImage(attributes?.getValue("src"))
                 }
+                "sub-title", "episode-num" -> if (!currentChannelKey.isNullOrBlank()) {
+                    readingEpisode = true
+                    currentTextLanguage = attributes?.getValue("lang")
+                    currentEpisodeSystem = attributes?.getValue("system")
+                    textBuffer.setLength(0)
+                }
                 "category" -> if (!currentChannelKey.isNullOrBlank()) {
                     readingCategory = true
                     textBuffer.setLength(0)
@@ -464,7 +484,7 @@ internal fun IptvRepository.parseXmlTvNowNextWithSax(
 
         override fun characters(ch: CharArray?, start: Int, length: Int) {
             if (ch == null || length <= 0) return
-            if (readingDisplayName || readingTitle || readingDesc || readingCategory) {
+            if (readingDisplayName || readingTitle || readingDesc || readingCategory || readingEpisode) {
                 textBuffer.append(ch, start, length)
             }
         }
@@ -506,6 +526,12 @@ internal fun IptvRepository.parseXmlTvNowNextWithSax(
                         textBuffer.setLength(0)
                     }
                 }
+                "sub-title", "episode-num" -> if (readingEpisode) {
+                    if (name == "sub-title") currentEpisode.offerTitle(textBuffer.toString(), currentTextLanguage)
+                    else currentEpisode.offerNumber(textBuffer.toString(), currentEpisodeSystem)
+                    readingEpisode = false
+                    textBuffer.setLength(0)
+                }
                 "category" -> if (readingCategory) {
                     currentCategory = listOfNotNull(currentCategory, textBuffer.toString().trim()).joinToString(" ").take(200)
                     readingCategory = false
@@ -521,7 +547,7 @@ internal fun IptvRepository.parseXmlTvNowNextWithSax(
                     if (resolvedChannels.isNotEmpty() && (currentStop > currentStart || openEnd)) {
                         val program = IptvProgram(
                             title = currentTitle.value ?: context.getString(R.string.program_unknown),
-                            description = currentDesc.value,
+                            description = currentEpisode.inFrontOf(currentDesc.value),
                             startUtcMillis = currentStart,
                             endUtcMillis = currentStop,
                             artworkUrl = currentArtwork,
@@ -534,6 +560,7 @@ internal fun IptvRepository.parseXmlTvNowNextWithSax(
                     currentStop = 0L
                     currentTitle.clear()
                     currentDesc.clear()
+                    currentEpisode.clear()
                 }
             }
         }

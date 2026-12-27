@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="iptv_test_hint">測試會檢查能否取得頻道，暫不儲存任何內容。</string>
+    <string name="iptv_test_running">正在測試…</string>
+    <string name="iptv_test_works">可以使用。找到的頻道數：%1$s</string>
+    <string name="iptv_test_unreachable">沒有回應。請檢查網址，或稍後再試。</string>
+    <string name="iptv_test_no_channels">有回應，但沒有頻道。請檢查網址和登入資訊。</string>
+    <string name="iptv_status_loaded">頻道：%1$s • 重新整理時間：%2$s</string>
+    <string name="iptv_status_unreachable">上次重新整理時沒有回應</string>
+    <string name="iptv_status_no_channels">上次重新整理時沒有傳回頻道</string>
+</resources>

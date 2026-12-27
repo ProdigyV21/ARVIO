@@ -209,6 +209,8 @@ internal fun IptvSettings(
     onManageStalkerCategories: (String) -> Unit = {},
     onRenameStalkerPortal: (StalkerPortalEntry) -> Unit = {},
     accountInfo: Map<String, com.arflix.tv.data.repository.IptvAccountInfo> = emptyMap(),
+    /** Channel count, last refresh and last problem per playlist or portal id. */
+    sourceStatuses: Map<String, com.arflix.tv.data.repository.IptvSourceStatus> = emptyMap(),
     vodSearchEnabled: Boolean = true,
     onVodSearchToggle: (Boolean) -> Unit = {},
     epgVodActionsEnabled: Boolean = true,
@@ -341,6 +343,7 @@ internal fun IptvSettings(
                                 } else if (epgSuffix.isNotEmpty()) {
                                     Text(epgSuffix.removePrefix(" • "), style = ArflixTypography.caption.copy(fontSize = 13.sp), color = TextSecondary, maxLines = 1, modifier = Modifier.padding(top = 4.dp))
                                 }
+                                IptvSourceStatusLine(sourceStatuses[playlist.id])
                             }
                             if (!selectionMode) {
                                 MobileSourceRowDivider()
@@ -395,6 +398,7 @@ internal fun IptvSettings(
                                 if (accountInfo[portal.id]?.sourceFingerprint == fingerprint) {
                                     IptvAccountSubtitle(info = accountInfo[portal.id], fingerprint = fingerprint, fallback = "", suffix = "", textColor = TextSecondary, stacked = true, modifier = Modifier.padding(top = 4.dp))
                                 }
+                                IptvSourceStatusLine(sourceStatuses[portal.id])
                             }
                             if (!selectionMode) {
                                 MobileSourceRowDivider()
@@ -510,6 +514,7 @@ internal fun IptvSettings(
                         Text(playlist.name, style = ArflixTypography.cardTitle.copy(fontSize = 16.sp), color = if (focusedIndex == rowIndex) TextPrimary else TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Spacer(modifier = Modifier.height(4.dp))
                         IptvAccountSubtitle(info = accountInfo[playlist.id], fingerprint = com.arflix.tv.data.repository.IptvAccountInfoParser.fingerprint(playlist), fallback = playlist.m3uUrl.take(56), suffix = buildString { when { epgSourceCount > 1 -> append(" • $epgSourceCount EPGs"); epgSourceCount == 1 -> append(" • EPG") } }, textColor = TextSecondary.copy(alpha = 0.72f))
+                        IptvSourceStatusLine(sourceStatuses[playlist.id])
                     }
                     CatalogActionChip(
                         icon = Icons.Default.List,
@@ -564,6 +569,7 @@ internal fun IptvSettings(
                             Text(portal.name, style = ArflixTypography.cardTitle.copy(fontSize = 16.sp), color = if (focusedIndex == rowIndex) TextPrimary else TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Spacer(modifier = Modifier.height(4.dp))
                             IptvAccountSubtitle(info = accountInfo[portal.id], fingerprint = com.arflix.tv.data.repository.IptvAccountInfoParser.fingerprint(portal), fallback = portal.portalUrl.take(56), suffix = "", textColor = TextSecondary.copy(alpha = 0.72f))
+                            IptvSourceStatusLine(sourceStatuses[portal.id])
                         }
                         CatalogActionChip(
                             icon = Icons.Default.List,
