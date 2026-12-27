@@ -25,7 +25,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -429,7 +428,7 @@ fun SettingsScreen(
     }
 
     val focusRequester = remember { FocusRequester() }
-    val scrollState = key(contentSection, showIptvCategoriesSettings) { rememberScrollState() }
+    val scrollState = remember(contentSection, showIptvCategoriesSettings) { androidx.compose.foundation.ScrollState(0) }
     val sectionScrollState = rememberScrollState()
     // Keeps a focused row clear of the faded edges, with the heading above it in view.
     val revealMargin = with(androidx.compose.ui.platform.LocalDensity.current) { 32.dp.toPx() }
