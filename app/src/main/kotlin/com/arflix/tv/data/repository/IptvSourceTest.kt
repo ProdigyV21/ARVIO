@@ -1,9 +1,11 @@
 package com.arflix.tv.data.repository
 
+import com.arflix.tv.network.IptvProviderRequestGuard
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 /** What the source form holds, tried before it is saved: a playlist or a portal. */
 sealed interface IptvSourceDraft {
@@ -46,10 +48,18 @@ internal suspend fun IptvRepository.testSourceImpl(draft: IptvSourceDraft): Iptv
     }
 }
 
+/** The user tests or just saved these sources, so their servers are asked again even right after an error. */
+internal fun allowSourceRetry(playlists: List<IptvPlaylistEntry>, portals: List<StalkerPortalEntry>) {
+    val addresses = playlists.flatMap { IptvSourceFailover.candidates(it.m3uUrl, it.backupUrls) } +
+        portals.flatMap { portal -> StalkerBackups.servers(portal).map { it.portalUrl } }
+    addresses.mapNotNull { it.toHttpUrlOrNull() }.forEach(IptvProviderRequestGuard.shared::allowRetryNow)
+}
+
 private suspend fun IptvRepository.testPlaylist(entry: IptvPlaylistEntry): IptvSourceTestResult {
     // Its own id and no guide discovery: a test must not touch what a saved source uses.
     val draft = normalizePlaylistEntry(entry.copy(id = TEST_SOURCE_ID, importLiveTv = true, epgEnabled = false), 0)
         ?: return IptvSourceTestResult.Unreachable
+    allowSourceRetry(listOf(draft), emptyList())
     return try {
         val channels = fetchChannelsForPlaylistWithRetries(draft) { }.size
         if (channels > 0) IptvSourceTestResult.Works(channels) else IptvSourceTestResult.NoChannels
@@ -68,6 +78,7 @@ private suspend fun IptvRepository.testPlaylist(entry: IptvPlaylistEntry): IptvS
 private suspend fun IptvRepository.testPortal(entry: StalkerPortalEntry): IptvSourceTestResult {
     val draft = StalkerPortalSupport.normalizeStalkerPortalEntry(entry, 0) ?: return IptvSourceTestResult.Unreachable
     val servers = StalkerBackups.servers(draft)
+    allowSourceRetry(emptyList(), listOf(draft))
     // A second handshake can end the session of the portal that is playing, so an unchanged portal is asked through that one.
     val saved = configuredPortals().firstOrNull { StalkerBackups.servers(it) == servers }
     val api = if (saved != null) {

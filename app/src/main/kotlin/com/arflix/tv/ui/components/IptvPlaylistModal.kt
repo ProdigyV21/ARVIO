@@ -288,6 +288,10 @@ fun IptvPlaylistModal(
     }
 
     fun hideKeyboardAll() {
+        // A field that loses the focus hands it to the next one, which reports itself as the chosen row.
+        val pane = activePane
+        val row = rightFocusedRow
+        val column = rightFocusedColumn
         val imm = context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
         editTextRefs.forEach { edit ->
             if (edit != null) {
@@ -299,6 +303,9 @@ fun IptvPlaylistModal(
         // `view` belongs to the activity behind the dialog. On a remote the focus has
         // to come back into the dialog, or the highlight is gone after typing.
         if (isTvLayout) returnFocusToDialog() else view.requestFocus()
+        activePane = pane
+        rightFocusedRow = row
+        rightFocusedColumn = column
     }
 
     fun showKeyboardFor(row: Int) {

@@ -4243,6 +4243,9 @@ class SettingsViewModel @Inject constructor(
         playlists: List<IptvPlaylistEntry>,
         portals: List<StalkerPortalEntry>,
     ) {
+        com.arflix.tv.data.repository.allowSourceRetry(
+            playlists.filter { it.id in changedIds }, portals.filter { it.id in changedIds }
+        )
         viewModelScope.launch {
             iptvRepository.retainAccountInfo((playlists.map { it.id } + portals.map { it.id }).toSet())
         }
