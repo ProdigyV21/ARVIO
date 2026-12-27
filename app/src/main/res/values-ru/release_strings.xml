@@ -1905,6 +1905,11 @@
     <string name="settings_homeserver_code_expired">Код активации истёк</string>
     <string name="settings_homeserver_reachable">Домашний сервер доступен</string>
     <string name="settings_homeserver_disconnected">Домашний сервер отключён</string>
+    <string name="homeserver_problem_sign_in">Срок входа на %1$s истёк. Подключите сервер заново в настройках.</string>
+    <string name="homeserver_problem_unreachable">ARVIO не может связаться с %1$s. Проверьте, что сервер включён и это устройство может к нему подключиться.</string>
+    <string name="homeserver_problem_refused">%1$s отказывает в доступе. Проверьте, разрешено ли вашей учётной записи пользоваться сервером.</string>
+    <string name="player_err_plex_refused">Plex отказался воспроизводить это видео. Вне домашней сети Plex может требовать Plex Pass или Remote Watch Pass.</string>
+    <string name="player_err_home_server_refused">%1$s отказывается воспроизводить это видео. Проверьте, что разрешено вашей учётной записи на сервере, или подключите сервер заново в настройках.</string>
     <string name="settings_trakt_activation_failed_code">Не удалось активировать Trakt (%1$d)</string>
     <string name="settings_trakt_activation_failed">Не удалось активировать Trakt</string>
     <string name="settings_trakt_unavailable">Trakt временно недоступен. Повторите позже.</string>

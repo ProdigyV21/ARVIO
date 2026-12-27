@@ -83,7 +83,8 @@ class TraktRepository @Inject constructor(
     private val simklSyncService: com.arflix.tv.data.repository.simkl.SimklSyncService,
     private val continueWatchingUpdates: ContinueWatchingUpdates,
     @javax.inject.Named("traktAuth") private val traktAuthApi: TraktApi = traktApi,
-    private val traktSession: TraktSession = TraktSession(context, profileManager, traktAuthApi)
+    private val traktSession: TraktSession = TraktSession(context, profileManager, traktAuthApi),
+    private val homeServers: dagger.Lazy<HomeServerRepository>? = null
 ) {
     private val gson = Gson()
     private val watchlistHttpClient by lazy { okHttpClient }
@@ -571,6 +572,7 @@ class TraktRepository @Inject constructor(
         persistLocalWatchedSnapshotForCurrentProfile()
         removeFromContinueWatchingCache(tmdbId, null, null, MediaType.MOVIE)
         markContinueWatchingEntryWatched(MediaType.MOVIE, tmdbId, null, null)
+        homeServers?.get()?.sendWatchedMark(tmdbId, season = null, episodes = emptyList(), watched = true)
 
         // Then sync to backend in background
         try {
@@ -603,6 +605,7 @@ class TraktRepository @Inject constructor(
         updateWatchedCache(tmdbId, null, null, false)
         persistLocalWatchedSnapshotForCurrentProfile()
         clearContinueWatchingEntryWatched(MediaType.MOVIE, tmdbId, null, null)
+        homeServers?.get()?.sendWatchedMark(tmdbId, season = null, episodes = emptyList(), watched = false)
 
         // Then sync to backend in background
         try {
@@ -637,6 +640,7 @@ class TraktRepository @Inject constructor(
         persistLocalWatchedSnapshotForCurrentProfile()
         removeFromContinueWatchingCache(showTmdbId, season, episode)
         markContinueWatchingEntryWatched(MediaType.TV, showTmdbId, season, episode)
+        homeServers?.get()?.sendWatchedMark(showTmdbId, season, listOf(episode), watched = true)
 
         // Then sync to backend in background (don't block UI on network)
         try {
@@ -698,6 +702,7 @@ class TraktRepository @Inject constructor(
 
         // Then sync to backend in background (skip if batch Trakt removal already handled it)
         if (syncTrakt) {
+            homeServers?.get()?.sendWatchedMark(showTmdbId, season, listOf(episode), watched = false)
             try {
                 syncService.markEpisodeUnwatched(showTmdbId, season, episode)
             } catch (e: Exception) {
@@ -3233,6 +3238,74 @@ class TraktRepository @Inject constructor(
         }
     }
 
+    /**
+     * Takes over what home servers remember of this profile's viewing: titles finished there count
+     * as watched, and what was left halfway goes into Continue Watching. Only kept on this device
+     * and in the profile's own cloud copy; trackers are not told of plays they did not see.
+     * [isComplete] when every connected server answered. Returns whether anything changed.
+     */
+    suspend fun importHomeServerWatchState(state: HomeServerWatchState, isComplete: Boolean): Boolean {
+        val profileId = currentProfileId()
+        loadWatchedCacheBeforeWrite()
+        val watchedChanged = synchronized(this) {
+            // A mark set or removed here since the app started is newer than what the server said.
+            val movies = state.watched
+                .filter { it.mediaType == MediaType.MOVIE && !movieWriteGenerations.containsKey(it.tmdbId) }
+            val episodes = state.watched.mapNotNull { entry ->
+                if (entry.mediaType != MediaType.TV) return@mapNotNull null
+                buildEpisodeKey(null, null, entry.tmdbId, entry.season, entry.episode)
+                    ?.takeUnless { episodeWriteGenerations.containsKey(it) }
+                    ?.let { it to entry.tmdbId }
+            }
+            episodes.forEach { (key, showId) ->
+                showWatchedEpisodesCache[showId]?.let { showWatchedEpisodesCache[showId] = it + key }
+            }
+            rememberMovieWatchDates(profileId, movies.map { it.tmdbId to it.lastPlayedAtMs })
+            val newMovies = watchedMoviesCache.addAll(movies.map { it.tmdbId })
+            val newEpisodes = watchedEpisodesCache.addAll(episodes.map { it.first })
+            newMovies || newEpisodes
+        }
+        if (watchedChanged) persistLocalWatchedSnapshotForCurrentProfile()
+
+        val now = System.currentTimeMillis()
+        val halfway = state.inProgress.mapTo(HashSet()) { it.watchedTitle() }
+        val finished = state.watched
+            .filter { it.watchedTitle() !in halfway && now - it.lastPlayedAtMs < WATCHED_STAMP_TTL_MS }
+            .associate { it.watchedTitle() to it.lastPlayedAtMs }
+        stampFinishedTitles(finished)
+
+        // Not what was removed from the row, or finished here, after it was last played there.
+        val items = filterDismissedContinueWatchingItems(
+            (state.inProgress + state.nextUp).mapNotNull { it.toContinueWatchingItem() }
+        )
+        var rowChanged = false
+        context.traktDataStore.edit { prefs ->
+            if (currentProfileId() != profileId) {
+                throw kotlinx.coroutines.CancellationException("Profile changed during home server import")
+            }
+            val key = localContinueWatchingKey()
+            val saved = decodeContinueWatchingList(prefs[key].orEmpty())
+            val merged = ContinueWatchingMerge.mergeHomeServerProgress(saved, items, finished, isComplete)
+            rowChanged = merged != saved
+            if (rowChanged) prefs[key] = gson.toJson(merged)
+        }
+        return watchedChanged || rowChanged
+    }
+
+    private fun HomeServerWatchEntry.watchedTitle() = ContinueWatchingMerge.WatchedTitle(mediaType, tmdbId, season, episode)
+
+    /** Older saved progress of a title finished on a server is over, wherever that progress is kept. */
+    private suspend fun stampFinishedTitles(finishedAtMs: Map<ContinueWatchingMerge.WatchedTitle, Long>) {
+        if (finishedAtMs.isEmpty()) return
+        context.settingsDataStore.edit { prefs ->
+            val map = parseDismissedMap(prefs[dismissedContinueWatchingKey()])
+            val stamps = finishedAtMs
+                .mapKeys { (title, _) -> buildContinueWatchingKey(title.mediaType, title.id, title.season, title.episode) }
+                .filter { (key, at) -> at > (map[key] ?: 0L) }
+            if (stamps.isNotEmpty()) prefs[dismissedContinueWatchingKey()] = encodeDismissedMap(map + stamps)
+        }
+    }
+
     private suspend fun loadLocalWatchedSnapshotForCurrentProfile(): Pair<Set<Int>, Set<String>> {
         val prefs = context.traktDataStore.data.first()
         val movies = decodeIntList(prefs[localWatchedMoviesKey()].orEmpty()).toSet()
@@ -5125,6 +5198,7 @@ class TraktRepository @Inject constructor(
             updateShowWatchedCache(showTmdbId, seasonNumber, ep, true)
         }
         persistLocalWatchedSnapshotForCurrentProfile()
+        homeServers?.get()?.sendWatchedMark(showTmdbId, seasonNumber, episodes, watched = true)
         return synced || providers.isEmpty()
     }
 
@@ -5236,6 +5310,7 @@ class TraktRepository @Inject constructor(
             updateShowWatchedCache(showTmdbId, seasonNumber, ep, false)
         }
         persistLocalWatchedSnapshotForCurrentProfile()
+        homeServers?.get()?.sendWatchedMark(showTmdbId, seasonNumber, episodes, watched = false)
         return synced || providers.isEmpty()
     }
 

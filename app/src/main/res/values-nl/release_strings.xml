@@ -1660,6 +1660,11 @@
     <string name="settings_homeserver_code_expired">Activatiecode verlopen</string>
     <string name="settings_homeserver_reachable">Thuisserver is bereikbaar</string>
     <string name="settings_homeserver_disconnected">Thuisserver losgekoppeld</string>
+    <string name="homeserver_problem_sign_in">De aanmelding bij %1$s is verlopen. Koppel de server opnieuw in Instellingen.</string>
+    <string name="homeserver_problem_unreachable">ARVIO kan %1$s niet bereiken. Controleer of de server aanstaat en of dit apparaat er verbinding mee kan maken.</string>
+    <string name="homeserver_problem_refused">%1$s weigert de toegang. Controleer of je account op de server er gebruik van mag maken.</string>
+    <string name="player_err_plex_refused">Plex weigerde dit af te spelen. Buiten je thuisnetwerk kan Plex om een Plex Pass of Remote Watch Pass vragen.</string>
+    <string name="player_err_home_server_refused">%1$s weigerde dit af te spelen. Controleer wat je account op de server mag afspelen, of koppel de server opnieuw in Instellingen.</string>
     <string name="settings_trakt_activation_failed_code">Trakt-activatie mislukt (%1$d)</string>
     <string name="settings_trakt_activation_failed">Trakt-activatie mislukt</string>
     <string name="settings_trakt_unavailable">Trakt is tijdelijk niet beschikbaar. Probeer het later opnieuw.</string>

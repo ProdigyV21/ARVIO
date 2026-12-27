@@ -187,14 +187,13 @@ class HomeServerSourceDiscoveryTest {
         }
     }
 
-    @Test fun `shared Plex falls back from forbidden GUID search to matching section title`() = runBlocking {
+    @Test fun `shared Plex finds the matching section title past a wrong search result`() = runBlocking {
         val requests = java.util.Collections.synchronizedList(mutableListOf<String>())
         val repository = repository(HomeServerKind.PLEX) { request ->
             requests.add(request.url.toString())
             assertEquals("share-only", request.header("X-Plex-Token"))
             val url = request.url
             when {
-                url.queryParameter("guid") != null -> 403 to "{}"
                 url.encodedPath == "/search" -> 200 to """{"MediaContainer":{"Metadata":[{"ratingKey":"wrong","type":"movie","title":"Shared Film Documentary"}]}}"""
                 url.encodedPath.endsWith("/all") -> 200 to """{"MediaContainer":{"Metadata":[{"ratingKey":"correct","title":"Shared Film","type":"movie","librarySectionID":"library"}]}}"""
                 url.encodedPath == "/library/metadata/correct" -> 200 to """{"MediaContainer":{"Metadata":[{"ratingKey":"correct","title":"Shared Film","type":"movie","Media":[{"id":"m","width":1920,"height":1080,"container":"mp4","Part":[{"id":"p","key":"/library/parts/p/file.mp4","container":"mp4"}]}]}]}}"""

@@ -14,12 +14,17 @@ import kotlinx.coroutines.withContext
 internal const val LargeIptvListChannelCount = 10_000
 private const val ADDON_GUIDE_FILES_KEY = "addon_guide_files"
 
-/** Add-on channels for the active list; null when the load itself failed. */
-internal suspend fun IptvRepository.loadAddonLiveChannels(maxAgeMs: Long? = null): List<IptvChannel>? {
+/**
+ * Add-on channels for the active list; null when the load itself failed. [addonsOnly]: there is
+ * no playlist or portal, so a list that is not known yet shows its first channels soon.
+ */
+internal suspend fun IptvRepository.loadAddonLiveChannels(maxAgeMs: Long? = null, addonsOnly: Boolean = false): List<IptvChannel>? {
     val repository = addonLiveChannelsProvider?.get() ?: return emptyList()
+    val nothingSaved: (String) -> Boolean = { sourceId -> pagedChannelCount(sourceId, null) == 0 }
+    val isNew = nothingSaved.takeIf { addonsOnly }
     return try {
-        (if (maxAgeMs == null) repository.loadChannels(stored = { storedAddonChannels(it) })
-            else repository.loadChannels(maxAgeMs, { storedAddonChannels(it) }))
+        (if (maxAgeMs == null) repository.loadChannels(stored = { storedAddonChannels(it) }, isNew = isNew)
+            else repository.loadChannels(maxAgeMs, { storedAddonChannels(it) }, isNew))
             .also {
                 noteAddonGuideChannels(it, complete = true)
                 rememberAddonFavorites(it, observeFavoriteChannels().first())
@@ -170,10 +175,48 @@ internal fun IptvRepository.syncLargeStoreAddonRows(config: IptvConfig, channels
     return channels
 }
 
+/** No playlist or portal puts channels into Live TV; the add-ons are all there is. */
+internal fun IptvRepository.hasAddonChannelsOnly(config: IptvConfig): Boolean =
+    activePlaylists(config).isEmpty() && activeStalkerLiveTvPortals(config).isEmpty()
+
 /**
- * Live TV with add-on channels only: no playlist or portal to take a guide from.
- * A long list goes into the channel store and is paged from there, like a large
- * playlist; the snapshot then holds its first rows only.
+ * The saved channels of the installed add-ons, for a setup without playlists or portals; empty
+ * when nothing is saved. Profiles without playlists share one saved list, so channels of an
+ * add-on that this profile does not have are left out.
+ */
+private suspend fun IptvRepository.savedAddonOnlyChannels(config: IptvConfig): List<IptvChannel> {
+    val repository = addonLiveChannelsProvider?.get() ?: return emptyList()
+    val sourceIds = try {
+        repository.sources().mapTo(HashSet()) { it.id }
+    } catch (error: Exception) {
+        if (error is CancellationException) throw error
+        return emptyList()
+    }
+    if (sourceIds.isEmpty()) return emptyList()
+    return runCatching {
+        channelStore.loadStartupChannels(currentEpgIndexKey(config), LargeIptvListChannelCount, LargeListMemoryChannelLimit)
+    }.getOrDefault(emptyList()).filter { it.id.substringBefore(':') in sourceIds }
+}
+
+/**
+ * Puts the saved add-on channels in memory at a start without playlists, so Live TV opens on them
+ * instead of waiting for the add-ons. [savedAddonListUnchecked] asks Live TV to refresh them.
+ */
+internal suspend fun IptvRepository.useSavedAddonOnlyChannels(config: IptvConfig) {
+    val channels = savedAddonOnlyChannels(config)
+    if (channels.isEmpty()) return
+    cachedChannels = channels
+    cachedGroupedChannels = buildGroupedChannels(channels)
+    cachedPlaylistAt = runCatching { channelStore.updatedAtMs(currentEpgIndexKey(config)) }.getOrDefault(0L)
+    savedAddonListUnchecked = true
+    noteAddonGuideChannels(channels)
+    System.err.println("[AddonLive] saved list shown at once: ${channels.size}")
+}
+
+/**
+ * Live TV with add-on channels only: no playlist or portal to take a guide from. The list
+ * goes into the channel store, so the next start shows it at once. A long one is paged from
+ * there, like a large playlist; the snapshot then holds its first rows only.
  */
 internal suspend fun IptvRepository.loadAddonOnlySnapshot(
     config: IptvConfig,
@@ -190,15 +233,20 @@ internal suspend fun IptvRepository.loadAddonOnlySnapshot(
         if (!forceReload && cachedChannels.isNotEmpty() && repository?.areStored(sourceIds) == true) {
             return addonOnlySnapshot(config, cachedChannels, storedCount, allowNetworkEpgFetch)
         }
-        if (cachedChannels.isEmpty() && sourceIds.isNotEmpty()) {
-            // A long list saved earlier shows at once, while the add-ons are asked again.
-            val window = runCatching { channelStore.window(key, 0, LargeListMemoryChannelLimit) }.getOrDefault(emptyList())
-            if (window.isNotEmpty()) runCatching { onChannelsReady(window) }
-        }
     }
-    val channels = addonChannels() ?: return null
+    if (storedCount > 0 && cachedChannels.isEmpty()) {
+        // A list saved earlier shows at once, while the add-ons are asked again.
+        val saved = savedAddonOnlyChannels(config)
+        if (saved.isNotEmpty()) runCatching { onChannelsReady(saved) }
+    }
+    // A load that failed is no reason to empty the screen.
+    val channels = addonChannels()
+        ?: return cachedChannels.takeIf { it.isNotEmpty() }?.let { addonOnlySnapshot(config, it, maxOf(storedCount, it.size), allowNetworkEpgFetch) }
+    savedAddonListUnchecked = false
     if (channels.isEmpty()) {
         // The last add-on with channels is gone; its saved list must not stay in the guide.
+        cachedChannels = emptyList()
+        cachedGroupedChannels = emptyMap()
         runCatching {
             if (storedCount > 0 && channelStore.idsWithPrefix(key, AddonLiveChannels.SOURCE_PREFIX).size == storedCount) {
                 channelStore.deleteSource(key)
@@ -238,12 +286,22 @@ private suspend fun IptvRepository.addonOnlySnapshot(
     )
 }
 
-/** Saves an add-on-only list when it is long, or when an earlier one was. True when the store holds it. */
+/** Saves an add-on-only list. True when the store holds it. */
 private fun IptvRepository.storeAddonOnlyChannels(key: String, channels: List<IptvChannel>): Boolean = runCatching {
     val existingCount = channelStore.count(key)
-    if (existingCount == 0 && channels.size <= LargeIptvListChannelCount) return false
-    val storedIds = channelStore.idsWithPrefix(key, AddonLiveChannels.SOURCE_PREFIX)
-    val unchanged = existingCount == channels.size && storedIds.size == channels.size && channels.all { it.id in storedIds }
+    val unchanged = when {
+        existingCount != channels.size -> false
+        channels.size <= LargeIptvListChannelCount -> channelStore.loadAll(key).let { stored ->
+            stored.size == channels.size && stored.indices.all { index ->
+                val old = stored[index]
+                val new = channels[index]
+                old.id == new.id && old.name == new.name && old.group == new.group && old.logo == new.logo
+            }
+        }
+        else -> channelStore.idsWithPrefix(key, AddonLiveChannels.SOURCE_PREFIX).let { storedIds ->
+            storedIds.size == channels.size && channels.all { it.id in storedIds }
+        }
+    }
     if (!unchanged) {
         channelStore.replaceAll(key, channels, System.currentTimeMillis())
         invalidatePagedChannelStoreCount()

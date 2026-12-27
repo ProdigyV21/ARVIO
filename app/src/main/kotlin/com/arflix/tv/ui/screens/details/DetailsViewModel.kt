@@ -39,6 +39,7 @@ import com.arflix.tv.data.repository.LauncherContinueWatchingRepository
 import com.arflix.tv.data.repository.PersonalListsRepository
 import com.arflix.tv.ui.components.PersonalListPicker
 import com.arflix.tv.data.repository.KidsContentFilter
+import com.arflix.tv.data.repository.homeServerNotices
 import com.arflix.tv.data.repository.MediaRepository
 import com.arflix.tv.data.repository.MdbExternalRating
 import com.arflix.tv.data.repository.MdbListRepository
@@ -152,6 +153,8 @@ data class DetailsUiState(
     val preferredAudioLanguage: String? = null,
     // Messages addons sent instead of sources (AIOStreams errors), listed under the sources.
     val addonNotices: List<AddonNotice> = emptyList(),
+    /** Connected home servers that cannot be reached or want a new sign-in. */
+    val homeServerNotices: List<AddonNotice> = emptyList(),
     // Toast
     val toastMessage: String? = null,
     val toastType: ToastType = ToastType.INFO,
@@ -2588,6 +2591,7 @@ class DetailsViewModel @Inject constructor(
             totalAddons = 0,
             streams = emptyList(),
             addonNotices = emptyList(),
+            homeServerNotices = emptyList(),
             streamsEpisodeIdentity = identity,
             recentSource = null,
             subtitles = emptyList(),
@@ -2737,6 +2741,13 @@ class DetailsViewModel @Inject constructor(
                     _uiState.value = _uiState.value.copy(iptvVodSearchRow = true)
                 }
                 if (hasHomeServerConnections) {
+                    viewModelScope.launch {
+                        val problems = streamRepository.homeServerConnectionProblems()
+                        if (!isCurrentRequest()) return@launch
+                        _uiState.value = _uiState.value.copy(
+                            homeServerNotices = homeServerNotices(problems) { resId, server -> appText(resId, server) }
+                        )
+                    }
                     homeServerAppendJob = viewModelScope.launch {
                         try {
                             appendHomeServerSourcesInBackground(
