@@ -41,6 +41,7 @@ import com.arflix.tv.data.model.SportsAddonCapabilities
 import com.arflix.tv.util.CatalogUrlParser
 import com.arflix.tv.util.Constants
 import com.arflix.tv.util.ContentRating
+import com.arflix.tv.util.appString
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -957,17 +958,17 @@ class MediaRepository @Inject constructor(
         val categories = listOf(
             Category(
                 id = "trending_movies",
-                title = context.getString(R.string.trending_movies),
+                title = context.appString(R.string.trending_movies),
                 items = safeItems({ trendingMovies.await() }, MediaType.MOVIE)
             ),
             Category(
                 id = "trending_tv",
-                title = context.getString(R.string.trending_series),
+                title = context.appString(R.string.trending_series),
                 items = safeItems({ trendingTv.await() }, MediaType.TV)
             ),
             Category(
                 id = "trending_anime",
-                title = context.getString(R.string.trending_anime),
+                title = context.appString(R.string.trending_anime),
                 items = safeItems({ trendingAnime.await() }, MediaType.TV)
             )
         )

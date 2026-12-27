@@ -8,6 +8,7 @@ import android.os.Build
 import android.util.Log
 import android.widget.Toast
 import com.arflix.tv.R
+import com.arflix.tv.util.appString
 import dagger.hilt.android.AndroidEntryPoint
 import java.io.File
 import javax.inject.Inject
@@ -67,7 +68,7 @@ class ApkInstallReceiver : BroadcastReceiver() {
                     // Some Android TV forks (particularly Chinese AOSP variants) don't
                     // handle the system confirm intent correctly. Log but don't crash.
                     Log.e(TAG, "Failed to launch install confirmation Activity: ${e.message}", e)
-                    showToast(context, context.getString(R.string.update_install_manual_confirm))
+                    showToast(context, context.appString(R.string.update_install_manual_confirm))
                 }
             }
 
@@ -89,13 +90,13 @@ class ApkInstallReceiver : BroadcastReceiver() {
                     return
                 }
                 val userMessage = when (status) {
-                    PackageInstaller.STATUS_FAILURE_ABORTED -> context.getString(R.string.update_install_cancelled)
-                    PackageInstaller.STATUS_FAILURE_BLOCKED -> context.getString(R.string.update_install_blocked)
-                    PackageInstaller.STATUS_FAILURE_CONFLICT -> context.getString(R.string.update_install_conflict)
-                    PackageInstaller.STATUS_FAILURE_INCOMPATIBLE -> context.getString(R.string.update_install_incompatible)
-                    PackageInstaller.STATUS_FAILURE_INVALID -> context.getString(R.string.update_install_invalid)
-                    PackageInstaller.STATUS_FAILURE_STORAGE -> context.getString(R.string.update_install_storage)
-                    else -> message ?: context.getString(R.string.update_install_failed)
+                    PackageInstaller.STATUS_FAILURE_ABORTED -> context.appString(R.string.update_install_cancelled)
+                    PackageInstaller.STATUS_FAILURE_BLOCKED -> context.appString(R.string.update_install_blocked)
+                    PackageInstaller.STATUS_FAILURE_CONFLICT -> context.appString(R.string.update_install_conflict)
+                    PackageInstaller.STATUS_FAILURE_INCOMPATIBLE -> context.appString(R.string.update_install_incompatible)
+                    PackageInstaller.STATUS_FAILURE_INVALID -> context.appString(R.string.update_install_invalid)
+                    PackageInstaller.STATUS_FAILURE_STORAGE -> context.appString(R.string.update_install_storage)
+                    else -> message ?: context.appString(R.string.update_install_failed)
                 }
                 // Cancelled by the user: Retry installs the same APK again instead of
                 // downloading it again.

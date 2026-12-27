@@ -1,6 +1,7 @@
 package com.arflix.tv.data.repository
 
 import android.content.Context
+import com.arflix.tv.R
 import com.arflix.tv.data.api.MdbDeviceAuthorizationResponse
 import com.arflix.tv.data.api.MdbEpisodeInfo
 import com.arflix.tv.data.api.MdbIds
@@ -33,6 +34,7 @@ import com.arflix.tv.data.repository.sync.RemoteWatchlistResult
 import com.arflix.tv.data.repository.sync.SyncProviderStore
 import com.arflix.tv.util.AppLogger
 import com.arflix.tv.util.Constants
+import com.arflix.tv.util.uiText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.sync.Mutex
@@ -64,7 +66,7 @@ data class MdbExternalRating(
 )
 
 class MdbListAuthUnavailable(val reconnectRequired: Boolean) : IllegalStateException(
-    if (reconnectRequired) "Reconnect MDBList to continue syncing" else "MDBList is temporarily unavailable"
+    if (reconnectRequired) uiText("Reconnect %1\$s to continue syncing", R.string.err_reconnect, "MDBList") else uiText("%1\$s is temporarily unavailable", R.string.err_unavailable, "MDBList")
 )
 
 enum class MdbListDeviceError {
@@ -546,7 +548,7 @@ class MdbListRepository @Inject constructor(
                     .flatMap { key -> json.asJsonObject.getAsJsonArray(key)?.toList().orEmpty() }
                 else -> emptyList()
             }
-        } ?: throw IllegalStateException("MDBList list $listId could not be read")
+        } ?: throw IllegalStateException(uiText("%1\$s is temporarily unavailable", R.string.err_unavailable, "MDBList"))
         rows.mapIndexedNotNull { index, row ->
             val obj = row.takeIf { it.isJsonObject }?.asJsonObject ?: return@mapIndexedNotNull null
             fun text(name: String) = obj.get(name)?.takeIf { it.isJsonPrimitive }?.asString
@@ -939,7 +941,7 @@ class MdbListRepository @Inject constructor(
 
     suspend fun getWatchedSnapshot(): Result<MdbWatchedSnapshot> = withContext(Dispatchers.IO) {
         val targetProfile = profileManager.getProfileIdSync()
-        if (!isConnected(targetProfile)) return@withContext Result.failure(IllegalStateException("MDBList is not connected"))
+        if (!isConnected(targetProfile)) return@withContext Result.failure(IllegalStateException(uiText("%1\$s is not connected", R.string.err_not_connected, "MDBList")))
         try {
             val history = watchHistory(targetProfile)
             Result.success(MdbWatchedSnapshot(history.movies, history.episodes))

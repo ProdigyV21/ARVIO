@@ -1,6 +1,8 @@
 package com.arflix.tv.data.repository
 
+import androidx.annotation.StringRes
 import com.arflix.tv.BuildConfig
+import com.arflix.tv.R
 import com.arflix.tv.data.api.StremioMetaPreview
 import com.arflix.tv.data.api.StremioStream
 import com.arflix.tv.data.api.StreamApi
@@ -21,6 +23,7 @@ import com.arflix.tv.data.model.SportsAddonCapabilities
 import com.arflix.tv.data.model.StreamBehaviorHints
 import com.arflix.tv.data.model.StreamSource
 import com.arflix.tv.util.AppLogger
+import com.arflix.tv.util.uiText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -62,11 +65,15 @@ class SportsRepository @Inject constructor(
 
     private data class SportsCategoryDef(
         val id: String,
-        val title: String,
+        val englishTitle: String,
+        @StringRes val titleRes: Int?,
         val catalogIds: Set<String>,
         val keywords: Set<String>,
         val artworkUrl: String
-    )
+    ) {
+        /** Read when a row is built, so it follows a change of the app language. */
+        val title: String get() = titleRes?.let { uiText(englishTitle, it) } ?: englishTitle
+    }
 
     private data class ParsedEventStatus(
         val addonId: String,
@@ -117,21 +124,21 @@ class SportsRepository @Inject constructor(
     }
 
     private val sportsCategories = listOf(
-        SportsCategoryDef("basketball", "Basketball", setOf("sports_basketball"), setOf("basketball", "nba", "wnba"), drawable("sports_card_basketball")),
-        SportsCategoryDef("football", "Football", setOf("sports_football"), setOf("football", "soccer"), drawable("sports_card_football")),
-        SportsCategoryDef("american-football", "American Football", setOf("sports_american_football"), setOf("american football", "nfl"), drawable("sports_card_american_football")),
-        SportsCategoryDef("tennis", "Tennis", setOf("sports_tennis"), setOf("tennis", "atp", "wta"), drawable("sports_card_tennis")),
-        SportsCategoryDef("motor-sports", "Motor Sports", setOf("sports_motor_sports"), setOf("motorsport", "motor sports", "motor_sports", "motor-sports", "formula", "f1", "racing", "motogp", "nascar"), drawable("sports_card_motor_sports")),
-        SportsCategoryDef("rugby", "Rugby", setOf("sports_rugby"), setOf("rugby"), drawable("sports_card_rugby")),
-        SportsCategoryDef("hockey", "Hockey", setOf("sports_hockey"), setOf("hockey", "nhl"), drawable("sports_card_hockey")),
-        SportsCategoryDef("baseball", "Baseball", setOf("sports_baseball"), setOf("baseball", "mlb"), drawable("sports_card_baseball")),
-        SportsCategoryDef("fight", "Fight", setOf("sports_fight"), setOf("boxing", "ufc", "mma", "combat", "fight"), drawable("sports_card_fight")),
-        SportsCategoryDef("golf", "Golf", setOf("sports_golf"), setOf("golf"), drawable("sports_card_golf")),
-        SportsCategoryDef("cricket", "Cricket", setOf("sports_cricket"), setOf("cricket"), drawable("sports_card_cricket")),
-        SportsCategoryDef("darts", "Darts", setOf("sports_darts"), setOf("darts"), drawable("sports_card_darts")),
-        SportsCategoryDef("billiards", "Billiards", setOf("sports_billiards"), setOf("billiards", "snooker", "pool"), drawable("sports_card_billiards")),
-        SportsCategoryDef("afl", "AFL", setOf("sports_afl"), setOf("afl", "aussie rules", "australian football"), drawable("sports_card_afl")),
-        SportsCategoryDef("other", "Other", setOf("sports_other"), setOf("other"), drawable("sports_card_other"))
+        SportsCategoryDef("basketball", "Basketball", R.string.sports_cat_basketball, setOf("sports_basketball"), setOf("basketball", "nba", "wnba"), drawable("sports_card_basketball")),
+        SportsCategoryDef("football", "Football", R.string.sports_cat_football, setOf("sports_football"), setOf("football", "soccer"), drawable("sports_card_football")),
+        SportsCategoryDef("american-football", "American Football", R.string.sports_cat_american_football, setOf("sports_american_football"), setOf("american football", "nfl"), drawable("sports_card_american_football")),
+        SportsCategoryDef("tennis", "Tennis", R.string.sports_cat_tennis, setOf("sports_tennis"), setOf("tennis", "atp", "wta"), drawable("sports_card_tennis")),
+        SportsCategoryDef("motor-sports", "Motor Sports", R.string.sports_cat_motorsport, setOf("sports_motor_sports"), setOf("motorsport", "motor sports", "motor_sports", "motor-sports", "formula", "f1", "racing", "motogp", "nascar"), drawable("sports_card_motor_sports")),
+        SportsCategoryDef("rugby", "Rugby", R.string.sports_cat_rugby, setOf("sports_rugby"), setOf("rugby"), drawable("sports_card_rugby")),
+        SportsCategoryDef("hockey", "Hockey", R.string.sports_cat_hockey, setOf("sports_hockey"), setOf("hockey", "nhl"), drawable("sports_card_hockey")),
+        SportsCategoryDef("baseball", "Baseball", R.string.sports_cat_baseball, setOf("sports_baseball"), setOf("baseball", "mlb"), drawable("sports_card_baseball")),
+        SportsCategoryDef("fight", "Fight", R.string.sports_cat_fight, setOf("sports_fight"), setOf("boxing", "ufc", "mma", "combat", "fight"), drawable("sports_card_fight")),
+        SportsCategoryDef("golf", "Golf", R.string.sports_cat_golf, setOf("sports_golf"), setOf("golf"), drawable("sports_card_golf")),
+        SportsCategoryDef("cricket", "Cricket", R.string.sports_cat_cricket, setOf("sports_cricket"), setOf("cricket"), drawable("sports_card_cricket")),
+        SportsCategoryDef("darts", "Darts", R.string.sports_cat_darts, setOf("sports_darts"), setOf("darts"), drawable("sports_card_darts")),
+        SportsCategoryDef("billiards", "Billiards", R.string.sports_cat_billiards, setOf("sports_billiards"), setOf("billiards", "snooker", "pool"), drawable("sports_card_billiards")),
+        SportsCategoryDef("afl", "AFL", null, setOf("sports_afl"), setOf("afl", "aussie rules", "australian football"), drawable("sports_card_afl")),
+        SportsCategoryDef("other", "Other", R.string.sports_cat_other, setOf("sports_other"), setOf("other"), drawable("sports_card_other"))
     )
 
     fun defaultHomeRows(): List<Category> = buildLockedRows()
@@ -181,7 +188,7 @@ class SportsRepository @Inject constructor(
             isPreinstalled = true,
             kind = CatalogKind.COLLECTION,
             collectionGroup = CollectionGroupKind.SERVICE,
-            collectionDescription = "Live and upcoming ${sport.title.lowercase(Locale.US)} events from your installed sports live TV addon.",
+            collectionDescription = uiText("Browse %1\$s events from your installed sports live TV addon.", R.string.sports_card_overview, sport.title),
             collectionTileShape = CollectionTileShape.LANDSCAPE,
             collectionSources = listOf(
                 CollectionSourceConfig(
@@ -336,7 +343,7 @@ class SportsRepository @Inject constructor(
                 id = SportsAddonCapabilities.sportsSyntheticId(status),
                 title = sport.title,
                 subtitle = "Sports",
-                overview = "Browse ${sport.title.lowercase(Locale.US)} events from your installed sports live TV addon.",
+                overview = uiText("Browse %1\$s events from your installed sports live TV addon.", R.string.sports_card_overview, sport.title),
                 mediaType = MediaType.TV,
                 badge = "SPORT",
                 image = artworkUrl,

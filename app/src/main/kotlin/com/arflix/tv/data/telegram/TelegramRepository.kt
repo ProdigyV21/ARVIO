@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.arflix.tv.data.repository.CloudSyncInvalidationBus
 import com.arflix.tv.data.repository.CloudSyncScope
+import com.arflix.tv.util.appString
 import com.arflix.tv.util.settingsDataStore
 import com.arflix.tv.util.telegramDataStore
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -144,7 +145,7 @@ class TelegramRepository @Inject constructor(
                 client.sendRequest(TdApi.CreatePrivateChat(userId, false)) as? TdApi.Chat
             }.getOrNull()
             if (saved != null) {
-                out.add(TelegramPickableChat(saved.id, context.getString(com.arflix.tv.R.string.telegram_saved_messages), TelegramPickableChat.Kind.SAVED_MESSAGES))
+                out.add(TelegramPickableChat(saved.id, context.appString(com.arflix.tv.R.string.telegram_saved_messages), TelegramPickableChat.Kind.SAVED_MESSAGES))
             }
         }
         val chats = runCatching { getChats() }.getOrElse {

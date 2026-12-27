@@ -4,6 +4,7 @@ import com.arflix.tv.R
 import com.arflix.tv.data.model.IptvChannel
 import com.arflix.tv.data.model.IptvProgram
 import com.arflix.tv.network.OkHttpProvider
+import com.arflix.tv.util.appString
 import java.io.IOException
 import java.lang.reflect.Type
 import java.nio.charset.StandardCharsets
@@ -62,13 +63,13 @@ internal suspend fun IptvRepository.resolvePlayableCatchupUrlImpl(
     startAttempt: Int,
 ): String {
     if (program.catchupAvailable == false) {
-        throw IOException(context.getString(R.string.iptv_no_catchup))
+        throw IOException(context.appString(R.string.iptv_no_catchup))
     }
     // The timeshift start is the panel's wall-clock time; learn its zone
     // once so the first candidate is the one the panel expects.
     resolveXtreamCredentials(channel.streamUrl)?.let { ensureXtreamServerZone(it) }
     val candidates = getCatchupUrlCandidates(channel, program)
-    if (candidates.isEmpty()) throw IOException(context.getString(R.string.iptv_no_catchup))
+    if (candidates.isEmpty()) throw IOException(context.appString(R.string.iptv_no_catchup))
     val safeAttempt = startAttempt.coerceAtLeast(0)
     // Each playback retry gets a fresh, bounded batch, never a rotated full scan.
     val ordered = candidates.drop(safeAttempt.coerceAtMost(candidates.size) * catchupProbeCandidateLimit)
@@ -97,10 +98,10 @@ internal suspend fun IptvRepository.resolvePlayableCatchupUrlImpl(
             // A wrong start time or URL shape is often answered with 401/403/404/5xx;
             // that only rules out this candidate. Only rate limiting stops the scan.
             if (probe.statusCode in CATCHUP_RATE_LIMIT_STATUSES) {
-                throw IOException("Catch-up stopped: provider returned HTTP ${probe.statusCode}. Please wait before retrying.")
+                throw IOException(context.appString(R.string.iptv_err_catchup, probe.statusCode))
             }
         }
-        throw IOException(context.getString(R.string.iptv_no_catchup))
+        throw IOException(context.appString(R.string.iptv_no_catchup))
     }
 }
 

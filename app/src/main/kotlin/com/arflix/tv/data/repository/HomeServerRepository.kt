@@ -20,6 +20,7 @@ import com.arflix.tv.data.model.StreamPreviewMetadata
 import com.arflix.tv.data.model.Subtitle
 import com.arflix.tv.util.Constants
 import com.arflix.tv.util.SecureStorage
+import com.arflix.tv.util.appString
 import com.arflix.tv.util.isUhdVideo
 import com.arflix.tv.util.normalizeLanguageCode
 import com.arflix.tv.util.settingsDataStore
@@ -562,7 +563,7 @@ class HomeServerRepository @Inject constructor(
                 val trimmedUsername = username.trim()
                 val trimmedDisplayName = displayName.trim()
                 if (serverUrl.isBlank()) {
-                    throw HomeServerSignInException(HomeServerSignInProblem.NO_ANSWER, context.getString(R.string.homeserver_enter_url))
+                    throw HomeServerSignInException(HomeServerSignInProblem.NO_ANSWER, context.appString(R.string.homeserver_enter_url))
                 }
 
                 val publicInfo = fetchPublicInfo(serverUrl)
@@ -570,9 +571,9 @@ class HomeServerRepository @Inject constructor(
                 if (detectedKind == HomeServerKind.PLEX) {
                     // Plex takes a token here, never a name with a password.
                     if (trimmedUsername.isNotBlank()) {
-                        throw HomeServerSignInException(HomeServerSignInProblem.IS_PLEX, context.getString(R.string.homeserver_connection_failed))
+                        throw HomeServerSignInException(HomeServerSignInProblem.IS_PLEX, context.appString(R.string.homeserver_connection_failed))
                     }
-                    require(password.isNotBlank()) { context.getString(R.string.homeserver_enter_password) }
+                    require(password.isNotBlank()) { context.appString(R.string.homeserver_enter_password) }
                     val connection = buildPlexConnection(
                         accountToken = password,
                         preferredServerUrl = serverUrl,
@@ -584,7 +585,7 @@ class HomeServerRepository @Inject constructor(
                     return@withContext Result.success(connection)
                 }
 
-                require(trimmedUsername.isNotBlank()) { context.getString(R.string.homeserver_enter_username) }
+                require(trimmedUsername.isNotBlank()) { context.appString(R.string.homeserver_enter_username) }
                 val auth = authenticate(serverUrl, trimmedUsername, password)
                 val connectionShell = HomeServerConnection(
                     enabled = true,
@@ -636,7 +637,7 @@ class HomeServerRepository @Inject constructor(
     suspend fun testConnections(): Result<HomeServerTestResult> = withContext(Dispatchers.IO) {
         try {
             val current = currentConnections()
-            require(current.isNotEmpty()) { context.getString(R.string.homeserver_none_connected) }
+            require(current.isNotEmpty()) { context.appString(R.string.homeserver_none_connected) }
             plexAddresses.clear()
             connectionChecks.clear()
             val results = coroutineScope {
@@ -695,7 +696,7 @@ class HomeServerRepository @Inject constructor(
                 HomeServerKind.JELLYFIN -> startJellyfinQuickConnect(normalizedUrl)
                 HomeServerKind.PLEX -> startPlexPinAuthInternal().copy(serverUrl = normalizedUrl)
                 HomeServerKind.EMBY, HomeServerKind.UNKNOWN ->
-                    throw HomeServerSignInException(HomeServerSignInProblem.NOT_A_SERVER, context.getString(R.string.homeserver_code_signin_failed))
+                    throw HomeServerSignInException(HomeServerSignInProblem.NOT_A_SERVER, context.appString(R.string.homeserver_code_signin_failed))
             }
             Result.success(session)
         } catch (e: Throwable) {
@@ -721,7 +722,7 @@ class HomeServerRepository @Inject constructor(
             ?.addQueryParameter("X-Plex-Product", "ARVIO")
             ?.build()
             ?.toString()
-            ?: error(context.getString(R.string.homeserver_invalid_code_url))
+            ?: error(context.appString(R.string.homeserver_invalid_code_url))
         val request = Request.Builder()
             .url(url)
             .post(ByteArray(0).toRequestBody(null))
@@ -730,12 +731,12 @@ class HomeServerRepository @Inject constructor(
         okHttpClient.newCall(request).execute().use { response ->
             val body = response.body?.string().orEmpty()
             if (!response.isSuccessful) {
-                error(context.getString(R.string.homeserver_code_signin_failed_code, response.code))
+                error(context.appString(R.string.homeserver_code_signin_failed_code, response.code))
             }
             val json = JsonParser().parse(body).asJsonObjectOrNull() ?: JsonObject()
             val id = json.string("id").ifBlank { json.string("pinId") }
             val code = json.string("code")
-            require(id.isNotBlank() && code.isNotBlank()) { context.getString(R.string.homeserver_no_activation_code) }
+            require(id.isNotBlank() && code.isNotBlank()) { context.appString(R.string.homeserver_no_activation_code) }
             return PlexPinAuthSession(
                 id = id,
                 code = code,
@@ -752,7 +753,7 @@ class HomeServerRepository @Inject constructor(
         val code = response.string("Code").ifBlank { response.string("code") }
         val secret = response.string("Secret").ifBlank { response.string("secret") }
         require(code.isNotBlank() && secret.isNotBlank()) {
-            context.getString(R.string.homeserver_no_activation_code)
+            context.appString(R.string.homeserver_no_activation_code)
         }
         return PlexPinAuthSession(
             id = secret,
@@ -773,7 +774,7 @@ class HomeServerRepository @Inject constructor(
                 ?.addQueryParameter("X-Plex-Client-Identifier", deviceId())
                 ?.build()
                 ?.toString()
-                ?: error(context.getString(R.string.homeserver_invalid_code_url))
+                ?: error(context.appString(R.string.homeserver_invalid_code_url))
             val request = Request.Builder()
                 .url(url)
                 .get()
@@ -782,7 +783,7 @@ class HomeServerRepository @Inject constructor(
             val token = okHttpClient.newCall(request).execute().use { response ->
                 val body = response.body?.string().orEmpty()
                 if (!response.isSuccessful) {
-                    error(context.getString(R.string.homeserver_code_poll_failed, response.code))
+                    error(context.appString(R.string.homeserver_code_poll_failed, response.code))
                 }
                 val json = JsonParser().parse(body).asJsonObjectOrNull() ?: JsonObject()
                 json.string("authToken")
@@ -816,7 +817,7 @@ class HomeServerRepository @Inject constructor(
                     }
                 }
                 HomeServerKind.JELLYFIN -> pollJellyfinQuickConnect(session, displayName)
-                else -> error(context.getString(R.string.homeserver_code_signin_failed))
+                else -> error(context.appString(R.string.homeserver_code_signin_failed))
             }
             Result.success(conn)
         } catch (e: Throwable) {
@@ -1863,7 +1864,7 @@ class HomeServerRepository @Inject constructor(
         path: String,
         query: Map<String, String?> = emptyMap()
     ): String {
-        val base = baseUrl.toHttpUrlOrNull() ?: error(context.getString(R.string.homeserver_invalid_url))
+        val base = baseUrl.toHttpUrlOrNull() ?: error(context.appString(R.string.homeserver_invalid_url))
         val builder = base.newBuilder()
         path.trim('/').split('/').filter { it.isNotBlank() }.forEach { builder.addPathSegment(it) }
         query.forEach { (key, value) ->
@@ -1911,7 +1912,7 @@ class HomeServerRepository @Inject constructor(
         newHomeServerCall(request, setupRequest).execute().use { response ->
             val body = response.body?.string().orEmpty()
             if (!response.isSuccessful) {
-                throw HomeServerRequestException(response.code, context.getString(R.string.homeserver_request_failed, response.code))
+                throw HomeServerRequestException(response.code, context.appString(R.string.homeserver_request_failed, response.code))
             }
             return JsonParser().parse(body).asJsonObjectOrNull() ?: JsonObject()
         }
@@ -1922,7 +1923,7 @@ class HomeServerRepository @Inject constructor(
         newHomeServerCall(request, setupRequest).execute().use { response ->
             val body = response.body?.string().orEmpty()
             if (!response.isSuccessful) {
-                throw HomeServerRequestException(response.code, context.getString(R.string.homeserver_request_failed, response.code))
+                throw HomeServerRequestException(response.code, context.appString(R.string.homeserver_request_failed, response.code))
             }
             return body
         }
@@ -1942,10 +1943,10 @@ class HomeServerRepository @Inject constructor(
                     HomeServerLoginFailure.ENDPOINT -> HomeServerSignInProblem.NOT_A_SERVER to R.string.homeserver_compat_endpoint
                     null -> null
                 }
-                if (failure != null) throw HomeServerSignInException(failure.first, context.getString(failure.second))
+                if (failure != null) throw HomeServerSignInException(failure.first, context.appString(failure.second))
             }
             if (!response.isSuccessful) {
-                throw HomeServerRequestException(response.code, context.getString(R.string.homeserver_signin_failed_code, response.code))
+                throw HomeServerRequestException(response.code, context.appString(R.string.homeserver_signin_failed_code, response.code))
             }
             return JsonParser().parse(body).asJsonObjectOrNull() ?: JsonObject()
         }
@@ -2020,7 +2021,7 @@ class HomeServerRepository @Inject constructor(
             userName = user?.string("Name").orEmpty()
         ).also {
             require(it.accessToken.isNotBlank() && it.userId.isNotBlank()) {
-                context.getString(R.string.homeserver_no_playable_account)
+                context.appString(R.string.homeserver_no_playable_account)
             }
         }
     }
@@ -2039,7 +2040,7 @@ class HomeServerRepository @Inject constructor(
             userName = user?.string("Name").orEmpty()
         ).also {
             require(it.accessToken.isNotBlank() && it.userId.isNotBlank()) {
-                context.getString(R.string.homeserver_no_playable_account)
+                context.appString(R.string.homeserver_no_playable_account)
             }
         }
     }
@@ -2069,7 +2070,7 @@ class HomeServerRepository @Inject constructor(
     ): HomeServerConnection {
         val trimmedAccountToken = accountToken.trim()
         val trimmedDisplayName = displayName.trim()
-        require(trimmedAccountToken.isNotBlank()) { context.getString(R.string.homeserver_missing_token) }
+        require(trimmedAccountToken.isNotBlank()) { context.appString(R.string.homeserver_missing_token) }
 
         val normalizedPreferredUrl = normalizeServerUrl(preferredServerUrl)
         val preferredIdentity = preferredInfo?.takeIf { it.serverId.isNotBlank() }
@@ -2105,7 +2106,7 @@ class HomeServerRepository @Inject constructor(
             ?: trimmedAccountToken
         val candidateUrls = plexCandidateServerUrls(normalizedPreferredUrl, targetDevice)
         if (candidateUrls.isEmpty()) {
-            throw HomeServerSignInException(HomeServerSignInProblem.NOTHING_SHARED, context.getString(R.string.homeserver_no_reachable_url))
+            throw HomeServerSignInException(HomeServerSignInProblem.NOTHING_SHARED, context.appString(R.string.homeserver_no_reachable_url))
         }
 
         var lastError: Throwable? = null
@@ -2132,7 +2133,7 @@ class HomeServerRepository @Inject constructor(
                 ?: return@forEach
             val expectedServerId = targetServerId.ifBlank { preferredIdentity?.serverId.orEmpty() }
             if (expectedServerId.isNotBlank() && info.serverId.isNotBlank() && expectedServerId != info.serverId) {
-                lastError = IllegalStateException(context.getString(R.string.homeserver_identity_mismatch))
+                lastError = IllegalStateException(context.appString(R.string.homeserver_identity_mismatch))
                 return@forEach
             }
             val shell = candidate.copy(
@@ -2157,7 +2158,7 @@ class HomeServerRepository @Inject constructor(
         }
 
         throw lastError?.takeUnless { it.message.isNullOrBlank() }
-            ?: HomeServerSignInException(HomeServerSignInProblem.NOTHING_SHARED, context.getString(R.string.homeserver_no_libraries))
+            ?: HomeServerSignInException(HomeServerSignInProblem.NOTHING_SHARED, context.appString(R.string.homeserver_no_libraries))
     }
 
     private fun fetchPlexResources(accountToken: String): List<PlexResourceDevice> {
@@ -2272,7 +2273,7 @@ class HomeServerRepository @Inject constructor(
     }
 
     private fun refreshConnection(connection: HomeServerConnection): HomeServerConnection {
-        require(connection.isUsable) { context.getString(R.string.homeserver_disabled_incomplete) }
+        require(connection.isUsable) { context.appString(R.string.homeserver_disabled_incomplete) }
         if (connection.serverKind == HomeServerKind.PLEX) {
             val accountToken = connection.accountToken.ifBlank { connection.accessToken }
             val refreshed = buildPlexConnection(
@@ -2325,7 +2326,7 @@ class HomeServerRepository @Inject constructor(
                     if (id.isBlank()) return@mapNotNull null
                     HomeServerCollection(
                         id = id,
-                        name = directory.string("title").ifBlank { directory.string("name") }.ifBlank { context.getString(R.string.library_named, id) },
+                        name = directory.string("title").ifBlank { directory.string("name") }.ifBlank { context.appString(R.string.library_named, id) },
                         type = directory.string("type"),
                         enabled = true
                     )
@@ -2340,7 +2341,7 @@ class HomeServerRepository @Inject constructor(
                 if (id.isBlank()) return@mapNotNull null
                 HomeServerCollection(
                     id = id,
-                    name = item.string("Name").ifBlank { context.getString(R.string.library_default) },
+                    name = item.string("Name").ifBlank { context.appString(R.string.library_default) },
                     type = item.string("CollectionType"),
                     enabled = true
                 )
@@ -2349,7 +2350,7 @@ class HomeServerRepository @Inject constructor(
 
     private fun HomeServerConnection.toCatalogCandidate(collection: HomeServerCollection): HomeServerCatalogCandidate {
         val connectionLabel = displayLabel()
-        val collectionLabel = collection.name.ifBlank { context.getString(R.string.library_default) }
+        val collectionLabel = collection.name.ifBlank { context.appString(R.string.library_default) }
         val title = if (collectionLabel.contains(connectionLabel, ignoreCase = true)) {
             collectionLabel
         } else {

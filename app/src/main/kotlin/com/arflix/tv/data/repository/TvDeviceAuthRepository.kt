@@ -4,6 +4,7 @@ import android.content.Context
 import com.arflix.tv.R
 import com.arflix.tv.util.Constants
 import com.arflix.tv.util.AuthEmailValidator
+import com.arflix.tv.util.appString
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -63,7 +64,7 @@ class TvDeviceAuthRepository @Inject constructor(
                 okHttpClient.newCall(request).execute().use { response ->
                     val body = response.body?.string().orEmpty()
                     if (!response.isSuccessful) {
-                        throw IllegalStateException(parseError(body, context.getString(R.string.tv_link_failed_start)))
+                        throw IllegalStateException(parseError(body, context.appString(R.string.tv_link_failed_start)))
                     }
                     val json = JSONObject(body)
                     val userCode = json.getString("user_code")
@@ -114,13 +115,13 @@ class TvDeviceAuthRepository @Inject constructor(
                         okHttpClient.newCall(pollRequest).execute().use { fallback ->
                             val fallbackBody = fallback.body?.string().orEmpty()
                             if (!fallback.isSuccessful) {
-                                throw IllegalStateException(parseError(fallbackBody, context.getString(R.string.tv_link_failed_poll)))
+                                throw IllegalStateException(parseError(fallbackBody, context.appString(R.string.tv_link_failed_poll)))
                             }
                             return@outerUse Result.success(parseStatus(fallbackBody))
                         }
                     }
                     if (!response.isSuccessful) {
-                        throw IllegalStateException(parseError(body, context.getString(R.string.tv_link_failed_poll)))
+                        throw IllegalStateException(parseError(body, context.appString(R.string.tv_link_failed_poll)))
                     }
                     Result.success(parseStatus(body))
                 }
@@ -145,7 +146,7 @@ class TvDeviceAuthRepository @Inject constructor(
         val normalizedEmail = AuthEmailValidator.normalize(email)
         val isSignup = intent.equals("signup", ignoreCase = true)
         AuthEmailValidator.validate(normalizedEmail, rejectDisposable = isSignup)?.let { messageRes ->
-            val message = context.getString(messageRes)
+            val message = context.appString(messageRes)
             return Result.failure(IllegalArgumentException(message))
         }
         return withContext(Dispatchers.IO) {
@@ -167,7 +168,7 @@ class TvDeviceAuthRepository @Inject constructor(
                 okHttpClient.newCall(request).execute().use { response ->
                     val body = response.body?.string().orEmpty()
                     if (!response.isSuccessful) {
-                        throw IllegalStateException(parseError(body, context.getString(R.string.tv_link_failed)))
+                        throw IllegalStateException(parseError(body, context.appString(R.string.tv_link_failed)))
                     }
                     Result.success(TvDeviceAuthCompleteResult(ok = true))
                 }

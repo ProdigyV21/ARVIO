@@ -1,5 +1,7 @@
 package com.arflix.tv.music
 
+import com.arflix.tv.R
+import com.arflix.tv.util.uiText
 import com.google.gson.JsonObject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -181,7 +183,7 @@ class EclipseAddonSource(
         fun resolveStream(http: OkHttpClient, baseUrl: String, trackId: String): String {
             val url = baseUrl.toHttpUrl().newBuilder().addPathSegment("stream").addPathSegment(trackId).build()
             return MusicAddonSource.fetchJson(http, url).str("url")
-                ?: throw MusicServerException("No stream for this track")
+                ?: throw MusicServerException(uiText("No stream for this track", R.string.music_err_no_stream))
         }
 
         private fun JsonObject.strings(name: String): List<String> =

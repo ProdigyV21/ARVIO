@@ -439,6 +439,7 @@ class MainActivity : ComponentActivity() {
             val localizedContext = remember(appLanguage) {
                 val locale = com.arflix.tv.util.appLocale(appLanguage)
                 java.util.Locale.setDefault(locale)
+                com.arflix.tv.util.AppText.setLanguage(appLanguage)
                 val config = Configuration(this@MainActivity.resources.configuration)
                 config.setLocale(locale)
                 val localizedRes = this@MainActivity.createConfigurationContext(config).resources

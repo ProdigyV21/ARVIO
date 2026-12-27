@@ -66,7 +66,6 @@ import com.arflix.tv.data.model.RuntimeKind
 import com.arflix.tv.data.model.StalkerCatalogKind
 import com.arflix.tv.data.model.StreamSearchMode
 import com.arflix.tv.data.model.effectivePackId
-import com.arflix.tv.data.model.effectivePackName
 import com.arflix.tv.data.model.settingsPageUrl
 import com.arflix.tv.data.repository.HomeServerConnection
 import com.arflix.tv.ui.components.AppTopBar
@@ -1977,7 +1976,7 @@ fun SettingsScreen(
                     },
                     removePack = { catalog ->
                         deletePackId = catalog.effectivePackId
-                        deletePackName = catalog.effectivePackName
+                        deletePackName = localizedPackName(catalog, context.resources)
                         showDeletePackConfirm = true
                     },
                     move = pickUpSource,

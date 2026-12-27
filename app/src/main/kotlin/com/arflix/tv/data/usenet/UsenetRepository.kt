@@ -7,12 +7,14 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.arflix.tv.R
 import com.arflix.tv.data.model.Addon
 import com.arflix.tv.data.model.AddonManifest
 import com.arflix.tv.data.model.AddonResource
 import com.arflix.tv.data.model.AddonType
 import com.arflix.tv.data.model.StreamBehaviorHints
 import com.arflix.tv.data.model.StreamSource
+import com.arflix.tv.util.uiText
 import com.google.gson.Gson
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
@@ -301,14 +303,14 @@ class UsenetRepository @Inject constructor(
                     Log.w(TAG, "Port $port busy: ${e.message}")
                 }
             }
-            throw IOException("Could not start the Usenet stream server")
+            throw IOException(uiText("Could not start the Usenet stream server", R.string.usenet_err_start))
         }
     }
 
     private fun prepare(token: String): PreparedMedia {
-        val ref = lookup(token) ?: throw IOException("This Usenet source has expired; search again")
+        val ref = lookup(token) ?: throw IOException(uiText("This Usenet source has expired; search again", R.string.usenet_err_expired))
         val settings = kotlinx.coroutines.runBlocking { currentSettings() }
-        val configs = settings.activeProviders.ifEmpty { throw IOException("No Usenet provider set up") }
+        val configs = settings.activeProviders.ifEmpty { throw IOException(uiText("No Usenet provider set up", R.string.usenet_err_no_provider)) }
         val nzb = synchronized(nzbCache) { nzbCache[token] } ?: downloadNzb(ref.nzbUrl).also { synchronized(nzbCache) { nzbCache[token] = it } }
         val e = engineFor(configs)
         val started = System.currentTimeMillis()
@@ -320,8 +322,8 @@ class UsenetRepository @Inject constructor(
     private fun downloadNzb(url: String): Nzb {
         val req = Request.Builder().url(url).header("Accept", "application/x-nzb, */*").build()
         http.newCall(req).execute().use { resp ->
-            if (!resp.isSuccessful) throw IOException("Indexer refused the NZB (HTTP ${resp.code})")
-            val bytes = resp.body?.bytes() ?: throw IOException("Empty NZB")
+            if (!resp.isSuccessful) throw IOException(uiText("Indexer refused the NZB (HTTP %1\$d)", R.string.usenet_err_nzb_refused, resp.code))
+            val bytes = resp.body?.bytes() ?: throw IOException(uiText("This NZB file is not valid", R.string.usenet_err_nzb))
             NewznabClient.parseError(bytes)?.let { throw IOException(it) }
             return NzbParser.parse(bytes)
         }
@@ -340,9 +342,9 @@ class UsenetRepository @Inject constructor(
             }
             null
         } catch (e: NntpAuthException) {
-            "Login refused: check username and password"
+            uiText("Login refused: check username and password", R.string.usenet_err_login_check)
         } catch (e: javax.net.ssl.SSLException) {
-            "SSL failed: ${e.message ?: "check port and SSL setting"}"
+            uiText("Secure connection failed (%1\$s). Check the port and the SSL setting.", R.string.usenet_err_ssl, e.message ?: e.javaClass.simpleName)
         } catch (e: Exception) {
             e.message ?: e.javaClass.simpleName
         }

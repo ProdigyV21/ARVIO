@@ -36,6 +36,7 @@ object CrashReportFilter {
         "ServerResponseException",
         "RedirectResponseException",
         "UnknownRestException",
+        "IptvLoadTimeoutException",
         "TimeoutCancellationException"
     )
 

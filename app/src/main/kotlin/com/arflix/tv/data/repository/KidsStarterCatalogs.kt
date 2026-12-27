@@ -3,6 +3,7 @@ package com.arflix.tv.data.repository
 import android.content.Context
 import com.arflix.tv.R
 import com.arflix.tv.util.AppLogger
+import com.arflix.tv.util.appString
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -48,10 +49,10 @@ class KidsStarterCatalogs @Inject constructor(
     }
 
     private fun starters(): List<Triple<String, String, String>> = listOf(
-        Triple(ROW_MOVIES, context.getString(R.string.kids_row_movies), "$TMDB/genre/10751-family/movie"),
-        Triple(ROW_SHOWS, context.getString(R.string.kids_row_shows), "$TMDB/genre/10762-kids/tv"),
-        Triple(ROW_ANIMATED, context.getString(R.string.kids_row_animated), "$TMDB/genre/16-animation/movie"),
-        Triple(ROW_FAMILY_SHOWS, context.getString(R.string.kids_row_family_shows), "$TMDB/genre/10751-family/tv")
+        Triple(ROW_MOVIES, context.appString(R.string.kids_row_movies), "$TMDB/genre/10751-family/movie"),
+        Triple(ROW_SHOWS, context.appString(R.string.kids_row_shows), "$TMDB/genre/10762-kids/tv"),
+        Triple(ROW_ANIMATED, context.appString(R.string.kids_row_animated), "$TMDB/genre/16-animation/movie"),
+        Triple(ROW_FAMILY_SHOWS, context.appString(R.string.kids_row_family_shows), "$TMDB/genre/10751-family/tv")
     )
 
     companion object {

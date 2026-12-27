@@ -3,6 +3,7 @@ package com.arflix.tv.ui.screens.watchlist.calendar
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.arflix.tv.R
 import com.arflix.tv.data.model.CalendarAgenda
 import com.arflix.tv.data.model.CalendarPeriod
 import com.arflix.tv.data.model.CalendarRelease
@@ -33,6 +34,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import com.arflix.tv.data.model.MediaItem
 import com.arflix.tv.ui.screens.home.COMING_UP_ON_HOME
 import com.arflix.tv.ui.screens.home.upcomingHomeItems
+import com.arflix.tv.util.uiText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.LocalDate
@@ -477,7 +479,7 @@ class ReleaseCalendarViewModel @Inject constructor(
                 throw error
             } catch (_: Exception) {
                 if (sequence == requestId && profileManager.getProfileIdSync() == profileId) {
-                    _uiState.update { it.copy(isLoading = false, error = "Release calendar could not be loaded. Please try again.") }
+                    _uiState.update { it.copy(isLoading = false, error = uiText("Release calendar could not be loaded. Please try again.", R.string.calendar_load_failed)) }
                 }
             }
         }

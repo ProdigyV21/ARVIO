@@ -1,5 +1,7 @@
 package com.arflix.tv.music
 
+import com.arflix.tv.R
+import com.arflix.tv.util.uiText
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import kotlinx.coroutines.Dispatchers
@@ -156,7 +158,7 @@ class MusicAddonSource(
             val url = baseUrl.toHttpUrl().newBuilder()
                 .addPathSegment("stream").addPathSegment("track").addPathSegment("$trackId.json").build()
             return fetchJson(http, url).list("streams").firstNotNullOfOrNull { it.str("url") }
-                ?: throw MusicServerException("No stream for this track")
+                ?: throw MusicServerException(uiText("No stream for this track", R.string.music_err_no_stream))
         }
 
         /** Accepts a manifest URL, a base URL, or a stremio:// link. */
@@ -169,7 +171,7 @@ class MusicAddonSource(
 
         suspend fun install(http: OkHttpClient, input: String): MusicAddon = withContext(Dispatchers.IO) {
             val base = normalizeAddonUrl(input)
-            if (base.isEmpty()) throw MusicServerException("Enter the addon address")
+            if (base.isEmpty()) throw MusicServerException(uiText("Enter the addon address", R.string.music_err_addon_address))
             val manifest = fetchJson(http, "$base/manifest.json".toHttpUrl())
             if (EclipseAddonSource.isEclipseManifest(manifest)) EclipseAddonSource.parseManifest(base, manifest)
             else parseManifest(base, manifest)
@@ -190,7 +192,7 @@ class MusicAddonSource(
             val types = manifest.get("types")?.takeIf { it.isJsonArray }?.asJsonArray?.mapNotNull {
                 it.takeIf { e -> e.isJsonPrimitive }?.asString
             }.orEmpty()
-            if ("music" !in types && catalogs.isEmpty()) throw MusicServerException("This is not a music addon")
+            if ("music" !in types && catalogs.isEmpty()) throw MusicServerException(uiText("This is not a music addon", R.string.music_err_not_addon))
             return MusicAddon(
                 baseUrl = base,
                 id = manifest.str("id") ?: base,
@@ -204,7 +206,7 @@ class MusicAddonSource(
             return http.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) throw MusicServerException("HTTP ${response.code}")
                 runCatching { JsonParser.parseString(response.body?.string().orEmpty()).asJsonObject }
-                    .getOrElse { throw MusicServerException("Unexpected addon response") }
+                    .getOrElse { throw MusicServerException(uiText("The server sent an unexpected response", R.string.music_err_unexpected)) }
             }
         }
     }

@@ -1,5 +1,7 @@
 package com.arflix.tv.data.usenet
 
+import com.arflix.tv.R
+import com.arflix.tv.util.uiText
 import java.io.BufferedInputStream
 import java.io.ByteArrayOutputStream
 import java.io.Closeable
@@ -82,7 +84,7 @@ class NntpConnection(
                 !HttpsURLConnection.getDefaultHostnameVerifier().verify(config.host, ssl.session)
             ) {
                 runCatching { ssl.close() }
-                throw SSLPeerUnverifiedException("Certificate does not match ${config.host}")
+                throw SSLPeerUnverifiedException(uiText("Certificate does not match %1\$s", R.string.usenet_err_certificate, config.host))
             }
             ssl
         } else plain
@@ -92,7 +94,7 @@ class NntpConnection(
         val greeting = readStatus()
         if (greeting.first != 200 && greeting.first != 201) {
             close()
-            throw NntpException(greeting.first, "Server refused connection: ${greeting.second}")
+            throw NntpException(greeting.first, uiText("Server refused connection: %1\$s", R.string.usenet_err_refused, greeting.second))
         }
         if (config.username.isNotEmpty()) authenticate()
     }
@@ -136,7 +138,7 @@ class NntpConnection(
             authenticate()
             return command(line)
         }
-        if (r.first == 480) throw NntpAuthException("Server requires a login")
+        if (r.first == 480) throw NntpAuthException(uiText("Server requires a login", R.string.usenet_err_needs_login))
         return r
     }
 
@@ -147,7 +149,7 @@ class NntpConnection(
     }
 
     private fun readStatus(): Pair<Int, String> {
-        val line = readLine() ?: throw IOException("Connection closed by server")
+        val line = readLine() ?: throw IOException(uiText("Connection closed by server", R.string.usenet_err_closed))
         val text = String(line, Charsets.ISO_8859_1)
         val code = text.take(3).toIntOrNull() ?: throw IOException("Bad NNTP response: $text")
         return code to text.drop(4)
@@ -228,7 +230,7 @@ class NntpConnection(
 private class NntpConnectionLimitException(cause: IOException) : IOException(cause.message, cause)
 
 /** Opening a connection timed out; trying again right away would only wait as long once more. */
-private class NntpUnreachableException(host: String, cause: IOException) : IOException("$host does not respond", cause)
+private class NntpUnreachableException(host: String, cause: IOException) : IOException(uiText("%1\$s does not respond", R.string.usenet_err_silent, host), cause)
 
 /**
  * Up to [UsenetServerConfig.connections] connections, opened on demand and reused. [withConnection]
@@ -258,7 +260,7 @@ class NntpPool(
     private fun <T> withConnection(fresh: Boolean, block: (NntpConnection) -> T): T {
         if (closed.get()) throw IOException("Usenet connection pool closed")
         restoreLimit()
-        if (!permits.tryAcquire(2, TimeUnit.MINUTES)) throw IOException("No free Usenet connection")
+        if (!permits.tryAcquire(2, TimeUnit.MINUTES)) throw IOException(uiText("Usenet request failed", R.string.usenet_err_request))
         var conn: NntpConnection? = null
         var keepPermit = false
         try {
@@ -344,7 +346,7 @@ class NntpPool(
                 fresh = true
             }
         }
-        throw last ?: IOException("Usenet request failed")
+        throw last ?: IOException(uiText("Usenet request failed", R.string.usenet_err_request))
     }
 
     override fun close() {
@@ -381,7 +383,7 @@ class NntpProviderGroup(
     private val onlyBackups = this.pools.all { it.config.backup }
 
     init {
-        require(this.pools.isNotEmpty()) { "No Usenet provider" }
+        require(this.pools.isNotEmpty()) { uiText("No Usenet provider set up", R.string.usenet_err_no_provider) }
     }
 
     override fun body(messageId: String): ByteArray = firstWith(messageId) { it.body(messageId) }

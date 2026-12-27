@@ -1,5 +1,6 @@
 package com.arflix.tv.ui.screens.settings
 
+import android.content.res.Resources
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -47,6 +48,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -412,18 +414,21 @@ private fun showsSourceUrl(catalog: CatalogConfig): Boolean =
         CatalogSourceType.PREINSTALLED, CatalogSourceType.ADDON, CatalogSourceType.HOME_SERVER, CatalogSourceType.YOUTUBE
     )
 
-/** [effectivePackName] in the app's language; the packs people import keep their own names. */
 @Composable
-private fun localizedPackName(catalog: CatalogConfig): String {
+private fun localizedPackName(catalog: CatalogConfig): String =
+    localizedPackName(catalog, LocalContext.current.resources)
+
+/** [effectivePackName] in the app's language; the packs people import keep their own names. */
+internal fun localizedPackName(catalog: CatalogConfig, resources: Resources): String {
     if (catalog.packName != null) return catalog.packName
     return when (catalog.sourceType) {
-        CatalogSourceType.PREINSTALLED -> stringResource(R.string.settings_pack_system)
-        CatalogSourceType.ADDON -> stringResource(R.string.settings_pack_addons)
-        CatalogSourceType.HOME_SERVER -> stringResource(R.string.settings_pack_home_server)
-        CatalogSourceType.TRAKT -> stringResource(R.string.settings_pack_from, "Trakt")
-        CatalogSourceType.SIMKL -> stringResource(R.string.settings_pack_from, "SIMKL")
-        CatalogSourceType.MDBLIST -> stringResource(R.string.settings_pack_from, "MDBList")
-        CatalogSourceType.TMDB -> stringResource(R.string.settings_pack_from, "TMDB")
+        CatalogSourceType.PREINSTALLED -> resources.getString(R.string.settings_pack_system)
+        CatalogSourceType.ADDON -> resources.getString(R.string.settings_pack_addons)
+        CatalogSourceType.HOME_SERVER -> resources.getString(R.string.settings_pack_home_server)
+        CatalogSourceType.TRAKT -> resources.getString(R.string.settings_pack_from, "Trakt")
+        CatalogSourceType.SIMKL -> resources.getString(R.string.settings_pack_from, "SIMKL")
+        CatalogSourceType.MDBLIST -> resources.getString(R.string.settings_pack_from, "MDBList")
+        CatalogSourceType.TMDB -> resources.getString(R.string.settings_pack_from, "TMDB")
         CatalogSourceType.YOUTUBE -> catalog.effectivePackName
     }
 }

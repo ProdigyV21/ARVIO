@@ -172,6 +172,7 @@ import com.arflix.tv.ui.focus.mirrorHorizontalForRtl
 import com.arflix.tv.util.DeviceType
 import com.arflix.tv.util.LocalDeviceType
 import com.arflix.tv.util.PinUtil
+import com.arflix.tv.util.uiText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -4476,7 +4477,7 @@ fun LiveTvScreen(
                     )
                     playbackDiagnostic = PlaybackDiagnostic(
                         title = context.getString(R.string.live_diag_retrying_source),
-                        detail = "Attempt $nextAttempt/$maxRetryCount after ${classifyPlaybackError(error)}",
+                        detail = context.getString(R.string.live_fail_attempt, nextAttempt, maxRetryCount, classifyPlaybackError(error)),
                         severity = PlaybackDiagnosticSeverity.Warning,
                     )
                     prepareStream(
@@ -6432,15 +6433,15 @@ private fun compactIptvGroupKey(group: String?): String {
 }
 
 private fun classifyPlaybackError(error: PlaybackException): String {
-    if (isIptvProviderRequestPaused(error)) return "provider requests paused; please wait before retrying"
-    httpResponseCode(error)?.let { return "provider returned HTTP $it" }
+    if (isIptvProviderRequestPaused(error)) return uiText("The provider asked for a pause. Wait a moment before trying again.", R.string.live_fail_paused)
+    httpResponseCode(error)?.let { return uiText("The provider answered with HTTP %1\$d", R.string.live_fail_http, it) }
     val name = error.errorCodeName.lowercase()
     return when {
-        "timeout" in name -> "network timeout"
-        "network" in name || "io" in name -> "network or provider error"
-        "parser" in name || "manifest" in name -> "stream format issue"
-        "decoder" in name || "audio" in name || "video" in name -> "device codec issue"
-        else -> "source did not start"
+        "timeout" in name -> uiText("The connection timed out", R.string.live_fail_timeout)
+        "network" in name || "io" in name -> uiText("Network or provider error", R.string.live_fail_network)
+        "parser" in name || "manifest" in name -> uiText("Problem with the stream format", R.string.live_fail_format)
+        "decoder" in name || "audio" in name || "video" in name -> uiText("This device cannot decode the stream", R.string.live_fail_decoder)
+        else -> uiText("The source did not start", R.string.live_fail_not_started)
     }
 }
 

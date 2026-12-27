@@ -12,6 +12,7 @@ import androidx.work.WorkManager
 import androidx.work.Worker
 import androidx.work.WorkerParameters
 import com.arflix.tv.R
+import com.arflix.tv.util.appString
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import java.util.UUID
@@ -93,8 +94,8 @@ object LiveRecordingScheduler {
         else PendingIntent.getService(context, 1, intent, flags)
         val notification = NotificationCompat.Builder(context, LiveRecordingService.CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_launcher_monochrome)
-            .setContentTitle(context.getString(R.string.recording_notification_tap_to_start, next.title))
-            .setContentText(context.getString(R.string.recording_notification_tap_hint))
+            .setContentTitle(context.appString(R.string.recording_notification_tap_to_start, next.title))
+            .setContentText(context.appString(R.string.recording_notification_tap_hint))
             .setContentIntent(tap)
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH)

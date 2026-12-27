@@ -4,6 +4,7 @@ import com.arflix.tv.R
 import com.arflix.tv.data.model.IptvChannel
 import com.arflix.tv.data.model.IptvNowNext
 import com.arflix.tv.data.model.IptvProgram
+import com.arflix.tv.util.appString
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
@@ -169,7 +170,7 @@ private fun IptvRepository.compactStalkerProgramsByChannel(
         if (stopMs <= startMs || stopMs <= nowMs) return@forEach
         byChannel.getOrPut(channelId) { mutableListOf() } += IptvProgram(
             title = program.name?.takeIf { it.isNotBlank() }
-                ?: context.getString(R.string.program_no_title),
+                ?: context.appString(R.string.program_no_title),
             description = program.descr?.takeIf { it.isNotBlank() },
             startUtcMillis = startMs,
             endUtcMillis = stopMs

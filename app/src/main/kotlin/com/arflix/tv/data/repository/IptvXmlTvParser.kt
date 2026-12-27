@@ -4,6 +4,7 @@ import com.arflix.tv.R
 import com.arflix.tv.data.model.IptvChannel
 import com.arflix.tv.data.model.IptvNowNext
 import com.arflix.tv.data.model.IptvProgram
+import com.arflix.tv.util.appString
 import java.io.FilterInputStream
 import java.io.InputStream
 import java.nio.charset.StandardCharsets
@@ -321,7 +322,7 @@ internal fun IptvRepository.parseXmlTvNowNext(
                         if (resolvedChannels.isNotEmpty() && (currentStop > currentStart || openEnd)) {
                             programmesRead++
                             val program = IptvProgram(
-                                title = currentTitle.value ?: context.getString(R.string.program_unknown),
+                                title = currentTitle.value ?: context.appString(R.string.program_unknown),
                                 description = currentEpisode.inFrontOf(currentDesc.value),
                                 startUtcMillis = currentStart,
                                 endUtcMillis = currentStop,
@@ -546,7 +547,7 @@ internal fun IptvRepository.parseXmlTvNowNextWithSax(
                     val openEnd = currentStop <= 0L && currentStart > 0L
                     if (resolvedChannels.isNotEmpty() && (currentStop > currentStart || openEnd)) {
                         val program = IptvProgram(
-                            title = currentTitle.value ?: context.getString(R.string.program_unknown),
+                            title = currentTitle.value ?: context.appString(R.string.program_unknown),
                             description = currentEpisode.inFrontOf(currentDesc.value),
                             startUtcMillis = currentStart,
                             endUtcMillis = currentStop,

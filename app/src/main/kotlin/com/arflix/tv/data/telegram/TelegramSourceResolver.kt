@@ -9,6 +9,7 @@ import com.arflix.tv.R
 import com.arflix.tv.data.api.TmdbApi
 import com.arflix.tv.data.model.StreamSource
 import com.arflix.tv.util.Constants
+import com.arflix.tv.util.appString
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -202,7 +203,7 @@ class TelegramSourceResolver @Inject constructor(
         // Not cached when incomplete: a timeout says Telegram was slow, not that the groups have
         // nothing — caching it hid the sources for hours (2h for a series). What was found is kept.
         cache.put(key, results, complete, cacheTtl(year, isMovie))
-        if (!complete && results.isEmpty()) notifyUser(context.getString(R.string.telegram_search_timed_out))
+        if (!complete && results.isEmpty()) notifyUser(context.appString(R.string.telegram_search_timed_out))
         TelegramResolution(results, complete)
     } catch (e: TelegramApiException) {
         Log.w(TAG, "Telegram API error for '$title': ${e.message}")
@@ -338,12 +339,12 @@ class TelegramSourceResolver @Inject constructor(
         )
 
     private fun friendlyError(raw: String?): String {
-        if (raw == null) return context.getString(R.string.telegram_search_failed)
+        if (raw == null) return context.appString(R.string.telegram_search_failed)
         val waitSeconds = raw.removePrefix("FLOOD_WAIT_").toIntOrNull()
         return if (waitSeconds != null)
-            context.getString(R.string.telegram_too_many_searches, waitSeconds)
+            context.appString(R.string.telegram_too_many_searches, waitSeconds)
         else
-            context.getString(R.string.telegram_error_raw, raw)
+            context.appString(R.string.telegram_error_raw, raw)
     }
 
     /** A toast — unless a player is open: nothing about a background search belongs over playback. */

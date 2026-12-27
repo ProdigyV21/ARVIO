@@ -5,6 +5,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import com.arflix.tv.BuildConfig
 import com.arflix.tv.R
+import com.arflix.tv.util.appString
 import com.google.gson.Gson
 import com.google.gson.annotations.SerializedName
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -64,21 +65,21 @@ class AppUpdateRepository @Inject constructor(
 
                 okHttpClient.newCall(request).execute().use { response ->
                     if (!response.isSuccessful) {
-                        error(context.getString(R.string.update_error_github_api, response.code))
+                        error(context.appString(R.string.update_error_github_api, response.code))
                     }
                     val body = response.body?.string().orEmpty()
                     val dto = gson.fromJson(body, GitHubReleaseDto::class.java)
-                        ?: error(context.getString(R.string.update_error_empty_release_response))
+                        ?: error(context.appString(R.string.update_error_empty_release_response))
 
                     if (dto.draft || dto.prerelease) {
-                        error(context.getString(R.string.update_error_draft_prerelease))
+                        error(context.appString(R.string.update_error_draft_prerelease))
                     }
 
                     val tag = dto.tagName?.takeIf { it.isNotBlank() }
                         ?: dto.name?.takeIf { it.isNotBlank() }
-                        ?: error(context.getString(R.string.update_error_missing_release_tag))
+                        ?: error(context.appString(R.string.update_error_missing_release_tag))
                     val asset = AbiSelector.chooseBestApkAsset(dto.assets)
-                        ?: error(context.getString(R.string.update_error_no_apk_asset))
+                        ?: error(context.appString(R.string.update_error_no_apk_asset))
 
                     AppUpdate(
                         tag = tag,

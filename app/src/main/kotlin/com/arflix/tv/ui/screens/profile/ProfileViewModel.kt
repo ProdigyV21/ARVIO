@@ -26,6 +26,7 @@ import com.arflix.tv.util.AppLogger
 import com.arflix.tv.util.KidsGate
 import com.arflix.tv.util.PinAttempts
 import com.arflix.tv.util.PinUtil
+import com.arflix.tv.util.appString
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -491,7 +492,7 @@ class ProfileViewModel @Inject constructor(
                         )
                     )
                 }.onFailure {
-                    showToast(context.getString(R.string.profile_avatar_import_failed), ToastType.ERROR)
+                    showToast(context.appString(R.string.profile_avatar_import_failed), ToastType.ERROR)
                 }
             }
             _uiState.value = _uiState.value.copy(
@@ -500,7 +501,7 @@ class ProfileViewModel @Inject constructor(
                 isSavingProfile = false,
                 createdProfileId = profile.id
             ).lockedUnlessManaging()
-            showToast(context.getString(R.string.profile_created_success), ToastType.SUCCESS)
+            showToast(context.appString(R.string.profile_created_success), ToastType.SUCCESS)
             runCatching { cloudSyncRepository.pushToCloud(force = true) }
         }
     }
@@ -570,7 +571,7 @@ class ProfileViewModel @Inject constructor(
                     )
                 }.onFailure {
                     _uiState.value = _uiState.value.copy(isSavingProfile = false)
-                    showToast(context.getString(R.string.profile_avatar_import_failed), ToastType.ERROR)
+                    showToast(context.appString(R.string.profile_avatar_import_failed), ToastType.ERROR)
                     return@launch
                 }
             } else if (!state.useCustomAvatarImage) {
@@ -615,7 +616,7 @@ class ProfileViewModel @Inject constructor(
         viewModelScope.launch {
             val activeId = _uiState.value.activeProfile?.id
             profileRepository.deleteProfile(profile.id)
-            showToast(context.getString(R.string.profile_deleted), ToastType.SUCCESS)
+            showToast(context.appString(R.string.profile_deleted), ToastType.SUCCESS)
             if (activeId == profile.id) {
                 traktRepository.clearAllProfileCaches()
                 watchHistoryRepository.clearProfileCaches()
@@ -680,7 +681,7 @@ class ProfileViewModel @Inject constructor(
         val state = _uiState.value
         val profile = state.pendingProfileForPin ?: return
         if (!PinUtil.verifyPin(enteredPin, state.expectedPin)) {
-            _uiState.value = state.copy(pinError = context.getString(R.string.live_group_pin_incorrect))
+            _uiState.value = state.copy(pinError = context.appString(R.string.live_group_pin_incorrect))
             return
         }
         onPinAccepted(profile, state.pinContext)
@@ -738,7 +739,7 @@ class ProfileViewModel @Inject constructor(
                 pinRecovery = it.pinRecovery.takeIf { sameAccount }
             )
         }
-        if (!sameAccount) showToast(context.getString(R.string.profile_pin_other_account), ToastType.ERROR)
+        if (!sameAccount) showToast(context.appString(R.string.profile_pin_other_account), ToastType.ERROR)
     }
 
     private fun saveRecoveredPin(pin: String) {
@@ -861,7 +862,7 @@ class ProfileViewModel @Inject constructor(
                             isCloudAuthWorking = false,
                             pinRecovery = null,
                             pendingGateAction = null,
-                            toastMessage = error.message ?: context.getString(R.string.cloud_login_failed_start),
+                            toastMessage = error.message ?: context.appString(R.string.cloud_login_failed_start),
                             toastType = ToastType.ERROR,
                             showToast = true
                         )
@@ -910,11 +911,11 @@ class ProfileViewModel @Inject constructor(
         if (cloudAuthJob?.isActive == true) return
         val trimmedEmail = AuthEmailValidator.normalize(email)
         AuthEmailValidator.validate(trimmedEmail, rejectDisposable = createAccount)?.let { messageRes ->
-            showToast(context.getString(messageRes), ToastType.ERROR)
+            showToast(context.appString(messageRes), ToastType.ERROR)
             return
         }
         if (password.isBlank()) {
-            showToast(context.getString(R.string.settings_cloud_password_required), ToastType.ERROR)
+            showToast(context.appString(R.string.settings_cloud_password_required), ToastType.ERROR)
             return
         }
 
@@ -930,7 +931,7 @@ class ProfileViewModel @Inject constructor(
                 )
                 currentCoroutineContext().ensureActive()
                 result.onSuccess {
-                    showToast(context.getString(R.string.settings_waiting_for_approval), ToastType.INFO)
+                    showToast(context.appString(R.string.settings_waiting_for_approval), ToastType.INFO)
                     _uiState.update {
                         it.copy(
                             showCloudEmailPasswordDialog = false,
@@ -939,14 +940,14 @@ class ProfileViewModel @Inject constructor(
                     }
                     startCloudPolling()
                 }.onFailure { error ->
-                    showToast(error.message ?: context.getString(R.string.tv_link_failed), ToastType.ERROR)
+                    showToast(error.message ?: context.appString(R.string.tv_link_failed), ToastType.ERROR)
                     _uiState.update { it.copy(isCloudAuthWorking = false) }
                 }
             } else if (_uiState.value.pinRecovery != null) {
                 val result = authRepository.verifyCurrentAccount(trimmedEmail, password)
                 currentCoroutineContext().ensureActive()
                 result.onSuccess { finishPinRecoverySignIn(sameAccount = it) }.onFailure { error ->
-                    showToast(error.message ?: context.getString(R.string.auth_signin_failed), ToastType.ERROR)
+                    showToast(error.message ?: context.appString(R.string.auth_signin_failed), ToastType.ERROR)
                     _uiState.update { it.copy(isCloudAuthWorking = false) }
                 }
             } else {
@@ -960,7 +961,7 @@ class ProfileViewModel @Inject constructor(
                     onCloudAuthSuccessful()
                 } else {
                     showToast(
-                        result.exceptionOrNull()?.message ?: context.getString(R.string.auth_signin_failed),
+                        result.exceptionOrNull()?.message ?: context.appString(R.string.auth_signin_failed),
                         ToastType.ERROR
                     )
                     _uiState.update { it.copy(isCloudAuthWorking = false) }
@@ -993,7 +994,7 @@ class ProfileViewModel @Inject constructor(
                         val refresh = status.refreshToken
                         if (access.isNullOrBlank() || refresh.isNullOrBlank()) {
                             showToast(
-                                status.message ?: context.getString(R.string.tv_link_approved_no_tokens),
+                                status.message ?: context.appString(R.string.tv_link_approved_no_tokens),
                                 ToastType.ERROR
                             )
                             _uiState.update { it.copy(isCloudAuthWorking = false) }
@@ -1010,7 +1011,7 @@ class ProfileViewModel @Inject constructor(
                         if (tokenImport.isSuccess) {
                             onCloudAuthSuccessful()
                         } else {
-                            showToast(context.getString(R.string.tv_link_failed), ToastType.ERROR)
+                            showToast(context.appString(R.string.tv_link_failed), ToastType.ERROR)
                             _uiState.update { it.copy(isCloudAuthWorking = false) }
                         }
                         return@launch
@@ -1019,7 +1020,7 @@ class ProfileViewModel @Inject constructor(
                     TvDeviceAuthStatusType.ERROR -> {
                         clearCloudAuthSession()
                         showToast(
-                            status.message ?: context.getString(R.string.tv_link_failed),
+                            status.message ?: context.appString(R.string.tv_link_failed),
                             ToastType.ERROR
                         )
                         _uiState.update {
@@ -1041,7 +1042,7 @@ class ProfileViewModel @Inject constructor(
             }
 
             clearCloudAuthSession()
-            showToast(context.getString(R.string.settings_cloud_signin_incomplete), ToastType.ERROR)
+            showToast(context.appString(R.string.settings_cloud_signin_incomplete), ToastType.ERROR)
             _uiState.update {
                 it.copy(
                     isCloudAuthWorking = false,
@@ -1104,11 +1105,11 @@ class ProfileViewModel @Inject constructor(
         }
         when (restoreResult) {
             CloudSyncRepository.RestoreResult.RESTORED ->
-                showToast(context.getString(R.string.settings_cloud_sync_complete), ToastType.SUCCESS)
+                showToast(context.appString(R.string.settings_cloud_sync_complete), ToastType.SUCCESS)
             CloudSyncRepository.RestoreResult.NO_BACKUP ->
-                showToast(context.getString(R.string.settings_cloud_sync_complete_no_backup_toast), ToastType.SUCCESS)
+                showToast(context.appString(R.string.settings_cloud_sync_complete_no_backup_toast), ToastType.SUCCESS)
             CloudSyncRepository.RestoreResult.FAILED ->
-                showToast(context.getString(R.string.settings_cloud_signed_in_restore_failed), ToastType.ERROR)
+                showToast(context.appString(R.string.settings_cloud_signed_in_restore_failed), ToastType.ERROR)
         }
     }
 

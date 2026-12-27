@@ -1,10 +1,12 @@
 package com.arflix.tv.data.repository.simkl
 
+import com.arflix.tv.R
 import com.arflix.tv.data.api.SimklApi
 import com.arflix.tv.data.api.SimklPinResponse
 import com.arflix.tv.data.repository.sync.SyncProvider
 import com.arflix.tv.data.repository.sync.SyncProviderStore
 import com.arflix.tv.util.Constants
+import com.arflix.tv.util.uiText
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
@@ -50,7 +52,7 @@ class SimklAuthManager @Inject constructor(
             cancelPinAuth()
             val profile = v2.profileId()
             val code = v2.startDevice()
-            if (profile != v2.profileId()) throw SimklPinExpiredException("SIMKL profile changed")
+            if (profile != v2.profileId()) throw SimklPinExpiredException(uiText("The profile changed in the meantime. Please try again.", R.string.err_profile_changed))
             session = code
             sessionProfile = profile
             pollInterval = code.interval
@@ -63,7 +65,7 @@ class SimklAuthManager @Inject constructor(
 
     suspend fun pollPinAuth(userCode: String): Boolean {
         session?.let { code ->
-            if (code.userCode != userCode || sessionProfile != v2?.profileId()) throw SimklPinExpiredException("SIMKL sign-in was cancelled")
+            if (code.userCode != userCode || sessionProfile != v2?.profileId()) throw SimklPinExpiredException(uiText("%1\$s sign-in was cancelled", R.string.err_signin_cancelled, "SIMKL"))
             if (System.currentTimeMillis() < nextPollAt) return false
             nextPollAt = System.currentTimeMillis() + pollInterval * 1000L
             try {
@@ -79,7 +81,7 @@ class SimklAuthManager @Inject constructor(
                 }
             }
         }
-        if (Constants.SIMKL_V2_CLIENT_ID.isNotBlank() && v2 != null) throw SimklPinExpiredException("SIMKL sign-in was cancelled")
+        if (Constants.SIMKL_V2_CLIENT_ID.isNotBlank() && v2 != null) throw SimklPinExpiredException(uiText("%1\$s sign-in was cancelled", R.string.err_signin_cancelled, "SIMKL"))
         val effectiveClientId = clientId.ifBlank { "simkl_proxy" }
         val response = simklApi.pollPinToken(userCode, effectiveClientId)
         if (response.result.equals("OK", ignoreCase = true) && !response.accessToken.isNullOrBlank()) {
@@ -88,7 +90,7 @@ class SimklAuthManager @Inject constructor(
             return true
         }
         if (!response.deviceCode.isNullOrBlank()) {
-            throw SimklPinExpiredException("Simkl PIN expired or invalid")
+            throw SimklPinExpiredException(uiText("Simkl PIN expired or invalid", R.string.simkl_err_pin))
         }
         return false
     }

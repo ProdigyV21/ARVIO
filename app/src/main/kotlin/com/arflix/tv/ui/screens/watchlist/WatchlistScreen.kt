@@ -652,7 +652,7 @@ fun WatchlistScreen(
                                 com.arflix.tv.ui.components.MobileEmptyState(
                                     icon = if (query.isNotEmpty()) Icons.Outlined.Search else Icons.Default.BookmarkBorder,
                                     title = if (query.isNotEmpty()) tr("No matching lists") else tr("No lists yet"),
-                                    message = if (query.isNotEmpty()) tr("No lists found matching \"%s\"").format(query)
+                                    message = if (query.isNotEmpty()) stringResource(R.string.lib_no_list_match, query)
                                         else tr("Your custom catalogs and personal lists appear here."),
                                     actionLabel = if (query.isNotEmpty()) tr("Clear search") else tr("New list"),
                                     onAction = if (query.isNotEmpty()) ({ query = "" }) else ({ onNavigateToSettings("catalogs") }),
@@ -694,7 +694,7 @@ fun WatchlistScreen(
                                             fontWeight = FontWeight.SemiBold
                                         )
                                         Text(
-                                            text = if (query.isNotEmpty()) tr("No lists found matching \"%s\"").format(query)
+                                            text = if (query.isNotEmpty()) stringResource(R.string.lib_no_list_match, query)
                                                 else tr("Your custom catalogs and personal lists appear here."),
                                             color = Color.Gray,
                                             fontSize = 13.sp,

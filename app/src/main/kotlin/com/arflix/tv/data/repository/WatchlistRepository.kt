@@ -8,6 +8,7 @@ import com.arflix.tv.data.model.MediaItem
 import com.arflix.tv.data.model.MediaType
 import com.arflix.tv.util.AppLogger
 import com.arflix.tv.util.Constants
+import com.arflix.tv.util.appString
 import com.arflix.tv.util.traktDataStore
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
@@ -480,7 +481,7 @@ class WatchlistRepository @Inject constructor(
         return MediaItem(
             id = tmdbId,
             title = details.name,
-            subtitle = context.getString(R.string.component_label_tv_series),
+            subtitle = context.appString(R.string.component_label_tv_series),
             overview = details.overview ?: "",
             year = details.firstAirDate?.take(4) ?: "",
             releaseDate = details.firstAirDate ?: "",
@@ -499,7 +500,7 @@ class WatchlistRepository @Inject constructor(
         return MediaItem(
             id = tmdbId,
             title = details.title,
-            subtitle = context.getString(R.string.movie),
+            subtitle = context.appString(R.string.movie),
             overview = details.overview ?: "",
             year = details.releaseDate?.take(4) ?: "",
             releaseDate = details.releaseDate ?: "",
@@ -524,7 +525,7 @@ class WatchlistRepository @Inject constructor(
         return MediaItem(
             id = tmdbId,
             title = title,
-            subtitle = if (type == MediaType.TV) context.getString(R.string.component_label_tv_series) else context.getString(R.string.movie),
+            subtitle = if (type == MediaType.TV) context.appString(R.string.component_label_tv_series) else context.appString(R.string.movie),
             overview = "",
             year = "",
             mediaType = type,

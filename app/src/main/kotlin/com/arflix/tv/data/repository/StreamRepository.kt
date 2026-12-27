@@ -40,6 +40,7 @@ import com.arflix.tv.util.AnimeMapper
 import com.arflix.tv.util.AppLogger
 import com.arflix.tv.util.BRAZILIAN_PORTUGUESE
 import com.arflix.tv.util.Constants
+import com.arflix.tv.util.appString
 import com.arflix.tv.util.settingsDataStore
 import com.arflix.tv.util.videoResolution
 import com.google.gson.Gson
@@ -729,7 +730,7 @@ class StreamRepository @Inject constructor(
                 name = config.name,
                 version = "1.0.0",
                 description = when (config.id) {
-                    "opensubtitles" -> context.getString(R.string.addon_opensubtitles_description)
+                    "opensubtitles" -> context.appString(R.string.addon_opensubtitles_description)
                     else -> ""
                 },
                 isInstalled = true,
@@ -749,7 +750,7 @@ class StreamRepository @Inject constructor(
             id = "opensubtitles",
             name = "OpenSubtitles v3",
             version = "1.0.0",
-            description = context.getString(R.string.addon_opensubtitles_description),
+            description = context.appString(R.string.addon_opensubtitles_description),
             isInstalled = true,
             isEnabled = preservedEnabled,
             type = AddonType.SUBTITLE,
@@ -759,7 +760,7 @@ class StreamRepository @Inject constructor(
             id = "opensubtitles",
             name = "OpenSubtitles v3",
             version = addon?.version ?: "1.0.0",
-            description = context.getString(R.string.addon_opensubtitles_description),
+            description = context.appString(R.string.addon_opensubtitles_description),
             isInstalled = true,
             isEnabled = preservedEnabled,
             type = AddonType.SUBTITLE,
@@ -799,7 +800,7 @@ class StreamRepository @Inject constructor(
     ): Addon {
         val normalizedUrl = resolveAddonInstallUrl(url)
         if (normalizedUrl.isBlank()) {
-            throw IllegalArgumentException(context.getString(R.string.addon_error_url_empty))
+            throw IllegalArgumentException(context.appString(R.string.addon_error_url_empty))
         }
         val fetchedAt = System.currentTimeMillis()
 

@@ -28,6 +28,7 @@ import com.arflix.tv.util.CatalogUrlParser
 import com.arflix.tv.util.Constants
 import com.arflix.tv.util.AppLogger
 import com.arflix.tv.util.ParsedCatalogUrl
+import com.arflix.tv.util.appString
 import com.arflix.tv.util.settingsDataStore
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
@@ -1137,7 +1138,7 @@ class CatalogRepository @Inject constructor(
             ?: fallbackMetadata(normalizedUrl, sourceType)
             ?: return Result.failure(CatalogException(R.string.catalog_failed_read_metadata))
 
-        if (targetProfileId != profileManager.getProfileIdSync()) return Result.failure(IllegalStateException("Profile changed while adding the catalogue. Please try again."))
+        if (targetProfileId != profileManager.getProfileIdSync()) return Result.failure(IllegalStateException(context.appString(R.string.err_profile_changed)))
         val current = getCatalogsForProfile(targetProfileId).toMutableList()
         if (current.any { it.sourceUrl.equals(normalizedUrl, ignoreCase = true) || (sourceType == CatalogSourceType.SIMKL && it.sourceRef == "simkl_list:${CatalogUrlParser.parseSimkl(normalizedUrl)?.id}") }) {
             return Result.failure(CatalogException(R.string.catalog_already_added))
@@ -1352,7 +1353,7 @@ class CatalogRepository @Inject constructor(
         }
             ?: fallbackMetadata(normalizedUrl, validation.sourceType)
             ?: return Result.failure(CatalogException(R.string.catalog_failed_read_metadata))
-        if (targetProfileId != profileManager.getProfileIdSync()) return Result.failure(IllegalStateException("Profile changed while updating the catalogue. Please try again."))
+        if (targetProfileId != profileManager.getProfileIdSync()) return Result.failure(IllegalStateException(context.appString(R.string.err_profile_changed)))
         val updated = existing.copy(
             title = resolved.title,
             sourceType = validation.sourceType,
@@ -1544,13 +1545,13 @@ class CatalogRepository @Inject constructor(
                 }
             }
             CatalogSourceType.MDBLIST -> ResolvedCatalog(
-                title = context.getString(R.string.catalog_mdblist_title),
+                title = context.appString(R.string.catalog_mdblist_title),
                 sourceRef = "mdblist:$url"
             )
             CatalogSourceType.TMDB -> CatalogUrlParser.parseTmdb(url)?.let { parsed ->
                 ResolvedCatalog(
                     title = parsed.slug?.replace('-', ' ')?.toDisplayTitle()
-                        ?: context.getString(R.string.catalog_tmdb_title),
+                        ?: context.appString(R.string.catalog_tmdb_title),
                     sourceRef = tmdbSourceRef(parsed)
                 )
             }
@@ -1586,7 +1587,7 @@ class CatalogRepository @Inject constructor(
         }
         val title = name
             ?: parsed.slug?.replace('-', ' ')?.toDisplayTitle()
-            ?: context.getString(R.string.catalog_tmdb_title)
+            ?: context.appString(R.string.catalog_tmdb_title)
         return ResolvedCatalog(title = title, sourceRef = tmdbSourceRef(parsed))
     }
 
@@ -1661,7 +1662,7 @@ class CatalogRepository @Inject constructor(
             ?.replace(" - MDBList", "", ignoreCase = true)
 
         val titleFromSlug = extractMdblistSlugTitle(url)
-        val mdblistFallbackTitle = context.getString(R.string.catalog_mdblist_title)
+        val mdblistFallbackTitle = context.appString(R.string.catalog_mdblist_title)
         val finalTitle = (titleFromMeta ?: titleFromTag ?: titleFromSlug ?: mdblistFallbackTitle).trim()
         return ResolvedCatalog(
             title = finalTitle.ifBlank { mdblistFallbackTitle },
