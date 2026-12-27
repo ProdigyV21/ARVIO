@@ -142,7 +142,7 @@ export async function resolveCatalog(spec: CatalogSpec, deps: CatalogDeps): Prom
   // A live list keeps following TMDB; what TMDB cannot sort or filter by becomes a fixed list.
   const live = discover.length > 0 && spec.sort !== "imdb_rating";
   if (spec.sort === "imdb_rating") {
-    items = await byImdbRating(items, deps);
+    items = await byImdbRating(items, spec, deps);
     if (spec.min_rating) items = items.filter((item) => (item.imdb ?? 0) >= spec.min_rating);
   } else if (!live) {
     items = sorted(items, spec.sort);
@@ -188,12 +188,17 @@ async function find(spec: CatalogSpec, media: Media, deps: CatalogDeps, notFound
     return { media, items, query: query.toString(), total: items.length };
   }
   if (spec.sort === "imdb_rating") query.set("sort_by", "vote_count.desc");
+  // TMDB's length filter lets through films that are half an hour too long, so the lengths are
+  // checked here. A live list would get those films back, so this becomes a fixed one.
+  const checked = hasLength(spec) && spec.sort !== "imdb_rating";
   const wanted = spec.sort === "imdb_rating" ? (deps.imdbLookups ?? DEFAULT_IMDB_LOOKUPS) / (spec.media === "both" ? 2 : 1) : clamp(spec.limit || (spec.show === "titles" || spec.hide_watched ? 40 : 20), 1, MAX_CATALOG_TITLES);
-  const pages = Math.ceil(wanted / 20);
+  const pages = Math.ceil((checked ? Math.min(MAX_CATALOG_TITLES, wanted * 2) : wanted) / 20);
   const results = await Promise.all(
     Array.from({ length: pages }, (_, index) => tmdb(`/discover/${media}`, { ...Object.fromEntries(query), page: String(index + 1) }, deps))
   );
-  return { media, items: results.flatMap((page) => rows(page?.results, media)), query: query.toString(), total: Number(results[0]?.total_results) || 0 };
+  const items = results.flatMap((page) => rows(page?.results, media));
+  if (checked) return { media, items: await ofLength(unique(items), spec, deps), query: "", total: 0 };
+  return { media, items, query: query.toString(), total: Number(results[0]?.total_results) || 0 };
 }
 
 /** Everything trending on TMDB in this window ("day" or "week"), most looked at first. */
@@ -309,21 +314,29 @@ async function namedTitles(spec: CatalogSpec, deps: CatalogDeps, notFound: strin
 }
 export const MAX_NAMED_TITLES = 30;
 
+const hasLength = (spec: CatalogSpec) => spec.runtime_min > 0 || spec.runtime_max > 0;
+
+/** Whether TMDB's page of a title says it is as long as asked for; an unknown length is not. */
+function fits(details: Record<string, any> | null, media: Media, spec: CatalogSpec): boolean {
+  if (!hasLength(spec)) return true;
+  const minutes = Number(media === "movie" ? details?.runtime : details?.episode_run_time?.[0] ?? details?.last_episode_to_air?.runtime) || 0;
+  return minutes > 0 && minutes >= spec.runtime_min && (!spec.runtime_max || minutes <= spec.runtime_max);
+}
+
 /** Only titles as long as asked for. A search result does not say how long it is, so each one is looked up. */
 async function ofLength(items: Item[], spec: CatalogSpec, deps: CatalogDeps): Promise<Item[]> {
-  if (!spec.runtime_min && !spec.runtime_max) return items;
-  const kept = await Promise.all(items.slice(0, MAX_CATALOG_TITLES).map(async (item) => {
-    const details = await tmdb(`/${item.media}/${item.id}`, {}, deps);
-    const minutes = Number(item.media === "movie" ? details?.runtime : details?.episode_run_time?.[0] ?? details?.last_episode_to_air?.runtime) || 0;
-    return minutes > 0 && minutes >= spec.runtime_min && (!spec.runtime_max || minutes <= spec.runtime_max);
-  }));
+  if (!hasLength(spec)) return items;
+  const kept = await Promise.all(items.slice(0, MAX_CATALOG_TITLES).map(async (item) => fits(await tmdb(`/${item.media}/${item.id}`, {}, deps), item.media, spec)));
   return items.filter((_, index) => kept[index]);
 }
 
-async function byImdbRating(items: Item[], deps: CatalogDeps): Promise<Item[]> {
+async function byImdbRating(items: Item[], spec: CatalogSpec, deps: CatalogDeps): Promise<Item[]> {
   const candidates = sorted(items, "most_votes").slice(0, deps.imdbLookups ?? DEFAULT_IMDB_LOOKUPS);
   const imdbIds = await Promise.all(candidates.map(async (item) => {
-    const external = await tmdb(`/${item.media}/${item.id}/external_ids`, {}, deps);
+    // With a length to check, one call brings both.
+    const details = hasLength(spec) ? await tmdb(`/${item.media}/${item.id}`, { append_to_response: "external_ids" }, deps) : null;
+    if (!fits(details, item.media, spec)) return "";
+    const external = details ? details.external_ids : await tmdb(`/${item.media}/${item.id}/external_ids`, {}, deps);
     return typeof external?.imdb_id === "string" && /^tt\d+$/.test(external.imdb_id) ? external.imdb_id as string : "";
   }));
   const known = imdbIds.filter(Boolean);
