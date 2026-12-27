@@ -231,6 +231,8 @@ private fun CalendarUpcomingRows(
     }
     var focusedKey by rememberSaveable { mutableStateOf<String?>(null) }
     var focusedRow by rememberSaveable { mutableIntStateOf(0) }
+    // Titles come in one by one. Until the first key press the page stays on whatever is first by then.
+    var browsed by rememberSaveable { mutableStateOf(false) }
     val shown = remember(rows, focusedKey) {
         val all = rows.flatMap { it.second }
         (all.getOrNull(all.indexOfCard(focusedKey)) ?: all.first()).card
@@ -251,7 +253,8 @@ private fun CalendarUpcomingRows(
         runCatching { firstEntry.requestFocus() }
         onEntered()
     }
-    BoxWithConstraints(modifier.fillMaxSize().testTag("calendar-upcoming")) {
+    BoxWithConstraints(modifier.fillMaxSize().testTag("calendar-upcoming")
+        .onPreviewKeyEvent { if (it.type == KeyEventType.KeyDown) browsed = true; false }) {
         // The same size as a Continue Watching card on Home.
         val cardWidth = (LocalConfiguration.current.screenHeightDp.dp * NETFLIX_CARD_HEIGHT_FRACTION).coerceIn(150.dp, 330.dp) *
             CONTINUE_CARD_WIDTH_FACTOR
@@ -274,6 +277,7 @@ private fun CalendarUpcomingRows(
                             entry = if (rowIndex == 0) firstEntry else remember { FocusRequester() },
                             rests = focusedRow != rowIndex,
                             withDate = later,
+                            browsed = browsed,
                             retry = actions.retry.takeIf { rowIndex == 0 && state.selectedIncomplete && !state.isLoading },
                             onFocused = { key -> focusedKey = key; focusedRow = rowIndex },
                             onOpen = { actions.open(it.lead) },
@@ -299,6 +303,7 @@ private fun CalendarUpcomingRow(
     entry: FocusRequester,
     rests: Boolean,
     withDate: Boolean,
+    browsed: Boolean,
     retry: (() -> Unit)?,
     onFocused: (String) -> Unit,
     onOpen: (CalendarCard) -> Unit,
@@ -307,7 +312,7 @@ private fun CalendarUpcomingRow(
 ) {
     // Coming back to a row goes to the card it was left on.
     var lastKey by rememberSaveable { mutableStateOf<String?>(null) }
-    val entryIndex = remember(cells, lastKey) { cells.indexOfCard(lastKey).coerceAtLeast(0) }
+    val entryIndex = remember(cells, lastKey, browsed) { cells.indexOfCard(lastKey.takeIf { browsed }).coerceAtLeast(0) }
     val listState = rememberLazyListState()
     val density = LocalDensity.current
     fun gapBefore(index: Int): Dp = if (index == 0) 0.dp else if (cells[index].heading != null) DayGap else CardGap
@@ -317,17 +322,21 @@ private fun CalendarUpcomingRow(
     val currentKeys by rememberUpdatedState(keys)
     var placedKeys by remember { mutableStateOf(keys) }
     var lostFocus by remember { mutableStateOf(false) }
+    var hasFocus by remember { mutableStateOf(false) }
     LaunchedEffect(keys) {
         if (placedKeys == keys) return@LaunchedEffect
         placedKeys = keys
         listState.scrollToItem(entryIndex, with(density) { gapBefore(entryIndex).roundToPx() })
         withFrameNanos { }
-        if (lostFocus) runCatching { entry.requestFocus() }
+        if (lostFocus || (hasFocus && !browsed)) runCatching { entry.requestFocus() }
         lostFocus = false
     }
     LazyRow(
         modifier.fillMaxWidth().height(rowHeight).dimRestingRow(rests)
-            .onFocusChanged { if (it.hasFocus) lostFocus = false else if (lastKey != null && lastKey !in currentKeys) lostFocus = true }
+            .onFocusChanged {
+                hasFocus = it.hasFocus
+                if (it.hasFocus) lostFocus = false else if (lastKey != null && lastKey !in currentKeys) lostFocus = true
+            }
             .focusProperties {
                 onEnter = {
                     if (requestedFocusDirection == FocusDirection.Up || requestedFocusDirection == FocusDirection.Down) {
