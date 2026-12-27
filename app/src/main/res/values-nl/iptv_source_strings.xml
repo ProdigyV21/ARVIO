@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="iptv_delete_all_title">Alle IPTV-bronnen verwijderen?</string>
+    <string name="iptv_delete_all_desc">Alle afspeellijsten en portals van dit profiel worden verwijderd, met hun inloggegevens.</string>
+    <string name="iptv_delete_one_title">%1$s verwijderen?</string>
+    <string name="iptv_delete_some_title">%1$d bronnen verwijderen?</string>
+    <string name="iptv_delete_one_desc">De zenders verdwijnen uit Live TV en de inloggegevens worden verwijderd.</string>
+</resources>

@@ -4562,7 +4562,35 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    fun clearIptvConfig() {
+    private val _iptvDeleteRequest = MutableStateFlow<IptvDeleteRequest?>(null)
+    internal val iptvDeleteRequest: StateFlow<IptvDeleteRequest?> = _iptvDeleteRequest.asStateFlow()
+
+    internal fun askIptvDelete(request: IptvDeleteRequest) {
+        if (!canManage("connections")) return
+        val state = _uiState.value
+        val nothingToDelete = request.isEmpty ||
+            (request.everything && state.iptvPlaylists.isEmpty() && state.iptvStalkerPortals.isEmpty())
+        if (nothingToDelete) return
+        _iptvDeleteRequest.value = request
+    }
+
+    fun cancelIptvDelete() {
+        _iptvDeleteRequest.value = null
+    }
+
+    fun confirmIptvDelete() {
+        val request = _iptvDeleteRequest.value ?: return
+        _iptvDeleteRequest.value = null
+        if (request.everything) {
+            clearIptvConfig()
+            return
+        }
+        if (request.playlistIds.isNotEmpty()) removeIptvPlaylists(request.playlistIds)
+        if (request.portalIds.size == 1) onRemoveStalkerPortal(request.portalIds.first())
+        else if (request.portalIds.isNotEmpty()) removeStalkerPortals(request.portalIds)
+    }
+
+    private fun clearIptvConfig() {
         if (!canManage("connections")) return
         viewModelScope.launch {
             iptvLoadJob?.cancel()

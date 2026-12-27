@@ -20,6 +20,8 @@ private val unsafeHttpTokenChars: Set<Char> =
     setOf('(', ')', '<', '>', '@', ',', ';', ':', '\\', '"', '/', '[', ']', '?', '=', '{', '}')
 private val QUALITY_WORDS_REGEX = Regex("""\b(4K|UHD|FHD|HD|SD|2160P?|1080P?|720P?|576P?|480P?)\b""", RegexOption.IGNORE_CASE)
 private val BRACKET_PAREN_REGEX = Regex("""\[[^\]]*]|\([^)]*\)""")
+private val STREAM_ADDRESS_REGEX = Regex("""^[a-z][a-z0-9+.\-]*://\S""", RegexOption.IGNORE_CASE)
+private const val BYTE_ORDER_MARK = '\uFEFF'
 
 internal fun IptvRepository.parseM3u(
     input: InputStream,
@@ -28,27 +30,31 @@ internal fun IptvRepository.parseM3u(
 ): List<IptvChannel> {
     val channels = mutableListOf<IptvChannel>()
     val seenChannelIds = HashSet<String>()
+    val firstGroupById = HashMap<String, String>()
     var pendingMetadata: String? = null
     val pendingHeaders = linkedMapOf<String, String>()
     val pendingDrmProps = linkedMapOf<String, String>()
     var parsedCount = 0
+    // What the "#EXTM3U" line sets for every channel, and the group of the last "#EXTGRP" line.
+    var playlistDefaults = emptyMap<String, String>()
+    var openGroup: String? = null
 
     BufferedReader(InputStreamReader(input, StandardCharsets.UTF_8), 256 * 1024).use { reader ->
         while (true) {
             val rawLine = reader.readLine() ?: break
-            val line = rawLine.trim()
+            val line = rawLine.trim { it.isWhitespace() || it == BYTE_ORDER_MARK }
             if (line.isEmpty()) continue
 
             if (line.startsWith("#EXTM3U", ignoreCase = true)) {
                 if (discoverGuide) extractM3uDeclaredEpgUrls(line)
                     .forEach { discoveredM3uEpgUrls.add(it) }
+                playlistDefaults = parseM3uAttributes("#EXTM3U:" + line.substring("#EXTM3U".length))
                 continue
             }
 
             if (line.startsWith("#EXTINF", ignoreCase = true)) {
+                // Options may also stand above this line, so they are only cleared after an address.
                 pendingMetadata = line
-                pendingHeaders.clear()
-                pendingDrmProps.clear()
                 mergeM3uHeaderOptions(pendingHeaders, pendingDrmProps, line)
                 continue
             }
@@ -58,27 +64,49 @@ internal fun IptvRepository.parseM3u(
                 continue
             }
 
+            if (line.startsWith("#EXTGRP", ignoreCase = true)) {
+                openGroup = line.substringAfter(':', missingDelimiterValue = "").trim().takeIf { it.isNotEmpty() }
+                continue
+            }
+
             if (line.startsWith("#")) continue
 
             val metadata = pendingMetadata
             pendingMetadata = null
+            // A line that is no address and has no channel line above it is stray text.
+            if (metadata == null && !STREAM_ADDRESS_REGEX.containsMatchIn(line)) continue
             val attributes = parseM3uAttributes(metadata)
 
-            val streamUrl = normalizeIptvStreamUrl(line)
+            // "address|User-Agent=..&Referer=..": the part after the bar is for the request.
+            val addressOptions = line.substringAfter('|', missingDelimiterValue = "").takeIf { '=' in it }
+            val streamUrl = normalizeIptvStreamUrl(if (addressOptions == null) line else line.substringBefore('|').trim())
+            addressOptions?.let { pendingHeaders.putAll(parseHeaderPairs(it)) }
             val epgId = attributes["tvg-id"]
-            val id = buildChannelId(streamUrl, epgId)
-            if (!seenChannelIds.add(id)) {
+            val groupTitle = attributes["group-title"]?.takeIf { it.isNotBlank() } ?: openGroup ?: "Uncategorized"
+            val baseId = buildChannelId(streamUrl, epgId)
+            // The same channel in another group is a row of its own there; favorites keep the first id.
+            val id = if (seenChannelIds.add(baseId)) {
+                firstGroupById[baseId] = groupTitle
+                baseId
+            } else if (firstGroupById[baseId] != groupTitle) {
+                repeatedChannelId(baseId, groupTitle).takeIf(seenChannelIds::add)
+            } else {
+                null
+            }
+            if (id == null) {
                 pendingHeaders.clear()
+                pendingDrmProps.clear()
                 continue
             }
 
             val tvgName = attributes["tvg-name"]
             val channelName = tvgName?.takeIf { it.isNotBlank() } ?: extractChannelName(metadata)
-            val groupTitle = attributes["group-title"]?.takeIf { it.isNotBlank() } ?: "Uncategorized"
             val logo = normalizeIptvLogoUrlOrNull(attributes["tvg-logo"])
-            val catchupType = attributes["catchup"]
-            val catchupDays = firstM3uAttribute(attributes, "catchup-days", "timeshift")?.toIntOrNull() ?: 0
-            val catchupSource = attributes["catchup-source"]
+            val catchupType = firstM3uAttribute(attributes, "catchup", "catchup-type")
+                ?: firstM3uAttribute(playlistDefaults, "catchup", "catchup-type")
+            val catchupDays = (firstM3uAttribute(attributes, "catchup-days", "timeshift", "tvg-rec")
+                ?: firstM3uAttribute(playlistDefaults, "catchup-days", "timeshift", "tvg-rec"))?.toIntOrNull() ?: 0
+            val catchupSource = attributes["catchup-source"] ?: playlistDefaults["catchup-source"]
             val providerChannelNumber = firstM3uAttribute(
                 attributes,
                 "tvg-chno",
@@ -92,18 +120,10 @@ internal fun IptvRepository.parseM3u(
             val qualityLabel = firstM3uAttribute(attributes, "quality", "tvg-quality", "resolution")
                 ?: inferQualityLabel(channelName, groupTitle)
             val inlineHeaders = extractInlineRequestHeaders(attributes)
-            val requestHeaders = if (pendingHeaders.isEmpty()) {
-                if (inlineHeaders.isEmpty()) {
-                    emptyMap()
-                } else {
-                    inlineHeaders.filterValues { it.isNotBlank() }
-                }
+            val requestHeaders = if (pendingHeaders.isEmpty() && inlineHeaders.isEmpty()) {
+                emptyMap()
             } else {
-                if (inlineHeaders.isEmpty()) {
-                    pendingHeaders.filterValues { it.isNotBlank() }
-                } else {
-                    (pendingHeaders + inlineHeaders).filterValues { it.isNotBlank() }
-                }
+                (pendingHeaders + inlineHeaders).filterValues { it.isNotBlank() }
             }
 
             channels += IptvChannel(
@@ -158,6 +178,21 @@ internal fun IptvRepository.buildChannelId(streamUrl: String, epgId: String?): S
     }
 }
 
+/** The id of a channel that is listed again in [group]; ARVIO Web builds the same one. */
+internal fun IptvRepository.repeatedChannelId(baseId: String, group: String): String =
+    "$baseId~g${stableStreamKey(group).substringAfter('-').take(8)}"
+
+/** A playlist address can answer with a sign-in or error page; none of its lines are channels. */
+internal fun looksLikeWebPage(source: InputStream): Boolean {
+    source.mark(1024)
+    val bytes = ByteArray(1024)
+    val read = source.read(bytes)
+    source.reset()
+    if (read <= 0) return false
+    val text = String(bytes, 0, read, StandardCharsets.UTF_8).trimStart { it.isWhitespace() || it == BYTE_ORDER_MARK }
+    return text.startsWith("<") || text.startsWith("{")
+}
+
 internal fun IptvRepository.stableStreamKey(streamUrl: String): String {
     val normalized = streamUrl.trim()
     if (normalized.isEmpty()) return "empty"
@@ -175,12 +210,28 @@ internal fun IptvRepository.stableStreamKey(streamUrl: String): String {
 
 private fun extractChannelName(metadata: String?): String {
     if (metadata.isNullOrBlank()) return "Unknown Channel"
-    val idx = metadata.indexOf(',')
+    val idx = m3uTitleComma(metadata)
     return if (idx >= 0 && idx < metadata.lastIndex) {
         metadata.substring(idx + 1).trim().ifBlank { "Unknown Channel" }
     } else {
         "Unknown Channel"
     }
+}
+
+/** The comma that starts the channel name: the first one that is not inside a quoted value. */
+private fun m3uTitleComma(metadata: String): Int {
+    var quote: Char? = null
+    for (index in metadata.indices) {
+        val ch = metadata[index]
+        when {
+            quote != null -> if (ch == quote && metadata[index - 1] != '\\') quote = null
+            // An apostrophe elsewhere belongs to a word.
+            (ch == '"' || ch == '\'') && metadata.substring(0, index).trimEnd().endsWith('=') -> quote = ch
+            ch == ',' -> return index
+        }
+    }
+    // A quote that never closes: the plain first comma is the best guess left.
+    return metadata.indexOf(',')
 }
 
 internal fun extractAttr(metadata: String?, attr: String): String? {
@@ -449,6 +500,8 @@ private fun buildChannelVariantKey(name: String, group: String, epgId: String?):
             .replaceLiteral(QUALITY_WORDS_REGEX, " ")
             .replaceLiteral(BRACKET_PAREN_REGEX, " ")
     )
+        // Without this, names in a script the loose key knows nothing of would all be the same channel.
+        .ifEmpty { normalizeChannelKey(base) }
     val normalizedGroup = normalizeLooseKey(group)
     return listOf(normalizedGroup, normalizedBase).filter { it.isNotBlank() }.joinToString(":")
 }

@@ -78,6 +78,14 @@ class IptvRepository @Inject constructor(
      */
     val unreachableSources: kotlinx.coroutines.flow.StateFlow<List<String>> = unreachableSourceNames
 
+    internal val sourceStatusStore by lazy { IptvSourceStatusStore(context, gson) }
+
+    /** Channel count, last download and last problem per playlist or portal id. */
+    internal fun observeSourceStatuses(): Flow<Map<String, IptvSourceStatus>> = observeSourceStatusesImpl()
+
+    /** A playlist was last downloaded more than a day ago; a reload brings new channels in. */
+    suspend fun savedChannelListsAreOld(): Boolean = savedChannelListsAreOldImpl()
+
     @Volatile
     internal var cachedChannels: List<IptvChannel> = emptyList()
     @Volatile

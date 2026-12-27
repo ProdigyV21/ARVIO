@@ -353,6 +353,7 @@ fun SettingsScreen(
     val newsSettingsViewModel: com.arflix.tv.ui.screens.news.NewsSettingsViewModel = hiltViewModel()
     val newsSelection by newsSettingsViewModel.selection.collectAsStateWithLifecycle()
     var newsDialog by remember { mutableStateOf<com.arflix.tv.ui.screens.news.NewsSettingsDialog?>(null) }
+    IptvDeleteDialogHost(viewModel)
     com.arflix.tv.ui.screens.news.NewsSettingsDialogHost(newsDialog, newsSettingsViewModel) { newsDialog = null }
     val musicSourcesViewModel: com.arflix.tv.ui.screens.music.MusicSourcesViewModel = hiltViewModel()
     val musicLibrary by musicSourcesViewModel.library.collectAsStateWithLifecycle()
@@ -1363,10 +1364,7 @@ fun SettingsScreen(
                                                                         viewModel.saveIptvPlaylists(updated)
                                                                     }
                                                                 }
-                                                                else -> {
-                                                                    updated.removeAt(idx)
-                                                                    viewModel.saveIptvPlaylists(updated)
-                                                                }
+                                                                else -> updated.getOrNull(idx)?.let { viewModel.askIptvDelete(IptvDeleteRequest(playlistIds = setOf(it.id))) }
                                                             }
                                                         }
                                                     }
@@ -1386,7 +1384,7 @@ fun SettingsScreen(
                                                                 }
                                                                 3 -> viewModel.onMoveStalkerPortalUp(portal.id)
                                                                 4 -> viewModel.onMoveStalkerPortalDown(portal.id)
-                                                                else -> viewModel.onRemoveStalkerPortal(portal.id)
+                                                                else -> viewModel.askIptvDelete(IptvDeleteRequest(portalIds = setOf(portal.id)))
                                                             }
                                                         }
                                                     }
@@ -1411,7 +1409,7 @@ fun SettingsScreen(
                                                         viewModel.refreshIptv(force = true)
                                                     }
                                                     contentFocusIndex == m3uCount + stalkerCount + 6 -> {
-                                                        viewModel.clearIptvConfig()
+                                                        viewModel.askIptvDelete(IptvDeleteRequest(everything = true))
                                                     }
                                                     contentFocusIndex == m3uCount + stalkerCount + 7 -> {
                                                         viewModel.setFallbackChannelLogosEnabled(!uiState.fallbackChannelLogosEnabled)
@@ -2115,15 +2113,15 @@ fun SettingsScreen(
                             focusedIndex = if (activeZone == Zone.CONTENT) contentFocusIndex else -1,
                             focusedActionIndex = iptvActionIndex,
                             onConfigure = { editingIptvIndex = -1; showIptvInput = true },
-                            onDeleteSelectedPlaylists = viewModel::removeIptvPlaylists,
-                            onDeleteSelectedPortals = viewModel::removeStalkerPortals,
+                            onDeleteSelectedPlaylists = { viewModel.askIptvDelete(IptvDeleteRequest(playlistIds = it)) },
+                            onDeleteSelectedPortals = { viewModel.askIptvDelete(IptvDeleteRequest(portalIds = it)) },
                             stalkerPortals = uiState.iptvStalkerPortals,
                             onAddStalkerPortal = { stalkerEditId = null; stalkerEditPortal = ""; stalkerEditMac = ""; stalkerEditName = ""; showStalkerInput = true },
                             onEditStalkerPortal = { portal -> stalkerEditId = portal.id; stalkerEditPortal = portal.portalUrl; stalkerEditMac = portal.macAddress; stalkerEditName = portal.name; showStalkerInput = true },
                             onToggleStalkerPortal = { id -> viewModel.onToggleStalkerPortal(id) },
                             onMoveStalkerPortalUp = { id -> viewModel.onMoveStalkerPortalUp(id) },
                             onMoveStalkerPortalDown = { id -> viewModel.onMoveStalkerPortalDown(id) },
-                            onRemoveStalkerPortal = { id -> viewModel.onRemoveStalkerPortal(id) },
+                            onRemoveStalkerPortal = { id -> viewModel.askIptvDelete(IptvDeleteRequest(portalIds = setOf(id))) },
                             onManageStalkerCategories = { id -> openIptvCategories(id) },
                             onRenameStalkerPortal = { portal -> stalkerRenameId = portal.id; stalkerRenameName = portal.name; showStalkerRename = true },
                             accountInfo = uiState.iptvAccountInfo,
@@ -2149,14 +2147,10 @@ fun SettingsScreen(
                                 viewModel.saveIptvPlaylists(updated)
                             },
                             onDeletePlaylist = { idx ->
-                                val updated = uiState.iptvPlaylists.toMutableList()
-                                if (idx in updated.indices) {
-                                    updated.removeAt(idx)
-                                    viewModel.saveIptvPlaylists(updated)
-                                }
+                                uiState.iptvPlaylists.getOrNull(idx)?.let { viewModel.askIptvDelete(IptvDeleteRequest(playlistIds = setOf(it.id))) }
                             },
                             onRefresh = { viewModel.refreshIptvAndAccountInfo() },
-                            onDelete = { viewModel.clearIptvConfig() },
+                            onDelete = { viewModel.askIptvDelete(IptvDeleteRequest(everything = true)) },
                             onManageCategories = openIptvCategories,
                             sortOrder = uiState.iptvSortOrder,
                             onSortOrderChange = { viewModel.setIptvSortOrder(it) },
@@ -2185,15 +2179,15 @@ fun SettingsScreen(
                             focusedIndex = if (activeZone == Zone.CONTENT) contentFocusIndex else -1,
                             focusedActionIndex = iptvActionIndex,
                             onConfigure = { editingIptvIndex = -1; showIptvInput = true },
-                            onDeleteSelectedPlaylists = viewModel::removeIptvPlaylists,
-                            onDeleteSelectedPortals = viewModel::removeStalkerPortals,
+                            onDeleteSelectedPlaylists = { viewModel.askIptvDelete(IptvDeleteRequest(playlistIds = it)) },
+                            onDeleteSelectedPortals = { viewModel.askIptvDelete(IptvDeleteRequest(portalIds = it)) },
                             stalkerPortals = uiState.iptvStalkerPortals,
                             onAddStalkerPortal = { stalkerEditId = null; stalkerEditPortal = ""; stalkerEditMac = ""; stalkerEditName = ""; showStalkerInput = true },
                             onEditStalkerPortal = { portal -> stalkerEditId = portal.id; stalkerEditPortal = portal.portalUrl; stalkerEditMac = portal.macAddress; stalkerEditName = portal.name; showStalkerInput = true },
                             onToggleStalkerPortal = { id -> viewModel.onToggleStalkerPortal(id) },
                             onMoveStalkerPortalUp = { id -> viewModel.onMoveStalkerPortalUp(id) },
                             onMoveStalkerPortalDown = { id -> viewModel.onMoveStalkerPortalDown(id) },
-                            onRemoveStalkerPortal = { id -> viewModel.onRemoveStalkerPortal(id) },
+                            onRemoveStalkerPortal = { id -> viewModel.askIptvDelete(IptvDeleteRequest(portalIds = setOf(id))) },
                             onManageStalkerCategories = { id -> openIptvCategories(id) },
                             onRenameStalkerPortal = { portal -> stalkerRenameId = portal.id; stalkerRenameName = portal.name; showStalkerRename = true },
                             accountInfo = uiState.iptvAccountInfo,
@@ -2219,14 +2213,10 @@ fun SettingsScreen(
                                 viewModel.saveIptvPlaylists(updated)
                             },
                             onDeletePlaylist = { idx ->
-                                val updated = uiState.iptvPlaylists.toMutableList()
-                                if (idx in updated.indices) {
-                                    updated.removeAt(idx)
-                                    viewModel.saveIptvPlaylists(updated)
-                                }
+                                uiState.iptvPlaylists.getOrNull(idx)?.let { viewModel.askIptvDelete(IptvDeleteRequest(playlistIds = setOf(it.id))) }
                             },
                             onRefresh = { viewModel.refreshIptvAndAccountInfo() },
-                            onDelete = { viewModel.clearIptvConfig() },
+                            onDelete = { viewModel.askIptvDelete(IptvDeleteRequest(everything = true)) },
                             onManageCategories = openIptvCategories,
                             sortOrder = uiState.iptvSortOrder,
                             onSortOrderChange = { viewModel.setIptvSortOrder(it) },
