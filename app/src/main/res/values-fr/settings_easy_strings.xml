@@ -285,4 +285,5 @@
     <string name="menu_tab_about">Visible dans le menu de ce profil</string>
     <string name="card_layout_home_exception">Les rangées de l’accueil gardent la forme de votre style d’accueil</string>
     <string name="plugin_screen_installed_sources">Sources installées</string>
+    <string name="setup_address_missing">Saisis d’abord l’adresse</string>
 </resources>

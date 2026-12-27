@@ -413,7 +413,9 @@ class CatalogRepository @Inject constructor(
             config.sourceType == CatalogSourceType.PREINSTALLED ||
             config.kind == CatalogKind.COLLECTION ||
             config.kind == CatalogKind.COLLECTION_RAIL
-        return if (shouldRefresh) bundled else config
+        if (!shouldRefresh) return config
+        val name = config.customTitle?.trim().takeUnless { it.isNullOrEmpty() } ?: return bundled
+        return bundled.copy(title = name, customTitle = name)
     }
 
     private fun sanitizeCollectionCatalogs(catalogs: List<CatalogConfig>): List<CatalogConfig> {
@@ -616,7 +618,7 @@ class CatalogRepository @Inject constructor(
                     // Preserve user-renamed titles: if the user changed the title
                     // from a previous default, keep their custom title.
                     if (config.title != defaultCfg.title && config.title.isNotBlank()) {
-                        defaultCfg.copy(title = config.title)
+                        defaultCfg.copy(title = config.title, customTitle = config.customTitle)
                     } else {
                         defaultCfg
                     }
@@ -1401,7 +1403,8 @@ class CatalogRepository @Inject constructor(
         val current = getPersonalCatalogs().toMutableList()
         val index = current.indexOfFirst { it.id == catalogId }
         if (index < 0) return false
-        current[index] = current[index].copy(title = trimmed)
+        val bundled = bundledPreinstalledCatalogsById[catalogId]
+        current[index] = current[index].copy(title = trimmed, customTitle = trimmed.takeIf { bundled != null && it != bundled.title })
         saveCatalogs(current)
         return true
     }
@@ -1801,7 +1804,8 @@ class CatalogRepository @Inject constructor(
                         requiredAddonUrls = requiredAddonUrls,
                         packId = packId,
                         packName = packName,
-                        collectionRailKey = collectionRailKey
+                        collectionRailKey = collectionRailKey,
+                        customTitle = asTrimmedString(row["customTitle"])
                     )
                 )
             }

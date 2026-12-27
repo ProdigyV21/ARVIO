@@ -3,6 +3,7 @@ package com.arflix.tv.ui.screens.player.subtitles.bilingual
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,21 +38,32 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.arflix.tv.ui.screens.player.SubtitleFontOption
 import com.arflix.tv.ui.skin.resolveAccentColor
 import com.arflix.tv.ui.theme.Pink
 import com.arflix.tv.ui.theme.SuccessGreen
+import com.arflix.tv.util.LocalDeviceType
 import kotlin.math.roundToInt
 
 private val Ink = Color(0xFFF2F2F2)
@@ -411,6 +423,7 @@ private fun LanguageSection(title: String, style: BilingualLineStyle, onChange: 
 private fun ColorPicker(label: String, hex: String, onPick: (String) -> Unit) {
     var text by remember(hex) { mutableStateOf(hex) }
     val valid = BilingualColors.normalizeHex(text) != null
+    val focusManager = LocalFocusManager.current
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(label, color = Ink, fontSize = 14.sp)
         Row(
@@ -449,7 +462,16 @@ private fun ColorPicker(label: String, hex: String, onPick: (String) -> Unit) {
                     unfocusedLabelColor = InkDim,
                     cursorColor = Accent,
                 ),
-                modifier = Modifier.width(120.dp)
+                // A text field keeps Up and Down for itself, so a remote could not leave it.
+                modifier = Modifier.width(120.dp).onPreviewKeyEvent { event ->
+                    val way = when (event.key) {
+                        Key.DirectionUp -> FocusDirection.Up
+                        Key.DirectionDown -> FocusDirection.Down
+                        else -> return@onPreviewKeyEvent false
+                    }
+                    if (event.type == KeyEventType.KeyDown) focusManager.moveFocus(way)
+                    true
+                }
             )
         }
     }
@@ -494,6 +516,10 @@ private fun LabeledSlider(
     range: ClosedFloatingPointRange<Float>,
     onChange: (Float) -> Unit,
 ) {
+    if (!LocalDeviceType.current.isTouchDevice()) {
+        RemoteSlider(label, valueText, value, range, onChange)
+        return
+    }
     Column {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(label, color = Ink, fontSize = 14.sp)
@@ -515,6 +541,46 @@ private fun LabeledSlider(
     }
 }
 
+/** The same with a remote: Left and Right change the value one step, Up and Down go on to the next row. */
+@Composable
+private fun RemoteSlider(
+    label: String,
+    valueText: String,
+    value: Float,
+    range: ClosedFloatingPointRange<Float>,
+    onChange: (Float) -> Unit,
+) {
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val shape = RoundedCornerShape(8.dp)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .tvFocusOutline(shape)
+            .onKeyEvent { event ->
+                val step = when (event.key) {
+                    Key.DirectionLeft -> if (rtl) 1f else -1f
+                    Key.DirectionRight -> if (rtl) -1f else 1f
+                    else -> return@onKeyEvent false
+                }
+                if (event.type == KeyEventType.KeyDown) onChange((value + step).coerceIn(range.start, range.endInclusive))
+                true
+            }
+            .focusable()
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(label, color = Ink, fontSize = 14.sp)
+            Text(valueText, color = Accent, fontSize = 14.sp)
+        }
+        val part = ((value - range.start) / (range.endInclusive - range.start)).coerceIn(0f, 1f)
+        Box(Modifier.fillMaxWidth().height(4.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.2f))) {
+            Box(Modifier.fillMaxWidth(part).height(4.dp).background(Accent))
+        }
+    }
+}
+
 @Composable
 private fun ToggleLine(
     label: String,
@@ -528,14 +594,16 @@ private fun ToggleLine(
             .clip(RoundedCornerShape(8.dp))
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
             .tvFocusOutline(RoundedCornerShape(8.dp))
-            .clickable { onToggle(!checked) },
+            .clickable { onToggle(!checked) }
+            .padding(horizontal = 10.dp, vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Text(label, color = Ink, fontSize = 14.sp)
         Switch(
             checked = checked,
-            onCheckedChange = onToggle,
+            // With a remote the row is what takes OK, not the switch in it as well.
+            onCheckedChange = if (LocalDeviceType.current.isTouchDevice()) onToggle else null,
             colors = SwitchDefaults.colors(checkedTrackColor = SuccessGreen, checkedThumbColor = Color.White)
         )
     }

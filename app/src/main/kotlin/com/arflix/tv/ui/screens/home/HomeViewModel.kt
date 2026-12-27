@@ -198,6 +198,10 @@ internal fun orderCategoriesBySavedCatalogs(
     }
 }
 
+/** The names the user gave built-in rows, by row id. */
+internal fun chosenRowNames(catalogs: List<CatalogConfig>): Map<String, String> =
+    catalogs.mapNotNull { cfg -> cfg.customTitle?.let { name -> savedCatalogRowId(cfg)?.to(name) } }.toMap()
+
 /** The Home row id a saved catalog renders as, or null for collection tiles (they live inside a rail). */
 private fun savedCatalogRowId(cfg: CatalogConfig): String? = when (cfg.kind) {
     CatalogKind.COLLECTION -> null
@@ -2375,6 +2379,7 @@ class HomeViewModel @Inject constructor(
         currentSavedCatalogs = emptyList()
         _basedOnWatchedRowsAbove.value = null
         savedCatalogById.clear()
+        HomeRowNames.chosen = emptyMap()
         collectionCatalogByMediaId.clear()
         iptvChannelMap.clear()
         traktRepository.clearAllProfileCaches()
@@ -3545,6 +3550,7 @@ class HomeViewModel @Inject constructor(
                 _basedOnWatchedRowsAbove.value = basedOnWatchedRowsAbove(savedCatalogs.mapNotNull(::savedCatalogRowId))
                 savedCatalogById.clear()
                 savedCatalogs.forEach { savedCatalogById[it.id] = it }
+                HomeRowNames.chosen = chosenRowNames(savedCatalogs)
                 categoryPaginationStates.clear()
 
                 val hasRemoteContinueWatching = runCatching {

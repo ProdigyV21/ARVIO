@@ -27,12 +27,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -57,6 +59,7 @@ import com.arflix.tv.ui.theme.appBackgroundDark
 import com.arflix.tv.ui.screens.settings.SettingsPageBackArrow
 import com.arflix.tv.ui.screens.settings.leftLeavesSettingsPage
 import com.arflix.tv.util.LocalDeviceType
+import kotlinx.coroutines.delay
 
 /**
  * Settings > Usenet: the user's news server (provider) and Newznab indexers. Both are needed:
@@ -80,6 +83,22 @@ fun UsenetSettingsScreen(
     var editIndexerId by remember { mutableStateOf<String?>(null) }
 
     if (showHeader && editServerIndex == null && editIndexerId == null) BackHandler { onBack() }
+
+    // The place in its list of what was just saved or deleted; the focus goes back there.
+    var savedServer by remember { mutableStateOf<Int?>(null) }
+    var savedIndexer by remember { mutableStateOf<Int?>(null) }
+    val savedRow = remember { FocusRequester() }
+    val formOpen = editServerIndex != null || editIndexerId != null
+    val windowFocused = LocalWindowInfo.current.isWindowFocused
+    LaunchedEffect(formOpen, windowFocused, settings.providers.size, settings.indexers.size) {
+        if (isMobile || formOpen || !windowFocused || (savedServer == null && savedIndexer == null)) return@LaunchedEffect
+        withFrameNanos { }
+        runCatching { savedRow.requestFocus() }
+        // The list follows a moment after the form closed; from then on the focus is the user's.
+        delay(1_000)
+        savedServer = null
+        savedIndexer = null
+    }
 
     val firstRow = remember { FocusRequester() }
     LaunchedEffect(Unit) { if (!isMobile) runCatching { firstRow.requestFocus() } }
@@ -126,6 +145,7 @@ fun UsenetSettingsScreen(
                 UsenetRow(
                     title = stringResource(R.string.usenet_provider_not_set),
                     value = stringResource(R.string.usenet_set_up),
+                    modifier = if (savedServer != null) Modifier.focusRequester(savedRow) else Modifier,
                     onClick = { editServerIndex = -1 }
                 )
             }
@@ -142,6 +162,7 @@ fun UsenetSettingsScreen(
                     subtitle = "$role · " + checkText(check).ifBlank { details },
                     subtitleColor = checkColor(check),
                     value = stringResource(R.string.usenet_edit),
+                    modifier = if (savedServer?.coerceAtMost(providers.lastIndex) == index) Modifier.focusRequester(savedRow) else Modifier,
                     onClick = { editServerIndex = index }
                 )
             }
@@ -160,19 +181,21 @@ fun UsenetSettingsScreen(
             }
 
             SectionLabel(stringResource(R.string.usenet_indexers))
-            settings.indexers.forEach { idx ->
+            settings.indexers.forEachIndexed { index, idx ->
                 val check = indexerChecks[idx.id] ?: UsenetCheck.Idle
                 UsenetRow(
                     title = idx.name,
                     subtitle = checkText(check).ifBlank { idx.url },
                     subtitleColor = checkColor(check),
                     value = stringResource(R.string.usenet_edit),
+                    modifier = if (savedIndexer?.coerceAtMost(settings.indexers.lastIndex) == index) Modifier.focusRequester(savedRow) else Modifier,
                     onClick = { editIndexerId = idx.id }
                 )
             }
             UsenetRow(
                 title = stringResource(R.string.usenet_add_indexer),
                 value = "+",
+                modifier = if (savedIndexer != null && settings.indexers.isEmpty()) Modifier.focusRequester(savedRow) else Modifier,
                 onClick = { editIndexerId = "" }
             )
 
@@ -195,6 +218,7 @@ fun UsenetSettingsScreen(
                 canMoveToTop = existing != null && index > 0,
                 onSave = { config, moveToTop ->
                     viewModel.saveServer(index.takeIf { existing != null }, config, moveToTop)
+                    savedServer = if (moveToTop) 0 else if (existing != null) index else settings.providers.size
                     editServerIndex = null
                 },
                 onDismiss = { editServerIndex = null }
@@ -205,6 +229,7 @@ fun UsenetSettingsScreen(
                 initial = settings.indexers.firstOrNull { it.id == id },
                 onSave = { name, url, key ->
                     viewModel.saveIndexer(id.ifBlank { null }, name, url, key)
+                    savedIndexer = settings.indexers.indexOfFirst { it.id == id }.takeIf { it >= 0 } ?: settings.indexers.size
                     editIndexerId = null
                 },
                 onDismiss = { editIndexerId = null }
@@ -242,12 +267,14 @@ private fun ServerDialog(
     var conns by remember { mutableStateOf((initial?.connections ?: 8).toString()) }
     var backup by remember { mutableStateOf(initial?.backup ?: false) }
     var moveToTop by remember { mutableStateOf(false) }
+    var addressMissing by remember { mutableStateOf(false) }
     InputModal(
         title = stringResource(R.string.usenet_provider),
         supportingText = stringResource(R.string.usenet_provider_help),
+        problem = if (addressMissing) stringResource(R.string.setup_address_missing) else null,
         onRemove = if (initial != null) ({ onSave(null, false) }) else null,
         fields = listOf(
-            InputField(stringResource(R.string.usenet_label_host), host, placeholder = "news.example.com", onValueChange = { host = it }),
+            InputField(stringResource(R.string.usenet_label_host), host, placeholder = "news.example.com", onValueChange = { host = it; addressMissing = false }),
             InputField(stringResource(R.string.usenet_label_port), port, placeholder = "563", numeric = true, onValueChange = { port = it.filter(Char::isDigit) }),
             InputField(stringResource(R.string.settings_label_username), user, onValueChange = { user = it }),
             InputField(stringResource(R.string.settings_label_password), pass, isSecret = true, onValueChange = { pass = it }),
@@ -278,7 +305,7 @@ private fun ServerDialog(
                     ),
                     moveToTop
                 )
-            } else onDismiss()
+            } else addressMissing = true
         },
         onDismiss = onDismiss
     )
@@ -289,17 +316,19 @@ private fun IndexerDialog(initial: NewznabIndexer?, onSave: (String, String, Str
     var name by remember { mutableStateOf(initial?.name.orEmpty()) }
     var url by remember { mutableStateOf(initial?.url.orEmpty()) }
     var key by remember { mutableStateOf(initial?.apiKey.orEmpty()) }
+    var addressMissing by remember { mutableStateOf(false) }
     InputModal(
         title = stringResource(if (initial == null) R.string.usenet_add_indexer else R.string.usenet_edit_indexer),
         supportingText = stringResource(R.string.usenet_indexer_help),
+        problem = if (addressMissing) stringResource(R.string.setup_address_missing) else null,
         onRemove = if (initial != null) ({ onSave("", "", "") }) else null,
         fields = listOf(
             InputField(stringResource(R.string.usenet_label_indexer_name), name, placeholder = "My indexer", onValueChange = { name = it }),
-            InputField(stringResource(R.string.usenet_label_indexer_url), url, placeholder = "https://api.indexer.example", onValueChange = { url = it }),
+            InputField(stringResource(R.string.usenet_label_indexer_url), url, placeholder = "https://api.indexer.example", onValueChange = { url = it; addressMissing = false }),
             InputField(stringResource(R.string.usenet_label_api_key), key, isSecret = true, onValueChange = { key = it })
         ),
         onConfirm = {
-            if (url.isBlank()) onDismiss() else onSave(name.trim(), url.trim(), key.trim())
+            if (url.isBlank()) addressMissing = true else onSave(name.trim(), url.trim(), key.trim())
         },
         onDismiss = onDismiss
     )

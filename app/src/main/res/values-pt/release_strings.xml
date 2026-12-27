@@ -840,8 +840,8 @@
     <string name="youtube_add_link_desc">Cole um link de vídeo youtu.be ou youtube.com</string>
     <string name="youtube_video_count">%1$d vídeos do YouTube</string>
     <string name="youtube_no_videos">Nenhum vídeo ainda. Adicione um link do YouTube.</string>
-    <string name="youtube_videos_home_order">%1$d vídeos • exibidos na tela inicial nesta ordem</string>
-    <string name="youtube_videos_home_order_tv">%1$d vídeos • exibidos na tela inicial nesta ordem • Esquerda/Direita: mover ou remover</string>
+    <string name="youtube_videos_home_order">Vídeos: %1$d • exibidos na tela inicial nesta ordem</string>
+    <string name="youtube_videos_home_order_tv">Vídeos: %1$d • exibidos na tela inicial nesta ordem • Esquerda/Direita: mover ou remover</string>
     <string name="youtube_rename_row">Renomear linha</string>
     <string name="youtube_press_ok_again_remove">Pressione OK de novo para remover</string>
     <string name="youtube_ok_move_up">%1$d • OK: mover para cima</string>

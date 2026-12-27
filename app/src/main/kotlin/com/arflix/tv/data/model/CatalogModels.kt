@@ -134,7 +134,9 @@ data class CatalogConfig(
     // imported collection, so they can't be squeezed into the fixed enum.
     val collectionRailKey: String? = null,
     val clientDelegate: String? = null,
-    val clientFilter: String? = null
+    val clientFilter: String? = null,
+    /** The name the user gave a built-in catalog. [title] of the others is already theirs. */
+    val customTitle: String? = null
 ) : Serializable
 
 /** Key that ties collection tiles to their rail: the imported rail key, else the built-in group. */

@@ -285,4 +285,5 @@
     <string name="menu_tab_about">Visível no menu deste perfil</string>
     <string name="card_layout_home_exception">As filas do ecrã inicial mantêm a forma do seu estilo</string>
     <string name="plugin_screen_installed_sources">Fontes instaladas</string>
+    <string name="setup_address_missing">Preencha primeiro o endereço</string>
 </resources>

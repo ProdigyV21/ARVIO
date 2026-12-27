@@ -634,7 +634,7 @@
     <string name="settings_change_ui_mode_confirm">Voulez-vous vraiment changer le mode d’interface vers %1$s ?</string>
     <string name="settings_iptv_categories">Catégories IPTV</string>
     <string name="settings_reset_order">Réinitialiser l’ordre</string>
-    <string name="settings_reset_order_desc">Restaure l’ordre par défaut des catégories</string>
+    <string name="settings_reset_order_desc">Remettre les groupes dans leur ordre d’origine</string>
     <string name="settings_badge_reset">Réinit</string>
     <string name="settings_no_categories_available">Aucune catégorie disponible</string>
     <string name="settings_hidden">Masqué</string>

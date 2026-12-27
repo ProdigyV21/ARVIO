@@ -285,4 +285,5 @@
     <string name="menu_tab_about">Shown in the menu of this profile</string>
     <string name="card_layout_home_exception">The rows on Home keep the shape of your Home style</string>
     <string name="plugin_screen_installed_sources">Installed sources</string>
+    <string name="setup_address_missing">Fill in the address first</string>
 </resources>

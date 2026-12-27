@@ -914,8 +914,8 @@
     <string name="youtube_add_link_desc">Einen youtu.be- oder youtube.com-Videolink einfügen</string>
     <string name="youtube_video_count">%1$d YouTube-Videos</string>
     <string name="youtube_no_videos">Noch keine Videos. Füge einen YouTube-Link hinzu.</string>
-    <string name="youtube_videos_home_order">%1$d Videos • in dieser Reihenfolge auf der Startseite</string>
-    <string name="youtube_videos_home_order_tv">%1$d Videos • in dieser Reihenfolge auf der Startseite • Links/Rechts: verschieben oder entfernen</string>
+    <string name="youtube_videos_home_order">Videos: %1$d • in dieser Reihenfolge auf der Startseite</string>
+    <string name="youtube_videos_home_order_tv">Videos: %1$d • in dieser Reihenfolge auf der Startseite • Links/Rechts: verschieben oder entfernen</string>
     <string name="youtube_rename_row">Leiste umbenennen</string>
     <string name="youtube_press_ok_again_remove">Zum Entfernen erneut OK drücken</string>
     <string name="youtube_ok_move_up">%1$d • OK: nach oben</string>
@@ -928,12 +928,12 @@
     <string name="settings_iptv_order_number">Kanalnummer</string>
     <string name="settings_iptv_order_name">Alphabetisch (A–Z)</string>
     <string name="settings_iptv_categories">IPTV-Kategorien</string>
-    <string name="settings_reset_order_desc">Standard-Kategoriereihenfolge wiederherstellen</string>
+    <string name="settings_reset_order_desc">Die Gruppen wieder in ihre eigene Reihenfolge bringen</string>
     <string name="settings_no_categories_available">Keine Kategorien verfügbar</string>
     <string name="settings_iptv_show_all">Alle einblenden</string>
     <string name="settings_iptv_hide_all">Alle ausblenden</string>
-    <string name="settings_iptv_show_all_desc">Alle Kategorien dieser Quelle einblenden</string>
-    <string name="settings_iptv_hide_all_desc">Alle Kategorien dieser Quelle ausblenden</string>
+    <string name="settings_iptv_show_all_desc">Alle Gruppen dieser Liste wieder anzeigen</string>
+    <string name="settings_iptv_hide_all_desc">Alle Gruppen dieser Liste ausblenden</string>
     <string name="settings_iptv_tab_live">Live TV</string>
     <string name="settings_iptv_tab_movies">Filme</string>
     <string name="settings_iptv_tab_series">Serien</string>

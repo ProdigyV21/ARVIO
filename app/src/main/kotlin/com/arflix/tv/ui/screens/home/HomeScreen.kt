@@ -425,8 +425,18 @@ internal class HomeFocusState(
     }
 }
 
+/** Names of built-in rows that the active profile chose itself; they win over the app's own words. */
+internal object HomeRowNames {
+    var chosen by mutableStateOf<Map<String, String>>(emptyMap())
+}
+
 @Composable
-internal fun localizedCategoryTitle(category: Category): String = when (category.id) {
+internal fun localizedCategoryTitle(category: Category): String =
+    HomeRowNames.chosen[category.id] ?: builtInCategoryTitle(category)
+
+/** The row's name in the app's language, whatever the user called it. */
+@Composable
+internal fun builtInCategoryTitle(category: Category): String = when (category.id) {
     "continue_watching"        -> stringResource(R.string.continue_watching)
     HOME_WATCHLIST_ROW_ID       -> stringResource(R.string.watchlist)
     HOME_COMING_UP_ROW_ID      -> stringResource(R.string.home_coming_up)

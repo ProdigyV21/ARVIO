@@ -285,4 +285,5 @@
     <string name="menu_tab_about">Bu profilin menüsünde görünür</string>
     <string name="card_layout_home_exception">Ana ekrandaki satırlar, ana ekran stilinizin şeklini korur</string>
     <string name="plugin_screen_installed_sources">Yüklü kaynaklar</string>
+    <string name="setup_address_missing">Önce adresi girin</string>
 </resources>
