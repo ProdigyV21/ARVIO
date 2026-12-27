@@ -195,6 +195,8 @@ internal suspend fun IptvRepository.saveStalkerConfigImpl(portalUrl: String, mac
         prefs.remove(stalkerMacAddressKey())
     }
     cachedStalkerApis = emptyMap()
+    stalkerServersInUse.clear()
+    stalkerGuideFailedAt.clear()
     groupOrderLocallyDirty = true
     if (sourceChanged) {
         withContext(Dispatchers.IO) { deletePersistedSourceCaches(previousSourceKey) }
@@ -218,6 +220,8 @@ internal suspend fun IptvRepository.clearStalkerConfigImpl() {
         .distinct()
         .forEach { clearGroupPreferences(it) }
     cachedStalkerApis = emptyMap()
+    stalkerServersInUse.clear()
+    stalkerGuideFailedAt.clear()
     groupOrderLocallyDirty = true
     if (sourceChanged) {
         withContext(Dispatchers.IO) { deletePersistedSourceCaches(previousSourceKey) }
@@ -250,6 +254,8 @@ internal suspend fun IptvRepository.saveStalkerPortalsImpl(portals: List<Stalker
     // Drop group preferences for removed portals (independent sets, decision #3).
     removedIds.forEach { clearGroupPreferences(it) }
     cachedStalkerApis = emptyMap()
+    stalkerServersInUse.clear()
+    stalkerGuideFailedAt.clear()
     groupOrderLocallyDirty = true
     if (sourceChanged) {
         withContext(Dispatchers.IO) { deletePersistedSourceCaches(previousSourceKey) }

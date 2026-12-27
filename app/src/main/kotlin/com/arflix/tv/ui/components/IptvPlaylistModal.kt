@@ -79,6 +79,8 @@ import androidx.core.widget.doAfterTextChanged
 import com.arflix.tv.R
 import com.arflix.tv.data.repository.IptvConnectionLimit
 import com.arflix.tv.data.repository.IptvConnectionLimitState
+import com.arflix.tv.data.repository.IptvSourceDraft
+import com.arflix.tv.data.repository.IptvSourceTestResult
 import com.arflix.tv.server.PhoneInputServer
 import com.arflix.tv.ui.skin.resolveAccentColor
 import com.arflix.tv.ui.theme.ArflixTypography
@@ -113,6 +115,8 @@ fun IptvPlaylistModal(
     initialEpg: String = "",
     /** Backup server URLs, one per line. */
     initialBackupUrls: String = "",
+    /** Other addresses of the portal, one per line. */
+    initialStalkerBackupUrls: String = "",
     initialMacAddress: String = "",
     initialImportLiveTv: Boolean = true,
     initialImportVod: Boolean = true,
@@ -134,7 +138,8 @@ fun IptvPlaylistModal(
         macAddress: String,
         importLiveTv: Boolean,
         importVod: Boolean,
-        importSeries: Boolean
+        importSeries: Boolean,
+        backupUrls: String
     ) -> Unit,
     onDismiss: () -> Unit,
     /** "Last checked: …" of the saved source; null hides nothing, it just omits the line. */
@@ -149,6 +154,8 @@ fun IptvPlaylistModal(
     onStepConnectionLimit: (() -> Unit)? = null,
     /** Adding a new source: receives the row's choice just before the save callback; null hides the row. */
     onNewSourceConnectionLimit: ((IptvConnectionLimit) -> Unit)? = null,
+    /** Tries the filled-in source without saving it; null hides the Test button. */
+    onTestSource: (suspend (IptvSourceDraft) -> IptvSourceTestResult)? = null,
 ) {
     val isRtl = isRtlLayout()
     // A new source has no id to store a limit under yet, so the row steps a choice kept here until the save.
@@ -204,6 +211,17 @@ fun IptvPlaylistModal(
         mutableStateOf(if (initialSourceType == IptvSourceType.STALKER) initialUrl else "")
     }
     var stalkerMac by remember(initialMacAddress) { mutableStateOf(initialMacAddress) }
+    var stalkerBackupUrls by remember(initialStalkerBackupUrls) { mutableStateOf(initialStalkerBackupUrls) }
+    val sourceTester = rememberIptvSourceTester(
+        draft = when (sourceType) {
+            IptvSourceType.STALKER -> IptvSourceDraft.portal(stalkerPortalUrl, stalkerMac, stalkerBackupUrls)
+            IptvSourceType.XTREAM -> IptvSourceDraft.playlist(playlistUrl, xtreamUser, xtreamPass, backupUrls)
+            IptvSourceType.M3U -> IptvSourceDraft.playlist(playlistUrl, "", "", backupUrls)
+        },
+        onTest = onTestSource,
+    )
+    // Columns of the row with the buttons: Cancel, then Test where the form has one, then Save.
+    val saveColumn = if (sourceTester != null) 2 else 1
 
     var importLiveTv by remember(initialImportLiveTv) { mutableStateOf(initialImportLiveTv) }
     var importVod by remember(initialImportVod) { mutableStateOf(initialImportVod) }
@@ -225,7 +243,7 @@ fun IptvPlaylistModal(
     }
 
     // Right pane grid: Name, URL, EPG/User/MAC, Password and EPG (Xtream), then actions.
-    // rightFocusedColumn: 0 = Input field, 1 = Paste button (or Save button on actions row)
+    // rightFocusedColumn: 0 = Input field, 1 = Paste button; on the actions row see saveColumn
     var rightFocusedRow by remember { mutableIntStateOf(0) }
     var rightFocusedColumn by remember { mutableIntStateOf(0) }
 
@@ -251,14 +269,14 @@ fun IptvPlaylistModal(
     fun revealsLeftRow(index: Int?): Boolean =
         activePane == ActivePane.LEFT && leftFocusedIndex == index && !leftPaneEndFocused
 
-    // 0: Name, 1: URL/Host, 2: EPG/User/MAC, 3: Pass or Backup URLs (M3U), 4: EPG (Xtream), 5: Backup URLs (Xtream)
+    // 0: Name, 1: URL/Host, 2: EPG/User/MAC, 3: Pass or Backup URLs (M3U, Stalker), 4: EPG (Xtream), 5: Backup URLs (Xtream)
     val editTextRefs = remember { MutableList<EditText?>(6) { null } }
 
-    // M3U and Xtream end with a Backup URLs row; Stalker has none.
+    // Every source type ends with a Backup URLs row.
     fun actionsRow(): Int = when (sourceType) {
         IptvSourceType.XTREAM -> 6
         IptvSourceType.M3U -> 4
-        IptvSourceType.STALKER -> 3
+        IptvSourceType.STALKER -> 4
     }
     fun hasPasteButton(row: Int): Boolean = row in 1 until actionsRow()
 
@@ -298,7 +316,7 @@ fun IptvPlaylistModal(
         hideKeyboardAll()
         if (addsConnectionLimit) onNewSourceConnectionLimit?.invoke(newSourceConnectionLimit)
         if (sourceType == IptvSourceType.STALKER) {
-            onSaveStalker(stalkerName, stalkerPortalUrl, stalkerMac, importLiveTv, importVod, importSeries)
+            onSaveStalker(stalkerName, stalkerPortalUrl, stalkerMac, importLiveTv, importVod, importSeries, stalkerBackupUrls)
         } else {
             onSaveIptv(
                 playlistName,
@@ -392,6 +410,11 @@ fun IptvPlaylistModal(
                         editTextRefs[2]?.setText(text)
                         editTextRefs[2]?.setSelection(text.length)
                     }
+                    3 -> {
+                        stalkerBackupUrls = text
+                        editTextRefs[3]?.setText(text)
+                        editTextRefs[3]?.setSelection(text.length)
+                    }
                 }
             }
         }
@@ -461,9 +484,9 @@ fun IptvPlaylistModal(
                             Key.DirectionLeft -> {
                                 if (anyEditTextFocused()) return@onPreviewKeyEvent false
                                 if (activePane == ActivePane.RIGHT) {
-                                    if (rightFocusedColumn == 1) {
-                                        // On paste button or Save button -> move left to Input field or Cancel
-                                        rightFocusedColumn = 0
+                                    if (rightFocusedColumn > 0) {
+                                        // From the paste button to its field, or one button to the left
+                                        rightFocusedColumn--
                                         true
                                     } else {
                                         // Jump across to Left Pane
@@ -510,9 +533,12 @@ fun IptvPlaylistModal(
                                     }
                                 } else {
                                     // In Right Pane
-                                    if (rightFocusedColumn == 0 && (hasPasteButton(rightFocusedRow) || rightFocusedRow == actionsRow())) {
-                                        rightFocusedColumn = 1 // Move to paste button or Save button
+                                    val lastColumn = when {
+                                        rightFocusedRow == actionsRow() -> saveColumn
+                                        hasPasteButton(rightFocusedRow) -> 1
+                                        else -> 0
                                     }
+                                    if (rightFocusedColumn < lastColumn) rightFocusedColumn++
                                     true
                                 }
                             }
@@ -579,11 +605,13 @@ fun IptvPlaylistModal(
                                     true
                                 } else {
                                     if (rightFocusedRow == actionsRow()) {
-                                        if (rightFocusedColumn == 0) {
-                                            hideKeyboardAll()
-                                            onDismiss()
-                                        } else {
-                                            saveSource()
+                                        when (rightFocusedColumn) {
+                                            0 -> {
+                                                hideKeyboardAll()
+                                                onDismiss()
+                                            }
+                                            saveColumn -> saveSource()
+                                            else -> sourceTester?.run()
                                         }
                                         true
                                     } else {
@@ -810,6 +838,7 @@ fun IptvPlaylistModal(
                                     PhoneInputServer.Field(stringResource(R.string.settings_stalker_portal_name_label), stalkerName),
                                     PhoneInputServer.Field(stringResource(R.string.settings_stalker_label_portal_url), stalkerPortalUrl),
                                     PhoneInputServer.Field(stringResource(R.string.settings_stalker_label_mac), stalkerMac),
+                                    PhoneInputServer.Field(backupLabel, stalkerBackupUrls, multiline = true),
                                 )
                             }
                             PhoneInputButton(
@@ -841,6 +870,7 @@ fun IptvPlaylistModal(
                                             }
                                             IptvSourceType.STALKER -> {
                                                 v(0)?.let { stalkerName = it }; v(1)?.let { stalkerPortalUrl = it }; v(2)?.let { stalkerMac = it }
+                                                v(3)?.let { stalkerBackupUrls = it }
                                             }
                                         }
                                     },
@@ -1330,19 +1360,61 @@ fun IptvPlaylistModal(
                                             pasteClipboardIntoRow(2)
                                         }
                                     )
+
+                                    Spacer(modifier = Modifier.height(14.dp))
+
+                                    // Row 3: Backup URLs, tried in order when the main URL fails
+                                    InputFieldWithPaste(
+                                        stepNumber = 4,
+                                        label = stringResource(R.string.settings_label_backup_urls),
+                                        placeholder = "http://backup.example.com/c/",
+                                        value = stalkerBackupUrls,
+                                        singleLine = false,
+                                        isInputFocused = activePane == ActivePane.RIGHT && rightFocusedRow == 3 && rightFocusedColumn == 0,
+                                        isPasteFocused = activePane == ActivePane.RIGHT && rightFocusedRow == 3 && rightFocusedColumn == 1,
+                                        onValueChange = { stalkerBackupUrls = it },
+                                        onRegisterEditText = { editTextRefs[3] = it },
+                                        onKeyboardClosed = returnFocusToDialog,
+                                        onGainNativeFocus = {
+                                            activePane = ActivePane.RIGHT
+                                            rightFocusedRow = 3
+                                            rightFocusedColumn = 0
+                                        },
+                                        onDpadUp = {
+                                            rightFocusedRow = 2
+                                            rightFocusedColumn = 0
+                                            modalFocusRequester.requestFocus()
+                                        },
+                                        onDpadDown = {
+                                            rightFocusedRow = 4
+                                            rightFocusedColumn = 0
+                                            modalFocusRequester.requestFocus()
+                                        },
+                                        onDpadRight = {
+                                            rightFocusedColumn = 1
+                                            modalFocusRequester.requestFocus()
+                                        },
+                                        onPasteClick = {
+                                            activePane = ActivePane.RIGHT
+                                            rightFocusedRow = 3
+                                            rightFocusedColumn = 1
+                                            pasteClipboardIntoRow(3)
+                                        }
+                                    )
                                 }
                             }
 
                             Spacer(modifier = Modifier.height(22.dp))
 
-                            // Bottom Action Row: Cancel and Save
+                            // Bottom Action Row: Cancel, Test and Save
                             val actRow = actionsRow()
                             val isCancelFocused = activePane == ActivePane.RIGHT && rightFocusedRow == actRow && rightFocusedColumn == 0
-                            val isSaveFocused = activePane == ActivePane.RIGHT && rightFocusedRow == actRow && rightFocusedColumn == 1
+                            val isSaveFocused = activePane == ActivePane.RIGHT && rightFocusedRow == actRow && rightFocusedColumn == saveColumn
 
+                            if (sourceTester != null) IptvSourceTestLine(sourceTester)
                             Row(
                                 modifier = Modifier.fillMaxWidth()
-                                    .revealFocusedField(isCancelFocused || isSaveFocused),
+                                    .revealFocusedField(activePane == ActivePane.RIGHT && rightFocusedRow == actRow),
                                 horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
                                 Box(
@@ -1369,6 +1441,14 @@ fun IptvPlaylistModal(
                                         text = tr("Cancel"),
                                         style = ArflixTypography.button,
                                         color = if (isCancelFocused) Color.Black else Color.White
+                                    )
+                                }
+
+                                if (sourceTester != null) {
+                                    IptvSourceTestButton(
+                                        isFocused = activePane == ActivePane.RIGHT && rightFocusedRow == actRow && rightFocusedColumn == 1,
+                                        onClick = sourceTester::run,
+                                        modifier = Modifier.weight(1f)
                                     )
                                 }
 
@@ -1408,8 +1488,7 @@ fun IptvPlaylistModal(
                     fun mobilePasteTargetIndex(): Int {
                         val maxField = when (sourceType) {
                             IptvSourceType.XTREAM -> 5
-                            IptvSourceType.M3U -> 3
-                            IptvSourceType.STALKER -> 2
+                            IptvSourceType.M3U, IptvSourceType.STALKER -> 3
                         }
                         return mobileFocusedIndex.coerceIn(0, maxField)
                     }
@@ -1432,6 +1511,7 @@ fun IptvPlaylistModal(
                         IptvSourceType.STALKER -> when (mobilePasteTargetIndex()) {
                             0 -> stringResource(R.string.settings_stalker_portal_name_label)
                             2 -> stringResource(R.string.settings_stalker_label_mac)
+                            3 -> stringResource(R.string.settings_label_backup_urls)
                             else -> stringResource(R.string.settings_stalker_label_portal_url)
                         }
                     }
@@ -1677,6 +1757,18 @@ fun IptvPlaylistModal(
                                         onRegisterEditText = { editTextRefs[2] = it },
                                         onGainNativeFocus = { mobileFocusedIndex = 2 }
                                     )
+                                    Spacer(modifier = Modifier.height(12.dp))
+                                    InputFieldBlock(
+                                        stepNumber = 4,
+                                        label = stringResource(R.string.settings_label_backup_urls),
+                                        placeholder = "http://backup.example.com/c/",
+                                        value = stalkerBackupUrls,
+                                        singleLine = false,
+                                        isFocused = mobileFocusedIndex == 3,
+                                        onValueChange = { stalkerBackupUrls = it },
+                                        onRegisterEditText = { editTextRefs[3] = it },
+                                        onGainNativeFocus = { mobileFocusedIndex = 3 }
+                                    )
                                 }
                             }
 
@@ -1754,6 +1846,7 @@ fun IptvPlaylistModal(
 
                         // Bottom Action Buttons (mirroring InputModal)
                         Spacer(modifier = Modifier.height(12.dp))
+                        if (sourceTester != null) IptvSourceTestLine(sourceTester)
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -1775,6 +1868,14 @@ fun IptvPlaylistModal(
                                     text = tr("Cancel"),
                                     style = ArflixTypography.button,
                                     color = Color.White
+                                )
+                            }
+
+                            if (sourceTester != null) {
+                                IptvSourceTestButton(
+                                    isFocused = false,
+                                    onClick = { hideKeyboardAll(); sourceTester.run() },
+                                    modifier = Modifier.weight(1f)
                                 )
                             }
 

@@ -18,7 +18,7 @@ import kotlinx.coroutines.withContext
  *
  * Every field has a default so Gson keeps them when a field is added later.
  */
-internal data class IptvSourceStatus(
+data class IptvSourceStatus(
     /** Channels in the last list that arrived. */
     val channels: Int = 0,
     /** When that list arrived; 0 when none ever did. */

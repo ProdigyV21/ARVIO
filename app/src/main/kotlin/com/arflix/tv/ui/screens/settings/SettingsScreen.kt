@@ -2125,6 +2125,7 @@ fun SettingsScreen(
                             onManageStalkerCategories = { id -> openIptvCategories(id) },
                             onRenameStalkerPortal = { portal -> stalkerRenameId = portal.id; stalkerRenameName = portal.name; showStalkerRename = true },
                             accountInfo = uiState.iptvAccountInfo,
+                            sourceStatuses = uiState.iptvSourceStatuses,
                             onEditPlaylist = { idx -> editingIptvIndex = idx; showIptvInput = true },
                             onTogglePlaylist = { idx ->
                                 val updated = uiState.iptvPlaylists.toMutableList()
@@ -2191,6 +2192,7 @@ fun SettingsScreen(
                             onManageStalkerCategories = { id -> openIptvCategories(id) },
                             onRenameStalkerPortal = { portal -> stalkerRenameId = portal.id; stalkerRenameName = portal.name; showStalkerRename = true },
                             accountInfo = uiState.iptvAccountInfo,
+                            sourceStatuses = uiState.iptvSourceStatuses,
                             onEditPlaylist = { idx -> editingIptvIndex = idx; showIptvInput = true },
                             onTogglePlaylist = { idx ->
                                 val updated = uiState.iptvPlaylists.toMutableList()
@@ -2582,6 +2584,7 @@ fun SettingsScreen(
                         sourceInfo.xtreamUser,
                         sourceInfo.xtreamPass,
                     ),
+                    initialStalkerBackupUrls = editingStalkerPortal?.backupUrls.orEmpty().joinToString("\n"),
                     initialMacAddress = resolvedMac,
                     initialImportLiveTv = resolvedImportLiveTv,
                     initialImportVod = resolvedImportVod,
@@ -2630,7 +2633,7 @@ fun SettingsScreen(
                         editingIptvIndex = -1
                         stalkerEditId = null
                     },
-                    onSaveStalker = { name, portalUrl, macAddress, importLiveTv, importVod, importSeries ->
+                    onSaveStalker = { name, portalUrl, macAddress, importLiveTv, importVod, importSeries, backupUrls ->
                         val id = stalkerEditId
                         if (id != null) {
                             viewModel.onEditStalkerPortal(
@@ -2640,7 +2643,8 @@ fun SettingsScreen(
                                 name.trim(),
                                 importLiveTv,
                                 importVod,
-                                importSeries
+                                importSeries,
+                                backupUrls
                             )
                         } else {
                             viewModel.onAddStalkerPortal(
@@ -2650,7 +2654,8 @@ fun SettingsScreen(
                                 importLiveTv,
                                 importVod,
                                 importSeries,
-                                connectionLimit = newSourceConnectionLimit
+                                connectionLimit = newSourceConnectionLimit,
+                                backupUrls = backupUrls
                             )
                         }
                         showIptvInput = false
@@ -2672,7 +2677,8 @@ fun SettingsScreen(
                     } else null,
                     connectionLimitLabel = iptvConnectionLimitLabel(uiState.iptvConnectionLimits[accountSourceId]),
                     onStepConnectionLimit = accountSourceId?.let { id -> { viewModel.stepIptvConnectionLimit(id) } },
-                    onNewSourceConnectionLimit = { newSourceConnectionLimit = it }
+                    onNewSourceConnectionLimit = { newSourceConnectionLimit = it },
+                    onTestSource = viewModel::testIptvSource
                 )
             }
         }

@@ -1457,8 +1457,15 @@ class IptvRepository @Inject constructor(
      */
     internal val activeSourceUrls = java.util.concurrent.ConcurrentHashMap<String, String>()
 
+    /** Portal id -> the backup address this session uses; absent while the main one works. */
+    internal val stalkerServersInUse = java.util.concurrent.ConcurrentHashMap<String, StalkerServer>()
+
+    /** Tries a source from the form before it is saved. */
+    suspend fun testSource(draft: IptvSourceDraft): IptvSourceTestResult = testSourceImpl(draft)
+
     /** [url] moved onto the server [channel]'s source currently plays from (main unless it failed). */
     suspend fun applySourceFailover(channel: IptvChannel, url: String): String {
+        if (channel.id.startsWith("stalker:")) return onStalkerServerInUse(channel, url)
         if (activeSourceUrls.isEmpty()) return url
         val playlist = playlistForChannel(observeConfig().first(), channel.id) ?: return url
         val target = activeSourceUrls[playlist.id] ?: return url
@@ -1472,6 +1479,7 @@ class IptvRepository @Inject constructor(
 
     /** Servers [channel]'s source can play from; 0 or 1 means there is nothing to switch to. */
     suspend fun sourceServerCount(channel: IptvChannel): Int {
+        stalkerServerCount(channel)?.let { return it }
         val playlist = playlistForChannel(observeConfig().first(), channel.id) ?: return 0
         return IptvSourceFailover.candidates(playlist.m3uUrl, playlist.backupUrls).size
     }
@@ -1481,6 +1489,7 @@ class IptvRepository @Inject constructor(
      * (wrapping back to the main URL). False when the source has no backup URLs.
      */
     suspend fun switchToNextSourceServer(channel: IptvChannel): Boolean {
+        if (channel.id.startsWith("stalker:")) return switchToNextStalkerServer(channel)
         val playlist = playlistForChannel(observeConfig().first(), channel.id) ?: return false
         val candidates = IptvSourceFailover.candidates(playlist.m3uUrl, playlist.backupUrls)
         // A stream on a host the source does not list (a CDN) cannot be moved.
