@@ -99,4 +99,12 @@ class NewsParsersTest {
         }
         assertNull(NewsParsers.parseDate("yesterday"))
     }
+
+    @Test fun aPictureThatOnlyCountsReadersIsNoPicture() {
+        fun item(link: String, html: String) = "<item><title>$link</title><link>https://news.example.com/$link</link><description><![CDATA[$html]]></description></item>"
+        val xml = "<rss version=\"2.0\"><channel>" +
+            item("a", "Text <img src='https://media.example.org/images/tracking/rss-pixel.png?story=1'/>") +
+            item("b", "<img src='https://x.example.org/c.png' width='1' height='1'/><img src='https://x.example.org/real.jpg'/>") + "</channel></rss>"
+        assertEquals(listOf(null, "https://x.example.org/real.jpg"), NewsParsers.parseFeed(xml, rss).map { it.imageUrl })
+    }
 }

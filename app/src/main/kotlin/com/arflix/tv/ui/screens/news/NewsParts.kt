@@ -116,15 +116,16 @@ internal fun NewsPicture(
     LaunchedEffect(article.link) { if (url == null) onNeedPicture(article) }
     val source = remember(article.link, url) { NewsPictureSource(article, url) }
     val shown = source.url
+    var loaded by remember(shown) { mutableStateOf(false) }
     Box(modifier.background(tileBrush(article.providerId)), contentAlignment = Alignment.Center) {
-        if (shown == null) {
+        if (!loaded) {
             if (sourceName != null) Text(sourceName, color = Color.White.copy(alpha = 0.55f), fontSize = nameSize, fontWeight = FontWeight.Bold,
                 maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(16.dp))
             else Icon(Icons.Outlined.Newspaper, null, tint = Color.White.copy(alpha = 0.4f), modifier = Modifier.size(32.dp))
         }
         if (shown != null) AsyncImage(
             model = shown, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize(),
-            onError = { source.failed() },
+            onSuccess = { loaded = true }, onError = { source.failed() },
         )
     }
 }

@@ -113,6 +113,9 @@ internal class TvNewsFocus(section: String?, link: String?) {
 
     /** Until the viewer moves, the first story stays under the remote, whichever story that becomes. */
     private var moved = section != null
+
+    /** The page opens at its beginning, menu bar included. */
+    val isAtStart: Boolean get() = !moved
     private var rowIndex = 0
 
     /**
@@ -168,17 +171,27 @@ internal class TvNewsFocus(section: String?, link: String?) {
         val wanted = row.links.getOrNull(card) ?: return false
         bound = row.id to wanted
         val key = cardKey(row.id, wanted)
+        toTop(index)
         if (!moved || cards[key] == null) {
-            if (!moved || column.layoutInfo.visibleItemsInfo.none { it.key == row.id }) column.scrollToItem(index)
             withFrameNanos { }
             row(row.id).scrollToItem(card)
         }
-        repeat(12) {
+        repeat(60) {
             val target = cards[key]
-            if (target != null && runCatching { target.requestFocus() }.isSuccess) return true
+            if (target != null && runCatching { target.requestFocus() }.isSuccess) {
+                // Whatever had the focus in between may have set the page moving to its own row.
+                repeat(2) { withFrameNanos { } }
+                if (bound == row.id to wanted) toTop(index)
+                return true
+            }
             withFrameNanos { }
         }
         return false
+    }
+
+    /** The row with the cursor is right under the headline. */
+    private suspend fun toTop(index: Int) {
+        if (column.firstVisibleItemIndex != index || column.firstVisibleItemScrollOffset != 0) column.scrollToItem(index)
     }
 
     companion object {

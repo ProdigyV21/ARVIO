@@ -97,8 +97,8 @@ internal fun TouchNewsPage(state: NewsUiState, actions: NewsPageActions) {
             TouchStories(state, section, list, wide, leadHeight, actions)
             // Over the first story the topics float; over the list they get a ground to stand on.
             val onList by remember(list) { derivedStateOf { list.firstVisibleItemIndex > 0 || list.firstVisibleItemScrollOffset > 200 } }
-            Box(Modifier.fillMaxWidth().background(if (onList) Brush.verticalGradient(0.75f to Color.Black, 1f to Color.Transparent) else Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.55f), Color.Transparent)))
-                .padding(top = top)) {
+            Box(Modifier.fillMaxWidth().background(if (onList) Brush.verticalGradient(0.86f to Color.Black, 1f to Color.Transparent) else Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.55f), Color.Transparent)))
+                .padding(top = top, bottom = 8.dp)) {
                 TouchTopics(state, sections, section.id, actions) { sectionId = it }
             }
         }
