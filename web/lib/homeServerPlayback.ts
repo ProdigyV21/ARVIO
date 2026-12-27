@@ -1,7 +1,7 @@
 import { getMediaCapabilities, type BrowserMediaCapabilities } from "./capabilities";
 import { jsonRequest, proxiedUrl, textRequest } from "./http";
 import {
-  ensureHomeServerSession, jellyfinSourceMedia, plexSourceMedia,
+  ensureHomeServerSession, jellyfinSourceMedia, plexSourceMedia, withCurrentAddress,
   type JellyfinMediaSource, type PlexMetadata
 } from "./homeserver";
 import type { AppSettings, HomeServerConfig, StreamSource } from "./types";
@@ -165,11 +165,23 @@ export async function prepareHomeServerPlayback(
 ): Promise<StreamSource> {
   options.signal?.throwIfAborted();
   if (!stream.homeServer) return stream;
-  const server = findServer(stream.homeServer.serverId, config);
+  const server = await withCurrentAddress(findServer(stream.homeServer.serverId, config));
+  options.signal?.throwIfAborted();
   endpoint(server, "");
   const caps = getMediaCapabilities();
   if (options.forceTranscode && !canTranscode(caps)) throw new Error("This browser cannot play the server's H.264/AAC HLS output.");
-  return server.type === "plex" ? preparePlex(stream, server, caps, options) : prepareJellyfin(stream, server, caps, options);
+  try {
+    return await (server.type === "plex" ? preparePlex(stream, server, caps, options) : prepareJellyfin(stream, server, caps, options));
+  } catch (error) {
+    const status = (error as { status?: number } | null)?.status;
+    if (status === 403 && server.type === "plex") {
+      throw new Error("Plex refused to play this. Away from your home network Plex may ask for a Plex Pass or a Remote Watch Pass.");
+    }
+    if (status === 401 || status === 403) {
+      throw new Error(`${server.name} refused to play this. Check what your account on the server is allowed to play, or connect the server again in Settings.`);
+    }
+    throw error;
+  }
 }
 
 async function prepareJellyfin(stream: StreamSource, server: HomeServerConfig, caps: BrowserMediaCapabilities, options: HomeServerPlaybackOptions): Promise<StreamSource> {
@@ -434,7 +446,7 @@ export async function reportHomeServerPlayback(stream: StreamSource, config: Hom
   const key = sessionKey(session);
   let state = sessions.get(key);
   if (!state) {
-    const server = findServer(session.serverId, config);
+    const server = await withCurrentAddress(findServer(session.serverId, config));
     const auth = server.type === "plex" ? { token: server.token } : await ensureHomeServerSession(server, options.signal);
     if (!auth?.token) throw new Error("The home-server playback session is no longer authenticated.");
     // Another report can establish this session while authentication is pending.

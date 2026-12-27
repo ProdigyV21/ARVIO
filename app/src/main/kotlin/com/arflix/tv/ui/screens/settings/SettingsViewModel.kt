@@ -5107,15 +5107,21 @@ class SettingsViewModel @Inject constructor(
                 homeServerError = null
             )
             val result = homeServerRepository.testConnections()
-            result.onSuccess { connections ->
+            result.onSuccess { test ->
                 syncHomeServerCatalogsFromConnections()
+                val failure = test.failed.map { failed ->
+                    failed.reason?.let { SettingsMessage.Res(it.messageRes, listOf(failed.serverName)) }
+                        ?: SettingsMessage.Raw("${failed.serverName}: ${failed.message}")
+                }.reduceOrNull<SettingsMessage, SettingsMessage> { first, next ->
+                    SettingsMessage.Res(R.string.homeserver_problem_lines, listOf(first, next))
+                }
                 _uiState.value = _uiState.value.copy(
                     isHomeServerConnecting = false,
-                    homeServerConnection = connections.firstOrNull(),
-                    homeServerConnections = connections,
-                    homeServerError = null,
-                    toastMessage = SettingsMessage.Res(R.string.settings_homeserver_reachable),
-                    toastType = ToastType.SUCCESS
+                    homeServerConnection = test.connections.firstOrNull(),
+                    homeServerConnections = test.connections,
+                    homeServerError = failure,
+                    toastMessage = failure ?: SettingsMessage.Res(R.string.settings_homeserver_reachable),
+                    toastType = if (failure == null) ToastType.SUCCESS else ToastType.ERROR
                 )
                 syncLocalStateToCloud(silent = true)
             }.onFailure { error ->

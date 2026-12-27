@@ -40,6 +40,19 @@ internal class AddonNoticeSink : AbstractCoroutineContextElement(Key) {
     fun snapshot(): List<AddonNotice> = notices.toList().distinct()
 }
 
+/** Why a connected home server gives no sources, among the messages of the addons. */
+internal fun homeServerNotices(
+    problems: List<HomeServerConnectionProblem>,
+    text: (Int, String) -> String
+): List<AddonNotice> = problems.map { problem ->
+    AddonNotice(
+        addonId = HomeServerRepository.ADDON_ID,
+        addonName = problem.serverName,
+        title = problem.serverName,
+        message = text(problem.reason.messageRes, problem.serverName)
+    )
+}
+
 private const val AIOSTREAMS_INFO_URL = "https://github.com/Viren070/AIOStreams"
 
 /**

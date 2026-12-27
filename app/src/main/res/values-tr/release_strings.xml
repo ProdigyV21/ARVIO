@@ -1905,6 +1905,11 @@
     <string name="settings_homeserver_code_expired">Etkinleştirme kodunun süresi doldu</string>
     <string name="settings_homeserver_reachable">Ev Sunucusuna ulaşılabiliyor</string>
     <string name="settings_homeserver_disconnected">Ev Sunucusunun bağlantısı kesildi</string>
+    <string name="homeserver_problem_sign_in">%1$s oturumunun süresi doldu. Sunucuyu Ayarlar\'dan yeniden bağlayın.</string>
+    <string name="homeserver_problem_unreachable">ARVIO, %1$s sunucusuna ulaşamıyor. Sunucunun açık olduğunu ve bu cihazın ona bağlanabildiğini kontrol edin.</string>
+    <string name="homeserver_problem_refused">%1$s erişimi reddediyor. Sunucudaki hesabınızın kullanım izni olduğunu kontrol edin.</string>
+    <string name="player_err_plex_refused">Plex bunu oynatmayı reddetti. Ev ağınızın dışında Plex, Plex Pass veya Remote Watch Pass isteyebilir.</string>
+    <string name="player_err_home_server_refused">%1$s bunu oynatmayı reddetti. Sunucudaki hesabınızın neleri oynatabildiğini kontrol edin veya sunucuyu Ayarlar\'dan yeniden bağlayın.</string>
     <string name="settings_trakt_activation_failed_code">Trakt etkinleştirmesi başarısız (%1$d)</string>
     <string name="settings_trakt_activation_failed">Trakt etkinleştirmesi başarısız</string>
     <string name="settings_trakt_unavailable">Trakt geçici olarak kullanılamıyor. Lütfen daha sonra tekrar deneyin.</string>

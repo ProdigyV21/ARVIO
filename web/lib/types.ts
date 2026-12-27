@@ -52,6 +52,8 @@ export interface MediaItem {
   isHomeServer?: boolean;
   homeServerUrl?: string | null;
   homeServerItemId?: string | null;
+  /** Mirrors what a home server remembers of plays outside ARVIO (lib/homeServerWatch.ts). */
+  isHomeServerProgress?: boolean;
   homeServerId?: string | null;
   homeServerType?: "plex" | "jellyfin" | "emby" | null;
   tmdbId?: number | null;
