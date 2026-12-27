@@ -177,7 +177,6 @@
     <string name="music_charts_credit">Listy przebojów i playlisty: Deezer. Utwory odtwarzane są z Twoich źródeł.</string>
     <string name="music_play">Odtwórz</string>
     <string name="music_shuffle">Losowo</string>
-    <string name="music_empty_library">Na tym serwerze nie ma jeszcze muzyki.</string>
     <string name="music_no_results">Nic nie znaleziono dla „%1$s”</string>
     <string name="music_load_failed">Nie udało się wczytać Twojej muzyki.</string>
     <string name="music_retry">Spróbuj ponownie</string>
@@ -2367,4 +2366,19 @@
     <string name="auto_source_failover">Przełączaj źródło automatycznie</string>
     <string name="auto_source_failover_desc">Gdy źródło nie wystartuje lub się zatrzyma, spróbuj następnego. Wył.: zostań przy źródle i pokaż błąd, aby można było ponowić lub wybrać inne.</string>
     <string name="subtitle_track_number">Ścieżka %1$d</string>
+    <string name="music_start_body">Zacznij od razu z Audius, gdzie artyści udostępniają swoją muzykę za darmo. Albo dodaj własny serwer lub dodatek muzyczny. Sam ARVIO nie udostępnia żadnej muzyki.</string>
+    <string name="music_start_free">Zacznij od darmowej muzyki (Audius)</string>
+    <string name="music_own_source">Dodaj własne źródło</string>
+    <string name="music_source_needed">Muzyka potrzebuje źródła</string>
+    <string name="music_nothing_here">Jeszcze nic tu nie ma. Wyszukaj utwór, wykonawcę lub playlistę, aby zacząć.</string>
+    <string name="music_not_in_sources">Brak w Twoich źródłach</string>
+    <string name="music_skipping">Pomijanie utworów, których nie ma w Twoich źródłach…</string>
+    <string name="music_skipping_short">Szukanie następnego utworu…</string>
+    <string name="music_error_list_not_found">Twoje źródła nie mają utworów z tej listy. Wypróbuj inną listę lub dodaj źródło.</string>
+    <string name="music_genres">Gatunki i nastroje</string>
+    <string name="music_recent_searches">Ostatnie wyszukiwania</string>
+    <string name="music_favorite_album">Dodaj do ulubionych</string>
+    <string name="music_unfavorite_album">Usuń z ulubionych</string>
+    <string name="music_go_to_artist">Przejdź do wykonawcy</string>
+    <string name="music_import_on_phone">Otwórz ARVIO na telefonie, przejdź do Muzyka, Moja muzyka i wybierz import ze Spotify. Przy tym samym koncie i profilu playlisty same pojawią się na tym telewizorze.</string>
 </resources>

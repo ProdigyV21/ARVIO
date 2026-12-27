@@ -72,6 +72,15 @@ class CompositeMusicSource(
         )
     }
 
+    /** Unlike [search] this tells a failure apart from nothing found, when no source could answer. */
+    override suspend fun searchTracks(query: String): List<MusicTrack> = coroutineScope {
+        val answers = sources.withIndex().filter { it.value !is ChartsSource }
+            .map { (i, source) -> async { runCatching { source.searchTracks(query).map { it.tagged(i) } } } }
+            .map { it.await() }
+        if (answers.isNotEmpty() && answers.all { it.isFailure }) answers.first().getOrThrow()
+        answers.flatMap { it.getOrDefault(emptyList()) }
+    }
+
     /** The seed's own source first (a server knows its own songs best), then the others in order. */
     override suspend fun radio(seed: MusicTrack): List<MusicTrack> {
         val owner = route(seed.id)

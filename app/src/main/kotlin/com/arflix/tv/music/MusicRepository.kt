@@ -99,8 +99,9 @@ class MusicRepository @Inject constructor(
 
     private var cached: Pair<MusicLibrary, MusicSource>? = null
 
-    fun sourceFor(library: MusicLibrary): MusicSource? {
-        if (library.isEmpty) return null
+    /** Without any source of the user's this is the charts alone: something to look at, nothing to play yet. */
+    @Synchronized
+    fun sourceFor(library: MusicLibrary): MusicSource {
         cached?.let { (saved, source) -> if (saved == library) return source }
         val keys = mutableListOf<String>()
         val sources = mutableListOf<MusicSource>().apply {
@@ -133,7 +134,20 @@ class MusicRepository @Inject constructor(
         return source
     }
 
-    suspend fun currentSource(): MusicSource? = sourceFor(library.first())
+    suspend fun currentSource(): MusicSource = sourceFor(library.first())
+
+    private val chartsPlayableKey = stringPreferencesKey("charts_playable_v1")
+
+    /** Whether [library] had enough of the chart's songs last time, so the home opens in the right order at once. */
+    suspend fun chartsPlayable(library: MusicLibrary): Boolean? = context.musicDataStore.data.first()[chartsPlayableKey]
+        ?.split('|')?.takeIf { it.size == 2 && it[0] == sourcesId(library) }?.get(1)?.toBooleanStrictOrNull()
+
+    suspend fun saveChartsPlayable(library: MusicLibrary, playable: Boolean) {
+        context.musicDataStore.edit { it[chartsPlayableKey] = sourcesId(library) + "|" + playable }
+    }
+
+    private fun sourcesId(library: MusicLibrary): String =
+        (listOfNotNull(library.server?.baseUrl) + library.addons.map { it.baseUrl }).hashCode().toString()
 
     /** Latin artist names for a query typed in another script; see [MusicNameLookup]. */
     suspend fun latinNames(query: String): List<String> = MusicNameLookup.latinNames(http, query)
@@ -251,6 +265,8 @@ class MusicRepository @Inject constructor(
 
     companion object {
         const val SERVER_KEY = "server"
+        /** ARVIO's own addon for Audius, where artists offer their music for free. */
+        const val FREE_MUSIC_ADDON = "https://resolve.arvio.tv/music/audius/manifest.json"
     }
 
     private suspend fun deviceId(): String {

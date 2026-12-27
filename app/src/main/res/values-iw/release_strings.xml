@@ -81,7 +81,6 @@
     <string name="music_charts_credit">מצעדים ורשימות: Deezer. השירים מושמעים מהמקורות שלך.</string>
     <string name="music_play">ניגון</string>
     <string name="music_shuffle">ערבוב</string>
-    <string name="music_empty_library">עדיין לא נמצאה מוזיקה בשרת זה.</string>
     <string name="music_no_results">לא נמצא דבר עבור “%1$s”</string>
     <string name="music_load_failed">לא ניתן היה לטעון את המוזיקה שלך.</string>
     <string name="music_retry">ניסיון חוזר</string>
@@ -347,4 +346,19 @@
     <string name="sports_live_status">חי עכשיו</string>
     <string name="news_add_feed_hint">https://example.com/feed.xml</string>
     <string name="subtitle_track_number">רצועה %1$d</string>
+    <string name="music_start_body">אפשר להתחיל מיד עם Audius, שם אמנים משתפים את המוזיקה שלהם בחינם. או להוסיף שרת משלך או תוסף מוזיקה. ARVIO עצמה אינה מספקת מוזיקה.</string>
+    <string name="music_start_free">להתחיל עם מוזיקה חינמית (Audius)</string>
+    <string name="music_own_source">הוספת מקור משלך</string>
+    <string name="music_source_needed">למוזיקה דרוש מקור</string>
+    <string name="music_nothing_here">עדיין אין כאן כלום. אפשר לחפש שיר, אמן או רשימת השמעה כדי להתחיל.</string>
+    <string name="music_not_in_sources">לא במקורות שלך</string>
+    <string name="music_skipping">מדלגים על שירים שאינם במקורות שלך…</string>
+    <string name="music_skipping_short">מחפשים את השיר הבא…</string>
+    <string name="music_error_list_not_found">במקורות שלך אין את השירים שברשימה הזו. אפשר לנסות רשימה אחרת או להוסיף מקור.</string>
+    <string name="music_genres">ז\'אנרים ומצבי רוח</string>
+    <string name="music_recent_searches">חיפושים אחרונים</string>
+    <string name="music_favorite_album">הוספה למועדפים</string>
+    <string name="music_unfavorite_album">הסרה מהמועדפים</string>
+    <string name="music_go_to_artist">מעבר לאמן</string>
+    <string name="music_import_on_phone">יש לפתוח את ARVIO בטלפון, לעבור למוזיקה, המוזיקה שלי, ולבחור בייבוא מ-Spotify. עם אותו חשבון ואותו פרופיל הרשימות יופיעו בטלוויזיה הזו מעצמן.</string>
 </resources>

@@ -39,6 +39,8 @@ data class MusicPlaybackState(
     val repeatMode: Int = Player.REPEAT_MODE_OFF,
     /** Why the current song stopped or never started; shown in the player until the next try. */
     val problem: MusicPlaybackProblem? = null,
+    /** The player is stepping over songs the sources don't have, to the next one they do. */
+    val skipping: Boolean = false,
     /** How long the song has been loading: [LoadingWait.NONE] at first, then a note, then the reason it can take long. */
     val loadingWait: LoadingWait = LoadingWait.NONE,
     /** The queue positions still to come, in the order they will play (shuffle included). */
@@ -51,6 +53,10 @@ data class MusicPlaybackState(
     enum class LoadingWait { NONE, PREPARING, SLOW }
 
     val current: MusicTrack? get() = queue.getOrNull(index)
+    /** The song is on its way: loading, or being looked for among the next ones. */
+    val isPreparing: Boolean get() = skipping || (isBuffering && !isPlaying)
+    /** [problem], unless the player is already getting around it. */
+    val shownProblem: MusicPlaybackProblem? get() = problem.takeUnless { skipping }
     val sleepTimerOn: Boolean get() = sleepAtMs != null || sleepAtEndOfTrack
     val hasNext: Boolean get() = index in 0 until queue.lastIndex || repeatMode != Player.REPEAT_MODE_OFF
 }
@@ -78,6 +84,7 @@ class MusicPlayer @Inject constructor(
     init {
         MusicNowPlaying.togglePlay = ::togglePlay
         MusicNowPlaying.stopPlayback = ::stop
+        scope.launch { MusicMatch.skipping.collect { on -> _state.update { it.copy(skipping = on) } } }
     }
     private var sleepJob: Job? = null
     private var radioJob: Job? = null
@@ -142,7 +149,7 @@ class MusicPlayer @Inject constructor(
     private fun startRadio(seed: MusicTrack) {
         radioJob = scope.launch {
             val more = runCatching {
-                kotlinx.coroutines.withContext(Dispatchers.IO) { repository.currentSource()?.radio(seed) }
+                kotlinx.coroutines.withContext(Dispatchers.IO) { repository.currentSource().radio(seed) }
             }.getOrNull().orEmpty()
             val player = runCatching { controller() }.getOrNull() ?: return@launch
             // Only while that song is still the whole queue: the user may have started something else.
@@ -316,7 +323,7 @@ class MusicPlayer @Inject constructor(
         reportedFor = playKey
         val track = tracks[id]
         scope.launch(Dispatchers.IO) {
-            runCatching { repository.currentSource()?.reportPlayed(id) }
+            runCatching { repository.currentSource().reportPlayed(id) }
             // The listening history behind "Recently played" and the "Because you listened to" rows.
             if (track != null) runCatching { repository.recordPlay(track) }
         }

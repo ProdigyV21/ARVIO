@@ -28,7 +28,6 @@
     <string name="music_charts_credit">Charts and playlists: Deezer. Songs play from your own sources.</string>
     <string name="music_play">Play</string>
     <string name="music_shuffle">Shuffle</string>
-    <string name="music_empty_library">No music found on this server yet.</string>
     <string name="music_no_results">Nothing found for \"%1$s\"</string>
     <string name="music_load_failed">Could not load your music.</string>
     <string name="music_retry">Try again</string>
@@ -129,4 +128,19 @@
     <string name="music_error_format">This song\'s audio format can\'t be played on this device.</string>
     <string name="music_error_other">Couldn\'t play this song.</string>
     <string name="music_tv_sources_hint">Music addons you add on your phone show up on this TV too. Or add a source here with the remote.</string>
+    <string name="music_start_body">Start right away with Audius, where artists share their music for free. Or add your own server or music addon. ARVIO itself does not provide any music.</string>
+    <string name="music_start_free">Start with free music (Audius)</string>
+    <string name="music_own_source">Add your own source</string>
+    <string name="music_source_needed">Music needs a source</string>
+    <string name="music_nothing_here">Nothing here yet. Search for a song, artist or playlist to get going.</string>
+    <string name="music_not_in_sources">Not in your sources</string>
+    <string name="music_skipping">Skipping songs your sources don\'t have…</string>
+    <string name="music_skipping_short">Finding the next song…</string>
+    <string name="music_error_list_not_found">Your sources don\'t have the songs in this list. Try another list, or add a source.</string>
+    <string name="music_genres">Genres &amp; moods</string>
+    <string name="music_recent_searches">Recent searches</string>
+    <string name="music_favorite_album">Add to favourites</string>
+    <string name="music_unfavorite_album">Remove from favourites</string>
+    <string name="music_go_to_artist">Go to artist</string>
+    <string name="music_import_on_phone">Open ARVIO on your phone, go to Music, My music, and choose Import from Spotify. With the same account and profile, the playlists show up on this TV by themselves.</string>
 </resources>

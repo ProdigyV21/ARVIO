@@ -81,7 +81,6 @@
     <string name="music_charts_credit">Charts und Playlists: Deezer. Songs werden aus deinen eigenen Quellen abgespielt.</string>
     <string name="music_play">Abspielen</string>
     <string name="music_shuffle">Zufallswiedergabe</string>
-    <string name="music_empty_library">Auf diesem Server wurde noch keine Musik gefunden.</string>
     <string name="music_no_results">Nichts gefunden für „%1$s“</string>
     <string name="music_load_failed">Deine Musik konnte nicht geladen werden.</string>
     <string name="music_retry">Erneut versuchen</string>
@@ -339,4 +338,19 @@
     <string name="auto_source_failover">Quelle automatisch wechseln</string>
     <string name="auto_source_failover_desc">Wenn eine Quelle nicht startet oder abbricht, wird die nächste versucht. Aus: Bei der Quelle bleiben und den Fehler anzeigen, damit du es erneut versuchen oder eine andere wählen kannst.</string>
     <string name="subtitle_track_number">Spur %1$d</string>
+    <string name="music_start_body">Leg sofort los mit Audius, wo Künstler ihre Musik kostenlos teilen. Oder füge deinen eigenen Server oder ein Musik-Addon hinzu. ARVIO selbst liefert keine Musik.</string>
+    <string name="music_start_free">Mit kostenloser Musik starten (Audius)</string>
+    <string name="music_own_source">Eigene Quelle hinzufügen</string>
+    <string name="music_source_needed">Musik braucht eine Quelle</string>
+    <string name="music_nothing_here">Hier ist noch nichts. Suche nach einem Song, Künstler oder einer Playlist, um loszulegen.</string>
+    <string name="music_not_in_sources">Nicht in deinen Quellen</string>
+    <string name="music_skipping">Songs, die deine Quellen nicht haben, werden übersprungen…</string>
+    <string name="music_skipping_short">Nächster Song wird gesucht…</string>
+    <string name="music_error_list_not_found">Deine Quellen haben die Songs dieser Liste nicht. Probiere eine andere Liste oder füge eine Quelle hinzu.</string>
+    <string name="music_genres">Genres &amp; Stimmungen</string>
+    <string name="music_recent_searches">Letzte Suchen</string>
+    <string name="music_favorite_album">Zu Favoriten hinzufügen</string>
+    <string name="music_unfavorite_album">Aus Favoriten entfernen</string>
+    <string name="music_go_to_artist">Zum Künstler</string>
+    <string name="music_import_on_phone">Öffne ARVIO auf deinem Handy, gehe zu Musik, Meine Musik und wähle Von Spotify importieren. Mit demselben Konto und Profil erscheinen die Playlists von selbst auf diesem TV.</string>
 </resources>
