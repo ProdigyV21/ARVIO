@@ -453,8 +453,15 @@ fun SettingsScreen(
         if (showsHomeServers) viewModel.checkHomeServers()
     }
     // A source that was removed takes its row away from under the focus.
+    var tvListCount by remember { mutableIntStateOf(0) }
     LaunchedEffect(uiState.iptvPlaylists.size, uiState.iptvStalkerPortals.size, uiState.homeServerConnections.size, stremioAddons.size) {
-        if (contentSection in SOURCE_PAGES && !showIptvCategoriesSettings) contentFocusIndex = contentFocusIndex.coerceAtMost(sectionMaxIndex(contentSection))
+        val lists = uiState.iptvPlaylists.size + uiState.iptvStalkerPortals.size
+        val lastListRemoved = lists < tvListCount && contentFocusIndex == TvListRows(lists).channelOrder
+        tvListCount = lists
+        if (contentSection !in SOURCE_PAGES || showIptvCategoriesSettings) return@LaunchedEffect
+        // Up to the list above it, or to "Add a TV list", not on to the settings below the lists.
+        contentFocusIndex = if (contentSection == "iptv" && lastListRemoved) contentFocusIndex - 1
+            else contentFocusIndex.coerceAtMost(sectionMaxIndex(contentSection))
     }
     val openUiModeWarningDialog = { showUiModeChoice = true }
 

@@ -912,7 +912,7 @@
     <string name="iptv_account_streams">%1$d streams</string>
     <string name="iptv_account_one_stream">1 stream</string>
     <string name="iptv_account_checked_at">Laatst gecontroleerd: %1$s</string>
-    <string name="iptv_account_refresh">Nu vernieuwen</string>
+    <string name="iptv_account_refresh">Nu verversen</string>
     <string name="iptv_account_refreshing">Controleren…</string>
     <string name="iptv_account_refresh_failed">De provider reageerde niet. Probeer het over een minuut opnieuw.</string>
     <string name="iptv_connection_limit_title">Verbindingslimiet op dit apparaat</string>

@@ -2,7 +2,7 @@
 <resources>
     <string name="partner_link_loading">Titeldetails openen…</string>
     <string name="partner_link_failed">Deze titel kon niet worden gevonden of geladen. Probeer opnieuw of open een andere link.</string>
-    <string name="home">Start</string>
+    <string name="home">Home</string>
     <string name="search">Zoeken</string>
     <string name="watchlist">Kijklijst</string>
     <string name="settings">Instellingen</string>
@@ -63,7 +63,7 @@
     <string name="add_later">Voeg films en series toe om later te kijken</string>
     <string name="sources_available">bronnen beschikbaar</string>
     <string name="ends_at">Eindigt om</string>
-    <string name="watchlist_on_home">Watchlist op startscherm</string>
+    <string name="watchlist_on_home">Watchlist op Home</string>
     <string name="watchlist_on_home_desc">Toon je watchlist onder Verder kijken.</string>
     <string name="playback_buffer_vod">Videobuffer</string>
     <string name="playback_buffer_vod_desc">Hoe ver films en afleveringen vooruit laden, ook tijdens pauze. Groot of Maximaal helpt bij grote remux-bestanden en trage bronnen zoals Usenet, maar gebruikt meer geheugen. Geldt vanaf de volgende titel.</string>
