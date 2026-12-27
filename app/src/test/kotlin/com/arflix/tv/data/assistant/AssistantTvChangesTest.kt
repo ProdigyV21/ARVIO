@@ -1,5 +1,6 @@
 package com.arflix.tv.data.assistant
 
+import com.arflix.tv.data.model.MediaType
 import com.arflix.tv.data.repository.IptvGuideFixes
 import com.arflix.tv.data.repository.IptvTvArrangement
 import org.json.JSONObject
@@ -79,10 +80,10 @@ class AssistantTvChangesTest {
     @Test
     fun readsTheServersAnswer() {
         val catalog = ArvioAssistant.catalogOf(
-            JSONObject("""{"title":"Romance","sourceRef":"tmdb:titles:t1","count":1,"live":false,"preview":[{"title":"A","year":2011,"poster":"/a.jpg","rating":"8.1"}],"notFound":["B"]}""")
+            JSONObject("""{"title":"Romance","sourceRef":"tmdb:titles:t1","count":1,"live":false,"preview":[{"id":7,"type":"tv","title":"A","year":2011,"poster":"/a.jpg","rating":"8.1","why":"Short"}],"notFound":["B"]}""")
         )
         assertEquals("Romance", catalog.title)
-        assertEquals(AssistantCatalog.Title("A", 2011, "/a.jpg", "8.1"), catalog.preview.single())
+        assertEquals(AssistantCatalog.Title(7, MediaType.TV, "A", 2011, "/a.jpg", "8.1", "Short"), catalog.preview.single())
         assertEquals(listOf("B"), catalog.notFound)
         assertFalse(catalog.live)
         val change = ArvioAssistant.changeOf(JSONObject("""{"type":"catalog_move","targets":["c2"],"position":1}"""))
