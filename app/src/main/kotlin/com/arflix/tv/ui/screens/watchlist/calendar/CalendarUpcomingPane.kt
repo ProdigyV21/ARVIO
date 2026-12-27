@@ -156,9 +156,11 @@ internal fun CalendarUpcomingPane(
     }
     when {
         agenda.isEmpty -> CalendarUpcomingEmpty(state, actions, modifier)
-        touch -> CalendarUpcomingList(state, agenda, reminders, text, ::airingsOf, tv, actions, ::toggleReminder,
-            onOptions = { optionsFor = it }, onTv = ::showOnTv, modifier)
-        // Another filter is another list: it starts at its first card.
+        // Another filter is another list: it starts at its top.
+        touch -> androidx.compose.runtime.key(state.selectedSourceId, state.typeFilter) {
+            CalendarUpcomingList(state, agenda, reminders, text, ::airingsOf, tv, actions, ::toggleReminder,
+                onOptions = { optionsFor = it }, onTv = ::showOnTv, modifier)
+        }
         else -> androidx.compose.runtime.key(state.selectedSourceId, state.typeFilter) {
             CalendarUpcomingRows(state, agenda, reminders, text, ::airingsOf, tv, actions,
                 onOptions = { optionsFor = it }, takeFocus, onEntered = { takeFocus = false }, modifier)
