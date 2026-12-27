@@ -63,7 +63,7 @@ internal fun CustomAiSection(
     var editing by remember { mutableStateOf<CustomAiConfig?>(null) }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(stringResource(R.string.custom_ai_title).uppercase(), color = TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.8.sp)
+        Text(stringResource(R.string.custom_ai_title), color = TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.8.sp)
 
         ServiceRow(
             title = stringResource(R.string.custom_ai_builtin),

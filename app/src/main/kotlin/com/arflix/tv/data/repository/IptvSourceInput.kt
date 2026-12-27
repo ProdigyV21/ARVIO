@@ -389,7 +389,7 @@ private fun buildXtreamEpgUrl(baseUrl: String, username: String, password: Strin
     return "$safeBase/xmltv.php?username=$u&password=$p"
 }
 
-private fun hasXtreamQueryLogin(url: String): Boolean {
+internal fun hasXtreamQueryLogin(url: String): Boolean {
     if (url.isBlank()) return false
     val parsed = normalizeStoredIptvUrl(url).toHttpUrlOrNull() ?: return false
     return xtreamQueryLoginPresent(parsed.queryParameterNames)

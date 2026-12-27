@@ -32,6 +32,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Icon
@@ -124,6 +125,8 @@ fun PhoneInputPanel(
     onValues: (List<String>) -> Unit,
     modifier: Modifier = Modifier,
     qrSize: Dp = 96.dp,
+    /** The code above its explanation, for a column next to the fields. */
+    asCard: Boolean = false,
 ) {
     if (LocalDeviceType.current.isTouchDevice()) return
     val context = LocalContext.current
@@ -143,13 +146,28 @@ fun PhoneInputPanel(
         val server = PhoneInputServer.start(title, fields, texts) { values -> main.post { latestOnValues(values) } }
         val ip = DeviceIpAddress.get(context)
         url = if (server != null && ip != null) "http://$ip:${server.listeningPort}/?t=${server.token}" else null
-        onDispose {
-            runCatching { server?.stop() }
-            url = null
-        }
+        onDispose { runCatching { server?.stop() } }
     }
 
     val address = url ?: return
+    if (asCard) {
+        Column(
+            modifier = modifier
+                .clip(RoundedCornerShape(16.dp))
+                .background(Color.White.copy(alpha = 0.06f))
+                .padding(horizontal = 14.dp, vertical = 18.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Box(Modifier.size(qrSize).clip(RoundedCornerShape(12.dp)).background(Color.White).padding(8.dp)) {
+                QrCodeImage(data = address, sizePx = 360, modifier = Modifier.size(qrSize))
+            }
+            Spacer(Modifier.height(12.dp))
+            Text(text = stringResource(R.string.setup_phone_title), style = ArflixTypography.cardTitle, color = TextPrimary, textAlign = TextAlign.Center)
+            Spacer(Modifier.height(4.dp))
+            Text(text = stringResource(R.string.setup_phone_about), style = ArflixTypography.caption, color = TextSecondary, textAlign = TextAlign.Center)
+        }
+        return
+    }
     Row(
         modifier = modifier
             .fillMaxWidth()

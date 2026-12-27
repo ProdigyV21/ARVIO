@@ -158,7 +158,7 @@ internal fun TelegramHomeGroupsDialog(
                         .padding(horizontal = 24.dp, vertical = 10.dp)
                 ) {
                     Text(
-                        text = stringResource(R.string.telegram_home_groups_done).uppercase(),
+                        text = stringResource(R.string.telegram_home_groups_done),
                         style = ArflixTypography.label.copy(fontSize = 12.sp),
                         color = Pink
                     )

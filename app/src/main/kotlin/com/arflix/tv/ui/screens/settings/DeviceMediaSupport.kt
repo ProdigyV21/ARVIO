@@ -283,7 +283,7 @@ private fun MediaCard(title: String, note: String? = null, content: @Composable 
             .padding(horizontal = 8.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        Text(title.uppercase(), Modifier.padding(horizontal = 6.dp), fontSize = 12.sp, color = TextSecondary.copy(alpha = 0.75f))
+        Text(title, Modifier.padding(horizontal = 6.dp), fontSize = 12.sp, color = TextSecondary.copy(alpha = 0.75f))
         note?.let { Text(it, Modifier.padding(horizontal = 6.dp), fontSize = 12.sp, lineHeight = 16.sp, color = TextSecondary.copy(alpha = 0.6f)) }
         content()
     }

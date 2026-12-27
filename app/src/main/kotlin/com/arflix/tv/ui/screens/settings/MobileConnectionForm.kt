@@ -24,7 +24,6 @@ import com.arflix.tv.R
 internal fun MobileConnectionForm(title: String, supportingText: String?, fields: List<InputField>,
     toggles: List<ToggleField>, onConfirm: () -> Unit, onDismiss: () -> Unit) {
     val clipboard = LocalClipboardManager.current
-    var help by remember { mutableStateOf(false) }
     // Read here, in the app's own window: some phones report no system bar insets to the dialog's
     // window, which left Cancel/Confirm under the Back/Home buttons. The dialog takes whichever is larger.
     val hostBars = WindowInsets.systemBars.union(WindowInsets.displayCutout)
@@ -40,10 +39,7 @@ internal fun MobileConnectionForm(title: String, supportingText: String?, fields
                 modifier = Modifier.padding(vertical = 12.dp))
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (!supportingText.isNullOrBlank()) {
-                    Text(supportingText, color = Color.LightGray,
-                        maxLines = if (help) Int.MAX_VALUE else 3,
-                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                    TextButton(onClick = { help = !help }) { Text(stringResource(R.string.mobile_connection_help)) }
+                    Text(supportingText, color = Color.LightGray)
                 }
                 fields.forEachIndexed { index, field ->
                     var visible by remember(index) { mutableStateOf(false) }

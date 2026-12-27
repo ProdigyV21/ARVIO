@@ -32,6 +32,8 @@ import com.arflix.tv.data.model.needsConfiguration
 import com.arflix.tv.data.model.isRemovable
 import com.arflix.tv.data.model.CommunityAddon
 import com.arflix.tv.data.model.CatalogConfig
+import com.arflix.tv.data.model.effectivePackId
+import com.arflix.tv.data.model.isBulkDeletablePack
 import com.arflix.tv.data.model.CatalogDiscoveryResult
 import com.arflix.tv.data.model.CatalogKind
 import com.arflix.tv.data.model.CatalogPackManifest
@@ -116,6 +118,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -443,8 +446,6 @@ data class SettingsUiState(
     val homeServerConnections: List<HomeServerConnection> = emptyList(),
     val isHomeServerConnecting: Boolean = false,
     val homeServerError: SettingsMessage? = null,
-    val plexHomeServerAuth: PlexPinAuthSession? = null,
-    val isPlexHomeServerPolling: Boolean = false,
     // Content language (TMDB metadata)
     val contentLanguage: String = "en-US",
     // Device mode override
@@ -692,9 +693,6 @@ class SettingsViewModel @Inject constructor(
     private var loadSettingsJob: Job? = null
     private var integrationMetadataJob: Job? = null
     private var syncSummaryJob: Job? = null
-    private var plexHomeServerPollingJob: Job? = null
-    private var plexHomeServerUrl: String? = null
-    private var plexHomeServerDisplayName: String? = null
     private var iptvLoadJob: Job? = null
     private var catalogSearchJob: Job? = null
     private var aiKeyServer: AiKeyConfigServer? = null
@@ -804,11 +802,6 @@ class SettingsViewModel @Inject constructor(
     }
 
     /** Steps the playback cache size to the next choice that fits the free space, and applies it at once. */
-    fun cyclePlaybackCacheSize() {
-        val state = _uiState.value
-        setPlaybackCacheSize(com.arflix.tv.player.cache.PlaybackCache.nextLimitGb(state.playbackCacheLimitGb, state.playbackCacheMaxBytes))
-    }
-
     fun setPlaybackCacheSize(next: Int) {
         _uiState.value = _uiState.value.copy(playbackCacheLimitGb = next)
         viewModelScope.launch {
@@ -1661,6 +1654,49 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    /** How many channel groups of a TV list are shown and how many there are; null when none are known yet. */
+    internal suspend fun tvListGroupCount(listId: String): Pair<Int, Int>? {
+        val groups = loadIptvGroupsForPlaylist(listId)
+        if (groups.isEmpty()) return null
+        val hidden = _uiState.value.iptvHiddenGroups.toSet()
+        return groups.count { com.arflix.tv.data.model.PlaylistGroupKey.build(listId, it) !in hidden } to groups.size
+    }
+
+    /** Whether films and series can come from this list at all. */
+    internal suspend fun tvListHasCatalog(listId: String): Boolean = try {
+        iptvRepository.hasCatalogCategoryTabs(listId)
+    } catch (error: Exception) {
+        if (error is kotlinx.coroutines.CancellationException) throw error
+        false
+    }
+
+    internal fun setTvListShown(listId: String, shown: Boolean) =
+        changeTvList(listId, { it.copy(enabled = shown) }, { it.copy(enabled = shown) })
+
+    internal fun setTvListCatalog(listId: String, shown: Boolean) =
+        changeTvList(listId, { it.copy(importVod = shown, importSeries = shown) }, { it.copy(importVod = shown, importSeries = shown) })
+
+    private fun changeTvList(listId: String, playlist: (IptvPlaylistEntry) -> IptvPlaylistEntry, portal: (StalkerPortalEntry) -> StalkerPortalEntry) {
+        if (!canManage("connections")) return
+        val state = _uiState.value
+        if (state.iptvPlaylists.any { it.id == listId }) {
+            saveIptvPlaylists(state.iptvPlaylists.map { if (it.id == listId) playlist(it) else it })
+        } else if (state.iptvStalkerPortals.any { it.id == listId }) {
+            persistStalkerPortals(state.iptvStalkerPortals.map { if (it.id == listId) portal(it) else it })
+        }
+    }
+
+    internal fun moveTvListBy(list: TvList, steps: Int) {
+        if (!canManage("connections")) return
+        if (list.section == IptvSourceSection.PORTALS) onMoveStalkerPortalBy(list.id, steps) else moveIptvPlaylistBy(list.id, steps)
+    }
+
+    /** "Refresh now" in the menu of a list: its channels and what the provider says about the account. */
+    internal fun refreshTvList(listId: String) {
+        refreshIptv()
+        refreshIptvAccountInfo(listId, _uiState.value.iptvPlaylists, _uiState.value.iptvStalkerPortals, automatic = false)
+    }
+
     fun toggleIptvHiddenGroup(playlistId: String, groupName: String) {
         viewModelScope.launch {
             iptvRepository.toggleHiddenGroup(playlistId, groupName)
@@ -2124,20 +2160,6 @@ class SettingsViewModel @Inject constructor(
         preferenceWriter.save(useForcedSubtitlesKey(), enabled, { it.useForcedSubtitles }, { state, value -> state.copy(useForcedSubtitles = value) })
     }
 
-    fun cycleAutoPlayMinQuality() {
-        val current = normalizeAutoPlayMinQuality(_uiState.value.autoPlayMinQuality)
-        val maximum = AutoplayLimits(_uiState.value.autoPlayMaxQuality).qualityScore
-        val options = listOf("Any", "720p", "1080p", "4K").filter {
-            com.arflix.tv.ui.screens.details.minQualityThreshold(it) <= maximum
-        }
-        setAutoPlayMinQuality(options[(options.indexOf(current) + 1) % options.size])
-    }
-
-    fun cycleAutoPlayMaxQuality() {
-        val options = AutoplayLimits.qualityOptions
-        setAutoPlayMaxQuality(options[(options.indexOf(_uiState.value.autoPlayMaxQuality) + 1) % options.size])
-    }
-
     fun setAutoPlayMaxQuality(quality: String) {
         if (!canManage("playback")) return
         val next = AutoplayLimits.normalizeQuality(quality)
@@ -2155,11 +2177,6 @@ class SettingsViewModel @Inject constructor(
             }
             syncLocalStateToCloud(silent = true)
         }
-    }
-
-    fun cycleAutoPlayMaxSize() {
-        val options = AutoplayLimits.sizeOptionsGb
-        setAutoPlayMaxSize(options[(options.indexOf(_uiState.value.autoPlayMaxSizeGb) + 1) % options.size])
     }
 
     fun setAutoPlayMaxSize(sizeGb: Int) {
@@ -2195,15 +2212,6 @@ class SettingsViewModel @Inject constructor(
             }
             syncLocalStateToCloud(silent = true)
         }
-    }
-
-    fun toggleCardLayoutMode() {
-        val next = if (_uiState.value.cardLayoutMode.equals("Poster", ignoreCase = true)) {
-            CARD_LAYOUT_MODE_LANDSCAPE
-        } else {
-            "Poster"
-        }
-        setCardLayoutMode(next)
     }
 
     fun setCardLayoutMode(mode: String) {
@@ -2260,16 +2268,6 @@ class SettingsViewModel @Inject constructor(
     fun setOledBlackBackground(enabled: Boolean) {
         if (!canManage("appearance")) return
         preferenceWriter.save(com.arflix.tv.util.OLED_BLACK_BACKGROUND_KEY, enabled, { it.oledBlackBackground }, { state, value -> state.copy(oledBlackBackground = value) })
-    }
-
-    fun cycleFrameRateMatchingMode() {
-        val current = normalizeFrameRateMode(_uiState.value.frameRateMatchingMode)
-        val next = when (current) {
-            "Off" -> "Seamless only"
-            "Seamless only" -> "Always"
-            else -> "Off"
-        }
-        setFrameRateMatchingMode(next)
     }
 
     fun setFrameRateMatchingMode(mode: String) {
@@ -2342,10 +2340,6 @@ class SettingsViewModel @Inject constructor(
     }
 
     /** Home style on TV: the classic hero Home, the card Home with its banner, or the card Home over a full-screen hero. */
-    fun cycleHomeStyle() {
-        val state = _uiState.value
-        setHomeStyle(com.arflix.tv.ui.screens.home.TvHomeStyle.of(state.netflixHomeStyle, state.netflixHomeBackdrop).next())
-    }
 
     fun setHomeStyle(style: com.arflix.tv.ui.screens.home.TvHomeStyle) {
         if (!canManage("appearance")) return
@@ -2385,29 +2379,9 @@ class SettingsViewModel @Inject constructor(
         preferenceWriter.save(comingUpOnHomeKey(), enabled, { it.comingUpOnHome }, { state, value -> state.copy(comingUpOnHome = value) })
     }
 
-    fun cycleGuideRowCount() {
-        val next = when (val n = _uiState.value.guideRowCount) {
-            in 6..9 -> n + 1
-            10 -> 0
-            else -> 6
-        }
-        setGuideRowCount(next)
-    }
-
     fun setGuideRowCount(rows: Int) {
         if (!canManage("appearance")) return
         preferenceWriter.save(guideRowCountKey(), rows.toString(), { it.guideRowCount.toString() }, { state, value -> state.copy(guideRowCount = value.toInt()) })
-    }
-
-    fun cycleTrailerDelay() {
-        val next = when (_uiState.value.trailerDelaySeconds) {
-            0 -> 1
-            1 -> 2
-            2 -> 3
-            3 -> 5
-            else -> 0
-        }
-        setTrailerDelay(next)
     }
 
     fun setTrailerDelay(seconds: Int) {
@@ -2450,12 +2424,6 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    fun cycleAnimeStructuringStyle() {
-        val current = _uiState.value.animeStructuringStyle
-        val next = if (current == AnimeStructuringStyle.BROADCAST) AnimeStructuringStyle.STANDARD else AnimeStructuringStyle.BROADCAST
-        setAnimeStructuringStyle(next)
-    }
-
     fun setSmoothScrolling(enabled: Boolean) {
         if (!canManage("appearance")) return
         preferenceWriter.save(smoothScrollingKey(), enabled, { it.smoothScrolling }, { state, value -> state.copy(smoothScrolling = value) })
@@ -2477,22 +2445,9 @@ class SettingsViewModel @Inject constructor(
         preferenceWriter.save(showLoadingStatsKey(), enabled, { it.showLoadingStats }, { state, value -> state.copy(showLoadingStats = value) })
     }
 
-    fun cycleClockFormat() {
-        val next = if (_uiState.value.clockFormat == "24h") "12h" else "24h"
-        setClockFormat(next)
-    }
-
     fun setClockFormat(format: String) {
         if (!canManage("appearance")) return
         preferenceWriter.save(clockFormatKey(), format, { it.clockFormat }, { state, value -> state.copy(clockFormat = value) })
-    }
-
-    /**
-     * Cycle the accent color through the rainbow palette.
-     * Order: White → Red → Coral → Orange → Amber → Yellow → Green → Teal → Cyan → Blue → Indigo → Violet → Pink → White
-     */
-    fun cycleAccentColor() {
-        setAccentColor(ACCENT_COLORS[(ACCENT_COLORS.indexOf(_uiState.value.accentColor) + 1) % ACCENT_COLORS.size])
     }
 
     fun setAccentColor(color: String) {
@@ -2504,77 +2459,29 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    /**
-     * Cycle the volume boost through discrete dB steps: 0 -> 3 -> 6 -> 9 -> 12 -> 15 -> 0.
-     * 0 dB = LoudnessEnhancer disabled (no overhead, no clipping). Above +12 dB is
-     * cropped to +15 dB since higher values tend to introduce audible distortion on
-     * streaming content with already-compressed audio. Issue #88.
-     */
-    fun cycleVolumeBoost() {
-        val current = _uiState.value.volumeBoostDb
-        val next = when {
-            current < 3 -> 3
-            current < 6 -> 6
-            current < 9 -> 9
-            current < 12 -> 12
-            current < 15 -> 15
-            else -> 0
-        }
-        setVolumeBoost(next)
-    }
-
+    /** 0 dB turns the LoudnessEnhancer off. The list stops at +15 dB: more distorts audio that is already compressed (#88). */
     fun setVolumeBoost(decibels: Int) {
         preferenceWriter.save(volumeBoostDbKey(), decibels.toString(), { it.volumeBoostDb.toString() }, { state, value -> state.copy(volumeBoostDb = value.toInt()) })
-    }
-
-    fun cycleSubtitleSize() {
-        val next = when (_uiState.value.subtitleSize) { "Small" -> "Medium"; "Medium" -> "Large"; "Large" -> "Extra Large"; else -> "Small" }
-        setSubtitleSize(next)
     }
 
     fun setSubtitleSize(size: String) {
         preferenceWriter.save(subtitleSizeKey(), size, { it.subtitleSize }, { state, value -> state.copy(subtitleSize = value) })
     }
 
-    fun cycleSubtitleColor() {
-        val next = when (_uiState.value.subtitleColor) { "White" -> "Yellow"; "Yellow" -> "Green"; "Green" -> "Cyan"; else -> "White" }
-        setSubtitleColor(next)
-    }
-
     fun setSubtitleColor(color: String) {
         preferenceWriter.save(subtitleColorKey(), color, { it.subtitleColor }, { state, value -> state.copy(subtitleColor = value) })
-    }
-
-    fun cycleSubtitleOffset() {
-        val next = when (_uiState.value.subtitleOffset) { "Bottom" -> "Low"; "Low" -> "Medium"; "Medium" -> "High"; else -> "Bottom" }
-        setSubtitleOffset(next)
     }
 
     fun setSubtitleOffset(offset: String) {
         preferenceWriter.save(subtitleOffsetKey(), offset, { it.subtitleOffset }, { state, value -> state.copy(subtitleOffset = value) })
     }
 
-    fun cycleSubtitleStyle() {
-        val next = com.arflix.tv.ui.screens.player.SubtitleEdgeStyle.nextStyle(_uiState.value.subtitleStyle)
-        setSubtitleStyle(next)
-    }
-
     fun setSubtitleStyle(style: String) {
         preferenceWriter.save(subtitleStyleKey(), style, { it.subtitleStyle }, { state, value -> state.copy(subtitleStyle = value) })
     }
 
-    fun cycleSubtitleOutlineColor() {
-        val next = com.arflix.tv.ui.screens.player.SubtitleEdgeStyle.nextOutlineColor(_uiState.value.subtitleOutlineColor)
-        setSubtitleOutlineColor(next)
-    }
-
     fun setSubtitleOutlineColor(color: String) {
         preferenceWriter.save(subtitleOutlineColorKey(), color, { it.subtitleOutlineColor }, { state, value -> state.copy(subtitleOutlineColor = value) })
-    }
-
-    fun cycleSubtitleFont() {
-        val next = SubtitleFontOption.nextPreference(_uiState.value.subtitleFont)
-        setSubtitleFont(next)
     }
 
     fun setSubtitleFont(font: String) {
@@ -2869,30 +2776,6 @@ class SettingsViewModel @Inject constructor(
         return true
     }
 
-    fun cycleQualityFilterPreset() {
-        viewModelScope.launch {
-            val currentPreset = detectQualityFilterPreset(_uiState.value.qualityFilters)
-
-            // Prevent losing custom filters by cycling into a preset
-            if (currentPreset == QualityFilterPreset.CUSTOM) {
-                _uiState.value = _uiState.value.copy(
-                    toastMessage = SettingsMessage.Res(R.string.settings_quality_filters_custom),
-                    toastType = ToastType.INFO
-                )
-                return@launch
-            }
-
-            val nextPreset = when (currentPreset) {
-                QualityFilterPreset.OFF -> QualityFilterPreset.HD_1080_PLUS
-                QualityFilterPreset.HD_1080_PLUS -> QualityFilterPreset.HD_1080_ONLY
-                QualityFilterPreset.HD_1080_ONLY -> QualityFilterPreset.HD_720_PLUS
-                QualityFilterPreset.HD_720_PLUS -> QualityFilterPreset.OFF
-                QualityFilterPreset.CUSTOM -> return@launch // Already handled above
-            }
-            saveQualityFilters(nextPreset.toFilters())
-        }
-    }
-
     /** Picks a ready-made filter by its label. Filters the member wrote themselves are never replaced. */
     fun setQualityFilterPreset(label: String) {
         val preset = QualityFilterPreset.entries.firstOrNull { it.label == label && it != QualityFilterPreset.CUSTOM } ?: return
@@ -3045,10 +2928,24 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    fun addCustomAddon(url: String) {
-        if (!canManage("connections")) return
-        requestAddonInstall(url, fromLink = false)
-    }
+    /** Whether this profile may add lists, servers and add-ons; says why when it may not. */
+    internal fun mayConnect(): Boolean = canManage("connections")
+
+    /** The add-on behind [url], with the setups of it that are already installed. */
+    internal suspend fun findAddon(url: String, fromLink: Boolean = false): Result<PendingAddonInstall> =
+        streamRepository.prepareCustomAddon(url).map { addon ->
+            val existing = addon.manifest?.id?.let { manifestId ->
+                streamRepository.installedAddons.first().filter { it.manifest?.id == manifestId && it.id != addon.id }
+            }
+            PendingAddonInstall(addon, existing.orEmpty(), fromLink)
+        }
+
+    /** Installs what [findAddon] found, in place of the setups already there with [replace]. */
+    internal suspend fun installFoundAddon(pending: PendingAddonInstall, replace: Boolean): Result<Unit> =
+        // Once started it finishes, also when the form is closed meanwhile.
+        viewModelScope.async {
+            installPrepared(pending.addon, if (replace) pending.existing.map { it.id }.toSet() else emptySet())
+        }.await()
 
     private var addonInstallJob: Job? = null
 
@@ -3064,22 +2961,13 @@ class SettingsViewModel @Inject constructor(
                 isAddonInstallLoading = fromLink,
                 pendingAddonInstall = null
             )
-            val result = streamRepository.prepareCustomAddon(url)
+            val result = findAddon(url, fromLink)
             _uiState.value = _uiState.value.copy(isAddonInstallLoading = false)
-            result.onSuccess { addon ->
-                val manifestId = addon.manifest?.id
-                val existing = if (manifestId == null) {
-                    emptyList()
+            result.onSuccess { found ->
+                if (fromLink || found.existing.isNotEmpty()) {
+                    _uiState.value = _uiState.value.copy(pendingAddonInstall = found)
                 } else {
-                    streamRepository.installedAddons.first()
-                        .filter { it.manifest?.id == manifestId && it.id != addon.id }
-                }
-                if (fromLink || existing.isNotEmpty()) {
-                    _uiState.value = _uiState.value.copy(
-                        pendingAddonInstall = PendingAddonInstall(addon, existing, fromLink)
-                    )
-                } else {
-                    installAddon(addon, replaceAddonIds = emptySet())
+                    installAddon(found.addon, replaceAddonIds = emptySet())
                 }
             }.onFailure { error ->
                 _uiState.value = _uiState.value.copy(
@@ -3108,21 +2996,30 @@ class SettingsViewModel @Inject constructor(
         _uiState.value = _uiState.value.copy(pendingAddonInstall = null, isAddonInstallLoading = false)
     }
 
+    private suspend fun installPrepared(addon: Addon, replaceAddonIds: Set<String>): Result<Unit> = try {
+        streamRepository.installPreparedAddon(addon, replaceAddonIds)
+        // Small delay to let DataStore flush the write before reading back
+        delay(150)
+        val currentAddons = streamRepository.installedAddons.first()
+        runCatching {
+            // Installing is a request to see the addon's rows, including any the
+            // user deleted under an earlier install of it.
+            catalogRepository.restoreHiddenAddonCatalogs(addon)
+            catalogRepository.syncAddonCatalogs(currentAddons)
+        }
+        _uiState.value = _uiState.value.copy(addons = currentAddons)
+        syncLocalStateToCloud(silent = true)
+        Result.success(Unit)
+    } catch (error: Exception) {
+        if (error is CancellationException) throw error
+        Result.failure(error)
+    }
+
     private suspend fun installAddon(addon: Addon, replaceAddonIds: Set<String>) {
-        runCatching { streamRepository.installPreparedAddon(addon, replaceAddonIds) }
+        installPrepared(addon, replaceAddonIds)
             .onSuccess {
-                // Small delay to let DataStore flush the write before reading back
-                delay(150)
-                val currentAddons = streamRepository.installedAddons.first()
                 val importedCatalogs = addon.manifest?.catalogs?.size ?: 0
-                runCatching {
-                    // Installing is a request to see the addon's rows, including any the
-                    // user deleted under an earlier install of it.
-                    catalogRepository.restoreHiddenAddonCatalogs(addon)
-                    catalogRepository.syncAddonCatalogs(currentAddons)
-                }
                 _uiState.value = _uiState.value.copy(
-                    addons = currentAddons,
                     toastMessage = if (importedCatalogs > 0) {
                         SettingsMessage.Res(
                             R.string.settings_addon_added_with_catalogs,
@@ -3136,9 +3033,7 @@ class SettingsViewModel @Inject constructor(
                     },
                     toastType = ToastType.SUCCESS
                 )
-                syncLocalStateToCloud(silent = true)
             }.onFailure { error ->
-                if (error is kotlinx.coroutines.CancellationException) throw error
                 _uiState.value = _uiState.value.copy(
                     toastMessage = error.message.orMessage(
                         SettingsMessage.Res(R.string.addon_failed_add)
@@ -3950,23 +3845,8 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    fun moveCatalogUp(catalogId: String) {
-        if (!canManage("catalogs")) return
-        viewModelScope.launch {
-            catalogRepository.moveCatalogUp(catalogId)
-            syncLocalStateToCloud(silent = true)
-        }
-    }
-
-    fun moveCatalogDown(catalogId: String) {
-        if (!canManage("catalogs")) return
-        viewModelScope.launch {
-            catalogRepository.moveCatalogDown(catalogId)
-            syncLocalStateToCloud(silent = true)
-        }
-    }
-
     fun moveCatalogBy(catalogId: String, steps: Int) {
+        if (!canManage("catalogs")) return
         viewModelScope.launch {
             if (catalogRepository.moveCatalogBy(catalogId, steps)) {
                 syncLocalStateToCloud(silent = true)
@@ -4071,7 +3951,9 @@ class SettingsViewModel @Inject constructor(
         importVod: Boolean? = null,
         importSeries: Boolean? = null,
         /** One per line; null keeps the saved ones. */
-        backupUrls: String? = null
+        backupUrls: String? = null,
+        /** Null keeps the saved one. */
+        connectionLimit: IptvConnectionLimit? = null,
     ) {
         if (!canManage("connections")) return
         val trimmedUrl = portalUrl.trim().trimEnd('/')
@@ -4095,57 +3977,11 @@ class SettingsViewModel @Inject constructor(
                     else com.arflix.tv.data.repository.StalkerBackups.fromFormInput(backupUrls)
             ) else portal
         }
-        if (updated == _uiState.value.iptvStalkerPortals) return
-        persistStalkerPortals(updated)
-    }
-
-    /**
-     * Rename a portal without touching its URL/MAC.
-     */
-    fun onRenameStalkerPortal(portalId: String, name: String) {
-        if (!canManage("connections")) return
-        val trimmed = name.trim()
-        if (trimmed.isBlank()) return
-        val updated = _uiState.value.iptvStalkerPortals.map { portal ->
-            if (portal.id == portalId) portal.copy(name = trimmed) else portal
+        if (updated == _uiState.value.iptvStalkerPortals) {
+            if (connectionLimit != null) viewModelScope.launch { iptvRepository.saveConnectionLimit(portalId, connectionLimit) }
+            return
         }
-        if (updated == _uiState.value.iptvStalkerPortals) return
-        viewModelScope.launch {
-            // Survives leaving Settings right after the tap (viewModelScope is cancelled then).
-            kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) { iptvRepository.saveStalkerPortals(updated) }
-            _uiState.value = _uiState.value.copy(iptvStalkerPortals = updated)
-            syncLocalStateToCloud(silent = true)
-        }
-    }
-
-    /** Enable / disable a portal. */
-    fun onToggleStalkerPortal(portalId: String) {
-        if (!canManage("connections")) return
-        val updated = _uiState.value.iptvStalkerPortals.map { portal ->
-            if (portal.id == portalId) portal.copy(enabled = !portal.enabled) else portal
-        }
-        if (updated == _uiState.value.iptvStalkerPortals) return
-        persistStalkerPortals(updated)
-    }
-
-    fun onMoveStalkerPortalUp(portalId: String) {
-        if (!canManage("connections")) return
-        val current = _uiState.value.iptvStalkerPortals.toMutableList()
-        val idx = current.indexOfFirst { it.id == portalId }
-        if (idx <= 0) return
-        val item = current.removeAt(idx)
-        current.add(idx - 1, item)
-        persistStalkerPortals(current)
-    }
-
-    fun onMoveStalkerPortalDown(portalId: String) {
-        if (!canManage("connections")) return
-        val current = _uiState.value.iptvStalkerPortals.toMutableList()
-        val idx = current.indexOfFirst { it.id == portalId }
-        if (idx !in 0 until current.lastIndex) return
-        val item = current.removeAt(idx)
-        current.add(idx + 1, item)
-        persistStalkerPortals(current)
+        persistStalkerPortals(updated, connectionLimit ?: IptvConnectionLimit.AUTO, portalId.takeIf { connectionLimit != null })
     }
 
     fun onMoveStalkerPortalBy(portalId: String, steps: Int) {
@@ -4203,7 +4039,8 @@ class SettingsViewModel @Inject constructor(
 
     private fun persistStalkerPortals(
         portals: List<StalkerPortalEntry>,
-        newSourceConnectionLimit: IptvConnectionLimit = IptvConnectionLimit.AUTO,
+        connectionLimit: IptvConnectionLimit = IptvConnectionLimit.AUTO,
+        limitSourceId: String? = null,
     ) {
         val previous = _uiState.value.iptvStalkerPortals
         viewModelScope.launch {
@@ -4211,7 +4048,7 @@ class SettingsViewModel @Inject constructor(
             kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) { iptvRepository.saveStalkerPortals(portals) }
             // Compare what was actually stored: saving normalizes entries.
             val stored = iptvRepository.observePersonalConfig().first()
-            saveNewSourceConnectionLimit(previous.map { it.id }, stored.stalkerPortals.map { it.id }, newSourceConnectionLimit)
+            saveSourceConnectionLimit(previous.map { it.id }, stored.stalkerPortals.map { it.id }, connectionLimit, limitSourceId)
             onIptvSourcesSaved(
                 changedIds = changedAccountSources(previous, stored.stalkerPortals, { p: StalkerPortalEntry -> p.id }, { p: StalkerPortalEntry -> IptvAccountInfoParser.fingerprint(p) }),
                 playlists = stored.playlists,
@@ -4272,25 +4109,23 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    /** The row belongs to this device, so unlike a source edit it syncs and reloads nothing. */
-    fun stepIptvConnectionLimit(sourceId: String) {
-        if (!canManage("connections")) return
-        viewModelScope.launch { iptvRepository.stepConnectionLimit(sourceId) }
-    }
-
     /**
-     * The limit chosen while adding a source goes to the id its save assigned, on this
-     * device only like [stepIptvConnectionLimit]. Auto is the absence of an entry.
+     * The limit chosen while adding a source goes to the id its save assigned, or to [knownId]
+     * when that is given, on this device only. Auto is the absence of an entry.
      */
-    private suspend fun saveNewSourceConnectionLimit(previousIds: List<String>, storedIds: List<String>, limit: IptvConnectionLimit) {
+    private suspend fun saveSourceConnectionLimit(
+        previousIds: List<String>,
+        storedIds: List<String>,
+        limit: IptvConnectionLimit,
+        knownId: String?,
+    ) {
+        if (knownId != null && knownId in previousIds) {
+            iptvRepository.saveConnectionLimit(knownId, limit)
+            return
+        }
         if (limit == IptvConnectionLimit.AUTO) return
         val newId = (storedIds - previousIds.toSet()).singleOrNull() ?: return
         iptvRepository.saveConnectionLimit(newId, limit)
-    }
-
-    /** "Refresh now" in the edit dialog of a playlist or portal. */
-    fun refreshIptvAccountInfo(sourceId: String) {
-        refreshIptvAccountInfo(sourceId, _uiState.value.iptvPlaylists, _uiState.value.iptvStalkerPortals, automatic = false)
     }
 
     /**
@@ -4389,7 +4224,9 @@ class SettingsViewModel @Inject constructor(
 
     fun saveIptvPlaylists(
         playlists: List<IptvPlaylistEntry>,
-        newSourceConnectionLimit: IptvConnectionLimit = IptvConnectionLimit.AUTO,
+        /** For the list that is new, or for the one with [limitSourceId]. */
+        connectionLimit: IptvConnectionLimit = IptvConnectionLimit.AUTO,
+        limitSourceId: String? = null,
     ) {
         if (!canManage("connections")) return
         if (playlists.count { it.m3uUrl.isNotBlank() } > com.arflix.tv.data.repository.MAX_IPTV_PLAYLISTS) {
@@ -4403,7 +4240,7 @@ class SettingsViewModel @Inject constructor(
             // Compare what was actually stored: saving rewrites "host user pass"
             // into a get.php address, so the entry as typed never matches a row.
             val stored = iptvRepository.observePersonalConfig().first()
-            saveNewSourceConnectionLimit(previous.map { it.id }, stored.playlists.map { it.id }, newSourceConnectionLimit)
+            saveSourceConnectionLimit(previous.map { it.id }, stored.playlists.map { it.id }, connectionLimit, limitSourceId)
             onIptvSourcesSaved(
                 changedIds = changedAccountSources(previous, stored.playlists, { p: IptvPlaylistEntry -> p.id }, { p: IptvPlaylistEntry -> IptvAccountInfoParser.fingerprint(p) }),
                 playlists = stored.playlists,
@@ -4974,187 +4811,46 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    fun connectHomeServer(serverUrl: String, username: String, password: String, displayName: String = "") {
-        if (!canManage("connections")) return
-        if (_uiState.value.isHomeServerConnecting) return
+    /** Signs in to home servers for the form; [replaces] is the server that is being changed. */
+    internal fun serverSignIn(replaces: HomeServerConnection?): ServerSignIn = object : ServerSignIn {
+        private val name = replaces?.displayName.orEmpty()
+
+        override suspend fun connect(draft: ServerDraft) =
+            homeServerRepository.connect(draft.address.trim(), draft.loginName, draft.loginPassword, name)
+                .onSuccess { onHomeServerConnected(it, replaces) }
+
+        override suspend fun startCode(address: String) = homeServerRepository.startHomeServerCodeAuth(address)
+
+        override suspend fun useCode(session: PlexPinAuthSession, address: String) =
+            homeServerRepository.pollHomeServerCodeAuth(session, preferredServerUrl = address, displayName = name)
+                .onSuccess { connection -> connection?.let { onHomeServerConnected(it, replaces) } }
+
+        override fun rename(connection: HomeServerConnection, name: String) = renameHomeServer(connection.connectionId, name)
+    }
+
+    private fun onHomeServerConnected(connection: HomeServerConnection, replaces: HomeServerConnection?) {
         viewModelScope.launch {
-            cancelPlexHomeServerAuth(updateState = false)
-            _uiState.value = _uiState.value.copy(
-                isHomeServerConnecting = true,
-                homeServerError = null,
-                toastMessage = SettingsMessage.Res(R.string.settings_homeserver_connecting),
-                toastType = ToastType.INFO
-            )
-            val result = homeServerRepository.connect(serverUrl, username, password, displayName)
-            result.onSuccess { connection ->
-                val connections = homeServerRepository.personalConnections.first()
-                _uiState.value = _uiState.value.copy(
-                    isHomeServerConnecting = false,
-                    homeServerConnection = connection,
-                    homeServerConnections = connections,
-                    homeServerError = null,
-                    toastMessage = SettingsMessage.Res(R.string.settings_homeserver_connected),
-                    toastType = ToastType.SUCCESS
-                )
-                syncLocalStateToCloud(silent = true)
-                // Catalog enumeration is not part of signing in and can involve other servers.
-                try {
-                    syncHomeServerCatalogsFromConnections()
-                } catch (error: Exception) {
-                    if (error is CancellationException) throw error
-                    android.util.Log.w("SettingsViewModel", "Home server connected; catalog discovery deferred")
-                }
-            }.onFailure { error ->
-                _uiState.value = _uiState.value.copy(
-                    isHomeServerConnecting = false,
-                    homeServerError = error.message.orMessage(
-                        SettingsMessage.Res(R.string.homeserver_connection_failed)
-                    ),
-                    toastMessage = error.message.orMessage(
-                        SettingsMessage.Res(R.string.homeserver_connection_failed)
-                    ),
-                    toastType = ToastType.ERROR
-                )
+            // Another address or account gives another connection; the old one is not a second server.
+            if (replaces != null && replaces.connectionId != connection.connectionId) {
+                homeServerRepository.disconnect(replaces.connectionId)
+            }
+            _uiState.value = _uiState.value.copy(homeServerError = null)
+            syncLocalStateToCloud(silent = true)
+            // Catalog enumeration is not part of signing in and can involve other servers.
+            try {
+                syncHomeServerCatalogsFromConnections()
+            } catch (error: Exception) {
+                if (error is CancellationException) throw error
+                android.util.Log.w("SettingsViewModel", "Home server connected; catalog discovery deferred")
             }
         }
     }
 
-    fun startPlexHomeServerAuth(serverUrl: String, displayName: String = "") {
+    fun renameHomeServer(connectionId: String, name: String) {
         if (!canManage("connections")) return
-        if (_uiState.value.isHomeServerConnecting || _uiState.value.isPlexHomeServerPolling) return
-        val trimmedUrl = serverUrl.trim()
-
         viewModelScope.launch {
-            cancelPlexHomeServerAuth(updateState = false)
-            plexHomeServerUrl = trimmedUrl
-            plexHomeServerDisplayName = displayName.trim()
-            _uiState.value = _uiState.value.copy(
-                isHomeServerConnecting = true,
-                homeServerError = null,
-                plexHomeServerAuth = null,
-                isPlexHomeServerPolling = false,
-                toastMessage = SettingsMessage.Res(R.string.settings_homeserver_code_starting),
-                toastType = ToastType.INFO
-            )
-            val result = homeServerRepository.startHomeServerCodeAuth(trimmedUrl)
-            result.onSuccess { session ->
-                _uiState.value = _uiState.value.copy(
-                    isHomeServerConnecting = false,
-                    plexHomeServerAuth = session,
-                    isPlexHomeServerPolling = true,
-                    homeServerError = null,
-                    toastMessage = SettingsMessage.Res(R.string.settings_homeserver_enter_code),
-                    toastType = ToastType.INFO
-                )
-                startPlexHomeServerPolling(trimmedUrl, session)
-            }.onFailure { error ->
-                plexHomeServerUrl = null
-                plexHomeServerDisplayName = null
-                _uiState.value = _uiState.value.copy(
-                    isHomeServerConnecting = false,
-                    plexHomeServerAuth = null,
-                    isPlexHomeServerPolling = false,
-                    homeServerError = error.message.orMessage(
-                        SettingsMessage.Res(R.string.homeserver_code_signin_failed)
-                    ),
-                    toastMessage = error.message.orMessage(
-                        SettingsMessage.Res(R.string.homeserver_code_signin_failed)
-                    ),
-                    toastType = ToastType.ERROR
-                )
-            }
-        }
-    }
-
-    private fun startPlexHomeServerPolling(serverUrl: String, session: PlexPinAuthSession) {
-        plexHomeServerPollingJob?.cancel()
-        plexHomeServerPollingJob = viewModelScope.launch {
-            val deadline = System.currentTimeMillis() + (session.expiresIn.coerceIn(60, 900) * 1000L)
-            var lastFailure: String? = null
-            while (System.currentTimeMillis() < deadline) {
-                delay(session.interval.coerceIn(2, 15) * 1000L)
-                val connectionResult = homeServerRepository.pollHomeServerCodeAuth(
-                    session = session,
-                    preferredServerUrl = serverUrl,
-                    displayName = plexHomeServerDisplayName.orEmpty()
-                )
-                val connection = connectionResult.getOrElse { error ->
-                    lastFailure = error.message
-                    null
-                }
-                if (connection == null) {
-                    continue
-                }
-
-                _uiState.value = _uiState.value.copy(
-                    isHomeServerConnecting = true,
-                    toastMessage = SettingsMessage.Res(R.string.settings_homeserver_connecting_server),
-                    toastType = ToastType.INFO
-                )
-                runCatching {
-                    syncHomeServerCatalogsFromConnections()
-                    val connections = homeServerRepository.personalConnections.first()
-                    plexHomeServerUrl = null
-                    plexHomeServerDisplayName = null
-                    _uiState.value = _uiState.value.copy(
-                        isHomeServerConnecting = false,
-                        homeServerConnection = connection,
-                        homeServerConnections = connections,
-                        plexHomeServerAuth = null,
-                        isPlexHomeServerPolling = false,
-                        homeServerError = null,
-                        toastMessage = SettingsMessage.Res(R.string.settings_homeserver_server_connected),
-                        toastType = ToastType.SUCCESS
-                    )
-                    syncLocalStateToCloud(silent = true)
-                    return@launch
-                }.onFailure { error ->
-                    plexHomeServerUrl = null
-                    plexHomeServerDisplayName = null
-                    _uiState.value = _uiState.value.copy(
-                        isHomeServerConnecting = false,
-                        plexHomeServerAuth = null,
-                        isPlexHomeServerPolling = false,
-                        homeServerError = error.message.orMessage(
-                            SettingsMessage.Res(R.string.homeserver_server_connection_failed)
-                        ),
-                        toastMessage = error.message.orMessage(
-                            SettingsMessage.Res(R.string.homeserver_server_connection_failed)
-                        ),
-                        toastType = ToastType.ERROR
-                    )
-                    return@launch
-                }
-            }
-
-            plexHomeServerUrl = null
-            plexHomeServerDisplayName = null
-            _uiState.value = _uiState.value.copy(
-                isHomeServerConnecting = false,
-                plexHomeServerAuth = null,
-                isPlexHomeServerPolling = false,
-                homeServerError = lastFailure.orMessage(
-                    SettingsMessage.Res(R.string.settings_homeserver_code_expired)
-                ),
-                toastMessage = lastFailure.orMessage(
-                    SettingsMessage.Res(R.string.settings_homeserver_code_expired)
-                ),
-                toastType = ToastType.ERROR
-            )
-        }
-    }
-
-    fun cancelPlexHomeServerAuth(updateState: Boolean = true) {
-        plexHomeServerPollingJob?.cancel()
-        plexHomeServerPollingJob = null
-        plexHomeServerUrl = null
-        plexHomeServerDisplayName = null
-        if (updateState) {
-            _uiState.value = _uiState.value.copy(
-                isHomeServerConnecting = false,
-                plexHomeServerAuth = null,
-                isPlexHomeServerPolling = false
-            )
+            homeServerRepository.rename(connectionId, name)
+            syncLocalStateToCloud(silent = true)
         }
     }
 
@@ -5182,6 +4878,7 @@ class SettingsViewModel @Inject constructor(
                     toastMessage = failure ?: SettingsMessage.Res(R.string.settings_homeserver_reachable),
                     toastType = if (failure == null) ToastType.SUCCESS else ToastType.ERROR
                 )
+                checkHomeServers(fresh = true)
                 syncLocalStateToCloud(silent = true)
             }.onFailure { error ->
                 _uiState.value = _uiState.value.copy(
@@ -5198,23 +4895,39 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    fun disconnectHomeServer() {
+    /** How each home server answered when it was last asked, by connection id. */
+    private val _homeServerChecks = MutableStateFlow<Map<String, HomeServerCheck>>(emptyMap())
+    internal val homeServerChecks: StateFlow<Map<String, HomeServerCheck>> = _homeServerChecks.asStateFlow()
+
+    /** Asks every server whether it can be used; a recent answer is used again. */
+    internal fun checkHomeServers(fresh: Boolean = false) {
+        viewModelScope.launch {
+            _homeServerChecks.value = homeServerRepository.findProblems(fresh).mapValues { HomeServerCheck(it.value) }
+        }
+    }
+
+    internal fun disconnectHomeServer(connectionId: String) {
         if (!canManage("connections")) return
         viewModelScope.launch {
-            cancelPlexHomeServerAuth(updateState = false)
-            homeServerRepository.disconnect()
-            catalogRepository.syncHomeServerCatalogs(emptyList())
+            homeServerRepository.disconnect(connectionId)
+            syncHomeServerCatalogsFromConnections()
+            val left = _uiState.value.homeServerConnections.filterNot { it.connectionId == connectionId }
             _uiState.value = _uiState.value.copy(
-                homeServerConnection = null,
-                homeServerConnections = emptyList(),
-                plexHomeServerAuth = null,
-                isPlexHomeServerPolling = false,
+                homeServerConnection = left.firstOrNull(),
+                homeServerConnections = left,
                 homeServerError = null,
                 toastMessage = SettingsMessage.Res(R.string.settings_homeserver_disconnected),
                 toastType = ToastType.INFO
             )
             syncLocalStateToCloud(silent = true)
         }
+    }
+
+    /** Several rows of Home at once; a pack that is among them goes as a whole. */
+    internal fun removeCatalogs(catalogs: List<CatalogConfig>) {
+        val (packs, single) = catalogs.partition { it.isBulkDeletablePack }
+        packs.map { it.effectivePackId }.distinct().forEach(::removeCatalogPack)
+        single.forEach { removeCatalog(it.id) }
     }
 
     private suspend fun syncHomeServerCatalogsFromConnections() {
@@ -6456,7 +6169,6 @@ class SettingsViewModel @Inject constructor(
         simklPollingJob?.cancel()
         mdbListPollingJob?.cancel()
         stopAiKeyServerInternal()
-        plexHomeServerPollingJob?.cancel()
     }
 }
 

@@ -555,7 +555,7 @@ private fun AccountActionRow(
             contentAlignment = Alignment.Center
         ) {
             Text(
-                text = actionLabel.uppercase(),
+                text = actionLabel,
                 style = ArflixTypography.label.copy(fontSize = 11.sp, letterSpacing = 0.5.sp),
                 color = if (isEnabled) Pink else TextSecondary,
                 maxLines = 1
@@ -668,7 +668,7 @@ internal fun AccountDisconnectConfirmDialog(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = stringResource(R.string.cancel).uppercase(),
+                        text = stringResource(R.string.cancel),
                         style = ArflixTypography.label.copy(fontSize = 12.sp),
                         color = TextPrimary
                     )
@@ -690,7 +690,7 @@ internal fun AccountDisconnectConfirmDialog(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = confirmLabel.uppercase(),
+                        text = confirmLabel,
                         style = ArflixTypography.label.copy(fontSize = 12.sp),
                         color = Pink
                     )

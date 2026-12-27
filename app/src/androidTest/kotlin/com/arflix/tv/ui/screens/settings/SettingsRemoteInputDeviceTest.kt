@@ -11,6 +11,7 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.filters.SdkSuppress
 import androidx.test.platform.app.InstrumentationRegistry
+import com.arflix.tv.R
 import com.arflix.tv.util.DeviceType
 import com.arflix.tv.util.LocalDeviceType
 import com.arflix.tv.data.repository.IptvPlaylistEntry
@@ -32,6 +33,7 @@ class SettingsRemoteInputDeviceTest {
 
     private fun show(section: String = "playback") {
         every { viewModel.uiState } returns state
+        every { viewModel.homeServerChecks } returns MutableStateFlow(emptyMap())
         every { viewModel.setAutoPlayNext(any()) } answers {
             state.value = state.value.copy(autoPlayNext = firstArg())
         }
@@ -101,7 +103,9 @@ class SettingsRemoteInputDeviceTest {
         instrumentation.waitForIdleSync()
         instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_DOWN)
         compose.onRoot().performKeyInput { pressKey(Key.DirectionCenter) }
-        verify(exactly = 1) { viewModel.cycleFrameRateMatchingMode() }
+        compose.onNode(isDialog()).assertExists()
+        compose.onNodeWithText("Always").performClick()
+        verify(exactly = 1) { viewModel.setFrameRateMatchingMode("Always") }
     }
 
     @Test fun downThenSelectWithoutWaitingTargetsNextRow() {
@@ -181,12 +185,14 @@ class SettingsRemoteInputDeviceTest {
             samples += SystemClock.elapsedRealtime() - start
         }
         Log.i("SettingsLatency", "catalog-down-ms=$samples")
+        compose.onRoot().performKeyInput { pressKey(Key.DirectionCenter) }
+        compose.onNodeWithText(compose.activity.getString(R.string.source_menu_move)).performClick()
         compose.onRoot().performKeyInput {
-            pressKey(Key.DirectionRight)
+            pressKey(Key.DirectionUp)
             pressKey(Key.DirectionCenter)
         }
-        verify(exactly = 1) { viewModel.moveCatalogUp("catalog-22") }
-        for (index in 24 downTo 0) {
+        verify(exactly = 1) { viewModel.moveCatalogBy("catalog-22", -1) }
+        for (index in 23 downTo 0) {
             compose.onRoot().performKeyInput { pressKey(Key.DirectionUp) }
             assertRowVisible(index)
         }
@@ -234,6 +240,7 @@ class SettingsRemoteInputDeviceTest {
             pressKey(Key.DirectionDown)
             pressKey(Key.DirectionCenter)
         }
+        compose.onNodeWithText(compose.activity.getString(R.string.list_menu_groups)).performClick()
         for (index in 1..40) {
             compose.onRoot().performKeyInput { pressKey(Key.DirectionDown) }
             assertRowVisible(index)

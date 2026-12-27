@@ -1,6 +1,5 @@
 package com.arflix.tv.ui.screens.settings
 
-import android.net.Uri
 import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
@@ -26,7 +25,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -63,32 +61,23 @@ import androidx.tv.material3.Text
 import com.arflix.tv.BuildConfig
 import com.arflix.tv.R
 import com.arflix.tv.data.model.CatalogConfig
-import com.arflix.tv.data.model.CatalogKind
 import com.arflix.tv.data.model.CatalogSourceType
 import com.arflix.tv.data.model.RuntimeKind
 import com.arflix.tv.data.model.StalkerCatalogKind
 import com.arflix.tv.data.model.StreamSearchMode
 import com.arflix.tv.data.model.effectivePackId
 import com.arflix.tv.data.model.effectivePackName
-import com.arflix.tv.data.model.isBulkDeletablePack
 import com.arflix.tv.data.model.settingsPageUrl
-import com.arflix.tv.data.repository.HomeServerKind
-import com.arflix.tv.data.repository.IptvConnectionLimit
-import com.arflix.tv.data.repository.IptvPlaylistEntry
+import com.arflix.tv.data.repository.HomeServerConnection
 import com.arflix.tv.ui.components.AppTopBar
 import com.arflix.tv.ui.components.AppTopBarContentTopInset
 import com.arflix.tv.ui.components.CloudEmailPasswordModal
 import com.arflix.tv.ui.components.CloudPairModal
-import com.arflix.tv.ui.components.IptvPlaylistModal
-import com.arflix.tv.ui.components.IptvSourceType
 import com.arflix.tv.ui.components.SidebarItem
 import com.arflix.tv.ui.components.Toast
 import com.arflix.tv.ui.components.ToastType as ComponentToastType
-import com.arflix.tv.ui.components.iptvConnectionLimitLabel
-import com.arflix.tv.ui.components.iptvProviderAllowanceLabel
 import com.arflix.tv.ui.components.scrollEdgeFade
 import com.arflix.tv.ui.components.slideWithTopBar
-import com.arflix.tv.ui.components.toggleCatalogueRowLayoutMode
 import com.arflix.tv.ui.components.topBarFocusedItem
 import com.arflix.tv.ui.components.topBarMaxIndex
 import com.arflix.tv.ui.focus.isArvioDpadNavigationKey
@@ -102,10 +91,15 @@ import com.arflix.tv.util.hasTranslatedMenus
 import com.arflix.tv.util.tr
 import kotlin.math.abs
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** Pause on a settings section before its panel is composed (TV section column). */
 private const val SETTINGS_SECTION_SETTLE_MS = 250L
+private val ARROW_KEYS = setOf(Key.DirectionUp, Key.DirectionDown, Key.DirectionLeft, Key.DirectionRight)
+
+/** Pages that list things a person added, one row each. */
+private val SOURCE_PAGES = setOf("iptv", "home_server", "stremio")
 
 /**
  * Settings screen
@@ -203,7 +197,7 @@ fun SettingsScreen(
     }
 
     val arrivesAtTopLevel = initialSection == null && returnRow == null
-    var isSidebarFocused by remember { mutableStateOf(arrivesAtTopLevel) }
+    var isSidebarFocused by remember { mutableStateOf(false) }
     val hasProfile = currentProfile != null
     val maxSidebarIndex = topBarMaxIndex(hasProfile)
     var sidebarFocusIndex by remember { mutableIntStateOf(com.arflix.tv.ui.components.topBarSelectedIndex(SidebarItem.SETTINGS, hasProfile)) }
@@ -220,21 +214,12 @@ fun SettingsScreen(
         mutableStateOf(initialLocation?.page ?: sections[initialLocation?.menuIndex ?: 0])
     }
     var mobilePage by remember(initialSection) {
-        mutableStateOf(
-            when (initialSection) {
-                "iptv" -> "TV"
-                "stremio" -> "Addons"
-                "home_server" -> "Home Server"
-                "catalogs" -> "Catalogs"
-                in MobilePages.ALL -> initialSection.orEmpty()
-                else -> "MAIN"
-            }
-        )
+        mutableStateOf(MobilePages.of(initialSection) ?: MobilePages.MAIN)
     }
     var settingToReveal by rememberSaveable { mutableStateOf(initialSetting) }
     val currentOnSubPageChanged by rememberUpdatedState(onSubPageChanged)
     LaunchedEffect(mobilePage) {
-        currentOnSubPageChanged(mobilePage != "MAIN")
+        currentOnSubPageChanged(mobilePage != MobilePages.MAIN)
     }
     DisposableEffect(Unit) {
         onDispose {
@@ -247,7 +232,10 @@ fun SettingsScreen(
     var pluginsMaxIndex by remember { mutableIntStateOf(0) }
     var pluginsEnterTrigger by remember { mutableIntStateOf(-1) }
     var pluginsModalOpen by remember { mutableStateOf(false) }
-    var activeZone by remember { mutableStateOf(if (arrivesAtTopLevel) Zone.SIDEBAR else Zone.CONTENT) }
+    var activeZone by remember { mutableStateOf(if (arrivesAtTopLevel) Zone.SECTION else Zone.CONTENT) }
+    // "Find a setting" stands above the seven entries of the section column.
+    var isFindFocused by remember { mutableStateOf(false) }
+    var showFind by rememberSaveable { mutableStateOf(false) }
     // sectionIndex is observed outside composition here and below: reading it in the
     // SettingsScreen body restarted the whole (very large) screen on every section step.
     // The panel fades in (and settles up a few dp) when it switches section. Read only in the
@@ -270,9 +258,7 @@ fun SettingsScreen(
     // Sub-focus for stream integration rows: 0 = toggle, 1 = up, 2 = down, 3 = configure
     var integrationActionIndex by remember { mutableIntStateOf(0) }
     // Sub-focus for addon rows: 0 = toggle, 1 = delete
-    var addonActionIndex by remember { mutableIntStateOf(0) }
     // Sub-focus for catalog rows: 0 = edit, 1 = up, 2 = down, 3 = layout, 4 = delete
-    var catalogActionIndex by remember { mutableIntStateOf(0) }
     // Sub-focus for IPTV playlist rows: 0 = categories, 1 = enable, 2 = edit, 3 = up, 4 = down, 5 = delete
     // For IPTV category rows: 0 = visibility, 1 = hold and move
     var iptvActionIndex by remember { mutableIntStateOf(0) }
@@ -320,33 +306,20 @@ fun SettingsScreen(
     }
 
     // Input modal states
-    var showCustomAddonInput by remember { mutableStateOf(false) }
-    var customAddonUrl by remember { mutableStateOf("") }
-    var showIptvInput by remember { mutableStateOf(false) }
-    var editingIptvIndex by remember { mutableIntStateOf(-1) }
-    var showStalkerInput by remember { mutableStateOf(false) }
-    var stalkerEditPortal by remember { mutableStateOf("") }
-    var stalkerEditMac by remember { mutableStateOf("") }
-    var stalkerEditName by remember { mutableStateOf("") }
-    // null = adding a new portal; non-null = editing the portal with this id.
-    var stalkerEditId by remember { mutableStateOf<String?>(null) }
-    var showStalkerRename by remember { mutableStateOf(false) }
-    var stalkerRenameId by remember { mutableStateOf("") }
-    var stalkerRenameName by remember { mutableStateOf("") }
+    var showAddonForm by remember { mutableStateOf(false) }
+    // The form for a new TV list, or for the one it names; null while it is closed.
+    var tvListForm by remember { mutableStateOf<TvListForm?>(null) }
+    var serverToRename by remember { mutableStateOf<HomeServerConnection?>(null) }
+    var serverNewName by remember { mutableStateOf("") }
+    var sourceMenu by remember { mutableStateOf<SourceMenuTarget?>(null) }
+    var removal by remember { mutableStateOf<SourceRemoval?>(null) }
+    var heldSource by remember { mutableStateOf<HeldSource?>(null) }
     var showCatalogInput by remember { mutableStateOf(false) }
     var catalogInputUrl by remember { mutableStateOf("") }
-    var showSubtitlePicker by remember { mutableStateOf(false) }
-    var subtitlePickerIndex by remember { mutableIntStateOf(0) }
-    var showSecondarySubtitlePicker by remember { mutableStateOf(false) }
-    var secondarySubtitlePickerIndex by remember { mutableIntStateOf(0) }
-    var showAudioLanguagePicker by remember { mutableStateOf(false) }
-    var audioLanguagePickerIndex by remember { mutableIntStateOf(0) }
-    var showSecondaryAudioPicker by remember { mutableStateOf(false) }
-    var secondaryAudioPickerIndex by remember { mutableIntStateOf(0) }
-    var showDnsProviderPicker by remember { mutableStateOf(false) }
-    var dnsProviderPickerIndex by remember { mutableIntStateOf(0) }
-    var showContentLanguagePicker by remember { mutableStateOf(false) }
-    var contentLanguagePickerIndex by remember { mutableIntStateOf(0) }
+    // The setting whose values are listed, by its title.
+    var openedChoice by remember { mutableStateOf<Int?>(null) }
+    val openChoice: (Int) -> Unit = { openedChoice = it }
+    var showUiModeChoice by remember { mutableStateOf(false) }
     var showUiModeWarningDialog by remember { mutableStateOf(false) }
     var nextUiMode by remember { mutableStateOf("") }
     var showQualityFiltersModal by remember { mutableStateOf(false) }
@@ -372,17 +345,42 @@ fun SettingsScreen(
     var showCustomPosterDialog by remember { mutableStateOf(false) }
     var showCustomUserAgentDialog by remember { mutableStateOf(false) }
     var qualityFilterRegexPattern by remember { mutableStateOf("") }
-    var showHomeServerInput by remember { mutableStateOf(false) }
-    var showPlexHomeServerInput by remember { mutableStateOf(false) }
-    var homeServerUrl by remember { mutableStateOf("") }
-    var homeServerDisplayName by remember { mutableStateOf("") }
-    var homeServerUsername by remember { mutableStateOf("") }
-    var homeServerPassword by remember { mutableStateOf("") }
-    var plexHomeServerDisplayName by remember { mutableStateOf("") }
-    var plexHomeServerUrl by remember { mutableStateOf("") }
+    var serverForm by remember { mutableStateOf<ServerForm?>(null) }
+    val openTvListForm: (String?) -> Unit = { if (viewModel.mayConnect()) tvListForm = TvListForm(it) }
+    val openServerForm: (HomeServerConnection?) -> Unit = { if (viewModel.mayConnect()) serverForm = ServerForm(it) }
+    val openAddonForm: () -> Unit = { if (viewModel.mayConnect()) showAddonForm = true }
 
     val stremioAddons = remember(uiState.addons) {
         uiState.addons.filter { it.runtimeKind == RuntimeKind.STREMIO }
+    }
+    // As shown: with the row that is being moved already at its new place.
+    val shownLists = remember(uiState.iptvPlaylists, uiState.iptvStalkerPortals, heldSource) {
+        tvLists(uiState.iptvPlaylists, uiState.iptvStalkerPortals).withHeld(heldSource) { it.id }
+    }
+    val shownCatalogs = remember(uiState.catalogs, heldSource) { uiState.catalogs.withHeld(heldSource) { it.id } }
+    val heldSourceId = heldSource?.takeIf { !it.released }?.id
+    LaunchedEffect(heldSource?.released) {
+        // The saved order has long arrived by then; if it was refused, the old one is shown again.
+        if (heldSource?.released == true) {
+            delay(3_000)
+            heldSource = null
+        }
+    }
+    val pickUpSource: (SourceMenuTarget) -> Unit = { target ->
+        heldSource = when (target) {
+            is SourceMenuTarget.List -> if (viewModel.mayConnect()) HeldSource(target.id, shownLists.map { it.id }) else null
+            is SourceMenuTarget.Catalog -> HeldSource(target.id, shownCatalogs.map { it.id })
+            else -> null
+        }
+    }
+    val putDownSource: () -> Unit = {
+        heldSource?.takeIf { !it.released }?.let { held ->
+            if (held.steps != 0) {
+                val list = shownLists.firstOrNull { it.id == held.id }
+                if (list != null) viewModel.moveTvListBy(list, held.steps) else viewModel.moveCatalogBy(held.id, held.steps)
+            }
+            heldSource = held.copy(released = true)
+        }
     }
 
     // The categories page in one place, so the focus arithmetic below and the
@@ -417,15 +415,12 @@ fun SettingsScreen(
                 groups.size + (firstIptvGroupIndex(groups, iptvTabBarVisible) - 1)
                 }
             } else {
-                // Add-Playlist + M3U rows + Stalker rows + order + VOD search
-                // + EPG actions + favorites-on-home + refresh + clear + fallback logos + start in last channel
-                // + merge channels from several sources
-                9 + uiState.iptvPlaylists.size + uiState.iptvStalkerPortals.size
+                TvListRows(uiState.iptvPlaylists.size + uiState.iptvStalkerPortals.size).last
             }
             "stream_integrations" -> uiState.streamProviderItems.size
-            "home_server" -> uiState.homeServerConnections.size + 3
+            "home_server" -> uiState.homeServerConnections.size // Add + servers
             "catalogs" -> uiState.catalogs.size + 2 // Add + Import + Built-in collections toggle + catalogs
-            "stremio" -> stremioAddons.size + 2 // rows + refresh + community + add button
+            "stremio" -> AddonRows(stremioAddons.size).last
             "plugins" -> pluginsMaxIndex
             in tvAccountSectionIds -> tvAccountRows(section).lastIndex
             else -> 0
@@ -433,46 +428,12 @@ fun SettingsScreen(
     }
 
     val focusRequester = remember { FocusRequester() }
-    val scrollState = key(contentSection, showIptvCategoriesSettings) { rememberScrollState() }
+    val scrollState = remember(contentSection, showIptvCategoriesSettings) { androidx.compose.foundation.ScrollState(0) }
     val sectionScrollState = rememberScrollState()
     // Keeps a focused row clear of the faded edges, with the heading above it in view.
     val revealMargin = with(androidx.compose.ui.platform.LocalDensity.current) { 32.dp.toPx() }
     val focusTracker = remember(contentSection, showIptvCategoriesSettings) { SettingsFocusTracker() }
     val sectionFocusTracker = remember { SettingsFocusTracker() }
-    val openSubtitlePicker = {
-        viewModel.refreshSubtitleOptions()
-        val options = uiState.subtitleOptions
-        subtitlePickerIndex = options.indexOfFirst { it.equals(uiState.defaultSubtitle, ignoreCase = true) }
-            .coerceAtLeast(0)
-        showSubtitlePicker = true
-    }
-    val openSecondarySubtitlePicker = {
-        viewModel.refreshSubtitleOptions()
-        val options = uiState.subtitleOptions
-        secondarySubtitlePickerIndex = options.indexOfFirst { it.equals(uiState.secondarySubtitle, ignoreCase = true) }
-            .coerceAtLeast(0)
-        showSecondarySubtitlePicker = true
-    }
-    val openAudioLanguagePicker = {
-        viewModel.refreshAudioLanguageOptions()
-        val options = uiState.audioLanguageOptions
-        audioLanguagePickerIndex = options.indexOfFirst { it.equals(uiState.defaultAudioLanguage, ignoreCase = true) }
-            .coerceAtLeast(0)
-        showAudioLanguagePicker = true
-    }
-    val openSecondaryAudioPicker = {
-        viewModel.refreshAudioLanguageOptions()
-        secondaryAudioPickerIndex = secondaryAudioLanguageOptions(uiState.audioLanguageOptions)
-            .indexOfFirst { it.equals(uiState.secondaryAudioLanguage, ignoreCase = true) }
-            .coerceAtLeast(0)
-        showSecondaryAudioPicker = true
-    }
-    val openDnsProviderPicker = {
-        val options = uiState.dnsProviderOptions
-        dnsProviderPickerIndex = options.indexOfFirst { it.equals(uiState.dnsProvider, ignoreCase = true) }
-            .coerceAtLeast(0)
-        showDnsProviderPicker = true
-    }
     val openIptvCategories: (String) -> Unit = { playlistId ->
         viewModel.setIptvSelectedPlaylistId(playlistId)
         showIptvCategoriesSettings = true
@@ -481,55 +442,24 @@ fun SettingsScreen(
         iptvActionIndex = 0
         iptvHeldGroup = null
     }
-    val openContentLanguagePicker = {
-        contentLanguagePickerIndex = TMDB_LANGUAGES.indexOfFirst { it.first == uiState.contentLanguage }.coerceAtLeast(0)
-        showContentLanguagePicker = true
-    }
-    val openUiModeWarningDialog = {
-        nextUiMode = when (uiState.deviceModeOverride) {
-            "auto" -> "tv"
-            "tv" -> "tablet"
-            "tablet" -> "phone"
-            else -> "auto"
-        }
-        showUiModeWarningDialog = true
-    }
-
-    LaunchedEffect(showSubtitlePicker, uiState.subtitleOptions) {
-        if (showSubtitlePicker) {
-            val options = uiState.subtitleOptions
-            val maxIndex = (options.size - 1).coerceAtLeast(0)
-            val targetIndex = options.indexOfFirst { it.equals(uiState.defaultSubtitle, ignoreCase = true) }
-            subtitlePickerIndex = if (targetIndex >= 0) targetIndex else subtitlePickerIndex.coerceIn(0, maxIndex)
+    val openChannelGroups: (String) -> Unit = { id ->
+        if (isTouchDevice) {
+            viewModel.setIptvSelectedPlaylistId(id)
+            mobilePage = "IPTV_CATEGORIES"
+        } else {
+            openIptvCategories(id)
         }
     }
-
-    LaunchedEffect(showSecondarySubtitlePicker, uiState.subtitleOptions) {
-        if (showSecondarySubtitlePicker) {
-            val options = uiState.subtitleOptions
-            val maxIndex = (options.size - 1).coerceAtLeast(0)
-            val targetIndex = options.indexOfFirst { it.equals(uiState.secondarySubtitle, ignoreCase = true) }
-            secondarySubtitlePickerIndex = if (targetIndex >= 0) targetIndex else secondarySubtitlePickerIndex.coerceIn(0, maxIndex)
-        }
+    val homeServerChecks by viewModel.homeServerChecks.collectAsStateWithLifecycle()
+    val showsHomeServers = if (isTouchDevice) mobilePage == "Home Server" else contentSection == "home_server"
+    LaunchedEffect(showsHomeServers, uiState.homeServerConnections.map { it.connectionId to it.accessToken }) {
+        if (showsHomeServers) viewModel.checkHomeServers()
     }
-
-    LaunchedEffect(showAudioLanguagePicker, uiState.audioLanguageOptions) {
-        if (showAudioLanguagePicker) {
-            val options = uiState.audioLanguageOptions
-            val maxIndex = (options.size - 1).coerceAtLeast(0)
-            val targetIndex = options.indexOfFirst { it.equals(uiState.defaultAudioLanguage, ignoreCase = true) }
-            audioLanguagePickerIndex = if (targetIndex >= 0) targetIndex else audioLanguagePickerIndex.coerceIn(0, maxIndex)
-        }
+    // A source that was removed takes its row away from under the focus.
+    LaunchedEffect(uiState.iptvPlaylists.size, uiState.iptvStalkerPortals.size, uiState.homeServerConnections.size, stremioAddons.size) {
+        if (contentSection in SOURCE_PAGES && !showIptvCategoriesSettings) contentFocusIndex = contentFocusIndex.coerceAtMost(sectionMaxIndex(contentSection))
     }
-
-    LaunchedEffect(showDnsProviderPicker, uiState.dnsProviderOptions) {
-        if (showDnsProviderPicker) {
-            val options = uiState.dnsProviderOptions
-            val maxIndex = (options.size - 1).coerceAtLeast(0)
-            val targetIndex = options.indexOfFirst { it.equals(uiState.dnsProvider, ignoreCase = true) }
-            dnsProviderPickerIndex = if (targetIndex >= 0) targetIndex else dnsProviderPickerIndex.coerceIn(0, maxIndex)
-        }
-    }
+    val openUiModeWarningDialog = { showUiModeChoice = true }
 
     // Reset content scroll AND position cache when switching sections.
     LaunchedEffect(contentSection, uiState.catalogs.size) {
@@ -624,12 +554,6 @@ fun SettingsScreen(
         }
     }
 
-    LaunchedEffect(showIptvInput) {
-        if (!showIptvInput) {
-            editingIptvIndex = -1
-        }
-    }
-
     var showCloudDisconnectConfirm by remember { mutableStateOf(false) }
     var showTraktDisconnectConfirm by remember { mutableStateOf(false) }
     var showMdbListDisconnectConfirm by remember { mutableStateOf(false) }
@@ -663,13 +587,11 @@ fun SettingsScreen(
     }
 
     val hasBlockingModal by remember { derivedStateOf {
-        showCustomAddonInput ||
+        showAddonForm ||
         showCommunityAddons ||
-        showIptvInput ||
-        showStalkerInput ||
-        showStalkerRename ||
-        showHomeServerInput ||
-        showPlexHomeServerInput ||
+        tvListForm != null ||
+        serverToRename != null || sourceMenu != null || removal != null ||
+        serverForm != null ||
         showCatalogInput ||
         showCatalogRename ||
         kidsCatalogOptions != null ||
@@ -678,11 +600,7 @@ fun SettingsScreen(
         youTubeManagerCatalogId != null ||
         showYouTubeAddInput ||
         uiState.pendingYouTubeUrl != null ||
-        showSubtitlePicker ||
-        showSecondarySubtitlePicker ||
-        showAudioLanguagePicker ||
-        showDnsProviderPicker ||
-        showContentLanguagePicker ||
+        openedChoice != null || showUiModeChoice || showFind ||
         showUiModeWarningDialog ||
         showQualityFiltersModal ||
         newsDialog != null ||
@@ -704,7 +622,6 @@ fun SettingsScreen(
         uiState.simklUserCode != null ||
         uiState.mdbListCode != null ||
         uiState.showMdbListApiKeyDialog ||
-        uiState.plexHomeServerAuth != null ||
         uiState.showAppUpdateDialog ||
         uiState.showUnknownSourcesDialog ||
         showCloudDisconnectConfirm ||
@@ -729,10 +646,8 @@ fun SettingsScreen(
 
     val resetRowActions: () -> Unit = {
         integrationActionIndex = 0
-        addonActionIndex = 0
         iptvActionIndex = 0
         iptvHeldGroup = null
-        catalogActionIndex = 0
     }
     // Swaps the panel at once: the page and the focus on it have to change together.
     val showPage: (String?, Int) -> Unit = { page, focusIndex ->
@@ -799,13 +714,20 @@ fun SettingsScreen(
         when (activeZone) {
             Zone.SIDEBAR -> onBack()
             Zone.SECTION -> {
+                isFindFocused = false
                 activeZone = Zone.SIDEBAR
                 isSidebarFocused = true
             }
             Zone.CONTENT -> {
                 val inIptvCategories =
                     linkedPage == "iptv" && showIptvCategoriesSettings
+                val carried = heldSource?.takeIf { !it.released }
                 when {
+                    // Back puts the row where it was.
+                    carried != null -> {
+                        contentFocusIndex -= carried.steps
+                        heldSource = null
+                    }
                     // Let go of the group, but stay on the categories screen.
                     inIptvCategories && iptvHeldGroup != null -> iptvHeldGroup = null
                     inIptvCategories -> {
@@ -824,7 +746,7 @@ fun SettingsScreen(
         topBarReveal.show()
         goBack()
     }
-    BackHandler(enabled = isTouchDevice && mobilePage == "MAIN" && currentProfile == null && !hasBlockingModal) { onBack() }
+    BackHandler(enabled = isTouchDevice && mobilePage == MobilePages.MAIN && currentProfile == null && !hasBlockingModal) { onBack() }
 
     Box(
         modifier = Modifier
@@ -863,11 +785,6 @@ fun SettingsScreen(
                     topBarReveal.onKeyDown(event.key, activeZone == Zone.SIDEBAR,
                         reachesTop = (if (activeZone == Zone.CONTENT) contentFocusIndex else sectionIndex) <= 1)
                     val currentSection = linkedPage ?: sections[sectionIndex]
-                    val focusedStremioAddon = stremioAddons.getOrNull(contentFocusIndex)
-                    val focusedStremioAddonMaxAction = focusedStremioAddon
-                        ?.let { addonRowActions(it).size - 1 }
-                        ?: 0
-
                     val isRtl = isRtlLayoutDirection
                     val actualKey = event.key
                     val logicalKey = if (isRtl) {
@@ -939,6 +856,21 @@ fun SettingsScreen(
                         } else 0
                     }
 
+                    // A list or a row of Home that is being moved takes the arrows along.
+                    val carried = heldSource?.takeIf { !it.released && activeZone == Zone.CONTENT }
+                    if (carried != null && logicalKey in ARROW_KEYS) {
+                        if (logicalKey == Key.DirectionUp || logicalKey == Key.DirectionDown) {
+                            val down = logicalKey == Key.DirectionDown
+                            val within = if (currentSection == "catalogs") uiState.catalogs.indices
+                                else tvLists(uiState.iptvPlaylists, uiState.iptvStalkerPortals).rangeOf(carried.id)
+                            carried.moved(down, within)?.let {
+                                heldSource = it
+                                contentFocusIndex += if (down) 1 else -1
+                            }
+                        }
+                        return@onPreviewKeyEvent true
+                    }
+
                     when (logicalKey) {
                         // Key.Back deliberately absent: BackHandler owns it, see goBack().
                         Key.Escape -> {
@@ -949,10 +881,6 @@ fun SettingsScreen(
                             when (activeZone) {
                                 Zone.CONTENT -> {
                                     iptvHeldGroup = null
-                                    val m3uCount = uiState.iptvPlaylists.size
-                                    val stalkerCount = uiState.iptvStalkerPortals.size
-                                    val stalkerStart = m3uCount + 1
-                                    val stalkerEnd = m3uCount + stalkerCount
                                     if (currentSection == "stream_integrations") {
                                         if (contentFocusIndex == 0 && integrationActionIndex > 0) {
                                             integrationActionIndex--
@@ -961,8 +889,6 @@ fun SettingsScreen(
                                         } else {
                                             goBack()
                                         }
-                                    } else if (currentSection == "stremio" && contentFocusIndex < stremioAddons.size && addonActionIndex > 0) {
-                                        addonActionIndex--
                                     } else if (currentSection == "iptv" && showIptvCategoriesSettings &&
                                         iptvTabBarVisible && contentFocusIndex == 0 && iptvActionIndex > 0
                                     ) {
@@ -973,14 +899,9 @@ fun SettingsScreen(
                                         }
                                     } else if (currentSection == "iptv" &&
                                         iptvActionIndex > 0 &&
-                                        (
-                                            showIptvCategoriesSettings && contentFocusIndex > 0 ||
-                                                !showIptvCategoriesSettings && (contentFocusIndex in 1..m3uCount || (stalkerCount > 0 && contentFocusIndex in stalkerStart..stalkerEnd))
-                                            )
+                                        showIptvCategoriesSettings && contentFocusIndex > 0
                                     ) {
                                         iptvActionIndex--
-                                    } else if (currentSection == "catalogs" && contentFocusIndex > 2 && catalogActionIndex > 0) {
-                                        catalogActionIndex--
                                     } else {
                                         goBack()
                                     }
@@ -1004,23 +925,18 @@ fun SettingsScreen(
                                     }
                                 }
                                 Zone.SECTION -> {
+                                    isFindFocused = false
                                     activeZone = Zone.CONTENT
                                     integrationActionIndex = if (currentSection == "stream_integrations" && contentFocusIndex == 0) {
                                         if (uiState.streamSearchMode == StreamSearchMode.SEQUENTIAL) 1 else 0
                                     } else {
                                         0
                                     }
-                                    addonActionIndex = 0
                                     iptvActionIndex = 0
                                     iptvHeldGroup = null
-                                    catalogActionIndex = 0
                                 }
                                 Zone.CONTENT -> {
                                     iptvHeldGroup = null
-                                    val m3uCount = uiState.iptvPlaylists.size
-                                    val stalkerCount = uiState.iptvStalkerPortals.size
-                                    val stalkerStart = m3uCount + 1
-                                    val stalkerEnd = m3uCount + stalkerCount
                                     if (currentSection == "stream_integrations") {
                                         val maxAction = if (contentFocusIndex == 0) {
                                             1
@@ -1030,11 +946,6 @@ fun SettingsScreen(
                                         if (integrationActionIndex < maxAction) {
                                             integrationActionIndex++
                                         }
-                                    } else if (currentSection == "stremio" &&
-                                        contentFocusIndex in 0 until stremioAddons.size &&
-                                        addonActionIndex < focusedStremioAddonMaxAction
-                                    ) {
-                                        addonActionIndex++
                                     } else if (currentSection == "iptv" && showIptvCategoriesSettings &&
                                         iptvTabBarVisible && contentFocusIndex == 0
                                     ) {
@@ -1055,12 +966,6 @@ fun SettingsScreen(
                                         iptvActionIndex < 1
                                     ) {
                                         iptvActionIndex++
-                                    } else if (currentSection == "iptv" && !showIptvCategoriesSettings && contentFocusIndex in 1..m3uCount && iptvActionIndex < iptvRowMaxAction()) {
-                                        iptvActionIndex++
-                                    } else if (currentSection == "iptv" && !showIptvCategoriesSettings && stalkerCount > 0 && contentFocusIndex in stalkerStart..stalkerEnd && iptvActionIndex < iptvRowMaxAction()) {
-                                        iptvActionIndex++
-                                    } else if (currentSection == "catalogs" && contentFocusIndex > 2 && catalogActionIndex < 5) {
-                                        catalogActionIndex++
                                     }
                                 }
                             }
@@ -1070,18 +975,19 @@ fun SettingsScreen(
                             when (activeZone) {
                                 Zone.SIDEBAR -> Unit
                                 Zone.SECTION -> {
-                                    if (sectionIndex > 0) {
+                                    if (isFindFocused) {
+                                        isFindFocused = false
+                                        activeZone = Zone.SIDEBAR
+                                        isSidebarFocused = true
+                                    } else if (sectionIndex > 0) {
                                         sectionIndex--
                                         contentFocusIndex = 0 // Reset content focus when changing section
                                         integrationActionIndex = 0
-                                        addonActionIndex = 0
                                         iptvActionIndex = 0
                                         iptvHeldGroup = null
-                                        catalogActionIndex = 0
                                         showIptvCategoriesSettings = false
                                     } else {
-                                        activeZone = Zone.SIDEBAR
-                                        isSidebarFocused = true
+                                        isFindFocused = true
                                     }
                                 }
                                 Zone.CONTENT -> {
@@ -1093,10 +999,8 @@ fun SettingsScreen(
                                             } else {
                                                 0
                                             }
-                                            addonActionIndex = 0 // Reset to toggle when changing rows
                                             iptvActionIndex = nextIptvActionIndex(contentFocusIndex)
                                             iptvHeldGroup = null
-                                            catalogActionIndex = 0
                                         } else if (linkedPage == null) {
                                             // Not on a page reached from a row, such as the playlists
                                             // and their categories: walking up a list runs into its
@@ -1115,16 +1019,17 @@ fun SettingsScreen(
                                 Zone.SIDEBAR -> {
                                     activeZone = Zone.SECTION
                                     isSidebarFocused = false
+                                    isFindFocused = sectionIndex == 0
                                 }
                                 Zone.SECTION -> {
-                                    if (sectionIndex < sections.size - 1) {
+                                    if (isFindFocused) {
+                                        isFindFocused = false
+                                    } else if (sectionIndex < sections.size - 1) {
                                         sectionIndex++
                                         contentFocusIndex = 0 // Reset content focus when changing section
                                         integrationActionIndex = 0
-                                        addonActionIndex = 0
                                         iptvActionIndex = 0
                                         iptvHeldGroup = null
-                                        catalogActionIndex = 0
                                         showIptvCategoriesSettings = false
                                     }
                                 }
@@ -1134,10 +1039,8 @@ fun SettingsScreen(
                                         if (contentFocusIndex < maxIndex) {
                                             contentFocusIndex++
                                             integrationActionIndex = 0
-                                            addonActionIndex = 0 // Reset to toggle when changing rows
                                             iptvActionIndex = nextIptvActionIndex(contentFocusIndex)
                                             iptvHeldGroup = null
-                                            catalogActionIndex = 0
                                         }
                                     }
                                 }
@@ -1162,54 +1065,54 @@ fun SettingsScreen(
                                         }
                                     }
                                 }
-                                Zone.SECTION -> activeZone = Zone.CONTENT
+                                Zone.SECTION -> if (isFindFocused) showFind = true else activeZone = Zone.CONTENT
                                 Zone.CONTENT -> {
                                     when (currentSection) {
                                         in tvGeneralSectionIds -> {
                                             when (tvGeneralRowsForSection(currentSection).getOrNull(contentFocusIndex)) {
                                                 in TV_SETTINGS_LINK_ROWS ->
                                                     openSettingsLink(tvGeneralRowsForSection(currentSection)[contentFocusIndex])
-                                                0 -> openContentLanguagePicker()
-                                                1 -> openSubtitlePicker()
-                                                2 -> openSecondarySubtitlePicker()
-                                                3 -> openAudioLanguagePicker()
-                                                SECONDARY_AUDIO_ROW -> openSecondaryAudioPicker()
+                                                0 -> openChoice(R.string.app_language)
+                                                1 -> openChoice(R.string.default_subtitle)
+                                                2 -> openChoice(R.string.secondary_subtitle)
+                                                3 -> openChoice(R.string.default_audio)
+                                                SECONDARY_AUDIO_ROW -> openChoice(R.string.secondary_audio)
                                                 AUTO_SOURCE_FAILOVER_ROW -> viewModel.setAutoSourceFailover(!uiState.autoSourceFailover)
                                                 P2P_TORRENTS_ROW -> com.arflix.tv.p2p.P2pSettings.toggle()
                                                 EXTERNAL_PLAYER_ROW -> viewModel.setExternalPlayer(!uiState.externalPlayer)
-                                                4 -> viewModel.cycleSubtitleSize()
-                                                5 -> viewModel.cycleSubtitleColor()
-                                                6 -> viewModel.cycleSubtitleOffset()
-                                                7 -> viewModel.cycleSubtitleStyle()
-                                                SUBTITLE_OUTLINE_COLOR_ROW -> viewModel.cycleSubtitleOutlineColor()
-                                                42 -> viewModel.cycleSubtitleFont()
+                                                4 -> openChoice(R.string.subtitle_size)
+                                                5 -> openChoice(R.string.subtitle_color)
+                                                6 -> openChoice(R.string.subtitle_offset)
+                                                7 -> openChoice(R.string.subtitle_style)
+                                                SUBTITLE_OUTLINE_COLOR_ROW -> openChoice(R.string.subtitle_outline_color)
+                                                42 -> openChoice(R.string.subtitle_font)
                                                 8 -> viewModel.toggleSubtitleStylized()
                                                 9 -> viewModel.setFilterSubtitlesByLanguage(!uiState.filterSubtitlesByLanguage)
                                                 45 -> viewModel.setUseForcedSubtitles(!uiState.useForcedSubtitles)
                                                 BILINGUAL_SUBTITLES_ROW -> showBilingualSettingsDialog = true
                                                 10 -> viewModel.setAutoPlayNext(!uiState.autoPlayNext)
                                                 11 -> viewModel.setAutoPlaySingleSource(!uiState.autoPlaySingleSource)
-                                                12 -> viewModel.cycleAutoPlayMinQuality()
-                                                43 -> viewModel.cycleAutoPlayMaxQuality()
-                                                44 -> viewModel.cycleAutoPlayMaxSize()
+                                                12 -> openChoice(R.string.setting_lowest_quality)
+                                                43 -> openChoice(R.string.setting_highest_quality)
+                                                44 -> openChoice(R.string.setting_largest_file)
                                                 13 -> viewModel.setTrailerAutoPlay(!uiState.trailerAutoPlay)
                                                 14 -> viewModel.setTrailerSoundEnabled(!uiState.trailerSoundEnabled)
-                                                15 -> viewModel.cycleFrameRateMatchingMode()
+                                                15 -> openChoice(R.string.frame_rate)
                                                 16 -> showQualityFiltersModal = true
-                                                17 -> viewModel.toggleCardLayoutMode()
+                                                17 -> openChoice(R.string.card_layout)
                                                 18 -> openUiModeWarningDialog()
                                                 20 -> viewModel.setOledBlackBackground(!uiState.oledBlackBackground)
-                                                21 -> viewModel.cycleClockFormat()
+                                                21 -> openChoice(R.string.clock_format)
                                                 22 -> viewModel.setShowBudget(!uiState.showBudget)
                                                 41 -> viewModel.setShowEpisodeRatings(!uiState.showEpisodeRatings)
-                                                46 -> viewModel.cycleAnimeStructuringStyle()
+                                                46 -> openChoice(R.string.anime_episode_structuring)
                                                  36 -> viewModel.setSmoothScrolling(!uiState.smoothScrolling)
                                                 23 -> viewModel.setSpoilerBlurEnabled(!uiState.spoilerBlurEnabled)
-                                                24 -> viewModel.cycleAccentColor()
-                                                25 -> openDnsProviderPicker()
+                                                24 -> openChoice(R.string.accent_color)
+                                                25 -> openChoice(R.string.dns_provider)
                                                 26 -> viewModel.setShowLoadingStats(!uiState.showLoadingStats)
                                                 35 -> showCustomUserAgentDialog = true
-                                                27 -> viewModel.cycleVolumeBoost()
+                                                27 -> openChoice(R.string.volume_boost)
                                                 28 -> viewModel.setSubtitleAiEnabled(!uiState.subtitleAiEnabled)
                                                 29 -> showAiModelDialog = true
                                                 30 -> viewModel.setSubtitleAiAutoSelect(!uiState.subtitleAiAutoSelect)
@@ -1221,20 +1124,20 @@ fun SettingsScreen(
                                                 32 -> showAiApiKeyDialog = true
                                                 33 -> viewModel.startAiKeyServer()
                                                 51, 52 -> onLiveAiSubsRowClick(context, tvGeneralRowsForSection(currentSection)[contentFocusIndex])
-                                                34 -> viewModel.cycleTrailerDelay()
-                                                47 -> viewModel.cycleGuideRowCount()
+                                                34 -> openChoice(R.string.trailer_delay)
+                                                47 -> openChoice(R.string.guide_rows)
                                                 37 -> viewModel.setTrailerInCards(!uiState.trailerInCards)
-                                                49 -> viewModel.cycleHomeStyle()
+                                                49 -> openChoice(R.string.home_style)
                                                 HOME_BILLBOARD_ROW -> showHomeBillboardDialog = true
                                                 CUSTOM_POSTER_ROW -> showCustomPosterDialog = true
                                                 TITLE_COLORS_ROW -> com.arflix.tv.ui.theme.VisualEffects.toggleTitleColors(context)
                                                 LIGHT_MODE_ROW -> com.arflix.tv.ui.theme.VisualEffects.toggleLightMode(context)
                                                 50 -> viewModel.setWatchlistOnHome(!uiState.watchlistOnHome)
                                                 59 -> viewModel.setComingUpOnHome(!uiState.comingUpOnHome)
-                                                53 -> viewModel.cyclePlaybackCacheSize()
-                                                VOD_BUFFER_ROW -> com.arflix.tv.ui.screens.player.PlaybackBufferPrefs.cycleVod(context)
-                                                LIVE_BUFFER_ROW -> com.arflix.tv.ui.screens.player.PlaybackBufferPrefs.cycleLive(context)
-                                                LIVE_TIMESHIFT_ROW -> com.arflix.tv.ui.screens.tv.live.LiveTimeshiftPrefs.cycle(context)
+                                                53 -> openChoice(R.string.playback_cache_size)
+                                                VOD_BUFFER_ROW -> openChoice(R.string.playback_buffer_vod)
+                                                LIVE_BUFFER_ROW -> openChoice(R.string.playback_buffer_live)
+                                                LIVE_TIMESHIFT_ROW -> openChoice(R.string.live_timeshift_setting)
                                                 ADDON_PUBLIC_GUIDE_ROW -> com.arflix.tv.data.repository.AddonGuidePrefs.toggle(context)
                                                 54 -> viewModel.clearPlaybackCache()
                                                 60 -> showPlaybackCompatibility = true
@@ -1329,96 +1232,15 @@ fun SettingsScreen(
                                                     }
                                                 }
                                             } else {
-                                                val m3uCount = uiState.iptvPlaylists.size
-                                                val stalkerCount = uiState.iptvStalkerPortals.size
-                                                val stalkerStart = m3uCount + 1
-                                                val stalkerEnd = m3uCount + stalkerCount
-                                                when {
-                                                    contentFocusIndex == 0 -> {
-                                                        editingIptvIndex = -1
-                                                        showIptvInput = true
-                                                    }
-                                                    contentFocusIndex in 1..m3uCount -> {
-                                                        val idx = contentFocusIndex - 1
-                                                        val updated = uiState.iptvPlaylists.toMutableList()
-                                                        val playlist = updated.getOrNull(idx)
-                                                        if (playlist != null) {
-                                                            when (iptvActionIndex) {
-                                                                0 -> openIptvCategories(playlist.id)
-                                                                1 -> {
-                                                                    updated[idx] = playlist.copy(enabled = !playlist.enabled)
-                                                                    viewModel.saveIptvPlaylists(updated)
-                                                                }
-                                                                2 -> { editingIptvIndex = idx; showIptvInput = true }
-                                                                3 -> {
-                                                                    if (idx > 0) {
-                                                                        val item = updated.removeAt(idx)
-                                                                        updated.add(idx - 1, item)
-                                                                        viewModel.saveIptvPlaylists(updated)
-                                                                    }
-                                                                }
-                                                                4 -> {
-                                                                    if (idx < updated.lastIndex) {
-                                                                        val item = updated.removeAt(idx)
-                                                                        updated.add(idx + 1, item)
-                                                                        viewModel.saveIptvPlaylists(updated)
-                                                                    }
-                                                                }
-                                                                else -> updated.getOrNull(idx)?.let { viewModel.askIptvDelete(IptvDeleteRequest(playlistIds = setOf(it.id))) }
-                                                            }
-                                                        }
-                                                    }
-                                                    stalkerCount > 0 && contentFocusIndex in stalkerStart..stalkerEnd -> {
-                                                        val sIdx = contentFocusIndex - stalkerStart
-                                                        val portal = uiState.iptvStalkerPortals.getOrNull(sIdx)
-                                                        if (portal != null) {
-                                                            when (iptvActionIndex) {
-                                                                0 -> openIptvCategories(portal.id)
-                                                                1 -> viewModel.onToggleStalkerPortal(portal.id)
-                                                                2 -> {
-                                                                    stalkerEditId = portal.id
-                                                                    stalkerEditPortal = portal.portalUrl
-                                                                    stalkerEditMac = portal.macAddress
-                                                                    stalkerEditName = portal.name
-                                                                    showStalkerInput = true
-                                                                }
-                                                                3 -> viewModel.onMoveStalkerPortalUp(portal.id)
-                                                                4 -> viewModel.onMoveStalkerPortalDown(portal.id)
-                                                                else -> viewModel.askIptvDelete(IptvDeleteRequest(portalIds = setOf(portal.id)))
-                                                            }
-                                                        }
-                                                    }
-                                                    contentFocusIndex == m3uCount + stalkerCount + 1 -> {
-                                                        val next = when (uiState.iptvSortOrder) {
-                                                            "provider" -> "number"
-                                                            "number" -> "name"
-                                                            else -> "provider"
-                                                        }
-                                                        viewModel.setIptvSortOrder(next)
-                                                    }
-                                                    contentFocusIndex == m3uCount + stalkerCount + 2 -> {
-                                                        viewModel.setVodSearchEnabled(!uiState.vodSearchEnabled)
-                                                    }
-                                                    contentFocusIndex == m3uCount + stalkerCount + 3 -> {
-                                                        viewModel.setEpgVodActionsEnabled(!uiState.epgVodActionsEnabled)
-                                                    }
-                                                    contentFocusIndex == m3uCount + stalkerCount + 4 -> {
-                                                        viewModel.setIptvFavoritesOnHome(!uiState.iptvFavoritesOnHome)
-                                                    }
-                                                    contentFocusIndex == m3uCount + stalkerCount + 5 -> {
-                                                        viewModel.refreshIptv(force = true)
-                                                    }
-                                                    contentFocusIndex == m3uCount + stalkerCount + 6 -> {
-                                                        viewModel.askIptvDelete(IptvDeleteRequest(everything = true))
-                                                    }
-                                                    contentFocusIndex == m3uCount + stalkerCount + 7 -> {
-                                                        viewModel.setFallbackChannelLogosEnabled(!uiState.fallbackChannelLogosEnabled)
-                                                    }
-                                                    contentFocusIndex == m3uCount + stalkerCount + 8 -> {
-                                                        viewModel.setIptvStartLastChannel(!uiState.iptvStartLastChannel)
-                                                    }
-                                                    contentFocusIndex == m3uCount + stalkerCount + 9 -> {
-                                                        viewModel.setIptvMergeSourceChannels(!uiState.iptvMergeSourceChannels)
+                                                val rows = TvListRows(shownLists.size)
+                                                when (contentFocusIndex) {
+                                                    rows.add -> openTvListForm(null)
+                                                    rows.channelOrder -> openChoice(R.string.settings_iptv_channel_order)
+                                                    rows.favoritesOnHome -> viewModel.setIptvFavoritesOnHome(!uiState.iptvFavoritesOnHome)
+                                                    rows.refresh -> viewModel.refreshIptvAndAccountInfo()
+                                                    rows.moreOptions -> sourceMenu = SourceMenuTarget.AllLists
+                                                    else -> rows.listAt(contentFocusIndex)?.let(shownLists::getOrNull)?.let { list ->
+                                                        if (heldSourceId != null) putDownSource() else sourceMenu = SourceMenuTarget.List(list.id)
                                                     }
                                                 }
                                             }
@@ -1444,30 +1266,8 @@ fun SettingsScreen(
                                             }
                                         }
                                         "home_server" -> {
-                                            when (contentFocusIndex) {
-                                       0 -> {
-                                           homeServerUrl = ""
-                                           homeServerDisplayName = ""
-                                           homeServerUsername = ""
-                                           homeServerPassword = ""
-                                           showHomeServerInput = true
-                                       }
-                                       1 -> {
-                                           plexHomeServerDisplayName = ""
-                                           plexHomeServerUrl = ""
-                                           showPlexHomeServerInput = true
-                                       }
-                                       in 2..(uiState.homeServerConnections.size + 1) -> {
-                                           val connection = uiState.homeServerConnections.getOrNull(contentFocusIndex - 2)
-                                           homeServerUrl = connection?.serverUrl.orEmpty()
-                                           homeServerDisplayName = connection?.displayName.orEmpty()
-                                           homeServerUsername = connection?.userName.orEmpty()
-                                           homeServerPassword = ""
-                                           showHomeServerInput = true
-                                       }
-                                                uiState.homeServerConnections.size + 2 -> viewModel.testHomeServerConnection()
-                                                uiState.homeServerConnections.size + 3 -> viewModel.disconnectHomeServer()
-                                            }
+                                            if (contentFocusIndex == 0) openServerForm(null)
+                                            else uiState.homeServerConnections.getOrNull(contentFocusIndex - 1)?.let { sourceMenu = SourceMenuTarget.Server(it.connectionId) }
                                         }
                                         "assistant" -> openAssistant()
                                         "catalogs" -> {
@@ -1478,66 +1278,18 @@ fun SettingsScreen(
                                             } else if (contentFocusIndex == 2) {
                                                 viewModel.toggleBuiltInCollections()
                                             } else {
-                                                val catalog = uiState.catalogs.getOrNull(contentFocusIndex - 3)
-                                                if (catalog != null) {
-                                                    when (catalogActionIndex) {
-                                                        0 -> {
-                                                            if (catalog.sourceType == CatalogSourceType.YOUTUBE) {
-                                                                youTubeManagerCatalogId = catalog.id
-                                                            } else {
-                                                                openCatalogEditor(catalog)
-                                                            }
-                                                        }
-                                                        1 -> viewModel.moveCatalogUp(catalog.id)
-                                                        2 -> viewModel.moveCatalogDown(catalog.id)
-                                                        3 -> scope.launch {
-                                                            if (catalog.kind != CatalogKind.COLLECTION_RAIL) {
-                                                                toggleCatalogueRowLayoutMode(context, catalogueLayoutRowKey(catalog))
-                                                            }
-                                                        }
-                                                        4 -> {
-                                                            if (catalog.packId != null && catalog.isBulkDeletablePack) {
-                                                                viewModel.unpackCatalog(catalog.id)
-                                                            }
-                                                        }
-                                                        else -> {
-                                                            if (catalog.isBulkDeletablePack) {
-                                                                deletePackId = catalog.effectivePackId
-                                                                deletePackName = catalog.effectivePackName
-                                                                showDeletePackConfirm = true
-                                                            } else {
-                                                                viewModel.removeCatalog(catalog.id)
-                                                            }
-                                                        }
-                                                    }
+                                                shownCatalogs.getOrNull(contentFocusIndex - 3)?.let { catalog ->
+                                                    if (heldSourceId != null) putDownSource() else sourceMenu = SourceMenuTarget.Catalog(catalog.id)
                                                 }
                                             }
                                         }
                                         "stremio" -> {
-                                            when {
-                                                contentFocusIndex in 0 until stremioAddons.size -> {
-                                                    val addon = stremioAddons[contentFocusIndex]
-                                                    when (addonRowActions(addon).getOrNull(addonActionIndex)) {
-                                                        AddonRowAction.CONFIGURE -> addonConfigureTarget = addon
-                                                        AddonRowAction.DELETE -> {
-                                                            viewModel.removeAddon(addon.id)
-                                                            addonActionIndex = 0
-                                                            if (contentFocusIndex >= stremioAddons.size && contentFocusIndex > 0) {
-                                                                contentFocusIndex--
-                                                            }
-                                                        }
-                                                        else -> viewModel.toggleAddon(addon.id)
-                                                    }
-                                                }
-                                                contentFocusIndex == stremioAddons.size -> {
-                                                    viewModel.refreshAddons()
-                                                }
-                                                contentFocusIndex == stremioAddons.size + 1 -> {
-                                                    showCommunityAddons = true
-                                                }
-                                                else -> {
-                                                    showCustomAddonInput = true
-                                                }
+                                            val rows = AddonRows(stremioAddons.size)
+                                            when (contentFocusIndex) {
+                                                rows.add -> openAddonForm()
+                                                rows.community -> showCommunityAddons = true
+                                                rows.refresh -> viewModel.refreshAddons()
+                                                else -> rows.addonAt(contentFocusIndex)?.let(stremioAddons::getOrNull)?.let { sourceMenu = SourceMenuTarget.AddOn(it.id) }
                                             }
                                         }
                                         in tvAccountSectionIds -> {
@@ -1660,71 +1412,29 @@ fun SettingsScreen(
                 viewModel = viewModel,
                 stremioAddons = stremioAddons,
                 onSwitchProfile = onSwitchProfile,
-                openContentLanguagePicker = openContentLanguagePicker,
-                openSubtitlePicker = openSubtitlePicker,
-                openSecondarySubtitlePicker = openSecondarySubtitlePicker,
-                openAudioLanguagePicker = openAudioLanguagePicker,
-                openSecondaryAudioPicker = openSecondaryAudioPicker,
-                openDnsProviderPicker = openDnsProviderPicker,
+                onFind = { showFind = true },
+                openChoice = openChoice,
                 openUiModeWarningDialog = openUiModeWarningDialog,
                 openQualityFiltersModal = { showQualityFiltersModal = true },
                 onSubtitleAiModelClick = { showAiModelDialog = true },
                 onSubtitleAiApiKeyClick = { showAiApiKeyDialog = true },
                 onSubtitleAiQrClick = { viewModel.startAiKeyServer() },
-                onAddIptvClick = { editingIptvIndex = -1; showIptvInput = true },
-                onEditIptvClick = { idx -> editingIptvIndex = idx; showIptvInput = true },
-                onAddStalkerPortal = {
-                    stalkerEditId = null
-                    stalkerEditPortal = ""
-                    stalkerEditMac = ""
-                    stalkerEditName = ""
-                    showStalkerInput = true
-                },
-                onEditStalkerPortal = { portal ->
-                    stalkerEditId = portal.id
-                    stalkerEditPortal = portal.portalUrl
-                    stalkerEditMac = portal.macAddress
-                    stalkerEditName = portal.name
-                    showStalkerInput = true
-                },
+                onAddIptvClick = { openTvListForm(null) },
                 onAddCatalogClick = { showCatalogInput = true },
                 onImportCatalogPackClick = { showCatalogPackInput = true },
-                onRenameCatalogClick = { catalog ->
-                    if (catalog.sourceType == CatalogSourceType.YOUTUBE) {
-                        youTubeManagerCatalogId = catalog.id
-                    } else {
-                        openCatalogEditor(catalog)
-                    }
+                onAddHomeServerClick = { openServerForm(null) },
+                onOpenSourceMenu = { sourceMenu = it },
+                onRemoveCatalogs = { picked ->
+                    removal = SourceRemoval(
+                        title = context.resources.getString(R.string.catalog_remove_some_title, picked.size),
+                        about = context.resources.getString(R.string.catalog_remove_about),
+                    ) { viewModel.removeCatalogs(picked) }
                 },
-                onDeleteCatalogClick = { catalog ->
-                    if (catalog.isBulkDeletablePack) {
-                        deletePackId = catalog.effectivePackId
-                        deletePackName = catalog.effectivePackName
-                        showDeletePackConfirm = true
-                    } else {
-                        viewModel.removeCatalog(catalog.id)
-                    }
-                },
-                onConnectHomeServerClick = {
-                    val connection = uiState.homeServerConnection
-                    homeServerUrl = connection?.serverUrl.orEmpty()
-                    homeServerDisplayName = connection?.displayName.orEmpty()
-                    homeServerUsername = connection?.userName.orEmpty()
-                    homeServerPassword = ""
-                    showHomeServerInput = true
-                },
-                onConnectPlexHomeServerClick = {
-                    plexHomeServerDisplayName = ""
-                    plexHomeServerUrl = ""
-                    showPlexHomeServerInput = true
-                },
-                onAddCustomAddonClick = { showCustomAddonInput = true },
+                onAddCustomAddonClick = openAddonForm,
                 onBrowseCommunityAddonsClick = { showCommunityAddons = true },
                 openCustomUserAgentDialog = { showCustomUserAgentDialog = true },
                 openCustomPosterDialog = { showCustomPosterDialog = true },
-                onNavigateToTelegram = onNavigateToTelegramSettings,
                 onNavigateToAssistant = onNavigateToAssistant,
-                onDisconnectCloud = { showCloudDisconnectConfirm = true },
                 onDisconnectTrakt = { showTraktDisconnectConfirm = true }
             )
         } else {
@@ -1763,14 +1473,16 @@ fun SettingsScreen(
                             .verticalScroll(sectionScrollState)
                     ) {
                       SettingsRecomposeScope {
+                        SettingsFindItem(isFocused = activeZone == Zone.SECTION && isFindFocused, onClick = { showFind = true })
                         sections.forEachIndexed { index, section ->
                             SettingsSectionItem(
                                 modifier = Modifier.onGloballyPositioned { sectionFocusTracker.coordinates[index] = it },
                                 icon = tvSettingsMenuIcon(section),
                                 title = tvSettingsSectionTitle(section),
                                 isSelected = sectionIndex == index,
-                                isFocused = activeZone == Zone.SECTION && sectionIndex == index,
+                                isFocused = activeZone == Zone.SECTION && !isFindFocused && sectionIndex == index,
                                 onClick = {
+                                    isFindFocused = false
                                     linkedPage = null
                                     sectionIndex = index
                                     contentFocusIndex = 0
@@ -1862,17 +1574,17 @@ fun SettingsScreen(
                             showBudget = uiState.showBudget,
                             volumeBoostDb = uiState.volumeBoostDb,
                             focusedIndex = if (activeZone == Zone.CONTENT) contentFocusIndex else -1,
-                            onSubtitleClick = openSubtitlePicker,
-                            onSecondarySubtitleClick = openSecondarySubtitlePicker,
-                            onAudioLanguageClick = openAudioLanguagePicker,
-                            onCardLayoutToggle = { viewModel.toggleCardLayoutMode() },
-                            onFrameRateMatchingClick = { viewModel.cycleFrameRateMatchingMode() },
-                            onDnsProviderClick = openDnsProviderPicker,
+                            onSubtitleClick = { openChoice(R.string.default_subtitle) },
+                            onSecondarySubtitleClick = { openChoice(R.string.secondary_subtitle) },
+                            onAudioLanguageClick = { openChoice(R.string.default_audio) },
+                            onCardLayoutToggle = { openChoice(R.string.card_layout) },
+                            onFrameRateMatchingClick = { openChoice(R.string.frame_rate) },
+                            onDnsProviderClick = { openChoice(R.string.dns_provider) },
                             onAutoPlayToggle = { viewModel.setAutoPlayNext(it) },
                             onAutoPlaySingleSourceToggle = { viewModel.setAutoPlaySingleSource(it) },
-                            onAutoPlayMinQualityClick = { viewModel.cycleAutoPlayMinQuality() },
-                            onAutoPlayMaxQualityClick = { viewModel.cycleAutoPlayMaxQuality() },
-                            onAutoPlayMaxSizeClick = { viewModel.cycleAutoPlayMaxSize() },
+                            onAutoPlayMinQualityClick = { openChoice(R.string.setting_lowest_quality) },
+                            onAutoPlayMaxQualityClick = { openChoice(R.string.setting_highest_quality) },
+                            onAutoPlayMaxSizeClick = { openChoice(R.string.setting_largest_file) },
                             trailerAutoPlay = uiState.trailerAutoPlay,
                             onTrailerAutoPlayToggle = { viewModel.setTrailerAutoPlay(it) },
                             trailerSoundEnabled = uiState.trailerSoundEnabled,
@@ -1882,39 +1594,39 @@ fun SettingsScreen(
                             netflixHomeStyle = uiState.netflixHomeStyle,
                             onNetflixHomeStyleToggle = { viewModel.setNetflixHomeStyle(it) },
                             netflixHomeBackdrop = uiState.netflixHomeBackdrop,
-                            onHomeStyleCycle = viewModel::cycleHomeStyle,
+                            onHomeStyleCycle = { openChoice(R.string.home_style) },
                             watchlistOnHome = uiState.watchlistOnHome,
                             onWatchlistOnHomeToggle = viewModel::setWatchlistOnHome,
                             comingUpOnHome = uiState.comingUpOnHome,
                             onComingUpOnHomeToggle = viewModel::setComingUpOnHome,
                             trailerDelaySeconds = uiState.trailerDelaySeconds,
-                            onTrailerDelayClick = { viewModel.cycleTrailerDelay() },
+                            onTrailerDelayClick = { openChoice(R.string.trailer_delay) },
                             guideRowCount = uiState.guideRowCount,
-                            onGuideRowCountClick = { viewModel.cycleGuideRowCount() },
+                            onGuideRowCountClick = { openChoice(R.string.guide_rows) },
                             onDeviceModeClick = openUiModeWarningDialog,
-                            onContentLanguageClick = openContentLanguagePicker,
+                            onContentLanguageClick = { openChoice(R.string.app_language) },
                             onOledBlackBackgroundToggle = { viewModel.setOledBlackBackground(it) },
-                            onClockFormatClick = { viewModel.cycleClockFormat() },
+                            onClockFormatClick = { openChoice(R.string.clock_format) },
                             onShowBudgetToggle = { viewModel.setShowBudget(it) },
                             showEpisodeRatings = uiState.showEpisodeRatings,
                             onShowEpisodeRatingsToggle = { viewModel.setShowEpisodeRatings(it) },
                             animeStructuringStyle = uiState.animeStructuringStyle,
-                            onAnimeStructuringStyleToggle = { viewModel.cycleAnimeStructuringStyle() },
+                            onAnimeStructuringStyleToggle = { openChoice(R.string.anime_episode_structuring) },
                             smoothScrolling = uiState.smoothScrolling,
                             onSmoothScrollingToggle = { viewModel.setSmoothScrolling(it) },
                             spoilerBlurEnabled = uiState.spoilerBlurEnabled,
                             onSpoilerBlurToggle = { viewModel.setSpoilerBlurEnabled(it) },
                             accentColor = uiState.accentColor,
-                            onAccentColorClick = { viewModel.cycleAccentColor() },
+                            onAccentColorClick = { openChoice(R.string.accent_color) },
                             showLoadingStats = uiState.showLoadingStats,
                             onShowLoadingStatsToggle = { viewModel.setShowLoadingStats(it) },
-                            onVolumeBoostClick = { viewModel.cycleVolumeBoost() },
-                            onSubtitleSizeClick = { viewModel.cycleSubtitleSize() },
-                            onSubtitleColorClick = { viewModel.cycleSubtitleColor() },
-                            onSubtitleOffsetClick = { viewModel.cycleSubtitleOffset() },
-                            onSubtitleStyleClick = { viewModel.cycleSubtitleStyle() },
-                            onSubtitleOutlineColorClick = { viewModel.cycleSubtitleOutlineColor() },
-                            onSubtitleFontClick = { viewModel.cycleSubtitleFont() },
+                            onVolumeBoostClick = { openChoice(R.string.volume_boost) },
+                            onSubtitleSizeClick = { openChoice(R.string.subtitle_size) },
+                            onSubtitleColorClick = { openChoice(R.string.subtitle_color) },
+                            onSubtitleOffsetClick = { openChoice(R.string.subtitle_offset) },
+                            onSubtitleStyleClick = { openChoice(R.string.subtitle_style) },
+                            onSubtitleOutlineColorClick = { openChoice(R.string.subtitle_outline_color) },
+                            onSubtitleFontClick = { openChoice(R.string.subtitle_font) },
                             onSubtitleStylizedToggle = { viewModel.toggleSubtitleStylized() },
                             filterSubtitlesByLanguage = uiState.filterSubtitlesByLanguage,
                             onFilterSubtitlesByLanguageToggle = { viewModel.setFilterSubtitlesByLanguage(it) },
@@ -1952,7 +1664,8 @@ fun SettingsScreen(
                             playbackCacheLimitGb = uiState.playbackCacheLimitGb,
                             playbackCacheUsedBytes = uiState.playbackCacheUsedBytes,
                             playbackCacheMaxBytes = uiState.playbackCacheMaxBytes,
-                            onPlaybackCacheSizeClick = { viewModel.cyclePlaybackCacheSize() },
+                            openChoice = openChoice,
+                            onPlaybackCacheSizeClick = { openChoice(R.string.playback_cache_size) },
                             onClearPlaybackCacheClick = { viewModel.clearPlaybackCache() },
                             onPlaybackCompatibilityClick = { showPlaybackCompatibility = true },
                             onStorageClick = { showStorage = true },
@@ -1969,7 +1682,7 @@ fun SettingsScreen(
                             seekThumbnailsEnabled = uiState.seekThumbnailsEnabled,
                             onSeekThumbnailsToggle = { viewModel.setSeekThumbnailsEnabled(it) },
                             secondaryAudioLanguage = uiState.secondaryAudioLanguage,
-                            onSecondaryAudioClick = openSecondaryAudioPicker,
+                            onSecondaryAudioClick = { openChoice(R.string.secondary_audio) },
                             autoSourceFailover = uiState.autoSourceFailover,
                             onAutoSourceFailoverToggle = { viewModel.setAutoSourceFailover(it) },
                             externalPlayer = uiState.externalPlayer,
@@ -2102,211 +1815,55 @@ fun SettingsScreen(
                                 }
                             )
                         } else IptvSettings(
-                            playlists = uiState.iptvPlaylists,
-                            channelCount = uiState.iptvChannelCount,
+                            lists = shownLists,
+                            statuses = uiState.iptvSourceStatuses,
+                            accounts = uiState.iptvAccountInfo,
                             isLoading = uiState.isIptvLoading,
                             error = uiState.iptvError?.localizedText(),
-                            statusMessage = uiState.iptvStatusMessage?.localizedText(),
-                            statusType = uiState.iptvStatusType,
                             progressText = uiState.iptvProgressText,
                             progressPercent = uiState.iptvProgressPercent,
                             focusedIndex = if (activeZone == Zone.CONTENT) contentFocusIndex else -1,
-                            focusedActionIndex = iptvActionIndex,
-                            onConfigure = { editingIptvIndex = -1; showIptvInput = true },
-                            onDeleteSelectedPlaylists = { viewModel.askIptvDelete(IptvDeleteRequest(playlistIds = it)) },
-                            onDeleteSelectedPortals = { viewModel.askIptvDelete(IptvDeleteRequest(portalIds = it)) },
-                            stalkerPortals = uiState.iptvStalkerPortals,
-                            onAddStalkerPortal = { stalkerEditId = null; stalkerEditPortal = ""; stalkerEditMac = ""; stalkerEditName = ""; showStalkerInput = true },
-                            onEditStalkerPortal = { portal -> stalkerEditId = portal.id; stalkerEditPortal = portal.portalUrl; stalkerEditMac = portal.macAddress; stalkerEditName = portal.name; showStalkerInput = true },
-                            onToggleStalkerPortal = { id -> viewModel.onToggleStalkerPortal(id) },
-                            onMoveStalkerPortalUp = { id -> viewModel.onMoveStalkerPortalUp(id) },
-                            onMoveStalkerPortalDown = { id -> viewModel.onMoveStalkerPortalDown(id) },
-                            onRemoveStalkerPortal = { id -> viewModel.askIptvDelete(IptvDeleteRequest(portalIds = setOf(id))) },
-                            onManageStalkerCategories = { id -> openIptvCategories(id) },
-                            onRenameStalkerPortal = { portal -> stalkerRenameId = portal.id; stalkerRenameName = portal.name; showStalkerRename = true },
-                            accountInfo = uiState.iptvAccountInfo,
-                            sourceStatuses = uiState.iptvSourceStatuses,
-                            onEditPlaylist = { idx -> editingIptvIndex = idx; showIptvInput = true },
-                            onTogglePlaylist = { idx ->
-                                val updated = uiState.iptvPlaylists.toMutableList()
-                                val item = updated.getOrNull(idx) ?: return@IptvSettings
-                                updated[idx] = item.copy(enabled = !item.enabled)
-                                viewModel.saveIptvPlaylists(updated)
-                            },
-                            onMovePlaylistUp = { idx ->
-                                if (idx <= 0) return@IptvSettings
-                                val updated = uiState.iptvPlaylists.toMutableList()
-                                val item = updated.removeAt(idx)
-                                updated.add(idx - 1, item)
-                                viewModel.saveIptvPlaylists(updated)
-                            },
-                            onMovePlaylistDown = { idx ->
-                                val updated = uiState.iptvPlaylists.toMutableList()
-                                if (idx !in 0 until updated.lastIndex) return@IptvSettings
-                                val item = updated.removeAt(idx)
-                                updated.add(idx + 1, item)
-                                viewModel.saveIptvPlaylists(updated)
-                            },
-                            onDeletePlaylist = { idx ->
-                                uiState.iptvPlaylists.getOrNull(idx)?.let { viewModel.askIptvDelete(IptvDeleteRequest(playlistIds = setOf(it.id))) }
-                            },
-                            onRefresh = { viewModel.refreshIptvAndAccountInfo() },
-                            onDelete = { viewModel.askIptvDelete(IptvDeleteRequest(everything = true)) },
-                            onManageCategories = openIptvCategories,
                             sortOrder = uiState.iptvSortOrder,
-                            onSortOrderChange = { viewModel.setIptvSortOrder(it) },
-                            vodSearchEnabled = uiState.vodSearchEnabled,
-                            onVodSearchToggle = viewModel::setVodSearchEnabled,
-                            epgVodActionsEnabled = uiState.epgVodActionsEnabled,
-                            onEpgVodActionsToggle = viewModel::setEpgVodActionsEnabled,
-                            fallbackChannelLogosEnabled = uiState.fallbackChannelLogosEnabled,
-                            onFallbackChannelLogosToggle = viewModel::setFallbackChannelLogosEnabled,
-                            startLastChannelEnabled = uiState.iptvStartLastChannel,
-                            mergeSourceChannelsEnabled = uiState.iptvMergeSourceChannels,
-                            onMergeSourceChannelsToggle = viewModel::setIptvMergeSourceChannels,
-                            onStartLastChannelToggle = viewModel::setIptvStartLastChannel,
-                            favoritesOnHomeEnabled = uiState.iptvFavoritesOnHome,
-                            onFavoritesOnHomeToggle = viewModel::setIptvFavoritesOnHome,
-                        )
-                        "TV" -> IptvSettings(
-                            playlists = uiState.iptvPlaylists,
-                            channelCount = uiState.iptvChannelCount,
-                            isLoading = uiState.isIptvLoading,
-                            error = uiState.iptvError?.localizedText(),
-                            statusMessage = uiState.iptvStatusMessage?.localizedText(),
-                            statusType = uiState.iptvStatusType,
-                            progressText = uiState.iptvProgressText,
-                            progressPercent = uiState.iptvProgressPercent,
-                            focusedIndex = if (activeZone == Zone.CONTENT) contentFocusIndex else -1,
-                            focusedActionIndex = iptvActionIndex,
-                            onConfigure = { editingIptvIndex = -1; showIptvInput = true },
-                            onDeleteSelectedPlaylists = { viewModel.askIptvDelete(IptvDeleteRequest(playlistIds = it)) },
-                            onDeleteSelectedPortals = { viewModel.askIptvDelete(IptvDeleteRequest(portalIds = it)) },
-                            stalkerPortals = uiState.iptvStalkerPortals,
-                            onAddStalkerPortal = { stalkerEditId = null; stalkerEditPortal = ""; stalkerEditMac = ""; stalkerEditName = ""; showStalkerInput = true },
-                            onEditStalkerPortal = { portal -> stalkerEditId = portal.id; stalkerEditPortal = portal.portalUrl; stalkerEditMac = portal.macAddress; stalkerEditName = portal.name; showStalkerInput = true },
-                            onToggleStalkerPortal = { id -> viewModel.onToggleStalkerPortal(id) },
-                            onMoveStalkerPortalUp = { id -> viewModel.onMoveStalkerPortalUp(id) },
-                            onMoveStalkerPortalDown = { id -> viewModel.onMoveStalkerPortalDown(id) },
-                            onRemoveStalkerPortal = { id -> viewModel.askIptvDelete(IptvDeleteRequest(portalIds = setOf(id))) },
-                            onManageStalkerCategories = { id -> openIptvCategories(id) },
-                            onRenameStalkerPortal = { portal -> stalkerRenameId = portal.id; stalkerRenameName = portal.name; showStalkerRename = true },
-                            accountInfo = uiState.iptvAccountInfo,
-                            sourceStatuses = uiState.iptvSourceStatuses,
-                            onEditPlaylist = { idx -> editingIptvIndex = idx; showIptvInput = true },
-                            onTogglePlaylist = { idx ->
-                                val updated = uiState.iptvPlaylists.toMutableList()
-                                val item = updated.getOrNull(idx) ?: return@IptvSettings
-                                updated[idx] = item.copy(enabled = !item.enabled)
-                                viewModel.saveIptvPlaylists(updated)
-                            },
-                            onMovePlaylistUp = { idx ->
-                                if (idx <= 0) return@IptvSettings
-                                val updated = uiState.iptvPlaylists.toMutableList()
-                                val item = updated.removeAt(idx)
-                                updated.add(idx - 1, item)
-                                viewModel.saveIptvPlaylists(updated)
-                            },
-                            onMovePlaylistDown = { idx ->
-                                val updated = uiState.iptvPlaylists.toMutableList()
-                                if (idx !in 0 until updated.lastIndex) return@IptvSettings
-                                val item = updated.removeAt(idx)
-                                updated.add(idx + 1, item)
-                                viewModel.saveIptvPlaylists(updated)
-                            },
-                            onDeletePlaylist = { idx ->
-                                uiState.iptvPlaylists.getOrNull(idx)?.let { viewModel.askIptvDelete(IptvDeleteRequest(playlistIds = setOf(it.id))) }
-                            },
+                            favoritesOnHome = uiState.iptvFavoritesOnHome,
+                            onAdd = { openTvListForm(null) },
+                            onOpenMenu = { sourceMenu = SourceMenuTarget.List(it.id) },
+                            onSortOrder = { openChoice(R.string.settings_iptv_channel_order) },
+                            onFavoritesOnHome = viewModel::setIptvFavoritesOnHome,
                             onRefresh = { viewModel.refreshIptvAndAccountInfo() },
-                            onDelete = { viewModel.askIptvDelete(IptvDeleteRequest(everything = true)) },
-                            onManageCategories = openIptvCategories,
-                            sortOrder = uiState.iptvSortOrder,
-                            onSortOrderChange = { viewModel.setIptvSortOrder(it) },
-                            vodSearchEnabled = uiState.vodSearchEnabled,
-                            onVodSearchToggle = viewModel::setVodSearchEnabled,
-                            epgVodActionsEnabled = uiState.epgVodActionsEnabled,
-                            onEpgVodActionsToggle = viewModel::setEpgVodActionsEnabled,
-                            fallbackChannelLogosEnabled = uiState.fallbackChannelLogosEnabled,
-                            onFallbackChannelLogosToggle = viewModel::setFallbackChannelLogosEnabled,
-                            startLastChannelEnabled = uiState.iptvStartLastChannel,
-                            mergeSourceChannelsEnabled = uiState.iptvMergeSourceChannels,
-                            onMergeSourceChannelsToggle = viewModel::setIptvMergeSourceChannels,
-                            onStartLastChannelToggle = viewModel::setIptvStartLastChannel,
-                            favoritesOnHomeEnabled = uiState.iptvFavoritesOnHome,
-                            onFavoritesOnHomeToggle = viewModel::setIptvFavoritesOnHome,
+                            onMoreOptions = { sourceMenu = SourceMenuTarget.AllLists },
+                            heldId = heldSourceId,
                         )
                         "home_server" -> HomeServerSettings(
                             connections = uiState.homeServerConnections,
+                            checks = homeServerChecks,
                             isWorking = uiState.isHomeServerConnecting,
-                            isPlexWorking = uiState.isPlexHomeServerPolling || uiState.plexHomeServerAuth != null,
-                            error = uiState.homeServerError?.localizedText(),
                             focusedIndex = if (activeZone == Zone.CONTENT) contentFocusIndex else -1,
-                            onConnect = {
-                                homeServerUrl = ""
-                                homeServerDisplayName = ""
-                                homeServerUsername = ""
-                                homeServerPassword = ""
-                                showHomeServerInput = true
-                            },
-                            onConnectPlex = {
-                                plexHomeServerDisplayName = ""
-                                plexHomeServerUrl = ""
-                                showPlexHomeServerInput = true
-                            },
-                            onEditConnection = { connection ->
-                                homeServerUrl = connection.serverUrl
-                                homeServerDisplayName = connection.displayName
-                                homeServerUsername = connection.userName
-                                homeServerPassword = ""
-                                showHomeServerInput = true
-                            },
-                            onTest = { viewModel.testHomeServerConnection() },
-                            onDisconnect = { viewModel.disconnectHomeServer() }
+                            onAdd = { openServerForm(null) },
+                            onOpenMenu = { sourceMenu = SourceMenuTarget.Server(it.connectionId) },
                         )
                         "assistant" -> AssistantSettings(isFocused = activeZone == Zone.CONTENT, onOpen = openAssistant)
                         "catalogs" -> CatalogsSettings(
-                            catalogs = uiState.catalogs,
+                            catalogs = shownCatalogs,
                             header = {
                                 TvSettingsSectionHeader("catalogs", uiState, stremioAddons.size, parentSection = HOME_SECTION)
                                 Spacer(Modifier.height(12.dp))
                             },
                             focusedIndex = if (activeZone == Zone.CONTENT) contentFocusIndex else -1,
-                            focusedActionIndex = catalogActionIndex,
                             onAddCatalog = { showCatalogInput = true },
                             onImportCatalogPack = { showCatalogPackInput = true },
                             builtInCollectionsEnabled = uiState.builtInCollectionsEnabled,
                             onToggleBuiltInCollections = { viewModel.toggleBuiltInCollections() },
-                            onRenameCatalog = { catalog ->
-                                if (catalog.sourceType == CatalogSourceType.YOUTUBE) {
-                                    youTubeManagerCatalogId = catalog.id
-                                } else {
-                                    openCatalogEditor(catalog)
-                                }
-                            },
-                            onMoveCatalogUp = { catalog -> viewModel.moveCatalogUp(catalog.id) },
-                            onMoveCatalogDown = { catalog -> viewModel.moveCatalogDown(catalog.id) },
-                            onDeleteCatalog = { catalog ->
-                                if (catalog.isBulkDeletablePack) {
-                                    deletePackId = catalog.effectivePackId
-                                    deletePackName = catalog.effectivePackName
-                                    showDeletePackConfirm = true
-                                } else {
-                                    viewModel.removeCatalog(catalog.id)
-                                }
-                            },
-                            onUnpackCatalog = { catalog -> viewModel.unpackCatalog(catalog.id) }
+                            onOpenMenu = { sourceMenu = SourceMenuTarget.Catalog(it.id) },
+                            heldId = heldSourceId,
                         )
                         "stremio" -> StremioAddonsSettings(
                             addons = stremioAddons,
-                            isRefreshingAddons = uiState.isRefreshingAddons,
+                            isRefreshing = uiState.isRefreshingAddons,
                             focusedIndex = if (activeZone == Zone.CONTENT) contentFocusIndex else -1,
-                            focusedActionIndex = addonActionIndex,
-                            onToggleAddon = { viewModel.toggleAddon(it) },
-                            onDeleteAddon = { viewModel.removeAddon(it) },
-                            onConfigureAddon = { addonConfigureTarget = it },
-                            onAddCustomAddon = { showCustomAddonInput = true },
-                            onBrowseCommunityAddons = { showCommunityAddons = true },
-                            onRefreshAddons = { viewModel.refreshAddons() }
+                            onAdd = openAddonForm,
+                            onBrowse = { showCommunityAddons = true },
+                            onOpenMenu = { sourceMenu = SourceMenuTarget.AddOn(it.id) },
+                            onRefresh = { viewModel.refreshAddons() },
                         )
                         "plugins" -> {
                             com.arflix.tv.ui.screens.plugin.PluginScreen(
@@ -2376,328 +1933,76 @@ fun SettingsScreen(
             }
         }
 
-        // Custom Addon Input Modal
-        if (showCustomAddonInput) {
-            InputModal(
-                title = stringResource(R.string.add_addon),
-                phoneInput = true,
-                fields = listOf(
-                    InputField(label = stringResource(R.string.settings_label_url), value = customAddonUrl, onValueChange = { customAddonUrl = it })
+        sourceMenu?.let { target ->
+            SourceMenuHost(
+                target = target,
+                viewModel = viewModel,
+                links = SourceMenuLinks(
+                    openListForm = openTvListForm,
+                    openGroups = openChannelGroups,
+                    openServerForm = openServerForm,
+                    renameServer = { if (viewModel.mayConnect()) { serverNewName = it.title; serverToRename = it } },
+                    setUpAddon = { addon ->
+                        if (isTouchDevice) addon.settingsPageUrl?.let { openExternalUrl(context, it) } else addonConfigureTarget = addon
+                    },
+                    editCatalog = { catalog ->
+                        if (catalog.sourceType == CatalogSourceType.YOUTUBE) youTubeManagerCatalogId = catalog.id else openCatalogEditor(catalog)
+                    },
+                    removePack = { catalog ->
+                        deletePackId = catalog.effectivePackId
+                        deletePackName = catalog.effectivePackName
+                        showDeletePackConfirm = true
+                    },
+                    move = pickUpSource,
+                    ask = { removal = it },
                 ),
-                onConfirm = {
-                    if (customAddonUrl.isNotBlank()) {
-                        viewModel.addCustomAddon(customAddonUrl.trim())
-                        customAddonUrl = ""
-                        showCustomAddonInput = false
-                    }
-                },
-                onDismiss = {
-                    customAddonUrl = ""
-                    showCustomAddonInput = false
-                }
+                onDismiss = { sourceMenu = null },
             )
         }
-
-        if (showHomeServerInput) {
-            InputModal(
-                title = stringResource(R.string.settings_home_server),
-                phoneInput = true,
-                supportingText = stringResource(R.string.settings_home_server_https_note) + "\n\n" + stringResource(R.string.homeserver_silo_help),
-                fields = listOf(
-                    InputField(
-                        label = stringResource(R.string.settings_label_server_name),
-                        value = homeServerDisplayName,
-                        placeholder = stringResource(R.string.settings_ph_server_name),
-                        onValueChange = { homeServerDisplayName = it }
-                    ),
-                    InputField(
-                        label = stringResource(R.string.settings_label_server_url),
-                        value = homeServerUrl,
-                        placeholder = stringResource(R.string.settings_ph_server_url),
-                        onValueChange = { homeServerUrl = it }
-                    ),
-                    InputField(
-                        label = stringResource(R.string.settings_label_username),
-                        value = homeServerUsername,
-                        placeholder = stringResource(R.string.settings_ph_username_token),
-                        onValueChange = { homeServerUsername = it }
-                    ),
-                    InputField(
-                        label = stringResource(R.string.settings_label_password_token),
-                        value = homeServerPassword,
-                        isSecret = true,
-                        onValueChange = { homeServerPassword = it }
-                    )
-                ),
-                onConfirm = {
-                    if (homeServerUrl.isNotBlank()) {
-                        viewModel.connectHomeServer(
-                            serverUrl = homeServerUrl.trim(),
-                            username = homeServerUsername.trim(),
-                            password = homeServerPassword,
-                            displayName = homeServerDisplayName.trim()
-                        )
-                        homeServerDisplayName = ""
-                        homeServerPassword = ""
-                        showHomeServerInput = false
-                    }
+        removal?.let { SourceRemovalDialog(it) { removal = null } }
+        if (showAddonForm) {
+            AddonFormHost(
+                viewModel = viewModel,
+                onBrowse = {
+                    showAddonForm = false
+                    showCommunityAddons = true
                 },
-                onDismiss = {
-                    homeServerDisplayName = ""
-                    homeServerPassword = ""
-                    showHomeServerInput = false
-                }
+                onSetUp = { addon ->
+                    showAddonForm = false
+                    if (isTouchDevice) addon.settingsPageUrl?.let { openExternalUrl(context, it) } else addonConfigureTarget = addon
+                },
+                onDismiss = { showAddonForm = false },
             )
         }
-        if (showPlexHomeServerInput) {
-            InputModal(
-                title = stringResource(R.string.settings_connect_with_code),
-                supportingText = stringResource(R.string.settings_home_server_https_note),
-                fields = listOf(
-                    InputField(
-                        label = stringResource(R.string.settings_label_server_name),
-                        value = plexHomeServerDisplayName,
-                        placeholder = stringResource(R.string.settings_ph_server_name),
-                        onValueChange = { plexHomeServerDisplayName = it }
-                    ),
-                    InputField(
-                        label = stringResource(R.string.settings_label_server_url_optional),
-                        value = plexHomeServerUrl,
-                        placeholder = stringResource(R.string.settings_ph_server_url_discover),
-                        onValueChange = { plexHomeServerUrl = it }
-                    )
-                ),
-                onConfirm = {
-                    viewModel.startPlexHomeServerAuth(
-                        serverUrl = plexHomeServerUrl.trim(),
-                        displayName = plexHomeServerDisplayName.trim()
-                    )
-                    plexHomeServerDisplayName = ""
-                    plexHomeServerUrl = ""
-                    showPlexHomeServerInput = false
-                },
-                onDismiss = {
-                    plexHomeServerDisplayName = ""
-                    plexHomeServerUrl = ""
-                    showPlexHomeServerInput = false
-                }
+        serverForm?.let { form ->
+            ServerSetupHost(connection = form.connection, viewModel = viewModel, onDismiss = { serverForm = null })
+        }
+        tvListForm?.let { form ->
+            TvListSetupHost(
+                sourceId = form.sourceId,
+                uiState = uiState,
+                viewModel = viewModel,
+                onOpenGroups = openChannelGroups,
+                onWatchTv = onNavigateToTv,
+                onDismiss = { tvListForm = null },
             )
         }
-        if (showIptvInput || showStalkerInput) {
-            val editingPlaylist = if (showIptvInput && editingIptvIndex in uiState.iptvPlaylists.indices) {
-                uiState.iptvPlaylists[editingIptvIndex]
-            } else null
-            val isEditingStalker = showStalkerInput && stalkerEditId != null
-            val isEditingIptv = showIptvInput && editingPlaylist != null
-            val isEditing = isEditingStalker || isEditingIptv
-
-            val resolvedInitialName = when {
-                showStalkerInput -> stalkerEditName
-                editingPlaylist != null -> editingPlaylist.name
-                else -> ""
-            }
-
-            val sourceInfo = if (showStalkerInput) {
-                ResolvedIptvSource(IptvSourceType.STALKER, stalkerEditPortal, "", "")
-            } else if (editingPlaylist != null) {
-                val rawUrl = editingPlaylist.m3uUrl.trim()
-                val parts = rawUrl.split("\\s+".toRegex()).filter { it.isNotBlank() }
-                if (parts.size == 3 && !rawUrl.contains("get.php")) {
-                    ResolvedIptvSource(IptvSourceType.XTREAM, parts[0], parts[1], parts[2])
-                } else {
-                    val uri = try { android.net.Uri.parse(rawUrl) } catch (_: Exception) { null }
-                    val u = uri?.getQueryParameter("username").orEmpty()
-                    val p = uri?.getQueryParameter("password").orEmpty()
-                    if ((rawUrl.contains("get.php") || rawUrl.contains("player_api.php")) && u.isNotBlank() && p.isNotBlank()) {
-                        val base = "${uri!!.scheme}://${uri.host}${if (uri.port > 0) ":${uri.port}" else ""}"
-                        ResolvedIptvSource(IptvSourceType.XTREAM, base, u, p)
-                    } else {
-                        ResolvedIptvSource(IptvSourceType.M3U, rawUrl, "", "")
-                    }
-                }
-            } else {
-                ResolvedIptvSource(IptvSourceType.M3U, "", "", "")
-            }
-
-            val resolvedEpg = editingPlaylist?.settingsEpgInput().orEmpty()
-
-            val resolvedMac = when {
-                showStalkerInput -> stalkerEditMac
-                else -> ""
-            }
-
-            // When a Stalker portal is being edited its own flags win; a missing
-            // flag means "on" (see StalkerPortalEntry).
-            val editingStalkerPortal = if (showStalkerInput) {
-                uiState.iptvStalkerPortals.firstOrNull { it.id == stalkerEditId }
-            } else null
-
-            val resolvedImportLiveTv = if (showStalkerInput) {
-                editingStalkerPortal?.importLiveTv ?: true
-            } else {
-                editingPlaylist?.importLiveTv ?: true
-            }
-            val resolvedImportVod = if (showStalkerInput) {
-                editingStalkerPortal?.importVod ?: true
-            } else {
-                editingPlaylist?.importVod ?: true
-            }
-            val resolvedImportSeries = if (showStalkerInput) {
-                editingStalkerPortal?.importSeries ?: true
-            } else {
-                editingPlaylist?.importSeries ?: true
-            }
-            val playlistEnabled = editingPlaylist?.enabled ?: true
-            // Account details belong to the saved source, so only an existing one offers "Refresh now".
-            val accountSourceId = when {
-                isEditingStalker -> editingStalkerPortal?.id
-                isEditingIptv -> editingPlaylist?.id
-                else -> null
-            }
-            val accountFingerprint = when {
-                isEditingStalker -> editingStalkerPortal?.let { com.arflix.tv.data.repository.IptvAccountInfoParser.fingerprint(it) }
-                isEditingIptv -> editingPlaylist?.let { com.arflix.tv.data.repository.IptvAccountInfoParser.fingerprint(it) }
-                else -> null
-            }
-            val accountInfo = accountSourceId
-                ?.let { uiState.iptvAccountInfo[it] }
-                ?.takeIf { it.sourceFingerprint == accountFingerprint }
-            val accountCheckedAtLabel = iptvAccountCheckedAtLabel(accountInfo?.checkedAtMs)
-
-            key(
-                if (showStalkerInput) "stalker_${stalkerEditId ?: "new"}"
-                else if (isEditingIptv) "iptv_${editingPlaylist.id}"
-                else "iptv_new"
-            ) {
-                // Set by the add dialog just before it calls a save callback below.
-                var newSourceConnectionLimit by remember { mutableStateOf(IptvConnectionLimit.AUTO) }
-                IptvPlaylistModal(
-                    isEditing = isEditing,
-                    initialSourceType = sourceInfo.sourceType,
-                    initialName = resolvedInitialName,
-                    initialUrl = sourceInfo.url,
-                    initialXtreamUser = sourceInfo.xtreamUser,
-                    initialXtreamPass = sourceInfo.xtreamPass,
-                    initialEpg = resolvedEpg,
-                    initialBackupUrls = com.arflix.tv.data.repository.IptvSourceFailover.toFormInput(
-                        editingPlaylist?.backupUrls,
-                        sourceInfo.xtreamUser,
-                        sourceInfo.xtreamPass,
-                    ),
-                    initialStalkerBackupUrls = editingStalkerPortal?.backupUrls.orEmpty().joinToString("\n"),
-                    initialMacAddress = resolvedMac,
-                    initialImportLiveTv = resolvedImportLiveTv,
-                    initialImportVod = resolvedImportVod,
-                    initialImportSeries = resolvedImportSeries,
-                    onSaveIptv = { name, url, xtreamUser, xtreamPass, epg, importLiveTv, importVod, importSeries, backupUrls ->
-                        val hasXtream = xtreamUser.isNotBlank() && xtreamPass.isNotBlank()
-                        val finalM3uUrl = if (hasXtream) {
-                            "${url.trim()} ${xtreamUser.trim()} ${xtreamPass.trim()}"
-                        } else {
-                            url.trim()
-                        }
-                        val finalEpgUrl = if (hasXtream && epg.isBlank()) {
-                            "${url.trim()} ${xtreamUser.trim()} ${xtreamPass.trim()}"
-                        } else {
-                            epg.trim()
-                        }
-                        val finalEpgUrls = splitSettingsEpgInput(finalEpgUrl)
-                        val updated = uiState.iptvPlaylists.toMutableList()
-                        val entry = com.arflix.tv.data.repository.IptvPlaylistEntry(
-                            id = editingPlaylist?.id ?: "list_${java.util.UUID.randomUUID()}",
-                            name = name.trim(),
-                            m3uUrl = finalM3uUrl,
-                            epgUrl = finalEpgUrls.firstOrNull().orEmpty(),
-                            enabled = playlistEnabled,
-                            epgUrls = finalEpgUrls,
-                            importLiveTv = importLiveTv,
-                            importVod = importVod,
-                            importSeries = importSeries,
-                            // Settings this form does not show stay as they were.
-                            epgEnabled = editingPlaylist?.epgEnabled ?: true,
-                            catchupEnabled = editingPlaylist?.catchupEnabled ?: true,
-                            backupUrls = com.arflix.tv.data.repository.IptvSourceFailover.fromFormInput(
-                                backupUrls,
-                                if (hasXtream) xtreamUser else "",
-                                if (hasXtream) xtreamPass else "",
-                            ).ifEmpty { null }
-                        )
-                        if (editingPlaylist != null && editingIptvIndex in updated.indices) {
-                            updated[editingIptvIndex] = entry
-                        } else {
-                            updated.add(entry)
-                        }
-                        viewModel.saveIptvPlaylists(updated, newSourceConnectionLimit)
-                        showIptvInput = false
-                        showStalkerInput = false
-                        editingIptvIndex = -1
-                        stalkerEditId = null
-                    },
-                    onSaveStalker = { name, portalUrl, macAddress, importLiveTv, importVod, importSeries, backupUrls ->
-                        val id = stalkerEditId
-                        if (id != null) {
-                            viewModel.onEditStalkerPortal(
-                                id,
-                                portalUrl.trim(),
-                                macAddress.trim(),
-                                name.trim(),
-                                importLiveTv,
-                                importVod,
-                                importSeries,
-                                backupUrls
-                            )
-                        } else {
-                            viewModel.onAddStalkerPortal(
-                                portalUrl.trim(),
-                                macAddress.trim(),
-                                name.trim(),
-                                importLiveTv,
-                                importVod,
-                                importSeries,
-                                connectionLimit = newSourceConnectionLimit,
-                                backupUrls = backupUrls
-                            )
-                        }
-                        showIptvInput = false
-                        showStalkerInput = false
-                        editingIptvIndex = -1
-                        stalkerEditId = null
-                    },
-                    onDismiss = {
-                        showIptvInput = false
-                        showStalkerInput = false
-                        editingIptvIndex = -1
-                        stalkerEditId = null
-                    },
-                    accountCheckedAtLabel = accountCheckedAtLabel,
-                    isAccountRefreshing = accountSourceId != null && accountSourceId in uiState.iptvAccountInfoRefreshing,
-                    onRefreshAccount = accountSourceId?.let { id -> { viewModel.refreshIptvAccountInfo(id) } },
-                    providerAllowanceLabel = if (accountSourceId != null && sourceInfo.sourceType == IptvSourceType.XTREAM) {
-                        iptvProviderAllowanceLabel(accountInfo?.maxConnections)
-                    } else null,
-                    connectionLimitLabel = iptvConnectionLimitLabel(uiState.iptvConnectionLimits[accountSourceId]),
-                    onStepConnectionLimit = accountSourceId?.let { id -> { viewModel.stepIptvConnectionLimit(id) } },
-                    onNewSourceConnectionLimit = { newSourceConnectionLimit = it },
-                    onTestSource = viewModel::testIptvSource
-                )
-            }
-        }
-        if (showStalkerRename) {
+        serverToRename?.let { server ->
             InputModal(
-                title = stringResource(R.string.settings_stalker_rename_title),
+                title = stringResource(R.string.server_name_title),
                 fields = listOf(
                     InputField(
-                        label = stringResource(R.string.settings_stalker_portal_name_label),
-                        value = stalkerRenameName,
-                        placeholder = stringResource(R.string.settings_stalker_portal_name_placeholder),
-                        onValueChange = { stalkerRenameName = it }
+                        label = stringResource(R.string.server_name_title),
+                        value = serverNewName,
+                        placeholder = server.serverName,
+                        onValueChange = { serverNewName = it }
                     )
                 ),
                 onConfirm = {
-                    viewModel.onRenameStalkerPortal(stalkerRenameId, stalkerRenameName)
-                    showStalkerRename = false
+                    viewModel.renameHomeServer(server.connectionId, serverNewName.trim().ifEmpty { server.serverName })
+                    serverToRename = null
                 },
-                onDismiss = { showStalkerRename = false }
+                onDismiss = { serverToRename = null }
             )
         }
 
@@ -2999,99 +2304,38 @@ fun SettingsScreen(
             )
         }
 
-        if (showSubtitlePicker) {
-            SubtitlePickerModal(
-                title = stringResource(R.string.default_subtitle),
-                options = uiState.subtitleOptions,
-                selected = uiState.defaultSubtitle,
-                focusedIndex = subtitlePickerIndex,
-                onFocusChange = { subtitlePickerIndex = it },
-                onSelect = {
-                    viewModel.setDefaultSubtitle(it)
-                    showSubtitlePicker = false
+        if (showFind) {
+            FindSettingHost(
+                viewModel = viewModel,
+                openChoice = openChoice,
+                covered = openedChoice != null,
+                onOpenPlace = { place ->
+                    showFind = false
+                    isFindFocused = false
+                    if (isTouchDevice) {
+                        mobilePage = place.section ?: MobilePages.MAIN
+                        settingToReveal = place.name
+                    } else tvSettingsLocation(place.section)?.let { location ->
+                        sectionIndex = location.menuIndex
+                        activeZone = Zone.CONTENT
+                        showPage(location.page, place.row?.let { tvRowIndex(location.page ?: sections[location.menuIndex], it) } ?: 0)
+                    }
                 },
-                onDismiss = { showSubtitlePicker = false }
+                onDismiss = { showFind = false },
             )
         }
-
-        if (showSecondarySubtitlePicker) {
-            SubtitlePickerModal(
-                title = stringResource(R.string.secondary_subtitle),
-                options = uiState.subtitleOptions,
-                selected = uiState.secondarySubtitle,
-                focusedIndex = secondarySubtitlePickerIndex,
-                onFocusChange = { secondarySubtitlePickerIndex = it },
-                onSelect = {
-                    viewModel.setSecondarySubtitle(it)
-                    showSecondarySubtitlePicker = false
+        openedChoice?.let { title -> SettingChoiceHost(title, viewModel) { openedChoice = null } }
+        if (showUiModeChoice) {
+            UiModeChoice(
+                current = uiState.deviceModeOverride,
+                onPick = { mode ->
+                    showUiModeChoice = false
+                    if (mode != uiState.deviceModeOverride) {
+                        nextUiMode = mode
+                        showUiModeWarningDialog = true
+                    }
                 },
-                onDismiss = { showSecondarySubtitlePicker = false }
-            )
-        }
-
-        if (showAudioLanguagePicker) {
-            SubtitlePickerModal(
-                title = stringResource(R.string.default_audio),
-                options = uiState.audioLanguageOptions,
-                selected = uiState.defaultAudioLanguage,
-                focusedIndex = audioLanguagePickerIndex,
-                onFocusChange = { audioLanguagePickerIndex = it },
-                onSelect = {
-                    viewModel.setDefaultAudioLanguage(it)
-                    showAudioLanguagePicker = false
-                },
-                onDismiss = { showAudioLanguagePicker = false }
-            )
-        }
-
-        if (showSecondaryAudioPicker) {
-            SubtitlePickerModal(
-                title = stringResource(R.string.secondary_audio),
-                options = secondaryAudioLanguageOptions(uiState.audioLanguageOptions),
-                selected = uiState.secondaryAudioLanguage,
-                focusedIndex = secondaryAudioPickerIndex,
-                onFocusChange = { secondaryAudioPickerIndex = it },
-                onSelect = {
-                    viewModel.setSecondaryAudioLanguage(it)
-                    showSecondaryAudioPicker = false
-                },
-                onDismiss = { showSecondaryAudioPicker = false }
-            )
-        }
-
-        if (showDnsProviderPicker) {
-            SubtitlePickerModal(
-                title = stringResource(R.string.dns_provider),
-                options = uiState.dnsProviderOptions,
-                selected = uiState.dnsProvider,
-                focusedIndex = dnsProviderPickerIndex,
-                onFocusChange = { dnsProviderPickerIndex = it },
-                onSelect = {
-                    showDnsProviderPicker = false
-                    viewModel.setDnsProvider(it)
-                },
-                onDismiss = { showDnsProviderPicker = false }
-            )
-        }
-
-        if (showContentLanguagePicker) {
-            SubtitlePickerModal(
-                title = stringResource(R.string.app_language),
-                options = TMDB_LANGUAGES.map { it.second },
-                selected = TMDB_LANGUAGES.firstOrNull { it.first == uiState.contentLanguage }?.second ?: "English",
-                focusedIndex = contentLanguagePickerIndex,
-                onFocusChange = { contentLanguagePickerIndex = it },
-                onSelect = { displayName ->
-                    val code = TMDB_LANGUAGES.firstOrNull { it.second == displayName }?.first ?: "en-US"
-                    viewModel.setContentLanguage(code)
-                    showContentLanguagePicker = false
-                },
-                onDismiss = { showContentLanguagePicker = false },
-                optionLabel = { name ->
-                    val code = TMDB_LANGUAGES.firstOrNull { it.second == name }?.first
-                    if (code == null || hasTranslatedMenus(code)) name
-                    else stringResource(R.string.app_language_menus_in_english, name)
-                },
+                onDismiss = { showUiModeChoice = false },
             )
         }
 
@@ -3318,24 +2562,6 @@ fun SettingsScreen(
                 connecting = uiState.mdbListConnecting,
                 onConnect = { key -> viewModel.connectMdbListApiKey(key) },
                 onDismiss = { viewModel.dismissMdbListApiKeyDialog() }
-            )
-        }
-
-        uiState.plexHomeServerAuth?.let { plexAuth ->
-            TraktActivationModal(
-                title = stringResource(R.string.settings_connect_with_code),
-                instruction = when (plexAuth.serverKind) {
-                    HomeServerKind.JELLYFIN -> stringResource(R.string.settings_jellyfin_auth_instruction)
-                    else -> if (LocalDeviceType.current.isTouchDevice()) {
-                        stringResource(R.string.settings_plex_auth_touch_instruction)
-                    } else {
-                        stringResource(R.string.settings_plex_auth_tv_instruction)
-                    }
-                },
-                verificationUrl = plexAuth.verificationUrl,
-                userCode = plexAuth.code,
-                onOpenUrl = { openExternalUrl(context, plexAuth.verificationUrl) },
-                onDismiss = { viewModel.cancelPlexHomeServerAuth() }
             )
         }
 

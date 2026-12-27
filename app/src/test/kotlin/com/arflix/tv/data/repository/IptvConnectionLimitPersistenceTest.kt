@@ -107,10 +107,6 @@ class IptvConnectionLimitPersistenceTest {
 
     private suspend fun IptvRepository.limitOf(id: String) = observeConnectionLimits().first().getValue(id)
 
-    private suspend fun IptvRepository.stepTo(id: String, limit: IptvConnectionLimit) {
-        while (limitOf(id).setting != limit) stepConnectionLimit(id)
-    }
-
     private suspend fun IptvRepository.storeAllowance(playlist: IptvPlaylistEntry, max: Int?, status: String = IptvAccountInfo.STATUS_ACTIVE) =
         saveAccountInfo(playlist.id, IptvAccountInfo(IptvAccountInfoParser.fingerprint(playlist), 1L, status, maxConnections = max))
 
@@ -145,25 +141,19 @@ class IptvConnectionLimitPersistenceTest {
         assertEquals(IptvConnectionLimitState(IptvConnectionLimit.AUTO, 1), repo.limitOf("list_a"))
         context().settingsDataStore.edit { it[prefsKey("iptv_connection_limits")] = "not json" }
         assertEquals(IptvConnectionLimit.AUTO, repo.limitOf("list_a").setting)
-        repo.stepConnectionLimit("stalker1")
+        repo.saveConnectionLimit("stalker1", IptvConnectionLimit.ONE)
         assertEquals(IptvConnectionLimit.ONE, repo.limitOf("stalker1").setting)
         repo.saveStalkerPortals(listOf(portal.copy(macAddress = "00:1A:79:00:00:02")))
         assertEquals("a reused id with another MAC", IptvConnectionLimit.AUTO, repo.limitOf("stalker1").setting)
     }
 
-    @Test fun stepSurvivesRecreationAndWrapsBackToAutoRemovingTheKey() = runBlocking {
+    @Test fun limitSurvivesRecreationAndAutoRemovesTheKey() = runBlocking {
         val repo = repository()
         repo.savePlaylists(listOf(xtream))
-        val seen = (1..4).map {
-            repo.stepConnectionLimit("list_a")
-            repository().limitOf("list_a").setting
+        IptvConnectionLimit.entries.reversed().forEach { limit ->
+            repo.saveConnectionLimit("list_a", limit)
+            assertEquals(limit, repository().limitOf("list_a").setting)
         }
-        assertEquals(
-            listOf(IptvConnectionLimit.ONE, IptvConnectionLimit.TWO, IptvConnectionLimit.THREE, IptvConnectionLimit.NO_LIMIT),
-            seen
-        )
-        repo.stepConnectionLimit("list_a")
-        assertEquals(IptvConnectionLimit.AUTO, repo.limitOf("list_a").setting)
         assertNull(state.value[prefsKey("iptv_connection_limits")])
     }
 
@@ -175,7 +165,7 @@ class IptvConnectionLimitPersistenceTest {
         val prefsBefore = state.value.asMap()
         val busEventsBefore = bus.events.replayCache.toList()
         requests.set(0)
-        repo.stepConnectionLimit("list_a")
+        repo.saveConnectionLimit("list_a", IptvConnectionLimit.ONE)
         val prefsAfter = state.value.asMap()
         val changed = (prefsBefore.keys + prefsAfter.keys).filter { prefsBefore[it] != prefsAfter[it] }.map { it.name }
         assertEquals(listOf("main:iptv_connection_limits"), changed)
@@ -258,14 +248,14 @@ class IptvConnectionLimitPersistenceTest {
         val duplicate = IptvPlaylistEntry("list_b", "Copy", "https://panel.example/player_api.php?username=user&password=pass")
         repo.savePlaylists(listOf(xtream, duplicate))
         assertEquals(repo.streamPolicyFor(xtreamChannel("list_a"))!!.account, repo.streamPolicyFor(xtreamChannel("list_b"))!!.account)
-        repo.stepTo("list_b", IptvConnectionLimit.TWO)
+        repo.saveConnectionLimit("list_b", IptvConnectionLimit.TWO)
         assertEquals("explicit beats Auto", 2, repo.streamPolicyFor(xtreamChannel("list_a"))!!.effectiveLimit)
-        repo.stepTo("list_a", IptvConnectionLimit.THREE)
-        repo.stepTo("list_b", IptvConnectionLimit.ONE)
+        repo.saveConnectionLimit("list_a", IptvConnectionLimit.THREE)
+        repo.saveConnectionLimit("list_b", IptvConnectionLimit.ONE)
         assertEquals(1, repo.streamPolicyFor(xtreamChannel("list_a"))!!.effectiveLimit)
         assertEquals(1, repo.streamPolicyFor(xtreamChannel("list_b"))!!.effectiveLimit)
         assertEquals("each row keeps its own choice", IptvConnectionLimitState(IptvConnectionLimit.THREE, 1), repo.limitOf("list_a"))
-        repo.stepTo("list_b", IptvConnectionLimit.NO_LIMIT)
+        repo.saveConnectionLimit("list_b", IptvConnectionLimit.NO_LIMIT)
         assertEquals("No limit never outranks an explicit value", 3, repo.streamPolicyFor(xtreamChannel("list_b"))!!.effectiveLimit)
     }
 
@@ -275,7 +265,7 @@ class IptvConnectionLimitPersistenceTest {
         assertNull(repo.streamPolicyFor(xtreamChannel("gone")))
         assertNull(repo.streamPolicyFor(xtreamVod(owner = null)))
         assertNull(repo.streamPolicyFor(m3uChannel("list_f")))
-        repo.stepTo("list_a", IptvConnectionLimit.NO_LIMIT)
+        repo.saveConnectionLimit("list_a", IptvConnectionLimit.NO_LIMIT)
         assertNull(repo.streamPolicyFor(xtreamChannel()))
         assertNull(repo.streamPolicyFor(xtreamVod()))
     }

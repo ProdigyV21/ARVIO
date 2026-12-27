@@ -183,7 +183,7 @@ fun PluginScreen(
                     MobileSettingsRow(
                         icon = Icons.Default.Extension,
                         title = stringResource(R.string.plugin_screen_no_scrapers),
-                        value = "",
+                        value = null,
                         isFocused = false,
                         showDivider = false,
                         onClick = {}
@@ -208,7 +208,7 @@ fun PluginScreen(
                     icon = Icons.Default.Delete,
                     title = stringResource(R.string.plugin_screen_reset_title),
                     subtitle = stringResource(R.string.plugin_screen_reset_desc),
-                    value = "",
+                    value = null,
                     isFocused = false,
                     showDivider = false,
                     onClick = { showResetDialog = true }

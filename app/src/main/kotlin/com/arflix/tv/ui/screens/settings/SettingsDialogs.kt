@@ -16,18 +16,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -58,12 +50,9 @@ import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import com.arflix.tv.R
 import com.arflix.tv.network.OkHttpProvider
-import com.arflix.tv.ui.components.localizeSettingValue
-import com.arflix.tv.ui.focus.arvioDpadFocusGroup
 import com.arflix.tv.ui.focus.dpadLeavesTextField
 import com.arflix.tv.ui.focus.isRtlLayout
 import com.arflix.tv.ui.focus.mirrorHorizontalForRtl
-import com.arflix.tv.ui.skin.resolveAccentColor
 import com.arflix.tv.ui.theme.ArflixTypography
 import com.arflix.tv.ui.theme.BackgroundElevated
 import com.arflix.tv.ui.theme.Pink
@@ -315,146 +304,6 @@ private fun SettingsTextInputDialog(
                         kotlinx.coroutines.delay(150)
                         inputFocusRequester.requestFocus()
                     }
-                }
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalTvMaterial3Api::class)
-@Composable
-internal fun SubtitlePickerModal(
-    title: String,
-    options: List<String>,
-    selected: String,
-    focusedIndex: Int,
-    onFocusChange: (Int) -> Unit,
-    onSelect: (String) -> Unit,
-    onDismiss: () -> Unit,
-    optionLabel: @Composable (String) -> String = { localizeSettingValue(it) },
-) {
-    val focusRequester = remember { FocusRequester() }
-    val listState = rememberLazyListState()
-    val safeIndex = focusedIndex.coerceIn(0, (options.size - 1).coerceAtLeast(0))
-
-    LaunchedEffect(safeIndex) {
-        if (options.isNotEmpty()) {
-            listState.animateScrollToItem(safeIndex)
-        }
-    }
-
-    com.arflix.tv.ui.theme.MotionDialog(
-        onDismissRequest = onDismiss,
-        properties = androidx.compose.ui.window.DialogProperties(
-            dismissOnBackPress = true,
-            dismissOnClickOutside = true,
-            usePlatformDefaultWidth = false
-        )
-    ) {
-        LaunchedEffect(focusRequester) {
-            focusRequester.requestFocus()
-        }
-        BackHandler {
-            onDismiss()
-        }
-        ModalScrim(onDismiss = onDismiss) {
-            Column(
-                modifier = Modifier
-                    .then(
-                        if (LocalDeviceType.current.isTouchDevice()) Modifier.fillMaxWidth(0.92f).widthIn(max = 520.dp)
-                        else Modifier.width(520.dp)
-                    )
-                    .background(BackgroundElevated, RoundedCornerShape(16.dp))
-                    .padding(if (LocalDeviceType.current.isTouchDevice()) 20.dp else 28.dp)
-                    .focusRequester(focusRequester)
-                    .focusable()
-                    .onPreviewKeyEvent { event ->
-                        if (event.type == KeyEventType.KeyDown) {
-                            when (event.key) {
-                                Key.Back, Key.Escape -> {
-                                    onDismiss()
-                                    true
-                                }
-                                Key.DirectionUp -> {
-                                    if (safeIndex > 0) onFocusChange(safeIndex - 1)
-                                    true
-                                }
-                                Key.DirectionDown -> {
-                                    if (safeIndex < options.size - 1) onFocusChange(safeIndex + 1)
-                                    true
-                                }
-                                Key.Enter, Key.DirectionCenter -> {
-                                    if (options.isNotEmpty()) {
-                                        onSelect(options[safeIndex])
-                                    }
-                                    true
-                                }
-                                else -> false
-                            }
-                        } else false
-                    }
-            ) {
-                Text(
-                    text = title,
-                    style = ArflixTypography.sectionTitle,
-                    color = TextPrimary
-                )
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier.heightIn(max = 360.dp).arvioDpadFocusGroup()
-                ) {
-                    itemsIndexed(options, contentType = { _, _ -> "SettingsScreen.options" }) { index, option ->
-                        val isFocused = index == safeIndex
-                        val isSelected = option.equals(selected, ignoreCase = true)
-                        val optionFocusColor = resolveAccentColor(fallback = Pink)
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(
-                                    Color.Transparent,
-                                    RoundedCornerShape(12.dp)
-                                )
-                                .border(
-                                    width = if (isFocused) 2.dp else 1.dp,
-                                    color = if (isFocused) optionFocusColor else Color.White.copy(alpha = 0.1f),
-                                    shape = RoundedCornerShape(12.dp)
-                                )
-                                .clickable { onSelect(option) }
-                                .padding(horizontal = 16.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = optionLabel(option),
-                                style = ArflixTypography.body,
-                                color = if (isFocused) TextPrimary else TextSecondary,
-                                modifier = Modifier.weight(1f)
-                            )
-                            if (isSelected) {
-                                Icon(
-                                    imageVector = Icons.Default.Check,
-                                    contentDescription = null,
-                                    tint = SuccessGreen,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
-                        }
-                        Spacer(modifier = Modifier.height(10.dp))
-                    }
-                }
-
-                if (!LocalDeviceType.current.isTouchDevice()) {
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Text(
-                        text = stringResource(R.string.settings_press_enter_to_select),
-                        style = ArflixTypography.caption,
-                        color = TextSecondary.copy(alpha = 0.6f),
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth()
-                    )
                 }
             }
         }

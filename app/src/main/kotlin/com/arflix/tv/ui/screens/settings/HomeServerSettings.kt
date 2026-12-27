@@ -1,203 +1,119 @@
 package com.arflix.tv.ui.screens.settings
 
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Cloud
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.QrCode
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Dns
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.tv.material3.ExperimentalTvMaterial3Api
-import androidx.tv.material3.Text
 import com.arflix.tv.R
 import com.arflix.tv.data.repository.HomeServerConnection
 import com.arflix.tv.data.repository.HomeServerKind
+import com.arflix.tv.data.repository.HomeServerProblemReason
 import com.arflix.tv.ui.components.MobileSettingsCategory
 import com.arflix.tv.ui.components.MobileSettingsRow
 import com.arflix.tv.ui.components.SettingsRow
-import com.arflix.tv.ui.theme.ArflixTypography
 import com.arflix.tv.util.LocalDeviceType
 
-@OptIn(ExperimentalTvMaterial3Api::class, ExperimentalFoundationApi::class)
+/** What came back when a server was last asked; without a [problem] it can be used. */
+internal data class HomeServerCheck(val problem: HomeServerProblemReason?)
+
+/** The name to show for a server. */
+internal val HomeServerConnection.title: String
+    get() = displayName.ifBlank { serverName }.ifBlank { serverUrl }
+
+/** [check] is null until the server has been asked. */
 @Composable
-internal fun HomeServerSettings(
-    connections: List<HomeServerConnection>,
-    isWorking: Boolean,
-    isPlexWorking: Boolean,
-    error: String?,
-    focusedIndex: Int,
-    onConnect: () -> Unit,
-    onConnectPlex: () -> Unit,
-    onEditConnection: (HomeServerConnection) -> Unit,
-    onTest: () -> Unit,
-    onDisconnect: () -> Unit
-) {
-    val isMobile = LocalDeviceType.current.isTouchDevice()
-    val hasConnections = connections.isNotEmpty()
-
-    if (isMobile) {
-        // Mobile UI: use MobileSettingsCategory/MobileSettingsRow style
-        Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
-            MobileSettingsCategory(title = stringResource(R.string.settings_section_connections)) {
-                MobileSettingsRow(
-                    icon = Icons.Default.Cloud,
-                    title = stringResource(R.string.settings_add_server),
-                    subtitle = stringResource(R.string.settings_add_server_subtitle),
-                    value = if (isWorking) stringResource(R.string.settings_working) else if (hasConnections) stringResource(R.string.settings_add_another) else "",
-                    isFocused = false,
-                    onClick = onConnect
-                )
-                MobileSettingsRow(
-                    icon = Icons.Default.QrCode,
-                    title = stringResource(R.string.settings_connect_with_code),
-                    subtitle = stringResource(R.string.settings_connect_code_subtitle),
-                    value = if (isPlexWorking) stringResource(R.string.settings_waiting) else "",
-                    isFocused = false,
-                    showDivider = hasConnections,
-                    onClick = onConnectPlex
-                )
-                connections.forEachIndexed { index, connection ->
-                    val libraries = connection.collections.count { it.enabled }
-                    val description = listOfNotNull(
-                        homeServerKindLabel(connection.serverKind).takeIf { it.isNotBlank() },
-                        connection.userName.takeIf { it.isNotBlank() },
-                        if (libraries > 0) stringResource(R.string.settings_collections_count, libraries) else null
-                    ).joinToString("  |  ").ifBlank { connection.serverUrl }
-                    MobileSettingsRow(
-                        icon = Icons.Default.Cloud,
-                        title = connection.displayName.ifBlank { connection.serverName }.ifBlank { connection.serverUrl },
-                        subtitle = description,
-                        value = "",
-                        isFocused = false,
-                        showDivider = index < connections.size - 1,
-                        onClick = { onEditConnection(connection) }
-                    )
+internal fun serverState(connection: HomeServerConnection, check: HomeServerCheck?, checking: Boolean): SourceState {
+    val libraries = connection.collections.count { it.enabled }
+    val works = when (libraries) {
+        0 -> stringResource(R.string.server_state_works)
+        1 -> stringResource(R.string.server_state_one_library)
+        else -> stringResource(R.string.server_state_libraries, libraries)
+    }
+    return when {
+        checking || check == null -> SourceState(SourceTone.BUSY, stringResource(R.string.server_state_checking))
+        check.problem == null -> SourceState(SourceTone.GOOD, works)
+        else -> SourceState(
+            SourceTone.ATTENTION,
+            stringResource(
+                when (check.problem) {
+                    HomeServerProblemReason.SIGN_IN_EXPIRED -> R.string.server_state_sign_in
+                    HomeServerProblemReason.UNREACHABLE -> R.string.server_state_no_answer
+                    HomeServerProblemReason.REFUSED -> R.string.server_state_refused
                 }
-            }
-            MobileSettingsCategory(title = stringResource(R.string.settings_section_actions)) {
-                MobileSettingsRow(
-                    icon = Icons.Default.Settings,
-                    title = stringResource(R.string.settings_test_connection),
-                    subtitle = if (!hasConnections) stringResource(R.string.settings_connect_server_first) else stringResource(R.string.settings_test_reach_servers),
-                    value = "",
-                    isFocused = false,
-                    onClick = { if (hasConnections) onTest() }
-                )
-                MobileSettingsRow(
-                    icon = Icons.Default.Delete,
-                    title = stringResource(R.string.settings_disconnect_all),
-                    subtitle = if (!hasConnections) stringResource(R.string.settings_no_server_connected) else stringResource(R.string.settings_remove_all_servers),
-                    value = "",
-                    isFocused = false,
-                    showDivider = false,
-                    onClick = { if (hasConnections) onDisconnect() }
-                )
-            }
-            if (!error.isNullOrBlank()) {
-                Text(
-                    text = error,
-                    style = ArflixTypography.caption.copy(fontSize = 11.sp),
-                    color = Color(0xFFFF6B6B),
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-                )
-            }
-        }
-    } else {
-        // TV UI: existing layout
-        Column {
-            SettingsRow(
-                icon = Icons.Default.Cloud,
-                title = stringResource(R.string.settings_add_server),
-                subtitle = stringResource(R.string.settings_add_server_subtitle),
-                value = if (isWorking) stringResource(R.string.settings_working) else if (hasConnections) stringResource(R.string.settings_add_another) else stringResource(R.string.connect),
-                isFocused = focusedIndex == 0,
-                onClick = onConnect,
-                modifier = Modifier.settingsFocusSlot(0)
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            SettingsActionRow(
-                title = stringResource(R.string.settings_connect_with_code),
-                description = stringResource(R.string.settings_connect_code_description),
-                actionLabel = if (isPlexWorking) stringResource(R.string.settings_waiting) else stringResource(R.string.settings_code),
-                isFocused = focusedIndex == 1,
-                onClick = onConnectPlex,
-                modifier = Modifier.settingsFocusSlot(1)
-            )
-
-            connections.forEachIndexed { index, connection ->
-                Spacer(modifier = Modifier.height(16.dp))
-                val libraries = connection.collections.count { it.enabled }
-                val description = listOfNotNull(
-                    homeServerKindLabel(connection.serverKind).takeIf { it.isNotBlank() },
-                    connection.userName.takeIf { it.isNotBlank() },
-                    if (libraries > 0) stringResource(R.string.settings_collections_count, libraries) else null
-                ).joinToString("  |  ").ifBlank { connection.serverUrl }
-
-                SettingsActionRow(
-                    title = connection.displayName.ifBlank { connection.serverName }.ifBlank { connection.serverUrl },
-                    description = description,
-                    actionLabel = stringResource(R.string.settings_change),
-                    isFocused = focusedIndex == index + 2,
-                    onClick = { onEditConnection(connection) },
-                    modifier = Modifier.settingsFocusSlot(index + 2)
-                )
-            }
-
-            val testIndex = connections.size + 2
-            val disconnectIndex = connections.size + 3
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            SettingsActionRow(
-                title = stringResource(R.string.settings_test_connection),
-                description = if (!hasConnections) stringResource(R.string.settings_connect_server_first) else stringResource(R.string.settings_test_reach_servers),
-                actionLabel = if (isWorking) stringResource(R.string.settings_working) else stringResource(R.string.settings_test),
-                isFocused = focusedIndex == testIndex,
-                onClick = { if (hasConnections) onTest() },
-                modifier = Modifier.settingsFocusSlot(testIndex)
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            SettingsActionRow(
-                title = stringResource(R.string.settings_disconnect_all),
-                description = if (!hasConnections) stringResource(R.string.settings_no_server_connected) else stringResource(R.string.settings_remove_all_servers),
-                actionLabel = stringResource(R.string.settings_remove),
-                isFocused = focusedIndex == disconnectIndex,
-                onClick = { if (hasConnections) onDisconnect() },
-                modifier = Modifier.settingsFocusSlot(disconnectIndex)
-            )
-
-            if (!error.isNullOrBlank()) {
-                Spacer(modifier = Modifier.height(16.dp))
-                Text(
-                    text = error,
-                    style = ArflixTypography.caption,
-                    color = Color(0xFFFF6B6B)
-                )
-            }
-        }
+            ),
+        )
     }
 }
 
+/** The kind of server, who is signed in and where it is. */
+internal fun serverDetail(connection: HomeServerConnection): String = listOfNotNull(
+    serverDraftOf(connection).brand.label.takeIf { connection.serverKind != HomeServerKind.UNKNOWN },
+    connection.userName.takeIf { it.isNotBlank() },
+    hostOf(connection.serverUrl).takeIf { it.isNotEmpty() && it != connection.title },
+).joinToString(", ")
+
 @Composable
-private fun homeServerKindLabel(kind: HomeServerKind): String {
-    return when (kind) {
-        HomeServerKind.JELLYFIN,
-        HomeServerKind.EMBY,
-        HomeServerKind.PLEX -> stringResource(R.string.settings_media_server)
-        HomeServerKind.UNKNOWN -> ""
+internal fun HomeServerSettings(
+    connections: List<HomeServerConnection>,
+    checks: Map<String, HomeServerCheck>,
+    isWorking: Boolean,
+    focusedIndex: Int,
+    onAdd: () -> Unit,
+    onOpenMenu: (HomeServerConnection) -> Unit,
+) {
+    val addAbout = stringResource(R.string.server_add_about)
+    if (LocalDeviceType.current.isTouchDevice()) {
+        Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
+            MobileSettingsCategory(title = stringResource(R.string.home_servers)) {
+                MobileSettingsRow(
+                    icon = Icons.Default.Add,
+                    title = stringResource(R.string.server_add),
+                    subtitle = addAbout,
+                    value = "",
+                    isFocused = false,
+                    showDivider = connections.isNotEmpty(),
+                    onClick = onAdd,
+                )
+                connections.forEachIndexed { index, connection ->
+                    MobileSourceRow(
+                        name = connection.title,
+                        state = serverState(connection, checks[connection.connectionId], isWorking),
+                        onClick = { onOpenMenu(connection) },
+                        icon = { SourceIcon(Icons.Default.Dns) },
+                    )
+                    if (index < connections.lastIndex) MobileSourceDivider()
+                }
+            }
+        }
+    } else {
+        Column {
+            SettingsRow(
+                icon = Icons.Default.Add,
+                title = stringResource(R.string.server_add),
+                subtitle = addAbout,
+                value = "",
+                isFocused = focusedIndex == 0,
+                onClick = onAdd,
+                modifier = Modifier.settingsFocusSlot(0),
+            )
+            connections.forEachIndexed { index, connection ->
+                Spacer(Modifier.height(10.dp))
+                SourceRow(
+                    name = connection.title,
+                    state = serverState(connection, checks[connection.connectionId], isWorking),
+                    focused = focusedIndex == index + 1,
+                    onClick = { onOpenMenu(connection) },
+                    modifier = Modifier.settingsFocusSlot(index + 1),
+                    icon = { SourceIcon(Icons.Default.Dns) },
+                )
+            }
+        }
     }
 }

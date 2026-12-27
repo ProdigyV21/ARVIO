@@ -28,10 +28,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DragHandle
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.SwapVert
@@ -42,16 +39,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -69,12 +63,10 @@ import com.arflix.tv.ui.components.settingsFocusOutline
 import com.arflix.tv.ui.skin.resolveAccentColor
 import com.arflix.tv.ui.theme.ArflixTypography
 import com.arflix.tv.ui.theme.BackgroundElevated
-import com.arflix.tv.ui.theme.ErrorRed
 import com.arflix.tv.ui.theme.Pink
 import com.arflix.tv.ui.theme.TextPrimary
 import com.arflix.tv.ui.theme.TextSecondary
 import com.arflix.tv.util.LocalDeviceType
-import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalTvMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
@@ -209,7 +201,7 @@ internal fun IptvCategoriesSettings(
                 subtitle = stringResource(R.string.settings_reset_order_desc),
                 // No badge on the phone: the row is the button, and the badge took away so much
                 // width that the title was cut off mid-word.
-                value = "",
+                value = null,
                 onClick = onReset,
                 showDivider = false
             )
@@ -727,109 +719,6 @@ private fun MobileIptvCategoryReorderList(
                 )
             }
         }
-    }
-}
-
-/**
- * The name of a playlist or portal on the phone, with a small arrow after it that says the row opens
- * something: a tap brings up [MobileSourceMenuSheet]. Hidden in the selection mode, where a tap
- * selects instead.
- */
-@Composable
-internal fun MobileSourceRowTitle(name: String, showMenuHint: Boolean) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            name,
-            style = ArflixTypography.cardTitle.copy(fontSize = 16.sp),
-            color = TextPrimary,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f, fill = false)
-        )
-        if (showMenuHint) {
-            Icon(
-                imageVector = Icons.Default.ChevronRight,
-                contentDescription = null,
-                tint = TextSecondary,
-                modifier = Modifier.size(18.dp)
-            )
-        }
-    }
-}
-
-/** A short upright line between the part of a row that opens its menu and the switch and handle. */
-@Composable
-internal fun MobileSourceRowDivider() {
-    Box(modifier = Modifier.padding(horizontal = 12.dp).width(1.dp).height(28.dp).background(Color.White.copy(alpha = 0.08f)))
-}
-
-/**
- * What a tap on a playlist or portal opens on the phone: its categories, the editor (name, address,
- * MAC) and delete. Deleting asks for a second tap, as one tap in a menu is too easy to hit by mistake.
- */
-@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
-@Composable
-internal fun MobileSourceMenuSheet(
-    title: String,
-    onDismiss: () -> Unit,
-    onCategories: () -> Unit,
-    onEdit: () -> Unit,
-    onDelete: () -> Unit
-) {
-    var deleteArmed by remember { mutableStateOf(false) }
-    val sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val scope = rememberCoroutineScope()
-    // Slides the sheet down before acting, as a swipe or a tap beside it does.
-    fun closeThen(action: () -> Unit) {
-        scope.launch {
-            sheetState.hide()
-            if (!sheetState.isVisible) {
-                onDismiss()
-                action()
-            }
-        }
-    }
-    androidx.compose.material3.ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = BackgroundElevated,
-        contentColor = TextPrimary
-    ) {
-        Column(modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
-            Text(
-                title,
-                style = ArflixTypography.cardTitle.copy(fontSize = 16.sp),
-                color = TextPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp)
-            )
-            MobileSourceMenuItem(Icons.Default.List, stringResource(R.string.settings_source_menu_categories), TextPrimary) {
-                closeThen(onCategories)
-            }
-            MobileSourceMenuItem(Icons.Default.Edit, stringResource(R.string.settings_source_menu_edit), TextPrimary) {
-                closeThen(onEdit)
-            }
-            MobileSourceMenuItem(
-                Icons.Default.Delete,
-                stringResource(if (deleteArmed) R.string.settings_source_menu_delete_confirm else R.string.delete),
-                ErrorRed
-            ) {
-                if (deleteArmed) closeThen(onDelete) else deleteArmed = true
-            }
-        }
-    }
-}
-
-@Composable
-private fun MobileSourceMenuItem(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, color: Color, onClick: () -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 24.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(imageVector = icon, contentDescription = null, tint = color, modifier = Modifier.size(22.dp))
-        Spacer(modifier = Modifier.width(16.dp))
-        Text(label, style = ArflixTypography.body.copy(fontSize = 15.sp), color = color)
     }
 }
 

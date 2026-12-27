@@ -15,9 +15,8 @@ import org.robolectric.annotation.ConscryptMode
 class PlaybackCacheSettingsRowsTest {
     @Test
     fun `addon details has its own reachable playback slot`() {
-        val playback = tvGeneralRowsForSection("playback")
+        val playback = tvGeneralRowsForSection(PLAYBACK_MORE_SECTION)
         assertEquals(1, playback.count { it == 55 })
-        assertTrue(playback.indexOf(55) > playback.indexOf(44))
         // The storage card closes the section: the cache actions, then the storage overview.
         assertEquals(listOf(53, 54, STORAGE_ROW), playback.takeLast(3))
         assertEquals(1, playback.count { it == 60 })
@@ -31,18 +30,18 @@ class PlaybackCacheSettingsRowsTest {
             return
         }
         assertEquals(1, playback.count { it == SEEK_THUMBNAILS_ROW })
-        assertTrue(playback.indexOf(SEEK_THUMBNAILS_ROW) > playback.indexOf(55))
+        assertTrue(playback.indexOf(SEEK_THUMBNAILS_ROW) > playback.indexOf(44))
     }
 
     @Test
     fun `cache actions do not reuse live AI subtitle actions`() {
-        val playback = tvGeneralRowsForSection("playback")
+        val playback = tvGeneralRowsForSection(PLAYBACK_MORE_SECTION)
         val ai = tvGeneralRowsForSection("ai_subtitles")
         // The storage card closes the section: the cache actions, then the storage overview.
         assertEquals(listOf(53, 54, STORAGE_ROW), playback.takeLast(3))
         assertEquals(1, playback.count { it == 60 })
         assertTrue(ai.containsAll(LIVE_AI_SUBS_ROWS))
-        val all = listOf("language", "ai_subtitles", "playback", HOME_SECTION, "appearance", SYSTEM_SECTION)
+        val all = listOf("language", SUBTITLES_MORE_SECTION, "ai_subtitles", "playback", PLAYBACK_MORE_SECTION, HOME_SECTION, "appearance", INTERFACE_MORE_SECTION, SYSTEM_SECTION)
             .flatMap(::tvGeneralRowsForSection)
         assertEquals(all.size, all.distinct().size)
     }

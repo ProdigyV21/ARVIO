@@ -44,12 +44,12 @@ internal fun IptvDeleteDialogHost(viewModel: SettingsViewModel) {
         Box(Modifier.fillMaxSize().ignoreHeldOk()) {
             AccountDisconnectConfirmDialog(
                 title = when {
-                    asked.everything -> stringResource(R.string.iptv_delete_all_title)
-                    name != null -> stringResource(R.string.iptv_delete_one_title, name)
+                    asked.everything -> stringResource(R.string.tv_remove_all_title)
+                    name != null -> stringResource(R.string.source_remove_title, name)
                     else -> stringResource(R.string.iptv_delete_some_title, asked.playlistIds.size + asked.portalIds.size)
                 },
                 description = stringResource(if (asked.everything) R.string.iptv_delete_all_desc else R.string.iptv_delete_one_desc),
-                confirmLabel = stringResource(R.string.delete),
+                confirmLabel = stringResource(R.string.settings_remove),
                 onConfirm = viewModel::confirmIptvDelete,
                 onDismiss = viewModel::cancelIptvDelete,
             )

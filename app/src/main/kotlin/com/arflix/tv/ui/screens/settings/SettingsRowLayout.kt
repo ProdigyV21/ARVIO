@@ -28,7 +28,10 @@ internal val tvGeneralSectionIds = setOf(
     "news",
     "music",
     SYSTEM_SECTION,
-    DEVICE_SECTION
+    DEVICE_SECTION,
+    PLAYBACK_MORE_SECTION,
+    SUBTITLES_MORE_SECTION,
+    INTERFACE_MORE_SECTION
 )
 
 /** Row id of the News tab switch; 56..58 are the other optional tabs, in OPTIONAL_NAVIGATION_SECTIONS order. */
@@ -111,41 +114,46 @@ internal fun tvGeneralRowGroups(section: String): List<TvSettingsRowGroup> {
             group(null, LINK_CATALOGS_ROW, LINK_ASSISTANT_ROW.takeIf { ASSISTANT_AVAILABLE && !kids }),
             group(null, 49, HOME_BILLBOARD_ROW, 50, 59, 17, CUSTOM_POSTER_ROW)
         )
-        // 48 (sync by hearing) only where it exists: the sideload build.
         "language" -> listOf(
             group(null, 0),
             group(R.string.audio, 3, SECONDARY_AUDIO_ROW),
-            group(
-                R.string.subtitles, 1, 2, LINK_AI_SUBTITLES_ROW, 38, 48.takeIf { BuildConfig.AUDIO_SYNC_AVAILABLE },
-                39, 9, 45, BILINGUAL_SUBTITLES_ROW
-            ),
-            group(R.string.settings_group_look, 4, 5, 6, 7, SUBTITLE_OUTLINE_COLOR_ROW, 42, 8)
+            group(R.string.subtitles, 1, 2, BILINGUAL_SUBTITLES_ROW, LINK_AI_SUBTITLES_ROW),
+            group(R.string.subtitle_look, 4, 5, 6, 7, SUBTITLE_OUTLINE_COLOR_ROW, 42),
+            group(null, LINK_SUBTITLES_MORE_ROW)
+        )
+        // 48 (sync by hearing) only where it exists: the sideload build.
+        SUBTITLES_MORE_SECTION -> listOf(
+            group(null, 38, 48.takeIf { BuildConfig.AUDIO_SYNC_AVAILABLE }, 39, 9, 45, 8)
         )
         "ai_subtitles" -> listOf(
             group(null, 28, 29, 30, 31, 32, 33),
             TvSettingsRowGroup(R.string.settings_iptv_tab_live, LIVE_AI_SUBS_ROWS)
         )
         "playback" -> listOf(
-            group(R.string.autoplay, 10, 11, AUTO_SOURCE_FAILOVER_ROW, 12, 43, 44),
-            group(R.string.sources, 55, P2P_TORRENTS_ROW, 16),
+            group(R.string.autoplay, 10, 11, AUTO_SOURCE_FAILOVER_ROW, 12, 43, 44, 16),
             group(
-                R.string.playback, 15, 40, 27, EXTERNAL_PLAYER_ROW,
+                R.string.playback, 15, 27, EXTERNAL_PLAYER_ROW,
                 SEEK_THUMBNAILS_ROW.takeIf { com.arflix.tv.ui.screens.player.preview.SEEK_THUMBNAILS_AVAILABLE },
-                VOD_BUFFER_ROW, 60
+                LIVE_TIMESHIFT_ROW
             ),
             group(R.string.settings_help_trailers, 13, 14, 34, 37),
-            group(R.string.settings_iptv_tab_live, LIVE_BUFFER_ROW, LIVE_TIMESHIFT_ROW, ADDON_PUBLIC_GUIDE_ROW),
+            group(null, LINK_PLAYBACK_MORE_ROW)
+        )
+        PLAYBACK_MORE_SECTION -> listOf(
+            group(R.string.sources, 55, P2P_TORRENTS_ROW, ADDON_PUBLIC_GUIDE_ROW),
+            group(R.string.playback, 40, VOD_BUFFER_ROW, LIVE_BUFFER_ROW, 60),
             group(R.string.storage_overview, 53, 54, STORAGE_ROW)
         )
         "appearance" -> listOf(
-            group(R.string.settings_group_look, 24, TITLE_COLORS_ROW, 20, 21, 36, LIGHT_MODE_ROW),
-            group(R.string.details, 23, 22, 41, 46),
+            group(R.string.settings_group_look, 24, TITLE_COLORS_ROW, 20, 21),
+            group(R.string.details, 23, 22, 41),
             group(
                 R.string.navigation_sections, 56, 57, 58.takeUnless { kids },
                 LINK_NEWS_ROW.takeUnless { kids }, LINK_MUSIC_ROW.takeUnless { kids }
             ),
-            group(R.string.settings_group_system, 18, 47)
+            group(null, LINK_INTERFACE_MORE_ROW)
         )
+        INTERFACE_MORE_SECTION -> listOf(group(null, 36, LIGHT_MODE_ROW, 46, 47, 18))
         // News: the tab switch, then what the tab shows. Kids profiles never get the section.
         "news" -> if (kids) emptyList() else listOf(group(null, NEWS_TAB_ROW), group(null, 62, 63))
         // Music, like News: the tab switch for TV first (it used to sit under Appearance, so turning

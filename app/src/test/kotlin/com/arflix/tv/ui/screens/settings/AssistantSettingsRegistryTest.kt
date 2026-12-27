@@ -40,7 +40,7 @@ class AssistantSettingsRegistryTest {
     }
 
     private fun registry(touch: Boolean = false, readOnly: Boolean = false) =
-        AssistantSettingsRegistry({}, { assistantSettingSpecs(viewModel, context) }, context.resources, "en", touch, isKids = { false }, isReadOnly = { readOnly })
+        AssistantSettingsRegistry({}, { assistantSettingSpecs(viewModel, context) }, context.resources, "en", touch, isReadOnly = { readOnly })
 
     @After fun reset() {
         KidsNavigation.hideLiveTv = false
@@ -59,6 +59,23 @@ class AssistantSettingsRegistryTest {
             val place = registry().placeOf(setting.id)
             assertNotNull(setting.id, place)
             assertNotNull(setting.id, tvSettingsLocation(place!!.section))
+        }
+    }
+
+    @Test fun everyListOfValuesHasSomethingToChoose() {
+        val opened = listOf(
+            R.string.app_language, R.string.default_subtitle, R.string.secondary_subtitle, R.string.default_audio, R.string.secondary_audio,
+            R.string.setting_lowest_quality, R.string.setting_highest_quality, R.string.setting_largest_file, R.string.frame_rate, R.string.card_layout,
+            R.string.clock_format, R.string.anime_episode_structuring, R.string.accent_color, R.string.dns_provider, R.string.volume_boost,
+            R.string.trailer_delay, R.string.guide_rows, R.string.home_style, R.string.playback_cache_size, R.string.playback_buffer_vod,
+            R.string.playback_buffer_live, R.string.live_timeshift_setting, R.string.settings_iptv_channel_order,
+        ) + SUBTITLE_LOOK_SETTINGS
+        val specs = assistantSettingSpecs(viewModel, context)
+        for (title in opened) {
+            val spec = specs.firstOrNull { it.title == title }
+            assertNotNull(context.getString(title), spec)
+            assertTrue(context.getString(title), spec!!.options.size > 1)
+            assertEquals(spec.options.size, spec.options.map { spec.pickerLabel(context.resources, "en", it) }.distinct().size)
         }
     }
 
@@ -87,9 +104,31 @@ class AssistantSettingsRegistryTest {
         val registry = registry(touch = true)
         for (setting in registry.rows()) {
             val place = registry.placeOf(setting.id)!!
-            assertTrue(setting.name, place.section == null || place.section in MobilePages.ALL)
+            assertTrue(setting.name, place.section in MobilePages.ALL)
             // The row to scroll to is found by its name.
             assertEquals(setting.name, place.name)
         }
+    }
+
+    @Test fun aSettingIsFoundByItsNameItsUseAndWhatPeopleCallIt() {
+        val specs = assistantSettingSpecs(viewModel, context)
+        for (touch in listOf(false, true)) {
+            val all = registry(touch).findable(specs) { if (it.title == R.string.settings_home_server) "plex" else "" }
+            fun first(query: String) = findSettings(query, all).first()
+            assertEquals(context.getString(R.string.subtitle_size), first("subtitle si").title)
+            assertEquals(context.getString(R.string.settings_home_server), first("Plex").title)
+            // A switch says whether it is on, a choice what is chosen.
+            assertEquals(state.value.autoPlayNext, first("next episode").checked)
+            assertEquals("Medium", first("subtitle size").value)
+        }
+    }
+
+    @Test fun aPhoneHasEverySettingThatIsNotOnlyForTheBigScreen() {
+        val onlyOnTv = setOf(
+            R.string.home_style, R.string.home_billboard_setting, R.string.title_colors, R.string.light_mode, R.string.guide_rows, R.string.volume_boost,
+            R.string.show_loading_stats, R.string.show_addon_stream_details, R.string.p2p_torrents, R.string.live_timeshift_setting, R.string.trailer_in_cards,
+        )
+        val missing = assistantSettingSpecs(viewModel, context).filter { it.phonePage == null }.map { it.title }
+        assertEquals(onlyOnTv.map(context::getString).toSet(), missing.map(context::getString).toSet())
     }
 }

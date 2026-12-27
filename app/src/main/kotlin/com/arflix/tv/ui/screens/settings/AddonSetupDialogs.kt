@@ -53,8 +53,6 @@ import androidx.tv.material3.Text
 import coil.compose.AsyncImage
 import com.arflix.tv.R
 import com.arflix.tv.data.model.Addon
-import com.arflix.tv.data.model.isRemovable
-import com.arflix.tv.data.model.settingsPageUrl
 import com.arflix.tv.ui.components.LoadingIndicator
 import com.arflix.tv.ui.components.QrCodeImage
 import com.arflix.tv.ui.theme.ArflixTypography
@@ -62,15 +60,6 @@ import com.arflix.tv.ui.theme.BackgroundElevated
 import com.arflix.tv.ui.theme.TextPrimary
 import com.arflix.tv.ui.theme.TextSecondary
 import com.arflix.tv.util.LocalDeviceType
-
-/** Buttons of an addon row on TV, in D-pad order from left to right. */
-internal enum class AddonRowAction { TOGGLE, CONFIGURE, DELETE }
-
-internal fun addonRowActions(addon: Addon): List<AddonRowAction> = buildList {
-    add(AddonRowAction.TOGGLE)
-    if (addon.settingsPageUrl != null) add(AddonRowAction.CONFIGURE)
-    if (addon.isRemovable) add(AddonRowAction.DELETE)
-}
 
 internal val AddonSetupRequiredColor = Color(0xFFF59E0B)
 
@@ -102,22 +91,6 @@ internal fun AddonLogo(logoUrl: String?, size: Dp, fallbackTint: Color, modifier
                 modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(8.dp))
             )
         }
-    }
-}
-
-@Composable
-internal fun AddonSetupRequiredChip() {
-    Box(
-        modifier = Modifier
-            .background(AddonSetupRequiredColor, RoundedCornerShape(8.dp))
-            .padding(horizontal = 6.dp, vertical = 2.dp)
-    ) {
-        Text(
-            text = stringResource(R.string.settings_addon_setup_required),
-            style = ArflixTypography.caption.copy(fontSize = 11.sp),
-            color = Color.Black,
-            maxLines = 1
-        )
     }
 }
 

@@ -28,7 +28,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import com.arflix.tv.BuildConfig
 import com.arflix.tv.R
-import com.arflix.tv.ui.components.KidsNavigation
 import com.arflix.tv.ui.components.SettingsRow
 
 /**
@@ -42,6 +41,10 @@ internal const val HOME_SECTION = "home"
 internal const val SYSTEM_SECTION = "system"
 internal const val UPDATES_SECTION = "updates"
 internal const val PRIVACY_SECTION = "privacy"
+// "More options" of an entry: what few people need, so the page itself stays short.
+internal const val PLAYBACK_MORE_SECTION = "playback_more"
+internal const val SUBTITLES_MORE_SECTION = "subtitles_more"
+internal const val INTERFACE_MORE_SECTION = "interface_more"
 
 internal val TV_SETTINGS_MENU =
     listOf("accounts", SOURCES_SECTION, HOME_SECTION, "playback", "language", "appearance", SYSTEM_SECTION)
@@ -62,7 +65,10 @@ internal const val LINK_NEWS_ROW = 212
 internal const val LINK_DEVICE_ROW = 213
 internal const val LINK_UPDATES_ROW = 214
 internal const val LINK_PRIVACY_ROW = 215
-internal val TV_SETTINGS_LINK_ROWS = LINK_IPTV_ROW..LINK_PRIVACY_ROW
+internal const val LINK_PLAYBACK_MORE_ROW = 216
+internal const val LINK_SUBTITLES_MORE_ROW = 217
+internal const val LINK_INTERFACE_MORE_ROW = 218
+internal val TV_SETTINGS_LINK_ROWS = LINK_IPTV_ROW..LINK_INTERFACE_MORE_ROW
 
 /** The settings page a link opens; null for Telegram and Usenet, which are screens of their own. */
 internal fun tvSettingsLinkTarget(rowId: Int): String? = when (rowId) {
@@ -79,6 +85,9 @@ internal fun tvSettingsLinkTarget(rowId: Int): String? = when (rowId) {
     LINK_DEVICE_ROW -> DEVICE_SECTION
     LINK_UPDATES_ROW -> UPDATES_SECTION
     LINK_PRIVACY_ROW -> PRIVACY_SECTION
+    LINK_PLAYBACK_MORE_ROW -> PLAYBACK_MORE_SECTION
+    LINK_SUBTITLES_MORE_ROW -> SUBTITLES_MORE_SECTION
+    LINK_INTERFACE_MORE_ROW -> INTERFACE_MORE_SECTION
     else -> null
 }
 
@@ -149,7 +158,7 @@ internal fun tvSettingsMenuIcon(section: String): ImageVector = when (section) {
     else -> Icons.Default.Settings
 }
 
-private fun linkIcon(rowId: Int): ImageVector = when (rowId) {
+internal fun linkIcon(rowId: Int): ImageVector = when (rowId) {
     LINK_IPTV_ROW -> Icons.Default.LiveTv
     LINK_ADDONS_ROW -> Icons.Default.Extension
     LINK_HOME_SERVER_ROW -> Icons.Default.Cloud
@@ -163,31 +172,60 @@ private fun linkIcon(rowId: Int): ImageVector = when (rowId) {
     LINK_DEVICE_ROW -> Icons.Default.Memory
     LINK_UPDATES_ROW -> Icons.Default.SystemUpdate
     LINK_PRIVACY_ROW -> Icons.Default.Shield
+    LINK_PLAYBACK_MORE_ROW, LINK_SUBTITLES_MORE_ROW, LINK_INTERFACE_MORE_ROW -> Icons.Default.Tune
     else -> Icons.Default.AutoAwesome
 }
 
-/** What is set up behind a link, so the page reads as an overview. */
 @Composable
-private fun linkValue(rowId: Int, uiState: SettingsUiState): String {
+internal fun tvLinkTitle(rowId: Int, target: String): String = when (rowId) {
+    LINK_TELEGRAM_ROW -> "Telegram"
+    LINK_USENET_ROW -> stringResource(R.string.usenet_title)
+    else -> tvSettingsSectionTitle(target)
+}
+
+@Composable
+internal fun tvLinkAbout(rowId: Int, target: String): String = when (rowId) {
+    LINK_TELEGRAM_ROW -> stringResource(R.string.settings_telegram_desc)
+    LINK_USENET_ROW -> stringResource(R.string.usenet_settings_desc)
+    else -> tvSettingsSectionDescription(target)
+}
+
+/** What is set up behind a link, so the page reads as an overview; null when there is nothing to say. */
+@Composable
+internal fun linkStatus(rowId: Int, uiState: SettingsUiState): String? {
     fun onOff(on: Boolean) = if (on) R.string.on else R.string.off
     return when (rowId) {
-        LINK_IPTV_ROW -> stringResource(R.string.settings_pill_playlists, uiState.iptvPlaylists.size + uiState.iptvStalkerPortals.size)
-        LINK_ADDONS_ROW -> stringResource(
-            R.string.settings_pill_installed,
-            uiState.addons.count { it.runtimeKind == com.arflix.tv.data.model.RuntimeKind.STREMIO }
+        LINK_IPTV_ROW -> countOf(uiState.iptvPlaylists.size + uiState.iptvStalkerPortals.size, R.string.settings_sum_lists_one, R.string.settings_sum_lists_many)
+        LINK_ADDONS_ROW -> countOf(
+            uiState.addons.count { it.runtimeKind == com.arflix.tv.data.model.RuntimeKind.STREMIO },
+            R.string.settings_sum_addons_one, R.string.settings_sum_addons_many
         )
-        LINK_HOME_SERVER_ROW -> stringResource(R.string.settings_pill_connected_count, uiState.homeServerConnections.size)
-        LINK_TELEGRAM_ROW -> if (uiState.isTelegramConnected) stringResource(R.string.connected) else stringResource(R.string.settings_disconnected)
+        LINK_HOME_SERVER_ROW -> homeServersInShort(uiState)
+        LINK_TELEGRAM_ROW -> if (uiState.isTelegramConnected) stringResource(R.string.connected) else null
         LINK_MUSIC_ROW -> stringResource(onOff("music" !in uiState.hiddenNavigationSections))
         LINK_NEWS_ROW -> stringResource(onOff("news" !in uiState.hiddenNavigationSections))
         LINK_SOURCE_ORDER_ROW -> stringResource(R.string.settings_pill_integrations, uiState.streamProviderItems.count { it.isEnabled })
-        LINK_CATALOGS_ROW -> stringResource(R.string.settings_pill_catalogs, uiState.catalogs.size)
+        LINK_CATALOGS_ROW -> countOf(uiState.catalogs.size, R.string.settings_sum_rows_one, R.string.settings_sum_rows_many)
         LINK_AI_SUBTITLES_ROW -> stringResource(onOff(uiState.subtitleAiEnabled))
         LINK_UPDATES_ROW -> (uiState.updateStatus as? com.arflix.tv.updater.UpdateStatus.UpdateAvailable)?.update?.tag
             ?: BuildConfig.VERSION_NAME
-        // Never empty: the row draws its arrow next to the value.
-        else -> stringResource(R.string.settings_badge_open)
+        else -> null
     }
+}
+
+/** "2 TV lists"; null when there are none. */
+@Composable
+internal fun countOf(number: Int, one: Int, many: Int): String? = when (number) {
+    0 -> null
+    1 -> stringResource(one)
+    else -> stringResource(many, number)
+}
+
+@Composable
+internal fun homeServersInShort(uiState: SettingsUiState): String? = when (val number = uiState.homeServerConnections.size) {
+    0 -> null
+    1 -> uiState.homeServerConnections.first().title
+    else -> stringResource(R.string.settings_sum_servers, number)
 }
 
 /** One link row of a TV settings page. */
@@ -199,20 +237,12 @@ internal fun TvSettingsLinkRow(
     onOpen: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val target = tvSettingsLinkTarget(rowId)
+    val target = tvSettingsLinkTarget(rowId).orEmpty()
     SettingsRow(
         icon = linkIcon(rowId),
-        title = when (rowId) {
-            LINK_TELEGRAM_ROW -> "Telegram"
-            LINK_USENET_ROW -> stringResource(R.string.usenet_title)
-            else -> tvSettingsSectionTitle(target.orEmpty())
-        },
-        subtitle = when (rowId) {
-            LINK_TELEGRAM_ROW -> stringResource(R.string.settings_telegram_desc)
-            LINK_USENET_ROW -> stringResource(R.string.usenet_settings_desc)
-            else -> tvSettingsSectionDescription(target.orEmpty())
-        },
-        value = linkValue(rowId, uiState),
+        title = tvLinkTitle(rowId, target),
+        subtitle = tvLinkAbout(rowId, target),
+        value = linkStatus(rowId, uiState).orEmpty(),
         isFocused = isFocused,
         onClick = { onOpen(rowId) },
         modifier = modifier

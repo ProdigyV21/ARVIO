@@ -253,7 +253,7 @@ private fun IdleContent(onConnect: () -> Unit) {
                 )
             }
         } else {
-            ActionButton(label = stringResource(R.string.connect).uppercase(), onClick = onConnect)
+            ActionButton(label = stringResource(R.string.connect), onClick = onConnect)
         }
     }
 }
@@ -463,7 +463,7 @@ private fun CodeContent(codeLength: Int, onSubmit: (String) -> Unit) {
             modifier = Modifier.fillMaxWidth(0.55f)
         )
         Spacer(modifier = Modifier.height(20.dp))
-        ActionButton(label = stringResource(R.string.confirm).uppercase()) { if (code.isNotBlank()) onSubmit(code) }
+        ActionButton(label = stringResource(R.string.confirm)) { if (code.isNotBlank()) onSubmit(code) }
     }
 }
 
@@ -503,7 +503,7 @@ private fun PasswordContent(onSubmit: (String) -> Unit) {
             modifier = Modifier.fillMaxWidth(0.55f)
         )
         Spacer(modifier = Modifier.height(20.dp))
-        ActionButton(label = stringResource(R.string.confirm).uppercase(), onClick = { onSubmit(password) })
+        ActionButton(label = stringResource(R.string.confirm), onClick = { onSubmit(password) })
     }
 }
 
@@ -812,7 +812,7 @@ private fun DisconnectConfirmDialog(onConfirm: () -> Unit, onDismiss: () -> Unit
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = stringResource(R.string.cancel).uppercase(),
+                        text = stringResource(R.string.cancel),
                         style = ArflixTypography.label.copy(fontSize = 12.sp),
                         color = TextPrimary
                     )

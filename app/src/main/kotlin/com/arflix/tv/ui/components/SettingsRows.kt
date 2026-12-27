@@ -272,15 +272,15 @@ fun SettingsRow(
         }
         Spacer(modifier = Modifier.width(12.dp))
 
-        val safeValue = value.orEmpty()
-        if (safeValue.isNotBlank()) {
+        // Without a value the row does something; with an empty one it opens something.
+        if (value != null) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 if (valueColor != null) Box(Modifier.size(13.dp).background(valueColor, CircleShape))
-                Text(
-                    text = localizeSettingValue(safeValue),
+                if (value.isNotBlank()) Text(
+                    text = localizeSettingValue(value),
                     style = ArflixTypography.body.copy(fontSize = if (grouped) 13.sp else 14.sp),
                     color = secondary,
                     modifier = Modifier.widthIn(max = 220.dp),
@@ -376,7 +376,7 @@ fun MobileSettingsCategory(
     Column(
         modifier = Modifier.fillMaxWidth()
     ) {
-        Text(
+        if (title.isNotEmpty()) Text(
             text = title,
             style = ArflixTypography.caption.copy(fontSize = 13.sp, letterSpacing = 0.sp),
             color = TextSecondary,
@@ -402,6 +402,7 @@ fun MobileSettingsRow(
     iconTint: Color = TextSecondary,
     title: String,
     subtitle: String = "",
+    /** What is set now, before an arrow. Empty: only the arrow. Null: the row does something, it opens nothing. */
     value: String?,
     enabled: Boolean = true,
     isFocused: Boolean = false,
@@ -480,7 +481,7 @@ fun MobileSettingsRow(
                     }
                 }
             }
-            if (checked != null || (!stackedValue && safeValue.isNotEmpty()) || isExternalLink || actionIcon != null) {
+            if (checked != null || (!stackedValue && value != null) || isExternalLink || actionIcon != null) {
                 Spacer(modifier = Modifier.width(16.dp))
                 if (checked != null) {
                     Box(
@@ -511,7 +512,7 @@ fun MobileSettingsRow(
                         modifier = Modifier.size(18.dp)
                     )
                 } else {
-                    Text(
+                    if (displayValue.isNotEmpty()) Text(
                         text = displayValue,
                         style = ArflixTypography.caption.copy(
                             fontSize = 13.sp,

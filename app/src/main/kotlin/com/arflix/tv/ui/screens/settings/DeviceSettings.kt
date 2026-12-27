@@ -469,35 +469,6 @@ private fun UsageBar(fraction: Float, color: Color) {
     }
 }
 
-/** Title and description for the TV help panel while [rowId] has focus. */
-@Composable
-internal fun deviceRowHelp(rowId: Int?): Pair<String, String> = when (rowId) {
-    DEVICE_SUMMARY_ROW -> stringResource(R.string.device_fact_type) to stringResource(R.string.device_help_summary)
-    DEVICE_MEMORY_ROW -> stringResource(R.string.device_memory) to stringResource(R.string.device_help_memory)
-    DEVICE_STORAGE_ROW -> stringResource(R.string.device_storage) to stringResource(R.string.device_help_storage)
-    DEVICE_CONNECTION_ROW -> stringResource(R.string.device_connection) to stringResource(R.string.device_help_connection)
-    DEVICE_SPEED_TEST_ROW -> stringResource(R.string.device_speed) to stringResource(R.string.device_help_speed)
-    DEVICE_MEDIA_ROW -> stringResource(R.string.device_media) to stringResource(R.string.device_help_media)
-    DEVICE_APP_ROW -> stringResource(R.string.device_app) to stringResource(R.string.device_help_app)
-    else -> stringResource(R.string.device_section) to stringResource(R.string.device_section_desc)
-}
-
-/** Live facts for the TV help panel's status list. */
-@Composable
-internal fun devicePanelFacts(): List<Pair<String, String>> {
-    val context = LocalContext.current
-    val snapshot = rememberDeviceSnapshot() ?: return emptyList()
-    val speed by InternetSpeedTest.state.collectAsState()
-    return listOfNotNull(
-        stringResource(R.string.device_fact_type) to deviceKindLabel(snapshot.identity.kind),
-        stringResource(R.string.device_fact_memory) to bytes(context, snapshot.memory.availableBytes),
-        stringResource(R.string.device_fact_storage) to bytes(context, snapshot.storage.freeBytes),
-        speed.downloadMbps?.takeIf { speed.phase == SpeedTestPhase.DONE }?.let {
-            stringResource(R.string.device_fact_speed) to stringResource(R.string.device_speed_mbps, mbps(it))
-        },
-    )
-}
-
 /** The section as touch rows, for the phone and tablet settings page. */
 @Composable
 internal fun DeviceMobilePage(openStorage: () -> Unit) {
@@ -769,7 +740,7 @@ private fun ReportSectionCard(section: ReportSection, modifier: Modifier = Modif
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Text(section.title.uppercase(), fontSize = 12.sp, color = TextSecondary.copy(alpha = 0.7f))
+        Text(section.title, fontSize = 12.sp, color = TextSecondary.copy(alpha = 0.7f))
         section.lines.forEach { (label, value) ->
             Row(Modifier.fillMaxWidth()) {
                 Text(label, Modifier.weight(0.4f), fontSize = 14.sp, color = TextSecondary)

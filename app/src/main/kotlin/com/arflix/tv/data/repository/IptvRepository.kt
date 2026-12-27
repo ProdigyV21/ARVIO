@@ -504,6 +504,20 @@ class IptvRepository @Inject constructor(
             .build()
     }
 
+    /** For a source that is still being filled in: a wrong login must not defer the corrected one. */
+    internal val iptvTestHttpClient: OkHttpClient by lazy {
+        okHttpClient.newBuilder()
+            .withIptvAccountCheckGuard()
+            .connectTimeout(12, TimeUnit.SECONDS)
+            .readTimeout(60, TimeUnit.SECONDS)
+            .writeTimeout(12, TimeUnit.SECONDS)
+            .callTimeout(90, TimeUnit.SECONDS)
+            // Nothing is retried here, so a connection the server has closed meanwhile would
+            // read as a server that does not answer. Every request opens its own.
+            .connectionPool(okhttp3.ConnectionPool(0, 1, TimeUnit.SECONDS))
+            .build()
+    }
+
     fun observeConfig(): Flow<IptvConfig> {
         if (!com.arflix.tv.BuildConfig.PARTNER_MANAGEMENT_ENABLED) return observePersonalConfig()
         val partnerDelivery = partnerDeliveryProvider?.get() ?: return observePersonalConfig()
@@ -629,25 +643,7 @@ class IptvRepository @Inject constructor(
             }
         }.distinctUntilChanged()
 
-    /**
-     * Moves one saved source to its next limit. Device-local on purpose, like
-     * [saveAccountInfo]: it touches neither the source entry nor the cloud snapshot, so
-     * nothing reloads. Stepping inside the edit keeps two quick presses from landing on one value.
-     */
-    suspend fun stepConnectionLimit(sourceId: String) {
-        val fingerprint = savedSourceLimitFingerprint(sourceId) ?: return
-        context.settingsDataStore.edit { prefs ->
-            val limits = decodeConnectionLimits(prefs[connectionLimitsKey()])
-            val next = storedIptvConnectionLimit(limits[sourceId], fingerprint).next()
-            writeConnectionLimits(
-                prefs,
-                if (next == IptvConnectionLimit.AUTO) limits - sourceId
-                else limits + (sourceId to storedIptvConnectionLimitEntry(next, fingerprint))
-            )
-        }
-    }
-
-    /** The limit chosen while adding a source, stored once its save has given it an id; device-local like [stepConnectionLimit]. */
+    /** The limit chosen for a source, stored once its save has given it an id; it stays on this device. */
     suspend fun saveConnectionLimit(sourceId: String, limit: IptvConnectionLimit) {
         val fingerprint = savedSourceLimitFingerprint(sourceId) ?: return
         context.settingsDataStore.edit { prefs ->
