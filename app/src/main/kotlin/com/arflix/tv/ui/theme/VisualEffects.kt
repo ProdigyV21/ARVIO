@@ -34,13 +34,16 @@ object VisualEffects {
         return colors.asStateFlow()
     }
 
-    fun toggleLightMode(context: Context) = toggle(context, LIGHT_MODE, light)
+    fun toggleLightMode(context: Context) = setLightMode(context, !lightMode(context).value)
 
-    fun toggleTitleColors(context: Context) = toggle(context, TITLE_COLORS, colors)
+    fun toggleTitleColors(context: Context) = setTitleColors(context, !titleColors(context).value)
 
-    private fun toggle(context: Context, key: String, state: MutableStateFlow<Boolean>) {
+    fun setLightMode(context: Context, on: Boolean) = set(context, LIGHT_MODE, light, on)
+
+    fun setTitleColors(context: Context, on: Boolean) = set(context, TITLE_COLORS, colors, on)
+
+    private fun set(context: Context, key: String, state: MutableStateFlow<Boolean>, on: Boolean) {
         load(context)
-        val on = !state.value
         prefs(context).edit().putBoolean(key, on).apply()
         state.value = on
     }

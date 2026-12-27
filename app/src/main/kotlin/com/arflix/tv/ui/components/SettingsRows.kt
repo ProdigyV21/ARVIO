@@ -130,8 +130,14 @@ private val CANONICAL_LANGUAGE_TAGS: Map<String, String> = mapOf(
 /** An English language name ("Hebrew") in the app's language; anything else is returned as it is. */
 @Composable
 internal fun localizeLanguageLabel(raw: String): String {
-    if (raw == "Unknown") return stringResource(R.string.mplayer_unknown_language)
-    val uiLocale = appLocale(LocalAppLanguage.current)
+    androidx.compose.ui.platform.LocalConfiguration.current
+    return languageLabel(raw, androidx.compose.ui.platform.LocalContext.current.resources, LocalAppLanguage.current)
+}
+
+/** [localizeLanguageLabel] outside composition; [appLanguage] is LocalAppLanguage. */
+internal fun languageLabel(raw: String, resources: android.content.res.Resources, appLanguage: String): String {
+    if (raw == "Unknown") return resources.getString(R.string.mplayer_unknown_language)
+    val uiLocale = appLocale(appLanguage)
     if (uiLocale.language == "en") return raw
     if (uiLocale.language == "zh") {
         val isHant = uiLocale.script.equals("Hant", true) ||
@@ -152,55 +158,59 @@ internal fun localizeLanguageLabel(raw: String): String {
  *  Unknown values (720p, 4K, DNS names) pass through unchanged. */
 @Composable
 internal fun localizeSettingValue(value: String?): String {
-    val safeValue = value ?: return ""
-    return when (safeValue) {
-    "Off", "OFF" -> stringResource(R.string.off)
-    "On" -> stringResource(R.string.on)
-    "Auto" -> stringResource(R.string.auto)
-    "System" -> stringResource(R.string.settings_group_system)
-    "Any" -> stringResource(R.string.settings_value_any)
-    "Unlimited" -> stringResource(R.string.autoplay_unlimited)
-    "Always" -> stringResource(R.string.settings_value_always)
-    "Seamless only" -> stringResource(R.string.settings_value_seamless)
-    "Small" -> stringResource(R.string.settings_value_small)
-    "Medium" -> stringResource(R.string.settings_value_medium)
-    "Large" -> stringResource(R.string.settings_value_large)
-    "Extra Large" -> stringResource(R.string.settings_value_extra_large)
-    "White" -> stringResource(R.string.settings_value_white)
-    "Red" -> stringResource(R.string.settings_value_red)
-    "Orange" -> stringResource(R.string.settings_value_orange)
-    "Yellow" -> stringResource(R.string.settings_value_yellow)
-    "Green" -> stringResource(R.string.settings_value_green)
-    "Blue" -> stringResource(R.string.settings_value_blue)
-    "Indigo" -> stringResource(R.string.settings_value_indigo)
-    "Violet" -> stringResource(R.string.settings_value_violet)
-    "Cyan" -> stringResource(R.string.settings_value_cyan)
-    "Coral" -> stringResource(R.string.settings_value_coral)
-    "Amber" -> stringResource(R.string.settings_value_amber)
-    "Teal" -> stringResource(R.string.settings_value_teal)
-    "Pink" -> stringResource(R.string.settings_value_pink)
-    "Normal" -> stringResource(R.string.settings_value_normal)
-    "Bold" -> stringResource(R.string.settings_value_bold)
-    "Background" -> stringResource(R.string.settings_value_background)
-    "Regular" -> stringResource(R.string.settings_value_outline)
-    "Black" -> stringResource(R.string.settings_value_black)
-    "Gray" -> stringResource(R.string.settings_value_gray)
-    "Low" -> stringResource(R.string.settings_value_low)
-    "Bottom" -> stringResource(R.string.settings_value_bottom)
-    "High" -> stringResource(R.string.settings_value_high)
-    "None" -> stringResource(R.string.settings_value_none)
-    "Forced" -> stringResource(R.string.settings_value_forced)
-    CARD_LAYOUT_MODE_LANDSCAPE -> stringResource(R.string.settings_value_landscape)
-    CARD_LAYOUT_MODE_POSTER -> stringResource(R.string.settings_value_poster)
-    "Auto (Original)" -> stringResource(R.string.settings_value_auto_original)
-    "Tablet" -> stringResource(R.string.settings_ui_mode_tablet)
-    "Phone" -> stringResource(R.string.settings_ui_mode_phone)
-    "System DNS" -> stringResource(R.string.settings_dns_system)
-    "12-hour" -> stringResource(R.string.settings_clock_12h)
-    "24-hour" -> stringResource(R.string.settings_clock_24h)
-    else -> localizeLanguageLabel(safeValue)
-    }
+    androidx.compose.ui.platform.LocalConfiguration.current
+    return settingValueLabel(value.orEmpty(), androidx.compose.ui.platform.LocalContext.current.resources, LocalAppLanguage.current)
 }
+
+/** [localizeSettingValue] outside composition; [appLanguage] is LocalAppLanguage. */
+internal fun settingValueLabel(value: String, resources: android.content.res.Resources, appLanguage: String): String =
+    when (value) {
+    "Off", "OFF" -> resources.getString(R.string.off)
+    "On" -> resources.getString(R.string.on)
+    "Auto" -> resources.getString(R.string.auto)
+    "System" -> resources.getString(R.string.settings_group_system)
+    "Any" -> resources.getString(R.string.settings_value_any)
+    "Unlimited" -> resources.getString(R.string.autoplay_unlimited)
+    "Always" -> resources.getString(R.string.settings_value_always)
+    "Seamless only" -> resources.getString(R.string.settings_value_seamless)
+    "Small" -> resources.getString(R.string.settings_value_small)
+    "Medium" -> resources.getString(R.string.settings_value_medium)
+    "Large" -> resources.getString(R.string.settings_value_large)
+    "Extra Large" -> resources.getString(R.string.settings_value_extra_large)
+    "White" -> resources.getString(R.string.settings_value_white)
+    "Red" -> resources.getString(R.string.settings_value_red)
+    "Orange" -> resources.getString(R.string.settings_value_orange)
+    "Yellow" -> resources.getString(R.string.settings_value_yellow)
+    "Green" -> resources.getString(R.string.settings_value_green)
+    "Blue" -> resources.getString(R.string.settings_value_blue)
+    "Indigo" -> resources.getString(R.string.settings_value_indigo)
+    "Violet" -> resources.getString(R.string.settings_value_violet)
+    "Cyan" -> resources.getString(R.string.settings_value_cyan)
+    "Coral" -> resources.getString(R.string.settings_value_coral)
+    "Amber" -> resources.getString(R.string.settings_value_amber)
+    "Teal" -> resources.getString(R.string.settings_value_teal)
+    "Pink" -> resources.getString(R.string.settings_value_pink)
+    "Normal" -> resources.getString(R.string.settings_value_normal)
+    "Bold" -> resources.getString(R.string.settings_value_bold)
+    "Background" -> resources.getString(R.string.settings_value_background)
+    "Regular" -> resources.getString(R.string.settings_value_outline)
+    "Black" -> resources.getString(R.string.settings_value_black)
+    "Gray" -> resources.getString(R.string.settings_value_gray)
+    "Low" -> resources.getString(R.string.settings_value_low)
+    "Bottom" -> resources.getString(R.string.settings_value_bottom)
+    "High" -> resources.getString(R.string.settings_value_high)
+    "None" -> resources.getString(R.string.settings_value_none)
+    "Forced" -> resources.getString(R.string.settings_value_forced)
+    CARD_LAYOUT_MODE_LANDSCAPE -> resources.getString(R.string.settings_value_landscape)
+    CARD_LAYOUT_MODE_POSTER -> resources.getString(R.string.settings_value_poster)
+    "Auto (Original)" -> resources.getString(R.string.settings_value_auto_original)
+    "Tablet" -> resources.getString(R.string.settings_ui_mode_tablet)
+    "Phone" -> resources.getString(R.string.settings_ui_mode_phone)
+    "System DNS" -> resources.getString(R.string.settings_dns_system)
+    "12-hour" -> resources.getString(R.string.settings_clock_12h)
+    "24-hour" -> resources.getString(R.string.settings_clock_24h)
+    else -> languageLabel(value, resources, appLanguage)
+    }
 
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
@@ -418,7 +428,7 @@ fun MobileSettingsRow(
     val displayValue = localizeSettingValue(safeValue)
     val stackedValue = checked == null && !isExternalLink && actionIcon == null &&
         (displayValue.length > 16 || androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.2f)
-    Column(modifier = Modifier.alpha(alpha).then(
+    Column(modifier = Modifier.revealedAs(title).alpha(alpha).then(
         if (checked != null) Modifier.toggleable(checked, enabled = enabled, role = Role.Switch) { onClick() }
             .semantics { stateDescription = toggleDescription }
         else Modifier.clickable(enabled = enabled, onClick = onClick)

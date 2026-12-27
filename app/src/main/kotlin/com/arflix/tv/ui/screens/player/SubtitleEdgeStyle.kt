@@ -18,7 +18,7 @@ object SubtitleEdgeStyle {
 
     const val REGULAR_OUTLINE = "Regular"
 
-    private val STYLES = listOf("Bold", REGULAR_OUTLINE, "Normal", "Background")
+    val STYLES = listOf("Bold", REGULAR_OUTLINE, "Normal", "Background")
 
     fun nextStyle(current: String?): String {
         val index = STYLES.indexOfFirst { it.equals(current, ignoreCase = true) }.coerceAtLeast(0)

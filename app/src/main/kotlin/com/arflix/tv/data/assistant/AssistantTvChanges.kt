@@ -17,6 +17,14 @@ data class AssistantChange(
     val source: String = "",
 ) {
     val isCatalogChange: Boolean get() = type.startsWith("catalog_")
+    val isSettingChange: Boolean get() = type == SETTING_SET
+    /** Not a change to confirm: a button that opens the setting. */
+    val opensSetting: Boolean get() = type == SETTING_OPEN
+
+    private companion object {
+        const val SETTING_SET = "setting_set"
+        const val SETTING_OPEN = "setting_open"
+    }
 }
 
 /** Live TV as the assistant was told about it: what each reference (g3, h12, p1) stands for. */

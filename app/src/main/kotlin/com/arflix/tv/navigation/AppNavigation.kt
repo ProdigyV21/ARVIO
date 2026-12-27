@@ -126,17 +126,23 @@ sealed class Screen(val route: String) {
         }
     }
     data object Settings : Screen("settings") {
-        fun createRoute(autoCloudAuth: Boolean = false, initialSection: String? = null): String {
+        fun createRoute(autoCloudAuth: Boolean = false, initialSection: String? = null, initialRow: Int? = null, initialSetting: String? = null): String {
             val base = "settings"
             val params = mutableListOf<String>()
             if (autoCloudAuth) params.add("autoCloudAuth=true")
-            initialSection?.let { params.add("initialSection=$it") }
+            initialSection?.let { params.add("initialSection=${android.net.Uri.encode(it)}") }
+            initialRow?.let { params.add("initialRow=$it") }
+            initialSetting?.let { params.add("initialSetting=${android.net.Uri.encode(it)}") }
             return if (params.isNotEmpty()) "$base?${params.joinToString("&")}" else base
         }
     }
     data object Downloads : Screen("downloads")
     data object TelegramSettings : Screen("telegram_settings")
     data object UsenetSettings : Screen("usenet_settings")
+    data object Assistant : Screen("assistant?q={q}") {
+        fun createRoute(question: String? = null): String =
+            if (question.isNullOrBlank()) "assistant" else "assistant?q=${android.net.Uri.encode(question)}"
+    }
     data object TelegramGroup : Screen("telegram_group/{chatId}?title={title}") {
         fun createRoute(chatId: Long, title: String): String =
             "telegram_group/$chatId?title=${android.net.Uri.encode(title)}"
@@ -290,6 +296,10 @@ fun AppNavigation(
             // open that section, not restore wherever Settings was left last time.
             restoreState = !route.contains("initialSection=")
         }
+    }
+
+    val openAssistant: (String?) -> Unit = { question ->
+        if (!isKidsProfile) navController.navigate(Screen.Assistant.createRoute(question)) { launchSingleTop = true }
     }
 
     SideEffect { com.arflix.tv.ui.components.NewsNavigation.open = { navigateTopLevel(Screen.News.route) } }
@@ -470,6 +480,7 @@ fun AppNavigation(
                     onNavigateToWatchlist = { navigateTopLevel(Screen.Watchlist.route) },
                     onNavigateToTv = { navigateTopLevel(Screen.Tv.createRoute()) },
                     onNavigateToSettings = { navigateTopLevel(Screen.Settings.route) },
+                    onNavigateToAssistant = openAssistant,
                     onSwitchProfile = {
                         onSwitchProfile()
                         navController.navigateToProfileSelection()
@@ -643,13 +654,22 @@ fun AppNavigation(
 
         // Settings screen
         composable(
-            route = "settings?autoCloudAuth={autoCloudAuth}&initialSection={initialSection}&installPackUrl={installPackUrl}&installAddonUrl={installAddonUrl}",
+            route = "settings?autoCloudAuth={autoCloudAuth}&initialSection={initialSection}&initialRow={initialRow}&initialSetting={initialSetting}&installPackUrl={installPackUrl}&installAddonUrl={installAddonUrl}",
             arguments = listOf(
                 navArgument("autoCloudAuth") {
                     type = NavType.BoolType
                     defaultValue = false
                 },
                 navArgument("initialSection") {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                },
+                navArgument("initialRow") {
+                    type = NavType.IntType
+                    defaultValue = -1
+                },
+                navArgument("initialSetting") {
                     type = NavType.StringType
                     nullable = true
                     defaultValue = null
@@ -676,6 +696,8 @@ fun AppNavigation(
                     currentProfile = currentProfile,
                     autoStartCloudAuth = autoCloudAuth,
                     initialSection = initialSection,
+                    initialRow = backStackEntry.arguments?.getInt("initialRow")?.takeIf { it >= 0 },
+                    initialSetting = backStackEntry.arguments?.getString("initialSetting"),
                     installPackUrl = installPackUrl,
                     installAddonUrl = installAddonUrl,
                     onNavigateToHome = { navigateHome() },
@@ -683,6 +705,7 @@ fun AppNavigation(
                     onNavigateToTv = { navigateTopLevel(Screen.Tv.createRoute()) },
                     onNavigateToWatchlist = { navigateTopLevel(Screen.Watchlist.route) },
                     onNavigateToTelegramSettings = { navController.navigate(Screen.TelegramSettings.route) },
+                    onNavigateToAssistant = { openAssistant(null) },
                     onNavigateToUsenetSettings = { navController.navigate(Screen.UsenetSettings.route) },
                     onSwitchProfile = {
                         onSwitchProfile()
@@ -708,6 +731,32 @@ fun AppNavigation(
         // Usenet settings screen (provider + Newznab indexers)
         composable(Screen.UsenetSettings.route) {
             com.arflix.tv.ui.screens.settings.usenet.UsenetSettingsScreen(onBack = { navController.popBackStack() })
+        }
+
+        // The AI assistant: from Settings and from Search, which may bring the question along.
+        composable(
+            route = Screen.Assistant.route,
+            arguments = listOf(navArgument("q") { type = NavType.StringType; nullable = true; defaultValue = null })
+        ) { entry ->
+            if (isKidsProfile) {
+                LaunchedEffect(Unit) { navigateHome() }
+                return@composable
+            }
+            // Opened from Settings: use the settings that screen holds, so it shows a change right away.
+            val settingsEntry = remember(entry) {
+                navController.previousBackStackEntry?.takeIf { it.destination.route?.substringBefore('?') == Screen.Settings.route }
+            }
+            com.arflix.tv.ui.screens.settings.AssistantScreen(
+                question = entry.arguments?.getString("q"),
+                settingsViewModel = hiltViewModel(settingsEntry ?: entry),
+                onOpenTitle = { mediaType, mediaId -> navController.navigate(Screen.Details.createRoute(mediaType, mediaId)) },
+                onOpenLiveTv = { navigateTopLevel(Screen.Tv.createRoute()) },
+                onOpenSetting = { place ->
+                    // Settings without a page of its own for it still starts at the top.
+                    navController.navigate(Screen.Settings.createRoute(initialSection = place.section, initialRow = place.row, initialSetting = place.name))
+                },
+                onBack = { navController.popBackStack() },
+            )
         }
 
         composable(

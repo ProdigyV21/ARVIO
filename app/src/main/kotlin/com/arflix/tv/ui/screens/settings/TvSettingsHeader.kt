@@ -297,29 +297,31 @@ private data class TvSettingsHelp(
 )
 
 @Composable
-internal fun tvSettingsSectionTitle(section: String): String {
-    return when (section) {
-        SOURCES_SECTION -> stringResource(R.string.sources)
-        HOME_SECTION -> stringResource(R.string.home)
-        SYSTEM_SECTION -> stringResource(R.string.settings_group_system)
-        UPDATES_SECTION -> stringResource(R.string.app_update)
-        PRIVACY_SECTION -> stringResource(R.string.settings_privacy_data_title)
-        "language" -> stringResource(R.string.language_and_subtitles)
-        "ai_subtitles" -> stringResource(R.string.ai_subtitles_section)
-        "playback" -> stringResource(R.string.playback)
-        "appearance" -> stringResource(R.string.interface_label)
-        "news" -> stringResource(R.string.nav_news)
-        "music" -> stringResource(R.string.nav_music)
-        DEVICE_SECTION -> stringResource(R.string.device_section)
-        "stream_integrations" -> stringResource(R.string.settings_stream_integrations)
-        "iptv" -> stringResource(R.string.iptv)
-        "home_server" -> stringResource(R.string.settings_home_server)
-        "catalogs" -> stringResource(R.string.catalogs)
-        "assistant" -> stringResource(R.string.assistant_title)
-        "stremio" -> stringResource(R.string.addons)
-        "accounts" -> stringResource(R.string.accounts)
-        else -> section.replaceFirstChar { it.uppercase() }
-    }
+internal fun tvSettingsSectionTitle(section: String): String =
+    tvSectionTitleRes(section)?.let { stringResource(it) } ?: section.replaceFirstChar { it.uppercase() }
+
+/** Name of a settings page; null for a page that is called what its id says. */
+internal fun tvSectionTitleRes(section: String): Int? = when (section) {
+    SOURCES_SECTION -> R.string.sources
+    HOME_SECTION -> R.string.home
+    SYSTEM_SECTION -> R.string.settings_group_system
+    UPDATES_SECTION -> R.string.app_update
+    PRIVACY_SECTION -> R.string.settings_privacy_data_title
+    "language" -> R.string.language_and_subtitles
+    "ai_subtitles" -> R.string.ai_subtitles_section
+    "playback" -> R.string.playback
+    "appearance" -> R.string.interface_label
+    "news" -> R.string.nav_news
+    "music" -> R.string.nav_music
+    DEVICE_SECTION -> R.string.device_section
+    "stream_integrations" -> R.string.settings_stream_integrations
+    "iptv" -> R.string.iptv
+    "home_server" -> R.string.settings_home_server
+    "catalogs" -> R.string.catalogs
+    "assistant" -> R.string.assistant_title
+    "stremio" -> R.string.addons
+    "accounts" -> R.string.accounts
+    else -> null
 }
 
 @Composable

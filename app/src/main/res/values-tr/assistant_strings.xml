@@ -1,17 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="assistant_title">Asistan</string>
-    <string name="assistant_desc">Ne görmek istediğini söyle. Asistan kataloğu oluşturur veya canlı TV\'yi senin için düzenler.</string>
-    <string name="assistant_open_desc">Katalog oluştur; kategorileri, kanalları ve rehberi kendi sözlerinle düzenle.</string>
+    <string name="assistant_desc">Ne izleyeceğini ya da televizyonda ne olduğunu sor, katalog oluşturt, Canlı TV\'yi düzenlet veya bir ayarı değiştirt.</string>
+    <string name="assistant_open_desc">Ne izleyeceğini sor, katalog oluştur, Canlı TV\'yi düzenle ve ayarları kendi sözlerinle değiştir.</string>
     <string name="assistant_usage">Bu ay kullanılan istek: %1$d / %2$d</string>
     <string name="assistant_hint">Ne istersin?</string>
     <string name="assistant_ask">Sor</string>
     <string name="assistant_speak">Konuş</string>
     <string name="assistant_examples">Örneğin</string>
-    <string name="assistant_example_1">2010–2014 arası romantik diziler, en yüksek puanlılar önce</string>
-    <string name="assistant_example_2">İki saatten kısa en iyi 20 gerilim filmi</string>
-    <string name="assistant_example_3">Yalnızca spor ve haber kategorilerini göster</string>
-    <string name="assistant_example_4">Listemin rehberini bir saat ileri al</string>
+    <string name="assistant_example_1">Bu akşam ne izlesem?</string>
+    <string name="assistant_example_2">Bu akşam televizyonda ne var?</string>
+    <string name="assistant_example_3">İzlediğim dizide nerede kalmıştım?</string>
+    <string name="assistant_example_4">İki saatten kısa en iyi 20 gerilim filmi</string>
+    <string name="assistant_example_5">Altyazıları büyüt</string>
+    <string name="assistant_example_6">Yalnızca spor ve haber kategorilerini göster</string>
     <string name="assistant_working">Üzerinde çalışılıyor…</string>
     <string name="assistant_apply">Uygula</string>
     <string name="assistant_undo">Geri al</string>
@@ -40,4 +42,13 @@
     <string name="assistant_change_guide_none">Rehber olmasın: %1$s</string>
     <string name="assistant_change_guide_reset">Özgün rehber: %1$s</string>
     <string name="assistant_change_guide_offset">%1$s rehberini kaydır: %2$s</string>
+    <string name="assistant_add_row">Ana sayfaya satır olarak ekle</string>
+    <string name="assistant_open_setting">Aç: %1$s</string>
+    <string name="assistant_history">İzleme geçmişimi ve listemi kullan</string>
+    <string name="assistant_history_desc">Daha iyi öneriler ve özetler için izlediğin ve kaydettiğin yapımların adlarını yapay zekâya gönderir. Yalnızca bu cihazdaki bu profil için.</string>
+    <string name="assistant_change_setting">%1$s: %2$s yerine %3$s</string>
+    <string name="assistant_change_setting_to">%1$s: %2$s</string>
+    <string name="search_ai_assistant">Asistana sor</string>
+    <string name="search_ai_assistant_desc">Filmler, TV, kataloglar ve ayarlar</string>
+    <string name="search_ai_tonight_desc">Hemen başlamak için birkaç öneri</string>
 </resources>

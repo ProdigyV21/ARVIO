@@ -29,17 +29,25 @@ object PlaybackBufferPrefs {
     /** Auto, Large, Maximum, then back to Auto. */
     fun cycleVod(context: Context) {
         load(context)
-        val next = PlaybackBufferSize.entries[(vodState.value.ordinal + 1) % PlaybackBufferSize.entries.size]
-        save(context, VOD, next)
-        vodState.value = next
+        setVod(context, PlaybackBufferSize.entries[(vodState.value.ordinal + 1) % PlaybackBufferSize.entries.size])
+    }
+
+    fun setVod(context: Context, size: PlaybackBufferSize) {
+        load(context)
+        save(context, VOD, size)
+        vodState.value = size
     }
 
     /** Live TV only needs a safety window, so it has Auto and Large. */
     fun cycleLive(context: Context) {
         load(context)
-        val next = if (liveState.value == PlaybackBufferSize.Auto) PlaybackBufferSize.Large else PlaybackBufferSize.Auto
-        save(context, LIVE, next)
-        liveState.value = next
+        setLive(context, if (liveState.value == PlaybackBufferSize.Auto) PlaybackBufferSize.Large else PlaybackBufferSize.Auto)
+    }
+
+    fun setLive(context: Context, size: PlaybackBufferSize) {
+        load(context)
+        save(context, LIVE, size)
+        liveState.value = size
     }
 
     private fun load(context: Context) {

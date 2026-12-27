@@ -1,17 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="assistant_title">Assistent</string>
-    <string name="assistant_desc">Zeg wat je wilt zien. De assistent maakt de catalogus of richt live-tv voor je in.</string>
-    <string name="assistant_open_desc">Maak catalogi en richt categorieën, zenders en de tv-gids in met je eigen woorden.</string>
+    <string name="assistant_desc">Vraag wat je kunt kijken of wat er op tv is, laat catalogi maken, richt Live TV in of pas een instelling aan.</string>
+    <string name="assistant_open_desc">Vraag wat je kunt kijken, maak catalogi, richt Live TV in en pas instellingen aan in je eigen woorden.</string>
     <string name="assistant_usage">%1$d van %2$d verzoeken gebruikt deze maand</string>
     <string name="assistant_hint">Wat wil je?</string>
     <string name="assistant_ask">Vragen</string>
     <string name="assistant_speak">Spreken</string>
     <string name="assistant_examples">Bijvoorbeeld</string>
-    <string name="assistant_example_1">Romantische series van 2010 tot 2014, hoogste beoordeling eerst</string>
-    <string name="assistant_example_2">De 20 beste thrillers van minder dan twee uur</string>
-    <string name="assistant_example_3">Toon alleen de categorieën sport en nieuws</string>
-    <string name="assistant_example_4">Zet de gids van mijn afspeellijst een uur later</string>
+    <string name="assistant_example_1">Wat zal ik vanavond kijken?</string>
+    <string name="assistant_example_2">Wat is er vanavond op tv?</string>
+    <string name="assistant_example_3">Waar was ik gebleven in de serie die ik kijk?</string>
+    <string name="assistant_example_4">De 20 beste thrillers van minder dan twee uur</string>
+    <string name="assistant_example_5">Maak de ondertiteling groter</string>
+    <string name="assistant_example_6">Toon alleen de categorieën sport en nieuws</string>
     <string name="assistant_working">Bezig…</string>
     <string name="assistant_apply">Toepassen</string>
     <string name="assistant_undo">Ongedaan maken</string>
@@ -40,4 +42,13 @@
     <string name="assistant_change_guide_none">Geen gids voor: %1$s</string>
     <string name="assistant_change_guide_reset">Oorspronkelijke gids voor: %1$s</string>
     <string name="assistant_change_guide_offset">Gids van %1$s verschuiven: %2$s</string>
+    <string name="assistant_add_row">Als rij op Home zetten</string>
+    <string name="assistant_open_setting">Openen: %1$s</string>
+    <string name="assistant_history">Mijn kijkgeschiedenis en kijklijst gebruiken</string>
+    <string name="assistant_history_desc">Stuurt de titels die je keek en bewaarde naar de AI, voor betere suggesties en samenvattingen. Alleen voor dit profiel op dit apparaat.</string>
+    <string name="assistant_change_setting">%1$s: van %2$s naar %3$s</string>
+    <string name="assistant_change_setting_to">%1$s: %2$s</string>
+    <string name="search_ai_assistant">Vraag het de assistent</string>
+    <string name="search_ai_assistant_desc">Films, tv, catalogi en instellingen</string>
+    <string name="search_ai_tonight_desc">Een paar tips om meteen te starten</string>
 </resources>

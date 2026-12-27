@@ -59,6 +59,7 @@ import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material.icons.filled.Widgets
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -87,6 +88,7 @@ import com.arflix.tv.R
 import com.arflix.tv.data.model.CatalogConfig
 import com.arflix.tv.data.repository.StalkerPortalEntry
 import com.arflix.tv.ui.components.LocalBottomBarInset
+import com.arflix.tv.ui.components.LocalSettingToReveal
 import com.arflix.tv.ui.components.MobileSettingsCategory
 import com.arflix.tv.ui.components.MobileSettingsRow
 import com.arflix.tv.ui.theme.ArflixTypography
@@ -104,6 +106,8 @@ import kotlinx.coroutines.withContext
 @Composable
 internal fun MobileSettingsLayout(
     page: String,
+    /** The setting on [page] a link leads to. */
+    settingToReveal: String? = null,
     onNavigate: (String) -> Unit,
     uiState: SettingsUiState,
     viewModel: SettingsViewModel,
@@ -136,6 +140,7 @@ internal fun MobileSettingsLayout(
     openCustomUserAgentDialog: () -> Unit = {},
     openCustomPosterDialog: () -> Unit = {},
     onNavigateToTelegram: () -> Unit = {},
+    onNavigateToAssistant: () -> Unit = {},
     onDisconnectCloud: () -> Unit = {},
     onDisconnectTrakt: () -> Unit = {}
 ) {
@@ -285,18 +290,21 @@ internal fun MobileSettingsLayout(
                     )
                 }
             }
-            MobileSettingsMainPage(
-                uiState = uiState,
-                viewModel = viewModel,
-                onNavigate = onNavigate,
-                openContentLanguagePicker = openContentLanguagePicker,
-                openSubtitlePicker = openSubtitlePicker,
-                openSecondarySubtitlePicker = openSecondarySubtitlePicker,
-                openAudioLanguagePicker = openAudioLanguagePicker,
-                openSecondaryAudioPicker = openSecondaryAudioPicker,
-                onSwitchProfile = onSwitchProfile,
-                onNavigateToTelegram = onNavigateToTelegram
-            )
+            CompositionLocalProvider(LocalSettingToReveal provides settingToReveal.takeIf { page == "MAIN" }) {
+                MobileSettingsMainPage(
+                    uiState = uiState,
+                    viewModel = viewModel,
+                    onNavigate = onNavigate,
+                    openContentLanguagePicker = openContentLanguagePicker,
+                    openSubtitlePicker = openSubtitlePicker,
+                    openSecondarySubtitlePicker = openSecondarySubtitlePicker,
+                    openAudioLanguagePicker = openAudioLanguagePicker,
+                    openSecondaryAudioPicker = openSecondaryAudioPicker,
+                    onSwitchProfile = onSwitchProfile,
+                    onNavigateToTelegram = onNavigateToTelegram,
+                    onNavigateToAssistant = onNavigateToAssistant
+                )
+            }
         }
 
         if (page != "MAIN" && isPredictiveBackActive && backProgress > 0f) {
@@ -366,44 +374,46 @@ internal fun MobileSettingsLayout(
                         modifier = Modifier.weight(1f)
                     )
                 }
-                MobileSettingsSubPage(
-                    page = displayedSubPage,
-                    onNavigate = onNavigate,
-                    uiState = uiState,
-                    viewModel = viewModel,
-                    stremioAddons = stremioAddons,
-                    onSwitchProfile = onSwitchProfile,
-                    openDnsProviderPicker = openDnsProviderPicker,
-                    openUiModeWarningDialog = openUiModeWarningDialog,
-                    openQualityFiltersModal = openQualityFiltersModal,
-                    onSubtitleAiModelClick = onSubtitleAiModelClick,
-                    onSubtitleAiApiKeyClick = onSubtitleAiApiKeyClick,
-                    onSubtitleAiQrClick = onSubtitleAiQrClick,
-                    onAddIptvClick = onAddIptvClick,
-                    onConfigureStalkerClick = onConfigureStalkerClick,
-                    onEditIptvClick = onEditIptvClick,
-                    onAddStalkerPortal = onAddStalkerPortal,
-                    onEditStalkerPortal = onEditStalkerPortal,
-                    onAddCatalogClick = onAddCatalogClick,
-                    onImportCatalogPackClick = onImportCatalogPackClick,
-                    onRenameCatalogClick = onRenameCatalogClick,
-                    onDeleteCatalogClick = onDeleteCatalogClick,
-                    onConnectHomeServerClick = onConnectHomeServerClick,
-                    onConnectPlexHomeServerClick = onConnectPlexHomeServerClick,
-                    onAddCustomAddonClick = onAddCustomAddonClick,
-                    onBrowseCommunityAddonsClick = onBrowseCommunityAddonsClick,
-                    openCustomUserAgentDialog = openCustomUserAgentDialog,
-                    openCustomPosterDialog = openCustomPosterDialog,
-                    onConnectTrakt = { viewModel.startTraktAuth() },
-                    onCancelTrakt = { viewModel.cancelTraktAuth() },
-                    onDisconnectTrakt = onDisconnectTrakt,
-                    onConnectMdbList = { viewModel.startMdbListAuth() },
-                    onCancelMdbList = { viewModel.cancelMdbListAuth() },
-                    onDisconnectMdbList = { viewModel.disconnectMdbList() },
-                    onConnectSimkl = { viewModel.startSimklAuth() },
-                    onCancelSimkl = { viewModel.cancelSimklAuth() },
-                    onDisconnectSimkl = { viewModel.disconnectSimkl() }
-                )
+                CompositionLocalProvider(LocalSettingToReveal provides settingToReveal) {
+                    MobileSettingsSubPage(
+                        page = displayedSubPage,
+                        onNavigate = onNavigate,
+                        uiState = uiState,
+                        viewModel = viewModel,
+                        stremioAddons = stremioAddons,
+                        onSwitchProfile = onSwitchProfile,
+                        openDnsProviderPicker = openDnsProviderPicker,
+                        openUiModeWarningDialog = openUiModeWarningDialog,
+                        openQualityFiltersModal = openQualityFiltersModal,
+                        onSubtitleAiModelClick = onSubtitleAiModelClick,
+                        onSubtitleAiApiKeyClick = onSubtitleAiApiKeyClick,
+                        onSubtitleAiQrClick = onSubtitleAiQrClick,
+                        onAddIptvClick = onAddIptvClick,
+                        onConfigureStalkerClick = onConfigureStalkerClick,
+                        onEditIptvClick = onEditIptvClick,
+                        onAddStalkerPortal = onAddStalkerPortal,
+                        onEditStalkerPortal = onEditStalkerPortal,
+                        onAddCatalogClick = onAddCatalogClick,
+                        onImportCatalogPackClick = onImportCatalogPackClick,
+                        onRenameCatalogClick = onRenameCatalogClick,
+                        onDeleteCatalogClick = onDeleteCatalogClick,
+                        onConnectHomeServerClick = onConnectHomeServerClick,
+                        onConnectPlexHomeServerClick = onConnectPlexHomeServerClick,
+                        onAddCustomAddonClick = onAddCustomAddonClick,
+                        onBrowseCommunityAddonsClick = onBrowseCommunityAddonsClick,
+                        openCustomUserAgentDialog = openCustomUserAgentDialog,
+                        openCustomPosterDialog = openCustomPosterDialog,
+                        onConnectTrakt = { viewModel.startTraktAuth() },
+                        onCancelTrakt = { viewModel.cancelTraktAuth() },
+                        onDisconnectTrakt = onDisconnectTrakt,
+                        onConnectMdbList = { viewModel.startMdbListAuth() },
+                        onCancelMdbList = { viewModel.cancelMdbListAuth() },
+                        onDisconnectMdbList = { viewModel.disconnectMdbList() },
+                        onConnectSimkl = { viewModel.startSimklAuth() },
+                        onCancelSimkl = { viewModel.cancelSimklAuth() },
+                        onDisconnectSimkl = { viewModel.disconnectSimkl() }
+                    )
+                }
             }
         }
     }
@@ -414,25 +424,28 @@ internal fun MobileSettingsLayout(
  * `when (page)` routing stays stable) to its localized display title.
  */
 @Composable
-private fun mobileCategoryTitle(page: String): String = when (page) {
-    "Stream Integrations" -> stringResource(R.string.settings_stream_integrations)
-    "Playback & Controls" -> stringResource(R.string.settings_cat_playback_controls)
-    "Audio & Subtitles" -> stringResource(R.string.settings_cat_audio_subtitles)
-    "Appearance" -> stringResource(R.string.interface_label)
-    "News" -> stringResource(R.string.nav_news)
-    "Music" -> stringResource(R.string.nav_music)
-    "Addons" -> stringResource(R.string.addons)
-    "Plugins & Extensions" -> stringResource(R.string.settings_cat_plugins_extensions)
-    "Catalogs" -> stringResource(R.string.catalogs)
-    "Assistant" -> stringResource(R.string.assistant_title)
-    "TV" -> stringResource(R.string.iptv)
-    "Home Server" -> stringResource(R.string.settings_home_server)
-    "Tracking Integrations" -> stringResource(R.string.settings_tracking_integrations)
-    "Privacy & Data" -> stringResource(R.string.settings_privacy_data_title)
-    "Cloud Sync & Account" -> stringResource(R.string.settings_cloud_account_sub_title)
-    "IPTV_CATEGORIES" -> stringResource(R.string.settings_iptv_categories)
-    "Device" -> stringResource(R.string.device_section)
-    else -> page
+private fun mobileCategoryTitle(page: String): String = mobilePageTitle(page)?.let { stringResource(it) } ?: page
+
+/** Name of a page of the phone layout; null for a page that is called what its id says. */
+internal fun mobilePageTitle(page: String): Int? = when (page) {
+    "Stream Integrations" -> R.string.settings_stream_integrations
+    "Playback & Controls" -> R.string.settings_cat_playback_controls
+    "Audio & Subtitles" -> R.string.settings_cat_audio_subtitles
+    "Appearance" -> R.string.interface_label
+    "News" -> R.string.nav_news
+    "Music" -> R.string.nav_music
+    "Addons" -> R.string.addons
+    "Plugins & Extensions" -> R.string.settings_cat_plugins_extensions
+    "Catalogs" -> R.string.catalogs
+    "Assistant" -> R.string.assistant_title
+    "TV" -> R.string.iptv
+    "Home Server" -> R.string.settings_home_server
+    "Tracking Integrations" -> R.string.settings_tracking_integrations
+    "Privacy & Data" -> R.string.settings_privacy_data_title
+    "Cloud Sync & Account" -> R.string.settings_cloud_account_sub_title
+    "IPTV_CATEGORIES" -> R.string.settings_iptv_categories
+    "Device" -> R.string.device_section
+    else -> null
 }
 
 @Composable
@@ -446,13 +459,10 @@ private fun MobileSettingsMainPage(
     openAudioLanguagePicker: () -> Unit,
     openSecondaryAudioPicker: () -> Unit,
     onSwitchProfile: () -> Unit,
-    onNavigateToTelegram: () -> Unit = {}
+    onNavigateToTelegram: () -> Unit = {},
+    onNavigateToAssistant: () -> Unit = {}
 ) {
     val context = LocalContext.current
-    var showAssistant by remember { mutableStateOf(false) }
-    if (showAssistant) {
-        AssistantDialog { showAssistant = false }
-    }
     var showCredits by remember { mutableStateOf(false) }
     if (showCredits) {
         com.arflix.tv.ui.components.AboutCreditsDialog { showCredits = false }
@@ -537,7 +547,7 @@ private fun MobileSettingsMainPage(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable { if (name == "Assistant") showAssistant = true else onNavigate(name) }
+                                .clickable { if (name == "Assistant") onNavigateToAssistant() else onNavigate(name) }
                                 .heightIn(min = 52.dp)
                                 .padding(horizontal = 4.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically

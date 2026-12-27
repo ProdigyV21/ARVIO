@@ -1,17 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="assistant_title">المساعد</string>
-    <string name="assistant_desc">قل ما تريد مشاهدته، وسينشئ المساعد القائمة أو يرتّب البث المباشر لك.</string>
-    <string name="assistant_open_desc">أنشئ القوائم ورتّب الفئات والقنوات والدليل بكلماتك.</string>
+    <string name="assistant_desc">اسأل ماذا تشاهد أو ماذا يُعرض على التلفاز، أو اطلب إنشاء كتالوج أو ترتيب البث المباشر أو تغيير إعداد.</string>
+    <string name="assistant_open_desc">اسأل ماذا تشاهد، وأنشئ الكتالوجات، ورتّب البث المباشر، وغيّر الإعدادات بكلماتك.</string>
     <string name="assistant_usage">استُخدم %1$d من %2$d طلبات هذا الشهر</string>
     <string name="assistant_hint">ماذا تريد؟</string>
     <string name="assistant_ask">اسأل</string>
     <string name="assistant_speak">تحدّث</string>
     <string name="assistant_examples">مثلاً</string>
-    <string name="assistant_example_1">مسلسلات رومانسية من 2010 إلى 2014، الأعلى تقييمًا أولاً</string>
-    <string name="assistant_example_2">أفضل 20 فيلم إثارة أقل من ساعتين</string>
-    <string name="assistant_example_3">اعرض فئتي الرياضة والأخبار فقط</string>
-    <string name="assistant_example_4">أخّر دليل قائمتي ساعة واحدة</string>
+    <string name="assistant_example_1">ماذا أشاهد الليلة؟</string>
+    <string name="assistant_example_2">ماذا يُعرض على التلفاز الليلة؟</string>
+    <string name="assistant_example_3">أين توقفت في المسلسل الذي أشاهده؟</string>
+    <string name="assistant_example_4">أفضل 20 فيلم إثارة أقل من ساعتين</string>
+    <string name="assistant_example_5">كبّر الترجمة</string>
+    <string name="assistant_example_6">اعرض فئتي الرياضة والأخبار فقط</string>
     <string name="assistant_working">جارٍ العمل…</string>
     <string name="assistant_apply">تطبيق</string>
     <string name="assistant_undo">تراجع</string>
@@ -40,4 +42,13 @@
     <string name="assistant_change_guide_none">بدون دليل: %1$s</string>
     <string name="assistant_change_guide_reset">الدليل الأصلي: %1$s</string>
     <string name="assistant_change_guide_offset">إزاحة دليل %1$s: %2$s</string>
+    <string name="assistant_add_row">إضافة كصف في الرئيسية</string>
+    <string name="assistant_open_setting">فتح: %1$s</string>
+    <string name="assistant_history">استخدام سجل المشاهدة وقائمتي</string>
+    <string name="assistant_history_desc">يرسل عناوين ما شاهدته وحفظته إلى الذكاء الاصطناعي للحصول على اقتراحات وملخصات أفضل. لهذا الملف الشخصي على هذا الجهاز فقط.</string>
+    <string name="assistant_change_setting">%1$s: من %2$s إلى %3$s</string>
+    <string name="assistant_change_setting_to">%1$s: %2$s</string>
+    <string name="search_ai_assistant">اسأل المساعد</string>
+    <string name="search_ai_assistant_desc">أفلام وتلفاز وكتالوجات وإعدادات</string>
+    <string name="search_ai_tonight_desc">بعض الاقتراحات للبدء فورًا</string>
 </resources>

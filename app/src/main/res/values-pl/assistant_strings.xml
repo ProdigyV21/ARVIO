@@ -1,17 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="assistant_title">Asystent</string>
-    <string name="assistant_desc">Powiedz, co chcesz zobaczyć. Asystent utworzy katalog lub uporządkuje telewizję na żywo za ciebie.</string>
-    <string name="assistant_open_desc">Twórz katalogi i porządkuj kategorie, kanały i przewodnik własnymi słowami.</string>
+    <string name="assistant_desc">Zapytaj, co obejrzeć lub co leci w TV, poproś o katalog, uporządkowanie telewizji na żywo albo zmianę ustawienia.</string>
+    <string name="assistant_open_desc">Pytaj, co obejrzeć, twórz katalogi, porządkuj telewizję na żywo i zmieniaj ustawienia własnymi słowami.</string>
     <string name="assistant_usage">Wykorzystane prośby w tym miesiącu: %1$d z %2$d</string>
     <string name="assistant_hint">Czego potrzebujesz?</string>
     <string name="assistant_ask">Zapytaj</string>
     <string name="assistant_speak">Mów</string>
     <string name="assistant_examples">Na przykład</string>
-    <string name="assistant_example_1">Seriale romantyczne z lat 2010–2014, od najwyżej ocenianych</string>
-    <string name="assistant_example_2">20 najlepszych thrillerów poniżej dwóch godzin</string>
-    <string name="assistant_example_3">Pokaż tylko kategorie sport i wiadomości</string>
-    <string name="assistant_example_4">Przesuń przewodnik mojej playlisty o godzinę później</string>
+    <string name="assistant_example_1">Co obejrzeć dziś wieczorem?</string>
+    <string name="assistant_example_2">Co leci dziś wieczorem w TV?</string>
+    <string name="assistant_example_3">Na czym stanęło w serialu, który oglądam?</string>
+    <string name="assistant_example_4">20 najlepszych thrillerów poniżej dwóch godzin</string>
+    <string name="assistant_example_5">Powiększ napisy</string>
+    <string name="assistant_example_6">Pokaż tylko kategorie sport i wiadomości</string>
     <string name="assistant_working">Pracuję nad tym…</string>
     <string name="assistant_apply">Zastosuj</string>
     <string name="assistant_undo">Cofnij</string>
@@ -40,4 +42,13 @@
     <string name="assistant_change_guide_none">Bez przewodnika: %1$s</string>
     <string name="assistant_change_guide_reset">Oryginalny przewodnik: %1$s</string>
     <string name="assistant_change_guide_offset">Przesuń przewodnik %1$s: %2$s</string>
+    <string name="assistant_add_row">Dodaj jako rząd na ekranie głównym</string>
+    <string name="assistant_open_setting">Otwórz: %1$s</string>
+    <string name="assistant_history">Użyj mojej historii i listy</string>
+    <string name="assistant_history_desc">Wysyła do AI tytuły obejrzane i zapisane, aby podpowiedzi i streszczenia były lepsze. Tylko dla tego profilu na tym urządzeniu.</string>
+    <string name="assistant_change_setting">%1$s: z %2$s na %3$s</string>
+    <string name="assistant_change_setting_to">%1$s: %2$s</string>
+    <string name="search_ai_assistant">Zapytaj asystenta</string>
+    <string name="search_ai_assistant_desc">Filmy, TV, katalogi i ustawienia</string>
+    <string name="search_ai_tonight_desc">Kilka propozycji na już</string>
 </resources>

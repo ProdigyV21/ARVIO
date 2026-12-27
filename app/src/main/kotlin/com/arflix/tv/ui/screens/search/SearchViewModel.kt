@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.arflix.tv.BuildConfig
 import com.arflix.tv.data.api.YouTubeKidsCorpus
 import com.arflix.tv.data.api.YouTubeSearchApi
+import com.arflix.tv.data.assistant.ArvioAssistant
 import com.arflix.tv.data.model.MediaItem
 import com.arflix.tv.data.model.MediaType
 import com.arflix.tv.data.model.Category
@@ -179,13 +180,28 @@ class SearchViewModel @Inject constructor(
     private val kidsContentFilter: KidsContentFilter,
     private val youTubeSearchApi: YouTubeSearchApi = YouTubeSearchApi(),
     /** Null in tests that build the view model by hand: the AI card then never shows. */
-    private val aiTitleSearch: AiTitleSearch? = null
+    private val aiTitleSearch: AiTitleSearch? = null,
+    private val assistant: ArvioAssistant? = null
 ) : ViewModel() {
 
     /** True while an AI key or custom AI endpoint is saved: the "Search with AI" card shows. */
     val aiSearchAvailable: StateFlow<Boolean> = aiTitleSearch?.isAvailable
         ?.stateIn(viewModelScope, SharingStarted.Eagerly, false)
         ?: MutableStateFlow(false).asStateFlow()
+
+    private val _assistantOffered = MutableStateFlow(false)
+    /** The assistant works for this person: it answers what is typed here, with or without a key of their own. */
+    val assistantOffered: StateFlow<Boolean> = _assistantOffered.asStateFlow()
+
+    fun refreshAssistantOffer() {
+        val assistant = assistant ?: return
+        viewModelScope.launch {
+            _assistantOffered.value = try {
+                assistant.isOffered()
+            } catch (e: CancellationException) { throw e }
+            catch (_: Exception) { false }
+        }
+    }
 
     /**
      * Asks the user's AI model for titles matching the query in free text ("Disney movies from
@@ -948,7 +964,9 @@ class SearchViewModel @Inject constructor(
     fun search() {
         val query = _uiState.value.query.trim(); if (query.isEmpty()) return
         if (searchJob?.isActive == true && activeSearchQuery == query && _uiState.value.error == null) return
-        val aiQuery = parseSmartQuery(query); if (aiQuery != null) { executeSmartSearch(aiQuery); return }
+        // The guess hides the assistant row, and the assistant answers such a sentence better.
+        val aiQuery = if (assistantOffered.value) null else parseSmartQuery(query)
+        if (aiQuery != null) { executeSmartSearch(aiQuery); return }
         searchJob?.cancel()
         activeSearchQuery = query
         searchJob = viewModelScope.launch {

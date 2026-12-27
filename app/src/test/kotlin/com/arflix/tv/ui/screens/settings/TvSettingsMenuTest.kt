@@ -74,7 +74,7 @@ class TvSettingsMenuTest {
         }
         val sources = tvGeneralRowsForSection(SOURCES_SECTION)
         for (rowId in listOf(LINK_TELEGRAM_ROW, LINK_USENET_ROW)) {
-            assertEquals(rowId, sources[tvSourceRowIndex(rowId)])
+            assertEquals(rowId, sources[tvRowIndex(SOURCES_SECTION, rowId)])
         }
     }
 

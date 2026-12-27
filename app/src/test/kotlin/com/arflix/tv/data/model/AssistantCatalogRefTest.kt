@@ -35,6 +35,16 @@ class AssistantCatalogRefTest {
     }
 
     @Test
+    fun filmLengthAndHidingSeenTitlesSurvive() {
+        val live = AssistantCatalogRef.parse("tmdb:discover:movie?with_runtime.lte=120&hide_watched=1", today) as AssistantCatalogRef.Discover
+        assertEquals(mapOf("with_runtime.lte" to "120"), live.parts.single().params)
+        assertTrue(live.hideWatched)
+        val fixed = AssistantCatalogRef.parse("tmdb:titles:m603,t1399,hide_watched")
+        assertEquals(AssistantCatalogRef.Titles(listOf(MediaType.MOVIE to 603, MediaType.TV to 1399), hideWatched = true), fixed)
+        assertFalse(AssistantCatalogRef.parse("tmdb:titles:m603")!!.hideWatched)
+    }
+
+    @Test
     fun aTrendingListIsFilteredByHand() {
         val ref = "tmdb:discover:tv?sort_by=trending.day&with_genres=16%2C10765&with_original_language=ja&first_air_date.lte=today"
         val part = (AssistantCatalogRef.parse(ref, today) as AssistantCatalogRef.Discover).parts.single()

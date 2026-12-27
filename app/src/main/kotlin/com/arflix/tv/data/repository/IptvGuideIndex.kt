@@ -218,6 +218,13 @@ internal suspend fun IptvRepository.findCachedGuideProgramsByTitleImpl(
         .map { (id, program) -> byId.getValue(id) to program }
 }
 
+/** Lets the stored channels and guide be read before Live TV was opened in this session. */
+internal suspend fun IptvRepository.readyStoredGuide() {
+    if (currentEpgIndexKey.isNotBlank()) return
+    val config = observeConfig().first()
+    if (hasAnyConfiguredSource(config)) ensureCacheOwnership(profileManager.getProfileIdSync(), config)
+}
+
 internal fun IptvRepository.indexedGuideWindowImpl(
     channelIds: Set<String>,
     startMs: Long,

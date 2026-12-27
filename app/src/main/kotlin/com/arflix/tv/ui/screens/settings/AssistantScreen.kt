@@ -1,5 +1,7 @@
 package com.arflix.tv.ui.screens.settings
 
+import android.text.format.DateUtils
+import android.view.WindowManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -32,13 +34,18 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.filled.NotificationsNone
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -54,16 +61,18 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import coil.compose.AsyncImage
 import com.arflix.tv.BuildConfig
 import com.arflix.tv.R
@@ -71,7 +80,11 @@ import com.arflix.tv.data.assistant.ArvioAssistant
 import com.arflix.tv.data.assistant.AssistantCatalog
 import com.arflix.tv.data.assistant.AssistantChange
 import com.arflix.tv.data.assistant.AssistantError
+import com.arflix.tv.data.assistant.AssistantProgramme
 import com.arflix.tv.data.assistant.AssistantProposal
+import com.arflix.tv.data.assistant.AssistantSetting
+import com.arflix.tv.data.model.IptvProgram
+import com.arflix.tv.data.model.MediaType
 import com.arflix.tv.server.PhoneInputServer
 import com.arflix.tv.ui.components.PhoneInputButton
 import com.arflix.tv.ui.components.PhoneInputPanel
@@ -80,13 +93,13 @@ import com.arflix.tv.ui.components.TextInputModal
 import com.arflix.tv.ui.screens.search.rememberVoiceSearch
 import com.arflix.tv.ui.skin.resolveAccentColor
 import com.arflix.tv.ui.theme.ArflixTypography
-import com.arflix.tv.ui.theme.MotionDialog as Dialog
 import com.arflix.tv.ui.theme.Pink
 import com.arflix.tv.ui.theme.TextPrimary
 import com.arflix.tv.ui.theme.TextSecondary
 import com.arflix.tv.ui.theme.appBackgroundDark
 import com.arflix.tv.ui.theme.contrastingContentColor
 import com.arflix.tv.util.LocalDeviceType
+import com.arflix.tv.util.findActivity
 import java.util.Locale
 import kotlin.math.abs
 
@@ -95,6 +108,12 @@ internal val ASSISTANT_AVAILABLE = BuildConfig.PREMIUM_AI_URL.isNotBlank()
 
 private const val POSTER_URL = "https://image.tmdb.org/t/p/w185"
 private const val MAX_NAMES = 4
+private const val LONG_REPLY_CHARS = 300
+
+private val ASSISTANT_EXAMPLES = listOf(
+    R.string.assistant_example_1, R.string.assistant_example_2, R.string.assistant_example_3,
+    R.string.assistant_example_4, R.string.assistant_example_5, R.string.assistant_example_6,
+)
 
 /** The one row of the Assistant section in Settings; the assistant itself opens on top. */
 @Composable
@@ -108,15 +127,34 @@ internal fun AssistantSettings(isFocused: Boolean, onOpen: () -> Unit) {
     )
 }
 
+/** Where answers lead: a title's page, Live TV, one setting. */
+internal class AssistantLinks(
+    val openTitle: (MediaType, Int) -> Unit,
+    val openLiveTv: () -> Unit,
+    val openSetting: (AssistantSetting) -> Unit,
+)
+
 /**
- * The assistant: say which catalog you want or how Live TV should look, see what it
- * proposes, and only then add it. On a TV the words come from the on-screen keyboard, the
- * microphone or the phone.
+ * The assistant: ask what to watch, what is on TV or how something in ARVIO works, or say which
+ * catalog you want, how Live TV should look or what to set differently. Answers can be opened; a
+ * change is shown first and only made after a yes. On a TV the words come from the on-screen
+ * keyboard, the microphone or the phone.
+ *
+ * [question] is asked right away, for someone who already typed it in Search.
  */
 @Composable
-internal fun AssistantDialog(viewModel: AssistantViewModel = hiltViewModel(), onDismiss: () -> Unit) {
+internal fun AssistantScreen(
+    question: String?,
+    settingsViewModel: SettingsViewModel,
+    onOpenTitle: (MediaType, Int) -> Unit,
+    onOpenLiveTv: () -> Unit,
+    onOpenSetting: (SettingPlace) -> Unit,
+    onBack: () -> Unit,
+    viewModel: AssistantViewModel = hiltViewModel(),
+) {
     val touch = LocalDeviceType.current.isTouchDevice()
     val state by viewModel.state.collectAsState()
+    val settings = rememberAssistantSettings(settingsViewModel)
     var draft by rememberSaveable { mutableStateOf("") }
     var typing by remember { mutableStateOf(false) }
     val voice = rememberVoiceSearch(
@@ -128,17 +166,31 @@ internal fun AssistantDialog(viewModel: AssistantViewModel = hiltViewModel(), on
         typing = false
         if (!state.working && text.isNotBlank()) {
             draft = ""
-            viewModel.ask(text)
+            viewModel.ask(text, settings)
         }
     }
+    // Coming back from a title or a setting, the remote continues where it left.
+    var opened by rememberSaveable { mutableStateOf<String?>(null) }
     val focus = remember { AssistantFocus() }
-    LaunchedEffect(Unit) { viewModel.refresh() }
+    val links = AssistantLinks(
+        openTitle = { type, id -> opened = titleKey(type, id); onOpenTitle(type, id) },
+        openLiveTv = onOpenLiveTv,
+        openSetting = { setting ->
+            opened = settingKey(setting)
+            settings.placeOf(setting.id)?.let(onOpenSetting)
+        },
+    )
+    if (touch) KeyboardResizesOnly()
+    LaunchedEffect(Unit) { viewModel.start(question, settings) }
+    // A setting may have been changed by hand on the page this screen opened.
+    LifecycleResumeEffect(settingsViewModel) {
+        settingsViewModel.reloadSettings()
+        onPauseOrDispose { }
+    }
 
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = !touch),
-    ) {
-        if (!touch && !typing) FocusNextStep(state, focus)
+    val target = resultKeys(state.exchanges.lastOrNull()?.proposal).let { keys -> opened?.takeIf { it in keys } ?: keys.firstOrNull() }
+    if (!touch && !typing) FocusNextStep(state, focus, target)
+    CompositionLocalProvider(LocalAssistantResult provides AssistantResultFocus(target, focus.result)) {
         Box(Modifier.fillMaxSize().background(appBackgroundDark()), contentAlignment = Alignment.TopCenter) {
             BoxWithConstraints(
                 modifier = Modifier
@@ -151,20 +203,23 @@ internal fun AssistantDialog(viewModel: AssistantViewModel = hiltViewModel(), on
                 val roomForHeader = maxHeight >= 200.dp
                 Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     // A phone on its side with the keyboard open has room for little more than the question.
-                    if (roomForHeader) AssistantHeader(state, onClose = onDismiss.takeIf { touch })
+                    if (roomForHeader) AssistantHeader(state, onClose = onBack.takeIf { touch })
                     AssistantConversation(
                         state = state,
                         actionFocus = focus.action,
-                        onExample = { draft = it; typing = !touch },
-                        onApply = viewModel::apply,
+                        onExample = ask,
+                        onShareHistory = viewModel::setSharesHistory,
+                        onApply = { suggestion -> viewModel.apply(settings, suggestion) },
                         onUndo = viewModel::undo,
+                        links = links,
+                        programmes = AssistantProgrammeActions(viewModel),
                         modifier = Modifier.weight(1f),
                     )
                     if (state.working) LinearProgressIndicator(Modifier.fillMaxWidth(), color = resolveAccentColor(Pink), trackColor = Color.White.copy(alpha = 0.1f))
                     val blocked = state.blocked
                     val speak = voice::toggle.takeIf { voice.isAvailable }
                     when {
-                        blocked != null -> AssistantBlocked(blocked, focus.input, onRetry = viewModel::refresh, onClose = onDismiss)
+                        blocked != null -> AssistantBlocked(blocked, focus.input, onRetry = viewModel::refresh, onClose = onBack)
                         touch -> AssistantTouchInput(draft, { draft = it }, { ask(draft) }, speak, voice.isListening)
                         else -> AssistantTvInput(draft, focus.input, onType = { typing = true }, onPhone = ask, speak, voice.isListening)
                     }
@@ -181,23 +236,67 @@ internal fun AssistantDialog(viewModel: AssistantViewModel = hiltViewModel(), on
     }
 }
 
+/** Without this Android also slides the window up for the keyboard, on top of imePadding. */
+@Composable
+private fun KeyboardResizesOnly() {
+    val window = LocalContext.current.findActivity()?.window ?: return
+    DisposableEffect(window) {
+        val before = window.attributes.softInputMode
+        @Suppress("DEPRECATION")
+        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        onDispose { window.setSoftInputMode(before) }
+    }
+}
+
 private class AssistantFocus {
     /** The Add/Apply button of the newest answer. */
     val action = FocusRequester()
+    /** The first thing to open in the newest answer, or the one that was opened last. */
+    val result = FocusRequester()
     /** Where the next question starts. */
     val input = FocusRequester()
 }
 
-/** On a TV something always has focus: the button for a new proposal, otherwise the question field. */
+/** Which result of the newest answer the remote starts on. */
+private class AssistantResultFocus(val key: String?, val requester: FocusRequester)
+
+private val LocalAssistantResult = compositionLocalOf { AssistantResultFocus(null, FocusRequester()) }
+
+/** Marks this as the result [key], so [FocusNextStep] can find it. Only the newest answer has a target. */
 @Composable
-private fun FocusNextStep(state: AssistantUiState, focus: AssistantFocus) {
+private fun Modifier.assistantResult(key: String, newest: Boolean): Modifier {
+    val focus = LocalAssistantResult.current
+    return if (newest && focus.key == key) focusRequester(focus.requester) else this
+}
+
+private fun titleKey(type: MediaType, id: Int) = "title:$type:$id"
+private fun programmeKey(programme: AssistantProgramme) = "programme:${programme.ref}"
+private fun settingKey(setting: AssistantSetting) = "setting:${setting.id}"
+
+/** Everything in an answer that can be opened, in the order it is shown. */
+private fun resultKeys(proposal: AssistantProposal?): List<String> = if (proposal == null) emptyList() else
+    proposal.catalogs.flatMap { it.preview }.map { titleKey(it.type, it.id) } +
+        proposal.programmes.map(::programmeKey) + proposal.openSettings.map(::settingKey)
+
+/** On a TV something always has focus: the button for a new proposal, else what there is to open, else the question field. */
+@Composable
+private fun FocusNextStep(state: AssistantUiState, focus: AssistantFocus, result: String?) {
     val windowFocused = LocalWindowInfo.current.isWindowFocused
     val newest = state.exchanges.lastOrNull()
     val decide = !state.working && newest?.proposal?.hasProposal == true && newest.step != AssistantExchange.Step.APPLIED
+    // Adding suggestions as a row or taking that back leaves the focus on its button.
+    val decided = newest?.step != AssistantExchange.Step.PROPOSED
     LaunchedEffect(windowFocused, state.exchanges.size, state.working, decide, state.blocked) {
         if (!windowFocused) return@LaunchedEffect
         withFrameNanos { }
-        runCatching { (if (decide) focus.action else focus.input).requestFocus() }
+        val next = when {
+            decide -> focus.action
+            state.working || state.blocked != null -> focus.input
+            decided && newest?.proposal?.hasProposal == false -> focus.action
+            result != null && !decided -> focus.result
+            else -> focus.input
+        }
+        if (runCatching { next.requestFocus() }.isFailure) runCatching { focus.input.requestFocus() }
     }
 }
 
@@ -220,13 +319,20 @@ private fun AssistantConversation(
     state: AssistantUiState,
     actionFocus: FocusRequester,
     onExample: (String) -> Unit,
-    onApply: () -> Unit,
+    onShareHistory: (Boolean) -> Unit,
+    onApply: (AssistantCatalog?) -> Unit,
     onUndo: () -> Unit,
+    links: AssistantLinks,
+    programmes: AssistantProgrammeActions,
     modifier: Modifier = Modifier,
 ) {
     val scroll = rememberScrollState()
+    // Coming back to this screen keeps the place; only something new scrolls into view.
+    var shown by rememberSaveable { mutableStateOf("") }
     LaunchedEffect(state.exchanges.size, state.working) {
-        if (state.exchanges.isEmpty()) return@LaunchedEffect
+        val now = "${state.exchanges.size} ${state.working}"
+        if (state.exchanges.isEmpty() || now == shown) return@LaunchedEffect
+        shown = now
         withFrameNanos { }
         scroll.animateScrollTo(scroll.maxValue)
     }
@@ -235,13 +341,15 @@ private fun AssistantConversation(
             Text(stringResource(R.string.assistant_desc), style = ArflixTypography.body, color = TextSecondary)
             if (state.blocked == null) {
                 Text(stringResource(R.string.assistant_examples), style = ArflixTypography.caption, color = TextSecondary)
-                listOf(R.string.assistant_example_1, R.string.assistant_example_2, R.string.assistant_example_3, R.string.assistant_example_4).forEach { id ->
+                ASSISTANT_EXAMPLES.forEach { id ->
                     val example = stringResource(id)
                     AssistantButton(example, onClick = { onExample(example) }, modifier = Modifier.fillMaxWidth())
                 }
+                AssistantHistorySwitch(state.sharesHistory, onShareHistory)
             }
         }
-        state.exchanges.forEach { exchange ->
+        state.exchanges.forEachIndexed { index, exchange ->
+            val newest = index == state.exchanges.lastIndex
             Text(
                 text = exchange.message,
                 style = ArflixTypography.body,
@@ -253,10 +361,21 @@ private fun AssistantConversation(
                     .padding(horizontal = 14.dp, vertical = 9.dp),
             )
             exchange.proposal?.let { proposal ->
-                if (proposal.reply.isNotBlank()) Text(proposal.reply, style = ArflixTypography.body, color = TextPrimary)
-                proposal.catalogs.forEach { AssistantCatalogCard(it) }
+                if (proposal.reply.isNotBlank()) AssistantReply(proposal.reply)
+                proposal.catalogs.forEach { AssistantCatalogCard(it, newest, links) }
+                if (proposal.programmes.isNotEmpty()) AssistantProgrammesCard(proposal.programmes, newest, programmes, links)
+                proposal.openSettings.forEach { setting ->
+                    AssistantButton(
+                        text = stringResource(R.string.assistant_open_setting, setting.name),
+                        onClick = { links.openSetting(setting) },
+                        modifier = Modifier.assistantResult(settingKey(setting), newest),
+                    )
+                }
                 if (proposal.changes.isNotEmpty()) AssistantChangesCard(proposal)
                 AssistantDecision(exchange, proposal, exchange === state.current, state.working, actionFocus, onApply, onUndo)
+                // Stays after switching on, so the person sees that it is on.
+                val offersHistory = remember { !state.sharesHistory }
+                if (newest && offersHistory && proposal.catalogs.any { it.suggestions }) AssistantHistorySwitch(state.sharesHistory, onShareHistory)
             }
             exchange.error?.let { Text(assistantErrorText(it), style = ArflixTypography.body, color = TextSecondary) }
         }
@@ -266,7 +385,42 @@ private fun AssistantConversation(
     }
 }
 
-/** Nothing has changed until the first button here is pressed; afterwards it offers the way back. */
+/** Off until the member turns it on: then the titles they watched and saved go to the AI with a question. */
+@Composable
+private fun AssistantHistorySwitch(on: Boolean, onChange: (Boolean) -> Unit) {
+    var focused by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(14.dp)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(Color.White.copy(alpha = 0.05f), shape)
+            .border(1.dp, Color.White.copy(alpha = if (focused) 0.7f else 0.08f), shape)
+            .onFocusChanged { focused = it.isFocused }
+            .clickable { onChange(!on) }
+            .padding(14.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.assistant_history), style = ArflixTypography.body, color = TextPrimary)
+            Text(stringResource(R.string.assistant_history_desc), style = ArflixTypography.caption, color = TextSecondary)
+        }
+        Text(stringResource(if (on) R.string.on else R.string.off), style = ArflixTypography.body, color = if (on) TextPrimary else TextSecondary)
+    }
+}
+
+/** A long answer, such as a recap, has to be readable to its end with the remote: it takes focus. */
+@Composable
+private fun AssistantReply(text: String) {
+    if (text.length < LONG_REPLY_CHARS) Text(text, style = ArflixTypography.body, color = TextPrimary)
+    else AssistantCard { Text(text, style = ArflixTypography.body, color = TextPrimary) }
+}
+
+/**
+ * Nothing has changed until the first button here is pressed; afterwards it offers the way back.
+ * Under suggestions to watch now the button is an extra: keep them as a row on Home.
+ */
 @Composable
 private fun AssistantDecision(
     exchange: AssistantExchange,
@@ -274,56 +428,56 @@ private fun AssistantDecision(
     current: Boolean,
     working: Boolean,
     focus: FocusRequester,
-    onApply: () -> Unit,
+    onApply: (AssistantCatalog?) -> Unit,
     onUndo: () -> Unit,
 ) {
-    val usable = proposal.changes.isNotEmpty() || proposal.catalogs.any { it.count > 0 }
-    if (!usable) return
+    val suggestion = if (proposal.hasProposal) null else proposal.catalogs.firstOrNull { it.count > 0 } ?: return
     val applied = exchange.step == AssistantExchange.Step.APPLIED
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         if (exchange.step != AssistantExchange.Step.PROPOSED) {
             Text(stringResource(if (applied) R.string.done else R.string.assistant_undone), style = ArflixTypography.body, color = TextSecondary)
         }
         if (current && applied) {
-            AssistantButton(stringResource(R.string.assistant_undo), onClick = { if (!working) onUndo() })
+            AssistantButton(
+                stringResource(R.string.assistant_undo),
+                onClick = { if (!working) onUndo() },
+                modifier = if (suggestion == null) Modifier else Modifier.focusRequester(focus),
+            )
         } else if (current) {
             AssistantButton(
-                text = stringResource(if (proposal.changes.isEmpty()) R.string.add else R.string.assistant_apply),
-                onClick = { if (!working) onApply() },
+                text = stringResource(
+                    when {
+                        suggestion != null -> R.string.assistant_add_row
+                        proposal.changes.isEmpty() -> R.string.add
+                        else -> R.string.assistant_apply
+                    }
+                ),
+                onClick = { if (!working) onApply(suggestion) },
                 modifier = Modifier.focusRequester(focus),
-                primary = true,
+                primary = suggestion == null,
             )
         }
     }
 }
 
 @Composable
-private fun AssistantCatalogCard(catalog: AssistantCatalog) {
-    AssistantCard {
+private fun AssistantCatalogCard(catalog: AssistantCatalog, newest: Boolean, links: AssistantLinks) {
+    AssistantCard(focusable = catalog.preview.isEmpty()) {
         Text(catalog.title, style = ArflixTypography.cardTitle, color = TextPrimary)
         val facts = listOfNotNull(
             stringResource(R.string.assistant_count, catalog.count),
-            if (catalog.live && catalog.count > 0) stringResource(R.string.assistant_live) else null,
+            if (catalog.live && catalog.count > 0 && !catalog.suggestions) stringResource(R.string.assistant_live) else null,
         )
         Text(facts.joinToString(" · "), style = ArflixTypography.caption, color = TextSecondary)
         if (catalog.preview.isNotEmpty()) {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(catalog.preview) { title ->
-                    Column(Modifier.width(76.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        AsyncImage(
-                            model = title.posterPath.takeIf { it.isNotBlank() }?.let { POSTER_URL + it },
-                            contentDescription = null,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxWidth().aspectRatio(2f / 3f).clip(RoundedCornerShape(8.dp)).background(Color.White.copy(alpha = 0.08f)),
-                        )
-                        Text(title.title, style = ArflixTypography.caption.copy(fontSize = 11.sp), color = TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(
-                            listOfNotNull(title.year.takeIf { it > 0 }?.toString(), title.rating.takeIf { it.isNotBlank() }?.let { "★ $it" }).joinToString(" "),
-                            style = ArflixTypography.caption.copy(fontSize = 11.sp),
-                            color = TextSecondary,
-                            maxLines = 1,
-                        )
-                    }
+                items(catalog.preview, key = { titleKey(it.type, it.id) }) { title ->
+                    AssistantPoster(
+                        title = title,
+                        width = if (catalog.suggestions) 112.dp else 76.dp,
+                        onClick = { links.openTitle(title.type, title.id) },
+                        modifier = Modifier.assistantResult(titleKey(title.type, title.id), newest),
+                    )
                 }
             }
         }
@@ -331,6 +485,92 @@ private fun AssistantCatalogCard(catalog: AssistantCatalog) {
             Text(stringResource(R.string.assistant_not_found, shortList(catalog.notFound)), style = ArflixTypography.caption, color = TextSecondary)
         }
     }
+}
+
+/** A title to open, with the reason it was picked when there is one. */
+@Composable
+private fun AssistantPoster(title: AssistantCatalog.Title, width: Dp, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    var focused by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(8.dp)
+    Column(
+        modifier
+            .width(width)
+            .onFocusChanged { focused = it.isFocused }
+            .clickable(onClick = onClick),
+        verticalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
+        AsyncImage(
+            model = title.posterPath.takeIf { it.isNotBlank() }?.let { POSTER_URL + it },
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(2f / 3f)
+                .clip(shape)
+                .background(Color.White.copy(alpha = 0.08f))
+                .border(2.dp, if (focused) Color.White else Color.Transparent, shape),
+        )
+        Text(title.title, style = ArflixTypography.caption.copy(fontSize = 11.sp), color = TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(
+            listOfNotNull(title.year.takeIf { it > 0 }?.toString(), title.rating.takeIf { it.isNotBlank() }?.let { "★ $it" }).joinToString(" "),
+            style = ArflixTypography.caption.copy(fontSize = 11.sp),
+            color = TextSecondary,
+            maxLines = 1,
+        )
+        if (title.why.isNotBlank()) Text(
+            title.why,
+            style = ArflixTypography.caption.copy(fontSize = 11.sp, lineHeight = 14.sp),
+            color = TextSecondary,
+            maxLines = 3,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+/** What can be done with a programme from the guide. */
+private class AssistantProgrammeActions(val viewModel: AssistantViewModel)
+
+@Composable
+private fun AssistantProgrammesCard(
+    programmes: List<AssistantProgramme>,
+    newest: Boolean,
+    actions: AssistantProgrammeActions,
+    links: AssistantLinks,
+) {
+    val reminded by actions.viewModel.remindedIds.collectAsState()
+    val now = System.currentTimeMillis()
+    AssistantCard(focusable = false) {
+        programmes.forEach { programme ->
+            val live = programme.program.isLive(now)
+            val watch = { actions.viewModel.watch(programme); links.openLiveTv() }
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(bottom = 6.dp)) {
+                Text(programme.program.title, style = ArflixTypography.cardTitle, color = TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(programmeTime(programme.program) + " · " + programme.channelName, style = ArflixTypography.caption, color = TextSecondary)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val first = Modifier.assistantResult(programmeKey(programme), newest)
+                    if (live) AssistantButton(stringResource(R.string.calendar_tv_watch), watch, first) else {
+                        val on = programme.reminderIds().any { it in reminded }
+                        AssistantButton(
+                            text = stringResource(if (on) R.string.calendar_tv_reminder_on else R.string.calendar_tv_remind),
+                            onClick = { actions.viewModel.toggleReminder(programme) },
+                            modifier = first,
+                            icon = if (on) Icons.Default.NotificationsActive else Icons.Default.NotificationsNone,
+                        )
+                        AssistantButton(stringResource(R.string.calendar_tv_open_channel), watch)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** "20:30 - 22:10", with the day in front when it is not today. */
+@Composable
+private fun programmeTime(program: IptvProgram): String {
+    val context = LocalContext.current
+    val today = DateUtils.isToday(program.startUtcMillis)
+    val flags = DateUtils.FORMAT_SHOW_TIME or if (today) 0 else DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_ABBREV_WEEKDAY
+    return DateUtils.formatDateRange(context, program.startUtcMillis, program.endUtcMillis, flags)
 }
 
 @Composable
@@ -342,9 +582,9 @@ private fun AssistantChangesCard(proposal: AssistantProposal) {
     }
 }
 
-/** A block of the answer. On a TV it takes focus, so Up reaches the part that has scrolled away. */
+/** A block of the answer. On a TV it takes focus when nothing in it does, so Up reaches the part that has scrolled away. */
 @Composable
-private fun AssistantCard(content: @Composable () -> Unit) {
+private fun AssistantCard(focusable: Boolean = true, content: @Composable () -> Unit) {
     val touch = LocalDeviceType.current.isTouchDevice()
     var focused by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(14.dp)
@@ -353,7 +593,7 @@ private fun AssistantCard(content: @Composable () -> Unit) {
             .fillMaxWidth()
             .background(Color.White.copy(alpha = 0.05f), shape)
             .border(1.dp, Color.White.copy(alpha = if (focused) 0.7f else 0.08f), shape)
-            .then(if (touch) Modifier else Modifier.onFocusChanged { focused = it.isFocused }.focusable())
+            .then(if (touch || !focusable) Modifier else Modifier.onFocusChanged { focused = it.isFocused }.focusable())
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) { content() }
@@ -513,6 +753,10 @@ private fun describe(change: AssistantChange, proposal: AssistantProposal): Stri
         "guide_use" -> stringResource(R.string.assistant_change_guide_use, names, proposal.nameOf(change.source))
         "guide_none" -> stringResource(R.string.assistant_change_guide_none, names)
         "guide_reset" -> stringResource(R.string.assistant_change_guide_reset, names)
+        "setting_set" -> proposal.setting(change.targets.first())?.value.orEmpty().let { before ->
+            if (before.isBlank()) stringResource(R.string.assistant_change_setting_to, names, change.name)
+            else stringResource(R.string.assistant_change_setting, names, before, change.name)
+        }
         "guide_offset" -> stringResource(R.string.assistant_change_guide_offset, names, guideShift(change.minutes))
         else -> names
     }

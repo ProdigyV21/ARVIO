@@ -1,17 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="assistant_title">Assistente</string>
-    <string name="assistant_desc">Diga o que você quer ver. O assistente cria o catálogo ou organiza a TV ao vivo para você.</string>
-    <string name="assistant_open_desc">Crie catálogos e organize categorias, canais e o guia com suas próprias palavras.</string>
+    <string name="assistant_desc">Pergunte o que assistir ou o que está passando na TV, peça catálogos, organize a TV ao vivo ou mude uma configuração.</string>
+    <string name="assistant_open_desc">Pergunte o que assistir, crie catálogos, organize a TV ao vivo e mude configurações com suas próprias palavras.</string>
     <string name="assistant_usage">%1$d de %2$d pedidos usados este mês</string>
     <string name="assistant_hint">O que você gostaria?</string>
     <string name="assistant_ask">Perguntar</string>
     <string name="assistant_speak">Falar</string>
     <string name="assistant_examples">Por exemplo</string>
-    <string name="assistant_example_1">Séries românticas de 2010 a 2014, as mais bem avaliadas primeiro</string>
-    <string name="assistant_example_2">Os 20 melhores suspenses com menos de duas horas</string>
-    <string name="assistant_example_3">Mostrar só as categorias de esportes e notícias</string>
-    <string name="assistant_example_4">Atrase o guia da minha lista em uma hora</string>
+    <string name="assistant_example_1">O que assisto hoje à noite?</string>
+    <string name="assistant_example_2">O que passa na TV hoje à noite?</string>
+    <string name="assistant_example_3">Onde eu parei na série que estou assistindo?</string>
+    <string name="assistant_example_4">Os 20 melhores suspenses com menos de duas horas</string>
+    <string name="assistant_example_5">Aumente as legendas</string>
+    <string name="assistant_example_6">Mostrar só as categorias de esportes e notícias</string>
     <string name="assistant_working">Trabalhando nisso…</string>
     <string name="assistant_apply">Aplicar</string>
     <string name="assistant_undo">Desfazer</string>
@@ -40,4 +42,13 @@
     <string name="assistant_change_guide_none">Sem guia para: %1$s</string>
     <string name="assistant_change_guide_reset">Guia original para: %1$s</string>
     <string name="assistant_change_guide_offset">Deslocar o guia de %1$s: %2$s</string>
+    <string name="assistant_add_row">Adicionar como linha no Início</string>
+    <string name="assistant_open_setting">Abrir: %1$s</string>
+    <string name="assistant_history">Usar meu histórico e minha lista</string>
+    <string name="assistant_history_desc">Envia à IA os títulos que você assistiu e salvou, para sugestões e resumos melhores. Só para este perfil neste dispositivo.</string>
+    <string name="assistant_change_setting">%1$s: de %2$s para %3$s</string>
+    <string name="assistant_change_setting_to">%1$s: %2$s</string>
+    <string name="search_ai_assistant">Pergunte ao assistente</string>
+    <string name="search_ai_assistant_desc">Filmes, TV, catálogos e configurações</string>
+    <string name="search_ai_tonight_desc">Algumas ideias para começar já</string>
 </resources>

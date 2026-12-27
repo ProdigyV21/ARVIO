@@ -117,6 +117,10 @@ fun SettingsScreen(
     currentProfile: com.arflix.tv.data.model.Profile? = null,
     autoStartCloudAuth: Boolean = false,
     initialSection: String? = null,
+    /** The row of [initialSection] to start on, for a link to one setting. */
+    initialRow: Int? = null,
+    /** The same on a phone: the name of the setting to scroll to on that page. */
+    initialSetting: String? = null,
     installPackUrl: String? = null,
     installAddonUrl: String? = null,
     onNavigateToHome: () -> Unit = {},
@@ -124,6 +128,7 @@ fun SettingsScreen(
     onNavigateToTv: () -> Unit = {},
     onNavigateToWatchlist: () -> Unit = {},
     onNavigateToTelegramSettings: () -> Unit = {},
+    onNavigateToAssistant: () -> Unit = {},
     onNavigateToUsenetSettings: () -> Unit = {},
     onSwitchProfile: () -> Unit = {},
     onBack: () -> Unit = {},
@@ -154,10 +159,6 @@ fun SettingsScreen(
     if (showDeviceDetails) {
         DeviceDetailsDialog { showDeviceDetails = false }
     }
-    var showAssistant by remember { mutableStateOf(false) }
-    if (showAssistant) {
-        AssistantDialog { showAssistant = false }
-    }
     var showDeviceMedia by remember { mutableStateOf(false) }
     if (showDeviceMedia) {
         MediaSupportDialog { showDeviceMedia = false }
@@ -171,13 +172,23 @@ fun SettingsScreen(
     val isRtlLayoutDirection = LocalLayoutDirection.current == LayoutDirection.Rtl
 
     val sections = TV_SETTINGS_MENU
-    // Telegram and Usenet are screens of their own, so this screen starts anew when they close.
+    // Telegram, Usenet and the assistant are screens of their own, so this screen starts anew when they close.
     // The link that opened them is kept here, to put the focus back on it.
     var leftFromRow by rememberSaveable { mutableStateOf<Int?>(null) }
     val returnRow = remember { leftFromRow }
     LaunchedEffect(Unit) { leftFromRow = null }
     val initialLocation = remember(initialSection) {
-        tvSettingsLocation(if (returnRow != null) SOURCES_SECTION else initialSection)
+        tvSettingsLocation(
+            when (returnRow) {
+                null -> initialSection
+                LINK_ASSISTANT_ROW -> HOME_SECTION
+                else -> SOURCES_SECTION
+            }
+        )
+    }
+    val openAssistant = {
+        leftFromRow = LINK_ASSISTANT_ROW
+        onNavigateToAssistant()
     }
 
     // Auto-start cloud auth if requested (e.g. from profile selection page)
@@ -215,10 +226,12 @@ fun SettingsScreen(
                 "stremio" -> "Addons"
                 "home_server" -> "Home Server"
                 "catalogs" -> "Catalogs"
+                in MobilePages.ALL -> initialSection.orEmpty()
                 else -> "MAIN"
             }
         )
     }
+    var settingToReveal by rememberSaveable { mutableStateOf(initialSetting) }
     val currentOnSubPageChanged by rememberUpdatedState(onSubPageChanged)
     LaunchedEffect(mobilePage) {
         currentOnSubPageChanged(mobilePage != "MAIN")
@@ -228,7 +241,9 @@ fun SettingsScreen(
             currentOnSubPageChanged(false)
         }
     }
-    var contentFocusIndex by remember { mutableIntStateOf(returnRow?.let(::tvSourceRowIndex) ?: 0) }
+    var contentFocusIndex by remember {
+        mutableIntStateOf((returnRow ?: initialRow)?.let { row -> tvRowIndex(contentSection, row) } ?: 0)
+    }
     var pluginsMaxIndex by remember { mutableIntStateOf(0) }
     var pluginsEnterTrigger by remember { mutableIntStateOf(-1) }
     var pluginsModalOpen by remember { mutableStateOf(false) }
@@ -672,7 +687,7 @@ fun SettingsScreen(
         newsDialog != null ||
         showMusicSources ||
         showQualityFilterEditor ||
-        showCredits || showPlaybackCompatibility || showStorage || showAssistant ||
+        showCredits || showPlaybackCompatibility || showStorage ||
         addonConfigureTarget != null ||
         showAiModelDialog ||
         showAiApiKeyDialog ||
@@ -736,6 +751,7 @@ fun SettingsScreen(
                 leftFromRow = rowId
                 onNavigateToTelegramSettings()
             }
+            LINK_ASSISTANT_ROW -> openAssistant()
             LINK_USENET_ROW -> {
                 leftFromRow = rowId
                 onNavigateToUsenetSettings()
@@ -1455,7 +1471,7 @@ fun SettingsScreen(
                                                 uiState.homeServerConnections.size + 3 -> viewModel.disconnectHomeServer()
                                             }
                                         }
-                                        "assistant" -> showAssistant = true
+                                        "assistant" -> openAssistant()
                                         "catalogs" -> {
                                             if (contentFocusIndex == 0) {
                                                 showCatalogInput = true
@@ -1637,7 +1653,11 @@ fun SettingsScreen(
         if (isTouchDevice) {
             MobileSettingsLayout(
                 page = mobilePage,
-                onNavigate = { mobilePage = it },
+                settingToReveal = settingToReveal,
+                onNavigate = {
+                    mobilePage = it
+                    settingToReveal = null
+                },
                 uiState = uiState,
                 viewModel = viewModel,
                 stremioAddons = stremioAddons,
@@ -1705,6 +1725,7 @@ fun SettingsScreen(
                 openCustomUserAgentDialog = { showCustomUserAgentDialog = true },
                 openCustomPosterDialog = { showCustomPosterDialog = true },
                 onNavigateToTelegram = onNavigateToTelegramSettings,
+                onNavigateToAssistant = onNavigateToAssistant,
                 onDisconnectCloud = { showCloudDisconnectConfirm = true },
                 onDisconnectTrakt = { showTraktDisconnectConfirm = true }
             )
@@ -2250,7 +2271,7 @@ fun SettingsScreen(
                             onTest = { viewModel.testHomeServerConnection() },
                             onDisconnect = { viewModel.disconnectHomeServer() }
                         )
-                        "assistant" -> AssistantSettings(isFocused = activeZone == Zone.CONTENT) { showAssistant = true }
+                        "assistant" -> AssistantSettings(isFocused = activeZone == Zone.CONTENT, onOpen = openAssistant)
                         "catalogs" -> CatalogsSettings(
                             catalogs = uiState.catalogs,
                             header = {
