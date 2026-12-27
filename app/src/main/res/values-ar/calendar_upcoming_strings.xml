@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calendar_coming_up">قريبًا</string>
+    <string name="calendar_month_view">الشهر</string>
+    <string name="calendar_filter">تصفية</string>
+    <string name="calendar_out_now">متاح الآن</string>
+    <string name="calendar_not_watched_yet">لم تتم مشاهدته بعد</string>
+    <string name="calendar_not_watched">لم تتم مشاهدته</string>
+    <string name="calendar_tomorrow">غدًا</string>
+    <string name="calendar_new_season">موسم جديد</string>
+    <string name="calendar_new_series">مسلسل جديد</string>
+    <string name="calendar_new_episode">حلقة جديدة</string>
+    <string name="calendar_new_episodes">حلقات جديدة: %1$d</string>
+    <string name="calendar_episode_count">الحلقات: %1$d</string>
+    <string name="calendar_whole_season">الموسم كاملًا</string>
+    <string name="calendar_since">منذ %1$s</string>
+    <string name="calendar_films_later">أفلام لاحقًا</string>
+    <string name="calendar_in_cinemas">في السينما</string>
+    <string name="calendar_now_cinema">الآن في السينما</string>
+    <string name="calendar_up_to_date">أنت متابع لأحدث حلقات هذا المسلسل.</string>
+    <string name="calendar_hold_ok">اضغط مطولًا على OK لإضافة تذكير</string>
+    <string name="calendar_filter_show">عرض</string>
+    <string name="calendar_filter_lists">القوائم</string>
+    <string name="calendar_filter_all">الكل</string>
+    <string name="calendar_remind_series">ذكّرني بكل حلقة جديدة</string>
+    <string name="calendar_remind_film">ذكّرني عند صدوره</string>
+    <string name="calendar_reminder_tv_hint">على التلفاز تظهر التذكيرات أثناء فتح ARVIO.</string>
+    <string name="calendar_open_title">فتح</string>
+    <string name="calendar_nothing_upcoming">لا شيء قادم بعد</string>
+    <string name="calendar_nothing_upcoming_hint">أضف مسلسلات وأفلامًا إلى قائمتك لتظهر إصداراتها هنا.</string>
+    <string name="calendar_reminder_channel">إصدارات جديدة</string>
+    <string name="calendar_season">الموسم %1$d</string>
+    <string name="calendar_minutes">%1$d د</string>
+    <string name="calendar_release_film">إصدار</string>
+</resources>

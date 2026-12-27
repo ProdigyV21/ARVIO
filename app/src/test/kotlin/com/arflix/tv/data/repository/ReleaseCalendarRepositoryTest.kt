@@ -1,5 +1,6 @@
 package com.arflix.tv.data.repository
 
+import com.arflix.tv.data.model.asPeriod
 import com.arflix.tv.data.api.TmdbApi
 import com.arflix.tv.data.api.TmdbEpisode
 import com.arflix.tv.data.api.TmdbMovieDetails
@@ -63,6 +64,7 @@ class ReleaseCalendarRepositoryTest {
         every { profiles.getProfileIdSync() } returns "fixture-profile"
         every { trakt.isAuthenticated } returns flowOf(false)
         coEvery { trakt.getCalendarWatchingShows() } returns emptyList()
+        coEvery { trakt.getCalendarLocalShows(any()) } returns emptyList()
         coEvery { own.getLocalWatchlistItems() } returns listOf(MediaItem(1, "Own movie"))
         coEvery { simklAuth.isConnected() } returns false
         coEvery { mdb.getWatchlist() } returns RemoteWatchlistResult(false, null, 0)
@@ -81,10 +83,10 @@ class ReleaseCalendarRepositoryTest {
         val lists = CalendarWatchlists("fixture-profile", mapOf(ReleaseCalendarSource.ARVIO to listOf(MediaItem(5, "Ended show", mediaType = MediaType.TV))))
         coEvery { tmdb.getTvDetails(5, any(), any(), any()) } returns TmdbTvDetails(5, "Ended show", status = "Ended",
             lastEpisodeToAir = TmdbEpisode(seasonNumber = 1, episodeNumber = 1, airDate = "2025-01-01"))
-        repository.loadMonth(lists, month, ZoneId.of("UTC"), "US")
+        repository.loadPeriod(lists, month.asPeriod(), ZoneId.of("UTC"), "US")
         val raw = ReleaseCalendarRepository::class.java.getDeclaredField("metadataCache").apply { isAccessible = true }
         (raw.get(repository) as MutableMap<*, *>).clear()
-        repository.loadMonth(lists, month.plusMonths(1), ZoneId.of("UTC"), "US")
+        repository.loadPeriod(lists, month.plusMonths(1).asPeriod(), ZoneId.of("UTC"), "US")
         coVerify(exactly = 1) { tmdb.getTvDetails(5, any(), any(), any()) }
     }
 
@@ -99,12 +101,12 @@ class ReleaseCalendarRepositoryTest {
         coEvery { tmdb.getTvSeason(5, 1, any(), any()) } returns TmdbSeasonDetails(seasonNumber = 1,
             episodes = listOf(TmdbEpisode(seasonNumber = 1, episodeNumber = 1, airDate = "2026-10-04"),
                 TmdbEpisode(seasonNumber = 1, episodeNumber = 2, airDate = "2026-11-04")))
-        assertEquals(1, repository.loadMonth(lists, month, ZoneId.of("UTC"), "US").entries.size)
-        assertEquals(2, repository.loadMonth(lists, month.plusMonths(1), ZoneId.of("UTC"), "US").entries.single().episodeNumber)
+        assertEquals(1, repository.loadPeriod(lists, month.asPeriod(), ZoneId.of("UTC"), "US").entries.size)
+        assertEquals(2, repository.loadPeriod(lists, month.plusMonths(1).asPeriod(), ZoneId.of("UTC"), "US").entries.single().episodeNumber)
         coVerify(exactly = 1) { tmdb.getTvSeason(5, 1, any(), any()) }
         coVerify(exactly = 1) { tmdb.getTvDetails(5, any(), any(), any()) }
         now += CALENDAR_ACTIVE_TTL + 1
-        repository.loadMonth(lists, month, ZoneId.of("UTC"), "US")
+        repository.loadPeriod(lists, month.asPeriod(), ZoneId.of("UTC"), "US")
         coVerify(exactly = 2) { tmdb.getTvSeason(5, 1, any(), any()) }
     }
 
@@ -119,19 +121,19 @@ class ReleaseCalendarRepositoryTest {
             TmdbSeasonDetails(seasonNumber = season, episodes = listOf(TmdbEpisode(seasonNumber = season, episodeNumber = 1,
                 airDate = if (season == 1) "2026-10-04" else "2026-11-04")))
         }
-        repository.loadMonth(lists, month, ZoneId.of("UTC"), "US")
-        assertEquals(2, repository.loadMonth(lists, month.plusMonths(1), ZoneId.of("UTC"), "US").entries.single().seasonNumber)
+        repository.loadPeriod(lists, month.asPeriod(), ZoneId.of("UTC"), "US")
+        assertEquals(2, repository.loadPeriod(lists, month.plusMonths(1).asPeriod(), ZoneId.of("UTC"), "US").entries.single().seasonNumber)
         coVerify(exactly = 1) { tmdb.getTvSeason(5, 2, any(), any()) }
     }
 
     @Test fun `retry only refetches failed titles and bypasses their negative cache`() = runTest {
         val lists = CalendarWatchlists("fixture-profile", mapOf(ReleaseCalendarSource.ARVIO to listOf(MediaItem(1, "Good"), MediaItem(2, "Recovering"))))
         coEvery { tmdb.getMovieDetails(1, any(), any(), any()) } returns TmdbMovieDetails(1, "Good", releaseDate = "2026-10-04")
-        coEvery { tmdb.getMovieDetails(2, any(), any(), any()) } throws HttpException(Response.error<Any>(404, "Missing".toResponseBody()))
-        val first = repository.loadMonth(lists, month, ZoneId.of("UTC"), "US")
+        coEvery { tmdb.getMovieDetails(2, any(), any(), any()) } throws HttpException(Response.error<Any>(500, "Down".toResponseBody()))
+        val first = repository.loadPeriod(lists, month.asPeriod(), ZoneId.of("UTC"), "US")
         assertEquals(setOf(MediaType.MOVIE to 2), first.failedTitles)
         coEvery { tmdb.getMovieDetails(2, any(), any(), any()) } returns TmdbMovieDetails(2, "Recovered", releaseDate = "2026-10-04")
-        val recovered = repository.loadMonth(lists, month, ZoneId.of("UTC"), "US", retryTitles = first.failedTitles)
+        val recovered = repository.loadPeriod(lists, month.asPeriod(), ZoneId.of("UTC"), "US", retryTitles = first.failedTitles)
         assertEquals(2, recovered.entries.size)
         assertTrue(recovered.failedTitles.isEmpty())
         coVerify(exactly = 1) { tmdb.getMovieDetails(1, any(), any(), any()) }
@@ -163,7 +165,7 @@ class ReleaseCalendarRepositoryTest {
     @Test fun `own cloud mirrored watchlist works with no external account`() = runTest {
         coEvery { tmdb.getMovieDetails(1, any(), any(), any()) } returns TmdbMovieDetails(1, "Own movie", releaseDate = "2026-10-04")
         val lists = repository.loadWatchlists("fixture-profile")
-        val result = repository.loadMonth(lists, month, ZoneId.of("UTC"), "NL")
+        val result = repository.loadPeriod(lists, month.asPeriod(), ZoneId.of("UTC"), "NL")
         assertEquals(setOf(ReleaseCalendarSource.ARVIO), lists.items.keys)
         assertEquals("Own movie", result.entries.single().media.title)
         assertNull(result.entries.single().releaseInstant)
@@ -183,7 +185,7 @@ class ReleaseCalendarRepositoryTest {
     @Test fun `logo failure cannot remove confirmed releases`() = runTest {
         coEvery { tmdb.getMovieDetails(1, any(), any(), any()) } returns TmdbMovieDetails(1, "Own movie", releaseDate = "2026-10-04")
         coEvery { media.getLogoUrl(any<MediaType>(), any()) } throws IOException("Fixture logo 404")
-        val result = repository.loadMonth(repository.loadWatchlists("fixture-profile"), month, ZoneId.of("UTC"), "NL")
+        val result = repository.loadPeriod(repository.loadWatchlists("fixture-profile"), month.asPeriod(), ZoneId.of("UTC"), "NL")
         assertEquals(1, result.entries.size)
         assertNull(result.entries.single().logoUrl)
         assertTrue(result.warnings.isEmpty())
@@ -225,7 +227,7 @@ class ReleaseCalendarRepositoryTest {
             val season = secondArg<Int>()
             TmdbSeasonDetails(seasonNumber = season, episodes = listOf(TmdbEpisode(seasonNumber = season, episodeNumber = 1, airDate = "2026-10-04")))
         }
-        val result = repository.loadMonth(CalendarWatchlists("fixture-profile", mapOf(ReleaseCalendarSource.ARVIO to listOf(show))), month, ZoneId.of("UTC"), "US")
+        val result = repository.loadPeriod(CalendarWatchlists("fixture-profile", mapOf(ReleaseCalendarSource.ARVIO to listOf(show))), month.asPeriod(), ZoneId.of("UTC"), "US")
         assertEquals(setOf(0, 1, 2), result.entries.map { it.seasonNumber }.toSet())
     }
 
@@ -243,11 +245,11 @@ class ReleaseCalendarRepositoryTest {
             }
         }
         val lists = CalendarWatchlists("fixture-profile", mapOf(ReleaseCalendarSource.ARVIO to listOf(show)))
-        val result = repository.loadMonth(lists, month, ZoneId.of("UTC"), "US")
+        val result = repository.loadPeriod(lists, month.asPeriod(), ZoneId.of("UTC"), "US")
         assertEquals((0..24).toSet(), result.entries.map { it.seasonNumber }.toSet())
         assertEquals(listOf(20, 5), batches.map { it.size })
         assertTrue(result.warnings.isEmpty())
-        repository.loadMonth(lists, month.plusMonths(1), ZoneId.of("UTC"), "US")
+        repository.loadPeriod(lists, month.plusMonths(1).asPeriod(), ZoneId.of("UTC"), "US")
         coVerify(exactly = 2) { tmdb.getTvSeasons(any(), any(), any(), any()) }
         coVerify(exactly = 0) { tmdb.getTvSeason(any(), any(), any(), any()) }
         coVerify(exactly = 25) { cache.writeValue(match { it.startsWith("season:") }, any()) }
@@ -264,8 +266,8 @@ class ReleaseCalendarRepositoryTest {
             addProperty("season/1", "invalid")
         }
         coEvery { tmdb.getTvSeason(5, any(), any(), any()) } answers { season(secondArg()) }
-        val result = repository.loadMonth(CalendarWatchlists("fixture-profile", mapOf(ReleaseCalendarSource.ARVIO to listOf(show))),
-            month, ZoneId.of("UTC"), "US")
+        val result = repository.loadPeriod(CalendarWatchlists("fixture-profile", mapOf(ReleaseCalendarSource.ARVIO to listOf(show))),
+            month.asPeriod(), ZoneId.of("UTC"), "US")
         assertEquals(setOf(0, 1, 2), result.entries.map { it.seasonNumber }.toSet())
         coVerify(exactly = 1) { tmdb.getTvSeason(5, 0, any(), any()) }
         coVerify(exactly = 1) { tmdb.getTvSeason(5, 1, any(), any()) }
@@ -290,7 +292,7 @@ class ReleaseCalendarRepositoryTest {
         }
         val lists = CalendarWatchlists("fixture-profile", mapOf(ReleaseCalendarSource.ARVIO to
             (1..12).map { MediaItem(it, "Show $it", mediaType = MediaType.TV) }))
-        val result = repository.loadMonth(lists, month, ZoneId.of("UTC"), "US")
+        val result = repository.loadPeriod(lists, month.asPeriod(), ZoneId.of("UTC"), "US")
         assertEquals(12, result.entries.size)
         assertTrue(peak <= 2)
         coVerify(exactly = 12) { tmdb.getTvSeasons(any(), any(), any(), any()) }
@@ -309,10 +311,10 @@ class ReleaseCalendarRepositoryTest {
         }
         val lists = CalendarWatchlists("fixture-profile", mapOf(ReleaseCalendarSource.ARVIO to (1..18).map { MediaItem(it, "Movie $it") }))
         val partialSizes = mutableListOf<Int>()
-        assertEquals(18, repository.loadMonth(lists, month, ZoneId.of("UTC"), "US", onProgress = { partialSizes += it.entries.size }).entries.size)
+        assertEquals(18, repository.loadPeriod(lists, month.asPeriod(), ZoneId.of("UTC"), "US", onProgress = { partialSizes += it.entries.size }).entries.size)
         assertTrue(partialSizes.any { it in 1..17 })
         assertEquals(5, peak)
-        repository.loadMonth(lists, month.plusMonths(1), ZoneId.of("UTC"), "US")
+        repository.loadPeriod(lists, month.plusMonths(1).asPeriod(), ZoneId.of("UTC"), "US")
         coVerify(exactly = 18) { tmdb.getMovieDetails(any(), any(), any(), any()) }
     }
 
@@ -327,11 +329,25 @@ class ReleaseCalendarRepositoryTest {
         val updates = mutableListOf<Pair<Long, CalendarMonthResult>>()
         val lists = CalendarWatchlists("fixture-profile", mapOf(ReleaseCalendarSource.ARVIO to
             (1..100).map { MediaItem(it, "Old movie") } + show))
-        val request = async { repository.loadMonth(lists, month, ZoneId.of("UTC"), "US") { updates += currentTime to it } }
+        val request = async { repository.loadPeriod(lists, month.asPeriod(), ZoneId.of("UTC"), "US") { updates += currentTime to it } }
         runCurrent()
         assertTrue(updates.any { (time, result) -> time == 0L && result.entries.any { it.media.id == 500 } })
         assertFalse(request.isCompleted)
         request.cancelAndJoin()
+    }
+
+    @Test fun `series watched in the app join the watchlist without a tracker`() = runTest {
+        coEvery { own.getLocalWatchlistItems() } returns emptyList()
+        coEvery { trakt.getCalendarLocalShows(true) } returns listOf(MediaItem(7, "Watching here", mediaType = MediaType.TV))
+        coEvery { tmdb.getTvDetails(7, any(), any(), any()) } returns TmdbTvDetails(7, "Watching here",
+            seasons = listOf(TmdbTvSeason(seasonNumber = 1, airDate = "2026-10-01")))
+        coEvery { tmdb.getTvSeason(7, 1, any(), any()) } returns TmdbSeasonDetails(seasonNumber = 1,
+            episodes = listOf(TmdbEpisode(seasonNumber = 1, episodeNumber = 1, airDate = "2026-10-04"),
+                TmdbEpisode(seasonNumber = 1, episodeNumber = 2, airDate = "2026-10-11")))
+        val result = repository.loadCalendar("fixture-profile", month.asPeriod(), ZoneId.of("UTC"), "US")
+        assertEquals(listOf(1, 2), result.entries.map { it.episodeNumber })
+        assertEquals(listOf(null, 1 to 1), result.entries.map { it.previousEpisode })
+        assertTrue(result.entries.all { it.sourceIds == setOf("arvio") })
     }
 
     @Test fun `confirmed missing metadata does not refetch until explicit refresh`() = runTest {
@@ -339,11 +355,13 @@ class ReleaseCalendarRepositoryTest {
             HttpException(Response.error<TmdbMovieDetails>(404, "{}".toResponseBody()))
         val lists = repository.loadWatchlists("fixture-profile")
         repeat(2) {
-            assertEquals(1, repository.loadMonth(lists, month, ZoneId.of("UTC"), "US").warnings.size)
+            val result = repository.loadPeriod(lists, month.asPeriod(), ZoneId.of("UTC"), "US")
+            // Retrying cannot fix a title that TMDB does not have, so nobody is told to.
+            assertTrue(result.warnings.isEmpty() && result.failedTitles.isEmpty())
         }
         coVerify(exactly = 1) { tmdb.getMovieDetails(1, any(), any(), any()) }
         repository.invalidateMetadata()
-        repository.loadMonth(lists, month, ZoneId.of("UTC"), "US")
+        repository.loadPeriod(lists, month.asPeriod(), ZoneId.of("UTC"), "US")
         coVerify(exactly = 2) { tmdb.getMovieDetails(1, any(), any(), any()) }
     }
 
@@ -361,7 +379,7 @@ class ReleaseCalendarRepositoryTest {
         coEvery { tmdb.getTvDetails(500, any(), any(), any()) } returns TmdbTvDetails(500, "Current show",
             nextEpisodeToAir = TmdbEpisode(airDate = "2026-10-04"))
         val updates = mutableListOf<Pair<Long, CalendarLoadProgress>>()
-        val request = async { repository.loadCalendar("fixture-profile", month, ZoneId.of("UTC"), "US") { updates += currentTime to it } }
+        val request = async { repository.loadCalendar("fixture-profile", month.asPeriod(), ZoneId.of("UTC"), "US") { updates += currentTime to it } }
         advanceTimeBy(1_001)
         runCurrent()
         assertTrue(updates.any { (time, progress) -> time <= 1_000L && progress.month.entries.any { it.media.id == 500 } })
@@ -372,8 +390,8 @@ class ReleaseCalendarRepositoryTest {
         coEvery { tmdb.getMovieDetails(1, any(), any(), "en-US") } returns TmdbMovieDetails(1, "English title", releaseDate = "2026-10-04")
         coEvery { tmdb.getMovieDetails(1, any(), any(), "nl-NL") } returns TmdbMovieDetails(1, "Nederlandse titel", releaseDate = "2026-10-04")
         val lists = repository.loadWatchlists("fixture-profile")
-        assertEquals("English title", repository.loadMonth(lists, month, ZoneId.of("UTC"), "US", "en-US").entries.single().media.title)
-        assertEquals("Nederlandse titel", repository.loadMonth(lists, month, ZoneId.of("UTC"), "NL", "nl-NL").entries.single().media.title)
+        assertEquals("English title", repository.loadPeriod(lists, month.asPeriod(), ZoneId.of("UTC"), "US", "en-US").entries.single().media.title)
+        assertEquals("Nederlandse titel", repository.loadPeriod(lists, month.asPeriod(), ZoneId.of("UTC"), "NL", "nl-NL").entries.single().media.title)
         coVerify(exactly = 2) { tmdb.getMovieDetails(any(), any(), any(), any()) }
     }
 
@@ -389,7 +407,7 @@ class ReleaseCalendarRepositoryTest {
         }
         val progress = mutableListOf<Pair<Long, CalendarLoadProgress>>()
         val request = async {
-            repository.loadCalendar("fixture-profile", month, ZoneId.of("UTC"), "US") { progress += currentTime to it }
+            repository.loadCalendar("fixture-profile", month.asPeriod(), ZoneId.of("UTC"), "US") { progress += currentTime to it }
         }
         advanceTimeBy(11)
         runCurrent()
@@ -413,7 +431,7 @@ class ReleaseCalendarRepositoryTest {
             TmdbMovieDetails(firstArg(), "Movie", releaseDate = "2026-10-04")
         }
         val progress = mutableListOf<CalendarLoadProgress>()
-        val result = repository.loadCalendar("fixture-profile", month, ZoneId.of("UTC"), "US") { progress += it }
+        val result = repository.loadCalendar("fixture-profile", month.asPeriod(), ZoneId.of("UTC"), "US") { progress += it }
         assertEquals(2, result.entries.size)
         assertTrue(progress.any { it.month.entries.singleOrNull()?.sourceIds == setOf("arvio") })
         assertEquals(setOf("arvio", "trakt"), result.entries.single { it.media.id == 1 }.sourceIds)
@@ -436,8 +454,8 @@ class ReleaseCalendarRepositoryTest {
             delay(800)
             listOf(TraktCalendarEpisode(1, 1, firstAired = "2026-10-04T23:30:00Z"))
         }
-        val result = repository.loadMonth(CalendarWatchlists("fixture-profile", mapOf(ReleaseCalendarSource.ARVIO to shows)),
-            month, ZoneId.of("Europe/Amsterdam"), "NL")
+        val result = repository.loadPeriod(CalendarWatchlists("fixture-profile", mapOf(ReleaseCalendarSource.ARVIO to shows)),
+            month.asPeriod(), ZoneId.of("Europe/Amsterdam"), "NL")
         assertEquals(12, result.entries.size)
         assertTrue(result.entries.all { it.releaseInstant != null && it.date.toString() == "2026-10-05" })
         assertEquals(4_800L, currentTime)
@@ -456,8 +474,8 @@ class ReleaseCalendarRepositoryTest {
             delay(20_000)
             emptyList()
         }
-        val result = repository.loadMonth(CalendarWatchlists("fixture-profile", mapOf(ReleaseCalendarSource.ARVIO to shows)),
-            month, ZoneId.of("UTC"), "US")
+        val result = repository.loadPeriod(CalendarWatchlists("fixture-profile", mapOf(ReleaseCalendarSource.ARVIO to shows)),
+            month.asPeriod(), ZoneId.of("UTC"), "US")
         assertEquals(12, result.entries.size)
         assertTrue(result.entries.all { it.releaseInstant == null })
         assertEquals(4_000L, currentTime)
@@ -476,8 +494,8 @@ class ReleaseCalendarRepositoryTest {
         }
         val updates = mutableListOf<Pair<Long, CalendarMonthResult>>()
         val request = async {
-            repository.loadMonth(CalendarWatchlists("fixture-profile", mapOf(ReleaseCalendarSource.ARVIO to listOf(show))),
-                month, ZoneId.of("UTC"), "US") { updates += currentTime to it }
+            repository.loadPeriod(CalendarWatchlists("fixture-profile", mapOf(ReleaseCalendarSource.ARVIO to listOf(show))),
+                month.asPeriod(), ZoneId.of("UTC"), "US") { updates += currentTime to it }
         }
         runCurrent()
         assertFalse(request.isCompleted)
@@ -498,8 +516,8 @@ class ReleaseCalendarRepositoryTest {
         }
         val updates = mutableListOf<CalendarMonthResult>()
         val request = async {
-            repository.loadMonth(CalendarWatchlists("fixture-profile", mapOf(ReleaseCalendarSource.ARVIO to listOf(show))),
-                month, ZoneId.of("UTC"), "US") { updates += it }
+            repository.loadPeriod(CalendarWatchlists("fixture-profile", mapOf(ReleaseCalendarSource.ARVIO to listOf(show))),
+                month.asPeriod(), ZoneId.of("UTC"), "US") { updates += it }
         }
         runCurrent()
         assertFalse(request.isCompleted)
@@ -527,9 +545,9 @@ class ReleaseCalendarRepositoryTest {
         }
         coEvery { media.getLogoUrl(any<MediaType>(), any()) } returns "https://images.example/logo.png"
         val updates = mutableListOf<Pair<Long, CalendarMonthResult>>()
-        repository.loadMonth(CalendarWatchlists("fixture-profile",
+        repository.loadPeriod(CalendarWatchlists("fixture-profile",
             mapOf(ReleaseCalendarSource.ARVIO to shows + MediaItem(1, "Movie"))),
-            month, ZoneId.of("UTC"), "US") { updates += currentTime to it }
+            month.asPeriod(), ZoneId.of("UTC"), "US") { updates += currentTime to it }
         assertTrue(updates.any { (time, result) -> time == 1L && result.entries.any { it.media.id == 1 && it.logoUrl != null } })
         assertEquals(4_000L, currentTime)
     }
@@ -543,7 +561,7 @@ class ReleaseCalendarRepositoryTest {
         }
         val updates = mutableListOf<CalendarLoadProgress>()
         val request = async {
-            repository.loadCalendar("fixture-profile", month, ZoneId.of("UTC"), "US") { updates += it }
+            repository.loadCalendar("fixture-profile", month.asPeriod(), ZoneId.of("UTC"), "US") { updates += it }
         }
         runCurrent()
         val beforeSwitch = updates.size
@@ -564,7 +582,7 @@ class ReleaseCalendarRepositoryTest {
         }
         val updates = mutableListOf<CalendarLoadProgress>()
         val request = launch {
-            repository.loadCalendar("fixture-profile", month, ZoneId.of("UTC"), "US") { updates += it }
+            repository.loadCalendar("fixture-profile", month.asPeriod(), ZoneId.of("UTC"), "US") { updates += it }
         }
         runCurrent()
         val beforeCancel = updates.size
@@ -577,7 +595,7 @@ class ReleaseCalendarRepositoryTest {
     @Test fun `public metadata restored from disk needs no network after repository recreation`() = runTest {
         coEvery { cache.readMetadata<TmdbMovieDetails>("movie:1:en-US", any()) } returns
             CalendarMetadataRecord(TmdbMovieDetails(1, "Saved movie", releaseDate = "2026-10-04"), System.currentTimeMillis())
-        val result = repository.loadMonth(repository.loadWatchlists("fixture-profile"), month, ZoneId.of("UTC"), "US")
+        val result = repository.loadPeriod(repository.loadWatchlists("fixture-profile"), month.asPeriod(), ZoneId.of("UTC"), "US")
         assertEquals("Saved movie", result.entries.single().media.title)
         coVerify(exactly = 0) { tmdb.getMovieDetails(any(), any(), any(), any()) }
     }
@@ -588,8 +606,8 @@ class ReleaseCalendarRepositoryTest {
             TmdbMovieDetails(1, "Shared movie", releaseDate = "2026-10-04")
         }
         val lists = repository.loadWatchlists("fixture-profile")
-        val first = async { repository.loadMonth(lists, month, ZoneId.of("UTC"), "US") }
-        val second = async { repository.loadMonth(lists, month.plusMonths(1), ZoneId.of("UTC"), "US") }
+        val first = async { repository.loadPeriod(lists, month.asPeriod(), ZoneId.of("UTC"), "US") }
+        val second = async { repository.loadPeriod(lists, month.plusMonths(1).asPeriod(), ZoneId.of("UTC"), "US") }
         assertEquals(1, first.await().entries.size)
         assertTrue(second.await().entries.isEmpty())
         coVerify(exactly = 1) { tmdb.getMovieDetails(1, any(), any(), any()) }
@@ -634,7 +652,7 @@ class ReleaseCalendarRepositoryTest {
         }
         coEvery { tmdb.getMovieDetails(1, any(), any(), any()) } returns TmdbMovieDetails(1, "New movie", releaseDate = "2026-10-04")
         val updates = mutableListOf<Pair<Long, CalendarLoadProgress>>()
-        val request = async { repository.loadCalendar("fixture-profile", month, ZoneId.of("UTC"), "US") { updates += currentTime to it } }
+        val request = async { repository.loadCalendar("fixture-profile", month.asPeriod(), ZoneId.of("UTC"), "US") { updates += currentTime to it } }
         advanceTimeBy(2)
         runCurrent()
         assertEquals(listOf(12, 11), requestedSeasons)
@@ -671,12 +689,12 @@ class ReleaseCalendarRepositoryTest {
         val snapshot = CalendarWatchlists("fixture-profile", mapOf(ReleaseCalendarSource.ARVIO to listOf(MediaItem(1, "Own movie")),
             ReleaseCalendarSource.MDBLIST to emptyList()), listOf("MDBList unavailable"), setOf(ReleaseCalendarSource.MDBLIST))
         coEvery { tmdb.getMovieDetails(1, any(), any(), any()) } returns TmdbMovieDetails(1, "Own movie", releaseDate = "2026-10-04")
-        val result = repository.loadMonth(snapshot, month, ZoneId.of("UTC"), "US")
+        val result = repository.loadPeriod(snapshot, month.asPeriod(), ZoneId.of("UTC"), "US")
         val progress = CalendarLoadProgress(snapshot, result, true, result.completedTitles)
         assertEquals(setOf(MediaType.MOVIE to 1), result.completedTitles)
         assertEquals(setOf(1, 99), mergeCalendarPreview(listOf(saved), progress).map { it.media.id }.toSet())
         val emptySnapshot = snapshot.copy(items = mapOf(ReleaseCalendarSource.MDBLIST to emptyList()))
-        val empty = repository.loadMonth(emptySnapshot, month, ZoneId.of("UTC"), "US")
+        val empty = repository.loadPeriod(emptySnapshot, month.asPeriod(), ZoneId.of("UTC"), "US")
         assertEquals(listOf(saved), mergeCalendarPreview(listOf(saved), CalendarLoadProgress(emptySnapshot, empty, true, empty.completedTitles)))
     }
 }

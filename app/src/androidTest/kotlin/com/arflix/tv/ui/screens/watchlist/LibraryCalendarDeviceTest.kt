@@ -76,9 +76,6 @@ class LibraryCalendarDeviceTest {
             val fullScreen = compose.onNodeWithTag("oled-library").fetchSemanticsNode().boundsInRoot
             val railCard = compose.onNodeWithTag("calendar-release-selected-episode").fetchSemanticsNode().boundsInRoot
             assertTrue("Release artwork and labels must fit below the month grid", railCard.bottom <= fullScreen.bottom)
-            val rail = compose.onNodeWithTag("calendar-release-rail").getUnclippedBoundsInRoot()
-            val provenance = compose.onNodeWithText("Trakt + SIMKL", useUnmergedTree = true).getUnclippedBoundsInRoot()
-            assertTrue("Release provenance must remain fully visible", provenance.bottom <= rail.bottom)
             val day = compose.onNodeWithTag("calendar-day-$referenceDate").getUnclippedBoundsInRoot()
             val overflow = compose.onNodeWithTag("calendar-more-$referenceDate", useUnmergedTree = true).getUnclippedBoundsInRoot()
             assertTrue("The selected day's release count must remain fully visible", overflow.bottom <= day.bottom)
@@ -180,8 +177,8 @@ class LibraryCalendarDeviceTest {
         compose.onNodeWithTag("calendar-source-filter").performClick()
         compose.onNodeWithTag("calendar-source-${ReleaseCalendarSource.TRAKT.id}").performSemanticsAction(SemanticsActions.RequestFocus)
         compose.onNodeWithTag("calendar-source-trakt").assertIsFocused()
-        compose.onNodeWithTag("calendar-source-check-all", useUnmergedTree = true).assertExists()
-        compose.onNodeWithTag("calendar-source-check-trakt", useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithTag("calendar-source-all").assertIsSelected()
+        compose.onNodeWithTag("calendar-source-trakt").assertIsNotSelected()
         capture("calendar-source-menu-current")
         compose.onNodeWithTag("calendar-source-${ReleaseCalendarSource.TRAKT.id}").performClick()
         compose.runOnIdle {
@@ -236,7 +233,6 @@ class LibraryCalendarDeviceTest {
         capture("calendar-phone-month")
         compose.onNodeWithTag("calendar-release-selected-episode").performScrollTo().assertIsDisplayed()
         scrollCalendarToBottom()
-        compose.onNodeWithText("Trakt + SIMKL", useUnmergedTree = true).assertIsDisplayed()
         capture("calendar-phone-releases")
         compose.onNodeWithTag("calendar-release-selected-episode").performClick()
         compose.runOnIdle {
@@ -378,10 +374,9 @@ class LibraryCalendarDeviceTest {
         compose.onNodeWithTag("calendar-day-2026-12-06").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("calendar-release-selected-episode").performScrollTo().assertIsDisplayed()
         scrollCalendarToBottom()
-        compose.onNodeWithText("Trakt + SIMKL", useUnmergedTree = true).assertIsDisplayed()
-        val provenance = compose.onNodeWithText("Trakt + SIMKL", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val card = compose.onNodeWithTag("calendar-release-selected-episode").getUnclippedBoundsInRoot()
         val viewport = compose.onNodeWithTag("library-calendar").getUnclippedBoundsInRoot()
-        assertTrue("The full release metadata must have bottom breathing room after scrolling", provenance.bottom <= viewport.bottom - 8.dp)
+        assertTrue("The full release metadata must have bottom breathing room after scrolling", card.bottom <= viewport.bottom - 8.dp)
         capture("calendar-phone-six-weeks-releases")
         compose.onNodeWithTag("calendar-release-selected-episode").performClick()
         compose.runOnIdle { assertEquals(MediaType.TV to 100088, opened) }

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calendar_coming_up">Yakında</string>
+    <string name="calendar_month_view">Ay</string>
+    <string name="calendar_filter">Filtre</string>
+    <string name="calendar_out_now">Şimdi çıktı</string>
+    <string name="calendar_not_watched_yet">henüz izlenmedi</string>
+    <string name="calendar_not_watched">İzlenmedi</string>
+    <string name="calendar_tomorrow">Yarın</string>
+    <string name="calendar_new_season">Yeni sezon</string>
+    <string name="calendar_new_series">Yeni dizi</string>
+    <string name="calendar_new_episode">Yeni bölüm</string>
+    <string name="calendar_new_episodes">%1$d yeni bölüm</string>
+    <string name="calendar_episode_count">%1$d bölüm</string>
+    <string name="calendar_whole_season">Tüm sezon</string>
+    <string name="calendar_since">%1$s tarihinden beri</string>
+    <string name="calendar_films_later">Daha sonraki filmler</string>
+    <string name="calendar_in_cinemas">Sinemalarda</string>
+    <string name="calendar_now_cinema">Şimdi sinemalarda</string>
+    <string name="calendar_up_to_date">Bu dizide güncelsin.</string>
+    <string name="calendar_hold_ok">Hatırlatıcı için OK tuşunu basılı tut</string>
+    <string name="calendar_filter_show">Göster</string>
+    <string name="calendar_filter_lists">Listeler</string>
+    <string name="calendar_filter_all">Tümü</string>
+    <string name="calendar_remind_series">Her yeni bölümü hatırlat</string>
+    <string name="calendar_remind_film">Çıktığında hatırlat</string>
+    <string name="calendar_reminder_tv_hint">TV\'de hatırlatıcılar ARVIO açıkken görünür.</string>
+    <string name="calendar_open_title">Aç</string>
+    <string name="calendar_nothing_upcoming">Henüz yaklaşan bir şey yok</string>
+    <string name="calendar_nothing_upcoming_hint">İzleme listene dizi ve film ekle, yeni çıkanlar burada görünsün.</string>
+    <string name="calendar_reminder_channel">Yeni çıkanlar</string>
+    <string name="calendar_season">%1$d. sezon</string>
+    <string name="calendar_minutes">%1$d dk</string>
+    <string name="calendar_release_film">Çıkış</string>
+</resources>

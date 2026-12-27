@@ -28,11 +28,12 @@ class ReleaseCalendarPreloadDeviceTest {
         every { watchlist.watchlistItems } returns MutableStateFlow(items)
         coEvery { watchlist.getLocalWatchlistItems() } returns items
         val repository = mockk<ReleaseCalendarRepository>()
-        coEvery { repository.loadMonth(any(), any(), any(), any(), any(), any(), any(), any()) } returns CalendarMonthResult(emptyList(), emptyList())
+        coEvery { repository.loadPeriod(any(), any(), any(), any(), any(), any(), any(), any()) } returns CalendarMonthResult(emptyList(), emptyList())
         val directory = java.io.File(context.cacheDir, "calendar-preload-test-${System.nanoTime()}")
         val store = ViewModelStore()
         val viewModel = withContext(Dispatchers.Main) {
-            ReleaseCalendarViewModel(context, repository, watchlist, profiles, ReleaseCalendarCache(directory))
+            ReleaseCalendarViewModel(context, repository, watchlist, profiles, ReleaseCalendarCache(directory),
+                mockk<TraktRepository>(relaxed = true), mockk<CalendarReminderRepository>(relaxed = true))
                 .also { store.put("calendar", it) }
         }
         try { block(viewModel, repository) }
@@ -68,7 +69,7 @@ class ReleaseCalendarPreloadDeviceTest {
             preload.cancelAndJoin()
             finish.complete(Unit)
             val state = withTimeout(10_000) { viewModel.uiState.first { !it.isLoading } }
-            assertEquals(listOf("fixture"), state.entries.map { it.id })
+            assertEquals(listOf("fixture"), state.upcoming.map { it.id })
             coVerify(exactly = 1) { repository.loadCalendar(any(), any(), any(), any(), any(), any(), any(), any(), any()) }
         }
     }
@@ -82,7 +83,7 @@ class ReleaseCalendarPreloadDeviceTest {
                 started.complete(Unit)
                 try { awaitCancellation() } finally { cancelled.complete(Unit) }
             }
-            coEvery { repository.loadMonth(any(), any(), any(), any(), any(), false, any(), any()) } returns progress().month
+            coEvery { repository.loadPeriod(any(), any(), any(), any(), any(), false, any(), any()) } returns progress().month
             val preload = launch(Dispatchers.Main) { viewModel.preloadIdle() }
             withTimeout(10_000) { started.await() }
             preload.cancelAndJoin()
@@ -90,8 +91,8 @@ class ReleaseCalendarPreloadDeviceTest {
             assertTrue(viewModel.uiState.value.isLoading)
             withContext(Dispatchers.Main) { viewModel.onVisible() }
             val resumed = withTimeout(10_000) { viewModel.uiState.first { !it.isLoading } }
-            assertEquals(listOf("fixture"), resumed.entries.map { it.id })
-            coVerify(exactly = 1) { repository.loadMonth(any(), any(), any(), any(), any(), false, any(), any()) }
+            assertEquals(listOf("fixture"), resumed.upcoming.map { it.id })
+            coVerify(exactly = 1) { repository.loadPeriod(any(), any(), any(), any(), any(), false, any(), any()) }
         }
     }
 

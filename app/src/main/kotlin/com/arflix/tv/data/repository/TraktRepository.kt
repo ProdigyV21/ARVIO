@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.arflix.tv.R
 import com.arflix.tv.data.api.*
+import com.arflix.tv.data.model.calendarShowIds
 import com.arflix.tv.data.model.MediaItem
 import com.arflix.tv.data.model.MediaType
 import com.arflix.tv.data.model.NextEpisode
@@ -3969,6 +3970,21 @@ class TraktRepository @Inject constructor(
 
     suspend fun getWatchlist(): List<MediaItem> {
         return getWatchlistWithAuthState().second
+    }
+
+    /**
+     * Series watched on this device, for the calendar. With [includeHistory] also the ones with a
+     * watched episode, so a series the user is up to date with keeps showing its next episode.
+     * Series that were removed from Continue Watching stay out.
+     */
+    internal suspend fun getCalendarLocalShows(includeHistory: Boolean): List<MediaItem> {
+        val dismissed = loadDismissedContinueWatching().keys
+        val inProgress = getLocalContinueWatchingSnapshot().filter { it.mediaType == MediaType.TV && it.addonNativeId.isNullOrBlank() }
+            .map { MediaItem(id = it.id, title = it.title, mediaType = MediaType.TV) }
+        val history = if (includeHistory) calendarShowIds(getLocalWatchedSnapshot().second)
+            .map { MediaItem(id = it, title = "", mediaType = MediaType.TV) } else emptyList()
+        return (inProgress + history).filter { it.id > 0 && buildContinueWatchingShowKey(MediaType.TV, it.id) !in dismissed }
+            .distinctBy { it.id }
     }
 
     /** Calendar membership needs identities, not per-show progress or artwork hydration. */

@@ -103,7 +103,9 @@ class ReleaseCalendarCache internal constructor(
                     episodeTitle = item.get("episodeTitle")?.asString,
                     sourceIds = item.getAsJsonArray("sources").map { it.asString }.toSet(),
                     logoUrl = item.get("logo")?.asString,
-                    region = item.get("region")?.asString
+                    region = item.get("region")?.asString,
+                    runtimeMinutes = item.get("runtime")?.asInt,
+                    previousEpisode = item.getAsJsonArray("previous")?.let { it[0].asInt to it[1].asInt }
                 )
             }, json.getAsJsonObject("counts").entrySet().associate { it.key to it.value.asInt }, refreshedAt)
         } catch (_: Exception) { null }
@@ -128,6 +130,8 @@ class ReleaseCalendarCache internal constructor(
                 add("sources", JsonArray().apply { entry.sourceIds.forEach { add(it) } })
                 entry.logoUrl?.let { addProperty("logo", it) }
                 entry.region?.let { addProperty("region", it) }
+                entry.runtimeMinutes?.let { addProperty("runtime", it) }
+                entry.previousEpisode?.let { (season, episode) -> add("previous", JsonArray().apply { add(season); add(episode) }) }
             })
         } })
       }

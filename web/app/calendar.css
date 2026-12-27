@@ -78,6 +78,8 @@
 .calendar-release-art>img { width:100%; height:100%; object-fit:cover; }
 .calendar-release-art .calendar-release-logo { position:absolute; right:5%; bottom:13%; width:auto; height:auto; max-width:58%; max-height:55%; object-fit:contain; filter:drop-shadow(0 2px 3px #000); }
 [dir="rtl"] .calendar-release-art .calendar-release-logo { left: 5%; right: auto; }
+.calendar-watched { position:absolute; top:8px; right:8px; display:grid; place-items:center; width:26px; height:26px; border-radius:50%; background:rgba(0,0,0,.65); color:#fff; }
+[dir="rtl"] .calendar-watched { left:8px; right:auto; }
 .calendar-release-card>strong { font-size:20px; line-height:25px; font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:100%; }
 .calendar-release-card>span:not(.calendar-release-art) { font-size:16px; color:var(--calendar-muted); max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .calendar-release-card>small { color:var(--calendar-muted); font-size:13px; }

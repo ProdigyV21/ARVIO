@@ -1,7 +1,7 @@
 "use client";
 import "@/app/calendar.css";
 
-import { CalendarDays, ChevronLeft, ChevronRight, ChevronUp, LayoutGrid, List } from "lucide-react";
+import { BadgeCheck, CalendarDays, ChevronLeft, ChevronRight, ChevronUp, LayoutGrid, List } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { authClient, traktClient, useAppPick } from "@/lib/store";
 import { useTranslation } from "@/lib/i18n";
@@ -13,27 +13,29 @@ import { traktItemToMedia } from "@/lib/mappers";
 import { getLogoUrl } from "@/lib/tmdb";
 import { loadCalendar, type CalendarRead, type CalendarResult } from "@/lib/calendarLoader";
 import { calendarConnectionFingerprint, mergeCalendarRefresh, readCalendarSnapshot, saveCalendarSnapshot } from "@/lib/calendarSnapshot";
-import { CALENDAR_KIND_LABELS, CALENDAR_SOURCE_LABELS, calendarDate, calendarEpisodeLabel, calendarMonthDays, calendarPreviewTitles, calendarRegion, calendarTime, parseCalendarDate, shiftCalendarMonth, type CalendarRelease, type CalendarSource } from "@/lib/calendar";
+import { CALENDAR_KIND_LABELS, CALENDAR_SOURCE_LABELS, calendarDate, calendarDayCards, calendarEpisodeLabel, calendarEpisodeRange, calendarFollowedShows, calendarMonthDays, calendarPreviewTitles, calendarRegion, calendarTime, parseCalendarDate, shiftCalendarMonth, type CalendarRelease, type CalendarSource } from "@/lib/calendar";
 import { CalendarSourceMenu } from "./CalendarSourceMenu";
 import { agendaDays, splitAgenda } from "@/lib/calendarAgenda";
 import type { MediaItem } from "@/lib/types";
 
 type SourceFilter = "all" | CalendarSource;
 type CalendarLayout = "month" | "agenda";
-const views = new Map<string, { month: string; selected: string; source: SourceFilter; layout?: CalendarLayout }>();
+const views = new Map<string, { month: string; selected: string; today: string; source: SourceFilter; layout?: CalendarLayout }>();
 
 function SourceMark({ source }: { source: CalendarSource }) {
   return <span className={`calendar-source-mark ${source}`} aria-hidden="true"><img src={source === "arvio" ? "/arvio-icon-192.png" : `/logos/calendar_${source}.${source === "trakt" ? "svg" : "png"}`} alt="" /></span>;
 }
 
-function ReleaseCard({ release, locale, onOpen }: { release: CalendarRelease; locale: string; onOpen: (item: MediaItem) => void }) {
+function ReleaseCard({ releases, watched, locale, onOpen }: { releases: CalendarRelease[]; watched: boolean; locale: string; onOpen: (item: MediaItem) => void }) {
+  const release = releases[0];
+  const several = release.kind === "episode" && releases.length > 1 ? calendarEpisodeRange(releases) : null;
   const translateUi = useTranslation();
   const [logo, setLogo] = useState<string | null>(null);
   useEffect(() => { let active = true; void getLogoUrl(release.item).then(value => { if (active) setLogo(value); }).catch(() => undefined); return () => { active = false; }; }, [release.item.id, release.item.mediaType]);
   return <button className="calendar-release-card" onClick={() => onOpen({ ...release.item, ...(release.kind === "episode" ? { seasonNumber: release.season, episodeNumber: release.episode, episodeTitle: release.episodeTitle } : {}) })}>
-    <span className="calendar-release-art">{(release.artwork || release.item.backdrop || release.item.image) && <img src={release.artwork || release.item.backdrop || release.item.image} alt="" loading="lazy" />}{logo && <img className="calendar-release-logo" src={logo} alt="" loading="lazy" />}</span>
+    <span className="calendar-release-art">{(release.artwork || release.item.backdrop || release.item.image) && <img src={release.artwork || release.item.backdrop || release.item.image} alt="" loading="lazy" />}{logo && <img className="calendar-release-logo" src={logo} alt="" loading="lazy" />}{watched && <span className="calendar-watched" role="img" aria-label={translateUi("Watched")}><BadgeCheck size={16} aria-hidden /></span>}</span>
     <strong>{release.item.title}</strong>
-    <span>{translateUi(CALENDAR_KIND_LABELS[release.kind])}{release.kind === "episode" ? ` · ${calendarEpisodeLabel(release)}` : ""} · {(release.timestamp ? calendarTime(release, locale) : translateUi("Time TBA"))}{release.episodeTitle ? ` · ${release.episodeTitle}` : ""}</span>
+    <span>{several ? `${several.season === undefined ? "" : `S${String(several.season).padStart(2, "0")} · `}${translateUi("Episodes")} ${several.range}` : `${[...new Set(releases.map(row => translateUi(CALENDAR_KIND_LABELS[row.kind])))].join(" · ")}${release.kind === "episode" ? ` · ${calendarEpisodeLabel(release)}` : ""}`} · {(release.timestamp ? calendarTime(release, locale) : translateUi("Time TBA"))}{release.episodeTitle && !several ? ` · ${release.episodeTitle}` : ""}</span>
     <small>{release.sources.map(source => CALENDAR_SOURCE_LABELS[source]).join(" + ")}{release.region ? ` · ${release.region}` : ""}</small>
   </button>;
 }
@@ -45,11 +47,13 @@ export function CalendarScreen() {
 
 function CalendarContent() {
   const translateUi = useTranslation();
-  const { watchlist, auth, activeProfile, traktConnected, simklConnected, mdblistConnected, settings, openDetails } = useAppPick("watchlist", "auth", "activeProfile", "traktConnected", "simklConnected", "mdblistConnected", "settings", "openDetails");
+  const { watchlist, auth, activeProfile, traktConnected, simklConnected, mdblistConnected, settings, openDetails, continueWatching, watchedKeys, isWatched } = useAppPick("continueWatching", "watchedKeys", "isWatched", "watchlist", "auth", "activeProfile", "traktConnected", "simklConnected", "mdblistConnected", "settings", "openDetails");
   const scope = `${auth?.userId ?? "local"}:${activeProfile?.id ?? "default"}`;
   const saved = views.get(scope);
-  const [month, setMonth] = useState(() => parseCalendarDate(saved?.month) ?? new Date());
-  const [selected, setSelected] = useState(() => saved?.selected ?? calendarDate(new Date()));
+  // Someone who left the calendar on the day that was today then, comes back to today.
+  const onOldToday = Boolean(saved && saved.selected === saved.today && saved.today !== calendarDate(new Date()));
+  const [month, setMonth] = useState(() => (onOldToday ? null : parseCalendarDate(saved?.month)) ?? new Date());
+  const [selected, setSelected] = useState(() => (onOldToday ? undefined : saved?.selected) ?? calendarDate(new Date()));
   const [source, setSource] = useState<SourceFilter>(saved?.source ?? "all");
   // Phones open on the list: a 7-column month grid has no room for titles there.
   const [layout, setLayout] = useState<CalendarLayout>(() => saved?.layout ?? (typeof window !== "undefined" && window.matchMedia?.("(max-width: 680px)").matches ? "agenda" : "month"));
@@ -66,26 +70,33 @@ function CalendarContent() {
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const days = useMemo(() => calendarMonthDays(month), [month]);
   const firstDay = calendarDate(days[0]);
-  const lastDay = calendarDate(days[days.length - 1]);
+  const monthPrefix = calendarDate(month).slice(0, 7);
+  const today = calendarDate(new Date());
+  // The current month goes on past its last day, so the 27th does not show three days only.
+  const ahead = parseCalendarDate(today)!; ahead.setDate(ahead.getDate() + 30);
+  const gridEnd = calendarDate(days[days.length - 1]);
+  const lastDay = monthPrefix === today.slice(0, 7) && calendarDate(ahead) > gridEnd ? calendarDate(ahead) : gridEnd;
   const sources = useMemo(() => (["arvio", ...(traktConnected ? ["trakt"] : []), ...(simklConnected ? ["simkl"] : []), ...(mdblistConnected ? ["mdblist"] : [])] as CalendarSource[]), [traktConnected, simklConnected, mdblistConnected]);
   const region = calendarRegion(locale);
-  const watchlistSignature = watchlist.map(item => `${item.mediaType}:${item.id}:${item.imdbId ?? ""}`).sort().join(",");
+  const followed = useMemo(() => traktConnected || simklConnected ? [] : calendarFollowedShows(continueWatching, watchedKeys), [traktConnected, simklConnected, continueWatching, watchedKeys]);
+  const followedShows = useRef(followed); followedShows.current = followed;
+  const watchlistSignature = [...watchlist, ...followed].map(item => `${item.mediaType}:${item.id}:${item.imdbId ?? ""}`).sort().join(",");
   const connections = calendarConnectionFingerprint([traktConnected ? traktClient.token?.access_token : null, simklConnected ? simklClient.token?.access_token : null, mdblistConnected ? mdblistClient.token?.accessToken || mdblistClient.key : null]);
   const cacheScope = `${scope}:${connections}:${calendarConnectionFingerprint([settings.customTmdbApiKey])}:${zone}`;
   const sourceScope = `${cacheScope}:${watchlistSignature}:${sources.join(",")}`;
-  const snapshotKey = `v4:${sourceScope}:${firstDay}:${lastDay}:${locale}:${region}`;
+  const snapshotKey = `v5:${sourceScope}:${firstDay}:${lastDay}:${locale}:${region}`;
   const cached = useMemo(() => readCalendarSnapshot(snapshotKey), [snapshotKey]);
   const [loaded, setLoaded] = useState<{ key: string; value: CalendarResult | null }>(() => ({ key: snapshotKey, value: cached }));
   const result = loaded.key === snapshotKey ? loaded.value : cached;
   useEffect(() => { if (source !== "all" && !sources.includes(source)) setSource("all"); }, [source, sources]);
-  useEffect(() => { views.set(scope, { month: calendarDate(month), selected, source, layout }); if (views.size > 12) views.delete(views.keys().next().value!); }, [scope, month, selected, source, layout]);
+  useEffect(() => { views.set(scope, { month: calendarDate(month), selected, today: calendarDate(new Date()), source, layout }); if (views.size > 12) views.delete(views.keys().next().value!); }, [scope, month, selected, source, layout]);
   useEffect(() => {
     const controller = new AbortController();
     const initial = readCalendarSnapshot(snapshotKey);
     setLoading(true); setLoaded({ key: snapshotKey, value: initial });
-    const sourceReads: CalendarRead[] = [{ source: "arvio", read: async () => auth?.userId && activeProfile?.id
-      ? applyPendingWatchlist(authClient, activeProfile.id, await pullCloudWatchlist(authClient, activeProfile.id))
-      : watchlist }];
+    const sourceReads: CalendarRead[] = [{ source: "arvio", read: async () => [...(auth?.userId && activeProfile?.id
+      ? await applyPendingWatchlist(authClient, activeProfile.id, await pullCloudWatchlist(authClient, activeProfile.id))
+      : watchlist), ...followedShows.current] }];
     if (traktConnected) sourceReads.push({ source: "trakt", read: async publish => {
       const planned = (await traktClient.watchlist()).map(traktItemToMedia);
       publish?.(planned);
@@ -121,9 +132,7 @@ function CalendarContent() {
   const selectedReleases = byDay.get(selected) ?? [];
   const selectedDate = parseCalendarDate(selected)!;
   const selectedLoading = loading && (!result || (source === "all" ? result.pendingSources.length > 0 : result.pendingSources.includes(source)));
-  const today = calendarDate(new Date());
-  const monthPrefix = calendarDate(month).slice(0, 7);
-  const nextRelease = releases.find(release => release.date > selected && release.date.startsWith(monthPrefix));
+  const nextRelease = releases.find(release => release.date > selected);
   const emptySource = result && (source === "all"
     ? !result.failedSources.length && Object.values(result.sourceTitleCounts).every(count => count === 0)
     : result.sourceTitleCounts[source] === 0);
@@ -137,7 +146,7 @@ function CalendarContent() {
     setShowEarlier(false);
     if (layout === "month") focusDate.current = calendarDate(now);
   };
-  const agenda = useMemo(() => agendaDays(releases, monthPrefix), [releases, monthPrefix]);
+  const agenda = useMemo(() => agendaDays(releases, monthPrefix, monthPrefix === today.slice(0, 7) ? lastDay : undefined), [releases, monthPrefix, today, lastDay]);
   const { earlier, shown } = useMemo(() => splitAgenda(agenda, today), [agenda, today]);
   const atToday = selected === today && monthPrefix === today.slice(0, 7) && !(layout === "agenda" && showEarlier && earlier.length > 0);
   const moveMonth = (step: number) => {
@@ -170,6 +179,8 @@ function CalendarContent() {
   const returnToDay = (event: KeyboardEvent) => {
     if (event.key === "Escape" || event.key === "ArrowUp") { event.preventDefault(); event.stopPropagation(); grid.current?.querySelector<HTMLButtonElement>(`[data-calendar-date="${selected}"]`)?.focus(); }
   };
+  const renderCard = (rows: CalendarRelease[]) => <ReleaseCard key={rows[0].id} releases={rows} locale={locale} onOpen={openDetails}
+    watched={rows.every(row => isWatched(row.item, row.season, row.episode))} />;
   return <section className="library-calendar" style={{ "--calendar-weeks": days.length / 7 } as CSSProperties} aria-label={translateUi("Release calendar")} aria-busy={loading}>
     <div className="calendar-toolbar">
       <div className="calendar-month-controls"><button aria-label={translateUi("Previous month")} onClick={() => moveMonth(-1)}><ChevronLeft /></button><h1>{month.toLocaleDateString(locale, { month: "long", year: "numeric" })}</h1><button aria-label={translateUi("Next month")} onClick={() => moveMonth(1)}><ChevronRight /></button></div>
@@ -186,8 +197,8 @@ function CalendarContent() {
     {layout === "agenda" ? <div className="calendar-agenda" aria-busy={selectedLoading}>
       {earlier.length > 0 && !showEarlier && <button type="button" className="calendar-earlier" onClick={() => setShowEarlier(true)}><ChevronUp size={18} aria-hidden />{translateUi("Earlier")}</button>}
       {(showEarlier ? agenda : shown).map(({ date, entries }) => { const day = parseCalendarDate(date)!; return <section key={date} className={`calendar-agenda-day ${date === today ? "is-today" : ""}`} aria-label={day.toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long" })}>
-        <h2><span>{day.toLocaleDateString(locale, { weekday: "short" })}</span><strong>{day.getDate()}</strong>{date === today && <em>{translateUi("Today")}</em>}</h2>
-        <div className="calendar-agenda-list">{entries.map(release => <ReleaseCard key={release.id} release={release} locale={locale} onOpen={openDetails} />)}</div>
+        <h2><span>{day.toLocaleDateString(locale, { weekday: "short" })}</span><strong>{day.getDate()}</strong>{!date.startsWith(monthPrefix) && <span>{day.toLocaleDateString(locale, { month: "short" })}</span>}{date === today && <em>{translateUi("Today")}</em>}</h2>
+        <div className="calendar-agenda-list">{calendarDayCards(entries).map(renderCard)}</div>
       </section>; })}
       {!agenda.length && !loading && <div className="calendar-empty"><CalendarDays size={24} /><span>{incompleteSource ? translateUi("Release schedule incomplete") : emptySource ? (source === "all" ? translateUi("Add movies and series to your watchlists to see their releases here.") : translateUi("Add movies and series to this watchlist to see their releases here.")) : translateUi("No releases this month.")}</span></div>}
       {!agenda.length && loading && <p className="calendar-loading-announcement" role="status">{translateUi("Loading watchlist releases…")}</p>}
@@ -211,7 +222,7 @@ function CalendarContent() {
     {result && (result.failedSources.length > 0 || result.failedTitles > 0) && <div className="calendar-status calendar-partial" role="status"><span>{result.failedSources.length ? `${translateUi("Could not load")}: ${result.failedSources.map(id => CALENDAR_SOURCE_LABELS[id]).join(", ")}. ` : ""}{result.failedTitles > 0 ? translateUi("Some release details unavailable") : ""}</span><button ref={retryButton} disabled={loading} onKeyDown={returnToDay} onClick={() => { retryResult.current = result; setRetry(value => value + 1); }}>{translateUi("Retry")}</button></div>}
     {layout === "month" && <><div className="calendar-selected-heading"><h2>{selectedDate.toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long" })}</h2><span>{selectedLoading && !selectedReleases.length ? translateUi("Finding your releases…") : translateUi("{value0} releases", { value0: selectedReleases.length })}</span></div>
     <div className="calendar-release-row" ref={cards} onKeyDown={returnToDay}>
-      {selectedReleases.map(release => <ReleaseCard key={release.id} release={release} locale={locale} onOpen={openDetails} />)}
+      {calendarDayCards(selectedReleases).map(renderCard)}
       {!selectedReleases.length && !selectedLoading && <div className="calendar-empty"><CalendarDays size={24} /><span>{incompleteSource ? translateUi("Release schedule incomplete") : emptySource ? (source === "all" ? translateUi("Add movies and series to your watchlists to see their releases here.") : translateUi("Add movies and series to this watchlist to see their releases here.")) : translateUi("No scheduled releases for this day.")}</span>{nextRelease && <button className="calendar-next-release" onClick={() => chooseDay(parseCalendarDate(nextRelease.date)!, true)}>{translateUi("Next release")}</button>}</div>}
     </div></>}
   </section>;
