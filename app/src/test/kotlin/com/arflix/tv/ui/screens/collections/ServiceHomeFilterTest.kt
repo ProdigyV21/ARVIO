@@ -1,6 +1,10 @@
 package com.arflix.tv.ui.screens.collections
 
 import android.app.Application
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.lifecycle.ViewModelStore
 import com.arflix.tv.data.model.CatalogConfig
 import com.arflix.tv.data.model.MediaItem
@@ -8,9 +12,12 @@ import com.arflix.tv.data.model.MediaType
 import com.arflix.tv.data.repository.ArvioCollections
 import com.arflix.tv.data.repository.MediaRepository
 import com.arflix.tv.data.repository.ProfileManager
+import com.arflix.tv.data.repository.effectiveSettingsDataStore
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkStatic
+import io.mockk.unmockkStatic
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
@@ -61,6 +68,9 @@ class ServiceHomeFilterTest {
             val items = titles(firstArg()).filter { type == null || it.mediaType == type }
             MediaRepository.CategoryPageResult(items, hasMore = false, nextOffset = items.size)
         }
+        // A partner build asks Hilt for the settings, which a plain test application does not have.
+        mockkStatic(SETTINGS)
+        every { any<Context>().effectiveSettingsDataStore } returns mockk<DataStore<Preferences>> { every { data } returns flowOf(emptyPreferences()) }
         val profiles = mockk<ProfileManager> { every { activeProfileId } returns flowOf("test") }
         model = ServiceHomeViewModel(RuntimeEnvironment.getApplication(), media, mockk(relaxed = true), mockk(relaxed = true), profiles)
         store.put("service", model)
@@ -70,6 +80,7 @@ class ServiceHomeFilterTest {
         store.clear()
         dispatcher.scheduler.runCurrent()
         Dispatchers.resetMain()
+        unmockkStatic(SETTINGS)
     }
 
     private fun page() = model.uiState.value.page
@@ -87,5 +98,9 @@ class ServiceHomeFilterTest {
             assertEquals(setOf(type), page().rows.flatMap { it.items }.map { it.mediaType }.toSet())
             assertEquals("the big card", type, page().billboard?.mediaType)
         }
+    }
+
+    private companion object {
+        const val SETTINGS = "com.arflix.tv.data.repository.PartnerPreferencesKt"
     }
 }
