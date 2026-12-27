@@ -32,7 +32,7 @@ class MusicMatchMissingException(val title: String) : IOException("Not in your s
 object MusicMatch {
     const val SCHEME = "arvio-music-match"
     private const val MISS_TTL_MS = 10 * 60_000L
-    private const val AHEAD_AT_ONCE = 4
+    private const val AHEAD_AT_ONCE = 6
 
     fun uri(title: String, artist: String, durationSec: Int): String =
         "$SCHEME://track?t=${encode(title)}&a=${encode(artist)}&d=$durationSec"
@@ -149,7 +149,7 @@ object MusicMatch {
      * The first of [songs] the sources have, as its position, checking [batch] at once and at
      * most [limit] in all. A null entry is a song with a stream of its own.
      */
-    suspend fun firstAvailable(source: MusicSource, songs: List<Song?>, batch: Int = 6, limit: Int = 120): Int? {
+    suspend fun firstAvailable(source: MusicSource, songs: List<Song?>, batch: Int = 8, limit: Int = 120): Int? {
         songs.take(limit).withIndex().chunked(batch).forEach { chunk ->
             val checks = chunk.map { (i, song) -> i to song?.let { scope.async { isAvailable(source, it) } } }
             checks.forEach { (i, check) -> if (check == null || check.await()) return i }

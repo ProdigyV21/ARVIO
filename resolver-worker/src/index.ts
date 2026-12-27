@@ -335,7 +335,7 @@ const JSON_HEADERS = { "content-type": "application/json; charset=utf-8" };
 const NDJSON_HEADERS = { "content-type": "application/x-ndjson; charset=utf-8" };
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
     if (request.method === "OPTIONS") return new Response(null, { headers: corsHeaders(request, env) });
 
@@ -358,7 +358,7 @@ export default {
       }
       // Music addon for Audius (music artists share for free), added in the app by URL.
       if (isAudiusAddonPath(url.pathname) && request.method === "GET") {
-        return audiusAddon(request);
+        return await audiusAddon(request, (work) => ctx.waitUntil(work));
       }
       if (url.pathname === "/health") {
         return json({ ok: true, service: "arvio-resolver", features: ["trakt-link"] }, request, env);

@@ -1463,6 +1463,7 @@ private fun TvPlayer(
                         Modifier.size(coverSize).graphicsLayer { scaleX = coverScale; scaleY = coverScale },
                         shape = RoundedCornerShape(20.dp),
                         icon = Icons.Default.MusicNote,
+                        large = true,
                     )
                 }
                 if (lyricsOn) {

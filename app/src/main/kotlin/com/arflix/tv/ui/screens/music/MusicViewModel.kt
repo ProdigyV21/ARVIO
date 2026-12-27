@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.arflix.tv.music.AlbumShelf
 import com.arflix.tv.music.ChartsSource
 import com.arflix.tv.music.MusicHome
+import com.arflix.tv.music.MusicHomeCopy
 import com.arflix.tv.music.MusicMatch
 import com.arflix.tv.music.MusicAlbum
 import com.arflix.tv.music.MusicAddon
@@ -213,7 +214,7 @@ class MusicViewModel @Inject constructor(
         const val SEARCH_SETTLED_MS = 2_500L
         /** How long the home waits for the chart's first songs, and the first time for whether they play. */
         const val TOP_SONGS_WAIT_MS = 1_500L
-        const val FIRST_VERDICT_WAIT_MS = 4_000L
+        const val FIRST_VERDICT_WAIT_MS = 2_500L
         /** The songs of an opened chart list that are looked up right away. */
         const val LOOK_AHEAD = 20
         /** How many of an artist's albums Play takes along. */
@@ -225,9 +226,12 @@ class MusicViewModel @Inject constructor(
             repository.library.collect { library ->
                 val changed = library != _state.value.library
                 if (!changed && _state.value.configLoaded) return@collect
+                val saved = runCatching { repository.savedHome(library) }.getOrNull()
                 // A new or removed source starts the library over, but keeps the open player.
                 _state.update {
                     MusicUiState(
+                        // Last time's page is there at once; loadHome puts today's in its place.
+                        shelves = saved?.shelves.orEmpty(), topSongs = saved?.topSongs.orEmpty(), chartsPlayable = saved?.chartsPlayable,
                         configLoaded = true, library = library, playerOpen = it.playerOpen,
                         collections = it.collections, taste = it.taste, lyrics = it.lyrics, tab = it.tab,
                     )
@@ -435,20 +439,39 @@ class MusicViewModel @Inject constructor(
         _state.update { it.copy(loading = true, error = null) }
         homeJob = viewModelScope.launch {
             val known = if (library.isEmpty) null else runCatching { repository.chartsPlayable(library) }.getOrNull()
-            runCatching { source.shelves() }
+            runCatching {
+                source.shelves { own ->
+                    // Their own rows lead this page anyway, so they need not wait for the charts below them.
+                    if (known == false) _state.update {
+                        if (it.shelves.isNotEmpty()) it
+                        else it.copy(loading = false, shelves = MusicSearchRanking.arrangeHome(own), chartsPlayable = false)
+                    }
+                }
+            }
                 .onSuccess { found ->
                     val shelves = MusicSearchRanking.arrangeHome(found)
                     // Whether the charts lead depends on how much of them the sources have. The answer of
                     // last time does at once; the first time the page waits a moment instead of changing order.
                     val chart = async { chartSongs(source, library, shelves) }
-                    val ready = withTimeoutOrNull(if (library.isEmpty || known != null) TOP_SONGS_WAIT_MS else FIRST_VERDICT_WAIT_MS) { chart.await() }
+                    val wait = when {
+                        // The charts are not on top, so nothing on the page waits for them.
+                        known == false -> 0L
+                        library.isEmpty || known != null -> TOP_SONGS_WAIT_MS
+                        else -> FIRST_VERDICT_WAIT_MS
+                    }
+                    val ready = withTimeoutOrNull(wait) { chart.await() }
                     _state.update {
-                        val home = it.copy(loading = false, shelves = shelves, topSongs = ready?.first.orEmpty(), chartsPlayable = ready?.second ?: known)
+                        val home = it.copy(
+                            loading = false, shelves = shelves, topSongs = ready?.first?.ifEmpty { null } ?: it.topSongs,
+                            chartsPlayable = ready?.second ?: known,
+                        )
                         if (home.artists?.isEmpty() == true) home.copy(artists = knownArtists(home)) else home
                     }
                     if (ready == null) chart.await().let { (songs, playable) ->
-                        _state.update { it.copy(topSongs = songs, chartsPlayable = playable ?: known) }
+                        _state.update { it.copy(topSongs = songs.ifEmpty { it.topSongs }, chartsPlayable = playable ?: known) }
                     }
+                    val shown = _state.value
+                    runCatching { repository.saveHome(library, MusicHomeCopy.Home(shelves, shown.topSongs, shown.chartsPlayable)) }
                 }
                 .onFailure { error -> _state.update { it.copy(loading = false, error = error.message) } }
         }
@@ -459,6 +482,7 @@ class MusicViewModel @Inject constructor(
         val list = MusicHome.topList(shelves) ?: return emptyList<MusicTrack>() to null
         val songs = runCatching { source.albumTracks(list.id) }.getOrDefault(emptyList()).take(MusicHome.TOP_SONGS)
         if (songs.isEmpty() || library.isEmpty) return songs to null
+        if (repository.hasOnlyFreeMusic(library)) return songs to false
         MusicMatch.lookAhead(source, songs.map { MusicMatch.Song(it) })
         val missing = MusicMatch.missing.value
         val playable = MusicHome.chartsPlayable(songs.size, songs.count { MusicMatch.isMissing(missing, it) })
