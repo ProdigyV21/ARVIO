@@ -258,4 +258,5 @@ private fun MenuAction(action: SourceAction, modifier: Modifier, touch: Boolean,
 }
 
 /** Light enough to read on the dark panel; the red of a button is not. */
-private val DangerText = Color(0xFFFF8A80)
+/** Text of a choice that removes something. */
+internal val DangerText = Color(0xFFFF8A80)

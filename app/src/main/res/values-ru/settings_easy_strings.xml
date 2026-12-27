@@ -138,12 +138,6 @@
     <string name="server_fact_account">Учётная запись</string>
     <string name="server_fact_libraries">Медиатеки</string>
     <string name="addon_form">Добавить дополнение</string>
-    <string name="addon_form_way">Какое дополнение вам нужно?</string>
-    <string name="addon_form_way_about">Дополнения дают источники, субтитры или ряды на главной.</string>
-    <string name="addon_form_browse">Выбрать из списка</string>
-    <string name="addon_form_browse_about">Дополнения сообщества. Поиск по имени или типу.</string>
-    <string name="addon_form_link">У меня есть ссылка</string>
-    <string name="addon_form_link_about">Со страницы дополнения. Её можно ввести и на телефоне.</string>
     <string name="addon_form_checking">Ищем дополнение…</string>
     <string name="addon_form_link_title">Какая ссылка?</string>
     <string name="addon_form_link_help">Скопируйте её на странице дополнения: «Установить» или «Копировать ссылку». Обычно она заканчивается на manifest.json.</string>

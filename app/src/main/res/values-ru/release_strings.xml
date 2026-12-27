@@ -405,7 +405,7 @@
     <string name="delete_iptv">Удалить ТВ-плейлисты</string>
     <string name="add_catalog">Добавить каталог</string>
     <string name="rename_catalog">Переименовать каталог</string>
-    <string name="addons">Аддоны</string>
+    <string name="addons">Дополнения</string>
     <string name="services">Сервисы</string>
     <string name="genres">Жанры</string>
     <string name="decades">Десятилетия</string>
@@ -771,7 +771,6 @@
     <string name="settings_ready">Готово</string>
     <string name="settings_pill_connected_count">Подключено: %1$d</string>
     <string name="settings_working">Работает</string>
-    <string name="settings_idle">Ожидание</string>
     <string name="settings_pill_catalogs">Каталогов: %1$d</string>
     <string name="settings_pill_installed">Установлено: %1$d</string>
     <string name="settings_profile_scoped">Для профиля</string>

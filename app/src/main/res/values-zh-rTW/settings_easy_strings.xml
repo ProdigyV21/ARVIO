@@ -138,12 +138,6 @@
     <string name="server_fact_account">帳戶</string>
     <string name="server_fact_libraries">媒體庫</string>
     <string name="addon_form">新增外掛</string>
-    <string name="addon_form_way">您想要哪個外掛？</string>
-    <string name="addon_form_way_about">外掛可提供片源、字幕或首頁欄目。</string>
-    <string name="addon_form_browse">從清單中選擇</string>
-    <string name="addon_form_browse_about">社群製作的外掛，可依名稱或類型搜尋。</string>
-    <string name="addon_form_link">我有連結</string>
-    <string name="addon_form_link_about">來自外掛自己的頁面。也可以在手機上輸入。</string>
     <string name="addon_form_checking">正在尋找外掛…</string>
     <string name="addon_form_link_title">連結是什麼？</string>
     <string name="addon_form_link_help">從外掛頁面的「安裝」或「複製連結」處複製，通常以 manifest.json 結尾。</string>

@@ -138,12 +138,6 @@
     <string name="server_fact_account">账户</string>
     <string name="server_fact_libraries">媒体库</string>
     <string name="addon_form">添加插件</string>
-    <string name="addon_form_way">您想要哪个插件？</string>
-    <string name="addon_form_way_about">插件可提供片源、字幕或首页栏目。</string>
-    <string name="addon_form_browse">从列表中选择</string>
-    <string name="addon_form_browse_about">社区制作的插件，可按名称或类型搜索。</string>
-    <string name="addon_form_link">我有链接</string>
-    <string name="addon_form_link_about">来自插件自己的页面。也可以在手机上输入。</string>
     <string name="addon_form_checking">正在查找插件…</string>
     <string name="addon_form_link_title">链接是什么？</string>
     <string name="addon_form_link_help">从插件页面的“安装”或“复制链接”处复制，通常以 manifest.json 结尾。</string>

@@ -27,7 +27,7 @@
     <string name="settings_value_poster">Poster</string>
     <string name="settings_catalog_pack_line">Pack: %1$s • %2$s</string>
     <string name="settings_pack_system">System Catalogs</string>
-    <string name="settings_pack_addons">Addon Catalogs</string>
+    <string name="settings_pack_addons">Add-on Catalogs</string>
     <string name="settings_pack_from">%1$s Catalogs</string>
     <string name="settings_pack_home_server">Home Server Catalogs</string>
     <string name="lib_count_titles">titles</string>

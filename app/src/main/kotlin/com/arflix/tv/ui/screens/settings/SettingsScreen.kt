@@ -1963,10 +1963,6 @@ fun SettingsScreen(
         if (showAddonForm) {
             AddonFormHost(
                 viewModel = viewModel,
-                onBrowse = {
-                    showAddonForm = false
-                    showCommunityAddons = true
-                },
                 onSetUp = { addon ->
                     showAddonForm = false
                     if (isTouchDevice) addon.settingsPageUrl?.let { openExternalUrl(context, it) } else addonConfigureTarget = addon

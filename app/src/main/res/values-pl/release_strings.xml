@@ -771,7 +771,6 @@
     <string name="settings_ready">Gotowe</string>
     <string name="settings_pill_connected_count">Połączono: %1$d</string>
     <string name="settings_working">Pracuje</string>
-    <string name="settings_idle">Bezczynne</string>
     <string name="settings_pill_catalogs">Katalogi: %1$d</string>
     <string name="settings_pill_installed">Zainstalowano: %1$d</string>
     <string name="settings_profile_scoped">Dla profilu</string>

@@ -23,7 +23,6 @@ class AddonFormTest {
     )
 
     private fun AddonForm.link() {
-        openLink()
         type("https://example.com/manifest.json")
         check()
     }
@@ -63,7 +62,6 @@ class AddonFormTest {
 
     @Test fun `an empty link is not looked up`() {
         val form = form()
-        form.openLink()
         form.check()
         assertEquals(AddonProblem.EMPTY, form.problem)
         assertEquals(AddonView.LINK, form.view)

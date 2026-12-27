@@ -138,12 +138,6 @@
     <string name="server_fact_account">Hesap</string>
     <string name="server_fact_libraries">Kitaplıklar</string>
     <string name="addon_form">Eklenti ekle</string>
-    <string name="addon_form_way">Hangi eklentiyi istiyorsunuz?</string>
-    <string name="addon_form_way_about">Eklentiler kaynak, altyazı veya Ana Sayfa satırları getirir.</string>
-    <string name="addon_form_browse">Listeden seç</string>
-    <string name="addon_form_browse_about">Topluluğun eklentileri. Ada veya türe göre arayın.</string>
-    <string name="addon_form_link">Bağlantım var</string>
-    <string name="addon_form_link_about">Eklentinin kendi sayfasından. Telefonunuzda da yazabilirsiniz.</string>
     <string name="addon_form_checking">Eklenti aranıyor…</string>
     <string name="addon_form_link_title">Bağlantı nedir?</string>
     <string name="addon_form_link_help">Eklentinin sayfasındaki Yükle veya Bağlantıyı kopyala bölümünden kopyalayın. Genelde manifest.json ile biter.</string>

@@ -138,12 +138,6 @@
     <string name="server_fact_account">Cuenta</string>
     <string name="server_fact_libraries">Bibliotecas</string>
     <string name="addon_form">Añadir un add-on</string>
-    <string name="addon_form_way">¿Qué add-on quieres?</string>
-    <string name="addon_form_way_about">Los add-ons aportan fuentes, subtítulos o filas para Inicio.</string>
-    <string name="addon_form_browse">Elegir de una lista</string>
-    <string name="addon_form_browse_about">Add-ons de la comunidad. Busca por nombre o tipo.</string>
-    <string name="addon_form_link">Tengo un enlace</string>
-    <string name="addon_form_link_about">De la página del add-on. También puedes escribirlo en el móvil.</string>
     <string name="addon_form_checking">Buscando el add-on…</string>
     <string name="addon_form_link_title">¿Cuál es el enlace?</string>
     <string name="addon_form_link_help">Cópialo de la página del add-on, en Instalar o Copiar enlace. Suele acabar en manifest.json.</string>

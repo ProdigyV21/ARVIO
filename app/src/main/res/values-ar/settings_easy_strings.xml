@@ -138,12 +138,6 @@
     <string name="server_fact_account">الحساب</string>
     <string name="server_fact_libraries">المكتبات</string>
     <string name="addon_form">إضافة ملحق</string>
-    <string name="addon_form_way">أي ملحق تريد؟</string>
-    <string name="addon_form_way_about">توفر الملحقات مصادر أو ترجمات أو صفوفًا للصفحة الرئيسية.</string>
-    <string name="addon_form_browse">الاختيار من قائمة</string>
-    <string name="addon_form_browse_about">ملحقات من المجتمع. ابحث بالاسم أو النوع.</string>
-    <string name="addon_form_link">لدي رابط</string>
-    <string name="addon_form_link_about">من صفحة الملحق نفسه. يمكنك أيضًا كتابته على هاتفك.</string>
     <string name="addon_form_checking">جارٍ البحث عن الملحق…</string>
     <string name="addon_form_link_title">ما هو الرابط؟</string>
     <string name="addon_form_link_help">انسخه من صفحة الملحق، من تثبيت أو نسخ الرابط. ينتهي غالبًا بـ manifest.json.</string>

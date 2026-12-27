@@ -138,12 +138,6 @@
     <string name="server_fact_account">Konto</string>
     <string name="server_fact_libraries">Bibliotheken</string>
     <string name="addon_form">Add-on hinzufügen</string>
-    <string name="addon_form_way">Welches Add-on möchtest du?</string>
-    <string name="addon_form_way_about">Add-ons bringen Quellen, Untertitel oder Reihen für die Startseite.</string>
-    <string name="addon_form_browse">Aus einer Liste wählen</string>
-    <string name="addon_form_browse_about">Add-ons aus der Community. Suche nach Name oder Art.</string>
-    <string name="addon_form_link">Ich habe einen Link</string>
-    <string name="addon_form_link_about">Von der Seite des Add-ons. Du kannst ihn auch auf dem Handy eingeben.</string>
     <string name="addon_form_checking">Add-on wird gesucht…</string>
     <string name="addon_form_link_title">Wie lautet der Link?</string>
     <string name="addon_form_link_help">Kopiere ihn von der Seite des Add-ons, bei Installieren oder Link kopieren. Er endet meist auf manifest.json.</string>

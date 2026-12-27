@@ -141,7 +141,7 @@
     <string name="delete_iptv">Supprimer les playlists TV</string>
     <string name="add_catalog">Ajouter un catalogue</string>
     <string name="rename_catalog">Renommer le catalogue</string>
-    <string name="addons">Addons</string>
+    <string name="addons">Add-ons</string>
     <string name="services">Services de streaming</string>
     <string name="genres">Genres</string>
     <string name="decades">Par décennie</string>
@@ -149,7 +149,7 @@
     <string name="networks">Chaînes</string>
     <string name="featured">Découvrir</string>
     <string name="trending_in_shows">Séries tendances</string>
-    <string name="add_addon">Ajouter un addon</string>
+    <string name="add_addon">Ajouter un add-on</string>
     <string name="trakt_account">Compte Trakt</string>
     <string name="cloud_account">Compte Cloud</string>
     <string name="force_cloud_sync">Forcer la synchronisation Cloud</string>
@@ -393,7 +393,7 @@
     <string name="settings_desc_iptv">Playlists TV, actualisation EPG, chargement des chaînes et gestion des playlists.</string>
     <string name="settings_desc_home_server">Connectez des serveurs multimédias personnels et utilisez leurs bibliothèques comme sources.</string>
     <string name="settings_desc_catalogs">Découvrez, renommez, ordonnez et supprimez les rangées d’accueil et les catalogues de listes.</string>
-    <string name="settings_desc_stremio">Gère les addons tiers utilisés pour la découverte de catalogues et de sources.</string>
+    <string name="settings_desc_stremio">Gère les add-ons tiers utilisés pour la découverte de catalogues et de sources.</string>
     <string name="settings_desc_accounts">Sync Cloud, connexion Trakt et contrôles du compte.</string>
     <string name="settings_desc_default">Configure ARVIO pour ce profil.</string>
     <string name="settings_pill_app">Appli %1$s</string>
@@ -421,7 +421,6 @@
     <string name="settings_ready">Prêt</string>
     <string name="settings_pill_connected_count">%1$d connecté</string>
     <string name="settings_working">En cours</string>
-    <string name="settings_idle">Inactif</string>
     <string name="settings_pill_catalogs">%1$d catalogues</string>
     <string name="settings_pill_installed">%1$d installé</string>
     <string name="settings_profile_scoped">Limité au profil</string>
@@ -498,8 +497,8 @@
     <string name="settings_help_discover_catalog_desc">Recherchez des catalogues de listes publics ou ajoutez une URL directe.</string>
     <string name="settings_help_catalog_row">Rangée de catalogue</string>
     <string name="settings_help_catalog_row_desc">Renommez, réordonnez, changez la disposition ou supprimez ce catalogue.</string>
-    <string name="settings_help_addon">Addon</string>
-    <string name="settings_help_addon_desc">Activez, désactivez, ajoutez ou supprimez des sources d’addons tiers.</string>
+    <string name="settings_help_addon">Add-on</string>
+    <string name="settings_help_addon_desc">Activez, désactivez, ajoutez ou supprimez des sources d’add-ons tiers.</string>
     <string name="settings_help_cloud_account_desc">Connectez ou déconnectez la sync Cloud d’ARVIO.</string>
     <string name="settings_help_trakt">Trakt</string>
     <string name="settings_help_trakt_desc">Connectez ou déconnectez l’historique et les listes Trakt.</string>
@@ -572,7 +571,7 @@
     <string name="settings_updated_meta">Mis à jour %1$s</string>
     <string name="settings_added">Ajouté</string>
     <string name="settings_source_builtin">Intégré</string>
-    <string name="settings_source_addon">Addon</string>
+    <string name="settings_source_addon">Add-on</string>
     <string name="settings_section_add_catalog">Ajouter un catalogue</string>
     <string name="settings_section_my_catalogs">Mes catalogues</string>
     <string name="settings_title_builtin_collection">%1$s (collection intégrée)</string>
@@ -585,17 +584,17 @@
     <string name="settings_from_source">De %1$s</string>
     <string name="settings_from_home_server">Du serveur personnel</string>
     <string name="settings_custom_catalog">Catalogue personnalisé</string>
-    <string name="settings_section_add_addon">AJOUTER UN ADDON</string>
-    <string name="settings_install_custom_addon">Installez un addon Stremio personnalisé par URL</string>
-    <string name="settings_section_my_addons">MES ADDONS</string>
-    <string name="settings_no_addons_installed">Aucun addon installé</string>
-    <string name="settings_cd_move_addon_up">Monter l’addon</string>
-    <string name="settings_cd_move_addon_down">Descendre l’addon</string>
-    <string name="settings_cd_delete_addon">Supprimer l’addon</string>
-    <string name="settings_section_stremio_addons">ADDONS STREMIO</string>
+    <string name="settings_section_add_addon">AJOUTER UN ADD-ON</string>
+    <string name="settings_install_custom_addon">Installez un add-on Stremio personnalisé par URL</string>
+    <string name="settings_section_my_addons">MES ADD-ONS</string>
+    <string name="settings_no_addons_installed">Aucun add-on installé</string>
+    <string name="settings_cd_move_addon_up">Monter l’add-on</string>
+    <string name="settings_cd_move_addon_down">Descendre l’add-on</string>
+    <string name="settings_cd_delete_addon">Supprimer l’add-on</string>
+    <string name="settings_section_stremio_addons">ADD-ONS STREMIO</string>
     <string name="settings_status_installed">Installé</string>
     <string name="settings_disabled">Désactivé</string>
-    <string name="settings_cloud_account_desc">Compte optionnel pour synchroniser les profils, addons, catalogues et réglages IPTV</string>
+    <string name="settings_cloud_account_desc">Compte optionnel pour synchroniser les profils, add-ons, catalogues et réglages IPTV</string>
     <string name="settings_trakt_desc">Synchronise l’historique de visionnage, la progression et la liste</string>
     <string name="settings_telegram_desc">Recherche des fichiers vidéo dans vos chaînes et groupes</string>
     <string name="settings_badge_open">Ouvrir</string>
@@ -747,7 +746,7 @@
     <string name="player_muted">Coupé</string>
     <string name="player_cd_setup">Configuration</string>
     <string name="player_cd_error">Erreur</string>
-    <string name="player_addon_setup_required">Configuration de l’addon requise</string>
+    <string name="player_addon_setup_required">Configuration de l’add-on requise</string>
     <string name="player_playback_error">Erreur de lecture</string>
     <string name="player_error_generic">Une erreur inconnue est survenue</string>
 
@@ -859,14 +858,14 @@
     <string name="update_msg_installer_hint">L’installateur de paquets Android devrait apparaître. Si ce n’est pas le cas, vous pouvez appuyer à nouveau sur Installer.</string>
     <string name="stream_tab_all_sources">Toutes les sources</string>
     <string name="stream_title_select_source">Choisir une source</string>
-    <string name="stream_no_streaming_addons">Aucun addon de streaming</string>
+    <string name="stream_no_streaming_addons">Aucun add-on de streaming</string>
     <string name="stream_no_sources_found">Aucune source trouvée</string>
-    <string name="stream_no_addons_hint">Allez dans Paramètres → Addons pour ajouter\nun addon de streaming</string>
-    <string name="stream_try_adding_addons">Essayez d’ajouter d’autres addons</string>
-    <string name="stream_searching_addons">Recherche dans les addons (%1$d/%2$d)…</string>
+    <string name="stream_no_addons_hint">Allez dans Paramètres → Add-ons pour ajouter\nun add-on de streaming</string>
+    <string name="stream_try_adding_addons">Essayez d’ajouter d’autres add-ons</string>
+    <string name="stream_searching_addons">Recherche dans les add-ons (%1$d/%2$d)…</string>
     <string name="stream_no_sources_match">Aucune source ne correspond à ce filtre</string>
     <string name="stream_best_match">Meilleure correspondance</string>
-    <string name="stream_section_addons">ADDONS</string>
+    <string name="stream_section_addons">ADD-ONS</string>
     <string name="stream_metric_total">Total</string>
     <string name="stream_metric_checked">Vérifiés</string>
 
@@ -923,7 +922,7 @@
     <string name="homeserver_test_failed">Échec du test du Home Server</string>
 
     <!-- Extracted from code: SettingsViewModel -->
-    <string name="addon_failed_add">Échec de l’ajout de l’addon</string>
+    <string name="addon_failed_add">Échec de l’ajout de l’add-on</string>
     <string name="cloud_login_failed_start">Échec du démarrage de la connexion Cloud</string>
     <string name="cloud_signin_failed_start">Échec du démarrage de la connexion Cloud</string>
     <string name="cloud_signin_could_not_start">La connexion Cloud n’a pas pu démarrer. Réessayez.</string>
@@ -1033,7 +1032,7 @@
     <string name="auth_email_invalid">Saisissez une adresse e-mail valide</string>
     <string name="auth_email_real_required">Utilisez une vraie adresse e-mail</string>
     <string name="addon_opensubtitles_description">Sous-titres d’OpenSubtitles</string>
-    <string name="addon_error_url_empty">L’URL de l’addon est vide</string>
+    <string name="addon_error_url_empty">L’URL de l’add-on est vide</string>
     <string name="addon_http_local_scraper_description">Bundle de scrapers HTTP locaux (%1$d fournisseurs HTTP)</string>
     <string name="update_error_download_http">Échec du téléchargement : HTTP %1$d</string>
     <string name="update_error_empty_download_body">Corps de téléchargement vide</string>

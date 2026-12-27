@@ -771,7 +771,6 @@
     <string name="settings_ready">جاهز</string>
     <string name="settings_pill_connected_count">%1$d متصل</string>
     <string name="settings_working">قيد العمل</string>
-    <string name="settings_idle">خامل</string>
     <string name="settings_pill_catalogs">%1$d كتالوج</string>
     <string name="settings_pill_installed">%1$d مثبّتة</string>
     <string name="settings_profile_scoped">خاص بالملف الشخصي</string>

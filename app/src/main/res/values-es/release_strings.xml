@@ -39,7 +39,7 @@
     <string name="nav_music">Música</string>
     <string name="navigation_show_music">Mostrar Música</string>
     <string name="music_connect_title">Tu propia música en ARVIO</string>
-    <string name="music_connect_body">Reproduce música de los addons de música que añadas, igual que los addons de películas, o desde tu propio servidor (Navidrome y otros servidores Subsonic, o Jellyfin). ARVIO no ofrece música por sí mismo.</string>
+    <string name="music_connect_body">Reproduce música de los add-ons de música que añadas, igual que los add-ons de películas, o desde tu propio servidor (Navidrome y otros servidores Subsonic, o Jellyfin). ARVIO no ofrece música por sí mismo.</string>
     <string name="music_server_subsonic">Navidrome / Subsonic</string>
     <string name="music_server_jellyfin">Jellyfin</string>
     <string name="music_server_url">Dirección del servidor</string>
@@ -75,14 +75,14 @@
     <string name="music_previous">Anterior</string>
     <string name="music_pause">Pausa</string>
     <string name="music_repeat">Repetir</string>
-    <string name="music_source_addon">Addon</string>
+    <string name="music_source_addon">Add-on</string>
     <string name="music_server_subsonic_short">Navidrome</string>
-    <string name="music_addon_url">Dirección del addon</string>
+    <string name="music_addon_url">Dirección del add-on</string>
     <string name="music_addon_url_hint">https://…/manifest.json</string>
-    <string name="music_add_addon">Añadir addon</string>
+    <string name="music_add_addon">Añadir add-on</string>
     <string name="music_add_source">Añadir fuente</string>
     <string name="music_remove_addon">Quitar %1$s</string>
-    <string name="music_addon_failed">No se pudo añadir el addon: %1$s</string>
+    <string name="music_addon_failed">No se pudo añadir el add-on: %1$s</string>
     <string name="music_tab_mine">Mi música</string>
     <string name="music_liked_songs">Canciones que me gustan</string>
     <string name="music_favorite_albums">Álbumes &amp; listas favoritos</string>
@@ -339,7 +339,7 @@
     <string name="sports_team_away">Visitante</string>
     <string name="sports_team_nogames">No hay próximos partidos</string>
     <string name="sports_team_position">Posición</string>
-    <string name="music_start_body">Empieza ya con Audius, donde los artistas comparten su música gratis. O añade tu propio servidor o addon de música. ARVIO no ofrece música por sí mismo.</string>
+    <string name="music_start_body">Empieza ya con Audius, donde los artistas comparten su música gratis. O añade tu propio servidor o add-on de música. ARVIO no ofrece música por sí mismo.</string>
     <string name="music_start_free">Empezar con música gratis (Audius)</string>
     <string name="music_own_source">Añadir tu propia fuente</string>
     <string name="music_source_needed">La música necesita una fuente</string>

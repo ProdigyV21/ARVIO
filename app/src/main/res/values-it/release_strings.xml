@@ -771,7 +771,6 @@
     <string name="settings_ready">Pronto</string>
     <string name="settings_pill_connected_count">%1$d connessi</string>
     <string name="settings_working">In corso</string>
-    <string name="settings_idle">Inattivo</string>
     <string name="settings_pill_catalogs">%1$d cataloghi</string>
     <string name="settings_pill_installed">%1$d installati</string>
     <string name="settings_profile_scoped">Per profilo</string>
