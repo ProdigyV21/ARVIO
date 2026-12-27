@@ -62,6 +62,23 @@ class AssistantSettingsRegistryTest {
         }
     }
 
+    @Test fun everyListOfValuesHasSomethingToChoose() {
+        val opened = listOf(
+            R.string.app_language, R.string.default_subtitle, R.string.secondary_subtitle, R.string.default_audio, R.string.secondary_audio,
+            R.string.auto_play_min_quality, R.string.auto_play_max_quality, R.string.auto_play_max_size, R.string.frame_rate, R.string.card_layout,
+            R.string.clock_format, R.string.anime_episode_structuring, R.string.accent_color, R.string.dns_provider, R.string.volume_boost,
+            R.string.trailer_delay, R.string.guide_rows, R.string.home_style, R.string.playback_cache_size, R.string.playback_buffer_vod,
+            R.string.playback_buffer_live, R.string.live_timeshift_setting, R.string.settings_iptv_channel_order,
+        ) + SUBTITLE_LOOK_SETTINGS
+        val specs = assistantSettingSpecs(viewModel, context)
+        for (title in opened) {
+            val spec = specs.firstOrNull { it.title == title }
+            assertNotNull(context.getString(title), spec)
+            assertTrue(context.getString(title), spec!!.options.size > 1)
+            assertEquals(spec.options.size, spec.options.map { spec.pickerLabel(context.resources, "en", it) }.distinct().size)
+        }
+    }
+
     @Test fun aSettingIsChangedAndPutBack() = runTest {
         val registry = registry()
         val size = registry.rows().first { it.id == "4:${R.string.subtitle_size}" }

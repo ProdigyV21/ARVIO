@@ -88,7 +88,7 @@ internal fun MobileSettingsSubPage(
     uiState: SettingsUiState,
     viewModel: SettingsViewModel,
     stremioAddons: List<com.arflix.tv.data.model.Addon>,
-    openDnsProviderPicker: () -> Unit,
+    openChoice: (Int) -> Unit,
     openUiModeWarningDialog: () -> Unit,
     openQualityFiltersModal: () -> Unit,
     onSubtitleAiModelClick: () -> Unit,
@@ -265,21 +265,21 @@ internal fun MobileSettingsSubPage(
                         title = stringResource(R.string.auto_play_min_quality),
                         value = uiState.autoPlayMinQuality,
                         isFocused = false,
-                        onClick = { viewModel.cycleAutoPlayMinQuality() }
+                        onClick = { openChoice(R.string.auto_play_min_quality) }
                     )
                     MobileSettingsRow(
                         icon = Icons.Default.HighQuality,
                         title = stringResource(R.string.auto_play_max_quality),
                         value = uiState.autoPlayMaxQuality,
                         isFocused = false,
-                        onClick = { viewModel.cycleAutoPlayMaxQuality() }
+                        onClick = { openChoice(R.string.auto_play_max_quality) }
                     )
                     MobileSettingsRow(
                         icon = Icons.Default.Storage,
                         title = stringResource(R.string.auto_play_max_size),
                         value = if (uiState.autoPlayMaxSizeGb == 0) stringResource(R.string.autoplay_unlimited) else "${uiState.autoPlayMaxSizeGb} GB",
                         isFocused = false,
-                        onClick = { viewModel.cycleAutoPlayMaxSize() }
+                        onClick = { openChoice(R.string.auto_play_max_size) }
                     )
                     MobileSettingsRow(
                         icon = Icons.Default.Movie,
@@ -302,7 +302,7 @@ internal fun MobileSettingsSubPage(
                         title = stringResource(R.string.trailer_delay),
                         value = "${uiState.trailerDelaySeconds}s",
                         isFocused = false,
-                        onClick = { viewModel.cycleTrailerDelay() }
+                        onClick = { openChoice(R.string.trailer_delay) }
                     )
                     MobileSettingsRow(
                         icon = Icons.Default.Movie,
@@ -317,7 +317,7 @@ internal fun MobileSettingsSubPage(
                         title = stringResource(R.string.frame_rate),
                         value = uiState.frameRateMatchingMode,
                         isFocused = false,
-                        onClick = { viewModel.cycleFrameRateMatchingMode() }
+                        onClick = { openChoice(R.string.frame_rate) }
                     )
                     MobileSettingsRow(
                         icon = Icons.Default.Movie,
@@ -347,7 +347,7 @@ internal fun MobileSettingsSubPage(
                         subtitle = stringResource(R.string.playback_buffer_vod_desc),
                         value = playbackBufferLabel(vodBuffer),
                         isFocused = false,
-                        onClick = { com.arflix.tv.ui.screens.player.PlaybackBufferPrefs.cycleVod(bufferContext) }
+                        onClick = { openChoice(R.string.playback_buffer_vod) }
                     )
                     MobileSettingsRow(
                         icon = Icons.Default.LiveTv,
@@ -355,7 +355,7 @@ internal fun MobileSettingsSubPage(
                         subtitle = stringResource(R.string.playback_buffer_live_desc),
                         value = playbackBufferLabel(liveBuffer),
                         isFocused = false,
-                        onClick = { com.arflix.tv.ui.screens.player.PlaybackBufferPrefs.cycleLive(bufferContext) }
+                        onClick = { openChoice(R.string.playback_buffer_live) }
                     )
                     val publicGuide by remember(bufferContext) { com.arflix.tv.data.repository.AddonGuidePrefs.enabled(bufferContext) }.collectAsState()
                     MobileSettingsRow(
@@ -363,6 +363,7 @@ internal fun MobileSettingsSubPage(
                         title = stringResource(R.string.addon_public_guide),
                         subtitle = stringResource(R.string.addon_public_guide_desc),
                         value = stringResource(if (publicGuide) R.string.on else R.string.off),
+                        toggleChecked = publicGuide,
                         isFocused = false,
                         onClick = { com.arflix.tv.data.repository.AddonGuidePrefs.toggle(bufferContext) }
                     )
@@ -372,7 +373,7 @@ internal fun MobileSettingsSubPage(
                         subtitle = stringResource(R.string.playback_cache_size_desc, formatPlaybackCacheBytes(uiState.playbackCacheUsedBytes)),
                         value = playbackCacheLimitLabel(uiState.playbackCacheLimitGb, uiState.playbackCacheMaxBytes),
                         isFocused = false,
-                        onClick = { viewModel.cyclePlaybackCacheSize() }
+                        onClick = { openChoice(R.string.playback_cache_size) }
                     )
                     MobileSettingsRow(
                         icon = Icons.Default.Delete,
@@ -416,7 +417,7 @@ internal fun MobileSettingsSubPage(
                         title = stringResource(R.string.dns_provider),
                         value = uiState.dnsProvider,
                         isFocused = false,
-                        onClick = openDnsProviderPicker
+                        onClick = { openChoice(R.string.dns_provider) }
                     )
                     MobileSettingsRow(
                         icon = Icons.Default.Language,
@@ -438,28 +439,28 @@ internal fun MobileSettingsSubPage(
                         title = stringResource(R.string.subtitle_size),
                         value = uiState.subtitleSize,
                         isFocused = false,
-                        onClick = { viewModel.cycleSubtitleSize() }
+                        onClick = { openChoice(R.string.subtitle_size) }
                     )
                     MobileSettingsRow(
                         icon = Icons.Default.Subtitles,
                         title = stringResource(R.string.subtitle_color),
                         value = uiState.subtitleColor,
                         isFocused = false,
-                        onClick = { viewModel.cycleSubtitleColor() }
+                        onClick = { openChoice(R.string.subtitle_color) }
                     )
                     MobileSettingsRow(
                         icon = Icons.Default.Subtitles,
                         title = stringResource(R.string.subtitle_offset),
                         value = uiState.subtitleOffset,
                         isFocused = false,
-                        onClick = { viewModel.cycleSubtitleOffset() }
+                        onClick = { openChoice(R.string.subtitle_offset) }
                     )
                     MobileSettingsRow(
                         icon = Icons.Default.Subtitles,
                         title = stringResource(R.string.subtitle_style),
                         value = uiState.subtitleStyle,
                         isFocused = false,
-                        onClick = { viewModel.cycleSubtitleStyle() }
+                        onClick = { openChoice(R.string.subtitle_style) }
                     )
                     MobileSettingsRow(
                         icon = Icons.Default.Subtitles,
@@ -467,7 +468,7 @@ internal fun MobileSettingsSubPage(
                         subtitle = stringResource(R.string.subtitle_outline_color_desc),
                         value = uiState.subtitleOutlineColor,
                         isFocused = false,
-                        onClick = { viewModel.cycleSubtitleOutlineColor() }
+                        onClick = { openChoice(R.string.subtitle_outline_color) }
                     )
                     MobileSettingsRow(
                         icon = Icons.Default.Subtitles,
@@ -475,7 +476,7 @@ internal fun MobileSettingsSubPage(
                         subtitle = stringResource(R.string.subtitle_font_desc),
                         value = uiState.subtitleFont,
                         isFocused = false,
-                        onClick = { viewModel.cycleSubtitleFont() }
+                        onClick = { openChoice(R.string.subtitle_font) }
                     )
                     MobileSettingsRow(
                         icon = Icons.Default.Subtitles,
@@ -752,7 +753,7 @@ internal fun MobileSettingsSubPage(
                         title = stringResource(R.string.card_layout),
                         value = uiState.cardLayoutMode,
                         isFocused = false,
-                        onClick = { viewModel.toggleCardLayoutMode() }
+                        onClick = { openChoice(R.string.card_layout) }
                     )
                     MobileSettingsRow(
                         icon = Icons.Default.Image,
@@ -776,7 +777,7 @@ internal fun MobileSettingsSubPage(
                         title = stringResource(R.string.clock_format),
                         value = uiState.clockFormat,
                         isFocused = false,
-                        onClick = { viewModel.cycleClockFormat() }
+                        onClick = { openChoice(R.string.clock_format) }
                     )
                     MobileSettingsRow(
                         icon = Icons.Default.Movie,
@@ -808,7 +809,7 @@ internal fun MobileSettingsSubPage(
                         ),
                         isFocused = false,
                         showDivider = true,
-                        onClick = { viewModel.cycleAnimeStructuringStyle() }
+                        onClick = { openChoice(R.string.anime_episode_structuring) }
                     )
                     MobileSettingsRow(
                         icon = Icons.Default.VisibilityOff,
@@ -825,7 +826,7 @@ internal fun MobileSettingsSubPage(
                         value = localizeSettingValue(uiState.accentColor),
                         isFocused = false,
                         showDivider = true,
-                        onClick = { viewModel.cycleAccentColor() }
+                        onClick = { openChoice(R.string.accent_color) }
                     )
                     MobileSettingsRow(
                         icon = Icons.Default.Palette,
@@ -964,7 +965,7 @@ internal fun MobileSettingsSubPage(
                         onNavigate("IPTV_CATEGORIES")
                     },
                     sortOrder = uiState.iptvSortOrder,
-                    onSortOrderChange = { viewModel.setIptvSortOrder(it) },
+                    onSortOrderClick = { openChoice(R.string.settings_iptv_channel_order) },
                     vodSearchEnabled = uiState.vodSearchEnabled,
                     onVodSearchToggle = viewModel::setVodSearchEnabled,
                     epgVodActionsEnabled = uiState.epgVodActionsEnabled,

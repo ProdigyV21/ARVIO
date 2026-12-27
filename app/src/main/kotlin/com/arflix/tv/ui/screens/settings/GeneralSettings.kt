@@ -182,6 +182,7 @@ internal fun TvGeneralSettingsRows(
     playbackCacheUsedBytes: Long = 0L,
     playbackCacheMaxBytes: Long = 0L,
     onPlaybackCacheSizeClick: () -> Unit = {},
+    openChoice: (Int) -> Unit = {},
     onClearPlaybackCacheClick: () -> Unit = {},
     onPlaybackCompatibilityClick: () -> Unit = {},
     onStorageClick: () -> Unit = {},
@@ -458,7 +459,7 @@ internal fun TvGeneralSettingsRows(
                             subtitle = stringResource(R.string.playback_buffer_vod_desc),
                             value = playbackBufferLabel(size),
                             isFocused = focusedIndex == localIndex,
-                            onClick = { com.arflix.tv.ui.screens.player.PlaybackBufferPrefs.cycleVod(bufferContext) },
+                            onClick = { openChoice(R.string.playback_buffer_vod) },
                             modifier = Modifier.settingsFocusSlot(localIndex)
                         )
                     }
@@ -471,7 +472,7 @@ internal fun TvGeneralSettingsRows(
                             subtitle = stringResource(R.string.playback_buffer_live_desc),
                             value = playbackBufferLabel(size),
                             isFocused = focusedIndex == localIndex,
-                            onClick = { com.arflix.tv.ui.screens.player.PlaybackBufferPrefs.cycleLive(bufferContext) },
+                            onClick = { openChoice(R.string.playback_buffer_live) },
                             modifier = Modifier.settingsFocusSlot(localIndex)
                         )
                     }
@@ -484,7 +485,7 @@ internal fun TvGeneralSettingsRows(
                             subtitle = stringResource(R.string.live_timeshift_setting_desc),
                             value = if (minutes <= 0) stringResource(R.string.live_timeshift_off) else stringResource(R.string.live_timeshift_minutes, minutes),
                             isFocused = focusedIndex == localIndex,
-                            onClick = { com.arflix.tv.ui.screens.tv.live.LiveTimeshiftPrefs.cycle(timeshiftContext) },
+                            onClick = { openChoice(R.string.live_timeshift_setting) },
                             modifier = Modifier.settingsFocusSlot(localIndex)
                         )
                     }

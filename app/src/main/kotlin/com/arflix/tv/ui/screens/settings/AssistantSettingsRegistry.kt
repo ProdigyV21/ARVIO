@@ -18,6 +18,7 @@ import com.arflix.tv.player.cache.PlaybackCache
 import com.arflix.tv.ui.components.CARD_LAYOUT_MODE_LANDSCAPE
 import com.arflix.tv.ui.components.CARD_LAYOUT_MODE_POSTER
 import com.arflix.tv.ui.components.settingValueLabel
+import com.arflix.tv.ui.screens.details.minQualityThreshold
 import com.arflix.tv.ui.screens.home.TvHomeStyle
 import com.arflix.tv.data.model.AutoplayLimits
 import com.arflix.tv.ui.screens.player.PlaybackBufferPrefs
@@ -29,6 +30,7 @@ import com.arflix.tv.ui.screens.tv.live.LiveTimeshiftPrefs
 import com.arflix.tv.ui.theme.VisualEffects
 import com.arflix.tv.util.LocalAppLanguage
 import com.arflix.tv.util.LocalDeviceType
+import com.arflix.tv.util.hasTranslatedMenus
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -75,8 +77,16 @@ internal class SettingSpec(
     val options: List<String> = emptyList(),
     val label: (Resources, String) -> String? = { _, _ -> null },
     val set: (String) -> Unit = {},
+    /** What the list of values says for a value, when that is more than its [label]. */
+    val inList: (Resources, String) -> String? = { _, _ -> null },
 ) {
     val id: String get() = "${row ?: page.orEmpty()}:$title"
+
+    fun labelOf(resources: Resources, appLanguage: String, value: String): String =
+        if (value.isEmpty()) "" else label(resources, value) ?: settingValueLabel(value, resources, appLanguage)
+
+    fun pickerLabel(resources: Resources, appLanguage: String, value: String): String =
+        inList(resources, value) ?: labelOf(resources, appLanguage, value)
 }
 
 /** Where a setting is opened: a TV page and its [row], or a page of the phone layout and the [name] its row shows there. */
@@ -125,8 +135,7 @@ internal class AssistantSettingsRegistry(
         return (spec.page ?: tvPageOf(spec.row))?.let { SettingPlace(it, spec.row) }
     }
 
-    private fun labelOf(spec: SettingSpec, value: String): String =
-        if (value.isEmpty()) "" else spec.label(resources, value) ?: settingValueLabel(value, resources, appLanguage)
+    private fun labelOf(spec: SettingSpec, value: String): String = spec.labelOf(resources, appLanguage, value)
 
     private fun whereOf(spec: SettingSpec): String? {
         if (touch) {
@@ -190,9 +199,10 @@ private fun choice(
     options: List<String>,
     page: String? = null,
     label: (Resources, String) -> String? = { _, _ -> null },
+    inList: (Resources, String) -> String? = { _, _ -> null },
     read: () -> String,
     write: (String) -> Unit,
-) = SettingSpec(title, about, row, page, phone, read, options, label, write)
+) = SettingSpec(title, about, row, page, phone, read, options, label, write, inList)
 
 private fun link(@StringRes title: Int, @StringRes about: Int?, row: Int? = null, phone: String?, page: String? = null) =
     SettingSpec(title, about, row, page, phone)
@@ -205,6 +215,10 @@ private fun languageSpecs(vm: SettingsViewModel): List<SettingSpec> {
         choice(
             R.string.app_language, R.string.app_language_desc, 0, MobilePages.MAIN, TMDB_LANGUAGES.map { it.first },
             label = { _, code -> TMDB_LANGUAGES.firstOrNull { it.first == code }?.second ?: code },
+            inList = { resources, code ->
+                if (hasTranslatedMenus(code)) null
+                else resources.getString(R.string.app_language_menus_in_english, TMDB_LANGUAGES.firstOrNull { it.first == code }?.second ?: code)
+            },
             read = { s().contentLanguage }, write = vm::setContentLanguage,
         ),
         choice(R.string.default_audio, R.string.audio_desc, 3, MobilePages.MAIN, audio, read = { s().defaultAudioLanguage }, write = vm::setDefaultAudioLanguage),
@@ -275,7 +289,9 @@ private fun playbackSpecs(vm: SettingsViewModel, context: Context): List<Setting
         switch(R.string.autoplay, R.string.autoplay_desc, 11, MobilePages.PLAYBACK, read = { s().autoPlaySingleSource }, write = vm::setAutoPlaySingleSource),
         switch(R.string.auto_source_failover, R.string.auto_source_failover_desc, AUTO_SOURCE_FAILOVER_ROW, MobilePages.PLAYBACK, read = { s().autoSourceFailover }, write = vm::setAutoSourceFailover),
         choice(
-            R.string.auto_play_min_quality, R.string.auto_play_quality_desc, 12, MobilePages.PLAYBACK, listOf("Any", "720p", "1080p", "4K"),
+            R.string.auto_play_min_quality, R.string.auto_play_quality_desc, 12, MobilePages.PLAYBACK, listOf("Any", "720p", "1080p", "4K")
+                // A minimum above the maximum would leave nothing to play.
+                .filter { minQualityThreshold(it) <= AutoplayLimits(s().autoPlayMaxQuality).qualityScore },
             read = { s().autoPlayMinQuality }, write = vm::setAutoPlayMinQuality,
         ),
         choice(R.string.auto_play_max_quality, null, 43, MobilePages.PLAYBACK, AutoplayLimits.qualityOptions, read = { s().autoPlayMaxQuality }, write = vm::setAutoPlayMaxQuality),

@@ -335,18 +335,10 @@ fun SettingsScreen(
     var stalkerRenameName by remember { mutableStateOf("") }
     var showCatalogInput by remember { mutableStateOf(false) }
     var catalogInputUrl by remember { mutableStateOf("") }
-    var showSubtitlePicker by remember { mutableStateOf(false) }
-    var subtitlePickerIndex by remember { mutableIntStateOf(0) }
-    var showSecondarySubtitlePicker by remember { mutableStateOf(false) }
-    var secondarySubtitlePickerIndex by remember { mutableIntStateOf(0) }
-    var showAudioLanguagePicker by remember { mutableStateOf(false) }
-    var audioLanguagePickerIndex by remember { mutableIntStateOf(0) }
-    var showSecondaryAudioPicker by remember { mutableStateOf(false) }
-    var secondaryAudioPickerIndex by remember { mutableIntStateOf(0) }
-    var showDnsProviderPicker by remember { mutableStateOf(false) }
-    var dnsProviderPickerIndex by remember { mutableIntStateOf(0) }
-    var showContentLanguagePicker by remember { mutableStateOf(false) }
-    var contentLanguagePickerIndex by remember { mutableIntStateOf(0) }
+    // The setting whose values are listed, by its title.
+    var openedChoice by remember { mutableStateOf<Int?>(null) }
+    val openChoice: (Int) -> Unit = { openedChoice = it }
+    var showUiModeChoice by remember { mutableStateOf(false) }
     var showUiModeWarningDialog by remember { mutableStateOf(false) }
     var nextUiMode by remember { mutableStateOf("") }
     var showQualityFiltersModal by remember { mutableStateOf(false) }
@@ -438,40 +430,6 @@ fun SettingsScreen(
     val revealMargin = with(androidx.compose.ui.platform.LocalDensity.current) { 32.dp.toPx() }
     val focusTracker = remember(contentSection, showIptvCategoriesSettings) { SettingsFocusTracker() }
     val sectionFocusTracker = remember { SettingsFocusTracker() }
-    val openSubtitlePicker = {
-        viewModel.refreshSubtitleOptions()
-        val options = uiState.subtitleOptions
-        subtitlePickerIndex = options.indexOfFirst { it.equals(uiState.defaultSubtitle, ignoreCase = true) }
-            .coerceAtLeast(0)
-        showSubtitlePicker = true
-    }
-    val openSecondarySubtitlePicker = {
-        viewModel.refreshSubtitleOptions()
-        val options = uiState.subtitleOptions
-        secondarySubtitlePickerIndex = options.indexOfFirst { it.equals(uiState.secondarySubtitle, ignoreCase = true) }
-            .coerceAtLeast(0)
-        showSecondarySubtitlePicker = true
-    }
-    val openAudioLanguagePicker = {
-        viewModel.refreshAudioLanguageOptions()
-        val options = uiState.audioLanguageOptions
-        audioLanguagePickerIndex = options.indexOfFirst { it.equals(uiState.defaultAudioLanguage, ignoreCase = true) }
-            .coerceAtLeast(0)
-        showAudioLanguagePicker = true
-    }
-    val openSecondaryAudioPicker = {
-        viewModel.refreshAudioLanguageOptions()
-        secondaryAudioPickerIndex = secondaryAudioLanguageOptions(uiState.audioLanguageOptions)
-            .indexOfFirst { it.equals(uiState.secondaryAudioLanguage, ignoreCase = true) }
-            .coerceAtLeast(0)
-        showSecondaryAudioPicker = true
-    }
-    val openDnsProviderPicker = {
-        val options = uiState.dnsProviderOptions
-        dnsProviderPickerIndex = options.indexOfFirst { it.equals(uiState.dnsProvider, ignoreCase = true) }
-            .coerceAtLeast(0)
-        showDnsProviderPicker = true
-    }
     val openIptvCategories: (String) -> Unit = { playlistId ->
         viewModel.setIptvSelectedPlaylistId(playlistId)
         showIptvCategoriesSettings = true
@@ -480,55 +438,7 @@ fun SettingsScreen(
         iptvActionIndex = 0
         iptvHeldGroup = null
     }
-    val openContentLanguagePicker = {
-        contentLanguagePickerIndex = TMDB_LANGUAGES.indexOfFirst { it.first == uiState.contentLanguage }.coerceAtLeast(0)
-        showContentLanguagePicker = true
-    }
-    val openUiModeWarningDialog = {
-        nextUiMode = when (uiState.deviceModeOverride) {
-            "auto" -> "tv"
-            "tv" -> "tablet"
-            "tablet" -> "phone"
-            else -> "auto"
-        }
-        showUiModeWarningDialog = true
-    }
-
-    LaunchedEffect(showSubtitlePicker, uiState.subtitleOptions) {
-        if (showSubtitlePicker) {
-            val options = uiState.subtitleOptions
-            val maxIndex = (options.size - 1).coerceAtLeast(0)
-            val targetIndex = options.indexOfFirst { it.equals(uiState.defaultSubtitle, ignoreCase = true) }
-            subtitlePickerIndex = if (targetIndex >= 0) targetIndex else subtitlePickerIndex.coerceIn(0, maxIndex)
-        }
-    }
-
-    LaunchedEffect(showSecondarySubtitlePicker, uiState.subtitleOptions) {
-        if (showSecondarySubtitlePicker) {
-            val options = uiState.subtitleOptions
-            val maxIndex = (options.size - 1).coerceAtLeast(0)
-            val targetIndex = options.indexOfFirst { it.equals(uiState.secondarySubtitle, ignoreCase = true) }
-            secondarySubtitlePickerIndex = if (targetIndex >= 0) targetIndex else secondarySubtitlePickerIndex.coerceIn(0, maxIndex)
-        }
-    }
-
-    LaunchedEffect(showAudioLanguagePicker, uiState.audioLanguageOptions) {
-        if (showAudioLanguagePicker) {
-            val options = uiState.audioLanguageOptions
-            val maxIndex = (options.size - 1).coerceAtLeast(0)
-            val targetIndex = options.indexOfFirst { it.equals(uiState.defaultAudioLanguage, ignoreCase = true) }
-            audioLanguagePickerIndex = if (targetIndex >= 0) targetIndex else audioLanguagePickerIndex.coerceIn(0, maxIndex)
-        }
-    }
-
-    LaunchedEffect(showDnsProviderPicker, uiState.dnsProviderOptions) {
-        if (showDnsProviderPicker) {
-            val options = uiState.dnsProviderOptions
-            val maxIndex = (options.size - 1).coerceAtLeast(0)
-            val targetIndex = options.indexOfFirst { it.equals(uiState.dnsProvider, ignoreCase = true) }
-            dnsProviderPickerIndex = if (targetIndex >= 0) targetIndex else dnsProviderPickerIndex.coerceIn(0, maxIndex)
-        }
-    }
+    val openUiModeWarningDialog = { showUiModeChoice = true }
 
     // Reset content scroll AND position cache when switching sections.
     LaunchedEffect(contentSection, uiState.catalogs.size) {
@@ -677,11 +587,7 @@ fun SettingsScreen(
         youTubeManagerCatalogId != null ||
         showYouTubeAddInput ||
         uiState.pendingYouTubeUrl != null ||
-        showSubtitlePicker ||
-        showSecondarySubtitlePicker ||
-        showAudioLanguagePicker ||
-        showDnsProviderPicker ||
-        showContentLanguagePicker ||
+        openedChoice != null || showUiModeChoice ||
         showUiModeWarningDialog ||
         showQualityFiltersModal ||
         newsDialog != null ||
@@ -1168,47 +1074,47 @@ fun SettingsScreen(
                                             when (tvGeneralRowsForSection(currentSection).getOrNull(contentFocusIndex)) {
                                                 in TV_SETTINGS_LINK_ROWS ->
                                                     openSettingsLink(tvGeneralRowsForSection(currentSection)[contentFocusIndex])
-                                                0 -> openContentLanguagePicker()
-                                                1 -> openSubtitlePicker()
-                                                2 -> openSecondarySubtitlePicker()
-                                                3 -> openAudioLanguagePicker()
-                                                SECONDARY_AUDIO_ROW -> openSecondaryAudioPicker()
+                                                0 -> openChoice(R.string.app_language)
+                                                1 -> openChoice(R.string.default_subtitle)
+                                                2 -> openChoice(R.string.secondary_subtitle)
+                                                3 -> openChoice(R.string.default_audio)
+                                                SECONDARY_AUDIO_ROW -> openChoice(R.string.secondary_audio)
                                                 AUTO_SOURCE_FAILOVER_ROW -> viewModel.setAutoSourceFailover(!uiState.autoSourceFailover)
                                                 P2P_TORRENTS_ROW -> com.arflix.tv.p2p.P2pSettings.toggle()
                                                 EXTERNAL_PLAYER_ROW -> viewModel.setExternalPlayer(!uiState.externalPlayer)
-                                                4 -> viewModel.cycleSubtitleSize()
-                                                5 -> viewModel.cycleSubtitleColor()
-                                                6 -> viewModel.cycleSubtitleOffset()
-                                                7 -> viewModel.cycleSubtitleStyle()
-                                                SUBTITLE_OUTLINE_COLOR_ROW -> viewModel.cycleSubtitleOutlineColor()
-                                                42 -> viewModel.cycleSubtitleFont()
+                                                4 -> openChoice(R.string.subtitle_size)
+                                                5 -> openChoice(R.string.subtitle_color)
+                                                6 -> openChoice(R.string.subtitle_offset)
+                                                7 -> openChoice(R.string.subtitle_style)
+                                                SUBTITLE_OUTLINE_COLOR_ROW -> openChoice(R.string.subtitle_outline_color)
+                                                42 -> openChoice(R.string.subtitle_font)
                                                 8 -> viewModel.toggleSubtitleStylized()
                                                 9 -> viewModel.setFilterSubtitlesByLanguage(!uiState.filterSubtitlesByLanguage)
                                                 45 -> viewModel.setUseForcedSubtitles(!uiState.useForcedSubtitles)
                                                 BILINGUAL_SUBTITLES_ROW -> showBilingualSettingsDialog = true
                                                 10 -> viewModel.setAutoPlayNext(!uiState.autoPlayNext)
                                                 11 -> viewModel.setAutoPlaySingleSource(!uiState.autoPlaySingleSource)
-                                                12 -> viewModel.cycleAutoPlayMinQuality()
-                                                43 -> viewModel.cycleAutoPlayMaxQuality()
-                                                44 -> viewModel.cycleAutoPlayMaxSize()
+                                                12 -> openChoice(R.string.auto_play_min_quality)
+                                                43 -> openChoice(R.string.auto_play_max_quality)
+                                                44 -> openChoice(R.string.auto_play_max_size)
                                                 13 -> viewModel.setTrailerAutoPlay(!uiState.trailerAutoPlay)
                                                 14 -> viewModel.setTrailerSoundEnabled(!uiState.trailerSoundEnabled)
-                                                15 -> viewModel.cycleFrameRateMatchingMode()
+                                                15 -> openChoice(R.string.frame_rate)
                                                 16 -> showQualityFiltersModal = true
-                                                17 -> viewModel.toggleCardLayoutMode()
+                                                17 -> openChoice(R.string.card_layout)
                                                 18 -> openUiModeWarningDialog()
                                                 20 -> viewModel.setOledBlackBackground(!uiState.oledBlackBackground)
-                                                21 -> viewModel.cycleClockFormat()
+                                                21 -> openChoice(R.string.clock_format)
                                                 22 -> viewModel.setShowBudget(!uiState.showBudget)
                                                 41 -> viewModel.setShowEpisodeRatings(!uiState.showEpisodeRatings)
-                                                46 -> viewModel.cycleAnimeStructuringStyle()
+                                                46 -> openChoice(R.string.anime_episode_structuring)
                                                  36 -> viewModel.setSmoothScrolling(!uiState.smoothScrolling)
                                                 23 -> viewModel.setSpoilerBlurEnabled(!uiState.spoilerBlurEnabled)
-                                                24 -> viewModel.cycleAccentColor()
-                                                25 -> openDnsProviderPicker()
+                                                24 -> openChoice(R.string.accent_color)
+                                                25 -> openChoice(R.string.dns_provider)
                                                 26 -> viewModel.setShowLoadingStats(!uiState.showLoadingStats)
                                                 35 -> showCustomUserAgentDialog = true
-                                                27 -> viewModel.cycleVolumeBoost()
+                                                27 -> openChoice(R.string.volume_boost)
                                                 28 -> viewModel.setSubtitleAiEnabled(!uiState.subtitleAiEnabled)
                                                 29 -> showAiModelDialog = true
                                                 30 -> viewModel.setSubtitleAiAutoSelect(!uiState.subtitleAiAutoSelect)
@@ -1220,20 +1126,20 @@ fun SettingsScreen(
                                                 32 -> showAiApiKeyDialog = true
                                                 33 -> viewModel.startAiKeyServer()
                                                 51, 52 -> onLiveAiSubsRowClick(context, tvGeneralRowsForSection(currentSection)[contentFocusIndex])
-                                                34 -> viewModel.cycleTrailerDelay()
-                                                47 -> viewModel.cycleGuideRowCount()
+                                                34 -> openChoice(R.string.trailer_delay)
+                                                47 -> openChoice(R.string.guide_rows)
                                                 37 -> viewModel.setTrailerInCards(!uiState.trailerInCards)
-                                                49 -> viewModel.cycleHomeStyle()
+                                                49 -> openChoice(R.string.home_style)
                                                 HOME_BILLBOARD_ROW -> showHomeBillboardDialog = true
                                                 CUSTOM_POSTER_ROW -> showCustomPosterDialog = true
                                                 TITLE_COLORS_ROW -> com.arflix.tv.ui.theme.VisualEffects.toggleTitleColors(context)
                                                 LIGHT_MODE_ROW -> com.arflix.tv.ui.theme.VisualEffects.toggleLightMode(context)
                                                 50 -> viewModel.setWatchlistOnHome(!uiState.watchlistOnHome)
                                                 59 -> viewModel.setComingUpOnHome(!uiState.comingUpOnHome)
-                                                53 -> viewModel.cyclePlaybackCacheSize()
-                                                VOD_BUFFER_ROW -> com.arflix.tv.ui.screens.player.PlaybackBufferPrefs.cycleVod(context)
-                                                LIVE_BUFFER_ROW -> com.arflix.tv.ui.screens.player.PlaybackBufferPrefs.cycleLive(context)
-                                                LIVE_TIMESHIFT_ROW -> com.arflix.tv.ui.screens.tv.live.LiveTimeshiftPrefs.cycle(context)
+                                                53 -> openChoice(R.string.playback_cache_size)
+                                                VOD_BUFFER_ROW -> openChoice(R.string.playback_buffer_vod)
+                                                LIVE_BUFFER_ROW -> openChoice(R.string.playback_buffer_live)
+                                                LIVE_TIMESHIFT_ROW -> openChoice(R.string.live_timeshift_setting)
                                                 ADDON_PUBLIC_GUIDE_ROW -> com.arflix.tv.data.repository.AddonGuidePrefs.toggle(context)
                                                 54 -> viewModel.clearPlaybackCache()
                                                 60 -> showPlaybackCompatibility = true
@@ -1390,14 +1296,7 @@ fun SettingsScreen(
                                                             }
                                                         }
                                                     }
-                                                    contentFocusIndex == m3uCount + stalkerCount + 1 -> {
-                                                        val next = when (uiState.iptvSortOrder) {
-                                                            "provider" -> "number"
-                                                            "number" -> "name"
-                                                            else -> "provider"
-                                                        }
-                                                        viewModel.setIptvSortOrder(next)
-                                                    }
+                                                    contentFocusIndex == m3uCount + stalkerCount + 1 -> openChoice(R.string.settings_iptv_channel_order)
                                                     contentFocusIndex == m3uCount + stalkerCount + 2 -> {
                                                         viewModel.setVodSearchEnabled(!uiState.vodSearchEnabled)
                                                     }
@@ -1662,12 +1561,7 @@ fun SettingsScreen(
                 viewModel = viewModel,
                 stremioAddons = stremioAddons,
                 onSwitchProfile = onSwitchProfile,
-                openContentLanguagePicker = openContentLanguagePicker,
-                openSubtitlePicker = openSubtitlePicker,
-                openSecondarySubtitlePicker = openSecondarySubtitlePicker,
-                openAudioLanguagePicker = openAudioLanguagePicker,
-                openSecondaryAudioPicker = openSecondaryAudioPicker,
-                openDnsProviderPicker = openDnsProviderPicker,
+                openChoice = openChoice,
                 openUiModeWarningDialog = openUiModeWarningDialog,
                 openQualityFiltersModal = { showQualityFiltersModal = true },
                 onSubtitleAiModelClick = { showAiModelDialog = true },
@@ -1864,17 +1758,17 @@ fun SettingsScreen(
                             showBudget = uiState.showBudget,
                             volumeBoostDb = uiState.volumeBoostDb,
                             focusedIndex = if (activeZone == Zone.CONTENT) contentFocusIndex else -1,
-                            onSubtitleClick = openSubtitlePicker,
-                            onSecondarySubtitleClick = openSecondarySubtitlePicker,
-                            onAudioLanguageClick = openAudioLanguagePicker,
-                            onCardLayoutToggle = { viewModel.toggleCardLayoutMode() },
-                            onFrameRateMatchingClick = { viewModel.cycleFrameRateMatchingMode() },
-                            onDnsProviderClick = openDnsProviderPicker,
+                            onSubtitleClick = { openChoice(R.string.default_subtitle) },
+                            onSecondarySubtitleClick = { openChoice(R.string.secondary_subtitle) },
+                            onAudioLanguageClick = { openChoice(R.string.default_audio) },
+                            onCardLayoutToggle = { openChoice(R.string.card_layout) },
+                            onFrameRateMatchingClick = { openChoice(R.string.frame_rate) },
+                            onDnsProviderClick = { openChoice(R.string.dns_provider) },
                             onAutoPlayToggle = { viewModel.setAutoPlayNext(it) },
                             onAutoPlaySingleSourceToggle = { viewModel.setAutoPlaySingleSource(it) },
-                            onAutoPlayMinQualityClick = { viewModel.cycleAutoPlayMinQuality() },
-                            onAutoPlayMaxQualityClick = { viewModel.cycleAutoPlayMaxQuality() },
-                            onAutoPlayMaxSizeClick = { viewModel.cycleAutoPlayMaxSize() },
+                            onAutoPlayMinQualityClick = { openChoice(R.string.auto_play_min_quality) },
+                            onAutoPlayMaxQualityClick = { openChoice(R.string.auto_play_max_quality) },
+                            onAutoPlayMaxSizeClick = { openChoice(R.string.auto_play_max_size) },
                             trailerAutoPlay = uiState.trailerAutoPlay,
                             onTrailerAutoPlayToggle = { viewModel.setTrailerAutoPlay(it) },
                             trailerSoundEnabled = uiState.trailerSoundEnabled,
@@ -1884,39 +1778,39 @@ fun SettingsScreen(
                             netflixHomeStyle = uiState.netflixHomeStyle,
                             onNetflixHomeStyleToggle = { viewModel.setNetflixHomeStyle(it) },
                             netflixHomeBackdrop = uiState.netflixHomeBackdrop,
-                            onHomeStyleCycle = viewModel::cycleHomeStyle,
+                            onHomeStyleCycle = { openChoice(R.string.home_style) },
                             watchlistOnHome = uiState.watchlistOnHome,
                             onWatchlistOnHomeToggle = viewModel::setWatchlistOnHome,
                             comingUpOnHome = uiState.comingUpOnHome,
                             onComingUpOnHomeToggle = viewModel::setComingUpOnHome,
                             trailerDelaySeconds = uiState.trailerDelaySeconds,
-                            onTrailerDelayClick = { viewModel.cycleTrailerDelay() },
+                            onTrailerDelayClick = { openChoice(R.string.trailer_delay) },
                             guideRowCount = uiState.guideRowCount,
-                            onGuideRowCountClick = { viewModel.cycleGuideRowCount() },
+                            onGuideRowCountClick = { openChoice(R.string.guide_rows) },
                             onDeviceModeClick = openUiModeWarningDialog,
-                            onContentLanguageClick = openContentLanguagePicker,
+                            onContentLanguageClick = { openChoice(R.string.app_language) },
                             onOledBlackBackgroundToggle = { viewModel.setOledBlackBackground(it) },
-                            onClockFormatClick = { viewModel.cycleClockFormat() },
+                            onClockFormatClick = { openChoice(R.string.clock_format) },
                             onShowBudgetToggle = { viewModel.setShowBudget(it) },
                             showEpisodeRatings = uiState.showEpisodeRatings,
                             onShowEpisodeRatingsToggle = { viewModel.setShowEpisodeRatings(it) },
                             animeStructuringStyle = uiState.animeStructuringStyle,
-                            onAnimeStructuringStyleToggle = { viewModel.cycleAnimeStructuringStyle() },
+                            onAnimeStructuringStyleToggle = { openChoice(R.string.anime_episode_structuring) },
                             smoothScrolling = uiState.smoothScrolling,
                             onSmoothScrollingToggle = { viewModel.setSmoothScrolling(it) },
                             spoilerBlurEnabled = uiState.spoilerBlurEnabled,
                             onSpoilerBlurToggle = { viewModel.setSpoilerBlurEnabled(it) },
                             accentColor = uiState.accentColor,
-                            onAccentColorClick = { viewModel.cycleAccentColor() },
+                            onAccentColorClick = { openChoice(R.string.accent_color) },
                             showLoadingStats = uiState.showLoadingStats,
                             onShowLoadingStatsToggle = { viewModel.setShowLoadingStats(it) },
-                            onVolumeBoostClick = { viewModel.cycleVolumeBoost() },
-                            onSubtitleSizeClick = { viewModel.cycleSubtitleSize() },
-                            onSubtitleColorClick = { viewModel.cycleSubtitleColor() },
-                            onSubtitleOffsetClick = { viewModel.cycleSubtitleOffset() },
-                            onSubtitleStyleClick = { viewModel.cycleSubtitleStyle() },
-                            onSubtitleOutlineColorClick = { viewModel.cycleSubtitleOutlineColor() },
-                            onSubtitleFontClick = { viewModel.cycleSubtitleFont() },
+                            onVolumeBoostClick = { openChoice(R.string.volume_boost) },
+                            onSubtitleSizeClick = { openChoice(R.string.subtitle_size) },
+                            onSubtitleColorClick = { openChoice(R.string.subtitle_color) },
+                            onSubtitleOffsetClick = { openChoice(R.string.subtitle_offset) },
+                            onSubtitleStyleClick = { openChoice(R.string.subtitle_style) },
+                            onSubtitleOutlineColorClick = { openChoice(R.string.subtitle_outline_color) },
+                            onSubtitleFontClick = { openChoice(R.string.subtitle_font) },
                             onSubtitleStylizedToggle = { viewModel.toggleSubtitleStylized() },
                             filterSubtitlesByLanguage = uiState.filterSubtitlesByLanguage,
                             onFilterSubtitlesByLanguageToggle = { viewModel.setFilterSubtitlesByLanguage(it) },
@@ -1954,7 +1848,8 @@ fun SettingsScreen(
                             playbackCacheLimitGb = uiState.playbackCacheLimitGb,
                             playbackCacheUsedBytes = uiState.playbackCacheUsedBytes,
                             playbackCacheMaxBytes = uiState.playbackCacheMaxBytes,
-                            onPlaybackCacheSizeClick = { viewModel.cyclePlaybackCacheSize() },
+                            openChoice = openChoice,
+                            onPlaybackCacheSizeClick = { openChoice(R.string.playback_cache_size) },
                             onClearPlaybackCacheClick = { viewModel.clearPlaybackCache() },
                             onPlaybackCompatibilityClick = { showPlaybackCompatibility = true },
                             onStorageClick = { showStorage = true },
@@ -1971,7 +1866,7 @@ fun SettingsScreen(
                             seekThumbnailsEnabled = uiState.seekThumbnailsEnabled,
                             onSeekThumbnailsToggle = { viewModel.setSeekThumbnailsEnabled(it) },
                             secondaryAudioLanguage = uiState.secondaryAudioLanguage,
-                            onSecondaryAudioClick = openSecondaryAudioPicker,
+                            onSecondaryAudioClick = { openChoice(R.string.secondary_audio) },
                             autoSourceFailover = uiState.autoSourceFailover,
                             onAutoSourceFailoverToggle = { viewModel.setAutoSourceFailover(it) },
                             externalPlayer = uiState.externalPlayer,
@@ -2159,7 +2054,7 @@ fun SettingsScreen(
                             onDelete = { viewModel.clearIptvConfig() },
                             onManageCategories = openIptvCategories,
                             sortOrder = uiState.iptvSortOrder,
-                            onSortOrderChange = { viewModel.setIptvSortOrder(it) },
+                            onSortOrderClick = { openChoice(R.string.settings_iptv_channel_order) },
                             vodSearchEnabled = uiState.vodSearchEnabled,
                             onVodSearchToggle = viewModel::setVodSearchEnabled,
                             epgVodActionsEnabled = uiState.epgVodActionsEnabled,
@@ -2229,7 +2124,7 @@ fun SettingsScreen(
                             onDelete = { viewModel.clearIptvConfig() },
                             onManageCategories = openIptvCategories,
                             sortOrder = uiState.iptvSortOrder,
-                            onSortOrderChange = { viewModel.setIptvSortOrder(it) },
+                            onSortOrderClick = { openChoice(R.string.settings_iptv_channel_order) },
                             vodSearchEnabled = uiState.vodSearchEnabled,
                             onVodSearchToggle = viewModel::setVodSearchEnabled,
                             epgVodActionsEnabled = uiState.epgVodActionsEnabled,
@@ -3000,99 +2895,18 @@ fun SettingsScreen(
             )
         }
 
-        if (showSubtitlePicker) {
-            SubtitlePickerModal(
-                title = stringResource(R.string.default_subtitle),
-                options = uiState.subtitleOptions,
-                selected = uiState.defaultSubtitle,
-                focusedIndex = subtitlePickerIndex,
-                onFocusChange = { subtitlePickerIndex = it },
-                onSelect = {
-                    viewModel.setDefaultSubtitle(it)
-                    showSubtitlePicker = false
+        openedChoice?.let { title -> SettingChoiceHost(title, viewModel) { openedChoice = null } }
+        if (showUiModeChoice) {
+            UiModeChoice(
+                current = uiState.deviceModeOverride,
+                onPick = { mode ->
+                    showUiModeChoice = false
+                    if (mode != uiState.deviceModeOverride) {
+                        nextUiMode = mode
+                        showUiModeWarningDialog = true
+                    }
                 },
-                onDismiss = { showSubtitlePicker = false }
-            )
-        }
-
-        if (showSecondarySubtitlePicker) {
-            SubtitlePickerModal(
-                title = stringResource(R.string.secondary_subtitle),
-                options = uiState.subtitleOptions,
-                selected = uiState.secondarySubtitle,
-                focusedIndex = secondarySubtitlePickerIndex,
-                onFocusChange = { secondarySubtitlePickerIndex = it },
-                onSelect = {
-                    viewModel.setSecondarySubtitle(it)
-                    showSecondarySubtitlePicker = false
-                },
-                onDismiss = { showSecondarySubtitlePicker = false }
-            )
-        }
-
-        if (showAudioLanguagePicker) {
-            SubtitlePickerModal(
-                title = stringResource(R.string.default_audio),
-                options = uiState.audioLanguageOptions,
-                selected = uiState.defaultAudioLanguage,
-                focusedIndex = audioLanguagePickerIndex,
-                onFocusChange = { audioLanguagePickerIndex = it },
-                onSelect = {
-                    viewModel.setDefaultAudioLanguage(it)
-                    showAudioLanguagePicker = false
-                },
-                onDismiss = { showAudioLanguagePicker = false }
-            )
-        }
-
-        if (showSecondaryAudioPicker) {
-            SubtitlePickerModal(
-                title = stringResource(R.string.secondary_audio),
-                options = secondaryAudioLanguageOptions(uiState.audioLanguageOptions),
-                selected = uiState.secondaryAudioLanguage,
-                focusedIndex = secondaryAudioPickerIndex,
-                onFocusChange = { secondaryAudioPickerIndex = it },
-                onSelect = {
-                    viewModel.setSecondaryAudioLanguage(it)
-                    showSecondaryAudioPicker = false
-                },
-                onDismiss = { showSecondaryAudioPicker = false }
-            )
-        }
-
-        if (showDnsProviderPicker) {
-            SubtitlePickerModal(
-                title = stringResource(R.string.dns_provider),
-                options = uiState.dnsProviderOptions,
-                selected = uiState.dnsProvider,
-                focusedIndex = dnsProviderPickerIndex,
-                onFocusChange = { dnsProviderPickerIndex = it },
-                onSelect = {
-                    showDnsProviderPicker = false
-                    viewModel.setDnsProvider(it)
-                },
-                onDismiss = { showDnsProviderPicker = false }
-            )
-        }
-
-        if (showContentLanguagePicker) {
-            SubtitlePickerModal(
-                title = stringResource(R.string.app_language),
-                options = TMDB_LANGUAGES.map { it.second },
-                selected = TMDB_LANGUAGES.firstOrNull { it.first == uiState.contentLanguage }?.second ?: "English",
-                focusedIndex = contentLanguagePickerIndex,
-                onFocusChange = { contentLanguagePickerIndex = it },
-                onSelect = { displayName ->
-                    val code = TMDB_LANGUAGES.firstOrNull { it.second == displayName }?.first ?: "en-US"
-                    viewModel.setContentLanguage(code)
-                    showContentLanguagePicker = false
-                },
-                onDismiss = { showContentLanguagePicker = false },
-                optionLabel = { name ->
-                    val code = TMDB_LANGUAGES.firstOrNull { it.second == name }?.first
-                    if (code == null || hasTranslatedMenus(code)) name
-                    else stringResource(R.string.app_language_menus_in_english, name)
-                },
+                onDismiss = { showUiModeChoice = false },
             )
         }
 

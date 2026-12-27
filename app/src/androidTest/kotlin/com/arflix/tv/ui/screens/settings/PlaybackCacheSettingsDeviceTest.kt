@@ -30,7 +30,10 @@ class PlaybackCacheSettingsDeviceTest {
         }
         compose.onNodeWithText("Playback Cache Size").assertIsDisplayed()
         compose.onRoot().performKeyInput { pressKey(Key.DirectionCenter) }
-        verify(exactly = 1) { model.cyclePlaybackCacheSize() }
+        compose.onNode(isDialog()).assertExists()
+        compose.onNodeWithText("20 GB").performClick()
+        verify(exactly = 1) { model.setPlaybackCacheSize(20) }
+        compose.onNode(isDialog()).assertDoesNotExist()
         compose.onRoot().performKeyInput { pressKey(Key.DirectionDown) }
         compose.onNodeWithText("Clear Playback Cache").assertIsDisplayed()
         compose.onRoot().performKeyInput { pressKey(Key.DirectionCenter) }
@@ -46,8 +49,9 @@ class PlaybackCacheSettingsDeviceTest {
         }
         compose.onNodeWithText("Playback & Controls").performScrollTo().performClick()
         compose.onNodeWithText("Playback Cache Size").performScrollTo().performClick()
+        compose.onNodeWithText("20 GB").performClick()
         compose.onNodeWithText("Clear Playback Cache").performScrollTo().performClick()
-        verify(exactly = 1) { model.cyclePlaybackCacheSize() }
+        verify(exactly = 1) { model.setPlaybackCacheSize(20) }
         verify(exactly = 1) { model.clearPlaybackCache() }
     }
 
@@ -64,7 +68,7 @@ class PlaybackCacheSettingsDeviceTest {
         compose.onNodeWithText("Live TV AI subtitles").assertIsDisplayed()
         compose.onRoot().performKeyInput { pressKey(Key.DirectionDown) }
         compose.onNodeWithText("Auto-translate when a channel starts").assertIsDisplayed()
-        verify(exactly = 0) { model.cyclePlaybackCacheSize() }
+        verify(exactly = 0) { model.setPlaybackCacheSize(any()) }
         verify(exactly = 0) { model.clearPlaybackCache() }
     }
 }

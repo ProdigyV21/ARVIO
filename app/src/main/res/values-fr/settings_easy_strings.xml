@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="subtitle_look">Apparence des sous-titres</string>
+    <string name="subtitle_look_example">Voici à quoi ressembleront\nvos sous-titres</string>
+</resources>

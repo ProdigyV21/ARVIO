@@ -101,7 +101,9 @@ class SettingsRemoteInputDeviceTest {
         instrumentation.waitForIdleSync()
         instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_DOWN)
         compose.onRoot().performKeyInput { pressKey(Key.DirectionCenter) }
-        verify(exactly = 1) { viewModel.cycleFrameRateMatchingMode() }
+        compose.onNode(isDialog()).assertExists()
+        compose.onNodeWithText("Always").performClick()
+        verify(exactly = 1) { viewModel.setFrameRateMatchingMode("Always") }
     }
 
     @Test fun downThenSelectWithoutWaitingTargetsNextRow() {

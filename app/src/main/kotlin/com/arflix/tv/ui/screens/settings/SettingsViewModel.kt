@@ -800,11 +800,6 @@ class SettingsViewModel @Inject constructor(
     }
 
     /** Steps the playback cache size to the next choice that fits the free space, and applies it at once. */
-    fun cyclePlaybackCacheSize() {
-        val state = _uiState.value
-        setPlaybackCacheSize(com.arflix.tv.player.cache.PlaybackCache.nextLimitGb(state.playbackCacheLimitGb, state.playbackCacheMaxBytes))
-    }
-
     fun setPlaybackCacheSize(next: Int) {
         _uiState.value = _uiState.value.copy(playbackCacheLimitGb = next)
         viewModelScope.launch {
@@ -2120,20 +2115,6 @@ class SettingsViewModel @Inject constructor(
         preferenceWriter.save(useForcedSubtitlesKey(), enabled, { it.useForcedSubtitles }, { state, value -> state.copy(useForcedSubtitles = value) })
     }
 
-    fun cycleAutoPlayMinQuality() {
-        val current = normalizeAutoPlayMinQuality(_uiState.value.autoPlayMinQuality)
-        val maximum = AutoplayLimits(_uiState.value.autoPlayMaxQuality).qualityScore
-        val options = listOf("Any", "720p", "1080p", "4K").filter {
-            com.arflix.tv.ui.screens.details.minQualityThreshold(it) <= maximum
-        }
-        setAutoPlayMinQuality(options[(options.indexOf(current) + 1) % options.size])
-    }
-
-    fun cycleAutoPlayMaxQuality() {
-        val options = AutoplayLimits.qualityOptions
-        setAutoPlayMaxQuality(options[(options.indexOf(_uiState.value.autoPlayMaxQuality) + 1) % options.size])
-    }
-
     fun setAutoPlayMaxQuality(quality: String) {
         if (!canManage("playback")) return
         val next = AutoplayLimits.normalizeQuality(quality)
@@ -2151,11 +2132,6 @@ class SettingsViewModel @Inject constructor(
             }
             syncLocalStateToCloud(silent = true)
         }
-    }
-
-    fun cycleAutoPlayMaxSize() {
-        val options = AutoplayLimits.sizeOptionsGb
-        setAutoPlayMaxSize(options[(options.indexOf(_uiState.value.autoPlayMaxSizeGb) + 1) % options.size])
     }
 
     fun setAutoPlayMaxSize(sizeGb: Int) {
@@ -2191,15 +2167,6 @@ class SettingsViewModel @Inject constructor(
             }
             syncLocalStateToCloud(silent = true)
         }
-    }
-
-    fun toggleCardLayoutMode() {
-        val next = if (_uiState.value.cardLayoutMode.equals("Poster", ignoreCase = true)) {
-            CARD_LAYOUT_MODE_LANDSCAPE
-        } else {
-            "Poster"
-        }
-        setCardLayoutMode(next)
     }
 
     fun setCardLayoutMode(mode: String) {
@@ -2256,16 +2223,6 @@ class SettingsViewModel @Inject constructor(
     fun setOledBlackBackground(enabled: Boolean) {
         if (!canManage("appearance")) return
         preferenceWriter.save(com.arflix.tv.util.OLED_BLACK_BACKGROUND_KEY, enabled, { it.oledBlackBackground }, { state, value -> state.copy(oledBlackBackground = value) })
-    }
-
-    fun cycleFrameRateMatchingMode() {
-        val current = normalizeFrameRateMode(_uiState.value.frameRateMatchingMode)
-        val next = when (current) {
-            "Off" -> "Seamless only"
-            "Seamless only" -> "Always"
-            else -> "Off"
-        }
-        setFrameRateMatchingMode(next)
     }
 
     fun setFrameRateMatchingMode(mode: String) {
@@ -2338,10 +2295,6 @@ class SettingsViewModel @Inject constructor(
     }
 
     /** Home style on TV: the classic hero Home, the card Home with its banner, or the card Home over a full-screen hero. */
-    fun cycleHomeStyle() {
-        val state = _uiState.value
-        setHomeStyle(com.arflix.tv.ui.screens.home.TvHomeStyle.of(state.netflixHomeStyle, state.netflixHomeBackdrop).next())
-    }
 
     fun setHomeStyle(style: com.arflix.tv.ui.screens.home.TvHomeStyle) {
         if (!canManage("appearance")) return
@@ -2381,29 +2334,9 @@ class SettingsViewModel @Inject constructor(
         preferenceWriter.save(comingUpOnHomeKey(), enabled, { it.comingUpOnHome }, { state, value -> state.copy(comingUpOnHome = value) })
     }
 
-    fun cycleGuideRowCount() {
-        val next = when (val n = _uiState.value.guideRowCount) {
-            in 6..9 -> n + 1
-            10 -> 0
-            else -> 6
-        }
-        setGuideRowCount(next)
-    }
-
     fun setGuideRowCount(rows: Int) {
         if (!canManage("appearance")) return
         preferenceWriter.save(guideRowCountKey(), rows.toString(), { it.guideRowCount.toString() }, { state, value -> state.copy(guideRowCount = value.toInt()) })
-    }
-
-    fun cycleTrailerDelay() {
-        val next = when (_uiState.value.trailerDelaySeconds) {
-            0 -> 1
-            1 -> 2
-            2 -> 3
-            3 -> 5
-            else -> 0
-        }
-        setTrailerDelay(next)
     }
 
     fun setTrailerDelay(seconds: Int) {
@@ -2446,12 +2379,6 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    fun cycleAnimeStructuringStyle() {
-        val current = _uiState.value.animeStructuringStyle
-        val next = if (current == AnimeStructuringStyle.BROADCAST) AnimeStructuringStyle.STANDARD else AnimeStructuringStyle.BROADCAST
-        setAnimeStructuringStyle(next)
-    }
-
     fun setSmoothScrolling(enabled: Boolean) {
         if (!canManage("appearance")) return
         preferenceWriter.save(smoothScrollingKey(), enabled, { it.smoothScrolling }, { state, value -> state.copy(smoothScrolling = value) })
@@ -2473,22 +2400,9 @@ class SettingsViewModel @Inject constructor(
         preferenceWriter.save(showLoadingStatsKey(), enabled, { it.showLoadingStats }, { state, value -> state.copy(showLoadingStats = value) })
     }
 
-    fun cycleClockFormat() {
-        val next = if (_uiState.value.clockFormat == "24h") "12h" else "24h"
-        setClockFormat(next)
-    }
-
     fun setClockFormat(format: String) {
         if (!canManage("appearance")) return
         preferenceWriter.save(clockFormatKey(), format, { it.clockFormat }, { state, value -> state.copy(clockFormat = value) })
-    }
-
-    /**
-     * Cycle the accent color through the rainbow palette.
-     * Order: White → Red → Coral → Orange → Amber → Yellow → Green → Teal → Cyan → Blue → Indigo → Violet → Pink → White
-     */
-    fun cycleAccentColor() {
-        setAccentColor(ACCENT_COLORS[(ACCENT_COLORS.indexOf(_uiState.value.accentColor) + 1) % ACCENT_COLORS.size])
     }
 
     fun setAccentColor(color: String) {
@@ -2500,77 +2414,29 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    /**
-     * Cycle the volume boost through discrete dB steps: 0 -> 3 -> 6 -> 9 -> 12 -> 15 -> 0.
-     * 0 dB = LoudnessEnhancer disabled (no overhead, no clipping). Above +12 dB is
-     * cropped to +15 dB since higher values tend to introduce audible distortion on
-     * streaming content with already-compressed audio. Issue #88.
-     */
-    fun cycleVolumeBoost() {
-        val current = _uiState.value.volumeBoostDb
-        val next = when {
-            current < 3 -> 3
-            current < 6 -> 6
-            current < 9 -> 9
-            current < 12 -> 12
-            current < 15 -> 15
-            else -> 0
-        }
-        setVolumeBoost(next)
-    }
-
+    /** 0 dB turns the LoudnessEnhancer off. The list stops at +15 dB: more distorts audio that is already compressed (#88). */
     fun setVolumeBoost(decibels: Int) {
         preferenceWriter.save(volumeBoostDbKey(), decibels.toString(), { it.volumeBoostDb.toString() }, { state, value -> state.copy(volumeBoostDb = value.toInt()) })
-    }
-
-    fun cycleSubtitleSize() {
-        val next = when (_uiState.value.subtitleSize) { "Small" -> "Medium"; "Medium" -> "Large"; "Large" -> "Extra Large"; else -> "Small" }
-        setSubtitleSize(next)
     }
 
     fun setSubtitleSize(size: String) {
         preferenceWriter.save(subtitleSizeKey(), size, { it.subtitleSize }, { state, value -> state.copy(subtitleSize = value) })
     }
 
-    fun cycleSubtitleColor() {
-        val next = when (_uiState.value.subtitleColor) { "White" -> "Yellow"; "Yellow" -> "Green"; "Green" -> "Cyan"; else -> "White" }
-        setSubtitleColor(next)
-    }
-
     fun setSubtitleColor(color: String) {
         preferenceWriter.save(subtitleColorKey(), color, { it.subtitleColor }, { state, value -> state.copy(subtitleColor = value) })
-    }
-
-    fun cycleSubtitleOffset() {
-        val next = when (_uiState.value.subtitleOffset) { "Bottom" -> "Low"; "Low" -> "Medium"; "Medium" -> "High"; else -> "Bottom" }
-        setSubtitleOffset(next)
     }
 
     fun setSubtitleOffset(offset: String) {
         preferenceWriter.save(subtitleOffsetKey(), offset, { it.subtitleOffset }, { state, value -> state.copy(subtitleOffset = value) })
     }
 
-    fun cycleSubtitleStyle() {
-        val next = com.arflix.tv.ui.screens.player.SubtitleEdgeStyle.nextStyle(_uiState.value.subtitleStyle)
-        setSubtitleStyle(next)
-    }
-
     fun setSubtitleStyle(style: String) {
         preferenceWriter.save(subtitleStyleKey(), style, { it.subtitleStyle }, { state, value -> state.copy(subtitleStyle = value) })
     }
 
-    fun cycleSubtitleOutlineColor() {
-        val next = com.arflix.tv.ui.screens.player.SubtitleEdgeStyle.nextOutlineColor(_uiState.value.subtitleOutlineColor)
-        setSubtitleOutlineColor(next)
-    }
-
     fun setSubtitleOutlineColor(color: String) {
         preferenceWriter.save(subtitleOutlineColorKey(), color, { it.subtitleOutlineColor }, { state, value -> state.copy(subtitleOutlineColor = value) })
-    }
-
-    fun cycleSubtitleFont() {
-        val next = SubtitleFontOption.nextPreference(_uiState.value.subtitleFont)
-        setSubtitleFont(next)
     }
 
     fun setSubtitleFont(font: String) {
@@ -2863,30 +2729,6 @@ class SettingsViewModel @Inject constructor(
             saveQualityFilters(next)
         }
         return true
-    }
-
-    fun cycleQualityFilterPreset() {
-        viewModelScope.launch {
-            val currentPreset = detectQualityFilterPreset(_uiState.value.qualityFilters)
-
-            // Prevent losing custom filters by cycling into a preset
-            if (currentPreset == QualityFilterPreset.CUSTOM) {
-                _uiState.value = _uiState.value.copy(
-                    toastMessage = SettingsMessage.Res(R.string.settings_quality_filters_custom),
-                    toastType = ToastType.INFO
-                )
-                return@launch
-            }
-
-            val nextPreset = when (currentPreset) {
-                QualityFilterPreset.OFF -> QualityFilterPreset.HD_1080_PLUS
-                QualityFilterPreset.HD_1080_PLUS -> QualityFilterPreset.HD_1080_ONLY
-                QualityFilterPreset.HD_1080_ONLY -> QualityFilterPreset.HD_720_PLUS
-                QualityFilterPreset.HD_720_PLUS -> QualityFilterPreset.OFF
-                QualityFilterPreset.CUSTOM -> return@launch // Already handled above
-            }
-            saveQualityFilters(nextPreset.toFilters())
-        }
     }
 
     /** Picks a ready-made filter by its label. Filters the member wrote themselves are never replaced. */

@@ -113,12 +113,7 @@ internal fun MobileSettingsLayout(
     viewModel: SettingsViewModel,
     stremioAddons: List<com.arflix.tv.data.model.Addon>,
     onSwitchProfile: () -> Unit,
-    openContentLanguagePicker: () -> Unit,
-    openSubtitlePicker: () -> Unit,
-    openSecondarySubtitlePicker: () -> Unit = {},
-    openAudioLanguagePicker: () -> Unit,
-    openSecondaryAudioPicker: () -> Unit,
-    openDnsProviderPicker: () -> Unit,
+    openChoice: (Int) -> Unit,
     openUiModeWarningDialog: () -> Unit,
     openQualityFiltersModal: () -> Unit,
     onSubtitleAiModelClick: () -> Unit,
@@ -295,11 +290,7 @@ internal fun MobileSettingsLayout(
                     uiState = uiState,
                     viewModel = viewModel,
                     onNavigate = onNavigate,
-                    openContentLanguagePicker = openContentLanguagePicker,
-                    openSubtitlePicker = openSubtitlePicker,
-                    openSecondarySubtitlePicker = openSecondarySubtitlePicker,
-                    openAudioLanguagePicker = openAudioLanguagePicker,
-                    openSecondaryAudioPicker = openSecondaryAudioPicker,
+                    openChoice = openChoice,
                     onSwitchProfile = onSwitchProfile,
                     onNavigateToTelegram = onNavigateToTelegram,
                     onNavigateToAssistant = onNavigateToAssistant
@@ -382,7 +373,7 @@ internal fun MobileSettingsLayout(
                         viewModel = viewModel,
                         stremioAddons = stremioAddons,
                         onSwitchProfile = onSwitchProfile,
-                        openDnsProviderPicker = openDnsProviderPicker,
+                        openChoice = openChoice,
                         openUiModeWarningDialog = openUiModeWarningDialog,
                         openQualityFiltersModal = openQualityFiltersModal,
                         onSubtitleAiModelClick = onSubtitleAiModelClick,
@@ -453,11 +444,7 @@ private fun MobileSettingsMainPage(
     uiState: SettingsUiState,
     viewModel: SettingsViewModel,
     onNavigate: (String) -> Unit,
-    openContentLanguagePicker: () -> Unit,
-    openSubtitlePicker: () -> Unit,
-    openSecondarySubtitlePicker: () -> Unit = {},
-    openAudioLanguagePicker: () -> Unit,
-    openSecondaryAudioPicker: () -> Unit,
+    openChoice: (Int) -> Unit,
     onSwitchProfile: () -> Unit,
     onNavigateToTelegram: () -> Unit = {},
     onNavigateToAssistant: () -> Unit = {}
@@ -485,7 +472,7 @@ private fun MobileSettingsMainPage(
                     value = TMDB_LANGUAGES.firstOrNull { it.first == uiState.contentLanguage }?.second ?: uiState.contentLanguage,
                     isToggle = false,
                     isFocused = false,
-                    onClick = openContentLanguagePicker
+                    onClick = { openChoice(R.string.app_language) }
                 )
                 MobileSettingsRow(
                     icon = Icons.Default.VolumeUp,
@@ -493,7 +480,7 @@ private fun MobileSettingsMainPage(
                     value = uiState.defaultAudioLanguage,
                     isToggle = false,
                     isFocused = false,
-                    onClick = openAudioLanguagePicker
+                    onClick = { openChoice(R.string.default_audio) }
                 )
                 MobileSettingsRow(
                     icon = Icons.Default.VolumeUp,
@@ -501,7 +488,7 @@ private fun MobileSettingsMainPage(
                     value = uiState.secondaryAudioLanguage,
                     isToggle = false,
                     isFocused = false,
-                    onClick = openSecondaryAudioPicker
+                    onClick = { openChoice(R.string.secondary_audio) }
                 )
                 MobileSettingsRow(
                     icon = Icons.Default.Subtitles,
@@ -509,7 +496,7 @@ private fun MobileSettingsMainPage(
                     value = uiState.defaultSubtitle,
                     isToggle = false,
                     isFocused = false,
-                    onClick = openSubtitlePicker
+                    onClick = { openChoice(R.string.default_subtitle) }
                 )
                 MobileSettingsRow(
                     icon = Icons.Default.Subtitles,
@@ -518,7 +505,7 @@ private fun MobileSettingsMainPage(
                     isToggle = false,
                     isFocused = false,
                     showDivider = false,
-                    onClick = openSecondarySubtitlePicker
+                    onClick = { openChoice(R.string.secondary_subtitle) }
                 )
             }
         }

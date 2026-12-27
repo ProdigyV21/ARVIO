@@ -198,7 +198,7 @@ internal fun IptvSettings(
     onDelete: () -> Unit,
     onManageCategories: (String) -> Unit = {},
     sortOrder: String = "provider",
-    onSortOrderChange: (String) -> Unit = {},
+    onSortOrderClick: () -> Unit = {},
     stalkerPortals: List<StalkerPortalEntry> = emptyList(),
     onAddStalkerPortal: () -> Unit = {},
     onEditStalkerPortal: (StalkerPortalEntry) -> Unit = {},
@@ -423,20 +423,14 @@ internal fun IptvSettings(
                     subtitle = stringResource(R.string.settings_iptv_channel_order_description),
                     value = sortDisplayValue,
                     isFocused = false,
-                    onClick = {
-                        val next = when (sortOrder) {
-                            "provider" -> "number"
-                            "number" -> "name"
-                            else -> "provider"
-                        }
-                        onSortOrderChange(next)
-                    }
+                    onClick = onSortOrderClick
                 )
                 MobileSettingsRow(
                     icon = Icons.Default.Movie,
                     title = stringResource(R.string.settings_iptv_vod_search),
                     subtitle = stringResource(R.string.settings_iptv_vod_search_desc),
                     value = stringResource(if (vodSearchEnabled) R.string.on else R.string.off),
+                    toggleChecked = vodSearchEnabled,
                     isFocused = false,
                     onClick = { onVodSearchToggle(!vodSearchEnabled) },
                 )
@@ -445,6 +439,7 @@ internal fun IptvSettings(
                     title = stringResource(R.string.settings_epg_vod_actions),
                     subtitle = stringResource(R.string.settings_epg_vod_actions_desc),
                     value = stringResource(if (epgVodActionsEnabled) R.string.on else R.string.off),
+                    toggleChecked = epgVodActionsEnabled,
                     isFocused = false,
                     onClick = { onEpgVodActionsToggle(!epgVodActionsEnabled) },
                 )
@@ -453,6 +448,7 @@ internal fun IptvSettings(
                     title = stringResource(R.string.settings_iptv_favorites_home),
                     subtitle = stringResource(R.string.settings_iptv_favorites_home_desc),
                     value = stringResource(if (favoritesOnHomeEnabled) R.string.on else R.string.off),
+                    toggleChecked = favoritesOnHomeEnabled,
                     isFocused = false,
                     showDivider = false,
                     onClick = { onFavoritesOnHomeToggle(!favoritesOnHomeEnabled) },
@@ -462,6 +458,7 @@ internal fun IptvSettings(
                     title = stringResource(R.string.settings_iptv_fallback_logos),
                     subtitle = stringResource(R.string.settings_iptv_fallback_logos_desc),
                     value = stringResource(if (fallbackChannelLogosEnabled) R.string.on else R.string.off),
+                    toggleChecked = fallbackChannelLogosEnabled,
                     isFocused = false,
                     onClick = { onFallbackChannelLogosToggle(!fallbackChannelLogosEnabled) },
                 )
@@ -470,6 +467,7 @@ internal fun IptvSettings(
                     title = stringResource(R.string.settings_iptv_start_last_channel),
                     subtitle = stringResource(R.string.settings_iptv_start_last_channel_desc),
                     value = stringResource(if (startLastChannelEnabled) R.string.on else R.string.off),
+                    toggleChecked = startLastChannelEnabled,
                     isFocused = false,
                     onClick = { onStartLastChannelToggle(!startLastChannelEnabled) },
                 )
@@ -478,6 +476,7 @@ internal fun IptvSettings(
                     title = stringResource(R.string.settings_iptv_merge_sources),
                     subtitle = stringResource(R.string.settings_iptv_merge_sources_desc),
                     value = stringResource(if (mergeSourceChannelsEnabled) R.string.on else R.string.off),
+                    toggleChecked = mergeSourceChannelsEnabled,
                     isFocused = false,
                     onClick = { onMergeSourceChannelsToggle(!mergeSourceChannelsEnabled) },
                 )
@@ -617,14 +616,7 @@ internal fun IptvSettings(
                     else -> stringResource(R.string.settings_iptv_order_provider)
                 },
                 isFocused = focusedIndex == trailingBase,
-                onClick = {
-                    val next = when (sortOrder) {
-                        "provider" -> "number"
-                        "number" -> "name"
-                        else -> "provider"
-                    }
-                    onSortOrderChange(next)
-                },
+                onClick = onSortOrderClick,
                 modifier = Modifier.settingsFocusSlot(trailingBase)
             )
             Spacer(modifier = Modifier.height(16.dp))

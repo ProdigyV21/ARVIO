@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="subtitle_look">字幕外觀</string>
+    <string name="subtitle_look_example">你的字幕\n會是這樣</string>
+</resources>
