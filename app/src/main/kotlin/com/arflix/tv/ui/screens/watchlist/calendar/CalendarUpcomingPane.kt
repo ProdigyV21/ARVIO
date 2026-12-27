@@ -263,7 +263,12 @@ private fun CalendarUpcomingRows(
         runCatching { firstEntry.requestFocus() }
     }
     BoxWithConstraints(modifier.fillMaxSize().testTag("calendar-upcoming")
-        .onPreviewKeyEvent { if (it.type == KeyEventType.KeyDown) browsed = true; false }) {
+        .onPreviewKeyEvent { event ->
+            if (event.type == KeyEventType.KeyDown) browsed = true
+            // Repeats of a held OK would move the focus inside the card, which takes its ring away.
+            event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount > 0 &&
+                (event.key == Key.DirectionCenter || event.key == Key.Enter || event.key == Key.NumPadEnter)
+        }) {
         // The same size as a Continue Watching card on Home.
         val cardWidth = (LocalConfiguration.current.screenHeightDp.dp * NETFLIX_CARD_HEIGHT_FRACTION).coerceIn(150.dp, 330.dp) *
             CONTINUE_CARD_WIDTH_FACTOR
