@@ -469,20 +469,6 @@ private fun UsageBar(fraction: Float, color: Color) {
     }
 }
 
-/** Title and description for the TV help panel while [rowId] has focus. */
-@Composable
-internal fun deviceRowHelp(rowId: Int?): Pair<String, String> = when (rowId) {
-    DEVICE_SUMMARY_ROW -> stringResource(R.string.device_fact_type) to stringResource(R.string.device_help_summary)
-    DEVICE_MEMORY_ROW -> stringResource(R.string.device_memory) to stringResource(R.string.device_help_memory)
-    DEVICE_STORAGE_ROW -> stringResource(R.string.device_storage) to stringResource(R.string.device_help_storage)
-    DEVICE_CONNECTION_ROW -> stringResource(R.string.device_connection) to stringResource(R.string.device_help_connection)
-    DEVICE_SPEED_TEST_ROW -> stringResource(R.string.device_speed) to stringResource(R.string.device_help_speed)
-    DEVICE_MEDIA_ROW -> stringResource(R.string.device_media) to stringResource(R.string.device_help_media)
-    DEVICE_APP_ROW -> stringResource(R.string.device_app) to stringResource(R.string.device_help_app)
-    else -> stringResource(R.string.device_section) to stringResource(R.string.device_section_desc)
-}
-
-
 /** The section as touch rows, for the phone and tablet settings page. */
 @Composable
 internal fun DeviceMobilePage(openStorage: () -> Unit) {

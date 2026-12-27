@@ -35,7 +35,6 @@ import com.arflix.tv.ui.components.AboutCreditsDialog
 import com.arflix.tv.ui.components.MobileHomeHeroStyleSetting
 import com.arflix.tv.ui.components.MobileSettingsCategory
 import com.arflix.tv.ui.components.MobileSettingsRow
-import com.arflix.tv.ui.components.settingValueLabel
 import com.arflix.tv.ui.screens.details.discord.DiscordRpcManager
 import com.arflix.tv.ui.screens.music.MusicSourcesDialog
 import com.arflix.tv.ui.screens.music.MusicSourcesViewModel
@@ -144,7 +143,7 @@ private fun SettingRow(
         in TV_SETTINGS_LINK_ROWS -> LinkRow(row, state, divider, icons, actions)
         BILINGUAL_SUBTITLES_ROW -> BilingualSettingsRow(showDivider = divider)
         16 -> Opens(spec?.labelOf(resources, language, state.qualityFilterPresetLabel).orEmpty(), about, onClick = actions.openQualityFilters)
-        18 -> Opens(settingValueLabel(uiModeName(state.deviceModeOverride), resources, language), about, onClick = actions.openUiMode)
+        18 -> Opens(uiModeLabel(state.deviceModeOverride), about, onClick = actions.openUiMode)
         35 -> Opens(formatUserAgentPreview(state.customUserAgent, 20), onClick = actions.openUserAgent)
         CUSTOM_POSTER_ROW -> Opens(customPosterTemplatePreview(state.customPosterTemplate, 18), about, onClick = actions.openCustomPoster)
         53 -> Opens(

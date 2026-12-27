@@ -335,12 +335,7 @@ internal fun TvGeneralSettingsRows(
                         icon = Icons.Default.Settings,
                         title = stringResource(R.string.setting_screen_layout),
                         subtitle = stringResource(R.string.setting_screen_layout_about),
-                        value = when (deviceModeOverride) {
-                            "tv" -> "TV"
-                            "tablet" -> stringResource(R.string.settings_mode_tablet)
-                            "phone" -> stringResource(R.string.settings_mode_phone)
-                            else -> stringResource(R.string.auto)
-                        },
+                        value = uiModeLabel(deviceModeOverride),
                         isFocused = focusedIndex == localIndex,
                         onClick = onDeviceModeClick,
                         modifier = Modifier.settingsFocusSlot(localIndex)
@@ -552,4 +547,13 @@ internal fun playbackCacheLimitLabel(limitGb: Int, maxAllowedBytes: Long): Strin
     } else {
         "$limitGb GB"
     }
+}
+
+/** What the layout is set to: a TV, a tablet, a phone, or what the device is. */
+@Composable
+internal fun uiModeLabel(mode: String): String = when (mode) {
+    "tv" -> "TV"
+    "tablet" -> stringResource(R.string.settings_mode_tablet)
+    "phone" -> stringResource(R.string.settings_mode_phone)
+    else -> stringResource(R.string.auto)
 }
