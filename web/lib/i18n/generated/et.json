@@ -1646,5 +1646,18 @@
   "Open: %1$s": "Ava: %1$s",
   "Use my watch history and watchlist": "Kasuta minu vaatamisajalugu ja vaatamisloendit",
   "Sends the titles you watched and saved to the AI, for better suggestions and recaps. Only for this profile on this device.": "Saadab vaadatud ja salvestatud pealkirjad tehisintellektile, et soovitused ja kokkuvõtted oleksid paremad. Ainult selle profiili jaoks selles seadmes.",
-  "Second audio language": "Teine helikeel"
+  "Second audio language": "Teine helikeel",
+  "Delete folder": "Kustuta kaust",
+  "Folders": "Kaustad",
+  "Move down in folder": "Liiguta kaustas alla",
+  "Move folder down": "Liiguta kaust alla",
+  "Move folder up": "Liiguta kaust üles",
+  "Move up in folder": "Liiguta kaustas üles",
+  "Name of the folder": "Kausta nimi",
+  "New folder": "Uus kaust",
+  "Only the folder goes. The channels stay in your lists.": "Kaob ainult kaust. Kanalid jäävad sinu loenditesse.",
+  "Remove from folder": "Eemalda kaustast",
+  "Rename channel": "Nimeta kanal ümber",
+  "Restore original name": "Taasta algne nimi",
+  "To add a channel, hold OK or press long on it and choose Folders.": "Kanali lisamiseks hoia sellel OK-nuppu või vajuta pikalt ja vali Kaustad."
 }

@@ -1673,5 +1673,18 @@
   "Open: %1$s": "ખોલો: %1$s",
   "Use my watch history and watchlist": "મારો જોવાનો ઇતિહાસ અને વૉચલિસ્ટ વાપરો",
   "Sends the titles you watched and saved to the AI, for better suggestions and recaps. Only for this profile on this device.": "વધુ સારા સૂચનો અને સારાંશ માટે તમે જોયેલાં અને સાચવેલાં શીર્ષકો AI ને મોકલે છે. ફક્ત આ ઉપકરણ પર આ પ્રોફાઇલ માટે.",
-  "Second audio language": "બીજી ઑડિયો ભાષા"
+  "Second audio language": "બીજી ઑડિયો ભાષા",
+  "Delete folder": "ફોલ્ડર કાઢી નાખો",
+  "Folders": "ફોલ્ડર્સ",
+  "Move down in folder": "ફોલ્ડરમાં નીચે ખસેડો",
+  "Move folder down": "ફોલ્ડર નીચે ખસેડો",
+  "Move folder up": "ફોલ્ડર ઉપર ખસેડો",
+  "Move up in folder": "ફોલ્ડરમાં ઉપર ખસેડો",
+  "Name of the folder": "ફોલ્ડરનું નામ",
+  "New folder": "નવું ફોલ્ડર",
+  "Only the folder goes. The channels stay in your lists.": "ફક્ત ફોલ્ડર જ જાય છે. ચેનલો તમારી સૂચિમાં રહે છે.",
+  "Remove from folder": "ફોલ્ડરમાંથી દૂર કરો",
+  "Rename channel": "ચેનલનું નામ બદલો",
+  "Restore original name": "મૂળ નામ પાછું લાવો",
+  "To add a channel, hold OK or press long on it and choose Folders.": "ચેનલ ઉમેરવા માટે તેના પર OK દબાવી રાખો અથવા લાંબું દબાવો અને ફોલ્ડર્સ પસંદ કરો."
 }

@@ -1620,5 +1620,18 @@
   "Open: %1$s": "Άνοιγμα: %1$s",
   "Use my watch history and watchlist": "Χρήση του ιστορικού και της λίστας μου",
   "Sends the titles you watched and saved to the AI, for better suggestions and recaps. Only for this profile on this device.": "Στέλνει στην ΤΝ τους τίτλους που είδες και αποθήκευσες, για καλύτερες προτάσεις και περιλήψεις. Μόνο για αυτό το προφίλ σε αυτή τη συσκευή.",
-  "Second audio language": "Δεύτερη γλώσσα ήχου"
+  "Second audio language": "Δεύτερη γλώσσα ήχου",
+  "Delete folder": "Διαγραφή φακέλου",
+  "Folders": "Φάκελοι",
+  "Move down in folder": "Μετακίνηση κάτω στον φάκελο",
+  "Move folder down": "Μετακίνηση φακέλου κάτω",
+  "Move folder up": "Μετακίνηση φακέλου επάνω",
+  "Move up in folder": "Μετακίνηση επάνω στον φάκελο",
+  "Name of the folder": "Όνομα του φακέλου",
+  "New folder": "Νέος φάκελος",
+  "Only the folder goes. The channels stay in your lists.": "Διαγράφεται μόνο ο φάκελος. Τα κανάλια μένουν στις λίστες σας.",
+  "Remove from folder": "Αφαίρεση από τον φάκελο",
+  "Rename channel": "Μετονομασία καναλιού",
+  "Restore original name": "Επαναφορά αρχικού ονόματος",
+  "To add a channel, hold OK or press long on it and choose Folders.": "Για να προσθέσετε ένα κανάλι, κρατήστε πατημένο το OK ή πατήστε το παρατεταμένα και επιλέξτε Φάκελοι."
 }

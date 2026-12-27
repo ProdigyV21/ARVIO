@@ -1620,5 +1620,18 @@
   "Open: %1$s": "کھولیں: %1$s",
   "Use my watch history and watchlist": "میری دیکھنے کی سرگزشت اور واچ لسٹ استعمال کریں",
   "Sends the titles you watched and saved to the AI, for better suggestions and recaps. Only for this profile on this device.": "بہتر تجاویز اور خلاصوں کے لیے آپ کے دیکھے اور محفوظ کیے گئے عنوانات AI کو بھیجتا ہے۔ صرف اس ڈیوائس پر اس پروفائل کے لیے۔",
-  "Second audio language": "دوسری آڈیو زبان"
+  "Second audio language": "دوسری آڈیو زبان",
+  "Delete folder": "فولڈر حذف کریں",
+  "Folders": "فولڈرز",
+  "Move down in folder": "فولڈر میں نیچے کریں",
+  "Move folder down": "فولڈر نیچے کریں",
+  "Move folder up": "فولڈر اوپر کریں",
+  "Move up in folder": "فولڈر میں اوپر کریں",
+  "Name of the folder": "فولڈر کا نام",
+  "New folder": "نیا فولڈر",
+  "Only the folder goes. The channels stay in your lists.": "صرف فولڈر ہٹے گا۔ چینلز آپ کی فہرستوں میں رہیں گے۔",
+  "Remove from folder": "فولڈر سے ہٹائیں",
+  "Rename channel": "چینل کا نام بدلیں",
+  "Restore original name": "اصل نام بحال کریں",
+  "To add a channel, hold OK or press long on it and choose Folders.": "چینل شامل کرنے کے لیے اس پر OK دبائے رکھیں یا دیر تک دبائیں اور فولڈرز منتخب کریں۔"
 }

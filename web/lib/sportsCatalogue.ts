@@ -1,3 +1,4 @@
+import { channelListName } from "./iptvChannelEdits";
 import { attachSportsArtwork, type SportsEventArtwork } from "./sportsArtwork";
 import { guideSports, sportsEventIdentity, sportsArtworkKey, sportsQualifierKey, type SportsGuideEvent } from "./sportsGuide";
 import type { IptvChannel } from "./types";
@@ -51,7 +52,7 @@ export function buildSportsCatalogue(guide: SportsGuideEvent[], artwork: SportsE
   }
   const byChannel = new Map<string, IptvChannel[]>();
   for (const channel of channels) {
-    const key = sportsChannelKey(channel.name);
+    const key = sportsChannelKey(channelListName(channel));
     const group = byChannel.get(key) ?? []; group.push(channel); byChannel.set(key, group);
   }
   const used = new Set<string>();

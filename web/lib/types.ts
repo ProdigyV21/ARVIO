@@ -418,12 +418,17 @@ export interface IptvTvSession {
   recentChannelIds: string[];
 }
 
+/** A folder of channels the user made: ids from any playlist, portal or add-on, in the user's order. */
+export interface IptvChannelFolder { id: string; name: string; channels: string[] }
+
 export interface IptvChannel {
   stalker?: { portal: string; mac: string; cmd: string; direct: boolean };
   /** A channel of an add-on: `streamUrl` stays empty until the add-on is asked (addonLiveStreams.ts). */
   addonTv?: { addonId: string; type: string };
   /** Exact provider-playlist identity used by Android cloud sync. */
   cloudId?: string;
+  /** The playlist's own name, when `name` is the one the user gave the channel. */
+  listName?: string;
   syncAliases?: string[];
   requestHeaders?: Record<string, string>;
   id: string;
@@ -638,6 +643,10 @@ export interface AppSettings {
   iptvChannelOrder?: Record<string, string[]>;
   /** Category display names: { "<playlistId>|<group>": "<name>" } (iptvByProfile.groupNames). Keys keep the playlist's name. */
   iptvGroupNames?: Record<string, string>;
+  /** The user's own channel names: { "<channelId>": "<name>" } (iptvByProfile.channelNames). */
+  iptvChannelNames?: Record<string, string>;
+  /** Folders of channels the user made, in their order (iptvByProfile.channelFolders). */
+  iptvChannelFolders?: IptvChannelFolder[];
   /** Guide fixes per channel: { "<channelId>": "<channel whose guide it shows>" | "none" } (iptvByProfile.guideSources). */
   iptvGuideSources?: Record<string, string>;
   /** Guide time correction per playlist/portal, in minutes (iptvByProfile.guideOffsets). */

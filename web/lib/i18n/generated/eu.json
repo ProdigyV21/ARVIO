@@ -1622,5 +1622,18 @@
   "Open: %1$s": "Ireki: %1$s",
   "Use my watch history and watchlist": "Erabili nire historia eta zerrenda",
   "Sends the titles you watched and saved to the AI, for better suggestions and recaps. Only for this profile on this device.": "Ikusi eta gorde dituzun izenburuak AAri bidaltzen dizkio, iradokizun eta laburpen hobeak izateko. Gailu honetako profil honentzat bakarrik.",
-  "Second audio language": "Bigarren audio-hizkuntza"
+  "Second audio language": "Bigarren audio-hizkuntza",
+  "Delete folder": "Ezabatu karpeta",
+  "Folders": "Karpetak",
+  "Move down in folder": "Jaitsi karpetan",
+  "Move folder down": "Jaitsi karpeta",
+  "Move folder up": "Igo karpeta",
+  "Move up in folder": "Igo karpetan",
+  "Name of the folder": "Karpetaren izena",
+  "New folder": "Karpeta berria",
+  "Only the folder goes. The channels stay in your lists.": "Karpeta bakarrik desagertzen da. Kanalak zure zerrendetan geratzen dira.",
+  "Remove from folder": "Kendu karpetatik",
+  "Rename channel": "Aldatu kanalaren izena",
+  "Restore original name": "Berrezarri jatorrizko izena",
+  "To add a channel, hold OK or press long on it and choose Folders.": "Kanal bat gehitzeko, eduki sakatuta OK edo sakatu luze kanalean eta aukeratu Karpetak."
 }

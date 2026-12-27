@@ -1618,5 +1618,18 @@
   "Open: %1$s": "తెరువు: %1$s",
   "Use my watch history and watchlist": "నా వీక్షణ చరిత్ర మరియు వాచ్‌లిస్ట్ వాడు",
   "Sends the titles you watched and saved to the AI, for better suggestions and recaps. Only for this profile on this device.": "మెరుగైన సూచనలు మరియు సారాంశాల కోసం మీరు చూసిన, సేవ్ చేసిన శీర్షికలను AIకి పంపుతుంది. ఈ పరికరంలో ఈ ప్రొఫైల్‌కు మాత్రమే.",
-  "Second audio language": "రెండవ ఆడియో భాష"
+  "Second audio language": "రెండవ ఆడియో భాష",
+  "Delete folder": "ఫోల్డర్‌ను తొలగించండి",
+  "Folders": "ఫోల్డర్‌లు",
+  "Move down in folder": "ఫోల్డర్‌లో కిందికి జరపండి",
+  "Move folder down": "ఫోల్డర్‌ను కిందికి జరపండి",
+  "Move folder up": "ఫోల్డర్‌ను పైకి జరపండి",
+  "Move up in folder": "ఫోల్డర్‌లో పైకి జరపండి",
+  "Name of the folder": "ఫోల్డర్ పేరు",
+  "New folder": "కొత్త ఫోల్డర్",
+  "Only the folder goes. The channels stay in your lists.": "ఫోల్డర్ మాత్రమే పోతుంది. ఛానెల్‌లు మీ జాబితాలలో ఉంటాయి.",
+  "Remove from folder": "ఫోల్డర్ నుండి తీసివేయండి",
+  "Rename channel": "ఛానెల్ పేరు మార్చండి",
+  "Restore original name": "అసలు పేరును పునరుద్ధరించండి",
+  "To add a channel, hold OK or press long on it and choose Folders.": "ఛానెల్‌ను జోడించడానికి దానిపై OK నొక్కి పట్టుకోండి లేదా ఎక్కువసేపు నొక్కి ఫోల్డర్‌లు ఎంచుకోండి."
 }

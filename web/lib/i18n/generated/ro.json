@@ -1650,5 +1650,18 @@
   "Open: %1$s": "Deschide: %1$s",
   "Use my watch history and watchlist": "Folosește istoricul și lista mea",
   "Sends the titles you watched and saved to the AI, for better suggestions and recaps. Only for this profile on this device.": "Trimite către IA titlurile pe care le-ai văzut și salvat, pentru sugestii și rezumate mai bune. Doar pentru acest profil pe acest dispozitiv.",
-  "Second audio language": "A doua limbă audio"
+  "Second audio language": "A doua limbă audio",
+  "Delete folder": "Șterge dosarul",
+  "Folders": "Dosare",
+  "Move down in folder": "Mută mai jos în dosar",
+  "Move folder down": "Mută dosarul mai jos",
+  "Move folder up": "Mută dosarul mai sus",
+  "Move up in folder": "Mută mai sus în dosar",
+  "Name of the folder": "Numele dosarului",
+  "New folder": "Dosar nou",
+  "Only the folder goes. The channels stay in your lists.": "Dispare doar dosarul. Canalele rămân în listele tale.",
+  "Remove from folder": "Scoate din dosar",
+  "Rename channel": "Redenumește canalul",
+  "Restore original name": "Restabilește numele original",
+  "To add a channel, hold OK or press long on it and choose Folders.": "Pentru a adăuga un canal, ține apăsat OK sau apasă lung pe el și alege Dosare."
 }

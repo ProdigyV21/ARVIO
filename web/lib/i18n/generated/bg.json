@@ -1621,5 +1621,18 @@
   "Open: %1$s": "Отвори: %1$s",
   "Use my watch history and watchlist": "Използвай историята ми на гледане и списъка ми",
   "Sends the titles you watched and saved to the AI, for better suggestions and recaps. Only for this profile on this device.": "Изпраща заглавията, които си гледал и запазил, до ИИ за по-добри предложения и обобщения. Само за този профил на това устройство.",
-  "Second audio language": "Втори език на аудиото"
+  "Second audio language": "Втори език на аудиото",
+  "Delete folder": "Изтриване на папката",
+  "Folders": "Папки",
+  "Move down in folder": "Надолу в папката",
+  "Move folder down": "Папката надолу",
+  "Move folder up": "Папката нагоре",
+  "Move up in folder": "Нагоре в папката",
+  "Name of the folder": "Име на папката",
+  "New folder": "Нова папка",
+  "Only the folder goes. The channels stay in your lists.": "Изчезва само папката. Каналите остават в списъците ви.",
+  "Remove from folder": "Премахване от папката",
+  "Rename channel": "Преименуване на канала",
+  "Restore original name": "Възстановяване на първоначалното име",
+  "To add a channel, hold OK or press long on it and choose Folders.": "За да добавите канал, задръжте OK или натиснете продължително върху него и изберете Папки."
 }

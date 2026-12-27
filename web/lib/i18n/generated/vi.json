@@ -1622,5 +1622,18 @@
   "Open: %1$s": "Mở: %1$s",
   "Use my watch history and watchlist": "Dùng lịch sử xem và danh sách xem của tôi",
   "Sends the titles you watched and saved to the AI, for better suggestions and recaps. Only for this profile on this device.": "Gửi các tựa phim bạn đã xem và lưu cho AI để có gợi ý và tóm tắt tốt hơn. Chỉ cho hồ sơ này trên thiết bị này.",
-  "Second audio language": "Ngôn ngữ âm thanh thứ hai"
+  "Second audio language": "Ngôn ngữ âm thanh thứ hai",
+  "Delete folder": "Xóa thư mục",
+  "Folders": "Thư mục",
+  "Move down in folder": "Chuyển xuống trong thư mục",
+  "Move folder down": "Chuyển thư mục xuống",
+  "Move folder up": "Chuyển thư mục lên",
+  "Move up in folder": "Chuyển lên trong thư mục",
+  "Name of the folder": "Tên thư mục",
+  "New folder": "Thư mục mới",
+  "Only the folder goes. The channels stay in your lists.": "Chỉ thư mục bị xóa. Các kênh vẫn còn trong danh sách của bạn.",
+  "Remove from folder": "Xóa khỏi thư mục",
+  "Rename channel": "Đổi tên kênh",
+  "Restore original name": "Khôi phục tên gốc",
+  "To add a channel, hold OK or press long on it and choose Folders.": "Để thêm kênh, giữ OK hoặc nhấn giữ kênh đó rồi chọn Thư mục."
 }

@@ -1621,5 +1621,18 @@
   "Open: %1$s": "Відкрити: %1$s",
   "Use my watch history and watchlist": "Використовувати мою історію переглядів і список",
   "Sends the titles you watched and saved to the AI, for better suggestions and recaps. Only for this profile on this device.": "Надсилає ШІ назви, які ви переглянули та зберегли, для кращих порад і переказів. Лише для цього профілю на цьому пристрої.",
-  "Second audio language": "Друга мова аудіо"
+  "Second audio language": "Друга мова аудіо",
+  "Delete folder": "Видалити папку",
+  "Folders": "Папки",
+  "Move down in folder": "Нижче в папці",
+  "Move folder down": "Перемістити папку нижче",
+  "Move folder up": "Перемістити папку вище",
+  "Move up in folder": "Вище в папці",
+  "Name of the folder": "Назва папки",
+  "New folder": "Нова папка",
+  "Only the folder goes. The channels stay in your lists.": "Зникне лише папка. Канали залишаться у ваших списках.",
+  "Remove from folder": "Прибрати з папки",
+  "Rename channel": "Перейменувати канал",
+  "Restore original name": "Відновити початкову назву",
+  "To add a channel, hold OK or press long on it and choose Folders.": "Щоб додати канал, утримуйте на ньому OK або довго натискайте й виберіть «Папки»."
 }

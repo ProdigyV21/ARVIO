@@ -1620,5 +1620,18 @@
   "Open: %1$s": "திற: %1$s",
   "Use my watch history and watchlist": "என் பார்வை வரலாறு மற்றும் கண்காணிப்புப் பட்டியலைப் பயன்படுத்து",
   "Sends the titles you watched and saved to the AI, for better suggestions and recaps. Only for this profile on this device.": "சிறந்த பரிந்துரைகள் மற்றும் சுருக்கங்களுக்காக நீங்கள் பார்த்த, சேமித்த தலைப்புகளை AI-க்கு அனுப்புகிறது. இந்தச் சாதனத்தில் இந்தச் சுயவிவரத்திற்கு மட்டும்.",
-  "Second audio language": "இரண்டாவது ஆடியோ மொழி"
+  "Second audio language": "இரண்டாவது ஆடியோ மொழி",
+  "Delete folder": "கோப்புறையை நீக்கு",
+  "Folders": "கோப்புறைகள்",
+  "Move down in folder": "கோப்புறையில் கீழே நகர்த்து",
+  "Move folder down": "கோப்புறையைக் கீழே நகர்த்து",
+  "Move folder up": "கோப்புறையை மேலே நகர்த்து",
+  "Move up in folder": "கோப்புறையில் மேலே நகர்த்து",
+  "Name of the folder": "கோப்புறையின் பெயர்",
+  "New folder": "புதிய கோப்புறை",
+  "Only the folder goes. The channels stay in your lists.": "கோப்புறை மட்டுமே நீங்கும். சேனல்கள் உங்கள் பட்டியல்களில் இருக்கும்.",
+  "Remove from folder": "கோப்புறையிலிருந்து அகற்று",
+  "Rename channel": "சேனலின் பெயரை மாற்று",
+  "Restore original name": "அசல் பெயரை மீட்டெடு",
+  "To add a channel, hold OK or press long on it and choose Folders.": "சேனலைச் சேர்க்க, அதன் மீது OK-ஐ அழுத்திப் பிடித்து அல்லது நீண்ட நேரம் அழுத்தி கோப்புறைகள் என்பதைத் தேர்ந்தெடுக்கவும்."
 }

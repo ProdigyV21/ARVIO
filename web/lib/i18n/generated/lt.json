@@ -1622,5 +1622,18 @@
   "Open: %1$s": "Atidaryti: %1$s",
   "Use my watch history and watchlist": "Naudoti mano žiūrėjimo istoriją ir sąrašą",
   "Sends the titles you watched and saved to the AI, for better suggestions and recaps. Only for this profile on this device.": "Siunčia jūsų žiūrėtus ir išsaugotus pavadinimus DI, kad pasiūlymai ir santraukos būtų geresni. Tik šiam profiliui šiame įrenginyje.",
-  "Second audio language": "Antroji garso kalba"
+  "Second audio language": "Antroji garso kalba",
+  "Delete folder": "Ištrinti aplanką",
+  "Folders": "Aplankai",
+  "Move down in folder": "Žemyn aplanke",
+  "Move folder down": "Aplanką žemyn",
+  "Move folder up": "Aplanką aukštyn",
+  "Move up in folder": "Aukštyn aplanke",
+  "Name of the folder": "Aplanko pavadinimas",
+  "New folder": "Naujas aplankas",
+  "Only the folder goes. The channels stay in your lists.": "Dingsta tik aplankas. Kanalai lieka jūsų sąrašuose.",
+  "Remove from folder": "Pašalinti iš aplanko",
+  "Rename channel": "Pervadinti kanalą",
+  "Restore original name": "Atkurti pradinį pavadinimą",
+  "To add a channel, hold OK or press long on it and choose Folders.": "Norėdami pridėti kanalą, palaikykite ant jo OK arba ilgai paspauskite ir pasirinkite Aplankai."
 }

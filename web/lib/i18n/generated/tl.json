@@ -1676,5 +1676,18 @@
   "Open: %1$s": "Buksan: %1$s",
   "Use my watch history and watchlist": "Gamitin ang aking history at watchlist",
   "Sends the titles you watched and saved to the AI, for better suggestions and recaps. Only for this profile on this device.": "Ipinapadala sa AI ang mga pamagat na napanood at na-save mo, para sa mas magandang mungkahi at buod. Para lang sa profile na ito sa device na ito.",
-  "Second audio language": "Ikalawang wika ng audio"
+  "Second audio language": "Ikalawang wika ng audio",
+  "Delete folder": "Burahin ang folder",
+  "Folders": "Mga folder",
+  "Move down in folder": "Ibaba sa folder",
+  "Move folder down": "Ibaba ang folder",
+  "Move folder up": "Itaas ang folder",
+  "Move up in folder": "Itaas sa folder",
+  "Name of the folder": "Pangalan ng folder",
+  "New folder": "Bagong folder",
+  "Only the folder goes. The channels stay in your lists.": "Ang folder lang ang mawawala. Mananatili ang mga channel sa iyong mga listahan.",
+  "Remove from folder": "Alisin sa folder",
+  "Rename channel": "Palitan ang pangalan ng channel",
+  "Restore original name": "Ibalik ang orihinal na pangalan",
+  "To add a channel, hold OK or press long on it and choose Folders.": "Para magdagdag ng channel, pindutin nang matagal ang OK o ang channel at piliin ang Mga folder."
 }

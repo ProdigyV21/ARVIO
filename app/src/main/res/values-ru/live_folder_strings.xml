@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="live_menu_rename_channel">Переименовать канал</string>
+    <string name="live_menu_restore_channel_name">Вернуть исходное название</string>
+    <string name="live_menu_folders">Папки</string>
+    <string name="live_folder_new">Новая папка</string>
+    <string name="live_folder_name">Название папки</string>
+    <string name="live_folder_rename">Переименовать папку</string>
+    <string name="live_folder_up">Папку выше</string>
+    <string name="live_folder_down">Папку ниже</string>
+    <string name="live_folder_delete">Удалить папку</string>
+    <string name="live_folder_delete_question">Удалить %1$s?</string>
+    <string name="live_folder_delete_note">Исчезнет только папка. Каналы останутся в ваших списках.</string>
+    <string name="live_folder_hint">Чтобы добавить канал, удерживайте OK или сам канал и выберите «Папки».</string>
+    <string name="live_folder_channel_up">Выше в папке</string>
+    <string name="live_folder_channel_down">Ниже в папке</string>
+    <string name="live_folder_channel_remove">Убрать из папки</string>
+</resources>

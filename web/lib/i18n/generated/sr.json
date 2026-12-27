@@ -1621,5 +1621,18 @@
   "Open: %1$s": "Отвори: %1$s",
   "Use my watch history and watchlist": "Користи моју историју гледања и листу",
   "Sends the titles you watched and saved to the AI, for better suggestions and recaps. Only for this profile on this device.": "Шаље наслове које сте гледали и сачували вештачкој интелигенцији ради бољих предлога и сажетака. Само за овај профил на овом уређају.",
-  "Second audio language": "Други језик звука"
+  "Second audio language": "Други језик звука",
+  "Delete folder": "Избриши фасциклу",
+  "Folders": "Фасцикле",
+  "Move down in folder": "Помери надоле у фасцикли",
+  "Move folder down": "Помери фасциклу надоле",
+  "Move folder up": "Помери фасциклу нагоре",
+  "Move up in folder": "Помери нагоре у фасцикли",
+  "Name of the folder": "Назив фасцикле",
+  "New folder": "Нова фасцикла",
+  "Only the folder goes. The channels stay in your lists.": "Нестаје само фасцикла. Канали остају на вашим листама.",
+  "Remove from folder": "Уклони из фасцикле",
+  "Rename channel": "Преименуј канал",
+  "Restore original name": "Врати првобитни назив",
+  "To add a channel, hold OK or press long on it and choose Folders.": "Да бисте додали канал, држите OK или га дуго притисните и изаберите Фасцикле."
 }

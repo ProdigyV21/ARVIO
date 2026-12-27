@@ -1619,5 +1619,18 @@
   "Open: %1$s": "باز کردن: %1$s",
   "Use my watch history and watchlist": "استفاده از سابقه تماشا و فهرست من",
   "Sends the titles you watched and saved to the AI, for better suggestions and recaps. Only for this profile on this device.": "عنوان‌هایی را که دیده و ذخیره کرده‌اید برای پیشنهادها و خلاصه‌های بهتر به هوش مصنوعی می‌فرستد. فقط برای این نمایه در این دستگاه.",
-  "Second audio language": "زبان دوم صدا"
+  "Second audio language": "زبان دوم صدا",
+  "Delete folder": "حذف پوشه",
+  "Folders": "پوشه‌ها",
+  "Move down in folder": "انتقال به پایین در پوشه",
+  "Move folder down": "انتقال پوشه به پایین",
+  "Move folder up": "انتقال پوشه به بالا",
+  "Move up in folder": "انتقال به بالا در پوشه",
+  "Name of the folder": "نام پوشه",
+  "New folder": "پوشهٔ جدید",
+  "Only the folder goes. The channels stay in your lists.": "فقط پوشه حذف می‌شود. کانال‌ها در فهرست‌های شما می‌مانند.",
+  "Remove from folder": "حذف از پوشه",
+  "Rename channel": "تغییر نام کانال",
+  "Restore original name": "بازگرداندن نام اصلی",
+  "To add a channel, hold OK or press long on it and choose Folders.": "برای افزودن کانال، OK را نگه دارید یا روی آن طولانی فشار دهید و «پوشه‌ها» را انتخاب کنید."
 }

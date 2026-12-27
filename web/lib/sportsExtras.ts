@@ -1,3 +1,4 @@
+import { channelListName } from "./iptvChannelEdits";
 import { sportsChannelKey } from "./sportsCatalogue";
 import { sportsFollowKey, type SportsFollow } from "./sportsFollows";
 import type { SportsEventArtwork } from "./sportsArtwork";
@@ -82,7 +83,7 @@ const followSportId = (sport?: string) => sport?.toLowerCase().replace(/_/g, "-"
 export function sportsNetworkEvents(channels: IptvChannel[], follows: SportsFollow[], now: number): SportsGuideEvent[] {
   const byNetwork = new Map<string, IptvChannel[]>();
   for (const channel of channels) {
-    const network = sportsNetworkFor(channel.name);
+    const network = sportsNetworkFor(channelListName(channel));
     if (!network) continue;
     const list = byNetwork.get(network.id) ?? [];
     if (list.length < SPORTS_NETWORK_CHANNELS && !list.some(other => other.id === channel.id)) list.push(channel);

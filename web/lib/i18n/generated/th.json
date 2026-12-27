@@ -1621,5 +1621,18 @@
   "Open: %1$s": "เปิด: %1$s",
   "Use my watch history and watchlist": "ใช้ประวัติการรับชมและรายการที่อยากดูของฉัน",
   "Sends the titles you watched and saved to the AI, for better suggestions and recaps. Only for this profile on this device.": "ส่งชื่อเรื่องที่คุณดูและบันทึกไว้ให้ AI เพื่อคำแนะนำและสรุปที่ดีขึ้น เฉพาะโปรไฟล์นี้บนอุปกรณ์นี้",
-  "Second audio language": "ภาษาเสียงที่สอง"
+  "Second audio language": "ภาษาเสียงที่สอง",
+  "Delete folder": "ลบโฟลเดอร์",
+  "Folders": "โฟลเดอร์",
+  "Move down in folder": "เลื่อนลงในโฟลเดอร์",
+  "Move folder down": "เลื่อนโฟลเดอร์ลง",
+  "Move folder up": "เลื่อนโฟลเดอร์ขึ้น",
+  "Move up in folder": "เลื่อนขึ้นในโฟลเดอร์",
+  "Name of the folder": "ชื่อโฟลเดอร์",
+  "New folder": "โฟลเดอร์ใหม่",
+  "Only the folder goes. The channels stay in your lists.": "เฉพาะโฟลเดอร์เท่านั้นที่หายไป ช่องยังอยู่ในรายการของคุณ",
+  "Remove from folder": "นำออกจากโฟลเดอร์",
+  "Rename channel": "เปลี่ยนชื่อช่อง",
+  "Restore original name": "คืนชื่อเดิม",
+  "To add a channel, hold OK or press long on it and choose Folders.": "หากต้องการเพิ่มช่อง ให้กด OK ค้างไว้หรือแตะค้างที่ช่องแล้วเลือกโฟลเดอร์"
 }

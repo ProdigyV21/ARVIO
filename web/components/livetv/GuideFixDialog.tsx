@@ -6,6 +6,7 @@ import {
   GUIDE_OFFSET_STEP_MINUTES, GUIDE_SOURCE_NONE, MAX_GUIDE_OFFSET_MINUTES, formatGuideOffset, guideChannelOf,
   guidePlaylistIdOf, prepareGuideCandidates, rankGuideCandidates, type GuideFixes
 } from "@/lib/iptvGuideFixes";
+import { channelListName } from "@/lib/iptvChannelEdits";
 import type { IptvChannel, IptvNowNext } from "@/lib/types";
 
 /**
@@ -35,10 +36,10 @@ export function GuideFixDialog({ channel, channels, guide, fixes, sourceNames, o
     element.querySelector<HTMLElement>(".livetv-guidefix-offset button:not(:disabled), [role=listbox] [role=option]")?.focus();
   }, []);
   // Names are split once per opening; typing then only filters.
-  const prepared = useMemo(() => prepareGuideCandidates(channels.filter((item) => item.id !== channel.id), (item) => item.name),
+  const prepared = useMemo(() => prepareGuideCandidates(channels.filter((item) => item.id !== channel.id), channelListName),
     [channels, channel.id]);
-  const ranked = useMemo(() => rankGuideCandidates(channel.name, deferredQuery, prepared, (item) => Boolean(guide[item.id]?.now)),
-    [channel.name, deferredQuery, prepared, guide]);
+  const ranked = useMemo(() => rankGuideCandidates(channelListName(channel), deferredQuery, prepared, (item) => Boolean(guide[item.id]?.now)),
+    [channel, deferredQuery, prepared, guide]);
   const current = fixes.sources[channel.id];
   const currentChannel = current && current !== GUIDE_SOURCE_NONE ? channels.find((item) => item.id === current) : undefined;
   const shown = currentChannel && !ranked.some((item) => item.id === currentChannel.id) ? [currentChannel, ...ranked] : ranked;

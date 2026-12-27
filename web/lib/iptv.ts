@@ -4,6 +4,7 @@ import { proxiedUrl, streamTextRequest, textRequest } from "./http";
 import { loadStored, saveStored } from "./storage";
 import { channelPlaylistId, legacyStalkerPortal } from "./stalkerPortals";
 import { guideNameKey, isAddonChannelId } from "./addonLiveChannels";
+import { channelListName } from "./iptvChannelEdits";
 import type { IptvChannel, IptvNowNext, IptvPlaylistEntry, IptvProgram, IptvSnapshot, StalkerPortalEntry } from "./types";
 
 const IPTV_KEY = "arvio.web.iptv.playlists";
@@ -1171,12 +1172,12 @@ async function loadNowNext(playlists: IptvPlaylistEntry[], channels: IptvChannel
     };
     for (const channel of channels) {
       if (isAddonChannelId(channel.id)) {
-        if (guideForAddons) add(byName, guideNameKey(channel.name), channel.id);
+        if (guideForAddons) add(byName, guideNameKey(channelListName(channel)), channel.id);
         continue;
       }
       if (!channel.id.startsWith(`${playlist.id}:`)) continue;
-      for (const key of [channel.tvgId, channel.name]) add(lookup, key?.trim().toLowerCase() ?? "", channel.id);
-      add(byName, guideNameKey(channel.name), channel.id);
+      for (const key of [channel.tvgId, channelListName(channel)]) add(lookup, key?.trim().toLowerCase() ?? "", channel.id);
+      add(byName, guideNameKey(channelListName(channel)), channel.id);
     }
     if (!lookup.size && !byName.size) continue;
     const own = [...new Set([playlist.epgUrl, ...(playlist.epgUrls ?? [])].filter((url): url is string => Boolean(url?.trim())))];

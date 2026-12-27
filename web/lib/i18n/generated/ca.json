@@ -1647,5 +1647,18 @@
   "Open: %1$s": "Obre: %1$s",
   "Use my watch history and watchlist": "Fes servir el meu historial i la meva llista",
   "Sends the titles you watched and saved to the AI, for better suggestions and recaps. Only for this profile on this device.": "Envia a la IA els títols que has vist i desat, per a millors suggeriments i resums. Només per a aquest perfil en aquest dispositiu.",
-  "Second audio language": "Segon idioma d'àudio"
+  "Second audio language": "Segon idioma d'àudio",
+  "Delete folder": "Suprimeix la carpeta",
+  "Folders": "Carpetes",
+  "Move down in folder": "Baixa dins la carpeta",
+  "Move folder down": "Baixa la carpeta",
+  "Move folder up": "Puja la carpeta",
+  "Move up in folder": "Puja dins la carpeta",
+  "Name of the folder": "Nom de la carpeta",
+  "New folder": "Carpeta nova",
+  "Only the folder goes. The channels stay in your lists.": "Només desapareix la carpeta. Els canals es queden a les teves llistes.",
+  "Remove from folder": "Treu de la carpeta",
+  "Rename channel": "Canvia el nom del canal",
+  "Restore original name": "Restaura el nom original",
+  "To add a channel, hold OK or press long on it and choose Folders.": "Per afegir un canal, mantén premut OK o prem-lo una estona i tria Carpetes."
 }

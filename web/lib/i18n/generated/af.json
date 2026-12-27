@@ -1648,5 +1648,18 @@
   "Open: %1$s": "Maak oop: %1$s",
   "Use my watch history and watchlist": "Gebruik my kykgeskiedenis en kyklys",
   "Sends the titles you watched and saved to the AI, for better suggestions and recaps. Only for this profile on this device.": "Stuur die titels wat jy gekyk en gestoor het na die KI, vir beter voorstelle en opsommings. Slegs vir hierdie profiel op hierdie toestel.",
-  "Second audio language": "Tweede klanktaal"
+  "Second audio language": "Tweede klanktaal",
+  "Delete folder": "Vee vouer uit",
+  "Folders": "Vouers",
+  "Move down in folder": "Skuif af in vouer",
+  "Move folder down": "Skuif vouer af",
+  "Move folder up": "Skuif vouer op",
+  "Move up in folder": "Skuif op in vouer",
+  "Name of the folder": "Naam van die vouer",
+  "New folder": "Nuwe vouer",
+  "Only the folder goes. The channels stay in your lists.": "Net die vouer verdwyn. Die kanale bly in jou lyste.",
+  "Remove from folder": "Verwyder uit vouer",
+  "Rename channel": "Hernoem kanaal",
+  "Restore original name": "Herstel oorspronklike naam",
+  "To add a channel, hold OK or press long on it and choose Folders.": "Om 'n kanaal by te voeg, hou OK of druk lank daarop en kies Vouers."
 }

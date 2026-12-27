@@ -1625,5 +1625,18 @@
   "Used when the first isn't available.": "Används när den första inte finns.",
   "Used when your audio language isn't on the stream.": "Används när ditt ljudspråk inte finns i strömmen.",
   "Preferred audio track. Original keeps the film's own language.": "Önskat ljudspår. Original behåller filmens eget språk.",
-  "%1$s: from %2$s to %3$s": "%1$s: från %2$s till %3$s"
+  "%1$s: from %2$s to %3$s": "%1$s: från %2$s till %3$s",
+  "Delete folder": "Ta bort mapp",
+  "Folders": "Mappar",
+  "Move down in folder": "Flytta ned i mappen",
+  "Move folder down": "Flytta ned mappen",
+  "Move folder up": "Flytta upp mappen",
+  "Move up in folder": "Flytta upp i mappen",
+  "Name of the folder": "Mappens namn",
+  "New folder": "Ny mapp",
+  "Only the folder goes. The channels stay in your lists.": "Bara mappen försvinner. Kanalerna finns kvar i dina listor.",
+  "Remove from folder": "Ta bort från mappen",
+  "Rename channel": "Byt namn på kanalen",
+  "Restore original name": "Återställ ursprungligt namn",
+  "To add a channel, hold OK or press long on it and choose Folders.": "Håll in OK eller tryck länge på en kanal och välj Mappar för att lägga till den."
 }

@@ -1621,5 +1621,18 @@
   "Open: %1$s": "開く: %1$s",
   "Use my watch history and watchlist": "視聴履歴とウォッチリストを使う",
   "Sends the titles you watched and saved to the AI, for better suggestions and recaps. Only for this profile on this device.": "より良い提案とあらすじのために、視聴・保存したタイトルをAIに送信します。このデバイスのこのプロフィールのみ。",
-  "Second audio language": "第2音声言語"
+  "Second audio language": "第2音声言語",
+  "Delete folder": "フォルダーを削除",
+  "Folders": "フォルダー",
+  "Move down in folder": "フォルダー内で下へ",
+  "Move folder down": "フォルダーを下へ",
+  "Move folder up": "フォルダーを上へ",
+  "Move up in folder": "フォルダー内で上へ",
+  "Name of the folder": "フォルダーの名前",
+  "New folder": "新しいフォルダー",
+  "Only the folder goes. The channels stay in your lists.": "消えるのはフォルダーだけです。チャンネルはリストに残ります。",
+  "Remove from folder": "フォルダーから外す",
+  "Rename channel": "チャンネル名を変更",
+  "Restore original name": "元の名前に戻す",
+  "To add a channel, hold OK or press long on it and choose Folders.": "チャンネルを追加するには、チャンネルの上でOKを長押しして「フォルダー」を選びます。"
 }

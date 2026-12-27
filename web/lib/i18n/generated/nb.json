@@ -1624,5 +1624,18 @@
   "Used when the first isn't available.": "Brukes når den første ikke er tilgjengelig.",
   "Used when your audio language isn't on the stream.": "Brukes når lydspråket ditt ikke finnes i strømmen.",
   "Preferred audio track. Original keeps the film's own language.": "Foretrukket lydspor. Original beholder filmens eget språk.",
-  "%1$s: from %2$s to %3$s": "%1$s: fra %2$s til %3$s"
+  "%1$s: from %2$s to %3$s": "%1$s: fra %2$s til %3$s",
+  "Delete folder": "Slett mappe",
+  "Folders": "Mapper",
+  "Move down in folder": "Flytt ned i mappen",
+  "Move folder down": "Flytt mappen ned",
+  "Move folder up": "Flytt mappen opp",
+  "Move up in folder": "Flytt opp i mappen",
+  "Name of the folder": "Navn på mappen",
+  "New folder": "Ny mappe",
+  "Only the folder goes. The channels stay in your lists.": "Bare mappen forsvinner. Kanalene blir i listene dine.",
+  "Remove from folder": "Fjern fra mappen",
+  "Rename channel": "Gi kanalen nytt navn",
+  "Restore original name": "Gjenopprett opprinnelig navn",
+  "To add a channel, hold OK or press long on it and choose Folders.": "Hold inne OK eller trykk lenge på en kanal og velg Mapper for å legge den til."
 }

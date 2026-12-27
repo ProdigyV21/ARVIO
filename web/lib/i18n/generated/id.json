@@ -1648,5 +1648,18 @@
   "Open: %1$s": "Buka: %1$s",
   "Use my watch history and watchlist": "Gunakan riwayat tontonan dan daftar tontonan saya",
   "Sends the titles you watched and saved to the AI, for better suggestions and recaps. Only for this profile on this device.": "Mengirim judul yang Anda tonton dan simpan ke AI, untuk saran dan ringkasan yang lebih baik. Hanya untuk profil ini di perangkat ini.",
-  "Second audio language": "Bahasa audio kedua"
+  "Second audio language": "Bahasa audio kedua",
+  "Delete folder": "Hapus folder",
+  "Folders": "Folder",
+  "Move down in folder": "Turunkan dalam folder",
+  "Move folder down": "Turunkan folder",
+  "Move folder up": "Naikkan folder",
+  "Move up in folder": "Naikkan dalam folder",
+  "Name of the folder": "Nama folder",
+  "New folder": "Folder baru",
+  "Only the folder goes. The channels stay in your lists.": "Hanya foldernya yang hilang. Saluran tetap ada di daftar Anda.",
+  "Remove from folder": "Keluarkan dari folder",
+  "Rename channel": "Ganti nama saluran",
+  "Restore original name": "Pulihkan nama asli",
+  "To add a channel, hold OK or press long on it and choose Folders.": "Untuk menambahkan saluran, tahan OK atau tekan lama salurannya lalu pilih Folder."
 }

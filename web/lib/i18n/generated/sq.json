@@ -1649,5 +1649,18 @@
   "Open: %1$s": "Hap: %1$s",
   "Use my watch history and watchlist": "Përdor historikun dhe listën time",
   "Sends the titles you watched and saved to the AI, for better suggestions and recaps. Only for this profile on this device.": "I dërgon IA-së titujt që ke parë dhe ruajtur, për sugjerime dhe përmbledhje më të mira. Vetëm për këtë profil në këtë pajisje.",
-  "Second audio language": "Gjuha e dytë e audios"
+  "Second audio language": "Gjuha e dytë e audios",
+  "Delete folder": "Fshi dosjen",
+  "Folders": "Dosjet",
+  "Move down in folder": "Zhvendos poshtë në dosje",
+  "Move folder down": "Zhvendos dosjen poshtë",
+  "Move folder up": "Zhvendos dosjen lart",
+  "Move up in folder": "Zhvendos lart në dosje",
+  "Name of the folder": "Emri i dosjes",
+  "New folder": "Dosje e re",
+  "Only the folder goes. The channels stay in your lists.": "Zhduket vetëm dosja. Kanalet mbeten në listat e tua.",
+  "Remove from folder": "Hiq nga dosja",
+  "Rename channel": "Riemërto kanalin",
+  "Restore original name": "Rikthe emrin origjinal",
+  "To add a channel, hold OK or press long on it and choose Folders.": "Për të shtuar një kanal, mbaj shtypur OK ose shtype gjatë dhe zgjidh Dosjet."
 }
