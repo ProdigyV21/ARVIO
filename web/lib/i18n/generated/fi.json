@@ -1614,5 +1614,17 @@
   "Open: %1$s": "Avaa: %1$s",
   "Use my watch history and watchlist": "Käytä katseluhistoriaani ja katselulistaani",
   "Sends the titles you watched and saved to the AI, for better suggestions and recaps. Only for this profile on this device.": "Lähettää katsomasi ja tallentamasi nimikkeet tekoälylle, jotta ehdotukset ja yhteenvedot ovat parempia. Vain tälle profiilille tällä laitteella.",
-  "Second audio language": "Toinen äänikieli"
+  "Second audio language": "Toinen äänikieli",
+  "gave it a 7 or higher": "antoi arvosanaksi 7 tai enemmän",
+  "{value0} ratings on Trakt": "{value0} arviota Traktissa",
+  "What people like": "Mistä pidetään",
+  "What people criticise": "Mitä kritisoidaan",
+  "Whole series": "Koko sarja",
+  "No reviews for this episode yet": "Tästä jaksosta ei ole vielä arvosteluja",
+  "This review gives away the plot": "Tämä arvostelu paljastaa juonen",
+  "spoiler": "juonipaljastus",
+  "Show spoilers": "Näytä juonipaljastukset",
+  "Translated from {value0}": "Käännetty kielestä: {value0}",
+  "Show original": "Näytä alkuperäinen",
+  "Show translation": "Näytä käännös"
 }

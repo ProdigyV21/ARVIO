@@ -1620,5 +1620,17 @@
   "Open: %1$s": "திற: %1$s",
   "Use my watch history and watchlist": "என் பார்வை வரலாறு மற்றும் கண்காணிப்புப் பட்டியலைப் பயன்படுத்து",
   "Sends the titles you watched and saved to the AI, for better suggestions and recaps. Only for this profile on this device.": "சிறந்த பரிந்துரைகள் மற்றும் சுருக்கங்களுக்காக நீங்கள் பார்த்த, சேமித்த தலைப்புகளை AI-க்கு அனுப்புகிறது. இந்தச் சாதனத்தில் இந்தச் சுயவிவரத்திற்கு மட்டும்.",
-  "Second audio language": "இரண்டாவது ஆடியோ மொழி"
+  "Second audio language": "இரண்டாவது ஆடியோ மொழி",
+  "gave it a 7 or higher": "7 அல்லது அதற்கு மேல் கொடுத்தனர்",
+  "{value0} ratings on Trakt": "Trakt-இல் {value0} மதிப்பீடுகள்",
+  "What people like": "மக்களுக்குப் பிடித்தவை",
+  "What people criticise": "மக்கள் விமர்சிப்பவை",
+  "Whole series": "முழுத் தொடர்",
+  "No reviews for this episode yet": "இந்த அத்தியாயத்திற்கு இன்னும் விமர்சனங்கள் இல்லை",
+  "This review gives away the plot": "இந்த விமர்சனம் கதையை வெளிப்படுத்துகிறது",
+  "spoiler": "ஸ்பாய்லர்",
+  "Show spoilers": "ஸ்பாய்லர்களைக் காட்டு",
+  "Translated from {value0}": "{value0} மொழியிலிருந்து மொழிபெயர்க்கப்பட்டது",
+  "Show original": "மூலத்தைக் காட்டு",
+  "Show translation": "மொழிபெயர்ப்பைக் காட்டு"
 }

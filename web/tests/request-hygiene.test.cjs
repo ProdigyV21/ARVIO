@@ -33,7 +33,7 @@ test('View on Simkl / Trakt open the title page', () => {
   assert.match(drawer, /\?\? simklRedirectUrl\(displayItem\)/);
   assert.match(drawer, /href=\{traktPage \?\? traktLinkUrl\(displayItem, relayTraktLink\)\}/);
   assert.match(links, /ids\?\.traktslug/);
-  assert.match(worker, /features: \["trakt-link"\]/);
+  assert.match(worker, /features: \["trakt-link"/);
 });
 
 test('Play shows each startup step', () => {

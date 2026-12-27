@@ -86,8 +86,8 @@ Data is also sent to services you deliberately use or connect:
 | TMDB | Movie and TV metadata and images | [themoviedb.org/privacy-policy](https://www.themoviedb.org/privacy-policy) |
 | Trakt.tv | Optional watch history, progress, ratings, and watchlist sync | [trakt.tv/privacy](https://trakt.tv/privacy) |
 | Discord | Optional Rich Presence login and the title/playback status you choose to display | [discord.com/privacy](https://discord.com/privacy) |
-| Cloudflare | ARVIO's server for ARVIO Web streams, Premium AI subtitles and the assistant | [cloudflare.com/privacypolicy](https://www.cloudflare.com/privacypolicy/) |
-| Anthropic Claude API | The optional assistant, through ARVIO Premium | [anthropic.com/legal/privacy](https://www.anthropic.com/legal/privacy) |
+| Cloudflare | ARVIO's server for ARVIO Web streams, public reviews, Premium AI subtitles and the assistant | [cloudflare.com/privacypolicy](https://www.cloudflare.com/privacypolicy/) |
+| Anthropic Claude API | The optional assistant, through ARVIO Premium, and translating public reviews of a title (the review texts only, nothing about you) | [anthropic.com/legal/privacy](https://www.anthropic.com/legal/privacy) |
 | Google Gemini API | Optional AI subtitle translation, through ARVIO Premium or with your own key, and the assistant with your own key | [policies.google.com/privacy](https://policies.google.com/privacy) |
 | Groq | Optional AI subtitle translation and the assistant, with your own key | [groq.com/privacy-policy](https://groq.com/privacy-policy) |
 | Ko-fi | Optional ARVIO Web membership verification | [ko-fi.com/privacy](https://ko-fi.com/privacy) |

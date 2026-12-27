@@ -1345,7 +1345,7 @@
   "Translate English subtitles to {value0}": "Перекласти англійські субтитри на {value0}",
   "Translate automatically": "Перекладати автоматично",
   "Translate into": "Перекласти на",
-  "Translating…": "Перекладаю…",
+  "Translating…": "Переклад…",
   "Trending in Anime": "Тенденції в аніме",
   "Trending in Movies": "Популярні фільми",
   "Trending in Shows": "Тенденції в шоу",
@@ -1621,5 +1621,17 @@
   "Open: %1$s": "Відкрити: %1$s",
   "Use my watch history and watchlist": "Використовувати мою історію переглядів і список",
   "Sends the titles you watched and saved to the AI, for better suggestions and recaps. Only for this profile on this device.": "Надсилає ШІ назви, які ви переглянули та зберегли, для кращих порад і переказів. Лише для цього профілю на цьому пристрої.",
-  "Second audio language": "Друга мова аудіо"
+  "Second audio language": "Друга мова аудіо",
+  "gave it a 7 or higher": "поставили 7 або вище",
+  "{value0} ratings on Trakt": "Оцінок на Trakt: {value0}",
+  "What people like": "Що подобається глядачам",
+  "What people criticise": "Що критикують глядачі",
+  "Whole series": "Увесь серіал",
+  "No reviews for this episode yet": "Відгуків про цю серію ще немає",
+  "This review gives away the plot": "Цей відгук розкриває сюжет",
+  "spoiler": "спойлер",
+  "Show spoilers": "Показати спойлери",
+  "Translated from {value0}": "Мова оригіналу: {value0}",
+  "Show original": "Показати оригінал",
+  "Show translation": "Показати переклад"
 }

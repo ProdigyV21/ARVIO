@@ -38,6 +38,11 @@ export function useDirection(): 'rtl' | 'ltr' {
   return directionOf(useContext(LanguageContext).language);
 }
 
+/** The language the interface is shown in, such as "nl-NL". */
+export function useLanguage() {
+  return useContext(LanguageContext).language;
+}
+
 export function useTranslation() {
   const {dictionary} = useContext(LanguageContext);
   return useMemo(() => (text: string, values?: Record<string, string | number>) => translate(dictionary, text, values), [dictionary]);
