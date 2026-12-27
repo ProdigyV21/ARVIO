@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="iptv_delete_all_title">Supprimer toutes les sources IPTV ?</string>
+    <string name="iptv_delete_all_desc">Toutes les playlists et tous les portails de ce profil sont supprimés, avec leurs identifiants.</string>
+    <string name="iptv_delete_one_title">Supprimer %1$s ?</string>
+    <string name="iptv_delete_some_title">Supprimer %1$d sources ?</string>
+    <string name="iptv_delete_one_desc">Ses chaînes quittent la TV en direct et ses identifiants sont supprimés.</string>
+</resources>

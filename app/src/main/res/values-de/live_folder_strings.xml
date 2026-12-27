@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="live_menu_rename_channel">Sender umbenennen</string>
+    <string name="live_menu_restore_channel_name">Ursprünglichen Namen zurücksetzen</string>
+    <string name="live_menu_folders">Ordner</string>
+    <string name="live_folder_new">Neuer Ordner</string>
+    <string name="live_folder_name">Name des Ordners</string>
+    <string name="live_folder_rename">Ordner umbenennen</string>
+    <string name="live_folder_up">Ordner nach oben</string>
+    <string name="live_folder_down">Ordner nach unten</string>
+    <string name="live_folder_delete">Ordner löschen</string>
+    <string name="live_folder_delete_question">%1$s löschen?</string>
+    <string name="live_folder_delete_note">Nur der Ordner verschwindet. Die Sender bleiben in deinen Listen.</string>
+    <string name="live_folder_hint">Sender hinzufügen: OK oder den Sender lange drücken und Ordner wählen.</string>
+    <string name="live_folder_channel_up">Im Ordner nach oben</string>
+    <string name="live_folder_channel_down">Im Ordner nach unten</string>
+    <string name="live_folder_channel_remove">Aus Ordner entfernen</string>
+</resources>

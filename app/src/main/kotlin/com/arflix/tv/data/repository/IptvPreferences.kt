@@ -41,6 +41,8 @@ private fun IptvRepository.syncedIptvFieldValues(prefs: Preferences, profileId: 
         "groupNames" to json(groupNamesKeyFor(profileId)) { org.json.JSONObject() },
         "guideSources" to json(guideSourcesKeyFor(profileId)) { org.json.JSONObject() },
         "guideOffsets" to json(guideOffsetsKeyFor(profileId)) { org.json.JSONObject() },
+        "channelNames" to json(channelNamesKeyFor(profileId)) { org.json.JSONObject() },
+        "channelFolders" to json(channelFoldersKeyFor(profileId)) { org.json.JSONArray() },
         "startLastChannel" to (prefs[startLastChannelKeyFor(profileId)] == "true"),
         "sortOrder" to normalizeIptvSortOrder(prefs[sortOrderKeyFor(profileId)]),
     )
@@ -196,6 +198,16 @@ internal fun IptvRepository.groupNamesKey(): Preferences.Key<String> = profileMa
 
 internal fun IptvRepository.groupNamesKeyFor(profileId: String): Preferences.Key<String> =
     profileManager.profileStringKeyFor(profileId, "iptv_group_names")
+
+internal fun IptvRepository.channelNamesKey(): Preferences.Key<String> = profileManager.profileStringKey("iptv_channel_names")
+
+internal fun IptvRepository.channelNamesKeyFor(profileId: String): Preferences.Key<String> =
+    profileManager.profileStringKeyFor(profileId, "iptv_channel_names")
+
+internal fun IptvRepository.channelFoldersKey(): Preferences.Key<String> = profileManager.profileStringKey("iptv_channel_folders")
+
+internal fun IptvRepository.channelFoldersKeyFor(profileId: String): Preferences.Key<String> =
+    profileManager.profileStringKeyFor(profileId, "iptv_channel_folders")
 
 internal fun IptvRepository.guideSourcesKey(): Preferences.Key<String> = profileManager.profileStringKey("iptv_guide_sources")
 
@@ -366,6 +378,22 @@ internal fun IptvRepository.decodeGroupNames(raw: String): Map<String, String> {
         val type = TypeToken.getParameterized(Map::class.java, String::class.java, String::class.java).type
         normalizeIptvGroupNames(gson.fromJson<Map<String, String>>(raw, type))
     }.getOrDefault(emptyMap())
+}
+
+internal fun IptvRepository.decodeChannelNames(raw: String): Map<String, String> {
+    if (raw.isBlank()) return emptyMap()
+    return runCatching {
+        val type = TypeToken.getParameterized(Map::class.java, String::class.java, String::class.java).type
+        normalizeIptvChannelNames(gson.fromJson<Map<String, String?>>(raw, type))
+    }.getOrDefault(emptyMap())
+}
+
+internal fun IptvRepository.decodeChannelFolders(raw: String): List<IptvChannelFolder> {
+    if (raw.isBlank()) return emptyList()
+    return runCatching {
+        val type = TypeToken.getParameterized(List::class.java, IptvChannelFolder::class.java).type
+        normalizeIptvChannelFolders(gson.fromJson<List<IptvChannelFolder?>>(raw, type))
+    }.getOrDefault(emptyList())
 }
 
 internal fun IptvRepository.decodeTvSessionState(prefs: Preferences): IptvTvSessionState =

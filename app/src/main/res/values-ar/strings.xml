@@ -123,8 +123,8 @@
     <string name="playback_buffer_auto">تلقائي</string>
     <string name="playback_buffer_large">كبير</string>
     <string name="playback_buffer_maximum">الحد الأقصى</string>
-    <string name="iptv_source_unreachable_one">تعذّر الوصول إلى %1$s. قنواته غائبة حتى يستجيب مجددًا.</string>
-    <string name="iptv_source_unreachable_many">تعذّر الوصول إلى هذه المصادر: %1$s. قنواتها غائبة حتى تستجيب مجددًا.</string>
+    <string name="iptv_source_unreachable_one">تعذّر الوصول إلى %1$s. تظهر القنوات المحفوظة إلى أن يستجيب مجددًا.</string>
+    <string name="iptv_source_unreachable_many">تعذّر الوصول إلى هذه المصادر: %1$s. تظهر القنوات المحفوظة إلى أن تستجيب مجددًا.</string>
     <string name="settings_label_backup_urls">عناوين URL احتياطية (اختياري، عنوان في كل سطر)</string>
     <string name="live_diag_switching_server">جارٍ التبديل إلى الخادم الاحتياطي</string>
     <string name="usenet_title">Usenet</string>

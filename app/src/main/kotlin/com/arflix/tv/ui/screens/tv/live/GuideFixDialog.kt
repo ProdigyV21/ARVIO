@@ -313,12 +313,14 @@ private fun GuideSearchField(query: String, onQueryChange: (String) -> Unit) {
 }
 
 @Composable
-private fun GuideOptionRow(
+internal fun GuideOptionRow(
     title: String,
     subtitle: String?,
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Shown in the place of the tick. */
+    icon: ImageVector? = null,
 ) {
     var focused by remember { mutableStateOf(false) }
     Row(
@@ -345,7 +347,8 @@ private fun GuideOptionRow(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(modifier = Modifier.size(20.dp), contentAlignment = Alignment.Center) {
-            if (selected) Icon(Icons.Filled.Check, contentDescription = null, tint = liveAccent(), modifier = Modifier.size(18.dp))
+            if (icon != null) Icon(icon, contentDescription = null, tint = LiveColors.FgDim, modifier = Modifier.size(18.dp))
+            else if (selected) Icon(Icons.Filled.Check, contentDescription = null, tint = liveAccent(), modifier = Modifier.size(18.dp))
         }
         Column(modifier = Modifier.weight(1f)) {
             Text(

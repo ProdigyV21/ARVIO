@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="live_menu_rename_channel">Mudar o nome do canal</string>
+    <string name="live_menu_restore_channel_name">Repor o nome original</string>
+    <string name="live_menu_folders">Pastas</string>
+    <string name="live_folder_new">Nova pasta</string>
+    <string name="live_folder_name">Nome da pasta</string>
+    <string name="live_folder_rename">Mudar o nome da pasta</string>
+    <string name="live_folder_up">Mover pasta para cima</string>
+    <string name="live_folder_down">Mover pasta para baixo</string>
+    <string name="live_folder_delete">Eliminar pasta</string>
+    <string name="live_folder_delete_question">Eliminar %1$s?</string>
+    <string name="live_folder_delete_note">Só a pasta desaparece. Os canais continuam nas suas listas.</string>
+    <string name="live_folder_hint">Para adicionar um canal, mantenha premido OK ou o canal e escolha Pastas.</string>
+    <string name="live_folder_channel_up">Subir na pasta</string>
+    <string name="live_folder_channel_down">Descer na pasta</string>
+    <string name="live_folder_channel_remove">Remover da pasta</string>
+</resources>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="iptv_test_hint">Testen kijkt of er zenders binnenkomen. Er wordt nog niets opgeslagen.</string>
+    <string name="iptv_test_running">Bezig met testen…</string>
+    <string name="iptv_test_works">Het werkt. Gevonden zenders: %1$s</string>
+    <string name="iptv_test_unreachable">Geen antwoord. Controleer het adres of probeer het later opnieuw.</string>
+    <string name="iptv_test_no_channels">Er komt antwoord, maar zonder zenders. Controleer het adres en de inloggegevens.</string>
+    <string name="iptv_status_loaded">Zenders: %1$s • Ververst: %2$s</string>
+    <string name="iptv_status_unreachable">Gaf geen antwoord bij de laatste keer verversen</string>
+    <string name="iptv_status_no_channels">Gaf geen zenders bij de laatste keer verversen</string>
+</resources>

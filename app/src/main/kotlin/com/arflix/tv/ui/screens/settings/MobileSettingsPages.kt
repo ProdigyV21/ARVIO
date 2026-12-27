@@ -918,18 +918,19 @@ internal fun MobileSettingsSubPage(
                     focusedIndex = -1,
                     focusedActionIndex = 0,
                     onConfigure = onAddIptvClick,
-                    onDeleteSelectedPlaylists = viewModel::removeIptvPlaylists,
-                    onDeleteSelectedPortals = viewModel::removeStalkerPortals,
+                    onDeleteSelectedPlaylists = { viewModel.askIptvDelete(IptvDeleteRequest(playlistIds = it)) },
+                    onDeleteSelectedPortals = { viewModel.askIptvDelete(IptvDeleteRequest(portalIds = it)) },
                     stalkerPortals = uiState.iptvStalkerPortals,
                     onAddStalkerPortal = onAddStalkerPortal,
                     onEditStalkerPortal = onEditStalkerPortal,
                     onToggleStalkerPortal = { id -> viewModel.onToggleStalkerPortal(id) },
                     onMoveStalkerPortalUp = { id -> viewModel.onMoveStalkerPortalUp(id) },
                     onMoveStalkerPortalDown = { id -> viewModel.onMoveStalkerPortalDown(id) },
-                    onRemoveStalkerPortal = { id -> viewModel.onRemoveStalkerPortal(id) },
+                    onRemoveStalkerPortal = { id -> viewModel.askIptvDelete(IptvDeleteRequest(portalIds = setOf(id))) },
                     onManageStalkerCategories = { id -> viewModel.setIptvSelectedPlaylistId(id); onNavigate("IPTV_CATEGORIES") },
                     onRenameStalkerPortal = { portal -> stalkerRenameId = portal.id; stalkerRenameName = portal.name; showStalkerRename = true },
                     accountInfo = uiState.iptvAccountInfo,
+                    sourceStatuses = uiState.iptvSourceStatuses,
                     onEditPlaylist = onEditIptvClick,
                     onTogglePlaylist = { idx ->
                         val updated = uiState.iptvPlaylists.toMutableList()
@@ -952,14 +953,10 @@ internal fun MobileSettingsSubPage(
                         viewModel.saveIptvPlaylists(updated)
                     },
                     onDeletePlaylist = { idx ->
-                        val updated = uiState.iptvPlaylists.toMutableList()
-                        if (idx in updated.indices) {
-                            updated.removeAt(idx)
-                            viewModel.saveIptvPlaylists(updated)
-                        }
+                        uiState.iptvPlaylists.getOrNull(idx)?.let { viewModel.askIptvDelete(IptvDeleteRequest(playlistIds = setOf(it.id))) }
                     },
                     onRefresh = { viewModel.refreshIptvAndAccountInfo() },
-                    onDelete = { viewModel.clearIptvConfig() },
+                    onDelete = { viewModel.askIptvDelete(IptvDeleteRequest(everything = true)) },
                     onManageCategories = { playlistId ->
                         viewModel.setIptvSelectedPlaylistId(playlistId)
                         onNavigate("IPTV_CATEGORIES")

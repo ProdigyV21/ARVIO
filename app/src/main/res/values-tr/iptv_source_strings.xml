@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="iptv_delete_all_title">Tüm IPTV kaynakları silinsin mi?</string>
+    <string name="iptv_delete_all_desc">Bu profilin tüm oynatma listeleri ve portalları, giriş bilgileriyle birlikte kaldırılır.</string>
+    <string name="iptv_delete_one_title">%1$s silinsin mi?</string>
+    <string name="iptv_delete_some_title">%1$d kaynak silinsin mi?</string>
+    <string name="iptv_delete_one_desc">Kanalları Canlı TV\'den kalkar ve giriş bilgileri silinir.</string>
+</resources>

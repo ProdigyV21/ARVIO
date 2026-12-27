@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="iptv_test_hint">O teste verifica se chegam canais. Nada é salvo ainda.</string>
+    <string name="iptv_test_running">Testando…</string>
+    <string name="iptv_test_works">Funciona. Canais encontrados: %1$s</string>
+    <string name="iptv_test_unreachable">Sem resposta. Confira o endereço ou tente mais tarde.</string>
+    <string name="iptv_test_no_channels">Responde, mas não envia canais. Confira o endereço e os dados de acesso.</string>
+    <string name="iptv_status_loaded">Canais: %1$s • Atualizado: %2$s</string>
+    <string name="iptv_status_unreachable">Não respondeu na última atualização</string>
+    <string name="iptv_status_no_channels">Não enviou canais na última atualização</string>
+</resources>

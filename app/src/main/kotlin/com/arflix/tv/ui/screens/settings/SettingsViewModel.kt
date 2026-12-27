@@ -367,6 +367,8 @@ data class SettingsUiState(
     val iptvStalkerPortals: List<StalkerPortalEntry> = emptyList(),
     /** Subscription end and stream limit per playlist / portal id, as last asked. */
     val iptvAccountInfo: Map<String, IptvAccountInfo> = emptyMap(),
+    /** Channel count, last refresh and last problem per playlist or portal id. */
+    val iptvSourceStatuses: Map<String, com.arflix.tv.data.repository.IptvSourceStatus> = emptyMap(),
     val iptvConnectionLimits: Map<String, IptvConnectionLimitState> = emptyMap(),
     /** Source ids whose account details are being asked right now. */
     val iptvAccountInfoRefreshing: Set<String> = emptySet(),
@@ -3154,6 +3156,11 @@ class SettingsViewModel @Inject constructor(
             }
         }
         viewModelScope.launch {
+            iptvRepository.observeSourceStatuses().collect { statuses ->
+                _uiState.update { it.copy(iptvSourceStatuses = statuses) }
+            }
+        }
+        viewModelScope.launch {
             iptvRepository.observeConnectionLimits().flowOn(Dispatchers.IO).collect { limits ->
                 if (_uiState.value.iptvConnectionLimits != limits) {
                     _uiState.value = _uiState.value.copy(iptvConnectionLimits = limits)
@@ -3826,6 +3833,11 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    /** Tries what the source form holds; nothing is saved. */
+    suspend fun testIptvSource(
+        draft: com.arflix.tv.data.repository.IptvSourceDraft
+    ): com.arflix.tv.data.repository.IptvSourceTestResult = iptvRepository.testSource(draft)
+
     /**
      * Add a new Stalker portal at the end of the list (capped at
      * [MAX_STALKER_PORTALS]). Returns false (with a toast) when
@@ -3839,7 +3851,9 @@ class SettingsViewModel @Inject constructor(
         importLiveTv: Boolean = true,
         importVod: Boolean = true,
         importSeries: Boolean = true,
-        connectionLimit: IptvConnectionLimit = IptvConnectionLimit.AUTO
+        connectionLimit: IptvConnectionLimit = IptvConnectionLimit.AUTO,
+        /** Other addresses of the portal, one per line. */
+        backupUrls: String = ""
     ) {
         if (!canManage("connections")) return
         val trimmedUrl = portalUrl.trim().trimEnd('/')
@@ -3871,7 +3885,8 @@ class SettingsViewModel @Inject constructor(
             macAddress = trimmedMac,
             importLiveTv = importLiveTv,
             importVod = importVod,
-            importSeries = importSeries
+            importSeries = importSeries,
+            backupUrls = com.arflix.tv.data.repository.StalkerBackups.fromFormInput(backupUrls)
         )
         persistStalkerPortals(current + portal, connectionLimit)
     }
@@ -3890,7 +3905,9 @@ class SettingsViewModel @Inject constructor(
         name: String? = null,
         importLiveTv: Boolean? = null,
         importVod: Boolean? = null,
-        importSeries: Boolean? = null
+        importSeries: Boolean? = null,
+        /** One per line; null keeps the saved ones. */
+        backupUrls: String? = null
     ) {
         if (!canManage("connections")) return
         val trimmedUrl = portalUrl.trim().trimEnd('/')
@@ -3909,7 +3926,9 @@ class SettingsViewModel @Inject constructor(
                 name = name?.trim()?.ifBlank { portal.name } ?: portal.name,
                 importLiveTv = importLiveTv ?: portal.importLiveTv,
                 importVod = importVod ?: portal.importVod,
-                importSeries = importSeries ?: portal.importSeries
+                importSeries = importSeries ?: portal.importSeries,
+                backupUrls = if (backupUrls == null) portal.backupUrls
+                    else com.arflix.tv.data.repository.StalkerBackups.fromFormInput(backupUrls)
             ) else portal
         }
         if (updated == _uiState.value.iptvStalkerPortals) return
@@ -4404,7 +4423,35 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    fun clearIptvConfig() {
+    private val _iptvDeleteRequest = MutableStateFlow<IptvDeleteRequest?>(null)
+    internal val iptvDeleteRequest: StateFlow<IptvDeleteRequest?> = _iptvDeleteRequest.asStateFlow()
+
+    internal fun askIptvDelete(request: IptvDeleteRequest) {
+        if (!canManage("connections")) return
+        val state = _uiState.value
+        val nothingToDelete = request.isEmpty ||
+            (request.everything && state.iptvPlaylists.isEmpty() && state.iptvStalkerPortals.isEmpty())
+        if (nothingToDelete) return
+        _iptvDeleteRequest.value = request
+    }
+
+    fun cancelIptvDelete() {
+        _iptvDeleteRequest.value = null
+    }
+
+    fun confirmIptvDelete() {
+        val request = _iptvDeleteRequest.value ?: return
+        _iptvDeleteRequest.value = null
+        if (request.everything) {
+            clearIptvConfig()
+            return
+        }
+        if (request.playlistIds.isNotEmpty()) removeIptvPlaylists(request.playlistIds)
+        if (request.portalIds.size == 1) onRemoveStalkerPortal(request.portalIds.first())
+        else if (request.portalIds.isNotEmpty()) removeStalkerPortals(request.portalIds)
+    }
+
+    private fun clearIptvConfig() {
         if (!canManage("connections")) return
         viewModelScope.launch {
             iptvLoadJob?.cancel()

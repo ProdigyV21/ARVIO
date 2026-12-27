@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="iptv_delete_all_title">למחוק את כל מקורות ה-IPTV?</string>
+    <string name="iptv_delete_all_desc">כל רשימות ההשמעה והפורטלים של הפרופיל הזה יוסרו, כולל פרטי הכניסה.</string>
+    <string name="iptv_delete_one_title">למחוק את %1$s?</string>
+    <string name="iptv_delete_some_title">למחוק %1$d מקורות?</string>
+    <string name="iptv_delete_one_desc">הערוצים ייעלמו מהשידור החי ופרטי הכניסה יוסרו.</string>
+</resources>

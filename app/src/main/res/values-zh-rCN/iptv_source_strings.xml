@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="iptv_delete_all_title">删除所有 IPTV 来源？</string>
+    <string name="iptv_delete_all_desc">此个人资料的所有播放列表和门户及其登录信息都会被移除。</string>
+    <string name="iptv_delete_one_title">删除 %1$s？</string>
+    <string name="iptv_delete_some_title">删除 %1$d 个来源？</string>
+    <string name="iptv_delete_one_desc">其频道会从直播电视中移除，登录信息也会被删除。</string>
+</resources>

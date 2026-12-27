@@ -62,6 +62,23 @@ class IptvPlaylistPersistenceTest {
         assertEquals(playlists(), repository().exportCloudConfigForProfile("other").playlists)
     }
 
+    @Test fun ownChannelNamesAndFoldersSurviveRecreationAndCloudRoundTrip() = runBlocking {
+        val repo = repository()
+        repo.editTvArrangement("test") {
+            it.withChannelName("list_1:a", "Mine").withNewFolder("f1", "Evening", "list_1:a").withChannelInFolder("f1", "stalker:p:b", inside = true)
+        }
+        val saved = repository().readTvArrangement()
+        assertEquals(mapOf("list_1:a" to "Mine"), saved.channelNames)
+        assertEquals(listOf(IptvChannelFolder("f1", "Evening", listOf("list_1:a", "stalker:p:b"))), saved.channelFolders)
+        val cloud = repository().exportCloudConfigForProfile("main")
+        repo.importCloudConfigForProfile("other", cloud)
+        val other = repository().exportCloudConfigForProfile("other")
+        assertEquals(cloud.channelNames, other.channelNames)
+        assertEquals(saved.channelFolders, other.channelFolders)
+        repo.editTvArrangement("test") { it.withChannelName("list_1:a", "").withoutFolder("f1") }
+        assertEquals(IptvTvArrangement(), repository().readTvArrangement())
+    }
+
     @Test fun oldDuplicateIdsAreRepairedOnCloudImportWithoutLosingAPlaylist() = runBlocking {
         val input = playlists().take(3).mapIndexed { index, item -> if (index == 2) item.copy(id = "list_2") else item }
         val repo = repository()
