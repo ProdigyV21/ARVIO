@@ -417,6 +417,26 @@ internal class IptvEpgIndex(private val appContext: Context, databaseName: Strin
         return value.coerceAtLeast(0)
     }
 
+    /**
+     * Gives the list [toKey] the programmes around now of the channels whose id starts with one of
+     * [idPrefixes]. It does not count as a complete guide, so the whole guide is still loaded.
+     */
+    fun carryOver(fromKey: String, toKey: String, idPrefixes: Set<String>, nowMs: Long) {
+        if (fromKey.isBlank() || toKey.isBlank() || fromKey == toKey || idPrefixes.isEmpty()) return
+        if (countPrograms(toKey) > 0) return
+        val ofSource = idPrefixes.joinToString(" OR ") { "(channel_id >= ? AND channel_id < ?)" }
+        val prefixArgs = idPrefixes.flatMap { listOf(it, it + Char.MAX_VALUE) }.toTypedArray<Any>()
+        writableDatabase.runInTransaction {
+            execSQL("UPDATE OR REPLACE epg_channel_aliases SET source_key = ? WHERE source_key = ? AND ($ofSource)",
+                arrayOf<Any>(toKey, fromKey, *prefixArgs))
+            execSQL("""UPDATE OR REPLACE epg_programs SET source_key = ?
+                WHERE source_key = ? AND end_ms > ? AND start_ms < ? AND ($ofSource
+                    OR channel_id IN (SELECT guide_id FROM epg_channel_aliases WHERE source_key = ?))""",
+                arrayOf<Any>(toKey, fromKey, nowMs - CARRY_OVER_BEFORE_MS, nowMs + CARRY_OVER_AHEAD_MS, *prefixArgs, toKey))
+            updateSourceCounts(toKey, nowMs)
+        }
+    }
+
     fun deleteSource(sourceKey: String) {
         if (sourceKey.isBlank()) return
         writableDatabase.runInTransaction {
@@ -782,6 +802,9 @@ internal class IptvEpgIndex(private val appContext: Context, databaseName: Strin
         // v7 retains provider archive availability without deleting existing guide data.
         const val DATABASE_VERSION = 8
         const val MAX_SQL_ARGS = 900
+        /** Enough for the guide on screen until the whole one is loaded, and quick to move for a large list. */
+        const val CARRY_OVER_BEFORE_MS = 3L * 60 * 60_000L
+        const val CARRY_OVER_AHEAD_MS = 8L * 60 * 60_000L
         const val INSERT_BINDINGS_PER_ROW = 9
         const val MAX_INSERT_ROWS = MAX_SQL_ARGS / INSERT_BINDINGS_PER_ROW
         const val MAX_DESCRIPTION_CHARS = 200

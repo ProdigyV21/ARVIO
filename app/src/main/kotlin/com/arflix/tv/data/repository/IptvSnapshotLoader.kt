@@ -779,11 +779,11 @@ internal suspend fun IptvRepository.loadSnapshotImpl(
         // in-memory map intentionally holds only a sample window, so
         // counting it would report ~0% on a healthy 17k-channel guide.
         // After a restart [channels] is only the first window of a large list.
-        val fullChannelCount = if (isLargePagedSnapshot) {
+        val fullChannelCount = if (largePersistedPlaylist) {
             maxOf(channels.size, runCatching { channelStore.count(currentEpgIndexKey(config)) }.getOrDefault(0))
         } else channels.size
         val memoryCoveredCount = channels.count { hasProgramData(finalNowNext[it.id]) }
-        val fullEpgCoveredCount = if (isLargePagedSnapshot) {
+        val fullEpgCoveredCount = if (largePersistedPlaylist) {
             maxOf(memoryCoveredCount, countIndexedGuideChannels()).coerceAtMost(fullChannelCount)
         } else {
             memoryCoveredCount
