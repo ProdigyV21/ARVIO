@@ -285,4 +285,5 @@
     <string name="menu_tab_about">Видно в меню этого профиля</string>
     <string name="card_layout_home_exception">Ряды на главном экране сохраняют форму выбранного стиля</string>
     <string name="plugin_screen_installed_sources">Установленные источники</string>
+    <string name="setup_address_missing">Сначала введите адрес</string>
 </resources>

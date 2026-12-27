@@ -62,6 +62,7 @@ import com.arflix.tv.ui.skin.resolveAccentColor
 import com.arflix.tv.ui.theme.AnimationConstants
 import com.arflix.tv.ui.theme.ArflixTypography
 import androidx.compose.ui.res.stringResource
+import androidx.datastore.preferences.core.stringPreferencesKey
 import com.arflix.tv.R
 import com.arflix.tv.data.repository.effectiveSettingsDataStore as settingsDataStore
 import com.arflix.tv.ui.screens.profile.profileChooseTarget
@@ -70,7 +71,9 @@ import java.util.Date
 import java.util.Locale
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 val AppTopBarHeight = 82.dp
 val AppTopBarTopPadding = 0.dp
@@ -141,7 +144,7 @@ fun AppTopBar(
 ) {
     val showProfile = profile != null
     val hasProfile = showProfile
-    val currentTime = rememberTopBarTime(clockFormat)
+    val currentTime = rememberTopBarTime(clockFormat, profile?.id)
     val navItems = NAV_ITEMS
     val selectedIndex = topBarSelectedIndex(selectedItem, hasProfile)
     val safeFocusedIndex = focusedIndex.coerceAtMost(topBarMaxIndex(hasProfile))
@@ -490,21 +493,23 @@ private fun TopBarProfileAvatar(
 }
 
 @Composable
-private fun rememberTopBarTime(clockFormat: String): String {
+private fun rememberTopBarTime(clockFormat: String, profileId: String?): String {
     val context = LocalContext.current
     var resolvedFormat by remember(clockFormat) { mutableStateOf(clockFormat) }
     var currentTime by remember(resolvedFormat) { mutableStateOf(topBarCurrentTime(resolvedFormat)) }
 
     // AppTopBar is used on multiple screens that don't all have SettingsUiState.
     // Read the persisted clock format directly so the clock updates app-wide.
-    LaunchedEffect(context, clockFormat) {
-        runCatching {
-            val prefs = context.settingsDataStore.data.first()
-            val saved = prefs.asMap().entries
-                .firstOrNull { (key, _) -> key.name.endsWith("_clock_format") }
-                ?.value as? String
-            resolvedFormat = saved ?: clockFormat
-        }
+    // Followed, not read once: Settings has this bar on screen while the format is changed.
+    LaunchedEffect(context, clockFormat, profileId) {
+        context.settingsDataStore.data
+            .map { prefs ->
+                if (profileId != null) prefs[stringPreferencesKey("profile_${profileId}_clock_format")]
+                else prefs.asMap().entries.firstOrNull { (key, _) -> key.name.endsWith("_clock_format") }?.value as? String
+            }
+            .distinctUntilChanged()
+            .catch { }
+            .collect { saved -> resolvedFormat = saved ?: clockFormat }
     }
 
     LaunchedEffect(resolvedFormat) {

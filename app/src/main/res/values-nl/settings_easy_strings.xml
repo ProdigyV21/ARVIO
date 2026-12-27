@@ -285,4 +285,5 @@
     <string name="menu_tab_about">Te zien in het menu van dit profiel</string>
     <string name="card_layout_home_exception">De rijen op het startscherm houden de vorm van de gekozen stijl</string>
     <string name="plugin_screen_installed_sources">Geïnstalleerde bronnen</string>
+    <string name="setup_address_missing">Vul eerst het adres in</string>
 </resources>

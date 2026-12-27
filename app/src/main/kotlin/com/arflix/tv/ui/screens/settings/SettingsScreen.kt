@@ -578,14 +578,14 @@ fun SettingsScreen(
         }
     }
 
-    fun openCatalogEditor(catalog: CatalogConfig) {
+    fun openCatalogEditor(catalog: CatalogConfig, name: String) {
         if (uiState.isKidsProfile && com.arflix.tv.data.repository.KidsTrustedTitles.isTrustedSource(catalog)) {
             kidsCatalogOptions = catalog
         } else if (uiState.isKidsProfile && com.arflix.tv.data.repository.KidsTrustedCatalogs.isApprovable(catalog)) {
             viewModel.openKidsCatalogApproval(catalog)
         } else {
             renameCatalogId = catalog.id
-            renameCatalogTitle = catalog.title
+            renameCatalogTitle = name
             showCatalogRename = true
         }
     }
@@ -1972,8 +1972,8 @@ fun SettingsScreen(
                     setUpAddon = { addon ->
                         if (isTouchDevice) addon.settingsPageUrl?.let { openExternalUrl(context, it) } else addonConfigureTarget = addon
                     },
-                    editCatalog = { catalog ->
-                        if (catalog.sourceType == CatalogSourceType.YOUTUBE) youTubeManagerCatalogId = catalog.id else openCatalogEditor(catalog)
+                    editCatalog = { catalog, name ->
+                        if (catalog.sourceType == CatalogSourceType.YOUTUBE) youTubeManagerCatalogId = catalog.id else openCatalogEditor(catalog, name)
                     },
                     removePack = { catalog ->
                         deletePackId = catalog.effectivePackId
@@ -2077,13 +2077,11 @@ fun SettingsScreen(
         }
 
         if (showYouTubeAddInput) {
-            InputModal(
-                title = stringResource(R.string.youtube_add_link),
-                fields = listOf(
-                    InputField(label = stringResource(R.string.youtube_link_label), value = youTubeAddUrl, placeholder = "https://youtu.be/...", onValueChange = { youTubeAddUrl = it })
-                ),
-                onConfirm = {
-                    if (youTubeAddUrl.isNotBlank()) viewModel.addYouTubeVideo(youTubeAddUrl)
+            YouTubeLinkDialog(
+                link = youTubeAddUrl,
+                onLinkChange = { youTubeAddUrl = it },
+                onAdd = {
+                    viewModel.addYouTubeVideo(youTubeAddUrl)
                     showYouTubeAddInput = false
                 },
                 onDismiss = { showYouTubeAddInput = false }
@@ -2169,20 +2167,11 @@ fun SettingsScreen(
         }
 
         if (showCatalogRename) {
-            InputModal(
-                title = stringResource(R.string.rename_catalog),
-                fields = listOf(
-                    InputField(label = stringResource(R.string.settings_label_title), value = renameCatalogTitle, onValueChange = { renameCatalogTitle = it })
-                ),
-                onConfirm = {
-                    if (renameCatalogTitle.isNotBlank()) {
-                        viewModel.renameCatalog(renameCatalogId, renameCatalogTitle)
-                        showCatalogRename = false
-                    }
-                },
-                onDismiss = {
-                    showCatalogRename = false
-                }
+            CatalogRenameDialog(
+                name = renameCatalogTitle,
+                onNameChange = { renameCatalogTitle = it },
+                onRename = { viewModel.renameCatalog(renameCatalogId, renameCatalogTitle) },
+                onDismiss = { showCatalogRename = false }
             )
         }
 

@@ -285,4 +285,5 @@
     <string name="menu_tab_about">显示在此用户档案的菜单中</string>
     <string name="card_layout_home_exception">首页的列表行保持首页样式的形状</string>
     <string name="plugin_screen_installed_sources">已安装的来源</string>
+    <string name="setup_address_missing">请先填写地址</string>
 </resources>

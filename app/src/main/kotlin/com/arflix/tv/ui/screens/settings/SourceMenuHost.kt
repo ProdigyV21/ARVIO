@@ -56,7 +56,8 @@ internal class SourceMenuLinks(
     val openServerForm: (HomeServerConnection) -> Unit,
     val renameServer: (HomeServerConnection) -> Unit,
     val setUpAddon: (Addon) -> Unit,
-    val editCatalog: (CatalogConfig) -> Unit,
+    /** The catalog and the name it has on screen. */
+    val editCatalog: (CatalogConfig, String) -> Unit,
     /** A whole pack goes at once, which has its own question. */
     val removePack: (CatalogConfig) -> Unit,
     /** Picks the row up, so the arrows move it. */
@@ -206,7 +207,7 @@ private fun catalogMenuFor(target: SourceMenuTarget.Catalog, viewModel: Settings
         detail = catalogSubtitle(catalog),
         wide = if (fixedShape) null else (shapes[rowKey] ?: CardLayoutMode.LANDSCAPE) == CardLayoutMode.LANDSCAPE,
         editsVideos = catalog.sourceType == CatalogSourceType.YOUTUBE,
-        onEdit = { links.editCatalog(catalog) },
+        onEdit = { links.editCatalog(catalog, name) },
         onShape = { scope.launch { toggleCatalogueRowLayoutMode(context, rowKey) } },
         onMove = if (!touch && ui.catalogs.size > 1) ({ links.move(target) }) else null,
         onUnpack = if (catalog.packId != null && catalog.isBulkDeletablePack) ({ viewModel.unpackCatalog(catalog.id) }) else null,

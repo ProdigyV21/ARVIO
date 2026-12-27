@@ -59,7 +59,6 @@ import com.arflix.tv.data.model.CatalogSourceType
 import com.arflix.tv.ui.components.LoadingIndicator
 import com.arflix.tv.ui.skin.resolveAccentColor
 import com.arflix.tv.ui.theme.ArflixTypography
-import com.arflix.tv.ui.theme.BackgroundElevated
 import com.arflix.tv.ui.theme.Pink
 import com.arflix.tv.ui.theme.TextPrimary
 import com.arflix.tv.ui.theme.TextSecondary
@@ -359,17 +358,22 @@ internal fun CatalogDiscoveryModal(
     }
 
     editingInput?.let { target ->
-        CatalogDiscoveryTextInputDialog(
-            title = if (target == CatalogDiscoveryInputTarget.Search) stringResource(R.string.settings_search_lists) else stringResource(R.string.settings_paste_catalog_url),
-            initialValue = if (target == CatalogDiscoveryInputTarget.Search) query else manualUrl,
-            placeholder = if (target == CatalogDiscoveryInputTarget.Search) stringResource(R.string.settings_search_lists) else "https://trakt.tv/users/...",
-            confirmLabel = if (target == CatalogDiscoveryInputTarget.Search) stringResource(R.string.settings_use_search) else stringResource(R.string.settings_use_url),
-            onConfirm = { value ->
-                if (target == CatalogDiscoveryInputTarget.Search) {
-                    onQueryChange(value)
-                } else {
-                    onManualUrlChange(value)
-                }
+        val search = target == CatalogDiscoveryInputTarget.Search
+        var typed by remember { mutableStateOf(if (search) query else manualUrl) }
+        InputModal(
+            title = stringResource(if (search) R.string.settings_search_lists else R.string.settings_paste_catalog_url),
+            supportingText = if (search) null else stringResource(R.string.settings_ph_trakt_mdblist),
+            fields = listOf(
+                InputField(
+                    label = stringResource(if (search) R.string.settings_search_lists else R.string.settings_paste_url),
+                    value = typed,
+                    placeholder = if (search) "" else "https://trakt.tv/users/...",
+                    onValueChange = { typed = it }
+                )
+            ),
+            saveLabel = stringResource(if (search) R.string.settings_use_search else R.string.settings_use_url),
+            onConfirm = {
+                if (search) onQueryChange(typed.trim()) else onManualUrlChange(typed.trim())
                 editingInput = null
             },
             onDismiss = { editingInput = null }
@@ -423,94 +427,6 @@ private fun CatalogDiscoveryInputButton(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
-    }
-}
-
-@OptIn(ExperimentalTvMaterial3Api::class)
-@Composable
-private fun CatalogDiscoveryTextInputDialog(
-    title: String,
-    initialValue: String,
-    placeholder: String,
-    confirmLabel: String,
-    onConfirm: (String) -> Unit,
-    onDismiss: () -> Unit
-) {
-    var value by remember(initialValue) { mutableStateOf(initialValue) }
-    com.arflix.tv.ui.theme.MotionDialog(
-        onDismissRequest = onDismiss,
-        properties = androidx.compose.ui.window.DialogProperties(
-            dismissOnBackPress = true,
-            dismissOnClickOutside = true,
-            usePlatformDefaultWidth = false
-        )
-    ) {
-        BoxWithConstraints(
-            modifier = Modifier.fillMaxSize(),
-            contentAlignment = Alignment.Center
-        ) {
-            val isCompact = maxWidth < 720.dp
-            Column(
-                modifier = Modifier
-                    .widthIn(max = 680.dp)
-                    .fillMaxWidth(if (isCompact) 0.92f else 0.76f)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(BackgroundElevated, RoundedCornerShape(16.dp))
-                    .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(16.dp))
-                    .padding(if (isCompact) 16.dp else 20.dp)
-            ) {
-            Text(title, style = ArflixTypography.sectionTitle, color = TextPrimary)
-            Spacer(modifier = Modifier.height(14.dp))
-            androidx.compose.material3.TextField(
-                value = value,
-                onValueChange = { value = it },
-                placeholder = { androidx.compose.material3.Text(placeholder) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-                colors = androidx.compose.material3.TextFieldDefaults.colors(
-                    focusedTextColor = TextPrimary,
-                    unfocusedTextColor = TextPrimary,
-                    focusedContainerColor = Color.White.copy(alpha = 0.08f),
-                    unfocusedContainerColor = Color.White.copy(alpha = 0.06f),
-                    focusedIndicatorColor = Color.White,
-                    unfocusedIndicatorColor = Color.White.copy(alpha = 0.18f),
-                    focusedPlaceholderColor = TextSecondary,
-                    unfocusedPlaceholderColor = TextSecondary
-                )
-            )
-            Spacer(modifier = Modifier.height(18.dp))
-            if (isCompact) {
-                Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    DiscoveryActionButton(
-                        label = confirmLabel,
-                        onClick = { onConfirm(value.trim()) },
-                        highlighted = true,
-                        enabled = value.isNotBlank(),
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    DiscoveryActionButton(
-                        label = stringResource(R.string.cancel),
-                        onClick = onDismiss,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-            } else {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End
-                ) {
-                    DiscoveryActionButton(label = stringResource(R.string.cancel), onClick = onDismiss)
-                    Spacer(modifier = Modifier.width(10.dp))
-                    DiscoveryActionButton(
-                        label = confirmLabel,
-                        onClick = { onConfirm(value.trim()) },
-                        highlighted = true,
-                        enabled = value.isNotBlank()
-                    )
-                }
-            }
-            }
-        }
     }
 }
 

@@ -285,4 +285,5 @@
     <string name="menu_tab_about">Visibile nel menu di questo profilo</string>
     <string name="card_layout_home_exception">Le righe della Home mantengono la forma del tuo stile Home</string>
     <string name="plugin_screen_installed_sources">Fonti installate</string>
+    <string name="setup_address_missing">Inserisci prima l’indirizzo</string>
 </resources>

@@ -285,4 +285,5 @@
     <string name="menu_tab_about">يظهر في قائمة هذا الملف الشخصي</string>
     <string name="card_layout_home_exception">تحتفظ صفوف الشاشة الرئيسية بشكل النمط الذي اخترته</string>
     <string name="plugin_screen_installed_sources">المصادر المثبّتة</string>
+    <string name="setup_address_missing">أدخل العنوان أولاً</string>
 </resources>

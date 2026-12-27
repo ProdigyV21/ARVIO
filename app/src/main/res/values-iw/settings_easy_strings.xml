@@ -285,4 +285,5 @@
     <string name="menu_tab_about">מופיע בתפריט של הפרופיל הזה</string>
     <string name="card_layout_home_exception">השורות במסך הבית שומרות על הצורה של סגנון מסך הבית</string>
     <string name="plugin_screen_installed_sources">מקורות מותקנים</string>
+    <string name="setup_address_missing">קודם צריך למלא את הכתובת</string>
 </resources>

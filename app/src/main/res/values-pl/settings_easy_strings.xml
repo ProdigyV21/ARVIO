@@ -285,4 +285,5 @@
     <string name="menu_tab_about">Widoczne w menu tego profilu</string>
     <string name="card_layout_home_exception">Rzędy na ekranie głównym zachowują kształt wybranego stylu</string>
     <string name="plugin_screen_installed_sources">Zainstalowane źródła</string>
+    <string name="setup_address_missing">Najpierw wpisz adres</string>
 </resources>

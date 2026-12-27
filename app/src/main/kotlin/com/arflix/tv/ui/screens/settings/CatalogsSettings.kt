@@ -66,7 +66,7 @@ import com.arflix.tv.ui.components.DragHandleReorderColumn
 import com.arflix.tv.ui.components.MobileSettingsCategory
 import com.arflix.tv.ui.components.MobileSettingsRow
 import com.arflix.tv.ui.components.SettingsRow
-import com.arflix.tv.ui.screens.home.localizedCategoryTitle
+import com.arflix.tv.ui.screens.home.builtInCategoryTitle
 import com.arflix.tv.ui.skin.resolveAccentColor
 import com.arflix.tv.ui.theme.ArflixTypography
 import com.arflix.tv.ui.theme.BackgroundElevated
@@ -389,7 +389,7 @@ internal fun localizedCatalogTitle(catalog: CatalogConfig): String =
         // Home gives a rail of collections an id of its own.
         val rail = catalog.collectionGroup.takeIf { catalog.kind == CatalogKind.COLLECTION_RAIL }
         val rowId = rail?.let { "collection_row_${it.name.lowercase(java.util.Locale.US)}" } ?: catalog.id
-        localizedCategoryTitle(Category(rowId, catalog.title, emptyList()))
+        builtInCategoryTitle(Category(rowId, catalog.title, emptyList()))
     } else {
         catalog.title
     }

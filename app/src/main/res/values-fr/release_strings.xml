@@ -570,8 +570,8 @@
     <string name="settings_cloud_pull_upload_error_default">Échec de l\'envoi ou délai dépassé</string>
     <string name="settings_iptv_show_all">Tout afficher</string>
     <string name="settings_iptv_hide_all">Tout masquer</string>
-    <string name="settings_iptv_show_all_desc">Réaffiche toutes les catégories de cette source</string>
-    <string name="settings_iptv_hide_all_desc">Masque toutes les catégories de cette source</string>
+    <string name="settings_iptv_show_all_desc">Réafficher tous les groupes de cette liste</string>
+    <string name="settings_iptv_hide_all_desc">Masquer tous les groupes de cette liste</string>
     <string name="settings_iptv_tab_live">TV en direct</string>
     <string name="settings_iptv_tab_movies">Films</string>
     <string name="settings_iptv_tab_series">Séries</string>
@@ -1205,8 +1205,8 @@
     <string name="youtube_add_link_desc">Collez un lien de vidéo youtu.be ou youtube.com</string>
     <string name="youtube_video_count">%1$d vidéos YouTube</string>
     <string name="youtube_no_videos">Aucune vidéo pour l\'instant. Ajoutez un lien YouTube.</string>
-    <string name="youtube_videos_home_order">%1$d vidéos • affichées sur l\'accueil dans cet ordre</string>
-    <string name="youtube_videos_home_order_tv">%1$d vidéos • affichées sur l\'accueil dans cet ordre • Gauche/Droite : déplacer ou supprimer</string>
+    <string name="youtube_videos_home_order">Vidéos : %1$d • affichées sur l\'accueil dans cet ordre</string>
+    <string name="youtube_videos_home_order_tv">Vidéos : %1$d • affichées sur l\'accueil dans cet ordre • Gauche/Droite : déplacer ou supprimer</string>
     <string name="youtube_rename_row">Renommer la rangée</string>
     <string name="youtube_press_ok_again_remove">Appuyez à nouveau sur OK pour supprimer</string>
     <string name="youtube_ok_move_up">%1$d • OK : monter</string>

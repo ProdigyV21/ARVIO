@@ -285,4 +285,5 @@
     <string name="menu_tab_about">顯示在此使用者檔案的選單中</string>
     <string name="card_layout_home_exception">首頁的清單列保持首頁樣式的形狀</string>
     <string name="plugin_screen_installed_sources">已安裝的來源</string>
+    <string name="setup_address_missing">請先填寫地址</string>
 </resources>

@@ -80,6 +80,21 @@ class CatalogRepositoryLegacyCompatibilityTest {
     }
 
     @Test
+    fun `a built-in catalog keeps the name the user gave it, and only that one`() {
+        val repository = CatalogRepository(mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true))
+        val parse = CatalogRepository::class.java.getDeclaredMethod("parseCatalogsJson", String::class.java).apply { isAccessible = true }
+        val refresh = CatalogRepository::class.java.getDeclaredMethod("refreshBundledPreinstalledCatalog", CatalogConfig::class.java).apply { isAccessible = true }
+        @Suppress("UNCHECKED_CAST")
+        val saved = parse.invoke(repository, """[
+            {"id":"trending_movies","title":"Film night","customTitle":"Film night","sourceType":"MDBLIST","isPreinstalled":true},
+            {"id":"trending_tv","title":"A former default","sourceType":"MDBLIST","isPreinstalled":true}
+        ]""") as List<CatalogConfig>
+        val rows = saved.map { refresh.invoke(repository, it) as CatalogConfig }
+        assertEquals(listOf("Film night", "Trending in Shows"), rows.map { it.title })
+        assertEquals(mapOf("trending_movies" to "Film night"), com.arflix.tv.ui.screens.home.chosenRowNames(rows))
+    }
+
+    @Test
     fun `catalog without kind defaults to standard`() {
         val repository = CatalogRepository(
             context = mockk<Context>(relaxed = true),
