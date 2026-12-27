@@ -54,6 +54,20 @@ class StalkerApiTest {
     }
 
     @Test
+    fun `a host that does not answer is asked once, a missing path moves on to the next`() = runTest {
+        val dead = mutableListOf<String>()
+        assertFalse(stubApi(requests = dead) { throw java.net.SocketTimeoutException("failed to connect to portal after 15000ms") }.handshake())
+        assertEquals(1, dead.size)
+
+        val moved = mutableListOf<String>()
+        val api = stubApi(requests = moved) { url ->
+            if ("/stalker_portal/" in url) """{ "js": { "token": "ABC123" } }""" else throw java.net.SocketTimeoutException("timeout")
+        }
+        assertTrue(api.handshake())
+        assertEquals(2, moved.size)
+    }
+
+    @Test
     fun `failed catalog page never returns a partial successful channel list`() = runTest {
         val requests = mutableListOf<String>()
         val api = stubApi(requests = requests) { url ->

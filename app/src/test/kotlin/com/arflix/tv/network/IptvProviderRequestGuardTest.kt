@@ -98,6 +98,34 @@ class IptvProviderRequestGuardTest {
         }
     }
 
+    @Test fun aSourceTheUserTestsIsAskedAgainOnceAfterAnError() {
+        listOf(403, 503).forEach { status ->
+            Fixture(status).use { f ->
+                val url = okhttp3.HttpUrl.Builder().scheme("http").host("127.0.0.1").port(f.server.localPort).build()
+                f.call().close()
+                f.guard.allowRetryNow(url)
+                f.call().close()
+                assertThrows(IptvProviderRequestDeferredException::class.java) { f.call() }
+                f.status = 200
+                f.guard.allowRetryNow(url)
+                f.call().close()
+                assertEquals("HTTP $status", 3, f.hits.get())
+            }
+        }
+    }
+
+    @Test fun aWaitTheProviderAskedForIsKeptWhenTheUserTests() {
+        listOf(429 to null, 503 to "600").forEach { (status, retryAfter) ->
+            Fixture(status, retryAfter).use { f ->
+                val url = okhttp3.HttpUrl.Builder().scheme("http").host("127.0.0.1").port(f.server.localPort).build()
+                f.call().close()
+                f.guard.allowRetryNow(url)
+                assertThrows(IptvProviderRequestDeferredException::class.java) { f.call() }
+                assertEquals(1, f.hits.get())
+            }
+        }
+    }
+
     @Test fun okHttpCannotImmediatelyRepeat503WithRetryAfterZero() {
         Fixture(503, "0").use { f ->
             runCatching { f.call().close() }
