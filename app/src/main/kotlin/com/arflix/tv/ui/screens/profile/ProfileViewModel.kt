@@ -23,6 +23,8 @@ import com.arflix.tv.data.repository.TvDeviceAuthStatusType
 import com.arflix.tv.ui.components.ToastType
 import com.arflix.tv.util.AuthEmailValidator
 import com.arflix.tv.util.AppLogger
+import com.arflix.tv.util.KidsGate
+import com.arflix.tv.util.PinAttempts
 import com.arflix.tv.util.PinUtil
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -35,6 +37,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -47,11 +51,25 @@ data class ProfileUiState(
     val isLoading: Boolean = true,
     val isSwitchingProfile: Boolean = false,
     val isManageMode: Boolean = false,
-    // Add profile dialog state
+    // The profile being opened: set once every PIN is given, starts the choose animation.
+    val selectingProfile: Profile? = null,
+    // Chosen last on this device (ProfileRepository.lastProfileId): where the picker starts, and
+    // the profile whose parent PIN guards the way out when it is a kids profile.
+    val lastProfileId: String? = null,
+    // The kids profile whose parent PIN was given: not asked again for it until the parent is done
+    // managing or adding, because then the phone or the remote goes back to the child.
+    val parentUnlockedId: String? = null,
+    // What waits for the parent PIN of a kids profile that is being left.
+    val pendingGateAction: ProfileGateAction? = null,
+    // The profile that was just added: the picker moves to it.
+    val createdProfileId: String? = null,
+    // Add / edit profile state
+    val editorPage: ProfileEditorPage = ProfileEditorPage.NAME,
+    val isSavingProfile: Boolean = false,
     val showAddDialog: Boolean = false,
     val newProfileName: String = "",
     val selectedColorIndex: Int = 0,
-    val selectedAvatarId: Int = 0, // 0 = legacy letter, 1-24 = cartoon avatar
+    val selectedAvatarId: Int = 0, // 0 = letter, 1-84 = older icons, 85+ = ProfilePictures
     val selectedAvatarImageUri: String? = null,
     val useCustomAvatarImage: Boolean = false,
     val isKidsProfile: Boolean = false,
@@ -68,8 +86,10 @@ data class ProfileUiState(
     val showPinDialog: Boolean = false,
     val pinDialogMode: String = "", // "verify" or "setup"
     val pendingProfileForPin: Profile? = null,
-    val pinContext: String = "", // "select", "edit", or "delete"
+    val pinContext: String = "", // "select", "edit" or one of ProfileViewModel.PIN_CONTEXT_*
     val pinError: String = "", // Error message for wrong PIN
+    // "Forgot PIN?": the account sign-in that lets someone choose a new one.
+    val pinRecovery: PinRecovery? = null,
     // Cloud auth state
     val showCloudPairDialog: Boolean = false,
     val showCloudEmailPasswordDialog: Boolean = false,
@@ -79,6 +99,34 @@ data class ProfileUiState(
     val isCloudConnected: Boolean = false,
     val cloudRestoreFailed: Boolean = false
 )
+
+/** The pages of adding a profile (in this order) and of editing one (from [LIST] and back). */
+enum class ProfileEditorPage { LIST, NAME, PICTURE, KIDS }
+
+/** What was asked while a kids profile was guarding the picker. */
+sealed interface ProfileGateAction {
+    data class Open(val profile: Profile) : ProfileGateAction
+    data object Add : ProfileGateAction
+    data object Manage : ProfileGateAction
+}
+
+/** A forgotten PIN of [profile], and what asked for it. */
+data class PinRecovery(val profile: Profile, val isParentPin: Boolean, val pinContext: String)
+
+/** The kids profile whose parent PIN is needed to get out of it, unless it was just given. */
+internal val ProfileUiState.guard: Profile?
+    get() = KidsGate.guarding(profiles, lastProfileId)?.takeIf { it.id != parentUnlockedId }
+
+/** The parent PIN counts for one job: once that is done, it is asked again. */
+private fun ProfileUiState.lockedUnlessManaging(): ProfileUiState = if (isManageMode) this else copy(parentUnlockedId = null)
+
+/** The stored PIN the open pad asks for. */
+internal val ProfileUiState.expectedPin: String?
+    get() = pendingProfileForPin?.let {
+        if (pinContext.startsWith(ProfileViewModel.PIN_CONTEXT_PARENT_PREFIX)) it.parentPin else it.pin
+    }
+
+internal val ProfileUiState.isAddingProfile: Boolean get() = editingProfile == null
 
 internal fun ProfileUiState.canFinishSelection(targetProfileId: String?): Boolean =
     targetProfileId != null && activeProfile?.id == targetProfileId &&
@@ -123,9 +171,11 @@ class ProfileViewModel @Inject constructor(
             _uiState.value = _uiState.value.copy(isLoading = true)
             val profiles = profileRepository.getProfiles()
             val activeProfile = profileRepository.getActiveProfile()
+            val lastProfileId = profileRepository.lastProfileId.first()
             _uiState.value = _uiState.value.copy(
                 profiles = profiles,
                 activeProfile = activeProfile,
+                lastProfileId = lastProfileId,
                 isLoading = false
             )
         }
@@ -133,9 +183,11 @@ class ProfileViewModel @Inject constructor(
 
     private fun observeProfiles() {
         viewModelScope.launch {
-            profileRepository.profiles.collect { profiles ->
+            // Together, so the picker never shows profiles before it knows whether one guards them.
+            combine(profileRepository.profiles, profileRepository.lastProfileId, ::Pair).collect { (profiles, lastId) ->
                 _uiState.value = _uiState.value.copy(
                     profiles = profiles,
+                    lastProfileId = lastId,
                     isLoading = _uiState.value.isLoading && profiles.isEmpty()
                 )
             }
@@ -222,13 +274,16 @@ class ProfileViewModel @Inject constructor(
         }
     }
 
-    fun selectProfile(profile: Profile) {
+    /** The profile did not open in time: the picker can be used again. */
+    fun openingFailed() {
+        _uiState.value = _uiState.value.copy(selectingProfile = null).lockedUnlessManaging()
+    }
+
+    private fun selectProfile(profile: Profile) {
         if (_uiState.value.isSwitchingProfile) return
 
+        _uiState.value = _uiState.value.copy(isSwitchingProfile = true, selectingProfile = profile)
         viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(
-                isSwitchingProfile = true
-            )
             try {
                 val previousProfileId = withContext(Dispatchers.IO) {
                     profileRepository.getActiveProfileId()
@@ -260,6 +315,9 @@ class ProfileViewModel @Inject constructor(
                     withContext(Dispatchers.IO) {
                         profileRepository.setActiveProfile(profile.id)
                     }
+                } else {
+                    // The cloud can have made it the active one already.
+                    withContext(Dispatchers.IO) { profileRepository.rememberLastProfile(profile.id) }
                 }
 
                 _uiState.value = _uiState.value.copy(activeProfile = profile)
@@ -304,8 +362,15 @@ class ProfileViewModel @Inject constructor(
     // ========== Add Profile ==========
 
     fun showAddDialog() {
+        if (askParentFirst(ProfileGateAction.Add)) return
+        openAddProfile()
+    }
+
+    private fun openAddProfile() {
         _uiState.value = _uiState.value.copy(
             showAddDialog = true,
+            editingProfile = null,
+            editorPage = ProfileEditorPage.NAME,
             newProfileName = "",
             selectedColorIndex = (_uiState.value.profiles.size) % ProfileColors.colors.size,
             selectedAvatarId = 0,
@@ -318,7 +383,7 @@ class ProfileViewModel @Inject constructor(
     }
 
     fun hideAddDialog() {
-        _uiState.value = _uiState.value.copy(showAddDialog = false)
+        _uiState.value = _uiState.value.copy(showAddDialog = false).lockedUnlessManaging()
     }
 
     fun setNewProfileName(name: String) {
@@ -357,22 +422,53 @@ class ProfileViewModel @Inject constructor(
         )
     }
 
-    fun setKidsProfile(enabled: Boolean) {
-        _uiState.value = _uiState.value.copy(isKidsProfile = enabled)
+    /** Who the profile is for: everything, or a kids profile up to [level]. */
+    fun setKidsLevel(level: KidsAgeLevel?) {
+        _uiState.value = _uiState.value.copy(
+            isKidsProfile = level != null,
+            kidsAgeLevel = level ?: _uiState.value.kidsAgeLevel
+        )
     }
 
-    fun setKidsAgeLevel(level: KidsAgeLevel) {
-        _uiState.value = _uiState.value.copy(kidsAgeLevel = level)
+    fun openEditorPage(page: ProfileEditorPage) {
+        _uiState.value = _uiState.value.copy(editorPage = page)
     }
 
-    fun createProfile() {
+    /** Back: one page earlier. Leaving a page of an existing profile drops what was not saved. */
+    fun editorBack() {
         val state = _uiState.value
-        if (state.newProfileName.isBlank()) return
+        if (state.isSavingProfile) return
+        val editing = state.editingProfile
+        when {
+            editing != null && state.editorPage != ProfileEditorPage.LIST -> openEditor(editing)
+            editing != null -> hideEditDialog()
+            state.editorPage == ProfileEditorPage.KIDS -> openEditorPage(ProfileEditorPage.PICTURE)
+            state.editorPage == ProfileEditorPage.PICTURE -> openEditorPage(ProfileEditorPage.NAME)
+            else -> hideAddDialog()
+        }
+    }
+
+    /** This page is done: the next step of a new profile, or save the change to an existing one. */
+    fun editorDone() {
+        val state = _uiState.value
+        if (state.isSavingProfile || state.newProfileName.isBlank()) return
+        when {
+            state.editingProfile != null -> updateProfile()
+            state.editorPage == ProfileEditorPage.NAME -> openEditorPage(ProfileEditorPage.PICTURE)
+            state.editorPage == ProfileEditorPage.PICTURE -> openEditorPage(ProfileEditorPage.KIDS)
+            else -> createProfile()
+        }
+    }
+
+    private fun createProfile() {
+        val state = _uiState.value
+        if (state.newProfileName.isBlank() || state.isSavingProfile) return
         if (state.isKidsProfile && state.pendingParentPin == null) {
             requestParentPinSetup(PIN_CONTEXT_PARENT_SETUP_CREATE)
             return
         }
 
+        _uiState.value = state.copy(isSavingProfile = true)
         viewModelScope.launch {
             val profile = profileRepository.createProfile(
                 name = state.newProfileName.trim(),
@@ -398,7 +494,12 @@ class ProfileViewModel @Inject constructor(
                     showToast(context.getString(R.string.profile_avatar_import_failed), ToastType.ERROR)
                 }
             }
-            _uiState.value = _uiState.value.copy(showAddDialog = false, pendingParentPin = null)
+            _uiState.value = _uiState.value.copy(
+                showAddDialog = false,
+                pendingParentPin = null,
+                isSavingProfile = false,
+                createdProfileId = profile.id
+            ).lockedUnlessManaging()
             showToast(context.getString(R.string.profile_created_success), ToastType.SUCCESS)
             runCatching { cloudSyncRepository.pushToCloud(force = true) }
         }
@@ -409,48 +510,44 @@ class ProfileViewModel @Inject constructor(
     fun showEditDialog(profile: Profile) {
         // A kids profile's restrictions belong to the parent: its parent PIN, not access to the
         // profile itself, opens the editor (where kids mode and the age limit can change).
-        if (profile.isKidsProfile && !profile.parentPin.isNullOrEmpty()) {
-            _uiState.value = _uiState.value.copy(
-                showPinDialog = true,
-                pinDialogMode = "verify",
-                pendingProfileForPin = profile,
-                pinContext = PIN_CONTEXT_PARENT_EDIT
-            )
-        } else if (profile.isLocked && !profile.pin.isNullOrEmpty()) {
-            _uiState.value = _uiState.value.copy(
-                showPinDialog = true,
-                pinDialogMode = "verify",
-                pendingProfileForPin = profile,
-                pinContext = "edit"
-            )
-        } else {
-            _uiState.value = _uiState.value.copy(
-                editingProfile = profile,
-                newProfileName = profile.name,
-                selectedColorIndex = ProfileColors.colors.indexOf(profile.avatarColor).takeIf { it >= 0 } ?: 0,
-                selectedAvatarId = profile.avatarId,
-                selectedAvatarImageUri = null,
-                useCustomAvatarImage = profile.avatarImageVersion > 0L,
-                isKidsProfile = profile.isKidsProfile,
-                kidsAgeLevel = KidsAgeLevel.fromName(profile.kidsAgeLevel),
-                pendingParentPin = null
-            )
+        when {
+            KidsGate.isGuarded(profile) && profile.id != _uiState.value.parentUnlockedId ->
+                askPin(profile, PIN_CONTEXT_PARENT_EDIT)
+            !KidsGate.isGuarded(profile) && profile.isLocked && !profile.pin.isNullOrEmpty() -> askPin(profile, "edit")
+            else -> openEditor(profile)
         }
+    }
+
+    private fun openEditor(profile: Profile) {
+        _uiState.value = _uiState.value.copy(
+            editingProfile = profile,
+            editorPage = ProfileEditorPage.LIST,
+            newProfileName = profile.name,
+            selectedColorIndex = ProfileColors.colors.indexOf(profile.avatarColor).takeIf { it >= 0 } ?: 0,
+            selectedAvatarId = profile.avatarId,
+            selectedAvatarImageUri = null,
+            useCustomAvatarImage = profile.avatarImageVersion > 0L,
+            isKidsProfile = profile.isKidsProfile,
+            kidsAgeLevel = KidsAgeLevel.fromName(profile.kidsAgeLevel),
+            pendingParentPin = null
+        )
     }
 
     fun hideEditDialog() {
         _uiState.value = _uiState.value.copy(editingProfile = null)
     }
 
-    fun updateProfile() {
+    /** Saves the change and goes back to the list of the profile that is being edited. */
+    private fun updateProfile() {
         val state = _uiState.value
         val editing = state.editingProfile ?: return
-        if (state.newProfileName.isBlank()) return
+        if (state.newProfileName.isBlank() || state.isSavingProfile) return
         if (state.isKidsProfile && editing.parentPin.isNullOrEmpty() && state.pendingParentPin == null) {
             requestParentPinSetup(PIN_CONTEXT_PARENT_SETUP_EDIT)
             return
         }
 
+        _uiState.value = state.copy(isSavingProfile = true)
         viewModelScope.launch {
             var updatedProfile = editing.copy(
                 name = state.newProfileName.trim(),
@@ -472,6 +569,7 @@ class ProfileViewModel @Inject constructor(
                         avatarImageStoragePath = imported.storagePath
                     )
                 }.onFailure {
+                    _uiState.value = _uiState.value.copy(isSavingProfile = false)
                     showToast(context.getString(R.string.profile_avatar_import_failed), ToastType.ERROR)
                     return@launch
                 }
@@ -487,12 +585,8 @@ class ProfileViewModel @Inject constructor(
             val updatedProfiles = _uiState.value.profiles.map {
                 if (it.id == updatedProfile.id) updatedProfile else it
             }
-            _uiState.value = _uiState.value.copy(
-                editingProfile = null,
-                profiles = updatedProfiles,
-                pendingParentPin = null
-            )
-            showToast(context.getString(R.string.profile_updated), ToastType.SUCCESS)
+            _uiState.value = _uiState.value.copy(profiles = updatedProfiles, isSavingProfile = false)
+            openEditor(updatedProfile)
             runCatching { cloudSyncRepository.pushToCloud(force = true) }
         }
     }
@@ -500,31 +594,21 @@ class ProfileViewModel @Inject constructor(
     // ========== Manage Mode ==========
 
     fun toggleManageMode() {
-        _uiState.value = _uiState.value.copy(isManageMode = !_uiState.value.isManageMode)
+        if (!_uiState.value.isManageMode && askParentFirst(ProfileGateAction.Manage)) return
+        _uiState.value = _uiState.value.copy(isManageMode = !_uiState.value.isManageMode).lockedUnlessManaging()
     }
 
     fun exitManageMode() {
-        _uiState.value = _uiState.value.copy(isManageMode = false)
+        _uiState.value = _uiState.value.copy(isManageMode = false).lockedUnlessManaging()
     }
 
-    fun deleteProfile(profile: Profile) {
-        if (profile.isKidsProfile && !profile.parentPin.isNullOrEmpty()) {
-            _uiState.value = _uiState.value.copy(
-                showPinDialog = true,
-                pinDialogMode = "verify",
-                pendingProfileForPin = profile,
-                pinContext = PIN_CONTEXT_PARENT_DELETE
-            )
-        } else if (profile.isLocked && !profile.pin.isNullOrEmpty()) {
-            _uiState.value = _uiState.value.copy(
-                showPinDialog = true,
-                pinDialogMode = "verify",
-                pendingProfileForPin = profile,
-                pinContext = "delete"
-            )
-        } else {
-            performDeleteProfile(profile)
-        }
+    /** Deletes the profile that is being edited. Its PIN was asked to open the editor. */
+    fun deleteEditedProfile() {
+        val profile = _uiState.value.editingProfile ?: return
+        // Without any profile the app has nobody to keep settings for.
+        if (_uiState.value.profiles.size <= 1) return
+        hideEditDialog()
+        performDeleteProfile(profile)
     }
 
     private fun performDeleteProfile(profile: Profile) {
@@ -546,17 +630,30 @@ class ProfileViewModel @Inject constructor(
 
     // ========== PIN Management ==========
 
-    fun selectProfileWithLockCheck(profile: Profile) {
-        if (profile.isLocked && !profile.pin.isNullOrEmpty()) {
-            _uiState.value = _uiState.value.copy(
-                showPinDialog = true,
-                pinDialogMode = "verify",
-                pendingProfileForPin = profile,
-                pinContext = "select"
-            )
-        } else {
-            selectProfile(profile)
+    fun openProfile(profile: Profile) {
+        when {
+            KidsGate.needsParent(_uiState.value.guard, profile) -> askParentFirst(ProfileGateAction.Open(profile))
+            profile.isLocked && !profile.pin.isNullOrEmpty() -> askPin(profile, "select")
+            else -> selectProfile(profile)
         }
+    }
+
+    private fun askPin(profile: Profile, context: String) {
+        _uiState.value = _uiState.value.copy(
+            showPinDialog = true,
+            pinDialogMode = "verify",
+            pendingProfileForPin = profile,
+            pinContext = context,
+            pinError = ""
+        )
+    }
+
+    /** True when the last used kids profile asks for its parent PIN before [action]. */
+    private fun askParentFirst(action: ProfileGateAction): Boolean {
+        val guard = _uiState.value.guard ?: return false
+        askPin(guard, PIN_CONTEXT_PARENT_LEAVE)
+        _uiState.value = _uiState.value.copy(pendingGateAction = action)
+        return true
     }
 
     fun showPinSetupDialog() {
@@ -569,6 +666,8 @@ class ProfileViewModel @Inject constructor(
     fun hidePinDialog() {
         _uiState.value = _uiState.value.copy(
             showPinDialog = false,
+            pendingGateAction = null,
+            pinRecovery = null,
             pinDialogMode = "",
             pendingProfileForPin = null,
             pinContext = "",
@@ -576,43 +675,86 @@ class ProfileViewModel @Inject constructor(
         )
     }
 
-    fun verifyPinAndSelectProfile(enteredPin: String) {
-        val profile = _uiState.value.pendingProfileForPin ?: return
-        val context = _uiState.value.pinContext
-        val expected = if (context.startsWith(PIN_CONTEXT_PARENT_PREFIX)) profile.parentPin else profile.pin
-        if (PinUtil.verifyPin(enteredPin, expected)) {
-            hidePinDialog()
-            // Handle PIN verification context
-            when (context) {
-                "edit", PIN_CONTEXT_PARENT_EDIT -> {
-                    // Open edit dialog for locked profile
-                    _uiState.value = _uiState.value.copy(
-                        editingProfile = profile,
-                        newProfileName = profile.name,
-                        selectedColorIndex = ProfileColors.colors.indexOf(profile.avatarColor).takeIf { it >= 0 } ?: 0,
-                        selectedAvatarId = profile.avatarId,
-                        selectedAvatarImageUri = null,
-                        useCustomAvatarImage = profile.avatarImageVersion > 0L,
-                        isKidsProfile = profile.isKidsProfile,
-                        kidsAgeLevel = KidsAgeLevel.fromName(profile.kidsAgeLevel),
-                        pendingParentPin = null
-                    )
-                }
-                "delete", PIN_CONTEXT_PARENT_DELETE -> {
-                    // Delete locked profile after PIN verification
-                    performDeleteProfile(profile)
-                }
-                else -> {
-                    // "select": select the locked profile
-                    selectProfile(profile)
-                }
+    /** A PIN from the pad. The pad has checked it and counts wrong ones; this decides what it opens. */
+    fun confirmPin(enteredPin: String) {
+        val state = _uiState.value
+        val profile = state.pendingProfileForPin ?: return
+        if (!PinUtil.verifyPin(enteredPin, state.expectedPin)) {
+            _uiState.value = state.copy(pinError = context.getString(R.string.live_group_pin_incorrect))
+            return
+        }
+        onPinAccepted(profile, state.pinContext)
+    }
+
+    private fun onPinAccepted(profile: Profile, pinContext: String) {
+        val action = _uiState.value.pendingGateAction
+        hidePinDialog()
+        if (pinContext.startsWith(PIN_CONTEXT_PARENT_PREFIX)) {
+            _uiState.value = _uiState.value.copy(parentUnlockedId = profile.id)
+        }
+        when (pinContext) {
+            "edit", PIN_CONTEXT_PARENT_EDIT -> openEditor(profile)
+            PIN_CONTEXT_PARENT_LEAVE -> when (action) {
+                is ProfileGateAction.Open -> openProfile(action.profile)
+                ProfileGateAction.Add -> openAddProfile()
+                ProfileGateAction.Manage -> toggleManageMode()
+                null -> Unit
             }
-        } else {
-            // PIN incorrect - show error message in dialog
-            _uiState.value = _uiState.value.copy(pinError = "")
-            _uiState.value = _uiState.value.copy(
-                pinError = this@ProfileViewModel.context.getString(com.arflix.tv.R.string.live_group_pin_incorrect)
+            else -> selectProfile(profile)
+        }
+    }
+
+    /**
+     * "Forgot PIN?": signing in to the account this device uses proves that it is the owner, who may
+     * then choose a new PIN. On a TV that goes with a code on the phone, on a phone with the password.
+     */
+    fun startPinRecovery(withPassword: Boolean) {
+        val state = _uiState.value
+        val profile = state.pendingProfileForPin ?: return
+        if (!state.isCloudConnected) return
+        val action = state.pendingGateAction
+        hidePinDialog()
+        _uiState.value = _uiState.value.copy(
+            pinRecovery = PinRecovery(profile, state.pinContext.startsWith(PIN_CONTEXT_PARENT_PREFIX), state.pinContext),
+            pendingGateAction = action,
+            showCloudEmailPasswordDialog = withPassword
+        )
+        if (!withPassword) startCloudAuth()
+    }
+
+    /** The account sign-in for [PinRecovery] is done; the session it gave is not used. */
+    private fun finishPinRecoverySignIn(sameAccount: Boolean) {
+        clearCloudAuthSession(cancelPolling = false)
+        _uiState.update {
+            it.copy(
+                isCloudAuthWorking = false,
+                showCloudPairDialog = false,
+                showCloudEmailPasswordDialog = false,
+                cloudUserCode = null,
+                cloudVerificationUrl = null,
+                showPinDialog = sameAccount,
+                pinDialogMode = if (sameAccount) "setup" else "",
+                pinContext = if (sameAccount) PIN_CONTEXT_RECOVER else "",
+                pinRecovery = it.pinRecovery.takeIf { sameAccount }
             )
+        }
+        if (!sameAccount) showToast(context.getString(R.string.profile_pin_other_account), ToastType.ERROR)
+    }
+
+    private fun saveRecoveredPin(pin: String) {
+        val recovery = _uiState.value.pinRecovery ?: return
+        val hashed = PinUtil.hashPin(pin)
+        val old = if (recovery.isParentPin) recovery.profile.parentPin else recovery.profile.pin
+        viewModelScope.launch {
+            val current = profileRepository.getProfiles().firstOrNull { it.id == recovery.profile.id } ?: recovery.profile
+            val updated = if (recovery.isParentPin) current.copy(parentPin = hashed) else current.copy(pin = hashed, isLocked = true)
+            profileRepository.updateProfile(updated)
+            runCatching { PinAttempts.of(context).clear(old) }
+            _uiState.update { state ->
+                state.copy(pinRecovery = null, profiles = state.profiles.map { if (it.id == updated.id) updated else it })
+            }
+            onPinAccepted(updated, recovery.pinContext)
+            runCatching { cloudSyncRepository.pushToCloud(force = true) }
         }
     }
 
@@ -624,8 +766,21 @@ class ProfileViewModel @Inject constructor(
         )
     }
 
+    /** A new parent PIN for the kids profile that is being edited. */
+    fun changeParentPin() = requestParentPinSetup(PIN_CONTEXT_PARENT_SETUP_EDIT)
+
+    /** A new PIN from the pad: for the profile, for its parent, or in place of a forgotten one. */
+    fun setNewPin(pin: String) {
+        val pinContext = _uiState.value.pinContext
+        when {
+            pinContext == PIN_CONTEXT_RECOVER -> saveRecoveredPin(pin)
+            pinContext.startsWith(PIN_CONTEXT_PARENT_PREFIX) -> setupParentPin(pin)
+            else -> setupProfilePin(pin)
+        }
+    }
+
     /** Parent PIN chosen while saving a kids profile; the save then continues with it. */
-    fun setupParentPin(pin: String) {
+    private fun setupParentPin(pin: String) {
         val context = _uiState.value.pinContext
         hidePinDialog()
         _uiState.value = _uiState.value.copy(pendingParentPin = PinUtil.hashPin(pin))
@@ -635,7 +790,7 @@ class ProfileViewModel @Inject constructor(
         }
     }
 
-    fun setupProfilePin(pin: String) {
+    private fun setupProfilePin(pin: String) {
         val profile = _uiState.value.editingProfile ?: return
         // Hash the PIN before storing
         val hashedPin = PinUtil.hashPin(pin)
@@ -650,7 +805,6 @@ class ProfileViewModel @Inject constructor(
                 profiles = updatedProfiles
             )
             hidePinDialog()
-            showToast(context.getString(R.string.profile_pin_set_success), ToastType.SUCCESS)
             runCatching { cloudSyncRepository.pushToCloud(force = true) }
         }
     }
@@ -667,7 +821,6 @@ class ProfileViewModel @Inject constructor(
                 editingProfile = updatedProfile,
                 profiles = updatedProfiles
             )
-            showToast(context.getString(R.string.profile_pin_removed_success), ToastType.SUCCESS)
             runCatching { cloudSyncRepository.pushToCloud(force = true) }
         }
     }
@@ -684,7 +837,8 @@ class ProfileViewModel @Inject constructor(
     }
 
     fun startCloudAuth() {
-        if (_uiState.value.isCloudConnected || _uiState.value.isCloudAuthWorking || cloudAuthJob?.isActive == true) return
+        if (_uiState.value.isCloudAuthWorking || cloudAuthJob?.isActive == true) return
+        if (_uiState.value.isCloudConnected && _uiState.value.pinRecovery == null) return
         _uiState.update { it.copy(isCloudAuthWorking = true, showToast = false) }
         cloudAuthJob = viewModelScope.launch {
             val result = ensureCloudAuthSession(startPolling = true)
@@ -705,6 +859,8 @@ class ProfileViewModel @Inject constructor(
                     _uiState.update {
                         it.copy(
                             isCloudAuthWorking = false,
+                            pinRecovery = null,
+                            pendingGateAction = null,
                             toastMessage = error.message ?: context.getString(R.string.cloud_login_failed_start),
                             toastType = ToastType.ERROR,
                             showToast = true
@@ -715,7 +871,7 @@ class ProfileViewModel @Inject constructor(
     }
 
     fun openCloudEmailPasswordDialog() {
-        if (_uiState.value.isCloudConnected) return
+        if (_uiState.value.isCloudConnected && _uiState.value.pinRecovery == null) return
         _uiState.update {
             it.copy(
                 showCloudPairDialog = false,
@@ -739,7 +895,9 @@ class ProfileViewModel @Inject constructor(
                 cloudUserCode = null,
                 cloudVerificationUrl = null,
                 showCloudEmailPasswordDialog = false,
-                isCloudAuthWorking = false
+                isCloudAuthWorking = false,
+                pinRecovery = null,
+                pendingGateAction = null
             )
         }
     }
@@ -782,6 +940,13 @@ class ProfileViewModel @Inject constructor(
                     startCloudPolling()
                 }.onFailure { error ->
                     showToast(error.message ?: context.getString(R.string.tv_link_failed), ToastType.ERROR)
+                    _uiState.update { it.copy(isCloudAuthWorking = false) }
+                }
+            } else if (_uiState.value.pinRecovery != null) {
+                val result = authRepository.verifyCurrentAccount(trimmedEmail, password)
+                currentCoroutineContext().ensureActive()
+                result.onSuccess { finishPinRecoverySignIn(sameAccount = it) }.onFailure { error ->
+                    showToast(error.message ?: context.getString(R.string.auth_signin_failed), ToastType.ERROR)
                     _uiState.update { it.copy(isCloudAuthWorking = false) }
                 }
             } else {
@@ -835,6 +1000,11 @@ class ProfileViewModel @Inject constructor(
                             return@launch
                         }
 
+                        if (_uiState.value.pinRecovery != null) {
+                            finishPinRecoverySignIn(sameAccount = authRepository.isCurrentAccount(access))
+                            return@launch
+                        }
+
                         val tokenImport = authRepository.signInWithSessionTokens(access, refresh)
                         currentCoroutineContext().ensureActive()
                         if (tokenImport.isSuccess) {
@@ -858,7 +1028,9 @@ class ProfileViewModel @Inject constructor(
                                 showCloudPairDialog = false,
                                 showCloudEmailPasswordDialog = false,
                                 cloudUserCode = null,
-                                cloudVerificationUrl = null
+                                cloudVerificationUrl = null,
+                                pinRecovery = null,
+                                pendingGateAction = null
                             )
                         }
                         return@launch
@@ -876,7 +1048,9 @@ class ProfileViewModel @Inject constructor(
                     showCloudPairDialog = false,
                     showCloudEmailPasswordDialog = false,
                     cloudUserCode = null,
-                    cloudVerificationUrl = null
+                    cloudVerificationUrl = null,
+                    pinRecovery = null,
+                    pendingGateAction = null
                 )
             }
         }
@@ -992,8 +1166,9 @@ class ProfileViewModel @Inject constructor(
     companion object {
         const val PIN_CONTEXT_PARENT_PREFIX = "parent_"
         const val PIN_CONTEXT_PARENT_EDIT = "parent_edit"
-        const val PIN_CONTEXT_PARENT_DELETE = "parent_delete"
+        const val PIN_CONTEXT_PARENT_LEAVE = "parent_leave"
         const val PIN_CONTEXT_PARENT_SETUP_CREATE = "parent_setup_create"
         const val PIN_CONTEXT_PARENT_SETUP_EDIT = "parent_setup_edit"
+        const val PIN_CONTEXT_RECOVER = "recover"
     }
 }

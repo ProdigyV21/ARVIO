@@ -51,6 +51,7 @@ class ProfileViewModelCloudAuthTest {
         every { authRepository.authState } returns authStateFlow
         every { profileRepository.profiles } returns profilesFlow
         every { profileRepository.activeProfile } returns activeProfileFlow
+        every { profileRepository.lastProfileId } returns MutableStateFlow(null)
         coEvery { profileRepository.getProfiles() } returns emptyList()
         coEvery { profileRepository.getActiveProfile() } returns null
         every { context.getString(any()) } answers { "message-${firstArg<Int>()}" }

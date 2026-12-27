@@ -25,6 +25,8 @@ export function historyToItem(entry: WatchHistoryEntry): MediaItem {
     resumePositionSeconds: entry.position_seconds ?? 0,
     durationSeconds: entry.duration_seconds ?? 0,
     streamAddonId: entry.stream_addon_id ?? null,
+    // Android's mark for what it read from a home server (ContinueWatchingMerge.kt).
+    ...(entry.stream_key === "home_server_progress" ? { isHomeServerProgress: true } : {}),
     activityAt: Date.parse(entry.updated_at ?? entry.paused_at ?? "") || 0,
     ...(entry.is_up_next && entry.media_type === "tv"
       ? { badge: "Up Next", timeRemainingLabel: "Up next", ...(entry.release_date ? { releaseDate: entry.release_date } : {}) }

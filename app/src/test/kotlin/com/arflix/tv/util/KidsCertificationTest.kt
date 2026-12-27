@@ -41,6 +41,17 @@ class KidsCertificationTest {
     }
 
     @Test
+    fun `the same mark can mean something else per country`() {
+        assertEquals(0, KidsCertification.minimumAge("T", "IT"))
+        assertEquals(0, KidsCertification.minimumAge("Btl", "SE"))
+        assertEquals(0, KidsCertification.minimumAge("A", "DK"))
+        assertEquals(0, KidsCertification.minimumAge("Ai", "ES"))
+        assertEquals(18, KidsCertification.minimumAge("A", "IN"))
+        assertEquals(12, KidsCertification.minimumAge("UA", "IN"))
+        assertEquals(7, KidsCertification.minimumAge("PG", "IN"))
+    }
+
+    @Test
     fun `movie uses US when the own country is missing or unreadable`() {
         val response = TmdbReleaseDatesResponse(
             listOf(

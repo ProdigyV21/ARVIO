@@ -14,5 +14,7 @@
   "League networks": "Lig kanalları",
   "Score update": "Skor güncellemesi",
   "Full time": "Maç sonu",
-  "This channel has no playable stream right now.": "Bu kanalın şu anda oynatılabilir bir yayını yok."
+  "This channel has no playable stream right now.": "Bu kanalın şu anda oynatılabilir bir yayını yok.",
+  "{value0} ratings on Trakt": "Trakt’ta {value0} puan",
+  "Translated from {value0}": "Çevrildiği dil: {value0}"
 }

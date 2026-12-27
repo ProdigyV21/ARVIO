@@ -27,6 +27,8 @@ export interface AppStore {
   avatarImages: Record<string, string>;
   manageMode: boolean;
   setManageMode: (value: boolean) => void;
+  /** The profile whose own settings came from the account since this page opened. */
+  settingsLoadedFor: string | null;
   selectProfile: (profile: Profile, pin?: string) => Promise<void>;
   createProfile: (name: string, avatarColor: number, avatarId: number, extra?: Partial<Profile>) => Promise<Profile>;
   updateProfile: (profile: Profile) => Promise<Profile>;

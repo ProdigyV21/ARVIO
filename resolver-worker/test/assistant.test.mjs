@@ -334,6 +334,30 @@ test("suggestions without a name are still shown, named after the question", asy
   assert.equal(Object.keys(schema.properties).at(-1), "reply");
 });
 
+test("a member never gets an empty answer", async () => {
+  const recap = { title: "Dark", year: 2017, season: 1, episode: 1 };
+  const asked = { ...GUIDE, version: 2, message: "Where was I?", recap };
+  const ai = (calls) => calls.filter((call) => call.url.hostname === "api.anthropic.com");
+  const again = lookup({ recap });
+  // The model asks for the same recap again and says nothing: it gets one more try.
+  const answers = [answer({ reply: "", ...again }), answer({ reply: "A boy is gone." })];
+  const second = world(() => claude(answers.shift()));
+  const all = counters();
+  const reply = await assistant(post(asked), ENV, all, { now: NOW, fetcher: second.fetcher });
+  assert.deepEqual([reply.status, reply.body.reply, ai(second.calls).length], [200, "A boy is gone.", 2]);
+  assert.deepEqual([all.requests.used, all.lookups.used], [0, 1]);
+  // The answer to a lookup has no lookup to fill in.
+  for (const call of ai(second.calls)) assert.equal("lookup" in call.body.output_config.format.schema.properties, false);
+  // Still nothing: an error, and the request is given back.
+  const none = counters();
+  const failed = await assistant(post({ ...asked, recap: undefined }), ENV, none, { now: NOW, fetcher: world(answer({ reply: " " })).fetcher });
+  assert.deepEqual([failed.status, none.requests.used], [502, 0]);
+  // The first half may be silent, because the app goes on with the lookup.
+  const first = world(answer({ reply: "", ...again }));
+  const half = await assistant(post({ ...asked, recap: undefined }), ENV, counters(), { now: NOW, fetcher: first.fetcher });
+  assert.deepEqual([half.status, half.body.lookup.recap.title, ai(first.calls).length], [200, "Dark", 1]);
+});
+
 const HOME = {
   ...GUIDE, version: 2, message: "Wat is er vanavond?", now: "2026-12-27T20:15:00",
   settings: [{ ref: "s1", name: "Subtitle size", where: "Subtitles", value: "Medium", options: ["Small", "Medium", "Large"] }, { ref: "s2", name: "Debrid", where: "Accounts" }]

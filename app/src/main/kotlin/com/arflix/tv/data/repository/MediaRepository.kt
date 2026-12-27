@@ -3654,13 +3654,6 @@ class MediaRepository @Inject constructor(
                     id = review.id,
                     author = review.author,
                     authorUsername = review.authorDetails?.username ?: "",
-                    authorAvatar = review.authorDetails?.avatarPath?.let { path ->
-                        if (path.startsWith("/https://")) {
-                            path.substring(1) // Remove leading slash for gravatar URLs
-                        } else {
-                            "${Constants.IMAGE_BASE}$path"
-                        }
-                    },
                     content = review.content,
                     rating = review.authorDetails?.rating,
                     createdAt = review.createdAt

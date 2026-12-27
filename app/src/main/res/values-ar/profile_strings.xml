@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="profile_picture">الصورة</string>
+    <string name="profile_parent_pin_change">تغيير رمز الوالدين</string>
+    <string name="profile_parent_pin_use">يحمي الإعدادات والملفات الأخرى والتغييرات على هذا الملف. لا يُطلب للمشاهدة أبدًا.</string>
+    <string name="profile_delete">حذف الملف الشخصي</string>
+    <string name="profile_delete_question">هل تريد حذف %1$s؟</string>
+    <string name="profile_delete_explain">ستُحذف قائمته وسجله وإعداداته من جميع أجهزتك. لا يمكن التراجع عن ذلك.</string>
+    <string name="profile_choose_picture">اختر صورة</string>
+    <string name="profile_pictures_heroes">أبطال الأفلام</string>
+    <string name="profile_pictures_photo">صورة شخصية</string>
+    <string name="profile_pictures_letter">حرف</string>
+    <string name="profile_photo_hint">استخدم صورة من هذا الجهاز.</string>
+    <string name="profile_photo_hint_tv">الأسهل من هاتفك: افتح هذا الملف في تطبيق ARVIO هناك وأضف الصورة، وستظهر هنا أيضًا.</string>
+    <string name="profile_for_whom">لمن هذا الملف؟</string>
+    <string name="profile_for_everyone">للجميع</string>
+    <string name="profile_for_everyone_desc">كل الأفلام والمسلسلات والبث المباشر</string>
+    <string name="profile_kids_little_desc">رسوم متحركة وأفلام للأطفال الصغار</string>
+    <string name="profile_kids_older_desc">بالإضافة إلى أفلام ومسلسلات عائلية</string>
+    <string name="profile_kids_teens_desc">بالإضافة إلى أفلام ومسلسلات للمراهقين</string>
+    <string name="profile_kids_explain">يعرض ملف الأطفال فقط العناوين المناسبة للعمر الذي تختاره. يُخفى البث المباشر والعناوين غير المصنفة. تختار رمزًا للوالدين يحمي الإعدادات والملفات الأخرى.</string>
+    <string name="profile_ask_grown_up">اطلب رمز الوالدين من شخص بالغ</string>
+    <string name="profile_pin_hello">مرحبًا %1$s، أدخل رمزك</string>
+    <string name="profile_pin_wait">محاولات كثيرة. انتظر %1$s ث.</string>
+    <string name="profile_pin_forgot">هل نسيت الرمز؟</string>
+    <string name="profile_pin_recover_reason">سجّل الدخول إلى حساب ARVIO لاختيار رمز جديد.</string>
+    <string name="profile_pin_other_account">هذا ليس الحساب المستخدم على هذا الجهاز.</string>
+    <string name="profile_pin_repeat">أعد إدخال الرمز</string>
+    <string name="profile_pin_new_hint">اختر 4 أرقام.</string>
+    <string name="profile_pin_mismatch_retry">الرمزان مختلفان. اختر رمزًا من جديد.</string>
+</resources>

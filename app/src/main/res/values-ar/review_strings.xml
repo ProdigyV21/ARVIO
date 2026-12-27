@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reviews_positive_share">منحوه 7 أو أكثر</string>
+    <string name="reviews_vote_count">%1$s تقييم على Trakt</string>
+    <string name="reviews_liked">ما أعجب المشاهدين</string>
+    <string name="reviews_criticised">ما انتقده المشاهدون</string>
+    <string name="reviews_open_hint">اضغط OK للقراءة</string>
+    <string name="reviews_whole_series">المسلسل كاملاً</string>
+    <string name="reviews_none_for_episode">لا توجد مراجعات لهذه الحلقة بعد</string>
+    <string name="reviews_has_spoilers">هذه المراجعة تكشف الأحداث</string>
+    <string name="reviews_spoiler_part">حرق للأحداث</string>
+    <string name="reviews_show_spoilers">إظهار ما يكشف الأحداث</string>
+    <string name="reviews_translated_from">مترجم من %1$s</string>
+    <string name="reviews_show_original">إظهار النص الأصلي</string>
+    <string name="reviews_show_translation">إظهار الترجمة</string>
+    <string name="reviews_translating">جارٍ الترجمة…</string>
+    <string name="reviews_hint_other">مراجعات أخرى</string>
+    <string name="reviews_hint_scroll">تمرير</string>
+    <string name="reviews_hint_close">رجوع للإغلاق</string>
+</resources>

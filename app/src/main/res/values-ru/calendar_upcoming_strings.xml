@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calendar_coming_up">Скоро</string>
+    <string name="calendar_month_view">Месяц</string>
+    <string name="calendar_filter">Фильтр</string>
+    <string name="calendar_out_now">Уже вышло</string>
+    <string name="calendar_not_watched_yet">ещё не просмотрено</string>
+    <string name="calendar_not_watched">Не просмотрено</string>
+    <string name="calendar_tomorrow">Завтра</string>
+    <string name="calendar_new_season">Новый сезон</string>
+    <string name="calendar_new_series">Новый сериал</string>
+    <string name="calendar_new_episode">Новая серия</string>
+    <string name="calendar_new_episodes">Новых серий: %1$d</string>
+    <string name="calendar_episode_count">Серий: %1$d</string>
+    <string name="calendar_whole_season">Весь сезон</string>
+    <string name="calendar_since">с %1$s</string>
+    <string name="calendar_films_later">Фильмы позже</string>
+    <string name="calendar_in_cinemas">В кино</string>
+    <string name="calendar_now_cinema">Уже в кино</string>
+    <string name="calendar_up_to_date">Вы посмотрели все вышедшие серии.</string>
+    <string name="calendar_hold_ok">Удерживайте OK для напоминания</string>
+    <string name="calendar_filter_show">Показывать</string>
+    <string name="calendar_filter_lists">Списки</string>
+    <string name="calendar_filter_all">Всё</string>
+    <string name="calendar_remind_series">Напоминать о каждой новой серии</string>
+    <string name="calendar_remind_film">Напомнить о выходе</string>
+    <string name="calendar_reminder_tv_hint">На телевизоре напоминания видны, пока открыт ARVIO.</string>
+    <string name="calendar_open_title">Открыть</string>
+    <string name="calendar_nothing_upcoming">Пока ничего не ожидается</string>
+    <string name="calendar_nothing_upcoming_hint">Добавьте сериалы и фильмы в список, и их премьеры появятся здесь.</string>
+    <string name="calendar_reminder_channel">Новые релизы</string>
+    <string name="calendar_season">Сезон %1$d</string>
+    <string name="calendar_minutes">%1$d мин</string>
+    <string name="calendar_release_film">Премьера</string>
+</resources>

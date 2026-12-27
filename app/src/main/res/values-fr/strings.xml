@@ -650,9 +650,6 @@
     <string name="settings_dns_system">DNS système</string>
     <!-- Avatar category headers (display-only; Map keys stay English) -->
     <string name="avatar_cat_animals">Animaux</string>
-    <string name="avatar_cat_characters">Personnages</string>
-    <string name="avatar_cat_media">Médias</string>
-    <string name="avatar_cat_nature">Nature</string>
     <!-- Context menu hint -->
     <string name="context_press_back_cancel">Appuyez sur Retour pour annuler</string>
 
@@ -708,12 +705,8 @@
     <string name="profile_remove_photo">Supprimer la photo</string>
     <string name="profile_enter_pin">Saisissez votre PIN</string>
     <string name="profile_pin_entry_cd">Saisie du PIN</string>
-    <string name="profile_confirm_pin">Confirmez le PIN</string>
-    <string name="profile_pin_setup_hint">4 à 5 chiffres pour verrouiller ce profil</string>
     <string name="profile_pin_reenter">Ressaisissez le PIN pour confirmer</string>
     <string name="profile_clear">Effacer</string>
-    <string name="profile_pin_invalid">Le PIN doit comporter 4 à 5 chiffres</string>
-    <string name="profile_pin_mismatch">Les PIN ne correspondent pas</string>
     <string name="login_tagline_main">Votre bibliothèque, pensée pour la TV.</string>
     <string name="login_tagline_sub">Gardez votre liste, votre historique et la sync Trakt liés à votre compte.</string>
     <string name="login_create_account">Créez votre compte</string>
@@ -996,10 +989,7 @@
     <!-- Extracted from code: Profile / TV / device-auth -->
     <string name="profile_avatar_import_failed">Impossible d’importer l’image de l’avatar</string>
     <string name="profile_created_success">Profil créé</string>
-    <string name="profile_updated">Profil mis à jour</string>
     <string name="profile_deleted">Profil supprimé</string>
-    <string name="profile_pin_set_success">Code PIN du profil défini</string>
-    <string name="profile_pin_removed_success">Code PIN du profil supprimé</string>
     <string name="tv_failed_load_iptv">Échec du chargement de l’IPTV</string>
     <string name="tv_link_failed_start">Échec du démarrage de l’authentification TV</string>
     <string name="tv_link_failed_poll">Échec de la vérification du statut d’authentification TV</string>

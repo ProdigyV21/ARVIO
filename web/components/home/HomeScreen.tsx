@@ -221,7 +221,7 @@ export function HomeScreen({ onCollectionOpenChange }: { onCollectionOpenChange?
   return (
     // has-hero mirrors the CSS :has(.hero) padding rule for TV browsers whose
     // engines predate :has() support (Tizen/webOS).
-    <div className={`screen ${heroRendered ? "has-hero " : ""}home-screen`}>
+    <div className={`screen ${heroRendered ? "has-hero " : ""}home-screen`} data-home-ready={heroLoading ? undefined : ""}>
       <HomeHero controller={hero} fallback={hasHeroFallback ? fallbackHero : null}
         loading={heroLoading} onOpen={openDetails} onPlay={playFromHero} />
       {dedupedCategories.map((category) => {

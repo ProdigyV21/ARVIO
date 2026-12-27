@@ -385,8 +385,20 @@ data class TmdbMovieDetails(
     @SerializedName("belongs_to_collection") val belongsToCollection: TmdbCollectionRef? = null,
     // Appended via append_to_response. Nullable so the response stays valid
     // when TMDB omits the block.
-    @SerializedName("release_dates") val releaseDates: TmdbReleaseDatesResponse? = null
+    @SerializedName("release_dates") val releaseDates: TmdbReleaseDatesResponse? = null,
+    val translations: TmdbTranslations? = null
 )
+
+/** A title's name in every language TMDB has one for ("translations" in append_to_response). */
+data class TmdbTranslations(val translations: List<TmdbTranslation>? = null)
+
+data class TmdbTranslation(
+    @SerializedName("iso_639_1") val language: String? = null,
+    val data: TmdbTranslatedNames? = null
+)
+
+/** Movies have a [title], series a [name]; blank when only the description is translated. */
+data class TmdbTranslatedNames(val title: String? = null, val name: String? = null)
 
 /** Reference to a TMDB collection (franchise) returned inside movie/TV details. */
 data class TmdbCollectionRef(
@@ -419,7 +431,8 @@ data class TmdbTvDetails(
     // when TMDB omits the block.
     @SerializedName("content_ratings") val contentRatings: TmdbContentRatingsResponse? = null,
     @SerializedName("last_episode_to_air") val lastEpisodeToAir: TmdbEpisode? = null,
-    @SerializedName("next_episode_to_air") val nextEpisodeToAir: TmdbEpisode? = null
+    @SerializedName("next_episode_to_air") val nextEpisodeToAir: TmdbEpisode? = null,
+    val translations: TmdbTranslations? = null
 )
 
 data class TmdbSeasonDetails(

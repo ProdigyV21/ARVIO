@@ -156,6 +156,11 @@ const REPLY_SCHEMA = object({
   }),
   reply: { type: "string" }
 });
+// Once the app has looked something up there is nothing left to look up. Without the field the
+// model cannot ask for the same thing again instead of answering.
+const { lookup: _asked, ...ANSWER_FIELDS } = REPLY_SCHEMA.properties;
+const ANSWER_SCHEMA = object(ANSWER_FIELDS);
+const schemaFor = (input: AssistantRequest) => (answersLookup(input) ? ANSWER_SCHEMA : REPLY_SCHEMA);
 
 const SYSTEM = `You are the assistant inside ARVIO, a media app. You do these things for one member:
 1. You answer their questions: about their catalogs, TV guide and settings, about what you proposed and why, about ARVIO, and about films, series, anime, actors and what to watch.
@@ -166,7 +171,7 @@ Write "reply" in the language of the member's last message, in plain sentences w
 
 The app shows only what is in the lists: when "reply" offers titles to open, a row or a change, the entry for it must be in "catalogs" or "changes".
 
-Always fill every field. Unused: empty string, empty list, false or 0; "show" is then "row".
+Always fill every field, and never leave "reply" empty. Unused: empty string, empty list, false or 0; "show" is then "row".
 
 CATALOGS
 One entry in "catalogs" per list of titles (at most 3). The app fetches the titles from TMDB, so describe the list:
@@ -181,7 +186,7 @@ One entry in "catalogs" per list of titles (at most 3). The app fetches the titl
 - year_from and year_to are inclusive. min_rating is 0 to 10.
 - sort: "trending_today" when they say trending, hot, "right now" or "today"; "trending_week" for this week. That is TMDB's own trending list, renewed every day. It can only be narrowed by genres, exclude_genres, language, years and min_rating, so do not add years unless they ask for them. With keywords, people, companies, networks or country, or for series tagged romance, horror, thriller, history or music, there is no trending list: use "popularity" with year_from set to last year (unless they name years), and say that it shows popular recent titles instead.
 - Anime: genres "animation" with language "ja", and media "tv" unless they ask for films.
-- sort: "imdb_rating" when they say IMDb, or "best" or "highest rated" without naming a source; "popularity" when they name no order; "newest", "oldest", "most_votes", "tmdb_rating" when asked for.
+- sort: "imdb_rating" when they say IMDb, or "best" or "highest rated" without naming a source; "popularity" when they name no order; "newest", "oldest", "most_votes", "tmdb_rating" when asked for. A row by IMDb rating is a fixed list: never say that it renews itself or follows the ratings.
 - runtime_min and runtime_max: length in minutes of the film, or of one episode; 0 is no bound. "Under two hours" is runtime_max 119, "short" for a film is 95. The app checks every length, so such a row is a fixed list that does not renew itself.
 - hide_watched: true when they do not want what they have already seen. Always true with show "titles", unless they ask to see something again. The app itself leaves out what they have seen, so you do not need to know it.
 - limit: only when they name a number (at most 100), otherwise 0.
@@ -264,35 +269,55 @@ export async function assistant(
   if (!(await counters.budget.reserve(month, RESERVED_MICROS, budget)).allowed) return failed(503, "monthly_budget");
 
   const story = await recapFor(input, env, fetcher);
+  const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, fetch: fetcher, maxRetries: 1, timeout: TIMEOUT_MS });
+  const ask = (messages: Anthropic.MessageParam[]) => inWorkspace(client, (headers) => client.messages.create({
+    model: ASSISTANT_MODEL,
+    max_tokens: MAX_TOKENS,
+    system: [{ type: "text", text: SYSTEM, cache_control: { type: "ephemeral" } }],
+    messages,
+    output_config: { effort: "medium", format: { type: "json_schema", schema: schemaFor(input) } }
+  }, { headers }));
+  const messages = conversation(input, now, story);
+  let cost = 0;
+  const settle = () => (cost < RESERVED_MICROS
+    ? counters.budget.refund(month, RESERVED_MICROS - cost)
+    : counters.budget.reserve(month, cost - RESERVED_MICROS, Number.MAX_SAFE_INTEGER)
+  ).catch(() => undefined);
   let message: Anthropic.Message;
+  let answer: ModelReply | null;
   try {
-    const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, fetch: fetcher, maxRetries: 1, timeout: TIMEOUT_MS });
-    message = await inWorkspace(client, (headers) => client.messages.create({
-      model: ASSISTANT_MODEL,
-      max_tokens: MAX_TOKENS,
-      system: [{ type: "text", text: SYSTEM, cache_control: { type: "ephemeral" } }],
-      messages: conversation(input, now, story),
-      output_config: { effort: "medium", format: { type: "json_schema", schema: REPLY_SCHEMA } }
-    }, { headers }));
+    message = await ask(messages);
+    cost += costMicros(message.usage);
+    answer = answerIn(message);
+    if (answer && isSilent(answer, input)) {
+      // Rare, and a second try nearly always answers. The member pays for one request.
+      console.warn("ai-assistant empty answer");
+      message = await ask([...messages.slice(0, -1), { role: "user", content: `${messages[messages.length - 1].content}\n\n(Answer in "reply".)` }]);
+      cost += costMicros(message.usage);
+      answer = answerIn(message);
+    }
   } catch (error) {
-    await counters.budget.refund(month, RESERVED_MICROS).catch(() => undefined);
+    await settle();
     const status = error instanceof Anthropic.APIError ? error.status : undefined;
     // The status and kind alone; the error may repeat what was sent.
     console.error("ai-assistant upstream", status ?? "unreachable", errorKind(error));
     // Our own key, credit or rate limit: nothing the member can fix by trying again at once.
     return status && status < 500 ? failed(503, "not_available") : failed(502, "upstream_error");
   }
-  const cost = costMicros(message.usage);
-  await (cost < RESERVED_MICROS
-    ? counters.budget.refund(month, RESERVED_MICROS - cost)
-    : counters.budget.reserve(month, cost - RESERVED_MICROS, Number.MAX_SAFE_INTEGER)
-  ).catch(() => undefined);
-
-  const text = message.content.flatMap((block) => (block.type === "text" ? [block.text] : [])).join("");
-  const answer = message.stop_reason === "end_turn" ? readReply(text) : null;
-  if (!answer) return failed(502, message.stop_reason === "refusal" ? "refused" : "upstream_error");
+  await settle();
+  if (!answer || isSilent(answer, input)) return failed(502, message.stop_reason === "refusal" ? "refused" : "upstream_error");
   return { status: 200, body: { ...(await proposal(answer, input, env, fetcher)), ...meter(await usedNow()) } };
 }
+
+function answerIn(message: Anthropic.Message): ModelReply | null {
+  const text = message.content.flatMap((block) => (block.type === "text" ? [block.text] : [])).join("");
+  return message.stop_reason === "end_turn" ? readReply(text) : null;
+}
+
+/** Whether the member would see nothing at all. */
+const isSilent = (answer: ModelReply, input: AssistantRequest) =>
+  !answer.reply.trim() && !answer.catalogs.length && !answer.changes.length && !answer.programmes.length &&
+  (answersLookup(input) || !cleanLookup(answer.lookup, input));
 
 // The workspace that requests run in, once a key turned out to need one.
 let workspaceId = "";
@@ -301,7 +326,7 @@ let workspaceId = "";
  * A key for the whole organization must name a workspace with every request; a key for one
  * workspace needn't. So the first refusal looks up the organization's default workspace.
  */
-async function inWorkspace<T>(client: Anthropic, send: (headers: Record<string, string>) => Promise<T>): Promise<T> {
+export async function inWorkspace<T>(client: Anthropic, send: (headers: Record<string, string>) => Promise<T>): Promise<T> {
   const headers = (): Record<string, string> => (workspaceId ? { "anthropic-workspace-id": workspaceId } : {});
   try {
     return await send(headers());
@@ -335,7 +360,7 @@ export async function ownKeyAssistant(
   const given = (JSON.parse(body) as { answer?: unknown }).answer;
   if (typeof given !== "string") return { status: 200, body: ownKeyPrompt(input, now, await recapFor(input, env, fetcher)) };
   const answer = given.length <= MAX_ANSWER_CHARS ? readReply(given) : null;
-  if (!answer) return { status: 422, body: { error: "unreadable_answer" } };
+  if (!answer || isSilent(answer, input)) return { status: 422, body: { error: "unreadable_answer" } };
   return { status: 200, body: await proposal(answer, input, env, fetcher) };
 }
 
@@ -344,7 +369,7 @@ function ownKeyPrompt(input: AssistantRequest, now: Date, story: string | null) 
   const turns = conversation(input, now, story);
   const earlier = turns.slice(0, -1).map((turn) => `${turn.role === "user" ? "Member" : "You"}: ${turn.content}`);
   return {
-    system: `${SYSTEM}\n\nFORMAT\nAnswer with one JSON object and nothing else, no markdown. It follows this JSON schema:\n${JSON.stringify(REPLY_SCHEMA)}`,
+    system: `${SYSTEM}\n\nFORMAT\nAnswer with one JSON object and nothing else, no markdown. It follows this JSON schema:\n${JSON.stringify(schemaFor(input))}`,
     user: [...(earlier.length ? [`Earlier in this conversation:\n${earlier.join("\n")}\n`] : []), turns[turns.length - 1].content].join("\n")
   };
 }

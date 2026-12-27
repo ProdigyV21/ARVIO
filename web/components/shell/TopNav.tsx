@@ -107,7 +107,7 @@ export function TopNav({ guest = false }: { guest?: boolean }) {
           <img src="/arvio-logo.svg" alt="" width="34" height="34" />
           <img src="/arvio-wordmark.svg" alt="ARVIO" className="guest-wordmark" width="92" height="20" />
         </div> : <div className="profile-cluster">
-          <button type="button" className="brand" onClick={switchProfile} aria-label={translateUi("Switch profile")}>
+          <button type="button" className="brand" data-profile-place onClick={switchProfile} aria-label={translateUi("Switch profile")}>
             {activeProfile ? <ProfileAvatarVisual profile={activeProfile} avatarImages={avatarImages} /> : <img src="/arvio-logo.svg" alt="" />}
           </button>
           <span className="profile-name-text">{activeProfile?.name ?? ""}</span>
@@ -188,7 +188,7 @@ export function TopNav({ guest = false }: { guest?: boolean }) {
             onClick={switchProfile}
             aria-label={translateUi("Switch profile")}
           >
-            <div className="mobile-avatar-container">
+            <div className="mobile-avatar-container" data-profile-place>
               {activeProfile ? (
                 <ProfileAvatarVisual profile={activeProfile} avatarImages={avatarImages} />
               ) : (

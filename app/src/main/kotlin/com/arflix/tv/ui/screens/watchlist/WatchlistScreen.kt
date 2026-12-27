@@ -138,6 +138,7 @@ fun WatchlistScreen(
     onCalendarRefresh: () -> Unit = {},
     calendarViewModel: ReleaseCalendarViewModel? = null,
     onCalendarOpenRelease: ((com.arflix.tv.data.model.CalendarRelease) -> Unit)? = null,
+    onCalendarPlayRelease: ((com.arflix.tv.data.model.CalendarRelease) -> Unit)? = null,
     openCalendar: Boolean = false
 ) {
     val rawState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -158,6 +159,8 @@ fun WatchlistScreen(
     var section by rememberSaveable(openCalendar) { mutableStateOf(if (openCalendar) LibrarySection.CALENDAR else LibrarySection.WATCHLISTS) }
     val calendarMode = section == LibrarySection.CALENDAR
     val calendarTab = remember { FocusRequester() }
+    // The title in focus on the calendar's "Coming up" page; its artwork fills the page (TV).
+    var calendarPreview by remember { mutableStateOf<MediaItem?>(null) }
     var openedList by rememberSaveable { mutableStateOf<String?>(null) }
     var query by rememberSaveable { mutableStateOf("") }
     var sort by rememberSaveable { mutableStateOf(HomeServerLibrarySort.RECENTLY_ADDED) }
@@ -339,6 +342,9 @@ fun WatchlistScreen(
         if (!touch && !calendarMode && !collections && items.isNotEmpty()) {
             CollectionBackdrop(previewCatalog, previewItem, false, maxHeight * 0.8f, background = Color.Black)
         }
+        if (!touch && calendarMode && calendarPreview != null) {
+            CollectionBackdrop(null, calendarPreview, false, maxHeight * 0.8f, background = Color.Black)
+        }
         val compact = touch && (maxWidth < 700.dp || maxHeight < 500.dp)
         // Room under the tabs with the top bar on screen. The page grows when the bar leaves, and
         // the spotlight must not change size with it.
@@ -418,6 +424,10 @@ fun WatchlistScreen(
                             onClick = { selectSection(entry) })
                     }
                 }
+                if (!compact && calendarMode && calendarViewModel != null) {
+                    Spacer(Modifier.weight(1f))
+                    CalendarHeaderControls(calendarViewModel)
+                }
                 if (!compact && !calendarMode) {
                     Spacer(Modifier.weight(1f))
                     val serverTotal = servers.totalCount.takeIf { serverMode && mediaFilter == null }
@@ -434,13 +444,17 @@ fun WatchlistScreen(
                 }
             }
             if (calendarMode) {
+                if (compact && calendarViewModel != null) {
+                    CalendarHeaderControls(calendarViewModel, Modifier.fillMaxWidth().padding(bottom = 4.dp), spread = true)
+                }
                 if (calendarStateOverride != null) LibraryCalendarPane(
                     state = calendarStateOverride, onSelectDate = onCalendarSelectDate,
                     onChangeMonth = onCalendarChangeMonth, onSelectSource = onCalendarSelectSource,
                     onRefresh = onCalendarRefresh, onOpenDetails = onNavigateToDetails, onOpenRelease = onCalendarOpenRelease,
                     modifier = Modifier.weight(1f).then(sectionMotion), onExitUp = { calendarTab.requestFocus() })
                 else LibraryCalendarRoute(onOpenDetails = onNavigateToDetails, onOpenRelease = onCalendarOpenRelease,
-                    onOpenLiveTv = onNavigateToTv,
+                    onOpenLiveTv = onNavigateToTv, onPlayRelease = onCalendarPlayRelease,
+                    onPreview = { calendarPreview = it },
                     modifier = Modifier.weight(1f).then(sectionMotion), onExitUp = { calendarTab.requestFocus() },
                     viewModel = calendarViewModel ?: hiltViewModel())
             } else {
