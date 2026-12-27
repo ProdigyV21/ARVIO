@@ -184,11 +184,11 @@ private const val NETFLIX_CARD_TRAILER_ZOOM = 1.3f
 internal const val NETFLIX_CARD_HEIGHT_FRACTION = 0.41f
 
 /** The clear logo on an open card, as shares of the card's width and height. */
-internal const val NETFLIX_CARD_LOGO_WIDTH_FRACTION = 0.5f
-internal const val NETFLIX_CARD_LOGO_HEIGHT_FRACTION = 0.32f
-/** The same under a hero that carries the title in large already: about 158 by 55 dp at 1080p. */
-private const val NETFLIX_CARD_COMPACT_LOGO_WIDTH_FRACTION = 0.4f
-private const val NETFLIX_CARD_COMPACT_LOGO_HEIGHT_FRACTION = 0.25f
+internal const val NETFLIX_CARD_LOGO_WIDTH_FRACTION = 0.25f
+internal const val NETFLIX_CARD_LOGO_HEIGHT_FRACTION = 0.16f
+/** The same under a hero that carries the title in large already: about 79 by 28 dp at 1080p. */
+private const val NETFLIX_CARD_COMPACT_LOGO_WIDTH_FRACTION = 0.2f
+private const val NETFLIX_CARD_COMPACT_LOGO_HEIGHT_FRACTION = 0.125f
 
 /** Landscape cards are this many times the row's card height wide, never narrower than before. */
 internal const val NETFLIX_LANDSCAPE_CARD_WIDTH_FACTOR = 1.15f
