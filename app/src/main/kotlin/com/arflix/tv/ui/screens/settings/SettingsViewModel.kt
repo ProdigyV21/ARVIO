@@ -3400,9 +3400,10 @@ class SettingsViewModel @Inject constructor(
 
     private fun initializeCatalogs() {
         viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(
-                builtInCollectionsEnabled = catalogRepository.isBuiltInCollectionsEnabled()
-            )
+            // Read it first: a copy made around this suspending call wrote the state from before it back,
+            // and playlists that arrived in between were gone from the page until the app restarted.
+            val enabled = catalogRepository.isBuiltInCollectionsEnabled()
+            _uiState.update { it.copy(builtInCollectionsEnabled = enabled) }
         }
     }
 
@@ -4444,11 +4445,14 @@ class SettingsViewModel @Inject constructor(
                     forceEpgReload = refreshPolicy.forceEpgReload,
                     allowNetworkEpgFetch = refreshPolicy.allowNetworkEpgFetch,
                     onProgress = { progress ->
-                        _uiState.value = _uiState.value.copy(
-                            isIptvLoading = true,
-                            iptvProgressText = progress.message,
-                            iptvProgressPercent = progress.percent ?: _uiState.value.iptvProgressPercent
-                        )
+                        // Reported from the loader's thread, so it must not overwrite what the main thread just set.
+                        _uiState.update {
+                            it.copy(
+                                isIptvLoading = true,
+                                iptvProgressText = progress.message,
+                                iptvProgressPercent = progress.percent ?: it.iptvProgressPercent
+                            )
+                        }
                     }
                 )
                 // Totals come from the snapshot's full-catalog counters: on large
