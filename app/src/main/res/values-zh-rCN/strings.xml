@@ -2074,7 +2074,6 @@
     <string name="navigation_show_music_phone">在手机和平板上显示音乐</string>
     <string name="navigation_show_music_tv">在电视上显示音乐</string>
     <string name="navigation_show_news">显示资讯</string>
-    <string name="news_all">全部</string>
     <string name="news_refresh">刷新</string>
     <string name="news_sources_desc">选择资讯页展示的媒体来源（支持任意国家/地区），标签页顺序将按你的选择顺序排列。</string>
     <string name="news_add_feed">添加 RSS 订阅源</string>
@@ -2085,15 +2084,12 @@
     <string name="news_remove">移除</string>
     <string name="news_done">完成</string>
     <string name="news_no_sources">暂无资讯源</string>
-    <string name="news_no_sources_desc">请在 设置 → 资讯 中选择订阅源或添加 RSS 地址。</string>
     <string name="news_no_articles">暂无头条资讯</string>
     <string name="news_load_failed">无法加载 %1$s</string>
-    <string name="news_read_hint">按确定键阅读全文</string>
     <string name="settings_desc_news">资讯标签页、订阅源及主题设置</string>
     <string name="settings_desc_music">手机与平板上的音乐标签页、音源及歌曲缓存</string>
     <string name="news_topics_section">主题</string>
     <string name="news_topics_desc">展示全部主题，或仅展示你勾选的主题。你手动添加的订阅源始终显示。</string>
-    <string name="news_change_providers_hint">可在 设置 → 资讯 中修改订阅源</string>
     <string name="news_open_article">阅读原文</string>
     <string name="news_scan_to_read">扫码在手机上打开原文</string>
     <string name="news_saved_on_device">资讯源与主题设置仅保存在本设备，不会同步到云端。</string>
@@ -2110,7 +2106,6 @@
     <string name="news_topics_active">已选主题：%1$s</string>
     <string name="news_topics_uncovered">以下主题暂无对应订阅源：%1$s</string>
     <string name="news_no_topic_sources">当前资讯源未覆盖所选主题</string>
-    <string name="news_no_topic_sources_desc">请在 设置 → 资讯 中选择更多主题或其他订阅源。</string>
     <string name="news_top_stories">头条新闻</string>
     <string name="news_topic_national">国内</string>
     <string name="news_topic_climate">气候</string>

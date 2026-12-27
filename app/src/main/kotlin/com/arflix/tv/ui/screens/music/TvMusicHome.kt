@@ -119,7 +119,7 @@ private val LastRowHeight = 149.dp
 
 /** Puts the row the remote is on right under the hero, its title included. */
 @OptIn(ExperimentalFoundationApi::class)
-private class RowUnderHero(private val titlePx: Float) : BringIntoViewSpec {
+internal class RowUnderHero(private val titlePx: Float) : BringIntoViewSpec {
     override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
         val distance = offset - titlePx
         val visible = offset >= 0f && offset + size <= containerSize

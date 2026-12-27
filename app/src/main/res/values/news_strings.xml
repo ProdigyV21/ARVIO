@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="news_topic_film">Film &amp; series</string>
+    <string name="news_also_at">Also at %1$s</string>
+    <string name="news_next_story">Next story</string>
+    <string name="news_title_on_watchlist">%1$s · on your watchlist</string>
+    <string name="news_title_watching">%1$s · you are watching this</string>
+    <string name="news_hold_ok">Hold OK</string>
+    <string name="news_open_title">Open %1$s</string>
+    <string name="news_read_at">Read at %1$s</string>
+    <string name="news_more_from">More from %1$s</string>
+    <string name="news_all_sources">All sources</string>
+    <string name="news_choose_sources">Choose sources</string>
+    <string name="news_choose_topics">Choose topics</string>
+    <string name="news_source_down">Could not load</string>
+    <plurals name="news_sources_count">
+        <item quantity="one">%d source</item>
+        <item quantity="other">%d sources</item>
+    </plurals>
+</resources>

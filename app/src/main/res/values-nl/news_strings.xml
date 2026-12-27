@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="news_topic_film">Film &amp; series</string>
+    <string name="news_also_at">Ook bij %1$s</string>
+    <string name="news_next_story">Volgend bericht</string>
+    <string name="news_title_on_watchlist">%1$s · op je kijklijst</string>
+    <string name="news_title_watching">%1$s · dit kijk je nu</string>
+    <string name="news_hold_ok">OK ingedrukt houden</string>
+    <string name="news_open_title">%1$s openen</string>
+    <string name="news_read_at">Lezen bij %1$s</string>
+    <string name="news_more_from">Meer van %1$s</string>
+    <string name="news_all_sources">Alle bronnen</string>
+    <string name="news_choose_sources">Bronnen kiezen</string>
+    <string name="news_choose_topics">Onderwerpen kiezen</string>
+    <string name="news_source_down">Laden mislukt</string>
+    <plurals name="news_sources_count">
+        <item quantity="one">%d bron</item>
+        <item quantity="other">%d bronnen</item>
+    </plurals>
+</resources>

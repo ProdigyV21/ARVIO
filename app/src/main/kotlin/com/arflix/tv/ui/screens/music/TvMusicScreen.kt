@@ -2052,7 +2052,7 @@ internal fun TvMessage(text: String, action: String? = null, accent: Color = Col
 
 /** A list of choices over the screen; OK picks one, Back closes it. */
 @Composable
-private fun TvChoiceDialog(
+internal fun TvChoiceDialog(
     title: String?,
     subtitle: String? = null,
     choices: List<TvChoice>,

@@ -2309,7 +2309,6 @@
     <string name="playback_compatibility_test_failed">Biçim testi çalıştırılamadı.</string>
     <string name="nav_news">Haberler</string>
     <string name="navigation_show_news">Haberleri Göster</string>
-    <string name="news_all">Tümü</string>
     <string name="news_refresh">Yenile</string>
     <string name="news_sources_desc">Haberler sayfasında gösterilecek sağlayıcıları seçin. Sekmeler seçtiğiniz sırayı izler.</string>
     <string name="news_add_feed">RSS beslemesi ekle</string>
@@ -2320,14 +2319,11 @@
     <string name="news_remove">Kaldır</string>
     <string name="news_done">Bitti</string>
     <string name="news_no_sources">Henüz haber kaynağı yok</string>
-    <string name="news_no_sources_desc">Ayarlar, Haberler\'den sağlayıcı seçin veya RSS beslemesi ekleyin.</string>
     <string name="news_no_articles">Şu anda manşet yok</string>
     <string name="news_load_failed">%1$s yüklenemedi</string>
-    <string name="news_read_hint">Özet ve haberin tamamına bağlantı için OK\'e basın</string>
     <string name="settings_desc_news">Haberler sekmesi, kaynakları ve konuları</string>
     <string name="news_topics_section">Konular</string>
     <string name="news_topics_desc">Tüm konuları veya yalnızca seçtiklerinizi gösterin. Kendi eklediğiniz beslemeler her zaman görünür.</string>
-    <string name="news_change_providers_hint">Sağlayıcılar Ayarlar → Haberler\'den değiştirilebilir</string>
     <string name="news_open_article">Haberin tamamını aç</string>
     <string name="news_scan_to_read">Haberin tamamını telefonunuzda okumak için tarayın</string>
     <string name="news_saved_on_device">Kaynaklar ve konular yalnızca bu cihazda kaydedilir ve eşitlenmez.</string>
@@ -2344,7 +2340,6 @@
     <string name="news_topics_active">Konular: %1$s</string>
     <string name="news_topics_uncovered">Bu konular için besleme yok: %1$s</string>
     <string name="news_no_topic_sources">Kaynaklarınızın hiçbiri bu konuları kapsamıyor</string>
-    <string name="news_no_topic_sources_desc">Ayarlar, Haberler\'den daha fazla konu veya başka kaynak seçin.</string>
     <string name="seek_thumbnails">Gezinme küçük resimleri</string>
     <string name="seek_thumbnails_desc">Gezinirken videonun küçük görüntülerini göster. Oynatma sırasında arka planda bu cihazda oluşturulur; oynatma ağa veya belleğe ihtiyaç duyduğunda duraklar.</string>
     <string name="secondary_audio">İkincil ses</string>
