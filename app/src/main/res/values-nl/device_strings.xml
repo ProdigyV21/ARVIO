@@ -78,7 +78,7 @@
     <string name="device_help_connection">Hoe dit apparaat met internet verbindt. Voor 4K werkt een bekabelde verbinding of 5 GHz-wifi met een sterk signaal het best.</string>
     <string name="device_help_speed">Meet de snelheid tussen dit apparaat en internet. Debrid- en streamingservers kunnen sneller of trager zijn dan de testserver.</string>
     <string name="device_help_media">Wat het scherm en de decoders ondersteunen, en welke surroundformaten onaangeroerd naar je tv of receiver gaan. Selecteer voor de volledige lijst en een afspeeltest.</string>
-    <string name="device_help_app">Android compileert apps vooraf op de achtergrond. Tot dat gebeurd is, scrollen Home en andere lijsten trager, vooral vlak na een update.</string>
+    <string name="device_help_app">Android compileert apps vooraf op de achtergrond. Tot dat gebeurd is, scrollen het startscherm en andere lijsten trager, vooral vlak na een update.</string>
     <string name="device_fact_type">Apparaat</string>
     <string name="device_fact_memory">Geheugen</string>
     <string name="device_fact_storage">Opslag</string>
