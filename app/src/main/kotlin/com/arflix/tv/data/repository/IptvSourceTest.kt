@@ -7,8 +7,10 @@ import com.arflix.tv.network.isIptvProviderRequestPaused
 import com.google.gson.JsonObject
 import com.google.gson.stream.JsonReader
 import com.google.gson.stream.JsonToken
+import java.io.EOFException
 import java.io.IOException
 import java.net.ConnectException
+import java.net.ProtocolException
 import java.net.UnknownHostException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -132,7 +134,13 @@ private suspend fun IptvRepository.fetchTestPlaylist(draft: IptvPlaylistEntry): 
     var firstError: Exception? = null
     IptvSourceFailover.candidates(draft.m3uUrl, draft.backupUrls).forEach { url ->
         try {
-            val channels = runInterruptible { fetchAndParseM3uOnce(url, { }, iptvTestHttpClient, discoverGuide = false) }
+            val channels = try {
+                downloadTestPlaylist(url)
+            } catch (error: IOException) {
+                // The server is there, so the link may be fine: once more before it is called wrong.
+                if (!wasCutOff(error)) throw error
+                downloadTestPlaylist(url)
+            }
             if (channels.isNotEmpty()) return channels
         } catch (error: Exception) {
             if (error is CancellationException) throw error
@@ -142,6 +150,13 @@ private suspend fun IptvRepository.fetchTestPlaylist(draft: IptvPlaylistEntry): 
     firstError?.let { throw it }
     return emptyList()
 }
+
+private suspend fun IptvRepository.downloadTestPlaylist(url: String): List<IptvChannel> =
+    runInterruptible { fetchAndParseM3uOnce(url, { }, iptvTestHttpClient, discoverGuide = false) }
+
+/** The connection closed before the whole answer had come in. */
+private fun wasCutOff(error: Throwable): Boolean =
+    generateSequence(error) { it.cause }.take(16).any { it is EOFException || it is ProtocolException }
 
 /** What a failed download says about the address. */
 internal fun sourceTestFailure(error: Throwable): IptvSourceTestResult {
