@@ -7,6 +7,7 @@ import com.arflix.tv.data.api.TmdbSeasonDetails
 import com.arflix.tv.data.api.TmdbTvDetails
 import com.arflix.tv.data.api.TraktApi
 import com.arflix.tv.data.api.TraktCalendarEpisode
+import com.arflix.tv.data.model.CalendarPeriod
 import com.arflix.tv.data.model.CalendarRelease
 import com.arflix.tv.data.model.MediaItem
 import com.arflix.tv.data.model.MediaType
@@ -18,7 +19,6 @@ import com.arflix.tv.util.Constants
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import java.io.IOException
-import java.time.YearMonth
 import java.time.ZoneId
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
@@ -168,7 +168,8 @@ class ReleaseCalendarRepository @Inject constructor(
                 } else withTimeoutOrNull(45_000) {
                     var warning: String? = null
                     when (source) {
-                        ReleaseCalendarSource.ARVIO -> watchlistRepository.getLocalWatchlistItems()
+                        ReleaseCalendarSource.ARVIO -> (watchlistRepository.getLocalWatchlistItems() + arvioWatchingShows())
+                            .distinctBy { it.mediaType to it.id }
                         ReleaseCalendarSource.TRAKT -> if (traktRepository.isAuthenticated.first()) {
                             val planned = traktRepository.getWatchlistSyncResultWithAuthState().second?.items
                                 ?: throw IOException("Trakt watchlist unavailable")
@@ -208,12 +209,28 @@ class ReleaseCalendarRepository @Inject constructor(
         snapshot()
     }
 
+    /** TMDB answered that this title or season does not exist: an answer, not an outage to retry. */
+    private class MetadataMissing : IOException("Metadata not found")
+
     private data class SourceRead(val items: List<MediaItem>?, val warning: String? = null, val failed: Boolean = false)
+
+    /**
+     * Series that are being watched in ARVIO but are not on a list. A connected tracker already
+     * brings the whole history, so then only the series in progress on this device are added.
+     */
+    private suspend fun arvioWatchingShows(): List<MediaItem> = try {
+        val tracked = traktRepository.isAuthenticated.first() || simklAuthManager.isConnected()
+        traktRepository.getCalendarLocalShows(includeHistory = !tracked)
+    } catch (error: CancellationException) {
+        throw error
+    } catch (_: Exception) {
+        emptyList()
+    }
 
     /** Start each title once as its provider arrives; a slow provider cannot hold up another one. */
     internal suspend fun loadCalendar(
         profileId: String,
-        month: YearMonth,
+        period: CalendarPeriod,
         timezone: ZoneId,
         region: String,
         language: String = "en-US",
@@ -242,12 +259,12 @@ class ReleaseCalendarRepository @Inject constructor(
             progressMutex.withLock {
                 ensureProfile(profileId)
                 watchlists = snapshot
-                prioritizeTitles(mergeCalendarWatchlists(snapshot.items), month).forEach { title ->
+                prioritizeTitles(mergeCalendarWatchlists(snapshot.items), period).forEach { title ->
                     val key = title.media.mediaType to title.media.id
                     val isNew = key !in titles
                     titles[key] = title
                     if (isNew) jobs += launch {
-                        val result = withContext(TitleRead(false, key in retryTitles, timeHealth)) { prioritizedTitleReleases(title, month, timezone, region, language) { result ->
+                        val result = withContext(TitleRead(false, key in retryTitles, timeHealth)) { prioritizedTitleReleases(title, period, timezone, region, language) { result ->
                             progressMutex.withLock {
                                 results[key] = result
                                 publish()
@@ -273,9 +290,9 @@ class ReleaseCalendarRepository @Inject constructor(
         currentResult()
     }
 
-    internal suspend fun loadMonth(
+    internal suspend fun loadPeriod(
         watchlists: CalendarWatchlists,
-        month: YearMonth,
+        period: CalendarPeriod,
         timezone: ZoneId,
         region: String,
         language: String = "en-US",
@@ -294,9 +311,9 @@ class ReleaseCalendarRepository @Inject constructor(
                 onProgress(combineResults(partial.values, watchlists.warnings))
             }
         }
-        val results = prioritizeTitles(mergeCalendarWatchlists(watchlists.items), month).map { title -> async {
+        val results = prioritizeTitles(mergeCalendarWatchlists(watchlists.items), period).map { title -> async {
             val result = withContext(TitleRead(cacheOnly, (title.media.mediaType to title.media.id) in retryTitles, timeHealth)) {
-                prioritizedTitleReleases(title, month, timezone, region, language) { publish(title, it) }
+                prioritizedTitleReleases(title, period, timezone, region, language) { publish(title, it) }
             }
             result.copy(completedTitles = if (result.warnings.isEmpty()) setOf(title.media.mediaType to title.media.id) else emptySet())
                 .also { publish(title, it) }
@@ -306,23 +323,23 @@ class ReleaseCalendarRepository @Inject constructor(
     }
 
     private suspend fun prioritizedTitleReleases(
-        title: CalendarWatchlistTitle, month: YearMonth, timezone: ZoneId, region: String, language: String,
+        title: CalendarWatchlistTitle, period: CalendarPeriod, timezone: ZoneId, region: String, language: String,
         onProgress: suspend (CalendarMonthResult) -> Unit
-    ): CalendarMonthResult = if (titlePriority(title, month) == 2) {
+    ): CalendarMonthResult = if (titlePriority(title, period) == 2) {
         // Do not queue hundreds of old movies ahead of an active show arriving
         // from another provider. All five network slots can still be used.
-        backgroundTitlePermits.withPermit { titleReleases(title, month, timezone, region, language, onProgress) }
-    } else titleReleases(title, month, timezone, region, language, onProgress)
+        backgroundTitlePermits.withPermit { titleReleases(title, period, timezone, region, language, onProgress) }
+    } else titleReleases(title, period, timezone, region, language, onProgress)
 
     private suspend fun titleReleases(
         title: CalendarWatchlistTitle,
-        month: YearMonth,
+        period: CalendarPeriod,
         timezone: ZoneId,
         region: String,
         language: String,
         onProgress: suspend (CalendarMonthResult) -> Unit
     ): CalendarMonthResult {
-        val key = "${profileManager.getProfileIdSync()}|${title.media.mediaType}:${title.media.id}|$month|${timezone.id}|$region|$language|${title.media.traktId}"
+        val key = "${profileManager.getProfileIdSync()}|${title.media.mediaType}:${title.media.id}|${period.first}..${period.last}|${timezone.id}|$region|$language|${title.media.traktId}"
         val generation = cacheGeneration.get()
         val forceRefresh = coroutineContext[TitleRead]?.forceRefresh == true
         val saved = if (forceRefresh) null else (synchronized(titleCache) { titleCache[key]?.takeIf { clock() < it.expiresAt } }
@@ -333,7 +350,7 @@ class ReleaseCalendarRepository @Inject constructor(
         }
         val read = coroutineContext[TitleRead] ?: TitleRead(cacheOnly = false)
         return withContext(read) {
-            val fetched = fetchTitleReleases(title, month, timezone, region, language, onProgress)
+            val fetched = fetchTitleReleases(title, period, timezone, region, language, onProgress)
             val result = fetched.copy(failedTitles = if (fetched.warnings.isEmpty()) emptySet() else setOf(title.media.mediaType to title.media.id))
             onProgress(result)
             // Empty, successfully verified months are reusable too. Errors are never
@@ -356,7 +373,7 @@ class ReleaseCalendarRepository @Inject constructor(
     }
 
     private suspend fun fetchTitleReleases(
-        title: CalendarWatchlistTitle, month: YearMonth, timezone: ZoneId, region: String, language: String,
+        title: CalendarWatchlistTitle, period: CalendarPeriod, timezone: ZoneId, region: String, language: String,
         onProgress: suspend (CalendarMonthResult) -> Unit
     ): CalendarMonthResult {
         var lastPublished: CalendarMonthResult? = null
@@ -368,13 +385,13 @@ class ReleaseCalendarRepository @Inject constructor(
         }
         return try {
             val result = if (title.media.mediaType == MediaType.TV) {
-                televisionReleases(title, month, timezone, language, ::publish)
+                televisionReleases(title, period, timezone, language, ::publish)
             } else {
                 val details = cached<TmdbMovieDetails>("movie:${title.media.id}:$language") {
                     tmdbApi.getMovieDetails(title.media.id, Constants.TMDB_API_KEY, language = language)
                 }
                 val enriched = title.copy(media = enrich(title.media, details.title, details.posterPath, details.backdropPath))
-                CalendarMonthResult(calendarMovieReleases(enriched, details, month, region), emptyList())
+                CalendarMonthResult(calendarMovieReleases(enriched, details, period, region), emptyList())
             }
             publish(result)
             val logo = if (result.entries.isNotEmpty() && coroutineContext[TitleRead]?.cacheOnly != true) {
@@ -397,6 +414,10 @@ class ReleaseCalendarRepository @Inject constructor(
             result.copy(entries = result.entries.map { it.copy(logoUrl = logo) }).also { publish(it) }
         } catch (error: CancellationException) {
             throw error
+        } catch (_: MetadataMissing) {
+            // Nothing to show and nothing to retry. Counting this as a problem made every
+            // empty day say that the schedule was incomplete.
+            (lastPublished ?: CalendarMonthResult(emptyList(), emptyList())).also { publish(it) }
         } catch (_: Exception) {
             // A later enrichment failure must not remove already confirmed dates.
             val warning = "Release dates for ${title.media.title} are unavailable."
@@ -416,7 +437,7 @@ class ReleaseCalendarRepository @Inject constructor(
 
     private suspend fun televisionReleases(
         original: CalendarWatchlistTitle,
-        month: YearMonth,
+        period: CalendarPeriod,
         timezone: ZoneId,
         language: String,
         onProgress: suspend (CalendarMonthResult) -> Unit
@@ -432,8 +453,8 @@ class ReleaseCalendarRepository @Inject constructor(
         val details = savedSchedule?.details ?: cached<TmdbTvDetails>("tv:${original.media.id}:$language") {
             tmdbApi.getTvDetails(original.media.id, Constants.TMDB_API_KEY, language = language)
         }
-        val first = month.atDay(1).minusDays(1)
-        val last = month.atEndOfMonth().plusDays(1)
+        val first = period.first.minusDays(1)
+        val last = period.last.plusDays(1)
         val ended = details.status in setOf("Ended", "Canceled")
         val lastAired = calendarDate(details.lastEpisodeToAir?.airDate)
         val announcedRelease = calendarDate(details.nextEpisodeToAir?.airDate)?.let { it >= first } == true ||
@@ -454,7 +475,7 @@ class ReleaseCalendarRepository @Inject constructor(
         var incompleteSeasons = false
         fun warnings() = if (incompleteSeasons) listOf("Some episode dates for ${title.media.title} are unavailable.") else emptyList()
         suspend fun publishDates() {
-            onProgress(CalendarMonthResult(calendarEpisodeReleases(title, knownEpisodes.values.toList(), emptyList(), month, timezone), warnings()))
+            onProgress(CalendarMonthResult(calendarEpisodeReleases(title, knownEpisodes.values.toList(), emptyList(), period, timezone), warnings()))
         }
         // TV details can already contain the next release; render it while seasons fill in.
         publishDates()
@@ -482,7 +503,7 @@ class ReleaseCalendarRepository @Inject constructor(
             .map { it.seasonNumber }.distinct()
         val timed = authoritativeTimes(title.media, relevantSeasons)
         CalendarMonthResult(
-            calendarEpisodeReleases(title, episodes, timed, month, timezone),
+            calendarEpisodeReleases(title, episodes, timed, period, timezone),
             warnings()
         )
     }
@@ -557,6 +578,8 @@ class ReleaseCalendarRepository @Inject constructor(
                             }
                         } catch (error: CancellationException) {
                             throw error
+                        } catch (_: MetadataMissing) {
+                            TmdbSeasonDetails(seasonNumber = season)
                         } catch (_: Exception) {
                             null
                         }
@@ -606,15 +629,15 @@ class ReleaseCalendarRepository @Inject constructor(
         backdrop = normalizeWatchlistArtworkUrl(backdrop, true) ?: media.backdrop
     )
 
-    private fun prioritizeTitles(titles: List<CalendarWatchlistTitle>, month: YearMonth): List<CalendarWatchlistTitle> =
-        titles.sortedBy { titlePriority(it, month) }
+    private fun prioritizeTitles(titles: List<CalendarWatchlistTitle>, period: CalendarPeriod): List<CalendarWatchlistTitle> =
+        titles.sortedBy { titlePriority(it, period) }
 
-    private fun titlePriority(title: CalendarWatchlistTitle, month: YearMonth): Int {
+    private fun titlePriority(title: CalendarWatchlistTitle, period: CalendarPeriod): Int {
         val media = title.media
         val release = calendarDate(media.releaseDate)
         return when {
             media.mediaType == MediaType.TV && media.status !in setOf("Ended", "Canceled") -> 0
-            release != null && release >= month.atDay(1).minusMonths(2) && release <= month.atEndOfMonth() -> 0
+            release != null && release >= period.first.minusMonths(2) && release <= period.last -> 0
             media.mediaType == MediaType.TV -> 1
             else -> 2
         }
@@ -682,7 +705,7 @@ class ReleaseCalendarRepository @Inject constructor(
         return metadataLocks[lockPool][(key.hashCode() and Int.MAX_VALUE) % metadataLocks[lockPool].size].withLock {
             synchronized(metadataCache) {
                 if (!forceRefresh && missingMetadata[key]?.let { clock() - it in 0 until 15 * 60_000L } == true) {
-                    throw IOException("Metadata not found")
+                    throw MetadataMissing()
                 }
             }
             cachedValue<T>(key)?.let { return@withLock it }
@@ -703,11 +726,12 @@ class ReleaseCalendarRepository @Inject constructor(
                 } catch (error: HttpException) {
                     // A confirmed 404 should not trigger another network request on
                     // every date/month/tab change. Explicit Retry clears this cache.
-                    if (error.code() == 404) synchronized(metadataCache) {
+                    if (error.code() != 404) throw error
+                    synchronized(metadataCache) {
                         missingMetadata[key] = clock()
                         while (missingMetadata.size > 512) missingMetadata.remove(missingMetadata.keys.first())
                     }
-                    throw error
+                    throw MetadataMissing()
                 }
             }
             rememberMetadata(key, value)

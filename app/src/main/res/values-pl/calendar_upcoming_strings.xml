@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calendar_coming_up">Wkrótce</string>
+    <string name="calendar_month_view">Miesiąc</string>
+    <string name="calendar_filter">Filtr</string>
+    <string name="calendar_out_now">Już dostępne</string>
+    <string name="calendar_not_watched_yet">jeszcze nieobejrzane</string>
+    <string name="calendar_not_watched">Nieobejrzane</string>
+    <string name="calendar_tomorrow">Jutro</string>
+    <string name="calendar_new_season">Nowy sezon</string>
+    <string name="calendar_new_series">Nowy serial</string>
+    <string name="calendar_new_episode">Nowy odcinek</string>
+    <string name="calendar_new_episodes">Nowe odcinki: %1$d</string>
+    <string name="calendar_episode_count">Odcinki: %1$d</string>
+    <string name="calendar_whole_season">Cały sezon</string>
+    <string name="calendar_since">od %1$s</string>
+    <string name="calendar_films_later">Filmy w dalszym terminie</string>
+    <string name="calendar_in_cinemas">W kinach</string>
+    <string name="calendar_now_cinema">Już w kinach</string>
+    <string name="calendar_up_to_date">Jesteś na bieżąco z tym serialem.</string>
+    <string name="calendar_hold_ok">Przytrzymaj OK, aby ustawić przypomnienie</string>
+    <string name="calendar_filter_show">Pokaż</string>
+    <string name="calendar_filter_lists">Listy</string>
+    <string name="calendar_filter_all">Wszystko</string>
+    <string name="calendar_remind_series">Przypominaj o każdym nowym odcinku</string>
+    <string name="calendar_remind_film">Przypomnij, gdy się ukaże</string>
+    <string name="calendar_reminder_tv_hint">Na telewizorze przypomnienia pojawiają się, gdy ARVIO jest otwarte.</string>
+    <string name="calendar_open_title">Otwórz</string>
+    <string name="calendar_nothing_upcoming">Na razie nic nowego</string>
+    <string name="calendar_nothing_upcoming_hint">Dodaj seriale i filmy do listy, a ich premiery pojawią się tutaj.</string>
+    <string name="calendar_reminder_channel">Nowe premiery</string>
+    <string name="calendar_season">Sezon %1$d</string>
+    <string name="calendar_minutes">%1$d min</string>
+    <string name="calendar_release_film">Premiera</string>
+</resources>

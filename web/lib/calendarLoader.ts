@@ -92,13 +92,17 @@ export function movieCalendarReleases(title: CalendarTitle, details: Details, re
   // Use the requested country, then US; a global primary date is the fallback.
   const selected = regions.find(row => row.iso_3166_1.toUpperCase() === region.toUpperCase() && row.release_dates.length) ?? regions.find(row => row.iso_3166_1 === "US" && row.release_dates.length);
   const kinds: Record<number, ReleaseKind> = { 2: "cinema", 3: "cinema", 4: "digital", 5: "physical", 6: "tv" };
+  // Many countries never list the day a film can be watched at home. The American
+  // digital date fills that gap and keeps its label.
+  const american = regions.find(row => row.iso_3166_1 === "US");
+  const fallback = selected && selected !== american && !selected.release_dates.some(row => row.type === 4) ? american?.release_dates.filter(row => row.type === 4) ?? [] : [];
   const releases = new Map<string, CalendarRelease>();
-  for (const row of selected?.release_dates ?? []) {
+  for (const { row, country } of [...(selected?.release_dates ?? []).map(row => ({ row, country: selected?.iso_3166_1 })), ...fallback.map(row => ({ row, country: "US" }))]) {
     const date = row.release_date?.slice(0, 10);
     const kind = kinds[row.type];
     if (!date || !parseCalendarDate(date) || !kind) continue;
     const id = `movie:${title.item.id}:${kind}:${date}`;
-    releases.set(id, { ...title, id, date, kind, region: selected?.iso_3166_1, artwork: title.item.backdrop || title.item.image });
+    releases.set(id, { ...title, id, date, kind, region: country, artwork: title.item.backdrop || title.item.image });
   }
   if (!releases.size && parseCalendarDate(details.release_date)) {
     const date = details.release_date!;
@@ -313,7 +317,7 @@ export async function loadCalendar(options: CalendarLoadOptions): Promise<Calend
           const title: CalendarTitle = { item, sources: [source] }; titles.set(key, title);
           titleJobs.set(key, (async () => {
             if (options.signal?.aborted) return;
-            const projectionKey = options.cacheScope ? `v3:${options.cacheScope}:${options.language}:${options.region}:${options.start}:${options.end}:${key}:${item.traktId || ""}` : undefined;
+            const projectionKey = options.cacheScope ? `v4:${options.cacheScope}:${options.language}:${options.region}:${options.start}:${options.end}:${key}:${item.traktId || ""}` : undefined;
             const refreshMetadata = Boolean(options.refreshMetadata || options.retryTitleKeys?.includes(key));
             const saved = projectionKey && !refreshMetadata ? readCalendarTitle(projectionKey) : undefined;
             try {
