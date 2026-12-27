@@ -22,4 +22,15 @@ class NewsTopicClassifierTest {
         assertFalse(NewsTopicClassifier.matches(a("https://example.com/news/sport"), NewsTopic.SPORTS))
         assertTrue(NewsTopicClassifier.topicsOf(a("not a url")).isEmpty())
     }
+
+    @Test fun filmNewsIsFoundInSectionsAndInCultureHeadlines() {
+        assertTrue(NewsTopicClassifier.matches(a("https://www.nu.nl/film/6370001/story.html"), NewsTopic.FILM))
+        val culture = NewsArticle(link = "https://nos.nl/artikel/1-x", title = "Nederlandse speelfilm wint prijs", providerId = "nos")
+        assertTrue(NewsTopicClassifier.matches(culture, NewsTopic.FILM))
+        assertFalse(NewsTopicClassifier.matches(culture.copy(title = "Dodgers win the World Series"), NewsTopic.FILM))
+        // A section that covers more is narrowed; one of its own is taken whole.
+        val nos = NewsProviders.presets.first { it.id == "nos" }.sourceFor(NewsTopic.FILM)!!
+        assertTrue(nos.narrowTo == NewsTopic.FILM && nos.feedUrls.single().endsWith("cultuurenmedia"))
+        assertTrue(NewsProviders.presets.first { it.id == "nunl" }.sourceFor(NewsTopic.FILM)!!.let { it.narrowTo == null && it.feedUrls.size == 2 })
+    }
 }

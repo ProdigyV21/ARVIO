@@ -22,7 +22,13 @@ data class NewsProvider(
 
     /** How this provider covers [topic]: its own source, the classified main feed, or not at all. */
     fun sourceFor(topic: NewsTopic): NewsTopicSource? =
-        topics[topic] ?: if (classifies && !isCustom) NewsTopicSource(classify = true) else null
+        topics[topic] ?: when {
+            // Film news is a part of a provider's entertainment section, where it has one.
+            topic == NewsTopic.FILM && topics[NewsTopic.ENTERTAINMENT]?.feedUrl != null ->
+                topics.getValue(NewsTopic.ENTERTAINMENT).copy(narrowTo = NewsTopic.FILM)
+            classifies && !isCustom -> NewsTopicSource(classify = true)
+            else -> null
+        }
 
     private companion object {
         val RTL_LANGUAGES = setOf("he", "iw", "ar", "fa", "ur")
@@ -31,6 +37,7 @@ data class NewsProvider(
 
 /** Interests a profile can narrow the News page to, stored by [id]. Declaration order is display order. */
 enum class NewsTopic(val id: String) {
+    FILM("film"),
     WORLD("world"),
     NATIONAL("national"),
     POLITICS("politics"),
@@ -51,13 +58,18 @@ enum class NewsTopic(val id: String) {
 /**
  * A topic comes from the provider's own section feed, from its main feed narrowed to the stories whose
  * URL path has one of [pathSections] as a segment, or (with [classify]) from its main feed narrowed by
- * [NewsTopicClassifier].
+ * [NewsTopicClassifier]. A section feed that also covers other things is cut down to [narrowTo].
  */
 data class NewsTopicSource(
     val feedUrl: String? = null,
     val pathSections: List<String> = emptyList(),
     val classify: Boolean = false,
+    /** Further section feeds on the same topic. */
+    val moreFeedUrls: List<String> = emptyList(),
+    val narrowTo: NewsTopic? = null,
 ) {
+    val feedUrls: List<String> get() = listOfNotNull(feedUrl) + moreFeedUrls
+
     fun matches(link: String): Boolean {
         val path = runCatching { java.net.URI(link).path }.getOrNull() ?: return false
         return pathSections.any { path.contains("/$it/") }
@@ -70,6 +82,8 @@ data class NewsArticle(
     val title: String,
     val summary: String = "",
     val imageUrl: String? = null,
+    /** The feed's own, smaller picture when [imageUrl] is an enlarged one; for when that fails to load. */
+    val smallImageUrl: String? = null,
     /** Epoch millis, or null when the feed gives no usable date. */
     val publishedAt: Long? = null,
     val providerId: String,

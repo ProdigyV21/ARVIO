@@ -6,7 +6,21 @@ package com.arflix.tv.data.news
  * whole words / path segments in the languages of the presets, so "sport" never matches "transport".
  */
 object NewsTopicClassifier {
+    /** Section names and labels for film and television, and words that say it in a headline. */
+    private val filmWords = setOf(
+        "film", "films", "filmfestival", "filmreviews", "movie", "movies", "cinema", "cinemas", "cine", "cinéma", "kino",
+        "kinofilm", "bioscoop", "bioscopen", "netflix", "hbo", "disney+", "videoland", "streaming", "blockbuster",
+        "box-office", "boxoffice", "oscar", "oscars", "sitcom", "trailer", "sequel", "prequel", "remake", "tv-serie",
+        "tv-series", "tv-show", "tv-reviews", "film-reviews", "movie-reviews", "televisieserie", "miniserie", "miniseries",
+        "miniserien", "fernsehserie", "hollywood", "película", "películas", "peliculas", "filme", "filmes", "filmen",
+        "speelfilm", "spielfilm", "regisseur", "filmmaker", "film-maker", "showrunner", "pixar", "marvel",
+    )
+
+    /** Only as a section or label: in a headline these words are as often about something else. */
+    private val filmSections = filmWords + setOf("tv", "series", "serie", "serien", "séries", "television", "televisie", "fernsehen", "tv-and-radio")
+
     private val keywords: Map<NewsTopic, Set<String>> = mapOf(
+        NewsTopic.FILM to filmSections,
         NewsTopic.WORLD to setOf(
             "world", "world-news", "worldnews", "international", "internacional", "internacionales", "foreign",
             "buitenland", "ausland", "welt", "monde", "mundo", "mondo", "esteri", "utrikes", "utenriks", "udland",
@@ -83,7 +97,14 @@ object NewsTopicClassifier {
         return keywords.filterValues { set -> set.any { it in words } }.keys
     }
 
-    fun matches(article: NewsArticle, topic: NewsTopic): Boolean = topic in topicsOf(article)
+    fun matches(article: NewsArticle, topic: NewsTopic): Boolean =
+        topic in topicsOf(article) || topic == NewsTopic.FILM && mentionsFilm(article)
+
+    /** A culture section files films under "culture"; there the headline and summary tell. */
+    private fun mentionsFilm(article: NewsArticle): Boolean =
+        (article.title + " " + article.summary).lowercase().split(textSplitter).any { it in filmWords }
+
+    private val textSplitter = Regex("[^\\p{L}\\p{N}+-]+")
 
     /** The section part of a story URL: segments before the last one (the slug), ignoring ids and dates. */
     private fun pathSegments(link: String): List<String> {

@@ -52,8 +52,7 @@ object NewsParsers {
                     it.attr("type").let { t -> t.isBlank() || t.startsWith("image") }
             }
         val image = media.maxByOrNull { it.attr("width").toIntOrNull() ?: 0 }?.attr("url")
-            ?: item.children().firstOrNull { it.tagName() == "enclosure" && it.attr("type").startsWith("image") }
-                ?.attr("url")?.takeIf { it.startsWith("http") }
+            ?: enclosedImage(item)
             ?: firstImage(descriptionHtml, provider.url) ?: firstImage(contentHtml, provider.url)
 
         val date = listOf("pubDate", "published", "updated", "dc:date")
@@ -70,11 +69,13 @@ object NewsParsers {
         // Kept only when it is a real story, not a teaser: the reader then needs no page fetch.
         val fullContent = contentHtml.takeIf { it.length in MIN_FULL_CONTENT_CHARS..MAX_CONTENT_CHARS }
 
+        val largeImage = image?.let(NewsPictures::large)
         return NewsArticle(
             link = link,
             title = title,
             summary = summary,
-            imageUrl = image?.let(::upgradeYnetImage),
+            imageUrl = largeImage,
+            smallImageUrl = image?.takeIf { it != largeImage },
             publishedAt = date,
             providerId = provider.id,
             categories = categories,
@@ -109,9 +110,19 @@ object NewsParsers {
         return Jsoup.parseBodyFragment(html, baseUrl).selectFirst("img[src]")?.absUrl("src")?.takeIf { it.startsWith("http") }
     }
 
-    /** ynet's feed links its 100px "medium" crop; the "large" crop of the same image exists alongside it. */
-    private fun upgradeYnetImage(url: String): String =
-        if (url.contains("yit.co.il") && url.endsWith("_medium.jpg")) url.removeSuffix("_medium.jpg") + "_large.jpg" else url
+    /** The largest attached picture. Some feeds attach two sizes, and a few do it with an Atom-style link. */
+    private fun enclosedImage(item: Element): String? = item.children().mapNotNull { child ->
+        val url = when {
+            child.tagName() == "enclosure" -> child.attr("url")
+            child.tagName() == "link" && child.attr("rel") == "enclosure" -> child.attr("href")
+            else -> return@mapNotNull null
+        }
+        val type = child.attr("type")
+        val isImage = type.startsWith("image") || type.isBlank() && imageFile.containsMatchIn(url)
+        if (isImage && url.startsWith("http")) url to (child.attr("length").toLongOrNull() ?: 0L) else null
+    }.maxByOrNull { it.second }?.first
+
+    private val imageFile = Regex("\\.(jpe?g|png|webp)(\\?|$)", RegexOption.IGNORE_CASE)
 
     private val rfc822Lenient = DateTimeFormatter.ofPattern("EEE, d MMM yyyy HH:mm[:ss] [Z][z]", Locale.ENGLISH)
 

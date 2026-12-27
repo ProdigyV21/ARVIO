@@ -62,7 +62,7 @@ class NewsParsersTest {
         val a = NewsParsers.parseFeed(xml, he, now = Long.MAX_VALUE).single()
         assertEquals("כותרת ראשית", a.title)
         assertEquals("תקציר הכתבה", a.summary)
-        assertEquals("https://pic.yit.co.il/p/abc_large.jpg", a.imageUrl)
+        assertEquals("https://pic.yit.co.il/p/abc_x-large.jpg", a.imageUrl)
         assertTrue(he.isRtl)
         assertFalse(rss.isRtl)
     }

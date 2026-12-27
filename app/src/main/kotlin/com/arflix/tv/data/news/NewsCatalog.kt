@@ -3,6 +3,7 @@ package com.arflix.tv.data.news
 import com.arflix.tv.data.news.NewsTopic.BUSINESS
 import com.arflix.tv.data.news.NewsTopic.CLIMATE
 import com.arflix.tv.data.news.NewsTopic.ENTERTAINMENT
+import com.arflix.tv.data.news.NewsTopic.FILM
 import com.arflix.tv.data.news.NewsTopic.GAMING
 import com.arflix.tv.data.news.NewsTopic.HEALTH
 import com.arflix.tv.data.news.NewsTopic.NATIONAL
@@ -12,7 +13,7 @@ import com.arflix.tv.data.news.NewsTopic.SPORTS
 import com.arflix.tv.data.news.NewsTopic.TECH
 import com.arflix.tv.data.news.NewsTopic.WORLD
 
-private fun feed(url: String) = NewsTopicSource(feedUrl = url)
+private fun feed(url: String, vararg more: String) = NewsTopicSource(feedUrl = url, moreFeedUrls = more.toList())
 private fun sections(vararg names: String) = NewsTopicSource(pathSections = names.toList())
 
 /** A provider whose every story is about [topics] (a sports or tech site): its main feed serves each. */
@@ -70,6 +71,7 @@ object NewsProviders {
             HEALTH to feed("https://www.theguardian.com/society/health/rss"),
             CLIMATE to feed("https://www.theguardian.com/environment/rss"),
             SPORTS to feed("https://www.theguardian.com/sport/rss"),
+            FILM to feed("https://www.theguardian.com/film/rss", "https://www.theguardian.com/tv-and-radio/rss"),
             ENTERTAINMENT to feed("https://www.theguardian.com/culture/rss"),
             GAMING to feed("https://www.theguardian.com/games/rss"),
         )),
@@ -103,6 +105,7 @@ object NewsProviders {
             ENTERTAINMENT to feed("https://feeds.npr.org/1008/rss.xml"),
         )),
         p("nyt", "The New York Times", "US", "en", "https://rss.nytimes.com/services/xml/rss/nyt/HomePage.xml", mapOf(
+            FILM to feed("https://rss.nytimes.com/services/xml/rss/nyt/Movies.xml", "https://rss.nytimes.com/services/xml/rss/nyt/Television.xml"),
             WORLD to feed("https://rss.nytimes.com/services/xml/rss/nyt/World.xml"),
             NATIONAL to feed("https://rss.nytimes.com/services/xml/rss/nyt/US.xml"),
             POLITICS to feed("https://rss.nytimes.com/services/xml/rss/nyt/Politics.xml"),
@@ -164,8 +167,11 @@ object NewsProviders {
         )),
         p("newscientist", "New Scientist", "GB", "en", "https://www.newscientist.com/feed/home/", dedicated("https://www.newscientist.com/feed/home/", SCIENCE)),
         p("nasa", "NASA", "US", "en", "https://www.nasa.gov/news-release/feed/", dedicated("https://www.nasa.gov/news-release/feed/", SCIENCE)),
-        p("variety", "Variety", "US", "en", "https://variety.com/feed/", dedicated("https://variety.com/feed/", ENTERTAINMENT)),
-        p("hollywoodreporter", "The Hollywood Reporter", "US", "en", "https://www.hollywoodreporter.com/feed/", dedicated("https://www.hollywoodreporter.com/feed/", ENTERTAINMENT)),
+        p("variety", "Variety", "US", "en", "https://variety.com/feed/", dedicated("https://variety.com/feed/", FILM, ENTERTAINMENT)),
+        p("hollywoodreporter", "The Hollywood Reporter", "US", "en", "https://www.hollywoodreporter.com/feed/", dedicated("https://www.hollywoodreporter.com/feed/", FILM, ENTERTAINMENT)),
+        p("deadline", "Deadline", "US", "en", "https://deadline.com/feed/", dedicated("https://deadline.com/feed/", FILM, ENTERTAINMENT)),
+        p("screenrant", "Screen Rant", "US", "en", "https://screenrant.com/feed/", dedicated("https://screenrant.com/feed/", FILM, ENTERTAINMENT)),
+        p("collider", "Collider", "US", "en", "https://collider.com/feed/", dedicated("https://collider.com/feed/", FILM, ENTERTAINMENT)),
         p("ign", "IGN", "US", "en", "https://feeds.feedburner.com/ign/all", dedicated("https://feeds.feedburner.com/ign/all", GAMING, ENTERTAINMENT)),
         p("polygon", "Polygon", "US", "en", "https://www.polygon.com/rss/index.xml", dedicated("https://www.polygon.com/rss/index.xml", GAMING)),
         p("eurogamer", "Eurogamer", "GB", "en", "https://www.eurogamer.net/feed", dedicated("https://www.eurogamer.net/feed", GAMING)),
@@ -237,6 +243,7 @@ object NewsProviders {
             HEALTH to feed("https://www.nu.nl/rss/Gezondheid"),
             CLIMATE to feed("https://www.nu.nl/rss/Klimaat"),
             SPORTS to feed("https://www.nu.nl/rss/Sport"),
+            FILM to feed("https://www.nu.nl/rss/Film", "https://www.nu.nl/rss/Media"),
             ENTERTAINMENT to feed("https://www.nu.nl/rss/Entertainment"),
             GAMING to feed("https://www.nu.nl/rss/Games"),
         )),
@@ -261,6 +268,7 @@ object NewsProviders {
             BUSINESS to feed("https://www.tagesschau.de/wirtschaft/index~rss2.xml"),
             SCIENCE to feed("https://www.tagesschau.de/wissen/index~rss2.xml"),
         )),
+        p("filmstarts", "Filmstarts", "DE", "de", "https://www.filmstarts.de/rss/nachrichten.xml", dedicated("https://www.filmstarts.de/rss/nachrichten.xml", FILM, ENTERTAINMENT)),
         p("spiegel", "DER SPIEGEL", "DE", "de", "https://www.spiegel.de/schlagzeilen/index.rss", mapOf(
             WORLD to feed("https://www.spiegel.de/ausland/index.rss"),
             POLITICS to feed("https://www.spiegel.de/politik/index.rss"),
@@ -269,6 +277,7 @@ object NewsProviders {
             SCIENCE to feed("https://www.spiegel.de/wissenschaft/index.rss"),
             HEALTH to feed("https://www.spiegel.de/gesundheit/index.rss"),
             SPORTS to feed("https://www.spiegel.de/sport/index.rss"),
+            FILM to feed("https://www.spiegel.de/kultur/kino/index.rss", "https://www.spiegel.de/kultur/tv/index.rss"),
             ENTERTAINMENT to feed("https://www.spiegel.de/kultur/index.rss"),
             GAMING to feed("https://www.spiegel.de/netzwelt/games/index.rss"),
         )),
@@ -285,7 +294,10 @@ object NewsProviders {
         p("nzz", "NZZ", "CH", "de", "https://www.nzz.ch/recent.rss"),
 
         // ---- France ----
+        p("allocine", "AlloCiné", "FR", "fr", "https://www.allocine.fr/rss/news.xml", dedicated("https://www.allocine.fr/rss/news.xml", FILM, ENTERTAINMENT)),
+        p("cineserie", "CinéSérie", "FR", "fr", "https://www.cineserie.com/feed/", dedicated("https://www.cineserie.com/feed/", FILM, ENTERTAINMENT)),
         p("lemonde", "Le Monde", "FR", "fr", "https://www.lemonde.fr/rss/une.xml", mapOf(
+            FILM to feed("https://www.lemonde.fr/cinema/rss_full.xml"),
             WORLD to feed("https://www.lemonde.fr/international/rss_full.xml"),
             POLITICS to feed("https://www.lemonde.fr/politique/rss_full.xml"),
             BUSINESS to feed("https://www.lemonde.fr/economie/rss_full.xml"),
@@ -316,6 +328,7 @@ object NewsProviders {
         p("lequipe", "L'Équipe", "FR", "fr", "https://dwh.lequipe.fr/api/edito/rss?path=/", dedicated("https://dwh.lequipe.fr/api/edito/rss?path=/", SPORTS)),
 
         // ---- Spain & Portugal ----
+        p("sensacine", "SensaCine", "ES", "es", "https://www.sensacine.com/rss/noticias.xml", dedicated("https://www.sensacine.com/rss/noticias.xml", FILM, ENTERTAINMENT)),
         p("elpais", "EL PAÍS", "ES", "es", "https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/portada", mapOf(
             WORLD to feed("https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/section/internacional/portada"),
             NATIONAL to feed("https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/section/espana/portada"),
