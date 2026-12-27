@@ -1,12 +1,19 @@
 package com.arflix.tv.ui.screens.home
 
+import android.content.Context
 import androidx.datastore.core.DataMigration
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
-import org.json.JSONObject
+import com.arflix.tv.data.repository.CloudSyncRepository.CloudProfileSettings
+import com.arflix.tv.util.HOME_PRESENTATION_VERSION
+import com.arflix.tv.util.profilesDataStore
+import kotlinx.coroutines.flow.first
+import org.json.JSONArray
+import org.json.JSONException
+import java.io.IOException
 
 /** Per-profile: the card Home ([TvHomeStyle.CARDS] or [TvHomeStyle.CARDS_HERO]) instead of the classic one. */
 internal const val NETFLIX_HOME_STYLE_KEY = "netflix_home_style"
@@ -23,7 +30,7 @@ enum class TvHomeStyle(val id: String) {
     CLASSIC("classic"),
     /** Cards that open wide, under the "For you" banner. */
     CARDS("cards"),
-    /** Cards that open wide, over a full-screen hero of the focused title with its details. The default. */
+    /** Cards that open wide, over a full-screen hero of the focused title with its details. The default for new profiles. */
     CARDS_HERO("cards_hero");
 
     fun next(): TvHomeStyle = entries[(ordinal + 1) % entries.size]
@@ -42,59 +49,79 @@ enum class TvHomeStyle(val id: String) {
 private fun styleKey(profileId: String) = booleanPreferencesKey("profile_${profileId}_$NETFLIX_HOME_STYLE_KEY")
 private fun backdropKey(profileId: String) = booleanPreferencesKey("profile_${profileId}_$NETFLIX_HOME_BACKDROP_KEY")
 
-/** The style of [profileId]; [TvHomeStyle.CARDS_HERO] until the profile picks another one. */
+/**
+ * The style of [profileId]. Nothing stored means a new profile, which starts on [TvHomeStyle.CARDS_HERO]:
+ * [TvHomeStyleMigration] stored the style of every profile from before that default.
+ */
 internal fun storedTvHomeStyle(prefs: Preferences, profileId: String): TvHomeStyle =
     TvHomeStyle.of(prefs[styleKey(profileId)] ?: true, prefs[backdropKey(profileId)] ?: true)
 
-private fun MutablePreferences.storeTvHomeStyle(profileId: String, style: TvHomeStyle) {
+internal fun MutablePreferences.storeTvHomeStyle(profileId: String, style: TvHomeStyle) {
     this[styleKey(profileId)] = style != TvHomeStyle.CLASSIC
     // Classic does not use the backdrop toggle, so it keeps its value.
     if (style != TvHomeStyle.CLASSIC) this[backdropKey(profileId)] = style == TvHomeStyle.CARDS_HERO
 }
 
 /**
- * Takes the cloud's style. Apps from before [TvHomeStyleMigration] only sync the two old toggles,
- * so a missing (or unknown) value keeps the local style: they must not undo the switch.
+ * Takes the cloud's style from the two toggles every app version writes, so a change made on an app
+ * that does not know `tvHomeStyle` counts too. A payload without them keeps the local style.
  */
-internal fun restoreTvHomeStyle(prefs: MutablePreferences, profileId: String, cloudValue: String?) {
-    TvHomeStyle.fromId(cloudValue)?.let { prefs.storeTvHomeStyle(profileId, it) }
+internal fun restoreTvHomeStyle(prefs: MutablePreferences, profileId: String, state: CloudProfileSettings) {
+    // Before the 2.3 presentation the toggle held an old default, see restoreHomePresentation.
+    val style = state.netflixHomeStyle.takeIf { state.homePresentationVersion >= HOME_PRESENTATION_VERSION }
+    style?.let { prefs[styleKey(profileId)] = it }
+    val backdrop = state.netflixHomeBackdrop
+    when {
+        backdrop != null -> prefs[backdropKey(profileId)] = backdrop
+        // Written by an app from before Cards + hero existed: this profile is not new, it looked like Cards.
+        style != null && backdropKey(profileId) !in prefs -> prefs[backdropKey(profileId)] = false
+    }
 }
 
 /**
- * Moves every existing profile to [TvHomeStyle.CARDS_HERO], once. A style picked afterwards stays,
- * also when it was picked on another device that updated earlier: the last synced account copy
- * ([CLOUD_BASE_KEY]) already holds that choice.
+ * Keeps every existing profile on the Home it has, once. Until now a profile without a stored
+ * choice showed [TvHomeStyle.CARDS]; that is written down here, because a missing value now means
+ * a new profile. Whether someone picked Cards or never opened the setting cannot be told apart:
+ * account sync also stored the old default as if it was chosen.
  */
-internal class TvHomeStyleMigration : DataMigration<Preferences> {
+internal class TvHomeStyleMigration(
+    private val existingProfileIds: suspend () -> List<String>
+) : DataMigration<Preferences> {
+    constructor(context: Context) : this({ storedProfileIds(context.profilesDataStore.data.first()) })
+
     override suspend fun shouldMigrate(currentData: Preferences): Boolean = (currentData[VERSION_KEY] ?: 0) < VERSION
 
-    override suspend fun migrate(currentData: Preferences): Preferences =
-        currentData.toMutablePreferences().apply {
-            currentData.asMap().keys.map { it.name }
-                .filter { name -> name.startsWith("profile_") && TOGGLES.any { name.endsWith("_$it") } }
-                .forEach { this[booleanPreferencesKey(it)] = true }
-            chosenElsewhere(currentData).forEach { (profileId, style) -> storeTvHomeStyle(profileId, style) }
+    override suspend fun migrate(currentData: Preferences): Preferences {
+        val ids = try {
+            existingProfileIds()
+        } catch (e: IOException) {
+            // Unreadable profiles must not make the settings unreadable as well.
+            emptyList()
+        }
+        val styled = currentData.asMap().keys.map { it.name }
+            .filter { it.startsWith("profile_") && it.endsWith("_$NETFLIX_HOME_STYLE_KEY") }
+            .map { it.removePrefix("profile_").removeSuffix("_$NETFLIX_HOME_STYLE_KEY") }
+        return currentData.toMutablePreferences().apply {
+            for (id in (ids + styled).distinct()) {
+                if (backdropKey(id) !in this) this[backdropKey(id)] = false
+            }
             this[VERSION_KEY] = VERSION
         }
+    }
 
     override suspend fun cleanUp() = Unit
 
-    private fun chosenElsewhere(prefs: Preferences): Map<String, TvHomeStyle> {
-        val base = prefs[CLOUD_BASE_KEY]?.let { runCatching { JSONObject(it) }.getOrNull() } ?: return emptyMap()
-        return base.keys().asSequence()
-            .filter { it.startsWith("p:") && it.endsWith(":$CLOUD_FIELD") }
-            .mapNotNull { key ->
-                TvHomeStyle.fromId(base.optString(key))?.let { key.removePrefix("p:").removeSuffix(":$CLOUD_FIELD") to it }
-            }
-            .toMap()
-    }
+    internal companion object {
+        // Test builds of 26 and 27 December 2026 also wrote version 1; what they show stays as it is.
+        private const val VERSION = 1
+        private val VERSION_KEY = intPreferencesKey("tv_home_style_default_version")
 
-    private companion object {
-        const val VERSION = 1
-        const val CLOUD_FIELD = "tvHomeStyle"
-        val VERSION_KEY = intPreferencesKey("tv_home_style_default_version")
-        /** CloudSyncRepository's last synced value of every merged field. */
-        val CLOUD_BASE_KEY = stringPreferencesKey("cloud_sync_field_base")
-        val TOGGLES = listOf(NETFLIX_HOME_STYLE_KEY, NETFLIX_HOME_BACKDROP_KEY)
+        /** The ids in ProfileRepository's stored list. */
+        fun storedProfileIds(profiles: Preferences): List<String> = try {
+            val list = JSONArray(profiles[stringPreferencesKey("profiles")] ?: "[]")
+            (0 until list.length()).mapNotNull { list.optJSONObject(it)?.optString("id")?.takeIf(String::isNotBlank) }
+        } catch (e: JSONException) {
+            emptyList()
+        }
     }
 }

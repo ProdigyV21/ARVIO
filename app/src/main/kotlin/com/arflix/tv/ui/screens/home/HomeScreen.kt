@@ -1364,7 +1364,9 @@ fun HomeScreen(
             .distinctUntilChanged()
             .collectLatest { focusSnapshot ->
                 val categoriesSnapshot = latestDisplayCategories
-                if (categoriesSnapshot.isEmpty() || focusState.isSidebarFocused || focusSnapshot.heroFocused) return@collectLatest
+                // Also while the top bar has focus: the rows below it already stand on this card, and
+                // Down returns to it without changing the snapshot, so a skipped update never came back.
+                if (categoriesSnapshot.isEmpty() || focusSnapshot.heroFocused) return@collectLatest
                 if (focusSnapshot.focusedItemKey.isBlank()) return@collectLatest
                 if (focusSnapshot.focusedItemKey == focusSnapshot.heroItemKey) return@collectLatest
                 categoriesSnapshot.getOrNull(focusSnapshot.rowIndex)
@@ -1378,7 +1380,6 @@ fun HomeScreen(
                     if (
                         focusState.currentRowIndex != focusSnapshot.rowIndex ||
                         focusState.currentItemIndex != focusSnapshot.itemIndex ||
-                        focusState.isSidebarFocused ||
                         focusState.isHeroFocused
                     ) {
                         return@collectLatest

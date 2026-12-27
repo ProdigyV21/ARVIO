@@ -10,7 +10,7 @@ val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(
     produceMigrations = { context ->
         listOf(
             HomePresentationMigration(),
-            com.arflix.tv.ui.screens.home.TvHomeStyleMigration(),
+            com.arflix.tv.ui.screens.home.TvHomeStyleMigration(context),
             com.arflix.tv.ui.screens.home.HomeBillboardMigration(context)
         )
     }

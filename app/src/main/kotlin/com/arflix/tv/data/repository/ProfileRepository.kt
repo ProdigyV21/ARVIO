@@ -1,5 +1,7 @@
 package com.arflix.tv.data.repository
 
+import com.arflix.tv.ui.screens.home.TvHomeStyle
+import com.arflix.tv.ui.screens.home.storeTvHomeStyle
 import com.arflix.tv.util.AppLogger
 
 import android.content.Context
@@ -115,6 +117,10 @@ class ProfileRepository @Inject constructor(
             parentPin = parentPin,
             updatedAt = System.currentTimeMillis()
         )
+
+        // Written down rather than left to the default: an older app on the account can drop the
+        // field from the cloud, and a profile without it is taken for one from before Cards + hero.
+        context.effectiveSettingsDataStore.edit { it.storeTvHomeStyle(profile.id, TvHomeStyle.CARDS_HERO) }
 
         context.profilesDataStore.edit { prefs ->
             val currentList = decodeProfiles(prefs[PROFILES_KEY]).toMutableList()
