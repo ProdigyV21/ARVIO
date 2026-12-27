@@ -253,6 +253,15 @@ private fun CalendarUpcomingRows(
         runCatching { firstEntry.requestFocus() }
         onEntered()
     }
+    val pageState = rememberLazyListState()
+    val firstRowIsLater = rows.first().first
+    LaunchedEffect(firstRowIsLater) {
+        // The films further away can be in before the first episode; its row then comes above them.
+        if (firstRowIsLater || browsed || focusedKey == null) return@LaunchedEffect
+        pageState.scrollToItem(0)
+        withFrameNanos { }
+        runCatching { firstEntry.requestFocus() }
+    }
     BoxWithConstraints(modifier.fillMaxSize().testTag("calendar-upcoming")
         .onPreviewKeyEvent { if (it.type == KeyEventType.KeyDown) browsed = true; false }) {
         // The same size as a Continue Watching card on Home.
@@ -267,6 +276,7 @@ private fun CalendarUpcomingRows(
         val pageBringIntoView = remember(density) { AnchorBringIntoViewSpec(with(density) { RowHeadingHeight.toPx() }) }
         CompositionLocalProvider(LocalBringIntoViewSpec provides pageBringIntoView) {
             LazyColumn(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(rowsHeight).bleed(PageMargin),
+                state = pageState,
                 // Enough room to bring the last row up to the same place.
                 contentPadding = PaddingValues(bottom = rowsHeight - rowHeight)) {
                 itemsIndexed(rows, key = { _, (later, _) -> if (later) "later" else "coming" },
