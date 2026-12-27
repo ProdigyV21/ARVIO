@@ -107,8 +107,9 @@ type Reply = { status: number; body: Record<string, unknown> };
 
 const strings = { type: "array", items: { type: "string" } };
 const object = (properties: Record<string, unknown>) => ({ type: "object", properties, required: Object.keys(properties), additionalProperties: false });
+// The model writes the fields in this order. The reply comes last, so it describes the lists that
+// are there; written first, it could promise titles that never followed.
 const REPLY_SCHEMA = object({
-  reply: { type: "string" },
   catalogs: {
     type: "array",
     items: object({
@@ -152,7 +153,8 @@ const REPLY_SCHEMA = object({
     groups: strings,
     guide: object({ on: { type: "boolean" }, words: strings, from: { type: "string" }, to: { type: "string" } }),
     recap: object({ title: { type: "string" }, year: { type: "integer" }, season: { type: "integer" }, episode: { type: "integer" } })
-  })
+  }),
+  reply: { type: "string" }
 });
 
 const SYSTEM = `You are the assistant inside ARVIO, a media app. You do these things for one member:
@@ -161,6 +163,8 @@ const SYSTEM = `You are the assistant inside ARVIO, a media app. You do these th
 3. You propose changes to their catalogs (rows of films or series on their Home screen), their Live TV guide (categories, channels, guide data) and their settings. The app shows your proposal and applies it only when the member confirms. So never say that something has been done; say what you propose.
 
 Write "reply" in the language of the member's last message, in plain sentences without lists, markdown, references such as g12, field names or raw filters. With a proposal or suggestions: one or two short sentences. For a question: answer it first and directly, in at most five sentences (a recap may take eight), and leave catalogs and changes empty unless they also ask for a change or for something to watch; a question is not a request for a new row. Never answer a question with only an offer to make a row. Do not say that you cannot see or explain something that the data block, your earlier answers or HOW ROWS WORK below tell you. When you really do not know, say so in one sentence and name what you do know; never invent facts, and add that your knowledge may be out of date when they ask about recent releases or news. Something unrelated to ARVIO, films, series or TV: say in one sentence what you can help with. If a request is unclear in a way that changes the result, ask one short question and propose nothing; otherwise choose the likely meaning.
+
+The app shows only what is in the lists: when "reply" offers titles to open, a row or a change, the entry for it must be in "catalogs" or "changes".
 
 Always fill every field. Unused: empty string, empty list, false or 0; "show" is then "row".
 
@@ -350,7 +354,7 @@ async function proposal(answer: ModelReply, input: AssistantRequest, env: Assist
   const lookup = answersLookup(input) ? null : cleanLookup(answer.lookup, input);
   const catalogs = lookup
     ? []
-    : await Promise.all(answer.catalogs.slice(0, 3).map((spec) => resolveCatalog(spec, {
+    : await Promise.all(answer.catalogs.slice(0, 3).map((spec) => resolveCatalog({ ...spec, title: spec.title || clean(input.message, LIMITS.name) }, {
       tmdbKey: env.TMDB_API_KEY!,
       locale: input.locale,
       imdbLookups: positive(env.ASSISTANT_IMDB_LOOKUPS, 0) || undefined,
@@ -446,7 +450,8 @@ export function readReply(text: string): ModelReply | null {
       hide_watched: row.hide_watched === true,
       show: oneOf(row.show, ["row", "titles"], "row"),
       titles: rows(row.titles).map((title) => ({ title: clean(title.title, 200), year: whole(title.year), media: oneOf(title.media, ["movie", "tv"], "movie"), why: clean(title.why, 90) })).filter((title) => title.title)
-    })).filter((row) => row.title),
+    // An entry that says nothing is a filled-in blank; it would become a row of anything popular.
+    })).filter((row) => row.title || [row.titles, row.genres, row.keywords, row.people, row.companies, row.networks].some((list) => list.length)),
     changes: rows(value.changes).filter((row) => CHANGE_TYPES.includes(row.type)).map((row) => ({
       type: row.type,
       targets: words(row.targets),
