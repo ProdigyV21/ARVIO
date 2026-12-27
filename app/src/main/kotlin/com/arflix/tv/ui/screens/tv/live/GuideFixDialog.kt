@@ -43,7 +43,9 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
@@ -53,7 +55,10 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -125,6 +130,7 @@ internal fun GuideFixDialog(
                 .clip(RoundedCornerShape(16.dp))
                 .background(LiveColors.PanelRaised)
                 .border(1.dp, LiveColors.DividerStrong, RoundedCornerShape(16.dp))
+                .ignoreHeldOk()
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -269,6 +275,7 @@ private fun StepButton(icon: ImageVector, description: String, enabled: Boolean,
             .size(34.dp)
             .clip(CircleShape)
             .background(LiveColors.PanelRaised)
+            .focusProperties { canFocus = false }
             .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
@@ -276,9 +283,32 @@ private fun StepButton(icon: ImageVector, description: String, enabled: Boolean,
     }
 }
 
+/** Search on the keyboard: closes it and puts the cursor on what is below the field. */
+@Composable
+internal fun leaveSearchField(): () -> Unit {
+    val keyboard = LocalSoftwareKeyboardController.current
+    val focus = LocalFocusManager.current
+    return { keyboard?.hide(); focus.moveFocus(FocusDirection.Down) }
+}
+
+/** A text field can keep Up and Down for itself, and then a remote cannot get out of it. */
+@Composable
+internal fun Modifier.upAndDownLeaveField(): Modifier {
+    val focus = LocalFocusManager.current
+    return onPreviewKeyEvent { event ->
+        when {
+            event.type != KeyEventType.KeyDown -> false
+            event.key == Key.DirectionDown -> focus.moveFocus(FocusDirection.Down)
+            event.key == Key.DirectionUp -> focus.moveFocus(FocusDirection.Up)
+            else -> false
+        }
+    }
+}
+
 @Composable
 private fun GuideSearchField(query: String, onQueryChange: (String) -> Unit) {
     var focused by remember { mutableStateOf(false) }
+    val leaveField = leaveSearchField()
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -305,8 +335,8 @@ private fun GuideSearchField(query: String, onQueryChange: (String) -> Unit) {
                 textStyle = LiveType.CellTitle.copy(color = LiveColors.Fg, fontSize = 14.sp),
                 cursorBrush = SolidColor(LiveColors.FocusRing),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { }),
-                modifier = Modifier.fillMaxWidth().onFocusChanged { focused = it.hasFocus },
+                keyboardActions = KeyboardActions(onSearch = { leaveField() }),
+                modifier = Modifier.fillMaxWidth().onFocusChanged { focused = it.hasFocus }.upAndDownLeaveField(),
             )
         }
     }

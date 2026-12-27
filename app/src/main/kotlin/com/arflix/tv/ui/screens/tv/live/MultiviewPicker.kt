@@ -227,6 +227,7 @@ internal fun MultiviewPicker(
 @Composable
 private fun PickerSearchField(query: String, onQueryChange: (String) -> Unit, hint: String, modifier: Modifier) {
     var focused by remember { mutableStateOf(false) }
+    val leaveField = leaveSearchField()
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(LiveColors.PanelDeep)
             .border(if (focused) 2.dp else 1.dp, if (focused) LiveColors.FocusRing else LiveColors.Divider, RoundedCornerShape(10.dp))
@@ -244,8 +245,8 @@ private fun PickerSearchField(query: String, onQueryChange: (String) -> Unit, hi
                 textStyle = TextStyle(color = LiveColors.Fg, fontSize = 14.sp),
                 cursorBrush = SolidColor(LiveColors.FocusRing),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { }),
-                modifier = modifier.fillMaxWidth().onFocusChanged { focused = it.hasFocus },
+                keyboardActions = KeyboardActions(onSearch = { leaveField() }),
+                modifier = modifier.fillMaxWidth().onFocusChanged { focused = it.hasFocus }.upAndDownLeaveField(),
             )
         }
         if (query.isNotEmpty()) Icon(Icons.Default.Close, null, tint = LiveColors.FgDim,
