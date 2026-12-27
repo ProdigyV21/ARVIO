@@ -67,12 +67,18 @@ async function publicKeys(store) {
   return [{ kid: key.kid, ...key.publicJwk, alg: "ES256", use: "sig" }];
 }
 
-async function signTicketV2(store, accountTag, ttlSeconds, nowSeconds = Math.floor(Date.now() / 1000)) {
+/** `<text>.<signature>`; `textFor` gets the key id, which belongs in the text. */
+async function signText(store, textFor) {
   const key = await signingKey(store);
+  const text = textFor(key.kid);
+  const signature = Buffer.from(await webcrypto.subtle.sign(SIGN, key.privateKey, Buffer.from(text))).toString("base64url");
+  return `${text}.${signature}`;
+}
+
+async function signTicketV2(store, accountTag, ttlSeconds, nowSeconds = Math.floor(Date.now() / 1000)) {
   const expiry = nowSeconds + ttlSeconds;
-  const body = `v2.${expiry}.${accountTag}.${key.kid}`;
-  const signature = Buffer.from(await webcrypto.subtle.sign(SIGN, key.privateKey, Buffer.from(body))).toString("base64url");
-  return { ticket: `${body}.${signature}`, expiresAt: new Date(expiry * 1000).toISOString() };
+  const ticket = await signText(store, (kid) => `v2.${expiry}.${accountTag}.${kid}`);
+  return { ticket, expiresAt: new Date(expiry * 1000).toISOString() };
 }
 
 /** Verify with a public JWK (what the relay does); used by tests. */
@@ -91,4 +97,4 @@ async function verifyTicketV2(publicJwk, ticket, nowSeconds = Math.floor(Date.no
 
 function resetCache() { cached = null; }
 
-module.exports = { streamKeysStore, signingKey, publicKeys, signTicketV2, verifyTicketV2, KEY_NAME, _resetCache: resetCache };
+module.exports = { streamKeysStore, signingKey, publicKeys, signText, signTicketV2, verifyTicketV2, KEY_NAME, _resetCache: resetCache };

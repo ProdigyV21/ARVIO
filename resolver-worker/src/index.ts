@@ -2,12 +2,17 @@ import { audiusAddon, isAudiusAddonPath } from "./musicAudius";
 import { aiSubtitles, type AiEnv, type AiKind } from "./aiSubtitles";
 import type { AiUsage } from "./aiUsage";
 import { assistant, ownKeyAssistant, type AssistantEnv } from "./assistant";
+import type { AccountLive } from "./accountLive";
+import { parseChange, parseLiveToken, ticketFromProtocols, type LiveToken } from "./accountLiveMessages";
 
 export { AiUsage } from "./aiUsage";
+export { AccountLive } from "./accountLive";
 
 type Env = AiEnv & AssistantEnv & {
   /** Subtitle lines per Premium account per month (see aiUsage.ts). */
   AI_USAGE?: DurableObjectNamespace<AiUsage>;
+  /** One live sync channel per account (see accountLive.ts). */
+  ACCOUNT_LIVE?: DurableObjectNamespace<AccountLive>;
   /** Keeps /ai/assistant/own to a normal pace per IP address. */
   ASSISTANT_OWN_LIMIT?: RateLimit;
   RESOLVER_KV?: KVNamespace;
@@ -96,16 +101,40 @@ async function validStreamTicketV2(env: Env, ticket: string | null, nowSeconds =
   if (parts.length !== 5 || parts[0] !== "v2") return false;
   const expiry = Number(parts[1]);
   if (!Number.isInteger(expiry) || expiry < nowSeconds) return false;
-  const signature = base64UrlBytes(parts[4]);
+  return signedByAuthSite(env, parts[3], parts[4], parts.slice(0, 4).join("."));
+}
+
+async function signedByAuthSite(env: Env, keyId: string, signatureText: string, signedText: string): Promise<boolean> {
+  const signature = base64UrlBytes(signatureText);
   if (!signature) return false;
-  const jwk = (await streamTicketKeys(env, parts[3])).find((key) => key.kid === parts[3]);
+  const jwk = (await streamTicketKeys(env, keyId)).find((key) => key.kid === keyId);
   if (!jwk) return false;
   try {
     const key = await crypto.subtle.importKey("jwk", { kty: "EC", crv: "P-256", x: jwk.x, y: jwk.y }, { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]);
-    return await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, key, signature, new TextEncoder().encode(parts.slice(0, 4).join(".")));
+    return await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, key, signature, new TextEncoder().encode(signedText));
   } catch {
     return false;
   }
+}
+
+async function liveChannel(env: Env, token: LiveToken | null): Promise<DurableObjectStub<AccountLive> | null> {
+  if (!token || !env.ACCOUNT_LIVE || !(await signedByAuthSite(env, token.keyId, token.signature, token.signedText))) return null;
+  return env.ACCOUNT_LIVE.get(env.ACCOUNT_LIVE.idFromName(token.account));
+}
+
+/** GET /live: a device opens its account's live sync channel. */
+async function openLiveChannel(request: Request, env: Env): Promise<Response> {
+  if (request.headers.get("upgrade")?.toLowerCase() !== "websocket") return json({ error: "websocket_only" }, request, env, 426);
+  const channel = await liveChannel(env, parseLiveToken(ticketFromProtocols(request.headers.get("sec-websocket-protocol")), "live1"));
+  return channel ? channel.fetch(request) : json({ error: "ticket_refused" }, request, env, 401);
+}
+
+/** POST /live/changed: the auth site saved a change to an account. */
+async function announceChange(request: Request, env: Env): Promise<Response> {
+  const bearer = (request.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
+  const channel = await liveChannel(env, parseLiveToken(bearer, "ping1"));
+  if (!channel) return json({ error: "ticket_refused" }, request, env, 401);
+  return json({ told: await channel.changed(parseChange(await request.json().catch(() => null))) }, request, env);
 }
 
 /** Whether /media must see a Premium ticket, and whether this one passes. */
@@ -374,6 +403,12 @@ export default {
       }
       if (url.pathname === "/launch" && request.method === "GET") {
         return launchPage(request, env);
+      }
+      if (url.pathname === "/live" && request.method === "GET") {
+        return await openLiveChannel(request, env);
+      }
+      if (url.pathname === "/live/changed" && request.method === "POST") {
+        return await announceChange(request, env);
       }
       if (url.pathname === "/ai/subtitles" && (request.method === "GET" || request.method === "POST")) {
         return await premiumAiSubtitles(request, env, "subtitles");
