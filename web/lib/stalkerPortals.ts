@@ -44,6 +44,8 @@ export function referencedStalkerPortalIds(settings: Partial<AppSettings>): stri
   Object.keys(settings.iptvGroupNames ?? {}).forEach(fromKey);
   Object.values(settings.iptvChannelOrder ?? {}).forEach((refs) => refs.forEach(fromChannel));
   (settings.favoriteChannelIds ?? []).forEach(fromChannel);
+  Object.keys(settings.iptvChannelNames ?? {}).forEach(fromChannel);
+  (settings.iptvChannelFolders ?? []).forEach((folder) => folder.channels.forEach(fromChannel));
   (settings.iptvTvSession?.recentChannelIds ?? []).forEach(fromChannel);
   if (settings.iptvTvSession?.lastChannelId) fromChannel(settings.iptvTvSession.lastChannelId);
   return [...ids];
@@ -202,6 +204,24 @@ export function migrateLegacyStalkerChannelIds(ids: string[], portals: readonly 
   return next.some((id, index) => id !== ids[index]) ? [...new Set(next)] : ids;
 }
 
+/** Values kept per channel id; one already under the current id wins. */
+function migrateLegacyStalkerChannelMap<T>(map: Record<string, T>, portals: readonly StalkerPortalEntry[]): Record<string, T> {
+  const next: Record<string, T> = {};
+  for (const [id, value] of Object.entries(map)) {
+    const migrated = migrateLegacyStalkerChannelId(id, portals);
+    if (migrated === id || !(migrated in map)) next[migrated] = value;
+  }
+  return next;
+}
+
+function migrateLegacyStalkerFolders<T>(folders: T[], portals: readonly StalkerPortalEntry[]): T[] {
+  return folders.map((folder) => {
+    const channels = record(folder)?.channels;
+    return Array.isArray(channels)
+      ? { ...folder, channels: migrateLegacyStalkerChannelIds(channels.filter((id): id is string => typeof id === "string"), portals) } : folder;
+  });
+}
+
 const record = (value: unknown): Record<string, unknown> | null =>
   value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : null;
 
@@ -226,6 +246,9 @@ export function migrateIptvCloudState(state: Record<string, unknown>, portals: r
   }
   const groupNames = record(next.groupNames);
   if (groupNames) next.groupNames = migrateLegacyStalkerKeyMap(groupNames);
+  const channelNames = record(next.channelNames);
+  if (channelNames) next.channelNames = migrateLegacyStalkerChannelMap(channelNames, portals);
+  if (Array.isArray(next.channelFolders)) next.channelFolders = migrateLegacyStalkerFolders(next.channelFolders, portals);
   const session = record(next.tvSession);
   if (session) {
     next.tvSession = {
@@ -291,6 +314,8 @@ export function migrateLegacyIptvKeys<T extends Partial<AppSettings>>(settings: 
       .map(([key, refs]) => [key, migrateLegacyStalkerChannelIds(refs, portals)]));
   }
   if (Array.isArray(next.favoriteChannelIds)) next.favoriteChannelIds = migrateLegacyStalkerChannelIds(next.favoriteChannelIds, portals);
+  if (next.iptvChannelNames) next.iptvChannelNames = migrateLegacyStalkerChannelMap(next.iptvChannelNames, portals);
+  if (next.iptvChannelFolders) next.iptvChannelFolders = migrateLegacyStalkerFolders(next.iptvChannelFolders, portals);
   if (next.iptvTvSession) {
     next.iptvTvSession = { ...next.iptvTvSession, lastChannelId: migrateLegacyStalkerChannelId(next.iptvTvSession.lastChannelId ?? "", portals),
       recentChannelIds: migrateLegacyStalkerChannelIds(next.iptvTvSession.recentChannelIds ?? [], portals) };

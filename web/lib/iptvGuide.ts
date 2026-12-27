@@ -81,7 +81,7 @@ export function focusTimeForSlot(slot: GuideSlot, windowStart: number): number {
  */
 export function channelMatchesQuery(channel: IptvChannel, needle: string, guide?: IptvNowNext, groupName?: string): boolean {
   if (!needle) return true;
-  if (channel.name.toLowerCase().includes(needle) || channel.group.toLowerCase().includes(needle)
+  if (channel.name.toLowerCase().includes(needle) || channel.listName?.toLowerCase().includes(needle) || channel.group.toLowerCase().includes(needle)
     || Boolean(groupName && groupName.toLowerCase().includes(needle))
     || channel.tvgId?.toLowerCase().includes(needle) || channel.number === needle) return true;
   if (!guide) return false;

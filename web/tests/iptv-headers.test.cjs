@@ -138,7 +138,7 @@ test('Provider order, metadata and first duplicate ownership survive header pars
     `${metadata} http-user-agent="This is title text"`,
     '#EXTVLCOPT:http-user-agent=First/1.0',
     'https://media.invalid/30.ts|Origin=https%3A%2F%2Fportal.invalid',
-    '#EXTINF:-1 tvg-id="shared" group-title="Changed",Duplicate',
+    '#EXTINF:-1 tvg-id="shared" group-title="Zulu",Duplicate',
     '#EXTVLCOPT:http-user-agent=Duplicate/1.0',
     'https://media.invalid/30.ts|Origin=https%3A%2F%2Fother.invalid',
     '#EXTINF:-1 group-title="Alpha" tvg-chno="1",Alpha SD',

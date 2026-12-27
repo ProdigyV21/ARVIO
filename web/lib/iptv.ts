@@ -4,6 +4,7 @@ import { proxiedUrl, streamTextRequest, textRequest } from "./http";
 import { loadStored, saveStored } from "./storage";
 import { channelPlaylistId, legacyStalkerPortal } from "./stalkerPortals";
 import { guideNameKey, isAddonChannelId } from "./addonLiveChannels";
+import { channelListName } from "./iptvChannelEdits";
 import type { IptvChannel, IptvNowNext, IptvPlaylistEntry, IptvProgram, IptvSnapshot, StalkerPortalEntry } from "./types";
 
 const IPTV_KEY = "arvio.web.iptv.playlists";
@@ -284,6 +285,7 @@ export async function loadIptvSnapshot(
         try {
           const text = await fetchPlaylistText(playlist.m3uUrl, options);
           const channels = parseM3u(text, playlist.id);
+          guidesFromPlaylists.set(playlist.m3uUrl, playlistGuideUrls(text));
           if (channels.length) return channels;
         } catch (m3uError) {
           const xtreamChannels = isXtream ? [] : await fetchXtreamChannels(playlist, options).catch(() => []);
@@ -1001,81 +1003,106 @@ function orderGroups(grouped: Record<string, IptvChannel[]>, groupOrder: string[
   });
 }
 
+const CATCHUP_DAYS = ["catchup-days", "timeshift", "tvg-rec"];
+const CATCHUP_TYPE = ["catchup", "catchup-type"];
+
+/** Android builds the same id, so a favorite made in one app works in the other. */
+function repeatedChannelId(firstId: string, group: string) {
+  return `${firstId}~g${sha1Hex(group.trim()).slice(0, 8)}`;
+}
+
+/** The guide addresses a playlist names in its own "#EXTM3U" line. */
+export function playlistGuideUrls(text: string): string[] {
+  const line = text.slice(0, 16_384).match(/^\s*#EXTM3U([^\r\n]*)/i)?.[1] ?? "";
+  const raw = ["url-tvg", "x-tvg-url", "tvg-url"].map((name) => attr(line, name)).filter(Boolean).join(",");
+  return [...new Set(raw.split(",").map((url) => decodeXml(url.trim())).filter((url) => /^https?:\/\//i.test(url)))].slice(0, 2);
+}
+
+/** By playlist address: what {@link playlistGuideUrls} found when its channels were read. */
+const guidesFromPlaylists = new Map<string, string[]>();
+
 export function parseM3u(text: string, playlistId = "default") {
   const lines = text.split(/\r?\n/);
   const channels: IptvChannel[] = [];
   const seen = new Set<string>();
+  const firstGroupById = new Map<string, string>();
   let pending: Record<string, string> | null = null;
   let requestHeaders: Record<string, string> = Object.create(null);
+  // What the "#EXTM3U" line sets for every channel, and the group of the last "#EXTGRP" line.
+  let playlistLine = "";
+  let openGroup = "";
 
   for (const rawLine of lines) {
     const line = rawLine.trim();
-    if (/^#EXTINF:/i.test(line)) {
+    if (/^#EXTM3U/i.test(line)) {
+      playlistLine = line;
+    } else if (/^#EXTGRP:/i.test(line)) {
+      openGroup = line.slice("#EXTGRP:".length).trim();
+    } else if (/^#EXTINF:/i.test(line)) {
       // Header values can contain commas; only an unquoted comma starts the title.
       const [, metadata = line, title = ""] = line.match(/^#EXTINF:((?:[^"',]|"[^"]*"|'[^']*')*),(.*)$/i) ?? [];
       pending = {
         name: attr(metadata, "tvg-name") || title.trim() || "Unknown Channel",
         // Android: a blank group-title counts as missing.
-        group: attr(metadata, "group-title").trim() ? attr(metadata, "group-title") : "Uncategorized",
+        group: attr(metadata, "group-title").trim() ? attr(metadata, "group-title") : "",
         logo: attr(metadata, "tvg-logo"),
         tvgId: attr(metadata, "tvg-id"),
         number: firstAttr(metadata, ["tvg-chno", "tvg-ch-number", "channel-number", "ch-number", "number"]),
-        catchupDays: attr(metadata, "catchup-days") || attr(metadata, "timeshift"),
-        catchupType: attr(metadata, "catchup"),
-        catchupSource: attr(metadata, "catchup-source"),
+        catchupDays: firstAttr(metadata, CATCHUP_DAYS) || firstAttr(playlistLine, CATCHUP_DAYS),
+        catchupType: firstAttr(metadata, CATCHUP_TYPE) || firstAttr(playlistLine, CATCHUP_TYPE),
+        catchupSource: attr(metadata, "catchup-source") || attr(playlistLine, "catchup-source"),
         language: firstAttr(metadata, ["tvg-language", "tvg-lang", "language", "lang"]),
         country: firstAttr(metadata, ["tvg-country", "country"]),
         qualityLabel: firstAttr(metadata, ["quality", "tvg-quality", "resolution"])
       };
-      requestHeaders = Object.create(null);
+      // Options may also stand above this line, so they are only cleared after an address.
       for (const match of metadata.matchAll(/(?:^|\s)([\w-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s,]+))/g)) {
         const name = m3uHeaderName(match[1]);
         if (name) setM3uHeader(requestHeaders, name, match[2] ?? match[3] ?? match[4] ?? "");
       }
-    } else if (pending && /^#EXTVLCOPT:/i.test(line)) {
+    } else if (/^#EXTVLCOPT:/i.test(line)) {
       const option = line.match(/^#EXTVLCOPT:\s*([^=]+)=(.*)$/i);
       const name = option && m3uHeaderName(option[1]);
       if (name && option) setM3uHeader(requestHeaders, name, option[2].trim().replace(/^(["'])(.*)\1$/, "$2"));
-    } else if (pending && line && !line.startsWith("#")) {
-      if (isDividerChannelName(pending.name)) {
-        pending = null;
-        continue;
-      }
+    } else if (line && !line.startsWith("#")) {
+      const entry = pending;
+      const headers = requestHeaders;
+      pending = null;
+      requestHeaders = Object.create(null);
+      if (!entry || isDividerChannelName(entry.name)) continue;
       const pipe = line.indexOf("|");
       const streamUrl = (pipe < 0 ? line : line.slice(0, pipe)).trim();
       // URL headers override entry options, without decoding/re-serializing a signed stream URL.
       if (pipe >= 0) {
         for (const [name, value] of new URLSearchParams(line.slice(pipe + 1).replace(/\|/g, "&"))) {
-          setM3uHeader(requestHeaders, name, value);
+          setM3uHeader(headers, name, value);
         }
       }
-      if (!streamUrl) {
-        pending = null;
-        continue;
-      }
-      const id = `${playlistId}:${buildChannelId(streamUrl, pending.tvgId)}`;
-      if (seen.has(id)) {
-        pending = null;
-        continue;
-      }
+      if (!streamUrl) continue;
+      const group = entry.group || openGroup || "Uncategorized";
+      const firstId = `${playlistId}:${buildChannelId(streamUrl, entry.tvgId)}`;
+      // The same channel in another group is a row of its own there; favorites keep the first id.
+      const firstGroup = firstGroupById.get(firstId);
+      const id = firstGroup === undefined || firstGroup === group ? firstId : repeatedChannelId(firstId, group);
+      if (seen.has(id)) continue;
       seen.add(id);
+      if (firstGroup === undefined) firstGroupById.set(firstId, group);
       channels.push({
         id,
-        name: pending.name || "Channel",
-        group: pending.group || "Uncategorized",
-        logo: pending.logo,
-        tvgId: pending.tvgId,
-        number: pending.number,
-        catchupDays: Number(pending.catchupDays || 0),
-        catchupType: pending.catchupType,
-        catchupSource: pending.catchupSource,
-        language: pending.language,
-        country: pending.country,
-        qualityLabel: pending.qualityLabel || inferQualityLabel(pending.name, pending.group),
+        name: entry.name || "Channel",
+        group,
+        logo: entry.logo,
+        tvgId: entry.tvgId,
+        number: entry.number,
+        catchupDays: Number(entry.catchupDays || 0),
+        catchupType: entry.catchupType,
+        catchupSource: entry.catchupSource,
+        language: entry.language,
+        country: entry.country,
+        qualityLabel: entry.qualityLabel || inferQualityLabel(entry.name, group),
         streamUrl,
-        ...(Object.keys(requestHeaders).length ? { requestHeaders: { ...requestHeaders } } : {})
+        ...(Object.keys(headers).length ? { requestHeaders: { ...headers } } : {})
       });
-      pending = null;
     }
   }
 
@@ -1136,34 +1163,47 @@ async function loadNowNext(playlists: IptvPlaylistEntry[], channels: IptvChannel
   const programsById: Record<string, IptvProgram[]> = {};
   for (const playlist of playlists) {
     const lookup = new Map<string, Set<string>>();
-    // Add-ons give their channels no guide id, only a name.
+    // By the guide's display name: channels whose guide id is unknown to the guide, and add-on
+    // channels, which only have a name.
     const byName = new Map<string, Set<string>>();
     const guideForAddons = !xtreamInfoFromPlaylist(playlist.m3uUrl);
+    const add = (map: Map<string, Set<string>>, key: string, id: string) => {
+      if (key) map.set(key, (map.get(key) ?? new Set()).add(id));
+    };
     for (const channel of channels) {
       if (isAddonChannelId(channel.id)) {
-        const key = guideForAddons && guideNameKey(channel.name);
-        if (key) byName.set(key, (byName.get(key) ?? new Set()).add(channel.id));
+        if (guideForAddons) add(byName, guideNameKey(channelListName(channel)), channel.id);
         continue;
       }
       if (!channel.id.startsWith(`${playlist.id}:`)) continue;
-      for (const key of [channel.tvgId, channel.name]) {
-        if (!key?.trim()) continue;
-        const normalized = key.trim().toLowerCase();
-        if (!lookup.has(normalized)) lookup.set(normalized, new Set());
-        lookup.get(normalized)!.add(channel.id);
-      }
+      for (const key of [channel.tvgId, channelListName(channel)]) add(lookup, key?.trim().toLowerCase() ?? "", channel.id);
+      add(byName, guideNameKey(channelListName(channel)), channel.id);
     }
     if (!lookup.size && !byName.size) continue;
-    const urls = [...new Set([playlist.epgUrl, ...(playlist.epgUrls ?? [])].filter((url): url is string => Boolean(url?.trim())))];
+    const own = [...new Set([playlist.epgUrl, ...(playlist.epgUrls ?? [])].filter((url): url is string => Boolean(url?.trim())))];
+    // A guide the user filled in replaces the one the playlist names.
+    const urls = own.length ? own : guidesFromPlaylists.get(playlist.m3uUrl) ?? [];
     for (const url of urls) {
       const { programs, names } = await cachedXmltvPrograms(url).catch(() => emptyGuide);
       const matchedThisSource = new Set<string>();
+      const guideIds = new Set(names.keys());
+      for (const { channel } of programs) guideIds.add(channel);
+      const directlyMatched = new Set<string>();
+      for (const guideId of guideIds) for (const id of lookup.get(guideId.trim().toLowerCase()) ?? []) directlyMatched.add(id);
+      // One guide channel per channel by name, or two schedules would be mixed.
+      const nameOwner = new Map<string, string>();
       const idsOf = new Map<string, Set<string>>();
       const channelsOf = (guideId: string) => {
         let ids = idsOf.get(guideId);
         if (!ids) {
           ids = new Set(lookup.get(guideId.trim().toLowerCase()));
-          if (byName.size) for (const name of names.get(guideId) ?? [guideId]) for (const id of byName.get(guideNameKey(name)) ?? []) ids.add(id);
+          for (const name of names.get(guideId) ?? [guideId]) {
+            for (const id of byName.get(guideNameKey(name)) ?? []) {
+              if (directlyMatched.has(id) || (nameOwner.get(id) ?? guideId) !== guideId) continue;
+              nameOwner.set(id, guideId);
+              ids.add(id);
+            }
+          }
           idsOf.set(guideId, ids);
         }
         return ids;
@@ -1214,7 +1254,7 @@ function parseXmltv(xml: string) {
   const names = new Map<string, string[]>();
   for (const [, attrs, body] of xml.matchAll(/<channel\b([^>]*)>([\s\S]*?)<\/channel>/gi)) {
     const id = attr(attrs, "id");
-    if (id) names.set(id, [...body.matchAll(/<display-name\b[^>]*>([^<]*)</gi)].slice(0, 8).map((name) => decodeXml(name[1])));
+    if (id) names.set(id, [...body.matchAll(/<display-name\b[^>]*>([\s\S]*?)<\/display-name>/gi)].slice(0, 8).map((name) => xmlText(name[1])).filter(Boolean));
   }
   const programRe = /<programme\b([^>]*)>([\s\S]*?)<\/programme>/gi;
   // The guide only shows 48 h back and ahead (loadNowNext); a provider EPG
@@ -1224,6 +1264,8 @@ function parseXmltv(xml: string) {
   const now = Date.now();
   const oldestEnd = now - 49 * 3600_000;
   const latestStart = now + 48 * 3600_000 + EPG_TTL_MS;
+  const language = guideLanguage();
+  let someAreOpenEnded = false;
   let match: RegExpExecArray | null;
   while ((match = programRe.exec(xml))) {
     const attrs = match[1];
@@ -1231,21 +1273,75 @@ function parseXmltv(xml: string) {
     const channel = attr(attrs, "channel");
     const start = parseXmltvTime(attr(attrs, "start"));
     const stop = parseXmltvTime(attr(attrs, "stop"));
-    if (!channel || !start || !stop) continue;
-    if (stop < oldestEnd || start > latestStart) continue;
-    results.push({
-      channel,
-      program: {
-        title: decodeXml(textTag(body, "title") || "Untitled"),
-        description: decodeXml(textTag(body, "desc") || ""),
-        artworkUrl: safeGuideImage(decodeXml(attr(body.match(/<icon\b([^>]*)\/?\s*>/i)?.[1] ?? "", "src"))),
-        category: decodeXml(textTag(body, "category") || "").slice(0, 200) || undefined,
-        startUtcMillis: start,
-        endUtcMillis: stop
-      }
+    if (!channel || !start) continue;
+    if ((stop || start + OPEN_END_MAX_MS) < oldestEnd || start > latestStart) continue;
+    const program: IptvProgram = {
+      title: textTag(body, "title", language) || "Untitled",
+      description: withEpisode(body, textTag(body, "desc", language), language),
+      artworkUrl: safeGuideImage(decodeXml(attr(body.match(/<icon\b([^>]*)\/?\s*>/i)?.[1] ?? "", "src"))),
+      category: textTag(body, "category", language).slice(0, 200) || undefined,
+      startUtcMillis: start,
+      endUtcMillis: stop
+    };
+    results.push({ channel, program });
+    if (!stop) someAreOpenEnded = true;
+  }
+  if (someAreOpenEnded) closeOpenEndedPrograms(results);
+  return { programs: results, names };
+}
+
+const OPEN_END_MAX_MS = 6 * 3600_000;
+
+/** A programme without an end time lasts until the next one on its channel; the last one an hour. */
+function closeOpenEndedPrograms(results: Array<{ channel: string; program: IptvProgram }>) {
+  const byChannel = new Map<string, IptvProgram[]>();
+  for (const { channel, program } of results) {
+    const list = byChannel.get(channel);
+    if (list) list.push(program); else byChannel.set(channel, [program]);
+  }
+  for (const list of byChannel.values()) {
+    if (list.every((program) => program.endUtcMillis)) continue;
+    list.sort((a, b) => a.startUtcMillis - b.startUtcMillis);
+    list.forEach((program, index) => {
+      if (program.endUtcMillis) return;
+      const next = list.slice(index + 1).find((later) => later.startUtcMillis > program.startUtcMillis)?.startUtcMillis;
+      program.endUtcMillis = next ? Math.min(next, program.startUtcMillis + OPEN_END_MAX_MS) : program.startUtcMillis + 3600_000;
     });
   }
-  return { programs: results, names };
+}
+
+const EPISODE = /\bS(\d{1,4})\s*[.:]?\s*EP?(\d{1,4})\b/i;
+
+/** "S2 E5", from `1.4.` (XMLTV counts from zero), `S02E05` or `2x05`. */
+function episodeNumber(body: string): string | undefined {
+  for (const [, attrs, raw] of body.matchAll(/<episode-num\b([^>]*)>([\s\S]*?)<\/episode-num>/gi)) {
+    const value = xmlText(raw);
+    if (attr(attrs, "system").toLowerCase() === "xmltv_ns") {
+      const [season, episode] = value.split(".").map((part) => part.split("/")[0].trim()).map((part) => /^\d+$/.test(part) ? Number(part) + 1 : 0);
+      if (episode) return season ? `S${season} E${episode}` : `E${episode}`;
+      continue;
+    }
+    const full = EPISODE.exec(value) ?? /^(\d{1,3})x(\d{1,4})$/i.exec(value);
+    if (full) return `S${Number(full[1])} E${Number(full[2])}`;
+    const only = /^E(?:p(?:isode)?)?\.?\s*(\d{1,5})$/i.exec(value);
+    if (only) return `E${Number(only[1])}`;
+  }
+  return undefined;
+}
+
+/** The episode in front of the description, so it shows wherever the description does; the app does the same. */
+function withEpisode(body: string, description: string, language: string): string {
+  if (!/<(?:sub-title|episode-num)\b/i.test(body)) return description;
+  const number = EPISODE.test(description.slice(0, 40)) ? undefined : episodeNumber(body);
+  const title = textTag(body, "sub-title", language).slice(0, 80);
+  const head = [number, title && !description.toLowerCase().startsWith(title.toLowerCase()) ? title : undefined].filter(Boolean).join(" · ");
+  if (!head || !description) return head || description;
+  return `${head}${/[.!?…]$/.test(head) ? "" : "."} ${description}`;
+}
+
+/** The language ARVIO is shown in, for guides that hold a title in several. */
+function guideLanguage(): string {
+  return typeof document === "undefined" ? "" : document.documentElement.lang.split("-")[0].toLowerCase();
 }
 
 function safeGuideImage(value: string): string | undefined {
@@ -1397,9 +1493,9 @@ async function loadXtreamIdentities(url: string, channels: IptvChannel[], playli
 }
 
 function parseXmltvTime(value: string) {
-  const match = value.match(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})\s*([+-]\d{4})?/);
+  const match = value.match(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})?\s*([+-]\d{4})?/);
   if (!match) return 0;
-  const [, year, month, day, hour, minute, second, offset] = match;
+  const [, year, month, day, hour, minute, second = "0", offset] = match;
   const base = Date.UTC(Number(year), Number(month) - 1, Number(day), Number(hour), Number(minute), Number(second));
   if (!offset) return base;
   const sign = offset.startsWith("-") ? -1 : 1;
@@ -1408,17 +1504,32 @@ function parseXmltvTime(value: string) {
   return base - sign * (hours * 60 + minutes) * 60_000;
 }
 
-function textTag(xml: string, tag: string) {
-  return xml.match(new RegExp(`<${tag}\\b[^>]*>([\\s\\S]*?)<\\/${tag}>`, "i"))?.[1]?.trim() ?? "";
+/** The text of a tag, in [language] when the guide has it more than once. */
+function textTag(xml: string, tag: string, language = "") {
+  let first: string | undefined;
+  for (const [, attrs, content] of xml.matchAll(new RegExp(`<${tag}\\b([^>]*)>([\\s\\S]*?)<\\/${tag}>`, "gi"))) {
+    const own = language ? attr(attrs, "lang").split(/[-_]/)[0].toLowerCase() : "";
+    if (!language || own === language) return xmlText(content);
+    first ??= content;
+  }
+  return xmlText(first ?? "");
 }
 
+/** Text between two tags: entities decoded, the insides of CDATA kept as they are. */
+function xmlText(content: string) {
+  if (!content.includes("<![CDATA[")) return decodeXml(content).trim();
+  return content.split(/(<!\[CDATA\[[\s\S]*?\]\]>)/).map((part) => part.startsWith("<![CDATA[") ? part.slice(9, -3) : decodeXml(part)).join("").trim();
+}
+
+const XML_ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
+
 function decodeXml(value: string) {
-  return value
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'");
+  if (!value.includes("&")) return value;
+  return value.replace(/&(?:#(\d{1,7})|#x([\da-f]{1,6})|(\w{2,5}));/gi, (whole, decimal?: string, hex?: string, name?: string) => {
+    if (name) return XML_ENTITIES[name.toLowerCase()] ?? whole;
+    const code = decimal ? Number(decimal) : parseInt(hex ?? "", 16);
+    return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : whole;
+  });
 }
 
 function attr(line: string, name: string) {

@@ -12,6 +12,7 @@ import {
   isFavoriteGroup, minimalChannelOrder, playlistGroupKey, playlistGroups, replacePlaylistGroupOrder, setGroupChannelOrder,
   setGroupDisplayName, setPlaylistGroupsVisible, sortChannelsLikeLiveTv, toggleFavoriteGroup, type PlaylistGroup,
 } from "@/lib/iptvGroups";
+import { applyChannelNames } from "@/lib/iptvChannelEdits";
 import { channelPlaylistId, stalkerPortalsOf } from "@/lib/stalkerPortals";
 import { toggleFavoriteChannel } from "@/lib/iptvFavorites";
 import { channelIdentityIndex } from "@/lib/iptvSession";
@@ -24,13 +25,14 @@ type View = "categories" | "channels" | "favorites";
 const SEARCH_LIMIT = 200;
 const ROW_HEIGHT = 60;
 
-export function IptvGroupSettings({ channels, settings, updateSettings, notify }: {
+export function IptvGroupSettings({ channels: listedChannels, settings, updateSettings, notify }: {
   channels: IptvChannel[];
   settings: AppSettings;
   updateSettings: (patch: Partial<AppSettings>) => void;
   notify?: (message: string) => void;
 }) {
   const translateUi = useTranslation();
+  const channels = useMemo(() => applyChannelNames(listedChannels, settings.iptvChannelNames), [listedChannels, settings.iptvChannelNames]);
   const [view, setView] = useState<View>("categories");
   const [selected, setSelected] = useState("");
   const [focusGroup, setFocusGroup] = useState("");

@@ -93,7 +93,7 @@ export function cleanChannelName(raw: string): string {
  * the guide's "NPO 1" are the same channel. Empty when nothing is left to compare.
  */
 export function guideNameKey(name: string): string {
-  return name.toLowerCase().replace(/^\s*[a-z]{2,3}\s*[|:┃]\s*/, "").replace(/\b(uhd|fhd|hd|sd|4k|8k|hevc|h\.?26[45]|raw|1080p|720p)\b/g, "").replace(/[^\p{L}\p{N}+]/gu, "");
+  return name.normalize("NFKD").toLowerCase().replace(/^\s*[a-z]{2,3}\s*[|:┃]\s*/, "").replace(/\b(uhd|fhd|hd|sd|4k|8k|hevc|h\.?26[45]|raw|1080p|720p)\b/g, "").replace(/[^\p{L}\p{N}+]/gu, "");
 }
 
 function catalogLabel(catalog: AddonCatalog): string {
