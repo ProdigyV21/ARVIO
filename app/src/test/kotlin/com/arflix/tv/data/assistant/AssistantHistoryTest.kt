@@ -42,12 +42,13 @@ class AssistantHistoryTest {
 
     @Test
     fun theServerHearsNamesAndPlaceButNoIds() {
-        val row = assistantTitlesJson(listOf(title(1399, AssistantTitle.State.WATCHING).copy(season = 2, episode = 3, next = true))).getJSONObject(0)
+        val row = assistantTitlesJson(listOf(title(1399, AssistantTitle.State.WATCHING).copy(title = "Game of Thrones", season = 2, episode = 3, next = true))).getJSONObject(0)
         assertEquals("w1", row.getString("ref"))
         assertEquals("tv", row.getString("media"))
         assertEquals("watching", row.getString("state"))
         assertEquals(3, row.getInt("episode"))
         assertTrue(row.getBoolean("next"))
+        assertEquals("Game of Thrones", row.getString("title"))
         assertTrue("1399" !in row.toString())
     }
 }
