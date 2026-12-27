@@ -1345,7 +1345,7 @@
   "Translate English subtitles to {value0}": "영어 자막을 {value0}로 번역하세요",
   "Translate automatically": "자동 번역",
   "Translate into": "번역할 언어",
-  "Translating…": "번역하는 중…",
+  "Translating…": "번역 중…",
   "Trending in Anime": "애니메이션 인기 급상승",
   "Trending in Movies": "영화 인기 급상승",
   "Trending in Shows": "프로그램 인기 급상승",
@@ -1621,5 +1621,17 @@
   "Open: %1$s": "열기: %1$s",
   "Use my watch history and watchlist": "내 시청 기록과 관심 목록 사용",
   "Sends the titles you watched and saved to the AI, for better suggestions and recaps. Only for this profile on this device.": "더 나은 추천과 요약을 위해 시청하고 저장한 제목을 AI로 보냅니다. 이 기기의 이 프로필에만 적용됩니다.",
-  "Second audio language": "두 번째 오디오 언어"
+  "Second audio language": "두 번째 오디오 언어",
+  "gave it a 7 or higher": "7점 이상을 준 비율",
+  "{value0} ratings on Trakt": "Trakt 평가 {value0}개",
+  "What people like": "좋았던 점",
+  "What people criticise": "아쉬웠던 점",
+  "Whole series": "시리즈 전체",
+  "No reviews for this episode yet": "이 에피소드에는 아직 리뷰가 없습니다",
+  "This review gives away the plot": "이 리뷰에는 줄거리가 담겨 있습니다",
+  "spoiler": "스포일러",
+  "Show spoilers": "스포일러 보기",
+  "Translated from {value0}": "{value0}에서 번역됨",
+  "Show original": "원문 보기",
+  "Show translation": "번역 보기"
 }

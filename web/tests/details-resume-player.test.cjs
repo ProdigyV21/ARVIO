@@ -98,7 +98,7 @@ test('concurrent details requests share one fetch', async () => {
   const loaders = load('components/details/detailsLoaders.ts', { '@/lib/tmdb': {
     getDetails: () => { calls++; return calls === 1 ? new Promise((resolve) => { finish = resolve; }) : Promise.resolve({ id: 1396 }); },
     getSeasonEpisodes: async () => { calls++; return []; }
-  } });
+  }, '@/lib/reviews': {}, './detailsText': {} });
   const a = loaders.loadDetails({ mediaType: 'tv', id: 1396 });
   const b = loaders.loadDetails({ mediaType: 'tv', id: 1396 });
   const c = loaders.loadDetails({ mediaType: 'tv', id: 1396 });

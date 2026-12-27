@@ -1347,7 +1347,7 @@
   "Translate English subtitles to {value0}": "Tulkot subtitrus angļu valodā uz {value0}",
   "Translate automatically": "Tulkot automātiski",
   "Translate into": "Tulkot uz",
-  "Translating…": "Notiek tulkošana…",
+  "Translating…": "Tulko…",
   "Trending in Anime": "Populāri anime",
   "Trending in Movies": "Populārākās filmas",
   "Trending in Shows": "Populārākās pārraides",
@@ -1623,5 +1623,17 @@
   "Open: %1$s": "Atvērt: %1$s",
   "Use my watch history and watchlist": "Izmantot manu skatīšanās vēsturi un sarakstu",
   "Sends the titles you watched and saved to the AI, for better suggestions and recaps. Only for this profile on this device.": "Nosūta MI jūsu skatītos un saglabātos nosaukumus, lai ieteikumi un kopsavilkumi būtu labāki. Tikai šim profilam šajā ierīcē.",
-  "Second audio language": "Otrā audio valoda"
+  "Second audio language": "Otrā audio valoda",
+  "gave it a 7 or higher": "deva 7 vai vairāk",
+  "{value0} ratings on Trakt": "Vērtējumi Trakt: {value0}",
+  "What people like": "Kas cilvēkiem patīk",
+  "What people criticise": "Ko cilvēki kritizē",
+  "Whole series": "Viss seriāls",
+  "No reviews for this episode yet": "Šai sērijai vēl nav atsauksmju",
+  "This review gives away the plot": "Šī atsauksme atklāj sižetu",
+  "spoiler": "maiteklis",
+  "Show spoilers": "Rādīt maitekļus",
+  "Translated from {value0}": "Tulkots no valodas: {value0}",
+  "Show original": "Rādīt oriģinālu",
+  "Show translation": "Rādīt tulkojumu"
 }

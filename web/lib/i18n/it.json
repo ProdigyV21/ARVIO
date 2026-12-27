@@ -30,5 +30,7 @@
   "League networks": "Canali della lega",
   "Score update": "Aggiornamento punteggio",
   "Full time": "Finale",
-  "This channel has no playable stream right now.": "Questo canale non ha al momento uno streaming riproducibile."
+  "This channel has no playable stream right now.": "Questo canale non ha al momento uno streaming riproducibile.",
+  "{value0} ratings on Trakt": "{value0} voti su Trakt",
+  "Translated from {value0}": "Tradotto da: {value0}"
 }

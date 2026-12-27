@@ -1345,7 +1345,7 @@
   "Translate English subtitles to {value0}": "แปลคำบรรยายภาษาอังกฤษเป็น {value0}",
   "Translate automatically": "แปลอัตโนมัติ",
   "Translate into": "แปลเป็น",
-  "Translating…": "กำลังแปล...",
+  "Translating…": "กำลังแปล…",
   "Trending in Anime": "กำลังมาแรงในอนิเมะ",
   "Trending in Movies": "กำลังมาแรงในภาพยนตร์",
   "Trending in Shows": "กำลังมาแรงในรายการ",
@@ -1621,5 +1621,17 @@
   "Open: %1$s": "เปิด: %1$s",
   "Use my watch history and watchlist": "ใช้ประวัติการรับชมและรายการที่อยากดูของฉัน",
   "Sends the titles you watched and saved to the AI, for better suggestions and recaps. Only for this profile on this device.": "ส่งชื่อเรื่องที่คุณดูและบันทึกไว้ให้ AI เพื่อคำแนะนำและสรุปที่ดีขึ้น เฉพาะโปรไฟล์นี้บนอุปกรณ์นี้",
-  "Second audio language": "ภาษาเสียงที่สอง"
+  "Second audio language": "ภาษาเสียงที่สอง",
+  "gave it a 7 or higher": "ให้ 7 คะแนนขึ้นไป",
+  "{value0} ratings on Trakt": "{value0} การให้คะแนนบน Trakt",
+  "What people like": "สิ่งที่ผู้ชมชอบ",
+  "What people criticise": "สิ่งที่ผู้ชมติ",
+  "Whole series": "ทั้งซีรีส์",
+  "No reviews for this episode yet": "ยังไม่มีรีวิวสำหรับตอนนี้",
+  "This review gives away the plot": "รีวิวนี้เปิดเผยเนื้อเรื่อง",
+  "spoiler": "สปอยล์",
+  "Show spoilers": "แสดงสปอยล์",
+  "Translated from {value0}": "แปลจาก{value0}",
+  "Show original": "แสดงต้นฉบับ",
+  "Show translation": "แสดงคำแปล"
 }

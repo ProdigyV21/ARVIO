@@ -1347,7 +1347,7 @@
   "Translate English subtitles to {value0}": "Vertaal Engelse onderskrifte na {value0}",
   "Translate automatically": "Vertaal outomaties",
   "Translate into": "Vertaal na",
-  "Translating…": "Vertaal...",
+  "Translating…": "Vertaal tans…",
   "Trending in Anime": "Neiging in anime",
   "Trending in Movies": "Neigings in flieks",
   "Trending in Shows": "Trending in programme",
@@ -1648,5 +1648,17 @@
   "Open: %1$s": "Maak oop: %1$s",
   "Use my watch history and watchlist": "Gebruik my kykgeskiedenis en kyklys",
   "Sends the titles you watched and saved to the AI, for better suggestions and recaps. Only for this profile on this device.": "Stuur die titels wat jy gekyk en gestoor het na die KI, vir beter voorstelle en opsommings. Slegs vir hierdie profiel op hierdie toestel.",
-  "Second audio language": "Tweede klanktaal"
+  "Second audio language": "Tweede klanktaal",
+  "gave it a 7 or higher": "het dit ’n 7 of hoër gegee",
+  "{value0} ratings on Trakt": "{value0} graderings op Trakt",
+  "What people like": "Waarvan mense hou",
+  "What people criticise": "Wat mense kritiseer",
+  "Whole series": "Hele reeks",
+  "No reviews for this episode yet": "Nog geen resensies vir hierdie episode nie",
+  "This review gives away the plot": "Hierdie resensie verklap die storie",
+  "spoiler": "bederwer",
+  "Show spoilers": "Wys bederwers",
+  "Translated from {value0}": "Vertaal uit {value0}",
+  "Show original": "Wys oorspronklike",
+  "Show translation": "Wys vertaling"
 }
