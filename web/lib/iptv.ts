@@ -1276,7 +1276,7 @@ function parseXmltv(xml: string) {
     if ((stop || start + OPEN_END_MAX_MS) < oldestEnd || start > latestStart) continue;
     const program: IptvProgram = {
       title: textTag(body, "title", language) || "Untitled",
-      description: textTag(body, "desc", language),
+      description: withEpisode(body, textTag(body, "desc", language), language),
       artworkUrl: safeGuideImage(decodeXml(attr(body.match(/<icon\b([^>]*)\/?\s*>/i)?.[1] ?? "", "src"))),
       category: textTag(body, "category", language).slice(0, 200) || undefined,
       startUtcMillis: start,
@@ -1307,6 +1307,35 @@ function closeOpenEndedPrograms(results: Array<{ channel: string; program: IptvP
       program.endUtcMillis = next ? Math.min(next, program.startUtcMillis + OPEN_END_MAX_MS) : program.startUtcMillis + 3600_000;
     });
   }
+}
+
+const EPISODE = /\bS(\d{1,4})\s*[.:]?\s*EP?(\d{1,4})\b/i;
+
+/** "S2 E5", from `1.4.` (XMLTV counts from zero), `S02E05` or `2x05`. */
+function episodeNumber(body: string): string | undefined {
+  for (const [, attrs, raw] of body.matchAll(/<episode-num\b([^>]*)>([\s\S]*?)<\/episode-num>/gi)) {
+    const value = xmlText(raw);
+    if (attr(attrs, "system").toLowerCase() === "xmltv_ns") {
+      const [season, episode] = value.split(".").map((part) => part.split("/")[0].trim()).map((part) => /^\d+$/.test(part) ? Number(part) + 1 : 0);
+      if (episode) return season ? `S${season} E${episode}` : `E${episode}`;
+      continue;
+    }
+    const full = EPISODE.exec(value) ?? /^(\d{1,3})x(\d{1,4})$/i.exec(value);
+    if (full) return `S${Number(full[1])} E${Number(full[2])}`;
+    const only = /^E(?:p(?:isode)?)?\.?\s*(\d{1,5})$/i.exec(value);
+    if (only) return `E${Number(only[1])}`;
+  }
+  return undefined;
+}
+
+/** The episode in front of the description, so it shows wherever the description does; the app does the same. */
+function withEpisode(body: string, description: string, language: string): string {
+  if (!/<(?:sub-title|episode-num)\b/i.test(body)) return description;
+  const number = EPISODE.test(description.slice(0, 40)) ? undefined : episodeNumber(body);
+  const title = textTag(body, "sub-title", language).slice(0, 80);
+  const head = [number, title && !description.toLowerCase().startsWith(title.toLowerCase()) ? title : undefined].filter(Boolean).join(" · ");
+  if (!head || !description) return head || description;
+  return `${head}${/[.!?…]$/.test(head) ? "" : "."} ${description}`;
 }
 
 /** The language ARVIO is shown in, for guides that hold a title in several. */

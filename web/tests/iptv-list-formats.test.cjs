@@ -91,3 +91,10 @@ test('guide text: CDATA, numbered characters, and the title in the language of t
   assert.equal(dutch.guide[0].now.description, 'a & b <i>');
   assert.equal((await guideOf(xml, m3u)).guide[0].now.title, 'News');
 });
+
+test('the episode stands in front of the description', async () => {
+  const xml = `<tv>${programme('a', -10, 20, '<title>Show</title><sub-title>The party</sub-title><episode-num system="xmltv_ns">1.4.0/2</episode-num><desc>A surprise.</desc>')}${programme('a', 20, 50, '<title>Two</title><episode-num>S03E11</episode-num>')}</tv>`;
+  const { guide } = await guideOf(xml, header + '#EXTINF:-1 tvg-id="a",A\nhttp://s.example/a.m3u8');
+  assert.equal(guide[0].now.description, 'S2 E5 · The party. A surprise.');
+  assert.equal(guide[0].next.description, 'S3 E11');
+});
