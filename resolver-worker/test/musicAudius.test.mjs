@@ -63,6 +63,8 @@ test("an answer is kept at the edge, and an old one is sent while it is renewed"
 test("a failure is not kept", async () => {
   const kept = edge();
   audius({});
-  assert.equal((await audiusAddon(get("catalog/music/playlists.json"))).status, 502);
+  const response = await audiusAddon(get("catalog/music/playlists.json"));
+  assert.equal(response.status, 502);
+  assert.equal(response.headers.get("Cache-Control"), "no-store");
   assert.equal(kept.size, 0);
 });

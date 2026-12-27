@@ -263,7 +263,8 @@ function reply(body: unknown, status = 200): Response {
     headers: {
       "Content-Type": "application/json; charset=utf-8",
       "Access-Control-Allow-Origin": "*",
-      "Cache-Control": `public, max-age=${CACHE_SECONDS}`,
+      // A failure may be over a moment later, so nobody keeps it.
+      "Cache-Control": status < 400 ? `public, max-age=${CACHE_SECONDS}` : "no-store",
     },
   });
 }
