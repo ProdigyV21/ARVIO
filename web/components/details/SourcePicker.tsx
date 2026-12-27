@@ -21,6 +21,7 @@ import { groupSourcesForPlayback, sourcePickerScore } from "@/lib/sourceRank";
 import { playbackCompatibilityRevision, playbackPlan, subscribePlaybackCompatibility } from "@/lib/streamCompatibility";
 import { claimEscape, isTopmostLayer, trapTab } from "@/lib/playerKeys";
 import { authClient, useAppPick } from "@/lib/store";
+import type { HomeServerProblem } from "@/lib/homeserver";
 import type { InstalledAddon, MediaItem, StreamSource, SubtitleTrack } from "@/lib/types";
 import { isCachedSource, matchesSourceFilter, sourceBadges, sourcePlaybackPresentation, sourceQuality, sourceTitle, type SourceFilter } from "./sourcePlaybackPresentation";
 import { SourceRow } from "./SourceRow";
@@ -116,6 +117,17 @@ export function SourcePickerModal({
   };
   const [query, setQuery] = useState("");
   const compact = useCompactSources();
+  // Why a connected home server is missing from the list.
+  const [homeServerProblems, setHomeServerProblems] = useState<HomeServerProblem[]>([]);
+  useEffect(() => {
+    if (!visible || loading || !settings.homeServers?.some((server) => server.enabled)) { setHomeServerProblems([]); return undefined; }
+    let current = true;
+    void import("@/lib/homeserver")
+      .then(({ findHomeServerProblems }) => findHomeServerProblems(settings.homeServers))
+      .then((problems) => { if (current) setHomeServerProblems(problems); })
+      .catch(() => undefined);
+    return () => { current = false; };
+  }, [visible, loading, settings.homeServers]);
   const panelRef = useRef<HTMLElement | null>(null);
   const openerRef = useRef<HTMLElement | null>(null);
   const externalOptions = useMemo(() => externalPlayerOptions(), []);
@@ -267,7 +279,8 @@ export function SourcePickerModal({
     // attached only when synchronously present.
     const cachedCdn = parseDebridStream(stream.url) ? cachedDebridDirectUrl(stream.url!) : null;
     let target = cachedCdn ? { ...stream, url: cachedCdn, originalUrl: stream.url } : stream;
-    if (!target.subtitles?.length && panelSubtitles.length) target = { ...target, subtitles: panelSubtitles };
+    // A home server's own files stay in front of what the subtitle addons found.
+    if (panelSubtitles.length && (!target.subtitles?.length || target.homeServer)) target = { ...target, subtitles: [...(target.subtitles ?? []), ...panelSubtitles] };
     return target;
   };
   const openExternal = (option: ExternalPlayerOption, stream: StreamSource) => {
@@ -462,6 +475,15 @@ export function SourcePickerModal({
         </div>
 
         <div className="src-list">
+          {homeServerProblems.map((problem) => (
+            <p className="source-empty" role="status" key={problem.serverId}>
+              {problem.reason === "sign-in"
+                ? translateUi("The sign-in for {value0} has expired. Connect it again in Settings.", { value0: problem.serverName })
+                : problem.reason === "refused"
+                  ? translateUi("{value0} refuses access. Check that your account on the server is allowed to use it.", { value0: problem.serverName })
+                  : translateUi("ARVIO can't reach {value0}. Check that the server is on and that this device can connect to it.", { value0: problem.serverName })}
+            </p>
+          ))}
           {ordered.length === 0 && (
             <p className="source-empty">
               {loading

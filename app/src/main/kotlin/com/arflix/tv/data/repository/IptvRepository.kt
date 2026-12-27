@@ -291,6 +291,9 @@ class IptvRepository @Inject constructor(
     /** Set when the list about to be saved holds all channels of the add-ons; see [writeCache]. */
     @Volatile internal var addonStoreSyncPending = false
 
+    /** The add-on channels in memory were saved by an earlier start, and the add-ons were not asked since. */
+    @Volatile internal var savedAddonListUnchecked = false
+
     /** Add-ons that put 24/7 channels into Live TV ([AddonLiveChannels]). */
     fun observeAddonLiveSources(): Flow<List<AddonLiveSource>> =
         addonLiveChannelsProvider?.get()?.observeSources() ?: kotlinx.coroutines.flow.flowOf(emptyList())
@@ -1205,6 +1208,8 @@ class IptvRepository @Inject constructor(
         val key = epgIndexKey(profileManager.getProfileIdSync(), config)
         // Never read another profile's active store while ownership is changing.
         if (key != currentEpgIndexKey) return@withContext null
+        // Those are filtered by the add-ons of this profile; see useSavedAddonOnlyChannels.
+        if (hasAddonChannelsOnly(config)) return@withContext null
         val channels = channelStore.loadStartupChannels(key, LargeIptvListChannelCount, LargeListMemoryChannelLimit)
         if (channels.isEmpty()) return@withContext null
         // This path skips the playlist parse, so bring back the guide address it declared.

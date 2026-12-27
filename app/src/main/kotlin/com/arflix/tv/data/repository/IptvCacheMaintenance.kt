@@ -20,6 +20,7 @@ internal fun IptvRepository.invalidateCacheImpl() {
     // point was already running and cost a second full 27.67 MB list on
     // every playlist toggle (measured).
     cachedChannels = emptyList()
+    savedAddonListUnchecked = false
     cachedChannelsLookupSource = null
     cachedChannelsById = emptyMap()
     cachedGroupedChannels = emptyMap()

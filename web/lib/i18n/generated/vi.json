@@ -1346,7 +1346,7 @@
   "Translate English subtitles to {value0}": "Dịch phụ đề tiếng Anh sang {value0}",
   "Translate automatically": "Tự động dịch",
   "Translate into": "Dịch sang",
-  "Translating…": "Dịch…",
+  "Translating…": "Đang dịch…",
   "Trending in Anime": "Xu hướng trong Anime",
   "Trending in Movies": "Đang thịnh hành trong phim",
   "Trending in Shows": "Xu hướng trong các chương trình",
@@ -1622,5 +1622,17 @@
   "Open: %1$s": "Mở: %1$s",
   "Use my watch history and watchlist": "Dùng lịch sử xem và danh sách xem của tôi",
   "Sends the titles you watched and saved to the AI, for better suggestions and recaps. Only for this profile on this device.": "Gửi các tựa phim bạn đã xem và lưu cho AI để có gợi ý và tóm tắt tốt hơn. Chỉ cho hồ sơ này trên thiết bị này.",
-  "Second audio language": "Ngôn ngữ âm thanh thứ hai"
+  "Second audio language": "Ngôn ngữ âm thanh thứ hai",
+  "gave it a 7 or higher": "chấm 7 điểm trở lên",
+  "{value0} ratings on Trakt": "{value0} lượt đánh giá trên Trakt",
+  "What people like": "Điều khán giả thích",
+  "What people criticise": "Điều khán giả chê",
+  "Whole series": "Toàn bộ phim",
+  "No reviews for this episode yet": "Chưa có đánh giá nào cho tập này",
+  "This review gives away the plot": "Bài đánh giá này tiết lộ nội dung phim",
+  "spoiler": "tiết lộ nội dung",
+  "Show spoilers": "Hiện phần tiết lộ nội dung",
+  "Translated from {value0}": "Dịch từ {value0}",
+  "Show original": "Xem bản gốc",
+  "Show translation": "Xem bản dịch"
 }

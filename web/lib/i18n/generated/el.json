@@ -1620,5 +1620,17 @@
   "Open: %1$s": "Άνοιγμα: %1$s",
   "Use my watch history and watchlist": "Χρήση του ιστορικού και της λίστας μου",
   "Sends the titles you watched and saved to the AI, for better suggestions and recaps. Only for this profile on this device.": "Στέλνει στην ΤΝ τους τίτλους που είδες και αποθήκευσες, για καλύτερες προτάσεις και περιλήψεις. Μόνο για αυτό το προφίλ σε αυτή τη συσκευή.",
-  "Second audio language": "Δεύτερη γλώσσα ήχου"
+  "Second audio language": "Δεύτερη γλώσσα ήχου",
+  "gave it a 7 or higher": "έδωσαν 7 ή περισσότερο",
+  "{value0} ratings on Trakt": "{value0} βαθμολογίες στο Trakt",
+  "What people like": "Τι αρέσει στον κόσμο",
+  "What people criticise": "Τι επικρίνει ο κόσμος",
+  "Whole series": "Ολόκληρη η σειρά",
+  "No reviews for this episode yet": "Δεν υπάρχουν ακόμη κριτικές για αυτό το επεισόδιο",
+  "This review gives away the plot": "Αυτή η κριτική αποκαλύπτει την πλοκή",
+  "spoiler": "σπόιλερ",
+  "Show spoilers": "Εμφάνιση σπόιλερ",
+  "Translated from {value0}": "Μετάφραση από: {value0}",
+  "Show original": "Εμφάνιση πρωτοτύπου",
+  "Show translation": "Εμφάνιση μετάφρασης"
 }

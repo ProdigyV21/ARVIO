@@ -45,6 +45,8 @@ class AddonLiveChannelRepository @Inject constructor(
         const val MAX_ADDON_CHANNELS = 150_000
         /** Live TV waits this long for an add-on; what a long list has by then shows first. */
         const val FIRST_PART_MS = 15_000L
+        /** The same for a list that nothing is known of yet, while the screen has nothing else to show. */
+        const val NEW_LIST_PART_MS = 2_500L
         const val CACHE_MS = 6 * 60 * 60_000L
         /** Background stream lookups at once; a tune never waits on these. */
         const val PREFETCH_PARALLEL = 2
@@ -76,6 +78,7 @@ class AddonLiveChannelRepository @Inject constructor(
 
     /** Shortened by tests. */
     internal var firstPartMs = FIRST_PART_MS
+    internal var newListPartMs = NEW_LIST_PART_MS
 
     private val permits = Semaphore(5)
     private val loadMutex = Mutex()
@@ -148,17 +151,28 @@ class AddonLiveChannelRepository @Inject constructor(
      *
      * [stored] reads a source's channels back from the channel store; lists that are kept
      * there are not held in memory (see [releaseStored]).
+     *
+     * [isNew] says that nothing is saved for a source. It is given when Live TV has no other
+     * channels: a new list then hands out its first part much sooner, and an add-on that does
+     * not answer no longer holds up the ones that do.
      */
     suspend fun loadChannels(
         maxAgeMs: Long = CACHE_MS,
         stored: (sourceId: String) -> List<IptvChannel> = { emptyList() },
+        isNew: ((sourceId: String) -> Boolean)? = null,
     ): List<IptvChannel> = withContext(Dispatchers.IO) {
         listsChanged.value = false
         val sources = candidates(streams.installedAddons.first()).filterNot { (_, addon) -> knownWithoutChannels(addon) }
         if (sources.isEmpty()) return@withContext emptyList()
+        val anyChannels = isNew?.let { kotlinx.coroutines.Job() }
         loadMutex.withLock {
             coroutineScope {
-                sources.map { (sourceId, addon) -> async { loadSource(sourceId, addon, maxAgeMs, stored) } }.awaitAll().flatten()
+                sources.map { (sourceId, addon) ->
+                    async {
+                        loadSource(sourceId, addon, maxAgeMs, stored, isNew?.invoke(sourceId) == true, anyChannels)
+                            .also { if (it.isNotEmpty()) anyChannels?.complete() }
+                    }
+                }.awaitAll().flatten()
             }
         }
     }
@@ -168,6 +182,8 @@ class AddonLiveChannelRepository @Inject constructor(
         addon: Addon,
         maxAgeMs: Long,
         stored: (String) -> List<IptvChannel>,
+        isNew: Boolean,
+        anyChannels: kotlinx.coroutines.CompletableJob?,
     ): List<IptvChannel> {
         val signature = signature(addon)
         val cached = cache[sourceId]?.takeIf { it.signature == signature }
@@ -185,12 +201,13 @@ class AddonLiveChannelRepository @Inject constructor(
                 }
             }
         }
-        withTimeoutOrNull(firstPartMs) { load.job.join() }
+        withTimeoutOrNull(if (isNew) minOf(newListPartMs, firstPartMs) else firstPartMs) { load.job.join() }
         // Nothing in yet: an empty Live TV helps nobody, so wait for the first channels.
         if (load.job.isActive) {
             kotlinx.coroutines.selects.select<Unit> {
                 load.job.onJoin { }
                 load.hasChannels.onJoin { }
+                if (anyChannels != null) anyChannels.onJoin { }
             }
         }
         val partial = synchronized(load) {
@@ -203,8 +220,9 @@ class AddonLiveChannelRepository @Inject constructor(
             return cache[sourceId]?.takeIf { it.signature == signature }?.channels ?: previous()
         }
         System.err.println("[AddonLive] ${addon.id} first part=${partial.channels.size}, loading the rest")
-        sourcesWithChannels.update { it + sourceId }
-        return AddonLiveChannels.keepMissing(partial.channels, previous(), partial.finishedGroups)
+        val channels = AddonLiveChannels.keepMissing(partial.channels, previous(), partial.finishedGroups)
+        if (channels.isNotEmpty()) sourcesWithChannels.update { it + sourceId }
+        return channels
     }
 
     /** Runs a load to its end, independent of the screen that asked for it. */

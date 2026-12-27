@@ -1739,6 +1739,11 @@
     <string name="settings_homeserver_code_expired">תוקף קוד ההפעלה פג</string>
     <string name="settings_homeserver_reachable">השרת הביתי זמין</string>
     <string name="settings_homeserver_disconnected">השרת הביתי נותק</string>
+    <string name="homeserver_problem_sign_in">ההתחברות אל %1$s פגה. יש לחבר את השרת מחדש בהגדרות.</string>
+    <string name="homeserver_problem_unreachable">ARVIO לא מצליח להגיע אל %1$s. יש לבדוק שהשרת פועל ושהמכשיר הזה יכול להתחבר אליו.</string>
+    <string name="homeserver_problem_refused">%1$s מסרב לגישה. יש לבדוק שהחשבון שלך בשרת מורשה להשתמש בו.</string>
+    <string name="player_err_plex_refused">Plex סירב לנגן את התוכן. מחוץ לרשת הביתית Plex עשוי לדרוש Plex Pass או Remote Watch Pass.</string>
+    <string name="player_err_home_server_refused">%1$s סירב לנגן את התוכן. יש לבדוק מה החשבון שלך רשאי לנגן בשרת, או לחבר את השרת מחדש בהגדרות.</string>
 
     <!-- SettingsViewModel messages: Trakt, Simkl and sign-out -->
     <string name="settings_trakt_activation_failed_code">הפעלת Trakt נכשלה (%1$d)</string>

@@ -1346,7 +1346,7 @@
   "Translate English subtitles to {value0}": "Přeložte anglické titulky do {value0}",
   "Translate automatically": "Překládat automaticky",
   "Translate into": "Přeložit do",
-  "Translating…": "Překládám…",
+  "Translating…": "Překládá se…",
   "Trending in Anime": "Trendy v anime",
   "Trending in Movies": "Trendy ve filmech",
   "Trending in Shows": "Trendy v pořadech",
@@ -1647,5 +1647,17 @@
   "Open: %1$s": "Otevřít: %1$s",
   "Use my watch history and watchlist": "Použít mou historii sledování a seznam",
   "Sends the titles you watched and saved to the AI, for better suggestions and recaps. Only for this profile on this device.": "Odesílá tituly, které jste viděli a uložili, umělé inteligenci pro lepší návrhy a shrnutí. Jen pro tento profil na tomto zařízení.",
-  "Second audio language": "Druhý jazyk zvuku"
+  "Second audio language": "Druhý jazyk zvuku",
+  "gave it a 7 or higher": "dalo 7 nebo více",
+  "{value0} ratings on Trakt": "Hodnocení na Traktu: {value0}",
+  "What people like": "Co se lidem líbí",
+  "What people criticise": "Co lidé kritizují",
+  "Whole series": "Celý seriál",
+  "No reviews for this episode yet": "K této epizodě zatím nejsou recenze",
+  "This review gives away the plot": "Tato recenze prozrazuje děj",
+  "spoiler": "spoiler",
+  "Show spoilers": "Zobrazit spoilery",
+  "Translated from {value0}": "Přeloženo z jazyka: {value0}",
+  "Show original": "Zobrazit originál",
+  "Show translation": "Zobrazit překlad"
 }

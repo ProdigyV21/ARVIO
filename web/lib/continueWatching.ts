@@ -88,7 +88,7 @@ export function mergePartialContinueWatching(fresh: MediaItem[], cached: MediaIt
   return [...fresh, ...remaining].sort((a, b) => (b.activityAt ?? 0) - (a.activityAt ?? 0));
 }
 
-/** Tracker list membership must not discard saved IPTV VOD sessions. */
+/** Tracker list membership must not discard saved IPTV VOD sessions, nor what was watched on a home server. */
 export function includeIptvContinueWatching(primary: MediaItem[], local: MediaItem[]): MediaItem[] {
   const key = (item: MediaItem) => `${item.mediaType}:${item.id}`;
   const primaryKeys = new Set(primary.map(key));
@@ -102,10 +102,10 @@ export function includeIptvContinueWatching(primary: MediaItem[], local: MediaIt
     const position = item.resumePositionSeconds ?? 0;
     const duration = item.durationSeconds ?? 0;
     return !primaryKeys.has(key(item)) && item.id > 0 &&
-      item.streamAddonId?.trim().toLowerCase() === "iptv_xtream_vod" &&
+      (item.isHomeServerProgress || item.streamAddonId?.trim().toLowerCase() === "iptv_xtream_vod") &&
       !/^(live:|\[live\])/i.test(item.title) && !item.isWatched &&
       progress < 90 && (duration <= 0 || position / duration < 0.9) &&
-      (progress >= 3 || position >= 60);
+      (progress >= 3 || position >= 60 || Boolean(item.isHomeServerProgress && item.badge === "Up Next"));
   });
   return [...primary, ...additions].sort((a, b) => (b.activityAt ?? 0) - (a.activityAt ?? 0));
 }

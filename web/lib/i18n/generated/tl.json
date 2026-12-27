@@ -1355,7 +1355,7 @@
   "Translate English subtitles to {value0}": "Isalin ang English subtitle sa {value0}",
   "Translate automatically": "Awtomatikong isalin",
   "Translate into": "Isalin sa",
-  "Translating…": "Nagsasalin…",
+  "Translating…": "Isinasalin…",
   "Trending in Anime": "Trending sa Anime",
   "Trending in Movies": "Trending sa Mga Pelikula",
   "Trending in Shows": "Trending sa Mga Palabas",
@@ -1676,5 +1676,17 @@
   "Open: %1$s": "Buksan: %1$s",
   "Use my watch history and watchlist": "Gamitin ang aking history at watchlist",
   "Sends the titles you watched and saved to the AI, for better suggestions and recaps. Only for this profile on this device.": "Ipinapadala sa AI ang mga pamagat na napanood at na-save mo, para sa mas magandang mungkahi at buod. Para lang sa profile na ito sa device na ito.",
-  "Second audio language": "Ikalawang wika ng audio"
+  "Second audio language": "Ikalawang wika ng audio",
+  "gave it a 7 or higher": "nagbigay ng 7 o higit pa",
+  "{value0} ratings on Trakt": "{value0} rating sa Trakt",
+  "What people like": "Ang gusto ng mga tao",
+  "What people criticise": "Ang pinupuna ng mga tao",
+  "Whole series": "Buong serye",
+  "No reviews for this episode yet": "Wala pang review para sa episode na ito",
+  "This review gives away the plot": "Ibinubunyag ng review na ito ang kuwento",
+  "spoiler": "spoiler",
+  "Show spoilers": "Ipakita ang mga spoiler",
+  "Translated from {value0}": "Isinalin mula sa {value0}",
+  "Show original": "Ipakita ang orihinal",
+  "Show translation": "Ipakita ang salin"
 }

@@ -17,13 +17,12 @@ import com.arflix.tv.data.model.MediaItem
 import com.arflix.tv.data.model.MediaType
 import com.arflix.tv.data.model.RecentPlayedSource
 import com.arflix.tv.data.model.PersonDetails
-import com.arflix.tv.data.model.Review
+import com.arflix.tv.data.model.ReviewPage
 import com.arflix.tv.data.model.SportsAddonCapabilities
 import com.arflix.tv.data.model.IptvVodSourceIds
 import com.arflix.tv.data.model.StreamSource
 import com.arflix.tv.data.model.Subtitle
 import com.arflix.tv.data.api.TmdbApi
-import com.arflix.tv.data.api.TraktComment
 import com.arflix.tv.data.repository.AddonNotice
 import com.arflix.tv.data.repository.YouTubeCollection
 import com.arflix.tv.data.repository.CatalogException
@@ -39,12 +38,15 @@ import com.arflix.tv.data.repository.LauncherContinueWatchingRepository
 import com.arflix.tv.data.repository.PersonalListsRepository
 import com.arflix.tv.ui.components.PersonalListPicker
 import com.arflix.tv.data.repository.KidsContentFilter
+import com.arflix.tv.data.repository.homeServerNotices
 import com.arflix.tv.data.repository.MediaRepository
 import com.arflix.tv.data.repository.MdbExternalRating
 import com.arflix.tv.data.repository.MdbListRepository
 import com.arflix.tv.data.repository.ProfileManager
 import com.arflix.tv.data.repository.RecentPlayedSourceRepository
 import com.arflix.tv.data.model.StreamIntegrationType
+import com.arflix.tv.data.repository.ReviewTarget
+import com.arflix.tv.data.repository.ReviewsRepository
 import com.arflix.tv.data.repository.StreamIntegrationRepository
 import com.arflix.tv.data.repository.StreamRepository
 import com.arflix.tv.data.repository.providerScopedStreamIdentity
@@ -109,7 +111,7 @@ data class DetailsUiState(
     val cast: List<CastMember> = emptyList(),
     val similar: List<MediaItem> = emptyList(),
     val similarLogoUrls: Map<String, String> = emptyMap(),
-    val reviews: List<Review> = emptyList(),
+    val reviews: ReviewsState = ReviewsState(),
     val externalRatings: List<MdbExternalRating> = emptyList(),
     val error: String? = null,
     // Person modal
@@ -152,6 +154,8 @@ data class DetailsUiState(
     val preferredAudioLanguage: String? = null,
     // Messages addons sent instead of sources (AIOStreams errors), listed under the sources.
     val addonNotices: List<AddonNotice> = emptyList(),
+    /** Connected home servers that cannot be reached or want a new sign-in. */
+    val homeServerNotices: List<AddonNotice> = emptyList(),
     // Toast
     val toastMessage: String? = null,
     val toastType: ToastType = ToastType.INFO,
@@ -310,7 +314,8 @@ class DetailsViewModel @Inject constructor(
     private val idleReturnCoordinator: com.arflix.tv.data.repository.IdleReturnCoordinator,
     private val catalogRepository: dagger.Lazy<CatalogRepository>? = null,
     private val youTubeSearchApi: YouTubeSearchApi = YouTubeSearchApi(),
-    private val offlineDownloadManager: com.arflix.tv.data.download.OfflineDownloadManager? = null
+    private val offlineDownloadManager: com.arflix.tv.data.download.OfflineDownloadManager? = null,
+    private val reviewsRepository: ReviewsRepository? = null
 ) : ViewModel() {
 
     /** The YouTube video id of a native YouTube card, or null for anything else. */
@@ -375,10 +380,6 @@ class DetailsViewModel @Inject constructor(
 
     companion object {
         private const val TAG = "DetailsViewModel"
-        private const val MIN_COMMUNITY_REVIEW_CHARS = 40
-        private const val MAX_COMMUNITY_REVIEW_CHARS = 1400
-        private const val MIN_COMMUNITY_REVIEW_WORDS = 8
-        private const val MIN_COMMUNITY_REVIEW_COUNT = 1
         // Issue 2: dwell before proactive scraping. TV users D-pad through Similar
         // chains quickly; mobile users browse on metered connections. The dwell lets
         // fast navigation outrun the scrape. Play/Sources focus can fast-path via
@@ -599,6 +600,7 @@ class DetailsViewModel @Inject constructor(
         prefetchJob = null
         seasonLoadRequestedSeason = -1
         lastStreamListPrewarmKey = ""
+        resetReviews()
 
         viewModelScope.launch {
             try {
@@ -1080,13 +1082,14 @@ class DetailsViewModel @Inject constructor(
 
                 launch {
                     val externalIds = runCatching { externalIdsDeferred.await() }.getOrNull()
-                    val reviews = runCatching {
-                        tmdbPriorityDispatcher.withPermit(Priority.BACKGROUND) {
-                            loadCommunityReviews(mediaType, mediaId, externalIds?.imdbId)
-                        }
+                    val target = ReviewTarget(mediaType, mediaId, externalIds?.imdbId)
+                    val page = runCatching {
+                        tmdbPriorityDispatcher.withPermit(Priority.BACKGROUND) { reviewsRepository?.load(target) }
                     }.getOrNull()
-                    if (!reviews.isNullOrEmpty()) {
-                        updateState { state -> state.copy(reviews = reviews) }
+                    if (page != null && page.reviews.isNotEmpty() && isCurrentRequest()) {
+                        reviewTarget = target
+                        updateState { state -> state.copy(reviews = ReviewsState(page = page, titlePage = page)) }
+                        translateShownReviews()
                     }
                 }
 
@@ -2593,6 +2596,7 @@ class DetailsViewModel @Inject constructor(
             totalAddons = 0,
             streams = emptyList(),
             addonNotices = emptyList(),
+            homeServerNotices = emptyList(),
             streamsEpisodeIdentity = identity,
             recentSource = null,
             subtitles = emptyList(),
@@ -2742,6 +2746,13 @@ class DetailsViewModel @Inject constructor(
                     _uiState.value = _uiState.value.copy(iptvVodSearchRow = true)
                 }
                 if (hasHomeServerConnections) {
+                    viewModelScope.launch {
+                        val problems = streamRepository.homeServerConnectionProblems()
+                        if (!isCurrentRequest()) return@launch
+                        _uiState.value = _uiState.value.copy(
+                            homeServerNotices = homeServerNotices(problems) { resId, server -> appText(resId, server) }
+                        )
+                    }
                     homeServerAppendJob = viewModelScope.launch {
                         try {
                             appendHomeServerSourcesInBackground(
@@ -3788,131 +3799,61 @@ class DetailsViewModel @Inject constructor(
         }
     }
 
-    private suspend fun loadCommunityReviews(
-        mediaType: MediaType,
-        mediaId: Int,
-        imdbId: String?
-    ): List<Review> {
-        val traktId = imdbId?.takeIf { it.startsWith("tt", ignoreCase = true) } ?: mediaId.toString()
-        val comments = loadCommunityComments(mediaType, traktId)
+    /** The title whose reviews are on the page; null until they are there. */
+    private var reviewTarget: ReviewTarget? = null
+    private var reviewsSeen = false
+    private var reviewJob: Job? = null
 
-        val formalReviews = comments.toFilteredCommunityReviews(requireReview = true)
-        val reviews = if (formalReviews.isNotEmpty()) {
-            formalReviews
-        } else {
-            comments.toFilteredCommunityReviews(requireReview = false)
+    private fun resetReviews() {
+        reviewJob?.cancel()
+        reviewTarget = null
+        reviewsSeen = false
+    }
+
+    /** The reviews are on screen: from here on they are shown in the app's language. */
+    fun onReviewsSeen() {
+        if (reviewsSeen) return
+        reviewsSeen = true
+        translateShownReviews()
+    }
+
+    /** Shows the reviews of [episode], or those of the whole series again. */
+    fun showReviewsOf(episode: ReviewEpisode?) {
+        val title = reviewTarget ?: return
+        if (_uiState.value.reviews.episode == episode) return
+        reviewJob?.cancel()
+        if (episode == null) {
+            _uiState.value = _uiState.value.let { it.copy(reviews = ReviewsState(page = it.reviews.titlePage, titlePage = it.reviews.titlePage)) }
+            translateShownReviews()
+            return
         }
-
-        if (reviews.size >= MIN_COMMUNITY_REVIEW_COUNT) return reviews
-
-        return loadFilteredTmdbReviews(mediaType, mediaId)
-    }
-
-    private suspend fun loadCommunityComments(mediaType: MediaType, traktId: String): List<TraktComment> {
-        val liked = if (mediaType == MediaType.TV) {
-            traktRepository.getShowComments(traktId, page = 1, limit = 30, sort = "likes")
-        } else {
-            traktRepository.getMovieComments(traktId, page = 1, limit = 30, sort = "likes")
+        _uiState.value = _uiState.value.let {
+            it.copy(reviews = ReviewsState(titlePage = it.reviews.titlePage, episode = episode, isLoading = true))
         }
-        val newest = if (liked.size < 8) {
-            if (mediaType == MediaType.TV) {
-                traktRepository.getShowComments(traktId, page = 1, limit = 30, sort = "newest")
-            } else {
-                traktRepository.getMovieComments(traktId, page = 1, limit = 30, sort = "newest")
-            }
-        } else {
-            emptyList()
+        reviewJob = viewModelScope.launch {
+            val page = runCatching { reviewsRepository?.load(title.of(episode)) }
+                .onFailure { if (it is CancellationException) throw it }
+                .getOrNull() ?: ReviewPage()
+            _uiState.value = _uiState.value.let { it.copy(reviews = it.reviews.copy(page = page, isLoading = false)) }
+            translateShownReviews()
         }
-        return (liked + newest).distinctBy { it.id }
     }
 
-    private fun List<TraktComment>.toFilteredCommunityReviews(requireReview: Boolean): List<Review> {
-        return asSequence()
-            .filter { it.parentId == null && !it.spoiler }
-            .filter { !requireReview || it.review }
-            .filterNot { isSpammyReviewText(it.comment) }
-            .sortedWith(
-                compareByDescending<TraktComment> { it.review }
-                    .thenByDescending { it.likes }
-                    .thenByDescending { it.userStats?.rating ?: 0 }
-                    .thenByDescending { it.createdAt }
-            )
-            .mapNotNull { it.toCommunityReview() }
-            .distinctBy { review ->
-                "${review.authorUsername}:${review.content.lowercase(Locale.US).take(140)}"
-            }
-            .take(8)
-            .toList()
-    }
+    private fun ReviewTarget.of(episode: ReviewEpisode?) =
+        if (episode == null) this else copy(season = episode.tmdbSeason, episode = episode.tmdbEpisode)
 
-    private suspend fun loadFilteredTmdbReviews(mediaType: MediaType, mediaId: Int): List<Review> {
-        return mediaRepository.getReviews(mediaType, mediaId)
-            .asSequence()
-            .filterNot { isSpammyReviewText(it.content) }
-            .mapNotNull { review ->
-                val cleanedContent = cleanCommunityReviewText(review.content)
-                if (cleanedContent.length !in MIN_COMMUNITY_REVIEW_CHARS..MAX_COMMUNITY_REVIEW_CHARS) {
-                    return@mapNotNull null
-                }
-                val wordCount = cleanedContent.split(DetailsVMRegexes.reviewWhitespaceRegex).count { it.length > 1 }
-                if (wordCount < MIN_COMMUNITY_REVIEW_WORDS) return@mapNotNull null
-                review.copy(content = cleanedContent)
-            }
-            .distinctBy { review ->
-                "${review.authorUsername.ifBlank { review.author }}:${review.content.lowercase(Locale.US).take(140)}"
-            }
-            .sortedWith(
-                compareByDescending<Review> { it.rating ?: 0f }
-                    .thenByDescending { it.createdAt }
-            )
-            .take(8)
-            .toList()
-    }
-
-    private fun TraktComment.toCommunityReview(): Review? {
-        val cleanedContent = cleanCommunityReviewText(comment)
-        if (cleanedContent.length !in MIN_COMMUNITY_REVIEW_CHARS..MAX_COMMUNITY_REVIEW_CHARS) {
-            return null
+    /** Asked once per page: past the server's monthly limit the reviews stay in their own language. */
+    private fun translateShownReviews() {
+        val title = reviewTarget ?: return
+        val shown = _uiState.value.reviews
+        if (!reviewsSeen || !shown.page.canTranslate) return
+        _uiState.value = _uiState.value.copy(reviews = shown.copy(isTranslating = true))
+        reviewJob = viewModelScope.launch {
+            val page = runCatching { reviewsRepository?.translate(title.of(shown.episode)) }
+                .onFailure { if (it is CancellationException) throw it }
+                .getOrNull()
+            _uiState.value = _uiState.value.let { it.copy(reviews = it.reviews.withTranslation(page)) }
         }
-        val wordCount = cleanedContent.split(DetailsVMRegexes.reviewWhitespaceRegex).count { it.length > 1 }
-        if (wordCount < MIN_COMMUNITY_REVIEW_WORDS) return null
-
-        val username = user?.username?.trim().orEmpty()
-        val displayName = user?.name
-            ?.trim()
-            ?.takeIf { it.isNotBlank() }
-            ?: username.takeIf { it.isNotBlank() }
-            ?: "Trakt user"
-
-        return Review(
-            id = "trakt_$id",
-            author = displayName,
-            authorUsername = username,
-            authorAvatar = null,
-            content = cleanedContent,
-            rating = userStats?.rating?.takeIf { it > 0 }?.toFloat(),
-            createdAt = createdAt
-        )
-    }
-
-    private fun cleanCommunityReviewText(raw: String): String {
-        return raw
-            .replace(DetailsVMRegexes.reviewMarkdownLinkRegex, "\$1")
-            .replace(DetailsVMRegexes.reviewHtmlTagRegex, " ")
-            .replace(DetailsVMRegexes.reviewMarkdownNoiseRegex, " ")
-            .replace(DetailsVMRegexes.reviewWhitespaceRegex, " ")
-            .trim()
-    }
-
-    private fun isSpammyReviewText(raw: String): Boolean {
-        val text = raw.trim()
-        if (text.isBlank()) return true
-        if (DetailsVMRegexes.reviewSpamRegex.containsMatchIn(text) || DetailsVMRegexes.reviewDomainRegex.containsMatchIn(text)) return true
-        if (text.count { it == '$' } > 2 || text.count { it == '!' } > 6) return true
-
-        val visibleChars = text.count { !it.isWhitespace() }.coerceAtLeast(1)
-        val letters = text.count { it.isLetter() }
-        return letters.toFloat() / visibleChars.toFloat() < 0.45f
     }
 
     private suspend fun appendHomeServerSourcesInBackground(
@@ -4083,22 +4024,6 @@ internal fun shouldStopStreamSpinner(
     !hasStreams &&
     !pluginScrapersLoading &&
     !otherSourceJobsActive
-
-private object DetailsVMRegexes {
-    val reviewWhitespaceRegex = Regex("\\s+")
-    val reviewMarkdownLinkRegex = Regex("\\[([^\\]]+)]\\([^)]*\\)")
-    val reviewHtmlTagRegex = Regex("<[^>]*>")
-    val reviewMarkdownNoiseRegex = Regex("[*_`>#]+")
-    val reviewSpamRegex = Regex(
-        pattern = "\\b(?:https?://|www\\.|discord\\.gg|t\\.me/|telegram|whatsapp|onlyfans|casino|betting|viagra|loan|crypto|airdrop|promo\\s+code|coupon|download\\s+now|watch\\s+(?:free|online)|free\\s+stream|\\.xyz\\b|\\.top\\b|\\.click\\b|\\.link\\b|\\.site\\b)\\b",
-        option = RegexOption.IGNORE_CASE
-    )
-    val reviewDomainRegex = Regex(
-        pattern = "\\b[a-z0-9-]+\\.(?:com|net|org|xyz|top|click|link|site|online|shop|info)\\b",
-        option = RegexOption.IGNORE_CASE
-    )
-
-}
 
 /** "47m" from the episodes' own runtimes: the median, so one long finale does not count. Blank when none has one. */
 internal fun typicalEpisodeDuration(episodes: List<Episode>): String {

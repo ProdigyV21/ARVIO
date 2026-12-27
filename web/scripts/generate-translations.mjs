@@ -56,7 +56,11 @@ for (const [locale, own] of dictionaries) {
   // Newly introduced UI remains readable until a community/explicit locale
   // translation arrives. Keep this fallback after all translated sources.
   const covered = new Set(Object.keys(dictionary).map(normalize));
-  for (const phrase of phrases) if (!covered.has(normalize(phrase))) dictionary[phrase] = phrase;
+  for (const phrase of phrases) if (!covered.has(normalize(phrase))) {
+    // The app has the same sentence with its own placeholders: "%1$s" is {value0} here.
+    const android = dictionary[phrase.replace(/\{value(\d+)\}/g, (_, n) => `%${Number(n) + 1}$s`)];
+    dictionary[phrase] = android?.replace(/%(\d+)\$s/g, (_, n) => `{value${Number(n) - 1}}`) ?? phrase;
+  }
   const data = JSON.stringify(dictionary);
   fs.writeFileSync(path.join(output, `${locale}.json`), data + '\n');
   manifest[locale] = crypto.createHash('sha256').update(data).digest('hex').slice(0, 12);

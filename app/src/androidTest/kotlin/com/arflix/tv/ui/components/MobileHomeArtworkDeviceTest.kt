@@ -38,6 +38,7 @@ import com.arflix.tv.data.model.Category
 import com.arflix.tv.data.model.MediaItem
 import com.arflix.tv.ui.screens.home.MobileHeroCarousel
 import com.arflix.tv.ui.screens.details.DetailsContent
+import com.arflix.tv.ui.screens.details.DetailsReviews
 import com.arflix.tv.ui.focus.FocusSection
 import com.arflix.tv.ui.theme.BackgroundDark
 import com.arflix.tv.util.DeviceType
@@ -236,7 +237,7 @@ class MobileHomeArtworkDeviceTest {
                 Box(Modifier.width(320.dp).height(580.dp)) {
                     DetailsContent(MediaItem(1, "A readable title"), logoUrl = url.value,
                         episodes = emptyList(), totalSeasons = 0, currentSeason = 1,
-                        cast = emptyList(), reviews = emptyList(), similar = emptyList(),
+                        cast = emptyList(), reviews = DetailsReviews(), similar = emptyList(),
                         similarLogoUrls = emptyMap(), focusedSection = FocusSection.BUTTONS,
                         buttonIndex = 0, episodeIndex = 0, ratingsIndex = 0, seasonIndex = 0,
                         castIndex = 0, reviewIndex = 0, similarIndex = 0,

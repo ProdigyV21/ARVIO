@@ -109,6 +109,9 @@ data class TvUiState(
             config.playlists.any { it.enabled && it.m3uUrl.isNotBlank() }
 
     val hasPotentialGuideSource: Boolean get() = config.hasConfiguredEpgSource()
+
+    /** There is a source, but none of its channels are in yet. */
+    val awaitsChannels: Boolean get() = isConfigured && error == null && snapshot.channels.isEmpty()
 }
 
 private data class IptvGroupPreferences(
@@ -423,7 +426,8 @@ class TvViewModel @Inject constructor(
                     } else {
                         System.err.println("[EPG] Startup: using warm cached EPG (age=${epgAgeMs / 1000}s)")
                     }
-                    if (addonSourcesChanged) refresh(force = false, showLoading = false, forceEpg = false)
+                    // Add-ons alone: the saved list shows while they are asked for a newer one.
+                    if (addonSourcesChanged || iptvRepository.savedAddonListUnchecked) refresh(force = false, showLoading = false, forceEpg = false)
                 }
                 } else {
                     refresh(force = false, showLoading = false, forceEpg = false)

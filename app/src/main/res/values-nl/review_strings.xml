@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reviews_positive_share">gaf een 7 of hoger</string>
+    <string name="reviews_vote_count">%1$s beoordelingen op Trakt</string>
+    <string name="reviews_liked">Wat mensen goed vinden</string>
+    <string name="reviews_criticised">Wat mensen minder vinden</string>
+    <string name="reviews_open_hint">OK om te lezen</string>
+    <string name="reviews_whole_series">Hele serie</string>
+    <string name="reviews_none_for_episode">Nog geen recensies voor deze aflevering</string>
+    <string name="reviews_has_spoilers">Deze recensie verklapt het verhaal</string>
+    <string name="reviews_spoiler_part">spoiler</string>
+    <string name="reviews_show_spoilers">Spoilers tonen</string>
+    <string name="reviews_translated_from">Vertaald uit het %1$s</string>
+    <string name="reviews_show_original">Origineel tonen</string>
+    <string name="reviews_show_translation">Vertaling tonen</string>
+    <string name="reviews_translating">Vertalen…</string>
+    <string name="reviews_hint_other">andere recensies</string>
+    <string name="reviews_hint_scroll">scrollen</string>
+    <string name="reviews_hint_close">Terug om te sluiten</string>
+</resources>

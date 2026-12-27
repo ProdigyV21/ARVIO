@@ -1673,6 +1673,11 @@
     <string name="settings_homeserver_code_expired">啟用碼已過期</string>
     <string name="settings_homeserver_reachable">家庭媒體伺服器可以訪問</string>
     <string name="settings_homeserver_disconnected">家庭媒體伺服器已斷開</string>
+    <string name="homeserver_problem_sign_in">%1$s 的登入已過期。請在設定中重新連接該伺服器。</string>
+    <string name="homeserver_problem_unreachable">ARVIO 無法連線到 %1$s。請檢查伺服器是否已開啟，以及此裝置能否連線到它。</string>
+    <string name="homeserver_problem_refused">%1$s 拒絕存取。請檢查你在該伺服器上的帳號是否有使用權限。</string>
+    <string name="player_err_plex_refused">Plex 拒絕播放此內容。不在家用網路時，Plex 可能需要 Plex Pass 或 Remote Watch Pass。</string>
+    <string name="player_err_home_server_refused">%1$s 拒絕播放此內容。請檢查你的帳號在伺服器上的播放權限，或在設定中重新連接該伺服器。</string>
     <string name="settings_trakt_activation_failed_code">Trakt 啟用失敗（%1$d）</string>
     <string name="settings_trakt_activation_failed">Trakt 啟用失敗</string>
     <string name="settings_trakt_unavailable">Trakt 暫時不可用，請稍後再試。</string>

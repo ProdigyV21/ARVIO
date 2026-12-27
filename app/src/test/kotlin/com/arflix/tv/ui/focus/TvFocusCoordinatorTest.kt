@@ -23,7 +23,8 @@ class TvFocusCoordinatorTest {
         collectionCount = 4,
         maxButtonIndex = 5,
         isTv = true,
-        hasRatingsSection = true
+        hasRatingsSection = true,
+        reviewScopeCount = 2
     )
 
     private fun indices() = DetailsFocusIndices(
@@ -34,7 +35,8 @@ class TvFocusCoordinatorTest {
         castIndex = 4,
         reviewIndex = 2,
         similarIndex = 5,
-        collectionIndex = 1
+        collectionIndex = 1,
+        reviewScopeIndex = 1
     )
 
     // ---- isAtLeftmost ----
@@ -90,11 +92,11 @@ class TvFocusCoordinatorTest {
         val content = fullContent()
         // cursor on last valid index per section: no setter must fire.
         // Order matches FocusSection.entries: BUTTONS, EPISODES, SEASONS,
-        // RATINGS, CAST, REVIEWS, SIMILAR, COLLECTION.
+        // RATINGS, CAST, REVIEWS, SIMILAR, COLLECTION, REVIEW_SCOPE.
         val lastIndices = listOf(
             content.maxButtonIndex, content.episodeCount - 1, content.totalSeasons - 1,
             content.ratingsPageCount - 1, content.castCount - 1, content.reviewCount - 1,
-            content.similarCount - 1, content.collectionCount - 1
+            content.similarCount - 1, content.collectionCount - 1, content.reviewScopeCount - 1
         )
         FocusSection.entries.forEachIndexed { i, section ->
             var called = false
@@ -105,7 +107,8 @@ class TvFocusCoordinatorTest {
                 content.maxButtonIndex, content.episodeCount, content.ratingsPageCount,
                 content.totalSeasons, content.castCount, content.reviewCount,
                 content.similarCount, content.collectionCount,
-                noop, noop, noop, noop, noop, noop, noop, noop
+                noop, noop, noop, noop, noop, noop, noop, noop,
+                idx, content.reviewScopeCount, noop
             )
             assertFalse("$section", called)
         }
@@ -151,7 +154,8 @@ class TvFocusCoordinatorTest {
         assertEquals(FocusSection.SEASONS, moveUpSection(FocusSection.EPISODES, content))
         assertEquals(FocusSection.EPISODES, moveUpSection(FocusSection.RATINGS, content))
         assertEquals(FocusSection.RATINGS, moveUpSection(FocusSection.CAST, content))
-        assertEquals(FocusSection.CAST, moveUpSection(FocusSection.REVIEWS, content))
+        assertEquals(FocusSection.CAST, moveUpSection(FocusSection.REVIEW_SCOPE, content))
+        assertEquals(FocusSection.REVIEW_SCOPE, moveUpSection(FocusSection.REVIEWS, content))
         assertEquals(FocusSection.COLLECTION, moveUpSection(FocusSection.SIMILAR, content))
         assertEquals(FocusSection.REVIEWS, moveUpSection(FocusSection.COLLECTION, content))
     }
@@ -183,6 +187,22 @@ class TvFocusCoordinatorTest {
         assertEquals(FocusSection.EPISODES, moveUpSection(FocusSection.RATINGS, single))
     }
 
+    @Test
+    fun `film goes between cast and reviews without a choice of episode`() {
+        val film = fullContent().copy(isTv = false, reviewScopeCount = 0)
+        assertEquals(FocusSection.REVIEWS, moveDownSection(FocusSection.CAST, film))
+        assertEquals(FocusSection.CAST, moveUpSection(FocusSection.REVIEWS, film))
+    }
+
+    @Test
+    fun `episode without reviews keeps the way back to the series`() {
+        val none = fullContent().copy(reviewCount = 0)
+        assertEquals(FocusSection.REVIEW_SCOPE, moveDownSection(FocusSection.CAST, none))
+        assertEquals(FocusSection.COLLECTION, moveDownSection(FocusSection.REVIEW_SCOPE, none))
+        assertEquals(FocusSection.REVIEW_SCOPE, moveUpSection(FocusSection.COLLECTION, none))
+        assertEquals(FocusSection.REVIEW_SCOPE, moveDownSection(FocusSection.REVIEW_SCOPE, none.copy(collectionCount = 0, similarCount = 0)))
+    }
+
     // ---- moveDownSection ----
 
     @Test
@@ -192,7 +212,8 @@ class TvFocusCoordinatorTest {
         assertEquals(FocusSection.EPISODES, moveDownSection(FocusSection.SEASONS, content))
         assertEquals(FocusSection.RATINGS, moveDownSection(FocusSection.EPISODES, content))
         assertEquals(FocusSection.CAST, moveDownSection(FocusSection.RATINGS, content))
-        assertEquals(FocusSection.REVIEWS, moveDownSection(FocusSection.CAST, content))
+        assertEquals(FocusSection.REVIEW_SCOPE, moveDownSection(FocusSection.CAST, content))
+        assertEquals(FocusSection.REVIEWS, moveDownSection(FocusSection.REVIEW_SCOPE, content))
         assertEquals(FocusSection.COLLECTION, moveDownSection(FocusSection.REVIEWS, content))
         assertEquals(FocusSection.SIMILAR, moveDownSection(FocusSection.COLLECTION, content))
         assertEquals(FocusSection.SIMILAR, moveDownSection(FocusSection.SIMILAR, content))
