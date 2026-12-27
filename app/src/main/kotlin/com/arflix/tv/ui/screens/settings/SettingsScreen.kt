@@ -119,6 +119,8 @@ fun SettingsScreen(
     initialSection: String? = null,
     /** The row of [initialSection] to start on, for a link to one setting. */
     initialRow: Int? = null,
+    /** The same on a phone: the name of the setting to scroll to on that page. */
+    initialSetting: String? = null,
     installPackUrl: String? = null,
     installAddonUrl: String? = null,
     onNavigateToHome: () -> Unit = {},
@@ -229,6 +231,7 @@ fun SettingsScreen(
             }
         )
     }
+    var settingToReveal by rememberSaveable { mutableStateOf(initialSetting) }
     val currentOnSubPageChanged by rememberUpdatedState(onSubPageChanged)
     LaunchedEffect(mobilePage) {
         currentOnSubPageChanged(mobilePage != "MAIN")
@@ -1650,7 +1653,11 @@ fun SettingsScreen(
         if (isTouchDevice) {
             MobileSettingsLayout(
                 page = mobilePage,
-                onNavigate = { mobilePage = it },
+                settingToReveal = settingToReveal,
+                onNavigate = {
+                    mobilePage = it
+                    settingToReveal = null
+                },
                 uiState = uiState,
                 viewModel = viewModel,
                 stremioAddons = stremioAddons,

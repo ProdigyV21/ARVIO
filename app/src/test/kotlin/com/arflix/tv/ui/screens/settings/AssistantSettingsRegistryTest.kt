@@ -86,8 +86,10 @@ class AssistantSettingsRegistryTest {
     @Test fun aPhoneOpensItsOwnPages() = runTest {
         val registry = registry(touch = true)
         for (setting in registry.rows()) {
-            val section = registry.placeOf(setting.id)!!.section
-            assertTrue(setting.name, section == null || section in MobilePages.ALL)
+            val place = registry.placeOf(setting.id)!!
+            assertTrue(setting.name, place.section == null || place.section in MobilePages.ALL)
+            // The row to scroll to is found by its name.
+            assertEquals(setting.name, place.name)
         }
     }
 }

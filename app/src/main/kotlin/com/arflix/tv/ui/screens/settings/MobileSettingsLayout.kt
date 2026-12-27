@@ -59,6 +59,7 @@ import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material.icons.filled.Widgets
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -87,6 +88,7 @@ import com.arflix.tv.R
 import com.arflix.tv.data.model.CatalogConfig
 import com.arflix.tv.data.repository.StalkerPortalEntry
 import com.arflix.tv.ui.components.LocalBottomBarInset
+import com.arflix.tv.ui.components.LocalSettingToReveal
 import com.arflix.tv.ui.components.MobileSettingsCategory
 import com.arflix.tv.ui.components.MobileSettingsRow
 import com.arflix.tv.ui.theme.ArflixTypography
@@ -104,6 +106,8 @@ import kotlinx.coroutines.withContext
 @Composable
 internal fun MobileSettingsLayout(
     page: String,
+    /** The setting on [page] a link leads to. */
+    settingToReveal: String? = null,
     onNavigate: (String) -> Unit,
     uiState: SettingsUiState,
     viewModel: SettingsViewModel,
@@ -286,19 +290,21 @@ internal fun MobileSettingsLayout(
                     )
                 }
             }
-            MobileSettingsMainPage(
-                uiState = uiState,
-                viewModel = viewModel,
-                onNavigate = onNavigate,
-                openContentLanguagePicker = openContentLanguagePicker,
-                openSubtitlePicker = openSubtitlePicker,
-                openSecondarySubtitlePicker = openSecondarySubtitlePicker,
-                openAudioLanguagePicker = openAudioLanguagePicker,
-                openSecondaryAudioPicker = openSecondaryAudioPicker,
-                onSwitchProfile = onSwitchProfile,
-                onNavigateToTelegram = onNavigateToTelegram,
-                onNavigateToAssistant = onNavigateToAssistant
-            )
+            CompositionLocalProvider(LocalSettingToReveal provides settingToReveal.takeIf { page == "MAIN" }) {
+                MobileSettingsMainPage(
+                    uiState = uiState,
+                    viewModel = viewModel,
+                    onNavigate = onNavigate,
+                    openContentLanguagePicker = openContentLanguagePicker,
+                    openSubtitlePicker = openSubtitlePicker,
+                    openSecondarySubtitlePicker = openSecondarySubtitlePicker,
+                    openAudioLanguagePicker = openAudioLanguagePicker,
+                    openSecondaryAudioPicker = openSecondaryAudioPicker,
+                    onSwitchProfile = onSwitchProfile,
+                    onNavigateToTelegram = onNavigateToTelegram,
+                    onNavigateToAssistant = onNavigateToAssistant
+                )
+            }
         }
 
         if (page != "MAIN" && isPredictiveBackActive && backProgress > 0f) {
@@ -368,44 +374,46 @@ internal fun MobileSettingsLayout(
                         modifier = Modifier.weight(1f)
                     )
                 }
-                MobileSettingsSubPage(
-                    page = displayedSubPage,
-                    onNavigate = onNavigate,
-                    uiState = uiState,
-                    viewModel = viewModel,
-                    stremioAddons = stremioAddons,
-                    onSwitchProfile = onSwitchProfile,
-                    openDnsProviderPicker = openDnsProviderPicker,
-                    openUiModeWarningDialog = openUiModeWarningDialog,
-                    openQualityFiltersModal = openQualityFiltersModal,
-                    onSubtitleAiModelClick = onSubtitleAiModelClick,
-                    onSubtitleAiApiKeyClick = onSubtitleAiApiKeyClick,
-                    onSubtitleAiQrClick = onSubtitleAiQrClick,
-                    onAddIptvClick = onAddIptvClick,
-                    onConfigureStalkerClick = onConfigureStalkerClick,
-                    onEditIptvClick = onEditIptvClick,
-                    onAddStalkerPortal = onAddStalkerPortal,
-                    onEditStalkerPortal = onEditStalkerPortal,
-                    onAddCatalogClick = onAddCatalogClick,
-                    onImportCatalogPackClick = onImportCatalogPackClick,
-                    onRenameCatalogClick = onRenameCatalogClick,
-                    onDeleteCatalogClick = onDeleteCatalogClick,
-                    onConnectHomeServerClick = onConnectHomeServerClick,
-                    onConnectPlexHomeServerClick = onConnectPlexHomeServerClick,
-                    onAddCustomAddonClick = onAddCustomAddonClick,
-                    onBrowseCommunityAddonsClick = onBrowseCommunityAddonsClick,
-                    openCustomUserAgentDialog = openCustomUserAgentDialog,
-                    openCustomPosterDialog = openCustomPosterDialog,
-                    onConnectTrakt = { viewModel.startTraktAuth() },
-                    onCancelTrakt = { viewModel.cancelTraktAuth() },
-                    onDisconnectTrakt = onDisconnectTrakt,
-                    onConnectMdbList = { viewModel.startMdbListAuth() },
-                    onCancelMdbList = { viewModel.cancelMdbListAuth() },
-                    onDisconnectMdbList = { viewModel.disconnectMdbList() },
-                    onConnectSimkl = { viewModel.startSimklAuth() },
-                    onCancelSimkl = { viewModel.cancelSimklAuth() },
-                    onDisconnectSimkl = { viewModel.disconnectSimkl() }
-                )
+                CompositionLocalProvider(LocalSettingToReveal provides settingToReveal) {
+                    MobileSettingsSubPage(
+                        page = displayedSubPage,
+                        onNavigate = onNavigate,
+                        uiState = uiState,
+                        viewModel = viewModel,
+                        stremioAddons = stremioAddons,
+                        onSwitchProfile = onSwitchProfile,
+                        openDnsProviderPicker = openDnsProviderPicker,
+                        openUiModeWarningDialog = openUiModeWarningDialog,
+                        openQualityFiltersModal = openQualityFiltersModal,
+                        onSubtitleAiModelClick = onSubtitleAiModelClick,
+                        onSubtitleAiApiKeyClick = onSubtitleAiApiKeyClick,
+                        onSubtitleAiQrClick = onSubtitleAiQrClick,
+                        onAddIptvClick = onAddIptvClick,
+                        onConfigureStalkerClick = onConfigureStalkerClick,
+                        onEditIptvClick = onEditIptvClick,
+                        onAddStalkerPortal = onAddStalkerPortal,
+                        onEditStalkerPortal = onEditStalkerPortal,
+                        onAddCatalogClick = onAddCatalogClick,
+                        onImportCatalogPackClick = onImportCatalogPackClick,
+                        onRenameCatalogClick = onRenameCatalogClick,
+                        onDeleteCatalogClick = onDeleteCatalogClick,
+                        onConnectHomeServerClick = onConnectHomeServerClick,
+                        onConnectPlexHomeServerClick = onConnectPlexHomeServerClick,
+                        onAddCustomAddonClick = onAddCustomAddonClick,
+                        onBrowseCommunityAddonsClick = onBrowseCommunityAddonsClick,
+                        openCustomUserAgentDialog = openCustomUserAgentDialog,
+                        openCustomPosterDialog = openCustomPosterDialog,
+                        onConnectTrakt = { viewModel.startTraktAuth() },
+                        onCancelTrakt = { viewModel.cancelTraktAuth() },
+                        onDisconnectTrakt = onDisconnectTrakt,
+                        onConnectMdbList = { viewModel.startMdbListAuth() },
+                        onCancelMdbList = { viewModel.cancelMdbListAuth() },
+                        onDisconnectMdbList = { viewModel.disconnectMdbList() },
+                        onConnectSimkl = { viewModel.startSimklAuth() },
+                        onCancelSimkl = { viewModel.cancelSimklAuth() },
+                        onDisconnectSimkl = { viewModel.disconnectSimkl() }
+                    )
+                }
             }
         }
     }

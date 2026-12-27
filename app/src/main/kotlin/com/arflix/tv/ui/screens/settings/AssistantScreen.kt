@@ -145,7 +145,7 @@ internal fun AssistantScreen(
     settingsViewModel: SettingsViewModel,
     onOpenTitle: (MediaType, Int) -> Unit,
     onOpenLiveTv: () -> Unit,
-    onOpenSetting: (String?, Int?) -> Unit,
+    onOpenSetting: (SettingPlace) -> Unit,
     onBack: () -> Unit,
     viewModel: AssistantViewModel = hiltViewModel(),
 ) {
@@ -174,7 +174,7 @@ internal fun AssistantScreen(
         openLiveTv = onOpenLiveTv,
         openSetting = { setting ->
             opened = settingKey(setting)
-            settings.placeOf(setting.id)?.let { onOpenSetting(it.section, it.row) }
+            settings.placeOf(setting.id)?.let(onOpenSetting)
         },
     )
     LaunchedEffect(Unit) { viewModel.start(question, settings) }

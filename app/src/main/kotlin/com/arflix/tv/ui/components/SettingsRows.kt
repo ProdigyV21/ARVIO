@@ -428,7 +428,7 @@ fun MobileSettingsRow(
     val displayValue = localizeSettingValue(safeValue)
     val stackedValue = checked == null && !isExternalLink && actionIcon == null &&
         (displayValue.length > 16 || androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.2f)
-    Column(modifier = Modifier.alpha(alpha).then(
+    Column(modifier = Modifier.revealedAs(title).alpha(alpha).then(
         if (checked != null) Modifier.toggleable(checked, enabled = enabled, role = Role.Switch) { onClick() }
             .semantics { stateDescription = toggleDescription }
         else Modifier.clickable(enabled = enabled, onClick = onClick)

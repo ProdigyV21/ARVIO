@@ -126,12 +126,13 @@ sealed class Screen(val route: String) {
         }
     }
     data object Settings : Screen("settings") {
-        fun createRoute(autoCloudAuth: Boolean = false, initialSection: String? = null, initialRow: Int? = null): String {
+        fun createRoute(autoCloudAuth: Boolean = false, initialSection: String? = null, initialRow: Int? = null, initialSetting: String? = null): String {
             val base = "settings"
             val params = mutableListOf<String>()
             if (autoCloudAuth) params.add("autoCloudAuth=true")
             initialSection?.let { params.add("initialSection=${android.net.Uri.encode(it)}") }
             initialRow?.let { params.add("initialRow=$it") }
+            initialSetting?.let { params.add("initialSetting=${android.net.Uri.encode(it)}") }
             return if (params.isNotEmpty()) "$base?${params.joinToString("&")}" else base
         }
     }
@@ -653,7 +654,7 @@ fun AppNavigation(
 
         // Settings screen
         composable(
-            route = "settings?autoCloudAuth={autoCloudAuth}&initialSection={initialSection}&initialRow={initialRow}&installPackUrl={installPackUrl}&installAddonUrl={installAddonUrl}",
+            route = "settings?autoCloudAuth={autoCloudAuth}&initialSection={initialSection}&initialRow={initialRow}&initialSetting={initialSetting}&installPackUrl={installPackUrl}&installAddonUrl={installAddonUrl}",
             arguments = listOf(
                 navArgument("autoCloudAuth") {
                     type = NavType.BoolType
@@ -667,6 +668,11 @@ fun AppNavigation(
                 navArgument("initialRow") {
                     type = NavType.IntType
                     defaultValue = -1
+                },
+                navArgument("initialSetting") {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
                 },
                 navArgument("installPackUrl") {
                     type = NavType.StringType
@@ -691,6 +697,7 @@ fun AppNavigation(
                     autoStartCloudAuth = autoCloudAuth,
                     initialSection = initialSection,
                     initialRow = backStackEntry.arguments?.getInt("initialRow")?.takeIf { it >= 0 },
+                    initialSetting = backStackEntry.arguments?.getString("initialSetting"),
                     installPackUrl = installPackUrl,
                     installAddonUrl = installAddonUrl,
                     onNavigateToHome = { navigateHome() },
@@ -744,9 +751,9 @@ fun AppNavigation(
                 settingsViewModel = hiltViewModel(settingsEntry ?: entry),
                 onOpenTitle = { mediaType, mediaId -> navController.navigate(Screen.Details.createRoute(mediaType, mediaId)) },
                 onOpenLiveTv = { navigateTopLevel(Screen.Tv.createRoute()) },
-                onOpenSetting = { section, row ->
+                onOpenSetting = { place ->
                     // Settings without a page of its own for it still starts at the top.
-                    navController.navigate(Screen.Settings.createRoute(initialSection = section, initialRow = row))
+                    navController.navigate(Screen.Settings.createRoute(initialSection = place.section, initialRow = place.row, initialSetting = place.name))
                 },
                 onBack = { navController.popBackStack() },
             )

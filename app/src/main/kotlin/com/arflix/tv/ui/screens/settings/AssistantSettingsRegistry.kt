@@ -79,8 +79,8 @@ internal class SettingSpec(
     val id: String get() = "${row ?: page.orEmpty()}:$title"
 }
 
-/** Where a setting is opened: a TV page and its row, or a page of the phone layout. */
-internal data class SettingPlace(val section: String?, val row: Int?)
+/** Where a setting is opened: a TV page and its [row], or a page of the phone layout and the [name] its row shows there. */
+data class SettingPlace(val section: String?, val row: Int? = null, val name: String? = null)
 
 internal class AssistantSettingsRegistry(
     private val loaded: suspend () -> Unit,
@@ -121,7 +121,7 @@ internal class AssistantSettingsRegistry(
 
     fun placeOf(id: String): SettingPlace? {
         val spec = readSpecs().firstOrNull { it.id == id } ?: return null
-        if (touch) return spec.phone?.let { page -> SettingPlace(page.takeUnless { it == MobilePages.MAIN }, null) }
+        if (touch) return spec.phone?.let { page -> SettingPlace(page.takeUnless { it == MobilePages.MAIN }, name = resources.getString(spec.title)) }
         return (spec.page ?: tvPageOf(spec.row))?.let { SettingPlace(it, spec.row) }
     }
 
