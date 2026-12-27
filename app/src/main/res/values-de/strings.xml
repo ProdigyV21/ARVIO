@@ -496,7 +496,6 @@
     <string name="settings_working">Arbeitet</string>
     <string name="settings_idle">Leerlauf</string>
     <string name="settings_pill_catalogs">%1$d Kataloge</string>
-    <string name="settings_cloud_synced">Cloud synchronisiert</string>
     <string name="settings_pill_installed">%1$d installiert</string>
     <string name="settings_profile_scoped">Profilspezifisch</string>
     <string name="settings_cloud_connected">Cloud verbunden</string>

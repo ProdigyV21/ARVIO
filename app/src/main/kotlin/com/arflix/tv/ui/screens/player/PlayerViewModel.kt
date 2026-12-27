@@ -4250,30 +4250,27 @@ class PlayerViewModel @Inject constructor(
     fun setAutoPlayNext(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(autoPlayNext = enabled)
         viewModelScope.launch {
-            context.settingsDataStore.edit { prefs ->
+            saveSetting { prefs ->
                 prefs[autoPlayNextKey()] = enabled
             }
-            runCatching { cloudSyncRepository.markLocalStateDirtyNow() }
         }
     }
 
     fun setAutoSkipIntro(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(autoSkipIntro = enabled)
         viewModelScope.launch {
-            context.settingsDataStore.edit { prefs ->
+            saveSetting { prefs ->
                 prefs[profileManager.profileBooleanKey("auto_skip_intro")] = enabled
             }
-            runCatching { cloudSyncRepository.markLocalStateDirtyNow() }
         }
     }
 
     fun setAutoSkipOutro(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(autoSkipOutro = enabled)
         viewModelScope.launch {
-            context.settingsDataStore.edit { prefs ->
+            saveSetting { prefs ->
                 prefs[profileManager.profileBooleanKey("auto_skip_outro")] = enabled
             }
-            runCatching { cloudSyncRepository.markLocalStateDirtyNow() }
         }
     }
 
@@ -4289,10 +4286,9 @@ class PlayerViewModel @Inject constructor(
     fun setAudioNormalization(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(audioNormalization = enabled)
         viewModelScope.launch {
-            context.settingsDataStore.edit { prefs ->
+            saveSetting { prefs ->
                 prefs[profileManager.profileBooleanKey("audio_normalization")] = enabled
             }
-            runCatching { cloudSyncRepository.markLocalStateDirtyNow() }
         }
     }
 
@@ -4305,11 +4301,10 @@ class PlayerViewModel @Inject constructor(
         }
         _uiState.value = _uiState.value.copy(subtitleSize = size, subtitleSizePct = mappedPct)
         viewModelScope.launch {
-            context.settingsDataStore.edit { prefs ->
+            saveSetting { prefs ->
                 prefs[profileManager.profileStringKey("subtitle_size")] = size
                 prefs[profileManager.profileIntKey("subtitle_size_pct")] = mappedPct
             }
-            runCatching { cloudSyncRepository.markLocalStateDirtyNow() }
         }
     }
 
@@ -4323,11 +4318,10 @@ class PlayerViewModel @Inject constructor(
         }
         _uiState.value = _uiState.value.copy(subtitleSizePct = clamped, subtitleSize = name)
         viewModelScope.launch {
-            context.settingsDataStore.edit { prefs ->
+            saveSetting { prefs ->
                 prefs[profileManager.profileIntKey("subtitle_size_pct")] = clamped
                 prefs[profileManager.profileStringKey("subtitle_size")] = name
             }
-            runCatching { cloudSyncRepository.markLocalStateDirtyNow() }
         }
     }
 
@@ -4342,11 +4336,10 @@ class PlayerViewModel @Inject constructor(
         }
         _uiState.value = _uiState.value.copy(subtitleVerticalPct = clamped, subtitleOffset = name)
         viewModelScope.launch {
-            context.settingsDataStore.edit { prefs ->
+            saveSetting { prefs ->
                 prefs[profileManager.profileIntKey("subtitle_vertical_pct")] = clamped
                 prefs[profileManager.profileStringKey("subtitle_offset")] = name
             }
-            runCatching { cloudSyncRepository.markLocalStateDirtyNow() }
         }
     }
 
@@ -4354,7 +4347,7 @@ class PlayerViewModel @Inject constructor(
         subtitlePreloadEnabled = enabled
         _uiState.value = _uiState.value.copy(subtitlePreloadEnabled = enabled)
         viewModelScope.launch {
-            context.settingsDataStore.edit { prefs ->
+            saveSetting { prefs ->
                 prefs[subtitlePreloadKey] = enabled
             }
         }
@@ -4363,7 +4356,7 @@ class PlayerViewModel @Inject constructor(
     fun setFilterSubtitlesByLanguage(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(filterSubtitlesByLanguage = enabled)
         viewModelScope.launch {
-            context.settingsDataStore.edit { prefs ->
+            saveSetting { prefs ->
                 prefs[filterSubtitlesByLanguageKey()] = enabled
             }
             val filtered = filterSubsByPreferredLanguage(subtitleMenuCandidates.values.toList())
@@ -4377,7 +4370,7 @@ class PlayerViewModel @Inject constructor(
     fun setUseForcedSubtitles(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(useForcedSubtitles = enabled)
         viewModelScope.launch {
-            context.settingsDataStore.edit { prefs ->
+            saveSetting { prefs ->
                 prefs[useForcedSubtitlesKey()] = enabled
             }
             // Re-decide right away: flipping this while a film runs should be visible at once,
@@ -4396,7 +4389,7 @@ class PlayerViewModel @Inject constructor(
         translationManager.removeSubtitleHearingImpaired = enabled
         _uiState.value = _uiState.value.copy(subtitleRemoveHearingImpaired = enabled)
         viewModelScope.launch {
-            context.settingsDataStore.edit { prefs ->
+            saveSetting { prefs ->
                 prefs[profileManager.profileBooleanKey("subtitle_remove_hearing_impaired")] = enabled
             }
         }
@@ -4405,7 +4398,7 @@ class PlayerViewModel @Inject constructor(
     fun setSubtitleColorPref(color: String) {
         _uiState.value = _uiState.value.copy(subtitleColor = color)
         viewModelScope.launch {
-            context.settingsDataStore.edit { prefs ->
+            saveSetting { prefs ->
                 prefs[profileManager.profileStringKey("subtitle_color")] = color
             }
         }
@@ -4414,7 +4407,7 @@ class PlayerViewModel @Inject constructor(
     fun setSubtitleOffsetPref(offset: String) {
         _uiState.value = _uiState.value.copy(subtitleOffset = offset)
         viewModelScope.launch {
-            context.settingsDataStore.edit { prefs ->
+            saveSetting { prefs ->
                 prefs[profileManager.profileStringKey("subtitle_offset")] = offset
             }
         }
@@ -4424,7 +4417,7 @@ class PlayerViewModel @Inject constructor(
         val clamped = boostDb.coerceIn(0, 15)
         _uiState.value = _uiState.value.copy(volumeBoostDb = clamped)
         viewModelScope.launch {
-            context.settingsDataStore.edit { prefs ->
+            saveSetting { prefs ->
                 prefs[profileManager.profileStringKey("volume_boost_db")] = clamped.toString()
             }
         }
@@ -4433,7 +4426,7 @@ class PlayerViewModel @Inject constructor(
     fun setSubtitleStylePref(style: String) {
         _uiState.value = _uiState.value.copy(subtitleStyle = style)
         viewModelScope.launch {
-            context.settingsDataStore.edit { prefs ->
+            saveSetting { prefs ->
                 prefs[profileManager.profileStringKey("subtitle_style")] = style
             }
         }
@@ -4442,7 +4435,7 @@ class PlayerViewModel @Inject constructor(
     fun setSubtitleFontPref(font: String) {
         _uiState.value = _uiState.value.copy(subtitleFont = font)
         viewModelScope.launch {
-            context.settingsDataStore.edit { prefs ->
+            saveSetting { prefs ->
                 prefs[profileManager.profileStringKey("subtitle_font")] = font
             }
         }
@@ -4451,10 +4444,16 @@ class PlayerViewModel @Inject constructor(
     fun setSubtitleStylizedPref(stylized: Boolean) {
         _uiState.value = _uiState.value.copy(subtitleStylized = stylized)
         viewModelScope.launch {
-            context.settingsDataStore.edit { prefs ->
+            saveSetting { prefs ->
                 prefs[profileManager.profileBooleanKey("subtitle_stylized")] = stylized
             }
         }
+    }
+
+    /** Saves a setting changed in the player and brings it to the other devices. */
+    private suspend fun saveSetting(change: (androidx.datastore.preferences.core.MutablePreferences) -> Unit) {
+        context.settingsDataStore.edit { change(it) }
+        cloudSyncRepository.uploadSoon("player setting")
     }
 
     /**

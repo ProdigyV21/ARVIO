@@ -41,7 +41,7 @@ internal object CatalogCloudFields {
         val key = key(profileId, field)
         val timestamps = parse(prefs[timestampsKey])
         val baseline = parse(prefs[baselineKey])
-        timestamps.put(key, maxOf(System.currentTimeMillis(), timestamps.optLong(key) + 1))
+        timestamps.put(key, maxOf(AccountClock.now(), timestamps.optLong(key) + 1))
         baseline.put(key, json)
         prefs[timestampsKey] = timestamps.toString()
         prefs[baselineKey] = baseline.toString()

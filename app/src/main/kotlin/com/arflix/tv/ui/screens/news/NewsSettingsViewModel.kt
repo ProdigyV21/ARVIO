@@ -8,6 +8,8 @@ import com.arflix.tv.data.news.NewsRepository
 import com.arflix.tv.data.news.NewsSourcePreferences
 import com.arflix.tv.data.news.NewsSourceSelection
 import com.arflix.tv.data.news.NewsTopic
+import com.arflix.tv.data.repository.CloudSyncInvalidationBus
+import com.arflix.tv.data.repository.CloudSyncScope
 import com.arflix.tv.data.repository.ProfileManager
 import com.arflix.tv.util.settingsDataStore
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -42,6 +44,7 @@ class NewsSettingsViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val repository: NewsRepository,
     private val profileManager: ProfileManager,
+    private val invalidationBus: CloudSyncInvalidationBus,
 ) : ViewModel() {
     val selection: StateFlow<NewsSourceSelection> = newsSelectionFlow(context, profileManager)
         .stateIn(viewModelScope, SharingStarted.Eagerly, NewsSourceSelection(emptyList()))
@@ -91,6 +94,7 @@ class NewsSettingsViewModel @Inject constructor(
                 val current = NewsSourcePreferences.decode(prefs[key])
                 prefs[key] = NewsSourcePreferences.encode(transform(current))
             }
+            invalidationBus.markUserDirty(CloudSyncScope.PROFILE_SETTINGS, profileId, "news sources")
         }
     }
 }

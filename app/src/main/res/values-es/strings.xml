@@ -559,7 +559,6 @@
     <string name="settings_working">Trabajando</string>
     <string name="settings_idle">Inactivo</string>
     <string name="settings_pill_catalogs">%1$d catálogos</string>
-    <string name="settings_cloud_synced">Sincronizado</string>
     <string name="settings_pill_installed">%1$d instalados</string>
     <string name="settings_profile_scoped">Ámbito de perfil</string>
     <string name="settings_cloud_connected">Conectado a la nube</string>

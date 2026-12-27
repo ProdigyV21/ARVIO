@@ -25,5 +25,7 @@ const val IPTV_FAVORITES_ON_HOME = "iptv_favorites_on_home"
 const val WATCHLIST_ON_HOME = "watchlist_on_home"
 val Context.traktDataStore: DataStore<Preferences> by preferencesDataStore(name = "trakt_prefs")
 val Context.profilesDataStore: DataStore<Preferences> by preferencesDataStore(name = "profiles_prefs")
+/** Bookkeeping of the account sync that is not a setting: see ItemChangeMerge. */
+val Context.cloudSyncStateDataStore: DataStore<Preferences> by preferencesDataStore(name = "cloud_sync_state")
 val Context.authDataStore: DataStore<Preferences> by preferencesDataStore(name = "auth_prefs")
 val Context.telegramDataStore: DataStore<Preferences> by preferencesDataStore(name = "telegram_prefs")

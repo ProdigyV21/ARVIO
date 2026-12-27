@@ -395,7 +395,7 @@ private fun tvSettingsSectionPills(
             if (uiState.isHomeServerConnecting || uiState.isPlexHomeServerPolling) stringResource(R.string.settings_working) else stringResource(R.string.settings_idle)
         )
         "catalogs" -> listOf(stringResource(R.string.settings_pill_catalogs, uiState.catalogs.size),
-            stringResource(if (uiState.isLoggedIn) R.string.settings_cloud_synced else R.string.settings_cloud_off))
+            stringResource(if (uiState.isLoggedIn) R.string.settings_cloud_connected else R.string.settings_cloud_off))
         "stremio" -> listOf(stringResource(R.string.settings_pill_installed, addonCount), stringResource(R.string.settings_profile_scoped))
         "accounts" -> listOf(
             if (uiState.isLoggedIn) stringResource(R.string.settings_cloud_connected) else stringResource(R.string.settings_cloud_off),

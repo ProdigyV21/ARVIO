@@ -423,7 +423,6 @@
     <string name="settings_working">En cours</string>
     <string name="settings_idle">Inactif</string>
     <string name="settings_pill_catalogs">%1$d catalogues</string>
-    <string name="settings_cloud_synced">Synchro Cloud</string>
     <string name="settings_pill_installed">%1$d installé</string>
     <string name="settings_profile_scoped">Limité au profil</string>
     <string name="settings_cloud_connected">Cloud connecté</string>

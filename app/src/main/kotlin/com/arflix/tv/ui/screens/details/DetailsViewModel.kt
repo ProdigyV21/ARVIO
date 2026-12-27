@@ -33,6 +33,7 @@ import com.arflix.tv.data.api.YouTubeKidsCorpus
 import com.arflix.tv.data.api.YouTubeSearchApi
 import com.arflix.tv.BuildConfig
 import com.arflix.tv.data.repository.CloudSyncRepository
+import com.arflix.tv.data.repository.CloudSyncScope
 import com.arflix.tv.data.repository.ContinueWatchingMerge
 import com.arflix.tv.data.repository.HomeServerRepository
 import com.arflix.tv.data.repository.LauncherContinueWatchingRepository
@@ -435,6 +436,12 @@ class DetailsViewModel @Inject constructor(
     private enum class WatchlistWrite { SAVED, UNCHANGED, FAILED }
 
     init {
+        viewModelScope.launch {
+            cloudSyncRepository.remoteChanges.collect { changed ->
+                if (CloudSyncScope.LOCAL_HISTORY in changed) refreshAfterPlayerReturn(fromOtherDevice = true)
+                if (CloudSyncScope.WATCHLIST in changed) refreshWatchlistMark()
+            }
+        }
         viewModelScope.launch {
             idleReturnCoordinator.isSyncing.collect { syncing ->
                 if (syncing) {
@@ -1799,6 +1806,20 @@ class DetailsViewModel @Inject constructor(
         }
     }
 
+    /** Another device changed the watchlist; a tap that is still being saved here goes first. */
+    private suspend fun refreshWatchlistMark() {
+        val mediaType = currentMediaType
+        val mediaId = currentMediaId
+        val saveState = watchlistSaveStates[mediaType to mediaId] ?: return
+        if (saveState.pendingWrites > 0 || youTubeVideoIdOf(mediaType, mediaId) != null) return
+        val version = saveState.version
+        val inWatchlist = watchlistRepository.isInWatchlist(mediaType, mediaId)
+        if (saveState.version != version || currentMediaType != mediaType || currentMediaId != mediaId) return
+        saveState.saved = inWatchlist
+        saveState.wanted = inWatchlist
+        _uiState.value = _uiState.value.copy(isInWatchlist = inWatchlist)
+    }
+
     private suspend fun writeWatchlist(item: MediaItem, mediaType: MediaType, mediaId: Int, inWatchlist: Boolean) {
         youTubeVideoIdOf(mediaType, mediaId)?.let { videoId ->
             writeYouTubeFavorite(videoId, item.title, inWatchlist)
@@ -1930,7 +1951,7 @@ class DetailsViewModel @Inject constructor(
             idleReturnCoordinator.syncCompleted.value <= appliedIdleSyncRevision &&
             !_uiState.value.isSyncingProgress && visibleIdleSyncRevision == _uiState.value.idleSyncRevision
 
-    fun refreshAfterPlayerReturn(fullResume: Boolean = false) {
+    fun refreshAfterPlayerReturn(fullResume: Boolean = false, fromOtherDevice: Boolean = false) {
         val tmdbId = currentMediaId
         if (tmdbId == 0) return
         // A post-idle pull is running; its completion refreshes with the synced data.
@@ -1984,10 +2005,11 @@ class DetailsViewModel @Inject constructor(
                 var updatedProgress = latestForEpisodes.seasonProgress
                 if (mediaType == MediaType.TV && latestForEpisodes.episodes.isNotEmpty()) {
                     val prefix = "show_tmdb:$tmdbId:"
-                    if (watchedKeys.any { it.startsWith(prefix) }) {
+                    // Another device can also have taken the last mark away.
+                    if (fromOtherDevice || watchedKeys.any { it.startsWith(prefix) }) {
                         updatedEpisodes = latestForEpisodes.episodes.map { ep ->
                             val key = "show_tmdb:$tmdbId:${ep.tmdbSeasonNumber}:${ep.tmdbEpisodeNumber}"
-                            ep.copy(isWatched = ep.isWatched || watchedKeys.contains(key))
+                            ep.copy(isWatched = (ep.isWatched && !fromOtherDevice) || watchedKeys.contains(key))
                         }
                         val season = latestForEpisodes.currentSeason
                         val progress = latestForEpisodes.seasonProgress.toMutableMap()
@@ -1997,7 +2019,7 @@ class DetailsViewModel @Inject constructor(
                 }
 
                 // 3. Re-derive play target: try resume info first, then next unwatched episode
-                val quickResume = if (useFullResume) {
+                val quickResume = if (useFullResume || fromOtherDevice) {
                     fetchResumeInfo(tmdbId, mediaType)
                 } else {
                     fetchResumeInfoFromHistoryOnly(tmdbId, mediaType)

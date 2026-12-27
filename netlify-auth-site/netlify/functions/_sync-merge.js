@@ -24,7 +24,7 @@ const GLOBAL_MERGE_KEYS = [
   "dnsProvider", "subtitleAiEnabled", "subtitleAiAutoSelect", "subtitleAiFindBestMatch",
   "subtitlePreloadEnabled", "dolbyVisionCompatEnabled", "subtitleAiApiKey",
   "subtitleAiModel", "subtitleAiPremium", "subtitleRemoveHearingImpaired", "telegramSearchOnClickOnly",
-  "subtitleHearingSyncV2", "liveAiSubsEnabled", "liveAiSubsAutoStart", "pluginsEnabled"
+  "subtitleHearingSyncV2", "liveAiSubsEnabled", "liveAiSubsAutoStart", "pluginsEnabled", "liveNightAudio"
 ];
 // Android: profileMergeExclude. defaultSubtitle follows subtitleSettingsUpdatedAt.
 const PROFILE_MERGE_EXCLUDE = new Set(["defaultSubtitle", "subtitleSettingsUpdatedAt"]);
