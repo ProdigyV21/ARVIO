@@ -99,12 +99,12 @@ fun calendarAgenda(entries: List<CalendarRelease>, watched: CalendarWatched, tod
     // Only the first episode to come can say it: later ones follow episodes that are not out yet.
     val upToDate = coming.filter { it.kind == CalendarReleaseKind.EPISODE && !watched.isWatched(it) }
         .groupBy { it.titleKey }
-        .filter { (title, releases) -> title !in waiting && watched.isUpToDate(releases.first()) }.keys
+        .filter { (title, releases) -> title !in waiting && watched.isUpToDate(releases.first()) }.values.map { it.first().id }.toSet()
     val days = coming.filter { release ->
         val ahead = if (release.kind == CalendarReleaseKind.EPISODE) EPISODE_DAYS_AHEAD else FILM_DAYS_AHEAD
         release.date <= today.plusDays(ahead)
     }.groupBy { it.date }.map { (date, releases) ->
-        CalendarDaySection(date, calendarDayCards(releases, watched).map { it.copy(upToDate = it.lead.titleKey in upToDate) })
+        CalendarDaySection(date, calendarDayCards(releases, watched).map { card -> card.copy(upToDate = card.releases.any { it.id in upToDate }) })
     }
     val later = coming.filter { it.kind != CalendarReleaseKind.EPISODE && it.date > today.plusDays(FILM_DAYS_AHEAD) &&
         it.date <= today.plusDays(FILM_LATER_DAYS_AHEAD) }

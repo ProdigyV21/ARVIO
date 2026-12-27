@@ -48,6 +48,8 @@ class CalendarAgendaTest {
     @Test fun `up to date counts for the next episode once everything before it is watched`() {
         val entries = arrayOf(episode(2, today.minusDays(6)), episode(3, today.plusDays(1)))
         assertTrue(agenda(*entries, watched = watched(1, 2)).days.single().cards.single().upToDate)
+        val later = agenda(*entries, episode(4, today.plusDays(8)), watched = watched(1, 2)).days.map { it.cards.single().upToDate }
+        assertEquals(listOf(true, false), later)
         assertFalse(agenda(*entries, watched = watched(1)).days.single().cards.single().upToDate)
     }
 

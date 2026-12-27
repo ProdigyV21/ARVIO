@@ -99,6 +99,15 @@ internal class CalendarUpcomingActions(
 /** A card with the heading of its day, when it is the first card of that day. */
 private class UpcomingCell(val card: CalendarCard, val heading: String?, val note: String?)
 
+/** The place of a card, also when its release came out since and it moved to "Out now". */
+private fun List<UpcomingCell>.indexOfCard(key: String?): Int {
+    if (key == null) return -1
+    val exact = indexOfFirst { it.card.key == key }
+    if (exact >= 0) return exact
+    val id = key.removePrefix("now:")
+    return indexOfFirst { cell -> cell.card.releases.any { it.id == id } }
+}
+
 private fun upcomingCells(agenda: CalendarAgenda, text: CalendarUpcomingText): List<UpcomingCell> =
     agenda.outNow.mapIndexed { index, card -> UpcomingCell(card, text.outNow.takeIf { index == 0 }, null) } +
         agenda.days.flatMap { day ->
@@ -125,6 +134,8 @@ internal fun CalendarUpcomingPane(
     }
     var optionsFor by remember { mutableStateOf<CalendarCard?>(null) }
     var tvRelease by remember { mutableStateOf<CalendarRelease?>(null) }
+    // Only on opening the page; another filter must not pull the focus out of the header.
+    var takeFocus by remember { mutableStateOf(true) }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     fun airingsOf(card: CalendarCard): List<CalendarTvAiring> {
         val now = System.currentTimeMillis()
@@ -147,8 +158,11 @@ internal fun CalendarUpcomingPane(
         agenda.isEmpty -> CalendarUpcomingEmpty(state, actions, modifier)
         touch -> CalendarUpcomingList(state, agenda, reminders, text, ::airingsOf, tv, actions, ::toggleReminder,
             onOptions = { optionsFor = it }, onTv = ::showOnTv, modifier)
-        else -> CalendarUpcomingRows(state, agenda, reminders, text, ::airingsOf, tv, actions,
-            onOptions = { optionsFor = it }, modifier)
+        // Another filter is another list: it starts at its first card.
+        else -> androidx.compose.runtime.key(state.selectedSourceId, state.typeFilter) {
+            CalendarUpcomingRows(state, agenda, reminders, text, ::airingsOf, tv, actions,
+                onOptions = { optionsFor = it }, takeFocus, onEntered = { takeFocus = false }, modifier)
+        }
     }
 
     optionsFor?.let { card ->
@@ -204,6 +218,8 @@ private fun CalendarUpcomingRows(
     tv: CalendarTvActions?,
     actions: CalendarUpcomingActions,
     onOptions: (CalendarCard) -> Unit,
+    takeFocus: Boolean,
+    onEntered: () -> Unit,
     modifier: Modifier,
 ) {
     val rows = remember(agenda, text) {
@@ -213,8 +229,10 @@ private fun CalendarUpcomingRows(
     }
     var focusedKey by rememberSaveable { mutableStateOf<String?>(null) }
     var focusedRow by rememberSaveable { mutableIntStateOf(0) }
-    val cards = remember(agenda) { agenda.cards.associateBy { it.key } }
-    val shown = cards[focusedKey] ?: rows.first().second.first().card
+    val shown = remember(rows, focusedKey) {
+        val all = rows.flatMap { it.second }
+        (all.getOrNull(all.indexOfCard(focusedKey)) ?: all.first()).card
+    }
 
     LaunchedEffect(shown.key, shown.media.backdrop) {
         // A held key passes many cards; only the one it rests on needs artwork and a guide lookup.
@@ -226,8 +244,10 @@ private fun CalendarUpcomingRows(
 
     val firstEntry = remember { FocusRequester() }
     LaunchedEffect(Unit) {
+        if (!takeFocus) return@LaunchedEffect
         withFrameNanos { }
         runCatching { firstEntry.requestFocus() }
+        onEntered()
     }
     BoxWithConstraints(modifier.fillMaxSize().testTag("calendar-upcoming")) {
         // The same size as a Continue Watching card on Home.
@@ -285,9 +305,27 @@ private fun CalendarUpcomingRow(
 ) {
     // Coming back to a row goes to the card it was left on.
     var lastKey by rememberSaveable { mutableStateOf<String?>(null) }
-    val entryIndex = remember(cells, lastKey) { cells.indexOfFirst { it.card.key == lastKey }.coerceAtLeast(0) }
+    val entryIndex = remember(cells, lastKey) { cells.indexOfCard(lastKey).coerceAtLeast(0) }
+    val listState = rememberLazyListState()
+    val density = LocalDensity.current
+    fun gapBefore(index: Int): Dp = if (index == 0) 0.dp else if (cells[index].heading != null) DayGap else CardGap
+    // An episode that comes out while the page is open moves to another place. The row then goes
+    // to the card it was on, and takes the focus back if that card was replaced.
+    val keys = remember(cells) { cells.map { it.card.key } }
+    val currentKeys by rememberUpdatedState(keys)
+    var placedKeys by remember { mutableStateOf(keys) }
+    var lostFocus by remember { mutableStateOf(false) }
+    LaunchedEffect(keys) {
+        if (placedKeys == keys) return@LaunchedEffect
+        placedKeys = keys
+        listState.scrollToItem(entryIndex, with(density) { gapBefore(entryIndex).roundToPx() })
+        withFrameNanos { }
+        if (lostFocus) runCatching { entry.requestFocus() }
+        lostFocus = false
+    }
     LazyRow(
         modifier.fillMaxWidth().height(rowHeight).dimRestingRow(rests)
+            .onFocusChanged { if (it.hasFocus) lostFocus = false else if (lastKey != null && lastKey !in currentKeys) lostFocus = true }
             .focusProperties {
                 onEnter = {
                     if (requestedFocusDirection == FocusDirection.Up || requestedFocusDirection == FocusDirection.Down) {
@@ -295,13 +333,12 @@ private fun CalendarUpcomingRow(
                     }
                 }
             }.focusGroup(),
-        state = rememberLazyListState(),
+        state = listState,
         contentPadding = PaddingValues(start = PageMargin, end = PageMargin),
     ) {
         itemsIndexed(cells, key = { _, cell -> cell.card.key }, contentType = { _, _ -> "CalendarUpcomingCard" }) { index, cell ->
             val card = cell.card
-            val gap = if (index == 0) 0.dp else if (cell.heading != null) DayGap else CardGap
-            Column(Modifier.padding(start = gap).width(cardWidth)) {
+            Column(Modifier.padding(start = gapBefore(index)).width(cardWidth)) {
                 Row(Modifier.height(RowHeadingHeight).padding(bottom = 6.dp), verticalAlignment = Alignment.Bottom,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     cell.heading?.let { CinematicRowTitle(it) }
@@ -310,6 +347,8 @@ private fun CalendarUpcomingRow(
                 ArvioFocusableSurface(
                     modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f)
                         .then(if (index == entryIndex) Modifier.focusRequester(entry) else Modifier)
+                        // The row ends here; without this, Right goes on to the buttons above it.
+                        .focusProperties { if (index == cells.lastIndex && retry == null) end = FocusRequester.Cancel }
                         .testTag("calendar-card-${card.key}"),
                     shape = rememberArvioCardShape(CardCornerRadius),
                     showRestBorder = true,
