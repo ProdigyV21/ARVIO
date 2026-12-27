@@ -13,6 +13,7 @@ import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
 import java.io.IOException
+import java.net.ProtocolException
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancelAndJoin
@@ -25,7 +26,11 @@ import kotlinx.coroutines.sync.withLock
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
 import okhttp3.Response
+import okhttp3.ResponseBody.Companion.asResponseBody
 import okhttp3.ResponseBody.Companion.toResponseBody
+import okio.Buffer
+import okio.ForwardingSource
+import okio.buffer
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -49,10 +54,20 @@ class IptvListReloadTest {
 
     /** Body per host; a host that is missing does not answer. */
     private val answers = ConcurrentHashMap<String, String>()
+
+    /** How many of the next answers of a host stop before the end. */
+    private val cutsLeft = ConcurrentHashMap<String, Int>()
+    private fun cutOffBody() = object : ForwardingSource(Buffer()) {
+        override fun read(sink: Buffer, byteCount: Long): Long = throw ProtocolException("unexpected end of stream")
+    }.buffer().asResponseBody()
+
     private val client = OkHttpClient.Builder().addInterceptor { chain ->
-        val body = answers[chain.request().url.host] ?: throw IOException("no answer")
+        val host = chain.request().url.host
+        val body = answers[host] ?: throw IOException("no answer")
+        val cut = (cutsLeft[host] ?: 0) > 0
+        if (cut) cutsLeft.computeIfPresent(host) { _, left -> left - 1 }
         Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(200).message("OK")
-            .body(body.toResponseBody()).build()
+            .body(if (cut) cutOffBody() else body.toResponseBody()).build()
     }.build()
 
     private val one = IptvPlaylistEntry("list_a", "One", "http://one.example/list.m3u")
@@ -265,5 +280,17 @@ class IptvListReloadTest {
         val channels = repository.reload().channels
         assertEquals(0, channels.of("list_a"))
         assertEquals(7, channels.of("list_b"))
+    }
+
+    @Test fun aListThatIsCutOffOnceStillWorks() = runBlocking {
+        val repository = repository()
+        val draft = IptvSourceDraft.playlist(one.m3uUrl, "", "", "")
+        answers["one.example"] = list("one.example", 3)
+
+        cutsLeft["one.example"] = 1
+        assertEquals(3, (repository.testSource(draft) as IptvSourceTestResult.Works).contents.channels)
+        cutsLeft["one.example"] = 2
+        assertEquals(IptvSourceTestResult.Unreachable, repository.testSource(draft))
+        assertEquals(0, cutsLeft["one.example"])
     }
 }
