@@ -482,21 +482,6 @@ internal fun deviceRowHelp(rowId: Int?): Pair<String, String> = when (rowId) {
     else -> stringResource(R.string.device_section) to stringResource(R.string.device_section_desc)
 }
 
-/** Live facts for the TV help panel's status list. */
-@Composable
-internal fun devicePanelFacts(): List<Pair<String, String>> {
-    val context = LocalContext.current
-    val snapshot = rememberDeviceSnapshot() ?: return emptyList()
-    val speed by InternetSpeedTest.state.collectAsState()
-    return listOfNotNull(
-        stringResource(R.string.device_fact_type) to deviceKindLabel(snapshot.identity.kind),
-        stringResource(R.string.device_fact_memory) to bytes(context, snapshot.memory.availableBytes),
-        stringResource(R.string.device_fact_storage) to bytes(context, snapshot.storage.freeBytes),
-        speed.downloadMbps?.takeIf { speed.phase == SpeedTestPhase.DONE }?.let {
-            stringResource(R.string.device_fact_speed) to stringResource(R.string.device_speed_mbps, mbps(it))
-        },
-    )
-}
 
 /** The section as touch rows, for the phone and tablet settings page. */
 @Composable

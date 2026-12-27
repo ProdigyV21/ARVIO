@@ -28,7 +28,7 @@ class WatchlistOnHomeSettingsDeviceTest {
                 SettingsScreen(viewModel = model)
             }
         }
-        compose.onNodeWithText("Interface").performScrollTo().performClick()
+        compose.onNodeWithText("Home").performClick()
         compose.onNodeWithText("Show watchlist on home").performScrollTo().performClick()
         compose.runOnIdle { assertTrue(state.value.watchlistOnHome) }
         verify(exactly = 1) { model.setWatchlistOnHome(true) }

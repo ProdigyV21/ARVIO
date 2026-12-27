@@ -22,10 +22,10 @@ class PlaybackCacheSettingsDeviceTest {
         every { model.uiState } returns MutableStateFlow(SettingsUiState())
         compose.setContent {
             CompositionLocalProvider(LocalDeviceType provides DeviceType.TV) {
-                SettingsScreen(viewModel = model, initialSection = "playback")
+                SettingsScreen(viewModel = model, initialSection = PLAYBACK_MORE_SECTION)
             }
         }
-        repeat(tvGeneralRowsForSection("playback").indexOf(53)) {
+        repeat(tvGeneralRowsForSection(PLAYBACK_MORE_SECTION).indexOf(53)) {
             compose.onRoot().performKeyInput { pressKey(Key.DirectionDown) }
         }
         compose.onNodeWithText("Playback Cache Size").assertIsDisplayed()
@@ -47,7 +47,8 @@ class PlaybackCacheSettingsDeviceTest {
                 SettingsScreen(viewModel = model)
             }
         }
-        compose.onNodeWithText("Playback & Controls").performScrollTo().performClick()
+        compose.onNodeWithText("Playback").performClick()
+        compose.onNodeWithText("More options").performScrollTo().performClick()
         compose.onNodeWithText("Playback Cache Size").performScrollTo().performClick()
         compose.onNodeWithText("20 GB").performClick()
         compose.onNodeWithText("Clear Playback Cache").performScrollTo().performClick()

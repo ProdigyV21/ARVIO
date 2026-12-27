@@ -28,7 +28,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import com.arflix.tv.BuildConfig
 import com.arflix.tv.R
-import com.arflix.tv.ui.components.KidsNavigation
 import com.arflix.tv.ui.components.SettingsRow
 
 /**
