@@ -524,21 +524,22 @@ class IptvRepository @Inject constructor(
 
     /** Personal settings only: used by editing screens and cloud snapshot writers. */
     fun observePersonalConfig(): Flow<IptvConfig> =
-        profileManager.activeProfileId.combine(context.settingsDataStore.data) { _, prefs ->
-            val playlists = decodePlaylists(prefs[playlistsKey()].orEmpty())
+        profileManager.activeProfileId.combine(context.settingsDataStore.data) { profileId, prefs ->
+            val playlists = decodePlaylists(prefs[playlistsKeyFor(profileId)].orEmpty())
             val primary = playlists.firstOrNull()
-            val legacyM3uUrl = normalizeStoredIptvUrl(decryptConfigValue(prefs[m3uUrlKey()].orEmpty()))
-            val legacyEpgUrls = normalizeStoredEpgInputs(decryptConfigValue(prefs[epgUrlKey()].orEmpty()))
+            val legacyM3uUrl = normalizeStoredIptvUrl(decryptConfigValue(prefs[m3uUrlKeyFor(profileId)].orEmpty()))
+            val legacyEpgUrls = normalizeStoredEpgInputs(decryptConfigValue(prefs[epgUrlKeyFor(profileId)].orEmpty()))
             IptvConfig(
                 m3uUrl = primary?.m3uUrl ?: legacyM3uUrl,
                 epgUrl = primary?.epgUrl ?: legacyEpgUrls.firstOrNull().orEmpty(),
                 playlists = playlists,
-                stalkerPortals = readStalkerPortals(prefs),
-                sortOrder = normalizeIptvSortOrder(prefs[sortOrderKey()])
+                stalkerPortals = readStalkerPortalsFor(prefs, profileId),
+                sortOrder = normalizeIptvSortOrder(prefs[sortOrderKeyFor(profileId)])
             )
         // Decrypting the stored URLs runs on every settings write (zapping saves the last
         // channel); keep it off the main thread, where it showed up during channel changes.
-        }.flowOn(Dispatchers.Default)
+        // Not on the CPU threads either: the key store is another process, and there are only a few of them.
+        }.flowOn(Dispatchers.IO)
 
     fun observeFavoriteGroups(): Flow<List<String>> =
         profileManager.activeProfileId.combine(context.settingsDataStore.data) { _, prefs ->
