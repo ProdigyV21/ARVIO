@@ -272,4 +272,17 @@
     <string name="setting_failover_about">某个来源无法启动或中断时，尝试下一个</string>
     <string name="setting_anime_order_about">按播出季度，或按 The Movie Database 的季数排列</string>
     <string name="setting_smooth_about">各行平滑移动，而不是跳动</string>
+    <string name="settings_cloud_sign_in_first">请先登录 ARVIO Cloud</string>
+    <string name="quality_filter_none">还没有过滤器。过滤器会隐藏包含所选词语的来源，例如 CAM。</string>
+    <string name="quality_filter_about">符合其中任一过滤器的来源会在此设备上隐藏。</string>
+    <string name="quality_filter_form_about">名称中含有此文字的来源会被隐藏。多个词语之间用 | 分隔。</string>
+    <string name="quality_filter_text">要隐藏的文字</string>
+    <string name="quality_filter_name">名称（可选）</string>
+    <string name="quality_filter_use">使用此过滤器</string>
+    <string name="quality_filter_wrong">此文字不能用作过滤器</string>
+    <string name="source_search_together">同时搜索全部</string>
+    <string name="source_search_in_turn">逐个搜索</string>
+    <string name="menu_tab_about">显示在此用户档案的菜单中</string>
+    <string name="card_layout_home_exception">首页的列表行保持首页样式的形状</string>
+    <string name="plugin_screen_installed_sources">已安装的来源</string>
 </resources>

@@ -2,13 +2,13 @@ package com.arflix.tv.ui.components.setup
 
 import androidx.compose.ui.graphics.vector.ImageVector
 
-/** One page of a step-by-step form: adding a TV list, a home server or an add-on. */
+/** One page of a form: a step of adding a TV list, a home server or an add-on, or a page on its own. */
 internal class SetupPage(
     /** Another id is another page: the focus starts again on [firstFocus]. */
     val id: String,
     /** What the steps are for, in the corner. */
     val label: String,
-    /** The step this page belongs to, from 0; there are [SETUP_STEPS]. */
+    /** The step this page belongs to, from 0; [SINGLE_PAGE] when there are no steps. */
     val step: Int,
     val title: String,
     val about: String = "",
@@ -25,9 +25,11 @@ internal class SetupPage(
     /** A quiet line next to the buttons. */
     val note: String = "",
     val firstFocus: String? = null,
+    val steps: Int = SETUP_STEPS,
 )
 
 internal const val SETUP_STEPS = 3
+internal const val SINGLE_PAGE = -1
 
 internal enum class SetupMood { NONE, BUSY, GOOD, PROBLEM }
 
@@ -43,7 +45,7 @@ internal class SetupCard(
 
 internal class SetupFact(val value: String, val label: String)
 
-internal enum class SetupTextKind { TEXT, ADDRESS }
+internal enum class SetupTextKind { TEXT, ADDRESS, NUMBER }
 
 internal class SetupField(
     val id: String,
@@ -56,6 +58,8 @@ internal class SetupField(
     val multiline: Boolean = false,
     /** Already found to be right. */
     val good: Boolean = false,
+    /** A line of explanation under the label. */
+    val help: String = "",
     val onChange: (String) -> Unit,
 )
 

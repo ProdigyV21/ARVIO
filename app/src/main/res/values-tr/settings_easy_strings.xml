@@ -272,4 +272,17 @@
     <string name="setting_failover_about">Bir kaynak başlamazsa veya durursa sıradakini dener</string>
     <string name="setting_anime_order_about">Sezonlar yayınlandığı gibi veya The Movie Database\'in saydığı gibi</string>
     <string name="setting_smooth_about">Satırlar atlamak yerine kayar</string>
+    <string name="settings_cloud_sign_in_first">Önce ARVIO Cloud’da oturum açın</string>
+    <string name="quality_filter_none">Henüz filtre yok. Filtre, seçtiğiniz bir kelimeyi içeren kaynakları gizler, örneğin CAM.</string>
+    <string name="quality_filter_about">Bu filtrelerden birine uyan kaynaklar bu cihazda gizlenir.</string>
+    <string name="quality_filter_form_about">Adında bu metin geçen kaynaklar gizlenir. Birden fazla kelimenin arasına | koyun.</string>
+    <string name="quality_filter_text">Gizlenecek metin</string>
+    <string name="quality_filter_name">Ad (isteğe bağlı)</string>
+    <string name="quality_filter_use">Bu filtreyi kullan</string>
+    <string name="quality_filter_wrong">Bu metin filtre olarak kullanılamaz</string>
+    <string name="source_search_together">Hepsi aynı anda</string>
+    <string name="source_search_in_turn">Birer birer</string>
+    <string name="menu_tab_about">Bu profilin menüsünde görünür</string>
+    <string name="card_layout_home_exception">Ana ekrandaki satırlar, ana ekran stilinizin şeklini korur</string>
+    <string name="plugin_screen_installed_sources">Yüklü kaynaklar</string>
 </resources>

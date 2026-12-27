@@ -365,7 +365,7 @@ internal fun mobileCategoryTitle(page: String): String = mobilePageTitle(page)?.
 internal fun mobilePageTitle(page: String): Int? = when (page) {
     MobilePages.TRACKING -> R.string.settings_tracking_integrations
     MobilePages.CLOUD -> R.string.settings_arvio_cloud
-    MobilePages.CHANNEL_GROUPS -> R.string.settings_iptv_categories
+    MobilePages.CHANNEL_GROUPS -> R.string.list_menu_groups
     MobilePages.USENET -> R.string.usenet_title
     else -> MobilePages.sectionOf(page)?.let(::tvSectionTitleRes)
 }

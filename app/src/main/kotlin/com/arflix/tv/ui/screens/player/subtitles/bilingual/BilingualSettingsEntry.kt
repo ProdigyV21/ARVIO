@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -38,6 +39,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.arflix.tv.R
 import com.arflix.tv.ui.components.MobileSettingsRow
 import com.arflix.tv.ui.components.SettingsRow
+import com.arflix.tv.ui.theme.BackgroundDark
 
 fun bilingualSummaryValue(settings: BilingualSubtitleSettings): String =
     if (!settings.smartEnabled) bt("Off") else when (settings.generationMode) {
@@ -106,10 +108,10 @@ fun BilingualSettingsDialog(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color(0xFF111316))
+                .background(BackgroundDark)
                 .safeDrawingPadding()
         ) {
-            Column(modifier = Modifier.fillMaxSize()) {
+            Column(modifier = Modifier.align(Alignment.TopCenter).widthIn(max = 720.dp).fillMaxSize()) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -117,9 +119,9 @@ fun BilingualSettingsDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        bt("Bilingual Subtitles"),
+                        stringResource(R.string.subtitles_two_languages),
                         color = Color.White,
-                        fontSize = 18.sp,
+                        fontSize = 22.sp,
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.weight(1f)
                     )

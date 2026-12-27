@@ -2264,7 +2264,6 @@
     <string name="usenet_add_indexer">הוסף אינדקסר</string>
     <string name="usenet_edit_indexer">ערוך אינדקסר</string>
     <string name="usenet_indexer_help">כתובת האינדקסר ומפתח ה-API שלך, שניהם בדף הפרופיל או ה-API של האינדקסר. כל אינדקסר תואם Newznab עובד.</string>
-    <string name="usenet_indexer_remove_hint">כדי להסיר את האינדקסר הזה, רוקן את הכתובת ושמור.</string>
     <string name="usenet_label_host">שרת</string>
     <string name="usenet_label_port">פורט</string>
     <string name="usenet_label_connections">חיבורים</string>
@@ -2280,7 +2279,6 @@
     <string name="usenet_add_provider">הוספת ספק</string>
     <string name="usenet_add_provider_desc">ספק שני או חשבון בלוק משלים מאמרים שחסרים אצל הראשון</string>
     <string name="usenet_test_connections">בדיקת חיבורים</string>
-    <string name="usenet_provider_remove_hint">כדי להסיר ספק זה, רוקנו את השרת ושמרו.</string>
     <string name="usenet_label_backup">גיבוי / חשבון בלוק (רק כשהספק הראשי לא מצליח לספק)</string>
     <string name="usenet_label_move_top">לנסות את הספק הזה קודם</string>
     <string name="usenet_quality">איכות</string>

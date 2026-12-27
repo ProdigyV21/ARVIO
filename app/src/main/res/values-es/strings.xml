@@ -2271,7 +2271,6 @@
     <string name="usenet_add_indexer">Añadir indexador</string>
     <string name="usenet_edit_indexer">Editar indexador</string>
     <string name="usenet_indexer_help">La dirección del indexador y tu clave API, ambas en la página de perfil o de API del indexador. Funciona cualquier indexador compatible con Newznab.</string>
-    <string name="usenet_indexer_remove_hint">Para quitar este indexador, vacía la URL y guarda.</string>
     <string name="usenet_label_host">Servidor</string>
     <string name="usenet_label_port">Puerto</string>
     <string name="usenet_label_connections">Conexiones</string>
@@ -2287,7 +2286,6 @@
     <string name="usenet_add_provider">Añadir proveedor</string>
     <string name="usenet_add_provider_desc">Un segundo proveedor o cuenta de bloque completa los artículos que faltan en el primero</string>
     <string name="usenet_test_connections">Probar conexiones</string>
-    <string name="usenet_provider_remove_hint">Para quitar este proveedor, vacía el servidor y guarda.</string>
     <string name="usenet_label_backup">Respaldo / cuenta de bloque (solo si el proveedor principal no puede entregar)</string>
     <string name="usenet_label_move_top">Probar este proveedor primero</string>
     <string name="usenet_quality">Calidad</string>

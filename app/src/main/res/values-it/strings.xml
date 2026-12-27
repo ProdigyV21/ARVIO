@@ -155,7 +155,6 @@
     <string name="usenet_add_indexer">Aggiungi indexer</string>
     <string name="usenet_edit_indexer">Modifica indexer</string>
     <string name="usenet_indexer_help">L\'indirizzo dell\'indexer e la tua chiave API, entrambi nella pagina profilo o API dell\'indexer. Funziona qualsiasi indexer compatibile Newznab.</string>
-    <string name="usenet_indexer_remove_hint">Per rimuovere questo indexer, svuota l\'URL e salva.</string>
     <string name="usenet_label_host">Server</string>
     <string name="usenet_label_port">Porta</string>
     <string name="usenet_label_connections">Connessioni</string>
@@ -171,7 +170,6 @@
     <string name="usenet_add_provider">Aggiungi provider</string>
     <string name="usenet_add_provider_desc">Un secondo provider o un account a blocchi integra gli articoli mancanti nel primo</string>
     <string name="usenet_test_connections">Prova connessioni</string>
-    <string name="usenet_provider_remove_hint">Per rimuovere questo provider, svuota il server e salva.</string>
     <string name="usenet_label_backup">Backup / account a blocchi (solo se il provider principale non può fornire)</string>
     <string name="usenet_label_move_top">Prova prima questo provider</string>
     <string name="usenet_quality">Qualità</string>

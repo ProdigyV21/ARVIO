@@ -32,12 +32,12 @@ internal fun addonFormPage(form: AddonForm, actions: AddonFormActions): SetupPag
     return when (form.view) {
         AddonView.LINK -> linkPage(form, actions, label)
         AddonView.CHECKING -> SetupPage(
-            id = "checking", label = label, step = 1, mood = SetupMood.BUSY,
+            id = "checking", label = label, step = 0, steps = ADDON_STEPS, mood = SetupMood.BUSY,
             title = stringResource(R.string.addon_form_checking),
             buttons = listOf(SetupButton("cancel", stringResource(R.string.cancel)) { form.back() }),
         )
         AddonView.ALREADY -> SetupPage(
-            id = "already", label = label, step = 1,
+            id = "already", label = label, step = 0, steps = ADDON_STEPS,
             title = stringResource(R.string.settings_addon_already_installed_title, form.addon?.name.orEmpty()),
             about = stringResource(R.string.settings_addon_already_installed_message),
             buttons = listOf(
@@ -53,7 +53,7 @@ internal fun addonFormPage(form: AddonForm, actions: AddonFormActions): SetupPag
 private fun linkPage(form: AddonForm, actions: AddonFormActions, label: String): SetupPage {
     val problem = form.problem
     return SetupPage(
-        id = "link-$problem", label = label, step = 0,
+        id = "link-$problem", label = label, step = 0, steps = ADDON_STEPS,
         mood = if (problem == null) SetupMood.NONE else SetupMood.PROBLEM,
         title = stringResource(
             when (problem) {
@@ -89,7 +89,7 @@ private fun linkPage(form: AddonForm, actions: AddonFormActions, label: String):
 
 @Composable
 private fun addedPage(addon: Addon?, actions: AddonFormActions, label: String): SetupPage {
-    if (addon == null) return SetupPage("added", label, 2, "")
+    if (addon == null) return SetupPage("added", label, 1, "", steps = ADDON_STEPS)
     val needsSetup = addon.needsConfiguration && addon.settingsPageUrl != null
     val manifest = addon.manifest
     val gives = manifest?.resources.orEmpty().map { it.name }.toSet().let { names ->
@@ -100,7 +100,7 @@ private fun addedPage(addon: Addon?, actions: AddonFormActions, label: String): 
     }
     val rows = manifest?.catalogs.orEmpty().size
     return SetupPage(
-        id = "added", label = label, step = 2,
+        id = "added", label = label, step = 1, steps = ADDON_STEPS,
         mood = if (needsSetup) SetupMood.PROBLEM else SetupMood.GOOD,
         title = if (needsSetup) stringResource(R.string.settings_addon_setup_first, addon.name) else stringResource(R.string.addon_form_added, addon.name),
         about = if (needsSetup) stringResource(R.string.addon_form_setup_about) else addon.description,
@@ -115,3 +115,6 @@ private fun addedPage(addon: Addon?, actions: AddonFormActions, label: String): 
         firstFocus = if (needsSetup) "setup" else "done",
     )
 }
+
+/** The link and the result: checking takes a moment, not a step of its own. */
+private const val ADDON_STEPS = 2

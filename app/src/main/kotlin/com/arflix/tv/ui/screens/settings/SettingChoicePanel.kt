@@ -64,7 +64,7 @@ import com.arflix.tv.ui.theme.TextPrimary
 import com.arflix.tv.ui.theme.TextSecondary
 
 /** One value to pick. [swatch] is shown as a dot before it, for a setting that is a colour. */
-internal data class ChoiceOption(val value: String, val label: String, val swatch: Color? = null)
+internal data class ChoiceOption(val value: String, val label: String, val swatch: Color? = null, val about: String = "")
 
 /** One setting with its values, as the panel shows it. */
 internal data class ChoiceSetting(
@@ -295,14 +295,18 @@ private fun ChoiceValue(row: ChoiceRow.Value, focused: Boolean, touch: Boolean, 
             Box(Modifier.size(16.dp).background(it, CircleShape).border(1.dp, Color.White.copy(alpha = 0.25f), CircleShape))
             Spacer(Modifier.width(12.dp))
         }
-        Text(
-            row.option.label,
-            style = ArflixTypography.body.copy(fontSize = if (touch) 15.sp else 14.sp),
-            color = if (focused || selected || touch) TextPrimary else TextPrimary.copy(alpha = 0.78f),
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
+        Column(Modifier.weight(1f)) {
+            Text(
+                row.option.label,
+                style = ArflixTypography.body.copy(fontSize = if (touch) 15.sp else 14.sp),
+                color = if (focused || selected || touch) TextPrimary else TextPrimary.copy(alpha = 0.78f),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (row.option.about.isNotEmpty()) {
+                Text(row.option.about, style = ArflixTypography.caption.copy(fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.sp), color = TextSecondary)
+            }
+        }
         if (selected) Icon(Icons.Default.Check, null, tint = SuccessGreen, modifier = Modifier.padding(start = 10.dp).size(20.dp))
     }
 }

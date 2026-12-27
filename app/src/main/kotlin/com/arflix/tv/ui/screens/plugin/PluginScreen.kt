@@ -178,7 +178,7 @@ fun PluginScreen(
                 }
             }
 
-            MobileSettingsCategory(title = stringResource(R.string.plugin_screen_installed_scrapers)) {
+            MobileSettingsCategory(title = stringResource(R.string.plugin_screen_installed_sources)) {
                 if (scrapers.isEmpty()) {
                     MobileSettingsRow(
                         icon = Icons.Default.Extension,
@@ -304,7 +304,7 @@ fun PluginScreen(
             }
 
             Text(
-                text = stringResource(R.string.plugin_screen_installed_scrapers),
+                text = stringResource(R.string.plugin_screen_installed_sources),
                 style = ArflixTypography.caption.copy(fontSize = 12.sp, letterSpacing = 1.sp),
                 color = TextSecondary,
                 modifier = Modifier.padding(bottom = 10.dp)

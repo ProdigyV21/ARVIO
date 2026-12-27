@@ -244,9 +244,8 @@ private fun ServerDialog(
     var moveToTop by remember { mutableStateOf(false) }
     InputModal(
         title = stringResource(R.string.usenet_provider),
-        supportingText = stringResource(R.string.usenet_provider_help) +
-            if (initial != null) "\n\n" + stringResource(R.string.usenet_provider_remove_hint) else "",
-        phoneInput = true,
+        supportingText = stringResource(R.string.usenet_provider_help),
+        onRemove = if (initial != null) ({ onSave(null, false) }) else null,
         fields = listOf(
             InputField(stringResource(R.string.usenet_label_host), host, placeholder = "news.example.com", onValueChange = { host = it }),
             InputField(stringResource(R.string.usenet_label_port), port, placeholder = "563", numeric = true, onValueChange = { port = it.filter(Char::isDigit) }),
@@ -279,7 +278,7 @@ private fun ServerDialog(
                     ),
                     moveToTop
                 )
-            } else if (initial != null) onSave(null, false) else onDismiss()
+            } else onDismiss()
         },
         onDismiss = onDismiss
     )
@@ -292,16 +291,15 @@ private fun IndexerDialog(initial: NewznabIndexer?, onSave: (String, String, Str
     var key by remember { mutableStateOf(initial?.apiKey.orEmpty()) }
     InputModal(
         title = stringResource(if (initial == null) R.string.usenet_add_indexer else R.string.usenet_edit_indexer),
-        supportingText = stringResource(R.string.usenet_indexer_help) +
-            if (initial != null) "\n\n" + stringResource(R.string.usenet_indexer_remove_hint) else "",
-        phoneInput = true,
+        supportingText = stringResource(R.string.usenet_indexer_help),
+        onRemove = if (initial != null) ({ onSave("", "", "") }) else null,
         fields = listOf(
             InputField(stringResource(R.string.usenet_label_indexer_name), name, placeholder = "My indexer", onValueChange = { name = it }),
             InputField(stringResource(R.string.usenet_label_indexer_url), url, placeholder = "https://api.indexer.example", onValueChange = { url = it }),
             InputField(stringResource(R.string.usenet_label_api_key), key, isSecret = true, onValueChange = { key = it })
         ),
         onConfirm = {
-            if (url.isBlank() && initial == null) onDismiss() else onSave(name.trim(), url.trim(), key.trim())
+            if (url.isBlank()) onDismiss() else onSave(name.trim(), url.trim(), key.trim())
         },
         onDismiss = onDismiss
     )

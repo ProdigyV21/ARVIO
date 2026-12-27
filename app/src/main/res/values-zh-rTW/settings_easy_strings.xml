@@ -272,4 +272,17 @@
     <string name="setting_failover_about">某個來源無法啟動或中斷時，嘗試下一個</string>
     <string name="setting_anime_order_about">依播出季度，或依 The Movie Database 的季數排列</string>
     <string name="setting_smooth_about">各列平滑移動，而不是跳動</string>
+    <string name="settings_cloud_sign_in_first">請先登入 ARVIO Cloud</string>
+    <string name="quality_filter_none">還沒有過濾器。過濾器會隱藏包含所選詞語的來源，例如 CAM。</string>
+    <string name="quality_filter_about">符合其中任一過濾器的來源會在此裝置上隱藏。</string>
+    <string name="quality_filter_form_about">名稱中含有此文字的來源會被隱藏。多個詞語之間用 | 分隔。</string>
+    <string name="quality_filter_text">要隱藏的文字</string>
+    <string name="quality_filter_name">名稱（選填）</string>
+    <string name="quality_filter_use">使用此過濾器</string>
+    <string name="quality_filter_wrong">此文字不能用作過濾器</string>
+    <string name="source_search_together">同時搜尋全部</string>
+    <string name="source_search_in_turn">逐一搜尋</string>
+    <string name="menu_tab_about">顯示在此使用者檔案的選單中</string>
+    <string name="card_layout_home_exception">首頁的清單列保持首頁樣式的形狀</string>
+    <string name="plugin_screen_installed_sources">已安裝的來源</string>
 </resources>

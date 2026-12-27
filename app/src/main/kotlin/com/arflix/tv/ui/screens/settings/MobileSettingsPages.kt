@@ -228,6 +228,7 @@ internal fun MobileSettingsSubPage(
                     onFavoritesOnHome = viewModel::setIptvFavoritesOnHome,
                     onRefresh = { viewModel.refreshIptvAndAccountInfo() },
                     onMoreOptions = { onOpenSourceMenu(SourceMenuTarget.AllLists) },
+                    hours24 = uiState.clockFormat != "12h",
                     onRemoveSelected = { section, ids ->
                         viewModel.askIptvDelete(if (section == IptvSourceSection.PORTALS) IptvDeleteRequest(portalIds = ids) else IptvDeleteRequest(playlistIds = ids))
                     },

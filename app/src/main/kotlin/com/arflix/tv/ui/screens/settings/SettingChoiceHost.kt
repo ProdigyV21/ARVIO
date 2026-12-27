@@ -15,6 +15,7 @@ import androidx.compose.ui.text.font.Typeface
 import androidx.compose.ui.window.DialogProperties
 import com.arflix.tv.R
 import com.arflix.tv.ui.components.settingValueLabel
+import com.arflix.tv.ui.screens.home.TvHomeStyle
 import com.arflix.tv.ui.screens.player.SubtitleEdgeStyle
 import com.arflix.tv.ui.screens.player.resolveSubtitleTypeface
 import com.arflix.tv.ui.skin.accentColorFromName
@@ -69,8 +70,12 @@ internal fun SettingChoiceHost(title: Int, viewModel: SettingsViewModel, onDismi
         ChoiceSetting(
             id = spec.title,
             title = context.resources.getString(spec.title),
-            about = spec.about?.let(context.resources::getString).orEmpty(),
-            options = spec.options.map { ChoiceOption(it, spec.pickerLabel(context.resources, language, it), swatchOf(spec.title, it)) },
+            // Every Home style has a description of its own, under its name.
+            about = if (spec.title == R.string.home_style) "" else spec.about?.let(context.resources::getString).orEmpty(),
+            options = spec.options.map {
+                val about = if (spec.title == R.string.home_style) TvHomeStyle.fromId(it)?.let { style -> context.resources.getString(style.description()) } else null
+                ChoiceOption(it, spec.pickerLabel(context.resources, language, it), swatchOf(spec.title, it), about.orEmpty())
+            },
             selected = spec.value(),
         )
     }

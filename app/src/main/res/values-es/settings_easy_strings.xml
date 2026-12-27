@@ -272,4 +272,17 @@
     <string name="setting_failover_about">Prueba la siguiente fuente si una no arranca o se detiene</string>
     <string name="setting_anime_order_about">Temporadas tal como se emitieron o como las cuenta The Movie Database</string>
     <string name="setting_smooth_about">Las filas se deslizan en lugar de saltar</string>
+    <string name="settings_cloud_sign_in_first">Primero inicia sesión en ARVIO Cloud</string>
+    <string name="quality_filter_none">Aún no hay filtros. Un filtro oculta las fuentes con una palabra que elijas, como CAM.</string>
+    <string name="quality_filter_about">Las fuentes que coinciden con alguno de estos filtros se ocultan en este dispositivo.</string>
+    <string name="quality_filter_form_about">Se ocultan las fuentes con este texto en el nombre. Separa varias palabras con |.</string>
+    <string name="quality_filter_text">Texto que ocultar</string>
+    <string name="quality_filter_name">Nombre (opcional)</string>
+    <string name="quality_filter_use">Usar este filtro</string>
+    <string name="quality_filter_wrong">Este texto no sirve como filtro</string>
+    <string name="source_search_together">Todas a la vez</string>
+    <string name="source_search_in_turn">Una por una</string>
+    <string name="menu_tab_about">Visible en el menú de este perfil</string>
+    <string name="card_layout_home_exception">Las filas del inicio mantienen la forma de tu estilo de inicio</string>
+    <string name="plugin_screen_installed_sources">Fuentes instaladas</string>
 </resources>

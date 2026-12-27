@@ -142,7 +142,6 @@
     <string name="usenet_add_indexer">Добавить индексатор</string>
     <string name="usenet_edit_indexer">Изменить индексатор</string>
     <string name="usenet_indexer_help">Адрес индексатора и ваш API-ключ — оба на странице профиля или API индексатора. Подойдёт любой индексатор, совместимый с Newznab.</string>
-    <string name="usenet_indexer_remove_hint">Чтобы удалить этот индексатор, очистите URL и сохраните.</string>
     <string name="usenet_label_host">Сервер</string>
     <string name="usenet_label_port">Порт</string>
     <string name="usenet_label_connections">Подключения</string>
@@ -158,7 +157,6 @@
     <string name="usenet_add_provider">Добавить провайдера</string>
     <string name="usenet_add_provider_desc">Второй провайдер или блок-аккаунт докачивает статьи, которых нет у первого</string>
     <string name="usenet_test_connections">Проверить подключения</string>
-    <string name="usenet_provider_remove_hint">Чтобы удалить этого провайдера, очистите поле сервера и сохраните.</string>
     <string name="usenet_label_backup">Резерв / блок-аккаунт (только если основной провайдер не может отдать данные)</string>
     <string name="usenet_label_move_top">Сначала пробовать этого провайдера</string>
     <string name="usenet_quality">Качество</string>

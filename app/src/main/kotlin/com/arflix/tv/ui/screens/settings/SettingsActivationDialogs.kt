@@ -55,9 +55,7 @@ import androidx.compose.ui.unit.sp
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Text
 import com.arflix.tv.R
-import com.arflix.tv.server.PhoneInputServer
 import com.arflix.tv.ui.components.LoadingIndicator
-import com.arflix.tv.ui.components.PhoneInputOnDemand
 import com.arflix.tv.ui.components.QrCodeImage
 import com.arflix.tv.ui.skin.resolveAccentColor
 import com.arflix.tv.ui.theme.AccentGreen
@@ -572,7 +570,6 @@ private fun ActivationDialogButton(
     }
 }
 
-@OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 internal fun MdbListConnectDialog(
     connecting: Boolean,
@@ -580,46 +577,14 @@ internal fun MdbListConnectDialog(
     onDismiss: () -> Unit
 ) {
     var apiKey by remember { mutableStateOf("") }
-    androidx.compose.material3.AlertDialog(
-        onDismissRequest = onDismiss,
-        modifier = com.arflix.tv.ui.theme.motionEnterModifier(),
-        title = { Text(stringResource(R.string.mdblist_connect_title)) },
-        text = {
-            Column {
-                androidx.compose.material3.TextField(
-                    value = apiKey,
-                    onValueChange = { apiKey = it },
-                    singleLine = true,
-                    enabled = !connecting,
-                    label = { Text(stringResource(R.string.mdblist_key_hint)) },
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = stringResource(R.string.mdblist_key_help),
-                    style = ArflixTypography.caption,
-                    color = TextSecondary
-                )
-                // On a TV, on demand: or paste the key on the phone.
-                Spacer(modifier = Modifier.height(12.dp))
-                PhoneInputOnDemand(
-                    title = stringResource(R.string.mdblist_connect_title),
-                    fields = listOf(PhoneInputServer.Field(stringResource(R.string.mdblist_key_hint), apiKey, secret = true)),
-                    onValues = { values -> values.firstOrNull()?.trim()?.takeIf { it.isNotEmpty() }?.let { apiKey = it } },
-                )
-            }
-        },
-        confirmButton = {
-            androidx.compose.material3.TextButton(
-                onClick = { if (apiKey.isNotBlank()) onConnect(apiKey) },
-                enabled = !connecting && apiKey.isNotBlank()
-            ) { Text(stringResource(R.string.connect)) }
-        },
-        dismissButton = {
-            androidx.compose.material3.TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.cancel))
-            }
-        }
+    InputModal(
+        title = stringResource(R.string.mdblist_connect_title),
+        supportingText = stringResource(R.string.mdblist_key_help),
+        fields = listOf(InputField(stringResource(R.string.mdblist_key_hint), apiKey) { apiKey = it }),
+        busy = connecting,
+        saveLabel = stringResource(R.string.connect),
+        onConfirm = { if (apiKey.isNotBlank()) onConnect(apiKey.trim()) },
+        onDismiss = onDismiss,
     )
 }
 

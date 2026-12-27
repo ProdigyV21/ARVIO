@@ -272,4 +272,17 @@
     <string name="setting_failover_about">Próbuje następnego źródła, gdy któreś nie startuje lub się zatrzyma</string>
     <string name="setting_anime_order_about">Sezony tak, jak je nadawano, lub tak, jak liczy je The Movie Database</string>
     <string name="setting_smooth_about">Wiersze przesuwają się płynnie, zamiast przeskakiwać</string>
+    <string name="settings_cloud_sign_in_first">Najpierw zaloguj się do ARVIO Cloud</string>
+    <string name="quality_filter_none">Brak filtrów. Filtr ukrywa źródła z wybranym słowem, na przykład CAM.</string>
+    <string name="quality_filter_about">Źródła pasujące do jednego z tych filtrów są ukryte na tym urządzeniu.</string>
+    <string name="quality_filter_form_about">Źródła z tym tekstem w nazwie są ukrywane. Kilka słów oddziel znakiem |.</string>
+    <string name="quality_filter_text">Tekst do ukrycia</string>
+    <string name="quality_filter_name">Nazwa (opcjonalnie)</string>
+    <string name="quality_filter_use">Używaj tego filtra</string>
+    <string name="quality_filter_wrong">Tego tekstu nie można użyć jako filtra</string>
+    <string name="source_search_together">Wszystkie naraz</string>
+    <string name="source_search_in_turn">Jedno po drugim</string>
+    <string name="menu_tab_about">Widoczne w menu tego profilu</string>
+    <string name="card_layout_home_exception">Rzędy na ekranie głównym zachowują kształt wybranego stylu</string>
+    <string name="plugin_screen_installed_sources">Zainstalowane źródła</string>
 </resources>

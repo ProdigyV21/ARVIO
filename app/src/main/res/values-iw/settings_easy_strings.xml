@@ -272,4 +272,17 @@
     <string name="setting_failover_about">מנסה את המקור הבא כשמקור לא מתחיל או נעצר</string>
     <string name="setting_anime_order_about">עונות כפי ששודרו או כפי ש-The Movie Database סופר אותן</string>
     <string name="setting_smooth_about">השורות מחליקות במקום לקפוץ</string>
+    <string name="settings_cloud_sign_in_first">יש להתחבר קודם ל-ARVIO Cloud</string>
+    <string name="quality_filter_none">עדיין אין מסננים. מסנן מסתיר מקורות עם מילה שבחרתם, למשל CAM.</string>
+    <string name="quality_filter_about">מקורות שמתאימים לאחד המסננים האלה מוסתרים במכשיר הזה.</string>
+    <string name="quality_filter_form_about">מקורות שהטקסט הזה מופיע בשמם מוסתרים. הפרידו בין כמה מילים בסימן |.</string>
+    <string name="quality_filter_text">טקסט להסתרה</string>
+    <string name="quality_filter_name">שם (לא חובה)</string>
+    <string name="quality_filter_use">שימוש במסנן הזה</string>
+    <string name="quality_filter_wrong">אי אפשר להשתמש בטקסט הזה כמסנן</string>
+    <string name="source_search_together">הכול בבת אחת</string>
+    <string name="source_search_in_turn">אחד אחרי השני</string>
+    <string name="menu_tab_about">מופיע בתפריט של הפרופיל הזה</string>
+    <string name="card_layout_home_exception">השורות במסך הבית שומרות על הצורה של סגנון מסך הבית</string>
+    <string name="plugin_screen_installed_sources">מקורות מותקנים</string>
 </resources>

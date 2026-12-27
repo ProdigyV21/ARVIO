@@ -44,13 +44,13 @@ import com.arflix.tv.ui.theme.InterHeadingFontFamily
 import com.arflix.tv.ui.theme.SuccessGreen
 import com.arflix.tv.ui.theme.TextPrimary
 
-private fun TvHomeStyle.label(): Int = when (this) {
+internal fun TvHomeStyle.label(): Int = when (this) {
     TvHomeStyle.CLASSIC -> R.string.home_style_classic
     TvHomeStyle.CARDS -> R.string.home_style_cards
     TvHomeStyle.CARDS_HERO -> R.string.home_style_cards_hero
 }
 
-private fun TvHomeStyle.description(): Int = when (this) {
+internal fun TvHomeStyle.description(): Int = when (this) {
     TvHomeStyle.CLASSIC -> R.string.home_style_classic_desc
     TvHomeStyle.CARDS -> R.string.netflix_home_style_desc
     TvHomeStyle.CARDS_HERO -> R.string.home_style_cards_hero_desc
