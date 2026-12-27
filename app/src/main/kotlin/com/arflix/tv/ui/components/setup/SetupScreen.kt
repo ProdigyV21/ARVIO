@@ -1,5 +1,7 @@
 package com.arflix.tv.ui.components.setup
 
+import android.content.Context
+import android.view.inputmethod.InputMethodManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -58,6 +60,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -100,6 +103,11 @@ internal fun SetupScreen(
     val root = remember { FocusRequester() }
     // The keyboard takes the focus away; when it closes the remote needs it back here.
     LaunchedEffect(page.id, inputs.editing == null, hasFocus) { if (inputs.editing == null && hasFocus) root.requestFocus() }
+    // A page without fields never needs the keyboard the page before it left open.
+    val view = LocalView.current
+    LaunchedEffect(page.id) {
+        if (page.fields.isEmpty()) (view.context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager)?.hideSoftInputFromWindow(view.windowToken, 0)
+    }
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
 
     val leaveField = { field: SetupField, move: SetupMove? ->
@@ -163,7 +171,7 @@ private fun TvPage(
     val typing = keyboard && inputs.editing != null
     Column(Modifier.fillMaxSize().imePadding().padding(horizontal = 84.dp).padding(top = 44.dp, bottom = if (typing) 8.dp else 40.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            StepDots(page.step)
+            StepDots(page)
             Spacer(Modifier.weight(1f))
             Text(page.label, style = small(), color = TextSecondary)
         }
@@ -242,8 +250,8 @@ private fun TouchPage(
         val scroll = remember(page.id) { ScrollState(0) }
         Column(Modifier.widthIn(max = 620.dp).fillMaxWidth().weight(1f).verticalScroll(scroll).padding(horizontal = 18.dp)) {
             Spacer(Modifier.height(6.dp))
-            StepDots(page.step)
-            Spacer(Modifier.height(16.dp))
+            StepDots(page)
+            if (page.step != SINGLE_PAGE) Spacer(Modifier.height(16.dp))
             SetupHeading(page, touch = true)
             Spacer(Modifier.height(18.dp))
             page.cards.forEach { TouchCard(it) }
@@ -268,11 +276,12 @@ private fun TouchPage(
 }
 
 @Composable
-private fun StepDots(step: Int) {
+private fun StepDots(page: SetupPage) {
+    if (page.step == SINGLE_PAGE) return
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-        repeat(SETUP_STEPS) { index ->
-            val color = if (index <= step) Color.White else Color.White.copy(alpha = 0.24f)
-            Box(Modifier.size(width = if (index == step) 20.dp else 7.dp, height = 7.dp).background(color, CircleShape))
+        repeat(page.steps) { index ->
+            val color = if (index <= page.step) Color.White else Color.White.copy(alpha = 0.24f)
+            Box(Modifier.size(width = if (index == page.step) 20.dp else 7.dp, height = 7.dp).background(color, CircleShape))
         }
     }
 }
@@ -293,7 +302,7 @@ private fun SetupHeading(page: SetupPage, touch: Boolean) {
         }
         if (page.about.isNotEmpty()) {
             Spacer(Modifier.height(6.dp))
-            Text(page.about, style = ArflixTypography.body, color = TextSecondary, maxLines = if (touch) 6 else 2, overflow = TextOverflow.Ellipsis)
+            Text(page.about, style = ArflixTypography.body, color = TextSecondary, maxLines = if (page.step == SINGLE_PAGE) 8 else if (touch) 6 else 2, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -399,6 +408,7 @@ private fun SetupFields(
             val lit = if (touch) inputs.editing == field.id else field.id == focused
             Column(Modifier.fillMaxWidth().revealWhen(lit).padding(bottom = 14.dp)) {
                 Text(field.label, style = small(), color = TextSecondary, modifier = Modifier.padding(start = 2.dp, bottom = 6.dp))
+                if (field.help.isNotEmpty()) Text(field.help, style = small(), color = TextSecondary.copy(alpha = 0.75f), modifier = Modifier.padding(start = 2.dp, bottom = 6.dp))
                 Row(
                     Modifier
                         .fillMaxWidth()

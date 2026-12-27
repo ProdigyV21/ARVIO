@@ -153,7 +153,7 @@ private fun MobileStreamIntegrationsContent(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = stringResource(R.string.settings_stream_search_mode_parallel),
+                        text = stringResource(R.string.source_search_together),
                         style = ArflixTypography.cardTitle.copy(
                             fontSize = 14.sp,
                             fontWeight = if (isParallel) FontWeight.SemiBold else FontWeight.Medium
@@ -181,7 +181,7 @@ private fun MobileStreamIntegrationsContent(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = stringResource(R.string.settings_stream_search_mode_sequential),
+                        text = stringResource(R.string.source_search_in_turn),
                         style = ArflixTypography.cardTitle.copy(
                             fontSize = 14.sp,
                             fontWeight = if (isSequential) FontWeight.SemiBold else FontWeight.Medium
@@ -324,7 +324,7 @@ private fun ProviderRowMobile(
                 text = subtitleText,
                 style = ArflixTypography.caption.copy(fontSize = 13.sp),
                 color = TextSecondary,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
         }
@@ -407,7 +407,7 @@ private fun TvStreamIntegrationsContent(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(64.dp)
+                .height(76.dp)
                 .settingsFocusSlot(0)
                 .background(Color.White.copy(alpha = 0.04f), RoundedCornerShape(16.dp))
                 .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(16.dp))
@@ -445,7 +445,7 @@ private fun TvStreamIntegrationsContent(
             ) {
                 Column(verticalArrangement = Arrangement.Center) {
                     Text(
-                        text = stringResource(R.string.settings_stream_search_mode_parallel),
+                        text = stringResource(R.string.source_search_together),
                         style = ArflixTypography.cardTitle.copy(
                             fontSize = 15.sp,
                             fontWeight = FontWeight.SemiBold
@@ -457,7 +457,7 @@ private fun TvStreamIntegrationsContent(
                         text = stringResource(R.string.settings_stream_search_mode_parallel_desc),
                         style = ArflixTypography.caption.copy(fontSize = 12.sp),
                         color = if (isParallelFocused) Color.White.copy(alpha = 0.9f) else TextSecondary,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
@@ -496,7 +496,7 @@ private fun TvStreamIntegrationsContent(
             ) {
                 Column(verticalArrangement = Arrangement.Center) {
                     Text(
-                        text = stringResource(R.string.settings_stream_search_mode_sequential),
+                        text = stringResource(R.string.source_search_in_turn),
                         style = ArflixTypography.cardTitle.copy(
                             fontSize = 15.sp,
                             fontWeight = FontWeight.SemiBold
@@ -508,7 +508,7 @@ private fun TvStreamIntegrationsContent(
                         text = stringResource(R.string.settings_stream_search_mode_sequential_desc),
                         style = ArflixTypography.caption.copy(fontSize = 12.sp),
                         color = if (isSequentialFocused) Color.White.copy(alpha = 0.9f) else TextSecondary,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
@@ -647,7 +647,7 @@ private fun ProviderRowTV(
                     text = subtitleText,
                     style = ArflixTypography.caption.copy(fontSize = 13.sp),
                     color = TextSecondary,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
             }

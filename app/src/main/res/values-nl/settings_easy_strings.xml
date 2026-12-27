@@ -272,4 +272,17 @@
     <string name="setting_failover_about">Probeert de volgende bron als er een niet start of stopt</string>
     <string name="setting_anime_order_about">Seizoenen zoals ze zijn uitgezonden, of zoals The Movie Database ze telt</string>
     <string name="setting_smooth_about">Rijen schuiven mee in plaats van te springen</string>
+    <string name="settings_cloud_sign_in_first">Log eerst in bij ARVIO Cloud</string>
+    <string name="quality_filter_none">Nog geen filters. Een filter verbergt bronnen met een woord dat jij kiest, zoals CAM.</string>
+    <string name="quality_filter_about">Bronnen die bij een van deze filters passen, zijn op dit apparaat verborgen.</string>
+    <string name="quality_filter_form_about">Bronnen met deze tekst in de naam worden verborgen. Zet | tussen meerdere woorden.</string>
+    <string name="quality_filter_text">Tekst om te verbergen</string>
+    <string name="quality_filter_name">Naam (niet verplicht)</string>
+    <string name="quality_filter_use">Dit filter gebruiken</string>
+    <string name="quality_filter_wrong">Deze tekst werkt niet als filter</string>
+    <string name="source_search_together">Allemaal tegelijk</string>
+    <string name="source_search_in_turn">Een voor een</string>
+    <string name="menu_tab_about">Te zien in het menu van dit profiel</string>
+    <string name="card_layout_home_exception">De rijen op Home houden de vorm van je Home-stijl</string>
+    <string name="plugin_screen_installed_sources">Geïnstalleerde bronnen</string>
 </resources>

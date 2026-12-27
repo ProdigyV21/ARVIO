@@ -157,7 +157,7 @@ internal fun IptvCategoriesSettings(
     Column(modifier = modifier) {
         if (!isMobile) {
             Text(
-                text = stringResource(R.string.settings_iptv_categories),
+                text = stringResource(R.string.list_menu_groups),
                 style = ArflixTypography.sectionTitle,
                 color = TextPrimary,
                 modifier = Modifier.padding(bottom = 12.dp)

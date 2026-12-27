@@ -49,12 +49,15 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.arflix.tv.ui.screens.player.SubtitleFontOption
+import com.arflix.tv.ui.skin.resolveAccentColor
+import com.arflix.tv.ui.theme.Pink
+import com.arflix.tv.ui.theme.SuccessGreen
 import kotlin.math.roundToInt
 
 private val Ink = Color(0xFFF2F2F2)
 private val InkDim = Color(0xFFA8A8A8)
 private val CardBg = Color(0x22FFFFFF)
-private val Accent = Color(0xFFF4D979)
+private val Accent = Color.White
 private val Warn = Color(0xFFFFB36B)
 
 /**
@@ -106,7 +109,7 @@ fun BilingualSubtitleSettingsPanel(
                     .padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(bt("Turn on Bilingual AI Translation for this video"), color = Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                Text(bt("Turn on Bilingual AI Translation for this video"), color = Accent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
             }
         }
 
@@ -129,7 +132,7 @@ fun BilingualSubtitleSettingsPanel(
         Text(
             bt("Shows two languages at once using the Generation mode below. Off = ARVIO's normal subtitles (a subtitle you pick from the normal list is always respected). Display mode further down is separate: it only decides which of the two lines are shown."),
             color = InkDim,
-            fontSize = 11.sp
+            fontSize = 12.sp
         )
         SectionTitle(bt("Generation mode"))
         ChipRow(
@@ -151,7 +154,7 @@ fun BilingualSubtitleSettingsPanel(
                 BilingualGenerationMode.AI_TRANSLATE -> bt("AI Translate: always translate the primary track with Gemini/Groq, even if the other language exists. On API errors the primary stays on screen.")
             },
             color = InkDim,
-            fontSize = 11.sp
+            fontSize = 12.sp
         )
         if (inPlayer) {
             val status by BilingualPlayerBridge.status.collectAsState()
@@ -160,14 +163,14 @@ fun BilingualSubtitleSettingsPanel(
             val primaryOverride by BilingualPlayerBridge.primaryOverride.collectAsState()
             val secondaryOverride by BilingualPlayerBridge.secondaryOverride.collectAsState()
             if (tracks.isNotEmpty()) {
-                Text(bt("Primary track (this video)"), color = Ink, fontSize = 13.sp)
+                Text(bt("Primary track (this video)"), color = Ink, fontSize = 14.sp)
                 ChipRow(
                     options = listOf<String?>(null).map { it to bt("Automatic") } + tracks.map { it.id to it.label },
                     selected = primaryOverride,
                     onSelect = { id -> BilingualPlayerBridge.primaryOverride.value = id; BilingualPlayerBridge.requestSmartMode() }
                 )
                 if (settings.generationMode != BilingualGenerationMode.AI_TRANSLATE) {
-                    Text(bt("Secondary track to merge (this video)"), color = Ink, fontSize = 13.sp)
+                    Text(bt("Secondary track to merge (this video)"), color = Ink, fontSize = 14.sp)
                     ChipRow(
                         options = listOf<String?>(null).map { it to bt("Automatic") } +
                             tracks.filter { it.mergeable }.map { it.id to it.label },
@@ -188,7 +191,7 @@ fun BilingualSubtitleSettingsPanel(
                     .padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(bt("Turn on bilingual for this video"), color = Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                Text(bt("Turn on bilingual for this video"), color = Accent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
             }
         }
         val primaryChoices = remember(settings.primaryExplicit?.tag) {
@@ -197,14 +200,14 @@ fun BilingualSubtitleSettingsPanel(
         val secondaryChoices = remember(settings.secondary.tag) {
             (SubtitleLanguage.PICKER_OPTIONS + settings.secondary).distinctBy { it.tag }
         }
-        Text(bt("Primary subtitle language"), color = Ink, fontSize = 13.sp)
+        Text(bt("Primary subtitle language"), color = Ink, fontSize = 14.sp)
         ChipRow(
             options = listOf(SubtitleLanguage.AUTO to bt("Auto")) +
                 primaryChoices.map { it.tag to it.localName },
             selected = settings.primaryExplicit?.tag ?: SubtitleLanguage.AUTO,
             onSelect = { tag -> store.update { it.copy(primaryLanguage = tag) } }
         )
-        Text(bt("Secondary subtitle language"), color = Ink, fontSize = 13.sp)
+        Text(bt("Secondary subtitle language"), color = Ink, fontSize = 14.sp)
         ChipRow(
             options = secondaryChoices.map { it.tag to it.localName },
             selected = settings.secondary.tag,
@@ -302,12 +305,12 @@ fun BilingualSubtitleSettingsPanel(
                 .clickable { store.resetToDefaults() }
                 .padding(horizontal = 12.dp, vertical = 10.dp)
         ) {
-            Text(bt("Reset bilingual style to defaults"), color = InkDim, fontSize = 13.sp)
+            Text(bt("Reset bilingual style to defaults"), color = InkDim, fontSize = 14.sp)
         }
         Text(
             bt("Applies to the bilingual layer (Smart Bilingual or AI Translation). Normal subtitle tracks keep ARVIO's own subtitle style. ARVIO's own \"Secondary subtitle language\" (subtitle search filter) is a different setting."),
             color = InkDim,
-            fontSize = 11.sp
+            fontSize = 12.sp
         )
         Spacer(Modifier.height(8.dp))
     }
@@ -384,15 +387,15 @@ private fun LanguageSection(title: String, style: BilingualLineStyle, onChange: 
                 .padding(vertical = 6.dp),
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text(bt("Font (tap to change)"), color = Ink, fontSize = 13.sp)
+            Text(bt("Font (tap to change)"), color = Ink, fontSize = 14.sp)
             val fontOption = SubtitleFontOption.fromPreference(style.font)
             Text(
                 if (fontOption == SubtitleFontOption.SYSTEM) bt("System") else fontOption.preferenceValue,
                 color = Accent,
-                fontSize = 13.sp
+                fontSize = 14.sp
             )
         }
-        Text(bt("Outline"), color = Ink, fontSize = 13.sp)
+        Text(bt("Outline"), color = Ink, fontSize = 14.sp)
         ChipRow(
             options = SubtitleOutline.entries.map { it to bt(it.name.lowercase().replaceFirstChar { c -> c.uppercase() }) },
             selected = style.outline,
@@ -409,7 +412,7 @@ private fun ColorPicker(label: String, hex: String, onPick: (String) -> Unit) {
     var text by remember(hex) { mutableStateOf(hex) }
     val valid = BilingualColors.normalizeHex(text) != null
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(label, color = Ink, fontSize = 13.sp)
+        Text(label, color = Ink, fontSize = 14.sp)
         Row(
             modifier = Modifier.horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -455,9 +458,10 @@ private fun ColorPicker(label: String, hex: String, onPick: (String) -> Unit) {
 @Composable
 private fun Modifier.tvFocusOutline(shape: Shape = RoundedCornerShape(10.dp)): Modifier {
     var focused by remember { mutableStateOf(false) }
+    val accent = resolveAccentColor(fallback = Pink)
     return this
         .onFocusChanged { focused = it.isFocused }
-        .then(if (focused) Modifier.border(2.dp, Color.White, shape) else Modifier)
+        .then(if (focused) Modifier.border(3.dp, accent, shape) else Modifier)
 }
 
 @Composable
@@ -476,7 +480,7 @@ private fun <T> ChipRow(options: List<Pair<T, String>>, selected: T, onSelect: (
                     .clickable { onSelect(value) }
                     .padding(horizontal = 12.dp, vertical = 7.dp)
             ) {
-                Text(label, color = if (isSel) Color.Black else Ink, fontSize = 12.5.sp, fontWeight = if (isSel) FontWeight.SemiBold else FontWeight.Normal)
+                Text(label, color = if (isSel) Color.Black else Ink, fontSize = 13.sp, fontWeight = if (isSel) FontWeight.SemiBold else FontWeight.Normal)
             }
         }
     }
@@ -492,8 +496,8 @@ private fun LabeledSlider(
 ) {
     Column {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(label, color = Ink, fontSize = 13.sp)
-            Text(valueText, color = Accent, fontSize = 13.sp)
+            Text(label, color = Ink, fontSize = 14.sp)
+            Text(valueText, color = Accent, fontSize = 14.sp)
         }
         Slider(
             value = value.coerceIn(range.start, range.endInclusive),
@@ -528,18 +532,18 @@ private fun ToggleLine(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Text(label, color = Ink, fontSize = 13.sp)
+        Text(label, color = Ink, fontSize = 14.sp)
         Switch(
             checked = checked,
             onCheckedChange = onToggle,
-            colors = SwitchDefaults.colors(checkedTrackColor = Accent, checkedThumbColor = Color.Black)
+            colors = SwitchDefaults.colors(checkedTrackColor = SuccessGreen, checkedThumbColor = Color.White)
         )
     }
 }
 
 @Composable
 private fun SectionTitle(text: String) {
-    Text(text.uppercase(), color = InkDim, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.8.sp)
+    Text(text, color = Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 10.dp))
 }
 
 @Composable
@@ -551,7 +555,7 @@ private fun Hint(text: String) {
             .background(Warn.copy(alpha = 0.15f))
             .padding(horizontal = 12.dp, vertical = 10.dp)
     ) {
-        Text(text, color = Warn, fontSize = 12.5.sp)
+        Text(text, color = Warn, fontSize = 13.sp)
     }
 }
 

@@ -272,4 +272,17 @@
     <string name="setting_failover_about">يجرّب المصدر التالي إذا لم يبدأ أحد المصادر أو توقف</string>
     <string name="setting_anime_order_about">المواسم كما بُثّت أو كما يحسبها The Movie Database</string>
     <string name="setting_smooth_about">تنزلق الصفوف بدلًا من القفز</string>
+    <string name="settings_cloud_sign_in_first">سجّل الدخول إلى ARVIO Cloud أولاً</string>
+    <string name="quality_filter_none">لا توجد عوامل تصفية بعد. يُخفي عامل التصفية المصادر التي تحتوي على كلمة تختارها، مثل CAM.</string>
+    <string name="quality_filter_about">المصادر التي تطابق أحد عوامل التصفية هذه مخفية على هذا الجهاز.</string>
+    <string name="quality_filter_form_about">تُخفى المصادر التي يحتوي اسمها على هذا النص. ضع | بين الكلمات المتعددة.</string>
+    <string name="quality_filter_text">النص المراد إخفاؤه</string>
+    <string name="quality_filter_name">الاسم (اختياري)</string>
+    <string name="quality_filter_use">استخدام عامل التصفية هذا</string>
+    <string name="quality_filter_wrong">لا يمكن استخدام هذا النص كعامل تصفية</string>
+    <string name="source_search_together">الكل معًا</string>
+    <string name="source_search_in_turn">واحدًا تلو الآخر</string>
+    <string name="menu_tab_about">يظهر في قائمة هذا الملف الشخصي</string>
+    <string name="card_layout_home_exception">تحتفظ صفوف الشاشة الرئيسية بشكل النمط الذي اخترته</string>
+    <string name="plugin_screen_installed_sources">المصادر المثبّتة</string>
 </resources>

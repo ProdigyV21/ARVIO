@@ -218,7 +218,7 @@ internal fun TvGeneralSettingsRows(
                     }
                     in 56..58, NEWS_TAB_ROW, MUSIC_TAB_ROW, MUSIC_PHONE_TAB_ROW -> SettingsRecomposeScope(placement) {
                         val section = navigationSectionForRow(rowId)
-                        SettingsToggleRow(navigationVisibilityTitle(section), stringResource(R.string.settings_profile_scoped),
+                        SettingsToggleRow(navigationVisibilityTitle(section), stringResource(R.string.menu_tab_about),
                             section !in hiddenNavigationSections, focusedIndex == localIndex,
                             { onNavigationSectionVisibleChange(section, it) }, Modifier.settingsFocusSlot(localIndex))
                     }
@@ -324,7 +324,7 @@ internal fun TvGeneralSettingsRows(
                         icon = Icons.Default.Widgets,
                         title = stringResource(R.string.card_layout),
                         subtitle = stringResource(
-                            if (netflixHomeStyle) R.string.card_layout_netflix_exception_desc else R.string.card_layout_desc
+                            if (netflixHomeStyle) R.string.card_layout_home_exception else R.string.card_layout_desc
                         ),
                         value = cardLayoutMode,
                         isFocused = focusedIndex == localIndex,

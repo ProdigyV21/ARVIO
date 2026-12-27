@@ -56,9 +56,13 @@ internal fun TvListSetupHost(
     }
     var pickStreams by remember { mutableStateOf(false) }
     val back = {
-        // An open keyboard takes the first Back itself, so this one is meant for the page.
-        inputs.close()
-        setup.back()
+        if (pickStreams) {
+            pickStreams = false
+        } else {
+            // An open keyboard takes the first Back itself, so this one is meant for the page.
+            inputs.close()
+            setup.back()
+        }
     }
     MotionDialog(
         onDismissRequest = back,

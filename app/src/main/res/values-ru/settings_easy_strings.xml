@@ -272,4 +272,17 @@
     <string name="setting_failover_about">Пробует следующий источник, если текущий не запускается или останавливается</string>
     <string name="setting_anime_order_about">Сезоны как в эфире или как их считает The Movie Database</string>
     <string name="setting_smooth_about">Ряды плавно скользят, а не прыгают</string>
+    <string name="settings_cloud_sign_in_first">Сначала войдите в ARVIO Cloud</string>
+    <string name="quality_filter_none">Фильтров пока нет. Фильтр скрывает источники с выбранным словом, например CAM.</string>
+    <string name="quality_filter_about">Источники, подходящие под один из этих фильтров, скрыты на этом устройстве.</string>
+    <string name="quality_filter_form_about">Источники с этим текстом в названии скрываются. Несколько слов разделяйте знаком |.</string>
+    <string name="quality_filter_text">Текст, который нужно скрыть</string>
+    <string name="quality_filter_name">Название (необязательно)</string>
+    <string name="quality_filter_use">Использовать этот фильтр</string>
+    <string name="quality_filter_wrong">Этот текст нельзя использовать как фильтр</string>
+    <string name="source_search_together">Все сразу</string>
+    <string name="source_search_in_turn">По очереди</string>
+    <string name="menu_tab_about">Видно в меню этого профиля</string>
+    <string name="card_layout_home_exception">Ряды на главном экране сохраняют форму выбранного стиля</string>
+    <string name="plugin_screen_installed_sources">Установленные источники</string>
 </resources>

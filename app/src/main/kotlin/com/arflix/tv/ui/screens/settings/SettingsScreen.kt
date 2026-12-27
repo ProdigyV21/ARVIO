@@ -90,6 +90,7 @@ import com.arflix.tv.util.LocalDeviceType
 import com.arflix.tv.util.hasTranslatedMenus
 import com.arflix.tv.util.tr
 import kotlin.math.abs
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -335,16 +336,12 @@ fun SettingsScreen(
     if (showMusicSources) {
         com.arflix.tv.ui.screens.music.MusicSourcesDialog(musicSourcesViewModel) { showMusicSources = false }
     }
-    var showQualityFilterEditor by remember { mutableStateOf(false) }
-    var editingQualityFilterId by remember { mutableStateOf<String?>(null) }
-    var qualityFilterDeviceName by remember { mutableStateOf("") }
     var showAiModelDialog by remember { mutableStateOf(false) }
     var showAiApiKeyDialog by remember { mutableStateOf(false) }
     var showBilingualSettingsDialog by remember { mutableStateOf(false) }
     var showHomeBillboardDialog by remember { mutableStateOf(false) }
     var showCustomPosterDialog by remember { mutableStateOf(false) }
     var showCustomUserAgentDialog by remember { mutableStateOf(false) }
-    var qualityFilterRegexPattern by remember { mutableStateOf("") }
     var serverForm by remember { mutableStateOf<ServerForm?>(null) }
     val openTvListForm: (String?) -> Unit = { if (viewModel.mayConnect()) tvListForm = TvListForm(it) }
     val openServerForm: (HomeServerConnection?) -> Unit = { if (viewModel.mayConnect()) serverForm = ServerForm(it) }
@@ -605,7 +602,6 @@ fun SettingsScreen(
         showQualityFiltersModal ||
         newsDialog != null ||
         showMusicSources ||
-        showQualityFilterEditor ||
         showCredits || showPlaybackCompatibility || showStorage ||
         addonConfigureTarget != null ||
         showAiModelDialog ||
@@ -732,11 +728,34 @@ fun SettingsScreen(
                     inIptvCategories && iptvHeldGroup != null -> iptvHeldGroup = null
                     inIptvCategories -> {
                         showIptvCategoriesSettings = false
-                        contentFocusIndex = 0
+                        // On the list these groups belong to.
+                        val lists = tvLists(uiState.iptvPlaylists, uiState.iptvStalkerPortals)
+                        contentFocusIndex = TvListRows(lists.size).rowOf(lists.indexOfFirst { it.id == uiState.iptvSelectedPlaylistId })
                         iptvActionIndex = 0
                     }
                     else -> leaveContent()
                 }
+            }
+        }
+    }
+
+    // The bar takes its height from the page while it slides in; the focused row moves along instead
+    // of ending up under the edge.
+    LaunchedEffect(focusTracker, scrollState, topBarReveal) {
+        if (isTouchDevice) return@LaunchedEffect
+        // Not collectLatest: every frame would stop the one before it.
+        snapshotFlow { topBarReveal.lifted }.collect {
+            androidx.compose.runtime.withFrameNanos { }
+            if (!topBarReveal.shown || activeZone != Zone.CONTENT || contentSection == "catalogs") return@collect
+            val margin = if (contentSection in tvGeneralSectionIds) revealMargin else 0f
+            val delta = focusTracker.revealDelta(contentFocusIndex, margin)?.takeIf { it > 0f } ?: return@collect
+            val target = (scrollState.value + delta).toInt().coerceIn(0, scrollState.maxValue)
+            if (target == scrollState.value) return@collect
+            try {
+                scrollState.scrollTo(target)
+            } catch (interrupted: kotlinx.coroutines.CancellationException) {
+                // Another scroll took over; only the end of this page stops it.
+                kotlinx.coroutines.currentCoroutineContext().ensureActive()
             }
         }
     }
@@ -1831,6 +1850,7 @@ fun SettingsScreen(
                             onFavoritesOnHome = viewModel::setIptvFavoritesOnHome,
                             onRefresh = { viewModel.refreshIptvAndAccountInfo() },
                             onMoreOptions = { sourceMenu = SourceMenuTarget.AllLists },
+                            hours24 = uiState.clockFormat != "12h",
                             heldId = heldSourceId,
                         )
                         "home_server" -> HomeServerSettings(
@@ -2260,43 +2280,11 @@ fun SettingsScreen(
         if (showQualityFiltersModal) {
             QualityFiltersModal(
                 filters = uiState.qualityFilters,
+                onSave = { id, name, pattern, on ->
+                    if (id == null) viewModel.addQualityFilter(name, pattern) else viewModel.updateQualityFilter(id, name, pattern, on)
+                },
+                onDelete = viewModel::deleteQualityFilter,
                 onDismiss = { showQualityFiltersModal = false },
-                onAdd = {
-                    editingQualityFilterId = null
-                    qualityFilterDeviceName = ""
-                    qualityFilterRegexPattern = ""
-                    showQualityFilterEditor = true
-                },
-                onEdit = { filter ->
-                    editingQualityFilterId = filter.id
-                    qualityFilterDeviceName = filter.deviceName
-                    qualityFilterRegexPattern = filter.regexPattern
-                    showQualityFilterEditor = true
-                },
-                onToggle = { viewModel.toggleQualityFilter(it) },
-                onDelete = { viewModel.deleteQualityFilter(it) }
-            )
-        }
-
-        if (showQualityFilterEditor) {
-            QualityFilterEditorModal(
-                title = if (editingQualityFilterId == null) stringResource(R.string.settings_add_quality_filter) else stringResource(R.string.settings_edit_quality_filter),
-                deviceName = qualityFilterDeviceName,
-                regexPattern = qualityFilterRegexPattern,
-                onDeviceNameChange = { qualityFilterDeviceName = it },
-                onRegexPatternChange = { qualityFilterRegexPattern = it },
-                onDismiss = { showQualityFilterEditor = false },
-                onSave = {
-                    val id = editingQualityFilterId
-                    val success = if (id == null) {
-                        viewModel.addQualityFilter(qualityFilterDeviceName, qualityFilterRegexPattern)
-                    } else {
-                        viewModel.updateQualityFilter(id, qualityFilterDeviceName, qualityFilterRegexPattern)
-                    }
-                    if (success) {
-                        showQualityFilterEditor = false
-                    }
-                }
             )
         }
 

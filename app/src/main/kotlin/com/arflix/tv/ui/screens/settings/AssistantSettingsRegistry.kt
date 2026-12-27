@@ -351,13 +351,7 @@ private fun appearanceSpecs(vm: SettingsViewModel, context: Context): List<Setti
         choice(
             R.string.home_style, R.string.netflix_home_style_desc, 49, TvHomeStyle.entries.map { it.id },
             label = { resources, id ->
-                resources.getString(
-                    when (TvHomeStyle.fromId(id)) {
-                        TvHomeStyle.CLASSIC -> R.string.home_style_classic
-                        TvHomeStyle.CARDS -> R.string.home_style_cards
-                        else -> R.string.home_style_cards_hero
-                    }
-                )
+                resources.getString((TvHomeStyle.fromId(id) ?: TvHomeStyle.CARDS_HERO).label())
             },
             read = { TvHomeStyle.of(s().netflixHomeStyle, s().netflixHomeBackdrop).id }, write = { id -> TvHomeStyle.fromId(id)?.let(vm::setHomeStyle) },
         ),

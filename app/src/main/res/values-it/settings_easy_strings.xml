@@ -272,4 +272,17 @@
     <string name="setting_failover_about">Prova la fonte successiva se una non parte o si interrompe</string>
     <string name="setting_anime_order_about">Stagioni come sono andate in onda o come le conta The Movie Database</string>
     <string name="setting_smooth_about">Le righe scorrono invece di saltare</string>
+    <string name="settings_cloud_sign_in_first">Accedi prima ad ARVIO Cloud</string>
+    <string name="quality_filter_none">Ancora nessun filtro. Un filtro nasconde le fonti con una parola a tua scelta, come CAM.</string>
+    <string name="quality_filter_about">Le fonti che corrispondono a uno di questi filtri sono nascoste su questo dispositivo.</string>
+    <string name="quality_filter_form_about">Le fonti con questo testo nel nome vengono nascoste. Separa più parole con |.</string>
+    <string name="quality_filter_text">Testo da nascondere</string>
+    <string name="quality_filter_name">Nome (facoltativo)</string>
+    <string name="quality_filter_use">Usa questo filtro</string>
+    <string name="quality_filter_wrong">Questo testo non può essere usato come filtro</string>
+    <string name="source_search_together">Tutte insieme</string>
+    <string name="source_search_in_turn">Una alla volta</string>
+    <string name="menu_tab_about">Visibile nel menu di questo profilo</string>
+    <string name="card_layout_home_exception">Le righe della Home mantengono la forma del tuo stile Home</string>
+    <string name="plugin_screen_installed_sources">Fonti installate</string>
 </resources>

@@ -142,7 +142,8 @@ private fun EditText.showText(field: SetupField) {
         // No suggestions and no capital letters in a name or password someone has to type exactly.
         else -> InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
     }
-    val type = InputType.TYPE_CLASS_TEXT or variation or if (field.multiline) InputType.TYPE_TEXT_FLAG_MULTI_LINE else 0
+    val type = if (field.kind == SetupTextKind.NUMBER) InputType.TYPE_CLASS_NUMBER
+        else InputType.TYPE_CLASS_TEXT or variation or if (field.multiline) InputType.TYPE_TEXT_FLAG_MULTI_LINE else 0
     if (inputType == type) return
     val cursor = selectionEnd
     inputType = type

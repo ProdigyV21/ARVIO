@@ -12,10 +12,13 @@ import androidx.compose.ui.unit.dp
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.test.core.app.ApplicationProvider
+import androidx.test.espresso.Espresso.onView
+import androidx.test.espresso.action.ViewActions.typeText
+import androidx.test.espresso.matcher.ViewMatchers.withHint
 import com.arflix.tv.R
 import com.arflix.tv.data.repository.effectiveSettingsDataStore as settingsDataStore
 import com.arflix.tv.ui.screens.settings.InputField
-import com.arflix.tv.ui.screens.settings.MobileConnectionForm
+import com.arflix.tv.ui.screens.settings.InputModal
 import com.arflix.tv.util.DeviceType
 import com.arflix.tv.util.LocalDeviceType
 import com.arflix.tv.util.profilesDataStore
@@ -103,14 +106,16 @@ class MobileUiOverhaulDeviceTest {
         var confirmed = false
         val url = mutableStateOf("")
         compose.setContent {
-            MobileConnectionForm("Home Server", "Use HTTPS where possible. HTTP is not encrypted.",
-                listOf(InputField("Server URL", url.value, onValueChange = { url.value = it }),
-                    InputField("Username", "", onValueChange = {}),
-                    InputField("Password / token", "", isSecret = true, onValueChange = {})), emptyList(),
-                onConfirm = { confirmed = true }, onDismiss = {})
+            CompositionLocalProvider(LocalDeviceType provides DeviceType.PHONE) {
+                InputModal(title = "Home Server", supportingText = "Use HTTPS where possible. HTTP is not encrypted.",
+                    fields = listOf(InputField("Server URL", url.value, placeholder = "https://", onValueChange = { url.value = it }),
+                        InputField("Username", "", onValueChange = {}),
+                        InputField("Password / token", "", isSecret = true, onValueChange = {})),
+                    onConfirm = { confirmed = true }, onDismiss = {})
+            }
         }
-        compose.onNodeWithTag("connection-field-0").performTextInput("https://server.example")
-        compose.onNodeWithText("Confirm").assertIsDisplayed().performClick()
+        onView(withHint("https://")).perform(typeText("https://server.example"))
+        compose.onNodeWithText("Save").assertIsDisplayed().performClick()
         compose.runOnIdle { assertEquals("https://server.example", url.value); assertTrue(confirmed) }
     }
 

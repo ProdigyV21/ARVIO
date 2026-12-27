@@ -2156,7 +2156,6 @@
     <string name="usenet_add_indexer">新增索引站</string>
     <string name="usenet_edit_indexer">編輯索引站</string>
     <string name="usenet_indexer_help">請在索引站的個人資料或 API 頁面獲取地址與 API 金鑰，支援任意相容 Newznab 的索引站。</string>
-    <string name="usenet_indexer_remove_hint">若要移除此索引站，請清空地址後儲存。</string>
     <string name="usenet_label_host">伺服器</string>
     <string name="usenet_label_port">埠</string>
     <string name="usenet_label_connections">連線數</string>
@@ -2172,7 +2171,6 @@
     <string name="usenet_add_provider">新增服務商</string>
     <string name="usenet_add_provider_desc">第二個服務商或流量包帳戶可補全第一個缺失的文章</string>
     <string name="usenet_test_connections">測試連線</string>
-    <string name="usenet_provider_remove_hint">要刪除此服務商，請清空伺服器並儲存。</string>
     <string name="usenet_label_backup">備用 / 流量包帳戶（僅在主要服務商無法提供時使用）</string>
     <string name="usenet_label_move_top">優先使用此服務商</string>
     <string name="usenet_quality">畫質</string>

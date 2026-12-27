@@ -100,7 +100,7 @@ private fun listMenuFor(target: SourceMenuTarget.List, viewModel: SettingsViewMo
     val movable = !touch && lists.count { it.section == list.section } > 1
     return tvListMenu(
         list = list,
-        state = tvListState(list, ui.iptvSourceStatuses[list.id], account, ui.isIptvLoading),
+        state = tvListState(list, ui.iptvSourceStatuses[list.id], account, ui.isIptvLoading, hours24 = ui.clockFormat != "12h"),
         detail = tvListDetail(list, account),
         groups = groups,
         actions = TvListActions(

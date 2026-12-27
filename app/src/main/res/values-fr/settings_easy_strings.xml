@@ -272,4 +272,17 @@
     <string name="setting_failover_about">Essaie la source suivante si une source ne démarre pas ou s\'arrête</string>
     <string name="setting_anime_order_about">Les saisons telles que diffusées, ou telles que The Movie Database les compte</string>
     <string name="setting_smooth_about">Les rangées glissent au lieu de sauter</string>
+    <string name="settings_cloud_sign_in_first">Connectez-vous d’abord à ARVIO Cloud</string>
+    <string name="quality_filter_none">Aucun filtre pour l’instant. Un filtre masque les sources contenant un mot de votre choix, comme CAM.</string>
+    <string name="quality_filter_about">Les sources qui correspondent à l’un de ces filtres sont masquées sur cet appareil.</string>
+    <string name="quality_filter_form_about">Les sources dont le nom contient ce texte sont masquées. Séparez plusieurs mots par |.</string>
+    <string name="quality_filter_text">Texte à masquer</string>
+    <string name="quality_filter_name">Nom (facultatif)</string>
+    <string name="quality_filter_use">Utiliser ce filtre</string>
+    <string name="quality_filter_wrong">Ce texte ne peut pas servir de filtre</string>
+    <string name="source_search_together">Toutes à la fois</string>
+    <string name="source_search_in_turn">L’une après l’autre</string>
+    <string name="menu_tab_about">Visible dans le menu de ce profil</string>
+    <string name="card_layout_home_exception">Les rangées de l’accueil gardent la forme de votre style d’accueil</string>
+    <string name="plugin_screen_installed_sources">Sources installées</string>
 </resources>

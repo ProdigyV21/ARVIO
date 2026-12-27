@@ -144,7 +144,6 @@
     <string name="usenet_add_indexer">إضافة مفهرس</string>
     <string name="usenet_edit_indexer">تعديل المفهرس</string>
     <string name="usenet_indexer_help">عنوان المفهرس ومفتاح API الخاص بك، وكلاهما في صفحة الملف الشخصي أو API لدى المفهرس. يعمل أي مفهرس متوافق مع Newznab.</string>
-    <string name="usenet_indexer_remove_hint">لإزالة هذا المفهرس، أفرغ العنوان واحفظ.</string>
     <string name="usenet_label_host">الخادم</string>
     <string name="usenet_label_port">المنفذ</string>
     <string name="usenet_label_connections">الاتصالات</string>
@@ -160,7 +159,6 @@
     <string name="usenet_add_provider">إضافة مزود</string>
     <string name="usenet_add_provider_desc">مزود ثانٍ أو حساب باقة يكمل المقالات المفقودة لدى الأول</string>
     <string name="usenet_test_connections">اختبار الاتصالات</string>
-    <string name="usenet_provider_remove_hint">لإزالة هذا المزود، امسح الخادم واحفظ.</string>
     <string name="usenet_label_backup">احتياطي / حساب باقة (فقط عندما يتعذر على المزود الرئيسي التوفير)</string>
     <string name="usenet_label_move_top">جرّب هذا المزود أولاً</string>
     <string name="usenet_quality">الجودة</string>

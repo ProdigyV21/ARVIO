@@ -13,6 +13,7 @@ import com.arflix.tv.data.repository.StalkerPortalEntry
 import java.net.URI
 import java.text.DateFormat
 import java.text.NumberFormat
+import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
@@ -73,6 +74,7 @@ internal fun tvListState(
     account: IptvAccountInfo?,
     refreshing: Boolean,
     locale: Locale = Locale.getDefault(),
+    hours24: Boolean = true,
 ): SourceState {
     val now = remember(status, account) { System.currentTimeMillis() }
     val badge = account?.takeIf { it.sourceFingerprint == list.fingerprint }?.let { IptvAccountInfoParser.badge(it, now) }
@@ -88,7 +90,7 @@ internal fun tvListState(
         TvListCondition.WORKS -> {
             val loadedAt = status?.loadedAtMs ?: 0L
             val text = if (sameDay(loadedAt, now)) {
-                stringResource(R.string.list_state_today, channels, DateFormat.getTimeInstance(DateFormat.SHORT, locale).format(Date(loadedAt)))
+                stringResource(R.string.list_state_today, channels, SimpleDateFormat(if (hours24) "HH:mm" else "h:mm a", locale).format(Date(loadedAt)))
             } else {
                 stringResource(R.string.list_state_date, channels, DateFormat.getDateInstance(DateFormat.MEDIUM, locale).format(Date(loadedAt)))
             }

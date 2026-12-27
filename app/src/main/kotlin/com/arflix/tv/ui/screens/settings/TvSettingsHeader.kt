@@ -294,12 +294,11 @@ private fun tvSettingsSectionPills(
         "network" -> listOf(stringResource(R.string.settings_pill_dns, uiState.dnsProvider), if (uiState.showLoadingStats) stringResource(R.string.settings_pill_stats_on) else stringResource(R.string.settings_pill_stats_off))
         "stream_integrations" -> listOf(
             if (uiState.streamSearchMode == StreamSearchMode.SEQUENTIAL) {
-                stringResource(R.string.settings_stream_search_mode_sequential)
+                stringResource(R.string.source_search_in_turn)
             } else {
-                stringResource(R.string.settings_stream_search_mode_parallel)
+                stringResource(R.string.source_search_together)
             },
-            stringResource(R.string.settings_pill_integrations, uiState.streamProviderItems.count { it.isEnabled }),
-            stringResource(R.string.settings_profile_scoped)
+            stringResource(R.string.settings_pill_integrations, uiState.streamProviderItems.count { it.isEnabled })
         )
         "iptv" -> listOfNotNull(
             countOf(uiState.iptvPlaylists.size + uiState.iptvStalkerPortals.size, R.string.settings_sum_lists_one, R.string.settings_sum_lists_many),

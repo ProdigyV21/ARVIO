@@ -5,7 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -40,17 +39,12 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.ExperimentalTvMaterial3Api
-import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import com.arflix.tv.R
 import com.arflix.tv.network.OkHttpProvider
-import com.arflix.tv.ui.focus.dpadLeavesTextField
 import com.arflix.tv.ui.focus.isRtlLayout
 import com.arflix.tv.ui.focus.mirrorHorizontalForRtl
 import com.arflix.tv.ui.theme.ArflixTypography
@@ -164,12 +158,12 @@ internal fun CustomUserAgentDialog(
     onSave: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    SettingsTextInputDialog(
+    var value by remember { mutableStateOf(currentValue) }
+    InputModal(
         title = stringResource(R.string.custom_user_agent),
-        description = stringResource(R.string.custom_user_agent_desc),
-        placeholder = OkHttpProvider.DEFAULT_USER_AGENT,
-        currentValue = currentValue,
-        onSave = onSave,
+        supportingText = stringResource(R.string.custom_user_agent_desc),
+        fields = listOf(InputField(stringResource(R.string.custom_user_agent), value, placeholder = OkHttpProvider.DEFAULT_USER_AGENT) { value = it }),
+        onConfirm = { onSave(value) },
         onDismiss = onDismiss,
     )
 }
@@ -181,133 +175,21 @@ internal fun CustomPosterTemplateDialog(
     onSave: (String) -> Boolean,
     onDismiss: () -> Unit
 ) {
+    var value by remember { mutableStateOf(currentValue) }
     var invalid by remember { mutableStateOf(false) }
-    SettingsTextInputDialog(
+    InputModal(
         title = stringResource(R.string.custom_poster_template),
-        description = stringResource(R.string.custom_poster_template_help),
-        placeholder = "https://example.com/{type}/{shape}/{imdb}.jpg",
-        currentValue = currentValue,
-        error = if (invalid) stringResource(R.string.custom_poster_template_invalid) else null,
-        onSave = { value -> invalid = !onSave(value) },
+        supportingText = stringResource(R.string.custom_poster_template_help),
+        fields = listOf(
+            InputField(stringResource(R.string.custom_poster_template), value, placeholder = "https://example.com/{type}/{shape}/{imdb}.jpg") {
+                value = it
+                invalid = false
+            }
+        ),
+        problem = if (invalid) stringResource(R.string.custom_poster_template_invalid) else null,
+        onConfirm = { invalid = !onSave(value) },
         onDismiss = onDismiss,
     )
-}
-
-@Composable
-private fun SettingsTextInputDialog(
-    title: String,
-    description: String,
-    placeholder: String,
-    currentValue: String,
-    onSave: (String) -> Unit,
-    onDismiss: () -> Unit,
-    error: String? = null,
-) {
-    val isMobile = LocalDeviceType.current.isTouchDevice()
-    var value by remember(currentValue) { mutableStateOf(currentValue) }
-    val inputFocusRequester = remember { FocusRequester() }
-    BackHandler { onDismiss() }
-    LaunchedEffect(Unit) {
-        kotlinx.coroutines.delay(100)
-        inputFocusRequester.requestFocus()
-    }
-    com.arflix.tv.ui.theme.MotionDialog(onDismissRequest = onDismiss) {
-        Box(
-            modifier = Modifier
-                .then(
-                    if (isMobile) Modifier.fillMaxWidth().padding(horizontal = 16.dp)
-                    else Modifier.width(520.dp)
-                )
-                .clip(RoundedCornerShape(16.dp))
-                .background(BackgroundElevated)
-        ) {
-            Column(modifier = Modifier.fillMaxWidth().padding(24.dp)) {
-                Text(text = title, style = ArflixTypography.sectionTitle, color = TextPrimary)
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = description,
-                    style = ArflixTypography.caption,
-                    color = TextSecondary
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-                androidx.compose.material3.OutlinedTextField(
-                    value = value,
-                    onValueChange = { value = it },
-                    placeholder = { Text(placeholder, color = TextSecondary.copy(alpha = 0.4f)) },
-                    isError = error != null,
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth().dpadLeavesTextField().focusRequester(inputFocusRequester),
-                    colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = TextPrimary,
-                        unfocusedTextColor = TextPrimary,
-                        errorTextColor = TextPrimary,
-                        errorCursorColor = TextPrimary,
-                        focusedBorderColor = Pink,
-                        unfocusedBorderColor = TextSecondary.copy(alpha = 0.3f)
-                    )
-                )
-                if (error != null) {
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(text = error, style = ArflixTypography.caption, color = androidx.compose.ui.graphics.Color(0xFFFF6B6B))
-                }
-                Spacer(modifier = Modifier.height(20.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    val cancelFocus = remember { FocusRequester() }
-                    val saveFocus = remember { FocusRequester() }
-                    Surface(
-                        onClick = onDismiss,
-                        modifier = Modifier.weight(1f).focusRequester(cancelFocus).pointerInput(Unit) {
-                            detectTapGestures(onTap = { onDismiss() })
-                        },
-                        colors = ClickableSurfaceDefaults.colors(
-                            containerColor = BackgroundElevated,
-                            focusedContainerColor = BackgroundElevated.copy(alpha = 0.8f)
-                        ),
-                        shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(8.dp)),
-                        border = ClickableSurfaceDefaults.border(
-                            border = androidx.tv.material3.Border(
-                                border = androidx.compose.foundation.BorderStroke(1.dp, TextSecondary.copy(alpha = 0.3f))
-                            )
-                        )
-                    ) {
-                        Text(
-                            text = stringResource(R.string.cancel),
-                            modifier = Modifier.padding(vertical = 12.dp).fillMaxWidth(),
-                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                            color = TextSecondary
-                        )
-                    }
-                    Surface(
-                        onClick = { onSave(value) },
-                        modifier = Modifier.weight(1f).focusRequester(saveFocus).pointerInput(Unit) {
-                            detectTapGestures(onTap = { onSave(value) })
-                        },
-                        colors = ClickableSurfaceDefaults.colors(
-                            containerColor = Pink.copy(alpha = 0.15f),
-                            focusedContainerColor = Pink.copy(alpha = 0.25f)
-                        ),
-                        shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(8.dp)),
-                        border = ClickableSurfaceDefaults.border(
-                            border = androidx.tv.material3.Border(
-                                border = androidx.compose.foundation.BorderStroke(1.dp, Pink.copy(alpha = 0.4f))
-                            )
-                        )
-                    ) {
-                        Text(
-                            text = stringResource(R.string.save),
-                            modifier = Modifier.padding(vertical = 12.dp).fillMaxWidth(),
-                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                            color = Pink
-                        )
-                    }
-                    LaunchedEffect(Unit) {
-                        kotlinx.coroutines.delay(150)
-                        inputFocusRequester.requestFocus()
-                    }
-                }
-            }
-        }
-    }
 }
 
 @Composable

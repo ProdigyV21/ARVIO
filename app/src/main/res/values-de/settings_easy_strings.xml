@@ -272,4 +272,17 @@
     <string name="setting_failover_about">Versucht die nächste Quelle, wenn eine nicht startet oder abbricht</string>
     <string name="setting_anime_order_about">Staffeln wie ausgestrahlt oder wie bei The Movie Database gezählt</string>
     <string name="setting_smooth_about">Reihen gleiten, statt zu springen</string>
+    <string name="settings_cloud_sign_in_first">Melde dich zuerst bei ARVIO Cloud an</string>
+    <string name="quality_filter_none">Noch keine Filter. Ein Filter blendet Quellen mit einem Wort deiner Wahl aus, zum Beispiel CAM.</string>
+    <string name="quality_filter_about">Quellen, die zu einem dieser Filter passen, werden auf diesem Gerät ausgeblendet.</string>
+    <string name="quality_filter_form_about">Quellen mit diesem Text im Namen werden ausgeblendet. Setze | zwischen mehrere Wörter.</string>
+    <string name="quality_filter_text">Auszublendender Text</string>
+    <string name="quality_filter_name">Name (optional)</string>
+    <string name="quality_filter_use">Diesen Filter verwenden</string>
+    <string name="quality_filter_wrong">Dieser Text funktioniert nicht als Filter</string>
+    <string name="source_search_together">Alle gleichzeitig</string>
+    <string name="source_search_in_turn">Nacheinander</string>
+    <string name="menu_tab_about">Im Menü dieses Profils sichtbar</string>
+    <string name="card_layout_home_exception">Die Reihen auf der Startseite behalten die Form deines Startseitenstils</string>
+    <string name="plugin_screen_installed_sources">Installierte Quellen</string>
 </resources>

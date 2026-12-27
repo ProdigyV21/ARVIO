@@ -178,6 +178,7 @@ internal fun IptvSettings(
     onFavoritesOnHome: (Boolean) -> Unit,
     onRefresh: () -> Unit,
     onMoreOptions: () -> Unit,
+    hours24: Boolean = true,
     /** The list that is carried along with the remote. */
     heldId: String? = null,
     // Touch only: several lists picked at once, and a row dragged by its handle.
@@ -200,7 +201,7 @@ internal fun IptvSettings(
     }
     if (LocalDeviceType.current.isTouchDevice()) {
         Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
-            MobileTvLists(lists, statuses, accounts, isLoading, onAdd, onOpenMenu, onRemoveSelected, onMoveBy, pageScrollState)
+            MobileTvLists(lists, statuses, accounts, isLoading, hours24, onAdd, onOpenMenu, onRemoveSelected, onMoveBy, pageScrollState)
             MobileSettingsCategory(title = stringResource(R.string.tv_all_lists)) {
                 MobileSettingsRow(
                     icon = Icons.Default.List, title = stringResource(R.string.settings_iptv_channel_order),
@@ -236,7 +237,7 @@ internal fun IptvSettings(
             Spacer(Modifier.height(10.dp))
             SourceRow(
                 name = list.name,
-                state = tvListState(list, statuses[list.id], accounts[list.id], isLoading),
+                state = tvListState(list, statuses[list.id], accounts[list.id], isLoading, hours24 = hours24),
                 focused = focusedIndex == rows.rowOf(index),
                 held = list.id == heldId,
                 onClick = { onOpenMenu(list) },
@@ -280,6 +281,7 @@ private fun MobileTvLists(
     statuses: Map<String, com.arflix.tv.data.repository.IptvSourceStatus>,
     accounts: Map<String, com.arflix.tv.data.repository.IptvAccountInfo>,
     isLoading: Boolean,
+    hours24: Boolean,
     onAdd: () -> Unit,
     onOpenMenu: (TvList) -> Unit,
     onRemoveSelected: (IptvSourceSection, Set<String>) -> Unit,
@@ -321,7 +323,7 @@ private fun MobileTvLists(
                 Column {
                     MobileSourceRow(
                         name = list.name,
-                        state = tvListState(list, statuses[list.id], accounts[list.id], isLoading),
+                        state = tvListState(list, statuses[list.id], accounts[list.id], isLoading, hours24 = hours24),
                         selected = if (selection.isActive) selection.contains(section, list.id) else null,
                         onClick = { if (selection.isActive) selection = selection.toggle(section, list.id) else onOpenMenu(list) },
                         onLongClick = { if (!selection.isActive) selection = selection.toggle(section, list.id) },

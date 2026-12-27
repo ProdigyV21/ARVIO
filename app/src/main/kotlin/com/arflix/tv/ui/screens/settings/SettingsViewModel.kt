@@ -2749,7 +2749,7 @@ class SettingsViewModel @Inject constructor(
         return true
     }
 
-    fun updateQualityFilter(filterId: String, deviceName: String, regexPattern: String): Boolean {
+    fun updateQualityFilter(filterId: String, deviceName: String, regexPattern: String, enabled: Boolean): Boolean {
         val trimmedRegex = regexPattern.trim()
         if (trimmedRegex.isBlank()) return false
         try {
@@ -2765,7 +2765,8 @@ class SettingsViewModel @Inject constructor(
                 if (filter.id == filterId) {
                     filter.copy(
                         deviceName = deviceName.trim(),
-                        regexPattern = trimmedRegex
+                        regexPattern = trimmedRegex,
+                        enabled = enabled
                     )
                 } else {
                     filter
@@ -2781,15 +2782,6 @@ class SettingsViewModel @Inject constructor(
         val preset = QualityFilterPreset.entries.firstOrNull { it.label == label && it != QualityFilterPreset.CUSTOM } ?: return
         if (detectQualityFilterPreset(_uiState.value.qualityFilters) == QualityFilterPreset.CUSTOM) return
         viewModelScope.launch { saveQualityFilters(preset.toFilters()) }
-    }
-
-    fun toggleQualityFilter(filterId: String) {
-        viewModelScope.launch {
-            val next = _uiState.value.qualityFilters.map { filter ->
-                if (filter.id == filterId) filter.copy(enabled = !filter.enabled) else filter
-            }
-            saveQualityFilters(next)
-        }
     }
 
     fun deleteQualityFilter(filterId: String) {
@@ -4019,13 +4011,13 @@ class SettingsViewModel @Inject constructor(
     fun removeStalkerPortals(portalIds: Set<String>) {
         val current = _uiState.value.iptvStalkerPortals
         val updated = current.filterNot { it.id in portalIds }
-        if (updated != current) persistStalkerPortals(updated)
+        if (updated != current) persistStalkerPortals(updated, announce = false)
     }
 
     fun removeIptvPlaylists(playlistIds: Set<String>) {
         val current = _uiState.value.iptvPlaylists
         val updated = current.filterNot { it.id in playlistIds }
-        if (updated != current) saveIptvPlaylists(updated)
+        if (updated != current) saveIptvPlaylists(updated, announce = false)
     }
 
     /**
@@ -4041,6 +4033,8 @@ class SettingsViewModel @Inject constructor(
         portals: List<StalkerPortalEntry>,
         connectionLimit: IptvConnectionLimit = IptvConnectionLimit.AUTO,
         limitSourceId: String? = null,
+        /** Whether to say how many channels there are now; not after removing one. */
+        announce: Boolean = true,
     ) {
         val previous = _uiState.value.iptvStalkerPortals
         viewModelScope.launch {
@@ -4056,7 +4050,7 @@ class SettingsViewModel @Inject constructor(
             )
             _uiState.value = _uiState.value.copy(iptvStalkerPortals = portals)
             syncLocalStateToCloud(silent = true)
-            refreshIptv(showToast = true, configured = true, force = true)
+            refreshIptv(showToast = announce, configured = true, force = true)
         }
     }
 
@@ -4227,6 +4221,8 @@ class SettingsViewModel @Inject constructor(
         /** For the list that is new, or for the one with [limitSourceId]. */
         connectionLimit: IptvConnectionLimit = IptvConnectionLimit.AUTO,
         limitSourceId: String? = null,
+        /** Whether to say how many channels there are now; not after removing one. */
+        announce: Boolean = true,
     ) {
         if (!canManage("connections")) return
         if (playlists.count { it.m3uUrl.isNotBlank() } > com.arflix.tv.data.repository.MAX_IPTV_PLAYLISTS) {
@@ -4250,7 +4246,7 @@ class SettingsViewModel @Inject constructor(
                 iptvPlaylists = stored.playlists
             )
             syncLocalStateToCloud(silent = true)
-            refreshIptv(showToast = true, configured = true, force = true)
+            refreshIptv(showToast = announce, configured = true, force = true)
         }
     }
 
@@ -4992,8 +4988,8 @@ class SettingsViewModel @Inject constructor(
             if (!ensureCloudSyncSession()) {
                 _uiState.value = _uiState.value.copy(
                     isForceCloudSyncing = false,
-                    lastCloudSyncStatus = SettingsMessage.Res(R.string.settings_cloud_session_expired_sync_status),
-                    toastMessage = SettingsMessage.Res(R.string.settings_cloud_session_expired_sync_toast),
+                    lastCloudSyncStatus = noCloudSession(R.string.settings_cloud_session_expired_sync_status),
+                    toastMessage = noCloudSession(R.string.settings_cloud_session_expired_sync_toast),
                     toastType = ToastType.INFO
                 )
                 return@launch
@@ -5098,8 +5094,8 @@ class SettingsViewModel @Inject constructor(
             if (!ensureCloudSyncSession()) {
                 _uiState.value = _uiState.value.copy(
                     isForceCloudSyncing = false,
-                    lastCloudSyncStatus = SettingsMessage.Res(R.string.settings_cloud_session_expired_status),
-                    toastMessage = SettingsMessage.Res(R.string.settings_cloud_session_expired_push_toast),
+                    lastCloudSyncStatus = noCloudSession(R.string.settings_cloud_session_expired_status),
+                    toastMessage = noCloudSession(R.string.settings_cloud_session_expired_push_toast),
                     toastType = ToastType.INFO
                 )
                 return@launch
@@ -5153,8 +5149,8 @@ class SettingsViewModel @Inject constructor(
             if (!ensureCloudSyncSession()) {
                 _uiState.value = _uiState.value.copy(
                     isForceCloudSyncing = false,
-                    lastCloudSyncStatus = SettingsMessage.Res(R.string.settings_cloud_session_expired_status),
-                    toastMessage = SettingsMessage.Res(R.string.settings_cloud_session_expired_pull_toast),
+                    lastCloudSyncStatus = noCloudSession(R.string.settings_cloud_session_expired_status),
+                    toastMessage = noCloudSession(R.string.settings_cloud_session_expired_pull_toast),
                     toastType = ToastType.INFO
                 )
                 return@launch
@@ -5187,6 +5183,10 @@ class SettingsViewModel @Inject constructor(
             )
         }
     }
+
+    /** Without an account there is no session that could have ended. */
+    private fun noCloudSession(@androidx.annotation.StringRes expired: Int) =
+        SettingsMessage.Res(if (_uiState.value.isLoggedIn) expired else R.string.settings_cloud_sign_in_first)
 
     private suspend fun ensureCloudSyncSession(): Boolean {
         if (authRepository.hasValidCloudSyncSession()) {

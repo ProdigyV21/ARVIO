@@ -2310,7 +2310,6 @@
     <string name="usenet_add_indexer">Add indexer</string>
     <string name="usenet_edit_indexer">Edit indexer</string>
     <string name="usenet_indexer_help">The indexer\'s address and your API key, both on the indexer\'s profile or API page. Any Newznab-compatible indexer works.</string>
-    <string name="usenet_indexer_remove_hint">To remove this indexer, empty the URL and save.</string>
     <string name="usenet_label_host">Server</string>
     <string name="usenet_label_port">Port</string>
     <string name="usenet_label_connections">Connections</string>
@@ -2326,7 +2325,6 @@
     <string name="usenet_add_provider">Add provider</string>
     <string name="usenet_add_provider_desc">A second provider or block account fills in articles the first one is missing</string>
     <string name="usenet_test_connections">Test connections</string>
-    <string name="usenet_provider_remove_hint">To remove this provider, empty the server and save.</string>
     <string name="usenet_label_backup">Backup / block account (only used when the main provider can\'t deliver)</string>
     <string name="usenet_label_move_top">Try this provider first</string>
     <string name="usenet_quality">Quality</string>

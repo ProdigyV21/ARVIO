@@ -272,4 +272,17 @@
     <string name="setting_failover_about">Tries the next source when one does not start or stops</string>
     <string name="setting_anime_order_about">Seasons as they were broadcast, or as The Movie Database counts them</string>
     <string name="setting_smooth_about">Rows glide along instead of jumping</string>
+    <string name="settings_cloud_sign_in_first">Sign in to ARVIO Cloud first</string>
+    <string name="quality_filter_none">No filters yet. A filter hides sources with a word you choose, such as CAM.</string>
+    <string name="quality_filter_about">Sources that match one of these filters are hidden on this device.</string>
+    <string name="quality_filter_form_about">Sources with this text in their name are hidden. Put | between several words.</string>
+    <string name="quality_filter_text">Text to hide</string>
+    <string name="quality_filter_name">Name (optional)</string>
+    <string name="quality_filter_use">Use this filter</string>
+    <string name="quality_filter_wrong">This text can\'t be used as a filter</string>
+    <string name="source_search_together">All at once</string>
+    <string name="source_search_in_turn">One by one</string>
+    <string name="menu_tab_about">Shown in the menu of this profile</string>
+    <string name="card_layout_home_exception">The rows on Home keep the shape of your Home style</string>
+    <string name="plugin_screen_installed_sources">Installed sources</string>
 </resources>
