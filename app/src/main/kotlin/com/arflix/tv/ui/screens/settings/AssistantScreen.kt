@@ -2,10 +2,12 @@ package com.arflix.tv.ui.screens.settings
 
 import android.text.format.DateUtils
 import android.view.WindowManager
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -48,18 +50,25 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
@@ -102,6 +111,7 @@ import com.arflix.tv.util.LocalDeviceType
 import com.arflix.tv.util.findActivity
 import java.util.Locale
 import kotlin.math.abs
+import kotlinx.coroutines.launch
 
 /** Builds without ARVIO's Premium server don't offer the assistant. */
 internal val ASSISTANT_AVAILABLE = BuildConfig.PREMIUM_AI_URL.isNotBlank()
@@ -314,6 +324,40 @@ private fun AssistantHeader(state: AssistantUiState, onClose: (() -> Unit)?) {
     }
 }
 
+/**
+ * On a TV the page follows the focus, and the questions and short answers take none. With nothing left
+ * to focus above, Up scrolls towards the start instead, and Down goes back to the focused place.
+ */
+@Composable
+internal fun Modifier.remoteReachesText(scroll: ScrollState): Modifier {
+    val focusManager = LocalFocusManager.current
+    val scope = rememberCoroutineScope()
+    // Where the page was when Up began to scroll. The focused item is out of sight from then on, so
+    // moving the focus from there would jump to the question field below.
+    var leftAt by remember { mutableStateOf<Int?>(null) }
+    return onFocusChanged { if (!it.hasFocus) leftAt = null }.onKeyEvent { event ->
+        if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
+        val back = leftAt
+        when (event.key) {
+            Key.DirectionUp -> when {
+                back == null && focusManager.moveFocus(FocusDirection.Up) -> true
+                scroll.canScrollBackward -> {
+                    if (back == null) leftAt = scroll.value
+                    scope.launch { scroll.animateScrollBy(-scroll.viewportSize * 0.7f) }
+                    true
+                }
+                else -> back != null
+            }
+            Key.DirectionDown, Key.DirectionLeft, Key.DirectionRight -> if (back == null) false else {
+                leftAt = null
+                scope.launch { scroll.animateScrollTo(back) }
+                true
+            }
+            else -> false
+        }
+    }
+}
+
 @Composable
 private fun AssistantConversation(
     state: AssistantUiState,
@@ -336,7 +380,11 @@ private fun AssistantConversation(
         withFrameNanos { }
         scroll.animateScrollTo(scroll.maxValue)
     }
-    Column(modifier.fillMaxWidth().verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    val touch = LocalDeviceType.current.isTouchDevice()
+    Column(
+        modifier.fillMaxWidth().then(if (touch) Modifier else Modifier.remoteReachesText(scroll)).verticalScroll(scroll),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
         if (state.exchanges.isEmpty()) {
             Text(stringResource(R.string.assistant_desc), style = ArflixTypography.body, color = TextSecondary)
             if (state.blocked == null) {
@@ -369,6 +417,7 @@ private fun AssistantConversation(
                         text = stringResource(R.string.assistant_open_setting, setting.name),
                         onClick = { links.openSetting(setting) },
                         modifier = Modifier.assistantResult(settingKey(setting), newest),
+                        reach = Modifier.fillMaxWidth(),
                     )
                 }
                 if (proposal.changes.isNotEmpty()) AssistantChangesCard(proposal)
@@ -442,6 +491,7 @@ private fun AssistantDecision(
                 stringResource(R.string.assistant_undo),
                 onClick = { if (!working) onUndo() },
                 modifier = if (suggestion == null) Modifier else Modifier.focusRequester(focus),
+                reach = Modifier.weight(1f),
             )
         } else if (current) {
             AssistantButton(
@@ -455,6 +505,7 @@ private fun AssistantDecision(
                 onClick = { if (!working) onApply(suggestion) },
                 modifier = Modifier.focusRequester(focus),
                 primary = suggestion == null,
+                reach = Modifier.weight(1f),
             )
         }
     }
@@ -694,13 +745,18 @@ private fun AssistantIconButton(icon: ImageVector, label: String, onClick: () ->
     ) { Icon(icon, contentDescription = label, tint = TextPrimary, modifier = Modifier.size(22.dp)) }
 }
 
+/**
+ * [reach] is for a button alone on its row: on a TV the remote finds it from anywhere above or below
+ * that space, where it would otherwise pass a small button at the side. The button looks the same.
+ */
 @Composable
-private fun AssistantButton(
+internal fun AssistantButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     primary: Boolean = false,
     icon: ImageVector? = null,
+    reach: Modifier? = null,
 ) {
     var focused by remember { mutableStateOf(false) }
     val background = when {
@@ -710,20 +766,28 @@ private fun AssistantButton(
     }
     val content = if (background.alpha == 1f) contrastingContentColor(background) else TextPrimary
     val shape = RoundedCornerShape(12.dp)
-    Row(
-        modifier = modifier
-            .clip(shape)
-            .background(background, shape)
-            .onFocusChanged { focused = it.isFocused }
-            .clickable(onClick = onClick)
-            .heightIn(min = 44.dp)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (icon != null) Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(18.dp))
-        Text(text, style = ArflixTypography.body, color = content, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    val button: @Composable (Modifier, Modifier) -> Unit = { outer, press ->
+        Row(
+            modifier = outer
+                .clip(shape)
+                .background(background, shape)
+                .then(press)
+                .heightIn(min = 44.dp)
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (icon != null) Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(18.dp))
+            Text(text, style = ArflixTypography.body, color = content, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
     }
+    if (reach == null || LocalDeviceType.current.isTouchDevice()) {
+        button(modifier, Modifier.onFocusChanged { focused = it.isFocused }.clickable(onClick = onClick))
+    } else Box(
+        reach.then(modifier)
+            .onFocusChanged { focused = it.isFocused }
+            .clickable(interactionSource = null, indication = null, onClick = onClick),
+    ) { button(Modifier, Modifier) }
 }
 
 @Composable
