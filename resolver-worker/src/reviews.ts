@@ -132,6 +132,9 @@ const SPAM = /\b(?:https?:\/\/|www\.|discord\.gg|t\.me\/|telegram|whatsapp|onlyf
 const SPOILER_PART = /\[spoiler\][\s\S]*?\[\/spoiler\]/g;
 const NO_SPACES = /[\u3040-\u30ff\u3400-\u9fff\u0e00-\u0e7f]/;
 
+/** *bold*, _italic_, ~~struck~~ and `code` around whole words; "s***" and "snake_case" stay as they are. */
+const EMPHASIS = /(?<![\p{L}\p{N}])(\*{1,3}|_{1,3}|~~|`)([^\s*_~`](?:[^\n]*?[^\s*_~`])?)\1(?![\p{L}\p{N}])/gu;
+
 /** Plain text with its paragraphs; hidden parts stay marked, and always in pairs. */
 export function cleanReviewText(raw: string): string {
   const text = raw
@@ -141,7 +144,9 @@ export function cleanReviewText(raw: string): string {
     .replace(/<br\s*\/?>/gi, "\n")
     .replace(/<\/?[a-z][^>]*>/gi, " ")
     .replace(/&(amp|lt|gt|quot|#0?39|nbsp);/gi, (_, name: string) => ({ amp: "&", lt: "<", gt: ">", quot: '"', nbsp: " " })[name.toLowerCase()] ?? "'")
-    .replace(/[*_`>#~]+/g, " ")
+    .replace(EMPHASIS, "$2")
+    .replace(EMPHASIS, "$2")
+    .replace(/^[ \t]*[>#]+[ \t]*/gm, "")
     .replace(/[^\S\n]+/g, " ")
     .replace(/ ?\n ?/g, "\n")
     .replace(/\n{3,}/g, "\n\n")

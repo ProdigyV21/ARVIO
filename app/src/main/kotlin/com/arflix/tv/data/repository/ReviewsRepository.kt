@@ -136,7 +136,9 @@ internal fun cleanReviewText(raw: String): String {
     val text = raw
         .replace(ReviewRegexes.markdownLink, "$1")
         .replace(ReviewRegexes.htmlTag, " ")
-        .replace(ReviewRegexes.markdownNoise, " ")
+        .replace(ReviewRegexes.emphasis, "$2")
+        .replace(ReviewRegexes.emphasis, "$2")
+        .replace(ReviewRegexes.quoteOrHeading, "")
         .replace(ReviewRegexes.spaces, " ")
         .replace(ReviewRegexes.lineBreaks, "\n\n")
         .trim()
@@ -212,7 +214,9 @@ private fun JSONArray?.strings(): List<String> =
 private object ReviewRegexes {
     val markdownLink = Regex("\\[([^\\]]+)]\\([^)]*\\)")
     val htmlTag = Regex("<[^>]*>")
-    val markdownNoise = Regex("[*_`>#~]+")
+    /** *bold*, _italic_, ~~struck~~ and `code` around whole words; "s***" and "snake_case" stay as they are. */
+    val emphasis = Regex("(?<![\\p{L}\\p{N}])(\\*{1,3}|_{1,3}|~~|`)([^\\s*_~`](?:[^\\n]*?[^\\s*_~`])?)\\1(?![\\p{L}\\p{N}])")
+    val quoteOrHeading = Regex("^[ \\t]*[>#]+[ \\t]*", RegexOption.MULTILINE)
     val spaces = Regex("[^\\S\\n]+")
     val lineBreaks = Regex("\\s*\\n\\s*\\n\\s*")
     val anySpace = Regex("\\s+")

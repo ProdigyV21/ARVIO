@@ -27,7 +27,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(application = Application::class)
+@Config(sdk = [28], application = Application::class)
 class ReviewsRepositoryTest {
     private val trakt = mockk<TraktRepository>(relaxed = true)
     private val media = mockk<MediaRepository>(relaxed = true) { every { contentLanguage } returns "nl-NL" }
@@ -90,6 +90,7 @@ class ReviewsRepositoryTest {
         val text = cleanReviewText("**Great** [link](https://a.b)\n\n\n[spoiler]He *dies*[/spoiler]")
         assertEquals("Great link\n\n[spoiler]He dies[/spoiler]", text)
         assertEquals(listOf("Great link\n\n" to false, "He dies" to true), reviewParts(text).map { it.text to it.isSpoiler })
+        assertEquals("Great, really good. A s*** of a f*ck", cleanReviewText("> **Great**, *really* **_good_**. A s*** of a f*ck"))
         // Never closed: the rest stays hidden.
         assertEquals(listOf("Fine " to false, "he dies" to true), reviewParts("Fine [SPOILER]he dies").map { it.text to it.isSpoiler })
     }
