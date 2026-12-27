@@ -512,6 +512,9 @@ class IptvRepository @Inject constructor(
             .readTimeout(60, TimeUnit.SECONDS)
             .writeTimeout(12, TimeUnit.SECONDS)
             .callTimeout(90, TimeUnit.SECONDS)
+            // Nothing is retried here, so a connection the server has closed meanwhile would
+            // read as a server that does not answer. Every request opens its own.
+            .connectionPool(okhttp3.ConnectionPool(0, 1, TimeUnit.SECONDS))
             .build()
     }
 

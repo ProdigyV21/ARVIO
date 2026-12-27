@@ -146,10 +146,7 @@ fun PhoneInputPanel(
         val server = PhoneInputServer.start(title, fields, texts) { values -> main.post { latestOnValues(values) } }
         val ip = DeviceIpAddress.get(context)
         url = if (server != null && ip != null) "http://$ip:${server.listeningPort}/?t=${server.token}" else null
-        onDispose {
-            runCatching { server?.stop() }
-            url = null
-        }
+        onDispose { runCatching { server?.stop() } }
     }
 
     val address = url ?: return

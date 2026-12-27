@@ -26,7 +26,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -172,7 +172,7 @@ private fun TvPage(
         Spacer(Modifier.height(18.dp))
         Row(Modifier.fillMaxWidth().weight(1f)) {
             // A new page starts at its top again.
-            val scroll = key(page.id) { rememberScrollState() }
+            val scroll = remember(page.id) { ScrollState(0) }
             Column(Modifier.weight(1f).verticalScroll(scroll)) {
                 if (page.cards.isNotEmpty()) {
                     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -196,9 +196,9 @@ private fun TvPage(
                 SetupFields(page.fields, focused, touch = false, inputs, onLeaveField)
                 SetupRows(page.rows, focused, touch = false)
             }
-            if (side != null && page.fields.isNotEmpty()) {
-                Spacer(Modifier.width(32.dp))
-                side(Modifier.width(212.dp))
+            // Its own box, there or not: the fields keep their place when it comes and goes.
+            Box {
+                if (side != null && page.fields.isNotEmpty()) side(Modifier.padding(start = 32.dp).width(212.dp))
             }
         }
         // The keyboard leaves little room: only the field that is typed in matters then.
@@ -239,7 +239,7 @@ private fun TouchPage(
             }
             Text(page.label, style = heading(18), color = TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        val scroll = key(page.id) { rememberScrollState() }
+        val scroll = remember(page.id) { ScrollState(0) }
         Column(Modifier.widthIn(max = 620.dp).fillMaxWidth().weight(1f).verticalScroll(scroll).padding(horizontal = 18.dp)) {
             Spacer(Modifier.height(6.dp))
             StepDots(page.step)
