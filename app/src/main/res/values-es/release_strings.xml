@@ -161,7 +161,6 @@
     <string name="lib_count_titles">títulos</string>
     <string name="trailer_embed_blocked">YouTube no permite incrustar este tráiler directamente.</string>
     <string name="trailer_watch_on_youtube">Ver en YouTube</string>
-    <string name="news_all">Todo</string>
     <string name="news_refresh">Actualizar</string>
     <string name="news_sources_desc">Elige los proveedores que se muestran en la página de Noticias. Las pestañas siguen el orden en que los elijas.</string>
     <string name="news_add_feed">Añadir feed RSS</string>
@@ -172,13 +171,10 @@
     <string name="news_remove">Quitar</string>
     <string name="news_done">Hecho</string>
     <string name="news_no_sources">Aún no hay fuentes de noticias</string>
-    <string name="news_no_sources_desc">Elige proveedores o añade un feed RSS en Ajustes, Noticias.</string>
     <string name="news_no_articles">No hay titulares ahora mismo</string>
     <string name="news_load_failed">No se pudo cargar %1$s</string>
-    <string name="news_read_hint">Pulsa OK para ver el resumen y un enlace a la noticia completa</string>
     <string name="news_topics_section">Temas</string>
     <string name="news_topics_desc">Muestra todos los temas o solo los que elijas. Los feeds que añadiste tú siempre aparecen.</string>
-    <string name="news_change_providers_hint">Los proveedores se pueden cambiar en Ajustes → Noticias</string>
     <string name="news_open_article">Abrir artículo completo</string>
     <string name="news_scan_to_read">Escanea para leer el artículo completo en tu móvil</string>
     <string name="news_saved_on_device">Las fuentes y los temas se guardan solo en este dispositivo y no se sincronizan.</string>
@@ -195,7 +191,6 @@
     <string name="news_topics_active">Temas: %1$s</string>
     <string name="news_topics_uncovered">No hay feed para estos temas: %1$s</string>
     <string name="news_no_topic_sources">Ninguna de tus fuentes cubre estos temas</string>
-    <string name="news_no_topic_sources_desc">Elige más temas u otras fuentes en Ajustes, Noticias.</string>
     <string name="nav_news">Noticias</string>
     <string name="navigation_show_news">Mostrar Noticias</string>
     <string name="settings_desc_news">La pestaña Noticias, sus fuentes y temas</string>

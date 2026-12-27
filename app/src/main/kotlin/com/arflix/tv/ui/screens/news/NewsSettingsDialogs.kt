@@ -113,6 +113,7 @@ fun newsSourcesSummary(selection: NewsSourceSelection): String =
 
 @Composable
 internal fun topicLabel(topic: NewsTopic): String = stringResource(when (topic) {
+    NewsTopic.FILM -> R.string.news_topic_film
     NewsTopic.WORLD -> R.string.news_topic_world
     NewsTopic.NATIONAL -> R.string.news_topic_national
     NewsTopic.CLIMATE -> R.string.news_topic_climate

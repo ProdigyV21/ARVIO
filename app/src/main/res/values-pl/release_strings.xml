@@ -2320,7 +2320,6 @@
     <string name="playback_compatibility_test_failed">Nie udało się uruchomić testu formatów.</string>
     <string name="nav_news">Wiadomości</string>
     <string name="navigation_show_news">Pokaż Wiadomości</string>
-    <string name="news_all">Wszystkie</string>
     <string name="news_refresh">Odśwież</string>
     <string name="news_sources_desc">Wybierz dostawców pokazywanych na stronie Wiadomości. Karty układają się w kolejności wyboru.</string>
     <string name="news_add_feed">Dodaj kanał RSS</string>
@@ -2331,14 +2330,11 @@
     <string name="news_remove">Usuń</string>
     <string name="news_done">Gotowe</string>
     <string name="news_no_sources">Brak źródeł wiadomości</string>
-    <string name="news_no_sources_desc">Wybierz dostawców lub dodaj kanał RSS w Ustawienia → Wiadomości.</string>
     <string name="news_no_articles">Brak nagłówków</string>
     <string name="news_load_failed">Nie udało się wczytać %1$s</string>
-    <string name="news_read_hint">Naciśnij OK, aby zobaczyć streszczenie i link do pełnego artykułu</string>
     <string name="settings_desc_news">Karta Wiadomości, jej źródła i tematy</string>
     <string name="news_topics_section">Tematy</string>
     <string name="news_topics_desc">Pokazuj wszystkie tematy lub tylko wybrane. Dodane przez Ciebie kanały zawsze się pojawiają.</string>
-    <string name="news_change_providers_hint">Dostawców można zmienić w Ustawienia → Wiadomości</string>
     <string name="news_open_article">Otwórz pełny artykuł</string>
     <string name="news_scan_to_read">Zeskanuj, aby przeczytać pełny artykuł na telefonie</string>
     <string name="news_saved_on_device">Źródła i tematy są zapisane tylko na tym urządzeniu i nie są synchronizowane.</string>
@@ -2355,7 +2351,6 @@
     <string name="news_topics_active">Tematy: %1$s</string>
     <string name="news_topics_uncovered">Brak kanału dla tych tematów: %1$s</string>
     <string name="news_no_topic_sources">Żadne z Twoich źródeł nie obejmuje tych tematów</string>
-    <string name="news_no_topic_sources_desc">Wybierz więcej tematów lub inne źródła w Ustawienia → Wiadomości.</string>
     <string name="seek_thumbnails">Miniatury przy przewijaniu</string>
     <string name="seek_thumbnails_desc">Pokazuj małe obrazki z wideo podczas przewijania. Tworzone na tym urządzeniu w tle podczas odtwarzania; wstrzymywane, gdy odtwarzanie potrzebuje sieci lub pamięci.</string>
     <string name="secondary_audio">Zapasowy dźwięk</string>

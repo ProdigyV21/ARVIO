@@ -1291,7 +1291,6 @@
     <string name="playback_compatibility_test_failed">Impossible de lancer le test de format.</string>
     <string name="nav_news">Actualités</string>
     <string name="navigation_show_news">Afficher les actualités</string>
-    <string name="news_all">Tout</string>
     <string name="news_refresh">Actualiser</string>
     <string name="news_sources_desc">Choisissez les fournisseurs affichés sur la page Actualités. Les onglets suivent l\'ordre dans lequel vous les choisissez.</string>
     <string name="news_add_feed">Ajouter un flux RSS</string>
@@ -1302,14 +1301,11 @@
     <string name="news_remove">Retirer</string>
     <string name="news_done">Terminé</string>
     <string name="news_no_sources">Aucune source d\'actualités pour l\'instant</string>
-    <string name="news_no_sources_desc">Choisissez des fournisseurs ou ajoutez un flux RSS dans Réglages, Actualités.</string>
     <string name="news_no_articles">Aucun titre pour le moment</string>
     <string name="news_load_failed">Impossible de charger %1$s</string>
-    <string name="news_read_hint">Appuyez sur OK pour le résumé et un lien vers l\'article complet</string>
     <string name="settings_desc_news">L\'onglet Actualités, ses sources et ses sujets</string>
     <string name="news_topics_section">Sujets</string>
     <string name="news_topics_desc">Affichez tous les sujets, ou seulement ceux que vous choisissez. Les flux que vous avez ajoutés apparaissent toujours.</string>
-    <string name="news_change_providers_hint">Les fournisseurs peuvent être modifiés dans Réglages → Actualités</string>
     <string name="news_open_article">Ouvrir l\'article complet</string>
     <string name="news_scan_to_read">Scannez pour lire l\'article complet sur votre téléphone</string>
     <string name="news_saved_on_device">Les sources et sujets sont enregistrés uniquement sur cet appareil et ne sont pas synchronisés.</string>
@@ -1326,7 +1322,6 @@
     <string name="news_topics_active">Sujets : %1$s</string>
     <string name="news_topics_uncovered">Aucun flux pour ces sujets : %1$s</string>
     <string name="news_no_topic_sources">Aucune de vos sources ne couvre ces sujets</string>
-    <string name="news_no_topic_sources_desc">Choisissez plus de sujets ou d\'autres sources dans Réglages, Actualités.</string>
     <string name="secondary_audio">Audio secondaire</string>
     <string name="secondary_audio_desc">Utilisé lorsque votre langue audio préférée n\'est pas disponible dans le flux.</string>
     <string name="external_player">Lecteur externe</string>

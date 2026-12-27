@@ -499,6 +499,9 @@ fun AppNavigation(
                     onNavigateToWatchlist = { navigateTopLevel(Screen.Watchlist.route) },
                     onNavigateToTv = { navigateTopLevel(Screen.Tv.createRoute()) },
                     onNavigateToSettings = { navigateTopLevel(Screen.Settings.route) },
+                    onNavigateToDetails = { mediaType, mediaId ->
+                        navController.navigate(Screen.Details.createRoute(mediaType, mediaId))
+                    },
                     onSwitchProfile = {
                         onSwitchProfile()
                         navController.navigateToProfileSelection()

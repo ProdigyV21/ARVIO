@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="news_topic_film">أفلام ومسلسلات</string>
+    <string name="news_also_at">أيضًا في %1$s</string>
+    <string name="news_next_story">الخبر التالي</string>
+    <string name="news_title_on_watchlist">%1$s · في قائمتك</string>
+    <string name="news_title_watching">%1$s · تشاهده الآن</string>
+    <string name="news_hold_ok">اضغط مطولًا على OK</string>
+    <string name="news_open_title">فتح %1$s</string>
+    <string name="news_read_at">القراءة في %1$s</string>
+    <string name="news_more_from">المزيد من %1$s</string>
+    <string name="news_all_sources">كل المصادر</string>
+    <string name="news_choose_sources">اختيار المصادر</string>
+    <string name="news_choose_topics">اختيار المواضيع</string>
+    <string name="news_source_down">تعذر التحميل</string>
+    <plurals name="news_sources_count">
+        <item quantity="zero">%d مصدر</item>
+        <item quantity="one">مصدر واحد</item>
+        <item quantity="two">مصدران</item>
+        <item quantity="few">%d مصادر</item>
+        <item quantity="many">%d مصدرًا</item>
+        <item quantity="other">%d مصدر</item>
+    </plurals>
+</resources>

@@ -2320,7 +2320,6 @@
     <string name="playback_compatibility_test_failed">Impossibile eseguire il test dei formati.</string>
     <string name="nav_news">Notizie</string>
     <string name="navigation_show_news">Mostra Notizie</string>
-    <string name="news_all">Tutte</string>
     <string name="news_refresh">Aggiorna</string>
     <string name="news_sources_desc">Scegli i provider mostrati nella pagina Notizie. Le schede seguono l\'ordine in cui li scegli.</string>
     <string name="news_add_feed">Aggiungi feed RSS</string>
@@ -2331,14 +2330,11 @@
     <string name="news_remove">Rimuovi</string>
     <string name="news_done">Fatto</string>
     <string name="news_no_sources">Ancora nessuna fonte di notizie</string>
-    <string name="news_no_sources_desc">Scegli dei provider o aggiungi un feed RSS in Impostazioni, Notizie.</string>
     <string name="news_no_articles">Nessun titolo al momento</string>
     <string name="news_load_failed">Impossibile caricare %1$s</string>
-    <string name="news_read_hint">Premi OK per il riepilogo e un link all\'articolo completo</string>
     <string name="settings_desc_news">La scheda Notizie, le sue fonti e gli argomenti</string>
     <string name="news_topics_section">Argomenti</string>
     <string name="news_topics_desc">Mostra tutti gli argomenti o solo quelli che scegli. I feed che aggiungi tu compaiono sempre.</string>
-    <string name="news_change_providers_hint">I provider si possono cambiare in Impostazioni → Notizie</string>
     <string name="news_open_article">Apri articolo completo</string>
     <string name="news_scan_to_read">Inquadra per leggere l\'articolo completo sul telefono</string>
     <string name="news_saved_on_device">Fonti e argomenti sono salvati solo su questo dispositivo e non vengono sincronizzati.</string>
@@ -2355,7 +2351,6 @@
     <string name="news_topics_active">Argomenti: %1$s</string>
     <string name="news_topics_uncovered">Nessun feed per questi argomenti: %1$s</string>
     <string name="news_no_topic_sources">Nessuna delle tue fonti copre questi argomenti</string>
-    <string name="news_no_topic_sources_desc">Scegli altri argomenti o altre fonti in Impostazioni, Notizie.</string>
     <string name="seek_thumbnails">Miniature di avanzamento</string>
     <string name="seek_thumbnails_desc">Mostra piccole immagini del video mentre scorri. Create su questo dispositivo in background durante la riproduzione; si sospendono quando la riproduzione ha bisogno di rete o memoria.</string>
     <string name="secondary_audio">Audio secondario</string>
