@@ -526,7 +526,6 @@
     <string name="settings_ready">Gereed</string>
     <string name="settings_pill_connected_count">%1$d verbonden</string>
     <string name="settings_working">Bezig</string>
-    <string name="settings_idle">Inactief</string>
     <string name="settings_pill_catalogs">%1$d catalogi</string>
     <string name="settings_cloud_synced">Cloud gesynchroniseerd</string>
     <string name="settings_pill_installed">%1$d geïnstalleerd</string>

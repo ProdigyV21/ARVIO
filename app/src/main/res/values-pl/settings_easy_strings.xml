@@ -138,12 +138,6 @@
     <string name="server_fact_account">Konto</string>
     <string name="server_fact_libraries">Biblioteki</string>
     <string name="addon_form">Dodaj dodatek</string>
-    <string name="addon_form_way">Który dodatek chcesz dodać?</string>
-    <string name="addon_form_way_about">Dodatki dają źródła, napisy lub wiersze na ekranie głównym.</string>
-    <string name="addon_form_browse">Wybierz z listy</string>
-    <string name="addon_form_browse_about">Dodatki społeczności. Szukaj po nazwie lub rodzaju.</string>
-    <string name="addon_form_link">Mam link</string>
-    <string name="addon_form_link_about">Ze strony dodatku. Możesz też wpisać go na telefonie.</string>
     <string name="addon_form_checking">Szukanie dodatku…</string>
     <string name="addon_form_link_title">Jaki to link?</string>
     <string name="addon_form_link_help">Skopiuj go ze strony dodatku, z „Zainstaluj” lub „Kopiuj link”. Zwykle kończy się na manifest.json.</string>

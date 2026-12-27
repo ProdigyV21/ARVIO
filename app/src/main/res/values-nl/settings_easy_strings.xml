@@ -138,12 +138,6 @@
     <string name="server_fact_account">Account</string>
     <string name="server_fact_libraries">Bibliotheken</string>
     <string name="addon_form">Add-on toevoegen</string>
-    <string name="addon_form_way">Welke add-on wil je?</string>
-    <string name="addon_form_way_about">Add-ons brengen bronnen, ondertitels of rijen voor Home.</string>
-    <string name="addon_form_browse">Kiezen uit een lijst</string>
-    <string name="addon_form_browse_about">Add-ons van de community. Zoek op naam of soort.</string>
-    <string name="addon_form_link">Ik heb een link</string>
-    <string name="addon_form_link_about">Van de pagina van de add-on zelf. Je kunt hem ook op je telefoon typen.</string>
     <string name="addon_form_checking">Add-on zoeken…</string>
     <string name="addon_form_link_title">Wat is de link?</string>
     <string name="addon_form_link_help">Kopieer hem van de pagina van de add-on, bij Installeren of Link kopiëren. Hij eindigt meestal op manifest.json.</string>

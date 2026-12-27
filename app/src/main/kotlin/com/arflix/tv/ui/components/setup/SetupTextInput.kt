@@ -9,8 +9,10 @@ import android.view.KeyEvent
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -127,9 +129,10 @@ internal fun SetupTextInput(field: SetupField, inputs: SetupInputs, isLast: Bool
     )
 }
 
-/** Whether the keyboard takes room on the screen. */
+/** Whether the keyboard is on the screen; the one of some TVs floats and takes no room. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun keyboardIsOpen(): Boolean = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+internal fun keyboardIsOpen(): Boolean = WindowInsets.isImeVisible || WindowInsets.ime.getBottom(LocalDensity.current) > 0
 
 /** Dots or plain text, and the keyboard that fits what is typed. */
 private fun EditText.showText(field: SetupField) {

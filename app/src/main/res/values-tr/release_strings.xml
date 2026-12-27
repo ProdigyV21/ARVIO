@@ -771,7 +771,6 @@
     <string name="settings_ready">Hazır</string>
     <string name="settings_pill_connected_count">%1$d bağlı</string>
     <string name="settings_working">Çalışıyor</string>
-    <string name="settings_idle">Boşta</string>
     <string name="settings_pill_catalogs">%1$d katalog</string>
     <string name="settings_cloud_synced">Bulut eşitlendi</string>
     <string name="settings_pill_installed">%1$d yüklü</string>

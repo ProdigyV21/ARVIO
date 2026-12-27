@@ -45,7 +45,7 @@ internal fun ServerSetupHost(connection: HomeServerConnection?, viewModel: Setti
 
 /** Adds an add-on. */
 @Composable
-internal fun AddonFormHost(viewModel: SettingsViewModel, onBrowse: () -> Unit, onSetUp: (Addon) -> Unit, onDismiss: () -> Unit) {
+internal fun AddonFormHost(viewModel: SettingsViewModel, onSetUp: (Addon) -> Unit, onDismiss: () -> Unit) {
     val scope = rememberCoroutineScope()
     val clipboard = LocalClipboardManager.current
     val touch = LocalDeviceType.current.isTouchDevice()
@@ -59,7 +59,6 @@ internal fun AddonFormHost(viewModel: SettingsViewModel, onBrowse: () -> Unit, o
                 touch = touch,
                 locale = LocalConfiguration.current.locales[0],
                 clipboard = if (clipboard.hasText()) ({ clipboard.getText()?.text.orEmpty() }) else null,
-                onBrowse = onBrowse,
                 onSetUp = onSetUp,
                 onDone = onDismiss,
             ),
@@ -72,7 +71,11 @@ internal fun AddonFormHost(viewModel: SettingsViewModel, onBrowse: () -> Unit, o
 @Composable
 private fun SourceFormDialog(page: SetupPage, touch: Boolean, onBack: () -> Unit) {
     val inputs = remember { SetupInputs() }
-    val back = { if (inputs.editing != null) inputs.close() else onBack() }
+    val back = {
+        // An open keyboard takes the first Back itself, so this one is meant for the page.
+        inputs.close()
+        onBack()
+    }
     MotionDialog(
         onDismissRequest = back,
         properties = DialogProperties(dismissOnClickOutside = false, usePlatformDefaultWidth = false, decorFitsSystemWindows = false),

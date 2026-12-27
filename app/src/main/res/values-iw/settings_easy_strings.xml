@@ -138,12 +138,6 @@
     <string name="server_fact_account">חשבון</string>
     <string name="server_fact_libraries">ספריות</string>
     <string name="addon_form">הוספת תוסף</string>
-    <string name="addon_form_way">איזה תוסף תרצו?</string>
-    <string name="addon_form_way_about">תוספים מביאים מקורות, כתוביות או שורות למסך הבית.</string>
-    <string name="addon_form_browse">בחירה מרשימה</string>
-    <string name="addon_form_browse_about">תוספים של הקהילה. חיפוש לפי שם או סוג.</string>
-    <string name="addon_form_link">יש לי קישור</string>
-    <string name="addon_form_link_about">מהדף של התוסף עצמו. אפשר גם להקליד אותו בטלפון.</string>
     <string name="addon_form_checking">מחפש את התוסף…</string>
     <string name="addon_form_link_title">מה הקישור?</string>
     <string name="addon_form_link_help">העתיקו אותו מדף התוסף, תחת התקנה או העתקת קישור. הוא מסתיים לרוב ב-manifest.json.</string>

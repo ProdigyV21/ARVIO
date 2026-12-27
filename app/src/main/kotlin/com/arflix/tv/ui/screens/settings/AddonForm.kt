@@ -12,7 +12,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import retrofit2.HttpException
 
-internal enum class AddonView { WAY, LINK, CHECKING, ALREADY, ADDED }
+internal enum class AddonView { LINK, CHECKING, ALREADY, ADDED }
 
 internal enum class AddonProblem { EMPTY, NO_ANSWER, NOT_AN_ADDON }
 
@@ -34,7 +34,7 @@ internal class AddonForm(
     private val install: suspend (PendingAddonInstall, replace: Boolean) -> Result<Unit>,
     private val close: () -> Unit,
 ) {
-    var view by mutableStateOf(AddonView.WAY)
+    var view by mutableStateOf(AddonView.LINK)
         private set
     var link by mutableStateOf("")
         private set
@@ -44,10 +44,6 @@ internal class AddonForm(
         private set
     val addon: Addon? get() = found?.addon
     private var job: Job? = null
-
-    fun openLink() {
-        view = AddonView.LINK
-    }
 
     fun type(text: String) {
         link = text
@@ -88,8 +84,7 @@ internal class AddonForm(
 
     fun back() {
         when (view) {
-            AddonView.WAY, AddonView.ADDED -> close()
-            AddonView.LINK -> view = AddonView.WAY
+            AddonView.LINK, AddonView.ADDED -> close()
             AddonView.CHECKING -> {
                 job?.cancel()
                 view = AddonView.LINK

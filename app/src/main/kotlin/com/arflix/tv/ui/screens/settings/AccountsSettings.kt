@@ -640,7 +640,8 @@ internal fun AccountDisconnectConfirmDialog(
             Text(
                 text = title,
                 style = ArflixTypography.cardTitle.copy(fontSize = 18.sp),
-                color = TextPrimary
+                color = TextPrimary,
+                textAlign = TextAlign.Center
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
@@ -654,14 +655,10 @@ internal fun AccountDisconnectConfirmDialog(
                 Box(
                     modifier = Modifier
                         .weight(1f)
+                        // The chosen button is filled, so it can be told apart from across the room.
                         .background(
-                            if (focusedButton == 0) Color.White.copy(alpha = 0.15f) else Color.White.copy(alpha = 0.06f),
+                            if (focusedButton == 0) Color.White else Color.White.copy(alpha = 0.08f),
                             RoundedCornerShape(8.dp)
-                        )
-                        .border(
-                            width = if (focusedButton == 0) 2.dp else 0.dp,
-                            color = if (focusedButton == 0) Color.White.copy(alpha = 0.5f) else Color.Transparent,
-                            shape = RoundedCornerShape(8.dp)
                         )
                         .clickable { onDismiss() }
                         .padding(vertical = 13.dp),
@@ -670,20 +667,15 @@ internal fun AccountDisconnectConfirmDialog(
                     Text(
                         text = stringResource(R.string.cancel),
                         style = ArflixTypography.label.copy(fontSize = 12.sp),
-                        color = TextPrimary
+                        color = if (focusedButton == 0) Color.Black else TextPrimary
                     )
                 }
                 Box(
                     modifier = Modifier
                         .weight(1f)
                         .background(
-                            if (focusedButton == 1) Pink.copy(alpha = 0.3f) else Pink.copy(alpha = 0.12f),
+                            if (focusedButton == 1) DangerText else Color.White.copy(alpha = 0.08f),
                             RoundedCornerShape(8.dp)
-                        )
-                        .border(
-                            width = if (focusedButton == 1) 2.dp else 1.dp,
-                            color = if (focusedButton == 1) Pink else Pink.copy(alpha = 0.35f),
-                            shape = RoundedCornerShape(8.dp)
                         )
                         .clickable { onConfirm() }
                         .padding(vertical = 13.dp),
@@ -692,7 +684,7 @@ internal fun AccountDisconnectConfirmDialog(
                     Text(
                         text = confirmLabel,
                         style = ArflixTypography.label.copy(fontSize = 12.sp),
-                        color = Pink
+                        color = if (focusedButton == 1) Color.Black else DangerText
                     )
                 }
             }

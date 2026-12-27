@@ -436,7 +436,6 @@
     <string name="settings_ready">Pronto</string>
     <string name="settings_pill_connected_count">%1$d conectados</string>
     <string name="settings_working">Em execução</string>
-    <string name="settings_idle">Inativo</string>
     <string name="settings_pill_catalogs">%1$d catálogos</string>
     <string name="settings_cloud_synced">Sincronizado na nuvem</string>
     <string name="settings_pill_installed">%1$d instalados</string>

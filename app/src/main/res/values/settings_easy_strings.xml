@@ -138,12 +138,6 @@
     <string name="server_fact_account">Account</string>
     <string name="server_fact_libraries">Libraries</string>
     <string name="addon_form">Add an add-on</string>
-    <string name="addon_form_way">Which add-on do you want?</string>
-    <string name="addon_form_way_about">Add-ons bring sources, subtitles or rows for Home.</string>
-    <string name="addon_form_browse">Choose from a list</string>
-    <string name="addon_form_browse_about">Add-ons made by the community. Search by name or kind.</string>
-    <string name="addon_form_link">I have a link</string>
-    <string name="addon_form_link_about">From the add-on\'s own page. You can also type it on your phone.</string>
     <string name="addon_form_checking">Looking for the add-on…</string>
     <string name="addon_form_link_title">What is the link?</string>
     <string name="addon_form_link_help">Copy it from the add-on\'s page, under Install or Copy link. It mostly ends in manifest.json.</string>

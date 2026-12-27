@@ -155,19 +155,6 @@ internal fun TvSettingsSectionHeader(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                // The grouped sections explain themselves row by row.
-                if (section !in tvGeneralSectionIds) {
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = tvSettingsSectionDescription(section),
-                        style = ArflixTypography.caption.copy(
-                            fontSize = if (isStreamIntegrations) 14.sp else 13.sp
-                        ),
-                        color = TextSecondary.copy(alpha = 0.74f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
             }
             Spacer(modifier = Modifier.width(18.dp))
             if (section !in tvGeneralSectionIds) Row(
@@ -178,6 +165,17 @@ internal fun TvSettingsSectionHeader(
                     TvSettingsStatusPill(label = pill)
                 }
             }
+        }
+        // Under the pills, so that it has the whole width. The grouped sections explain themselves row by row.
+        if (section !in tvGeneralSectionIds) {
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = tvSettingsSectionDescription(section),
+                style = ArflixTypography.caption.copy(fontSize = 13.sp),
+                color = TextSecondary.copy(alpha = 0.74f),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }
@@ -303,18 +301,18 @@ private fun tvSettingsSectionPills(
             stringResource(R.string.settings_pill_integrations, uiState.streamProviderItems.count { it.isEnabled }),
             stringResource(R.string.settings_profile_scoped)
         )
-        "iptv" -> listOf(
-            stringResource(R.string.settings_pill_playlists, uiState.iptvPlaylists.size),
+        "iptv" -> listOfNotNull(
+            countOf(uiState.iptvPlaylists.size + uiState.iptvStalkerPortals.size, R.string.settings_sum_lists_one, R.string.settings_sum_lists_many),
             stringResource(R.string.settings_pill_channels, formatCompactCount(uiState.iptvChannelCount)),
             if (uiState.isIptvLoading) stringResource(R.string.settings_refreshing) else stringResource(R.string.settings_ready)
         )
-        "home_server" -> listOf(
+        "home_server" -> listOfNotNull(
             stringResource(R.string.settings_pill_connected_count, uiState.homeServerConnections.size),
-            if (uiState.isHomeServerConnecting) stringResource(R.string.settings_working) else stringResource(R.string.settings_idle)
+            if (uiState.isHomeServerConnecting) stringResource(R.string.settings_working) else null
         )
         "catalogs" -> listOf(stringResource(R.string.settings_pill_catalogs, uiState.catalogs.size),
             stringResource(if (uiState.isLoggedIn) R.string.settings_cloud_synced else R.string.settings_cloud_off))
-        "stremio" -> listOf(stringResource(R.string.settings_pill_installed, addonCount), stringResource(R.string.settings_profile_scoped))
+        "stremio" -> listOf(stringResource(R.string.settings_pill_installed, addonCount))
         "accounts" -> listOf(
             if (uiState.isLoggedIn) stringResource(R.string.settings_cloud_connected) else stringResource(R.string.settings_cloud_off),
             if (uiState.isTraktAuthenticated) stringResource(R.string.settings_trakt_connected) else stringResource(R.string.settings_trakt_off),
