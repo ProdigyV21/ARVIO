@@ -1736,6 +1736,11 @@
     <string name="settings_homeserver_code_expired">El código de activación ha caducado</string>
     <string name="settings_homeserver_reachable">El Servidor Local es accesible</string>
     <string name="settings_homeserver_disconnected">Servidor Local desconectado</string>
+    <string name="homeserver_problem_sign_in">La sesión en %1$s ha caducado. Vuelve a conectar el servidor en Ajustes.</string>
+    <string name="homeserver_problem_unreachable">ARVIO no puede acceder a %1$s. Comprueba que el servidor está encendido y que este dispositivo puede conectarse a él.</string>
+    <string name="homeserver_problem_refused">%1$s deniega el acceso. Comprueba que tu cuenta en el servidor tiene permiso para usarlo.</string>
+    <string name="player_err_plex_refused">Plex ha rechazado la reproducción. Fuera de tu red doméstica, Plex puede pedir un Plex Pass o un Remote Watch Pass.</string>
+    <string name="player_err_home_server_refused">%1$s ha rechazado la reproducción. Comprueba qué puede reproducir tu cuenta en el servidor o vuelve a conectar el servidor en Ajustes.</string>
 
     <!-- SettingsViewModel messages: Trakt, Simkl and sign-out -->
     <string name="settings_trakt_activation_failed_code">La activación de Trakt falló (%1$d)</string>

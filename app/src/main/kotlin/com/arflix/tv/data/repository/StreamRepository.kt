@@ -3395,6 +3395,22 @@ class StreamRepository @Inject constructor(
         }.orEmpty()
     }
 
+    /** The connected home servers that cannot give sources now, to say so instead of only "no sources". */
+    suspend fun homeServerConnectionProblems(): List<HomeServerConnectionProblem> = withContext(Dispatchers.IO) {
+        try {
+            if (!streamIntegrationRepository.isIntegrationEnabled(StreamIntegrationType.HOME_SERVER)) {
+                return@withContext emptyList()
+            }
+            homeServerRepository.findConnectionProblems(
+                streamIntegrationRepository.enabledProviderIds(StreamIntegrationType.HOME_SERVER)
+            )
+        } catch (error: Exception) {
+            if (error is kotlinx.coroutines.CancellationException) throw error
+            Log.w(TAG, "Could not check the home servers: ${error.message}")
+            emptyList()
+        }
+    }
+
     suspend fun resolveMovieVodSources(
         imdbId: String?,
         title: String = "",

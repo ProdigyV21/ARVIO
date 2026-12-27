@@ -1779,6 +1779,11 @@
     <string name="settings_homeserver_code_expired">Aktivierungscode abgelaufen</string>
     <string name="settings_homeserver_reachable">Home-Server ist erreichbar</string>
     <string name="settings_homeserver_disconnected">Home-Server getrennt</string>
+    <string name="homeserver_problem_sign_in">Die Anmeldung bei %1$s ist abgelaufen. Verbinde den Server in den Einstellungen erneut.</string>
+    <string name="homeserver_problem_unreachable">ARVIO kann %1$s nicht erreichen. Prüfe, ob der Server eingeschaltet ist und dieses Gerät sich mit ihm verbinden kann.</string>
+    <string name="homeserver_problem_refused">%1$s verweigert den Zugriff. Prüfe, ob dein Konto auf dem Server ihn nutzen darf.</string>
+    <string name="player_err_plex_refused">Plex hat die Wiedergabe abgelehnt. Außerhalb deines Heimnetzwerks verlangt Plex möglicherweise einen Plex Pass oder Remote Watch Pass.</string>
+    <string name="player_err_home_server_refused">%1$s hat die Wiedergabe abgelehnt. Prüfe, was dein Konto auf dem Server abspielen darf, oder verbinde den Server in den Einstellungen erneut.</string>
     <string name="settings_trakt_activation_failed_code">Trakt-Aktivierung fehlgeschlagen (%1$d)</string>
     <string name="settings_trakt_activation_failed">Trakt-Aktivierung fehlgeschlagen</string>
     <string name="settings_trakt_connected_toast">Trakt erfolgreich verbunden</string>

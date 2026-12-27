@@ -1904,6 +1904,11 @@
     <string name="settings_homeserver_code_expired">Kod aktywacyjny wygasł</string>
     <string name="settings_homeserver_reachable">Serwer domowy jest osiągalny</string>
     <string name="settings_homeserver_disconnected">Serwer domowy rozłączony</string>
+    <string name="homeserver_problem_sign_in">Logowanie do %1$s wygasło. Połącz serwer ponownie w Ustawieniach.</string>
+    <string name="homeserver_problem_unreachable">ARVIO nie może połączyć się z %1$s. Sprawdź, czy serwer jest włączony i czy to urządzenie może się z nim połączyć.</string>
+    <string name="homeserver_problem_refused">%1$s odmawia dostępu. Sprawdź, czy Twoje konto na serwerze może z niego korzystać.</string>
+    <string name="player_err_plex_refused">Plex odmówił odtworzenia. Poza siecią domową Plex może wymagać Plex Pass lub Remote Watch Pass.</string>
+    <string name="player_err_home_server_refused">%1$s odmówił odtworzenia. Sprawdź, co Twoje konto może odtwarzać na serwerze, lub połącz serwer ponownie w Ustawieniach.</string>
     <string name="settings_trakt_activation_failed_code">Aktywacja Trakt nie powiodła się (%1$d)</string>
     <string name="settings_trakt_activation_failed">Aktywacja Trakt nie powiodła się</string>
     <string name="settings_trakt_unavailable">Trakt jest chwilowo niedostępny. Spróbuj później.</string>

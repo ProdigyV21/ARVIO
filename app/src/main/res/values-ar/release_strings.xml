@@ -1902,6 +1902,11 @@
     <string name="settings_homeserver_code_expired">انتهت صلاحية رمز التفعيل</string>
     <string name="settings_homeserver_reachable">الخادم المنزلي يمكن الوصول إليه</string>
     <string name="settings_homeserver_disconnected">تم فصل الخادم المنزلي</string>
+    <string name="homeserver_problem_sign_in">انتهت صلاحية تسجيل الدخول إلى %1$s. أعد ربط الخادم من الإعدادات.</string>
+    <string name="homeserver_problem_unreachable">يتعذر على ARVIO الوصول إلى %1$s. تأكد من أن الخادم قيد التشغيل وأن هذا الجهاز يمكنه الاتصال به.</string>
+    <string name="homeserver_problem_refused">يرفض %1$s الوصول. تأكد من أن حسابك على الخادم مسموح له باستخدامه.</string>
+    <string name="player_err_plex_refused">رفض Plex تشغيل هذا المحتوى. خارج شبكة منزلك قد يطلب Plex اشتراك Plex Pass أو Remote Watch Pass.</string>
+    <string name="player_err_home_server_refused">رفض %1$s تشغيل هذا المحتوى. تحقق مما يُسمح لحسابك بتشغيله على الخادم، أو أعد ربط الخادم من الإعدادات.</string>
     <string name="settings_trakt_activation_failed_code">فشل تفعيل Trakt (%1$d)</string>
     <string name="settings_trakt_activation_failed">فشل تفعيل Trakt</string>
     <string name="settings_trakt_unavailable">Trakt غير متاح مؤقتًا. يرجى المحاولة لاحقًا.</string>
