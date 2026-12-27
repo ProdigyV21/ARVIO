@@ -1614,5 +1614,13 @@
   "Account": "Kontua",
   "Payment": "Ordainketa",
   "Keep exploring": "Jarraitu arakatzen",
-  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "Aurreztu {value0} $2.99-ko hileko 12 ordainketaren aldean ($35.88)."
+  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "Aurreztu {value0} $2.99-ko hileko 12 ordainketaren aldean ($35.88).",
+  "Ask the assistant": "Galdetu laguntzaileari",
+  "What should I watch tonight?": "Zer ikus dezaket gaur gauean?",
+  "What's on TV tonight?": "Zer dago telebistan gaur gauean?",
+  "Add as a row on Home": "Gehitu errenkada gisa Hasieran",
+  "Open: %1$s": "Ireki: %1$s",
+  "Use my watch history and watchlist": "Erabili nire historia eta zerrenda",
+  "Sends the titles you watched and saved to the AI, for better suggestions and recaps. Only for this profile on this device.": "Ikusi eta gorde dituzun izenburuak AAri bidaltzen dizkio, iradokizun eta laburpen hobeak izateko. Gailu honetako profil honentzat bakarrik.",
+  "Second audio language": "Bigarren audio-hizkuntza"
 }

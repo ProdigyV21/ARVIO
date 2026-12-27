@@ -44,6 +44,10 @@ export interface AppStore {
   continueWatching: MediaItem[];
   watchlist: MediaItem[];
   isWatched: (item: MediaItem, seasonNumber?: number | null, episodeNumber?: number | null) => boolean;
+  /** "movie:<id>", "tv:<id>:<season>:<episode>", and "tv:<id>" for a series that is finished. */
+  watchedKeys: ReadonlySet<string>;
+  /** The film was watched, or an episode of the series was: what "hide what I've already seen" leaves out. */
+  isSeen: (item: Pick<MediaItem, "id" | "mediaType">) => boolean;
   markWatchedLocally: (item: { mediaType: MediaItem["mediaType"]; id: number; season?: number | null; episode?: number | null }, watched?: boolean) => void;
   selected: MediaItem | null;
   streams: StreamSource[];

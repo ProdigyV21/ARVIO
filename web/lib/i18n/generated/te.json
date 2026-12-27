@@ -1610,5 +1610,13 @@
   "Account": "ఖాతా",
   "Payment": "చెల్లింపు",
   "Keep exploring": "చూడటం కొనసాగించండి",
-  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "$2.99 చొప్పున 12 నెలవారీ చెల్లింపులతో ($35.88) పోలిస్తే {value0} ఆదా చేయండి."
+  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "$2.99 చొప్పున 12 నెలవారీ చెల్లింపులతో ($35.88) పోలిస్తే {value0} ఆదా చేయండి.",
+  "Ask the assistant": "సహాయకుడిని అడగండి",
+  "What should I watch tonight?": "ఈ రాత్రి ఏమి చూడాలి?",
+  "What's on TV tonight?": "ఈ రాత్రి టీవీలో ఏముంది?",
+  "Add as a row on Home": "హోమ్‌లో వరుసగా జోడించు",
+  "Open: %1$s": "తెరువు: %1$s",
+  "Use my watch history and watchlist": "నా వీక్షణ చరిత్ర మరియు వాచ్‌లిస్ట్ వాడు",
+  "Sends the titles you watched and saved to the AI, for better suggestions and recaps. Only for this profile on this device.": "మెరుగైన సూచనలు మరియు సారాంశాల కోసం మీరు చూసిన, సేవ్ చేసిన శీర్షికలను AIకి పంపుతుంది. ఈ పరికరంలో ఈ ప్రొఫైల్‌కు మాత్రమే.",
+  "Second audio language": "రెండవ ఆడియో భాష"
 }

@@ -1,3 +1,5 @@
+import { assistantLocalTime, findProgrammes, type AssistantProgramme, type GuideLoader } from "./assistantGuide";
+import type { AssistantTitle } from "./assistantHistory";
 import type { AuthClient } from "./auth";
 import { catalogsPatch, mergeCatalogs } from "./catalogs";
 import { config, hasResolverConfig } from "./config";
@@ -6,17 +8,20 @@ import { GUIDE_SOURCE_NONE, guideChannelOf, normalizeGuideOffsets } from "./iptv
 import { channelPlaylistId, stalkerPortalsOf } from "./stalkerPortals";
 import { currentStreamTicket, refreshStreamTicket } from "./streamTicket";
 import { completeWithOwnKey, ownAiKey } from "./subtitleAi";
-import type { AppSettings, CatalogConfig, IptvChannel } from "./types";
+import type { AppSettings, CatalogConfig, IptvChannel, IptvNowNext, MediaItem } from "./types";
 
 /**
  * The assistant: included with ARVIO Premium, and for everyone else on their own AI key. Someone
- * says in their own words which catalog they want or how Live TV should look, the resolver worker
- * (resolver-worker/src/assistant.ts) turns that into a proposal, and assistantPatch() makes it a
- * settings change that syncs like any other. The Android app's version is data/assistant.
+ * asks in their own words what to watch, what is on TV or how a setting works, or says which catalog
+ * they want or how Live TV should look. The resolver worker (resolver-worker/src/assistant.ts)
+ * answers with titles, programmes or a proposal, and assistantPatch() makes that proposal a settings
+ * change that syncs like any other. The Android app's version is data/assistant.
  *
- * The server is told names only: catalog titles and the kind of source behind them, TV categories and, when it asks, channel names,
- * each under a short reference. Playlist addresses, logins and provider ids stay in the browser,
- * and categories behind the parental PIN are left out altogether.
+ * The server is told names only: catalog titles and the kind of source behind them, settings with
+ * their value, TV categories and, when it asks, channels or programmes, each under a short
+ * reference. What someone watched goes along only when they switched that on (assistantHistory.ts).
+ * Playlist addresses, logins, keys and provider ids stay in the browser, and categories behind the
+ * parental PIN are left out altogether.
  */
 
 /** A row the assistant proposes, already looked up on TMDB. */
@@ -26,8 +31,28 @@ export interface AssistantCatalog {
   count: number;
   /** TMDB keeps this row up to date; otherwise it is a fixed list. */
   live: boolean;
-  preview: Array<{ id: number; type: "movie" | "tv"; title: string; year: number; poster: string; rating: string }>;
+  preview: Array<{ id: number; type: "movie" | "tv"; title: string; year: number; poster: string; rating: string; /** Why it fits, in a few words; often empty. */ why?: string }>;
   notFound: string[];
+  /** Suggestions to open right away; adding them as a row is the second choice. */
+  show?: "row" | "titles";
+  hideWatched?: boolean;
+}
+
+/** A setting as the assistant knows it (components/settings/assistantSettings.ts), in the member's language. */
+export interface AssistantSetting {
+  section: string;
+  /** The row on that page, when it has its own. */
+  settingId?: string;
+  name: string;
+  where: string;
+  about: string;
+  value: string;
+  /** Empty for what it can only explain and open. */
+  options: string[];
+  /** The change that sets this option; null when that is how it is already. */
+  patch: (option: string, current: AppSettings) => Partial<AppSettings> | null;
+  /** What `before` held, for undo: fields that were never saved get the value they stand for. */
+  restore: (before: AppSettings) => Partial<AppSettings>;
 }
 
 /** One proposed change; `targets` and `source` are references ("g3", "h12", "p1", "c2"). */
@@ -42,6 +67,7 @@ export interface AssistantContext {
   /** In the order the member sees them. */
   groups: Group[];
   channels: Channel[] | null;
+  settings: Array<AssistantSetting & { ref: string }>;
 }
 
 /** What the assistant answered to `message`. Nothing changes until it is applied. */
@@ -51,7 +77,11 @@ export interface AssistantProposal {
   /** The server's own notes on this answer; sent along with the next question. */
   memo: string;
   catalogs: AssistantCatalog[];
+  /** Changes to confirm. */
   changes: AssistantChange[];
+  /** Settings the answer points at, to open. */
+  openSettings: AssistantSetting[];
+  programmes: AssistantProgramme[];
   context: AssistantContext;
 }
 
@@ -67,6 +97,12 @@ const MAX_CATALOGS = 200;
 const MAX_PLAYLISTS = 30;
 const MAX_GROUPS = 600;
 const MAX_CHANNELS = 500;
+const MAX_SETTINGS = 150;
+const MAX_ABOUT = 120;
+/** This app shows suggestions, programmes and settings; the server offers those from version 2 on. */
+const REQUEST_VERSION = 2;
+/** What an Xtream panel is asked for per channel, so a question at noon still reaches tonight. */
+const PROGRAMMES_PER_CHANNEL = 24;
 const MIN_CHANNELS_PER_SEARCH = 20;
 const TIMEOUT_MS = 90_000;
 /** Premium can't help: the member's own key may. */
@@ -134,18 +170,28 @@ async function send(auth: AuthClient, settings: AppSettings, body: Record<string
   return read.ok ? { ok: true, value: read.json, usage: { ownKey: true } } : read;
 }
 
-export async function askAssistant({ auth, settings, channels, hasGuide, message, earlier }: {
+export async function askAssistant({ auth, settings, channels, guide, loadGuide = guideLoader(settings), choices = [], titles = null, isSeen = () => false, message, earlier }: {
   auth: AuthClient;
   settings: AppSettings;
   /** Every loaded Live TV channel. */
   channels: IptvChannel[];
-  /** Whether a guide is loaded for this channel id. */
-  hasGuide: (channelId: string) => boolean;
+  /** The guide loaded so far, by channel id. */
+  guide: Record<string, IptvNowNext>;
+  loadGuide?: GuideLoader;
+  /** The settings it may explain, change and open. */
+  choices?: AssistantSetting[];
+  /** What this person watched and saved; null unless they share it. */
+  titles?: AssistantTitle[] | null;
+  isSeen?: (item: Pick<MediaItem, "id" | "mediaType">) => boolean;
   message: string;
   earlier: AssistantProposal[];
 }): Promise<AssistantResult<AssistantProposal>> {
-  let context = assistantContext(settings, channels);
+  let context = assistantContext(settings, channels, choices);
   const body: Record<string, unknown> = {
+    version: REQUEST_VERSION,
+    now: assistantLocalTime(Date.now()),
+    settings: context.settings.map(({ ref, name, where, about, value, options }) => ({ ref, name, where, about: about.slice(0, MAX_ABOUT), value, options })),
+    titles,
     message: message.slice(0, MAX_ASSISTANT_MESSAGE),
     locale: settings.language,
     turns: earlier.slice(-MAX_TURNS).map((turn) => ({ user: turn.message, memo: turn.memo })),
@@ -154,18 +200,55 @@ export async function askAssistant({ auth, settings, channels, hasGuide, message
     groups: groupsBody(context, settings)
   };
   let answer = await send(auth, settings, body);
+  let programmes: AssistantProgramme[] = [];
   if (answer.ok && answer.value.lookup) {
-    context = { ...context, channels: findChannels(answer.value.lookup, context, settings, channels, hasGuide) };
-    answer = await send(auth, settings, { ...body, channels: channelsBody(context, settings) });
+    const { words = [], groups = [], guide: wanted, recap } = answer.value.lookup;
+    if (wanted) {
+      programmes = await findProgrammes({ lookup: wanted, groups: context.groups, groupRefs: groups, channels, settings, loaded: guide, load: loadGuide });
+      body.programmes = programmesBody(programmes);
+    }
+    if (words.length || (groups.length && !wanted)) {
+      context = { ...context, channels: findChannels({ words, groups }, context, settings, channels, (id) => Boolean(guide[id])) };
+      body.channels = channelsBody(context, settings);
+    }
+    // The server reads the story so far itself; it only wants to hear its own question back.
+    if (recap) body.recap = recap;
+    answer = await send(auth, settings, body);
   }
   if (!answer.ok) return answer;
-  const { reply, memo, catalogs, changes } = answer.value;
+  const { reply, memo } = answer.value;
+  const changes: AssistantChange[] = answer.value.changes ?? [];
+  const settingsOf = (change: AssistantChange) => context.settings.filter((setting) => change.targets.includes(setting.ref));
   return {
     ok: true,
     usage: answer.usage,
-    value: { message, reply: String(reply ?? ""), memo: String(memo ?? ""), catalogs: catalogs ?? [], changes: changes ?? [], context }
+    value: {
+      message,
+      reply: String(reply ?? ""),
+      memo: String(memo ?? ""),
+      catalogs: (answer.value.catalogs ?? []).map((catalog: AssistantCatalog) => unseen(catalog, isSeen)),
+      changes: changes.filter((change) => change.type !== "setting_open" && (change.type !== "setting_set" || settingsOf(change)[0]?.options.includes(change.name))),
+      openSettings: [...new Set(changes.filter((change) => change.type === "setting_open").flatMap(settingsOf))],
+      programmes: (answer.value.programmes ?? []).flatMap((ref: string) => programmes.find((programme) => programme.ref === ref) ?? []),
+      context
+    }
   };
 }
+
+const guideLoader = (settings: AppSettings): GuideLoader => async (channels) =>
+  (await import("./iptv")).loadIptvGuideForChannels(settings.iptvPlaylists ?? [], channels, PROGRAMMES_PER_CHANNEL);
+
+/** The titles without what this profile has seen, when that was the wish. Only this browser knows which. */
+function unseen(catalog: AssistantCatalog, isSeen: (item: Pick<MediaItem, "id" | "mediaType">) => boolean): AssistantCatalog {
+  if (!catalog.hideWatched) return catalog;
+  const preview = catalog.preview.filter((title) => !isSeen({ id: title.id, mediaType: title.type }));
+  return { ...catalog, preview, count: Math.max(preview.length, catalog.count - (catalog.preview.length - preview.length)) };
+}
+
+/** Rows to put on Home, as opposed to suggestions to watch now. */
+const rowsOf = (proposal: AssistantProposal) => proposal.catalogs.filter((catalog) => catalog.show !== "titles" && catalog.count > 0);
+/** There is something here that waits for a yes. */
+export const waitsForYes = (proposal: AssistantProposal) => proposal.changes.length > 0 || rowsOf(proposal).length > 0;
 
 /* ---------- what the assistant is told ---------- */
 
@@ -198,7 +281,7 @@ const BUILT_IN: Record<string, string> = {
   home_based_on_watched: "picked by ARVIO from what the member watched"
 };
 
-export function assistantContext(settings: AppSettings, channels: IptvChannel[]): AssistantContext {
+export function assistantContext(settings: AppSettings, channels: IptvChannel[], choices: AssistantSetting[] = []): AssistantContext {
   const counts = new Map<string, Map<string, number>>();
   for (const channel of channels) {
     const playlist = channelPlaylistId(channel.id);
@@ -224,7 +307,8 @@ export function assistantContext(settings: AppSettings, channels: IptvChannel[])
     catalogs: homeRows(settings).filter(isRow).map((catalog, index) => ({ ref: `c${index + 1}`, id: catalog.id, title: catalog.name, source: sourceOf(catalog) })),
     playlists,
     groups: groups.map((group, index) => ({ ...group, ref: `g${index + 1}` })),
-    channels: null
+    channels: null,
+    settings: choices.slice(0, MAX_SETTINGS).map((setting, index) => ({ ...setting, ref: `s${index + 1}` }))
   };
 }
 
@@ -282,9 +366,20 @@ function channelsBody(context: AssistantContext, settings: AppSettings) {
   }));
 }
 
+function programmesBody(programmes: AssistantProgramme[]) {
+  return programmes.map(({ ref, program, channelName }) => ({
+    ref,
+    title: program.title,
+    channel: channelName,
+    start: assistantLocalTime(program.startUtcMillis),
+    end: assistantLocalTime(program.endUtcMillis),
+    about: [program.category, program.description].filter((text) => text?.trim()).join(". ").slice(0, MAX_ABOUT)
+  }));
+}
+
 /** The name the member knows a reference by. */
-export function assistantNameOf({ catalogs, playlists, groups, channels }: AssistantContext, ref: string) {
-  return catalogs.find((row) => row.ref === ref)?.title ?? groups.find((row) => row.ref === ref)?.label
+export function assistantNameOf({ catalogs, playlists, groups, channels, settings }: AssistantContext, ref: string) {
+  return settings.find((row) => row.ref === ref)?.name ?? catalogs.find((row) => row.ref === ref)?.title ?? groups.find((row) => row.ref === ref)?.label
     ?? playlists.find((row) => row.ref === ref)?.name ?? channels?.find((row) => row.ref === ref)?.name ?? ref;
 }
 
@@ -292,24 +387,37 @@ export function assistantNameOf({ catalogs, playlists, groups, channels }: Assis
 
 const TV_FIELDS = ["hiddenGroupIds", "favoriteGroupIds", "groupOrder", "iptvGroupNames", "iptvChannelOrder", "favoriteChannelIds", "iptvGuideSources", "iptvGuideOffsets"] as const;
 const CATALOG_FIELDS = ["catalogs", "hiddenCatalogIds", "hiddenAddonCatalogIds", "hiddenHomeServerCatalogIds"] as const;
+const LIST_FIELDS = new Set<string>([...CATALOG_FIELDS, ...TV_FIELDS]);
 const MAP_FIELDS = new Set<string>(["iptvGroupNames", "iptvChannelOrder", "iptvGuideSources", "iptvGuideOffsets"]);
 type TvState = Required<Pick<AppSettings, (typeof TV_FIELDS)[number]>>;
 
-/** The settings to save for a proposal the member confirmed. References that no longer exist do nothing. */
-export function assistantPatch(proposal: AssistantProposal, settings: AppSettings): Partial<AppSettings> {
-  const rowChanges = proposal.changes.filter((change) => change.type.startsWith("catalog_"));
-  const tvChanges = proposal.changes.filter((change) => !rowChanges.includes(change));
-  const rows = proposal.catalogs.filter((catalog) => catalog.count > 0);
+/**
+ * The settings to save for a proposal the member confirmed. References that no longer exist do
+ * nothing. Suggestions stay out of it: `suggestion` is the one to add as a row instead.
+ */
+export function assistantPatch(proposal: AssistantProposal, settings: AppSettings, suggestion?: AssistantCatalog): Partial<AppSettings> {
+  const changes = suggestion ? [] : proposal.changes;
+  const rowChanges = changes.filter((change) => change.type.startsWith("catalog_"));
+  const settingChanges = changes.filter((change) => change.type === "setting_set");
+  const tvChanges = changes.filter((change) => !rowChanges.includes(change) && !settingChanges.includes(change));
+  const rows = suggestion ? [suggestion] : rowsOf(proposal);
+  // One after another: two of them may be about the same field, such as the tabs in the menu.
+  const chosen = settingChanges.reduce<Partial<AppSettings>>((patch, change) => ({
+    ...patch, ...proposal.context.settings.find((setting) => setting.ref === change.targets[0])?.patch(change.name, { ...settings, ...patch })
+  }), {});
   return {
+    ...chosen,
     ...(rows.length || rowChanges.length ? catalogsPatch(settings, changeRows(homeRows(settings), rows, rowChanges, proposal.context)) : {}),
     ...(tvChanges.length ? changeTv(settings, tvChanges, proposal.context) : {})
   };
 }
 
 /** Puts back what `patch` replaced in `before`. */
-export function assistantUndoPatch(patch: Partial<AppSettings>, before: AppSettings): Partial<AppSettings> {
-  const fields = [...CATALOG_FIELDS, ...TV_FIELDS].filter((field) => field in patch);
-  return Object.fromEntries(fields.map((field) => [field, before[field] ?? (MAP_FIELDS.has(field) ? {} : [])]));
+export function assistantUndoPatch(patch: Partial<AppSettings>, before: AppSettings, proposal: AssistantProposal): Partial<AppSettings> {
+  const changed = proposal.changes.filter((change) => change.type === "setting_set").flatMap((change) => change.targets);
+  const unsaved: Partial<AppSettings> = Object.assign({}, ...proposal.context.settings.filter((setting) => changed.includes(setting.ref)).map((setting) => setting.restore(before)));
+  const fields = Object.keys(patch) as Array<keyof AppSettings>;
+  return Object.fromEntries(fields.map((field) => [field, before[field] ?? unsaved[field] ?? (MAP_FIELDS.has(field) ? {} : LIST_FIELDS.has(field) ? [] : undefined)]));
 }
 
 function changeRows(current: CatalogConfig[], added: AssistantCatalog[], changes: AssistantChange[], context: AssistantContext): CatalogConfig[] {

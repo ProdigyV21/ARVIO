@@ -346,7 +346,8 @@ export async function loadIptvSnapshot(
   };
 }
 
-export async function loadIptvGuideForChannels(playlists: IptvPlaylistEntry[], channels: IptvChannel[]) {
+/** `perChannel`: how many programmes to ask an Xtream panel for; other guides are complete either way. */
+export async function loadIptvGuideForChannels(playlists: IptvPlaylistEntry[], channels: IptvChannel[], perChannel = 8) {
   if (!channels.length) return {} as Record<string, IptvNowNext>;
   const normalizedPlaylists = normalizeIptvPlaylists(playlists);
   const enabled = normalizedPlaylists.filter((playlist) => playlist.enabled && playlist.importLiveTv !== false && playlist.enableEpg !== false && playlist.m3uUrl.trim());
@@ -372,7 +373,7 @@ export async function loadIptvGuideForChannels(playlists: IptvPlaylistEntry[], c
   }
 
   const [xtreamGuide, xmltvGuide, stalkerGuide] = await Promise.all([
-    loadXtreamGuide(xtreamChannels),
+    loadXtreamGuide(xtreamChannels, perChannel),
     xmltvChannels.length ? loadNowNext(enabled, xmltvChannels).catch(() => ({} as Record<string, IptvNowNext>)) : Promise.resolve({} as Record<string, IptvNowNext>),
     loadStalkerGuide(channels)
   ]);
@@ -401,7 +402,7 @@ function decodeXtreamText(value?: string) {
   }
 }
 
-async function loadXtreamGuide(entries: Array<{ info: XtreamInfo; channel: IptvChannel; streamId: string }>) {
+async function loadXtreamGuide(entries: Array<{ info: XtreamInfo; channel: IptvChannel; streamId: string }>, perChannel: number) {
   const guide: Record<string, IptvNowNext> = {};
   if (!entries.length) return guide;
   const results = await mapWithConcurrency(entries, 6, async (entry) => {
@@ -410,7 +411,7 @@ async function loadXtreamGuide(entries: Array<{ info: XtreamInfo; channel: IptvC
     target.searchParams.set("password", entry.info.password);
     target.searchParams.set("action", "get_short_epg");
     target.searchParams.set("stream_id", entry.streamId);
-    target.searchParams.set("limit", "8");
+    target.searchParams.set("limit", String(perChannel));
     const data = await fetchXtreamJson<{ epg_listings?: XtreamEpgListing[] }>(target.toString(), playlistProxyHeaders()).catch(() => null);
     const programs: IptvProgram[] = (data?.epg_listings ?? [])
       .map((listing) => ({
@@ -432,7 +433,7 @@ async function loadXtreamGuide(entries: Array<{ info: XtreamInfo; channel: IptvC
       now: live,
       next: future[0],
       later: future[1],
-      upcoming: future.slice(0, 8),
+      upcoming: future.slice(0, perChannel),
       recent: []
     };
   }

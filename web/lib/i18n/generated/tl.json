@@ -1668,5 +1668,13 @@
   "Account": "Account",
   "Payment": "Pagbabayad",
   "Keep exploring": "Magpatuloy sa pag-explore",
-  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "Makatipid ng {value0} kumpara sa 12 buwanang bayad na $2.99 ($35.88)."
+  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "Makatipid ng {value0} kumpara sa 12 buwanang bayad na $2.99 ($35.88).",
+  "Ask the assistant": "Tanungin ang assistant",
+  "What should I watch tonight?": "Ano ang papanoorin ko ngayong gabi?",
+  "What's on TV tonight?": "Ano ang nasa TV ngayong gabi?",
+  "Add as a row on Home": "Idagdag bilang hanay sa Home",
+  "Open: %1$s": "Buksan: %1$s",
+  "Use my watch history and watchlist": "Gamitin ang aking history at watchlist",
+  "Sends the titles you watched and saved to the AI, for better suggestions and recaps. Only for this profile on this device.": "Ipinapadala sa AI ang mga pamagat na napanood at na-save mo, para sa mas magandang mungkahi at buod. Para lang sa profile na ito sa device na ito.",
+  "Second audio language": "Ikalawang wika ng audio"
 }

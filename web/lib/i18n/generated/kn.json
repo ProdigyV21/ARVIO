@@ -1666,5 +1666,13 @@
   "Account": "ಖಾತೆ",
   "Payment": "ಪಾವತಿ",
   "Keep exploring": "ಅನ್ವೇಷಣೆ ಮುಂದುವರಿಸಿ",
-  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "$2.99 ರ 12 ಮಾಸಿಕ ಪಾವತಿಗಳಿಗೆ ($35.88) ಹೋಲಿಸಿದರೆ {value0} ಉಳಿಸಿ."
+  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "$2.99 ರ 12 ಮಾಸಿಕ ಪಾವತಿಗಳಿಗೆ ($35.88) ಹೋಲಿಸಿದರೆ {value0} ಉಳಿಸಿ.",
+  "Ask the assistant": "ಸಹಾಯಕನನ್ನು ಕೇಳಿ",
+  "What should I watch tonight?": "ಇಂದು ರಾತ್ರಿ ಏನು ನೋಡಲಿ?",
+  "What's on TV tonight?": "ಇಂದು ರಾತ್ರಿ ಟಿವಿಯಲ್ಲಿ ಏನಿದೆ?",
+  "Add as a row on Home": "ಹೋಮ್‌ನಲ್ಲಿ ಸಾಲಾಗಿ ಸೇರಿಸಿ",
+  "Open: %1$s": "ತೆರೆಯಿರಿ: %1$s",
+  "Use my watch history and watchlist": "ನನ್ನ ವೀಕ್ಷಣೆ ಇತಿಹಾಸ ಮತ್ತು ವಾಚ್‌ಲಿಸ್ಟ್ ಬಳಸಿ",
+  "Sends the titles you watched and saved to the AI, for better suggestions and recaps. Only for this profile on this device.": "ಉತ್ತಮ ಸಲಹೆಗಳು ಮತ್ತು ಸಾರಾಂಶಗಳಿಗಾಗಿ ನೀವು ನೋಡಿದ ಮತ್ತು ಉಳಿಸಿದ ಶೀರ್ಷಿಕೆಗಳನ್ನು AI ಗೆ ಕಳುಹಿಸುತ್ತದೆ. ಈ ಸಾಧನದಲ್ಲಿ ಈ ಪ್ರೊಫೈಲ್‌ಗೆ ಮಾತ್ರ.",
+  "Second audio language": "ಎರಡನೇ ಆಡಿಯೊ ಭಾಷೆ"
 }

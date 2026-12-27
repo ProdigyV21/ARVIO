@@ -1638,5 +1638,13 @@
   "Account": "Konto",
   "Payment": "Makse",
   "Keep exploring": "Uuri edasi",
-  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "Säästate {value0} võrreldes 12 kuumaksega hinnaga $2.99 ($35.88)."
+  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "Säästate {value0} võrreldes 12 kuumaksega hinnaga $2.99 ($35.88).",
+  "Ask the assistant": "Küsi assistendilt",
+  "What should I watch tonight?": "Mida täna õhtul vaadata?",
+  "What's on TV tonight?": "Mis täna õhtul telekast tuleb?",
+  "Add as a row on Home": "Lisa reana avalehele",
+  "Open: %1$s": "Ava: %1$s",
+  "Use my watch history and watchlist": "Kasuta minu vaatamisajalugu ja vaatamisloendit",
+  "Sends the titles you watched and saved to the AI, for better suggestions and recaps. Only for this profile on this device.": "Saadab vaadatud ja salvestatud pealkirjad tehisintellektile, et soovitused ja kokkuvõtted oleksid paremad. Ainult selle profiili jaoks selles seadmes.",
+  "Second audio language": "Teine helikeel"
 }

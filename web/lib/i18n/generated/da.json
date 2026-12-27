@@ -1633,5 +1633,13 @@
   "In ARVIO Web now. In the Android and TV app with the next update.": "Nu i ARVIO Web. I Android- og tv-appen med den næste opdatering.",
   "{value0} requests a month": "{value0} forespørgsler om måneden",
   "Reconnect Trakt": "Forbind Trakt igen",
-  "Your Trakt authorization expired or was revoked. Connect Trakt again to resume syncing.": "Din Trakt-godkendelse er udløbet eller tilbagekaldt. Forbind Trakt igen for at genoptage synkroniseringen."
+  "Your Trakt authorization expired or was revoked. Connect Trakt again to resume syncing.": "Din Trakt-godkendelse er udløbet eller tilbagekaldt. Forbind Trakt igen for at genoptage synkroniseringen.",
+  "Ask the assistant": "Spørg assistenten",
+  "What should I watch tonight?": "Hvad skal jeg se i aften?",
+  "What's on TV tonight?": "Hvad er der i tv i aften?",
+  "Add as a row on Home": "Tilføj som række på Hjem",
+  "Open: %1$s": "Åbn: %1$s",
+  "Use my watch history and watchlist": "Brug min historik og min liste",
+  "Sends the titles you watched and saved to the AI, for better suggestions and recaps. Only for this profile on this device.": "Sender de titler, du har set og gemt, til AI'en for at give bedre forslag og resuméer. Kun for denne profil på denne enhed.",
+  "Second audio language": "Andet lydsprog"
 }

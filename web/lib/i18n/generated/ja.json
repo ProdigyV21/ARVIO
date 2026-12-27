@@ -1613,5 +1613,13 @@
   "Account": "アカウント",
   "Payment": "お支払い",
   "Keep exploring": "引き続き見て回る",
-  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "毎月 $2.99 を12回支払う場合 ($35.88) より {value0} お得です。"
+  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "毎月 $2.99 を12回支払う場合 ($35.88) より {value0} お得です。",
+  "Ask the assistant": "アシスタントに聞く",
+  "What should I watch tonight?": "今夜は何を見よう？",
+  "What's on TV tonight?": "今夜のテレビは？",
+  "Add as a row on Home": "ホームに行として追加",
+  "Open: %1$s": "開く: %1$s",
+  "Use my watch history and watchlist": "視聴履歴とウォッチリストを使う",
+  "Sends the titles you watched and saved to the AI, for better suggestions and recaps. Only for this profile on this device.": "より良い提案とあらすじのために、視聴・保存したタイトルをAIに送信します。このデバイスのこのプロフィールのみ。",
+  "Second audio language": "第2音声言語"
 }

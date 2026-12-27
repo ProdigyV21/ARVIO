@@ -125,7 +125,7 @@ test('new and saved managed Telegram downloads fail clearly before file or netwo
 
 test('settings navigation and direct render hide Telegram only in disabled builds', () => {
   const settings = source('components/settings/SettingsScreen.tsx');
-  const declarations = settings.match(/const SECTIONS = [\s\S]*?const VISIBLE_SECTIONS = [^;]+;/)?.[0];
+  const declarations = source('components/settings/sectionList.ts').match(/const SECTIONS = [\s\S]*?const VISIBLE_SECTIONS = [^;]+;/)?.[0].replace('export const VISIBLE', 'const VISIBLE');
   assert.ok(declarations);
   const icons = ['Cloud','Crown','User','Link2','Play','Languages','Captions','Bot','Puzzle','ListVideo','Sparkles','Tv','Server','Send','Database','Palette','Monitor','Info'];
   for (const enabled of [true, false]) {

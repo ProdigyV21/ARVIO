@@ -1611,5 +1611,13 @@
   "Account": "حساب",
   "Payment": "پرداخت",
   "Keep exploring": "ادامهٔ گشت‌وگذار",
-  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "{value0} صرفه‌جویی در برابر ۱۲ پرداخت ماهانهٔ $2.99 ($35.88)."
+  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "{value0} صرفه‌جویی در برابر ۱۲ پرداخت ماهانهٔ $2.99 ($35.88).",
+  "Ask the assistant": "از دستیار بپرس",
+  "What should I watch tonight?": "امشب چه ببینم؟",
+  "What's on TV tonight?": "امشب تلویزیون چه دارد؟",
+  "Add as a row on Home": "افزودن به‌عنوان ردیف در خانه",
+  "Open: %1$s": "باز کردن: %1$s",
+  "Use my watch history and watchlist": "استفاده از سابقه تماشا و فهرست من",
+  "Sends the titles you watched and saved to the AI, for better suggestions and recaps. Only for this profile on this device.": "عنوان‌هایی را که دیده و ذخیره کرده‌اید برای پیشنهادها و خلاصه‌های بهتر به هوش مصنوعی می‌فرستد. فقط برای این نمایه در این دستگاه.",
+  "Second audio language": "زبان دوم صدا"
 }

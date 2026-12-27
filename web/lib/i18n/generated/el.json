@@ -1612,5 +1612,13 @@
   "Account": "Λογαριασμός",
   "Payment": "Πληρωμή",
   "Keep exploring": "Συνέχεια περιήγησης",
-  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "Εξοικονομήστε {value0} σε σχέση με 12 μηνιαίες πληρωμές των $2.99 ($35.88)."
+  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "Εξοικονομήστε {value0} σε σχέση με 12 μηνιαίες πληρωμές των $2.99 ($35.88).",
+  "Ask the assistant": "Ρώτα τον βοηθό",
+  "What should I watch tonight?": "Τι να δω απόψε;",
+  "What's on TV tonight?": "Τι έχει η τηλεόραση απόψε;",
+  "Add as a row on Home": "Προσθήκη ως σειρά στην Αρχική",
+  "Open: %1$s": "Άνοιγμα: %1$s",
+  "Use my watch history and watchlist": "Χρήση του ιστορικού και της λίστας μου",
+  "Sends the titles you watched and saved to the AI, for better suggestions and recaps. Only for this profile on this device.": "Στέλνει στην ΤΝ τους τίτλους που είδες και αποθήκευσες, για καλύτερες προτάσεις και περιλήψεις. Μόνο για αυτό το προφίλ σε αυτή τη συσκευή.",
+  "Second audio language": "Δεύτερη γλώσσα ήχου"
 }

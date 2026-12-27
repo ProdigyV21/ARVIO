@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Last updated: December 23, 2026**
+**Last updated: December 27, 2026**
 
 ## 1. Scope And Controller
 
@@ -33,6 +33,14 @@ The legal basis for account authentication and requested cloud sync is performan
 When you choose **Included with ARVIO Premium** as the AI model in Settings, the app sends the subtitle lines to translate, or for Live TV a few seconds of the channel's audio at a time together with the last few subtitle lines, to ARVIO's server on Cloudflare. That server passes them to the Google Gemini API and returns the translation. ARVIO does not store or log the lines, the audio or the translations, and does not send Google your account, email address or the title you are watching. A signed pass shows that the account has Premium; it contains a pseudonymous account value, not your email address. ARVIO stores only how many lines that pseudonymous account used in the current month, to apply the monthly allowance.
 
 Nothing is sent this way unless you make this choice. It is part of the Premium service you request (GDPR Article 6(1)(b)). If you use your own AI key instead, the app contacts the AI provider you chose directly and ARVIO's server is not involved.
+
+### The assistant
+
+When you ask the assistant something, your question and your last few questions go to ARVIO's server on Cloudflare, together with what it needs to answer: the names of your Home rows and the kind of list behind them, the names and values of your settings, the names of your playlists and TV categories, and, for a question about Live TV, names of channels or titles, times and short descriptions of programmes from your TV guide. ARVIO never sends playlist addresses, logins, API keys or provider identifiers, and leaves out categories you locked with a PIN.
+
+The titles you watched and saved are sent only if you switch on **Use my watch history and watchlist** in the assistant. That switch is off by default and applies to one profile on one device; the titles are then sent with each question until you switch it off. This is based on your consent (GDPR Article 6(1)(a)).
+
+With ARVIO Premium, the server passes the question and this data to the Anthropic Claude API without your account or email address. With your own AI key, your app sends them directly to the AI provider you chose; ARVIO's server only prepares the question and checks the answer. ARVIO does not store or log questions, data or answers. It stores only how many requests a pseudonymous account made in the current month and the total monthly cost.
 
 ## 4. Diagnostics And Usage Measurement
 
@@ -78,8 +86,10 @@ Data is also sent to services you deliberately use or connect:
 | TMDB | Movie and TV metadata and images | [themoviedb.org/privacy-policy](https://www.themoviedb.org/privacy-policy) |
 | Trakt.tv | Optional watch history, progress, ratings, and watchlist sync | [trakt.tv/privacy](https://trakt.tv/privacy) |
 | Discord | Optional Rich Presence login and the title/playback status you choose to display | [discord.com/privacy](https://discord.com/privacy) |
-| Cloudflare | ARVIO's server for ARVIO Web streams and Premium AI subtitles | [cloudflare.com/privacypolicy](https://www.cloudflare.com/privacypolicy/) |
-| Google Gemini API | Optional AI subtitle translation, through ARVIO Premium or with your own key | [policies.google.com/privacy](https://policies.google.com/privacy) |
+| Cloudflare | ARVIO's server for ARVIO Web streams, Premium AI subtitles and the assistant | [cloudflare.com/privacypolicy](https://www.cloudflare.com/privacypolicy/) |
+| Anthropic Claude API | The optional assistant, through ARVIO Premium | [anthropic.com/legal/privacy](https://www.anthropic.com/legal/privacy) |
+| Google Gemini API | Optional AI subtitle translation, through ARVIO Premium or with your own key, and the assistant with your own key | [policies.google.com/privacy](https://policies.google.com/privacy) |
+| Groq | Optional AI subtitle translation and the assistant, with your own key | [groq.com/privacy-policy](https://groq.com/privacy-policy) |
 | Ko-fi | Optional ARVIO Web membership verification | [ko-fi.com/privacy](https://ko-fi.com/privacy) |
 | User-configured services | Addons, IPTV providers, Plex, Jellyfin, Emby, debrid services, and URLs you add | Governed by the provider you configure |
 

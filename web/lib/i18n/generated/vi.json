@@ -1614,5 +1614,13 @@
   "Account": "Tài khoản",
   "Payment": "Thanh toán",
   "Keep exploring": "Tiếp tục khám phá",
-  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "Tiết kiệm {value0} so với 12 lần trả hằng tháng $2.99 ($35.88)."
+  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "Tiết kiệm {value0} so với 12 lần trả hằng tháng $2.99 ($35.88).",
+  "Ask the assistant": "Hỏi trợ lý",
+  "What should I watch tonight?": "Tối nay nên xem gì?",
+  "What's on TV tonight?": "Tối nay TV có gì?",
+  "Add as a row on Home": "Thêm thành hàng trên Trang chủ",
+  "Open: %1$s": "Mở: %1$s",
+  "Use my watch history and watchlist": "Dùng lịch sử xem và danh sách xem của tôi",
+  "Sends the titles you watched and saved to the AI, for better suggestions and recaps. Only for this profile on this device.": "Gửi các tựa phim bạn đã xem và lưu cho AI để có gợi ý và tóm tắt tốt hơn. Chỉ cho hồ sơ này trên thiết bị này.",
+  "Second audio language": "Ngôn ngữ âm thanh thứ hai"
 }

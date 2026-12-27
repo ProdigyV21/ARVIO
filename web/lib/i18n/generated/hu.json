@@ -1638,5 +1638,13 @@
   "Account": "Fiók",
   "Payment": "Fizetés",
   "Keep exploring": "Nézelődés folytatása",
-  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "{value0} megtakarítás 12 havi, egyenként $2.99 összegű fizetéshez képest ($35.88)."
+  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "{value0} megtakarítás 12 havi, egyenként $2.99 összegű fizetéshez képest ($35.88).",
+  "Ask the assistant": "Kérdezd az asszisztenst",
+  "What should I watch tonight?": "Mit nézzek ma este?",
+  "What's on TV tonight?": "Mi megy ma este a tévében?",
+  "Add as a row on Home": "Hozzáadás sorként a kezdőlaphoz",
+  "Open: %1$s": "Megnyitás: %1$s",
+  "Use my watch history and watchlist": "Megtekintési előzményeim és listám használata",
+  "Sends the titles you watched and saved to the AI, for better suggestions and recaps. Only for this profile on this device.": "Elküldi az MI-nek a megnézett és mentett címeket, hogy jobb ajánlásokat és összefoglalókat adjon. Csak ehhez a profilhoz ezen az eszközön.",
+  "Second audio language": "Második hangsáv nyelve"
 }

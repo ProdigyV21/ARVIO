@@ -1613,5 +1613,13 @@
   "Account": "계정",
   "Payment": "결제",
   "Keep exploring": "계속 둘러보기",
-  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "매월 $2.99씩 12회 결제($35.88)보다 {value0} 절약됩니다."
+  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "매월 $2.99씩 12회 결제($35.88)보다 {value0} 절약됩니다.",
+  "Ask the assistant": "어시스턴트에게 묻기",
+  "What should I watch tonight?": "오늘 밤 뭐 볼까?",
+  "What's on TV tonight?": "오늘 밤 TV에서 뭐 해?",
+  "Add as a row on Home": "홈에 행으로 추가",
+  "Open: %1$s": "열기: %1$s",
+  "Use my watch history and watchlist": "내 시청 기록과 관심 목록 사용",
+  "Sends the titles you watched and saved to the AI, for better suggestions and recaps. Only for this profile on this device.": "더 나은 추천과 요약을 위해 시청하고 저장한 제목을 AI로 보냅니다. 이 기기의 이 프로필에만 적용됩니다.",
+  "Second audio language": "두 번째 오디오 언어"
 }

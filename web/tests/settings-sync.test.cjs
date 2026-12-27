@@ -152,7 +152,7 @@ test('track languages match Android names, codes and labels', () => {
 
 test('every searchable setting points at a section and a row that exist', () => {
   const dir = path.join(__dirname, '../components/settings');
-  const sources = ['SettingsScreen.tsx', ...fs.readdirSync(path.join(dir, 'sections')).map((f) => `sections/${f}`)]
+  const sources = ['sectionList.ts', ...fs.readdirSync(path.join(dir, 'sections')).map((f) => `sections/${f}`)]
     .map((f) => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n');
   const index = fs.readFileSync(path.join(dir, 'settingsIndex.ts'), 'utf8');
   const sections = [...sources.matchAll(/\{ id: "([a-z]+)", group:/g)].map((m) => m[1]);

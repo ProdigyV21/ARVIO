@@ -67,7 +67,7 @@ export function AppProvider({
   useSettingsAutosave(core);
   useProfileSync({ ...core, refreshData });
   const { updateSettings } = useUpdateSettings(core);
-  const { isWatched, markWatchedLocally } = useWatchState(core);
+  const { isWatched, isSeen, markWatchedLocally } = useWatchState(core);
   const { mergeStreams, appendVodSources, appendHomeServerSources, appendTelegramSources, openDetails, loadEpisodeStreams, closeDetails } = useDetailsSources(core);
   const { playStream, advanceEpisode, prefetchNextEpisode, playTrailer, playChannel, recordChannelPlayback, playCatchup, closePlayer } =
     usePlaybackActions({ ...core, mergeStreams, appendVodSources, appendHomeServerSources, appendTelegramSources });
@@ -113,6 +113,8 @@ export function AppProvider({
     continueWatching,
     watchlist,
     isWatched,
+    isSeen,
+    watchedKeys: core.watchedKeys,
     markWatchedLocally,
     selected,
     streams,
@@ -188,7 +190,7 @@ export function AppProvider({
   }), [
     view, cloudProfilesHydrated, cloudLoginRequired, managedStatus, profiles, activeProfile, activeProfileId, avatarImages, manageMode,
     selectProfile, createProfile, updateProfileAction, deleteProfileAction, switchProfile, goToLogin, backToProfiles,
-    section, categories, catalogConfigs, loadCatalogRow, homeServerRows, continueWatching, watchlist, isWatched, selected, streams, selectedEpisode, loadEpisodeStreams, advanceEpisode, prefetchNextEpisode, activeStream, activeChannel,
+    section, categories, catalogConfigs, loadCatalogRow, homeServerRows, continueWatching, watchlist, isWatched, isSeen, core.watchedKeys, selected, streams, selectedEpisode, loadEpisodeStreams, advanceEpisode, prefetchNextEpisode, activeStream, activeChannel,
     addons, addonsReady, liveSnapshot, addonTv, loadAddonTv, query, results, searchState, settingsSyncState, settings, auth, traktConnected, traktReconnect, mdblistConnected, simklConnected, trackingPreferences, deviceCode, simklDeviceCode, mdblistDeviceCode, busy, toast,
     updateSettings, refreshData, openDetails, closeDetails, playStream, playTrailer, playChannel, recordChannelPlayback, playCatchup, closePlayer,
     refreshIptv, loadIptvGuide, favoriteTvChannels,

@@ -1639,5 +1639,13 @@
   "Account": "Compte",
   "Payment": "Pagament",
   "Keep exploring": "Continua explorant",
-  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "Estalvieu {value0} respecte a 12 pagaments mensuals de $2.99 ($35.88)."
+  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "Estalvieu {value0} respecte a 12 pagaments mensuals de $2.99 ($35.88).",
+  "Ask the assistant": "Pregunta a l'assistent",
+  "What should I watch tonight?": "Què puc mirar aquesta nit?",
+  "What's on TV tonight?": "Què fan a la TV aquesta nit?",
+  "Add as a row on Home": "Afegeix com a fila a Inici",
+  "Open: %1$s": "Obre: %1$s",
+  "Use my watch history and watchlist": "Fes servir el meu historial i la meva llista",
+  "Sends the titles you watched and saved to the AI, for better suggestions and recaps. Only for this profile on this device.": "Envia a la IA els títols que has vist i desat, per a millors suggeriments i resums. Només per a aquest perfil en aquest dispositiu.",
+  "Second audio language": "Segon idioma d'àudio"
 }

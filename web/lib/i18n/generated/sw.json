@@ -1613,5 +1613,13 @@
   "Account": "Akaunti",
   "Payment": "Malipo",
   "Keep exploring": "Endelea kuvinjari",
-  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "Okoa {value0} ikilinganishwa na malipo 12 ya kila mwezi ya $2.99 ($35.88)."
+  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "Okoa {value0} ikilinganishwa na malipo 12 ya kila mwezi ya $2.99 ($35.88).",
+  "Ask the assistant": "Uliza msaidizi",
+  "What should I watch tonight?": "Nitazame nini usiku huu?",
+  "What's on TV tonight?": "Kuna nini kwenye TV usiku huu?",
+  "Add as a row on Home": "Ongeza kama safu kwenye Mwanzo",
+  "Open: %1$s": "Fungua: %1$s",
+  "Use my watch history and watchlist": "Tumia historia yangu ya kutazama na orodha yangu",
+  "Sends the titles you watched and saved to the AI, for better suggestions and recaps. Only for this profile on this device.": "Hutuma majina uliyotazama na kuhifadhi kwa AI, kwa mapendekezo na muhtasari bora. Kwa wasifu huu kwenye kifaa hiki pekee.",
+  "Second audio language": "Lugha ya pili ya sauti"
 }

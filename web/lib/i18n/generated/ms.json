@@ -1640,5 +1640,13 @@
   "Account": "Akaun",
   "Payment": "Pembayaran",
   "Keep exploring": "Terus meneroka",
-  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "Jimat {value0} berbanding 12 bayaran bulanan sebanyak $2.99 ($35.88)."
+  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "Jimat {value0} berbanding 12 bayaran bulanan sebanyak $2.99 ($35.88).",
+  "Ask the assistant": "Tanya pembantu",
+  "What should I watch tonight?": "Apa patut saya tonton malam ini?",
+  "What's on TV tonight?": "Apa ada di TV malam ini?",
+  "Add as a row on Home": "Tambah sebagai baris di Laman Utama",
+  "Open: %1$s": "Buka: %1$s",
+  "Use my watch history and watchlist": "Guna sejarah tontonan dan senarai tontonan saya",
+  "Sends the titles you watched and saved to the AI, for better suggestions and recaps. Only for this profile on this device.": "Menghantar tajuk yang anda tonton dan simpan kepada AI, untuk cadangan dan ringkasan yang lebih baik. Hanya untuk profil ini pada peranti ini.",
+  "Second audio language": "Bahasa audio kedua"
 }

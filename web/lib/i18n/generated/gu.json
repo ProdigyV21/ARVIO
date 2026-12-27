@@ -1665,5 +1665,13 @@
   "Account": "એકાઉન્ટ",
   "Payment": "ચુકવણી",
   "Keep exploring": "જોવાનું ચાલુ રાખો",
-  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "$2.99 ની 12 માસિક ચુકવણીઓ ($35.88) ની સરખામણીમાં {value0} બચાવો."
+  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "$2.99 ની 12 માસિક ચુકવણીઓ ($35.88) ની સરખામણીમાં {value0} બચાવો.",
+  "Ask the assistant": "સહાયકને પૂછો",
+  "What should I watch tonight?": "આજે રાત્રે શું જોઉં?",
+  "What's on TV tonight?": "આજે રાત્રે ટીવી પર શું છે?",
+  "Add as a row on Home": "હોમ પર પંક્તિ તરીકે ઉમેરો",
+  "Open: %1$s": "ખોલો: %1$s",
+  "Use my watch history and watchlist": "મારો જોવાનો ઇતિહાસ અને વૉચલિસ્ટ વાપરો",
+  "Sends the titles you watched and saved to the AI, for better suggestions and recaps. Only for this profile on this device.": "વધુ સારા સૂચનો અને સારાંશ માટે તમે જોયેલાં અને સાચવેલાં શીર્ષકો AI ને મોકલે છે. ફક્ત આ ઉપકરણ પર આ પ્રોફાઇલ માટે.",
+  "Second audio language": "બીજી ઑડિયો ભાષા"
 }

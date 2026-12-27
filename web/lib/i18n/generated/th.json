@@ -1613,5 +1613,13 @@
   "Account": "บัญชี",
   "Payment": "การชำระเงิน",
   "Keep exploring": "สำรวจต่อ",
-  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "ประหยัด {value0} เมื่อเทียบกับการจ่ายรายเดือน 12 ครั้ง ครั้งละ $2.99 ($35.88)"
+  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "ประหยัด {value0} เมื่อเทียบกับการจ่ายรายเดือน 12 ครั้ง ครั้งละ $2.99 ($35.88)",
+  "Ask the assistant": "ถามผู้ช่วย",
+  "What should I watch tonight?": "คืนนี้ดูอะไรดี?",
+  "What's on TV tonight?": "คืนนี้ทีวีมีอะไร?",
+  "Add as a row on Home": "เพิ่มเป็นแถวในหน้าแรก",
+  "Open: %1$s": "เปิด: %1$s",
+  "Use my watch history and watchlist": "ใช้ประวัติการรับชมและรายการที่อยากดูของฉัน",
+  "Sends the titles you watched and saved to the AI, for better suggestions and recaps. Only for this profile on this device.": "ส่งชื่อเรื่องที่คุณดูและบันทึกไว้ให้ AI เพื่อคำแนะนำและสรุปที่ดีขึ้น เฉพาะโปรไฟล์นี้บนอุปกรณ์นี้",
+  "Second audio language": "ภาษาเสียงที่สอง"
 }

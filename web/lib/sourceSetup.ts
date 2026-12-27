@@ -35,12 +35,15 @@ export function sourceSetupState(addons: InstalledAddon[], settings: Pick<AppSet
 
 export type SourceSettingsSection = "homeserver" | "tv" | "catalogs" | "services";
 export const SOURCE_SETTINGS_EVENT = "arvio:source-settings";
-let requestedSection: SourceSettingsSection | null = null;
+let request: { section: string; settingId?: string } | null = null;
 
 // Read separately from clearing so repeated React renders retain the target.
 export function requestSourceSettings(section: SourceSettingsSection) {
-  requestedSection = section;
+  request = { section };
   if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(SOURCE_SETTINGS_EVENT, { detail: section }));
 }
-export function requestedSourceSettings() { return requestedSection; }
-export function clearSourceSettingsRequest() { requestedSection = null; }
+/** The page, and the row on it, that Settings starts on the next time it opens. */
+export function requestSettings(section: string, settingId?: string) { request = { section, settingId }; }
+export function requestedSourceSettings() { return request?.section ?? null; }
+export function requestedSetting() { return request?.settingId; }
+export function clearSourceSettingsRequest() { request = null; }

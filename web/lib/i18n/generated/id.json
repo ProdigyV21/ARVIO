@@ -1640,5 +1640,13 @@
   "Account": "Akun",
   "Payment": "Pembayaran",
   "Keep exploring": "Lanjut menjelajah",
-  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "Hemat {value0} dibanding 12 pembayaran bulanan sebesar $2.99 ($35.88)."
+  "Save {value0} vs. 12 monthly payments of $2.99 ($35.88).": "Hemat {value0} dibanding 12 pembayaran bulanan sebesar $2.99 ($35.88).",
+  "Ask the assistant": "Tanya asisten",
+  "What should I watch tonight?": "Nonton apa malam ini?",
+  "What's on TV tonight?": "Ada apa di TV malam ini?",
+  "Add as a row on Home": "Tambahkan sebagai baris di Beranda",
+  "Open: %1$s": "Buka: %1$s",
+  "Use my watch history and watchlist": "Gunakan riwayat tontonan dan daftar tontonan saya",
+  "Sends the titles you watched and saved to the AI, for better suggestions and recaps. Only for this profile on this device.": "Mengirim judul yang Anda tonton dan simpan ke AI, untuk saran dan ringkasan yang lebih baik. Hanya untuk profil ini di perangkat ini.",
+  "Second audio language": "Bahasa audio kedua"
 }

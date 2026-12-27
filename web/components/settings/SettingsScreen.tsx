@@ -4,39 +4,16 @@
 // Android and TV app too (settings sync through ARVIO Cloud).
 import "@/app/settings.css";
 
-import {
-  Bot,
-  Captions,
-  ChevronLeft,
-  ChevronRight,
-  Cloud,
-  Crown,
-  Database,
-  Info,
-  Languages,
-  Link2,
-  ListVideo,
-  Monitor,
-  Palette,
-  Play,
-  Puzzle,
-  Search,
-  Send,
-  Server,
-  Sparkles,
-  Tv,
-  User,
-  X,
-} from "lucide-react";
+import { ChevronLeft, ChevronRight, Cloud, Search, X } from "lucide-react";
 import { Component, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "@/lib/i18n";
-import { config, hasResolverConfig } from "@/lib/config";
+import { config } from "@/lib/config";
 import { stalkerPortalsOf } from "@/lib/stalkerPortals";
 import { trackLanguageName } from "@/lib/languages";
 import { useEntitlement } from "@/lib/entitlementContext";
 import { premiumAiOffered } from "@/lib/premiumAi";
 import { useAppPick } from "@/lib/store";
-import { clearSourceSettingsRequest, requestedSourceSettings, SOURCE_SETTINGS_EVENT } from "@/lib/sourceSetup";
+import { clearSourceSettingsRequest, requestedSetting, requestedSourceSettings, SOURCE_SETTINGS_EVENT } from "@/lib/sourceSetup";
 import { SETTINGS_INDEX, type SettingsSectionId } from "./settingsIndex";
 import { AccountSection, PremiumSection, ProfilesSection, ServicesSection } from "./sections/Account";
 import { AiSubtitlesSection, LanguageSection, PlaybackSection, SubtitlesSection } from "./sections/Watching";
@@ -45,34 +22,9 @@ import { TelegramSection } from "./sections/Telegram";
 import { AndroidTvSection, AppearanceSection, BrowserSection } from "./sections/Devices";
 import { AboutSection } from "./sections/About";
 import { AssistantSection } from "./sections/Assistant";
+import { VISIBLE_SECTIONS, isSection, labelOf, type SectionId } from "./sectionList";
 import { ScopeBadge } from "./ui";
 
-const SECTIONS = [
-  { id: "account", group: "Account", label: "ARVIO account", icon: Cloud },
-  { id: "premium", group: "Account", label: "Premium", icon: Crown },
-  { id: "profiles", group: "Account", label: "Profiles", icon: User },
-  { id: "services", group: "Account", label: "Connected services", icon: Link2 },
-  { id: "playback", group: "Watching", label: "Playback", icon: Play },
-  { id: "language", group: "Watching", label: "Languages", icon: Languages },
-  { id: "subtitles", group: "Watching", label: "Subtitle style", icon: Captions },
-  { id: "ai", group: "Watching", label: "AI subtitles", icon: Bot },
-  { id: "addons", group: "Sources", label: "Addons", icon: Puzzle },
-  { id: "catalogs", group: "Sources", label: "Home rows", icon: ListVideo },
-  { id: "assistant", group: "Sources", label: "Assistant", icon: Sparkles },
-  { id: "tv", group: "Sources", label: "Live TV", icon: Tv },
-  { id: "homeserver", group: "Sources", label: "Home server", icon: Server },
-  { id: "telegram", group: "Sources", label: "Telegram", icon: Send },
-  { id: "metadata", group: "Sources", label: "Metadata and keys", icon: Database },
-  { id: "appearance", group: "Devices", label: "Home and appearance", icon: Palette },
-  { id: "android", group: "Devices", label: "Android and TV", icon: Tv },
-  { id: "browser", group: "Devices", label: "This browser", icon: Monitor },
-  { id: "credits", group: "Devices", label: "About", icon: Info },
-] as const;
-
-const VISIBLE_SECTIONS = SECTIONS.filter(section =>
-  (config.telegramEnabled || section.id !== "telegram") && (hasResolverConfig() || section.id !== "assistant") && (config.paywallEnabled || section.id !== "premium"));
-
-type SectionId = (typeof SECTIONS)[number]["id"];
 const GROUPS = ["Account", "Watching", "Sources", "Devices"] as const;
 const PHONE = "(max-width: 760px)";
 
@@ -80,8 +32,16 @@ function isPhone() {
   return typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia(PHONE).matches;
 }
 
-function isSection(value: unknown): value is SectionId {
-  return VISIBLE_SECTIONS.some((section) => section.id === value);
+/** Scrolls to a row of the open section and points it out; false when it isn't there. */
+function reveal(settingId: string) {
+  const row = document.getElementById(`st-${settingId}`);
+  if (!row) return false;
+  row.scrollIntoView({ block: "center" });
+  row.classList.remove("is-highlighted");
+  void row.offsetWidth;
+  row.classList.add("is-highlighted");
+  (row.querySelector("button, input, [tabindex]") as HTMLElement | null)?.focus({ preventScroll: true });
+  return true;
 }
 
 /** One-line current value shown next to a section on phones. */
@@ -114,7 +74,7 @@ export function SettingsScreen() {
   const noAssistant = Boolean(activeProfile?.isKidsProfile || managedStatus?.managed);
   const sections = useMemo(() => VISIBLE_SECTIONS.filter((item) => item.id !== "assistant" || !noAssistant), [noAssistant]);
   const requested = requestedSourceSettings();
-  const [section, setSectionState] = useState<SectionId>(() => requested ?? "account");
+  const [section, setSectionState] = useState<SectionId>(() => isSection(requested) ? requested : "account");
   // Phones show the list of sections first; a deep link opens its section.
   const [detail, setDetail] = useState(() => Boolean(requested));
   const [query, setQuery] = useState("");
@@ -133,17 +93,7 @@ export function SettingsScreen() {
       pushedHistory.current = true;
     }
     window.requestAnimationFrame(() => {
-      if (settingId) {
-        const row = document.getElementById(`st-${settingId}`);
-        if (row) {
-          row.scrollIntoView({ block: "center" });
-          row.classList.remove("is-highlighted");
-          void row.offsetWidth;
-          row.classList.add("is-highlighted");
-          (row.querySelector("button, input, [tabindex]") as HTMLElement | null)?.focus({ preventScroll: true });
-          return;
-        }
-      }
+      if (settingId && reveal(settingId)) return;
       window.scrollTo({ top: 0 });
       if (isPhone()) mainRef.current?.querySelector<HTMLElement>(".st-back")?.focus({ preventScroll: true });
     });
@@ -167,6 +117,8 @@ export function SettingsScreen() {
   }, []);
 
   useEffect(() => {
+    const settingId = requestedSetting();
+    if (settingId) window.requestAnimationFrame(() => reveal(settingId));
     clearSourceSettingsRequest();
     const navigate = (event: Event) => {
       const target = (event as CustomEvent).detail;
@@ -282,9 +234,6 @@ export function SettingsScreen() {
   );
 }
 
-function labelOf(id: SettingsSectionId) {
-  return SECTIONS.find((s) => s.id === id)?.label ?? id;
-}
 
 class SettingsSectionBoundary extends Component<{ section: SectionId; children: ReactNode }, { hasError: boolean; message: string }> {
   state = { hasError: false, message: "" };
