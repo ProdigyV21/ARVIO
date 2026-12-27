@@ -11,6 +11,9 @@
 //                                 what is trending on TMDB today (or trending.week). TMDB cannot
 //                                 filter that list, so whoever loads it keeps what matches (keeps())
 //
+// "hide_watched=1" on the first part of a live list, or "hide_watched" as the last entry of a
+// fixed one, asks the app to leave out what the profile has seen. Only the app knows that.
+//
 // The model only names things (genres, people, keywords); every id comes from TMDB.
 
 export type CatalogSpec = {
@@ -30,7 +33,13 @@ export type CatalogSpec = {
   min_rating: number;
   sort: CatalogSort;
   limit: number;
-  titles: Array<{ title: string; year: number; media: "movie" | "tv" }>;
+  /** Length of a film, or of an episode, in minutes; 0 is no bound. */
+  runtime_min: number;
+  runtime_max: number;
+  hide_watched: boolean;
+  /** "titles": suggestions to open now. "row": a proposed row for Home. */
+  show: "row" | "titles";
+  titles: Array<{ title: string; year: number; media: "movie" | "tv"; why: string }>;
 };
 
 export const CATALOG_SORTS = ["trending_today", "trending_week", "popularity", "imdb_rating", "tmdb_rating", "most_votes", "newest", "oldest", "as_listed"] as const;
@@ -50,6 +59,7 @@ type Item = {
   genres: number[];
   language: string;
   imdb?: number;
+  why?: string;
 };
 
 export type ResolvedCatalog = {
@@ -58,9 +68,12 @@ export type ResolvedCatalog = {
   sort: CatalogSort;
   /** False for a fixed list, true when TMDB keeps it up to date. */
   live: boolean;
+  show: CatalogSpec["show"];
+  hideWatched: boolean;
   sourceRef: string;
   count: number;
-  preview: Array<{ id: number; type: Media; title: string; year: number; poster: string; rating: string }>;
+  /** `why` is the assistant's reason for a title it suggested itself. */
+  preview: Array<{ id: number; type: Media; title: string; year: number; poster: string; rating: string; why?: string }>;
   notFound: string[];
 };
 
@@ -80,6 +93,8 @@ const MAX_LIVE_TITLES = 200;
 // TMDB ranks about this many titles before the trending list becomes noise; the apps look as far.
 export const TRENDING_PAGES = 25;
 const PREVIEW_TITLES = 12;
+// More when the titles themselves are the answer, or when the app drops the ones already seen.
+const PREVIEW_SUGGESTIONS = 30;
 const TMDB = "https://api.themoviedb.org/3";
 const IMDB_RATINGS = "https://api.agregarr.org/api/ratings";
 const TIMEOUT_MS = 12_000;
@@ -102,7 +117,7 @@ export const GENRES = [...new Set([...Object.keys(MOVIE_GENRES), ...Object.keys(
 const TODAY = "today";
 const TALK = [10767, 10763];
 // Filters a trending list cannot have, because its rows do not say.
-const NOT_IN_TRENDING = ["with_keywords", "with_companies", "with_networks", "with_people", "with_origin_country"];
+const NOT_IN_TRENDING = ["with_keywords", "with_companies", "with_networks", "with_people", "with_origin_country", "with_runtime.gte", "with_runtime.lte"];
 
 export async function resolveCatalog(spec: CatalogSpec, deps: CatalogDeps): Promise<ResolvedCatalog> {
   const notFound: string[] = [];
@@ -113,7 +128,7 @@ export async function resolveCatalog(spec: CatalogSpec, deps: CatalogDeps): Prom
   let discover: string[] = [];
   let total = 0;
   if (spec.titles.length) {
-    items = await namedTitles(spec, deps, notFound);
+    items = await ofLength(await namedTitles(spec, deps, notFound), spec, deps);
   } else {
     const parts = await Promise.all(medias.map((media) => find(spec, media, deps, notFound)));
     // The apps show a mixed live list in turns, film and series; so does the preview.
@@ -133,22 +148,26 @@ export async function resolveCatalog(spec: CatalogSpec, deps: CatalogDeps): Prom
     items = sorted(items, spec.sort);
   }
   if (!live || spec.limit) items = items.slice(0, limit);
+  const marks = [...(spec.limit ? [`limit=${limit}`] : []), ...(spec.hide_watched ? ["hide_watched=1"] : [])];
   return {
     title: spec.title.trim().slice(0, 60),
     media: spec.media,
     sort: spec.sort,
     live,
+    show: spec.show,
+    hideWatched: spec.hide_watched,
     sourceRef: live
-      ? `tmdb:discover:${discover.join("|")}`.replace("?", spec.limit ? `?limit=${limit}&` : "?")
-      : `tmdb:titles:${items.map((item) => `${item.media === "tv" ? "t" : "m"}${item.id}`).join(",")}`,
+      ? `tmdb:discover:${discover.join("|")}`.replace("?", `?${marks.map((mark) => `${mark}&`).join("")}`)
+      : `tmdb:titles:${[...items.map((item) => `${item.media === "tv" ? "t" : "m"}${item.id}`), ...(spec.hide_watched && items.length ? ["hide_watched"] : [])].join(",")}`,
     count: live && !spec.limit ? Math.min(total, MAX_LIVE_TITLES) : items.length,
-    preview: items.slice(0, PREVIEW_TITLES).map((item) => ({
+    preview: items.slice(0, spec.show === "titles" || spec.hide_watched ? PREVIEW_SUGGESTIONS : PREVIEW_TITLES).map((item) => ({
       id: item.id,
       type: item.media,
       title: item.title,
       year: item.year,
       poster: item.poster,
-      rating: (spec.sort === "imdb_rating" ? item.imdb ?? 0 : item.tmdb).toFixed(1)
+      rating: (spec.sort === "imdb_rating" ? item.imdb ?? 0 : item.tmdb).toFixed(1),
+      ...(item.why ? { why: item.why } : {})
     })),
     notFound: [...new Set(notFound)]
   };
@@ -158,7 +177,7 @@ export async function resolveCatalog(spec: CatalogSpec, deps: CatalogDeps): Prom
 async function find(spec: CatalogSpec, media: Media, deps: CatalogDeps, notFound: string[]) {
   const params = await discoverParams(spec, media, deps, notFound);
   // TMDB cannot filter series by cast, so those come from the person's own credits.
-  if (media === "tv" && spec.people.length) return { media, items: await seriesWith(spec, deps, notFound), query: "", total: 0 };
+  if (media === "tv" && spec.people.length) return { media, items: await ofLength(await seriesWith(spec, deps, notFound), spec, deps), query: "", total: 0 };
   // Nothing the user asked for could be found: better no titles than unrelated ones.
   if (!params) return { media, items: [], query: "", total: 0 };
 
@@ -169,7 +188,7 @@ async function find(spec: CatalogSpec, media: Media, deps: CatalogDeps, notFound
     return { media, items, query: query.toString(), total: items.length };
   }
   if (spec.sort === "imdb_rating") query.set("sort_by", "vote_count.desc");
-  const wanted = spec.sort === "imdb_rating" ? (deps.imdbLookups ?? DEFAULT_IMDB_LOOKUPS) / (spec.media === "both" ? 2 : 1) : clamp(spec.limit || 20, 1, MAX_CATALOG_TITLES);
+  const wanted = spec.sort === "imdb_rating" ? (deps.imdbLookups ?? DEFAULT_IMDB_LOOKUPS) / (spec.media === "both" ? 2 : 1) : clamp(spec.limit || (spec.show === "titles" || spec.hide_watched ? 40 : 20), 1, MAX_CATALOG_TITLES);
   const pages = Math.ceil(wanted / 20);
   const results = await Promise.all(
     Array.from({ length: pages }, (_, index) => tmdb(`/discover/${media}`, { ...Object.fromEntries(query), page: String(index + 1) }, deps))
@@ -251,6 +270,9 @@ async function discoverParams(spec: CatalogSpec, media: Media, deps: CatalogDeps
   // Without a floor, "best rated" is a list of titles with a single vote.
   const floor = { tmdb_rating: 200, imdb_rating: 10, newest: 5, oldest: 20, popularity: 0, most_votes: 0, as_listed: 0, trending_today: 0, trending_week: 0 }[spec.sort];
   if (floor || spec.min_rating) params["vote_count.gte"] = String(Math.max(floor, spec.min_rating ? 20 : 0));
+  // TMDB has length 0 for titles it does not know the length of; those are not "short".
+  if (spec.runtime_min || spec.runtime_max) params["with_runtime.gte"] = String(Math.max(1, spec.runtime_min));
+  if (spec.runtime_max) params["with_runtime.lte"] = String(spec.runtime_max);
   if (params.sort_by.startsWith("trending.") && NOT_IN_TRENDING.some((name) => params[name])) params.sort_by = "popularity.desc";
   return params;
 }
@@ -275,17 +297,28 @@ async function seriesWith(spec: CatalogSpec, deps: CatalogDeps, notFound: string
 
 /** Titles the model listed itself; TMDB decides whether they exist. */
 async function namedTitles(spec: CatalogSpec, deps: CatalogDeps, notFound: string[]): Promise<Item[]> {
-  const found = await Promise.all(spec.titles.slice(0, MAX_NAMED_TITLES).map(async (wanted) => {
+  const found = await Promise.all(spec.titles.slice(0, MAX_NAMED_TITLES).map(async (wanted): Promise<Item | null> => {
     const page = await tmdb(`/search/${wanted.media}`, { query: wanted.title, include_adult: "false" }, deps);
     const results = rows(page?.results, wanted.media);
     const near = results.filter((item) => !wanted.year || Math.abs(item.year - wanted.year) <= 1);
     const match = near[0] ?? (wanted.year ? null : results[0]);
     if (!match) notFound.push(wanted.title);
-    return match;
+    return match && { ...match, why: wanted.why };
   }));
   return found.filter((item): item is Item => Boolean(item));
 }
 export const MAX_NAMED_TITLES = 30;
+
+/** Only titles as long as asked for. A search result does not say how long it is, so each one is looked up. */
+async function ofLength(items: Item[], spec: CatalogSpec, deps: CatalogDeps): Promise<Item[]> {
+  if (!spec.runtime_min && !spec.runtime_max) return items;
+  const kept = await Promise.all(items.slice(0, MAX_CATALOG_TITLES).map(async (item) => {
+    const details = await tmdb(`/${item.media}/${item.id}`, {}, deps);
+    const minutes = Number(item.media === "movie" ? details?.runtime : details?.episode_run_time?.[0] ?? details?.last_episode_to_air?.runtime) || 0;
+    return minutes > 0 && minutes >= spec.runtime_min && (!spec.runtime_max || minutes <= spec.runtime_max);
+  }));
+  return items.filter((_, index) => kept[index]);
+}
 
 async function byImdbRating(items: Item[], deps: CatalogDeps): Promise<Item[]> {
   const candidates = sorted(items, "most_votes").slice(0, deps.imdbLookups ?? DEFAULT_IMDB_LOOKUPS);
@@ -358,7 +391,7 @@ function networkIds(names: string[], deps: CatalogDeps, notFound: string[]): num
   });
 }
 
-async function tmdb(path: string, params: Record<string, string>, deps: CatalogDeps): Promise<Record<string, any> | null> {
+export async function tmdb(path: string, params: Record<string, string>, deps: CatalogDeps): Promise<Record<string, any> | null> {
   const url = new URL(`${TMDB}${path}`);
   if (deps.locale) url.searchParams.set("language", deps.locale);
   for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value === TODAY && key.endsWith("_date.lte") ? new Date().toISOString().slice(0, 10) : value);

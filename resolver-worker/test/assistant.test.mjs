@@ -7,7 +7,8 @@ const NOW = new Date("2026-12-24T12:00:00Z");
 const ENV = { ANTHROPIC_API_KEY: "test-key", TMDB_API_KEY: "tmdb-key", ASSISTANT_MONTHLY_REQUESTS: "30", ASSISTANT_MONTHLY_BUDGET_USD: "80" };
 const SPEC = {
   title: "Romantiek 2010-2014", media: "tv", genres: ["romance"], genre_match: "all", exclude_genres: ["animation"], keywords: [], people: [], companies: [],
-  networks: [], language: "", country: "", year_from: 2010, year_to: 2014, min_rating: 0, sort: "imdb_rating", limit: 0, titles: []
+  networks: [], language: "", country: "", year_from: 2010, year_to: 2014, min_rating: 0, sort: "imdb_rating", limit: 0,
+  runtime_min: 0, runtime_max: 0, hide_watched: false, show: "row", titles: []
 };
 
 function counter(start = 0) {
@@ -26,7 +27,8 @@ function counter(start = 0) {
 const counters = ({ requests = 0, lookups = 0, budget = 0 } = {}) => ({ requests: counter(requests), lookups: counter(lookups), budget: counter(budget) });
 const post = (body) => new Request("https://resolve.example/ai/assistant", { method: "POST", body: JSON.stringify(body) });
 
-const answer = (value) => ({ reply: "Voorstel.", catalogs: [], changes: [], lookup: { words: [], groups: [] }, ...value });
+const NO_LOOKUP = { words: [], groups: [], guide: { on: false, words: [], from: "", to: "" }, recap: { title: "", year: 0, season: 0, episode: 0 } };
+const answer = (value) => ({ reply: "Voorstel.", catalogs: [], changes: [], lookup: NO_LOOKUP, ...value });
 const claude = (value, extra = {}) => Response.json({
   id: "msg_1", type: "message", role: "assistant", model: "claude-haiku-5-5", stop_reason: "end_turn", stop_sequence: null,
   content: [{ type: "thinking", thinking: "", signature: "x" }, { type: "text", text: JSON.stringify(value) }],
@@ -298,6 +300,94 @@ test("a sloppy answer is read field by field", () => {
   assert.equal(reply.catalogs.length, 1);
   const [spec] = reply.catalogs;
   assert.deepEqual([spec.media, spec.genres, spec.keywords, spec.year_from, spec.year_to, spec.sort, spec.titles], ["both", ["romance"], ["Heist"], 2010, 0, "popularity", []]);
-  assert.deepEqual([reply.changes, reply.lookup], [[], { words: [], groups: [] }]);
+  assert.deepEqual([reply.changes, reply.lookup], [[], NO_LOOKUP]);
   assert.equal(readReply("no json"), null);
+});
+
+test("film length narrows a live list, and is looked up for titles by name", async () => {
+  const { fetcher } = world(null, {
+    "/discover/movie": { results: [{ id: 5, title: "Film" }], total_results: 1 },
+    "/search/movie": (url) => ({ results: [{ id: url.searchParams.get("query") === "Long" ? 1 : 2, title: "x" }] }),
+    "/movie/1": { runtime: 180 },
+    "/movie/2": { runtime: 95 }
+  });
+  const film = { ...SPEC, media: "movie", genres: ["thriller"], exclude_genres: [], year_from: 0, year_to: 0, runtime_max: 119 };
+  const live = await resolveCatalog({ ...film, sort: "trending_today", hide_watched: true, limit: 20 }, { tmdbKey: "k", fetcher });
+  assert.equal(live.sourceRef, "tmdb:discover:movie?limit=20&hide_watched=1&include_adult=false&sort_by=popularity.desc&with_genres=53&with_runtime.gte=1&with_runtime.lte=119");
+  assert.equal(live.hideWatched, true);
+  const titles = [{ title: "Long", year: 0, media: "movie", why: "" }, { title: "Short", year: 0, media: "movie", why: "tense" }];
+  const named = await resolveCatalog({ ...film, genres: [], sort: "as_listed", hide_watched: true, show: "titles", titles }, { tmdbKey: "k", fetcher });
+  assert.equal(named.sourceRef, "tmdb:titles:m2,hide_watched");
+  assert.deepEqual([named.show, named.preview[0].why], ["titles", "tense"]);
+});
+
+const HOME = {
+  ...GUIDE, version: 2, message: "Wat is er vanavond?", now: "2026-12-27T20:15:00",
+  settings: [{ ref: "s1", name: "Subtitle size", where: "Subtitles", value: "Medium", options: ["Small", "Medium", "Large"] }, { ref: "s2", name: "Debrid", where: "Accounts" }]
+};
+const lookup = (value) => ({ lookup: { ...NO_LOOKUP, ...value } });
+
+test("settings: only values the app offered, and only the settings it sent", async () => {
+  const wanted = [
+    change({ type: "setting_set", targets: ["s1"], name: "large" }), change({ type: "setting_set", targets: ["s1"], name: "Huge" }), change({ type: "setting_set", targets: ["s1"], name: "Medium" }),
+    change({ type: "setting_set", targets: ["s2"], name: "x" }), change({ type: "setting_open", targets: ["s2", "s1"] }), change({ type: "setting_open", targets: ["s9"] })
+  ];
+  const { fetcher, calls } = world(answer({ reply: "Groter (s1).", changes: wanted }));
+  const { body } = await assistant(post(HOME), ENV, counters(), { now: NOW, fetcher });
+  assert.deepEqual(body.changes, [change({ type: "setting_set", targets: ["s1"], name: "Large" }), change({ type: "setting_open", targets: ["s2"] })]);
+  assert.equal(body.reply, "Groter.");
+  const { content } = calls[0].body.messages.at(-1);
+  assert.match(content, /The member's time: Sunday 2026-12-27T20:15\n/);
+  assert.match(content, /s1 Subtitle size \[Subtitles\] = Medium \(options: Small \/ Medium \/ Large\)\ns2 Debrid \[Accounts\] \(can only be opened\)/);
+  assert.match(content, /The member's titles: not shared/);
+});
+
+test("what is on TV: a guide lookup, then programmes from that answer only", async () => {
+  const all = counters();
+  const asked = await assistant(post(HOME), ENV, all, { now: NOW, fetcher: world(answer(lookup({ guide: { on: true, words: [], from: "2026-12-27T20:15", to: "2026-12-27T23:59" } }))).fetcher });
+  assert.deepEqual(asked.body.lookup, { words: [], groups: [], guide: { words: [], from: "2026-12-27T20:15", to: "2026-12-27T23:59" }, recap: null });
+  const programmes = [{ ref: "e1", title: "Film", channel: "NPO 3", start: "2026-12-27T20:30", end: "2026-12-27T22:15", about: "Thriller" }];
+  const { fetcher, calls } = world(answer({ programmes: ["e1", "e1", "e5"], ...lookup({ guide: { on: true, words: [], from: "", to: "" } }) }));
+  const { body } = await assistant(post({ ...HOME, programmes }), ENV, all, { now: NOW, fetcher });
+  assert.deepEqual([body.programmes, body.lookup, body.used, all.lookups.used], [["e1"], null, 1, 1]);
+  assert.match(calls[0].body.messages.at(-1).content, /e1 Film \[NPO 3\] 2026-12-27T20:30 to 22:15: Thriller/);
+  assert.deepEqual(JSON.parse(body.memo).on_tv, ["Film, NPO 3, 2026-12-27T20:30"]);
+});
+
+test("an app from before suggestions and settings is never offered them", async () => {
+  const { fetcher } = world(answer(lookup({ guide: { on: true, words: [], from: "", to: "" }, recap: { title: "Dark", year: 2017, season: 1, episode: 1 } })));
+  assert.equal((await assistant(post(GUIDE), ENV, counters(), { now: NOW, fetcher })).body.lookup, null);
+});
+
+test("titles go along only when the app sends them", async () => {
+  const { fetcher, calls } = world(answer({}));
+  const titles = [
+    { ref: "w1", title: "Dark", year: 2017, media: "tv", state: "watching", season: 2, episode: 5, next: true }, { ref: "w2", title: "Heat", year: 1995, media: "movie", state: "watched" }
+  ];
+  await assistant(post({ ...HOME, titles }), ENV, counters(), { now: NOW, fetcher });
+  assert.match(calls[0].body.messages.at(-1).content, /Watching now:\nw1 Dark \(2017, series, next is S2E5\)\nWatched, most recent first:\nw2 Heat \(1995, film\)\nOn the watchlist: nothing/);
+});
+
+test("a recap holds nothing past the last episode seen", async () => {
+  const recap = { title: "Dark", year: 2017, season: 2, episode: 1 };
+  const tmdb = {
+    "/search/tv": { results: [{ id: 9, first_air_date: "1990-01-01" }, { id: 70523, first_air_date: "2017-12-01" }] },
+    "/tv/70523": {
+      name: "Dark",
+      "season/1": { episodes: [{ episode_number: 1, name: "Secrets", overview: "A boy is gone." }] },
+      "season/2": { episodes: [{ episode_number: 1, name: "Beginnings", overview: "Six months later." }, { episode_number: 2, name: "Dark Matter", overview: "SPOILER" }] }
+    }
+  };
+  const asked = await assistant(post(HOME), ENV, counters(), { now: NOW, fetcher: world(answer(lookup({ recap }))).fetcher });
+  assert.deepEqual(asked.body.lookup.recap, recap);
+  const first = world(answer({ reply: "Een jongen is weg." }), tmdb);
+  const all = counters();
+  await assistant(post({ ...HOME, recap }), ENV, all, { now: NOW, fetcher: first.fetcher });
+  const { content } = first.calls.find((call) => call.url.hostname === "api.anthropic.com").body.messages.at(-1);
+  assert.match(content, /up to and including S2E1:\nS1E1 Secrets: A boy is gone\.\nS2E1 Beginnings: Six months later\./);
+  assert.doesNotMatch(content, /SPOILER/);
+  assert.deepEqual([all.requests.used, all.lookups.used], [0, 1]);
+  const own = await ownKeyAssistant(post({ ...HOME, recap: { ...recap, episode: 0 } }), { TMDB_API_KEY: "k" }, { now: NOW, fetcher: world(null, tmdb).fetcher });
+  assert.match(own.body.user, /before season 2:\nS1E1/);
+  assert.doesNotMatch(own.body.user, /Six months/);
 });
