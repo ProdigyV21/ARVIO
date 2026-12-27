@@ -168,7 +168,6 @@ import com.arflix.tv.data.model.Episode
 import com.arflix.tv.data.model.EpisodeIdentity
 import com.arflix.tv.data.model.MediaItem
 import com.arflix.tv.data.model.MediaType
-import com.arflix.tv.data.model.Review
 import com.arflix.tv.data.model.StreamSource
 import com.arflix.tv.data.repository.addonNoticeRows
 import com.arflix.tv.data.repository.externalLinksOf
@@ -342,7 +341,40 @@ fun DetailsScreen(
     var ratingsIndex by rememberSaveable { mutableIntStateOf(0) }
     var seasonIndex by rememberSaveable { mutableIntStateOf(0) }
     var castIndex by remember { mutableIntStateOf(0) }
-    var reviewIndex by remember { mutableIntStateOf(0) }
+    var reviewIndex by rememberSaveable(mediaType, mediaId) { mutableIntStateOf(0) }
+    var reviewScopeIndex by remember { mutableIntStateOf(0) }
+    // The review that is open in full, or null.
+    var openReview by remember(mediaType, mediaId) { mutableStateOf<Int?>(null) }
+    // A phone offers every episode of the season; with a remote it is the one picked in the row above.
+    val reviewEpisodes = remember(uiState.episodes, episodeIndex, isMobile, mediaType) {
+        when {
+            mediaType != MediaType.TV -> emptyList()
+            isMobile -> uiState.episodes.map { it.forReviews() }
+            else -> listOfNotNull(uiState.episodes.getOrNull(episodeIndex)?.forReviews())
+        }
+    }
+    val detailsReviews = remember(uiState.reviews, reviewEpisodes, reviewScopeIndex) {
+        DetailsReviews(
+            state = uiState.reviews,
+            episodes = reviewEpisodes,
+            scopeIndex = reviewScopeIndex,
+            onScope = { reviewIndex = 0; viewModel.showReviewsOf(it) },
+            onOpen = { openReview = it },
+            onSeen = viewModel::onReviewsSeen
+        )
+    }
+    LaunchedEffect(reviewEpisodes) {
+        // Another episode or season: back to the reviews of the whole series.
+        reviewScopeIndex = 0
+        val episode = uiState.reviews.episode
+        if (episode != null && episode !in reviewEpisodes) detailsReviews.onScope(null)
+    }
+    LaunchedEffect(focusedSection, isMobile, uiState.reviews.isVisible) {
+        // From the cast row the reviews are in view, one row down.
+        if (!isMobile && focusedSection in setOf(FocusSection.CAST, FocusSection.REVIEW_SCOPE, FocusSection.REVIEWS)) {
+            viewModel.onReviewsSeen()
+        }
+    }
     var similarIndex by remember { mutableIntStateOf(0) }
     var collectionIndex by remember { mutableIntStateOf(0) }
 
@@ -464,7 +496,7 @@ fun DetailsScreen(
         viewModel.loadDetails(mediaType, mediaId, initialSeason, initialEpisode)
     }
 
-    LaunchedEffect(uiState.episodes.size, uiState.totalSeasons, uiState.cast.size, uiState.reviews.size, uiState.similar.size) {
+    LaunchedEffect(uiState.episodes.size, uiState.totalSeasons, uiState.cast.size, uiState.reviews.page.reviews.size, uiState.similar.size) {
         if (uiState.episodes.isNotEmpty() && episodeIndex >= uiState.episodes.size) {
             episodeIndex = (uiState.episodes.size - 1).coerceAtLeast(0)
         }
@@ -474,8 +506,9 @@ fun DetailsScreen(
         if (castIndex >= uiState.cast.size) {
             castIndex = (uiState.cast.size - 1).coerceAtLeast(0)
         }
-        if (reviewIndex >= uiState.reviews.size) {
-            reviewIndex = (uiState.reviews.size - 1).coerceAtLeast(0)
+        // While they load again after Back the place in the row is kept.
+        if (uiState.reviews.page.reviews.isNotEmpty() && reviewIndex >= uiState.reviews.page.reviews.size) {
+            reviewIndex = uiState.reviews.page.reviews.lastIndex
         }
         if (similarIndex >= uiState.similar.size) {
             similarIndex = (uiState.similar.size - 1).coerceAtLeast(0)
@@ -784,7 +817,7 @@ fun DetailsScreen(
                     return@onPreviewKeyEvent true
                 }
                 // Check if any modal is showing — let the modal handle all keys exclusively
-                if (showStreamSelector || showEpisodeContextMenu || showSeasonContextMenu || uiState.showPersonModal || showTrailerPlayer || listPicker != null) {
+                if (showStreamSelector || showEpisodeContextMenu || showSeasonContextMenu || uiState.showPersonModal || showTrailerPlayer || listPicker != null || openReview != null) {
                     return@onPreviewKeyEvent false
                 }
                 if (event.type == KeyEventType.KeyUp && isArvioDpadNavigationKey(event.key)) {
@@ -844,7 +877,7 @@ fun DetailsScreen(
                                     focusedSection,
                                     DetailsFocusIndices(
                                         buttonIndex, episodeIndex, ratingsIndex, seasonIndex,
-                                        castIndex, reviewIndex, similarIndex, collectionIndex
+                                        castIndex, reviewIndex, similarIndex, collectionIndex, reviewScopeIndex
                                     )
                                 )
                                 if (atLeftmost) {
@@ -854,7 +887,8 @@ fun DetailsScreen(
                                         focusedSection, buttonIndex, episodeIndex, ratingsIndex, seasonIndex, castIndex, reviewIndex, similarIndex, collectionIndex,
                                         { buttonIndex = it }, { episodeIndex = it }, { ratingsIndex = it }, { seasonIndex = it },
                                         { castIndex = it }, { reviewIndex = it }, { similarIndex = it },
-                                        { collectionIndex = it }
+                                        { collectionIndex = it },
+                                        reviewScopeIndex, { reviewScopeIndex = it }
                                     )
                                 }
                             }
@@ -873,12 +907,13 @@ fun DetailsScreen(
                                     (uiState.episodes.size + 11) / 12,
                                     uiState.totalSeasons,
                                     uiState.cast.size,
-                                    uiState.reviews.size,
+                                    uiState.reviews.page.reviews.size,
                                     uiState.similar.size,
                                     uiState.collectionItems.size,
                                     { buttonIndex = it }, { episodeIndex = it }, { ratingsIndex = it }, { seasonIndex = it },
                                     { castIndex = it }, { reviewIndex = it }, { similarIndex = it },
-                                    { collectionIndex = it }
+                                    { collectionIndex = it },
+                                    reviewScopeIndex, detailsReviews.scopeCount, { reviewScopeIndex = it }
                                 )
                             }
                         }
@@ -897,7 +932,8 @@ fun DetailsScreen(
                                     totalSeasons = uiState.totalSeasons,
                                     ratingsPageCount = (uiState.episodes.size + 11) / 12,
                                     castCount = uiState.cast.size,
-                                    reviewCount = uiState.reviews.size,
+                                    reviewCount = uiState.reviews.page.reviews.size,
+                                    reviewScopeCount = detailsReviews.scopeCount,
                                     similarCount = uiState.similar.size,
                                     collectionCount = uiState.collectionItems.size,
                                     maxButtonIndex = maxActionButtonIndex,
@@ -927,7 +963,8 @@ fun DetailsScreen(
                                     totalSeasons = uiState.totalSeasons,
                                     ratingsPageCount = (uiState.episodes.size + 11) / 12,
                                     castCount = uiState.cast.size,
-                                    reviewCount = uiState.reviews.size,
+                                    reviewCount = uiState.reviews.page.reviews.size,
+                                    reviewScopeCount = detailsReviews.scopeCount,
                                     similarCount = uiState.similar.size,
                                     collectionCount = uiState.collectionItems.size,
                                     maxButtonIndex = maxActionButtonIndex,
@@ -983,7 +1020,10 @@ fun DetailsScreen(
                                     }
                                 }
                                 FocusSection.REVIEWS -> {
-                                    // Reviews don't have an action on Enter, just focus
+                                    if (reviewIndex in uiState.reviews.page.reviews.indices) openReview = reviewIndex
+                                }
+                                FocusSection.REVIEW_SCOPE -> {
+                                    detailsReviews.onScope(reviewEpisodes.getOrNull(reviewScopeIndex - 1))
                                 }
                                 FocusSection.SIMILAR -> {
                                     val similar = uiState.similar.getOrNull(similarIndex)
@@ -1082,7 +1122,7 @@ fun DetailsScreen(
                         totalSeasons = uiState.totalSeasons,
                         currentSeason = uiState.currentSeason,
                         cast = uiState.cast,
-                        reviews = uiState.reviews,
+                        reviews = detailsReviews,
                         similar = uiState.similar,
                         similarLogoUrls = uiState.similarLogoUrls,
                         collectionItems = uiState.collectionItems,
@@ -1138,6 +1178,13 @@ fun DetailsScreen(
                 profile = currentProfile,
                 reveal = topBarReveal
             )
+        }
+
+        openReview?.let { index ->
+            DetailsReviewReader(uiState.reviews.page.reviews, index) { last ->
+                openReview = null
+                reviewIndex = last
+            }
         }
 
         // Person Modal
@@ -1484,7 +1531,7 @@ internal fun DetailsContent(
     totalSeasons: Int,
     currentSeason: Int,
     cast: List<CastMember>,
-    reviews: List<Review>,
+    reviews: DetailsReviews,
     similar: List<MediaItem>,
     similarLogoUrls: Map<String, String>,
     collectionItems: List<MediaItem> = emptyList(),
@@ -2148,38 +2195,7 @@ internal fun DetailsContent(
                     }
                 }
 
-                // Reviews section
-                if (reviews.isNotEmpty()) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp)
-                    ) {
-                        Spacer(modifier = Modifier.height(24.dp))
-                        Text(
-                            text = stringResource(R.string.reviews),
-                            style = ArvioSkin.typography.sectionTitle.copy(fontSize = 15.sp, fontWeight = FontWeight.Bold),
-                            color = Color.White.copy(alpha = 0.9f)
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                    }
-                    LazyRow(
-                        modifier = Modifier.arvioDpadFocusGroup(),
-                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        standardItemsIndexed(
-                            reviews,
-                            key = { index, r -> "mob_review_${r.author}_$index" },
-                            contentType = { _, _ -> "review" }
-                        ) { index, review ->
-                            ReviewCard(
-                                review = review,
-                                isFocused = false
-                            )
-                        }
-                    }
-                }
+                MobileReviews(reviews, reviewIndex)
 
                 // Bottom spacing
                 Spacer(modifier = Modifier.height(32.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + LocalBottomBarInset.current))
@@ -2447,7 +2463,7 @@ private fun DetailsTvRows(
     totalSeasons: Int,
     currentSeason: Int,
     cast: List<CastMember>,
-    reviews: List<Review>,
+    reviews: DetailsReviews,
     similar: List<MediaItem>,
     similarLogoUrls: Map<String, String>,
     collectionItems: List<MediaItem> = emptyList(),
@@ -2487,7 +2503,7 @@ private fun DetailsTvRows(
     val hasRatings = hasEpisodes && showEpisodeRatings && hasAnyValidRating
     val hasSeasons = isTV && totalSeasons > 1
     val hasCast = cast.isNotEmpty()
-    val hasReviews = reviews.isNotEmpty()
+    val hasReviews = reviews.state.isVisible
     val hasSimilar = similar.isNotEmpty()
     val hasCollection = collectionItems.isNotEmpty()
 
@@ -2508,14 +2524,15 @@ private fun DetailsTvRows(
         contentScrollState.scrollToItem(0, 0)
     }
 
-    LaunchedEffect(focusedSection, contentHasFocus, hasCollection, hasSimilar) {
+    // Rows that arrive later can hold the focus after Back, so each of them aligns again.
+    LaunchedEffect(focusedSection, contentHasFocus, hasCast, hasReviews, hasCollection, hasSimilar) {
         if (!contentHasFocus) return@LaunchedEffect
 
         val targetIndex = when (focusedSection) {
             FocusSection.BUTTONS, FocusSection.EPISODES, FocusSection.SEASONS -> 0
             FocusSection.RATINGS -> ratingsIdx
             FocusSection.CAST -> castIdx
-            FocusSection.REVIEWS -> reviewsIdx
+            FocusSection.REVIEW_SCOPE, FocusSection.REVIEWS -> reviewsIdx
             FocusSection.COLLECTION -> collectionIdx
             FocusSection.SIMILAR -> similarIdx
         }
@@ -2646,7 +2663,7 @@ private fun DetailsTvRows(
             }
         }
 
-        if (reviews.isNotEmpty()) {
+        if (hasReviews) {
             item(contentType = "DetailsScreen.spacer") { Spacer(modifier = Modifier.height(4.dp)) }
             item(contentType = "DetailsScreen.item7") {
                 DetailsReviewRail(
@@ -3301,65 +3318,6 @@ private fun DetailsCastRail(
 }
 
 @Composable
-private fun DetailsReviewRail(
-    reviews: List<Review>,
-    reviewIndex: Int,
-    focusSectionForUi: FocusSection?,
-    contentStartPadding: Dp,
-    contentOuterStartPadding: Dp
-) {
-    val reviewRowState = rememberLazyListState()
-    HomeStyleRowAutoScroll(
-        rowState = reviewRowState,
-        isCurrentRow = focusSectionForUi == FocusSection.REVIEWS,
-        focusedItemIndex = reviewIndex,
-        totalItems = reviews.size,
-        itemWidth = 320.dp,
-        itemSpacing = 16.dp
-    )
-
-    Column {
-        Text(
-            text = stringResource(R.string.reviews),
-            style = ArvioSkin.typography.sectionTitle.copy(
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Bold
-            ),
-            color = Color.White.copy(alpha = 0.9f),
-            modifier = Modifier.padding(start = contentStartPadding, bottom = 10.dp)
-        )
-
-        TvPivotScroll { LazyRow(
-            state = reviewRowState,
-            modifier = Modifier.arvioDpadFocusGroup(enableFocusRestorer = false),
-            contentPadding = PaddingValues(
-                start = contentStartPadding,
-                end = lockedDetailsRailEndPadding(
-                    itemWidth = 320.dp,
-                    startPadding = contentStartPadding,
-                    outerStartPadding = contentOuterStartPadding,
-                    minimum = 350.dp
-                ),
-                top = 14.dp,
-                bottom = 14.dp,
-            ),
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            itemsIndexed(
-                reviews,
-                key = { index, r -> "${r.id}_$index" },
-                contentType = { _, _ -> "DetailsScreen.reviews" },
-            ) { index, review ->
-                ReviewCard(
-                    review = review,
-                    isFocused = focusSectionForUi == FocusSection.REVIEWS && index == reviewIndex
-                )
-            }
-        } }
-    }
-}
-
-@Composable
 private fun DetailsSimilarRail(
     similar: List<MediaItem>,
     similarLogoUrls: Map<String, String>,
@@ -3561,7 +3519,7 @@ private fun detailsRailUsesFixedFirstSlotFocus(
 }
 
 @Composable
-private fun lockedDetailsRailEndPadding(
+internal fun lockedDetailsRailEndPadding(
     itemWidth: Dp,
     startPadding: Dp,
     outerStartPadding: Dp,
@@ -3625,7 +3583,7 @@ private fun FixedDetailsRailFocusOverlay(
 }
 
 @Composable
-private fun HomeStyleRowAutoScroll(
+internal fun HomeStyleRowAutoScroll(
     rowState: LazyListState,
     isCurrentRow: Boolean,
     focusedItemIndex: Int,
@@ -4578,137 +4536,6 @@ private fun CircularCastCard(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
-    }
-}
-
-/**
- * Beautiful transparent review card
- */
-@OptIn(ExperimentalTvMaterial3Api::class)
-@Composable
-private fun ReviewCard(
-    review: Review,
-    isFocused: Boolean
-) {
-    val shape = RoundedCornerShape(16.dp)
-
-    // Animated scale for focus
-    val scale by com.arflix.tv.ui.theme.animateFocusScale(isFocused, com.arflix.tv.ui.theme.Motion.FocusScale.ICON, label = "review_scale")
-
-    // Animated border
-    val borderAlpha by animateFloatAsState(
-        targetValue = if (isFocused) 1f else 0.2f,
-        animationSpec = tween(150),
-        label = "review_border"
-    )
-
-    val scaleModifier = if (scale != 1f) {
-        Modifier.graphicsLayer {
-            scaleX = scale
-            scaleY = scale
-        }
-    } else {
-        Modifier
-    }
-    Box(
-        modifier = Modifier
-            .width(320.dp)
-            .height(160.dp)
-            .then(scaleModifier)
-            .background(
-                color = Color.White.copy(alpha = if (isFocused) 0.12f else 0.06f),
-                shape = shape
-            )
-            .border(
-                width = if (isFocused) 2.dp else 1.dp,
-                color = if (isFocused) ArvioSkin.colors.focusOutline else Color.White.copy(alpha = borderAlpha),
-                shape = shape
-            )
-            .padding(16.dp)
-    ) {
-        Column(
-            modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.SpaceBetween
-        ) {
-            // Author row
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                // Author avatar
-                Box(
-                    modifier = Modifier
-                        .size(36.dp)
-                        .clip(CircleShape)
-                        .background(ArvioSkin.colors.surfaceRaised.copy(alpha = 0.5f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (review.authorAvatar != null) {
-                        AsyncImage(
-                            model = review.authorAvatar,
-                            contentDescription = review.author,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    } else {
-                        Text(
-                            text = review.author.take(1).uppercase(),
-                            style = ArvioSkin.typography.button.copy(
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Bold
-                            ),
-                            color = Color.White.copy(alpha = 0.7f)
-                        )
-                    }
-                }
-
-                Column {
-                    Text(
-                        text = review.author,
-                        style = ArvioSkin.typography.cardTitle.copy(
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.SemiBold
-                        ),
-                        color = Color.White,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-
-                    // Rating if available
-                    if (review.rating != null && review.rating > 0f) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Star,
-                                contentDescription = null,
-                                tint = Color(0xFFF5C518),
-                                modifier = Modifier.size(12.dp)
-                            )
-                            Text(
-                                text = String.format("%.1f", review.rating),
-                                style = ArvioSkin.typography.caption.copy(fontSize = 11.sp),
-                                color = Color.White.copy(alpha = 0.8f)
-                            )
-                        }
-                    }
-                }
-            }
-
-            // Review content
-            Text(
-                text = review.content,
-                style = ArvioSkin.typography.body.copy(
-                    fontSize = 12.sp,
-                    lineHeight = 18.sp
-                ),
-                color = Color.White.copy(alpha = 0.85f),
-                maxLines = 4,
-                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.fillMaxWidth()
             )
         }

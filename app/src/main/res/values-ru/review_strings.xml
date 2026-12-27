@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reviews_positive_share">поставили 7 или выше</string>
+    <string name="reviews_vote_count">Оценок на Trakt: %1$s</string>
+    <string name="reviews_liked">Что нравится</string>
+    <string name="reviews_criticised">Что критикуют</string>
+    <string name="reviews_open_hint">OK — читать</string>
+    <string name="reviews_whole_series">Весь сериал</string>
+    <string name="reviews_none_for_episode">Отзывов об этой серии пока нет</string>
+    <string name="reviews_has_spoilers">Этот отзыв раскрывает сюжет</string>
+    <string name="reviews_spoiler_part">спойлер</string>
+    <string name="reviews_show_spoilers">Показать спойлеры</string>
+    <string name="reviews_translated_from">Язык оригинала: %1$s</string>
+    <string name="reviews_show_original">Показать оригинал</string>
+    <string name="reviews_show_translation">Показать перевод</string>
+    <string name="reviews_translating">Перевод…</string>
+    <string name="reviews_hint_other">другие отзывы</string>
+    <string name="reviews_hint_scroll">прокрутка</string>
+    <string name="reviews_hint_close">Назад — закрыть</string>
+</resources>

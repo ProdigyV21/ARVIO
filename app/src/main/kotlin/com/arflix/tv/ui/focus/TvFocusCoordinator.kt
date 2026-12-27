@@ -13,10 +13,11 @@ package com.arflix.tv.ui.focus
  * Compose state ownership stays in the screen; this file owns the rules.
  *
  * Canonical vertical order (both directions skip unavailable sections):
- * BUTTONS, SEASONS, EPISODES, RATINGS, CAST, REVIEWS, COLLECTION, SIMILAR.
+ * BUTTONS, SEASONS, EPISODES, RATINGS, CAST, REVIEW_SCOPE, REVIEWS, COLLECTION, SIMILAR.
+ * REVIEW_SCOPE is the choice between the reviews of the whole series and of one episode.
  */
 enum class FocusSection {
-    BUTTONS, EPISODES, SEASONS, RATINGS, CAST, REVIEWS, SIMILAR, COLLECTION
+    BUTTONS, EPISODES, SEASONS, RATINGS, CAST, REVIEWS, SIMILAR, COLLECTION, REVIEW_SCOPE
 }
 
 /** Per-section cursor positions, mirroring the screen's index vars. */
@@ -28,7 +29,8 @@ data class DetailsFocusIndices(
     val castIndex: Int = 0,
     val reviewIndex: Int = 0,
     val similarIndex: Int = 0,
-    val collectionIndex: Int = 0
+    val collectionIndex: Int = 0,
+    val reviewScopeIndex: Int = 0
 )
 
 /**
@@ -46,7 +48,8 @@ data class DetailsSectionContent(
     val collectionCount: Int = 0,
     val maxButtonIndex: Int = 4,
     val isTv: Boolean = true,
-    val hasRatingsSection: Boolean = false
+    val hasRatingsSection: Boolean = false,
+    val reviewScopeCount: Int = 0
 ) {
     fun itemCount(section: FocusSection): Int = when (section) {
         FocusSection.BUTTONS -> maxButtonIndex + 1
@@ -57,6 +60,7 @@ data class DetailsSectionContent(
         FocusSection.REVIEWS -> reviewCount
         FocusSection.SIMILAR -> similarCount
         FocusSection.COLLECTION -> collectionCount
+        FocusSection.REVIEW_SCOPE -> reviewScopeCount
     }
 
     fun isAvailable(section: FocusSection): Boolean = when (section) {
@@ -68,6 +72,7 @@ data class DetailsSectionContent(
         FocusSection.REVIEWS -> reviewCount > 0
         FocusSection.SIMILAR -> similarCount > 0
         FocusSection.COLLECTION -> collectionCount > 0
+        FocusSection.REVIEW_SCOPE -> reviewScopeCount > 0
     }
 }
 
@@ -80,6 +85,7 @@ fun indexInSection(section: FocusSection, indices: DetailsFocusIndices): Int = w
     FocusSection.REVIEWS -> indices.reviewIndex
     FocusSection.SIMILAR -> indices.similarIndex
     FocusSection.COLLECTION -> indices.collectionIndex
+    FocusSection.REVIEW_SCOPE -> indices.reviewScopeIndex
 }
 
 /** True when the cursor is on the first item — the host routes Left to the sidebar. */
@@ -92,7 +98,9 @@ fun handleLeft(
     collectionIdx: Int,
     setButton: (Int) -> Unit, setEpisode: (Int) -> Unit, setRatings: (Int) -> Unit, setSeason: (Int) -> Unit,
     setCast: (Int) -> Unit, setReview: (Int) -> Unit, setSimilar: (Int) -> Unit,
-    setCollection: (Int) -> Unit
+    setCollection: (Int) -> Unit,
+    reviewScopeIdx: Int = 0,
+    setReviewScope: (Int) -> Unit = {}
 ): Boolean {
     when (section) {
         FocusSection.BUTTONS -> if (buttonIdx > 0) setButton(buttonIdx - 1)
@@ -103,6 +111,7 @@ fun handleLeft(
         FocusSection.REVIEWS -> if (reviewIdx > 0) setReview(reviewIdx - 1)
         FocusSection.SIMILAR -> if (similarIdx > 0) setSimilar(similarIdx - 1)
         FocusSection.COLLECTION -> if (collectionIdx > 0) setCollection(collectionIdx - 1)
+        FocusSection.REVIEW_SCOPE -> if (reviewScopeIdx > 0) setReviewScope(reviewScopeIdx - 1)
     }
     return true
 }
@@ -121,7 +130,10 @@ fun handleRight(
     collectionCount: Int,
     setButton: (Int) -> Unit, setEpisode: (Int) -> Unit, setRatings: (Int) -> Unit, setSeason: (Int) -> Unit,
     setCast: (Int) -> Unit, setReview: (Int) -> Unit, setSimilar: (Int) -> Unit,
-    setCollection: (Int) -> Unit
+    setCollection: (Int) -> Unit,
+    reviewScopeIdx: Int = 0,
+    reviewScopeCount: Int = 0,
+    setReviewScope: (Int) -> Unit = {}
 ): Boolean {
     when (section) {
         FocusSection.BUTTONS -> {
@@ -136,6 +148,7 @@ fun handleRight(
         FocusSection.REVIEWS -> if (reviewIdx < reviewCount - 1) setReview(reviewIdx + 1)
         FocusSection.SIMILAR -> if (similarIdx < similarCount - 1) setSimilar(similarIdx + 1)
         FocusSection.COLLECTION -> if (collectionIdx < collectionCount - 1) setCollection(collectionIdx + 1)
+        FocusSection.REVIEW_SCOPE -> if (reviewScopeIdx < reviewScopeCount - 1) setReviewScope(reviewScopeIdx + 1)
     }
     return true
 }
@@ -170,15 +183,22 @@ fun moveUpSection(section: FocusSection, content: DetailsSectionContent): FocusS
                 else -> FocusSection.BUTTONS
             }
         }
-        FocusSection.REVIEWS -> if (hasCast) FocusSection.CAST else FocusSection.BUTTONS
+        FocusSection.REVIEWS -> when {
+            content.reviewScopeCount > 0 -> FocusSection.REVIEW_SCOPE
+            hasCast -> FocusSection.CAST
+            else -> FocusSection.BUTTONS
+        }
+        FocusSection.REVIEW_SCOPE -> if (hasCast) FocusSection.CAST else FocusSection.BUTTONS
         FocusSection.SIMILAR -> {
             if (content.collectionCount > 0) FocusSection.COLLECTION
             else if (content.reviewCount > 0) FocusSection.REVIEWS
+            else if (content.reviewScopeCount > 0) FocusSection.REVIEW_SCOPE
             else if (hasCast) FocusSection.CAST
             else FocusSection.BUTTONS
         }
         FocusSection.COLLECTION -> {
             if (content.reviewCount > 0) FocusSection.REVIEWS
+            else if (content.reviewScopeCount > 0) FocusSection.REVIEW_SCOPE
             else if (hasCast) FocusSection.CAST
             else FocusSection.BUTTONS
         }
@@ -193,7 +213,12 @@ fun moveDownSection(section: FocusSection, content: DetailsSectionContent): Focu
     val hasEpisodes = content.episodeCount > 0
     val hasSeasons = content.totalSeasons > 1
     val hasCast = content.castCount > 0
-    val hasReviews = content.reviewCount > 0
+    // An episode can be without reviews; the choice above them is still there then.
+    val reviewsTop = when {
+        content.reviewScopeCount > 0 -> FocusSection.REVIEW_SCOPE
+        content.reviewCount > 0 -> FocusSection.REVIEWS
+        else -> null
+    }
     val hasSimilar = content.similarCount > 0
     val hasCollection = content.collectionCount > 0
     return when (section) {
@@ -202,7 +227,7 @@ fun moveDownSection(section: FocusSection, content: DetailsSectionContent): Focu
             else if (content.isTv && hasEpisodes) FocusSection.EPISODES
             else if (content.hasRatingsSection) FocusSection.RATINGS
             else if (hasCast) FocusSection.CAST
-            else if (hasReviews) FocusSection.REVIEWS
+            else if (reviewsTop != null) reviewsTop
             else if (hasCollection) FocusSection.COLLECTION
             else if (hasSimilar) FocusSection.SIMILAR
             else FocusSection.BUTTONS
@@ -211,7 +236,7 @@ fun moveDownSection(section: FocusSection, content: DetailsSectionContent): Focu
             if (hasEpisodes) FocusSection.EPISODES
             else if (content.hasRatingsSection) FocusSection.RATINGS
             else if (hasCast) FocusSection.CAST
-            else if (hasReviews) FocusSection.REVIEWS
+            else if (reviewsTop != null) reviewsTop
             else if (hasCollection) FocusSection.COLLECTION
             else if (hasSimilar) FocusSection.SIMILAR
             else FocusSection.SEASONS
@@ -219,23 +244,29 @@ fun moveDownSection(section: FocusSection, content: DetailsSectionContent): Focu
         FocusSection.EPISODES -> {
             if (content.hasRatingsSection) FocusSection.RATINGS
             else if (hasCast) FocusSection.CAST
-            else if (hasReviews) FocusSection.REVIEWS
+            else if (reviewsTop != null) reviewsTop
             else if (hasCollection) FocusSection.COLLECTION
             else if (hasSimilar) FocusSection.SIMILAR
             else FocusSection.EPISODES
         }
         FocusSection.RATINGS -> {
             if (hasCast) FocusSection.CAST
-            else if (hasReviews) FocusSection.REVIEWS
+            else if (reviewsTop != null) reviewsTop
             else if (hasCollection) FocusSection.COLLECTION
             else if (hasSimilar) FocusSection.SIMILAR
             else FocusSection.RATINGS
         }
         FocusSection.CAST -> {
-            if (hasReviews) FocusSection.REVIEWS
+            if (reviewsTop != null) reviewsTop
             else if (hasCollection) FocusSection.COLLECTION
             else if (hasSimilar) FocusSection.SIMILAR
             else FocusSection.CAST
+        }
+        FocusSection.REVIEW_SCOPE -> {
+            if (content.reviewCount > 0) FocusSection.REVIEWS
+            else if (hasCollection) FocusSection.COLLECTION
+            else if (hasSimilar) FocusSection.SIMILAR
+            else FocusSection.REVIEW_SCOPE
         }
         FocusSection.REVIEWS -> {
             if (hasCollection) FocusSection.COLLECTION
