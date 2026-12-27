@@ -1,5 +1,6 @@
 package com.arflix.tv.ui.screens.news
 
+import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
@@ -24,6 +25,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -193,14 +195,20 @@ private fun TvNewsScaffold(
     val currentRows by rememberUpdatedState(rows)
     val toPage: suspend () -> Unit = {
         wantsBar = false
+        if (focus.isAtStart) topBarReveal.show()
         val there = if (currentRows.isEmpty()) runCatching { emptyFocus.requestFocus() }.isSuccess else focus.request(currentRows)
         if (!there) wantsBar = true
     }
     val enterPage: () -> Unit = { scope.launch { toPage() } }
     val toMenuBar: () -> Unit = { wantsBar = true; topBarReveal.show(); runCatching { topFocus.requestFocus() } }
 
+    // The Back that closes a dialog can still arrive here, when the dialog is gone already.
+    var dialogClosedAt by remember { mutableLongStateOf(0L) }
+    DisposableEffect(dialogOpen) { onDispose { if (dialogOpen) dialogClosedAt = SystemClock.uptimeMillis() } }
+
     BackHandler(state.reader == null) {
         when {
+            dialogOpen || SystemClock.uptimeMillis() - dialogClosedAt < 400 -> enterPage()
             topFocused -> onBack()
             state.sourceId != null -> { topBarReveal.show(); actions.showSource(null) }
             else -> toMenuBar()

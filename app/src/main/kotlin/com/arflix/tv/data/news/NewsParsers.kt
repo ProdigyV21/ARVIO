@@ -107,7 +107,7 @@ object NewsParsers {
 
     private fun firstImage(html: String, baseUrl: String): String? {
         if (html.isBlank() || !html.contains("<img", ignoreCase = true)) return null
-        return Jsoup.parseBodyFragment(html, baseUrl).selectFirst("img[src]")?.absUrl("src")?.takeIf { it.startsWith("http") }
+        return Jsoup.parseBodyFragment(html, baseUrl).select("img[src]").firstOrNull { !isCounter(it) }?.absUrl("src")?.takeIf { it.startsWith("http") }
     }
 
     /** The largest attached picture. Some feeds attach two sizes, and a few do it with an Atom-style link. */
@@ -121,6 +121,12 @@ object NewsParsers {
         val isImage = type.startsWith("image") || type.isBlank() && imageFile.containsMatchIn(url)
         if (isImage && url.startsWith("http")) url to (child.attr("length").toLongOrNull() ?: 0L) else null
     }.maxByOrNull { it.second }?.first
+
+    /** An invisible picture that only counts readers. */
+    private fun isCounter(img: Element): Boolean =
+        counterAddress.containsMatchIn(img.attr("src")) || listOf("width", "height").any { name -> img.attr(name).toIntOrNull()?.let { it <= 3 } == true }
+
+    private val counterAddress = Regex("(rss|feed|tracking|counter)[-_]?pixel|/pixel\\.|/tracking/|spacer\\.|blank\\.gif", RegexOption.IGNORE_CASE)
 
     private val imageFile = Regex("\\.(jpe?g|png|webp)(\\?|$)", RegexOption.IGNORE_CASE)
 
