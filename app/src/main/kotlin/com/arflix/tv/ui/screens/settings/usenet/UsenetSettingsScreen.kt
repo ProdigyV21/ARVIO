@@ -378,7 +378,7 @@ private fun sizeLabel(mb: Int, any: String): String = when {
 @Composable
 private fun SectionLabel(text: String) {
     Text(
-        text = text.uppercase(),
+        text = text,
         style = ArflixTypography.label.copy(fontSize = 12.sp, letterSpacing = 1.sp),
         color = TextSecondary,
         modifier = Modifier.padding(top = 14.dp, bottom = 2.dp)

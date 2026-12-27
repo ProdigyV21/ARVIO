@@ -198,7 +198,7 @@ fun SettingsScreen(
     }
 
     val arrivesAtTopLevel = initialSection == null && returnRow == null
-    var isSidebarFocused by remember { mutableStateOf(arrivesAtTopLevel) }
+    var isSidebarFocused by remember { mutableStateOf(false) }
     val hasProfile = currentProfile != null
     val maxSidebarIndex = topBarMaxIndex(hasProfile)
     var sidebarFocusIndex by remember { mutableIntStateOf(com.arflix.tv.ui.components.topBarSelectedIndex(SidebarItem.SETTINGS, hasProfile)) }
@@ -215,21 +215,12 @@ fun SettingsScreen(
         mutableStateOf(initialLocation?.page ?: sections[initialLocation?.menuIndex ?: 0])
     }
     var mobilePage by remember(initialSection) {
-        mutableStateOf(
-            when (initialSection) {
-                "iptv" -> "TV"
-                "stremio" -> "Addons"
-                "home_server" -> "Home Server"
-                "catalogs" -> "Catalogs"
-                in MobilePages.ALL -> initialSection.orEmpty()
-                else -> "MAIN"
-            }
-        )
+        mutableStateOf(MobilePages.of(initialSection) ?: MobilePages.MAIN)
     }
     var settingToReveal by rememberSaveable { mutableStateOf(initialSetting) }
     val currentOnSubPageChanged by rememberUpdatedState(onSubPageChanged)
     LaunchedEffect(mobilePage) {
-        currentOnSubPageChanged(mobilePage != "MAIN")
+        currentOnSubPageChanged(mobilePage != MobilePages.MAIN)
     }
     DisposableEffect(Unit) {
         onDispose {
@@ -242,7 +233,10 @@ fun SettingsScreen(
     var pluginsMaxIndex by remember { mutableIntStateOf(0) }
     var pluginsEnterTrigger by remember { mutableIntStateOf(-1) }
     var pluginsModalOpen by remember { mutableStateOf(false) }
-    var activeZone by remember { mutableStateOf(if (arrivesAtTopLevel) Zone.SIDEBAR else Zone.CONTENT) }
+    var activeZone by remember { mutableStateOf(if (arrivesAtTopLevel) Zone.SECTION else Zone.CONTENT) }
+    // "Find a setting" stands above the seven entries of the section column.
+    var isFindFocused by remember { mutableStateOf(false) }
+    var showFind by rememberSaveable { mutableStateOf(false) }
     // sectionIndex is observed outside composition here and below: reading it in the
     // SettingsScreen body restarted the whole (very large) screen on every section step.
     // The panel fades in (and settles up a few dp) when it switches section. Read only in the
@@ -607,7 +601,7 @@ fun SettingsScreen(
         youTubeManagerCatalogId != null ||
         showYouTubeAddInput ||
         uiState.pendingYouTubeUrl != null ||
-        openedChoice != null || showUiModeChoice ||
+        openedChoice != null || showUiModeChoice || showFind ||
         showUiModeWarningDialog ||
         showQualityFiltersModal ||
         newsDialog != null ||
@@ -721,6 +715,7 @@ fun SettingsScreen(
         when (activeZone) {
             Zone.SIDEBAR -> onBack()
             Zone.SECTION -> {
+                isFindFocused = false
                 activeZone = Zone.SIDEBAR
                 isSidebarFocused = true
             }
@@ -752,7 +747,7 @@ fun SettingsScreen(
         topBarReveal.show()
         goBack()
     }
-    BackHandler(enabled = isTouchDevice && mobilePage == "MAIN" && currentProfile == null && !hasBlockingModal) { onBack() }
+    BackHandler(enabled = isTouchDevice && mobilePage == MobilePages.MAIN && currentProfile == null && !hasBlockingModal) { onBack() }
 
     Box(
         modifier = Modifier
@@ -931,6 +926,7 @@ fun SettingsScreen(
                                     }
                                 }
                                 Zone.SECTION -> {
+                                    isFindFocused = false
                                     activeZone = Zone.CONTENT
                                     integrationActionIndex = if (currentSection == "stream_integrations" && contentFocusIndex == 0) {
                                         if (uiState.streamSearchMode == StreamSearchMode.SEQUENTIAL) 1 else 0
@@ -980,7 +976,11 @@ fun SettingsScreen(
                             when (activeZone) {
                                 Zone.SIDEBAR -> Unit
                                 Zone.SECTION -> {
-                                    if (sectionIndex > 0) {
+                                    if (isFindFocused) {
+                                        isFindFocused = false
+                                        activeZone = Zone.SIDEBAR
+                                        isSidebarFocused = true
+                                    } else if (sectionIndex > 0) {
                                         sectionIndex--
                                         contentFocusIndex = 0 // Reset content focus when changing section
                                         integrationActionIndex = 0
@@ -988,8 +988,7 @@ fun SettingsScreen(
                                         iptvHeldGroup = null
                                         showIptvCategoriesSettings = false
                                     } else {
-                                        activeZone = Zone.SIDEBAR
-                                        isSidebarFocused = true
+                                        isFindFocused = true
                                     }
                                 }
                                 Zone.CONTENT -> {
@@ -1021,9 +1020,12 @@ fun SettingsScreen(
                                 Zone.SIDEBAR -> {
                                     activeZone = Zone.SECTION
                                     isSidebarFocused = false
+                                    isFindFocused = sectionIndex == 0
                                 }
                                 Zone.SECTION -> {
-                                    if (sectionIndex < sections.size - 1) {
+                                    if (isFindFocused) {
+                                        isFindFocused = false
+                                    } else if (sectionIndex < sections.size - 1) {
                                         sectionIndex++
                                         contentFocusIndex = 0 // Reset content focus when changing section
                                         integrationActionIndex = 0
@@ -1064,7 +1066,7 @@ fun SettingsScreen(
                                         }
                                     }
                                 }
-                                Zone.SECTION -> activeZone = Zone.CONTENT
+                                Zone.SECTION -> if (isFindFocused) showFind = true else activeZone = Zone.CONTENT
                                 Zone.CONTENT -> {
                                     when (currentSection) {
                                         in tvGeneralSectionIds -> {
@@ -1091,9 +1093,9 @@ fun SettingsScreen(
                                                 BILINGUAL_SUBTITLES_ROW -> showBilingualSettingsDialog = true
                                                 10 -> viewModel.setAutoPlayNext(!uiState.autoPlayNext)
                                                 11 -> viewModel.setAutoPlaySingleSource(!uiState.autoPlaySingleSource)
-                                                12 -> openChoice(R.string.auto_play_min_quality)
-                                                43 -> openChoice(R.string.auto_play_max_quality)
-                                                44 -> openChoice(R.string.auto_play_max_size)
+                                                12 -> openChoice(R.string.setting_lowest_quality)
+                                                43 -> openChoice(R.string.setting_highest_quality)
+                                                44 -> openChoice(R.string.setting_largest_file)
                                                 13 -> viewModel.setTrailerAutoPlay(!uiState.trailerAutoPlay)
                                                 14 -> viewModel.setTrailerSoundEnabled(!uiState.trailerSoundEnabled)
                                                 15 -> openChoice(R.string.frame_rate)
@@ -1411,6 +1413,7 @@ fun SettingsScreen(
                 viewModel = viewModel,
                 stremioAddons = stremioAddons,
                 onSwitchProfile = onSwitchProfile,
+                onFind = { showFind = true },
                 openChoice = openChoice,
                 openUiModeWarningDialog = openUiModeWarningDialog,
                 openQualityFiltersModal = { showQualityFiltersModal = true },
@@ -1432,9 +1435,7 @@ fun SettingsScreen(
                 onBrowseCommunityAddonsClick = { showCommunityAddons = true },
                 openCustomUserAgentDialog = { showCustomUserAgentDialog = true },
                 openCustomPosterDialog = { showCustomPosterDialog = true },
-                onNavigateToTelegram = onNavigateToTelegramSettings,
                 onNavigateToAssistant = onNavigateToAssistant,
-                onDisconnectCloud = { showCloudDisconnectConfirm = true },
                 onDisconnectTrakt = { showTraktDisconnectConfirm = true }
             )
         } else {
@@ -1473,14 +1474,16 @@ fun SettingsScreen(
                             .verticalScroll(sectionScrollState)
                     ) {
                       SettingsRecomposeScope {
+                        SettingsFindItem(isFocused = activeZone == Zone.SECTION && isFindFocused, onClick = { showFind = true })
                         sections.forEachIndexed { index, section ->
                             SettingsSectionItem(
                                 modifier = Modifier.onGloballyPositioned { sectionFocusTracker.coordinates[index] = it },
                                 icon = tvSettingsMenuIcon(section),
                                 title = tvSettingsSectionTitle(section),
                                 isSelected = sectionIndex == index,
-                                isFocused = activeZone == Zone.SECTION && sectionIndex == index,
+                                isFocused = activeZone == Zone.SECTION && !isFindFocused && sectionIndex == index,
                                 onClick = {
+                                    isFindFocused = false
                                     linkedPage = null
                                     sectionIndex = index
                                     contentFocusIndex = 0
@@ -1580,9 +1583,9 @@ fun SettingsScreen(
                             onDnsProviderClick = { openChoice(R.string.dns_provider) },
                             onAutoPlayToggle = { viewModel.setAutoPlayNext(it) },
                             onAutoPlaySingleSourceToggle = { viewModel.setAutoPlaySingleSource(it) },
-                            onAutoPlayMinQualityClick = { openChoice(R.string.auto_play_min_quality) },
-                            onAutoPlayMaxQualityClick = { openChoice(R.string.auto_play_max_quality) },
-                            onAutoPlayMaxSizeClick = { openChoice(R.string.auto_play_max_size) },
+                            onAutoPlayMinQualityClick = { openChoice(R.string.setting_lowest_quality) },
+                            onAutoPlayMaxQualityClick = { openChoice(R.string.setting_highest_quality) },
+                            onAutoPlayMaxSizeClick = { openChoice(R.string.setting_largest_file) },
                             trailerAutoPlay = uiState.trailerAutoPlay,
                             onTrailerAutoPlayToggle = { viewModel.setTrailerAutoPlay(it) },
                             trailerSoundEnabled = uiState.trailerSoundEnabled,
@@ -2299,6 +2302,26 @@ fun SettingsScreen(
             )
         }
 
+        if (showFind) {
+            FindSettingHost(
+                viewModel = viewModel,
+                openChoice = openChoice,
+                covered = openedChoice != null,
+                onOpenPlace = { place ->
+                    showFind = false
+                    isFindFocused = false
+                    if (isTouchDevice) {
+                        mobilePage = place.section ?: MobilePages.MAIN
+                        settingToReveal = place.name
+                    } else tvSettingsLocation(place.section)?.let { location ->
+                        sectionIndex = location.menuIndex
+                        activeZone = Zone.CONTENT
+                        showPage(location.page, place.row?.let { tvRowIndex(location.page ?: sections[location.menuIndex], it) } ?: 0)
+                    }
+                },
+                onDismiss = { showFind = false },
+            )
+        }
         openedChoice?.let { title -> SettingChoiceHost(title, viewModel) { openedChoice = null } }
         if (showUiModeChoice) {
             UiModeChoice(

@@ -394,7 +394,7 @@
     <string name="homeserver_compat_endpoint">Cette adresse n\'a pas fourni l\'API de connexion compatible Jellyfin. Pour Silo, demandez au propriétaire du serveur son adresse compatible Jellyfin ; le site web peut utiliser un autre port ou une autre URL.</string>
     <string name="settings_catalog_pack_import_title">Importer un pack de catalogues / collections</string>
     <string name="settings_catalog_pack_import_desc">Importez un pack de catalogues ou un fichier de collections (p. ex. un export de collections) depuis une URL ou un JSON collé</string>
-    <string name="settings_catalog_pack_import_badge">IMPORTER</string>
+    <string name="settings_catalog_pack_import_badge">Importer</string>
     <string name="settings_catalog_pack_url_label">URL ou JSON du pack / des collections</string>
     <string name="settings_catalog_pack_loading">Chargement des détails du pack de catalogues...</string>
     <string name="settings_catalog_pack_import_failed">Échec de l\'importation</string>
@@ -458,10 +458,10 @@
     <string name="settings_trakt_tagline">Historique de scrobble, notes &amp; listes de suivi</string>
     <string name="settings_mdblist_tagline">Notes, listes &amp; suivi du visionnage</string>
     <string name="settings_simkl_tagline">Scrobble complet &amp; suivi des animes</string>
-    <string name="settings_tracking_section_stats">STATS DE SYNCHRO</string>
-    <string name="settings_tracking_section_services">SERVICES</string>
+    <string name="settings_tracking_section_stats">Stats de synchro</string>
+    <string name="settings_tracking_section_services">Services</string>
     <string name="settings_tracking_none">Aucun</string>
-    <string name="settings_data_routing">ROUTAGE DES DONNÉES</string>
+    <string name="settings_data_routing">Routage des données</string>
     <string name="settings_routing_watchlist_source">Source de la liste de suivi</string>
     <string name="settings_routing_watchlist_source_desc">Choisissez quel service connecté fournit votre liste de suivi.</string>
     <string name="settings_routing_continue_source">Source de « Reprendre la lecture »</string>
@@ -538,9 +538,9 @@
     <string name="settings_force_push_desc">Envoie les réglages locaux, add-ons et liste de suivi vers ARVIO Cloud</string>
     <string name="settings_force_pull">Forcer la récupération du cloud</string>
     <string name="settings_force_pull_desc">Écrase les données locales avec le dernier instantané d\'ARVIO Cloud</string>
-    <string name="settings_section_sync_stats">STATISTIQUES DE SYNCHRO</string>
-    <string name="settings_section_cloud_actions">OPÉRATIONS CLOUD MANUELLES</string>
-    <string name="settings_section_account_security">SÉCURITÉ DU COMPTE &amp; SUPPRESSION</string>
+    <string name="settings_section_sync_stats">Statistiques de synchro</string>
+    <string name="settings_section_cloud_actions">Opérations cloud manuelles</string>
+    <string name="settings_section_account_security">Sécurité du compte &amp; suppression</string>
     <string name="settings_sign_out">Se déconnecter</string>
     <string name="settings_sign_out_desc">Déconnecte cet appareil de votre compte ARVIO Cloud</string>
     <string name="settings_cloud_pull_confirm_title">Forcer la récupération du cloud ?</string>

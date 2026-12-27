@@ -255,7 +255,7 @@ internal fun TrackingIntegrationsPage(
         }
 
         if (uiState.isTraktAuthenticated || uiState.isSimklConnected || uiState.isMdbListConnected || uiState.isWeTrakrConnected) {
-            MobileSettingsCategory(title = stringResource(R.string.settings_data_routing)) {
+            MobileSettingsCategory(title = stringResource(R.string.tracking_used_for)) {
                 TrackingRoutingRow(
                     title = stringResource(R.string.settings_routing_watchlist_source),
                     value = trackingModeLabel(uiState.trackingWatchlistReadMode),

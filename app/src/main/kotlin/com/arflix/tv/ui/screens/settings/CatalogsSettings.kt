@@ -153,7 +153,7 @@ internal fun CatalogsSettings(
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Text(
-                                        text = localizedPackName(catalog).uppercase(),
+                                        text = localizedPackName(catalog),
                                         style = ArflixTypography.caption.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, letterSpacing = androidx.compose.ui.unit.TextUnit.Unspecified),
                                         color = Pink
                                     )
@@ -260,7 +260,7 @@ private fun TvCatalogSettingsRow(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = localizedPackName(catalog).uppercase(),
+                            text = localizedPackName(catalog),
                             style = ArflixTypography.caption.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, letterSpacing = androidx.compose.ui.unit.TextUnit.Unspecified),
                             color = Pink
                         )

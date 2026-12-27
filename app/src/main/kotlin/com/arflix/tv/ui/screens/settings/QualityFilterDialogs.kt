@@ -183,7 +183,7 @@ internal fun QualityFiltersModal(
                     }
             ) {
                 Text(
-                    text = stringResource(R.string.quality_filters),
+                    text = stringResource(R.string.setting_hide_qualities),
                     style = ArflixTypography.sectionTitle,
                     color = TextPrimary
                 )

@@ -769,7 +769,7 @@ private fun ReportSectionCard(section: ReportSection, modifier: Modifier = Modif
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Text(section.title.uppercase(), fontSize = 12.sp, color = TextSecondary.copy(alpha = 0.7f))
+        Text(section.title, fontSize = 12.sp, color = TextSecondary.copy(alpha = 0.7f))
         section.lines.forEach { (label, value) ->
             Row(Modifier.fillMaxWidth()) {
                 Text(label, Modifier.weight(0.4f), fontSize = 14.sp, color = TextSecondary)

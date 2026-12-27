@@ -201,7 +201,7 @@ internal fun IptvCategoriesSettings(
                 subtitle = stringResource(R.string.settings_reset_order_desc),
                 // No badge on the phone: the row is the button, and the badge took away so much
                 // width that the title was cut off mid-word.
-                value = "",
+                value = null,
                 onClick = onReset,
                 showDivider = false
             )

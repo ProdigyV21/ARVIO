@@ -60,7 +60,7 @@ internal fun StremioAddonsSettings(
                 )
                 if (addons.isNotEmpty()) MobileSettingsRow(
                     icon = Icons.Default.Refresh, title = stringResource(R.string.refresh_addons), subtitle = refreshAbout,
-                    value = "", enabled = !isRefreshing, isFocused = false, showDivider = false, onClick = onRefresh,
+                    value = null, enabled = !isRefreshing, isFocused = false, showDivider = false, onClick = onRefresh,
                 )
             }
             MobileSettingsCategory(title = stringResource(R.string.addon_yours)) {
@@ -109,7 +109,7 @@ internal fun StremioAddonsSettings(
         }
         SettingsRow(
             icon = Icons.Default.Refresh, title = stringResource(R.string.refresh_addons), subtitle = refreshAbout,
-            value = "", isFocused = focusedIndex == rows.refresh, onClick = onRefresh, modifier = Modifier.settingsFocusSlot(rows.refresh),
+            value = null, isFocused = focusedIndex == rows.refresh, onClick = onRefresh, modifier = Modifier.settingsFocusSlot(rows.refresh),
         )
     }
 }

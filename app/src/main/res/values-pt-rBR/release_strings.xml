@@ -410,7 +410,7 @@
     <string name="homeserver_compat_endpoint">Este endereço não ofereceu a API de login compatível com Jellyfin. Para o Silo, peça ao proprietário do servidor o endereço compatível com Jellyfin; o site pode usar outra porta ou URL.</string>
     <string name="settings_catalog_pack_import_title">Importar pacote de catálogos / coleções</string>
     <string name="settings_catalog_pack_import_desc">Importe um pacote de catálogos ou um arquivo de coleções (p. ex., uma exportação de coleções) por URL ou JSON colado</string>
-    <string name="settings_catalog_pack_import_badge">IMPORTAR</string>
+    <string name="settings_catalog_pack_import_badge">Importar</string>
     <string name="settings_catalog_pack_url_label">URL ou JSON do pacote / coleções</string>
     <string name="settings_catalog_pack_loading">Carregando detalhes do pacote de catálogos...</string>
     <string name="settings_catalog_pack_import_failed">Falha na importação</string>
@@ -440,7 +440,7 @@
     <string name="mdblist_session_unavailable">Não foi possível acessar o MDBList, então a sincronização está pausada. O ARVIO continua tentando; reconecte o MDBList se isso persistir.</string>
     <string name="mdblist_library_unavailable">Não foi possível acessar o MDBList agora. Tente novamente em alguns minutos.</string>
     <string name="mdblist_library_load_failed">Não foi possível carregar esta lista do MDBList. Tente novamente.</string>
-    <string name="settings_data_routing">ROTEAMENTO DE DADOS</string>
+    <string name="settings_data_routing">Roteamento de dados</string>
     <string name="settings_routing_watchlist_source">Fonte da lista</string>
     <string name="settings_routing_watchlist_source_desc">Escolha qual serviço conectado fornece sua lista.</string>
     <string name="settings_routing_continue_source">Fonte do Continuar assistindo</string>

@@ -215,7 +215,7 @@ internal fun IptvSettings(
                 )
                 MobileSettingsRow(
                     icon = Icons.Default.Refresh, title = stringResource(R.string.tv_refresh_all), subtitle = refreshAbout,
-                    value = "", enabled = lists.isNotEmpty() && !isLoading, isFocused = false, onClick = onRefresh,
+                    value = null, enabled = lists.isNotEmpty() && !isLoading, isFocused = false, onClick = onRefresh,
                 )
                 MobileSettingsRow(
                     icon = Icons.Default.Tune, title = stringResource(R.string.tv_more_options),
@@ -262,7 +262,7 @@ internal fun IptvSettings(
         )
         Spacer(Modifier.height(10.dp))
         SettingsRow(
-            icon = Icons.Default.Refresh, title = stringResource(R.string.tv_refresh_all), subtitle = refreshAbout, value = "",
+            icon = Icons.Default.Refresh, title = stringResource(R.string.tv_refresh_all), subtitle = refreshAbout, value = null,
             isFocused = focusedIndex == rows.refresh, onClick = onRefresh, modifier = Modifier.settingsFocusSlot(rows.refresh),
         )
         Spacer(Modifier.height(10.dp))

@@ -114,9 +114,9 @@ internal fun UiModeChoice(current: String, onPick: (String) -> Unit, onDismiss: 
     val context = LocalContext.current
     val language = LocalAppLanguage.current
     val setting = ChoiceSetting(
-        id = R.string.ui_mode,
-        title = stringResource(R.string.ui_mode),
-        about = stringResource(R.string.ui_mode_desc),
+        id = R.string.setting_screen_layout,
+        title = stringResource(R.string.setting_screen_layout),
+        about = stringResource(R.string.setting_screen_layout_about),
         options = listOf("auto" to "Auto", "tv" to "TV", "tablet" to "Tablet", "phone" to "Phone")
             .map { (mode, name) -> ChoiceOption(mode, settingValueLabel(name, context.resources, language)) },
         selected = current,

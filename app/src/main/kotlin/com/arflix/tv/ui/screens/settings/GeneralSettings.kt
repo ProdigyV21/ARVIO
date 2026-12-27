@@ -3,7 +3,6 @@ package com.arflix.tv.ui.screens.settings
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Delete
@@ -32,14 +31,10 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.tv.material3.ExperimentalTvMaterial3Api
-import androidx.tv.material3.Text
 import com.arflix.tv.R
 import com.arflix.tv.data.model.AnimeStructuringStyle
 import com.arflix.tv.ui.components.SettingsGroupTitle
@@ -48,8 +43,6 @@ import com.arflix.tv.ui.components.SettingsRowPlacement
 import com.arflix.tv.ui.components.SettingsToggleRow
 import com.arflix.tv.ui.components.dimmedSettingsRow
 import com.arflix.tv.ui.skin.accentColorFromName
-import com.arflix.tv.ui.theme.ArflixTypography
-import com.arflix.tv.ui.theme.TextSecondary
 
 @Composable
 internal fun navigationVisibilityTitle(section: String): String = stringResource(when (section) {
@@ -251,10 +244,10 @@ internal fun TvGeneralSettingsRows(
                             focusedIndex == localIndex, { com.arflix.tv.p2p.P2pSettings.setEnabled(it) }, Modifier.settingsFocusSlot(localIndex))
                     }
                     AUTO_SOURCE_FAILOVER_ROW -> SettingsRecomposeScope(placement) { SettingsToggleRow(stringResource(R.string.auto_source_failover),
-                        stringResource(R.string.auto_source_failover_desc), autoSourceFailover,
+                        stringResource(R.string.setting_failover_about), autoSourceFailover,
                         focusedIndex == localIndex, onAutoSourceFailoverToggle, Modifier.settingsFocusSlot(localIndex)) }
                     EXTERNAL_PLAYER_ROW -> SettingsRecomposeScope(placement) { SettingsToggleRow(stringResource(R.string.external_player),
-                        stringResource(R.string.external_player_desc), externalPlayer,
+                        stringResource(R.string.setting_external_player_about), externalPlayer,
                         focusedIndex == localIndex, onExternalPlayerToggle, Modifier.settingsFocusSlot(localIndex)) }
                     SECONDARY_AUDIO_ROW -> SettingsRecomposeScope(placement) { SettingsRow(
                         icon = Icons.Default.VolumeUp,
@@ -310,23 +303,23 @@ internal fun TvGeneralSettingsRows(
                     7 -> SettingsRecomposeScope(placement) { SettingsRow(Icons.Default.Subtitles, stringResource(R.string.subtitle_style), stringResource(R.string.subtitle_style_desc), subtitleStyle, focusedIndex == localIndex, onSubtitleStyleClick, Modifier.settingsFocusSlot(localIndex)) }
                     SUBTITLE_OUTLINE_COLOR_ROW -> SettingsRecomposeScope(placement) { SettingsRow(Icons.Default.Subtitles, stringResource(R.string.subtitle_outline_color), stringResource(R.string.subtitle_outline_color_desc), subtitleOutlineColor, focusedIndex == localIndex, onSubtitleOutlineColorClick, Modifier.settingsFocusSlot(localIndex)) }
                     42 -> SettingsRecomposeScope(placement) { SettingsRow(Icons.Default.Subtitles, stringResource(R.string.subtitle_font), stringResource(R.string.subtitle_font_desc), subtitleFont, focusedIndex == localIndex, onSubtitleFontClick, Modifier.settingsFocusSlot(localIndex)) }
-                    8 -> SettingsRecomposeScope(placement) { SettingsToggleRow(stringResource(R.string.subtitle_stylized), stringResource(R.string.subtitle_stylized_desc), subtitleStylized, focusedIndex == localIndex, { onSubtitleStylizedToggle() }, Modifier.settingsFocusSlot(localIndex)) }
+                    8 -> SettingsRecomposeScope(placement) { SettingsToggleRow(stringResource(R.string.subtitle_stylized), stringResource(R.string.setting_own_look_about), subtitleStylized, focusedIndex == localIndex, { onSubtitleStylizedToggle() }, Modifier.settingsFocusSlot(localIndex)) }
                     9 -> SettingsRecomposeScope(placement) { SettingsToggleRow(stringResource(R.string.filter_subtitles), stringResource(R.string.filter_subtitles_desc), filterSubtitlesByLanguage, focusedIndex == localIndex, onFilterSubtitlesByLanguageToggle, Modifier.settingsFocusSlot(localIndex)) }
-                    45 -> SettingsRecomposeScope(placement) { SettingsToggleRow(stringResource(R.string.use_forced_subtitles), stringResource(R.string.use_forced_subtitles_desc), useForcedSubtitles, focusedIndex == localIndex, onUseForcedSubtitlesToggle, Modifier.settingsFocusSlot(localIndex)) }
+                    45 -> SettingsRecomposeScope(placement) { SettingsToggleRow(stringResource(R.string.use_forced_subtitles), stringResource(R.string.setting_forced_about), useForcedSubtitles, focusedIndex == localIndex, onUseForcedSubtitlesToggle, Modifier.settingsFocusSlot(localIndex)) }
                     BILINGUAL_SUBTITLES_ROW -> SettingsRecomposeScope(placement) { com.arflix.tv.ui.screens.player.subtitles.bilingual.BilingualTvSettingsRow(
                         isFocused = focusedIndex == localIndex,
                         onClick = onBilingualSubtitlesClick,
                         modifier = Modifier.settingsFocusSlot(localIndex)
                     ) }
-                    10 -> SettingsRecomposeScope(placement) { SettingsToggleRow(stringResource(R.string.auto_play_next_title), stringResource(R.string.auto_play_desc), autoPlayNext, focusedIndex == localIndex, onAutoPlayToggle, Modifier.settingsFocusSlot(localIndex)) }
-                    11 -> SettingsRecomposeScope(placement) { SettingsToggleRow(stringResource(R.string.autoplay), stringResource(R.string.autoplay_desc), autoPlaySingleSource, focusedIndex == localIndex, onAutoPlaySingleSourceToggle, Modifier.settingsFocusSlot(localIndex)) }
-                    12 -> SettingsRecomposeScope(placement) { SettingsRow(Icons.Default.HighQuality, stringResource(R.string.auto_play_min_quality), stringResource(R.string.auto_play_quality_desc), autoPlayMinQuality, focusedIndex == localIndex, onAutoPlayMinQualityClick, Modifier.settingsFocusSlot(localIndex)) }
-                    43 -> SettingsRecomposeScope(placement) { SettingsRow(Icons.Default.HighQuality, stringResource(R.string.auto_play_max_quality), "", autoPlayMaxQuality, focusedIndex == localIndex, onAutoPlayMaxQualityClick, Modifier.settingsFocusSlot(localIndex)) }
-                    44 -> SettingsRecomposeScope(placement) { SettingsRow(Icons.Default.Storage, stringResource(R.string.auto_play_max_size), "", if (autoPlayMaxSizeGb == 0) stringResource(R.string.autoplay_unlimited) else "$autoPlayMaxSizeGb GB", focusedIndex == localIndex, onAutoPlayMaxSizeClick, Modifier.settingsFocusSlot(localIndex)) }
+                    10 -> SettingsRecomposeScope(placement) { SettingsToggleRow(stringResource(R.string.setting_next_episode), stringResource(R.string.setting_next_episode_about), autoPlayNext, focusedIndex == localIndex, onAutoPlayToggle, Modifier.settingsFocusSlot(localIndex)) }
+                    11 -> SettingsRecomposeScope(placement) { SettingsToggleRow(stringResource(R.string.setting_pick_source), stringResource(R.string.setting_pick_source_about), autoPlaySingleSource, focusedIndex == localIndex, onAutoPlaySingleSourceToggle, Modifier.settingsFocusSlot(localIndex)) }
+                    12 -> SettingsRecomposeScope(placement) { SettingsRow(Icons.Default.HighQuality, stringResource(R.string.setting_lowest_quality), stringResource(R.string.setting_quality_about), autoPlayMinQuality, focusedIndex == localIndex, onAutoPlayMinQualityClick, Modifier.settingsFocusSlot(localIndex)) }
+                    43 -> SettingsRecomposeScope(placement) { SettingsRow(Icons.Default.HighQuality, stringResource(R.string.setting_highest_quality), "", autoPlayMaxQuality, focusedIndex == localIndex, onAutoPlayMaxQualityClick, Modifier.settingsFocusSlot(localIndex)) }
+                    44 -> SettingsRecomposeScope(placement) { SettingsRow(Icons.Default.Storage, stringResource(R.string.setting_largest_file), "", if (autoPlayMaxSizeGb == 0) stringResource(R.string.autoplay_unlimited) else "$autoPlayMaxSizeGb GB", focusedIndex == localIndex, onAutoPlayMaxSizeClick, Modifier.settingsFocusSlot(localIndex)) }
                     13 -> SettingsRecomposeScope(placement) { SettingsToggleRow(stringResource(R.string.trailer_auto_play), stringResource(R.string.trailer_desc), trailerAutoPlay, focusedIndex == localIndex, onTrailerAutoPlayToggle, Modifier.settingsFocusSlot(localIndex)) }
                     14 -> SettingsRecomposeScope(placement) { SettingsToggleRow(stringResource(R.string.trailer_sound), stringResource(R.string.trailer_sound_desc), trailerSoundEnabled, focusedIndex == localIndex, onTrailerSoundEnabledToggle, Modifier.settingsFocusSlot(localIndex)) }
-                    15 -> SettingsRecomposeScope(placement) { SettingsRow(Icons.Default.Movie, stringResource(R.string.frame_rate), stringResource(R.string.frame_rate_desc), frameRateMatchingMode, focusedIndex == localIndex, onFrameRateMatchingClick, Modifier.settingsFocusSlot(localIndex)) }
-                    16 -> SettingsRecomposeScope(placement) { SettingsRow(Icons.Default.HighQuality, stringResource(R.string.quality_filters), stringResource(R.string.quality_filters_desc), qualityFilterValue, focusedIndex == localIndex, onQualityFiltersClick, Modifier.settingsFocusSlot(localIndex)) }
+                    15 -> SettingsRecomposeScope(placement) { SettingsRow(Icons.Default.Movie, stringResource(R.string.frame_rate), stringResource(R.string.setting_frame_rate_about), frameRateMatchingMode, focusedIndex == localIndex, onFrameRateMatchingClick, Modifier.settingsFocusSlot(localIndex)) }
+                    16 -> SettingsRecomposeScope(placement) { SettingsRow(Icons.Default.HighQuality, stringResource(R.string.setting_hide_qualities), stringResource(R.string.setting_hide_qualities_about), qualityFilterValue, focusedIndex == localIndex, onQualityFiltersClick, Modifier.settingsFocusSlot(localIndex)) }
                     17 -> SettingsRecomposeScope(placement) { SettingsRow(
                         icon = Icons.Default.Widgets,
                         title = stringResource(R.string.card_layout),
@@ -340,8 +333,8 @@ internal fun TvGeneralSettingsRows(
                     ) }
                     18 -> SettingsRecomposeScope(placement) { SettingsRow(
                         icon = Icons.Default.Settings,
-                        title = stringResource(R.string.ui_mode),
-                        subtitle = stringResource(R.string.ui_mode_desc),
+                        title = stringResource(R.string.setting_screen_layout),
+                        subtitle = stringResource(R.string.setting_screen_layout_about),
                         value = when (deviceModeOverride) {
                             "tv" -> "TV"
                             "tablet" -> stringResource(R.string.settings_mode_tablet)
@@ -359,7 +352,7 @@ internal fun TvGeneralSettingsRows(
                     46 -> SettingsRecomposeScope(placement) { SettingsRow(
                         icon = Icons.Default.SwapHoriz,
                         title = stringResource(R.string.anime_episode_structuring),
-                        subtitle = stringResource(R.string.anime_episode_structuring_desc),
+                        subtitle = stringResource(R.string.setting_anime_order_about),
                         value = stringResource(
                             if (animeStructuringStyle == AnimeStructuringStyle.BROADCAST)
                                 R.string.anime_structuring_broadcast
@@ -370,15 +363,15 @@ internal fun TvGeneralSettingsRows(
                         onClick = onAnimeStructuringStyleToggle,
                         modifier = Modifier.settingsFocusSlot(localIndex)
                     ) }
-                    36 -> SettingsRecomposeScope(placement) { SettingsToggleRow(stringResource(R.string.smooth_scrolling), stringResource(R.string.smooth_scrolling_desc), smoothScrolling, focusedIndex == localIndex, onSmoothScrollingToggle, Modifier.settingsFocusSlot(localIndex)) }
+                    36 -> SettingsRecomposeScope(placement) { SettingsToggleRow(stringResource(R.string.smooth_scrolling), stringResource(R.string.setting_smooth_about), smoothScrolling, focusedIndex == localIndex, onSmoothScrollingToggle, Modifier.settingsFocusSlot(localIndex)) }
                     23 -> SettingsRecomposeScope(placement) { SettingsToggleRow(stringResource(R.string.spoiler_blur), stringResource(R.string.spoiler_blur_desc), spoilerBlurEnabled, focusedIndex == localIndex, onSpoilerBlurToggle, Modifier.settingsFocusSlot(localIndex)) }
                     24 -> SettingsRecomposeScope(placement) { SettingsRow(Icons.Default.Palette, stringResource(R.string.accent_color), stringResource(R.string.accent_color_desc), accentColor, focusedIndex == localIndex, onAccentColorClick, Modifier.settingsFocusSlot(localIndex), valueColor = accentColorFromName(accentColor)) }
-                    25 -> SettingsRecomposeScope(placement) { SettingsRow(Icons.Default.Language, stringResource(R.string.dns_provider), stringResource(R.string.dns_desc), dnsProvider, focusedIndex == localIndex, onDnsProviderClick, Modifier.settingsFocusSlot(localIndex)) }
+                    25 -> SettingsRecomposeScope(placement) { SettingsRow(Icons.Default.Language, stringResource(R.string.dns_provider), stringResource(R.string.setting_dns_about), dnsProvider, focusedIndex == localIndex, onDnsProviderClick, Modifier.settingsFocusSlot(localIndex)) }
                     26 -> SettingsRecomposeScope(placement) { SettingsToggleRow(stringResource(R.string.show_loading_stats), stringResource(R.string.show_loading_stats_desc), showLoadingStats, focusedIndex == localIndex, onShowLoadingStatsToggle, Modifier.settingsFocusSlot(localIndex)) }
                     27 -> SettingsRecomposeScope(placement) { SettingsRow(
                         icon = Icons.Default.VolumeUp,
                         title = stringResource(R.string.volume_boost),
-                        subtitle = stringResource(R.string.volume_boost_desc),
+                        subtitle = stringResource(R.string.setting_volume_about),
                         value = if (volumeBoostDb == 0) "0 dB" else "+${volumeBoostDb} dB",
                         isFocused = focusedIndex == localIndex,
                         onClick = onVolumeBoostClick,
@@ -456,7 +449,7 @@ internal fun TvGeneralSettingsRows(
                         SettingsRow(
                             icon = Icons.Default.Speed,
                             title = stringResource(R.string.playback_buffer_vod),
-                            subtitle = stringResource(R.string.playback_buffer_vod_desc),
+                            subtitle = stringResource(R.string.setting_vod_buffer_about),
                             value = playbackBufferLabel(size),
                             isFocused = focusedIndex == localIndex,
                             onClick = { openChoice(R.string.playback_buffer_vod) },
@@ -469,7 +462,7 @@ internal fun TvGeneralSettingsRows(
                         SettingsRow(
                             icon = Icons.Default.LiveTv,
                             title = stringResource(R.string.playback_buffer_live),
-                            subtitle = stringResource(R.string.playback_buffer_live_desc),
+                            subtitle = stringResource(R.string.setting_live_buffer_about),
                             value = playbackBufferLabel(size),
                             isFocused = focusedIndex == localIndex,
                             onClick = { openChoice(R.string.playback_buffer_live) },
@@ -493,7 +486,7 @@ internal fun TvGeneralSettingsRows(
                         val guideContext = LocalContext.current
                         val guideEnabled by remember(guideContext) { com.arflix.tv.data.repository.AddonGuidePrefs.enabled(guideContext) }.collectAsState()
                         SettingsToggleRow(stringResource(R.string.addon_public_guide),
-                            stringResource(R.string.addon_public_guide_desc), guideEnabled,
+                            stringResource(R.string.setting_public_guide_about), guideEnabled,
                             focusedIndex == localIndex, { com.arflix.tv.data.repository.AddonGuidePrefs.setEnabled(guideContext, it) },
                             Modifier.settingsFocusSlot(localIndex))
                     }
@@ -501,7 +494,7 @@ internal fun TvGeneralSettingsRows(
                         icon = Icons.Default.Delete,
                         title = stringResource(R.string.clear_playback_cache),
                         subtitle = stringResource(R.string.clear_playback_cache_desc),
-                        value = "",
+                        value = null,
                         isFocused = focusedIndex == localIndex,
                         onClick = onClearPlaybackCacheClick,
                         modifier = Modifier.settingsFocusSlot(localIndex)
@@ -558,520 +551,5 @@ internal fun playbackCacheLimitLabel(limitGb: Int, maxAllowedBytes: Long): Strin
         stringResource(R.string.playback_cache_limited, formatPlaybackCacheBytes(maxAllowedBytes))
     } else {
         "$limitGb GB"
-    }
-}
-
-@OptIn(ExperimentalTvMaterial3Api::class)
-@Composable
-private fun GeneralSettings(
-    defaultSubtitle: String,
-    secondarySubtitle: String = "Off",
-    defaultAudioLanguage: String,
-    contentLanguage: String = "en-US",
-    dnsProvider: String,
-    cardLayoutMode: String,
-    frameRateMatchingMode: String,
-    autoPlayNext: Boolean,
-    autoPlaySingleSource: Boolean,
-    autoPlayMinQuality: String,
-    subtitleSize: String = "Medium",
-    subtitleColor: String = "White",
-    subtitleOffset: String = "Low",
-    subtitleStyle: String = "Bold",
-    deviceModeOverride: String = "auto",
-    skipProfileSelection: Boolean = false,
-    oledBlackBackground: Boolean = false,
-    clockFormat: String = "24h",
-    showBudget: Boolean = true,
-    showEpisodeRatings: Boolean = false,
-    animeStructuringStyle: AnimeStructuringStyle = AnimeStructuringStyle.BROADCAST,
-    spoilerBlurEnabled: Boolean = false,
-    accentColor: String = "White",
-    volumeBoostDb: Int = 0,
-    focusedIndex: Int,
-    onSubtitleClick: () -> Unit,
-    onSecondarySubtitleClick: () -> Unit = {},
-    onAudioLanguageClick: () -> Unit,
-    onCardLayoutToggle: () -> Unit,
-    onFrameRateMatchingClick: () -> Unit,
-    onDnsProviderClick: () -> Unit,
-    onAutoPlayToggle: (Boolean) -> Unit,
-    onAutoPlaySingleSourceToggle: (Boolean) -> Unit,
-    onAutoPlayMinQualityClick: () -> Unit,
-    onDeviceModeClick: () -> Unit = {},
-    onContentLanguageClick: () -> Unit = {},
-    onSkipProfileSelectionToggle: (Boolean) -> Unit = {},
-    onOledBlackBackgroundToggle: (Boolean) -> Unit = {},
-    onClockFormatClick: () -> Unit = {},
-    onShowBudgetToggle: (Boolean) -> Unit = {},
-    onShowEpisodeRatingsToggle: (Boolean) -> Unit = {},
-    onAnimeStructuringStyleToggle: () -> Unit = {},
-    onSpoilerBlurToggle: (Boolean) -> Unit = {},
-    onAccentColorClick: () -> Unit = {},
-    showLoadingStats: Boolean = true,
-    onShowLoadingStatsToggle: (Boolean) -> Unit = {},
-    onVolumeBoostClick: () -> Unit = {},
-    trailerAutoPlay: Boolean = false,
-    trailerSoundEnabled: Boolean = false,
-    onSubtitleSizeClick: () -> Unit = {},
-    onSubtitleColorClick: () -> Unit = {},
-    onSubtitleOffsetClick: () -> Unit = {},
-    onSubtitleStyleClick: () -> Unit = {},
-    onSubtitleFontClick: () -> Unit = {},
-    subtitleStylized: Boolean = true,
-    onSubtitleStylizedToggle: () -> Unit = {},
-    filterSubtitlesByLanguage: Boolean = true,
-    onFilterSubtitlesByLanguageToggle: (Boolean) -> Unit = {},
-    onTrailerAutoPlayToggle: (Boolean) -> Unit = {},
-    onTrailerSoundEnabledToggle: (Boolean) -> Unit = {},
-    qualityFilterValue: String = "OFF",
-    onQualityFiltersClick: () -> Unit = {},
-    subtitleAiEnabled: Boolean = false,
-    subtitleAiAutoSelect: Boolean = false,
-    subtitleAiFindBestMatch: Boolean = false,
-    subtitleAiApiKey: String = "",
-    subtitleAiModel: com.arflix.tv.ui.screens.player.subtitles.SubtitleAiModel = com.arflix.tv.ui.screens.player.subtitles.SubtitleAiModel.GROQ_LLAMA_70B,
-    subtitleRemoveHearingImpaired: Boolean = true,
-    onSubtitleAiEnabledToggle: (Boolean) -> Unit = {},
-    onSubtitleAiModelClick: () -> Unit = {},
-    onSubtitleAiAutoSelectToggle: (Boolean) -> Unit = {},
-    onSubtitleAiFindBestMatchToggle: (Boolean) -> Unit = {},
-    onSubtitleRemoveHearingImpairedToggle: (Boolean) -> Unit = {},
-    onSubtitleAiApiKeyClick: () -> Unit = {},
-    onSubtitleAiQrClick: () -> Unit = {},
-    customUserAgent: String = "",
-    onCustomUserAgentClick: () -> Unit = {}
-) {
-    Column {
-        // ── Language & Subtitles ──
-        Text(
-            text = stringResource(R.string.language_and_subtitles),
-            style = ArflixTypography.caption.copy(fontSize = 11.sp, letterSpacing = 0.8.sp),
-            color = TextSecondary.copy(alpha = 0.5f),
-            modifier = Modifier.padding(start = 4.dp, bottom = 12.dp)
-        )
-
-        SettingsRow(
-            icon = Icons.Default.Subtitles,
-            title = stringResource(R.string.app_language),
-            subtitle = stringResource(R.string.app_language_desc),
-            value = TMDB_LANGUAGES.firstOrNull { it.first == contentLanguage }?.second ?: contentLanguage,
-            isFocused = focusedIndex == 0,
-            onClick = onContentLanguageClick,
-            modifier = Modifier.settingsFocusSlot(0)
-        )
-        Spacer(modifier = Modifier.height(10.dp))
-        SettingsRow(
-            icon = Icons.Default.Subtitles,
-            title = stringResource(R.string.default_subtitle),
-            subtitle = stringResource(R.string.subtitle_desc),
-            value = defaultSubtitle,
-            isFocused = focusedIndex == 1,
-            onClick = onSubtitleClick,
-            modifier = Modifier.settingsFocusSlot(1)
-        )
-        Spacer(modifier = Modifier.height(10.dp))
-        SettingsRow(
-            icon = Icons.Default.Subtitles,
-            title = stringResource(R.string.secondary_subtitle),
-            subtitle = stringResource(R.string.secondary_subtitle_desc),
-            value = secondarySubtitle,
-            isFocused = focusedIndex == 2,
-            onClick = onSecondarySubtitleClick,
-            modifier = Modifier.settingsFocusSlot(2)
-        )
-        Spacer(modifier = Modifier.height(10.dp))
-        SettingsRow(
-            icon = Icons.Default.VolumeUp,
-            title = stringResource(R.string.default_audio),
-            subtitle = stringResource(R.string.audio_desc),
-            value = defaultAudioLanguage,
-            isFocused = focusedIndex == 3,
-            onClick = onAudioLanguageClick,
-            modifier = Modifier.settingsFocusSlot(3)
-        )
-        Spacer(modifier = Modifier.height(10.dp))
-        SettingsRow(
-            icon = Icons.Default.Subtitles,
-            title = stringResource(R.string.subtitle_size),
-            subtitle = stringResource(R.string.subtitle_size_desc),
-            value = subtitleSize,
-            isFocused = focusedIndex == 4,
-            onClick = onSubtitleSizeClick,
-            modifier = Modifier.settingsFocusSlot(4)
-        )
-        Spacer(modifier = Modifier.height(10.dp))
-        SettingsRow(
-            icon = Icons.Default.Subtitles,
-            title = stringResource(R.string.subtitle_color),
-            subtitle = stringResource(R.string.subtitle_color_desc),
-            value = subtitleColor,
-            isFocused = focusedIndex == 5,
-            onClick = onSubtitleColorClick,
-            modifier = Modifier.settingsFocusSlot(5)
-        )
-        Spacer(modifier = Modifier.height(10.dp))
-        SettingsRow(
-            icon = Icons.Default.Subtitles,
-            title = stringResource(R.string.subtitle_offset),
-            subtitle = stringResource(R.string.subtitle_offset_desc),
-            value = subtitleOffset,
-            isFocused = focusedIndex == 6,
-            onClick = onSubtitleOffsetClick,
-            modifier = Modifier.settingsFocusSlot(6)
-        )
-        Spacer(modifier = Modifier.height(10.dp))
-        SettingsRow(
-            icon = Icons.Default.Subtitles,
-            title = stringResource(R.string.subtitle_style),
-            subtitle = stringResource(R.string.subtitle_style_desc),
-            value = subtitleStyle,
-            isFocused = focusedIndex == 7,
-            onClick = onSubtitleStyleClick,
-            modifier = Modifier.settingsFocusSlot(7)
-        )
-        Spacer(modifier = Modifier.height(10.dp))
-        SettingsToggleRow(
-            title = stringResource(R.string.subtitle_stylized),
-            subtitle = stringResource(R.string.subtitle_stylized_desc),
-            isEnabled = subtitleStylized,
-            isFocused = focusedIndex == 8,
-            onToggle = { onSubtitleStylizedToggle() },
-            modifier = Modifier.settingsFocusSlot(8)
-        )
-        Spacer(modifier = Modifier.height(10.dp))
-        SettingsToggleRow(
-            title = stringResource(R.string.filter_subtitles),
-            subtitle = stringResource(R.string.filter_subtitles_desc),
-            isEnabled = filterSubtitlesByLanguage,
-            isFocused = focusedIndex == 9,
-            onToggle = onFilterSubtitlesByLanguageToggle,
-            modifier = Modifier.settingsFocusSlot(9)
-        )
-
-        // ── Playback ──
-        Spacer(modifier = Modifier.height(24.dp))
-        Text(
-            text = stringResource(R.string.playback),
-            style = ArflixTypography.caption.copy(fontSize = 11.sp, letterSpacing = 0.8.sp),
-            color = TextSecondary.copy(alpha = 0.5f),
-            modifier = Modifier.padding(start = 4.dp, bottom = 12.dp)
-        )
-
-        SettingsToggleRow(
-            title = stringResource(R.string.auto_play_next_title),
-            subtitle = stringResource(R.string.auto_play_desc),
-            isEnabled = autoPlayNext,
-            isFocused = focusedIndex == 10,
-            onToggle = onAutoPlayToggle,
-            modifier = Modifier.settingsFocusSlot(10)
-        )
-        Spacer(modifier = Modifier.height(10.dp))
-        SettingsToggleRow(
-            title = stringResource(R.string.autoplay),
-            subtitle = stringResource(R.string.autoplay_desc),
-            isEnabled = autoPlaySingleSource,
-            isFocused = focusedIndex == 11,
-            onToggle = onAutoPlaySingleSourceToggle,
-            modifier = Modifier.settingsFocusSlot(11)
-        )
-        Spacer(modifier = Modifier.height(10.dp))
-        SettingsRow(
-            icon = Icons.Default.HighQuality,
-            title = stringResource(R.string.auto_play_min_quality),
-            subtitle = stringResource(R.string.auto_play_quality_desc),
-            value = autoPlayMinQuality,
-            isFocused = focusedIndex == 12,
-            onClick = onAutoPlayMinQualityClick,
-            modifier = Modifier.settingsFocusSlot(12)
-        )
-        Spacer(modifier = Modifier.height(10.dp))
-        SettingsToggleRow(
-            title = stringResource(R.string.trailer_auto_play),
-            subtitle = stringResource(R.string.trailer_desc),
-            isEnabled = trailerAutoPlay,
-            isFocused = focusedIndex == 13,
-            onToggle = onTrailerAutoPlayToggle,
-            modifier = Modifier.settingsFocusSlot(13)
-        )
-        Spacer(modifier = Modifier.height(10.dp))
-        SettingsToggleRow(
-            title = stringResource(R.string.trailer_sound),
-            subtitle = stringResource(R.string.trailer_sound_desc),
-            isEnabled = trailerSoundEnabled,
-            isFocused = focusedIndex == 14,
-            onToggle = onTrailerSoundEnabledToggle,
-            modifier = Modifier.settingsFocusSlot(14)
-        )
-        Spacer(modifier = Modifier.height(10.dp))
-        SettingsRow(
-            icon = Icons.Default.Movie,
-            title = stringResource(R.string.frame_rate),
-            subtitle = stringResource(R.string.frame_rate_desc),
-            value = frameRateMatchingMode,
-            isFocused = focusedIndex == 15,
-            onClick = onFrameRateMatchingClick,
-            modifier = Modifier.settingsFocusSlot(15)
-        )
-        Spacer(modifier = Modifier.height(10.dp))
-        SettingsRow(
-            icon = Icons.Default.HighQuality,
-            title = stringResource(R.string.quality_filters),
-            subtitle = stringResource(R.string.quality_filters_desc),
-            value = qualityFilterValue,
-            isFocused = focusedIndex == 16,
-            onClick = onQualityFiltersClick,
-            modifier = Modifier.settingsFocusSlot(16)
-        )
-
-        // ── Interface ──
-        Spacer(modifier = Modifier.height(24.dp))
-        Text(
-            text = stringResource(R.string.interface_label),
-            style = ArflixTypography.caption.copy(fontSize = 11.sp, letterSpacing = 0.8.sp),
-            color = TextSecondary.copy(alpha = 0.5f),
-            modifier = Modifier.padding(start = 4.dp, bottom = 12.dp)
-        )
-
-        SettingsRow(
-            icon = Icons.Default.Widgets,
-            title = stringResource(R.string.card_layout),
-            subtitle = stringResource(R.string.card_layout_desc),
-            value = cardLayoutMode,
-            isFocused = focusedIndex == 17,
-            onClick = onCardLayoutToggle,
-            modifier = Modifier.settingsFocusSlot(17)
-        )
-        Spacer(modifier = Modifier.height(10.dp))
-        SettingsRow(
-            icon = Icons.Default.Settings,
-            title = stringResource(R.string.ui_mode),
-            subtitle = stringResource(R.string.ui_mode_desc),
-            value = when (deviceModeOverride) {
-                "tv" -> "TV"
-                "tablet" -> "Tablet"
-                "phone" -> "Phone"
-                else -> "Auto"
-            },
-            isFocused = focusedIndex == 18,
-            onClick = onDeviceModeClick,
-            modifier = Modifier.settingsFocusSlot(18)
-        )
-        Spacer(modifier = Modifier.height(10.dp))
-        SettingsToggleRow(
-            title = stringResource(R.string.skip_profile),
-            subtitle = stringResource(R.string.skip_profile_desc),
-            isEnabled = skipProfileSelection,
-            isFocused = focusedIndex == 19,
-            onToggle = onSkipProfileSelectionToggle,
-            modifier = Modifier.settingsFocusSlot(19)
-        )
-        Spacer(modifier = Modifier.height(10.dp))
-        SettingsToggleRow(
-            title = stringResource(R.string.oled_black_background),
-            subtitle = stringResource(R.string.oled_black_background_desc),
-            isEnabled = oledBlackBackground,
-            isFocused = focusedIndex == 20,
-            onToggle = onOledBlackBackgroundToggle,
-            modifier = Modifier.settingsFocusSlot(20)
-        )
-        Spacer(modifier = Modifier.height(10.dp))
-        SettingsRow(
-            icon = Icons.Default.Schedule,
-            title = stringResource(R.string.clock_format),
-            subtitle = stringResource(R.string.clock_format_desc),
-            value = if (clockFormat == "12h") stringResource(R.string.settings_clock_12h) else stringResource(R.string.settings_clock_24h),
-            isFocused = focusedIndex == 21,
-            onClick = onClockFormatClick,
-            modifier = Modifier.settingsFocusSlot(21)
-        )
-        Spacer(modifier = Modifier.height(10.dp))
-        // Home hero controls — issue #72. The movie Budget line on the hero banner
-        // makes the metadata row noisy on small screens and some users want to hide it.
-        SettingsToggleRow(
-            title = stringResource(R.string.show_budget),
-            subtitle = stringResource(R.string.show_budget_desc),
-            isEnabled = showBudget,
-            isFocused = focusedIndex == 22,
-            onToggle = onShowBudgetToggle,
-            modifier = Modifier.settingsFocusSlot(22)
-        )
-        Spacer(modifier = Modifier.height(10.dp))
-        SettingsToggleRow(
-            title = stringResource(R.string.show_episode_ratings),
-            subtitle = stringResource(R.string.show_episode_ratings_desc),
-            isEnabled = showEpisodeRatings,
-            isFocused = focusedIndex == 41,
-            onToggle = onShowEpisodeRatingsToggle,
-            modifier = Modifier.settingsFocusSlot(41)
-        )
-        Spacer(modifier = Modifier.height(10.dp))
-        SettingsRow(
-            icon = Icons.Default.SwapHoriz,
-            title = stringResource(R.string.anime_episode_structuring),
-            subtitle = stringResource(R.string.anime_episode_structuring_desc),
-            value = stringResource(
-                if (animeStructuringStyle == AnimeStructuringStyle.BROADCAST)
-                    R.string.anime_structuring_broadcast
-                else
-                    R.string.anime_structuring_standard
-            ),
-            isFocused = focusedIndex == 46,
-            onClick = onAnimeStructuringStyleToggle,
-            modifier = Modifier.settingsFocusSlot(46)
-        )
-        Spacer(modifier = Modifier.height(10.dp))
-        SettingsToggleRow(
-            title = stringResource(R.string.spoiler_blur),
-            subtitle = stringResource(R.string.spoiler_blur_desc),
-            isEnabled = spoilerBlurEnabled,
-            isFocused = focusedIndex == 23,
-            onToggle = onSpoilerBlurToggle,
-            modifier = Modifier.settingsFocusSlot(23)
-        )
-        Spacer(modifier = Modifier.height(10.dp))
-        SettingsRow(
-            icon = Icons.Default.Palette,
-            title = stringResource(R.string.accent_color),
-            subtitle = stringResource(R.string.accent_color_desc),
-            value = accentColor,
-            isFocused = focusedIndex == 24,
-            onClick = onAccentColorClick,
-            modifier = Modifier.settingsFocusSlot(24)
-        )
-
-        // ── Network ──
-        Spacer(modifier = Modifier.height(24.dp))
-        Text(
-            text = stringResource(R.string.network),
-            style = ArflixTypography.caption.copy(fontSize = 11.sp, letterSpacing = 0.8.sp),
-            color = TextSecondary.copy(alpha = 0.5f),
-            modifier = Modifier.padding(start = 4.dp, bottom = 12.dp)
-        )
-
-        SettingsRow(
-            icon = Icons.Default.Language,
-            title = stringResource(R.string.dns_provider),
-            subtitle = stringResource(R.string.dns_desc),
-            value = dnsProvider,
-            isFocused = focusedIndex == 25,
-            onClick = onDnsProviderClick,
-            modifier = Modifier.settingsFocusSlot(25)
-        )
-        Spacer(modifier = Modifier.height(10.dp))
-        SettingsToggleRow(
-            title = stringResource(R.string.show_loading_stats),
-            subtitle = stringResource(R.string.show_loading_stats_desc),
-            isEnabled = showLoadingStats,
-            isFocused = focusedIndex == 26,
-            onToggle = onShowLoadingStatsToggle,
-            modifier = Modifier.settingsFocusSlot(26)
-        )
-        Spacer(modifier = Modifier.height(10.dp))
-        SettingsRow(
-            icon = Icons.Default.Language,
-            title = stringResource(R.string.custom_user_agent),
-            subtitle = stringResource(R.string.custom_user_agent_desc),
-            value = formatUserAgentPreview(customUserAgent, 30),
-            isFocused = focusedIndex == 35,
-            onClick = onCustomUserAgentClick,
-            modifier = Modifier.settingsFocusSlot(35)
-        )
-
-        // ── Audio ──
-        Spacer(modifier = Modifier.height(24.dp))
-        Text(
-            text = stringResource(R.string.audio),
-            style = ArflixTypography.caption.copy(fontSize = 11.sp, letterSpacing = 0.8.sp),
-            color = TextSecondary.copy(alpha = 0.5f),
-            modifier = Modifier.padding(start = 4.dp, bottom = 12.dp)
-        )
-
-        SettingsRow(
-            icon = Icons.Default.VolumeUp,
-            title = stringResource(R.string.volume_boost),
-            subtitle = stringResource(R.string.volume_boost_desc),
-            value = when (volumeBoostDb) {
-                0 -> stringResource(R.string.off)
-                else -> "+${volumeBoostDb} dB"
-            },
-            isFocused = focusedIndex == 27,
-            onClick = onVolumeBoostClick,
-            modifier = Modifier.settingsFocusSlot(27)
-        )
-
-        // ── AI Subtitles ──
-        Spacer(modifier = Modifier.height(24.dp))
-        Text(
-            text = stringResource(R.string.ai_subtitles_section),
-            style = ArflixTypography.caption.copy(fontSize = 11.sp, letterSpacing = 0.8.sp),
-            color = TextSecondary.copy(alpha = 0.5f),
-            modifier = Modifier.padding(start = 4.dp, bottom = 12.dp)
-        )
-        SettingsToggleRow(
-            title = stringResource(R.string.ai_subtitle_translation_title),
-            subtitle = stringResource(R.string.ai_subtitle_translation_desc),
-            isEnabled = subtitleAiEnabled,
-            isFocused = focusedIndex == 28,
-            onToggle = onSubtitleAiEnabledToggle,
-            modifier = Modifier.settingsFocusSlot(28)
-        )
-        Spacer(modifier = Modifier.height(10.dp))
-        SettingsRow(
-            icon = Icons.Default.AutoAwesome,
-            title = stringResource(R.string.ai_model_title),
-            subtitle = aiModelSubtitle(),
-            value = aiModelLabel(subtitleAiModel),
-            isFocused = focusedIndex == 29,
-            onClick = onSubtitleAiModelClick,
-            modifier = Modifier.settingsFocusSlot(29).alpha(if (subtitleAiEnabled) 1f else 0.4f)
-        )
-        Spacer(modifier = Modifier.height(10.dp))
-        SettingsToggleRow(
-            title = stringResource(R.string.ai_auto_select_title),
-            subtitle = stringResource(R.string.ai_auto_select_desc),
-            isEnabled = subtitleAiAutoSelect,
-            isFocused = focusedIndex == 30,
-            onToggle = onSubtitleAiAutoSelectToggle,
-            modifier = Modifier.settingsFocusSlot(30).alpha(if (subtitleAiEnabled) 1f else 0.4f)
-        )
-        Spacer(modifier = Modifier.height(10.dp))
-        SettingsToggleRow(
-            title = stringResource(R.string.ai_remove_hi_title),
-            subtitle = stringResource(R.string.ai_remove_hi_desc),
-            isEnabled = subtitleRemoveHearingImpaired,
-            isFocused = focusedIndex == 31,
-            onToggle = onSubtitleRemoveHearingImpairedToggle,
-            modifier = Modifier.settingsFocusSlot(31).alpha(if (subtitleAiEnabled) 1f else 0.4f)
-        )
-        Spacer(modifier = Modifier.height(10.dp))
-        SettingsRow(
-            icon = Icons.Default.VpnKey,
-            title = stringResource(R.string.ai_api_key_title),
-            subtitle = stringResource(R.string.ai_api_key_desc),
-            value = maskAiApiKey(subtitleAiApiKey, stringResource(R.string.ai_key_not_set)),
-            isFocused = focusedIndex == 32,
-            onClick = onSubtitleAiApiKeyClick,
-            modifier = Modifier.settingsFocusSlot(32).alpha(if (subtitleAiEnabled) 1f else 0.4f)
-        )
-        Spacer(modifier = Modifier.height(10.dp))
-        SettingsRow(
-            icon = Icons.Default.QrCode,
-            title = stringResource(R.string.ai_scan_qr_title),
-            subtitle = stringResource(R.string.ai_scan_qr_desc),
-            value = "",
-            isFocused = focusedIndex == 33,
-            onClick = onSubtitleAiQrClick,
-            modifier = Modifier.settingsFocusSlot(33).alpha(if (subtitleAiEnabled) 1f else 0.4f)
-        )
-        if (subtitleAiEnabled) {
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = aiModelDisclaimer(subtitleAiModel),
-                style = ArflixTypography.caption.copy(fontSize = 11.sp),
-                color = TextSecondary.copy(alpha = 0.4f),
-                modifier = Modifier.padding(start = 4.dp, top = 4.dp, bottom = 8.dp)
-            )
-        }
     }
 }

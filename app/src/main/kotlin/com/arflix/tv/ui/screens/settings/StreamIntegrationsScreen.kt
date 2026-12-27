@@ -118,7 +118,7 @@ private fun MobileStreamIntegrationsContent(
         // Search Mode Section
         Column(modifier = Modifier.fillMaxWidth()) {
             Text(
-                text = stringResource(R.string.settings_stream_search_mode).uppercase(),
+                text = stringResource(R.string.settings_stream_search_mode),
                 style = ArflixTypography.caption.copy(fontSize = 12.sp, letterSpacing = 1.sp),
                 color = TextSecondary,
                 modifier = Modifier.padding(start = 16.dp, bottom = 8.dp)
@@ -209,7 +209,7 @@ private fun MobileStreamIntegrationsContent(
         // Integrations Section
         Column(modifier = Modifier.fillMaxWidth()) {
             Text(
-                text = stringResource(R.string.settings_stream_integrations_list_title).uppercase(),
+                text = stringResource(R.string.settings_stream_integrations_list_title),
                 style = ArflixTypography.caption.copy(fontSize = 12.sp, letterSpacing = 1.sp),
                 color = TextSecondary,
                 modifier = Modifier.padding(start = 16.dp, bottom = 4.dp)

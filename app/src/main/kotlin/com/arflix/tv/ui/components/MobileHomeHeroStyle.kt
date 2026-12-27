@@ -6,8 +6,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Wallpaper
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.ui.Alignment
@@ -49,7 +47,7 @@ fun MobileHomeHeroStyleSetting() {
     val scope = rememberCoroutineScope()
     val style = rememberMobileHomeHeroStyle()
     var open by remember { mutableStateOf(false) }
-    MobileSettingsRow(icon = Icons.Outlined.Wallpaper, title = stringResource(R.string.mobile_home_hero_style),
+    MobileSettingsRow(title = stringResource(R.string.mobile_home_hero_style),
         value = stringResource(if (style == MobileHomeHeroStyle.POSTER) R.string.mobile_hero_poster else R.string.mobile_hero_immersive),
         isToggle = false, onClick = { open = true })
     if (open) androidx.compose.material3.AlertDialog(

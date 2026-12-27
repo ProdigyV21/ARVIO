@@ -60,6 +60,9 @@ class TvSettingsMenuTest {
         for (page in listOf("ai_subtitles", "news", DEVICE_SECTION, UPDATES_SECTION, PRIVACY_SECTION)) {
             assertNotNull(page, tvSettingsLocation(page)?.page)
         }
+        assertEquals(TvSettingsLocation(TV_SETTINGS_MENU.indexOf("playback"), PLAYBACK_MORE_SECTION), tvSettingsLocation(PLAYBACK_MORE_SECTION))
+        assertEquals(TvSettingsLocation(TV_SETTINGS_MENU.indexOf("language"), SUBTITLES_MORE_SECTION), tvSettingsLocation(SUBTITLES_MORE_SECTION))
+        assertEquals(TvSettingsLocation(TV_SETTINGS_MENU.indexOf("appearance"), INTERFACE_MORE_SECTION), tvSettingsLocation(INTERFACE_MORE_SECTION))
         // Names of entries that were merged into another one.
         assertEquals("accounts", TV_SETTINGS_MENU[tvSettingsLocation("profiles")!!.menuIndex])
         assertEquals("language", TV_SETTINGS_MENU[tvSettingsLocation("subtitles")!!.menuIndex])
