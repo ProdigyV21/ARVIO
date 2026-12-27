@@ -1,0 +1,93 @@
+package com.arflix.tv.ui.screens.settings
+
+import android.app.Application
+import com.arflix.tv.R
+import com.arflix.tv.data.assistant.optionNamed
+import com.arflix.tv.ui.components.KidsNavigation
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.verify
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.ConscryptMode
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [28], application = Application::class)
+@ConscryptMode(ConscryptMode.Mode.OFF)
+class AssistantSettingsRegistryTest {
+    private val context get() = RuntimeEnvironment.getApplication()
+    private val state = MutableStateFlow(
+        SettingsUiState(
+            subtitleSize = "Medium",
+            subtitleOptions = listOf("Off", "English", "Dutch"),
+            audioLanguageOptions = listOf("Auto", "English", "Dutch"),
+            dnsProviderOptions = listOf("System DNS", "Cloudflare"),
+        )
+    )
+    private val viewModel = mockk<SettingsViewModel>(relaxed = true) {
+        every { uiState } returns state
+        every { setSubtitleSize(any()) } answers { state.value = state.value.copy(subtitleSize = firstArg()) }
+    }
+
+    private fun registry(touch: Boolean = false, readOnly: Boolean = false) =
+        AssistantSettingsRegistry({}, { assistantSettingSpecs(viewModel, context) }, context.resources, "en", touch, isKids = { false }, isReadOnly = { readOnly })
+
+    @After fun reset() {
+        KidsNavigation.hideLiveTv = false
+    }
+
+    @Test fun everySettingHasItsOwnIdAndAPlaceOnTv() = runTest {
+        val specs = assistantSettingSpecs(viewModel, context)
+        assertEquals(emptyList<String>(), specs.groupBy { it.id }.filterValues { it.size > 1 }.keys.toList())
+        val rows = registry().rows()
+        // Within the server's limit (resolver-worker/src/assistant.ts).
+        assertTrue("${rows.size}", rows.size in 60..150)
+        for (setting in rows) {
+            assertTrue(setting.id, setting.name.isNotBlank() && setting.where.isNotBlank())
+            assertTrue(setting.name, setting.options.size <= 80)
+            assertEquals(setting.name, setting.options.size, setting.options.distinct().size)
+            val place = registry().placeOf(setting.id)
+            assertNotNull(setting.id, place)
+            assertNotNull(setting.id, tvSettingsLocation(place!!.section))
+        }
+    }
+
+    @Test fun aSettingIsChangedAndPutBack() = runTest {
+        val registry = registry()
+        val size = registry.rows().first { it.id == "4:${R.string.subtitle_size}" }
+        assertEquals("Medium", size.value)
+        assertEquals("Extra Large", size.optionNamed(" extra  large"))
+        assertNull(size.optionNamed("Huge"))
+        val undo = registry.set(size.id, "Large")
+        assertEquals("Large", state.value.subtitleSize)
+        // Already so: nothing to undo.
+        assertNull(registry.set(size.id, "Large"))
+        undo!!()
+        assertEquals("Medium", state.value.subtitleSize)
+    }
+
+    @Test fun anAdministratorsDeviceIsExplainedButNotChanged() = runTest {
+        val registry = registry(readOnly = true)
+        assertTrue(registry.rows().all { it.options.isEmpty() })
+        assertNull(registry.set("4:${R.string.subtitle_size}", "Large"))
+        verify(exactly = 0) { viewModel.setSubtitleSize(any()) }
+    }
+
+    @Test fun aPhoneOpensItsOwnPages() = runTest {
+        val registry = registry(touch = true)
+        for (setting in registry.rows()) {
+            val section = registry.placeOf(setting.id)!!.section
+            assertTrue(setting.name, section == null || section in MobilePages.ALL)
+        }
+    }
+}
