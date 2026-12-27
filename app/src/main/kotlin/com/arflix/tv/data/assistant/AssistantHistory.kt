@@ -90,7 +90,7 @@ class AssistantHistory @Inject constructor(
 
     /** [ids] with their names, as far as those are found within a moment; the rest follows with a later question. */
     private suspend fun filmsOf(ids: List<Int>): List<AssistantTitle> {
-        val missing = ids.filter { it !in films }
+        val missing = ids.filterNot(films::containsKey)
         withTimeoutOrNull(FILM_LOOKUP_MS) {
             val slots = Semaphore(8)
             coroutineScope {
