@@ -1210,3 +1210,15 @@ html.is-tv .livetv-search:focus-within { box-shadow: 0 0 0 3px var(--accent, #ff
 @media (prefers-reduced-motion: reduce) {
   .livetv-guidefix-option, .livetv-guidefix-offset button { transition: none; }
 }
+
+/* Rename channel, Folders and Edit folder: the Fix guide dialog with a name field. */
+.livetv-edit-name { display: flex; gap: 8px; margin: 2px 2px 8px; }
+.livetv-edit-name input { flex: 1; min-width: 0; height: 44px; padding: 0 12px; border-radius: 8px; border: 1px solid #2c2f34; background: #1d2024; color: #eee; font-size: 16px; outline: none; }
+.livetv-edit-name input:focus { border-color: #56d8c5; }
+.livetv-edit-box { width: 20px; height: 20px; flex: none; display: grid; place-items: center; border: 1.5px solid #6b7077; border-radius: 5px; }
+[aria-checked="true"] > .livetv-edit-box { background: #56d8c5; border-color: #56d8c5; color: #0a0a0a; }
+.livetv-channel-menu .livetv-edit-actions { display: flex; justify-content: flex-end; gap: 8px; margin: 12px 4px 4px; }
+.livetv-channel-menu .livetv-edit-actions button { flex: none; width: auto; min-width: 0; height: 44px; padding: 0 18px; border: 0; border-radius: 8px; font-size: 15px; font-weight: 600; color: #fff; background: #2a2d31; }
+.livetv-channel-menu .livetv-edit-actions .danger { background: #b3261e; }
+.livetv-channel-menu .livetv-edit-actions button:focus-visible { outline: 2px solid #56d8c5; outline-offset: 2px; }
+.livetv-guidefix-option:disabled { opacity: 0.4; }

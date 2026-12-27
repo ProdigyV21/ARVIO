@@ -2309,7 +2309,6 @@
     <string name="playback_compatibility_test_failed">Не удалось запустить тест форматов.</string>
     <string name="nav_news">Новости</string>
     <string name="navigation_show_news">Показывать Новости</string>
-    <string name="news_all">Все</string>
     <string name="news_refresh">Обновить</string>
     <string name="news_sources_desc">Выберите провайдеров для страницы «Новости». Вкладки идут в порядке выбора.</string>
     <string name="news_add_feed">Добавить RSS-ленту</string>
@@ -2320,14 +2319,11 @@
     <string name="news_remove">Удалить</string>
     <string name="news_done">Готово</string>
     <string name="news_no_sources">Источников новостей пока нет</string>
-    <string name="news_no_sources_desc">Выберите провайдеров или добавьте RSS-ленту в Настройки → Новости.</string>
     <string name="news_no_articles">Сейчас нет заголовков</string>
     <string name="news_load_failed">Не удалось загрузить %1$s</string>
-    <string name="news_read_hint">Нажмите OK для краткого содержания и ссылки на полную статью</string>
     <string name="settings_desc_news">Вкладка «Новости», её источники и темы</string>
     <string name="news_topics_section">Темы</string>
     <string name="news_topics_desc">Показывать все темы или только выбранные. Добавленные вами ленты показываются всегда.</string>
-    <string name="news_change_providers_hint">Провайдеров можно изменить в Настройки → Новости</string>
     <string name="news_open_article">Открыть полную статью</string>
     <string name="news_scan_to_read">Отсканируйте, чтобы читать полную статью на телефоне</string>
     <string name="news_saved_on_device">Источники и темы сохраняются только на этом устройстве и не синхронизируются.</string>
@@ -2344,7 +2340,6 @@
     <string name="news_topics_active">Темы: %1$s</string>
     <string name="news_topics_uncovered">Нет ленты для этих тем: %1$s</string>
     <string name="news_no_topic_sources">Ни один из ваших источников не охватывает эти темы</string>
-    <string name="news_no_topic_sources_desc">Выберите больше тем или другие источники в Настройки → Новости.</string>
     <string name="seek_thumbnails">Миниатюры при перемотке</string>
     <string name="seek_thumbnails_desc">Показывать маленькие кадры видео при перемотке. Создаются на этом устройстве в фоне во время воспроизведения; приостанавливаются, когда воспроизведению нужны сеть или память.</string>
     <string name="secondary_audio">Запасной звук</string>

@@ -10,6 +10,7 @@ import { addMultiviewTile, multiviewCapacity, type MultiviewTile } from "@/lib/m
 import { useAppPick } from "@/lib/store";
 import { guideSports, isOnAir, isConfirmedLive, hasSportsChannels, availableEventChannels, sportsPresentationRows, sportsChannelSummary, type SportsGuideEvent } from "@/lib/sportsGuide";
 import { sportsChannelKey, sportsBroadcasterKeys } from "@/lib/sportsCatalogue";
+import { channelListName } from "@/lib/iptvChannelEdits";
 import type { InstalledAddon, IptvChannel, IptvNowNext } from "@/lib/types";
 import { cachedSportsMetadata, loadSportsDay, loadSportsGame, loadSportsMetadata, type SportsEventArtwork } from "@/lib/sportsArtwork";
 import { channelMemoryKeys, gameDetailsEmpty, isNetworkEvent, parseSportsGameDetails, SPORTS_ROW_NETWORKS, sportsNetworkEvents, standingsAround, withRememberedFirst, type SportsGameDetails } from "@/lib/sportsExtras";
@@ -162,7 +163,7 @@ export function SportsGuidePane({ channels, guide, onPlay, onEnter, onOpenCatego
     };
     worker.onerror = () => { setFailed(true); setLoading(false); };
     const broadcasters = new Set(artwork.flatMap(item => item.fixture?.broadcasters.flatMap(b => sportsBroadcasterKeys(b.name, b.country)) ?? []));
-    const scanned = channels.filter((ch) => Boolean(guide[ch.id]) || broadcasters.has(sportsChannelKey(ch.name)));
+    const scanned = channels.filter((ch) => Boolean(guide[ch.id]) || broadcasters.has(sportsChannelKey(channelListName(ch))));
     // Copy only the schedules of those channels into the worker, not the whole guide.
     const scannedGuide: Record<string, IptvNowNext> = {};
     for (const ch of scanned) if (guide[ch.id]) scannedGuide[ch.id] = guide[ch.id];

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="news_topic_film">Film ve dizi</string>
+    <string name="news_also_at">%1$s kaynağında da var</string>
+    <string name="news_next_story">Sonraki haber</string>
+    <string name="news_title_on_watchlist">%1$s · izleme listenizde</string>
+    <string name="news_title_watching">%1$s · şu an izliyorsunuz</string>
+    <string name="news_hold_ok">OK tuşunu basılı tutun</string>
+    <string name="news_open_title">%1$s sayfasını aç</string>
+    <string name="news_read_at">%1$s kaynağında oku</string>
+    <string name="news_more_from">%1$s kaynağından daha fazlası</string>
+    <string name="news_all_sources">Tüm kaynaklar</string>
+    <string name="news_choose_sources">Kaynakları seç</string>
+    <string name="news_choose_topics">Konuları seç</string>
+    <string name="news_source_down">Yüklenemedi</string>
+    <plurals name="news_sources_count">
+        <item quantity="one">%d kaynak</item>
+        <item quantity="other">%d kaynak</item>
+    </plurals>
+</resources>

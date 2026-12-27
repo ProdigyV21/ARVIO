@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="news_topic_film">Film &amp; Serien</string>
+    <string name="news_also_at">Auch bei %1$s</string>
+    <string name="news_next_story">Nächste Meldung</string>
+    <string name="news_title_on_watchlist">%1$s · auf deiner Merkliste</string>
+    <string name="news_title_watching">%1$s · schaust du gerade</string>
+    <string name="news_hold_ok">OK gedrückt halten</string>
+    <string name="news_open_title">%1$s öffnen</string>
+    <string name="news_read_at">Bei %1$s lesen</string>
+    <string name="news_more_from">Mehr von %1$s</string>
+    <string name="news_all_sources">Alle Quellen</string>
+    <string name="news_choose_sources">Quellen auswählen</string>
+    <string name="news_choose_topics">Themen auswählen</string>
+    <string name="news_source_down">Laden fehlgeschlagen</string>
+    <plurals name="news_sources_count">
+        <item quantity="one">%d Quelle</item>
+        <item quantity="other">%d Quellen</item>
+    </plurals>
+</resources>

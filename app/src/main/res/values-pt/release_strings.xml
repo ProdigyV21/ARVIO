@@ -909,7 +909,6 @@
     <string name="playback_compatibility_test_failed">Não foi possível executar o teste de formatos.</string>
     <string name="nav_news">Notícias</string>
     <string name="navigation_show_news">Mostrar Notícias</string>
-    <string name="news_all">Todas</string>
     <string name="news_refresh">Atualizar</string>
     <string name="news_sources_desc">Escolha os provedores exibidos na página de Notícias. As abas seguem a ordem em que você os escolhe.</string>
     <string name="news_add_feed">Adicionar feed RSS</string>
@@ -920,14 +919,11 @@
     <string name="news_remove">Remover</string>
     <string name="news_done">Concluído</string>
     <string name="news_no_sources">Nenhuma fonte de notícias ainda</string>
-    <string name="news_no_sources_desc">Escolha provedores ou adicione um feed RSS em Ajustes, Notícias.</string>
     <string name="news_no_articles">Nenhuma manchete no momento</string>
     <string name="news_load_failed">Não foi possível carregar %1$s</string>
-    <string name="news_read_hint">Pressione OK para ver o resumo e um link para a matéria completa</string>
     <string name="settings_desc_news">A aba Notícias, suas fontes e tópicos</string>
     <string name="news_topics_section">Tópicos</string>
     <string name="news_topics_desc">Mostre todos os tópicos ou só os que você escolher. Os feeds que você adicionou sempre aparecem.</string>
-    <string name="news_change_providers_hint">Os provedores podem ser alterados em Ajustes → Notícias</string>
     <string name="news_open_article">Abrir matéria completa</string>
     <string name="news_scan_to_read">Escaneie para ler a matéria completa no celular</string>
     <string name="news_saved_on_device">As fontes e os tópicos são salvos apenas neste dispositivo e não são sincronizados.</string>
@@ -944,7 +940,6 @@
     <string name="news_topics_active">Tópicos: %1$s</string>
     <string name="news_topics_uncovered">Sem feed para estes tópicos: %1$s</string>
     <string name="news_no_topic_sources">Nenhuma das suas fontes cobre estes tópicos</string>
-    <string name="news_no_topic_sources_desc">Escolha mais tópicos ou outras fontes em Ajustes, Notícias.</string>
     <string name="secondary_audio">Áudio secundário</string>
     <string name="secondary_audio_desc">Usado quando o idioma de áudio preferido não está na transmissão.</string>
     <string name="external_player">Player externo</string>

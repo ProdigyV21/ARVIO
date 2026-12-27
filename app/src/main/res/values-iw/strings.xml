@@ -2177,7 +2177,6 @@
     <string name="navigation_show_news">הצג חדשות</string>
     <string name="navigation_show_music_phone">הצג מוזיקה בטלפונים ובטאבלטים</string>
     <string name="navigation_show_music_tv">הצג מוזיקה בטלוויזיה</string>
-    <string name="news_all">הכול</string>
     <string name="news_refresh">רענון</string>
     <string name="news_sources_desc">בחרו את המקורות שיוצגו בעמוד החדשות. הלשוניות מסודרות לפי סדר הבחירה.</string>
     <string name="news_add_feed">הוספת פיד RSS</string>
@@ -2187,15 +2186,12 @@
     <string name="news_remove">הסרה</string>
     <string name="news_done">סיום</string>
     <string name="news_no_sources">עדיין אין מקורות חדשות</string>
-    <string name="news_no_sources_desc">בחרו מקורות או הוסיפו פיד RSS בהגדרות, חדשות.</string>
     <string name="news_no_articles">אין כותרות כרגע</string>
     <string name="news_load_failed">לא ניתן לטעון את %1$s</string>
-    <string name="news_read_hint">לחצו OK לקריאת הכתבה המלאה</string>
     <string name="settings_desc_news">לשונית החדשות, המקורות והנושאים שלה</string>
     <string name="settings_desc_music">לשונית המוזיקה בטלוויזיה, בטלפונים ובטאבלטים, מקורות המוזיקה ומטמון השירים</string>
     <string name="news_topics_section">נושאים</string>
     <string name="news_topics_desc">הצגת כל הנושאים, או רק אלה שבחרתם. פידים שהוספתם בעצמכם מוצגים תמיד.</string>
-    <string name="news_change_providers_hint">ניתן לשנות את המקורות בהגדרות ← חדשות</string>
     <string name="news_open_article">פתיחת הכתבה המלאה</string>
     <string name="news_scan_to_read">סרקו כדי לפתוח את הכתבה המקורית בטלפון</string>
     <string name="news_saved_on_device">המקורות והנושאים נשמרים במכשיר הזה בלבד ואינם מסונכרנים.</string>
@@ -2212,7 +2208,6 @@
     <string name="news_topics_active">נושאים: %1$s</string>
     <string name="news_topics_uncovered">אין פיד בנושאים האלה: %1$s</string>
     <string name="news_no_topic_sources">לאף מקור שלכם אין פיד בנושאים האלה</string>
-    <string name="news_no_topic_sources_desc">בחרו נושאים נוספים או מקורות אחרים בהגדרות, חדשות.</string>
     <string name="news_top_stories">כותרות ראשיות</string>
     <string name="news_topic_national">חדשות הארץ</string>
     <string name="news_topic_climate">אקלים</string>

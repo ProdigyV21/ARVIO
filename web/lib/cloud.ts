@@ -12,9 +12,10 @@ import { discardPendingProgress, flushProgressOutbox, installProgressRetry, pend
 import { mergeTvSessions, normalizeTvSession } from "./iptvSession";
 import { normalizeIptvPlaylist as normalizeRuntimeIptvPlaylist } from "./iptv";
 import { normalizeGroupNames } from "./iptvGroups";
+import { normalizeChannelFolders, normalizeChannelNames } from "./iptvChannelEdits";
 import { normalizeGuideOffsets, normalizeGuideSources } from "./iptvGuideFixes";
 import { legacyStalkerFields, mergeStalkerPortalEdits, migrateIptvCloudState, migrateLegacyStalkerChannelIds, migrateLegacyStalkerKeys, normalizeStalkerPortals, portalsFromCloud } from "./stalkerPortals";
-import type { HomeServerConfig, StalkerPortalEntry } from "./types";
+import type { HomeServerConfig, IptvChannelFolder, StalkerPortalEntry } from "./types";
 import { tmdbImageUrl } from "./mediaImages";
 import { isTvHomeStyle } from "./tvHomeStyle";
 import { storedCatalogs, withAddedDefaults } from "./catalogs";
@@ -84,6 +85,10 @@ interface AndroidIptvProfileState {
   channelOrder?: Record<string, string[]>;
   /** { "<playlistId>|<group>": "<display name>" } — category names set by the user. */
   groupNames?: Record<string, string>;
+  /** { "<channelId>": "<name>" } — channel names set by the user. */
+  channelNames?: Record<string, string>;
+  /** Folders of channels made by the user. */
+  channelFolders?: IptvChannelFolder[];
   /** { "<channelId>": "<source channel id>" | "none" } — the guide a channel shows instead. */
   guideSources?: Record<string, string>;
   /** { "<playlistId>": minutes } — guide time correction per playlist/portal. */
@@ -679,6 +684,8 @@ function iptvFromAndroid(value: unknown, root?: RawPayload): Partial<AppSettings
     groupOrder: (state.groupOrderSchema ?? 0) >= 3 ? stringArray(state.groupOrder) : [],
     iptvChannelOrder: normalizeChannelOrder(state.channelOrder),
     iptvGroupNames: normalizeGroupNames(state.groupNames),
+    iptvChannelNames: normalizeChannelNames(state.channelNames),
+    iptvChannelFolders: normalizeChannelFolders(state.channelFolders),
     iptvGuideSources: normalizeGuideSources(state.guideSources),
     iptvGuideOffsets: normalizeGuideOffsets(state.guideOffsets),
     iptvStartLastChannel: state.startLastChannel === true,
@@ -1264,6 +1271,8 @@ function androidIptvSettings(settings: AppSettings): Record<string, unknown> {
     // Only once known, so a browser that never read it cannot blank the TV's.
     ...(settings.iptvChannelOrder !== undefined ? { channelOrder: settings.iptvChannelOrder } : {}),
     ...(settings.iptvGroupNames !== undefined ? { groupNames: settings.iptvGroupNames } : {}),
+    ...(settings.iptvChannelNames !== undefined ? { channelNames: settings.iptvChannelNames } : {}),
+    ...(settings.iptvChannelFolders !== undefined ? { channelFolders: settings.iptvChannelFolders } : {}),
     ...(settings.iptvGuideSources !== undefined ? { guideSources: settings.iptvGuideSources } : {}),
     ...(settings.iptvGuideOffsets !== undefined ? { guideOffsets: settings.iptvGuideOffsets } : {}),
     ...(settings.iptvStartLastChannel !== undefined ? { startLastChannel: settings.iptvStartLastChannel } : {})
@@ -1274,6 +1283,8 @@ function androidIptvSettings(settings: AppSettings): Record<string, unknown> {
 function sameIptvField(field: string, a: unknown, b: unknown) {
   if (field === "channelOrder") return sameFieldValue(normalizeChannelOrder(a), normalizeChannelOrder(b));
   if (field === "groupNames") return sameFieldValue(normalizeGroupNames(a), normalizeGroupNames(b));
+  if (field === "channelNames") return sameFieldValue(normalizeChannelNames(a), normalizeChannelNames(b));
+  if (field === "channelFolders") return sameFieldValue(normalizeChannelFolders(a), normalizeChannelFolders(b));
   if (field === "guideSources") return sameFieldValue(normalizeGuideSources(a), normalizeGuideSources(b));
   if (field === "guideOffsets") return sameFieldValue(normalizeGuideOffsets(a), normalizeGuideOffsets(b));
   if (field === "startLastChannel") return (a === true) === (b === true);
@@ -1293,7 +1304,8 @@ function mergeFavoriteEdits(remote: string[], local: string[], baseline: string[
   ])];
 }
 
-function mergeCatalogEdits(remote: AppSettings["catalogs"], local: AppSettings["catalogs"], baseline: AppSettings["catalogs"]): AppSettings["catalogs"] {
+/** By id: this browser's additions, changes and removals, over what other devices did to the same list. */
+function mergeEditsById<T extends { id: string }>(remote: T[], local: T[], baseline: T[]): T[] {
   const baseById = new Map(baseline.map((item) => [item.id, item]));
   const remoteById = new Map(remote.map((item) => [item.id, item]));
   const localIds = new Set(local.map((item) => item.id));
@@ -1302,6 +1314,19 @@ function mergeCatalogEdits(remote: AppSettings["catalogs"], local: AppSettings["
       sameFieldValue(item, baseById.get(item.id)) ? (remoteById.get(item.id) ?? item) : item),
     ...remote.filter((item) => !baseById.has(item.id) && !localIds.has(item.id))
   ];
+}
+
+/** Folders by id, and their channels one by one, so a channel added on the TV meanwhile stays. */
+function mergeChannelFolders(remote: IptvChannelFolder[], local: IptvChannelFolder[], baseline: IptvChannelFolder[]): IptvChannelFolder[] {
+  return mergeEditsById(remote, local, baseline).map((folder) => {
+    const [theirs, ours, before] = [remote, local, baseline].map((list) => list.find((item) => item.id === folder.id));
+    if (!theirs || !ours || !before) return folder;
+    return {
+      id: folder.id,
+      name: ours.name === before.name ? theirs.name : ours.name,
+      channels: sameFieldValue(ours.channels, before.channels) ? theirs.channels : mergeFavoriteEdits(theirs.channels, ours.channels, before.channels)
+    };
+  });
 }
 
 export function mergeIptvSettings(cloudState: Record<string, unknown>, settings: AppSettings, baseline?: AppSettings | null) {
@@ -1326,10 +1351,11 @@ export function mergeIptvSettings(cloudState: Record<string, unknown>, settings:
       portalsMerged = true;
       continue;
     }
-    if (field === "channelOrder" || field === "groupNames" || field === "guideSources" || field === "guideOffsets") {
+    if (field === "channelOrder" || field === "groupNames" || field === "channelNames" || field === "guideSources" || field === "guideOffsets") {
       // Per key: only the categories / channels / playlists this browser changed (or reset) change.
       const normalize = (input: unknown): Record<string, unknown> => field === "channelOrder" ? normalizeChannelOrder(input)
         : field === "groupNames" ? normalizeGroupNames(input)
+        : field === "channelNames" ? normalizeChannelNames(input)
         : field === "guideSources" ? normalizeGuideSources(input) : normalizeGuideOffsets(input);
       const local = normalize(value);
       const previous = base ? normalize(base[field]) : {};
@@ -1340,6 +1366,10 @@ export function mergeIptvSettings(cloudState: Record<string, unknown>, settings:
         else delete next[key];
       }
       merged[field] = next;
+      continue;
+    }
+    if (field === "channelFolders" && base) {
+      merged[field] = mergeChannelFolders(normalizeChannelFolders(existing[field]), normalizeChannelFolders(value), normalizeChannelFolders(base[field]));
       continue;
     }
     if (field === "groupOrder") {
@@ -1451,7 +1481,7 @@ export async function saveCloudSettings(
       if (changed && baseline && existing) {
         value = setting === "catalogs"
           // With the rows newer defaults added on loading, so moving one of those is not mistaken for a deleted row.
-          ? mergeCatalogEdits(withAddedDefaults(existing as AppSettings["catalogs"], hiddenBefore), settings.catalogs, baseline.catalogs)
+          ? mergeEditsById(withAddedDefaults(existing as AppSettings["catalogs"], hiddenBefore), settings.catalogs, baseline.catalogs)
           : mergeFavoriteEdits(stringArray(existing), settings[setting], baseline[setting]);
       }
       if (changed && setting === "catalogs") value = storedCatalogs(value as AppSettings["catalogs"]);
