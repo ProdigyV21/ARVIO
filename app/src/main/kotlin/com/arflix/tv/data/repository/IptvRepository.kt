@@ -78,6 +78,14 @@ class IptvRepository @Inject constructor(
      */
     val unreachableSources: kotlinx.coroutines.flow.StateFlow<List<String>> = unreachableSourceNames
 
+    internal val sourceStatusStore by lazy { IptvSourceStatusStore(context, gson) }
+
+    /** Channel count, last download and last problem per playlist or portal id. */
+    internal fun observeSourceStatuses(): Flow<Map<String, IptvSourceStatus>> = observeSourceStatusesImpl()
+
+    /** A playlist was last downloaded more than a day ago; a reload brings new channels in. */
+    suspend fun savedChannelListsAreOld(): Boolean = savedChannelListsAreOldImpl()
+
     @Volatile
     internal var cachedChannels: List<IptvChannel> = emptyList()
     @Volatile
@@ -293,6 +301,12 @@ class IptvRepository @Inject constructor(
 
     /** The add-on channels in memory were saved by an earlier start, and the add-ons were not asked since. */
     @Volatile internal var savedAddonListUnchecked = false
+
+    /** Portal id -> when it last gave no session for the guide. */
+    internal val stalkerGuideFailedAt = java.util.concurrent.ConcurrentHashMap<String, Long>()
+
+    /** Live TV shows portal channels that an earlier start saved; a normal load asks the portals again. */
+    suspend fun savedPortalListUnchecked(): Boolean = savedPortalListUncheckedImpl()
 
     /** Add-ons that put 24/7 channels into Live TV ([AddonLiveChannels]). */
     fun observeAddonLiveSources(): Flow<List<AddonLiveSource>> =

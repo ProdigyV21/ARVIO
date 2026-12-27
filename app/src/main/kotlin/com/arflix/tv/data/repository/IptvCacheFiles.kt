@@ -159,7 +159,9 @@ internal fun IptvRepository.writeCache(
     channels: List<IptvChannel>,
     nowNext: Map<String, IptvNowNext>,
     loadedAtMs: Long,
-    persistChannels: Boolean = true
+    persistChannels: Boolean = true,
+    /** Every source is in [channels], so a shorter list is a real change and not a part of one. */
+    listIsComplete: Boolean = false,
 ) {
     runCatching {
         // Channels are persisted to the SQLite channel store (streamed, bounded
@@ -182,7 +184,7 @@ internal fun IptvRepository.writeCache(
             val addonsLoaded = addonStoreSyncPending
             addonStoreSyncPending = false
             val isWindow = !addonsLoaded && channels.size <= LargeListMemoryChannelLimit
-            if (existingCount > LargeIptvListChannelCount &&
+            if (!listIsComplete && existingCount > LargeIptvListChannelCount &&
                 (playlistCount < existingCount - storedAddonIds.size || isWindow)
             ) {
                 val addonIds = addonChannels.mapTo(HashSet()) { it.id }

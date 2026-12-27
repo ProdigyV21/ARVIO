@@ -2137,8 +2137,8 @@
     <string name="playback_buffer_auto">自动</string>
     <string name="playback_buffer_large">大</string>
     <string name="playback_buffer_maximum">最大</string>
-    <string name="iptv_source_unreachable_one">无法连接到 %1$s。在恢复响应前，该源的频道将暂时隐藏。</string>
-    <string name="iptv_source_unreachable_many">无法连接到以下片源：%1$s。在恢复响应前，这些源的频道将暂时隐藏。</string>
+    <string name="iptv_source_unreachable_one">无法连接 %1$s。在其恢复响应之前，会显示已保存的频道。</string>
+    <string name="iptv_source_unreachable_many">无法连接这些来源：%1$s。在其恢复响应之前，会显示已保存的频道。</string>
     <string name="settings_label_backup_urls">备用地址（可选，每行一个）</string>
     <string name="live_diag_switching_server">正在切换至备用服务器</string>
     <string name="usenet_title">Usenet</string>

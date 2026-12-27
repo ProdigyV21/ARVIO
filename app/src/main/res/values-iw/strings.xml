@@ -2252,8 +2252,8 @@
     <string name="playback_buffer_auto">אוטומטי</string>
     <string name="playback_buffer_large">גדול</string>
     <string name="playback_buffer_maximum">מקסימלי</string>
-    <string name="iptv_source_unreachable_one">לא ניתן היה להתחבר אל %1$s. הערוצים שלו חסרים עד שיגיב שוב.</string>
-    <string name="iptv_source_unreachable_many">לא ניתן היה להתחבר למקורות האלה: %1$s. הערוצים שלהם חסרים עד שיגיבו שוב.</string>
+    <string name="iptv_source_unreachable_one">לא ניתן להגיע אל %1$s. עד שהמקור יענה שוב מוצגים הערוצים השמורים.</string>
+    <string name="iptv_source_unreachable_many">לא ניתן להגיע למקורות האלה: %1$s. עד שיענו שוב מוצגים הערוצים השמורים.</string>
     <string name="usenet_title">Usenet</string>
     <string name="usenet_settings_desc">הזרמת NZB מספק ה-Usenet ומהאינדקסרים שלך</string>
     <string name="usenet_intro">הוסף את ספק ה-Usenet שלך ולפחות אינדקסר Newznab אחד. סרטים ופרקים יציגו אז גרסאות Usenet תחת מקורות, ו-ARVIO יזרים אותן ישירות מהספק שלך: הניגון מתחיל אחרי כמה מאמרים, לא אחרי הורדה מלאה.</string>

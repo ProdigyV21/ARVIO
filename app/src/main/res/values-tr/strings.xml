@@ -134,8 +134,8 @@
     <string name="playback_buffer_auto">Otomatik</string>
     <string name="playback_buffer_large">Büyük</string>
     <string name="playback_buffer_maximum">Maksimum</string>
-    <string name="iptv_source_unreachable_one">%1$s kaynağına ulaşılamadı. Kanalları, tekrar yanıt verene kadar eksik.</string>
-    <string name="iptv_source_unreachable_many">Bu kaynaklara ulaşılamadı: %1$s. Kanalları, tekrar yanıt verene kadar eksik.</string>
+    <string name="iptv_source_unreachable_one">%1$s kaynağına ulaşılamadı. Yeniden yanıt verene kadar kayıtlı kanalları görürsünüz.</string>
+    <string name="iptv_source_unreachable_many">Bu kaynaklara ulaşılamadı: %1$s. Yeniden yanıt verene kadar kayıtlı kanalları görürsünüz.</string>
     <string name="settings_label_backup_urls">Yedek URL\'ler (isteğe bağlı, her satıra bir tane)</string>
     <string name="live_diag_switching_server">Yedek sunucuya geçiliyor</string>
     <string name="usenet_title">Usenet</string>

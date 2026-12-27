@@ -112,9 +112,10 @@ internal fun IptvRepository.parseXmlTvToIndex(
     channels: List<IptvChannel>,
     checkActive: () -> Unit,
     feedUrl: String,
+    keepPartial: Boolean = false,
 ): Map<String, IptvNowNext> {
     if (channels.size <= LargeIptvListChannelCount || currentEpgIndexKey.isBlank()) {
-        return parseXmlTvNowNext(input, channels, checkActive)
+        return parseXmlTvNowNext(input, channels, checkActive, keepPartial = keepPartial)
     }
     val key = currentEpgIndexKey
     val updatedAt = System.currentTimeMillis()
@@ -140,7 +141,7 @@ internal fun IptvRepository.parseXmlTvToIndex(
     val priority = android.os.Process.getThreadPriority(threadId)
     try {
         android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND)
-        parseXmlTvNowNext(input, channels, checkActive) { xmlId, matches, program ->
+        parseXmlTvNowNext(input, channels, checkActive, keepPartial) { xmlId, matches, program ->
             val guideId = feedPrefix + xmlId
             if (registered.add(guideId)) {
                 pendingAliases[guideId] = matches.map { it.id }
@@ -160,10 +161,15 @@ internal fun IptvRepository.parseXmlTvToIndex(
     }
 }
 
+/**
+ * Reads the programmes of [channels] from an XMLTV guide. With [keepPartial], a guide that is
+ * damaged or cut off gives the programmes up to that point instead of nothing.
+ */
 internal fun IptvRepository.parseXmlTvNowNext(
     input: InputStream,
     channels: List<IptvChannel>,
     checkActive: () -> Unit = {},
+    keepPartial: Boolean = false,
     onProgram: ((String, List<IptvChannel>, IptvProgram) -> Unit)? = null,
 ): Map<String, IptvNowNext> {
     if (channels.isEmpty()) return emptyMap()
@@ -185,10 +191,32 @@ internal fun IptvRepository.parseXmlTvNowNext(
     var currentChannelKey: String? = null
     var currentStart = 0L
     var currentStop = 0L
-    var currentTitle: String? = null
-    var currentDesc: String? = null
+    val currentTitle = GuideLanguageText()
+    val currentDesc = GuideLanguageText()
+
+    fun emit(key: String, resolvedChannels: List<IptvChannel>, program: IptvProgram) {
+        if (onProgram != null) {
+            onProgram(key, resolvedChannels, program)
+        } else resolvedChannels.forEach { channel ->
+            val nowProgram = pickNow(nowCandidates[channel.id], program, nowUtc)
+            nowCandidates[channel.id] = nowProgram
+            if (program.startUtcMillis > nowUtc) {
+                val future = upcomingCandidates.getOrPut(channel.id) { mutableListOf() }
+                addUpcomingCandidate(future, program, limit = epgUpcomingProgramLimit)
+            } else if (program.endUtcMillis <= nowUtc && program.endUtcMillis > recentCutoffByChannelId.getValue(channel.id)) {
+                val recent = recentCandidates.getOrPut(channel.id) { mutableListOf() }
+                val limit = recentLimitByChannelId.getValue(channel.id)
+                addRecentCandidate(recent, program, limit)
+            }
+        }
+    }
+    val openEnded = OpenEndedPrograms { key, program ->
+        val resolved = xmlChannelResolveCache[key].orEmpty()
+        if (resolved.isNotEmpty() && program.endUtcMillis > recentCutoff) emit(key, resolved, program)
+    }
 
     val parser = android.util.Xml.newPullParser()
+    if (keepPartial) runCatching { parser.setFeature("http://xmlpull.org/v1/doc/features.html#relaxed", true) }
     var currentArtwork: String? = null
     var currentCategory: String? = null
     parser.setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, false)
@@ -196,115 +224,115 @@ internal fun IptvRepository.parseXmlTvNowNext(
     var eventType = parser.eventType
     var parsedEvents = 0
 
-    while (eventType != XmlPullParser.END_DOCUMENT) {
-        if ((parsedEvents++ and 0xFF) == 0) {
-            checkActive()
-            if (onProgram == null) abortLargeEpgWorkIfInteractive(channels.size)
-        }
-        when (eventType) {
-            XmlPullParser.START_TAG -> {
-                when (parser.name.lowercase(Locale.US)) {
-                    "channel" -> {
-                        currentXmlChannelId = normalizeChannelKey(parser.getAttributeValue(null, "id") ?: "")
-                    }
-                    "display-name" -> {
-                        val xmlId = currentXmlChannelId
-                        val displayText = parser.nextText().orEmpty()
-                        if (!xmlId.isNullOrBlank()) {
-                            val display = normalizeChannelKey(displayText)
-                            if (display.isNotBlank()) {
-                                val isUseful = guideKeyCandidates(display).any { it in keyLookup } ||
-                                    "guide-fallback:${normalizeLooseKey(stripQualitySuffixes(display))}" in keyLookup
-                                if (isUseful) {
-                                    xmlChannelNameMap.getOrPut(xmlId) { mutableSetOf() }.add(display)
+    var programmesRead = 0
+
+    try {
+        while (eventType != XmlPullParser.END_DOCUMENT) {
+            if ((parsedEvents++ and 0xFF) == 0) {
+                checkActive()
+                if (onProgram == null) abortLargeEpgWorkIfInteractive(channels.size)
+            }
+            when (eventType) {
+                XmlPullParser.START_TAG -> {
+                    when (parser.name.lowercase(Locale.US)) {
+                        "channel" -> {
+                            currentXmlChannelId = normalizeChannelKey(parser.getAttributeValue(null, "id") ?: "")
+                        }
+                        "display-name" -> {
+                            val xmlId = currentXmlChannelId
+                            val displayText = parser.readGuideText()
+                            if (!xmlId.isNullOrBlank()) {
+                                val display = normalizeChannelKey(displayText)
+                                if (display.isNotBlank()) {
+                                    val isUseful = guideKeyCandidates(display).any { it in keyLookup } ||
+                                        "guide-fallback:${normalizeLooseKey(stripQualitySuffixes(display))}" in keyLookup
+                                    if (isUseful) {
+                                        xmlChannelNameMap.getOrPut(xmlId) { mutableSetOf() }.add(display)
+                                    }
                                 }
                             }
                         }
-                    }
-                    "programme" -> {
-                        val rawKey = normalizeChannelKey(parser.getAttributeValue(null, "channel") ?: "")
-                        // Most entries in a large XMLTV file are not in this
-                        // viewport. Do not parse their dates/titles/descriptions.
-                        val resolved = xmlChannelResolveCache.getOrPut(rawKey) {
-                            resolveXmlTvChannels(rawKey, xmlChannelNameMap, keyLookup)
-                        }
-                        val start = if (resolved.isNotEmpty()) parseXmlTvDate(parser.getAttributeValue(null, "start")) else 0L
-                        val stop = if (resolved.isNotEmpty()) parseXmlTvDate(parser.getAttributeValue(null, "stop")) else 0L
-                        // Skip programmes that ended before the recent cutoff
-                        if (resolved.isEmpty() || (stop > 0L && stop <= recentCutoff) || (start > 0L && start >= futureCutoff)) {
-                            currentChannelKey = null
-                        } else {
-                            currentChannelKey = rawKey
-                            currentStart = start
-                            currentStop = stop
-                            currentTitle = null
-                            currentDesc = null
-                            currentArtwork = null
-                            currentCategory = null
-                        }
-                    }
-                    "title" -> {
-                        if (currentChannelKey != null) {
-                            currentTitle = parser.nextText().trim().ifBlank { null }
-                        }
-                    }
-                    "desc" -> {
-                        if (currentChannelKey != null) {
-                            currentDesc = parser.nextText().trim().ifBlank { null }
-                        }
-                    }
-                    "icon" -> if (currentChannelKey != null) {
-                        currentArtwork = com.arflix.tv.data.model.safeSportsImage(parser.getAttributeValue(null, "src"))
-                    }
-                    "category" -> if (currentChannelKey != null) {
-                        val value = parser.nextText().trim()
-                        currentCategory = listOfNotNull(currentCategory, value).joinToString(" ").take(200)
-                    }
-                }
-            }
-            XmlPullParser.END_TAG -> {
-                when {
-                    parser.name.equals("channel", ignoreCase = true) -> {
-                        currentXmlChannelId = null
-                    }
-                    parser.name.equals("programme", ignoreCase = true) -> {
-                    val key = currentChannelKey
-                    val resolvedChannels = key?.let {
-                        xmlChannelResolveCache[it] ?: resolveXmlTvChannels(it, xmlChannelNameMap, keyLookup)
-                            .also { resolved -> xmlChannelResolveCache[it] = resolved }
-                    }.orEmpty()
-                    if (resolvedChannels.isNotEmpty() && currentStop > currentStart) {
-                        val program = IptvProgram(
-                            title = currentTitle ?: context.getString(R.string.program_unknown),
-                            description = currentDesc,
-                            startUtcMillis = currentStart,
-                            endUtcMillis = currentStop,
-                            artworkUrl = currentArtwork,
-                            category = currentCategory,
-                        )
-
-                        if (onProgram != null) {
-                            onProgram(key!!, resolvedChannels, program)
-                        } else resolvedChannels.forEach { channel ->
-                            val nowProgram = pickNow(nowCandidates[channel.id], program, nowUtc)
-                            nowCandidates[channel.id] = nowProgram
-                            if (program.startUtcMillis > nowUtc) {
-                                val future = upcomingCandidates.getOrPut(channel.id) { mutableListOf() }
-                                addUpcomingCandidate(future, program, limit = epgUpcomingProgramLimit)
-                            } else if (program.endUtcMillis <= nowUtc && program.endUtcMillis > recentCutoffByChannelId.getValue(channel.id)) {
-                                val recent = recentCandidates.getOrPut(channel.id) { mutableListOf() }
-                                val limit = recentLimitByChannelId.getValue(channel.id)
-                                addRecentCandidate(recent, program, limit)
+                        "programme" -> {
+                            val rawKey = normalizeChannelKey(parser.getAttributeValue(null, "channel") ?: "")
+                            // Most entries in a large XMLTV file are not in this
+                            // viewport. Do not parse their dates/titles/descriptions.
+                            val resolved = xmlChannelResolveCache.getOrPut(rawKey) {
+                                resolveXmlTvChannels(rawKey, xmlChannelNameMap, keyLookup)
+                            }
+                            val start = if (resolved.isNotEmpty()) parseXmlTvDate(parser.getAttributeValue(null, "start")) else 0L
+                            val stop = if (resolved.isNotEmpty()) parseXmlTvDate(parser.getAttributeValue(null, "stop")) else 0L
+                            if (resolved.isNotEmpty()) openEnded.nextStarts(rawKey, start)
+                            // Skip programmes that ended before the recent cutoff
+                            if (resolved.isEmpty() || (stop > 0L && stop <= recentCutoff) || (start > 0L && start >= futureCutoff)) {
+                                currentChannelKey = null
+                            } else {
+                                currentChannelKey = rawKey
+                                currentStart = start
+                                currentStop = stop
+                                currentTitle.clear()
+                                currentDesc.clear()
+                                currentArtwork = null
+                                currentCategory = null
                             }
                         }
+                        "title" -> {
+                            if (currentChannelKey != null) {
+                                val lang = parser.getAttributeValue(null, "lang")
+                                currentTitle.offer(parser.readGuideText(), lang)
+                            }
+                        }
+                        "desc" -> {
+                            if (currentChannelKey != null) {
+                                val lang = parser.getAttributeValue(null, "lang")
+                                currentDesc.offer(parser.readGuideText(), lang)
+                            }
+                        }
+                        "icon" -> if (currentChannelKey != null) {
+                            currentArtwork = com.arflix.tv.data.model.safeSportsImage(parser.getAttributeValue(null, "src"))
+                        }
+                        "category" -> if (currentChannelKey != null) {
+                            val value = parser.readGuideText().trim()
+                            currentCategory = listOfNotNull(currentCategory, value).joinToString(" ").take(200)
+                        }
                     }
-                    currentChannelKey = null
                 }
+                XmlPullParser.END_TAG -> {
+                    when {
+                        parser.name.equals("channel", ignoreCase = true) -> {
+                            currentXmlChannelId = null
+                        }
+                        parser.name.equals("programme", ignoreCase = true) -> {
+                        val key = currentChannelKey
+                        val resolvedChannels = key?.let {
+                            xmlChannelResolveCache[it] ?: resolveXmlTvChannels(it, xmlChannelNameMap, keyLookup)
+                                .also { resolved -> xmlChannelResolveCache[it] = resolved }
+                        }.orEmpty()
+                        val openEnd = currentStop <= 0L && currentStart > 0L
+                        if (resolvedChannels.isNotEmpty() && (currentStop > currentStart || openEnd)) {
+                            programmesRead++
+                            val program = IptvProgram(
+                                title = currentTitle.value ?: context.getString(R.string.program_unknown),
+                                description = currentDesc.value,
+                                startUtcMillis = currentStart,
+                                endUtcMillis = currentStop,
+                                artworkUrl = currentArtwork,
+                                category = currentCategory,
+                            )
+                            if (openEnd) openEnded.add(key!!, program) else emit(key!!, resolvedChannels, program)
+                        }
+                        currentChannelKey = null
+                    }
+                    }
                 }
             }
+            eventType = if (parser.eventType == XmlPullParser.END_DOCUMENT) XmlPullParser.END_DOCUMENT else parser.next()
         }
-        eventType = parser.next()
+    } catch (error: Exception) {
+        val damaged = error is org.xmlpull.v1.XmlPullParserException || error is java.io.EOFException
+        if (!damaged || !keepPartial || programmesRead == 0) throw error
+        System.err.println("[EPG] Guide is damaged or cut off; keeping the $programmesRead programmes before that")
     }
+    openEnded.finish()
 
     return if (onProgram != null) emptyMap()
     else buildParsedNowNextResult(channels, nowCandidates, upcomingCandidates, recentCandidates)
@@ -339,12 +367,32 @@ internal fun IptvRepository.parseXmlTvNowNextWithSax(
     }
     val parser = factory.newSAXParser()
 
+    fun emit(resolvedChannels: List<IptvChannel>, program: IptvProgram) {
+        resolvedChannels.forEach { channel ->
+            val nowProgram = pickNow(nowCandidates[channel.id], program, nowUtc)
+            nowCandidates[channel.id] = nowProgram
+            if (program.startUtcMillis > nowUtc) {
+                val future = upcomingCandidates.getOrPut(channel.id) { mutableListOf() }
+                addUpcomingCandidate(future, program, limit = epgUpcomingProgramLimit)
+            } else if (program.endUtcMillis <= nowUtc && program.endUtcMillis > recentCutoffByChannelId.getValue(channel.id)) {
+                // Recently ended program – keep for the past-window in the EPG guide
+                val recent = recentCandidates.getOrPut(channel.id) { mutableListOf() }
+                val limit = recentLimitByChannelId.getValue(channel.id)
+                addRecentCandidate(recent, program, limit)
+            }
+        }
+    }
+    val openEnded = OpenEndedPrograms { key, program ->
+        if (program.endUtcMillis > recentCutoff) emit(xmlChannelResolveCache[key].orEmpty(), program)
+    }
+    var currentTextLanguage: String? = null
+
     var currentXmlChannelId: String? = null
     var currentChannelKey: String? = null
     var currentStart = 0L
     var currentStop = 0L
-    var currentTitle: String? = null
-    var currentDesc: String? = null
+    val currentTitle = GuideLanguageText()
+    val currentDesc = GuideLanguageText()
     var readingDisplayName = false
     var readingTitle = false
     var readingDesc = false
@@ -375,6 +423,7 @@ internal fun IptvRepository.parseXmlTvNowNextWithSax(
                 "programme" -> {
                     val start = parseXmlTvDate(attributes?.getValue("start"))
                     val stop = parseXmlTvDate(attributes?.getValue("stop"))
+                    openEnded.nextStarts(normalizeChannelKey(attributes?.getValue("channel").orEmpty()), start)
                     if ((stop > 0L && stop <= recentCutoff) || (start > 0L && start >= futureCutoff)) {
                         currentChannelKey = null
                         currentStart = 0L
@@ -384,20 +433,22 @@ internal fun IptvRepository.parseXmlTvNowNextWithSax(
                         currentStart = start
                         currentStop = stop
                     }
-                    currentTitle = null
-                    currentDesc = null
+                    currentTitle.clear()
+                    currentDesc.clear()
                     currentArtwork = null
                     currentCategory = null
                 }
                 "title" -> {
                     if (!currentChannelKey.isNullOrBlank()) {
                         readingTitle = true
+                        currentTextLanguage = attributes?.getValue("lang")
                         textBuffer.setLength(0)
                     }
                 }
                 "desc" -> {
                     if (!currentChannelKey.isNullOrBlank()) {
                         readingDesc = true
+                        currentTextLanguage = attributes?.getValue("lang")
                         textBuffer.setLength(0)
                     }
                 }
@@ -443,14 +494,14 @@ internal fun IptvRepository.parseXmlTvNowNextWithSax(
                 }
                 "title" -> {
                     if (readingTitle) {
-                        currentTitle = textBuffer.toString().trim().ifBlank { null }
+                        currentTitle.offer(textBuffer.toString(), currentTextLanguage)
                         readingTitle = false
                         textBuffer.setLength(0)
                     }
                 }
                 "desc" -> {
                     if (readingDesc) {
-                        currentDesc = textBuffer.toString().trim().ifBlank { null }
+                        currentDesc.offer(textBuffer.toString(), currentTextLanguage)
                         readingDesc = false
                         textBuffer.setLength(0)
                     }
@@ -466,40 +517,30 @@ internal fun IptvRepository.parseXmlTvNowNextWithSax(
                         xmlChannelResolveCache[it] ?: resolveXmlTvChannels(it, xmlChannelNameMap, keyLookup)
                             .also { resolved -> xmlChannelResolveCache[it] = resolved }
                     }.orEmpty()
-                    if (resolvedChannels.isNotEmpty() && currentStop > currentStart) {
+                    val openEnd = currentStop <= 0L && currentStart > 0L
+                    if (resolvedChannels.isNotEmpty() && (currentStop > currentStart || openEnd)) {
                         val program = IptvProgram(
-                            title = currentTitle ?: context.getString(R.string.program_unknown),
-                            description = currentDesc,
+                            title = currentTitle.value ?: context.getString(R.string.program_unknown),
+                            description = currentDesc.value,
                             startUtcMillis = currentStart,
                             endUtcMillis = currentStop,
                             artworkUrl = currentArtwork,
                             category = currentCategory,
                         )
-                        resolvedChannels.forEach { channel ->
-                            val nowProgram = pickNow(nowCandidates[channel.id], program, nowUtc)
-                            nowCandidates[channel.id] = nowProgram
-                        if (program.startUtcMillis > nowUtc) {
-                            val future = upcomingCandidates.getOrPut(channel.id) { mutableListOf() }
-                            addUpcomingCandidate(future, program, limit = epgUpcomingProgramLimit)
-                        } else if (program.endUtcMillis <= nowUtc && program.endUtcMillis > recentCutoffByChannelId.getValue(channel.id)) {
-                            // Recently ended program – keep for the past-window in the EPG guide
-                            val recent = recentCandidates.getOrPut(channel.id) { mutableListOf() }
-                            val limit = recentLimitByChannelId.getValue(channel.id)
-                            addRecentCandidate(recent, program, limit)
-                        }
-                        }
+                        if (openEnd) openEnded.add(key!!, program) else emit(resolvedChannels, program)
                     }
                     currentChannelKey = null
                     currentStart = 0L
                     currentStop = 0L
-                    currentTitle = null
-                    currentDesc = null
+                    currentTitle.clear()
+                    currentDesc.clear()
                 }
             }
         }
     }
 
     parser.parse(input, handler)
+    openEnded.finish()
 
     return buildParsedNowNextResult(channels, nowCandidates, upcomingCandidates, recentCandidates)
 }
@@ -541,10 +582,12 @@ private fun parseXmlTvDate(rawValue: String?): Long {
  * intentionally reserved for uncommon provider-specific formats.
  */
 internal fun parseFixedXmlTvDate(value: String): Long? {
-    if (value.length < 14) return null
-    for (index in 0 until 14) {
+    if (value.length < 12) return null
+    for (index in 0 until 12) {
         if (!value[index].isDigit()) return null
     }
+    // XMLTV allows leaving out the seconds.
+    val hasSeconds = value.length >= 14 && value[12].isDigit() && value[13].isDigit()
 
     fun number(start: Int, length: Int): Int {
         var result = 0
@@ -564,10 +607,10 @@ internal fun parseFixedXmlTvDate(value: String): Long? {
             number(6, 2),
             number(8, 2),
             number(10, 2),
-            number(12, 2),
+            if (hasSeconds) number(12, 2) else 0,
         )
 
-        var offsetStart = 14
+        var offsetStart = if (hasSeconds) 14 else 12
         while (offsetStart < value.length && value[offsetStart].isWhitespace()) {
             offsetStart++
         }

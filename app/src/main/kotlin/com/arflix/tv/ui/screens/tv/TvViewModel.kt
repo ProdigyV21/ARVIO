@@ -78,6 +78,9 @@ private const val EpgVodLookupTimeoutMs = 2_500L
 private const val LargeListCompleteGuideCoverageTarget = 0.75f
 private const val PlaybackEpgBackfillResumeDelayMs = 90_000L
 private const val LargeListCompleteEpgBackfillStartupDelayMs = 180_000L
+private const val ListRefreshStartupDelayMs = 20_000L
+private const val LargeListRefreshStartupDelayMs = 60_000L
+private const val ListRefreshCheckMs = 60 * 60_000L
 
 data class TvUiState(
     val isLoading: Boolean = false,
@@ -278,6 +281,7 @@ class TvViewModel @Inject constructor(
     private var warmVodJob: Job? = null
     private var pendingForcedReload: Boolean = false
     private var periodicEpgJob: Job? = null
+    private var channelListRefreshJob: Job? = null
     private var iptvCloudSyncJob: Job? = null
     private var lastObservedConfigSignature: String? = null
     private var lastObservedAddonSourceIds: List<String>? = null
@@ -426,13 +430,14 @@ class TvViewModel @Inject constructor(
                     } else {
                         System.err.println("[EPG] Startup: using warm cached EPG (age=${epgAgeMs / 1000}s)")
                     }
-                    // Add-ons alone: the saved list shows while they are asked for a newer one.
-                    if (addonSourcesChanged || iptvRepository.savedAddonListUnchecked) refresh(force = false, showLoading = false, forceEpg = false)
+                    // Add-ons or portals alone: the saved list shows while they are asked for a newer one.
+                    if (addonSourcesChanged || iptvRepository.savedAddonListUnchecked || iptvRepository.savedPortalListUnchecked()) refresh(force = false, showLoading = false, forceEpg = false)
                 }
                 } else {
                     refresh(force = false, showLoading = false, forceEpg = false)
                 }
                 startPeriodicEpgRefresh()
+                startChannelListRefresh()
             } finally {
                 // The config observer starts concurrently with this cache read.
                 // Until the initial read finishes, an empty in-memory snapshot is
@@ -584,7 +589,10 @@ class TvViewModel @Inject constructor(
                                 )
                             }
                         },
-                        onChannelsReady = { channels ->
+                        onChannelsReady = onChannelsReady@{ channels ->
+                            // A reload behind a filled screen hands out its lists one by one;
+                            // wait for all of them instead of showing a shorter list for a moment.
+                            if (force && hasExistingChannels) return@onChannelsReady
                             // Publish channels to UI immediately — don't wait for EPG.
                             // This makes the TV page responsive even on cold start with no cache.
                             val currentSnapshot = _uiState.value.snapshot
@@ -1156,6 +1164,31 @@ class TvViewModel @Inject constructor(
                 if (state.isConfigured && state.snapshot.channels.isNotEmpty()) {
                     refreshGuideFromCache()
                 }
+            }
+        }
+    }
+
+    /**
+     * Live TV opens on the saved channel lists. Once a day they are downloaded again in the
+     * background, so channels a provider added or removed also change here.
+     */
+    private fun startChannelListRefresh() {
+        if (channelListRefreshJob?.isActive == true) return
+        channelListRefreshJob = viewModelScope.launch {
+            delay(if (isActiveLargeIptvList()) LargeListRefreshStartupDelayMs else ListRefreshStartupDelayMs)
+            while (true) {
+                val isOld = refreshJob?.isActive != true && _uiState.value.snapshot.channels.isNotEmpty() &&
+                    try {
+                        iptvRepository.savedChannelListsAreOld()
+                    } catch (error: Exception) {
+                        if (error is kotlinx.coroutines.CancellationException) throw error
+                        false
+                    }
+                if (isOld) {
+                    System.err.println("[TV] Saved channel lists are over a day old; loading them again")
+                    refresh(force = true, showLoading = false, forceEpg = false)
+                }
+                delay(ListRefreshCheckMs)
             }
         }
     }

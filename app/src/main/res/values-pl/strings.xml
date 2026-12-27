@@ -121,8 +121,8 @@
     <string name="playback_buffer_auto">Auto</string>
     <string name="playback_buffer_large">Duży</string>
     <string name="playback_buffer_maximum">Maksymalny</string>
-    <string name="iptv_source_unreachable_one">Nie udało się połączyć z %1$s. Jego kanałów brakuje, dopóki znów nie odpowie.</string>
-    <string name="iptv_source_unreachable_many">Nie udało się połączyć z tymi źródłami: %1$s. Ich kanałów brakuje, dopóki znów nie odpowiedzą.</string>
+    <string name="iptv_source_unreachable_one">Nie można połączyć się z %1$s. Do czasu odpowiedzi widzisz zapisane kanały.</string>
+    <string name="iptv_source_unreachable_many">Nie można połączyć się z tymi źródłami: %1$s. Do czasu odpowiedzi widzisz zapisane kanały.</string>
     <string name="settings_label_backup_urls">Zapasowe adresy URL (opcjonalnie, jeden w wierszu)</string>
     <string name="live_diag_switching_server">Przełączanie na serwer zapasowy</string>
     <string name="usenet_title">Usenet</string>
