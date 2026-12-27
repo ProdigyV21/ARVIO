@@ -8,6 +8,10 @@ const PREFIX = "/music/audius";
 const APP_NAME = "ARVIO";
 const API_ROOT = "https://api.audius.co";
 const CACHE_SECONDS = 600;
+/** An older answer is still sent at once, while a new one is fetched for the next time. */
+const STALE_SECONDS = 24 * 3600;
+const UPSTREAM_TIMEOUT_MS = 10_000;
+const STORED_AT = "x-arvio-stored-at";
 
 const GENRES: Array<[string, string]> = [
   ["", "Top 100"],
@@ -42,33 +46,43 @@ const manifest = {
   ],
 };
 
-let apiBase: string | null = null;
+let apiBase = `${API_ROOT}/v1`;
 
-async function base(): Promise<string> {
-  if (apiBase) return apiBase;
-  // api.audius.co answers /v1 itself; it also lists discovery nodes as a fallback.
+/** api.audius.co answers /v1 itself; it also lists discovery nodes for when it does not. */
+async function otherBase(): Promise<string | null> {
   try {
-    const probe = await fetch(`${API_ROOT}/v1/tracks/trending?limit=1&app_name=${APP_NAME}`, {
-      cf: { cacheTtl: CACHE_SECONDS, cacheEverything: true },
-    } as RequestInit);
-    if (probe.ok) return (apiBase = `${API_ROOT}/v1`);
+    const nodes = (await (await fetch(API_ROOT)).json()) as { data?: string[] };
+    const node = nodes.data?.[0];
+    return node ? `${node.replace(/\/+$/, "")}/v1` : null;
   } catch {
-    // fall through to the node list
+    return null;
   }
-  const nodes = (await (await fetch(API_ROOT)).json()) as { data?: string[] };
-  const node = nodes.data?.[0];
-  if (!node) throw new Error("No Audius node available");
-  return (apiBase = `${node.replace(/\/+$/, "")}/v1`);
+}
+
+async function ask(base: string, path: string, params: Record<string, string>): Promise<Response> {
+  const url = new URL(`${base}${path}`);
+  for (const [key, value] of Object.entries(params)) if (value) url.searchParams.set(key, value);
+  url.searchParams.set("app_name", APP_NAME);
+  return fetch(url.toString(), {
+    headers: { Accept: "application/json" },
+    signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+    cf: { cacheTtl: CACHE_SECONDS, cacheEverything: true },
+  } as RequestInit);
 }
 
 async function api(path: string, params: Record<string, string> = {}): Promise<any> {
-  const url = new URL(`${await base()}${path}`);
-  for (const [key, value] of Object.entries(params)) if (value) url.searchParams.set(key, value);
-  url.searchParams.set("app_name", APP_NAME);
-  const response = await fetch(url.toString(), {
-    headers: { Accept: "application/json" },
-    cf: { cacheTtl: CACHE_SECONDS, cacheEverything: true },
-  } as RequestInit);
+  let response = await ask(apiBase, path, params).catch(() => null);
+  if (!response || response.status >= 500) {
+    const other = await otherBase();
+    if (other && other !== apiBase) {
+      const retry = await ask(other, path, params).catch(() => null);
+      if (retry?.ok) {
+        apiBase = other;
+        response = retry;
+      }
+    }
+  }
+  if (!response) throw new Error("Audius did not answer");
   if (!response.ok) throw new Error(`Audius ${response.status}`);
   const body = (await response.json()) as { data?: unknown };
   return body.data;
@@ -84,11 +98,11 @@ function playable(track: Json): boolean {
   return track && track.is_streamable !== false && !track.stream_conditions && !track.is_delete;
 }
 
-async function streamUrl(trackId: string): Promise<string> {
-  return `${await base()}/tracks/${encodeURIComponent(trackId)}/stream?app_name=${APP_NAME}`;
+function streamUrl(trackId: string): string {
+  return `${apiBase}/tracks/${encodeURIComponent(trackId)}/stream?app_name=${APP_NAME}`;
 }
 
-async function trackVideo(track: Json, index: number): Promise<Json> {
+function trackVideo(track: Json, index: number): Json {
   return {
     id: String(track.id),
     title: track.title,
@@ -96,7 +110,7 @@ async function trackVideo(track: Json, index: number): Promise<Json> {
     duration: track.duration,
     number: index + 1,
     thumbnail: art(track),
-    streams: [{ url: await streamUrl(String(track.id)), title: "Audius" }],
+    streams: [{ url: streamUrl(String(track.id)), title: "Audius" }],
   };
 }
 
@@ -109,6 +123,8 @@ function trackMeta(track: Json): Json {
     artist: track.user?.name,
     duration: track.duration,
     poster: art(track),
+    // Known already, so the app need not ask for it when the song starts.
+    streams: [{ url: streamUrl(String(track.id)), title: "Audius" }],
   };
 }
 
@@ -189,7 +205,7 @@ async function albumMeta(id: string): Promise<Json | null> {
       name: `${label}: trending`,
       artist: "Audius",
       poster: art(tracks[0]),
-      videos: await Promise.all(tracks.map(trackVideo)),
+      videos: tracks.map(trackVideo),
     };
   }
   if (id.startsWith("playlist:")) {
@@ -201,7 +217,7 @@ async function albumMeta(id: string): Promise<Json | null> {
     const playlist = (Array.isArray(info) ? info[0] : info) as Json | undefined;
     if (!playlist) return null;
     const list = ((tracks ?? []) as Json[]).filter(playable);
-    return { ...playlistMeta(playlist), videos: await Promise.all(list.map(trackVideo)) };
+    return { ...playlistMeta(playlist), videos: list.map(trackVideo) };
   }
   if (id.startsWith("user-tracks:")) {
     const userId = id.slice("user-tracks:".length);
@@ -217,19 +233,21 @@ async function albumMeta(id: string): Promise<Json | null> {
       artist: user?.name,
       artistId: userId,
       poster: art(user) ?? art(list[0]),
-      videos: await Promise.all(list.map(trackVideo)),
+      videos: list.map(trackVideo),
     };
   }
   return null;
 }
 
 async function artistPage(userId: string): Promise<Json | null> {
-  const user = (await api(`/users/${encodeURIComponent(userId)}`)) as Json | undefined;
+  const path = `/users/${encodeURIComponent(userId)}`;
+  const [user, albums, lists] = (await Promise.all([
+    api(path),
+    api(`${path}/albums`, { limit: "50" }).catch(() => []),
+    api(`${path}/playlists`, { limit: "50" }).catch(() => []),
+  ])) as [Json | undefined, Json[] | null, Json[] | null];
   if (!user) return null;
-  const albums = ((await api(`/users/${encodeURIComponent(userId)}/albums`, { limit: "50" }).catch(() => [])) ?? []) as Json[];
-  const playlists = albums.length
-    ? albums
-    : (((await api(`/users/${encodeURIComponent(userId)}/playlists`, { limit: "50" }).catch(() => [])) ?? []) as Json[]);
+  const playlists = albums?.length ? albums : lists ?? [];
   return {
     ...artistMeta(user),
     albums: [
@@ -259,7 +277,34 @@ export function isAudiusAddonPath(pathname: string): boolean {
   return pathname === PREFIX || pathname.startsWith(`${PREFIX}/`);
 }
 
-export async function audiusAddon(request: Request): Promise<Response> {
+/** What the edge near the user still knows; only good answers are kept. */
+export async function audiusAddon(request: Request, later: (work: Promise<unknown>) => void = () => {}): Promise<Response> {
+  const cache = (globalThis as { caches?: { default?: Cache } }).caches?.default;
+  if (!cache) return answer(request);
+  const url = new URL(request.url);
+  const key = new Request(`${url.origin}${url.pathname}`);
+  const refresh = async () => {
+    const fresh = await answer(request);
+    if (fresh.ok) {
+      const kept = new Response(fresh.clone().body, fresh);
+      kept.headers.set("Cache-Control", `public, max-age=${STALE_SECONDS}`);
+      kept.headers.set(STORED_AT, String(Date.now()));
+      later(cache.put(key, kept).catch(() => undefined));
+    }
+    return fresh;
+  };
+  const known = await cache.match(key).catch(() => undefined);
+  if (!known) return refresh();
+  const age = (Date.now() - Number(known.headers.get(STORED_AT) ?? 0)) / 1000;
+  if (age > CACHE_SECONDS) later(refresh().catch(() => undefined));
+  const response = new Response(known.body, known);
+  response.headers.set("Cache-Control", `public, max-age=${CACHE_SECONDS}`);
+  response.headers.delete(STORED_AT);
+  response.headers.set("x-arvio-edge", age > CACHE_SECONDS ? "stale" : "hit");
+  return response;
+}
+
+async function answer(request: Request): Promise<Response> {
   const url = new URL(request.url);
   const parts = url.pathname.slice(PREFIX.length).split("/").filter(Boolean);
   try {
@@ -276,7 +321,7 @@ export async function audiusAddon(request: Request): Promise<Response> {
       return meta ? reply({ meta }) : reply({ meta: null }, 404);
     }
     if (resource === "stream" && type === "track" && id) {
-      return reply({ streams: [{ url: await streamUrl(segment(id)), title: "Audius" }] });
+      return reply({ streams: [{ url: streamUrl(segment(id)), title: "Audius" }] });
     }
     return reply({ error: "Not found" }, 404);
   } catch (error) {

@@ -143,6 +143,8 @@ class MusicPlaybackService : MediaSessionService() {
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_NETWORK)
             .build()
+        // The next song is ready before it is needed, also when the user skips to it.
+        player.preloadConfiguration = ExoPlayer.PreloadConfiguration(PRELOAD_NEXT_US)
         // A chart song none of the user's sources has is skipped instead of stopping the queue.
         // The songs after it are checked several at once, so a chart the sources know little of
         // starts at its first song that does play rather than failing one song at a time.
@@ -293,6 +295,8 @@ class MusicPlaybackService : MediaSessionService() {
         const val RESOLVED_TTL_MS = 30 * 60_000L
         /** How many songs ahead are looked up while one plays. */
         const val LOOK_AHEAD = 6
+        /** How much of the next song is loaded while the current one plays. */
+        const val PRELOAD_NEXT_US = 10_000_000L
 
         fun isMissingSong(error: Throwable) = generateSequence(error) { it.cause }.any { it is MusicMatchMissingException }
     }

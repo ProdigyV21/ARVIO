@@ -89,6 +89,12 @@ interface MusicSource {
         }.map { it.await() }.filter { it.albums.isNotEmpty() }
     }
 
+    /**
+     * [shelves], where [own] is told the rows of the user's own sources as soon as they are there,
+     * when the charts take longer.
+     */
+    suspend fun shelves(own: (List<MusicShelf>) -> Unit): List<MusicShelf> = shelves()
+
     suspend fun albums(shelf: AlbumShelf, size: Int = 30): List<MusicAlbum>
     suspend fun artists(): List<MusicArtist>
     suspend fun artistAlbums(artistId: String): List<MusicAlbum>

@@ -35,10 +35,23 @@ class CompositeMusicSource(
             .flatMap { it.await() }
     }
 
-    override suspend fun shelves(): List<MusicShelf> {
+    override suspend fun shelves(): List<MusicShelf> = shelves {}
+
+    override suspend fun shelves(own: (List<MusicShelf>) -> Unit): List<MusicShelf> {
         if (sources.size == 1) return sources[0].shelves().map { it.copy(albums = it.albums.map { a -> a.tagged(0) }) }
         // With several sources a failing one is skipped; with all failing the error still surfaces.
-        val shelves = each { i, source -> source.shelves().map { it.copy(key = "$i/${it.key}", albums = it.albums.map { a -> a.tagged(i) }) } }
+        val shelves = coroutineScope {
+            val parts = sources.mapIndexed { i, source ->
+                source to async {
+                    runCatching { source.shelves().map { it.copy(key = "$i/${it.key}", albums = it.albums.map { a -> a.tagged(i) }) } }
+                        .getOrDefault(emptyList())
+                }
+            }
+            val (charts, theirs) = parts.partition { it.first is ChartsSource }
+            val first = theirs.flatMap { it.second.await() }
+            if (first.isNotEmpty() && charts.any { !it.second.isCompleted }) own(first)
+            parts.flatMap { it.second.await() }
+        }
         if (shelves.isEmpty()) return sources.first().shelves().map { it.copy(albums = it.albums.map { a -> a.tagged(0) }) }
         return shelves
     }

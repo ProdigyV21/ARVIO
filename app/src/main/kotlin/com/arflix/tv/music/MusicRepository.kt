@@ -13,12 +13,16 @@ import com.arflix.tv.util.resolveAppLanguage
 import com.arflix.tv.util.settingsDataStore
 import com.google.gson.Gson
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
+import okhttp3.Cache
 import okhttp3.OkHttpClient
+import java.io.File
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
@@ -71,6 +75,14 @@ class MusicRepository @Inject constructor(
         .readTimeout(30, TimeUnit.SECONDS)
         .build()
 
+    /**
+     * For the addons' pages: keeps an answer for as long as the addon says it may, so going back to
+     * an artist or album takes no wait. Not for the user's server, whose URLs carry the login token.
+     */
+    private val addonHttp: OkHttpClient by lazy {
+        http.newBuilder().cache(Cache(File(context.cacheDir, "music_addon_cache"), ADDON_CACHE_BYTES)).build()
+    }
+
     private val addonsKey = stringPreferencesKey("addons_v1")
 
     val config: Flow<MusicServerConfig?> = context.musicDataStore.data
@@ -117,8 +129,8 @@ class MusicRepository @Inject constructor(
             library.addons.forEach { addon ->
                 keys += addon.id.ifBlank { addon.baseUrl }
                 add(
-                    if (addon.protocol == EclipseAddonSource.PROTOCOL) EclipseAddonSource(http, addon)
-                    else MusicAddonSource(http, addon)
+                    if (addon.protocol == EclipseAddonSource.PROTOCOL) EclipseAddonSource(addonHttp, addon)
+                    else MusicAddonSource(addonHttp, addon)
                 )
             }
         }
@@ -139,11 +151,37 @@ class MusicRepository @Inject constructor(
     private val chartsPlayableKey = stringPreferencesKey("charts_playable_v1")
 
     /** Whether [library] had enough of the chart's songs last time, so the home opens in the right order at once. */
-    suspend fun chartsPlayable(library: MusicLibrary): Boolean? = context.musicDataStore.data.first()[chartsPlayableKey]
-        ?.split('|')?.takeIf { it.size == 2 && it[0] == sourcesId(library) }?.get(1)?.toBooleanStrictOrNull()
+    suspend fun chartsPlayable(library: MusicLibrary): Boolean? {
+        if (hasOnlyFreeMusic(library)) return false
+        return context.musicDataStore.data.first()[chartsPlayableKey]
+            ?.split('|')?.takeIf { it.size == 2 && it[0] == sourcesId(library) }?.get(1)?.toBooleanStrictOrNull()
+    }
 
     suspend fun saveChartsPlayable(library: MusicLibrary, playable: Boolean) {
         context.musicDataStore.edit { it[chartsPlayableKey] = sourcesId(library) + "|" + playable }
+    }
+
+    /** The free music alone: it has next to nothing of the charts, so there is no need to look their songs up. */
+    fun hasOnlyFreeMusic(library: MusicLibrary): Boolean =
+        library.server == null && library.addons.isNotEmpty() && library.addons.all { "${it.baseUrl}/manifest.json" == FREE_MUSIC_ADDON }
+
+    private val homeCopy = MusicHomeCopy(File(context.cacheDir, "music-home-v1.json"))
+
+    /** The start page as the profile last saw it with these sources; see [MusicHomeCopy]. */
+    suspend fun savedHome(library: MusicLibrary): MusicHomeCopy.Home? {
+        val owner = homeOwner(library)
+        return withContext(Dispatchers.IO) { homeCopy.load(owner) }
+    }
+
+    suspend fun saveHome(library: MusicLibrary, home: MusicHomeCopy.Home) {
+        val owner = homeOwner(library)
+        withContext(Dispatchers.IO) { homeCopy.save(owner, home) }
+    }
+
+    /** The server's covers carry its login, so another login is another owner too. */
+    private fun homeOwner(library: MusicLibrary): String {
+        val login = library.server?.let { "${it.type.name}|${it.username}|${it.token}".hashCode() }
+        return listOf(profileManager.getProfileIdSync(), library.language, login, sourcesId(library)).joinToString("|")
     }
 
     private fun sourcesId(library: MusicLibrary): String =
@@ -265,6 +303,7 @@ class MusicRepository @Inject constructor(
 
     companion object {
         const val SERVER_KEY = "server"
+        private const val ADDON_CACHE_BYTES = 10_000_000L
         /** ARVIO's own addon for Audius, where artists offer their music for free. */
         const val FREE_MUSIC_ADDON = "https://resolve.arvio.tv/music/audius/manifest.json"
     }

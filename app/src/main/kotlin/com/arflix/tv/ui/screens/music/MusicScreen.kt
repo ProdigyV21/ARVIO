@@ -144,6 +144,7 @@ import com.arflix.tv.music.ChartsSource
 import com.arflix.tv.music.SearchSection
 import com.arflix.tv.music.MusicArtist
 import com.arflix.tv.music.MusicCollections
+import com.arflix.tv.music.MusicCovers
 import com.arflix.tv.music.MusicHome
 import com.arflix.tv.music.MusicHomeRow
 import com.arflix.tv.music.MusicMatch
@@ -1187,11 +1188,16 @@ private fun SectionTitle(text: String) {
 }
 
 @Composable
-internal fun Cover(url: String?, modifier: Modifier, shape: androidx.compose.ui.graphics.Shape, icon: ImageVector) {
+internal fun Cover(url: String?, modifier: Modifier, shape: androidx.compose.ui.graphics.Shape, icon: ImageVector, large: Boolean = false) {
     Box(modifier.clip(shape).background(Surface), contentAlignment = Alignment.Center) {
         Icon(icon, null, tint = Color(0x33EDEDED), modifier = Modifier.fillMaxSize(0.4f))
         if (url != null) {
             AsyncImage(model = url, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            // Over the cover the lists already loaded, so there is something to see meanwhile.
+            val sharp = if (large) MusicCovers.large(url) else null
+            if (sharp != null && sharp != url) {
+                AsyncImage(model = sharp, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            }
         }
     }
 }
@@ -1401,7 +1407,7 @@ private fun FullPlayer(
             val cover: @Composable (Modifier) -> Unit = { modifier ->
                 Cover(
                     track.coverUrl, modifier.clickable { panel = PlayerPanel.LYRICS },
-                    shape = RoundedCornerShape(18.dp), icon = Icons.Default.MusicNote,
+                    shape = RoundedCornerShape(18.dp), icon = Icons.Default.MusicNote, large = true,
                 )
             }
             // A phone on its side has no height for the cover above the controls, so they go beside it.

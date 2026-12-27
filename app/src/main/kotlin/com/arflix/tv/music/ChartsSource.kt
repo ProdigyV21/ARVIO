@@ -40,7 +40,7 @@ class ChartsSource(
     private val country = ChartCatalog.country(language, deviceCountry)
     private val personalCache = HashMap<String, List<MusicShelf>>()
 
-    private val gate = Semaphore(4)
+    private val gate = Semaphore(6)
     private val trackCache = HashMap<String, List<MusicTrack>>()
 
     private fun url(vararg segments: String, query: Map<String, String> = emptyMap()): HttpUrl =
@@ -74,7 +74,7 @@ class ChartsSource(
 
     private suspend fun chartShelves(): List<MusicShelf> {
         val date = today()
-        val cacheFile = cacheDir?.let { File(it, "music-charts-v2-$language-$country-$date.json") }
+        val cacheFile = cacheDir?.let { File(it, "music-charts-v3-$language-$country-$date.json") }
         cacheFile?.takeIf { it.exists() }?.let { file ->
             runCatching { decodeShelves(file.readText()) }.getOrNull()?.takeIf { it.isNotEmpty() }?.let { return it }
         }
@@ -200,7 +200,7 @@ class ChartsSource(
         name = o.str("name").orEmpty(),
         artist = subtitle,
         artistId = null,
-        coverUrl = o.str("picture_xl") ?: o.str("picture_big") ?: o.str("picture_medium"),
+        coverUrl = o.str("picture_big") ?: o.str("picture_xl") ?: o.str("picture_medium"),
     )
 
     override suspend fun albums(shelf: AlbumShelf, size: Int): List<MusicAlbum> = emptyList()
@@ -261,7 +261,7 @@ class ChartsSource(
         artist = (o.obj("user").str("name") ?: o.obj("creator").str("name").orEmpty())
             .takeUnless { '@' in it || it.trim().equals("anonymous", ignoreCase = true) }.orEmpty(),
         artistId = null,
-        coverUrl = o.str("picture_xl") ?: o.str("picture_big") ?: o.str("picture_medium"),
+        coverUrl = o.str("picture_big") ?: o.str("picture_xl") ?: o.str("picture_medium"),
         trackCount = o.int("nb_tracks"),
     )
 
@@ -277,7 +277,7 @@ class ChartsSource(
             album = album.str("title").orEmpty(),
             albumId = null,
             durationSec = seconds,
-            coverUrl = album.str("cover_xl") ?: album.str("cover_big") ?: album.str("cover_medium"),
+            coverUrl = album.str("cover_big") ?: album.str("cover_xl") ?: album.str("cover_medium"),
             streamUrl = MusicMatch.uri(title, artist, seconds),
         )
     }
