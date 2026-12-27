@@ -50,4 +50,27 @@ class IptvEpgIndexStorageTest {
             index.close()
         }
     }
+
+    @Test fun aNewListTakesTheGuideAroundNowOfTheSourcesThatStay() {
+        val index = IptvEpgIndex(RuntimeEnvironment.getApplication(), "carry-over-test.db")
+        try {
+            val now = System.currentTimeMillis()
+            val hour = 3_600_000L
+            fun guide(title: String) = IptvNowNext(
+                now = IptvProgram(title, startUtcMillis = now - hour, endUtcMillis = now + hour),
+                upcoming = listOf(IptvProgram("$title tomorrow", startUtcMillis = now + 24 * hour, endUtcMillis = now + 25 * hour)),
+            )
+            index.replaceAll("shared|old", mapOf("list_a:1" to guide("A"), "list_b:1" to guide("B")), now)
+            index.replaceChannels("shared|old", mapOf("@xml:feed:c" to guide("C")), now, mapOf("@xml:feed:c" to listOf("list_b:2")))
+            index.markFullRefreshComplete("shared|old", now)
+
+            index.carryOver("shared|old", "shared|new", setOf("list_b:"), now)
+            val moved = index.loadNowNext("shared|new", setOf("list_a:1", "list_b:1", "list_b:2"), futureWindowMs = 48 * hour)
+            assertEquals(mapOf("list_b:1" to "B", "list_b:2" to "C"), moved.mapValues { it.value.now?.title })
+            assertTrue("only the hours around now", moved.values.all { it.next == null })
+            assertEquals("the whole guide is still to be loaded", 0L, index.fullRefreshAtMs("shared|new"))
+        } finally {
+            index.close()
+        }
+    }
 }

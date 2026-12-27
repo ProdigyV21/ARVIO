@@ -37,6 +37,9 @@ internal fun IptvRepository.unchangedSources(previous: IptvConfig, next: IptvCon
             .associate { it.id to "stalker:${it.id}:" }
 }
 
+private fun guideSetup(playlist: IptvPlaylistEntry) =
+    Triple(playlist.epgUrl.trim(), playlist.epgUrls.orEmpty().map { it.trim() }, playlist.epgEnabled ?: true)
+
 /** Called once the setup is no longer [previous]: remembers where the channels of its unchanged sources are. */
 internal suspend fun IptvRepository.keepChannelsOfUnchangedSources(previous: IptvConfig) {
     val next = observeConfig().first()
@@ -45,6 +48,10 @@ internal suspend fun IptvRepository.keepChannelsOfUnchangedSources(previous: Ipt
     if (from == to) return
     val same = unchangedSources(previous, next)
     sourceStatusStore.copy(from, to, same.keys)
+    // Their guide shows at once as well, unless it now comes from somewhere else.
+    val guides = activePlaylists(previous).associate { it.id to guideSetup(it) }
+    val sameGuide = same - activePlaylists(next).filter { it.id in same && guides[it.id] != guideSetup(it) }.map { it.id }.toSet()
+    runCatching { epgIndex.carryOver(from, to, sameGuide.values.toSet(), System.currentTimeMillis()) }
     val prefixes = same.values.toSet()
     // Changed twice before the new list was filled: the channels are still in the one before that.
     val older = keptChannels.read(from)
