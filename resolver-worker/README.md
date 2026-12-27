@@ -112,6 +112,18 @@ npx wrangler secret put GEMINI_API_KEY
 
 Set a monthly spend cap on the key's project in Google AI Studio as well: it bounds the bill if anything here goes wrong. Run `npm test` for the request, limit and ticket tests.
 
+## Reviews
+
+The reviews on the details page of the apps (`src/reviews.ts`). Public, no account needed, limited per IP address by `REVIEWS_LIMIT` in `wrangler.toml`.
+
+| Request | Result |
+| --- | --- |
+| `GET /reviews/movie/tt0111161?lang=nl` | `summary`, `points`, `reviews`, `pending` |
+| `GET /reviews/show/tt0903747?lang=nl` | the same for a series |
+| `GET /reviews/show/tt0903747/1/1?lang=nl` | the same for one episode |
+
+Reviews come from Trakt, most liked first, and from TMDB when Trakt has fewer than three. `text` can hold `[spoiler]...[/spoiler]`, which the app hides until the person asks for it. `pending: true` means there is something to translate: the app asks again with `&translate=1` once the reviews are on screen. Claude Haiku 5.5 translates them once per title and language, and the result is kept in KV for everyone. `REVIEWS_MONTHLY_BUDGET_USD` caps what that may cost per month; past it, or without `ANTHROPIC_API_KEY`, reviews stay in their own language. `TRAKT_CLIENT_ID` and `TMDB_API_KEY` are needed for the reviews themselves.
+
 ## Assistant (optional)
 
 Settings, Assistant in the apps, included with ARVIO Premium: a member writes which catalog they want or how Live TV should look, and the Worker (`src/assistant.ts`) turns that into a proposal with Claude Haiku 5.5. It changes nothing itself: the app shows the proposal and makes the change after a tap. The same stream ticket as for AI subtitles is needed.

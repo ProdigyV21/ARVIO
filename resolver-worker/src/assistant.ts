@@ -297,7 +297,7 @@ let workspaceId = "";
  * A key for the whole organization must name a workspace with every request; a key for one
  * workspace needn't. So the first refusal looks up the organization's default workspace.
  */
-async function inWorkspace<T>(client: Anthropic, send: (headers: Record<string, string>) => Promise<T>): Promise<T> {
+export async function inWorkspace<T>(client: Anthropic, send: (headers: Record<string, string>) => Promise<T>): Promise<T> {
   const headers = (): Record<string, string> => (workspaceId ? { "anthropic-workspace-id": workspaceId } : {});
   try {
     return await send(headers());
