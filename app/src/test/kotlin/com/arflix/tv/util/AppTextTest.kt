@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.arflix.tv.R
+import com.arflix.tv.ui.screens.player.subtitles.bilingual.BilingualNotice
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -11,11 +12,13 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.ConscryptMode
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class, qualifiers = "de")
+@ConscryptMode(ConscryptMode.Mode.OFF)
 class AppTextTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
 
@@ -35,6 +38,17 @@ class AppTextTest {
 
         AppText.setLanguage("en-US")
         assertEquals("Merge", context.appString(R.string.bi_merge))
+    }
+
+    @Test
+    fun `player notices outside Compose are translated`() {
+        AppText.init(context)
+        val notice = BilingualNotice(BilingualNotice.Kind.AI_FORCED, "X")
+
+        AppText.setLanguage("zh-CN")
+        assertEquals("AI 翻译模式：正在翻译为X", notice.message())
+        AppText.setLanguage("nl-NL")
+        assertEquals("AI-vertaling: vertaalt naar X", notice.message())
     }
 
     @Test
