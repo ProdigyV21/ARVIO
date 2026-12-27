@@ -61,7 +61,7 @@ object AppText {
 
 /** [Context.getString] in the language of the app instead of the language of the device. */
 fun Context.appString(@StringRes id: Int, vararg args: Any?): String =
-    runCatching { AppText.resources(this)?.text(id, args) }.getOrNull()
+    kotlin.runCatching { AppText.resources(this)?.text(id, args) }.getOrNull()
         ?: if (args.isEmpty()) getString(id) else getString(id, *args)
 
 /**
@@ -69,7 +69,7 @@ fun Context.appString(@StringRes id: Int, vararg args: Any?): String =
  * tests see and what remains if the resources cannot be read.
  */
 fun uiText(english: String, @StringRes id: Int, vararg args: Any?): String =
-    runCatching { AppText.resources()?.text(id, args) }.getOrNull()
+    kotlin.runCatching { AppText.resources()?.text(id, args) }.getOrNull()
         ?: if (args.isEmpty()) english else String.format(Locale.US, english, *args)
 
 private fun Resources.text(@StringRes id: Int, args: Array<out Any?>): String =
