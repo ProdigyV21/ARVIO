@@ -304,17 +304,21 @@ test("a sloppy answer is read field by field", () => {
   assert.equal(readReply("no json"), null);
 });
 
-test("film length narrows a live list, and is looked up for titles by name", async () => {
-  const { fetcher } = world(null, {
-    "/discover/movie": { results: [{ id: 5, title: "Film" }], total_results: 1 },
+test("film length is checked title by title, because TMDB's filter lets longer films through", async () => {
+  const films = [{ id: 1, title: "Long", vote_count: 90, popularity: 9 }, { id: 2, title: "Short", vote_count: 80, popularity: 2 }, { id: 5, title: "Unknown", vote_count: 70, popularity: 5 }, { id: 6, title: "Popular", vote_count: 60, popularity: 7 }];
+  const length = (id, runtime) => ({ [`/movie/${id}`]: { runtime, external_ids: { imdb_id: `tt${id}` } } });
+  const { fetcher, tmdb } = world(null, {
+    "/discover/movie": onePage(films),
     "/search/movie": (url) => ({ results: [{ id: url.searchParams.get("query") === "Long" ? 1 : 2, title: "x" }] }),
-    "/movie/1": { runtime: 180 },
-    "/movie/2": { runtime: 95 }
+    ...length(1, 180), ...length(2, 95), ...length(5, 0), ...length(6, 119)
   });
   const film = { ...SPEC, media: "movie", genres: ["thriller"], exclude_genres: [], year_from: 0, year_to: 0, runtime_max: 119 };
-  const live = await resolveCatalog({ ...film, sort: "trending_today", hide_watched: true, limit: 20 }, { tmdbKey: "k", fetcher });
-  assert.equal(live.sourceRef, "tmdb:discover:movie?limit=20&hide_watched=1&include_adult=false&sort_by=popularity.desc&with_genres=53&with_runtime.gte=1&with_runtime.lte=119");
-  assert.equal(live.hideWatched, true);
+  const row = await resolveCatalog({ ...film, sort: "trending_today", hide_watched: true, limit: 20 }, { tmdbKey: "k", fetcher });
+  assert.deepEqual([row.sourceRef, row.live, row.count, row.hideWatched], ["tmdb:titles:m6,m2,hide_watched", false, 2, true]);
+  const asked = tmdb().find((call) => call.url.pathname.endsWith("/discover/movie")).url.searchParams;
+  assert.deepEqual([asked.get("sort_by"), asked.get("with_runtime.gte"), asked.get("with_runtime.lte")], ["popularity.desc", "1", "119"]);
+  const best = await resolveCatalog({ ...film, sort: "imdb_rating" }, { tmdbKey: "k", fetcher });
+  assert.equal(best.sourceRef, "tmdb:titles:m2,m6");
   const titles = [{ title: "Long", year: 0, media: "movie", why: "" }, { title: "Short", year: 0, media: "movie", why: "tense" }];
   const named = await resolveCatalog({ ...film, genres: [], sort: "as_listed", hide_watched: true, show: "titles", titles }, { tmdbKey: "k", fetcher });
   assert.equal(named.sourceRef, "tmdb:titles:m2,hide_watched");
