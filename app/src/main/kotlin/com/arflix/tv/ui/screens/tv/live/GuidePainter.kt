@@ -179,9 +179,11 @@ internal class GuidePainter(
         if (!channelCell) return row
         val logo = logos?.logo(channel)
         val favorite = channel.id in content.favorites
+        val given = channel.name
         val playing = channel.id == content.playingId
-        if (row.source !== channel || row.logo !== logo || row.favorite != favorite || row.playing != playing) {
+        if (row.source !== channel || row.name != given || row.logo !== logo || row.favorite != favorite || row.playing != playing) {
             row.source = channel
+            row.name = given
             row.logo = logo
             row.favorite = favorite
             row.playing = playing
@@ -321,10 +323,10 @@ internal class GuidePainter(
 
     /** "NPO 1" instead of "NL| NPO 1 HD", except where that leaves two neighbours with one name. */
     private fun displayName(channels: List<EnrichedChannel>, index: Int): GuideName {
-        val name = guideName(channels[index].name)
+        val name = guideName(channels[index])
         val tag = name.tag ?: return name
         val twin = (index - 4..index + 4).any { other ->
-            other != index && channels.getOrNull(other)?.let { guideName(it.name).text.equals(name.text, ignoreCase = true) } == true
+            other != index && channels.getOrNull(other)?.let { guideName(it).text.equals(name.text, ignoreCase = true) } == true
         }
         return if (twin || "4K" in tag || "UHD" in tag) name else GuideName(name.text, null)
     }

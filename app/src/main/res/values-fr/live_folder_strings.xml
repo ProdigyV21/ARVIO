@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="live_menu_rename_channel">Renommer la chaîne</string>
+    <string name="live_menu_restore_channel_name">Rétablir le nom d\'origine</string>
+    <string name="live_menu_folders">Dossiers</string>
+    <string name="live_folder_new">Nouveau dossier</string>
+    <string name="live_folder_name">Nom du dossier</string>
+    <string name="live_folder_rename">Renommer le dossier</string>
+    <string name="live_folder_up">Monter le dossier</string>
+    <string name="live_folder_down">Descendre le dossier</string>
+    <string name="live_folder_delete">Supprimer le dossier</string>
+    <string name="live_folder_delete_question">Supprimer %1$s ?</string>
+    <string name="live_folder_delete_note">Seul le dossier disparaît. Les chaînes restent dans vos listes.</string>
+    <string name="live_folder_hint">Pour ajouter une chaîne, maintenez OK ou appuyez longuement dessus, puis choisissez Dossiers.</string>
+    <string name="live_folder_channel_up">Monter dans le dossier</string>
+    <string name="live_folder_channel_down">Descendre dans le dossier</string>
+    <string name="live_folder_channel_remove">Retirer du dossier</string>
+</resources>

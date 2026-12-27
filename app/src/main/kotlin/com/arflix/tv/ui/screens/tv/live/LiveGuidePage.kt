@@ -265,7 +265,7 @@ private fun GuidePreview(player: LiveGuidePlayer) {
         GuidePreviewVideo(player.exoPlayer, player.channel, player.active, player.status)
         player.channel?.let { channel ->
             Text(
-                stringResource(R.string.live_guide_watching, remember(channel.name) { guideName(channel.name).text }),
+                stringResource(R.string.live_guide_watching, remember(channel.name) { guideName(channel).text }),
                 color = GuideColors.Text, fontFamily = LiveFontFamily, fontSize = 9.5.sp, lineHeight = 12.sp,
                 fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.align(Alignment.BottomStart).padding(6.dp).clip(RoundedCornerShape(4.dp))
@@ -292,7 +292,7 @@ private fun GuideInfo(selection: () -> GuideSelection?, now: Long, modifier: Mod
     }
     val current = shown ?: return
     val program = current.program
-    val name = remember(current.channel.name) { guideName(current.channel.name).text }
+    val name = remember(current.channel.name) { guideName(current.channel).text }
     val clock = remember { GuideClock() }
     Column(modifier) {
         Text(if (program == null) stringResource(R.string.live_badge_live) else name,

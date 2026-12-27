@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="live_menu_rename_channel">Rinomina canale</string>
+    <string name="live_menu_restore_channel_name">Ripristina nome originale</string>
+    <string name="live_menu_folders">Cartelle</string>
+    <string name="live_folder_new">Nuova cartella</string>
+    <string name="live_folder_name">Nome della cartella</string>
+    <string name="live_folder_rename">Rinomina cartella</string>
+    <string name="live_folder_up">Sposta cartella su</string>
+    <string name="live_folder_down">Sposta cartella giù</string>
+    <string name="live_folder_delete">Elimina cartella</string>
+    <string name="live_folder_delete_question">Eliminare %1$s?</string>
+    <string name="live_folder_delete_note">Sparisce solo la cartella. I canali restano nelle tue liste.</string>
+    <string name="live_folder_hint">Per aggiungere un canale, tieni premuto OK o il canale e scegli Cartelle.</string>
+    <string name="live_folder_channel_up">Sposta su nella cartella</string>
+    <string name="live_folder_channel_down">Sposta giù nella cartella</string>
+    <string name="live_folder_channel_remove">Rimuovi dalla cartella</string>
+</resources>

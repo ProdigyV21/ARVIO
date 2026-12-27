@@ -153,6 +153,7 @@ import com.arflix.tv.data.model.IptvGuideHistory
 import com.arflix.tv.data.model.MediaItem as ArvioMediaItem
 import com.arflix.tv.data.model.Profile
 import com.arflix.tv.data.model.PlaylistGroupKey
+import com.arflix.tv.data.repository.IptvChannelEdits
 import com.arflix.tv.data.repository.IptvRepository
 import com.arflix.tv.data.repository.IptvPlaybackTarget
 import com.arflix.tv.data.repository.StalkerPortalSupport
@@ -997,20 +998,8 @@ fun LiveTvScreen(
         }
     }
 
-    var quickGuideRows by remember(currentProfile?.id, selectedProviderId, hiddenGroupSet, restrictedGroupSet) {
-        mutableStateOf(mapOf("fav" to emptyList<EnrichedChannel>(), "recent" to emptyList<EnrichedChannel>()))
-    }
-    LaunchedEffect(currentProfile?.id, enrichedState.value.all, favoriteOrderIds, recents.value, hiddenGroupSet,
-        restrictedGroupSet, selectedProviderId, state.config, lastKnownPagedTotal, state.snapshot.loadedAt) {
-        val candidates = if (lastKnownPagedTotal > 10_000) withContext(Dispatchers.IO) {
-            viewModel.iptvRepository.pagedChannelsByIds((favoriteOrderIds + recents.value).distinct())
-                .mapIndexed { index, channel -> channel.enrichForFastStartup(index + 1) }
-        } else enrichedState.value.all
-        quickGuideRows = withContext(Dispatchers.Default) {
-            quickGuideChannels(candidates.filter(providerMatcher(selectedProviderId, state.config)),
-                favoriteOrderIds, recents.value, hiddenGroupSet, restrictedGroupSet, lastKnownPagedTotal <= 8_000)
-        }
-    }
+    val quickGuideRows = rememberQuickGuideRows(viewModel.iptvRepository, currentProfile?.id, selectedProviderId, state.config,
+        enrichedState.value.all, lastKnownPagedTotal, state.snapshot.loadedAt, favoriteOrderIds, recents.value, hiddenGroupSet, restrictedGroupSet)
     val visibleEnrichedState = remember { mutableStateOf(EnrichedChannels.Empty) }
     LaunchedEffect(
         enrichedState.value,
@@ -1080,7 +1069,8 @@ fun LiveTvScreen(
         }
         visibleEnrichedState.value = EnrichedChannels(all = visibleChannels, tree = tree, index = index)
     }
-    LaunchedEffect(hiddenGroupSet, selectedCategoryId, visibleEnrichedState.value.tree, favSet) {
+    // quickGuideRows: a deleted folder has to give up the selection.
+    LaunchedEffect(hiddenGroupSet, selectedCategoryId, visibleEnrichedState.value.tree, favSet, quickGuideRows) {
         val tree = visibleEnrichedState.value.tree
         if (selectedCategoryId == "fav" && favSet.isEmpty()) {
             selectedCategoryId = "all"
@@ -1185,7 +1175,7 @@ fun LiveTvScreen(
             }
             else -> tree.countForCategory(selectedCategoryId) ?: 0
         }
-        if (selectedCategoryId == "fav" || selectedCategoryId == "recent") {
+        if (isChannelListCategory(selectedCategoryId)) {
             filteredChannelsCategoryKey = selectedCategoryId
             filteredChannelsScopeKey = categoryScope
             filteredChannelsState.value = quickGuideRows[selectedCategoryId].orEmpty()
@@ -1222,10 +1212,7 @@ fun LiveTvScreen(
         val needsPagedWindow = (lastKnownPagedTotal > 0 || state.snapshot.channels.isNotEmpty()) &&
             categoryCount > 0 &&
             (result.size < expectedWindowSize || (result.size <= ChannelInitialLoadedRows && categoryCount > ChannelInitialLoadedRows)) &&
-            (selectedCategoryId == "all" ||
-                selectedCategoryId == "fav" ||
-                selectedCategoryId == "recent" ||
-                selectedCategoryId.startsWith("grp:"))
+            (selectedCategoryId == "all" || selectedCategoryId.startsWith("grp:"))
         if (needsPagedWindow) {
             // Keep the full category tree stable and read only the selected
             // window. Previously the outer channel-state effect and this
@@ -1258,7 +1245,6 @@ fun LiveTvScreen(
         }
         if (result.isEmpty() &&
             categoryCount > 0 &&
-            selectedCategoryId != "fav" && selectedCategoryId != "recent" &&
             filteredChannelsCategoryKey == selectedCategoryId &&
             filteredChannelsState.value.isNotEmpty()
         ) {
@@ -1325,7 +1311,7 @@ fun LiveTvScreen(
         val scopeKey = filteredChannelsScopeKey
         val source = filteredChannelsState.value
         // No variant groups (large list) → reuse the source list as-is, no extra copy.
-        val collapsed = if (variantGroups.isEmpty() || categoryKey == "fav" || categoryKey == "recent") {
+        val collapsed = if (variantGroups.isEmpty() || isChannelListCategory(categoryKey)) {
             source
         } else {
             withContext(Dispatchers.Default) { collapseChannelVariants(source, variantGroups) }
@@ -1719,7 +1705,7 @@ fun LiveTvScreen(
             channel.source.epgId,
             channel.source.tvgName,
             channel.source.rawTitle,
-            channel.name,
+            channel.source.name,
         ),
         guideByChannelId = currentActionGuideNowNext,
         guideIdentityKeysByChannelId = currentGuideIdentityKeysByChannelId,
@@ -2118,12 +2104,7 @@ fun LiveTvScreen(
     val sportsProviderNames = remember(state.config.playlists, state.config.stalkerPortals) {
         state.config.playlists.associate { it.id to it.name } + state.config.stalkerPortals.associate { it.id to it.name }
     }
-    val sportsSidebarTree = remember(visibleEnrichedState.value.tree, quickGuideRows) {
-        val tree = visibleEnrichedState.value.tree.withSportsDestination(ownEntry = !isTouchDevice)
-        tree.copy(top = tree.top.map { category ->
-            quickGuideRows[category.id]?.let { category.copy(count = it.size) } ?: category
-        })
-    }
+    val sportsSidebarTree = rememberLiveMenuTree(visibleEnrichedState.value.tree, quickGuideRows, sportsHasOwnEntry = !isTouchDevice)
     val sportsScanRequest = remember(sportsScheduleKey, ByReference(state.snapshot.nowNext), sportsRefresh, sportsRetryOnOpen) {
         SportsScanRequest(sportsScheduleKey, state.snapshot.nowNext, sportsRefresh, sportsRetryOnOpen)
     }
@@ -2643,6 +2624,7 @@ fun LiveTvScreen(
                 }
             }
         }
+        IptvChannelEdits.folders.forEach { folder -> if (folder.channels.isNotEmpty()) list.add(folderCategoryId(folder.id)) }
         playlistCategorySections.forEach { section ->
             section.categories.forEach { cat ->
                 if (cat.count > 0) list.add(cat.id)
@@ -3054,7 +3036,7 @@ fun LiveTvScreen(
             hasVariants = variantCountFor(channel, variantGroups) > 1,
             canRestart = guide?.now?.let { IptvGuideHistory.canReplay(channel.source, it, nowMs) } == true,
             hasNextShow = guide?.next != null,
-            groupName = channel.source.group.trim().takeIf { it.isNotBlank() },
+            groupName = channel.source.group.trim().takeIf { it.isNotBlank() && folderIdOf(selectedCategoryId) == null },
             channel = channel,
         )
     }
@@ -3273,7 +3255,7 @@ fun LiveTvScreen(
 
     fun resolveVodOrPlayFullscreen(channel: EnrichedChannel, program: IptvProgram) {
         invalidateProgramActionLookup()
-        if (!epgChannelAllowsVodSearch(channel.name, channel.source.group)) {
+        if (!epgChannelAllowsVodSearch(channel.source.name, channel.source.group)) {
             playLiveFullscreen(channel)
             return
         }
@@ -3284,7 +3266,7 @@ fun LiveTvScreen(
                 val match = viewModel.findEpgVodMatch(
                     title = program.title,
                     description = program.description,
-                    channelName = channel.name,
+                    channelName = channel.source.name,
                     channelGroup = channel.source.group,
                 )
                 if (!programActionLookupGuard.isCurrent(lookupGeneration)) return@launch
@@ -4584,6 +4566,10 @@ fun LiveTvScreen(
                     viewModel.toggleHiddenGroup(channel?.let { playlistIdOf(it, state.config) }, group)
                 }
             },
+            edits = (menu.channel ?: visibleEnrichedState.value.index.byId[menu.channelId])?.let { channel ->
+                channelEditActions(channel.source, folderIdOf(selectedCategoryId), quickGuideRows[selectedCategoryId].orEmpty(),
+                    close = { channelMenu = null }, edit = viewModel::editChannels)
+            }.orEmpty(),
         )
     val channelMenuActions = channelMenu?.let(::channelMenuActionsFor).orEmpty()
     BackHandler(enabled = channelMenu != null) { channelMenu = null }
@@ -6189,6 +6175,7 @@ fun LiveTvScreen(
 
         // Own composable lambda: keeps LiveTvScreen() under the JVM 64 KB method limit.
         LiveTvRenderBoundary(liveGroupNames) {
+            ChannelEditDialogs(edit = viewModel::editChannels)
             val actionData = programActionDialog
             if (actionData != null) {
                 val program = actionData.program
@@ -6914,7 +6901,7 @@ internal fun liveSelectedCategoryTotalCount(
     providerFilters: List<TvProviderFilter>,
     mergedCopyCount: Int,
 ): Int = when {
-    selectedCategoryId == "fav" || selectedCategoryId == "recent" -> filteredCount
+    isChannelListCategory(selectedCategoryId) -> filteredCount
     selectedCategoryId == "all" -> {
         val provCount = if (selectedProviderId != "all") {
             providerFilters.firstOrNull { it.id == selectedProviderId || it.id == selectedProviderId.removePrefix("source:") }?.count
@@ -7046,6 +7033,6 @@ internal fun liveGuideIdentityKeys(channels: List<EnrichedChannel>) = channels.a
         channel.source.epgId,
         channel.source.tvgName,
         channel.source.rawTitle,
-        channel.name,
+        channel.source.name,
     )
 }

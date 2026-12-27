@@ -783,6 +783,15 @@ class IptvRepository @Inject constructor(
             decodeGroupNames(prefs[groupNamesKey()].orEmpty())
         }.distinctUntilChanged()
 
+    /** Keeps [IptvChannelEdits] on the active profile's channel names and folders while collected. */
+    suspend fun showChannelEdits() {
+        profileManager.activeProfileId.combine(context.settingsDataStore.data) { _, prefs ->
+            prefs[channelNamesKey()].orEmpty() to prefs[channelFoldersKey()].orEmpty()
+        }.distinctUntilChanged().collect { (names, folders) ->
+            IptvChannelEdits.show(decodeChannelNames(names), decodeChannelFolders(folders))
+        }
+    }
+
     /** The user's guide corrections: guide picked per channel and time offset per playlist. */
     fun observeGuideFixes(): Flow<IptvGuideFixes> =
         profileManager.activeProfileId.combine(context.settingsDataStore.data) { _, prefs ->
@@ -1380,8 +1389,14 @@ class IptvRepository @Inject constructor(
             channelStore.indexOfId(currentEpgIndexKey, playlistId, groupTitle, channelId)
         }.getOrDefault(-1)
 
-    fun pagedSearchChannels(query: String, limit: Int): List<IptvChannel> =
-        runCatching { channelStore.search(currentEpgIndexKey, query, limit) }.getOrDefault(emptyList())
+    fun pagedSearchChannels(query: String, limit: Int): List<IptvChannel> {
+        val found = runCatching { channelStore.search(currentEpgIndexKey, query, limit) }.getOrDefault(emptyList())
+        // The store knows the playlist's names only.
+        val wanted = query.trim().ifEmpty { return found }
+        val renamed = IptvChannelEdits.names.filterValues { it.contains(wanted, ignoreCase = true) }.keys.take(limit)
+        if (renamed.isEmpty()) return found
+        return (pagedChannelsByIds(renamed) + found).distinctBy { it.id }
+    }
 
     fun pagedChannelVariants(targetId: String?): List<IptvChannel> =
         channelStore.findChannelVariants(currentEpgIndexKey, targetId)

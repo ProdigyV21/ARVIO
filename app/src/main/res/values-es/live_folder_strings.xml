@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="live_menu_rename_channel">Cambiar nombre del canal</string>
+    <string name="live_menu_restore_channel_name">Restaurar nombre original</string>
+    <string name="live_menu_folders">Carpetas</string>
+    <string name="live_folder_new">Nueva carpeta</string>
+    <string name="live_folder_name">Nombre de la carpeta</string>
+    <string name="live_folder_rename">Cambiar nombre de la carpeta</string>
+    <string name="live_folder_up">Subir carpeta</string>
+    <string name="live_folder_down">Bajar carpeta</string>
+    <string name="live_folder_delete">Eliminar carpeta</string>
+    <string name="live_folder_delete_question">¿Eliminar %1$s?</string>
+    <string name="live_folder_delete_note">Solo desaparece la carpeta. Los canales siguen en tus listas.</string>
+    <string name="live_folder_hint">Para añadir un canal, mantén pulsado OK o el canal y elige Carpetas.</string>
+    <string name="live_folder_channel_up">Subir en la carpeta</string>
+    <string name="live_folder_channel_down">Bajar en la carpeta</string>
+    <string name="live_folder_channel_remove">Quitar de la carpeta</string>
+</resources>

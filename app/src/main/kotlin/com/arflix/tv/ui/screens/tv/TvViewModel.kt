@@ -19,6 +19,7 @@ import com.arflix.tv.ui.screens.tv.live.runEpgLookupWithTimeout
 import com.arflix.tv.data.repository.IptvPlaybackTarget
 import com.arflix.tv.data.repository.IptvPlaybackUrlResolver
 import com.arflix.tv.data.repository.IptvRepository
+import com.arflix.tv.data.repository.IptvTvArrangement
 import com.arflix.tv.data.repository.IptvTvSessionState
 import com.arflix.tv.data.repository.StalkerPortalSupport
 import com.arflix.tv.ui.screens.tv.live.epgChannelAllowsVodSearch
@@ -2554,6 +2555,14 @@ class TvViewModel @Inject constructor(
     fun setGuideOffset(playlistId: String, minutes: Int) {
         viewModelScope.launch(Dispatchers.IO) {
             iptvRepository.setGuideOffset(playlistId, minutes)
+            scheduleIptvCloudSync()
+        }
+    }
+
+    /** Channel menu and folder menu: names and folders of the user's own. */
+    fun editChannels(change: (IptvTvArrangement) -> IptvTvArrangement) {
+        viewModelScope.launch(Dispatchers.IO) {
+            iptvRepository.editTvArrangement("channel names and folders", change)
             scheduleIptvCloudSync()
         }
     }

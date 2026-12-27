@@ -8,10 +8,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -25,11 +28,14 @@ import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -91,6 +97,8 @@ internal fun buildChannelMenuActions(
     onHideGroup: () -> Unit = {},
     onFixGuide: (() -> Unit)? = null,
     onAddToMultiview: (() -> Unit)? = null,
+    /** Renaming the channel and its folders ([channelEditActions]). */
+    edits: List<ChannelMenuAction> = emptyList(),
 ): List<ChannelMenuAction> = buildList {
     if (canRestart) {
         add(ChannelMenuAction(R.string.live_menu_watch_from_start, Icons.Filled.Replay, onRestart))
@@ -111,6 +119,7 @@ internal fun buildChannelMenuActions(
     if (hasVariants) {
         add(ChannelMenuAction(R.string.live_menu_channel_variants, Icons.Filled.Tune, onOpenVariants))
     }
+    addAll(edits)
     if (onFixGuide != null) {
         add(ChannelMenuAction(R.string.live_menu_fix_guide, Icons.Filled.Schedule, onFixGuide))
     }
@@ -139,12 +148,23 @@ internal fun ChannelContextMenu(
             dismissOnClickOutside = false,
         ),
     ) {
+        // A low screen does not fit every action: the list scrolls along with the selector.
+        val scroll = rememberScrollState()
+        val rowStep = with(LocalDensity.current) { 41.dp.toPx() }
+        LaunchedEffect(state.focusedIndex, scroll.viewportSize) {
+            val top = state.focusedIndex * rowStep
+            val room = scroll.viewportSize - 2 * rowStep
+            if (top < scroll.value) scroll.animateScrollTo(top.toInt())
+            else if (top > scroll.value + room) scroll.animateScrollTo((top - room).toInt())
+        }
         Column(
             modifier = Modifier
                 .width(280.dp)
+                .heightIn(max = (LocalConfiguration.current.screenHeightDp - 32).coerceAtLeast(160).dp)
                 .background(LiveColors.PanelRaised, RoundedCornerShape(12.dp))
                 .border(1.dp, LiveColors.FocusRing.copy(alpha = 0.7f), RoundedCornerShape(12.dp))
-                .padding(6.dp),
+                .padding(6.dp)
+                .verticalScroll(scroll),
             verticalArrangement = Arrangement.spacedBy(3.dp),
         ) {
             Text(

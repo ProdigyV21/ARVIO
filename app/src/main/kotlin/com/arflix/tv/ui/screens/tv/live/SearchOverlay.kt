@@ -166,6 +166,8 @@ fun SearchOverlay(
                         nameLower == q -> 900
                         nameLower.startsWith(q) -> 700
                         nameLower.contains(q) -> 500
+                        // A renamed channel is found by the playlist's name too.
+                        ch.source.name.contains(q, ignoreCase = true) -> 480
                         guideScore > 0 -> guideScore
                         ch.genre.name.lowercase().contains(q) -> 250
                         ch.country?.lowercase() == q -> 200
