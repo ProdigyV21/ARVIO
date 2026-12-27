@@ -62,7 +62,10 @@ internal suspend fun IptvRepository.loadSnapshotImpl(
         // the ones in the channel cache and must not wait for the add-ons.
         var addonChannelsJob: kotlinx.coroutines.Deferred<List<IptvChannel>?>? = null
         fun addonChannelsAsync() = addonChannelsJob ?: async {
-            loadAddonLiveChannels(maxAgeMs = if (forcePlaylistReload) 10 * 60_000L else null)
+            loadAddonLiveChannels(
+                maxAgeMs = if (forcePlaylistReload) 10 * 60_000L else null,
+                addonsOnly = activePlaylists.isEmpty() && stalkerPortals.isEmpty(),
+            )
         }.also { addonChannelsJob = it }
         if (activePlaylists.isEmpty() && stalkerPortals.isEmpty()) {
             loadAddonOnlySnapshot(config, forcePlaylistReload, allowNetworkEpgFetch, { addonChannelsAsync().await() }, onChannelsReady)
@@ -771,8 +774,12 @@ internal suspend fun IptvRepository.warmupFromCacheOnlyImpl() {
             val config = observeConfig().first()
             val profileId = profileManager.getProfileIdSync()
             ensureCacheOwnership(profileId, config)
-            if (!hasAnyConfiguredSource(config)) return@withLock
             if (cachedChannels.isNotEmpty()) return@withLock
+            if (hasAddonChannelsOnly(config)) {
+                useSavedAddonOnlyChannels(config)
+                return@withLock
+            }
+            if (!hasAnyConfiguredSource(config)) return@withLock
 
             val cached = readChannelCache(config) ?: return@withLock
             cachedChannels = cached.channels
@@ -823,7 +830,9 @@ internal suspend fun IptvRepository.getCachedSnapshotOrNullImpl(): IptvSnapshot?
             val profileId = profileManager.getProfileIdSync()
             ensureCacheOwnership(profileId, config)
 
-            if (!hasAnyConfiguredSource(config)) {
+            val addonsOnly = hasAddonChannelsOnly(config)
+            if (addonsOnly && cachedChannels.isEmpty()) useSavedAddonOnlyChannels(config)
+            if (cachedChannels.isEmpty() && (addonsOnly || !hasAnyConfiguredSource(config))) {
                 return@withLock IptvSnapshot(
                     channels = emptyList(),
                     grouped = emptyMap(),
@@ -975,6 +984,11 @@ internal suspend fun IptvRepository.prefetchFreshStartupDataImpl() {
     try {
         warmupFromCacheOnly()
         val config = observeConfig().first()
+        if (hasAddonChannelsOnly(config)) {
+            // Nothing saved yet, or an add-on is new: have its channels ready before Live TV opens.
+            if (addonSourcesDifferFromCache(cachedChannels)) loadSnapshot()
+            return
+        }
         if (!hasAnyConfiguredSource(config)) return
 
         val cached = getMemoryCachedSnapshot() ?: getCachedSnapshotOrNull()
@@ -987,6 +1001,8 @@ internal suspend fun IptvRepository.prefetchFreshStartupDataImpl() {
             }
             return
         }
+        // An add-on installed after the playlist was saved: its channels belong in that list.
+        if (addonSourcesDifferFromCache(cached.channels)) loadSnapshot()
     } finally {
         startupPrefetchInFlight.set(false)
     }

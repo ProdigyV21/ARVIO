@@ -98,6 +98,7 @@ internal fun LiveGuidePage(
     loadingIds: Set<String>,
     attemptedIds: Set<String>,
     hasGuideSource: Boolean,
+    awaitsChannels: Boolean,
     playingId: String?,
     selectedId: String?,
     player: LiveGuidePlayer,
@@ -173,7 +174,7 @@ internal fun LiveGuidePage(
                 focusRequester = focusRequester,
                 modifier = Modifier.fillMaxSize(),
             )
-            if (channels.isEmpty()) EmptyGroup(Modifier.align(Alignment.Center))
+            if (channels.isEmpty()) EmptyGroup(awaitsChannels, Modifier.align(Alignment.Center))
         }
     }
 }
@@ -181,13 +182,18 @@ internal fun LiveGuidePage(
 /** A list that is still being read looks the same as an empty one for a moment; wait before saying so. */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
-private fun EmptyGroup(modifier: Modifier) {
+private fun EmptyGroup(awaitsChannels: Boolean, modifier: Modifier) {
     var shown by remember { mutableStateOf(false) }
+    // A source that never answers does not stay "loading".
+    var patient by remember { mutableStateOf(true) }
     LaunchedEffect(Unit) {
         delay(1_500L)
         shown = true
+        delay(60_000L)
+        patient = false
     }
-    if (shown) Text(stringResource(R.string.live_empty_no_channels_category), color = GuideColors.Time,
+    val text = if (awaitsChannels && patient) R.string.loading else R.string.live_empty_no_channels_category
+    if (shown) Text(stringResource(text), color = GuideColors.Time,
         fontFamily = LiveFontFamily, fontSize = 14.sp, modifier = modifier)
 }
 

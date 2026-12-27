@@ -35,6 +35,8 @@ import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -67,7 +69,7 @@ class AddonLiveStoredListTest {
     private lateinit var profiles: ProfileManager
 
     /** What one app start holds. */
-    private inner class App(gate: CompletableDeferred<Unit>? = null) {
+    private inner class App(gate: CompletableDeferred<Unit>? = null, total: Int = this@AddonLiveStoredListTest.total) {
         val addons = AddonLiveChannelRepository(
             RuntimeEnvironment.getApplication(),
             mockk<StreamRepository> { every { installedAddons } returns installed },
@@ -85,6 +87,11 @@ class AddonLiveStoredListTest {
             RuntimeEnvironment.getApplication(), playlistClient(), profiles, CloudSyncInvalidationBus(),
             addonLiveChannelsProvider = dagger.Lazy { addons },
         )
+
+        init {
+            // A slow test machine must not get the first part of a list where the test expects all of it.
+            addons.newListPartMs = addons.firstPartMs
+        }
 
         fun assertHolds(playlistChannels: Int, addonChannels: Int) {
             assertEquals(playlistChannels + addonChannels, iptv.pagedChannelStoreCount())
@@ -186,6 +193,29 @@ class AddonLiveStoredListTest {
         installed.value = emptyList()
         assertTrue(second.iptv.loadSnapshot().channels.isEmpty())
         assertEquals(0, second.iptv.pagedChannelStoreCount())
+    }
+
+    @Test
+    fun `without a playlist a short list shows at once after a restart too`() = runBlocking {
+        val first = App(total = 900)
+        assertEquals(900, first.iptv.loadSnapshot().channels.size)
+        assertEquals(900, first.iptv.pagedChannelStoreCount())
+
+        val second = App(total = 950)
+        second.iptv.warmupFromCacheOnly()
+        assertEquals(900, second.iptv.getMemoryCachedSnapshot()?.channels?.size)
+        assertTrue(second.iptv.savedAddonListUnchecked)
+        // Live TV asks the add-on again behind the saved list.
+        assertEquals(950, second.iptv.loadSnapshot().channels.size)
+        assertFalse(second.iptv.savedAddonListUnchecked)
+        assertEquals(950, App(total = 950).iptv.getCachedSnapshotOrNull()?.channels?.size)
+
+        // A profile without the add-on does not see its channels.
+        installed.value = emptyList()
+        val other = App(total = 950)
+        other.iptv.warmupFromCacheOnly()
+        assertNull(other.iptv.getMemoryCachedSnapshot())
+        assertEquals(0, other.iptv.getCachedSnapshotOrNull()?.channels?.size)
     }
 
     @Test

@@ -5308,6 +5308,7 @@ fun LiveTvScreen(
                         loadingIds = state.epgLoadingChannelIds,
                         attemptedIds = state.epgAttemptedChannelIds,
                         hasGuideSource = state.hasPotentialGuideSource,
+                        awaitsChannels = state.awaitsChannels,
                         playingId = playingDisplayChannelId ?: playingChannelId,
                         selectedId = selectedDisplayChannelId,
                         player = LiveGuidePlayer(exoPlayer, playingDisplayChannel, miniPlayerActive) {
