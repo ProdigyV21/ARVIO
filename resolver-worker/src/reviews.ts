@@ -133,7 +133,7 @@ const SPOILER_PART = /\[spoiler\][\s\S]*?\[\/spoiler\]/g;
 const NO_SPACES = /[\u3040-\u30ff\u3400-\u9fff\u0e00-\u0e7f]/;
 
 /** *bold*, _italic_, ~~struck~~ and `code` around whole words; "s***" and "snake_case" stay as they are. */
-const EMPHASIS = /(?<![\p{L}\p{N}])(\*{1,3}|_{1,3}|~~|`)([^\s*_~`](?:[^\n]*?[^\s*_~`])?)\1(?![\p{L}\p{N}])/gu;
+const EMPHASIS = /(?<![\p{L}\p{N}*_~`])(\*{1,3}|_{1,3}|~~|`)(?!\1|\s)([^\n]*?\S)\1(?![\p{L}\p{N}*_~`])/gu;
 
 /** Plain text with its paragraphs; hidden parts stay marked, and always in pairs. */
 export function cleanReviewText(raw: string): string {

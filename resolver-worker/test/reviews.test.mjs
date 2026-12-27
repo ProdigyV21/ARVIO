@@ -71,7 +71,7 @@ test("hidden parts stay marked and always in pairs", () => {
   assert.equal(cleanReviewText("Great. [spoiler]He **dies**[/spoiler] Wow"), "Great. [spoiler]He dies[/spoiler] Wow");
   assert.equal(cleanReviewText("Great. [SPOILER]He dies"), "Great. [spoiler]He dies[/spoiler]");
   assert.equal(cleanReviewText("Great[/spoiler] film"), "Great film");
-  assert.equal(cleanReviewText("> **Great**, *really* **_good_**.\n# A s*** of a f*ck, 5 * 3"), "Great, really good.\nA s*** of a f*ck, 5 * 3");
+  assert.equal(cleanReviewText("> **Great**, *really* **_good_**. S***!\n# A s*** of a f*ck, 5 * 3"), "Great, really good. S***!\nA s*** of a f*ck, 5 * 3");
   assert.equal(cleanReviewText(">*\"Quote\"*\r\n\r\n\r\nSee [this](https://x.y) &amp; that"), "\"Quote\"\n\nSee this & that");
   const cut = cleanReviewText(`[spoiler]${"A sentence. ".repeat(400)}[/spoiler]`);
   assert.ok(cut.length < MAX_CHARS + 20 && cut.endsWith("[/spoiler]"));

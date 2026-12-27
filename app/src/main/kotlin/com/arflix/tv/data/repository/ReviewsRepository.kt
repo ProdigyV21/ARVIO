@@ -215,7 +215,7 @@ private object ReviewRegexes {
     val markdownLink = Regex("\\[([^\\]]+)]\\([^)]*\\)")
     val htmlTag = Regex("<[^>]*>")
     /** *bold*, _italic_, ~~struck~~ and `code` around whole words; "s***" and "snake_case" stay as they are. */
-    val emphasis = Regex("(?<![\\p{L}\\p{N}])(\\*{1,3}|_{1,3}|~~|`)([^\\s*_~`](?:[^\\n]*?[^\\s*_~`])?)\\1(?![\\p{L}\\p{N}])")
+    val emphasis = Regex("(?<![\\p{L}\\p{N}*_~`])(\\*{1,3}|_{1,3}|~~|`)(?!\\1|\\s)([^\\n]*?\\S)\\1(?![\\p{L}\\p{N}*_~`])")
     val quoteOrHeading = Regex("^[ \\t]*[>#]+[ \\t]*", RegexOption.MULTILINE)
     val spaces = Regex("[^\\S\\n]+")
     val lineBreaks = Regex("\\s*\\n\\s*\\n\\s*")
