@@ -392,7 +392,9 @@ private fun CalendarUpcomingRow(
         if (retry != null) item(key = "retry", contentType = "CalendarUpcomingRetry") {
             Column(Modifier.padding(start = CardGap, top = RowHeadingHeight).width(cardWidth)) {
                 ArvioFocusableSurface(Modifier.fillMaxWidth().aspectRatio(16f / 9f).testTag("calendar-retry"),
-                    shape = rememberArvioCardShape(CardCornerRadius), showRestBorder = true, focusedScale = 1f, onClick = retry) {
+                    shape = rememberArvioCardShape(CardCornerRadius), showRestBorder = true, focusedScale = 1f,
+                    // This card goes away while loading; the focus waits on the card before it.
+                    onClick = { runCatching { entry.requestFocus() }; retry() }) {
                     Text(tr("Some release details unavailable") + "\n" + tr("Retry"), color = Color.White, fontSize = 14.sp,
                         textAlign = TextAlign.Center, modifier = Modifier.align(Alignment.Center).padding(16.dp))
                 }
