@@ -7,6 +7,7 @@ import com.arflix.tv.data.model.CatalogSourceType
 import com.arflix.tv.data.model.CollectionGroupKind
 import com.arflix.tv.data.model.CollectionSourceConfig
 import com.arflix.tv.data.model.CollectionSourceKind
+import com.arflix.tv.data.model.MediaType
 import com.arflix.tv.data.repository.CustomCollections
 import com.arflix.tv.data.repository.WatchProviderSort
 import com.arflix.tv.ui.screens.home.RANKED_ROW_ID_PREFIX
@@ -120,7 +121,10 @@ internal object ServiceHome {
             (CustomCollections.isCustom(catalog) || catalog.collectionSources.any { !it.title.isNullOrBlank() })
 
     /** What the page lists: both kinds of title, or only series or only movies. */
-    enum class Filter { ALL, SERIES, MOVIES }
+    enum class Filter(
+        /** What each row is loaded with: a list does not always say which kind it holds, so its titles decide. */
+        val mediaType: MediaType?
+    ) { ALL(null), SERIES(MediaType.TV), MOVIES(MediaType.MOVIE) }
 
     fun gridRow(service: CatalogConfig, today: LocalDate, rowId: String, filter: Filter): Row? =
         if (!supports(service)) null else rows(service, today, filter).firstOrNull { it.id == rowId && it.viewAll != null }

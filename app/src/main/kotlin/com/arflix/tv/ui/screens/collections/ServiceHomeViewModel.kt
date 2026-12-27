@@ -149,7 +149,7 @@ internal class ServiceHomeViewModel @Inject constructor(
         loadJobs[filter] = viewModelScope.launch {
             rows.mapIndexed { index, row ->
                 launch {
-                    loaded[index] = rowSlots.withPermit { loadRow(row) }
+                    loaded[index] = rowSlots.withPermit { loadRow(row, filter) }
                     publish(filter, loaded, done = false)
                 }
             }.forEach { it.join() }
@@ -157,8 +157,8 @@ internal class ServiceHomeViewModel @Inject constructor(
         }
     }
 
-    private suspend fun loadRow(row: ServiceHome.Row): ServiceHomeRowState = try {
-        val page = mediaRepository.loadCollectionCatalogPage(row.catalog, offset = 0, limit = row.limit)
+    private suspend fun loadRow(row: ServiceHome.Row, filter: ServiceHome.Filter): ServiceHomeRowState = try {
+        val page = mediaRepository.loadCollectionCatalogPage(row.catalog, offset = 0, limit = row.limit, mediaType = filter.mediaType)
         val items = page.items
             .filter { it.id > 0 }
             .distinctBy { it.mediaType to it.id }
@@ -195,7 +195,8 @@ internal class ServiceHomeViewModel @Inject constructor(
         rowPageJobs[key] = viewModelScope.launch {
             val result = try {
                 mediaRepository.loadCollectionCatalogPage(
-                    current.row.catalog, offset = current.nextOffset, limit = ServiceHome.ROW_SIZE
+                    current.row.catalog, offset = current.nextOffset, limit = ServiceHome.ROW_SIZE,
+                    mediaType = filter.mediaType
                 )
             } catch (e: CancellationException) {
                 throw e
