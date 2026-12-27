@@ -1,5 +1,5 @@
 import { jsonRequest, proxiedUrl } from "./http";
-import type { CatalogConfig, Category, HomeServerCollectionConfig, HomeServerConfig, MediaItem, MediaType, StreamSource } from "./types";
+import type { CatalogConfig, Category, HomeServerCollectionConfig, HomeServerConfig, MediaItem, MediaType, StreamSource, SubtitleTrack } from "./types";
 
 // ── Cloud sync shape mapping (APK parity) ───────────────────────────────────
 // The Android app persists home servers as a JSON string:
@@ -12,8 +12,18 @@ import type { CatalogConfig, Category, HomeServerCollectionConfig, HomeServerCon
 function apkKindToWebType(kind: unknown): HomeServerConfig["type"] {
   const k = String(kind ?? "").toUpperCase();
   if (k === "PLEX") return "plex";
-  if (k === "EMBY") return "emby";
+  // Emby does not say what it is, so older app versions saved it as unknown.
+  if (k === "EMBY" || k === "UNKNOWN") return "emby";
   return "jellyfin";
+}
+
+/** Jellyfin and its relatives name their product; Emby is the one that does not. */
+function serverTypeOf(info: { ProductName?: string; ServerName?: string }): "jellyfin" | "emby" | null {
+  const product = info.ProductName?.trim() ?? "";
+  if (/jellyfin/i.test(product) || /^silo( server)?$/i.test(product)) return "jellyfin";
+  if (/emby/i.test(product)) return "emby";
+  if (product) return null;
+  return /jellyfin/i.test(info.ServerName ?? "") ? "jellyfin" : "emby";
 }
 
 function webTypeToApkKind(type: HomeServerConfig["type"]): string {
@@ -128,7 +138,7 @@ const AUTH_HEADER = 'MediaBrowser Client="ARVIO Web", Device="Web", DeviceId="ar
 
 const sessionCache = new Map<string, { token: string; userId: string }>();
 
-function trimUrl(url: string) {
+export function trimUrl(url: string) {
   return url.replace(/\/+$/, "");
 }
 
@@ -246,11 +256,11 @@ function hashId(value: string): number {
   return Math.abs(hash) || 1;
 }
 
-async function proxiedGet<T>(url: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<T> {
+export async function proxiedGet<T>(url: string, headers?: Record<string, string>, signal?: AbortSignal): Promise<T> {
   return jsonRequest<T>(proxiedUrl(directUrl(url), jellyfinHeaders(url, headers)), { signal });
 }
 
-async function proxiedPost<T>(url: string, body: unknown, headers?: Record<string, string>, signal?: AbortSignal): Promise<T> {
+export async function proxiedPost<T>(url: string, body: unknown, headers?: Record<string, string>, signal?: AbortSignal): Promise<T> {
   const target = new URL("/api/proxy", window.location.origin);
   target.searchParams.set("url", directUrl(url));
   headers = jellyfinHeaders(url, headers);
@@ -471,10 +481,11 @@ function mapPlexItem(base: string, token: string, item: PlexItem, server?: HomeS
   };
 }
 
-async function loadPlexRows(server: HomeServerConfig, hiddenCatalogIds: Set<string>): Promise<Category[]> {
-  if (!server.token) return [];
+async function loadPlexRows(saved: HomeServerConfig, hiddenCatalogIds: Set<string>): Promise<Category[]> {
+  if (!saved.token) return [];
+  const server = await withCurrentAddress(saved);
   const base = trimUrl(server.url);
-  const token = server.token;
+  const token = saved.token;
   const headers = { Accept: "application/json", "X-Plex-Token": token };
   const sections = await proxiedGet<{ MediaContainer?: { Directory?: PlexSection[] } }>(
     `${base}/library/sections?X-Plex-Token=${encodeURIComponent(token)}`,
@@ -615,9 +626,10 @@ export async function testHomeServerConnection(
     const views = await proxiedGet<{ Items?: Array<{ Id: string; Name: string; CollectionType?: string }> }>(
       `${base}/Users/${session.userId}/Views?api_key=${encodeURIComponent(session.token)}`
     );
-    const info = await proxiedGet<{ Id?: string; ServerName?: string }>(
+    const info = await proxiedGet<{ Id?: string; ServerName?: string; ProductName?: string }>(
       `${base}/System/Info/Public`
     ).catch(() => null);
+    const type = (info?.Id && serverTypeOf(info)) || server.type;
     const libraries = (views?.Items ?? [])
       .filter((view) => isBrowsableLibraryType(view.CollectionType))
       .map((view) => ({
@@ -632,7 +644,8 @@ export async function testHomeServerConnection(
       libraryCount: libraries.length,
       connection: {
         ...server,
-        name: server.name || info?.ServerName || (server.type === "emby" ? "Emby" : "Jellyfin"),
+        type,
+        name: server.name || info?.ServerName || (type === "emby" ? "Emby" : "Jellyfin"),
         url: base,
         token: session.token,
         userId: session.userId,
@@ -644,8 +657,136 @@ export async function testHomeServerConnection(
       }
     };
   } catch (error) {
-    return { ok: false, error: error instanceof Error ? error.message : "Connection failed" };
+    const reason = homeServerProblemReason(error);
+    return {
+      ok: false,
+      error: isHomeNetworkAddress(base) && reason === "unreachable" ? HOME_NETWORK_ONLY
+        : error instanceof Error ? error.message : "Connection failed"
+    };
   }
+}
+
+// ── Reaching a server ───────────────────────────────────────────────────────
+
+const HOME_NETWORK_ONLY = "This address only works on your home network. Use an address that also works from outside.";
+const WORKING_TTL_MS = 10 * 60 * 1000;
+const FAILED_TTL_MS = 60 * 1000;
+
+export type HomeServerProblemReason = "sign-in" | "unreachable" | "refused";
+export interface HomeServerProblem { serverId: string; serverName: string; reason: HomeServerProblemReason }
+
+/** Null when the server answered, even if that answer was of no use. */
+function homeServerProblemReason(error: unknown): HomeServerProblemReason | null {
+  const status = (error as { status?: number } | null)?.status;
+  if (status === 401) return "sign-in";
+  if (status === 403) return "refused";
+  return !status || status >= 500 ? "unreachable" : null;
+}
+
+/** Such an address leads nowhere from the web app, whose requests come from outside the home. */
+export function isHomeNetworkAddress(url: string): boolean {
+  let host: string;
+  try { host = new URL(url).hostname.toLowerCase(); } catch { return false; }
+  // Plex puts the address in the name: 192-168-1-5.<id>.plex.direct
+  const plexDirect = host.endsWith(".plex.direct") ? host.split(".")[0].replace(/-/g, ".") : host;
+  return host === "localhost" || /\.(local|lan|home|internal|home\.arpa)$/.test(host) || (!host.includes(".") && !host.includes(":")) ||
+    /^(127|10|192\.168|169\.254|172\.(1[6-9]|2\d|3[01]))\./.test(plexDirect) || /^\[(::1|f[cd]|fe80)/.test(host);
+}
+
+interface PlexResource {
+  clientIdentifier?: string;
+  connections?: Array<{ uri?: string; local?: boolean; relay?: boolean }>;
+}
+
+const plexAddresses = new Map<string, { url: string; expiresAt: number }>();
+const plexAddressRequests = new Map<string, Promise<HomeServerConfig>>();
+
+async function answersAsPlexServer(url: string, serverId: string): Promise<boolean> {
+  try {
+    // Without the login, as the address may have passed to another machine.
+    const identity = await proxiedGet<{ MediaContainer?: { machineIdentifier?: string } }>(
+      `${trimUrl(url)}/identity`, { Accept: "application/json" }, AbortSignal.timeout(6_000)
+    );
+    return identity?.MediaContainer?.machineIdentifier === serverId;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The same Plex server at an address that works from here. Its saved address is the one of the
+ * network the login was done on, often the home network; plex.tv knows the current ones.
+ */
+export async function withCurrentAddress(server: HomeServerConfig): Promise<HomeServerConfig> {
+  const { serverId, accountToken } = server;
+  if (server.type !== "plex" || !serverId || !accountToken) return server;
+  const key = `${serverId}|${server.url}`;
+  const known = plexAddresses.get(key);
+  if (known && known.expiresAt > Date.now()) return { ...server, url: known.url };
+  const running = plexAddressRequests.get(key);
+  if (running) return running;
+  const request = (async () => {
+    const works = async (url: string) => {
+      if (!await answersAsPlexServer(url, serverId)) throw new Error("No answer");
+      return trimUrl(url);
+    };
+    const find = async () => {
+      if (!isHomeNetworkAddress(server.url)) {
+        const saved = await works(server.url).catch(() => null);
+        if (saved) return saved;
+      }
+      const resources = await proxiedGet<PlexResource[]>("https://plex.tv/api/v2/resources?includeHttps=1&includeRelay=1", {
+        Accept: "application/json", "X-Plex-Token": accountToken, "X-Plex-Client-Identifier": "arvio-web", "X-Plex-Product": "ARVIO"
+      }).catch(() => []);
+      const options = (Array.isArray(resources) ? resources : [])
+        .find((device) => device.clientIdentifier === serverId)?.connections ?? [];
+      const urls = (relay: boolean) => options
+        .filter((option) => Boolean(option.relay) === relay && option.uri && !isHomeNetworkAddress(option.uri))
+        .map((option) => option.uri as string);
+      // A relay is slow and limited, so only when nothing else answers.
+      return await Promise.any(urls(false).map(works)).catch(() => null) ?? await Promise.any(urls(true).map(works)).catch(() => null);
+    };
+    const url = await find();
+    plexAddresses.set(key, { url: url ?? server.url, expiresAt: Date.now() + (url ? WORKING_TTL_MS : FAILED_TTL_MS) });
+    return url ? { ...server, url } : server;
+  })().finally(() => plexAddressRequests.delete(key));
+  plexAddressRequests.set(key, request);
+  return request;
+}
+
+const connectionChecks = new Map<string, { problem: HomeServerProblem | null; expiresAt: number }>();
+
+/** Why connected servers give no sources: an expired login, a server that is off, or refused access. */
+export async function findHomeServerProblems(servers: HomeServerConfig[]): Promise<HomeServerProblem[]> {
+  const problems = await Promise.all(usableServers(servers).map(async (saved) => {
+    const server = await withCurrentAddress(saved);
+    // Said once in Settings; under every title it would only be noise.
+    if (isHomeNetworkAddress(server.url)) return null;
+    const key = `${server.id}|${server.url}|${hashId(`${server.token ?? ""}|${server.username ?? ""}|${server.password ?? ""}`)}`;
+    const known = connectionChecks.get(key);
+    if (known && known.expiresAt > Date.now()) return known.problem;
+    const base = trimUrl(server.url);
+    let reason: HomeServerProblemReason | null = null;
+    try {
+      if (server.type === "plex") {
+        const token = server.token ?? "";
+        await proxiedGet(`${base}/library/sections?X-Plex-Token=${encodeURIComponent(token)}`, { Accept: "application/json", "X-Plex-Token": token });
+      } else {
+        const session = await ensureSession(server);
+        if (session) await proxiedGet(`${base}/Users/${session.userId}/Views?api_key=${encodeURIComponent(session.token)}`);
+        else {
+          await proxiedGet(`${base}/System/Info/Public`);
+          reason = "sign-in";
+        }
+      }
+    } catch (error) {
+      reason = homeServerProblemReason(error);
+    }
+    const problem = reason ? { serverId: server.id, serverName: server.name || "Home Server", reason } : null;
+    connectionChecks.set(key, { problem, expiresAt: Date.now() + (problem ? FAILED_TTL_MS : WORKING_TTL_MS) });
+    return problem;
+  }));
+  return problems.filter((problem): problem is HomeServerProblem => Boolean(problem));
 }
 
 // ── Source resolution (APK parity) ──────────────────────────────────────────
@@ -672,6 +813,125 @@ interface MatchTarget {
   year?: number;
   imdbId?: string;
   tmdbId?: number;
+}
+
+const TITLE_SEARCH_LIMIT = 25;
+const MAX_OTHER_TITLES = 6;
+
+interface KnownTitles { year?: number; original: string; english: string; translated: Array<{ language: string; name: string }> }
+const knownTitlesCache = new Map<string, Promise<KnownTitles | null>>();
+const serverLanguageCache = new Map<string, Promise<string[]>>();
+
+/** What TMDB calls a title: originally, in English and in every other language. */
+function knownTitles(tmdbId: number | undefined, mediaType: "movie" | "tv"): Promise<KnownTitles | null> {
+  if (!tmdbId || tmdbId <= 0) return Promise.resolve(null);
+  const key = `${mediaType}:${tmdbId}`;
+  const known = knownTitlesCache.get(key);
+  if (known) return known;
+  const request = (async (): Promise<KnownTitles | null> => {
+    try {
+      const { tmdb } = await import("./tmdb");
+      const details = await tmdb<{
+        title?: string; name?: string; original_title?: string; original_name?: string; release_date?: string; first_air_date?: string;
+        translations?: { translations?: Array<{ iso_639_1?: string; data?: { title?: string; name?: string } }> };
+      }>(`${mediaType}/${tmdbId}`, { language: "en-US", append_to_response: "translations" });
+      return {
+        year: Number((details.release_date || details.first_air_date || "").slice(0, 4)) || undefined,
+        original: details.original_title || details.original_name || "",
+        english: details.title || details.name || "",
+        translated: (details.translations?.translations ?? []).flatMap((entry) => {
+          const name = entry.data?.title || entry.data?.name;
+          return name && entry.iso_639_1 ? [{ language: entry.iso_639_1.toLowerCase(), name }] : [];
+        })
+      };
+    } catch {
+      knownTitlesCache.delete(key);
+      return null;
+    }
+  })();
+  if (knownTitlesCache.size >= SOURCE_CACHE_MAX_ENTRIES) knownTitlesCache.delete(knownTitlesCache.keys().next().value as string);
+  knownTitlesCache.set(key, request);
+  return request;
+}
+
+/** The languages a server keeps its titles in ("de"). Empty when it does not say. */
+function serverLanguages(server: HomeServerConfig, token: string): Promise<string[]> {
+  // Emby finds titles by their ids.
+  if (server.type === "emby") return Promise.resolve([]);
+  const key = homeServerKey(server);
+  const known = serverLanguageCache.get(key);
+  if (known) return known;
+  const base = trimUrl(server.url);
+  const request = (async () => {
+    try {
+      const names = server.type === "plex"
+        ? ((await proxiedGet<{ MediaContainer?: { Directory?: Array<{ language?: string }> } }>(
+          `${base}/library/sections?X-Plex-Token=${encodeURIComponent(token)}`, { Accept: "application/json", "X-Plex-Token": token }
+        ))?.MediaContainer?.Directory ?? []).map((section) => section.language)
+        : [(await proxiedGet<{ PreferredMetadataLanguage?: string }>(
+          `${base}/System/Configuration?api_key=${encodeURIComponent(token)}`))?.PreferredMetadataLanguage];
+      return [...new Set(names.map((name) => (name ?? "").split(/[-_]/)[0].toLowerCase()).filter((name) => name.length === 2))];
+    } catch (error) {
+      // A server that refuses the question keeps refusing it; an unreachable one is asked again.
+      if (!(error as { status?: number }).status) serverLanguageCache.delete(key);
+      return [];
+    }
+  })();
+  serverLanguageCache.set(key, request);
+  return request;
+}
+
+/**
+ * The best matches for a title on one server. A server only finds a title under the name it keeps
+ * itself, which can be another than the one shown here ("Binnenstebuiten", "Inside Out").
+ */
+async function findUnderAnyTitle<T>(
+  server: HomeServerConfig,
+  token: string,
+  target: MatchTarget,
+  mediaType: "movie" | "tv",
+  search: (title: string, year?: number) => Promise<T[]>,
+  candidateOf: (hit: T) => Candidate,
+  idOf: (hit: T) => string,
+  byProviderId?: () => Promise<T[]>
+): Promise<T[]> {
+  const best = (hits: T[], wanted: MatchTarget): T[] => {
+    const scored = hits
+      .map((hit) => ({ hit, candidate: candidateOf(hit) }))
+      .map((entry) => ({ ...entry, score: scoreCandidate(wanted, entry.candidate) }))
+      .filter(({ score }) => isAcceptable(score));
+    const bestScore = Math.max(...scored.map(({ score }) => score), -Infinity);
+    return scored
+      .filter(({ candidate, score }) => score >= 900 || score === bestScore || isLikelySameVersion(wanted, candidate))
+      .sort((a, b) => b.score - a.score)
+      .map(({ hit }) => hit)
+      .filter((hit, index, all) => all.findIndex((other) => idOf(other) === idOf(hit)) === index);
+  };
+  const [titleHits, idHits] = await Promise.all([target.title.trim() ? search(target.title) : [], byProviderId?.() ?? []]);
+  const direct = best([...idHits, ...titleHits], target);
+  if (direct.length) return direct;
+
+  const known = await knownTitles(target.tmdbId, mediaType);
+  if (!known) return [];
+  const year = target.year ?? known.year;
+  const find = async (title: string, alreadyFull: boolean): Promise<T[]> => {
+    const hits = alreadyFull ? [] : await search(title);
+    const matches = best(hits, { ...target, title, year });
+    // A short name such as "It" has more hits than one answer holds; its year narrows them down.
+    if (matches.length || !year || !(alreadyFull || hits.length >= TITLE_SEARCH_LIMIT)) return matches;
+    return best(await search(title, year), { ...target, title, year });
+  };
+  const languages = await serverLanguages(server, token);
+  const seen = new Set([target.title.trim().toLowerCase()]);
+  const names = [known.original, known.english, ...known.translated.filter(({ language }) => languages.includes(language)).map(({ name }) => name)]
+    .map((name) => name.trim())
+    .filter((name) => name && !seen.has(name.toLowerCase()) && seen.add(name.toLowerCase()))
+    .slice(0, MAX_OTHER_TITLES);
+  const found = (await Promise.all([
+    ...names.map((name) => find(name, false)),
+    ...(titleHits.length >= TITLE_SEARCH_LIMIT ? [find(target.title, true)] : [])
+  ])).flat();
+  return found.filter((hit, index) => found.findIndex((other) => idOf(other) === idOf(hit)) === index);
 }
 
 const SOURCE_CACHE_TTL_MS = 30 * 60 * 1000;
@@ -818,6 +1078,7 @@ export interface JellyfinMediaSource {
   MediaStreams?: Array<{
     Type?: string; Index?: number; IsDefault?: boolean; Codec?: string; Profile?: string;
     Width?: number; Height?: number; BitDepth?: number; Level?: number; IsInterlaced?: boolean;
+    IsExternal?: boolean; IsForced?: boolean; Language?: string; Title?: string; DisplayTitle?: string; DeliveryUrl?: string;
     VideoRange?: string; VideoRangeType?: string; ColorTransfer?: string;
     DvProfile?: number; DolbyVisionProfile?: number;
   }>;
@@ -839,6 +1100,44 @@ export function jellyfinSourceMedia(source: JellyfinMediaSource): NonNullable<St
   };
 }
 
+/** Null for picture subtitles (PGS, VobSub), which cannot be loaded as a separate file. */
+function subtitleExtension(codec?: string): "srt" | "vtt" | "ass" | null {
+  const name = codec?.trim().toLowerCase() ?? "";
+  if (name === "srt" || name === "subrip") return "srt";
+  if (name === "vtt" || name === "webvtt") return "vtt";
+  return name === "ass" || name === "ssa" ? "ass" : null;
+}
+
+/** A subtitle file next to the video on the server. */
+function subtitleFile(
+  server: HomeServerConfig,
+  token: string,
+  file: { id: string; path: string; language?: string; label?: string; forced?: boolean }
+): SubtitleTrack | null {
+  let url: URL;
+  try {
+    const base = new URL(`${trimUrl(server.url)}/`);
+    // Both the server's address and its own links can hold the path it is served under.
+    url = /^https?:/i.test(file.path) || file.path.startsWith(base.pathname) && base.pathname !== "/"
+      ? new URL(file.path, base) : new URL(file.path.replace(/^\/+/, ""), base);
+    if (url.origin === base.origin) {
+      for (const name of server.type === "plex" ? ["X-Plex-Token"] : ["ApiKey", "api_key"]) url.searchParams.set(name, token);
+    }
+  } catch {
+    return null;
+  }
+  const provider = server.name || "Home Server";
+  return {
+    id: `home_server_subtitle_${server.id}_${file.id}`,
+    url: url.toString(),
+    lang: file.language || "und",
+    label: file.label || provider,
+    provider,
+    isEmbedded: false,
+    isForced: Boolean(file.forced)
+  };
+}
+
 interface JellyfinFullItem {
   Id: string;
   Name: string;
@@ -847,7 +1146,7 @@ interface JellyfinFullItem {
   MediaSources?: JellyfinMediaSource[];
 }
 
-async function jellyfinFindItems(
+export async function jellyfinFindItems(
   server: HomeServerConfig,
   session: { token: string; userId: string },
   target: MatchTarget,
@@ -855,32 +1154,28 @@ async function jellyfinFindItems(
 ): Promise<JellyfinFullItem[]> {
   const base = trimUrl(server.url);
   const { token, userId } = session;
-  const params = new URLSearchParams({
-    Recursive: "true",
-    IncludeItemTypes: itemTypes,
-    SearchTerm: target.title,
-    Fields: "ProviderIds,MediaSources,MediaStreams,ProductionYear,Path",
-    Limit: "12",
-    api_key: token
-  });
-  const res = await proxiedGet<{ Items?: JellyfinFullItem[] }>(
-    `${base}/Users/${userId}/Items?${params.toString()}`
-  ).catch(() => null);
-  const items = res?.Items ?? [];
-  const scored = items.map((item) => {
-    const candidate = {
-      title: item.Name,
-      year: item.ProductionYear,
-      providerIds: item.ProviderIds ?? {}
-    };
-    return { item, candidate, score: scoreCandidate(target, candidate) };
-  }).filter(({ score }) => isAcceptable(score));
-  const bestScore = Math.max(...scored.map(({ score }) => score), -Infinity);
-  return scored
-    .filter(({ candidate, score }) => score === bestScore || isLikelySameVersion(target, candidate))
-    .sort((a, b) => b.score - a.score)
-    .filter(({ item }, index, all) => all.findIndex((entry) => entry.item.Id === item.Id) === index)
-    .map(({ item }) => item);
+  const query = async (filter: Record<string, string>) => (await proxiedGet<{ Items?: JellyfinFullItem[] }>(
+    `${base}/Users/${userId}/Items?${new URLSearchParams({
+      Recursive: "true",
+      IncludeItemTypes: itemTypes,
+      Fields: "ProviderIds,MediaSources,MediaStreams,ProductionYear,Path",
+      Limit: String(TITLE_SEARCH_LIMIT),
+      ...filter,
+      api_key: token
+    })}`
+  ).catch(() => null))?.Items ?? [];
+  // Jellyfin ignores this filter and would answer with the start of the library.
+  const providerIds = server.type !== "emby" ? [] : [
+    ...(target.imdbId ? [`imdb.${target.imdbId}`] : []),
+    ...(target.tmdbId ? [`tmdb.${target.tmdbId}`] : [])
+  ];
+  return findUnderAnyTitle(
+    server, token, target, itemTypes === "Series" ? "tv" : "movie",
+    (title, year) => query({ SearchTerm: title, ...(year ? { Years: `${year - 1},${year},${year + 1}` } : {}) }),
+    (item) => ({ title: item.Name, year: item.ProductionYear, providerIds: item.ProviderIds ?? {} }),
+    (item) => item.Id,
+    providerIds.length ? async () => (await Promise.all(providerIds.map((id) => query({ AnyProviderIdEquals: id, Limit: "10" })))).flat() : undefined
+  );
 }
 
 async function jellyfinFindItem(
@@ -929,6 +1224,15 @@ async function jellyfinItemSources(
       sizeBytes: ms.Size && ms.Size > 0 ? ms.Size : null,
       url,
       transport: "file",
+      subtitles: (ms.MediaStreams ?? []).flatMap((track) => {
+        const extension = track.Type === "Subtitle" && track.IsExternal ? subtitleExtension(track.Codec) : null;
+        const file = extension && subtitleFile(server, token, {
+          id: `${ms.Id}_${track.Index}`,
+          path: track.DeliveryUrl || `Videos/${encodeURIComponent(item.Id)}/${encodeURIComponent(ms.Id ?? "")}/Subtitles/${track.Index}/0/Stream.${extension}`,
+          language: track.Language, label: track.Title || track.DisplayTitle, forced: track.IsForced
+        });
+        return file ? [file] : [];
+      }),
       media: jellyfinSourceMedia(ms),
       homeServer: { serverId: server.id, itemId: item.Id, mediaSourceId: ms.Id, mediaIndex },
       behaviorHints: {
@@ -957,6 +1261,7 @@ export interface PlexMedia {
       streamType?: number; codec?: string; selected?: boolean | number; default?: boolean | number;
       DOVIPresent?: boolean | number; DOVIProfile?: number; colorTrc?: string;
       videoRange?: string; bitDepth?: number; profile?: string; decision?: string;
+      id?: string | number; key?: string; forced?: boolean | number; languageCode?: string; languageTag?: string; title?: string; displayTitle?: string;
     }>;
   }>;
 }
@@ -983,7 +1288,7 @@ export interface PlexMetadata {
   Media?: PlexMedia[];
 }
 
-function plexProviderIds(meta: PlexMetadata): Record<string, string> {
+export function plexProviderIds(meta: Pick<PlexMetadata, "Guid">): Record<string, string> {
   const ids: Record<string, string> = {};
   for (const g of meta.Guid ?? []) {
     const m = g.id.match(/^(imdb|tmdb|tvdb):\/\/(.+)$/i);
@@ -992,7 +1297,7 @@ function plexProviderIds(meta: PlexMetadata): Record<string, string> {
   return ids;
 }
 
-async function plexFindMetadataMatches(
+export async function plexFindMetadataMatches(
   server: HomeServerConfig,
   target: MatchTarget,
   plexTypes: number[]
@@ -1000,23 +1305,18 @@ async function plexFindMetadataMatches(
   const base = trimUrl(server.url);
   const token = server.token ?? "";
   const headers = { Accept: "application/json", "X-Plex-Token": token };
-  const responses = await Promise.all(plexTypes.map(async (plexType) => {
+  const search = async (title: string, year?: number) => (await Promise.all(plexTypes.map(async (plexType) => {
     const res = await proxiedGet<{ MediaContainer?: { Metadata?: PlexMetadata[] } }>(
-      `${base}/library/all?title=${encodeURIComponent(target.title)}&type=${plexType}&includeGuids=1&X-Plex-Token=${encodeURIComponent(token)}`,
+      `${base}/library/all?title=${encodeURIComponent(title)}&type=${plexType}${year ? `&year=${year - 1},${year},${year + 1}` : ""}&includeGuids=1&X-Plex-Token=${encodeURIComponent(token)}`,
       headers
     ).catch(() => null);
     return res?.MediaContainer?.Metadata ?? [];
-  }));
-  const scored = responses.flat().map((meta) => {
-    const candidate = { title: meta.title, year: meta.year, providerIds: plexProviderIds(meta) };
-    return { meta, candidate, score: scoreCandidate(target, candidate) };
-  }).filter(({ score }) => isAcceptable(score));
-  const bestScore = Math.max(...scored.map(({ score }) => score), -Infinity);
-  return scored
-    .filter(({ candidate, score }) => score === bestScore || isLikelySameVersion(target, candidate))
-    .sort((a, b) => b.score - a.score)
-    .filter(({ meta }, index, all) => all.findIndex((entry) => entry.meta.ratingKey === meta.ratingKey) === index)
-    .map(({ meta }) => meta);
+  }))).flat();
+  return findUnderAnyTitle(
+    server, token, target, plexTypes.includes(2) ? "tv" : "movie", search,
+    (meta) => ({ title: meta.title, year: meta.year, providerIds: plexProviderIds(meta) }),
+    (meta) => meta.ratingKey
+  );
 }
 
 async function plexFindMetadata(
@@ -1059,6 +1359,14 @@ async function plexMetadataSources(server: HomeServerConfig, meta: PlexMetadata)
         sizeBytes: part.size && part.size > 0 ? part.size : null,
         url,
         transport: "file",
+        // Only a file of its own has a key; tracks inside the video come with the video.
+        subtitles: (part.Stream ?? []).flatMap((track) => {
+          const file = track.streamType === 3 && track.key && subtitleExtension(track.codec) && subtitleFile(server, token, {
+            id: String(track.id), path: track.key, language: track.languageTag || track.languageCode,
+            label: track.title || track.displayTitle, forced: Boolean(track.forced)
+          });
+          return file ? [file] : [];
+        }),
         media: plexSourceMedia(media, part),
         homeServer: {
           serverId: server.id, itemId: hydrated.ratingKey,
@@ -1072,7 +1380,7 @@ async function plexMetadataSources(server: HomeServerConfig, meta: PlexMetadata)
   return out;
 }
 
-function usableServers(servers: HomeServerConfig[]): HomeServerConfig[] {
+export function usableServers(servers: HomeServerConfig[]): HomeServerConfig[] {
   return servers.filter((s) => s.enabled && s.url && (s.type === "plex" ? Boolean(s.token) : true));
 }
 
@@ -1085,7 +1393,7 @@ export async function hasHomeServerTitleMatch(
   const matches = await Promise.all(usableServers(servers).map(async (server) => {
     try {
       if (server.type === "plex") {
-        return (await plexFindMetadataMatches(server, target, [mediaType === "tv" ? 2 : 1])).length > 0;
+        return (await plexFindMetadataMatches(await withCurrentAddress(server), target, [mediaType === "tv" ? 2 : 1])).length > 0;
       }
       const session = await ensureSession(server);
       if (!session) return false;
@@ -1108,8 +1416,9 @@ export async function resolveHomeServerMovieSources(
     const perServer = await Promise.all(active.map(async (server) => {
       try {
         if (server.type === "plex") {
-          const matches = await plexFindMetadataMatches(server, target, [1]); // 1 = movie
-          return (await Promise.all(matches.map((meta) => plexMetadataSources(server, meta)))).flat();
+          const reachable = await withCurrentAddress(server);
+          const matches = await plexFindMetadataMatches(reachable, target, [1]); // 1 = movie
+          return (await Promise.all(matches.map((meta) => plexMetadataSources(reachable, meta)))).flat();
         }
         const session = await ensureSession(server);
         if (!session) return [];
@@ -1136,7 +1445,7 @@ export async function resolveHomeServerEpisodeSources(
     const perServer = await Promise.all(active.map(async (server) => {
       try {
         if (server.type === "plex") {
-          return plexEpisodeSources(server, target, season, episode);
+          return await plexEpisodeSources(await withCurrentAddress(server), target, season, episode);
         }
         const session = await ensureSession(server);
         if (!session) return [];
@@ -1247,7 +1556,7 @@ export async function listHomeServerLibraries(
   const perServer = await Promise.all(active.map(async (server) => {
     try {
       if (server.type === "plex") {
-        const base = trimUrl(server.url);
+        const base = trimUrl((await withCurrentAddress(server)).url);
         const token = server.token ?? "";
         const res = await proxiedGet<{ MediaContainer?: { Directory?: PlexSection[] } }>(
           `${base}/library/sections?X-Plex-Token=${encodeURIComponent(token)}`,
@@ -1326,7 +1635,7 @@ export async function loadHomeServerLibraryPage(
   const effectiveFilter = filter === "all" ? homeServerLibraryMediaFilter(options.libraryMediaType) : filter;
   try {
     if (server.type === "plex") {
-      const base = trimUrl(server.url);
+      const base = trimUrl((await withCurrentAddress(server)).url);
       const token = server.token ?? "";
       const params = new URLSearchParams({
         "X-Plex-Token": token,
