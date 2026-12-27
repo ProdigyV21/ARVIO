@@ -24,6 +24,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.nativeKeyEvent
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -48,9 +54,15 @@ import com.arflix.tv.ui.theme.MotionDialog as Dialog
 @Composable
 internal fun CalendarSheet(title: String, onDismiss: () -> Unit, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     val touch = LocalDeviceType.current.isTouchDevice()
+    // The OK that is still held down from the long press belongs to the page: only a new press picks.
+    var armed by remember { mutableStateOf(false) }
     Dialog(onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        Box(modifier.fillMaxSize()) {
+        Box(modifier.fillMaxSize().onPreviewKeyEvent { event ->
+            if (event.key != Key.DirectionCenter && event.key != Key.Enter && event.key != Key.NumPadEnter) return@onPreviewKeyEvent false
+            if (event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == 0) armed = true
+            !armed
+        }) {
             Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.65f))
                 .pointerInput(Unit) { detectTapGestures { onDismiss() } })
             Column(
