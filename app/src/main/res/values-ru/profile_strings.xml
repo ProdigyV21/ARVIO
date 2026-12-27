@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="profile_picture">Картинка</string>
+    <string name="profile_parent_pin_change">Изменить родительский PIN</string>
+    <string name="profile_parent_pin_use">Защищает настройки, другие профили и изменения этого профиля. Для просмотра он не нужен.</string>
+    <string name="profile_delete">Удалить профиль</string>
+    <string name="profile_delete_question">Удалить профиль «%1$s»?</string>
+    <string name="profile_delete_explain">Список, история и настройки будут удалены на всех ваших устройствах. Отменить это нельзя.</string>
+    <string name="profile_choose_picture">Выберите картинку</string>
+    <string name="profile_pictures_heroes">Герои кино</string>
+    <string name="profile_pictures_photo">Фото</string>
+    <string name="profile_pictures_letter">Буква</string>
+    <string name="profile_photo_hint">Используйте фото с этого устройства.</string>
+    <string name="profile_photo_hint_tv">Проще всего на телефоне: откройте там этот профиль в приложении ARVIO и добавьте фото. Оно появится и здесь.</string>
+    <string name="profile_for_whom">Для кого профиль?</string>
+    <string name="profile_for_everyone">Для всех</string>
+    <string name="profile_for_everyone_desc">Все фильмы, сериалы и ТВ-каналы</string>
+    <string name="profile_kids_little_desc">Мультфильмы и фильмы для малышей</string>
+    <string name="profile_kids_older_desc">А также семейные фильмы и сериалы</string>
+    <string name="profile_kids_teens_desc">А также фильмы и сериалы для подростков</string>
+    <string name="profile_kids_explain">В детском профиле видны только фильмы и сериалы для выбранного возраста. ТВ-каналы и всё без возрастной отметки скрыты. Вы задаёте родительский PIN, который защищает настройки и другие профили.</string>
+    <string name="profile_ask_grown_up">Попроси взрослого ввести родительский PIN</string>
+    <string name="profile_pin_hello">%1$s, введите свой PIN</string>
+    <string name="profile_pin_wait">Слишком много попыток. Подождите %1$s с.</string>
+    <string name="profile_pin_forgot">Забыли PIN?</string>
+    <string name="profile_pin_recover_reason">Войдите в аккаунт ARVIO, чтобы задать новый PIN.</string>
+    <string name="profile_pin_other_account">Это не тот аккаунт, который используется на этом устройстве.</string>
+    <string name="profile_pin_repeat">Повторите PIN</string>
+    <string name="profile_pin_new_hint">Выберите 4 цифры.</string>
+    <string name="profile_pin_mismatch_retry">PIN-коды не совпали. Задайте его ещё раз.</string>
+</resources>

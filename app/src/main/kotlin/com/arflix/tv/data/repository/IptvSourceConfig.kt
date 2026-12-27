@@ -28,6 +28,8 @@ internal suspend fun IptvRepository.editTvArrangementImpl(
         save(groupNamesKey(), after.groupNames != before.groupNames, after.groupNames.isEmpty(), after.groupNames)
         save(guideSourcesKey(), after.guideSources != before.guideSources, after.guideSources.isEmpty(), after.guideSources)
         save(guideOffsetsKey(), after.guideOffsets != before.guideOffsets, after.guideOffsets.isEmpty(), after.guideOffsets)
+        save(channelNamesKey(), after.channelNames != before.channelNames, after.channelNames.isEmpty(), after.channelNames)
+        save(channelFoldersKey(), after.channelFolders != before.channelFolders, after.channelFolders.isEmpty(), after.channelFolders)
         if (after.groupOrder != before.groupOrder) {
             prefs[groupOrderKey()] = gson.toJson(after.groupOrder)
             prefs[groupOrderSchemaKey()] = IPTV_GROUP_ORDER_SCHEMA.toString()
@@ -50,6 +52,8 @@ internal fun IptvRepository.decodeTvArrangement(prefs: Preferences): IptvTvArran
         favoriteChannels = decodeFavoriteChannels(prefs),
         guideSources = fixes.sources,
         guideOffsets = fixes.offsetMinutes,
+        channelNames = decodeChannelNames(prefs[channelNamesKey()].orEmpty()),
+        channelFolders = decodeChannelFolders(prefs[channelFoldersKey()].orEmpty()),
     )
 }
 
@@ -195,6 +199,8 @@ internal suspend fun IptvRepository.saveStalkerConfigImpl(portalUrl: String, mac
         prefs.remove(stalkerMacAddressKey())
     }
     cachedStalkerApis = emptyMap()
+    stalkerServersInUse.clear()
+    stalkerGuideFailedAt.clear()
     groupOrderLocallyDirty = true
     if (sourceChanged) {
         withContext(Dispatchers.IO) { deletePersistedSourceCaches(previousSourceKey) }
@@ -218,6 +224,8 @@ internal suspend fun IptvRepository.clearStalkerConfigImpl() {
         .distinct()
         .forEach { clearGroupPreferences(it) }
     cachedStalkerApis = emptyMap()
+    stalkerServersInUse.clear()
+    stalkerGuideFailedAt.clear()
     groupOrderLocallyDirty = true
     if (sourceChanged) {
         withContext(Dispatchers.IO) { deletePersistedSourceCaches(previousSourceKey) }
@@ -250,6 +258,8 @@ internal suspend fun IptvRepository.saveStalkerPortalsImpl(portals: List<Stalker
     // Drop group preferences for removed portals (independent sets, decision #3).
     removedIds.forEach { clearGroupPreferences(it) }
     cachedStalkerApis = emptyMap()
+    stalkerServersInUse.clear()
+    stalkerGuideFailedAt.clear()
     groupOrderLocallyDirty = true
     if (sourceChanged) {
         withContext(Dispatchers.IO) { deletePersistedSourceCaches(previousSourceKey) }

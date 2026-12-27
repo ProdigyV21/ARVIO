@@ -3,14 +3,22 @@ package com.arflix.tv.ui.screens.watchlist.calendar
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.arflix.tv.data.model.CalendarAgenda
+import com.arflix.tv.data.model.CalendarPeriod
 import com.arflix.tv.data.model.CalendarRelease
+import com.arflix.tv.data.model.CalendarReminders
+import com.arflix.tv.data.model.CalendarWatched
+import com.arflix.tv.data.model.calendarAgenda
+import com.arflix.tv.data.model.calendarUpcomingPeriod
 import com.arflix.tv.data.model.ReleaseCalendarSource
 import com.arflix.tv.data.model.MediaType
 import com.arflix.tv.data.model.calendarReleaseOrder
 import com.arflix.tv.data.repository.CalendarWatchlists
 import com.arflix.tv.data.repository.CalendarMonthPreview
 import com.arflix.tv.data.repository.CalendarLoadProgress
+import com.arflix.tv.data.repository.CalendarReminderRepository
 import com.arflix.tv.data.repository.ReleaseCalendarCache
+import com.arflix.tv.data.repository.TraktRepository
 import com.arflix.tv.data.repository.calendarCacheDigest
 import com.arflix.tv.data.repository.mergeCalendarPreview
 import com.arflix.tv.data.repository.ProfileManager
@@ -47,11 +55,24 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
+/** The two ways to look at the calendar. */
+enum class CalendarView { UPCOMING, MONTH }
+
 data class ReleaseCalendarUiState(
+    val view: CalendarView = CalendarView.UPCOMING,
+    /** Moves along at midnight, also while the app stays open for days. */
+    val today: LocalDate = LocalDate.now(),
+    /** Null shows series and films. */
+    val typeFilter: MediaType? = null,
+    /** Releases of the "Coming up" view, for all sources and types. */
+    val upcoming: List<CalendarRelease> = emptyList(),
+    val watched: CalendarWatched = CalendarWatched(),
     val month: YearMonth = YearMonth.now(),
     val selectedDate: LocalDate = LocalDate.now(),
     val sources: List<ReleaseCalendarSource> = listOf(ReleaseCalendarSource.ALL, ReleaseCalendarSource.ARVIO),
@@ -68,9 +89,25 @@ data class ReleaseCalendarUiState(
     val failedTitleKeys: Set<Pair<MediaType, Int>> = emptySet(),
     val region: String = Locale.getDefault().country.ifBlank { "US" }
 ) {
-    val visibleEntries: List<CalendarRelease> get() = entries.filter {
-        selectedSourceId == ReleaseCalendarSource.ALL.id || selectedSourceId in it.sourceIds
-    }.sortedWith(calendarReleaseOrder)
+    val visibleEntries: List<CalendarRelease> get() = entries.filter(::isShown).sortedWith(calendarReleaseOrder)
+    val hasFilter: Boolean get() = typeFilter != null || selectedSourceId != ReleaseCalendarSource.ALL.id
+    fun agenda(now: Instant): CalendarAgenda = calendarAgenda(upcoming.filter(::isShown), watched, today, now)
+    private fun isShown(release: CalendarRelease) =
+        (selectedSourceId == ReleaseCalendarSource.ALL.id || selectedSourceId in release.sourceIds) &&
+            (typeFilter == null || release.media.mediaType == typeFilter)
+
+    /** The first day with a release after the selected one, also when it is in a later month. */
+    internal fun nextReleaseDate(): LocalDate? =
+        (entries + upcoming).filter { it.date > selectedDate && isShown(it) }.minOfOrNull { it.date }
+
+    /** The month view also fills the days of the neighbouring months in its grid. */
+    internal val period: CalendarPeriod get() = when (view) {
+        CalendarView.UPCOMING -> calendarUpcomingPeriod(today)
+        CalendarView.MONTH -> calendarMonthDays(month).let { CalendarPeriod(it.first(), it.last()) }
+    }
+    internal val loadedEntries: List<CalendarRelease> get() = if (view == CalendarView.UPCOMING) upcoming else entries
+    internal fun withLoaded(releases: List<CalendarRelease>) =
+        if (view == CalendarView.UPCOMING) copy(upcoming = releases) else copy(entries = releases)
     val selectedIncomplete: Boolean get() = error != null || selectedSourceId in incompleteSourceIds ||
         (selectedSourceId == ReleaseCalendarSource.ALL.id && (warnings.isNotEmpty() || incompleteSourceIds.isNotEmpty()))
     val releasesByDate: Map<LocalDate, List<CalendarRelease>> get() = visibleEntries.groupBy { it.date }
@@ -85,12 +122,17 @@ class ReleaseCalendarViewModel @Inject constructor(
     private val repository: ReleaseCalendarRepository,
     private val watchlistRepository: WatchlistRepository,
     private val profileManager: ProfileManager,
-    private val cache: ReleaseCalendarCache
+    private val cache: ReleaseCalendarCache,
+    private val traktRepository: TraktRepository,
+    private val reminderRepository: CalendarReminderRepository
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(ReleaseCalendarUiState())
     val uiState: StateFlow<ReleaseCalendarUiState> = _uiState.asStateFlow()
     private val _homeUpcomingItems = MutableStateFlow<List<MediaItem>>(emptyList())
     val homeUpcomingItems: StateFlow<List<MediaItem>> = _homeUpcomingItems.asStateFlow()
+    val reminders: StateFlow<CalendarReminders> = reminderRepository.reminders
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CalendarReminders())
+    private var watchedJob: Job? = null
     private var homeUpcomingEnabled = false
     private var sourceSnapshot: CalendarWatchlists? = null
     private var sourceLoadedAt = 0L
@@ -126,7 +168,7 @@ class ReleaseCalendarViewModel @Inject constructor(
                 loadJob?.cancel()
                 requestId++
                 previewSourceCounts = emptyMap()
-                _uiState.update { old -> ReleaseCalendarUiState(month = old.month, selectedDate = old.selectedDate) }
+                _uiState.update { old -> ReleaseCalendarUiState(view = old.view, month = old.month, selectedDate = old.selectedDate) }
                 // Populate the local StateFlow before deriving a private preview key. Its initial
                 // empty value must not briefly resurrect an older, now-removed watchlist.
                 watchlistRepository.getLocalWatchlistItems()
@@ -152,11 +194,59 @@ class ReleaseCalendarViewModel @Inject constructor(
                     requestId++
                     sourceSnapshot = null
                     previewSourceCounts = emptyMap()
-                    _uiState.update { it.copy(entries = emptyList(), warnings = emptyList(), failedTitleKeys = emptySet(), incompleteSourceIds = emptySet(), sourceCounts = emptyMap(), region = ContentRating.regionOf(languageTag)) }
+                    _uiState.update { it.copy(entries = emptyList(), upcoming = emptyList(), warnings = emptyList(), failedTitleKeys = emptySet(), incompleteSourceIds = emptySet(), sourceCounts = emptyMap(), region = ContentRating.regionOf(languageTag)) }
                     _uiState.update { it.copy(isLoading = true) }
                     if (foreground) reload(forceSources = true)
                 }
             }
+        }
+    }
+
+    fun selectView(view: CalendarView) {
+        if (view == _uiState.value.view) return
+        _uiState.update { it.copy(view = view, warnings = emptyList(), error = null, failedTitleKeys = emptySet(), incompleteSourceIds = emptySet()) }
+        reload()
+    }
+
+    fun selectType(type: MediaType?) = _uiState.update { it.copy(typeFilter = type) }
+
+    /** Back to the current day, from any month. */
+    fun goToToday() = selectDate(_uiState.value.today)
+
+    fun toggleReminder(release: CalendarRelease) {
+        val state = _uiState.value
+        viewModelScope.launch { reminderRepository.toggle(release.media, (state.upcoming + state.entries).distinctBy { it.id }) }
+    }
+
+    /** Follows the clock: a calendar that stays open for days must not keep showing the old day. */
+    fun updateToday() {
+        val today = LocalDate.now()
+        val state = _uiState.value
+        if (today == state.today) return
+        // Someone looking at another day or month keeps it.
+        val follow = state.selectedDate == state.today
+        _uiState.update { it.copy(today = today, selectedDate = if (follow) today else it.selectedDate,
+            month = if (follow) YearMonth.from(today) else it.month,
+            entries = if (follow && YearMonth.from(today) != it.month) emptyList() else it.entries) }
+        if (foreground) reload()
+    }
+
+    private fun refreshWatched() {
+        watchedJob?.cancel()
+        watchedJob = viewModelScope.launch(Dispatchers.Default) {
+            suspend fun publish() {
+                val profileId = activeProfileId
+                val watched = CalendarWatched(traktRepository.getWatchedMoviesFromCache(), traktRepository.getWatchedEpisodesFromCache())
+                if (profileId == profileManager.getProfileIdSync()) _uiState.update { it.copy(watched = watched) }
+            }
+            // What this device knows shows at once; the trackers may take a while.
+            publish()
+            try {
+                traktRepository.initializeWatchedCache()
+                publish()
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) { }
         }
     }
 
@@ -196,9 +286,11 @@ class ReleaseCalendarViewModel @Inject constructor(
     fun onVisible() {
         foreground = true
         backgroundLoad = false
+        updateToday()
+        refreshWatched()
         val timezone = ZoneId.systemDefault()
         val timezoneChanged = timezone != _uiState.value.timezone
-        if (timezoneChanged) _uiState.update { it.copy(timezone = timezone, entries = emptyList()) }
+        if (timezoneChanged) _uiState.update { it.copy(timezone = timezone, entries = emptyList(), upcoming = emptyList()) }
         if (!timezoneChanged && loadJob?.isActive == true) return
         if (timezoneChanged || _uiState.value.isLoading || sourceSnapshot == null || System.currentTimeMillis() - sourceLoadedAt >= 2 * 60_000L) {
             reload()
@@ -214,6 +306,9 @@ class ReleaseCalendarViewModel @Inject constructor(
     suspend fun preloadIdle() {
         val identity = withTimeoutOrNull(5_000) { readyIdentity.first { it.isNotBlank() } } ?: return
         if (foreground) return
+        updateToday()
+        // The next visit starts with what is coming up, and Home shows the same releases.
+        selectView(CalendarView.UPCOMING)
         refreshHomeUpcoming()
         if (loadJob?.isActive != true && (_uiState.value.isLoading || sourceSnapshot == null ||
             System.currentTimeMillis() - sourceLoadedAt >= 2 * 60_000L)) reload(background = true)
@@ -224,14 +319,14 @@ class ReleaseCalendarViewModel @Inject constructor(
             val snapshot = sourceSnapshot ?: return
             val state = _uiState.value
             val language = contentLanguage
-            for (offset in listOf(-1L, 1L)) {
-                val month = state.month.plusMonths(offset)
-                val key = "$identity|$month|${state.timezone.id}|${state.region}"
+            for (offset in listOf(0L, 1L)) {
+                val monthState = state.copy(view = CalendarView.MONTH, month = YearMonth.from(state.today).plusMonths(offset))
+                val key = previewKey(identity, monthState)
                 if (cache.readMonth(key) != null) continue
-                // Adjacent months use only metadata already fetched for this month.
+                // The months use only metadata already fetched for the coming releases.
                 // Missing metadata is filled normally when the user actually opens that month.
                 val result = withContext(Dispatchers.Default) {
-                    repository.loadMonth(snapshot, month, state.timezone, state.region, language, cacheOnly = true)
+                    repository.loadPeriod(snapshot, monthState.period, state.timezone, state.region, language, cacheOnly = true)
                 }
                 if (identity != privateCacheIdentity || foreground) return
                 if (result.entries.isNotEmpty()) cache.writeMonth(key, CalendarMonthPreview(result.entries,
@@ -251,19 +346,20 @@ class ReleaseCalendarViewModel @Inject constructor(
         val profileId = activeProfileId ?: return
         val zone = ZoneId.systemDefault()
         val today = LocalDate.now(zone)
-        val firstMonth = YearMonth.from(today)
-        val lastMonth = YearMonth.from(today.plusDays(14))
-        val region = ContentRating.regionOf(contentLanguage)
+        val key = previewKey(identity, ReleaseCalendarUiState(timezone = zone, region = ContentRating.regionOf(contentLanguage)))
         val formatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(Locale.forLanguageTag(contentLanguage))
         val items = withContext(Dispatchers.Default) {
-            val releases = listOf(firstMonth, lastMonth).distinct().flatMap { month ->
-                cache.readMonth("$identity|$month|${zone.id}|$region")?.entries.orEmpty()
-            }
-            upcomingHomeItems(releases, today, Instant.now(), formatter)
+            upcomingHomeItems(cache.readMonth(key)?.entries.orEmpty(), today, Instant.now(), formatter)
         }
         if (identity == privateCacheIdentity && profileManager.getProfileIdSync() == profileId && homeUpcomingEnabled) {
             _homeUpcomingItems.value = items
         }
+    }
+
+    /** The upcoming preview keeps one key: yesterday's still has nearly all of today's releases. */
+    private fun previewKey(identity: String, state: ReleaseCalendarUiState): String {
+        val period = if (state.view == CalendarView.UPCOMING) "upcoming" else state.month.toString()
+        return "$identity|$period|${state.timezone.id}|${state.region}"
     }
 
     private fun countForSource(id: String): Int {
@@ -301,7 +397,7 @@ class ReleaseCalendarViewModel @Inject constructor(
             try {
                 val current = _uiState.value
                 val language = contentLanguage
-                val cacheKey = "$privateCacheIdentity|${current.month}|${current.timezone.id}|${current.region}"
+                val cacheKey = previewKey(privateCacheIdentity, current)
                 val preview = if (!forceRefresh) cache.readMonth(cacheKey) else null
                 var lastPreviewWrite = 0L
                 var latestProgress: CalendarLoadProgress? = null
@@ -309,20 +405,19 @@ class ReleaseCalendarViewModel @Inject constructor(
                 fun publishEntries(progress: CalendarLoadProgress) {
                     val now = System.currentTimeMillis()
                     if (lastUiPublish == 0L || now - lastUiPublish >= 100L ||
-                        (_uiState.value.entries.isEmpty() && progress.month.entries.isNotEmpty())) {
+                        (_uiState.value.loadedEntries.isEmpty() && progress.month.entries.isNotEmpty())) {
                         lastUiPublish = now
                         val failedSources = progress.watchlists.failedSources.map { it.id }.toSet() +
                             progress.watchlists.items.filterValues { items -> items.any { (it.mediaType to it.id) in progress.month.failedTitles } }.keys.map { it.id } +
                             progress.watchlists.items.keys.filter { source -> progress.watchlists.warnings.any { it.startsWith(source.label) } }.map { it.id }
-                        _uiState.update { it.copy(entries = mergeCalendarPreview(preview?.entries.orEmpty(), progress), warnings = progress.month.warnings,
+                        _uiState.update { it.withLoaded(mergeCalendarPreview(preview?.entries.orEmpty(), progress)).copy(warnings = progress.month.warnings,
                             incompleteSourceIds = failedSources, failedTitleKeys = progress.month.failedTitles) }
                     }
                 }
                 if (sequence != requestId || profileManager.getProfileIdSync() != profileId) return@launch
                 if (preview != null) {
                     previewSourceCounts = preview.sourceCounts
-                    _uiState.update { state -> state.copy(
-                        entries = preview.entries,
+                    _uiState.update { state -> state.withLoaded(preview.entries).copy(
                         sources = ReleaseCalendarSource.entries.filter { it.id in preview.sourceCounts || it == ReleaseCalendarSource.ALL || it == ReleaseCalendarSource.ARVIO },
                         watchlistCount = preview.sourceCounts[state.selectedSourceId] ?: 0,
                         sourceCounts = preview.sourceCounts
@@ -334,7 +429,7 @@ class ReleaseCalendarViewModel @Inject constructor(
                 }
                 val result = if (snapshot != null) {
                     updateSources(snapshot, complete = true)
-                    withContext(Dispatchers.Default) { repository.loadMonth(snapshot, current.month, current.timezone, current.region, language, retryTitles = retryTitles) { partial ->
+                    withContext(Dispatchers.Default) { repository.loadPeriod(snapshot, current.period, current.timezone, current.region, language, retryTitles = retryTitles) { partial ->
                       withContext(Dispatchers.Main.immediate) {
                         if (sequence == requestId && profileManager.getProfileIdSync() == profileId) {
                             // Cached source snapshots need the same failure/removal reconciliation
@@ -346,7 +441,7 @@ class ReleaseCalendarViewModel @Inject constructor(
                       }
                     } }.also { completed -> latestProgress = CalendarLoadProgress(snapshot, completed, true, completed.completedTitles) }
                 } else {
-                    withContext(Dispatchers.Default) { repository.loadCalendar(profileId, current.month, current.timezone, current.region, language, forceRefresh,
+                    withContext(Dispatchers.Default) { repository.loadCalendar(profileId, current.period, current.timezone, current.region, language, forceRefresh,
                         retryTitles = retryTitles, reuseWatchlists = reusableSources) { progress ->
                       withContext(Dispatchers.Main.immediate) {
                         if (sequence == requestId && profileManager.getProfileIdSync() == profileId) {
@@ -368,7 +463,7 @@ class ReleaseCalendarViewModel @Inject constructor(
                 if (sequence != requestId || profileManager.getProfileIdSync() != profileId) return@launch
                 val finalEntries = latestProgress?.let { mergeCalendarPreview(preview?.entries.orEmpty(), it) } ?: result.entries
                 latestProgress?.let { lastUiPublish = 0; publishEntries(it) }
-                _uiState.update { it.copy(entries = finalEntries, warnings = result.warnings, failedTitleKeys = result.failedTitles, isLoading = false) }
+                _uiState.update { it.withLoaded(finalEntries).copy(warnings = result.warnings, failedTitleKeys = result.failedTitles, isLoading = false) }
                 // Successful removals are persisted even if another provider failed. Retained
                 // fallback dates keep the original expiry, so outages cannot preserve them forever.
                 val failedSources = latestProgress?.watchlists?.failedSources.orEmpty().map { it.id }.toSet()
@@ -377,6 +472,7 @@ class ReleaseCalendarViewModel @Inject constructor(
                 val refreshedAt = if (result.warnings.isNotEmpty() && preview != null) preview.refreshedAt else System.currentTimeMillis()
                 cache.writeMonth(cacheKey, CalendarMonthPreview(finalEntries, counts, refreshedAt))
                 if (!background) refreshHomeUpcoming()
+                if (current.view == CalendarView.UPCOMING) reminderRepository.refresh(finalEntries)
             } catch (error: CancellationException) {
                 throw error
             } catch (_: Exception) {

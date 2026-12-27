@@ -1162,12 +1162,17 @@ class DetailsViewModel @Inject constructor(
                         val watchedKeys = runCatching {
                             traktRepository.getWatchedEpisodesForShow(mediaId)
                         }.getOrDefault(emptySet())
+                        // Opening an episode from the calendar or a link does not mean the ones before it
+                        // were watched. That is only assumed for a series that was started here.
+                        val isStarted = resumeTarget != null || runCatching {
+                            traktRepository.getBestLocalContinueWatchingEntry(MediaType.TV, mediaId)
+                        }.getOrNull() != null
                         val decoratedEpisodes = if (watchedKeys.isNotEmpty()) {
                             episodes.map { ep ->
                                 val key = "show_tmdb:$mediaId:${ep.seasonNumber}:${ep.episodeNumber}"
                                 if (watchedKeys.contains(key)) ep.copy(isWatched = true) else ep
                             }
-                        } else if (fallbackTargetSeason != null) {
+                        } else if (fallbackTargetSeason != null && isStarted) {
                             episodes.map { ep ->
                                 when {
                                     ep.seasonNumber < fallbackTargetSeason -> ep.copy(isWatched = true)

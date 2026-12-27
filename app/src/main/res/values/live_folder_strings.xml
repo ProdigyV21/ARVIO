@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="live_menu_rename_channel">Rename channel</string>
+    <string name="live_menu_restore_channel_name">Restore original name</string>
+    <string name="live_menu_folders">Folders</string>
+    <string name="live_folder_new">New folder</string>
+    <string name="live_folder_name">Name of the folder</string>
+    <string name="live_folder_rename">Rename folder</string>
+    <string name="live_folder_up">Move folder up</string>
+    <string name="live_folder_down">Move folder down</string>
+    <string name="live_folder_delete">Delete folder</string>
+    <string name="live_folder_delete_question">Delete %1$s?</string>
+    <string name="live_folder_delete_note">Only the folder goes. The channels stay in your lists.</string>
+    <string name="live_folder_hint">To add a channel, hold OK or press long on it and choose Folders.</string>
+    <string name="live_folder_channel_up">Move up in folder</string>
+    <string name="live_folder_channel_down">Move down in folder</string>
+    <string name="live_folder_channel_remove">Remove from folder</string>
+</resources>

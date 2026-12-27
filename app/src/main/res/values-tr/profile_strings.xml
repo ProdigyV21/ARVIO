@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="profile_picture">Resim</string>
+    <string name="profile_parent_pin_change">Ebeveyn PIN\'ini değiştir</string>
+    <string name="profile_parent_pin_use">Ayarları, diğer profilleri ve bu profildeki değişiklikleri korur. İzlemek için hiç sorulmaz.</string>
+    <string name="profile_delete">Profili sil</string>
+    <string name="profile_delete_question">%1$s silinsin mi?</string>
+    <string name="profile_delete_explain">İzleme listesi, geçmişi ve ayarları tüm cihazlarından silinir. Bu işlem geri alınamaz.</string>
+    <string name="profile_choose_picture">Bir resim seç</string>
+    <string name="profile_pictures_heroes">Film kahramanları</string>
+    <string name="profile_pictures_photo">Fotoğraf</string>
+    <string name="profile_pictures_letter">Harf</string>
+    <string name="profile_photo_hint">Bu cihazdan bir fotoğraf kullan.</string>
+    <string name="profile_photo_hint_tv">En kolayı telefonda: orada ARVIO uygulamasında bu profili aç ve fotoğrafı ekle. Burada da görünür.</string>
+    <string name="profile_for_whom">Kimin için?</string>
+    <string name="profile_for_everyone">Herkes</string>
+    <string name="profile_for_everyone_desc">Tüm filmler, diziler ve canlı TV</string>
+    <string name="profile_kids_little_desc">Küçük çocuklar için çizgi filmler ve filmler</string>
+    <string name="profile_kids_older_desc">Aile filmleri ve dizileri de eklenir</string>
+    <string name="profile_kids_teens_desc">Gençler için film ve diziler de eklenir</string>
+    <string name="profile_kids_explain">Çocuk profili yalnızca seçtiğin yaşa uygun içerikleri gösterir. Canlı TV ve yaş derecesi olmayanlar gizlenir. Ayarları ve diğer profilleri koruyan bir ebeveyn PIN\'i seçersin.</string>
+    <string name="profile_ask_grown_up">Ebeveyn PIN\'i için bir yetişkine sor</string>
+    <string name="profile_pin_hello">Merhaba %1$s, PIN\'ini gir</string>
+    <string name="profile_pin_wait">Çok fazla deneme. %1$s sn bekle.</string>
+    <string name="profile_pin_forgot">PIN\'ini mi unuttun?</string>
+    <string name="profile_pin_recover_reason">Yeni bir PIN seçmek için ARVIO hesabına giriş yap.</string>
+    <string name="profile_pin_other_account">Bu, bu cihazda kullanılan hesap değil.</string>
+    <string name="profile_pin_repeat">PIN\'i tekrarla</string>
+    <string name="profile_pin_new_hint">4 rakam seç.</string>
+    <string name="profile_pin_mismatch_retry">PIN\'ler farklıydı. Yeniden bir PIN seç.</string>
+</resources>

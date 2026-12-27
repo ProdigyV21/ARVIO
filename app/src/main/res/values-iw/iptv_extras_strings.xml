@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="iptv_test_hint">הבדיקה בודקת אם מגיעים ערוצים. עדיין לא נשמר דבר.</string>
+    <string name="iptv_test_running">בודק…</string>
+    <string name="iptv_test_works">זה עובד. ערוצים שנמצאו: %1$s</string>
+    <string name="iptv_test_unreachable">אין תשובה. כדאי לבדוק את הכתובת או לנסות שוב מאוחר יותר.</string>
+    <string name="iptv_test_no_channels">יש תשובה, אבל בלי ערוצים. כדאי לבדוק את הכתובת ואת פרטי הכניסה.</string>
+    <string name="iptv_status_loaded">ערוצים: %1$s • רוענן: %2$s</string>
+    <string name="iptv_status_unreachable">לא ענה ברענון האחרון</string>
+    <string name="iptv_status_no_channels">לא שלח ערוצים ברענון האחרון</string>
+</resources>

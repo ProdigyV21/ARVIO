@@ -653,6 +653,22 @@ class AuthRepository @Inject constructor(
         }
     }
 
+    /**
+     * Whether [email] and [password] are those of the account this device is signed in to. Nothing
+     * about the current session changes; it only proves who is asking.
+     */
+    suspend fun verifyCurrentAccount(email: String, password: String): Result<Boolean> = try {
+        val session = signInCloudAccountSession(AuthEmailValidator.normalize(email), password)
+        Result.success(isCurrentAccount(session.accessToken))
+    } catch (e: Exception) {
+        if (e is kotlinx.coroutines.CancellationException) throw e
+        Result.failure(Exception(safeErrorMessage(e, context.getString(R.string.auth_signin_failed))))
+    }
+
+    /** Whether [accessToken] belongs to the account this device is signed in to. */
+    fun isCurrentAccount(accessToken: String): Boolean =
+        extractUserIdFromAccessToken(accessToken)?.let { it == getCurrentUserId() } == true
+
     private data class CloudAccountSession(
         val accessToken: String,
         val refreshToken: String

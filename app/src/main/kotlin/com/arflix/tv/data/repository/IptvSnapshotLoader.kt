@@ -106,9 +106,19 @@ internal suspend fun IptvRepository.loadSnapshotImpl(
         // Stalker-only mode: no playlists configured → return Stalker channels directly.
         if (activePlaylists.isEmpty() && stalkerPortals.isNotEmpty()) {
             addonChannelsAsync()
+            // A list saved earlier shows at once, while the portals are asked again.
+            if (cachedChannels.isEmpty()) {
+                readChannelCache(config)?.channels?.takeIf { it.isNotEmpty() }?.let { saved -> runCatching { onChannelsReady(saved) } }
+            }
             val (stalkerApis, portalChannels) = stalkerChannelsDeferred?.await()
                 ?: (emptyMap<String, com.arflix.tv.data.api.StalkerApi>() to emptyList<IptvChannel>())
-            val stalkerChannels = portalChannels + addonChannelsAsync().await().orEmpty()
+            recordPortalStatuses(config, stalkerPortals, portalChannels)
+            unreachableSourceNames.value = stalkerPortals.filter { it.id !in stalkerApis.keys }.map { it.name.ifBlank { it.id } }
+            // A portal that is down keeps the channels it had.
+            val keptPortalChannels = stalkerPortals
+                .filter { portal -> portalChannels.none { it.id.startsWith("stalker:${portal.id}:") } }
+                .flatMap { savedChannelsOf(config, "stalker:${it.id}:") }
+            val stalkerChannels = portalChannels + keptPortalChannels + addonChannelsAsync().await().orEmpty()
             if (stalkerChannels.isEmpty()) {
                 return@withContext IptvSnapshot(
                     epgWarning = "Stalker handshake failed. Check Portal URL and MAC.",
@@ -116,13 +126,18 @@ internal suspend fun IptvRepository.loadSnapshotImpl(
                 )
             }
             onProgress(IptvLoadProgress(context.getString(R.string.iptv_loaded_channels, stalkerChannels.size), 80))
-            val grouped = buildGroupedChannels(stalkerChannels)
+            // A long list is paged from the store, like a large playlist.
+            val isPaged = storeWholeList(currentEpgIndexKey(config), stalkerChannels) &&
+                stalkerChannels.size > LargeIptvListChannelCount
+            val shownChannels = if (isPaged) stalkerChannels.take(LargeListMemoryChannelLimit) else stalkerChannels
+            val grouped = buildGroupedChannels(shownChannels)
             val favGroups = observeFavoriteGroups().first()
             val favChannels = observeFavoriteChannels().first()
             val hiddenGroups = observeHiddenGroups().first()
             val groupOrder = observeGroupOrder().first()
-            cachedChannels = stalkerChannels
+            cachedChannels = shownChannels
             cachedGroupedChannels = grouped
+            cachedPlaylistAt = System.currentTimeMillis()
             cachedStalkerApis = stalkerApis
             System.err.println(
                 "[EPG] loadSnapshot Stalker-only: allowNetworkEpgFetch=$allowNetworkEpgFetch " +
@@ -140,13 +155,14 @@ internal suspend fun IptvRepository.loadSnapshotImpl(
                 }.getOrDefault(emptyMap())
             }
             val snapshot = IptvSnapshot(
-                channels = stalkerChannels,
+                channels = shownChannels,
                 grouped = grouped,
-                nowNext = stalkerNowNext,
+                nowNext = if (isPaged) retainGuideForMemory(shownChannels, stalkerNowNext, favChannels) else stalkerNowNext,
                 favoriteGroups = favGroups,
                 favoriteChannels = favChannels,
                 hiddenGroups = hiddenGroups,
                 groupOrder = groupOrder,
+                totalChannelCount = stalkerChannels.size,
                 loadedAt = Instant.now()
             )
             onProgress(IptvLoadProgress(context.getString(R.string.done), 100))
@@ -179,6 +195,9 @@ internal suspend fun IptvRepository.loadSnapshotImpl(
         }
 
         var playlistChanged = false
+        // Every source was asked, and one that failed kept its saved channels: this list may
+        // replace the saved one, also when it is shorter.
+        var listIsComplete = false
         val channels = if (!forcePlaylistReload && cachedChannels.isNotEmpty()) {
             val isFresh = now - cachedPlaylistAt < playlistCacheMs
             onProgress(
@@ -203,11 +222,17 @@ internal suspend fun IptvRepository.loadSnapshotImpl(
                 if (stalkerApis.isNotEmpty()) {
                     cachedStalkerApis = stalkerApis
                 }
+                recordPortalStatuses(config, stalkerPortals, stalkerChannels)
                 if (stalkerChannels.isNotEmpty()) {
                     // cachedChannels may already contain Stalker entries merged by a
                     // previous load (memory) or read from the disk cache — drop those
                     // first so repeated cached loads don't duplicate them.
-                    (cachedChannels.filterNot { it.id.startsWith("stalker:") } + stalkerChannels).also { merged ->
+                    // A portal that did not answer now keeps the channels it had.
+                    val silentPortals = stalkerPortals.filter { portal -> stalkerChannels.none { it.id.startsWith("stalker:${portal.id}:") } }
+                        .map { "stalker:${it.id}:" }
+                    (cachedChannels.filterNot { channel ->
+                        channel.id.startsWith("stalker:") && silentPortals.none { channel.id.startsWith(it) }
+                    } + stalkerChannels).also { merged ->
                         cachedChannels = merged
                         cachedGroupedChannels = buildGroupedChannels(merged)
                         playlistChanged = true
@@ -269,12 +294,21 @@ internal suspend fun IptvRepository.loadSnapshotImpl(
                 synchronized(playlistResultsLock) {
                     failedPlaylistNames = activePlaylists.filterIndexed { index, _ -> playlistErrors[index] != null }
                         .map { it.name.ifBlank { it.id } }
-                    val merged = playlistResults.flatMap { it.orEmpty() }
-                    if (merged.isEmpty()) {
+                    sourceStatusStore.record(
+                        currentEpgIndexKey(config),
+                        activePlaylists.indices.filter { activePlaylists[it].importLiveTv != false }.associate { index ->
+                            activePlaylists[index].id to (playlistErrors[index]?.let(::sourceFailed)
+                                ?: sourceLoaded(playlistResults[index].orEmpty().size))
+                        },
+                    )
+                    if (playlistResults.all { it.isNullOrEmpty() } && stalkerPortals.isEmpty()) {
                         unreachableSourceNames.value = emptyList()
                         playlistErrors.firstOrNull { it != null }?.let { throw it }
                     }
-                    merged
+                    activePlaylists.indices.flatMap { index ->
+                        if (playlistErrors[index] == null) playlistResults[index].orEmpty()
+                        else savedChannelsOf(config, "${activePlaylists[index].id}:")
+                    }
                 }
             }.let { playlistChannels ->
                 // Merge Stalker channels (if configured) into the final list.
@@ -287,9 +321,14 @@ internal suspend fun IptvRepository.loadSnapshotImpl(
                 val failedPortalNames = stalkerPortals.filter { it.id !in stalkerApis.keys }
                     .map { it.name.ifBlank { it.portalUrl } }
                 unreachableSourceNames.value = failedPlaylistNames + failedPortalNames
+                recordPortalStatuses(config, stalkerPortals, stalkerChannels)
                 val addonChannels = addonChannelsAsync().await()
                 if (addonChannels != null) addonStoreSyncPending = true
-                val merged = playlistChannels + stalkerChannels + addonChannels.orEmpty()
+                val keptPortalChannels = stalkerPortals
+                    .filter { portal -> stalkerChannels.none { it.id.startsWith("stalker:${portal.id}:") } }
+                    .flatMap { savedChannelsOf(config, "stalker:${it.id}:") }
+                val merged = playlistChannels + stalkerChannels + keptPortalChannels + addonChannels.orEmpty()
+                listIsComplete = true
                 cachedChannels = merged
                 cachedGroupedChannels = buildGroupedChannels(merged)
                 cachedPlaylistAt = System.currentTimeMillis()
@@ -312,7 +351,8 @@ internal suspend fun IptvRepository.loadSnapshotImpl(
                 channels = channels,
                 nowNext = immediateNowNext,
                 loadedAtMs = System.currentTimeMillis(),
-                persistChannels = true
+                persistChannels = true,
+                listIsComplete = listIsComplete,
             )
         }
 
@@ -935,6 +975,11 @@ private suspend fun IptvRepository.fetchFreshChannelsForStartup(config: IptvConf
             async {
                 try {
                     fetchChannelsForPlaylistWithRetries(playlist) { }
+                        .also {
+                            if (playlist.importLiveTv != false) {
+                                sourceStatusStore.record(currentEpgIndexKey(config), mapOf(playlist.id to sourceLoaded(it.size)))
+                            }
+                        }
                         .map { channel ->
                             channel.copy(
                                 id = "${playlist.id}:${channel.id}",
@@ -958,6 +1003,18 @@ private suspend fun IptvRepository.fetchFreshChannelsForStartup(config: IptvConf
     val merged = playlistChannels + stalkerChannels
     return if (merged.isNotEmpty()) merged to stalkerApis else null
 }
+
+private fun IptvRepository.recordPortalStatuses(
+    config: IptvConfig,
+    portals: List<StalkerPortalEntry>,
+    channels: List<IptvChannel>,
+) = sourceStatusStore.record(
+    currentEpgIndexKey(config),
+    portals.associate { portal ->
+        val count = channels.count { it.id.startsWith("stalker:${portal.id}:") }
+        portal.id to if (count > 0) sourceLoaded(count) else sourceFailed(null)
+    },
+)
 
 private suspend fun IptvRepository.storeStartupChannels(
     config: IptvConfig,

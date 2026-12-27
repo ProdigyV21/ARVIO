@@ -99,7 +99,7 @@ test('rating store looks titles up, caches them and gates single titles', async 
   assert.equal(store.getAges().get(kids.ratingKey('US', 'tv', 2)), 17);
   assert.equal(store.getAges().has(kids.ratingKey('US', 'movie', 3)), false, 'a failed lookup stays unknown');
   assert.ok(notified >= 1);
-  assert.ok(saved.get('arvio_kids_ratings_v3').includes('US/MOVIE/1'));
+  assert.ok(saved.get('arvio_kids_ratings_v4').includes('US/MOVIE/1'));
 
   assert.equal(await store.isAllowed({ id: 1, title: 'a', mediaType: 'movie' }, 7, 'US'), true);
   assert.equal(await store.isAllowed({ id: 2, title: 'b', mediaType: 'tv' }, 14, 'US'), false);

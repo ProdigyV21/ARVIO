@@ -134,8 +134,8 @@
     <string name="playback_buffer_auto">Auto</string>
     <string name="playback_buffer_large">Grande</string>
     <string name="playback_buffer_maximum">Massimo</string>
-    <string name="iptv_source_unreachable_one">Impossibile raggiungere %1$s. I suoi canali mancano finché non risponde di nuovo.</string>
-    <string name="iptv_source_unreachable_many">Impossibile raggiungere queste fonti: %1$s. I loro canali mancano finché non rispondono di nuovo.</string>
+    <string name="iptv_source_unreachable_one">%1$s non è raggiungibile. Vedi i canali salvati finché non risponde di nuovo.</string>
+    <string name="iptv_source_unreachable_many">Queste sorgenti non sono raggiungibili: %1$s. Vedi i canali salvati finché non rispondono di nuovo.</string>
     <string name="settings_label_backup_urls">URL di backup (facoltativi, uno per riga)</string>
     <string name="live_diag_switching_server">Passaggio al server di backup</string>
     <string name="usenet_title">Usenet</string>

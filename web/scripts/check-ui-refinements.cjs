@@ -94,8 +94,8 @@ async function main() {
       }
       const route = location.pathname;
       createRoot(document.getElementById('root')).render(route === '/player' ? <PlayerFixture /> : route === '/menu' ? <MediaContextMenu /> :
-        route === '/settings' ? <SettingsFixture /> : route === '/profile' ? <ProfileDialog mode="edit" initial={{name:'Arvind',avatarId:1,avatarColor:0xff000000}}
-          onConfirm={() => window.actions.push('save')} onClose={() => window.actions.push('cancel')} onDelete={() => window.actions.push('delete')} /> : <DetailsFixture />);
+        route === '/settings' ? <SettingsFixture /> : route === '/profile' ? <ProfileDialog mode="edit" initial={{id:'p1',name:'Arvind',avatarId:100,avatarColor:0xff000000}}
+          onConfirm={async () => { window.actions.push('save'); }} onClose={() => window.actions.push('cancel')} onDelete={async () => { window.actions.push('delete'); }} /> : <DetailsFixture />);
     ` },
     bundle: true, write: false, jsx: 'automatic', define: {'process.env.NODE_ENV':'"test"'},
     plugins: [{name:'isolate-account-and-metadata', setup(api) {
@@ -173,12 +173,15 @@ async function main() {
       assert.equal(await page.locator('.option-button').innerText(),'Malay');
       await page.screenshot({path:path.join(evidence,`${name}-settings.png`)});
       await page.goto(origin+'/profile');
+      await page.getByRole('button',{name:'Profile name'}).click();
       await page.getByLabel('Profile name',{exact:true}).fill('Test profile');
       await page.screenshot({path:path.join(evidence,`${name}-profile-top.png`)});
       await page.getByRole('button',{name:'Save',exact:true}).click();
-      await page.getByRole('button',{name:'Cancel',exact:true}).click();
+      await page.getByRole('button',{name:'Delete profile',exact:true}).click();
       await page.getByRole('button',{name:'Delete',exact:true}).click();
-      assert.deepEqual(await page.evaluate(()=>window.actions),['save','cancel','delete']);
+      await page.getByRole('button',{name:'Back',exact:true}).click();
+      await page.getByRole('button',{name:'Back',exact:true}).click();
+      assert.deepEqual(await page.evaluate(()=>window.actions),['save','delete','cancel']);
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,`${name}: no page overflow`);
       await page.screenshot({path:path.join(evidence,`${name}-profile.png`)});
       assert.deepEqual(errors,[],`${name}: no browser errors`);

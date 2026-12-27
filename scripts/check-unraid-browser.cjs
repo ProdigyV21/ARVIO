@@ -116,7 +116,11 @@ async function exerciseContext(browser, baseUrl, scenario, evidenceDir) {
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();
     await dialog.getByPlaceholder('Profile name', { exact: true }).fill(profileName);
-    await dialog.getByRole('button', { name: 'Create', exact: true }).click();
+    // Name, then picture, then who it is for; the last choice saves the profile.
+    await dialog.getByRole('button', { name: 'Next', exact: true }).click();
+    await expect(dialog.getByRole('radio', { name: 'Film heroes avatar 1', exact: true })).toBeVisible();
+    await dialog.getByRole('button', { name: 'Next', exact: true }).click();
+    await dialog.getByRole('radio', { name: /^Everyone/ }).click();
     await expect(dialog).toHaveCount(0);
     const profile = page.locator('.profile-pick').filter({ has: page.getByText(profileName, { exact: true }) });
     await expect(profile).toBeVisible();

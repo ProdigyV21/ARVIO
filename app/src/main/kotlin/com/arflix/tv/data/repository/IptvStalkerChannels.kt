@@ -9,6 +9,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.withLock
 
 internal suspend fun IptvRepository.getOrCreateStalkerApi(
@@ -18,8 +19,7 @@ internal suspend fun IptvRepository.getOrCreateStalkerApi(
     cachedStalkerApis[portal.id]?.let { return it }
     return stalkerApiMutex.withLock {
         cachedStalkerApis[portal.id]?.let { return it }
-        com.arflix.tv.data.api.StalkerApi(portal.portalUrl, portal.macAddress)
-            .takeIf { it.handshake() }
+        openStalkerPortal(portal, fromCurrent = true)
             ?.also { api ->
                 if (initializeProfile) api.getProfile()
                 cachedStalkerApis = cachedStalkerApis + (portal.id to api)
@@ -36,7 +36,7 @@ internal fun activeStalkerPortals(config: IptvConfig): List<StalkerPortalEntry> 
  * the portal URL and MAC address never travel further than this function.
  */
 private fun stalkerPortalKey(portal: StalkerPortalEntry): String {
-    val raw = listOf(portal.id.trim(), portal.portalUrl.trim(), portal.macAddress.trim())
+    val raw = (listOf(portal.id.trim(), portal.portalUrl.trim(), portal.macAddress.trim()) + portal.backupUrls.orEmpty())
         .joinToString("|")
     return MessageDigest.getInstance("SHA-256")
         .digest(raw.toByteArray(StandardCharsets.UTF_8))
@@ -122,12 +122,10 @@ internal suspend fun IptvRepository.loadStalkerChannels(
  * not answer returns no session and no channels, which is what keeps its
  * failure out of [stalkerChannelListLoader]'s memory.
  */
-private suspend fun fetchStalkerChannels(portal: StalkerPortalEntry): StalkerPortalChannels =
+private suspend fun IptvRepository.fetchStalkerChannels(portal: StalkerPortalEntry): StalkerPortalChannels =
     runCatching {
-        val stalker = com.arflix.tv.data.api.StalkerApi(portal.portalUrl, portal.macAddress)
-        if (!stalker.handshake()) {
-            return@runCatching StalkerPortalChannels(portal.id, null, emptyList())
-        }
+        val stalker = openStalkerPortal(portal, fromCurrent = false)
+            ?: return@runCatching StalkerPortalChannels(portal.id, null, emptyList())
         stalker.getProfile()
         val channels = stalker.getChannels().map { it.copy(id = "stalker:${portal.id}:${it.id}") }
         // Asked here, not from the settings screen. A portal keeps an idle
@@ -157,3 +155,31 @@ private suspend fun fetchStalkerChannels(portal: StalkerPortalEntry): StalkerPor
  */
 internal fun IptvRepository.activeStalkerLiveTvPortals(config: IptvConfig): List<StalkerPortalEntry> =
     activeStalkerPortals(config).filter { it.importLiveTv ?: true }
+
+/** The channels on screen come from an earlier start: the portals, which are all there is, were not asked yet. */
+internal suspend fun IptvRepository.savedPortalListUncheckedImpl(): Boolean {
+    val config = observeConfig().first()
+    return activePlaylists(config).isEmpty() && activeStalkerLiveTvPortals(config).isNotEmpty() && cachedStalkerApis.isEmpty()
+}
+
+/**
+ * The portal sessions that can answer for the guide of [channels]. Channels that were saved by an
+ * earlier start show before their portal was asked for anything, so its session is opened here. A
+ * portal that is down is left alone for a while: the guide asks again with every row that is shown.
+ */
+internal suspend fun IptvRepository.stalkerSessionsFor(
+    config: IptvConfig,
+    channels: List<IptvChannel>,
+): Map<String, com.arflix.tv.data.api.StalkerApi> {
+    val portalIds = channels.mapNotNullTo(HashSet()) { StalkerPortalSupport.portalIdFromChannelId(it.id) }
+    val now = System.currentTimeMillis()
+    activeStalkerPortals(config).filter { it.id in portalIds && it.id !in cachedStalkerApis.keys }.forEach { portal ->
+        val failedAt = stalkerGuideFailedAt[portal.id]
+        if (failedAt != null && now - failedAt in 0 until STALKER_GUIDE_RETRY_MS) return@forEach
+        if (getOrCreateStalkerApi(portal, initializeProfile = true) == null) stalkerGuideFailedAt[portal.id] = now
+        else stalkerGuideFailedAt.remove(portal.id)
+    }
+    return cachedStalkerApis
+}
+
+private const val STALKER_GUIDE_RETRY_MS = 5 * 60_000L

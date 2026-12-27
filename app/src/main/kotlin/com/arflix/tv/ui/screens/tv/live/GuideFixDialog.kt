@@ -313,12 +313,14 @@ private fun GuideSearchField(query: String, onQueryChange: (String) -> Unit) {
 }
 
 @Composable
-private fun GuideOptionRow(
+internal fun GuideOptionRow(
     title: String,
     subtitle: String?,
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Shown in the place of the tick. */
+    icon: ImageVector? = null,
 ) {
     var focused by remember { mutableStateOf(false) }
     Row(
@@ -332,20 +334,16 @@ private fun GuideOptionRow(
                 shape = RoundedCornerShape(12.dp),
             )
             .onFocusChanged { focused = it.hasFocus }
-            .focusable()
+            // clickable is the focus stop and answers OK itself; a second focusable() around it
+            // took the cursor first, so the first OK only moved it inside.
             .clickable(onClick = onClick)
-            .onKeyEvent { event ->
-                if (event.type == KeyEventType.KeyDown && (event.key == Key.DirectionCenter || event.key == Key.Enter)) {
-                    onClick()
-                    true
-                } else false
-            }
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(modifier = Modifier.size(20.dp), contentAlignment = Alignment.Center) {
-            if (selected) Icon(Icons.Filled.Check, contentDescription = null, tint = liveAccent(), modifier = Modifier.size(18.dp))
+            if (icon != null) Icon(icon, contentDescription = null, tint = LiveColors.FgDim, modifier = Modifier.size(18.dp))
+            else if (selected) Icon(Icons.Filled.Check, contentDescription = null, tint = liveAccent(), modifier = Modifier.size(18.dp))
         }
         Column(modifier = Modifier.weight(1f)) {
             Text(

@@ -69,12 +69,14 @@ import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Text
 import com.arflix.tv.R
 import com.arflix.tv.data.model.IptvNowNext
+import com.arflix.tv.data.repository.IptvChannelEdits
+import com.arflix.tv.data.repository.IptvChannelFolder
 import com.arflix.tv.ui.focus.mirrorHorizontalForRtl
 
 /**
  * Helper to flat list categories with items.
  */
-private fun getAvailableCategories(tree: LiveCategoryTree): List<LiveCategory> {
+private fun getAvailableCategories(tree: LiveCategoryTree, folders: List<IptvChannelFolder>): List<LiveCategory> {
     val list = mutableListOf<LiveCategory>()
     tree.top.forEach { cat ->
         if (cat.count > 0 || cat.id == "all") {
@@ -86,6 +88,7 @@ private fun getAvailableCategories(tree: LiveCategoryTree): List<LiveCategory> {
             }
         }
     }
+    folders.filter { it.channels.isNotEmpty() }.forEach { list.add(folderCategory(it)) }
     tree.global.categories.forEach { cat ->
         if (cat.count > 0) list.add(cat)
     }
@@ -125,7 +128,8 @@ fun QuickZapOverlay(
     /** The highlighted row, once it rests: lets the screen load that part of the guide. */
     onHighlightChanged: (EnrichedChannel) -> Unit = {},
 ) {
-    val categories = remember(categoriesTree) { getAvailableCategories(categoriesTree) }
+    val folders = IptvChannelEdits.folders
+    val categories = remember(categoriesTree, folders) { getAvailableCategories(categoriesTree, folders) }
 
     var selectedCategoryIndex by remember(categories, selectedCategoryId) {
         val idx = categories.indexOfFirst { it.id == selectedCategoryId }

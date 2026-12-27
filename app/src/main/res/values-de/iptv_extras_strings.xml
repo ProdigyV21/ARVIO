@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="iptv_test_hint">Der Test prüft, ob Sender ankommen. Es wird noch nichts gespeichert.</string>
+    <string name="iptv_test_running">Wird getestet…</string>
+    <string name="iptv_test_works">Es funktioniert. Gefundene Sender: %1$s</string>
+    <string name="iptv_test_unreachable">Keine Antwort. Prüfe die Adresse oder versuche es später erneut.</string>
+    <string name="iptv_test_no_channels">Es kommt eine Antwort, aber ohne Sender. Prüfe Adresse und Zugangsdaten.</string>
+    <string name="iptv_status_loaded">Sender: %1$s • Aktualisiert: %2$s</string>
+    <string name="iptv_status_unreachable">Hat bei der letzten Aktualisierung nicht geantwortet</string>
+    <string name="iptv_status_no_channels">Hat bei der letzten Aktualisierung keine Sender geliefert</string>
+</resources>

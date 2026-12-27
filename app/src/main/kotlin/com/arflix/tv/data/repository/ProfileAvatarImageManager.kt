@@ -3,7 +3,10 @@ package com.arflix.tv.data.repository
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Matrix
+import android.media.ExifInterface
 import android.net.Uri
+import android.os.Build
 import android.util.Base64
 import com.arflix.tv.R
 import com.arflix.tv.data.model.Profile
@@ -140,12 +143,36 @@ class ProfileAvatarImageManager @Inject constructor(
         val side = min(decoded.width, decoded.height)
         val x = max(0, (decoded.width - side) / 2)
         val y = max(0, (decoded.height - side) / 2)
-        val cropped = Bitmap.createBitmap(decoded, x, y, side, side)
+        val cropped = Bitmap.createBitmap(decoded, x, y, side, side, uprightMatrix(uri), true)
         if (cropped != decoded) decoded.recycle()
 
         val scaled = Bitmap.createScaledBitmap(cropped, 512, 512, true)
         if (scaled != cropped) cropped.recycle()
         return scaled
+    }
+
+    /** Phone cameras store a portrait photo sideways with a note how to turn it. */
+    private fun uprightMatrix(uri: Uri): Matrix? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return null
+        val orientation = runCatching {
+            context.contentResolver.openInputStream(uri)?.use {
+                ExifInterface(it).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
+            }
+        }.getOrNull() ?: return null
+        val (degrees, mirrored) = when (orientation) {
+            ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> 0f to true
+            ExifInterface.ORIENTATION_ROTATE_180 -> 180f to false
+            ExifInterface.ORIENTATION_FLIP_VERTICAL -> 180f to true
+            ExifInterface.ORIENTATION_TRANSPOSE -> 270f to true
+            ExifInterface.ORIENTATION_ROTATE_90 -> 90f to false
+            ExifInterface.ORIENTATION_TRANSVERSE -> 90f to true
+            ExifInterface.ORIENTATION_ROTATE_270 -> 270f to false
+            else -> return null
+        }
+        return Matrix().apply {
+            if (mirrored) postScale(-1f, 1f)
+            postRotate(degrees)
+        }
     }
 
     private fun calculateSampleSize(width: Int, height: Int, target: Int): Int {

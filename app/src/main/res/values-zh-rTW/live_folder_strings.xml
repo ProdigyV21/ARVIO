@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="live_menu_rename_channel">重新命名頻道</string>
+    <string name="live_menu_restore_channel_name">還原原始名稱</string>
+    <string name="live_menu_folders">資料夾</string>
+    <string name="live_folder_new">新增資料夾</string>
+    <string name="live_folder_name">資料夾名稱</string>
+    <string name="live_folder_rename">重新命名資料夾</string>
+    <string name="live_folder_up">資料夾上移</string>
+    <string name="live_folder_down">資料夾下移</string>
+    <string name="live_folder_delete">刪除資料夾</string>
+    <string name="live_folder_delete_question">刪除 %1$s？</string>
+    <string name="live_folder_delete_note">只會刪除資料夾，頻道仍保留在你的清單中。</string>
+    <string name="live_folder_hint">若要新增頻道，請長按 OK 鍵或該頻道，再選擇「資料夾」。</string>
+    <string name="live_folder_channel_up">在資料夾中上移</string>
+    <string name="live_folder_channel_down">在資料夾中下移</string>
+    <string name="live_folder_channel_remove">從資料夾移除</string>
+</resources>

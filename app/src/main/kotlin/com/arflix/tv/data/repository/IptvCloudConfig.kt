@@ -29,6 +29,8 @@ internal suspend fun IptvRepository.clearConfigImpl() {
         prefs.remove(groupNamesKey())
         prefs.remove(guideSourcesKey())
         prefs.remove(guideOffsetsKey())
+        prefs.remove(channelNamesKey())
+        prefs.remove(channelFoldersKey())
         IptvCloudFields.stamp(prefs, profileId, org.json.JSONObject()
             .put("playlists", org.json.JSONArray()).put("m3uUrl", "").put("epgUrl", "")
             .put("stalkerPortals", org.json.JSONArray()).put("stalkerPortalUrl", "").put("stalkerMacAddress", "")
@@ -36,10 +38,13 @@ internal suspend fun IptvRepository.clearConfigImpl() {
             .put("hiddenGroups", org.json.JSONArray()).put("lockedGroups", org.json.JSONArray())
             .put("groupOrder", org.json.JSONArray()).put("groupOrderSchema", IPTV_GROUP_ORDER_SCHEMA)
             .put("channelOrder", org.json.JSONObject()).put("groupNames", org.json.JSONObject())
-            .put("guideSources", org.json.JSONObject()).put("guideOffsets", org.json.JSONObject()))
+            .put("guideSources", org.json.JSONObject()).put("guideOffsets", org.json.JSONObject())
+            .put("channelNames", org.json.JSONObject()).put("channelFolders", org.json.JSONArray()))
     }
     groupOrderLocallyDirty = true
     cachedStalkerApis = emptyMap()
+    stalkerServersInUse.clear()
+    stalkerGuideFailedAt.clear()
     withContext(Dispatchers.IO) { deletePersistedSourceCaches(previousSourceKey) }
     invalidateCache()
     invalidationBus.markDirty(CloudSyncScope.IPTV, profileManager.getProfileIdSync(), "clear iptv config")
@@ -169,6 +174,8 @@ internal suspend fun IptvRepository.exportCloudConfigForProfileImpl(profileId: S
         groupNames = decodeGroupNames(groupNamesRaw),
         guideSources = guideFixes.sources,
         guideOffsets = guideFixes.offsetMinutes.mapValues { it.value.toDouble() },
+        channelNames = decodeChannelNames(prefs[channelNamesKeyFor(safeProfileId)].orEmpty()),
+        channelFolders = decodeChannelFolders(prefs[channelFoldersKeyFor(safeProfileId)].orEmpty()),
         startLastChannel = prefs[startLastChannelKeyFor(safeProfileId)] == "true"
     )
 }
@@ -238,6 +245,8 @@ internal suspend fun IptvRepository.importCloudConfigForProfileImpl(
         .mapKeys { (key, _) -> StalkerPortalSupport.migrateLegacyPlaylistGroupKey(key) }
     val normalizedGuideSources = normalizeGuideSources(runCatching { state.guideSources }.getOrNull())
     val normalizedGuideOffsets = normalizeGuideOffsets(runCatching { state.guideOffsets }.getOrNull())
+    val normalizedChannelNames = normalizeIptvChannelNames(runCatching { state.channelNames }.getOrNull())
+    val normalizedChannelFolders = normalizeIptvChannelFolders(runCatching { state.channelFolders }.getOrNull())
     @Suppress("SENSELESS_COMPARISON")
     val importedStartLastChannel = runCatching { state.startLastChannel == true }.getOrDefault(false)
     val normalizedFavoriteChannels = state.favoriteChannels
@@ -297,6 +306,10 @@ internal suspend fun IptvRepository.importCloudConfigForProfileImpl(
         else prefs[guideSourcesKeyFor(safeProfileId)] = gson.toJson(normalizedGuideSources)
         if (normalizedGuideOffsets.isEmpty()) prefs.remove(guideOffsetsKeyFor(safeProfileId))
         else prefs[guideOffsetsKeyFor(safeProfileId)] = gson.toJson(normalizedGuideOffsets)
+        if (normalizedChannelNames.isEmpty()) prefs.remove(channelNamesKeyFor(safeProfileId))
+        else prefs[channelNamesKeyFor(safeProfileId)] = gson.toJson(normalizedChannelNames)
+        if (normalizedChannelFolders.isEmpty()) prefs.remove(channelFoldersKeyFor(safeProfileId))
+        else prefs[channelFoldersKeyFor(safeProfileId)] = gson.toJson(normalizedChannelFolders)
         if (importedStartLastChannel) prefs[startLastChannelKeyFor(safeProfileId)] = "true"
         else prefs.remove(startLastChannelKeyFor(safeProfileId))
     }
@@ -304,6 +317,8 @@ internal suspend fun IptvRepository.importCloudConfigForProfileImpl(
     groupOrderLocallyDirty = false
     if (sourcesChanged && profileManager.getProfileIdSync() == safeProfileId) {
         cachedStalkerApis = emptyMap()
+        stalkerServersInUse.clear()
+        stalkerGuideFailedAt.clear()
         invalidateCache()
     }
     return false

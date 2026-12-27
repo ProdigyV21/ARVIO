@@ -21,17 +21,14 @@ class ProfileTouchFormDeviceTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
     @Test fun nativeKeyboardDoesNotCoverProfileConfirmation() {
-        val name = mutableStateOf("Keyboard QA")
-        val shown = mutableStateOf(true)
+        val state = mutableStateOf(ProfileUiState(showAddDialog = true, newProfileName = "Keyboard QA"))
         var confirmed = false
         compose.setContent {
             CompositionLocalProvider(LocalDeviceType provides detectDeviceType(compose.activity)) {
-                if (shown.value) AddProfileDialog(
-                    name = name.value, onNameChange = { name.value = it },
-                    selectedColorIndex = 0, onColorSelected = {},
-                    onConfirm = { confirmed = true; shown.value = false },
-                    onDismiss = { shown.value = false },
-                )
+                if (state.value.showAddDialog) ProfileEditor(state.value, ProfileEditorActions(
+                    setName = { state.value = state.value.copy(newProfileName = it) },
+                    done = { confirmed = true; state.value = state.value.copy(showAddDialog = false) }
+                ))
             }
         }
         val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
@@ -43,12 +40,12 @@ class ProfileTouchFormDeviceTest {
         compose.waitForIdle()
         compose.waitUntil(5000) {
             val inputBounds = device.findObject(By.clazz("android.widget.EditText"))?.visibleBounds
-            val confirmBounds = device.findObject(By.text("Confirm"))?.visibleBounds
+            val confirmBounds = device.findObject(By.text("Next"))?.visibleBounds
             inputBounds != null && confirmBounds != null && inputBounds.height() > 50 &&
                 inputBounds.bottom <= confirmBounds.top
         }
-        compose.onNodeWithText("Confirm").assertIsDisplayed()
-        val confirm = checkNotNull(device.wait(Until.findObject(By.text("Confirm")), 5000))
+        compose.onNodeWithText("Next").assertIsDisplayed()
+        val confirm = checkNotNull(device.wait(Until.findObject(By.text("Next")), 5000))
         val input = checkNotNull(device.findObject(By.clazz("android.widget.EditText")))
         assertTrue("The focused name must be visible above the fixed actions",
             input.visibleBounds.bottom <= confirm.visibleBounds.top)

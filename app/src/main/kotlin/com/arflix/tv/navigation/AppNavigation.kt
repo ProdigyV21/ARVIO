@@ -8,6 +8,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.background
+import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
@@ -238,6 +240,31 @@ internal fun NavigationRailScreen(
     }
 }
 
+private val SETTINGS_ROUTES = setOf(Screen.Settings.route, Screen.TelegramSettings.route, Screen.UsenetSettings.route)
+
+/** Settings of a kids profile belong to the parent: nothing of [content] is there before their PIN. */
+@Composable
+private fun ParentPinGate(
+    profile: Profile?,
+    unlockedFor: String?,
+    onUnlock: (String) -> Unit,
+    onBack: () -> Unit,
+    content: @Composable () -> Unit
+) {
+    if (profile == null || !com.arflix.tv.util.KidsGate.isGuarded(profile) || profile.id == unlockedFor) {
+        content()
+        return
+    }
+    Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black))
+    com.arflix.tv.ui.screens.profile.PinEntryDialog(
+        title = stringResource(com.arflix.tv.R.string.profile_ask_grown_up),
+        onPinConfirmed = { onUnlock(profile.id) },
+        onDismiss = onBack,
+        storedPin = profile.parentPin,
+        profile = profile
+    )
+}
+
 /**
  * Main navigation graph
  */
@@ -277,6 +304,11 @@ fun AppNavigation(
     var lastTopLevelTab by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(Screen.Home.route) }
     if (topLevelRoute != null && topLevelRoute in DETAILS_ORIGIN_TABS && topLevelRoute != lastTopLevelTab) {
         lastTopLevelTab = topLevelRoute
+    }
+    // The kids profile whose parent PIN opened Settings; asked again after leaving Settings.
+    var settingsUnlockedFor by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(topLevelRoute) {
+        if (topLevelRoute != null && topLevelRoute !in SETTINGS_ROUTES) settingsUnlockedFor = null
     }
     val navigateTopLevel: (String) -> Unit = navigate@{ route ->
         if (isKidsProfile && route.substringBefore('?') in com.arflix.tv.util.KIDS_HIDDEN_NAVIGATION_SECTIONS) return@navigate
@@ -552,6 +584,10 @@ fun AppNavigation(
                         navController.navigate(Screen.Details.createRoute(release.media.mediaType, release.media.id,
                             release.seasonNumber, release.episodeNumber))
                     },
+                    onCalendarPlayRelease = { release ->
+                        navController.navigate(Screen.Details.createRoute(release.media.mediaType, release.media.id,
+                            release.seasonNumber, release.episodeNumber, autoPlay = true))
+                    },
                     currentProfile = currentProfile,
                     onNavigateToDetails = { mediaType, mediaId ->
                         navController.navigate(Screen.Details.createRoute(mediaType, mediaId))
@@ -695,7 +731,7 @@ fun AppNavigation(
                 val initialSection = backStackEntry.arguments?.getString("initialSection")
                 val installPackUrl = backStackEntry.arguments?.getString("installPackUrl")
                 val installAddonUrl = backStackEntry.arguments?.getString("installAddonUrl")
-                SettingsScreen(
+                ParentPinGate(currentProfile, settingsUnlockedFor, { settingsUnlockedFor = it }, { if (!navController.popBackStack()) navigateHome() }) { SettingsScreen(
                     currentProfile = currentProfile,
                     autoStartCloudAuth = autoCloudAuth,
                     initialSection = initialSection,
@@ -722,18 +758,22 @@ fun AppNavigation(
                         }
                     },
                     onSubPageChanged = { settingsHasSubPage = it; onSettingsSubPageChanged(it) }
-                )
+                ) }
             }
         }
 
         // Telegram settings screen
         composable(Screen.TelegramSettings.route) {
-            TelegramSettingsScreen(onBack = { navController.popBackStack() })
+            ParentPinGate(currentProfile, settingsUnlockedFor, { settingsUnlockedFor = it }, { navController.popBackStack() }) {
+                TelegramSettingsScreen(onBack = { navController.popBackStack() })
+            }
         }
 
         // Usenet settings screen (provider + Newznab indexers)
         composable(Screen.UsenetSettings.route) {
-            com.arflix.tv.ui.screens.settings.usenet.UsenetSettingsScreen(onBack = { navController.popBackStack() })
+            ParentPinGate(currentProfile, settingsUnlockedFor, { settingsUnlockedFor = it }, { navController.popBackStack() }) {
+                com.arflix.tv.ui.screens.settings.usenet.UsenetSettingsScreen(onBack = { navController.popBackStack() })
+            }
         }
 
         // The AI assistant: from Settings and from Search, which may bring the question along.
@@ -787,7 +827,6 @@ fun AppNavigation(
                         popUpTo(Screen.ProfileSelection.route) { inclusive = true }
                     }
                 },
-                onShowAddProfile = { /* Handled internally by ProfileSelectionScreen */ },
                 isCloudConnected = isCloudConnected
             )
         }
@@ -1120,6 +1159,11 @@ fun AppNavigation(
             currentRoute.substringBefore('?') !in setOf(Screen.Login.route, Screen.ProfileSelection.route),
         isOnLiveTv = { navController.currentDestination?.route?.substringBefore('?') == "tv" },
         openLiveTv = { navigateTopLevel(Screen.Tv.createRoute()) },
+    )
+    // Calendar reminders on a TV, which has no notifications.
+    com.arflix.tv.ui.screens.watchlist.calendar.CalendarReminderHost(
+        enabled = !isKidsProfile && currentRoute != null &&
+            currentRoute.substringBefore('?') !in setOf(Screen.Login.route, Screen.ProfileSelection.route, "player"),
     )
     // Score alerts for followed teams, over whatever screen is open.
     com.arflix.tv.ui.screens.tv.live.SportsScoreAlertHost(

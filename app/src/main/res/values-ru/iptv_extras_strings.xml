@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="iptv_test_hint">Проверка покажет, приходят ли каналы. Пока ничего не сохраняется.</string>
+    <string name="iptv_test_running">Проверка…</string>
+    <string name="iptv_test_works">Работает. Найдено каналов: %1$s</string>
+    <string name="iptv_test_unreachable">Нет ответа. Проверьте адрес или попробуйте позже.</string>
+    <string name="iptv_test_no_channels">Сервер отвечает, но каналов нет. Проверьте адрес и данные для входа.</string>
+    <string name="iptv_status_loaded">Каналы: %1$s • Обновлено: %2$s</string>
+    <string name="iptv_status_unreachable">Не ответил при последнем обновлении</string>
+    <string name="iptv_status_no_channels">Не прислал каналов при последнем обновлении</string>
+</resources>

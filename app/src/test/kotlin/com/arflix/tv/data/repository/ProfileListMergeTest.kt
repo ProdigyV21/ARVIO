@@ -30,6 +30,16 @@ class ProfileListMergeTest {
     }
 
     @Test
+    fun `a photo removed elsewhere stays removed, a stale copy does not remove one`() {
+        val local = com.arflix.tv.data.model.Profile(id = "a", name = "A", avatarImageVersion = 5L, updatedAt = 100L)
+        val without = local.copy(avatarImageVersion = 0L)
+        assertFalse(ProfileListMerge.keepsLocalPhoto(local, without.copy(updatedAt = 200L)))
+        assertTrue(ProfileListMerge.keepsLocalPhoto(local, without.copy(updatedAt = 50L)))
+        assertTrue(ProfileListMerge.keepsLocalPhoto(local, without.copy(updatedAt = null)))
+        assertFalse(ProfileListMerge.keepsLocalPhoto(local, local.copy(avatarImageVersion = 6L, updatedAt = 50L)))
+    }
+
+    @Test
     fun `a device that missed a new profile does not delete it`() {
         val kids = profile("kids").put("isKidsProfile", true).put("kidsAgeLevel", "LITTLE_KIDS")
         val remote = payload(profile("main"), kids)

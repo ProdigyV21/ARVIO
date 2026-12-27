@@ -14,23 +14,9 @@ import com.arflix.tv.R
  * Registry of 84 avatar images using Microsoft Fluent Emoji 3D (MIT License).
  * https://github.com/microsoft/fluentui-emoji
  *
- * Organized in 4 themed categories, each with 21 avatars.
+ * No longer offered (see [ProfilePictures]), kept for the profiles that have one.
  */
 object AvatarRegistry {
-
-    val totalAvatars = 84
-
-    /**
-     * Categories with their label and avatar IDs.
-     * IDs 1-24 are the original set (backward compatible).
-     * IDs 25-84 are the expanded set.
-     */
-    val categories: List<Pair<String, List<Int>>> = listOf(
-        "Animals" to listOf(1, 2, 3, 4, 5, 6, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39),
-        "Characters" to listOf(7, 8, 9, 10, 11, 12, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54),
-        "Media" to listOf(13, 14, 15, 16, 17, 18, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69),
-        "Nature" to listOf(19, 20, 21, 22, 23, 24, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84)
-    )
 
     /** Map avatar ID to drawable resource. */
     private val drawableResources: Map<Int, Int> = mapOf(
@@ -229,20 +215,6 @@ object AvatarRegistry {
         84 -> Color(0xFF0A1A08) to Color(0xFF152A12)  // Seedling
         else -> Color(0xFF1A1A1A) to Color(0xFF2D2D2D)
     }
-}
-
-/**
- * Display-only localization of avatar category headers.
- * The Map keys in [AvatarRegistry.categories] stay English (used as logic keys);
- * only the shown header label is translated. Unknown categories pass through.
- */
-@Composable
-fun avatarCategoryLabel(raw: String): String = when (raw) {
-    "Animals" -> stringResource(R.string.avatar_cat_animals)
-    "Characters" -> stringResource(R.string.avatar_cat_characters)
-    "Media" -> stringResource(R.string.avatar_cat_media)
-    "Nature" -> stringResource(R.string.avatar_cat_nature)
-    else -> raw
 }
 
 /**
