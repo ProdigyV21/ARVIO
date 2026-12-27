@@ -21,13 +21,6 @@ class SettingsIptvGroupOrderTest {
 class StalkerDpadIndexTest {
 
     @Test
-    fun iptvRowMaxActionIsAlwaysFive() {
-        // Both M3U playlist rows and Stalker portal rows carry the same full
-        // chip row (categories / toggle / edit / up / down / delete).
-        assertThat(iptvRowMaxAction()).isEqualTo(5)
-    }
-
-    @Test
     fun firstIptvGroupIndexStartsAtTwoForM3UPlaylists() {
         // M3U and Xtream sources now carry the bulk-toggle row too, so their
         // categories start at 2 like the Stalker ones (was 1).

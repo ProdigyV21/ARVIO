@@ -1406,46 +1406,13 @@ class CatalogRepository @Inject constructor(
         return true
     }
 
-    suspend fun moveCatalogUp(catalogId: String): Boolean {
-        val current = getPersonalCatalogs().toMutableList()
-        val visible = current.filter { isVisibleCatalogInSettings(it) }
-        val visibleIndex = visible.indexOfFirst { it.id == catalogId }
-        if (visibleIndex <= 0) return false
-        val currentIndex = current.indexOfFirst { it.id == catalogId }
-        val previousVisibleId = visible[visibleIndex - 1].id
-        val previousIndex = current.indexOfFirst { it.id == previousVisibleId }
-        if (currentIndex < 0 || previousIndex < 0) return false
-        val moved = current.removeAt(currentIndex)
-        val insertAt = if (currentIndex > previousIndex) previousIndex else previousIndex - 1
-        current.add(insertAt.coerceAtLeast(0), moved)
-        saveCatalogs(current)
-        return true
-    }
-
-    suspend fun moveCatalogDown(catalogId: String): Boolean {
-        val current = getPersonalCatalogs().toMutableList()
-        val visible = current.filter { isVisibleCatalogInSettings(it) }
-        val visibleIndex = visible.indexOfFirst { it.id == catalogId }
-        if (visibleIndex < 0 || visibleIndex >= visible.lastIndex) return false
-        val currentIndex = current.indexOfFirst { it.id == catalogId }
-        val nextVisibleId = visible[visibleIndex + 1].id
-        val nextIndex = current.indexOfFirst { it.id == nextVisibleId }
-        if (currentIndex < 0 || nextIndex < 0) return false
-        val moved = current.removeAt(currentIndex)
-        val insertAt = if (currentIndex < nextIndex) nextIndex else nextIndex + 1
-        current.add(insertAt.coerceAtMost(current.size), moved)
-        saveCatalogs(current)
-        return true
-    }
-
     /**
-     * Moves a catalog [steps] places among the catalogs the settings list shows, in one write - for
-     * a row dragged on the phone. Catalogs the list hides keep their place relative to their
-     * neighbours, exactly as they do with [moveCatalogUp] and [moveCatalogDown] repeated.
+     * Moves a catalog [steps] places among the catalogs the settings list shows, in one write.
+     * Catalogs the list hides keep their place relative to their neighbours.
      */
     suspend fun moveCatalogBy(catalogId: String, steps: Int): Boolean {
         if (steps == 0) return false
-        val current = getCatalogs().toMutableList()
+        val current = getPersonalCatalogs().toMutableList()
         val visible = current.filter { isVisibleCatalogInSettings(it) }
         val visibleIndex = visible.indexOfFirst { it.id == catalogId }
         if (visibleIndex < 0) return false

@@ -94,27 +94,23 @@ class MobileIptvReorderDeviceTest {
                 val scroll = rememberScrollState()
                 Column(Modifier.width(360.dp).fillMaxHeight().background(Color.Black).verticalScroll(scroll)) {
                     IptvSettings(
-                        playlists = playlists.value,
-                        stalkerPortals = portals.value,
-                        channelCount = 0,
+                        lists = tvLists(playlists.value, portals.value),
+                        statuses = emptyMap(),
+                        accounts = emptyMap(),
                         isLoading = false,
                         error = null,
-                        statusMessage = null,
-                        statusType = ToastType.INFO,
                         progressText = null,
                         progressPercent = 0,
                         focusedIndex = -1,
-                        focusedActionIndex = 0,
-                        onConfigure = {},
-                        onEditPlaylist = {},
-                        onTogglePlaylist = {},
-                        onMovePlaylistUp = {},
-                        onMovePlaylistDown = {},
-                        onDeletePlaylist = { error("Mobile deletion must use IDs, not positions") },
-                        onDeleteSelectedPlaylists = { playlistDeletes += it },
-                        onDeleteSelectedPortals = { portalDeletes += it },
+                        sortOrder = "",
+                        favoritesOnHome = false,
+                        onAdd = {},
+                        onOpenMenu = {},
+                        onSortOrder = {},
+                        onFavoritesOnHome = {},
                         onRefresh = {},
-                        onDelete = {},
+                        onMoreOptions = {},
+                        onRemoveSelected = { section, ids -> (if (section == IptvSourceSection.PLAYLISTS) playlistDeletes else portalDeletes) += ids },
                         pageScrollState = scroll
                     )
                 }

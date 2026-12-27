@@ -672,6 +672,7 @@ class HomeServerRepository @Inject constructor(
     }
 
     suspend fun disconnect(connectionId: String) = withContext(Dispatchers.IO) {
+        clearSourceCache()
         saveConnections(currentConnections().filterNot { it.connectionId == connectionId })
     }
 
@@ -1435,6 +1436,17 @@ class HomeServerRepository @Inject constructor(
                 .map { connection -> async { connectionProblem(connection) } }
                 .awaitAll()
                 .filterNotNull()
+        }
+    }
+
+    /** What is wrong with each connected server, by connection id; null when it answered. With [fresh] every server is asked again. */
+    suspend fun findProblems(fresh: Boolean): Map<String, HomeServerProblemReason?> = withContext(Dispatchers.IO) {
+        if (fresh) connectionChecks.clear()
+        coroutineScope {
+            withCurrentAddresses(currentConnections())
+                .map { connection -> async { connection.connectionId to connectionProblem(connection)?.reason } }
+                .awaitAll()
+                .toMap()
         }
     }
 

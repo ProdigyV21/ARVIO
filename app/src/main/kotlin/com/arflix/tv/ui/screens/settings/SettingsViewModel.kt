@@ -32,6 +32,8 @@ import com.arflix.tv.data.model.needsConfiguration
 import com.arflix.tv.data.model.isRemovable
 import com.arflix.tv.data.model.CommunityAddon
 import com.arflix.tv.data.model.CatalogConfig
+import com.arflix.tv.data.model.effectivePackId
+import com.arflix.tv.data.model.isBulkDeletablePack
 import com.arflix.tv.data.model.CatalogDiscoveryResult
 import com.arflix.tv.data.model.CatalogKind
 import com.arflix.tv.data.model.CatalogPackManifest
@@ -1648,6 +1650,49 @@ class SettingsViewModel @Inject constructor(
                 ?.toList()
                 .orEmpty()
         }
+    }
+
+    /** How many channel groups of a TV list are shown and how many there are; null when none are known yet. */
+    internal suspend fun tvListGroupCount(listId: String): Pair<Int, Int>? {
+        val groups = loadIptvGroupsForPlaylist(listId)
+        if (groups.isEmpty()) return null
+        val hidden = _uiState.value.iptvHiddenGroups.toSet()
+        return groups.count { com.arflix.tv.data.model.PlaylistGroupKey.build(listId, it) !in hidden } to groups.size
+    }
+
+    /** Whether films and series can come from this list at all. */
+    internal suspend fun tvListHasCatalog(listId: String): Boolean = try {
+        iptvRepository.hasCatalogCategoryTabs(listId)
+    } catch (error: Exception) {
+        if (error is kotlinx.coroutines.CancellationException) throw error
+        false
+    }
+
+    internal fun setTvListShown(listId: String, shown: Boolean) =
+        changeTvList(listId, { it.copy(enabled = shown) }, { it.copy(enabled = shown) })
+
+    internal fun setTvListCatalog(listId: String, shown: Boolean) =
+        changeTvList(listId, { it.copy(importVod = shown, importSeries = shown) }, { it.copy(importVod = shown, importSeries = shown) })
+
+    private fun changeTvList(listId: String, playlist: (IptvPlaylistEntry) -> IptvPlaylistEntry, portal: (StalkerPortalEntry) -> StalkerPortalEntry) {
+        if (!canManage("connections")) return
+        val state = _uiState.value
+        if (state.iptvPlaylists.any { it.id == listId }) {
+            saveIptvPlaylists(state.iptvPlaylists.map { if (it.id == listId) playlist(it) else it })
+        } else if (state.iptvStalkerPortals.any { it.id == listId }) {
+            persistStalkerPortals(state.iptvStalkerPortals.map { if (it.id == listId) portal(it) else it })
+        }
+    }
+
+    internal fun moveTvListBy(list: TvList, steps: Int) {
+        if (!canManage("connections")) return
+        if (list.section == IptvSourceSection.PORTALS) onMoveStalkerPortalBy(list.id, steps) else moveIptvPlaylistBy(list.id, steps)
+    }
+
+    /** "Refresh now" in the menu of a list: its channels and what the provider says about the account. */
+    internal fun refreshTvList(listId: String) {
+        refreshIptv()
+        refreshIptvAccountInfo(listId, _uiState.value.iptvPlaylists, _uiState.value.iptvStalkerPortals, automatic = false)
     }
 
     fun toggleIptvHiddenGroup(playlistId: String, groupName: String) {
@@ -3794,23 +3839,8 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    fun moveCatalogUp(catalogId: String) {
-        if (!canManage("catalogs")) return
-        viewModelScope.launch {
-            catalogRepository.moveCatalogUp(catalogId)
-            syncLocalStateToCloud(silent = true)
-        }
-    }
-
-    fun moveCatalogDown(catalogId: String) {
-        if (!canManage("catalogs")) return
-        viewModelScope.launch {
-            catalogRepository.moveCatalogDown(catalogId)
-            syncLocalStateToCloud(silent = true)
-        }
-    }
-
     fun moveCatalogBy(catalogId: String, steps: Int) {
+        if (!canManage("catalogs")) return
         viewModelScope.launch {
             if (catalogRepository.moveCatalogBy(catalogId, steps)) {
                 syncLocalStateToCloud(silent = true)
@@ -3946,55 +3976,6 @@ class SettingsViewModel @Inject constructor(
             return
         }
         persistStalkerPortals(updated, connectionLimit ?: IptvConnectionLimit.AUTO, portalId.takeIf { connectionLimit != null })
-    }
-
-    /**
-     * Rename a portal without touching its URL/MAC.
-     */
-    fun onRenameStalkerPortal(portalId: String, name: String) {
-        if (!canManage("connections")) return
-        val trimmed = name.trim()
-        if (trimmed.isBlank()) return
-        val updated = _uiState.value.iptvStalkerPortals.map { portal ->
-            if (portal.id == portalId) portal.copy(name = trimmed) else portal
-        }
-        if (updated == _uiState.value.iptvStalkerPortals) return
-        viewModelScope.launch {
-            // Survives leaving Settings right after the tap (viewModelScope is cancelled then).
-            kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) { iptvRepository.saveStalkerPortals(updated) }
-            _uiState.value = _uiState.value.copy(iptvStalkerPortals = updated)
-            syncLocalStateToCloud(silent = true)
-        }
-    }
-
-    /** Enable / disable a portal. */
-    fun onToggleStalkerPortal(portalId: String) {
-        if (!canManage("connections")) return
-        val updated = _uiState.value.iptvStalkerPortals.map { portal ->
-            if (portal.id == portalId) portal.copy(enabled = !portal.enabled) else portal
-        }
-        if (updated == _uiState.value.iptvStalkerPortals) return
-        persistStalkerPortals(updated)
-    }
-
-    fun onMoveStalkerPortalUp(portalId: String) {
-        if (!canManage("connections")) return
-        val current = _uiState.value.iptvStalkerPortals.toMutableList()
-        val idx = current.indexOfFirst { it.id == portalId }
-        if (idx <= 0) return
-        val item = current.removeAt(idx)
-        current.add(idx - 1, item)
-        persistStalkerPortals(current)
-    }
-
-    fun onMoveStalkerPortalDown(portalId: String) {
-        if (!canManage("connections")) return
-        val current = _uiState.value.iptvStalkerPortals.toMutableList()
-        val idx = current.indexOfFirst { it.id == portalId }
-        if (idx !in 0 until current.lastIndex) return
-        val item = current.removeAt(idx)
-        current.add(idx + 1, item)
-        persistStalkerPortals(current)
     }
 
     fun onMoveStalkerPortalBy(portalId: String, steps: Int) {
@@ -4136,11 +4117,6 @@ class SettingsViewModel @Inject constructor(
         if (limit == IptvConnectionLimit.AUTO) return
         val newId = (storedIds - previousIds.toSet()).singleOrNull() ?: return
         iptvRepository.saveConnectionLimit(newId, limit)
-    }
-
-    /** "Refresh now" in the edit dialog of a playlist or portal. */
-    fun refreshIptvAccountInfo(sourceId: String) {
-        refreshIptvAccountInfo(sourceId, _uiState.value.iptvPlaylists, _uiState.value.iptvStalkerPortals, automatic = false)
     }
 
     /**
@@ -4890,6 +4866,7 @@ class SettingsViewModel @Inject constructor(
                     toastMessage = failure ?: SettingsMessage.Res(R.string.settings_homeserver_reachable),
                     toastType = if (failure == null) ToastType.SUCCESS else ToastType.ERROR
                 )
+                checkHomeServers(fresh = true)
                 syncLocalStateToCloud(silent = true)
             }.onFailure { error ->
                 _uiState.value = _uiState.value.copy(
@@ -4906,20 +4883,39 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    fun disconnectHomeServer() {
+    /** How each home server answered when it was last asked, by connection id. */
+    private val _homeServerChecks = MutableStateFlow<Map<String, HomeServerCheck>>(emptyMap())
+    internal val homeServerChecks: StateFlow<Map<String, HomeServerCheck>> = _homeServerChecks.asStateFlow()
+
+    /** Asks every server whether it can be used; a recent answer is used again. */
+    internal fun checkHomeServers(fresh: Boolean = false) {
+        viewModelScope.launch {
+            _homeServerChecks.value = homeServerRepository.findProblems(fresh).mapValues { HomeServerCheck(it.value) }
+        }
+    }
+
+    internal fun disconnectHomeServer(connectionId: String) {
         if (!canManage("connections")) return
         viewModelScope.launch {
-            homeServerRepository.disconnect()
-            catalogRepository.syncHomeServerCatalogs(emptyList())
+            homeServerRepository.disconnect(connectionId)
+            syncHomeServerCatalogsFromConnections()
+            val left = _uiState.value.homeServerConnections.filterNot { it.connectionId == connectionId }
             _uiState.value = _uiState.value.copy(
-                homeServerConnection = null,
-                homeServerConnections = emptyList(),
+                homeServerConnection = left.firstOrNull(),
+                homeServerConnections = left,
                 homeServerError = null,
                 toastMessage = SettingsMessage.Res(R.string.settings_homeserver_disconnected),
                 toastType = ToastType.INFO
             )
             syncLocalStateToCloud(silent = true)
         }
+    }
+
+    /** Several rows of Home at once; a pack that is among them goes as a whole. */
+    internal fun removeCatalogs(catalogs: List<CatalogConfig>) {
+        val (packs, single) = catalogs.partition { it.isBulkDeletablePack }
+        packs.map { it.effectivePackId }.distinct().forEach(::removeCatalogPack)
+        single.forEach { removeCatalog(it.id) }
     }
 
     private suspend fun syncHomeServerCatalogsFromConnections() {

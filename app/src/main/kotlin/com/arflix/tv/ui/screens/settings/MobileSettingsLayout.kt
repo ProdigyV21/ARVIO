@@ -86,7 +86,6 @@ import androidx.tv.material3.Text
 import com.arflix.tv.BuildConfig
 import com.arflix.tv.R
 import com.arflix.tv.data.model.CatalogConfig
-import com.arflix.tv.data.repository.StalkerPortalEntry
 import com.arflix.tv.ui.components.LocalBottomBarInset
 import com.arflix.tv.ui.components.LocalSettingToReveal
 import com.arflix.tv.ui.components.MobileSettingsCategory
@@ -121,14 +120,11 @@ internal fun MobileSettingsLayout(
     onSubtitleAiQrClick: () -> Unit,
     onAddIptvClick: () -> Unit,
     onConfigureStalkerClick: () -> Unit = {},
-    onEditIptvClick: (Int) -> Unit,
-    onAddStalkerPortal: () -> Unit = {},
-    onEditStalkerPortal: (StalkerPortalEntry) -> Unit = {},
     onAddCatalogClick: () -> Unit,
     onImportCatalogPackClick: () -> Unit,
-    onRenameCatalogClick: (CatalogConfig) -> Unit,
-    onDeleteCatalogClick: (CatalogConfig) -> Unit,
-    onOpenHomeServer: (com.arflix.tv.data.repository.HomeServerConnection?) -> Unit,
+    onAddHomeServerClick: () -> Unit,
+    onOpenSourceMenu: (SourceMenuTarget) -> Unit,
+    onRemoveCatalogs: (List<CatalogConfig>) -> Unit,
     onAddCustomAddonClick: () -> Unit,
     onBrowseCommunityAddonsClick: () -> Unit,
     openCustomUserAgentDialog: () -> Unit = {},
@@ -380,14 +376,11 @@ internal fun MobileSettingsLayout(
                         onSubtitleAiQrClick = onSubtitleAiQrClick,
                         onAddIptvClick = onAddIptvClick,
                         onConfigureStalkerClick = onConfigureStalkerClick,
-                        onEditIptvClick = onEditIptvClick,
-                        onAddStalkerPortal = onAddStalkerPortal,
-                        onEditStalkerPortal = onEditStalkerPortal,
                         onAddCatalogClick = onAddCatalogClick,
                         onImportCatalogPackClick = onImportCatalogPackClick,
-                        onRenameCatalogClick = onRenameCatalogClick,
-                        onDeleteCatalogClick = onDeleteCatalogClick,
-                        onOpenHomeServer = onOpenHomeServer,
+                        onAddHomeServerClick = onAddHomeServerClick,
+                        onOpenSourceMenu = onOpenSourceMenu,
+                        onRemoveCatalogs = onRemoveCatalogs,
                         onAddCustomAddonClick = onAddCustomAddonClick,
                         onBrowseCommunityAddonsClick = onBrowseCommunityAddonsClick,
                         openCustomUserAgentDialog = openCustomUserAgentDialog,

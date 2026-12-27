@@ -70,7 +70,6 @@ import com.arflix.tv.R
 import com.arflix.tv.data.model.AnimeStructuringStyle
 import com.arflix.tv.data.model.CatalogConfig
 import com.arflix.tv.data.model.StalkerCatalogKind
-import com.arflix.tv.data.repository.StalkerPortalEntry
 import com.arflix.tv.ui.components.MobileSettingsCategory
 import com.arflix.tv.ui.components.MobileSettingsRow
 import com.arflix.tv.ui.components.localizeSettingValue
@@ -96,14 +95,11 @@ internal fun MobileSettingsSubPage(
     onSubtitleAiQrClick: () -> Unit,
     onAddIptvClick: () -> Unit,
     onConfigureStalkerClick: () -> Unit = {},
-    onEditIptvClick: (Int) -> Unit,
-    onAddStalkerPortal: () -> Unit = {},
-    onEditStalkerPortal: (StalkerPortalEntry) -> Unit = {},
     onAddCatalogClick: () -> Unit,
     onImportCatalogPackClick: () -> Unit,
-    onRenameCatalogClick: (CatalogConfig) -> Unit,
-    onDeleteCatalogClick: (CatalogConfig) -> Unit,
-    onOpenHomeServer: (com.arflix.tv.data.repository.HomeServerConnection?) -> Unit,
+    onAddHomeServerClick: () -> Unit,
+    onOpenSourceMenu: (SourceMenuTarget) -> Unit,
+    onRemoveCatalogs: (List<CatalogConfig>) -> Unit,
     onAddCustomAddonClick: () -> Unit,
     onBrowseCommunityAddonsClick: () -> Unit,
     openCustomUserAgentDialog: () -> Unit = {},
@@ -125,9 +121,6 @@ internal fun MobileSettingsSubPage(
     LaunchedEffect(page) {
         scrollState.scrollTo(0)
     }
-    var showStalkerRename by remember { mutableStateOf(false) }
-    var stalkerRenameId by remember { mutableStateOf("") }
-    var stalkerRenameName by remember { mutableStateOf("") }
 
     // The categories page is caught before the shared scrolling column and gets the full height
     // to itself. Press-and-hold reordering needs a list that scrolls itself while a row is held
@@ -864,14 +857,12 @@ internal fun MobileSettingsSubPage(
             "Addons" -> {
                 StremioAddonsSettings(
                     addons = stremioAddons,
-                    isRefreshingAddons = uiState.isRefreshingAddons,
+                    isRefreshing = uiState.isRefreshingAddons,
                     focusedIndex = -1,
-                    focusedActionIndex = 0,
-                    onToggleAddon = { viewModel.toggleAddon(it) },
-                    onDeleteAddon = { viewModel.removeAddon(it) },
-                    onAddCustomAddon = onAddCustomAddonClick,
-                    onBrowseCommunityAddons = onBrowseCommunityAddonsClick,
-                    onRefreshAddons = { viewModel.refreshAddons() }
+                    onAdd = onAddCustomAddonClick,
+                    onBrowse = onBrowseCommunityAddonsClick,
+                    onOpenMenu = { onOpenSourceMenu(SourceMenuTarget.AddOn(it.id)) },
+                    onRefresh = { viewModel.refreshAddons() },
                 )
             }
             "Plugins & Extensions" -> {
@@ -890,104 +881,51 @@ internal fun MobileSettingsSubPage(
                 CatalogsSettings(
                     catalogs = uiState.catalogs,
                     focusedIndex = -1,
-                    focusedActionIndex = 0,
                     onAddCatalog = onAddCatalogClick,
                     onImportCatalogPack = onImportCatalogPackClick,
                     builtInCollectionsEnabled = uiState.builtInCollectionsEnabled,
                     onToggleBuiltInCollections = { viewModel.toggleBuiltInCollections() },
-                    onRenameCatalog = onRenameCatalogClick,
-                    onMoveCatalogUp = { viewModel.moveCatalogUp(it.id) },
-                    onMoveCatalogDown = { viewModel.moveCatalogDown(it.id) },
-                    onDeleteCatalog = onDeleteCatalogClick,
-                    onUnpackCatalog = { viewModel.unpackCatalog(it.id) },
+                    onOpenMenu = { onOpenSourceMenu(SourceMenuTarget.Catalog(it.id)) },
+                    onRemoveSelected = onRemoveCatalogs,
                     onMoveCatalogBy = { catalog, steps -> viewModel.moveCatalogBy(catalog.id, steps) },
                     pageScrollState = scrollState
                 )
             }
             "TV" -> {
+                val lists = remember(uiState.iptvPlaylists, uiState.iptvStalkerPortals) { tvLists(uiState.iptvPlaylists, uiState.iptvStalkerPortals) }
                 IptvSettings(
-                    playlists = uiState.iptvPlaylists,
-                    channelCount = uiState.iptvChannelCount,
+                    lists = lists,
+                    statuses = uiState.iptvSourceStatuses,
+                    accounts = uiState.iptvAccountInfo,
                     isLoading = uiState.isIptvLoading,
                     error = uiState.iptvError?.localizedText(),
-                    statusMessage = uiState.iptvStatusMessage?.localizedText(),
-                    statusType = uiState.iptvStatusType,
                     progressText = uiState.iptvProgressText,
                     progressPercent = uiState.iptvProgressPercent,
                     focusedIndex = -1,
-                    focusedActionIndex = 0,
-                    onConfigure = onAddIptvClick,
-                    onDeleteSelectedPlaylists = { viewModel.askIptvDelete(IptvDeleteRequest(playlistIds = it)) },
-                    onDeleteSelectedPortals = { viewModel.askIptvDelete(IptvDeleteRequest(portalIds = it)) },
-                    stalkerPortals = uiState.iptvStalkerPortals,
-                    onAddStalkerPortal = onAddStalkerPortal,
-                    onEditStalkerPortal = onEditStalkerPortal,
-                    onToggleStalkerPortal = { id -> viewModel.onToggleStalkerPortal(id) },
-                    onMoveStalkerPortalUp = { id -> viewModel.onMoveStalkerPortalUp(id) },
-                    onMoveStalkerPortalDown = { id -> viewModel.onMoveStalkerPortalDown(id) },
-                    onRemoveStalkerPortal = { id -> viewModel.askIptvDelete(IptvDeleteRequest(portalIds = setOf(id))) },
-                    onManageStalkerCategories = { id -> viewModel.setIptvSelectedPlaylistId(id); onNavigate("IPTV_CATEGORIES") },
-                    onRenameStalkerPortal = { portal -> stalkerRenameId = portal.id; stalkerRenameName = portal.name; showStalkerRename = true },
-                    accountInfo = uiState.iptvAccountInfo,
-                    sourceStatuses = uiState.iptvSourceStatuses,
-                    onEditPlaylist = onEditIptvClick,
-                    onTogglePlaylist = { idx ->
-                        val updated = uiState.iptvPlaylists.toMutableList()
-                        val item = updated.getOrNull(idx) ?: return@IptvSettings
-                        updated[idx] = item.copy(enabled = !item.enabled)
-                        viewModel.saveIptvPlaylists(updated)
-                    },
-                    onMovePlaylistUp = { idx ->
-                        if (idx <= 0) return@IptvSettings
-                        val updated = uiState.iptvPlaylists.toMutableList()
-                        val item = updated.removeAt(idx)
-                        updated.add(idx - 1, item)
-                        viewModel.saveIptvPlaylists(updated)
-                    },
-                    onMovePlaylistDown = { idx ->
-                        val updated = uiState.iptvPlaylists.toMutableList()
-                        if (idx !in 0 until updated.lastIndex) return@IptvSettings
-                        val item = updated.removeAt(idx)
-                        updated.add(idx + 1, item)
-                        viewModel.saveIptvPlaylists(updated)
-                    },
-                    onDeletePlaylist = { idx ->
-                        uiState.iptvPlaylists.getOrNull(idx)?.let { viewModel.askIptvDelete(IptvDeleteRequest(playlistIds = setOf(it.id))) }
-                    },
-                    onRefresh = { viewModel.refreshIptvAndAccountInfo() },
-                    onDelete = { viewModel.askIptvDelete(IptvDeleteRequest(everything = true)) },
-                    onManageCategories = { playlistId ->
-                        viewModel.setIptvSelectedPlaylistId(playlistId)
-                        onNavigate("IPTV_CATEGORIES")
-                    },
                     sortOrder = uiState.iptvSortOrder,
-                    onSortOrderClick = { openChoice(R.string.settings_iptv_channel_order) },
-                    vodSearchEnabled = uiState.vodSearchEnabled,
-                    onVodSearchToggle = viewModel::setVodSearchEnabled,
-                    epgVodActionsEnabled = uiState.epgVodActionsEnabled,
-                    onEpgVodActionsToggle = viewModel::setEpgVodActionsEnabled,
-                    fallbackChannelLogosEnabled = uiState.fallbackChannelLogosEnabled,
-                    onFallbackChannelLogosToggle = viewModel::setFallbackChannelLogosEnabled,
-                    startLastChannelEnabled = uiState.iptvStartLastChannel,
-                    mergeSourceChannelsEnabled = uiState.iptvMergeSourceChannels,
-                    onMergeSourceChannelsToggle = viewModel::setIptvMergeSourceChannels,
-                    onStartLastChannelToggle = viewModel::setIptvStartLastChannel,
-                    favoritesOnHomeEnabled = uiState.iptvFavoritesOnHome,
-                    onFavoritesOnHomeToggle = viewModel::setIptvFavoritesOnHome,
-                    onMovePlaylistBy = { id, steps -> viewModel.moveIptvPlaylistBy(id, steps) },
-                    onMoveStalkerPortalBy = { id, steps -> viewModel.onMoveStalkerPortalBy(id, steps) },
+                    favoritesOnHome = uiState.iptvFavoritesOnHome,
+                    onAdd = onAddIptvClick,
+                    onOpenMenu = { onOpenSourceMenu(SourceMenuTarget.List(it.id)) },
+                    onSortOrder = { openChoice(R.string.settings_iptv_channel_order) },
+                    onFavoritesOnHome = viewModel::setIptvFavoritesOnHome,
+                    onRefresh = { viewModel.refreshIptvAndAccountInfo() },
+                    onMoreOptions = { onOpenSourceMenu(SourceMenuTarget.AllLists) },
+                    onRemoveSelected = { section, ids ->
+                        viewModel.askIptvDelete(if (section == IptvSourceSection.PORTALS) IptvDeleteRequest(portalIds = ids) else IptvDeleteRequest(playlistIds = ids))
+                    },
+                    onMoveBy = { list, steps -> viewModel.moveTvListBy(list, steps) },
                     pageScrollState = scrollState,
                 )
             }
             "Home Server" -> {
+                val checks by viewModel.homeServerChecks.collectAsStateWithLifecycle()
                 HomeServerSettings(
                     connections = uiState.homeServerConnections,
+                    checks = checks,
                     isWorking = uiState.isHomeServerConnecting,
-                    error = uiState.homeServerError?.localizedText(),
                     focusedIndex = -1,
-                    onOpen = onOpenHomeServer,
-                    onTest = { viewModel.testHomeServerConnection() },
-                    onDisconnect = { viewModel.disconnectHomeServer() }
+                    onAdd = onAddHomeServerClick,
+                    onOpenMenu = { onOpenSourceMenu(SourceMenuTarget.Server(it.connectionId)) },
                 )
             }
             "Tracking Integrations" -> {
@@ -1040,24 +978,6 @@ internal fun MobileSettingsSubPage(
         }
     }
 
-    if (showStalkerRename) {
-        InputModal(
-            title = stringResource(R.string.settings_stalker_rename_title),
-            fields = listOf(
-                InputField(
-                    label = stringResource(R.string.settings_stalker_portal_name_label),
-                    value = stalkerRenameName,
-                    placeholder = stringResource(R.string.settings_stalker_portal_name_placeholder),
-                    onValueChange = { stalkerRenameName = it }
-                )
-            ),
-            onConfirm = {
-                viewModel.onRenameStalkerPortal(stalkerRenameId, stalkerRenameName)
-                showStalkerRename = false
-            },
-            onDismiss = { showStalkerRename = false }
-        )
-    }
 }
 
 @Composable

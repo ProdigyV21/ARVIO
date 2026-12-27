@@ -376,7 +376,7 @@ fun MobileSettingsCategory(
     Column(
         modifier = Modifier.fillMaxWidth()
     ) {
-        Text(
+        if (title.isNotEmpty()) Text(
             text = title,
             style = ArflixTypography.caption.copy(fontSize = 13.sp, letterSpacing = 0.sp),
             color = TextSecondary,
