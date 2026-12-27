@@ -3907,7 +3907,9 @@ class SettingsViewModel @Inject constructor(
         importVod: Boolean? = null,
         importSeries: Boolean? = null,
         /** One per line; null keeps the saved ones. */
-        backupUrls: String? = null
+        backupUrls: String? = null,
+        /** Null keeps the saved one. */
+        connectionLimit: IptvConnectionLimit? = null,
     ) {
         if (!canManage("connections")) return
         val trimmedUrl = portalUrl.trim().trimEnd('/')
@@ -3931,8 +3933,11 @@ class SettingsViewModel @Inject constructor(
                     else com.arflix.tv.data.repository.StalkerBackups.fromFormInput(backupUrls)
             ) else portal
         }
-        if (updated == _uiState.value.iptvStalkerPortals) return
-        persistStalkerPortals(updated)
+        if (updated == _uiState.value.iptvStalkerPortals) {
+            if (connectionLimit != null) viewModelScope.launch { iptvRepository.saveConnectionLimit(portalId, connectionLimit) }
+            return
+        }
+        persistStalkerPortals(updated, connectionLimit ?: IptvConnectionLimit.AUTO, portalId.takeIf { connectionLimit != null })
     }
 
     /**
@@ -4039,7 +4044,8 @@ class SettingsViewModel @Inject constructor(
 
     private fun persistStalkerPortals(
         portals: List<StalkerPortalEntry>,
-        newSourceConnectionLimit: IptvConnectionLimit = IptvConnectionLimit.AUTO,
+        connectionLimit: IptvConnectionLimit = IptvConnectionLimit.AUTO,
+        limitSourceId: String? = null,
     ) {
         val previous = _uiState.value.iptvStalkerPortals
         viewModelScope.launch {
@@ -4047,7 +4053,7 @@ class SettingsViewModel @Inject constructor(
             kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) { iptvRepository.saveStalkerPortals(portals) }
             // Compare what was actually stored: saving normalizes entries.
             val stored = iptvRepository.observePersonalConfig().first()
-            saveNewSourceConnectionLimit(previous.map { it.id }, stored.stalkerPortals.map { it.id }, newSourceConnectionLimit)
+            saveSourceConnectionLimit(previous.map { it.id }, stored.stalkerPortals.map { it.id }, connectionLimit, limitSourceId)
             onIptvSourcesSaved(
                 changedIds = changedAccountSources(previous, stored.stalkerPortals, { p: StalkerPortalEntry -> p.id }, { p: StalkerPortalEntry -> IptvAccountInfoParser.fingerprint(p) }),
                 playlists = stored.playlists,
@@ -4105,17 +4111,20 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    /** The row belongs to this device, so unlike a source edit it syncs and reloads nothing. */
-    fun stepIptvConnectionLimit(sourceId: String) {
-        if (!canManage("connections")) return
-        viewModelScope.launch { iptvRepository.stepConnectionLimit(sourceId) }
-    }
-
     /**
-     * The limit chosen while adding a source goes to the id its save assigned, on this
-     * device only like [stepIptvConnectionLimit]. Auto is the absence of an entry.
+     * The limit chosen while adding a source goes to the id its save assigned, or to [knownId]
+     * when that is given, on this device only. Auto is the absence of an entry.
      */
-    private suspend fun saveNewSourceConnectionLimit(previousIds: List<String>, storedIds: List<String>, limit: IptvConnectionLimit) {
+    private suspend fun saveSourceConnectionLimit(
+        previousIds: List<String>,
+        storedIds: List<String>,
+        limit: IptvConnectionLimit,
+        knownId: String?,
+    ) {
+        if (knownId != null && knownId in previousIds) {
+            iptvRepository.saveConnectionLimit(knownId, limit)
+            return
+        }
         if (limit == IptvConnectionLimit.AUTO) return
         val newId = (storedIds - previousIds.toSet()).singleOrNull() ?: return
         iptvRepository.saveConnectionLimit(newId, limit)
@@ -4222,7 +4231,9 @@ class SettingsViewModel @Inject constructor(
 
     fun saveIptvPlaylists(
         playlists: List<IptvPlaylistEntry>,
-        newSourceConnectionLimit: IptvConnectionLimit = IptvConnectionLimit.AUTO,
+        /** For the list that is new, or for the one with [limitSourceId]. */
+        connectionLimit: IptvConnectionLimit = IptvConnectionLimit.AUTO,
+        limitSourceId: String? = null,
     ) {
         if (!canManage("connections")) return
         if (playlists.count { it.m3uUrl.isNotBlank() } > com.arflix.tv.data.repository.MAX_IPTV_PLAYLISTS) {
@@ -4236,7 +4247,7 @@ class SettingsViewModel @Inject constructor(
             // Compare what was actually stored: saving rewrites "host user pass"
             // into a get.php address, so the entry as typed never matches a row.
             val stored = iptvRepository.observePersonalConfig().first()
-            saveNewSourceConnectionLimit(previous.map { it.id }, stored.playlists.map { it.id }, newSourceConnectionLimit)
+            saveSourceConnectionLimit(previous.map { it.id }, stored.playlists.map { it.id }, connectionLimit, limitSourceId)
             onIptvSourcesSaved(
                 changedIds = changedAccountSources(previous, stored.playlists, { p: IptvPlaylistEntry -> p.id }, { p: IptvPlaylistEntry -> IptvAccountInfoParser.fingerprint(p) }),
                 playlists = stored.playlists,

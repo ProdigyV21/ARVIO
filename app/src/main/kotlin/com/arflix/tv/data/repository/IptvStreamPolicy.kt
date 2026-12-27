@@ -15,9 +15,7 @@ enum class IptvConnectionLimit(internal val stored: String, internal val explici
     ONE("1", 1),
     TWO("2", 2),
     THREE("3", 3),
-    NO_LIMIT("none", null);
-
-    internal fun next(): IptvConnectionLimit = entries[(ordinal + 1) % entries.size]
+    NO_LIMIT("none", null),
 }
 
 /** A settings row's reading; [effectiveLimit] is null when nothing limits the source's streams. */

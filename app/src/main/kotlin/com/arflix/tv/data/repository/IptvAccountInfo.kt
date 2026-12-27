@@ -109,6 +109,10 @@ object IptvAccountInfoParser {
         )
     }
 
+    /** True when [body] is an Xtream account answer that says the login is wrong. */
+    internal fun isXtreamLoginRefused(body: String?): Boolean =
+        parseObject(body)?.get("user_info")?.takeIf { it.isJsonObject }?.asJsonObject?.text("auth") == "0"
+
     /**
      * Reads the live slot count from the same answer as [parseXtream]. Never
      * stored, because it ages within seconds. Null means unknown: not an account

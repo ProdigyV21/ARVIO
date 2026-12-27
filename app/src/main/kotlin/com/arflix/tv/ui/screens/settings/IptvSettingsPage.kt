@@ -61,7 +61,6 @@ import com.arflix.tv.data.repository.IptvPlaylistEntry
 import com.arflix.tv.data.repository.MAX_IPTV_PLAYLISTS
 import com.arflix.tv.data.repository.StalkerPortalEntry
 import com.arflix.tv.ui.components.DragHandleReorderColumn
-import com.arflix.tv.ui.components.IptvSourceType
 import com.arflix.tv.ui.components.MobileSettingsCategory
 import com.arflix.tv.ui.components.MobileSettingsRow
 import com.arflix.tv.ui.components.SettingsRow
@@ -699,13 +698,6 @@ internal fun IptvSettings(
         }
     }
 }
-
-internal data class ResolvedIptvSource(
-    val sourceType: IptvSourceType,
-    val url: String,
-    val xtreamUser: String,
-    val xtreamPass: String
-)
 
 internal fun IptvPlaylistEntry.settingsEpgInput(): String {
     return (epgUrls.orEmpty().ifEmpty { listOf(epgUrl) })

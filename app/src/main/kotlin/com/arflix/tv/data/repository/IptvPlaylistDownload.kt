@@ -321,6 +321,9 @@ private suspend fun <T> IptvRepository.requestJsonUnbudgeted(
 /** The address answered, but with a web page or an error message instead of a playlist. */
 internal class IptvNotAPlaylistException(message: String) : IllegalStateException(message)
 
+/** The address answered with an HTTP error instead of a playlist. */
+internal class IptvPlaylistStatusException(val status: Int, message: String) : IllegalStateException(message)
+
 internal fun IptvRepository.fetchAndParseM3uOnce(
     url: String,
     onProgress: (IptvLoadProgress) -> Unit,
@@ -369,7 +372,7 @@ internal fun IptvRepository.fetchAndParseM3uOnce(
                 cleanPreview.isBlank() -> "HTTP ${response.code}"
                 else -> cleanPreview
             }
-            throw IllegalStateException(context.getString(R.string.iptv_m3u_failed, response.code) + " " + detail)
+            throw IptvPlaylistStatusException(response.code, context.getString(R.string.iptv_m3u_failed, response.code) + " " + detail)
         }
         if (looksLikeWebPage(stream)) {
             throw IptvNotAPlaylistException(context.getString(R.string.iptv_no_channels))

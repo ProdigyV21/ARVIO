@@ -138,7 +138,7 @@ class IptvSourceBrowsingConnectionTest {
     )
 
     private suspend fun choose(limit: IptvConnectionLimit, sourceId: String = "list_a") {
-        while (iptv.observeConnectionLimits().first().getValue(sourceId).setting != limit) iptv.stepConnectionLimit(sourceId)
+        iptv.saveConnectionLimit(sourceId, limit)
     }
 
     private suspend fun storeAllowance(max: Int) = iptv.saveAccountInfo(

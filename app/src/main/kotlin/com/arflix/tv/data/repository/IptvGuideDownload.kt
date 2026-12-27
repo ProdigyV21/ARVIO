@@ -142,7 +142,7 @@ internal suspend fun IptvRepository.discoverEmbeddedEpgSourcesIfNeeded(playlists
 }
 
 /** The guide addresses named in a playlist's `#EXTM3U` line, or null when it could not be read. */
-private fun IptvRepository.discoverM3uHeaderEpgUrls(m3uUrl: String): List<String>? {
+internal fun IptvRepository.discoverM3uHeaderEpgUrls(m3uUrl: String): List<String>? {
     return runCatching {
         val request = Request.Builder()
             .url(validatedIptvHttpUrl(m3uUrl, "IPTV playlist URL"))

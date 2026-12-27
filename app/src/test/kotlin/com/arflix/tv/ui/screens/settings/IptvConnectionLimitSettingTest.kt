@@ -70,25 +70,31 @@ class IptvConnectionLimitSettingTest {
         Dispatchers.resetMain()
     }
 
-    @Test fun steppingTheLimitWritesNoCloudDataAndTriggersNoReloadWhereAConnectionEditWould() {
+    @Test fun changingAPortalsLimitAloneSavesOnlyTheLimit() {
         every { partner.activeDelivery() } returns null
         coEvery { auth.hasValidCloudSyncSession() } returns true
-        val model = viewModel().signedIn()
+        val portal = StalkerPortalEntry("stalker1", "Portal", "http://portal.example/c", "00:1A:79:00:00:01")
+        val model = viewModel().signedIn(portals = listOf(portal))
         clearMocks(iptv, cloud, answers = false, recordedCalls = true)
-        model.stepIptvConnectionLimit("list_a")
+        model.onEditStalkerPortal(portal.id, portal.portalUrl, portal.macAddress, connectionLimit = IptvConnectionLimit.TWO)
         scheduler.advanceUntilIdle()
-        coVerify(exactly = 1) { iptv.stepConnectionLimit("list_a") }
-        coVerify(exactly = 0) { iptv.savePlaylists(any()) }
+        coVerify(exactly = 1) { iptv.saveConnectionLimit("stalker1", IptvConnectionLimit.TWO) }
         coVerify(exactly = 0) { iptv.saveStalkerPortals(any()) }
-        coVerify(exactly = 0) { iptv.fetchAccountInfo(any<IptvPlaylistEntry>()) }
         coVerify(exactly = 0) { iptv.loadSnapshot(any(), any(), any(), any(), any(), any()) }
         coVerify(exactly = 0) { cloud.markLocalStateDirty() }
         coVerify(exactly = 0) { cloud.markLocalStateDirtyNow() }
         coVerify(exactly = 0) { cloud.pushToCloud(any()) }
-        // The same setup does see an ordinary connection edit, so the silence above is real.
-        model.moveStreamProviderUp("provider")
+    }
+
+    @Test fun changingAListStoresTheLimitUnderItsOwnId() {
+        every { partner.activeDelivery() } returns null
+        coEvery { auth.hasValidCloudSyncSession() } returns true
+        val saved = IptvPlaylistEntry("list_a", "Saved", "http://a.example/list.m3u")
+        every { iptv.observePersonalConfig() } returns MutableStateFlow(IptvConfig(playlists = listOf(saved)))
+        val model = viewModel().signedIn(playlists = listOf(saved))
+        model.saveIptvPlaylists(listOf(saved.copy(name = "Other")), IptvConnectionLimit.AUTO, limitSourceId = "list_a")
         scheduler.advanceUntilIdle()
-        coVerify(exactly = 1) { cloud.markLocalStateDirty() }
+        coVerify(exactly = 1) { iptv.saveConnectionLimit("list_a", IptvConnectionLimit.AUTO) }
     }
 
     @Test fun addingASourceStoresItsChosenLimitForTheIdItsSaveAssignedAndAutoStoresNothing() {
@@ -111,10 +117,13 @@ class IptvConnectionLimitSettingTest {
         coVerify(exactly = 2) { iptv.saveConnectionLimit(any(), any()) }
     }
 
-    private fun SettingsViewModel.signedIn(playlists: List<IptvPlaylistEntry> = emptyList()): SettingsViewModel = apply {
+    private fun SettingsViewModel.signedIn(
+        playlists: List<IptvPlaylistEntry> = emptyList(),
+        portals: List<StalkerPortalEntry> = emptyList(),
+    ): SettingsViewModel = apply {
         @Suppress("UNCHECKED_CAST")
         val state = SettingsViewModel::class.java.getDeclaredField("_uiState").apply { isAccessible = true }
             .get(this) as MutableStateFlow<SettingsUiState>
-        state.value = state.value.copy(isLoggedIn = true, iptvPlaylists = playlists)
+        state.value = state.value.copy(isLoggedIn = true, iptvPlaylists = playlists, iptvStalkerPortals = portals)
     }
 }

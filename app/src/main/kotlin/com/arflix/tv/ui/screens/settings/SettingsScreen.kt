@@ -1,6 +1,5 @@
 package com.arflix.tv.ui.screens.settings
 
-import android.net.Uri
 import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
@@ -73,19 +72,13 @@ import com.arflix.tv.data.model.effectivePackName
 import com.arflix.tv.data.model.isBulkDeletablePack
 import com.arflix.tv.data.model.settingsPageUrl
 import com.arflix.tv.data.repository.HomeServerKind
-import com.arflix.tv.data.repository.IptvConnectionLimit
-import com.arflix.tv.data.repository.IptvPlaylistEntry
 import com.arflix.tv.ui.components.AppTopBar
 import com.arflix.tv.ui.components.AppTopBarContentTopInset
 import com.arflix.tv.ui.components.CloudEmailPasswordModal
 import com.arflix.tv.ui.components.CloudPairModal
-import com.arflix.tv.ui.components.IptvPlaylistModal
-import com.arflix.tv.ui.components.IptvSourceType
 import com.arflix.tv.ui.components.SidebarItem
 import com.arflix.tv.ui.components.Toast
 import com.arflix.tv.ui.components.ToastType as ComponentToastType
-import com.arflix.tv.ui.components.iptvConnectionLimitLabel
-import com.arflix.tv.ui.components.iptvProviderAllowanceLabel
 import com.arflix.tv.ui.components.scrollEdgeFade
 import com.arflix.tv.ui.components.slideWithTopBar
 import com.arflix.tv.ui.components.toggleCatalogueRowLayoutMode
@@ -322,14 +315,8 @@ fun SettingsScreen(
     // Input modal states
     var showCustomAddonInput by remember { mutableStateOf(false) }
     var customAddonUrl by remember { mutableStateOf("") }
-    var showIptvInput by remember { mutableStateOf(false) }
-    var editingIptvIndex by remember { mutableIntStateOf(-1) }
-    var showStalkerInput by remember { mutableStateOf(false) }
-    var stalkerEditPortal by remember { mutableStateOf("") }
-    var stalkerEditMac by remember { mutableStateOf("") }
-    var stalkerEditName by remember { mutableStateOf("") }
-    // null = adding a new portal; non-null = editing the portal with this id.
-    var stalkerEditId by remember { mutableStateOf<String?>(null) }
+    // The form for a new TV list, or for the one it names; null while it is closed.
+    var tvListForm by remember { mutableStateOf<TvListForm?>(null) }
     var showStalkerRename by remember { mutableStateOf(false) }
     var stalkerRenameId by remember { mutableStateOf("") }
     var stalkerRenameName by remember { mutableStateOf("") }
@@ -534,12 +521,6 @@ fun SettingsScreen(
         }
     }
 
-    LaunchedEffect(showIptvInput) {
-        if (!showIptvInput) {
-            editingIptvIndex = -1
-        }
-    }
-
     var showCloudDisconnectConfirm by remember { mutableStateOf(false) }
     var showTraktDisconnectConfirm by remember { mutableStateOf(false) }
     var showMdbListDisconnectConfirm by remember { mutableStateOf(false) }
@@ -575,8 +556,7 @@ fun SettingsScreen(
     val hasBlockingModal by remember { derivedStateOf {
         showCustomAddonInput ||
         showCommunityAddons ||
-        showIptvInput ||
-        showStalkerInput ||
+        tvListForm != null ||
         showStalkerRename ||
         showHomeServerInput ||
         showPlexHomeServerInput ||
@@ -1241,8 +1221,7 @@ fun SettingsScreen(
                                                 val stalkerEnd = m3uCount + stalkerCount
                                                 when {
                                                     contentFocusIndex == 0 -> {
-                                                        editingIptvIndex = -1
-                                                        showIptvInput = true
+                                                        tvListForm = TvListForm()
                                                     }
                                                     contentFocusIndex in 1..m3uCount -> {
                                                         val idx = contentFocusIndex - 1
@@ -1255,7 +1234,7 @@ fun SettingsScreen(
                                                                     updated[idx] = playlist.copy(enabled = !playlist.enabled)
                                                                     viewModel.saveIptvPlaylists(updated)
                                                                 }
-                                                                2 -> { editingIptvIndex = idx; showIptvInput = true }
+                                                                2 -> tvListForm = TvListForm(playlist.id)
                                                                 3 -> {
                                                                     if (idx > 0) {
                                                                         val item = updated.removeAt(idx)
@@ -1281,13 +1260,7 @@ fun SettingsScreen(
                                                             when (iptvActionIndex) {
                                                                 0 -> openIptvCategories(portal.id)
                                                                 1 -> viewModel.onToggleStalkerPortal(portal.id)
-                                                                2 -> {
-                                                                    stalkerEditId = portal.id
-                                                                    stalkerEditPortal = portal.portalUrl
-                                                                    stalkerEditMac = portal.macAddress
-                                                                    stalkerEditName = portal.name
-                                                                    showStalkerInput = true
-                                                                }
+                                                                2 -> tvListForm = TvListForm(portal.id)
                                                                 3 -> viewModel.onMoveStalkerPortalUp(portal.id)
                                                                 4 -> viewModel.onMoveStalkerPortalDown(portal.id)
                                                                 else -> viewModel.askIptvDelete(IptvDeleteRequest(portalIds = setOf(portal.id)))
@@ -1565,22 +1538,10 @@ fun SettingsScreen(
                 onSubtitleAiModelClick = { showAiModelDialog = true },
                 onSubtitleAiApiKeyClick = { showAiApiKeyDialog = true },
                 onSubtitleAiQrClick = { viewModel.startAiKeyServer() },
-                onAddIptvClick = { editingIptvIndex = -1; showIptvInput = true },
-                onEditIptvClick = { idx -> editingIptvIndex = idx; showIptvInput = true },
-                onAddStalkerPortal = {
-                    stalkerEditId = null
-                    stalkerEditPortal = ""
-                    stalkerEditMac = ""
-                    stalkerEditName = ""
-                    showStalkerInput = true
-                },
-                onEditStalkerPortal = { portal ->
-                    stalkerEditId = portal.id
-                    stalkerEditPortal = portal.portalUrl
-                    stalkerEditMac = portal.macAddress
-                    stalkerEditName = portal.name
-                    showStalkerInput = true
-                },
+                onAddIptvClick = { tvListForm = TvListForm() },
+                onEditIptvClick = { idx -> tvListForm = uiState.iptvPlaylists.getOrNull(idx)?.let { TvListForm(it.id) } },
+                onAddStalkerPortal = { tvListForm = TvListForm() },
+                onEditStalkerPortal = { portal -> tvListForm = TvListForm(portal.id) },
                 onAddCatalogClick = { showCatalogInput = true },
                 onImportCatalogPackClick = { showCatalogPackInput = true },
                 onRenameCatalogClick = { catalog ->
@@ -2007,12 +1968,12 @@ fun SettingsScreen(
                             progressPercent = uiState.iptvProgressPercent,
                             focusedIndex = if (activeZone == Zone.CONTENT) contentFocusIndex else -1,
                             focusedActionIndex = iptvActionIndex,
-                            onConfigure = { editingIptvIndex = -1; showIptvInput = true },
+                            onConfigure = { tvListForm = TvListForm() },
                             onDeleteSelectedPlaylists = { viewModel.askIptvDelete(IptvDeleteRequest(playlistIds = it)) },
                             onDeleteSelectedPortals = { viewModel.askIptvDelete(IptvDeleteRequest(portalIds = it)) },
                             stalkerPortals = uiState.iptvStalkerPortals,
-                            onAddStalkerPortal = { stalkerEditId = null; stalkerEditPortal = ""; stalkerEditMac = ""; stalkerEditName = ""; showStalkerInput = true },
-                            onEditStalkerPortal = { portal -> stalkerEditId = portal.id; stalkerEditPortal = portal.portalUrl; stalkerEditMac = portal.macAddress; stalkerEditName = portal.name; showStalkerInput = true },
+                            onAddStalkerPortal = { tvListForm = TvListForm() },
+                            onEditStalkerPortal = { portal -> tvListForm = TvListForm(portal.id) },
                             onToggleStalkerPortal = { id -> viewModel.onToggleStalkerPortal(id) },
                             onMoveStalkerPortalUp = { id -> viewModel.onMoveStalkerPortalUp(id) },
                             onMoveStalkerPortalDown = { id -> viewModel.onMoveStalkerPortalDown(id) },
@@ -2021,7 +1982,7 @@ fun SettingsScreen(
                             onRenameStalkerPortal = { portal -> stalkerRenameId = portal.id; stalkerRenameName = portal.name; showStalkerRename = true },
                             accountInfo = uiState.iptvAccountInfo,
                             sourceStatuses = uiState.iptvSourceStatuses,
-                            onEditPlaylist = { idx -> editingIptvIndex = idx; showIptvInput = true },
+                            onEditPlaylist = { idx -> tvListForm = uiState.iptvPlaylists.getOrNull(idx)?.let { TvListForm(it.id) } },
                             onTogglePlaylist = { idx ->
                                 val updated = uiState.iptvPlaylists.toMutableList()
                                 val item = updated.getOrNull(idx) ?: return@IptvSettings
@@ -2074,12 +2035,12 @@ fun SettingsScreen(
                             progressPercent = uiState.iptvProgressPercent,
                             focusedIndex = if (activeZone == Zone.CONTENT) contentFocusIndex else -1,
                             focusedActionIndex = iptvActionIndex,
-                            onConfigure = { editingIptvIndex = -1; showIptvInput = true },
+                            onConfigure = { tvListForm = TvListForm() },
                             onDeleteSelectedPlaylists = { viewModel.askIptvDelete(IptvDeleteRequest(playlistIds = it)) },
                             onDeleteSelectedPortals = { viewModel.askIptvDelete(IptvDeleteRequest(portalIds = it)) },
                             stalkerPortals = uiState.iptvStalkerPortals,
-                            onAddStalkerPortal = { stalkerEditId = null; stalkerEditPortal = ""; stalkerEditMac = ""; stalkerEditName = ""; showStalkerInput = true },
-                            onEditStalkerPortal = { portal -> stalkerEditId = portal.id; stalkerEditPortal = portal.portalUrl; stalkerEditMac = portal.macAddress; stalkerEditName = portal.name; showStalkerInput = true },
+                            onAddStalkerPortal = { tvListForm = TvListForm() },
+                            onEditStalkerPortal = { portal -> tvListForm = TvListForm(portal.id) },
                             onToggleStalkerPortal = { id -> viewModel.onToggleStalkerPortal(id) },
                             onMoveStalkerPortalUp = { id -> viewModel.onMoveStalkerPortalUp(id) },
                             onMoveStalkerPortalDown = { id -> viewModel.onMoveStalkerPortalDown(id) },
@@ -2088,7 +2049,7 @@ fun SettingsScreen(
                             onRenameStalkerPortal = { portal -> stalkerRenameId = portal.id; stalkerRenameName = portal.name; showStalkerRename = true },
                             accountInfo = uiState.iptvAccountInfo,
                             sourceStatuses = uiState.iptvSourceStatuses,
-                            onEditPlaylist = { idx -> editingIptvIndex = idx; showIptvInput = true },
+                            onEditPlaylist = { idx -> tvListForm = uiState.iptvPlaylists.getOrNull(idx)?.let { TvListForm(it.id) } },
                             onTogglePlaylist = { idx ->
                                 val updated = uiState.iptvPlaylists.toMutableList()
                                 val item = updated.getOrNull(idx) ?: return@IptvSettings
@@ -2378,204 +2339,22 @@ fun SettingsScreen(
                 }
             )
         }
-        if (showIptvInput || showStalkerInput) {
-            val editingPlaylist = if (showIptvInput && editingIptvIndex in uiState.iptvPlaylists.indices) {
-                uiState.iptvPlaylists[editingIptvIndex]
-            } else null
-            val isEditingStalker = showStalkerInput && stalkerEditId != null
-            val isEditingIptv = showIptvInput && editingPlaylist != null
-            val isEditing = isEditingStalker || isEditingIptv
-
-            val resolvedInitialName = when {
-                showStalkerInput -> stalkerEditName
-                editingPlaylist != null -> editingPlaylist.name
-                else -> ""
-            }
-
-            val sourceInfo = if (showStalkerInput) {
-                ResolvedIptvSource(IptvSourceType.STALKER, stalkerEditPortal, "", "")
-            } else if (editingPlaylist != null) {
-                val rawUrl = editingPlaylist.m3uUrl.trim()
-                val parts = rawUrl.split("\\s+".toRegex()).filter { it.isNotBlank() }
-                if (parts.size == 3 && !rawUrl.contains("get.php")) {
-                    ResolvedIptvSource(IptvSourceType.XTREAM, parts[0], parts[1], parts[2])
-                } else {
-                    val uri = try { android.net.Uri.parse(rawUrl) } catch (_: Exception) { null }
-                    val u = uri?.getQueryParameter("username").orEmpty()
-                    val p = uri?.getQueryParameter("password").orEmpty()
-                    if ((rawUrl.contains("get.php") || rawUrl.contains("player_api.php")) && u.isNotBlank() && p.isNotBlank()) {
-                        val base = "${uri!!.scheme}://${uri.host}${if (uri.port > 0) ":${uri.port}" else ""}"
-                        ResolvedIptvSource(IptvSourceType.XTREAM, base, u, p)
+        tvListForm?.let { form ->
+            TvListSetupHost(
+                sourceId = form.sourceId,
+                uiState = uiState,
+                viewModel = viewModel,
+                onOpenGroups = { id ->
+                    if (isTouchDevice) {
+                        viewModel.setIptvSelectedPlaylistId(id)
+                        mobilePage = "IPTV_CATEGORIES"
                     } else {
-                        ResolvedIptvSource(IptvSourceType.M3U, rawUrl, "", "")
+                        openIptvCategories(id)
                     }
-                }
-            } else {
-                ResolvedIptvSource(IptvSourceType.M3U, "", "", "")
-            }
-
-            val resolvedEpg = editingPlaylist?.settingsEpgInput().orEmpty()
-
-            val resolvedMac = when {
-                showStalkerInput -> stalkerEditMac
-                else -> ""
-            }
-
-            // When a Stalker portal is being edited its own flags win; a missing
-            // flag means "on" (see StalkerPortalEntry).
-            val editingStalkerPortal = if (showStalkerInput) {
-                uiState.iptvStalkerPortals.firstOrNull { it.id == stalkerEditId }
-            } else null
-
-            val resolvedImportLiveTv = if (showStalkerInput) {
-                editingStalkerPortal?.importLiveTv ?: true
-            } else {
-                editingPlaylist?.importLiveTv ?: true
-            }
-            val resolvedImportVod = if (showStalkerInput) {
-                editingStalkerPortal?.importVod ?: true
-            } else {
-                editingPlaylist?.importVod ?: true
-            }
-            val resolvedImportSeries = if (showStalkerInput) {
-                editingStalkerPortal?.importSeries ?: true
-            } else {
-                editingPlaylist?.importSeries ?: true
-            }
-            val playlistEnabled = editingPlaylist?.enabled ?: true
-            // Account details belong to the saved source, so only an existing one offers "Refresh now".
-            val accountSourceId = when {
-                isEditingStalker -> editingStalkerPortal?.id
-                isEditingIptv -> editingPlaylist?.id
-                else -> null
-            }
-            val accountFingerprint = when {
-                isEditingStalker -> editingStalkerPortal?.let { com.arflix.tv.data.repository.IptvAccountInfoParser.fingerprint(it) }
-                isEditingIptv -> editingPlaylist?.let { com.arflix.tv.data.repository.IptvAccountInfoParser.fingerprint(it) }
-                else -> null
-            }
-            val accountInfo = accountSourceId
-                ?.let { uiState.iptvAccountInfo[it] }
-                ?.takeIf { it.sourceFingerprint == accountFingerprint }
-            val accountCheckedAtLabel = iptvAccountCheckedAtLabel(accountInfo?.checkedAtMs)
-
-            key(
-                if (showStalkerInput) "stalker_${stalkerEditId ?: "new"}"
-                else if (isEditingIptv) "iptv_${editingPlaylist.id}"
-                else "iptv_new"
-            ) {
-                // Set by the add dialog just before it calls a save callback below.
-                var newSourceConnectionLimit by remember { mutableStateOf(IptvConnectionLimit.AUTO) }
-                IptvPlaylistModal(
-                    isEditing = isEditing,
-                    initialSourceType = sourceInfo.sourceType,
-                    initialName = resolvedInitialName,
-                    initialUrl = sourceInfo.url,
-                    initialXtreamUser = sourceInfo.xtreamUser,
-                    initialXtreamPass = sourceInfo.xtreamPass,
-                    initialEpg = resolvedEpg,
-                    initialBackupUrls = com.arflix.tv.data.repository.IptvSourceFailover.toFormInput(
-                        editingPlaylist?.backupUrls,
-                        sourceInfo.xtreamUser,
-                        sourceInfo.xtreamPass,
-                    ),
-                    initialStalkerBackupUrls = editingStalkerPortal?.backupUrls.orEmpty().joinToString("\n"),
-                    initialMacAddress = resolvedMac,
-                    initialImportLiveTv = resolvedImportLiveTv,
-                    initialImportVod = resolvedImportVod,
-                    initialImportSeries = resolvedImportSeries,
-                    onSaveIptv = { name, url, xtreamUser, xtreamPass, epg, importLiveTv, importVod, importSeries, backupUrls ->
-                        val hasXtream = xtreamUser.isNotBlank() && xtreamPass.isNotBlank()
-                        val finalM3uUrl = if (hasXtream) {
-                            "${url.trim()} ${xtreamUser.trim()} ${xtreamPass.trim()}"
-                        } else {
-                            url.trim()
-                        }
-                        val finalEpgUrl = if (hasXtream && epg.isBlank()) {
-                            "${url.trim()} ${xtreamUser.trim()} ${xtreamPass.trim()}"
-                        } else {
-                            epg.trim()
-                        }
-                        val finalEpgUrls = splitSettingsEpgInput(finalEpgUrl)
-                        val updated = uiState.iptvPlaylists.toMutableList()
-                        val entry = com.arflix.tv.data.repository.IptvPlaylistEntry(
-                            id = editingPlaylist?.id ?: "list_${java.util.UUID.randomUUID()}",
-                            name = name.trim(),
-                            m3uUrl = finalM3uUrl,
-                            epgUrl = finalEpgUrls.firstOrNull().orEmpty(),
-                            enabled = playlistEnabled,
-                            epgUrls = finalEpgUrls,
-                            importLiveTv = importLiveTv,
-                            importVod = importVod,
-                            importSeries = importSeries,
-                            // Settings this form does not show stay as they were.
-                            epgEnabled = editingPlaylist?.epgEnabled ?: true,
-                            catchupEnabled = editingPlaylist?.catchupEnabled ?: true,
-                            backupUrls = com.arflix.tv.data.repository.IptvSourceFailover.fromFormInput(
-                                backupUrls,
-                                if (hasXtream) xtreamUser else "",
-                                if (hasXtream) xtreamPass else "",
-                            ).ifEmpty { null }
-                        )
-                        if (editingPlaylist != null && editingIptvIndex in updated.indices) {
-                            updated[editingIptvIndex] = entry
-                        } else {
-                            updated.add(entry)
-                        }
-                        viewModel.saveIptvPlaylists(updated, newSourceConnectionLimit)
-                        showIptvInput = false
-                        showStalkerInput = false
-                        editingIptvIndex = -1
-                        stalkerEditId = null
-                    },
-                    onSaveStalker = { name, portalUrl, macAddress, importLiveTv, importVod, importSeries, backupUrls ->
-                        val id = stalkerEditId
-                        if (id != null) {
-                            viewModel.onEditStalkerPortal(
-                                id,
-                                portalUrl.trim(),
-                                macAddress.trim(),
-                                name.trim(),
-                                importLiveTv,
-                                importVod,
-                                importSeries,
-                                backupUrls
-                            )
-                        } else {
-                            viewModel.onAddStalkerPortal(
-                                portalUrl.trim(),
-                                macAddress.trim(),
-                                name.trim(),
-                                importLiveTv,
-                                importVod,
-                                importSeries,
-                                connectionLimit = newSourceConnectionLimit,
-                                backupUrls = backupUrls
-                            )
-                        }
-                        showIptvInput = false
-                        showStalkerInput = false
-                        editingIptvIndex = -1
-                        stalkerEditId = null
-                    },
-                    onDismiss = {
-                        showIptvInput = false
-                        showStalkerInput = false
-                        editingIptvIndex = -1
-                        stalkerEditId = null
-                    },
-                    accountCheckedAtLabel = accountCheckedAtLabel,
-                    isAccountRefreshing = accountSourceId != null && accountSourceId in uiState.iptvAccountInfoRefreshing,
-                    onRefreshAccount = accountSourceId?.let { id -> { viewModel.refreshIptvAccountInfo(id) } },
-                    providerAllowanceLabel = if (accountSourceId != null && sourceInfo.sourceType == IptvSourceType.XTREAM) {
-                        iptvProviderAllowanceLabel(accountInfo?.maxConnections)
-                    } else null,
-                    connectionLimitLabel = iptvConnectionLimitLabel(uiState.iptvConnectionLimits[accountSourceId]),
-                    onStepConnectionLimit = accountSourceId?.let { id -> { viewModel.stepIptvConnectionLimit(id) } },
-                    onNewSourceConnectionLimit = { newSourceConnectionLimit = it },
-                    onTestSource = viewModel::testIptvSource
-                )
-            }
+                },
+                onWatchTv = onNavigateToTv,
+                onDismiss = { tvListForm = null },
+            )
         }
         if (showStalkerRename) {
             InputModal(

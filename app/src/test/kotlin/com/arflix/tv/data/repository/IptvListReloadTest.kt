@@ -180,14 +180,13 @@ class IptvListReloadTest {
         answers["two.example"] = "<!DOCTYPE html><html><body>Login</body></html>"
         fun draft(url: String, backups: String = "") = IptvSourceDraft.playlist(url, "", "", backups)
 
-        assertEquals(IptvSourceTestResult.Works(3), repository.testSource(draft(one.m3uUrl)))
-        assertEquals(IptvSourceTestResult.NoChannels, repository.testSource(draft(two.m3uUrl)))
+        assertEquals(3, (repository.testSource(draft(one.m3uUrl)) as IptvSourceTestResult.Works).contents.channels)
+        assertEquals(IptvSourceTestResult.NotAList, repository.testSource(draft(two.m3uUrl)))
         assertEquals(IptvSourceTestResult.Unreachable, repository.testSource(draft("http://gone.example/list.m3u")))
         assertEquals(IptvSourceTestResult.Unreachable, repository.testSource(draft("")))
         // A backup that works is good enough.
-        assertEquals(
-            IptvSourceTestResult.Works(3), repository.testSource(draft("http://gone.example/list.m3u", one.m3uUrl))
-        )
+        val viaBackup = repository.testSource(draft("http://gone.example/list.m3u", one.m3uUrl))
+        assertEquals(3, (viaBackup as IptvSourceTestResult.Works).contents.channels)
         assertTrue(repository.observeConfig().first().playlists.isEmpty())
         assertEquals(0, repository.storedCount())
         assertTrue(repository.activeSourceUrls.isEmpty())

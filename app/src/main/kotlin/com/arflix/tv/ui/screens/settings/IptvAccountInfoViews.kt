@@ -154,11 +154,3 @@ internal fun IptvAccountSubtitle(
 
 /** The colour of the "concurrent streams" heads, as in the approved mock-up. */
 private val StreamsBlue = Color(0xFF4DA3FF)
-
-/** "Last checked: …" for the edit dialog, or null when the source was never asked. */
-@Composable
-internal fun iptvAccountCheckedAtLabel(checkedAtMs: Long?): String? {
-    checkedAtMs ?: return null
-    val format = remember { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT) }
-    return stringResource(R.string.iptv_account_checked_at, format.format(Date(checkedAtMs)))
-}
