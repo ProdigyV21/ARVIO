@@ -43,6 +43,7 @@ import com.arflix.tv.data.repository.ContinueWatchingUpdate
 import com.arflix.tv.data.repository.ContinueWatchingUpdates
 import com.arflix.tv.data.repository.CatalogRepository
 import com.arflix.tv.data.repository.CloudSyncRepository
+import com.arflix.tv.data.repository.CloudSyncScope
 import com.arflix.tv.data.repository.LauncherContinueWatchingRepository
 import com.arflix.tv.data.repository.ProfileManager
 import com.arflix.tv.data.repository.SportsRepository
@@ -2746,8 +2747,12 @@ class HomeViewModel @Inject constructor(
 
         // Another device's change was stored here, whichever screen or service brought it in.
         viewModelScope.launch {
-            cloudSyncRepository.remoteChanges.collect {
+            cloudSyncRepository.remoteChanges.collect { changed ->
                 reloadWhatCloudChanged()
+                // The rows stay as they are when only something was marked watched or unwatched.
+                if (changed.any { it == CloudSyncScope.LOCAL_HISTORY || it == CloudSyncScope.ACCOUNT || it == CloudSyncScope.PROFILES }) {
+                    refreshWatchedBadges(immediate = true, force = true)
+                }
                 try {
                     launcherContinueWatchingRepository.refreshForCurrentProfile()
                 } catch (e: Exception) {
