@@ -14,6 +14,11 @@
   package = "./plugins/indexnow"
 
 [[redirects]]
+  from = "/assets/arvio-social.webp"
+  to = "/assets/arvio-share.jpg"
+  status = 301
+
+[[redirects]]
   from = "/privacy"
   to = "https://github.com/ProdigyV21/ARVIO/blob/main/PRIVACY.md"
   status = 302
