@@ -321,13 +321,14 @@ internal class HomeFocusState(
         sidebarFocusIndex = com.arflix.tv.ui.components.topBarSelectedIndex(SidebarItem.HOME, hasProfile).coerceAtLeast(0)
     }
 
-    fun returnToStart(categories: List<Category>, now: Long, billboard: Boolean = false) {
+    /** [keepMenu]: a viewer who is on the top bar stays there; only what is below it starts again. */
+    fun returnToStart(categories: List<Category>, now: Long, billboard: Boolean = false, keepMenu: Boolean = false) {
         rowItemIndicesByCategoryId.clear()
         rowItemKeysByCategoryId.clear()
         currentRowIndex = 0
         currentItemIndex = 0
         preferredCategoryId = categories.firstOrNull()?.id
-        isSidebarFocused = false
+        isSidebarFocused = keepMenu && isSidebarFocused
         topBar.show()
         isHeroFocused = billboard
         heroButtonIndex = 0
@@ -1167,11 +1168,13 @@ fun HomeScreen(
     // a catalog was left scrolled. While someone is moving through Home nothing jumps.
     val longPauseReturns by viewModel.longPauseReturns.collectAsStateWithLifecycle()
     var appliedLongPause by rememberSaveable(currentProfile?.id) { mutableLongStateOf(longPauseReturns) }
+    // Home went back to its start by itself. Until a key says somebody is there, no trailer or
+    // preview starts: nobody chose the card that has the focus now.
     var resetWhileIdle by remember { mutableStateOf(false) }
     val latestHasBillboard by rememberUpdatedState(netflixBillboard && billboardSlides.isNotEmpty() && !billboardHidden)
     val returnHomeToStartQuietly = {
         focusState.billboardSlideKey = null
-        focusState.returnToStart(latestDisplayCategories, SystemClock.elapsedRealtime(), latestHasBillboard)
+        focusState.returnToStart(latestDisplayCategories, SystemClock.elapsedRealtime(), latestHasBillboard, keepMenu = true)
     }
     LaunchedEffect(longPauseReturns) {
         if (longPauseReturns == appliedLongPause) return@LaunchedEffect
@@ -1279,7 +1282,7 @@ fun HomeScreen(
         !viewModel.isSportsHomeItem(focusedHomeItem)
     val focusedHomeTrailerKey = uiState.heroTrailerKey.takeIf {
         !isMobile && uiState.trailerAutoPlay && !homeOverlayOpen && !focusState.isSidebarFocused &&
-            !focusState.isHeroFocused &&
+            !focusState.isHeroFocused && !resetWhileIdle &&
             focusedCategory?.id != "continue_watching" && focusedHomeItem != null &&
             uiState.heroItem.isSameHomeHero(focusedHomeItem) && displayHeroItem.isSameHomeHero(focusedHomeItem) &&
             !viewModel.isIptvItem(focusedHomeItem) && !viewModel.isCollectionItem(focusedHomeItem) &&
@@ -1290,7 +1293,7 @@ fun HomeScreen(
     // rested on a title slide for a while: browsing slides or stepping down to the rows never
     // starts a video that would be torn down a moment later.
     val billboardRests = netflixBillboard && uiState.trailerAutoPlay && focusState.isHeroFocused &&
-        !focusState.isSidebarFocused && !homeOverlayOpen && billboardItem != null
+        !focusState.isSidebarFocused && !homeOverlayOpen && !resetWhileIdle && billboardItem != null
     LaunchedEffect(billboardRests, billboardKey) {
         if (!billboardRests || focusState.billboardTrailerRequested) return@LaunchedEffect
         delay(BILLBOARD_TRAILER_REST_MS)
@@ -1302,7 +1305,8 @@ fun HomeScreen(
     val billboardTrailerKey = uiState.heroTrailerKey.takeIf {
         // Only while the billboard itself has focus: the top bar above it stops the trailer.
         netflixBillboard && focusState.billboardTrailerRequested && !homeOverlayOpen && focusState.isHeroFocused &&
-            !focusState.isSidebarFocused && billboardItem != null && uiState.heroItem.isSameHomeHero(billboardItem)
+            !focusState.isSidebarFocused && !resetWhileIdle && billboardItem != null &&
+            uiState.heroItem.isSameHomeHero(billboardItem)
     }
 
     BackHandler(enabled = showContextMenu) {
@@ -1464,6 +1468,7 @@ fun HomeScreen(
         !isMobile && !focusState.userHasNavigated -> null
         !heroVideoAllowed -> null
         !isHomeStarted -> null
+        resetWhileIdle -> null
         // Service collection MP4s should start as soon as the card becomes the hero.
         // Keep the idle gate for heavier IPTV/live playback, but do not delay MP4 previews.
         serviceHeroVideoUrl != null -> serviceHeroVideoUrl
@@ -1732,7 +1737,7 @@ fun HomeScreen(
                 }
 
                 // YouTube trailer auto-play — on TV, trailer plays inside the focused card instead
-                if (!cinematicHome && (isMobile || !uiState.trailerInCards || heroRowIsPoster) && heroVideoUrl == null && uiState.trailerAutoPlay && uiState.heroTrailerKey != null && !trailerSuppressed && !heroRowIsContinueWatching) {
+                if (!cinematicHome && (isMobile || !uiState.trailerInCards || heroRowIsPoster) && !resetWhileIdle && heroVideoUrl == null && uiState.trailerAutoPlay && uiState.heroTrailerKey != null && !trailerSuppressed && !heroRowIsContinueWatching) {
                     TrailerPlayer(
                         youtubeKey = uiState.heroTrailerKey!!,
                         delayMs = uiState.trailerDelaySeconds * 1000L,

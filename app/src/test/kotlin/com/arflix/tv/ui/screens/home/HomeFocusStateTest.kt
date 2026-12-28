@@ -34,6 +34,33 @@ class HomeFocusStateTest {
         assertEquals(1, state.scrollResetRequest)
     }
 
+    /** After ten minutes without a key Home starts again by itself, which must not pull the focus out of the menu. */
+    @Test fun anIdleReturnToStartLeavesTheMenuFocused() {
+        val rows = listOf(row(1, 2, 3).copy(id = "a"), row(4, 5, 6).copy(id = "b"))
+        val state = HomeFocusState().apply {
+            currentRowIndex = 1
+            currentItemIndex = 2
+            recordSelection(rows)
+            isSidebarFocused = true
+            sidebarFocusIndex = 3
+        }
+        state.returnToStart(rows, 100, billboard = true, keepMenu = true)
+        assertTrue(state.isSidebarFocused)
+        assertEquals(3, state.sidebarFocusIndex)
+        // Down from the menu then leads to the start of Home.
+        assertTrue(state.isHeroFocused)
+        assertEquals(0, state.currentRowIndex)
+        assertEquals(0, state.currentItemIndex)
+    }
+
+    @Test fun anIdleReturnToStartDoesNotOpenTheMenu() {
+        val rows = listOf(row(1, 2, 3))
+        val state = HomeFocusState().apply { currentItemIndex = 2 }
+        state.returnToStart(rows, 100, billboard = true, keepMenu = true)
+        assertFalse(state.isSidebarFocused)
+        assertTrue(state.isHeroFocused)
+    }
+
     @Test fun comingBackThroughTheMenuPutsTheCursorOnHome() {
         val state = HomeFocusState().apply {
             isSidebarFocused = true
