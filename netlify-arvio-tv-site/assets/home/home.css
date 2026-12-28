@@ -245,3 +245,5 @@ footer .language-links{gap:0 22px;padding-top:20px;font-size:14px}
 [dir=rtl] :is(.figs,.stage){direction:ltr}
 [dir=rtl] .c-say li::before{transform:rotate(-45deg)}
 [dir=rtl] .film{margin-inline:calc(var(--g)*-1)}
+/* Russian words are long: on tablets the menu bar leaves out the app button, which the page itself has too. */
+@media(max-width:1000px){html:lang(ru) .nav .get{display:none}}
