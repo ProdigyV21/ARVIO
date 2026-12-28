@@ -530,7 +530,7 @@
     <string name="ai_premium_usage">تم استخدام %1$s من %2$s ساعة هذا الشهر</string>
     <string name="ai_premium_disclaimer">تتشارك الأفلام والمسلسلات والبث المباشر هذه الحصة الشهرية. تُحسب الساعات وفق متوسط كمية الحوار، ويستهلكها البث المباشر أسرع بنحو %1$d مرات. إذا أضفت مفتاح API خاصًا بك، فسيُستخدم عند نفاد الحصة.</string>
     <string name="player_ai_premium_sign_in">ترجمة الذكاء الاصطناعي: سجّل الدخول إلى حساب ARVIO لاستخدام ARVIO Premium</string>
-    <string name="player_ai_premium_required">ترجمة الذكاء الاصطناعي: لا يتضمن حسابك ARVIO Premium</string>
+    <string name="player_ai_premium_required">ترجمات الذكاء الاصطناعي: لا يتضمن حسابك ARVIO Premium بعد. راجع arvio.tv</string>
     <string name="player_ai_premium_limit">ترجمة الذكاء الاصطناعي: نفدت حصة ARVIO Premium لهذا الشهر</string>
     <string name="player_ai_premium_unavailable">ترجمة الذكاء الاصطناعي: ترجمة ARVIO Premium غير متاحة حاليًا</string>
     <string name="ai_key_not_set">غير معيّن</string>
@@ -1713,7 +1713,7 @@
     <string name="update_install_invalid">حزمة التحديث غير صالحة أو تالفة.</string>
     <string name="update_install_storage">لا توجد مساحة تخزين كافية لتثبيت التحديث.</string>
     <string name="update_install_failed">فشل تثبيت التحديث.</string>
-    <string name="player_ai_no_key">ترجمات الذكاء الاصطناعي: لم يتم تعيين مفتاح API. أضفه في الإعدادات ← عام.</string>
+    <string name="player_ai_no_key">تحتاج ترجمات الذكاء الاصطناعي إلى مفتاح API خاص بك (الإعدادات) أو إلى ARVIO Premium. راجع arvio.tv</string>
     <string name="player_ai_rate_limited">ترجمات الذكاء الاصطناعي: تم بلوغ حد الطلبات — تم إيقاف الترجمة مؤقتًا.</string>
     <string name="player_ai_invalid_key">ترجمات الذكاء الاصطناعي: مفتاح API غير صالح.</string>
     <string name="player_ai_translation_error">ترجمات الذكاء الاصطناعي: خطأ في الترجمة — %1$s</string>
@@ -2240,7 +2240,7 @@
     <string name="player_hold_speed_locked">سرعة 3x مقفلة · اسحب للأسفل لفتح القفل</string>
     <string name="live_ai_subtitles">ترجمات الذكاء الاصطناعي</string>
     <string name="live_ai_subs_preparing">جارٍ تجهيز الترجمات… %1$d ث</string>
-    <string name="live_ai_subs_no_key">تحتاج ترجمات الذكاء الاصطناعي إلى مفتاح Google Gemini API (الإعدادات ← ترجمات الذكاء الاصطناعي)</string>
+    <string name="live_ai_subs_no_key">تحتاج ترجمات الذكاء الاصطناعي إلى مفتاح Gemini API أو إلى ARVIO Premium. راجع arvio.tv</string>
     <string name="live_ai_subs_invalid_key">ترجمات الذكاء الاصطناعي: تم رفض مفتاح Gemini API</string>
     <string name="live_ai_subs_quota">توقفت ترجمات الذكاء الاصطناعي مؤقتًا: تم بلوغ حصة Gemini</string>
     <string name="live_ai_subs_offline">ترجمات الذكاء الاصطناعي: لا يوجد اتصال بالإنترنت</string>
@@ -2251,7 +2251,7 @@
     <string name="live_ai_subs_key_valid">مفتاح Gemini API يعمل</string>
     <string name="live_ai_subs_key_rejected">رفض Gemini هذا المفتاح</string>
     <string name="live_ai_subs_key_unchecked">تعذّر التحقق من مفتاح API (غير متصل؟)</string>
-    <string name="live_ai_subs_needs_key">أضف مفتاح Google Gemini API أولًا</string>
+    <string name="live_ai_subs_needs_key">أضف مفتاح Gemini API أو استخدم ARVIO Premium. راجع arvio.tv</string>
     <string name="live_ai_subs_auto_title">ترجمة تلقائية عند بدء القناة</string>
     <string name="live_ai_subs_auto_desc">تبدأ كل قناة وترجمات الذكاء الاصطناعي مفعّلة، دون اختيارها من قائمة الترجمة</string>
     <string name="show_addon_stream_details">إظهار تفاصيل بث الإضافة</string>

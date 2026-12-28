@@ -303,7 +303,7 @@
     <string name="ai_premium_usage">נוצלו %1$s מתוך %2$s שעות החודש</string>
     <string name="ai_premium_disclaimer">סרטים, סדרות וטלוויזיה חיה חולקים את המכסה החודשית הזו. השעות מחושבות לפי כמות דיאלוג ממוצעת, וטלוויזיה חיה צורכת אותן מהר יותר פי %1$d בערך. אם תוסיפו מפתח API משלכם, הוא ייכנס לפעולה כשהמכסה תיגמר.</string>
     <string name="player_ai_premium_sign_in">כתוביות AI: יש להתחבר לחשבון ARVIO כדי להשתמש ב-ARVIO Premium</string>
-    <string name="player_ai_premium_required">כתוביות AI: אין ARVIO Premium בחשבון שלך</string>
+    <string name="player_ai_premium_required">כתוביות AI: אין עדיין ARVIO Premium בחשבון שלכם. ראו arvio.tv</string>
     <string name="player_ai_premium_limit">כתוביות AI: מכסת ARVIO Premium לחודש זה נוצלה</string>
     <string name="player_ai_premium_unavailable">כתוביות AI: התרגום של ARVIO Premium אינו זמין כרגע</string>
     <string name="ai_key_not_set">לא הוגדר</string>
@@ -1546,7 +1546,7 @@
     <string name="update_install_invalid">חבילת העדכון אינה תקינה או פגומה.</string>
     <string name="update_install_storage">אין מספיק אחסון להתקנת העדכון.</string>
     <string name="update_install_failed">התקנת העדכון נכשלה.</string>
-    <string name="player_ai_no_key">כתוביות AI: לא הוגדר מפתח API. ניתן להוסיף אותו בהגדרות ← כללי.</string>
+    <string name="player_ai_no_key">כתוביות AI דורשות מפתח API משלכם (הגדרות) או ARVIO Premium. ראו arvio.tv</string>
     <string name="player_ai_rate_limited">כתוביות AI: הושגה מגבלת הבקשות — התרגום מושהה.</string>
     <string name="player_ai_invalid_key">כתוביות AI: מפתח API לא תקין.</string>
     <string name="player_ai_translation_error">כתוביות AI: שגיאת תרגום — %1$s</string>
@@ -2120,7 +2120,7 @@
     <!-- Live TV AI subtitles -->
     <string name="live_ai_subtitles">כתוביות AI</string>
     <string name="live_ai_subs_preparing">מכין כתוביות… %1$d שנ׳</string>
-    <string name="live_ai_subs_no_key">כתוביות AI דורשות מפתח API של Google Gemini (הגדרות ← כתוביות AI)</string>
+    <string name="live_ai_subs_no_key">כתוביות AI דורשות מפתח API של Gemini או ARVIO Premium. ראו arvio.tv</string>
     <string name="live_ai_subs_invalid_key">כתוביות AI: מפתח ה-API של Gemini נדחה</string>
     <string name="live_ai_subs_quota">כתוביות AI הושהו: מכסת Gemini מוצתה</string>
     <string name="live_ai_subs_offline">כתוביות AI: אין חיבור לאינטרנט</string>
@@ -2131,7 +2131,7 @@
     <string name="live_ai_subs_key_valid">מפתח ה-API של Gemini תקין</string>
     <string name="live_ai_subs_key_rejected">Gemini דחה את מפתח ה-API הזה</string>
     <string name="live_ai_subs_key_unchecked">לא ניתן לבדוק את מפתח ה-API (אין חיבור?)</string>
-    <string name="live_ai_subs_needs_key">יש להוסיף תחילה מפתח API של Google Gemini</string>
+    <string name="live_ai_subs_needs_key">הוסיפו מפתח API של Gemini או השתמשו ב-ARVIO Premium. ראו arvio.tv</string>
     <string name="live_ai_subs_auto_title">תרגום אוטומטי בתחילת ערוץ</string>
     <string name="live_ai_subs_auto_desc">כל ערוץ מתחיל עם כתוביות AI מופעלות, ללא צורך לבחור בהן בתפריט הכתוביות</string>
     <!-- YouTube search on the Search screen -->

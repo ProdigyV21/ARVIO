@@ -305,7 +305,7 @@
     <string name="ai_premium_usage">%1$s of %2$s hours used this month</string>
     <string name="ai_premium_disclaimer">Movies, shows and live TV share this monthly allowance. Hours are based on average dialogue, and live TV uses them about %1$d times as fast. If you add your own API key, it takes over when the allowance runs out.</string>
     <string name="player_ai_premium_sign_in">AI subtitles: sign in to your ARVIO account to use ARVIO Premium</string>
-    <string name="player_ai_premium_required">AI subtitles: your account doesn\'t have ARVIO Premium</string>
+    <string name="player_ai_premium_required">AI subtitles: your account doesn\'t have ARVIO Premium yet. See arvio.tv</string>
     <string name="player_ai_premium_limit">AI subtitles: this month\'s ARVIO Premium allowance is used up</string>
     <string name="player_ai_premium_unavailable">AI subtitles: ARVIO Premium translation isn\'t available right now</string>
     <string name="ai_key_not_set">Not set</string>
@@ -1563,7 +1563,7 @@
     <string name="update_install_invalid">Update package is invalid or corrupted.</string>
     <string name="update_install_storage">Not enough storage to install update.</string>
     <string name="update_install_failed">Update install failed.</string>
-    <string name="player_ai_no_key">AI subtitles: no API key set. Add it in Settings → General.</string>
+    <string name="player_ai_no_key">AI subtitles need your own API key (Settings), or ARVIO Premium. See arvio.tv</string>
     <string name="player_ai_rate_limited">AI subtitles: rate limit hit — translation paused.</string>
     <string name="player_ai_invalid_key">AI subtitles: invalid API key.</string>
     <string name="player_ai_translation_error">AI subtitles: translation error — %1$s</string>
@@ -2156,7 +2156,7 @@
     <!-- Live TV AI subtitles -->
     <string name="live_ai_subtitles">AI subtitles</string>
     <string name="live_ai_subs_preparing">Preparing subtitles… %1$d s</string>
-    <string name="live_ai_subs_no_key">AI subtitles need a Google Gemini API key (Settings → AI subtitles)</string>
+    <string name="live_ai_subs_no_key">AI subtitles need a Gemini API key, or ARVIO Premium. See arvio.tv</string>
     <string name="live_ai_subs_invalid_key">AI subtitles: the Gemini API key was rejected</string>
     <string name="live_ai_subs_quota">AI subtitles paused: Gemini quota reached</string>
     <string name="live_ai_subs_offline">AI subtitles: no internet connection</string>
@@ -2167,7 +2167,7 @@
     <string name="live_ai_subs_key_valid">Gemini API key works</string>
     <string name="live_ai_subs_key_rejected">Gemini rejected this API key</string>
     <string name="live_ai_subs_key_unchecked">Couldn\'t check the API key (offline?)</string>
-    <string name="live_ai_subs_needs_key">Add a Google Gemini API key first</string>
+    <string name="live_ai_subs_needs_key">Add a Gemini API key, or use ARVIO Premium. See arvio.tv</string>
     <string name="live_ai_subs_auto_title">Auto-translate when a channel starts</string>
     <string name="live_ai_subs_auto_desc">Every channel starts with AI subtitles on, without picking them in the subtitle menu</string>
     <string name="show_addon_stream_details">Show add-on stream details</string>

@@ -303,7 +303,7 @@
     <string name="ai_premium_usage">%1$s de %2$s horas usadas este mes</string>
     <string name="ai_premium_disclaimer">Las películas, las series y la TV en vivo comparten este cupo mensual. Las horas se calculan con una cantidad media de diálogo, y la TV en vivo las consume unas %1$d veces más rápido. Si añades tu propia clave API, se usará cuando se agote el cupo.</string>
     <string name="player_ai_premium_sign_in">Subtítulos con IA: inicia sesión en tu cuenta de ARVIO para usar ARVIO Premium</string>
-    <string name="player_ai_premium_required">Subtítulos con IA: tu cuenta no tiene ARVIO Premium</string>
+    <string name="player_ai_premium_required">Subtítulos IA: tu cuenta aún no tiene ARVIO Premium. Consulta arvio.tv</string>
     <string name="player_ai_premium_limit">Subtítulos con IA: se ha agotado el cupo de ARVIO Premium de este mes</string>
     <string name="player_ai_premium_unavailable">Subtítulos con IA: la traducción de ARVIO Premium no está disponible ahora mismo</string>
     <string name="ai_key_not_set">No configurada</string>
@@ -1531,7 +1531,7 @@
     <string name="update_install_invalid">El paquete de actualización no es válido o está corrupto.</string>
     <string name="update_install_storage">No hay suficiente espacio para instalar la actualización.</string>
     <string name="update_install_failed">La instalación de la actualización falló.</string>
-    <string name="player_ai_no_key">Subtítulos IA: no se ha configurado la clave API. Añádela en Ajustes → General.</string>
+    <string name="player_ai_no_key">Los subtítulos IA necesitan tu propia clave API (Ajustes) o ARVIO Premium. Consulta arvio.tv</string>
     <string name="player_ai_rate_limited">Subtítulos IA: límite de uso alcanzado — traducción pausada.</string>
     <string name="player_ai_invalid_key">Subtítulos IA: clave API no válida.</string>
     <string name="player_ai_translation_error">Subtítulos IA: error de traducción — %1$s</string>
@@ -2117,7 +2117,7 @@
     <!-- Live TV AI subtitles -->
     <string name="live_ai_subtitles">Subtítulos IA</string>
     <string name="live_ai_subs_preparing">Preparando subtítulos… %1$d s</string>
-    <string name="live_ai_subs_no_key">Los subtítulos IA necesitan una clave de API de Google Gemini (Ajustes → Subtítulos IA)</string>
+    <string name="live_ai_subs_no_key">Los subtítulos IA necesitan una clave API de Gemini o ARVIO Premium. Consulta arvio.tv</string>
     <string name="live_ai_subs_invalid_key">Subtítulos IA: se rechazó la clave de API de Gemini</string>
     <string name="live_ai_subs_quota">Subtítulos IA en pausa: se alcanzó la cuota de Gemini</string>
     <string name="live_ai_subs_offline">Subtítulos IA: sin conexión a internet</string>
@@ -2128,7 +2128,7 @@
     <string name="live_ai_subs_key_valid">La clave de API de Gemini funciona</string>
     <string name="live_ai_subs_key_rejected">Gemini rechazó esta clave de API</string>
     <string name="live_ai_subs_key_unchecked">No se pudo comprobar la clave (¿sin conexión?)</string>
-    <string name="live_ai_subs_needs_key">Primero añade una clave de API de Google Gemini</string>
+    <string name="live_ai_subs_needs_key">Añade una clave API de Gemini o usa ARVIO Premium. Consulta arvio.tv</string>
     <string name="live_ai_subs_auto_title">Traducir automáticamente al iniciar un canal</string>
     <string name="live_ai_subs_auto_desc">Cada canal empieza con subtítulos IA, sin elegirlos en el menú de subtítulos</string>
     <string name="show_addon_stream_details">Mostrar detalles de los streams de add-ons</string>

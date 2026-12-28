@@ -530,7 +530,7 @@
     <string name="ai_premium_usage">Wykorzystano %1$s z %2$s godz. w tym miesiącu</string>
     <string name="ai_premium_disclaimer">Filmy, seriale i telewizja na żywo mają wspólny limit miesięczny. Godziny liczymy według średniej ilości dialogów, a telewizja na żywo zużywa je około %1$d razy szybciej. Jeśli dodasz własny klucz API, zostanie użyty po wyczerpaniu limitu.</string>
     <string name="player_ai_premium_sign_in">Napisy AI: zaloguj się na konto ARVIO, aby korzystać z ARVIO Premium</string>
-    <string name="player_ai_premium_required">Napisy AI: Twoje konto nie ma ARVIO Premium</string>
+    <string name="player_ai_premium_required">Napisy AI: Twoje konto nie ma jeszcze ARVIO Premium. Zobacz arvio.tv</string>
     <string name="player_ai_premium_limit">Napisy AI: limit ARVIO Premium na ten miesiąc został wyczerpany</string>
     <string name="player_ai_premium_unavailable">Napisy AI: tłumaczenie ARVIO Premium jest teraz niedostępne</string>
     <string name="ai_key_not_set">Nie ustawiono</string>
@@ -1715,7 +1715,7 @@
     <string name="update_install_invalid">Pakiet aktualizacji jest nieprawidłowy lub uszkodzony.</string>
     <string name="update_install_storage">Za mało miejsca na instalację aktualizacji.</string>
     <string name="update_install_failed">Instalacja aktualizacji nie powiodła się.</string>
-    <string name="player_ai_no_key">Napisy AI: nie ustawiono klucza API. Dodaj go w Ustawienia → Ogólne.</string>
+    <string name="player_ai_no_key">Napisy AI wymagają własnego klucza API (Ustawienia) albo ARVIO Premium. Zobacz arvio.tv</string>
     <string name="player_ai_rate_limited">Napisy AI: osiągnięto limit żądań — tłumaczenie wstrzymane.</string>
     <string name="player_ai_invalid_key">Napisy AI: nieprawidłowy klucz API.</string>
     <string name="player_ai_translation_error">Napisy AI: błąd tłumaczenia — %1$s</string>
@@ -2242,7 +2242,7 @@
     <string name="player_hold_speed_locked">Prędkość 3x zablokowana · przesuń w dół, aby odblokować</string>
     <string name="live_ai_subtitles">Napisy AI</string>
     <string name="live_ai_subs_preparing">Przygotowanie napisów… %1$d s</string>
-    <string name="live_ai_subs_no_key">Napisy AI wymagają klucza API Google Gemini (Ustawienia → Napisy AI)</string>
+    <string name="live_ai_subs_no_key">Napisy AI wymagają klucza API Gemini albo ARVIO Premium. Zobacz arvio.tv</string>
     <string name="live_ai_subs_invalid_key">Napisy AI: klucz API Gemini został odrzucony</string>
     <string name="live_ai_subs_quota">Napisy AI wstrzymane: osiągnięto limit Gemini</string>
     <string name="live_ai_subs_offline">Napisy AI: brak połączenia z internetem</string>
@@ -2253,7 +2253,7 @@
     <string name="live_ai_subs_key_valid">Klucz API Gemini działa</string>
     <string name="live_ai_subs_key_rejected">Gemini odrzucił ten klucz API</string>
     <string name="live_ai_subs_key_unchecked">Nie udało się sprawdzić klucza API (offline?)</string>
-    <string name="live_ai_subs_needs_key">Najpierw dodaj klucz API Google Gemini</string>
+    <string name="live_ai_subs_needs_key">Dodaj klucz API Gemini albo użyj ARVIO Premium. Zobacz arvio.tv</string>
     <string name="live_ai_subs_auto_title">Autotłumaczenie po starcie kanału</string>
     <string name="live_ai_subs_auto_desc">Każdy kanał startuje z włączonymi napisami AI, bez wybierania ich w menu napisów</string>
     <string name="show_addon_stream_details">Pokaż szczegóły strumieni dodatków</string>

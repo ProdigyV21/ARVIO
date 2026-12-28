@@ -340,7 +340,7 @@
     <string name="component_ctx_mark_season_unwatched">Staffel als nicht angesehen markieren</string>
     <string name="component_ctx_season_title">Staffel %1$d</string>
     <string name="component_ctx_quick_actions">Schnellaktionen</string>
-    <string name="player_ai_no_key">KI-Untertitel: kein API-Schlüssel gesetzt. Unter Einstellungen → Allgemein hinzufügen.</string>
+    <string name="player_ai_no_key">KI-Untertitel brauchen deinen eigenen API-Schlüssel (Einstellungen) oder ARVIO Premium. Siehe arvio.tv</string>
     <string name="player_ai_rate_limited">KI-Untertitel: Ratenlimit erreicht — Übersetzung pausiert.</string>
     <string name="player_ai_invalid_key">KI-Untertitel: ungültiger API-Schlüssel.</string>
     <string name="player_ai_translation_error">KI-Untertitel: Übersetzungsfehler — %1$s</string>
@@ -1292,7 +1292,7 @@
     <string name="ai_premium_usage">%1$s von %2$s Stunden in diesem Monat verwendet</string>
     <string name="ai_premium_disclaimer">Filme, Serien und Live-TV teilen sich dieses monatliche Kontingent. Die Stunden gehen von durchschnittlich viel Dialog aus, und Live-TV verbraucht sie etwa %1$d-mal so schnell. Wenn du einen eigenen API-Schlüssel hinzufügst, übernimmt er, sobald das Kontingent aufgebraucht ist.</string>
     <string name="player_ai_premium_sign_in">KI-Untertitel: Melde dich bei deinem ARVIO-Konto an, um ARVIO Premium zu nutzen</string>
-    <string name="player_ai_premium_required">KI-Untertitel: Dein Konto hat kein ARVIO Premium</string>
+    <string name="player_ai_premium_required">KI-Untertitel: Dein Konto hat noch kein ARVIO Premium. Siehe arvio.tv</string>
     <string name="player_ai_premium_limit">KI-Untertitel: Das ARVIO-Premium-Kontingent für diesen Monat ist aufgebraucht</string>
     <string name="player_ai_premium_unavailable">KI-Untertitel: Die Übersetzung über ARVIO Premium ist gerade nicht verfügbar</string>
     <string name="ai_key_not_set">Nicht gesetzt</string>
@@ -1924,7 +1924,7 @@
     <!-- Live TV AI subtitles -->
     <string name="live_ai_subtitles">KI-Untertitel</string>
     <string name="live_ai_subs_preparing">Untertitel werden vorbereitet… %1$d s</string>
-    <string name="live_ai_subs_no_key">KI-Untertitel brauchen einen Google-Gemini-API-Schlüssel (Einstellungen → KI-Untertitel)</string>
+    <string name="live_ai_subs_no_key">KI-Untertitel brauchen einen Gemini-API-Schlüssel oder ARVIO Premium. Siehe arvio.tv</string>
     <string name="live_ai_subs_invalid_key">KI-Untertitel: Der Gemini-API-Schlüssel wurde abgelehnt</string>
     <string name="live_ai_subs_quota">KI-Untertitel pausiert: Gemini-Kontingent erreicht</string>
     <string name="live_ai_subs_offline">KI-Untertitel: keine Internetverbindung</string>
@@ -1935,7 +1935,7 @@
     <string name="live_ai_subs_key_valid">Gemini-API-Schlüssel funktioniert</string>
     <string name="live_ai_subs_key_rejected">Gemini hat diesen API-Schlüssel abgelehnt</string>
     <string name="live_ai_subs_key_unchecked">Schlüssel konnte nicht geprüft werden (offline?)</string>
-    <string name="live_ai_subs_needs_key">Füge zuerst einen Google-Gemini-API-Schlüssel hinzu</string>
+    <string name="live_ai_subs_needs_key">Füge einen Gemini-API-Schlüssel hinzu oder nutze ARVIO Premium. Siehe arvio.tv</string>
     <string name="live_ai_subs_auto_title">Automatisch übersetzen, wenn ein Sender startet</string>
     <string name="live_ai_subs_auto_desc">Jeder Sender startet mit KI-Untertiteln, ohne sie im Untertitelmenü auszuwählen</string>
 

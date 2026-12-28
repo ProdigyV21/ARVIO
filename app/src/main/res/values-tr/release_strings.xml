@@ -530,7 +530,7 @@
     <string name="ai_premium_usage">Bu ay %2$s saatin %1$s saati kullanıldı</string>
     <string name="ai_premium_disclaimer">Filmler, diziler ve canlı TV bu aylık kotayı paylaşır. Saatler ortalama diyalog miktarına göre hesaplanır; canlı TV bunları yaklaşık %1$d kat hızlı tüketir. Kendi API anahtarınızı eklerseniz kota bittiğinde o devreye girer.</string>
     <string name="player_ai_premium_sign_in">Yapay zekâ altyazıları: ARVIO Premium\'u kullanmak için ARVIO hesabınıza giriş yapın</string>
-    <string name="player_ai_premium_required">Yapay zekâ altyazıları: hesabınızda ARVIO Premium yok</string>
+    <string name="player_ai_premium_required">Yapay zeka altyazıları: hesabınızda henüz ARVIO Premium yok. Bkz. arvio.tv</string>
     <string name="player_ai_premium_limit">Yapay zekâ altyazıları: bu ayki ARVIO Premium kotası doldu</string>
     <string name="player_ai_premium_unavailable">Yapay zekâ altyazıları: ARVIO Premium çevirisi şu anda kullanılamıyor</string>
     <string name="ai_key_not_set">Ayarlanmadı</string>
@@ -1715,7 +1715,7 @@
     <string name="update_install_invalid">Güncelleme paketi geçersiz veya bozuk.</string>
     <string name="update_install_storage">Güncellemeyi yüklemek için yeterli depolama alanı yok.</string>
     <string name="update_install_failed">Güncelleme yüklenemedi.</string>
-    <string name="player_ai_no_key">Yapay zeka altyazıları: API anahtarı ayarlanmadı. Ayarlar → Genel\'den ekleyin.</string>
+    <string name="player_ai_no_key">Yapay zeka altyazıları için kendi API anahtarınız (Ayarlar) veya ARVIO Premium gerekir. Bkz. arvio.tv</string>
     <string name="player_ai_rate_limited">Yapay zeka altyazıları: istek sınırına ulaşıldı — çeviri duraklatıldı.</string>
     <string name="player_ai_invalid_key">Yapay zeka altyazıları: geçersiz API anahtarı.</string>
     <string name="player_ai_translation_error">Yapay zeka altyazıları: çeviri hatası — %1$s</string>
@@ -2242,7 +2242,7 @@
     <string name="player_hold_speed_locked">3x hız kilitli · kilidi açmak için aşağı kaydırın</string>
     <string name="live_ai_subtitles">Yapay zeka altyazıları</string>
     <string name="live_ai_subs_preparing">Altyazılar hazırlanıyor… %1$d sn</string>
-    <string name="live_ai_subs_no_key">Yapay zeka altyazıları için Google Gemini API anahtarı gerekir (Ayarlar → Yapay zeka altyazıları)</string>
+    <string name="live_ai_subs_no_key">Yapay zeka altyazıları için Gemini API anahtarı veya ARVIO Premium gerekir. Bkz. arvio.tv</string>
     <string name="live_ai_subs_invalid_key">Yapay zeka altyazıları: Gemini API anahtarı reddedildi</string>
     <string name="live_ai_subs_quota">Yapay zeka altyazıları duraklatıldı: Gemini kotasına ulaşıldı</string>
     <string name="live_ai_subs_offline">Yapay zeka altyazıları: internet bağlantısı yok</string>
@@ -2253,7 +2253,7 @@
     <string name="live_ai_subs_key_valid">Gemini API anahtarı çalışıyor</string>
     <string name="live_ai_subs_key_rejected">Gemini bu API anahtarını reddetti</string>
     <string name="live_ai_subs_key_unchecked">API anahtarı denetlenemedi (çevrimdışı mı?)</string>
-    <string name="live_ai_subs_needs_key">Önce bir Google Gemini API anahtarı ekleyin</string>
+    <string name="live_ai_subs_needs_key">Gemini API anahtarı ekleyin veya ARVIO Premium kullanın. Bkz. arvio.tv</string>
     <string name="live_ai_subs_auto_title">Kanal başladığında otomatik çevir</string>
     <string name="live_ai_subs_auto_desc">Her kanal, altyazı menüsünden seçmeden yapay zeka altyazıları açık başlar</string>
     <string name="show_addon_stream_details">Eklenti yayın ayrıntılarını göster</string>

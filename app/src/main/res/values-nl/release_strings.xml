@@ -286,7 +286,7 @@
     <string name="ai_premium_usage">%1$s van %2$s uur gebruikt deze maand</string>
     <string name="ai_premium_disclaimer">Films, series en live tv delen dit maandtegoed. De uren gaan uit van gemiddeld veel dialoog, en live tv verbruikt ze ongeveer %1$d keer zo snel. Als je een eigen API-sleutel toevoegt, neemt die het over zodra het tegoed op is.</string>
     <string name="player_ai_premium_sign_in">AI-ondertiteling: log in op je ARVIO-account om ARVIO Premium te gebruiken</string>
-    <string name="player_ai_premium_required">AI-ondertiteling: je account heeft geen ARVIO Premium</string>
+    <string name="player_ai_premium_required">AI-ondertitels: je account heeft nog geen ARVIO Premium. Zie arvio.tv</string>
     <string name="player_ai_premium_limit">AI-ondertiteling: het maandtegoed van ARVIO Premium is op</string>
     <string name="player_ai_premium_unavailable">AI-ondertiteling: vertalen via ARVIO Premium is nu niet beschikbaar</string>
     <string name="ai_key_not_set">Niet ingesteld</string>
@@ -1470,7 +1470,7 @@
     <string name="update_install_invalid">Updatepakket is ongeldig of beschadigd.</string>
     <string name="update_install_storage">Onvoldoende opslagruimte om de update te installeren.</string>
     <string name="update_install_failed">Installatie van update mislukt.</string>
-    <string name="player_ai_no_key">AI-ondertitels: geen API-sleutel ingesteld. Voeg die toe via Instellingen → Algemeen.</string>
+    <string name="player_ai_no_key">AI-ondertitels hebben je eigen API-sleutel nodig (Instellingen), of ARVIO Premium. Zie arvio.tv</string>
     <string name="player_ai_rate_limited">AI-ondertitels: limiet bereikt — vertaling gepauzeerd.</string>
     <string name="player_ai_invalid_key">AI-ondertitels: ongeldige API-sleutel.</string>
     <string name="player_ai_translation_error">AI-ondertitels: vertaalfout — %1$s</string>
@@ -1995,7 +1995,7 @@
     <string name="player_hold_speed_locked">3x snelheid vergrendeld · schuif omlaag om te ontgrendelen</string>
     <string name="live_ai_subtitles">AI-ondertitels</string>
     <string name="live_ai_subs_preparing">Ondertitels voorbereiden… %1$d s</string>
-    <string name="live_ai_subs_no_key">AI-ondertitels hebben een Google Gemini API-sleutel nodig (Instellingen → AI-ondertitels)</string>
+    <string name="live_ai_subs_no_key">AI-ondertitels hebben een Gemini API-sleutel nodig, of ARVIO Premium. Zie arvio.tv</string>
     <string name="live_ai_subs_invalid_key">AI-ondertitels: de Gemini API-sleutel is geweigerd</string>
     <string name="live_ai_subs_quota">AI-ondertitels gepauzeerd: Gemini-quotum bereikt</string>
     <string name="live_ai_subs_offline">AI-ondertitels: geen internetverbinding</string>
@@ -2006,7 +2006,7 @@
     <string name="live_ai_subs_key_valid">Gemini API-sleutel werkt</string>
     <string name="live_ai_subs_key_rejected">Gemini heeft deze API-sleutel geweigerd</string>
     <string name="live_ai_subs_key_unchecked">Kon de API-sleutel niet controleren (offline?)</string>
-    <string name="live_ai_subs_needs_key">Voeg eerst een Google Gemini API-sleutel toe</string>
+    <string name="live_ai_subs_needs_key">Voeg een Gemini API-sleutel toe, of gebruik ARVIO Premium. Zie arvio.tv</string>
     <string name="live_ai_subs_auto_title">Automatisch vertalen als een zender start</string>
     <string name="live_ai_subs_auto_desc">Elke zender start met AI-ondertitels aan, zonder ze in het ondertitelmenu te kiezen</string>
     <string name="show_addon_stream_details">Add-on-streamdetails tonen</string>
