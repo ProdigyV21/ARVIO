@@ -1004,8 +1004,8 @@ function renderHub(localeKey) {
   <link rel="canonical" href="${absolute(route)}">
   ${hreflangLinks("guides")}
   <link rel="icon" href="/assets/arvio-icon-512.png" type="image/png"><link rel="stylesheet" href="/guides/guide.css">
-  <meta property="og:type" content="website"><meta property="og:site_name" content="ARVIO">${isEnglish ? "" : `<meta property="og:locale" content="${ogLocales[localeKey]}">`}<meta property="og:title" content="${meta.title}"><meta property="og:description" content="${meta.description}"><meta property="og:url" content="${absolute(route)}"><meta property="og:image" content="${baseUrl}/assets/arvio-social.webp">
-  <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${meta.title}"><meta name="twitter:description" content="${meta.description}"><meta name="twitter:image" content="${baseUrl}/assets/arvio-social.webp">
+  <meta property="og:type" content="website"><meta property="og:site_name" content="ARVIO">${isEnglish ? "" : `<meta property="og:locale" content="${ogLocales[localeKey]}">`}<meta property="og:title" content="${meta.title}"><meta property="og:description" content="${meta.description}"><meta property="og:url" content="${absolute(route)}"><meta property="og:image" content="${baseUrl}/assets/arvio-share.jpg">
+  <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${meta.title}"><meta name="twitter:description" content="${meta.description}"><meta name="twitter:image" content="${baseUrl}/assets/arvio-share.jpg">
   <script type="application/ld+json">${json}</script>
   <script defer src="/assets/premium-journey.js?v=2"></script>
   <script defer src="/assets/support-nudge.js?v=2"></script>
