@@ -611,6 +611,12 @@ internal fun DetailsReviewReader(reviews: List<Review>, startIndex: Int, onClose
                     .testTag("review_reader")
                     .focusRequester(focus)
                     .onPreviewKeyEvent { event ->
+                        // The focusable layers here would each use up one press before the dialog sees it.
+                        // Closes on release: the title page behind reacts to a held Back.
+                        if (event.key == Key.Back || event.key == Key.Escape) {
+                            if (event.type == KeyEventType.KeyUp) onClose(pager.currentPage)
+                            return@onPreviewKeyEvent true
+                        }
                         if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                         val page = pager.targetPage
                         when (event.key) {
