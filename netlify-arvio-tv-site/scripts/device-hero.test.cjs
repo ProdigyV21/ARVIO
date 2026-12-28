@@ -1,5 +1,5 @@
-// The homepage opens on the visitor's own device: Android and TV see the free app,
-// iPhone, iPad, Mac and Windows see ARVIO Web. Every language is a full copy.
+// The homepage opens on the TV for everyone. The visitor's own device decides the offers:
+// Android and TV see the free app, iPhone, iPad, Mac and Windows see ARVIO Web and Premium.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -18,24 +18,25 @@ function open(html, { userAgent, maxTouchPoints = 0, width = 1440, hash = '' }) 
     location: { hash, replace: url => visited.push(url) },
     document: { documentElement: { setAttribute: (name, value) => { attributes[name] = value; } } },
   });
-  return { device: attributes['data-device'], screen: attributes['data-screen'], visited };
+  return { device: attributes['data-device'], visited };
 }
 
-test('visitors start with their own device', () => {
+test('everyone starts with the TV, and their device is recognized', () => {
   const html = read('index.html');
   const chrome = 'AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0';
   const mac = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15';
-  for (const [visitor, device, screen] of [
-    [{ userAgent: `Mozilla/5.0 (Linux; Android 14; Pixel 8) ${chrome} Mobile Safari/537.36`, width: 412 }, 'android', 'mobile'],
-    [{ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1', maxTouchPoints: 5, width: 390 }, 'iphone', 'mobile'],
-    [{ userAgent: mac, maxTouchPoints: 5, width: 1024 }, 'ipad', 'mobile'],
-    [{ userAgent: mac }, 'mac', 'browser'],
-    [{ userAgent: `Mozilla/5.0 (Windows NT 10.0; Win64; x64) ${chrome} Safari/537.36` }, 'windows', 'browser'],
-    [{ userAgent: `Mozilla/5.0 (Linux; Android 12; BRAVIA 4K) ${chrome} Safari/537.36` }, 'tv', 'tv'],
-    [{ userAgent: `Mozilla/5.0 (X11; CrOS x86_64 14541.0.0) ${chrome} Safari/537.36` }, '', 'browser'],
+  assert.match(read('assets/home/home.js'), /^choose\('tv'\);$/mu);
+  for (const [visitor, device] of [
+    [{ userAgent: `Mozilla/5.0 (Linux; Android 14; Pixel 8) ${chrome} Mobile Safari/537.36`, width: 412 }, 'android'],
+    [{ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1', maxTouchPoints: 5, width: 390 }, 'iphone'],
+    [{ userAgent: mac, maxTouchPoints: 5, width: 1024 }, 'ipad'],
+    [{ userAgent: mac }, 'mac'],
+    [{ userAgent: `Mozilla/5.0 (Windows NT 10.0; Win64; x64) ${chrome} Safari/537.36` }, 'windows'],
+    [{ userAgent: `Mozilla/5.0 (Linux; Android 12; BRAVIA 4K) ${chrome} Safari/537.36` }, 'tv'],
+    [{ userAgent: `Mozilla/5.0 (X11; CrOS x86_64 14541.0.0) ${chrome} Safari/537.36` }, ''],
   ]) {
     const result = open(html, visitor);
-    assert.deepEqual([result.device, result.screen], [device, screen], visitor.userAgent);
+    assert.equal(result.device, device, visitor.userAgent);
   }
 });
 

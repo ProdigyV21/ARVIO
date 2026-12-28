@@ -6,9 +6,10 @@ const root=document.documentElement,body=document.body;
 // Each device: the app screens under the opening (its Home screen is in the opening), its text and its links.
 // The words come from the page itself, so every language has its own (scripts/generate-localized-homepages.mjs).
 const PLAY='https://play.google.com/store/apps/details?id=com.arvio.tv',WEB='https://web.arvio.tv/',IMG='/assets/home/img/';
-const say=JSON.parse($('#home-copy').textContent),ios=/^(iphone|ipad)$/.test(root.dataset.device);
+const say=JSON.parse($('#home-copy').textContent),visitor=root.dataset.device,ios=/^(iphone|ipad)$/.test(visitor);
+// On an iPhone, iPad or computer the TV tab links to Premium instead of the Downloader code, which only helps on the TV itself.
 const DEVICES={
-  tv:{set:'tv',screens:['title','tv','sport'],where:say.whereTv,main:[say.play,PLAY],alt:[say.code,'/apk']},
+  tv:{set:'tv',screens:['title','tv','sport'],where:say.whereTv,main:[say.play,PLAY],alt:/^(android|tv)$/.test(visitor)?[say.code,'/apk']:[say.seePremium,'#premium']},
   mobile:{set:'ph',screens:['tv','library','music'],
     ...(ios?{where:say.whereIos,main:[say.openWeb,WEB],alt:[say.seePremium,'#premium']}
       :{where:say.whereAndroid,main:[say.play,PLAY],alt:[say.iphone,WEB]})},
@@ -43,8 +44,8 @@ function mark(){
 }
 picks.forEach(b=>b.addEventListener('click',()=>choose(b.dataset.t)));
 reel.addEventListener('scroll',mark,{passive:true});addEventListener('resize',mark);
-// Everyone starts with their own device: the app on Android and TV, the web app everywhere else.
-choose(root.dataset.screen||'browser');
+// Everyone starts with the TV.
+choose('tv');
 
 // The menu bar turns solid once you scroll, steps aside on the way down and returns on the way up.
 let last=scrollY;
