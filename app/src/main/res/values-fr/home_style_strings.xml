@@ -11,4 +11,6 @@
         <item quantity="many">%d saisons</item>
         <item quantity="other">%d saisons</item>
     </plurals>
+    <string name="channel_previews_on_home">Aperçu des chaînes sur l\'accueil</string>
+    <string name="channel_previews_on_home_desc">Lit une chaîne favorite tant que sa carte est sélectionnée. Désactivez cette option si votre abonnement TV n\'autorise qu\'un seul flux à la fois.</string>
 </resources>

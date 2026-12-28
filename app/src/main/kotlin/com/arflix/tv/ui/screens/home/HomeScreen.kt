@@ -1456,7 +1456,7 @@ fun HomeScreen(
         ?.takeIf { heroVideoAllowed && isHeroCollection && collectionVideoFinishedId != it.id }
         ?.let { viewModel.getCollectionHeroVideoUrl(it) }
     var heroIptvPreviewGate by remember { mutableStateOf<HomeIptvPreviewGate?>(null) }
-    LaunchedEffect(displayHeroItem?.id, isHeroIptv, iptvChannelsVersion, isHomeStarted) {
+    LaunchedEffect(displayHeroItem?.id, isHeroIptv, iptvChannelsVersion, isHomeStarted, uiState.channelPreviewsOnHome) {
         heroIptvPreviewGate = displayHeroItem?.takeIf { isHeroIptv }?.let { viewModel.iptvPreviewGate(it.id) }
     }
     val heroVideoUrl = when {
@@ -1480,8 +1480,8 @@ fun HomeScreen(
         val item = displayHeroItem?.takeIf { isHeroIptv } ?: return@LaunchedEffect
         if (viewModel.getIptvStreamUrl(item.id) == null) viewModel.resolveIptvChannels(listOf(item))
     }
-    LaunchedEffect(displayHeroItem?.id, isHeroIptv, iptvChannelsVersion) {
-        val item = displayHeroItem?.takeIf { isHeroIptv && isHomeStarted } ?: return@LaunchedEffect
+    LaunchedEffect(displayHeroItem?.id, isHeroIptv, iptvChannelsVersion, uiState.channelPreviewsOnHome) {
+        val item = displayHeroItem?.takeIf { isHeroIptv && isHomeStarted && uiState.channelPreviewsOnHome } ?: return@LaunchedEffect
         delay(HOME_ADDON_PREFETCH_DWELL_MS)
         viewModel.prefetchAddonPreviews(item.id)
     }

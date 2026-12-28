@@ -3,6 +3,7 @@ package com.arflix.tv.ui.screens.home
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.arflix.tv.util.CHANNEL_PREVIEWS_ON_HOME
 import com.arflix.tv.util.IPTV_FAVORITES_ON_HOME
 import com.arflix.tv.util.WATCHLIST_ON_HOME
 import com.arflix.tv.util.resolveAppLanguage
@@ -23,6 +24,7 @@ internal data class HomeProfilePreferences(
     val homeBillboard: HomeBillboardConfig = HomeBillboardConfig.DEFAULT,
     val showBudget: Boolean,
     val iptvFavoritesOnHome: Boolean,
+    val channelPreviewsOnHome: Boolean = true,
     val watchlistOnHome: Boolean,
     val clockFormat: String,
     val smoothScrolling: Boolean,
@@ -48,6 +50,7 @@ internal fun readHomeProfilePreferences(
         iptvFavoritesOnHome = preferences[
             booleanPreferencesKey("$prefix$IPTV_FAVORITES_ON_HOME")
         ] ?: true,
+        channelPreviewsOnHome = preferences[booleanPreferencesKey("$prefix$CHANNEL_PREVIEWS_ON_HOME")] ?: true,
         watchlistOnHome = preferences[booleanPreferencesKey("$prefix$WATCHLIST_ON_HOME")] ?: false,
         clockFormat = preferences[stringPreferencesKey("${prefix}clock_format")] ?: "24h",
         smoothScrolling = preferences[booleanPreferencesKey("${prefix}smooth_scrolling")] ?: false,

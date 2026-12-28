@@ -40,7 +40,7 @@ internal class HomeIptvPreviewSessions(
 
     /**
      * Runs before the hero probes or prepares. Null means show no preview.
-     * Only an explicit No limit can proceed without a session; only a known allowance is checked with the panel.
+     * Only an explicit No limit can proceed without a session; an account with a panel is checked with it.
      */
     suspend fun admit(player: Player?, readPolicy: suspend () -> ResolvedIptvChannelPolicy?): HomeIptvPreviewAdmission? {
         val previous = session
@@ -69,8 +69,8 @@ internal class HomeIptvPreviewSessions(
             withTimeoutOrNull(MAX_IPTV_CLOSE_JOIN_MS) { closing.join() }
         }
         if (sessions.openCount(limit.account) >= limit.effectiveLimit) return null
-        // Only an account with a known allowance has a panel to ask; without one, this device's own sessions are the check.
-        if (limit.panelCheckAllowed && !panelAllows(limit.account)) return null
+        // Without a panel to ask (a plain M3U, a portal), this device's own sessions are the check.
+        if (limit.previewAsksPanel && !panelAllows(limit.account)) return null
         val spare = sessions.tryOpenSpare(limit.account, limit.effectiveLimit) ?: return null
         session = spare
         return HomeIptvPreviewAdmission(spare)

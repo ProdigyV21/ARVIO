@@ -104,12 +104,29 @@ internal fun iptvPolicyFor(
     info: Map<String, IptvAccountInfo>,
 ): IptvStreamPolicy? {
     if (account == null) return null
-    val allowance = sources.filter { account in it.streamAccounts }
+    val owners = sources.filter { account in it.streamAccounts }
+    val allowance = owners
         .mapNotNull { reliableIptvAllowance(info[it.id], it.infoFingerprint, it.infoAccount, account) }
         .minOrNull()
     return iptvStreamPolicy(
-        account, iptvConnectionLimitFor(account, sources, limits), allowance, IptvAccountAvailability.latestUsage.fresh(account)
+        account, iptvConnectionLimitFor(account, sources, limits), allowance, IptvAccountAvailability.latestUsage.fresh(account),
+        unansweredPanel = hasUnansweredPanel(account, owners, info)
     )
+}
+
+/** An Xtream login has a panel to ask, unless that panel already answered without naming a number of connections. */
+private fun hasUnansweredPanel(
+    account: IptvProviderAccount,
+    owners: List<IptvLimitSource>,
+    info: Map<String, IptvAccountInfo>,
+): Boolean {
+    if (account.kind != IptvProviderAccount.Kind.XTREAM) return false
+    val asked = owners.filter { it.infoAccount == account }
+    return asked.isNotEmpty() && asked.none { source ->
+        val answer = info[source.id]
+        answer != null && answer.sourceFingerprint == source.infoFingerprint &&
+            answer.status == IptvAccountInfo.STATUS_ACTIVE && (answer.maxConnections ?: 0) <= 0
+    }
 }
 
 /** Null means no owner: the stream stays untagged, as it is today. Never reads the URL that plays. */

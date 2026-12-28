@@ -53,7 +53,7 @@ internal object PartnerPreferencePolicy {
             key.contains("stalker") || key.contains("home_server_connection") || key.contains("torrserver") ||
             key.contains("stream_provider") || key.contains("stream_integration") -> permissions.addConnections
         listOf("netflix_home_style", "watchlist_on_home", "card_layout_mode", "show_budget_on_home",
-            "show_episode_ratings", "iptv_favorites_on_home", "spoiler_blur", "clock_format", "accent_color",
+            "show_episode_ratings", "iptv_favorites_on_home", "channel_previews_on_home", "spoiler_blur", "clock_format", "accent_color",
             "oled_black_background", "smooth_scrolling", "guide_row_count").any { key.endsWith(it) } -> permissions.editAppearance
         listOf("auto_play", "trailer_", "subtitle_size", "subtitle_color", "subtitle_style", "subtitle_outline_color", "subtitle_font",
             "subtitle_offset", "subtitle_ai_", "dolby_vision", "frame_rate_matching", "volume_boost",

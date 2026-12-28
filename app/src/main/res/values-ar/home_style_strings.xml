@@ -14,4 +14,6 @@
         <item quantity="many">%d موسمًا</item>
         <item quantity="other">%d موسم</item>
     </plurals>
+    <string name="channel_previews_on_home">معاينة القنوات في الرئيسية</string>
+    <string name="channel_previews_on_home_desc">تشغيل القناة المفضّلة أثناء تحديد بطاقتها. أوقف هذا الخيار إذا كان اشتراك التلفزيون لديك يسمح ببثّ واحد فقط في كل مرة.</string>
 </resources>

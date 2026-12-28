@@ -10,4 +10,6 @@
         <item quantity="one">%d Staffel</item>
         <item quantity="other">%d Staffeln</item>
     </plurals>
+    <string name="channel_previews_on_home">Sendervorschau auf der Startseite</string>
+    <string name="channel_previews_on_home_desc">Spielt einen Lieblingssender ab, während seine Karte ausgewählt ist. Schalte dies aus, wenn dein TV-Abo nur einen Stream gleichzeitig erlaubt.</string>
 </resources>

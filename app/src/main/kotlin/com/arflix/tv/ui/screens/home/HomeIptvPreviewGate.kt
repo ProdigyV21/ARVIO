@@ -21,6 +21,21 @@ internal suspend fun readHomeIptvPreviewGate(itemId: Int, policy: suspend () -> 
     }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
         .getOrDefault(HomeIptvPreviewGate(itemId, allowed = false, stopOnLeave = true))
 
+/**
+ * The channel's policy, after asking an Xtream login once for the allowance that was never read
+ * ([askAllowance]). It may turn out to be one connection, or one the panel gives no number for.
+ */
+internal suspend fun homeIptvPreviewPolicy(
+    policy: suspend () -> ResolvedIptvChannelPolicy?,
+    askAllowance: suspend () -> Unit,
+): ResolvedIptvChannelPolicy? {
+    val read = policy()
+    val limit = read?.limit ?: return read
+    if (!limit.homePreviewAllowed || !limit.previewAsksPanel || limit.panelCheckAllowed) return read
+    askAllowance()
+    return policy()
+}
+
 /** The URL a channel card's hero may play; nothing until its channel is known and its gate has answered. */
 internal fun homeIptvPreviewUrl(
     itemId: Int?,

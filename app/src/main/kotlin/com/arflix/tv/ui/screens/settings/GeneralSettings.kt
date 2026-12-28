@@ -136,6 +136,8 @@ internal fun TvGeneralSettingsRows(
     onHomeStyleCycle: () -> Unit = {},
     watchlistOnHome: Boolean = false,
     comingUpOnHome: Boolean = false,
+    channelPreviewsOnHome: Boolean = true,
+    onChannelPreviewsOnHomeToggle: (Boolean) -> Unit = {},
     onComingUpOnHomeToggle: (Boolean) -> Unit = {},
     onWatchlistOnHomeToggle: (Boolean) -> Unit = {},
     trailerDelaySeconds: Int = com.arflix.tv.ui.screens.home.DEFAULT_TRAILER_DELAY_SECONDS,
@@ -429,6 +431,12 @@ internal fun TvGeneralSettingsRows(
                     }
                     50 -> SettingsRecomposeScope(placement) { SettingsToggleRow(stringResource(R.string.watchlist_on_home), stringResource(R.string.watchlist_on_home_desc), watchlistOnHome, focusedIndex == localIndex, onWatchlistOnHomeToggle, Modifier.settingsFocusSlot(localIndex)) }
                     59 -> SettingsRecomposeScope(placement) { SettingsToggleRow(stringResource(R.string.coming_up_on_home), stringResource(R.string.coming_up_on_home_desc), comingUpOnHome, focusedIndex == localIndex, onComingUpOnHomeToggle, Modifier.settingsFocusSlot(localIndex)) }
+                    CHANNEL_PREVIEWS_ROW -> SettingsRecomposeScope(placement) {
+                        SettingsToggleRow(
+                            stringResource(R.string.channel_previews_on_home), stringResource(R.string.channel_previews_on_home_desc), channelPreviewsOnHome,
+                            focusedIndex == localIndex, onChannelPreviewsOnHomeToggle, Modifier.settingsFocusSlot(localIndex)
+                        )
+                    }
                     53 -> SettingsRecomposeScope(placement) { SettingsRow(
                         icon = Icons.Default.Storage,
                         title = stringResource(R.string.playback_cache_size),

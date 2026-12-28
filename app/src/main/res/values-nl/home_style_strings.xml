@@ -10,4 +10,6 @@
         <item quantity="one">%d seizoen</item>
         <item quantity="other">%d seizoenen</item>
     </plurals>
+    <string name="channel_previews_on_home">Zendervoorbeelden op startscherm</string>
+    <string name="channel_previews_on_home_desc">Speelt een favoriete zender af zolang de kaart ervan geselecteerd is. Zet dit uit als je tv-abonnement maar één stream tegelijk toestaat.</string>
 </resources>

@@ -12,4 +12,6 @@
         <item quantity="many">%d сезонов</item>
         <item quantity="other">%d сезона</item>
     </plurals>
+    <string name="channel_previews_on_home">Предпросмотр каналов на главной</string>
+    <string name="channel_previews_on_home_desc">Включать избранный канал, пока выбрана его карточка. Отключите, если ваша ТВ-подписка допускает только один поток одновременно.</string>
 </resources>

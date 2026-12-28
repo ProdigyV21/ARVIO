@@ -23,6 +23,8 @@ val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(
  */
 const val IPTV_FAVORITES_ON_HOME = "iptv_favorites_on_home"
 const val WATCHLIST_ON_HOME = "watchlist_on_home"
+/** Per-profile boolean: a favorite channel's card on Home plays the channel. Defaults to true. */
+const val CHANNEL_PREVIEWS_ON_HOME = "channel_previews_on_home"
 val Context.traktDataStore: DataStore<Preferences> by preferencesDataStore(name = "trakt_prefs")
 val Context.profilesDataStore: DataStore<Preferences> by preferencesDataStore(name = "profiles_prefs")
 /** Bookkeeping of the account sync that is not a setting: see ItemChangeMerge. */

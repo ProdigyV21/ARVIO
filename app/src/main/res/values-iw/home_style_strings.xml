@@ -12,4 +12,6 @@
         <item quantity="many">%d עונות</item>
         <item quantity="other">%d עונות</item>
     </plurals>
+    <string name="channel_previews_on_home">תצוגה מקדימה של ערוצים במסך הבית</string>
+    <string name="channel_previews_on_home_desc">הפעלת ערוץ מועדף כשהכרטיס שלו נבחר. כדאי לכבות אם מנוי הטלוויזיה שלך מאפשר רק שידור אחד בכל פעם.</string>
 </resources>

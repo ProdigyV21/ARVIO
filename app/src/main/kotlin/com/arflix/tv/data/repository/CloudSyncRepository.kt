@@ -468,6 +468,8 @@ class CloudSyncRepository @Inject constructor(
         val showEpisodeRatings: Boolean = false,
         val animeEpisodeStructuring: String = AnimeStructuringStyle.BROADCAST.id,
         val iptvFavoritesOnHome: Boolean = true,
+        /** Favorite channels play on their Home card (default on). Null from older clients keeps the local choice. */
+        val channelPreviewsOnHome: Boolean? = null,
         val showLoadingStats: Boolean? = null,
         // Older clients omit this field; do not reset an opted-in TV on restore.
         val showAddonStreamDetails: Boolean? = null,
@@ -557,6 +559,8 @@ class CloudSyncRepository @Inject constructor(
         profileManager.profileBooleanKeyFor(profileId, "show_episode_ratings")
     private fun iptvFavoritesOnHomeKeyFor(profileId: String) =
         profileManager.profileBooleanKeyFor(profileId, IPTV_FAVORITES_ON_HOME)
+    private fun channelPreviewsOnHomeKeyFor(profileId: String) =
+        profileManager.profileBooleanKeyFor(profileId, com.arflix.tv.util.CHANNEL_PREVIEWS_ON_HOME)
     private fun showLoadingStatsKeyFor(profileId: String) =
         profileManager.profileBooleanKeyFor(profileId, "show_loading_stats")
     private fun spoilerBlurKeyFor(profileId: String) =
@@ -958,6 +962,7 @@ class CloudSyncRepository @Inject constructor(
                         showEpisodeRatings = prefs[showEpisodeRatingsKeyFor(profile.id)] ?: false,
                         animeEpisodeStructuring = prefs[animeEpisodeStructuringKeyFor(profile.id)] ?: AnimeStructuringStyle.BROADCAST.id,
                         iptvFavoritesOnHome = prefs[iptvFavoritesOnHomeKeyFor(profile.id)] ?: true,
+                        channelPreviewsOnHome = prefs[channelPreviewsOnHomeKeyFor(profile.id)] ?: true,
                         showLoadingStats = prefs[showLoadingStatsKeyFor(profile.id)] ?: true,
                         showAddonStreamDetails = prefs[com.arflix.tv.util.addonStreamDetailsKey(profile.id)] ?: false,
                         seekThumbnailsEnabled = prefs[seekThumbnailsKeyFor(profile.id)] ?: true,
@@ -2141,6 +2146,7 @@ class CloudSyncRepository @Inject constructor(
                         prefs[showEpisodeRatingsKeyFor(profileId)] = state.showEpisodeRatings
                         prefs[animeEpisodeStructuringKeyFor(profileId)] = state.animeEpisodeStructuring.ifBlank { AnimeStructuringStyle.BROADCAST.id }
                         prefs[iptvFavoritesOnHomeKeyFor(profileId)] = state.iptvFavoritesOnHome
+                        state.channelPreviewsOnHome?.let { prefs[channelPreviewsOnHomeKeyFor(profileId)] = it }
                         state.showLoadingStats?.let { prefs[showLoadingStatsKeyFor(profileId)] = it }
                         state.showAddonStreamDetails?.let { prefs[com.arflix.tv.util.addonStreamDetailsKey(profileId)] = it }
                         state.seekThumbnailsEnabled?.let { prefs[seekThumbnailsKeyFor(profileId)] = it }

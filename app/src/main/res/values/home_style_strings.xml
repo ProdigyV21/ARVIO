@@ -10,4 +10,6 @@
         <item quantity="one">%d season</item>
         <item quantity="other">%d seasons</item>
     </plurals>
+    <string name="channel_previews_on_home">Channel previews on Home</string>
+    <string name="channel_previews_on_home_desc">Play a favorite channel while its card is selected. Turn this off if your TV subscription allows only one stream at a time.</string>
 </resources>
