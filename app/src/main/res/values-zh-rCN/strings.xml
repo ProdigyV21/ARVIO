@@ -264,7 +264,7 @@
     <string name="ai_premium_usage">本月已使用 %1$s / %2$s 小时</string>
     <string name="ai_premium_disclaimer">电影、剧集和电视直播共用每月额度。小时数按平均对白量计算，电视直播的消耗速度约为 %1$d 倍。如果添加了你自己的 API 密钥，额度用完后会自动改用该密钥。</string>
     <string name="player_ai_premium_sign_in">AI 字幕：请登录 ARVIO 账号以使用 ARVIO Premium</string>
-    <string name="player_ai_premium_required">AI 字幕：你的账号没有 ARVIO Premium</string>
+    <string name="player_ai_premium_required">AI 字幕：你的账号还没有 ARVIO Premium。详见 arvio.tv</string>
     <string name="player_ai_premium_limit">AI 字幕：本月的 ARVIO Premium 额度已用完</string>
     <string name="player_ai_premium_unavailable">AI 字幕：ARVIO Premium 翻译暂时不可用</string>
     <string name="ai_key_not_set">未设置</string>
@@ -1478,7 +1478,7 @@
     <string name="update_install_invalid">更新包无效或已损坏。</string>
     <string name="update_install_storage">存储空间不足，无法安装更新。</string>
     <string name="update_install_failed">更新安装失败。</string>
-    <string name="player_ai_no_key">AI 字幕：未设置 API 密钥。请在“设置”中添加，或配置自定义模型。</string>
+    <string name="player_ai_no_key">AI 字幕需要你自己的 API 密钥（在“设置”中添加），或 ARVIO Premium。详见 arvio.tv</string>
     <string name="player_ai_rate_limited">AI 字幕：已达到速率限制 — 翻译暂停。</string>
     <string name="player_ai_invalid_key">AI 字幕：API 密钥无效。</string>
     <string name="player_ai_translation_error">AI 字幕：翻译出错 — %1$s</string>
@@ -2005,7 +2005,7 @@
     <string name="player_hold_speed_locked">已锁定 3x 倍速 • 下滑解锁</string>
     <string name="live_ai_subtitles">AI 字幕</string>
     <string name="live_ai_subs_preparing">正在准备字幕… %1$d 秒</string>
-    <string name="live_ai_subs_no_key">直播 AI 字幕需要 Google Gemini API 密钥（设置 → AI 字幕）</string>
+    <string name="live_ai_subs_no_key">AI 字幕需要 Gemini API 密钥，或 ARVIO Premium。详见 arvio.tv</string>
     <string name="live_ai_subs_invalid_key">AI 字幕：Gemini API 密钥无效或被拒绝</string>
     <string name="live_ai_subs_quota">AI 字幕已暂停：Gemini 配额已用尽</string>
     <string name="live_ai_subs_offline">AI 字幕：无网络连接</string>
@@ -2016,7 +2016,7 @@
     <string name="live_ai_subs_key_valid">Gemini API 密钥有效</string>
     <string name="live_ai_subs_key_rejected">Gemini 拒绝了此 API 密钥</string>
     <string name="live_ai_subs_key_unchecked">无法校验 API 密钥（可能处于离线状态）</string>
-    <string name="live_ai_subs_needs_key">请先添加 Google Gemini API 密钥</string>
+    <string name="live_ai_subs_needs_key">请添加 Gemini API 密钥，或使用 ARVIO Premium。详见 arvio.tv</string>
     <string name="live_ai_subs_auto_title">进入频道时自动开启翻译</string>
     <string name="live_ai_subs_auto_desc">每个频道启动时自动启用 AI 字幕，无需每次在字幕菜单手动勾选</string>
     <string name="show_addon_stream_details">显示插件片源详情</string>

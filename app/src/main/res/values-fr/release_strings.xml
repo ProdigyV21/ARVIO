@@ -1234,7 +1234,7 @@
     <string name="player_hold_speed_locked">Vitesse x3 verrouillée · glissez vers le bas pour déverrouiller</string>
     <string name="live_ai_subtitles">Sous-titres IA</string>
     <string name="live_ai_subs_preparing">Préparation des sous-titres… %1$d s</string>
-    <string name="live_ai_subs_no_key">Les sous-titres IA nécessitent une clé API Google Gemini (Réglages → Sous-titres IA)</string>
+    <string name="live_ai_subs_no_key">Les sous-titres IA nécessitent une clé API Gemini ou ARVIO Premium. Voir arvio.tv</string>
     <string name="live_ai_subs_invalid_key">Sous-titres IA : la clé API Gemini a été refusée</string>
     <string name="live_ai_subs_quota">Sous-titres IA en pause : quota Gemini atteint</string>
     <string name="live_ai_subs_offline">Sous-titres IA : pas de connexion internet</string>
@@ -1245,7 +1245,7 @@
     <string name="live_ai_subs_key_valid">La clé API Gemini fonctionne</string>
     <string name="live_ai_subs_key_rejected">Gemini a refusé cette clé API</string>
     <string name="live_ai_subs_key_unchecked">Impossible de vérifier la clé API (hors ligne ?)</string>
-    <string name="live_ai_subs_needs_key">Ajoutez d\'abord une clé API Google Gemini</string>
+    <string name="live_ai_subs_needs_key">Ajoutez une clé API Gemini ou utilisez ARVIO Premium. Voir arvio.tv</string>
     <string name="live_ai_subs_auto_title">Traduire automatiquement au démarrage d\'une chaîne</string>
     <string name="live_ai_subs_auto_desc">Chaque chaîne démarre avec les sous-titres IA activés, sans les choisir dans le menu des sous-titres</string>
     <string name="show_addon_stream_details">Afficher les détails des flux d\'add-on</string>

@@ -530,7 +530,7 @@
     <string name="ai_premium_usage">Использовано часов в этом месяце: %1$s из %2$s</string>
     <string name="ai_premium_disclaimer">Для фильмов, сериалов и прямого эфира действует общий месячный лимит. Часы рассчитаны по среднему количеству диалогов, а прямой эфир расходует их быстрее примерно в %1$d раз. Если добавить свой ключ API, он будет использоваться, когда лимит закончится.</string>
     <string name="player_ai_premium_sign_in">Субтитры ИИ: войдите в аккаунт ARVIO, чтобы использовать ARVIO Premium</string>
-    <string name="player_ai_premium_required">Субтитры ИИ: в вашем аккаунте нет ARVIO Premium</string>
+    <string name="player_ai_premium_required">ИИ-субтитры: в вашем аккаунте пока нет ARVIO Premium. См. arvio.tv</string>
     <string name="player_ai_premium_limit">Субтитры ИИ: лимит ARVIO Premium на этот месяц исчерпан</string>
     <string name="player_ai_premium_unavailable">Субтитры ИИ: перевод ARVIO Premium сейчас недоступен</string>
     <string name="ai_key_not_set">Не задан</string>
@@ -1715,7 +1715,7 @@
     <string name="update_install_invalid">Пакет обновления неверен или повреждён.</string>
     <string name="update_install_storage">Недостаточно памяти для установки обновления.</string>
     <string name="update_install_failed">Не удалось установить обновление.</string>
-    <string name="player_ai_no_key">ИИ-субтитры: ключ API не задан. Добавьте его в Настройки → Основные.</string>
+    <string name="player_ai_no_key">Для ИИ-субтитров нужен свой ключ API (Настройки) или ARVIO Premium. См. arvio.tv</string>
     <string name="player_ai_rate_limited">ИИ-субтитры: достигнут лимит запросов — перевод приостановлен.</string>
     <string name="player_ai_invalid_key">ИИ-субтитры: неверный ключ API.</string>
     <string name="player_ai_translation_error">ИИ-субтитры: ошибка перевода — %1$s</string>
@@ -2242,7 +2242,7 @@
     <string name="player_hold_speed_locked">Скорость 3x зафиксирована · проведите вниз, чтобы снять</string>
     <string name="live_ai_subtitles">ИИ-субтитры</string>
     <string name="live_ai_subs_preparing">Подготовка субтитров… %1$d с</string>
-    <string name="live_ai_subs_no_key">Для ИИ-субтитров нужен ключ API Google Gemini (Настройки → ИИ-субтитры)</string>
+    <string name="live_ai_subs_no_key">Для ИИ-субтитров нужен ключ API Gemini или ARVIO Premium. См. arvio.tv</string>
     <string name="live_ai_subs_invalid_key">ИИ-субтитры: ключ API Gemini отклонён</string>
     <string name="live_ai_subs_quota">ИИ-субтитры приостановлены: достигнута квота Gemini</string>
     <string name="live_ai_subs_offline">ИИ-субтитры: нет подключения к интернету</string>
@@ -2253,7 +2253,7 @@
     <string name="live_ai_subs_key_valid">Ключ API Gemini работает</string>
     <string name="live_ai_subs_key_rejected">Gemini отклонил этот ключ API</string>
     <string name="live_ai_subs_key_unchecked">Не удалось проверить ключ API (нет сети?)</string>
-    <string name="live_ai_subs_needs_key">Сначала добавьте ключ API Google Gemini</string>
+    <string name="live_ai_subs_needs_key">Добавьте ключ API Gemini или используйте ARVIO Premium. См. arvio.tv</string>
     <string name="live_ai_subs_auto_title">Автоперевод при запуске канала</string>
     <string name="live_ai_subs_auto_desc">Каждый канал запускается с включёнными ИИ-субтитрами, без выбора в меню субтитров</string>
     <string name="show_addon_stream_details">Показывать детали потоков аддонов</string>

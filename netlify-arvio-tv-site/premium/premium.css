@@ -6,6 +6,7 @@
 .premium h1{margin:0;font:600 clamp(40px,4.6vw,84px)/1.03 var(--disp);letter-spacing:-.035em;text-wrap:balance}
 .headline{display:block}.headline-accent{display:block;color:var(--mint)}
 .p-lead{margin-top:22px;color:var(--soft);font-size:clamp(17px,1.35vw,21px);line-height:1.5;max-width:32em;text-wrap:pretty}
+.p-tv{margin-top:14px;color:var(--ink);font-size:clamp(16px,1.2vw,18px);line-height:1.5;max-width:36em;text-wrap:pretty}
 .p-hero .acts{margin-top:32px;gap:12px}
 .p-hero .membership-button{background:var(--mint);color:#04150f}
 .membership-note{margin-top:16px;color:var(--soft);font-size:16px}

@@ -261,7 +261,7 @@
     <string name="ai_premium_usage">%1$s de %2$s horas usadas este mês</string>
     <string name="ai_premium_disclaimer">Filmes, séries e TV ao vivo partilham esta quota mensal. As horas baseiam-se numa quantidade média de diálogo e a TV ao vivo gasta-as cerca de %1$d vezes mais depressa. Se adicionar a sua própria chave de API, ela assume quando a quota acabar.</string>
     <string name="player_ai_premium_sign_in">Legendas com IA: inicie sessão na sua conta ARVIO para usar o ARVIO Premium</string>
-    <string name="player_ai_premium_required">Legendas com IA: a sua conta não tem ARVIO Premium</string>
+    <string name="player_ai_premium_required">Legendas IA: a sua conta ainda não tem ARVIO Premium. Veja arvio.tv</string>
     <string name="player_ai_premium_limit">Legendas com IA: a quota do ARVIO Premium deste mês acabou</string>
     <string name="player_ai_premium_unavailable">Legendas com IA: a tradução do ARVIO Premium não está disponível neste momento</string>
     <string name="ai_key_not_set">Não configurada</string>
@@ -1142,7 +1142,7 @@
     <string name="update_install_invalid">O pacote de atualização é inválido ou está corrompido.</string>
     <string name="update_install_storage">Espaço de armazenamento insuficiente para instalar a atualização.</string>
     <string name="update_install_failed">Falha na instalação da atualização.</string>
-    <string name="player_ai_no_key">Legendas por IA: nenhuma chave de API configurada. Adicione-a em Configurações → Geral.</string>
+    <string name="player_ai_no_key">As legendas IA precisam da sua própria chave de API (Definições) ou do ARVIO Premium. Veja arvio.tv</string>
     <string name="player_ai_rate_limited">Legendas por IA: limite de requisições atingido — tradução pausada.</string>
     <string name="player_ai_invalid_key">Legendas por IA: chave de API inválida.</string>
     <string name="player_ai_translation_error">Legendas por IA: erro de tradução — %1$s</string>
@@ -1559,7 +1559,7 @@
     <!-- Live TV AI subtitles -->
     <string name="live_ai_subtitles">Legendas IA</string>
     <string name="live_ai_subs_preparing">A preparar legendas… %1$d s</string>
-    <string name="live_ai_subs_no_key">As legendas IA precisam de uma chave de API do Google Gemini (Definições → Legendas IA)</string>
+    <string name="live_ai_subs_no_key">As legendas IA precisam de uma chave de API do Gemini ou do ARVIO Premium. Veja arvio.tv</string>
     <string name="live_ai_subs_invalid_key">Legendas IA: a chave de API do Gemini foi rejeitada</string>
     <string name="live_ai_subs_quota">Legendas IA em pausa: quota do Gemini atingida</string>
     <string name="live_ai_subs_offline">Legendas IA: sem ligação à internet</string>
@@ -1570,7 +1570,7 @@
     <string name="live_ai_subs_key_valid">A chave de API do Gemini funciona</string>
     <string name="live_ai_subs_key_rejected">O Gemini rejeitou esta chave de API</string>
     <string name="live_ai_subs_key_unchecked">Não foi possível verificar a chave (sem ligação?)</string>
-    <string name="live_ai_subs_needs_key">Adicione primeiro uma chave de API do Google Gemini</string>
+    <string name="live_ai_subs_needs_key">Adicione uma chave de API do Gemini ou use o ARVIO Premium. Veja arvio.tv</string>
     <string name="live_ai_subs_auto_title">Traduzir automaticamente ao iniciar um canal</string>
     <string name="live_ai_subs_auto_desc">Cada canal começa com legendas IA, sem as escolher no menu de legendas</string>
 
