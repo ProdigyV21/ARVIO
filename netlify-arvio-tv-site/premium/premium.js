@@ -31,7 +31,7 @@
     select.value = code;
     select.setAttribute('aria-label', copy.language);
     for (const element of document.querySelectorAll('[data-copy]')) if (copy[element.dataset.copy]) element.textContent = copy[element.dataset.copy];
-    for (const [index, key] of ['tv','library','server','sports'].entries()) document.querySelectorAll('.gallery img')[index].alt = 'ARVIO Web — ' + copy[key];
+    for (const image of document.querySelectorAll('.gallery img')) if (image.dataset) image.alt = 'ARVIO Web — ' + copy[image.dataset.alt];
     document.title = 'ARVIO Premium — ' + copy.headline;
   }
 

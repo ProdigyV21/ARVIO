@@ -32,135 +32,142 @@
   <meta property="og:description" content="Ylläpidetty ARVIO Web. Kirjaudu ARVIO-tililläsi ja jatka siitä, mihin jäit. 2,99 $/kk tai 25 $ 12 kuukaudelta.">
   <meta property="og:image" content="https://arvio.tv/premium/images/home.png">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="stylesheet" href="/premium/premium.css?v=12">
-  <link rel="stylesheet" href="/assets/ai-subtitles.css?v=3">
-  <script defer src="/premium/premium.js?v=7"></script>
+  <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/funnel-display-latin.woff2" crossorigin>
+  <link rel="stylesheet" href="/assets/home/home.css?v=2">
+  <link rel="stylesheet" href="/assets/home/pages.css?v=1">
+  <link rel="stylesheet" href="/premium/premium.css?v=13">
+  <script defer src="/premium/premium.js?v=8"></script>
 <script defer src="/assets/premium-journey.js?v=2"></script>
 <script defer src="/assets/support-nudge.js?v=1"></script>
 <script defer src="/assets/promo-video.js?v=2"></script>
 </head>
-<body>
-  <header><a class="brand" href="/" aria-label="ARVIO"><img src="/assets/arvio-wordmark.svg" alt="ARVIO" width="112" height="24"></a><label class="language"><span data-copy="language">Sovelluksen kieli</span><select id="language" aria-label="Language"><option value="en-US">English</option></select></label></header>
-  <main>
-    <section class="hero">
-      <div class="copy"><p class="eyebrow">ARVIO PREMIUM · ARVIO WEB</p><h1><span class="headline" data-copy="headline">ARVIO iPhonessa, iPadissa ja kannettavassa.</span> <span class="headline-accent" data-copy="headlineSub">Ei omaa palvelinta.</span></h1>
-        <p class="lead" data-copy="lead">Ylläpidetty ARVIO Web. Kirjaudu ARVIO-tililläsi ja jatka siitä, mihin jäit.</p>
-        <ul class="hero-benefits">
-          <li data-copy="benefitSync">Profiilit, katselulista ja edistyminen synkronoidaan ARVIO Cloudin kautta</li>
-          <li data-copy="benefitLive">Live-TV ja ohjelmaopas</li>
-          <li data-copy="benefitAi">Salamannopeat tekoälytekstitykset reaaliajassa, jopa 30 tuntia kuukaudessa</li>
-          <li data-copy="aiBotTitle">Oma tekoälyavustajasi</li>
-          <li data-copy="benefitDownloads">Lataukset tietokoneella</li>
-          <li data-copy="benefitExplore">Tutustu ARVIO Webiin ilmaiseksi. Toisto edellyttää Premiumia.</li>
-        </ul>
-        <div class="membership-actions">
-          <a class="button membership-button" href="#plans" data-copy="viewPlans">Katso Premium-vaihtoehdot</a>
-          <a class="button preview-button" href="https://web.arvio.tv/" data-premium-placement="hero-membership" data-copy="preview">Tutustu ARVIO Webiin</a>
-        </div>
-        <p class="membership-note" data-copy="fromPrice">2,99 $/kk tai 25 $ 12 kuukaudelta.</p>
+<body class="page premium">
+<a class="skip" href="#main">Skip to content</a>
+<!-- nav:start --><header class="nav">
+  <a class="logo" href="/fi/" aria-label="ARVIO"><img src="/assets/home/arvio-wordmark.svg" alt="ARVIO" width="118" height="13"></a>
+  <nav aria-label="Päävalikko"><a href="/fi/oppaat/">Oppaat</a><a href="/fi/premium/" aria-current="page">Premium</a></nav>
+  <div class="nav-go"><a class="ghl" href="https://github.com/ProdigyV21/ARVIO" aria-label="ARVIO on GitHub"><svg class="gh" viewBox="16 15 98.5 97" width="20" height="20" aria-hidden="true"><use href="/assets/home/icons.svg#i-gh"/></svg><span>GitHub</span></a><a class="btn small line get" href="/fi/#get-app">Hae sovellus</a><a class="btn small web" href="https://web.arvio.tv/" data-premium-placement="header-membership">Avaa verkkosovellus</a>
+    <details class="menu"><summary aria-label="Valikko"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg></summary><div><a href="/fi/oppaat/">Oppaat</a><a href="/fi/premium/" aria-current="page">Premium</a><a href="/fi/#get-app">Hae sovellus</a><a href="https://github.com/ProdigyV21/ARVIO">GitHub</a></div></details></div>
+</header><!-- nav:end -->
+<main id="main">
+  <section class="p-hero">
+    <div class="copy">
+      <h1><span class="headline" data-copy="headline">ARVIO iPhonessa, iPadissa ja kannettavassa.</span> <span class="headline-accent" data-copy="headlineSub">Ei omaa palvelinta.</span></h1>
+      <p class="p-lead" data-copy="lead">Ylläpidetty ARVIO Web. Kirjaudu ARVIO-tililläsi ja jatka siitä, mihin jäit.</p>
+      <div class="acts">
+        <a class="btn button membership-button" href="#plans" data-copy="viewPlans">Katso Premium-vaihtoehdot</a>
+        <a class="btn line button preview-button" href="https://web.arvio.tv/" data-premium-placement="hero-membership" data-copy="preview">Tutustu ARVIO Webiin</a>
       </div>
-      <figure class="hero-video">
-        <video id="promo-video" class="promo-video" width="1280" height="720" controls muted playsinline preload="none" poster="/assets/promo/arvio-premium-poster.webp" src="/assets/promo/arvio-tour-web.mp4" data-src="/assets/promo/arvio-tour-web.mp4" aria-label="ARVIO app tour"></video>
-        <figcaption>TV · Phone · Tablet · Web · 0:34</figcaption>
-      </figure>
-    </section>
-    <section class="plans-section" id="plans" aria-labelledby="plans-title">
-      <h2 id="plans-title" data-copy="plansTitle">Kolme vaihtoehtoa. Sama ARVIO Web.</h2>
-      <p class="plan-intro" data-copy="planIntro">Kaikki vaihtoehdot sisältävät ylläpidetyn ARVIO Webin. Yhdistä omat lähteesi; mediasisältöä ei ole mukana.</p>
-      <p class="plan-ai"><a href="#ai-subtitles" data-copy="benefitAi">Salamannopeat tekoälytekstitykset reaaliajassa, jopa 30 tuntia kuukaudessa</a> <span aria-hidden="true">+</span> <a href="#ai-assistant" data-copy="aiBotTitle">Oma tekoälyavustajasi</a></p>
-      <div class="plans">
-        <article class="plan">
-          <h3 data-copy="monthly">Kuukausittain</h3>
-          <p class="plan-price"><strong data-copy="priceMonthly">2,99 $</strong> <span data-copy="period">/ kk</span></p>
-          <p class="plan-note" data-copy="membershipTerms">Kuukausijäsenyys. Peru milloin tahansa Ko-fin kautta.</p>
-          <a class="button plan-button" href="https://web.arvio.tv/?premium_plan=monthly" data-premium-placement="plan-monthly" data-copy="chooseMonthly">Valitse kuukausimaksu</a>
-        </article>
-        <article class="plan plan-best">
-          <p class="plan-badge" data-copy="yearlyBadge">Edullisin · säästä 30 %</p>
-          <h3 data-copy="yearly">12 kuukauden passi</h3>
-          <p class="plan-price"><strong data-copy="priceYearly">25 $</strong> <span data-copy="once">kertamaksu</span></p>
-          <p class="plan-note" data-copy="yearlyNote">Yksi maksu, ei automaattista uusimista</p>
-          <a class="button membership-button plan-button" href="https://web.arvio.tv/?premium_plan=yearly" data-premium-placement="plan-yearly" data-copy="chooseYearly">Hanki 12 kuukautta</a>
-        </article>
-        <article class="plan plan-lifetime">
-          <h3 data-copy="lifetime">Elinikäinen Premium</h3>
-          <p class="plan-price"><strong data-copy="priceLifetime">69 $</strong> <span data-copy="once">kertamaksu</span></p>
-          <p class="plan-note" data-copy="lifetimeNote">Yksi maksu, niin kauan kuin ARVIO Web on olemassa. Vain 200 ensimmäiselle jäsenelle.</p>
-          <a class="button plan-button" href="https://web.arvio.tv/?premium_plan=lifetime" data-premium-placement="plan-lifetime" data-copy="chooseLifetime">Hanki elinikäinen Premium</a>
-        </article>
-      </div>
-      <p class="plan-saving" data-copy="yearlySaving">Säästä 30% verrattuna 12 kuukausimaksuun (35,88 $).</p>
-      <p class="checkout-next" data-copy="nextStep">Seuraavaksi: luo ilmainen ARVIO-tili tai kirjaudu sisään ja maksa sitten Ko-fissa samalla sähköpostiosoitteella.</p>
-      <p class="checkout-note" data-copy="checkoutNote">Maksu tehdään Ko-fissa Yhdysvaltain dollareina; pankkisi muuntaa summan automaattisesti. Käytä samaa sähköpostiosoitetta kuin ARVIO-tililläsi.</p>
-      <p class="refund"><span data-copy="refund">Eikö se toimi laitteellasi? Ota yhteyttä 7 päivän kuluessa, niin palautamme koko summan.</span> <a href="https://discord.gg/UavuEYMfQ4" data-copy="refundLink">Ota yhteyttä Discordissa</a> <span aria-hidden="true">·</span> <a href="/terms/#refunds" data-copy="termsLink">Ehdot ja hyvitykset</a></p>
-      <p class="manage"><a href="https://ko-fi.com/arvio/tiers" data-premium-placement="manage-membership" data-copy="manage">Hallinnoi jäsenyyttä Ko-fissa</a></p>
-      <p class="free-note"><span data-copy="free">Android- ja TV-sovellus pysyy ilmaisena. Myös omalla palvelimella ajaminen pysyy ilmaisena.</span> <a href="https://github.com/ProdigyV21/ARVIO/blob/main/web/README.md" data-copy="selfHost">Ylläpidä ARVIO Webiä itse ilmaiseksi.</a></p>
-      <p class="supports" data-copy="supports">Jäsenyytesi tukee kehitystä.</p>
-    </section>
-    <section class="ai-subs" id="ai-subtitles" aria-labelledby="ai-subtitles-title">
-      <div class="ai-subs-copy">
-        <p class="ai-subs-badge" data-copy="aiBadge">Sisältyy jokaiseen Premium-tilaukseen</p>
-        <h2 id="ai-subtitles-title" data-copy="aiTitle">Salamannopeat tekoälytekstitykset reaaliajassa</h2>
-        <p class="ai-subs-lead" data-copy="aiLead">Elokuvat, sarjat ja suora TV käännettyinä omalle kielellesi katselun aikana. Yli 45 kieltä, API-avainta ei tarvita.</p>
-        <ul class="ai-subs-facts">
-          <li class="ai-subs-hours" data-copy="aiHours">Jopa 30 tuntia elokuvia ja sarjoja kuukaudessa</li>
-          <li data-copy="aiWhere">Nyt ARVIO Webissä. Android- ja TV-sovelluksessa seuraavassa päivityksessä.</li>
-          <li data-copy="aiLive">Suorassa TV:ssä Android- ja TV-sovelluksessa puhe muuttuu tekstitykseksi. Se kuluttaa tunteja nopeammin: enintään noin 6 tuntia puhetta kuukaudessa.</li>
-        </ul>
-        <p class="ai-subs-note"><span data-copy="aiSource">Elokuvat ja sarjat tarvitsevat valmiin tekstimuotoisen tekstityksen, josta kääntää. ARVIO Webissä sen on oltava englanninkielinen.</span></p>
-      </div>
-      <div class="ai-subs-player" aria-hidden="true">
-        <div class="ai-subs-chips"><span class="ai-subs-chip"><i></i>LIVE</span><span class="ai-subs-chip"><b>AI</b>ARVIO</span></div>
-        <div class="ai-subs-voice"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-        <ul class="ai-subs-lines">
-          <li lang="nl"><span>Nederlands</span><strong>Goedenavond en welkom bij de show.</strong></li>
-          <li lang="es"><span>Español</span><strong>Buenas noches y bienvenidos al programa.</strong></li>
-          <li lang="de"><span>Deutsch</span><strong>Guten Abend und willkommen zur Show.</strong></li>
-          <li lang="ar" dir="rtl"><span>العربية</span><strong>مساء الخير وأهلاً بكم في البرنامج.</strong></li>
-          <li lang="fr"><span>Français</span><strong>Bonsoir et bienvenue dans l'émission.</strong></li>
-        </ul>
-      </div>
-    </section>
-    <section class="ai-subs ai-bot" id="ai-assistant" aria-labelledby="ai-assistant-title">
-      <div class="ai-subs-copy">
-        <p class="ai-subs-badge" data-copy="aiBadge">Sisältyy jokaiseen Premium-tilaukseen</p>
-        <h2 id="ai-assistant-title" data-copy="aiBotTitle">Oma tekoälyavustajasi</h2>
-        <p class="ai-subs-lead" data-copy="aiBotLead">Kerro, mitä haluat nähdä. Avustaja tekee luettelon tai järjestää live-TV:n puolestasi.</p>
-        <ul class="ai-subs-facts">
-          <li class="ai-subs-hours" data-copy="aiBotLimit">30 pyyntöä kuukaudessa</li>
-          <li data-copy="aiWhere">Nyt ARVIO Webissä. Android- ja TV-sovelluksessa seuraavassa päivityksessä.</li>
-        </ul>
-      </div>
-      <div class="ai-bot-chat" aria-hidden="true">
-        <p class="ai-bot-ask" data-copy="aiBotAsk">Romanttiset sarjat vuosilta 2010–2014, parhaiksi arvioidut ensin</p>
-        <div class="ai-bot-answer"><div class="ai-bot-row"><i></i><i></i><i></i><i></i><i></i></div><span class="ai-bot-ok"></span></div>
-        <p class="ai-bot-ask" data-copy="aiBotAskTv">Näytä vain urheilu- ja uutisluokat</p>
-        <div class="ai-bot-answer"><div class="ai-bot-list"><i></i><i></i><i></i></div><span class="ai-bot-ok"></span></div>
-      </div>
-    </section>
-    <section class="start-section" id="start-watching" aria-labelledby="start-title">
-      <h2 id="start-title" data-copy="startTitle">Maksun jälkeen: aloita katselu kolmessa vaiheessa</h2>
-      <p class="start-intro" data-copy="startIntro">ARVIO Web toistaa yhdistämäsi lähteet. Mediaa ei sisälly.</p>
-      <ol class="start-steps">
-        <li><span class="start-num" aria-hidden="true">1</span><h3 data-copy="startStep1Title">Sign in</h3><p data-copy="startStep1">Open web.arvio.tv and sign in with the ARVIO account you paid with.</p></li>
-        <li><span class="start-num" aria-hidden="true">2</span><h3 data-copy="startStep2Title">Connect a source</h3><p data-copy="startStep2">Add your own Plex, Jellyfin or Emby server, an IPTV playlist from your provider, or add-ons you're authorized to use.</p></li>
-        <li><span class="start-num" aria-hidden="true">3</span><h3 data-copy="startStep3Title">Press Play</h3><p data-copy="startStep3">Pick a film, episode or channel and press Play. Your progress syncs across your devices.</p></li>
-      </ol>
-      <p class="start-sync" data-copy="startSync">Käytätkö ARVIOta jo Androidilla tai televisiolla? Kirjaudu samalla tilillä, niin profiilisi ja lähteesi siirtyvät automaattisesti.</p>
-    </section>
-    <section class="feature-strip" aria-label="Premium features">
-      <article><span class="feature-icon" aria-hidden="true">▷</span><h2 data-copy="tv">Live-TV selaimessa</h2><p data-copy="tvBody">Käytä omaa IPTV-palveluasi. Selaa ohjelmaopasta ja katso tuettuja kanavia suoraan ARVIO Webissä.</p><a href="#live-tv" class="feature-link" data-copy="tv">Live-TV selaimessa</a></article>
-      <article><span class="feature-icon" aria-hidden="true">↓</span><h2 data-copy="download">Lähteesi. Valmiina ladattavaksi.</h2><p data-copy="downloadBody">Tallenna tuetut lähteet lähdevalitsimesta. Lataa tietokoneelle tai siirrä toisto VLC:hen iPhonella ja iPadilla.</p><a href="https://web.arvio.tv" class="feature-link">ARVIO Web ↗</a></article>
-      <article><span class="feature-icon" aria-hidden="true">∞</span><h2>ARVIO Cloud</h2><p data-copy="sync">Samat profiilit, kirjastot ja katselukohdat</p><a href="#your-library" class="feature-link" data-copy="library">Kirjasto</a></article>
-    </section>
-    <section class="gallery" aria-label="ARVIO Web">
-      <figure id="live-tv"><a href="/premium/images/tv.png"><img loading="lazy" src="/premium/images/tv.png" width="1920" height="1080" alt="ARVIO Web — Live TV"></a><figcaption><h2 data-copy="tv">Live-TV selaimessa</h2><p data-copy="tvBody">Käytä omaa IPTV-palveluasi. Selaa ohjelmaopasta ja katso tuettuja kanavia suoraan ARVIO Webissä.</p></figcaption></figure>
-      <figure id="your-library"><a href="/premium/images/library.png"><img loading="lazy" src="/premium/images/library.png" width="1920" height="1080" alt="ARVIO Web — Library"></a><figcaption><h2 data-copy="library">Kirjasto</h2><p data-copy="libraryBody">Katselulistasi, omat listasi ja katselukohtasi pysyvät ajan tasalla ARVIO Cloudin kautta.</p></figcaption></figure>
-      <figure><a href="/premium/images/homeserver.png"><img loading="lazy" src="/premium/images/homeserver.png" width="1920" height="1080" alt="ARVIO Web — Homeserver"></a><figcaption><h2 data-copy="server">Kotipalvelin</h2><p data-copy="serverBody">Tuo Jellyfin-, Plex-, Emby- tai Silo-kirjastosi samaan tuttuun käyttöliittymään.</p></figcaption></figure>
-      <figure><a href="/premium/images/sports.png"><img loading="lazy" src="/premium/images/sports.png" width="1920" height="1080" alt="ARVIO Web — Sports"></a><figcaption><h2 data-copy="sports">Urheilu</h2><p data-copy="sportsBody">Selaa urheilutapahtumia ja löydä lähteitä yhdistämistäsi palveluista.</p></figcaption></figure>
-    </section>
-    <section class="support-panel"><div><p class="eyebrow">ARVIO PREMIUM</p><h2 data-copy="benefitExplore">Tutustu ARVIO Webiin ilmaiseksi. Toisto edellyttää Premiumia.</h2><p data-copy="fromPrice">2,99 $/kk tai 25 $ 12 kuukaudelta.</p><p class="supports" data-copy="supports">Jäsenyytesi tukee kehitystä.</p></div><div class="support-action"><a class="button membership-button" href="#plans" data-copy="viewPlans">Katso Premium-vaihtoehdot</a><a class="secondary" href="https://web.arvio.tv/" data-copy="preview" data-premium-placement="support-membership">Tutustu ARVIO Webiin</a></div></section>
-    <footer><p data-copy="notice">ARVIO on mediakeskus itse määrittämillesi lähteille. Luettelon kohteet eivät anna oikeutta katsoa sisältöä. Yhdistä vain palveluita ja mediaa, joiden käyttöön sinulla on lupa.</p><nav><a href="/arvio-iphone-ipad/">iPhone &amp; iPad guide</a><a href="https://github.com/ProdigyV21/ARVIO/blob/main/web/README.md">GitHub · Self-hosting</a><a href="/terms/" data-copy="termsLink">Ehdot ja hyvitykset</a><a href="https://discord.gg/UavuEYMfQ4">Discord</a><a href="https://web.arvio.tv">ARVIO Web</a></nav></footer>
-  </main>
+      <p class="membership-note" data-copy="fromPrice">2,99 $/kk tai 25 $ 12 kuukaudelta.</p>
+    </div>
+    <figure class="hero-video">
+      <video id="promo-video" class="promo-video" width="1280" height="720" controls muted playsinline preload="none" poster="/assets/promo/arvio-premium-poster.webp" src="/assets/promo/arvio-tour-web.mp4" data-src="/assets/promo/arvio-tour-web.mp4" aria-label="ARVIO app tour"></video>
+    </figure>
+  </section>
+
+  <section class="plans-section" id="plans" aria-labelledby="plans-title">
+    <div class="head"><h2 id="plans-title" data-copy="plansTitle">Kolme vaihtoehtoa. Sama ARVIO Web.</h2><p data-copy="planIntro">Kaikki vaihtoehdot sisältävät ylläpidetyn ARVIO Webin. Yhdistä omat lähteesi; mediasisältöä ei ole mukana.</p></div>
+    <div class="cards">
+      <article class="plan">
+        <h3 data-copy="monthly">Kuukausittain</h3>
+        <p class="plan-price amt"><strong data-copy="priceMonthly">2,99 $</strong> <span data-copy="period">/ kk</span></p>
+        <p data-copy="membershipTerms">Kuukausijäsenyys. Peru milloin tahansa Ko-fin kautta.</p>
+        <a class="btn line plan-button" href="https://web.arvio.tv/?premium_plan=monthly" data-premium-placement="plan-monthly" data-copy="chooseMonthly">Valitse kuukausimaksu</a>
+      </article>
+      <article class="plan top">
+        <h3><span data-copy="yearly">12 kuukauden passi</span></h3>
+        <p class="amt"><strong data-copy="pricePerMonth">2,08 $</strong> <span data-copy="period">/ kk</span></p>
+        <div class="paid"><p class="plan-price"><strong data-copy="priceYearly">25 $</strong> <span data-copy="once">kertamaksu</span></p><p data-copy="yearlyNote">Yksi maksu, ei automaattista uusimista</p></div>
+        <a class="btn dark plan-button" href="https://web.arvio.tv/?premium_plan=yearly" data-premium-placement="plan-yearly" data-copy="chooseYearly">Hanki 12 kuukautta</a>
+        <p class="plan-badge" data-copy="yearlyBadge">Edullisin · säästä 30 %</p>
+      </article>
+      <article class="plan">
+        <h3 data-copy="lifetime">Elinikäinen Premium</h3>
+        <p class="plan-price amt"><strong data-copy="priceLifetime">69 $</strong> <span data-copy="once">kertamaksu</span></p>
+        <p data-copy="lifetimeNote">Yksi maksu, niin kauan kuin ARVIO Web on olemassa. Vain 200 ensimmäiselle jäsenelle.</p>
+        <a class="btn line plan-button" href="https://web.arvio.tv/?premium_plan=lifetime" data-premium-placement="plan-lifetime" data-copy="chooseLifetime">Hanki elinikäinen Premium</a>
+      </article>
+    </div>
+    <div class="after">
+      <p><b data-copy="nextStep">Seuraavaksi: luo ilmainen ARVIO-tili tai kirjaudu sisään ja maksa sitten Ko-fissa samalla sähköpostiosoitteella.</b><span data-copy="checkoutNote">Maksu tehdään Ko-fissa Yhdysvaltain dollareina; pankkisi muuntaa summan automaattisesti. Käytä samaa sähköpostiosoitetta kuin ARVIO-tililläsi.</span></p>
+      <p class="refund"><b data-copy="refund">Eikö se toimi laitteellasi? Ota yhteyttä 7 päivän kuluessa, niin palautamme koko summan.</b><a href="https://discord.gg/UavuEYMfQ4" data-copy="refundLink">Ota yhteyttä Discordissa</a><a href="/terms/#refunds" data-copy="termsLink">Ehdot ja hyvitykset</a></p>
+      <p class="free-note"><b data-copy="free">Android- ja TV-sovellus pysyy ilmaisena. Myös omalla palvelimella ajaminen pysyy ilmaisena.</b><a href="https://github.com/ProdigyV21/ARVIO/blob/main/web/README.md" data-copy="selfHost">Ylläpidä ARVIO Webiä itse ilmaiseksi.</a><a href="https://ko-fi.com/arvio/tiers" data-premium-placement="manage-membership" data-copy="manage">Hallinnoi jäsenyyttä Ko-fissa</a></p>
+    </div>
+  </section>
+
+  <section class="p-sec included" aria-labelledby="included-title">
+    <h2 id="included-title" data-copy="aiBadge">Sisältyy jokaiseen Premium-tilaukseen</h2>
+    <ul>
+      <li data-copy="benefitSync">Profiilit, katselulista ja edistyminen synkronoidaan ARVIO Cloudin kautta</li>
+      <li data-copy="benefitLive">Live-TV ja ohjelmaopas</li>
+      <li data-copy="benefitDownloads">Lataukset tietokoneella</li>
+      <li><a href="#ai-subtitles" data-copy="benefitAi">Salamannopeat tekoälytekstitykset reaaliajassa, jopa 30 tuntia kuukaudessa</a></li>
+      <li><a href="#ai-assistant" data-copy="aiBotTitle">Oma tekoälyavustajasi</a></li>
+    </ul>
+  </section>
+
+  <section class="p-sec duo" id="ai-subtitles" aria-labelledby="ai-subtitles-title">
+    <div>
+      <h2 id="ai-subtitles-title" data-copy="aiTitle">Salamannopeat tekoälytekstitykset reaaliajassa</h2>
+      <p class="p-lead" data-copy="aiLead">Elokuvat, sarjat ja suora TV käännettyinä omalle kielellesi katselun aikana. Yli 45 kieltä, API-avainta ei tarvita.</p>
+      <ul class="facts">
+        <li data-copy="aiHours">Jopa 30 tuntia elokuvia ja sarjoja kuukaudessa</li>
+        <li data-copy="aiWhere">Nyt ARVIO Webissä. Android- ja TV-sovelluksessa seuraavassa päivityksessä.</li>
+        <li data-copy="aiLive">Suorassa TV:ssä Android- ja TV-sovelluksessa puhe muuttuu tekstitykseksi. Se kuluttaa tunteja nopeammin: enintään noin 6 tuntia puhetta kuukaudessa.</li>
+        <li data-copy="aiSource">Elokuvat ja sarjat tarvitsevat valmiin tekstimuotoisen tekstityksen, josta kääntää. ARVIO Webissä sen on oltava englanninkielinen.</li>
+      </ul>
+    </div>
+    <div class="scene" aria-hidden="true">
+      <img src="/assets/home/img/x-scene.webp" alt="" width="1500" height="843" loading="lazy">
+      <ul>
+        <li lang="nl"><span>Nederlands</span>We hadden een uur geleden weg moeten gaan.</li>
+        <li lang="es"><span>Español</span>Deberíamos habernos ido hace una hora.</li>
+        <li lang="de"><span>Deutsch</span>Wir hätten vor einer Stunde gehen sollen.</li>
+        <li lang="ar" dir="rtl"><span>العربية</span>كان يجب أن نغادر قبل ساعة.</li>
+        <li lang="fr"><span>Français</span>On aurait dû partir il y a une heure.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="p-sec duo" id="ai-assistant" aria-labelledby="ai-assistant-title">
+    <div>
+      <h2 id="ai-assistant-title" data-copy="aiBotTitle">Oma tekoälyavustajasi</h2>
+      <p class="p-lead" data-copy="aiBotLead">Kerro, mitä haluat nähdä. Avustaja tekee luettelon tai järjestää live-TV:n puolestasi.</p>
+      <ul class="facts">
+        <li data-copy="aiBotLimit">30 pyyntöä kuukaudessa</li>
+        <li data-copy="aiWhere">Nyt ARVIO Webissä. Android- ja TV-sovelluksessa seuraavassa päivityksessä.</li>
+      </ul>
+    </div>
+    <video class="shot" width="1920" height="1080" controls muted playsinline preload="none" poster="/assets/home/img/assistant.webp" src="/assets/home/assistant.mp4" aria-label="ARVIO AI assistant"></video>
+  </section>
+
+  <section class="p-sec" id="start-watching" aria-labelledby="start-title">
+    <div class="head"><h2 id="start-title" data-copy="startTitle">Maksun jälkeen: aloita katselu kolmessa vaiheessa</h2><p data-copy="startIntro">ARVIO Web toistaa yhdistämäsi lähteet. Mediaa ei sisälly.</p></div>
+    <ol class="steps">
+      <li><h3 data-copy="startStep1Title">Sign in</h3><p data-copy="startStep1">Open web.arvio.tv and sign in with the ARVIO account you paid with.</p></li>
+      <li><h3 data-copy="startStep2Title">Connect a source</h3><p data-copy="startStep2">Add your own Plex, Jellyfin or Emby server, an IPTV playlist from your provider, or add-ons you're authorized to use.</p></li>
+      <li><h3 data-copy="startStep3Title">Press Play</h3><p data-copy="startStep3">Pick a film, episode or channel and press Play. Your progress syncs across your devices.</p></li>
+    </ol>
+    <p class="start-sync" data-copy="startSync">Käytätkö ARVIOta jo Androidilla tai televisiolla? Kirjaudu samalla tilillä, niin profiilisi ja lähteesi siirtyvät automaattisesti.</p>
+  </section>
+
+  <section class="p-sec gallery" aria-label="ARVIO Web">
+    <figure id="live-tv"><img class="shot" loading="lazy" src="/assets/home/img/web-tv.webp" width="1920" height="1080" alt="ARVIO Web — Live TV" data-alt="tv"><figcaption><h2 data-copy="tv">Live-TV selaimessa</h2><p data-copy="tvBody">Käytä omaa IPTV-palveluasi. Selaa ohjelmaopasta ja katso tuettuja kanavia suoraan ARVIO Webissä.</p></figcaption></figure>
+    <figure id="your-library"><img class="shot" loading="lazy" src="/assets/home/img/web-home.webp" width="1920" height="1080" alt="ARVIO Web — Library" data-alt="library"><figcaption><h2>ARVIO Cloud</h2><p data-copy="libraryBody">Katselulistasi, omat listasi ja katselukohtasi pysyvät ajan tasalla ARVIO Cloudin kautta.</p></figcaption></figure>
+    <figure><img class="shot" loading="lazy" src="/assets/home/img/web-title.webp" width="1920" height="1080" alt="ARVIO Web — Sources" data-alt="sources"><figcaption><h2 data-copy="download">Lähteesi. Valmiina ladattavaksi.</h2><p data-copy="downloadBody">Tallenna tuetut lähteet lähdevalitsimesta. Lataa tietokoneelle tai siirrä toisto VLC:hen iPhonella ja iPadilla.</p></figcaption></figure>
+  </section>
+
+  <section class="start p-end">
+    <h2 data-copy="benefitExplore">Tutustu ARVIO Webiin ilmaiseksi. Toisto edellyttää Premiumia.</h2>
+    <p><b data-copy="fromPrice">2,99 $/kk tai 25 $ 12 kuukaudelta.</b><span data-copy="supports">Jäsenyytesi tukee kehitystä.</span></p>
+    <div class="acts"><a class="btn dark button membership-button" href="#plans" data-copy="viewPlans">Katso Premium-vaihtoehdot</a><a class="btn edge" href="https://web.arvio.tv/" data-premium-placement="support-membership" data-copy="preview">Tutustu ARVIO Webiin</a></div>
+  </section>
+  <div class="p-foot"><p data-copy="notice">ARVIO on mediakeskus itse määrittämillesi lähteille. Luettelon kohteet eivät anna oikeutta katsoa sisältöä. Yhdistä vain palveluita ja mediaa, joiden käyttöön sinulla on lupa.</p><label class="language"><span data-copy="language">Sovelluksen kieli</span><select id="language" aria-label="Language"><option value="en-US">English</option></select></label></div>
+</main>
+<!-- footer:start --><footer>
+  <nav aria-label="Alatunniste"><a href="/fi/oppaat/">Oppaat</a><a href="/fi/premium/">Premium</a><a href="https://discord.gg/UavuEYMfQ4">Discord</a><a href="https://github.com/ProdigyV21/ARVIO">GitHub</a><a href="https://auth.arvio.tv/">Tili</a><a href="/screenshots/" hreflang="en">Kuvakaappaukset</a><a href="/media-kit/">Mediapaketti</a><a href="/sponsors/">Sponsorit</a><a href="/credits/">Kiitokset</a><a href="/terms/" hreflang="en">Ehdot ja hyvitykset</a><a href="https://arvio.tv/privacy">Tietosuoja</a></nav>
+  <nav aria-label="Kieli" class="language-links"><a href="/premium/" lang="en" hreflang="en">English</a><a href="/pt-br/premium/" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a><a href="/es/premium/" lang="es" hreflang="es">Español</a><a href="/ar/premium/" lang="ar" hreflang="ar">العربية</a><a href="/bn/premium/" lang="bn" hreflang="bn">বাংলা</a><a href="/da/premium/" lang="da" hreflang="da">Dansk</a><a href="/de/premium/" lang="de" hreflang="de">Deutsch</a><a href="/fi/premium/" lang="fi" hreflang="fi">Suomi</a><a href="/fr/premium/" lang="fr" hreflang="fr">Français</a><a href="/he/premium/" lang="he" hreflang="he">עברית</a><a href="/hi/premium/" lang="hi" hreflang="hi">हिन्दी</a><a href="/id/premium/" lang="id" hreflang="id">Bahasa Indonesia</a><a href="/it/premium/" lang="it" hreflang="it">Italiano</a><a href="/no/premium/" lang="nb" hreflang="nb">Norsk</a><a href="/nl/premium/" lang="nl" hreflang="nl">Nederlands</a><a href="/ru/premium/" lang="ru" hreflang="ru">Русский</a><a href="/sv/premium/" lang="sv" hreflang="sv">Svenska</a><a href="/ur/premium/" lang="ur" hreflang="ur">اردو</a><a href="/zh/premium/" lang="zh-CN" hreflang="zh-CN">简体中文</a></nav>
+  <svg class="big" viewBox="0 -822 3850 834" aria-hidden="true"><use href="/assets/home/icons.svg#i-word"/></svg>
+</footer><!-- footer:end -->
 </body>
 </html>

@@ -45,7 +45,7 @@
 
   <title>ARVIO — Free Android TV Media Player &amp; APK</title>
   <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/funnel-display-latin.woff2" crossorigin>
-  <link rel="stylesheet" href="/assets/home/home.css?v=1">
+  <link rel="stylesheet" href="/assets/home/home.css?v=2">
   <script>/* The visitor's own device decides which screen opens first. Old links to the film and the screenshots keep working. */(function(){var n=navigator,u=n.userAgent||'',p=(n.userAgentData&&n.userAgentData.platform)||n.platform||'',tv=/Android TV|GoogleTV|BRAVIA|AFT[A-Z]|SMART-TV/i.test(u),d=/Android/i.test(u+' '+p)?'android':/iPhone|iPod/.test(u)?'iphone':/iPad/.test(u)||(/Macintosh/.test(u)&&n.maxTouchPoints>1)?'ipad':/Macintosh|Mac OS X/.test(u)||/^mac/i.test(p)?'mac':/Windows/.test(u)||/^win/i.test(p)?'windows':'',e=document.documentElement;if(/^#(demo|screens)$/.test(location.hash))location.replace('/screenshots/'+location.hash);e.setAttribute('data-device',tv?'tv':d);e.setAttribute('data-screen',tv?'tv':d==='android'||d==='iphone'||d==='ipad'||innerWidth<=760?'mobile':'browser')})();</script>
 <script defer src="/assets/premium-journey.js?v=2"></script>
 <script defer src="/assets/support-nudge.js?v=2"></script>
@@ -56,42 +56,42 @@
 <header class="nav">
   <a class="logo" href="#top" aria-label="ARVIO"><img src="/assets/home/arvio-wordmark.svg" alt="ARVIO" width="118" height="13"></a>
   <nav aria-label="Main navigation" data-l="nav"><a href="/guides/" data-i="guides">Guides</a><a href="#premium">Premium</a></nav>
-  <div class="nav-go"><a class="ghl" href="https://github.com/ProdigyV21/ARVIO" aria-label="ARVIO on GitHub"><svg class="gh" viewBox="16 15 98.5 97" width="20" height="20" aria-hidden="true"><use href="#i-gh"/></svg><span>GitHub</span></a><a class="btn small line get" href="#get-app" data-i="getApp">Get the app</a><a class="btn small web" href="https://web.arvio.tv/" data-premium-placement="header-membership" data-i="openWeb">Open web app</a></div>
+  <div class="nav-go"><a class="ghl" href="https://github.com/ProdigyV21/ARVIO" aria-label="ARVIO on GitHub"><svg class="gh" viewBox="16 15 98.5 97" width="20" height="20" aria-hidden="true"><use href="#i-gh"/></svg><span>GitHub</span></a><a class="btn small line get" href="#get-app" data-i="getApp">Get the app</a><a class="btn small web" href="https://web.arvio.tv/" data-premium-placement="header-membership" data-i="openWeb">Open web app</a>
+    <details class="menu"><summary aria-label="Menu" data-l="menu"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg></summary><div><a href="/guides/" data-i="guides">Guides</a><a href="#premium">Premium</a><a href="#get-app" data-i="getApp">Get the app</a><a href="https://github.com/ProdigyV21/ARVIO">GitHub</a></div></details></div>
 </header>
 
 <main id="main">
-<section class="dive" id="top" aria-label="ARVIO">
-  <div class="pin">
-    <div class="glow"></div>
-    <div class="word"><svg viewBox="0 -822 3850 834" aria-hidden="true"><use href="#i-word"/></svg></div>
+<section class="hero" id="top">
+  <div class="glow"></div>
+  <div class="say">
+    <h1 class="lead" data-i="lead">Movies, series, live TV, sports and music. In one app.</h1>
+    <p class="own" data-i="own">Connect your own Plex, Jellyfin, Emby, IPTV or add-ons.</p>
+  </div>
+  <div class="act">
+    <p class="where" id="where">Free on Android TV, Google TV and Fire TV.</p>
+    <div class="go"><a class="btn" id="go-main" href="https://play.google.com/store/apps/details?id=com.arvio.tv" data-premium-placement="hero-membership" data-i="play">Get it on Google Play</a><a class="lnk" id="go-alt" href="https://web.arvio.tv/" data-premium-placement="hero-membership" data-i="openWeb">Open web app</a></div>
+  </div>
+  <div class="show">
     <div class="figs">
       <div class="fig" data-t="tv"><div><img src="/assets/home/img/dev-tv.webp" alt="ARVIO on a TV" data-l="altTv" width="2000" height="1163"><img class="scr" alt=""></div></div>
       <div class="fig" data-t="mobile"><div><img src="/assets/home/img/dev-phone.webp" alt="ARVIO on a phone" data-l="altPhone" width="1000" height="1500"><img class="scr" alt=""></div></div>
       <div class="fig" data-t="browser"><div><img src="/assets/home/img/dev-laptop.webp" alt="ARVIO in a browser on a laptop" data-l="altLaptop" width="2000" height="1549"><img class="scr" alt=""></div></div>
     </div>
-    <div class="ring" aria-hidden="true"><div class="wheel"></div></div>
-
-    <div class="proof">
-      <p><strong data-i="proofCount">50,000+</strong><span data-i="proofUsers">people already use ARVIO</span></p>
-      <a href="https://trendshift.io/repositories/28671"><strong>#1</strong><span data-i="proofGithub">repository of the day on GitHub</span></a>
-    </div>
-
-    <div class="intro">
-      <div class="say"><h1 class="lead" data-i="lead">Movies, series, live TV, sports and music. In one app.</h1><p class="where" id="where">Free on Android TV, Google TV and Fire TV.</p></div>
-      <div class="pick" role="group" aria-label="Choose your device" data-l="pickLabel">
-        <button type="button" data-t="tv" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="12.5" rx="1.5"/><path d="M8 20.5h8"/></svg><span data-i="pickTv">TV</span></button>
-        <button type="button" data-t="mobile" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg><span data-i="pickMobile">Mobile</span></button>
-        <button type="button" data-t="browser" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="2.5" y="4" width="19" height="16" rx="2"/><path d="M2.5 8.5h19M5.5 6.3h.01M8 6.3h.01"/></svg><span data-i="pickBrowser">Browser</span></button>
-      </div>
-      <div class="go"><a class="btn" id="go-main" href="https://play.google.com/store/apps/details?id=com.arvio.tv" data-premium-placement="hero-membership" data-i="play">Get it on Google Play</a><a class="lnk" id="go-alt" href="https://web.arvio.tv/" data-premium-placement="hero-membership" data-i="openWeb">Open web app</a></div>
-    </div>
-
-    <div class="cap">
-      <h2 id="cap-t" data-i="home">Home</h2>
-      <p id="cap-d" data-i="homeText">Your movies and series, in rows you choose yourself.</p>
-      <div class="stops" role="group" aria-label="App screens" data-l="screensLabel"></div>
+    <div class="pick" role="group" aria-label="Choose your device" data-l="pickLabel">
+      <button type="button" data-t="tv" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="12.5" rx="1.5"/><path d="M8 20.5h8"/></svg><span data-i="pickTv">TV</span></button>
+      <button type="button" data-t="mobile" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg><span data-i="pickMobile">Mobile</span></button>
+      <button type="button" data-t="browser" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="2.5" y="4" width="19" height="16" rx="2"/><path d="M2.5 8.5h19M5.5 6.3h.01M8 6.3h.01"/></svg><span data-i="pickBrowser">Browser</span></button>
     </div>
   </div>
+  <div class="proof">
+    <p><strong data-i="proofCount">50,000+</strong><span data-i="proofUsers">people already use ARVIO</span></p>
+    <a href="https://trendshift.io/repositories/28671"><strong>#1</strong><span data-i="proofGithub">repository of the day on GitHub</span></a>
+  </div>
+</section>
+
+<section class="tour" aria-label="App screens" data-l="screensLabel">
+  <div class="reel"></div>
+  <div class="stops"></div>
 </section>
 
 <section class="prem" id="premium">
@@ -204,8 +204,8 @@
   <nav aria-label="Language" data-l="language" class="language-links"><a href="/" lang="en" hreflang="en">English</a><a href="/pt-br/" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a><a href="/es/" lang="es" hreflang="es">Español</a><a href="/ar/" lang="ar" hreflang="ar">العربية</a><a href="/bn/" lang="bn" hreflang="bn">বাংলা</a><a href="/da/" lang="da" hreflang="da">Dansk</a><a href="/de/" lang="de" hreflang="de">Deutsch</a><a href="/fi/" lang="fi" hreflang="fi">Suomi</a><a href="/fr/" lang="fr" hreflang="fr">Français</a><a href="/he/" lang="he" hreflang="he">עברית</a><a href="/hi/" lang="hi" hreflang="hi">हिन्दी</a><a href="/id/" lang="id" hreflang="id">Bahasa Indonesia</a><a href="/it/" lang="it" hreflang="it">Italiano</a><a href="/no/" lang="nb" hreflang="nb">Norsk</a><a href="/nl/" lang="nl" hreflang="nl">Nederlands</a><a href="/ru/" lang="ru" hreflang="ru">Русский</a><a href="/sv/" lang="sv" hreflang="sv">Svenska</a><a href="/ur/" lang="ur" hreflang="ur">اردو</a><a href="/zh/" lang="zh-CN" hreflang="zh-CN">简体中文</a></nav>
   <svg class="big" viewBox="0 -822 3850 834" aria-hidden="true"><use href="#i-word"/></svg>
 </footer>
-<aside class="stick" aria-label="Premium"><span>Premium<b data-i="stickPrice">from $2.08 a month</b></span><a class="btn dark" href="#plans" data-i="seePlans">See plans</a></aside>
-<script type="application/json" id="home-copy">{"whereTv": "Free on Android TV, Google TV and Fire TV.", "whereAndroid": "Free on Android phones and tablets. On iPhone and iPad in the browser, \u003cb>from $2.08 a month\u003c/b>.", "whereIos": "On your iPhone and iPad, with nothing to install. Look around for free, watch \u003cb>from $2.08 a month\u003c/b>.", "whereBrowser": "On your laptop, iPhone and iPad, with nothing to install. Look around for free, watch \u003cb>from $2.08 a month\u003c/b>.", "play": "Get it on Google Play", "openWeb": "Open web app", "code": "Downloader code 2513172", "iphone": "On iPhone? Open web app", "seePremium": "See Premium", "home": "Home", "homeText": "Your movies and series, in rows you choose yourself.", "title": "Titles", "titleText": "Cast, scores, trailers and every source on one page.", "library": "Library", "libraryText": "Your watchlists, your lists and your home server.", "tv": "Live TV", "tvText": "Your channels with a full guide, catch-up and recording.", "sport": "Sports", "sportText": "Live and upcoming games, matched to your channels.", "music": "Music", "musicText": "Albums and playlists, with lyrics.", "calendar": "Calendar", "calendarText": "See when your next episode airs.", "search": "Search", "searchText": "Movies and series together, with one search.", "rows": "Your rows", "rowsText": "The services you watch, in the order you like.", "filmPlay": "Play", "filmPause": "Pause", "soundOn": "Sound on", "soundOff": "Sound off"}</script>
-<script src="/assets/home/home.js?v=1"></script>
+<aside class="stick" aria-label="ARVIO"><span class="s-free">ARVIO<b data-i="why2">Free, and without ads</b></span><a class="btn dark s-free" href="https://play.google.com/store/apps/details?id=com.arvio.tv" data-i="getApp">Get the app</a><span class="s-prem">Premium<b data-i="stickPrice">from $2.08 a month</b></span><a class="btn dark s-prem" href="#plans" data-i="seePlans">See plans</a></aside>
+<script type="application/json" id="home-copy">{"whereTv": "Free on Android TV, Google TV and Fire TV.", "whereAndroid": "Free on Android phones and tablets. On iPhone and iPad in the browser, \u003cb>from $2.08 a month\u003c/b>.", "whereIos": "On your iPhone and iPad, with nothing to install. Look around for free, watch \u003cb>from $2.08 a month\u003c/b>.", "whereBrowser": "On your laptop, iPhone and iPad, with nothing to install. Look around for free, watch \u003cb>from $2.08 a month\u003c/b>.", "play": "Get it on Google Play", "openWeb": "Open web app", "code": "Downloader code 2513172", "iphone": "On iPhone? Open web app", "seePremium": "See Premium", "title": "Titles", "titleText": "Cast, scores, trailers and every source on one page.", "library": "Library", "libraryText": "Your watchlists, your lists and your home server.", "tv": "Live TV", "tvText": "Your channels with a full guide, catch-up and recording.", "sport": "Sports", "sportText": "Live and upcoming games, matched to your channels.", "music": "Music", "musicText": "Albums and playlists, with lyrics.", "filmPlay": "Play", "filmPause": "Pause", "soundOn": "Sound on", "soundOff": "Sound off"}</script>
+<script src="/assets/home/home.js?v=2"></script>
 </body>
 </html>

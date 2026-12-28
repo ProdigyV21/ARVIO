@@ -2,10 +2,15 @@
 // premium/index.html with that language's copy rendered into the HTML, its own
 // <html lang>, title, description and canonical, and hreflang links between
 // all of them. premium.js keeps the language picker working on every page.
-// Run after scripts/build-premium.py (which writes premium/languages.json).
+// The menu bar and footer come from the homepage of the same language, so those
+// pages are written first. Run after scripts/build-premium.py (which writes
+// premium/languages.json).
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { siteChrome } from "./site-chrome.mjs";
+
+await import("./generate-localized-homepages.mjs");
 
 const siteRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const base = "https://arvio.tv";
@@ -51,6 +56,16 @@ function withHreflang(html) {
   return html.replace(/(<link rel="canonical"[^>]*>)/, `$1\n  ${block}`);
 }
 
+// The language links of the footer stay on the Premium page.
+const premiumPages = { en: "/premium/", ...Object.fromEntries(premiumLocales.map(({ dir, hreflang }) => [hreflang, `/${dir}/premium/`])) };
+function withChrome(html, home) {
+  const { header, footer } = siteChrome(home, { languages: premiumPages });
+  const current = header.replaceAll(/<a href="[^"]*\/premium\/"/gu, (link) => `${link} aria-current="page"`);
+  return html
+    .replace(/<!-- nav:start -->[\s\S]*?<!-- nav:end -->/u, () => `<!-- nav:start -->${current}<!-- nav:end -->`)
+    .replace(/<!-- footer:start -->[\s\S]*?<!-- footer:end -->/u, () => `<!-- footer:start -->${footer}<!-- footer:end -->`);
+}
+
 function render(locale) {
   const copy = { ...languages["en-US"], ...languages[locale.code] };
   let html = template;
@@ -69,7 +84,7 @@ function render(locale) {
     .replace(/<meta property="og:description" content="[^"]*">/, `<meta property="og:description" content="${escapeAttr(description)}">`)
     // Assets live in /premium/.
     .replace(/(href|src)="\.\/(?!\/)/g, '$1="/premium/');
-  return withHreflang(html);
+  return withHreflang(withChrome(html, `/${locale.dir}/`));
 }
 
 for (const locale of premiumLocales) {
@@ -77,6 +92,6 @@ for (const locale of premiumLocales) {
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, "index.html"), render(locale), "utf8");
 }
-fs.writeFileSync(path.join(siteRoot, "premium/index.html"), withHreflang(template), "utf8");
+fs.writeFileSync(path.join(siteRoot, "premium/index.html"), withHreflang(withChrome(template, "/")), "utf8");
 fs.writeFileSync(path.join(siteRoot, "premium/localized-routes.json"), JSON.stringify(premiumLocales.map(({ dir }) => `/${dir}/premium/`), null, 2) + "\n", "utf8");
 console.log(`Built ${premiumLocales.length} localized Premium pages.`);

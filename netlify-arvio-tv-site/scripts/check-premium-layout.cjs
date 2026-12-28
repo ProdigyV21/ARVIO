@@ -41,7 +41,7 @@ async function localServer() {
 
 async function fits(page, label) {
   const layout = await page.evaluate(() => {
-    const selectors = '.brand img, .language, #language, h1, .copy, .hero-video, .plan, .plan-button, .plan-badge, footer';
+    const selectors = '.logo img, .language, #language, h1, .copy, .hero-video, .plan, .plan-button, .plan-badge, footer';
     const outside = [...document.querySelectorAll(selectors)].filter(element => {
       const box = element.getBoundingClientRect();
       return box.width && (box.left < -1 || box.right > innerWidth + 1);
@@ -50,7 +50,7 @@ async function fits(page, label) {
   });
   assert.ok(layout.content <= layout.width + 1, `${label}: horizontal overflow ${JSON.stringify(layout)}`);
   assert.deepEqual(layout.outside, [], `${label}: content is clipped`);
-  assert.ok(await page.locator('.brand img').evaluate(image => image.complete && image.naturalWidth > 0), `${label}: wordmark did not load`);
+  assert.ok(await page.locator(".logo img").first().evaluate(image => image.complete && image.naturalWidth > 0), `${label}: wordmark did not load`);
 }
 
 async function main() {

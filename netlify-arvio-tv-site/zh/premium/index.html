@@ -32,135 +32,142 @@
   <meta property="og:description" content="托管版 ARVIO Web。用你的 ARVIO 账户登录，从上次离开的地方继续。 每月 $2.99，或 12 个月 $25。">
   <meta property="og:image" content="https://arvio.tv/premium/images/home.png">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="stylesheet" href="/premium/premium.css?v=12">
-  <link rel="stylesheet" href="/assets/ai-subtitles.css?v=3">
-  <script defer src="/premium/premium.js?v=7"></script>
+  <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/funnel-display-latin.woff2" crossorigin>
+  <link rel="stylesheet" href="/assets/home/home.css?v=2">
+  <link rel="stylesheet" href="/assets/home/pages.css?v=1">
+  <link rel="stylesheet" href="/premium/premium.css?v=13">
+  <script defer src="/premium/premium.js?v=8"></script>
 <script defer src="/assets/premium-journey.js?v=2"></script>
 <script defer src="/assets/support-nudge.js?v=1"></script>
 <script defer src="/assets/promo-video.js?v=2"></script>
 </head>
-<body>
-  <header><a class="brand" href="/" aria-label="ARVIO"><img src="/assets/arvio-wordmark.svg" alt="ARVIO" width="112" height="24"></a><label class="language"><span data-copy="language">应用语言</span><select id="language" aria-label="Language"><option value="en-US">English</option></select></label></header>
-  <main>
-    <section class="hero">
-      <div class="copy"><p class="eyebrow">ARVIO PREMIUM · ARVIO WEB</p><h1><span class="headline" data-copy="headline">在 iPhone、iPad 和笔记本电脑上使用 ARVIO。</span> <span class="headline-accent" data-copy="headlineSub">无需自己运行服务器。</span></h1>
-        <p class="lead" data-copy="lead">托管版 ARVIO Web。用你的 ARVIO 账户登录，从上次离开的地方继续。</p>
-        <ul class="hero-benefits">
-          <li data-copy="benefitSync">个人资料、片单和观看进度通过 ARVIO Cloud 同步</li>
-          <li data-copy="benefitLive">带节目指南的电视直播</li>
-          <li data-copy="benefitAi">极速 AI 实时字幕，每月最多 30 小时</li>
-          <li data-copy="aiBotTitle">你的专属 AI 助手</li>
-          <li data-copy="benefitDownloads">在电脑上下载</li>
-          <li data-copy="benefitExplore">免费浏览 ARVIO Web。播放需要 Premium。</li>
-        </ul>
-        <div class="membership-actions">
-          <a class="button membership-button" href="#plans" data-copy="viewPlans">查看 Premium 方案</a>
-          <a class="button preview-button" href="https://web.arvio.tv/" data-premium-placement="hero-membership" data-copy="preview">浏览 ARVIO Web</a>
-        </div>
-        <p class="membership-note" data-copy="fromPrice">每月 $2.99，或 12 个月 $25。</p>
+<body class="page premium">
+<a class="skip" href="#main">Skip to content</a>
+<!-- nav:start --><header class="nav">
+  <a class="logo" href="/zh/" aria-label="ARVIO"><img src="/assets/home/arvio-wordmark.svg" alt="ARVIO" width="118" height="13"></a>
+  <nav aria-label="主导航"><a href="/zh/guides/">使用指南</a><a href="/zh/premium/" aria-current="page">Premium</a></nav>
+  <div class="nav-go"><a class="ghl" href="https://github.com/ProdigyV21/ARVIO" aria-label="ARVIO on GitHub"><svg class="gh" viewBox="16 15 98.5 97" width="20" height="20" aria-hidden="true"><use href="/assets/home/icons.svg#i-gh"/></svg><span>GitHub</span></a><a class="btn small line get" href="/zh/#get-app">获取应用</a><a class="btn small web" href="https://web.arvio.tv/" data-premium-placement="header-membership">打开网页版</a>
+    <details class="menu"><summary aria-label="菜单"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg></summary><div><a href="/zh/guides/">使用指南</a><a href="/zh/premium/" aria-current="page">Premium</a><a href="/zh/#get-app">获取应用</a><a href="https://github.com/ProdigyV21/ARVIO">GitHub</a></div></details></div>
+</header><!-- nav:end -->
+<main id="main">
+  <section class="p-hero">
+    <div class="copy">
+      <h1><span class="headline" data-copy="headline">在 iPhone、iPad 和笔记本电脑上使用 ARVIO。</span> <span class="headline-accent" data-copy="headlineSub">无需自己运行服务器。</span></h1>
+      <p class="p-lead" data-copy="lead">托管版 ARVIO Web。用你的 ARVIO 账户登录，从上次离开的地方继续。</p>
+      <div class="acts">
+        <a class="btn button membership-button" href="#plans" data-copy="viewPlans">查看 Premium 方案</a>
+        <a class="btn line button preview-button" href="https://web.arvio.tv/" data-premium-placement="hero-membership" data-copy="preview">浏览 ARVIO Web</a>
       </div>
-      <figure class="hero-video">
-        <video id="promo-video" class="promo-video" width="1280" height="720" controls muted playsinline preload="none" poster="/assets/promo/arvio-premium-poster.webp" src="/assets/promo/arvio-tour-web.mp4" data-src="/assets/promo/arvio-tour-web.mp4" aria-label="ARVIO app tour"></video>
-        <figcaption>TV · Phone · Tablet · Web · 0:34</figcaption>
-      </figure>
-    </section>
-    <section class="plans-section" id="plans" aria-labelledby="plans-title">
-      <h2 id="plans-title" data-copy="plansTitle">三种方案，同一个 ARVIO Web。</h2>
-      <p class="plan-intro" data-copy="planIntro">所有方案均包含托管版 ARVIO Web。请连接您自己的来源；不包含媒体内容。</p>
-      <p class="plan-ai"><a href="#ai-subtitles" data-copy="benefitAi">极速 AI 实时字幕，每月最多 30 小时</a> <span aria-hidden="true">+</span> <a href="#ai-assistant" data-copy="aiBotTitle">你的专属 AI 助手</a></p>
-      <div class="plans">
-        <article class="plan">
-          <h3 data-copy="monthly">按月</h3>
-          <p class="plan-price"><strong data-copy="priceMonthly">$2.99</strong> <span data-copy="period">/月</span></p>
-          <p class="plan-note" data-copy="membershipTerms">按月订阅。可随时通过 Ko-fi 取消。</p>
-          <a class="button plan-button" href="https://web.arvio.tv/?premium_plan=monthly" data-premium-placement="plan-monthly" data-copy="chooseMonthly">选择月付</a>
-        </article>
-        <article class="plan plan-best">
-          <p class="plan-badge" data-copy="yearlyBadge">最划算 · 节省 30%</p>
-          <h3 data-copy="yearly">12 个月通行证</h3>
-          <p class="plan-price"><strong data-copy="priceYearly">$25</strong> <span data-copy="once">一次性</span></p>
-          <p class="plan-note" data-copy="yearlyNote">一次付款，不会自动续订</p>
-          <a class="button membership-button plan-button" href="https://web.arvio.tv/?premium_plan=yearly" data-premium-placement="plan-yearly" data-copy="chooseYearly">购买 12 个月</a>
-        </article>
-        <article class="plan plan-lifetime">
-          <h3 data-copy="lifetime">终身 Premium</h3>
-          <p class="plan-price"><strong data-copy="priceLifetime">$69</strong> <span data-copy="once">一次性</span></p>
-          <p class="plan-note" data-copy="lifetimeNote">一次付款，只要 ARVIO Web 存在就能一直使用。仅限前 200 名会员。</p>
-          <a class="button plan-button" href="https://web.arvio.tv/?premium_plan=lifetime" data-premium-placement="plan-lifetime" data-copy="chooseLifetime">获取终身 Premium</a>
-        </article>
-      </div>
-      <p class="plan-saving" data-copy="yearlySaving">与支付 12 次月费（$35.88）相比节省 30%。</p>
-      <p class="checkout-next" data-copy="nextStep">下一步：免费创建 ARVIO 账户或登录，然后使用相同的电子邮箱在 Ko-fi 付款。</p>
-      <p class="checkout-note" data-copy="checkoutNote">通过 Ko-fi 以美元付款，银行会自动换算金额。请使用与 ARVIO 账户相同的电子邮件地址。</p>
-      <p class="refund"><span data-copy="refund">在你的设备上无法使用？7 天内联系我们，全额退款。</span> <a href="https://discord.gg/UavuEYMfQ4" data-copy="refundLink">在 Discord 上联系我们</a> <span aria-hidden="true">·</span> <a href="/terms/#refunds" data-copy="termsLink">条款与退款</a></p>
-      <p class="manage"><a href="https://ko-fi.com/arvio/tiers" data-premium-placement="manage-membership" data-copy="manage">在 Ko-fi 管理会员</a></p>
-      <p class="free-note"><span data-copy="free">Android 和电视应用程序仍然完全免费</span> <a href="https://github.com/ProdigyV21/ARVIO/blob/main/web/README.md" data-copy="selfHost">免费自行托管 ARVIO Web。</a></p>
-      <p class="supports" data-copy="supports">你的会员费用于支持开发。</p>
-    </section>
-    <section class="ai-subs" id="ai-subtitles" aria-labelledby="ai-subtitles-title">
-      <div class="ai-subs-copy">
-        <p class="ai-subs-badge" data-copy="aiBadge">所有 Premium 方案均包含</p>
-        <h2 id="ai-subtitles-title" data-copy="aiTitle">极速 AI 实时字幕</h2>
-        <p class="ai-subs-lead" data-copy="aiLead">电影、剧集和电视直播，边看边翻译成你的语言。支持 45 种以上语言，无需 API 密钥。</p>
-        <ul class="ai-subs-facts">
-          <li class="ai-subs-hours" data-copy="aiHours">每月最多 30 小时电影和剧集</li>
-          <li data-copy="aiWhere">现已在 ARVIO Web 上线。Android 和电视应用将在下次更新中加入。</li>
-          <li data-copy="aiLive">在 Android 和电视应用中观看直播时，语音会转成字幕。这样会更快消耗时长：每月最多约 6 小时语音。</li>
-        </ul>
-        <p class="ai-subs-note"><span data-copy="aiSource">电影和剧集需要已有的文本字幕才能翻译。在 ARVIO Web 中必须是英文字幕。</span></p>
-      </div>
-      <div class="ai-subs-player" aria-hidden="true">
-        <div class="ai-subs-chips"><span class="ai-subs-chip"><i></i>LIVE</span><span class="ai-subs-chip"><b>AI</b>ARVIO</span></div>
-        <div class="ai-subs-voice"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-        <ul class="ai-subs-lines">
-          <li lang="nl"><span>Nederlands</span><strong>Goedenavond en welkom bij de show.</strong></li>
-          <li lang="es"><span>Español</span><strong>Buenas noches y bienvenidos al programa.</strong></li>
-          <li lang="de"><span>Deutsch</span><strong>Guten Abend und willkommen zur Show.</strong></li>
-          <li lang="ar" dir="rtl"><span>العربية</span><strong>مساء الخير وأهلاً بكم في البرنامج.</strong></li>
-          <li lang="fr"><span>Français</span><strong>Bonsoir et bienvenue dans l'émission.</strong></li>
-        </ul>
-      </div>
-    </section>
-    <section class="ai-subs ai-bot" id="ai-assistant" aria-labelledby="ai-assistant-title">
-      <div class="ai-subs-copy">
-        <p class="ai-subs-badge" data-copy="aiBadge">所有 Premium 方案均包含</p>
-        <h2 id="ai-assistant-title" data-copy="aiBotTitle">你的专属 AI 助手</h2>
-        <p class="ai-subs-lead" data-copy="aiBotLead">说出你想看的内容，助手会为你创建目录或整理电视直播。</p>
-        <ul class="ai-subs-facts">
-          <li class="ai-subs-hours" data-copy="aiBotLimit">每月 30 次请求</li>
-          <li data-copy="aiWhere">现已在 ARVIO Web 上线。Android 和电视应用将在下次更新中加入。</li>
-        </ul>
-      </div>
-      <div class="ai-bot-chat" aria-hidden="true">
-        <p class="ai-bot-ask" data-copy="aiBotAsk">2010 到 2014 年的爱情剧，评分高的在前</p>
-        <div class="ai-bot-answer"><div class="ai-bot-row"><i></i><i></i><i></i><i></i><i></i></div><span class="ai-bot-ok"></span></div>
-        <p class="ai-bot-ask" data-copy="aiBotAskTv">只显示体育和新闻分类</p>
-        <div class="ai-bot-answer"><div class="ai-bot-list"><i></i><i></i><i></i></div><span class="ai-bot-ok"></span></div>
-      </div>
-    </section>
-    <section class="start-section" id="start-watching" aria-labelledby="start-title">
-      <h2 id="start-title" data-copy="startTitle">付款后：三步开始观看</h2>
-      <p class="start-intro" data-copy="startIntro">ARVIO Web 播放你连接的来源，不包含任何媒体内容。</p>
-      <ol class="start-steps">
-        <li><span class="start-num" aria-hidden="true">1</span><h3 data-copy="startStep1Title">Sign in</h3><p data-copy="startStep1">Open web.arvio.tv and sign in with the ARVIO account you paid with.</p></li>
-        <li><span class="start-num" aria-hidden="true">2</span><h3 data-copy="startStep2Title">Connect a source</h3><p data-copy="startStep2">Add your own Plex, Jellyfin or Emby server, an IPTV playlist from your provider, or add-ons you're authorized to use.</p></li>
-        <li><span class="start-num" aria-hidden="true">3</span><h3 data-copy="startStep3Title">Press Play</h3><p data-copy="startStep3">Pick a film, episode or channel and press Play. Your progress syncs across your devices.</p></li>
-      </ol>
-      <p class="start-sync" data-copy="startSync">已经在 Android 或电视上使用 ARVIO？用同一账户登录，你的个人资料和来源会自动同步过来。</p>
-    </section>
-    <section class="feature-strip" aria-label="Premium features">
-      <article><span class="feature-icon" aria-hidden="true">▷</span><h2 data-copy="tv">电视直播</h2><p data-copy="tvBody">浏览器播放并一键VLC</p><a href="#live-tv" class="feature-link" data-copy="tv">电视直播</a></article>
-      <article><span class="feature-icon" aria-hidden="true">↓</span><h2 data-copy="download">下载此源码</h2><p data-copy="downloadBody">直接在Windows、Mac 和移动设备上观看或下载</p><a href="https://web.arvio.tv" class="feature-link">ARVIO Web ↗</a></article>
-      <article><span class="feature-icon" aria-hidden="true">∞</span><h2>ARVIO Cloud</h2><p data-copy="sync">相同的配置文件、库和观看进度</p><a href="#your-library" class="feature-link" data-copy="library">媒体库</a></article>
-    </section>
-    <section class="gallery" aria-label="ARVIO Web">
-      <figure id="live-tv"><a href="/premium/images/tv.png"><img loading="lazy" src="/premium/images/tv.png" width="1920" height="1080" alt="ARVIO Web — Live TV"></a><figcaption><h2 data-copy="tv">电视直播</h2><p data-copy="tvBody">浏览器播放并一键VLC</p></figcaption></figure>
-      <figure id="your-library"><a href="/premium/images/library.png"><img loading="lazy" src="/premium/images/library.png" width="1920" height="1080" alt="ARVIO Web — Library"></a><figcaption><h2 data-copy="library">媒体库</h2><p data-copy="libraryBody">相同的配置文件、库和观看进度</p></figcaption></figure>
-      <figure><a href="/premium/images/homeserver.png"><img loading="lazy" src="/premium/images/homeserver.png" width="1920" height="1080" alt="ARVIO Web — Homeserver"></a><figcaption><h2 data-copy="server">家庭媒体服务器</h2><p data-copy="serverBody">Jellyfin · Plex · Emby · Silo</p></figcaption></figure>
-      <figure><a href="/premium/images/sports.png"><img loading="lazy" src="/premium/images/sports.png" width="1920" height="1080" alt="ARVIO Web — Sports"></a><figcaption><h2 data-copy="sports">体育</h2><p data-copy="sportsBody">电视直播</p></figcaption></figure>
-    </section>
-    <section class="support-panel"><div><p class="eyebrow">ARVIO PREMIUM</p><h2 data-copy="benefitExplore">免费浏览 ARVIO Web。播放需要 Premium。</h2><p data-copy="fromPrice">每月 $2.99，或 12 个月 $25。</p><p class="supports" data-copy="supports">你的会员费用于支持开发。</p></div><div class="support-action"><a class="button membership-button" href="#plans" data-copy="viewPlans">查看 Premium 方案</a><a class="secondary" href="https://web.arvio.tv/" data-copy="preview" data-premium-placement="support-membership">浏览 ARVIO Web</a></div></section>
-    <footer><p data-copy="notice">ARVIO 是您配置的源的媒体中心。目录条目不授予查看权。仅连接您有权使用的服务和媒体。</p><nav><a href="/arvio-iphone-ipad/">iPhone &amp; iPad guide</a><a href="https://github.com/ProdigyV21/ARVIO/blob/main/web/README.md">GitHub · Self-hosting</a><a href="/terms/" data-copy="termsLink">条款与退款</a><a href="https://discord.gg/UavuEYMfQ4">Discord</a><a href="https://web.arvio.tv">ARVIO Web</a></nav></footer>
-  </main>
+      <p class="membership-note" data-copy="fromPrice">每月 $2.99，或 12 个月 $25。</p>
+    </div>
+    <figure class="hero-video">
+      <video id="promo-video" class="promo-video" width="1280" height="720" controls muted playsinline preload="none" poster="/assets/promo/arvio-premium-poster.webp" src="/assets/promo/arvio-tour-web.mp4" data-src="/assets/promo/arvio-tour-web.mp4" aria-label="ARVIO app tour"></video>
+    </figure>
+  </section>
+
+  <section class="plans-section" id="plans" aria-labelledby="plans-title">
+    <div class="head"><h2 id="plans-title" data-copy="plansTitle">三种方案，同一个 ARVIO Web。</h2><p data-copy="planIntro">所有方案均包含托管版 ARVIO Web。请连接您自己的来源；不包含媒体内容。</p></div>
+    <div class="cards">
+      <article class="plan">
+        <h3 data-copy="monthly">按月</h3>
+        <p class="plan-price amt"><strong data-copy="priceMonthly">$2.99</strong> <span data-copy="period">/月</span></p>
+        <p data-copy="membershipTerms">按月订阅。可随时通过 Ko-fi 取消。</p>
+        <a class="btn line plan-button" href="https://web.arvio.tv/?premium_plan=monthly" data-premium-placement="plan-monthly" data-copy="chooseMonthly">选择月付</a>
+      </article>
+      <article class="plan top">
+        <h3><span data-copy="yearly">12 个月通行证</span></h3>
+        <p class="amt"><strong data-copy="pricePerMonth">$2.08</strong> <span data-copy="period">/月</span></p>
+        <div class="paid"><p class="plan-price"><strong data-copy="priceYearly">$25</strong> <span data-copy="once">一次性</span></p><p data-copy="yearlyNote">一次付款，不会自动续订</p></div>
+        <a class="btn dark plan-button" href="https://web.arvio.tv/?premium_plan=yearly" data-premium-placement="plan-yearly" data-copy="chooseYearly">购买 12 个月</a>
+        <p class="plan-badge" data-copy="yearlyBadge">最划算 · 节省 30%</p>
+      </article>
+      <article class="plan">
+        <h3 data-copy="lifetime">终身 Premium</h3>
+        <p class="plan-price amt"><strong data-copy="priceLifetime">$69</strong> <span data-copy="once">一次性</span></p>
+        <p data-copy="lifetimeNote">一次付款，只要 ARVIO Web 存在就能一直使用。仅限前 200 名会员。</p>
+        <a class="btn line plan-button" href="https://web.arvio.tv/?premium_plan=lifetime" data-premium-placement="plan-lifetime" data-copy="chooseLifetime">获取终身 Premium</a>
+      </article>
+    </div>
+    <div class="after">
+      <p><b data-copy="nextStep">下一步：免费创建 ARVIO 账户或登录，然后使用相同的电子邮箱在 Ko-fi 付款。</b><span data-copy="checkoutNote">通过 Ko-fi 以美元付款，银行会自动换算金额。请使用与 ARVIO 账户相同的电子邮件地址。</span></p>
+      <p class="refund"><b data-copy="refund">在你的设备上无法使用？7 天内联系我们，全额退款。</b><a href="https://discord.gg/UavuEYMfQ4" data-copy="refundLink">在 Discord 上联系我们</a><a href="/terms/#refunds" data-copy="termsLink">条款与退款</a></p>
+      <p class="free-note"><b data-copy="free">Android 和电视应用程序仍然完全免费</b><a href="https://github.com/ProdigyV21/ARVIO/blob/main/web/README.md" data-copy="selfHost">免费自行托管 ARVIO Web。</a><a href="https://ko-fi.com/arvio/tiers" data-premium-placement="manage-membership" data-copy="manage">在 Ko-fi 管理会员</a></p>
+    </div>
+  </section>
+
+  <section class="p-sec included" aria-labelledby="included-title">
+    <h2 id="included-title" data-copy="aiBadge">所有 Premium 方案均包含</h2>
+    <ul>
+      <li data-copy="benefitSync">个人资料、片单和观看进度通过 ARVIO Cloud 同步</li>
+      <li data-copy="benefitLive">带节目指南的电视直播</li>
+      <li data-copy="benefitDownloads">在电脑上下载</li>
+      <li><a href="#ai-subtitles" data-copy="benefitAi">极速 AI 实时字幕，每月最多 30 小时</a></li>
+      <li><a href="#ai-assistant" data-copy="aiBotTitle">你的专属 AI 助手</a></li>
+    </ul>
+  </section>
+
+  <section class="p-sec duo" id="ai-subtitles" aria-labelledby="ai-subtitles-title">
+    <div>
+      <h2 id="ai-subtitles-title" data-copy="aiTitle">极速 AI 实时字幕</h2>
+      <p class="p-lead" data-copy="aiLead">电影、剧集和电视直播，边看边翻译成你的语言。支持 45 种以上语言，无需 API 密钥。</p>
+      <ul class="facts">
+        <li data-copy="aiHours">每月最多 30 小时电影和剧集</li>
+        <li data-copy="aiWhere">现已在 ARVIO Web 上线。Android 和电视应用将在下次更新中加入。</li>
+        <li data-copy="aiLive">在 Android 和电视应用中观看直播时，语音会转成字幕。这样会更快消耗时长：每月最多约 6 小时语音。</li>
+        <li data-copy="aiSource">电影和剧集需要已有的文本字幕才能翻译。在 ARVIO Web 中必须是英文字幕。</li>
+      </ul>
+    </div>
+    <div class="scene" aria-hidden="true">
+      <img src="/assets/home/img/x-scene.webp" alt="" width="1500" height="843" loading="lazy">
+      <ul>
+        <li lang="nl"><span>Nederlands</span>We hadden een uur geleden weg moeten gaan.</li>
+        <li lang="es"><span>Español</span>Deberíamos habernos ido hace una hora.</li>
+        <li lang="de"><span>Deutsch</span>Wir hätten vor einer Stunde gehen sollen.</li>
+        <li lang="ar" dir="rtl"><span>العربية</span>كان يجب أن نغادر قبل ساعة.</li>
+        <li lang="fr"><span>Français</span>On aurait dû partir il y a une heure.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="p-sec duo" id="ai-assistant" aria-labelledby="ai-assistant-title">
+    <div>
+      <h2 id="ai-assistant-title" data-copy="aiBotTitle">你的专属 AI 助手</h2>
+      <p class="p-lead" data-copy="aiBotLead">说出你想看的内容，助手会为你创建目录或整理电视直播。</p>
+      <ul class="facts">
+        <li data-copy="aiBotLimit">每月 30 次请求</li>
+        <li data-copy="aiWhere">现已在 ARVIO Web 上线。Android 和电视应用将在下次更新中加入。</li>
+      </ul>
+    </div>
+    <video class="shot" width="1920" height="1080" controls muted playsinline preload="none" poster="/assets/home/img/assistant.webp" src="/assets/home/assistant.mp4" aria-label="ARVIO AI assistant"></video>
+  </section>
+
+  <section class="p-sec" id="start-watching" aria-labelledby="start-title">
+    <div class="head"><h2 id="start-title" data-copy="startTitle">付款后：三步开始观看</h2><p data-copy="startIntro">ARVIO Web 播放你连接的来源，不包含任何媒体内容。</p></div>
+    <ol class="steps">
+      <li><h3 data-copy="startStep1Title">Sign in</h3><p data-copy="startStep1">Open web.arvio.tv and sign in with the ARVIO account you paid with.</p></li>
+      <li><h3 data-copy="startStep2Title">Connect a source</h3><p data-copy="startStep2">Add your own Plex, Jellyfin or Emby server, an IPTV playlist from your provider, or add-ons you're authorized to use.</p></li>
+      <li><h3 data-copy="startStep3Title">Press Play</h3><p data-copy="startStep3">Pick a film, episode or channel and press Play. Your progress syncs across your devices.</p></li>
+    </ol>
+    <p class="start-sync" data-copy="startSync">已经在 Android 或电视上使用 ARVIO？用同一账户登录，你的个人资料和来源会自动同步过来。</p>
+  </section>
+
+  <section class="p-sec gallery" aria-label="ARVIO Web">
+    <figure id="live-tv"><img class="shot" loading="lazy" src="/assets/home/img/web-tv.webp" width="1920" height="1080" alt="ARVIO Web — Live TV" data-alt="tv"><figcaption><h2 data-copy="tv">电视直播</h2><p data-copy="tvBody">浏览器播放并一键VLC</p></figcaption></figure>
+    <figure id="your-library"><img class="shot" loading="lazy" src="/assets/home/img/web-home.webp" width="1920" height="1080" alt="ARVIO Web — Library" data-alt="library"><figcaption><h2>ARVIO Cloud</h2><p data-copy="libraryBody">相同的配置文件、库和观看进度</p></figcaption></figure>
+    <figure><img class="shot" loading="lazy" src="/assets/home/img/web-title.webp" width="1920" height="1080" alt="ARVIO Web — Sources" data-alt="sources"><figcaption><h2 data-copy="download">下载此源码</h2><p data-copy="downloadBody">直接在Windows、Mac 和移动设备上观看或下载</p></figcaption></figure>
+  </section>
+
+  <section class="start p-end">
+    <h2 data-copy="benefitExplore">免费浏览 ARVIO Web。播放需要 Premium。</h2>
+    <p><b data-copy="fromPrice">每月 $2.99，或 12 个月 $25。</b><span data-copy="supports">你的会员费用于支持开发。</span></p>
+    <div class="acts"><a class="btn dark button membership-button" href="#plans" data-copy="viewPlans">查看 Premium 方案</a><a class="btn edge" href="https://web.arvio.tv/" data-premium-placement="support-membership" data-copy="preview">浏览 ARVIO Web</a></div>
+  </section>
+  <div class="p-foot"><p data-copy="notice">ARVIO 是您配置的源的媒体中心。目录条目不授予查看权。仅连接您有权使用的服务和媒体。</p><label class="language"><span data-copy="language">应用语言</span><select id="language" aria-label="Language"><option value="en-US">English</option></select></label></div>
+</main>
+<!-- footer:start --><footer>
+  <nav aria-label="页脚"><a href="/zh/guides/">使用指南</a><a href="/zh/premium/">Premium</a><a href="https://discord.gg/UavuEYMfQ4">Discord</a><a href="https://github.com/ProdigyV21/ARVIO">GitHub</a><a href="https://auth.arvio.tv/">账号</a><a href="/screenshots/" hreflang="en">截图</a><a href="/media-kit/">媒体资料包</a><a href="/sponsors/">赞助商</a><a href="/credits/">致谢</a><a href="/terms/" hreflang="en">条款与退款</a><a href="https://arvio.tv/privacy">隐私</a></nav>
+  <nav aria-label="语言" class="language-links"><a href="/premium/" lang="en" hreflang="en">English</a><a href="/pt-br/premium/" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a><a href="/es/premium/" lang="es" hreflang="es">Español</a><a href="/ar/premium/" lang="ar" hreflang="ar">العربية</a><a href="/bn/premium/" lang="bn" hreflang="bn">বাংলা</a><a href="/da/premium/" lang="da" hreflang="da">Dansk</a><a href="/de/premium/" lang="de" hreflang="de">Deutsch</a><a href="/fi/premium/" lang="fi" hreflang="fi">Suomi</a><a href="/fr/premium/" lang="fr" hreflang="fr">Français</a><a href="/he/premium/" lang="he" hreflang="he">עברית</a><a href="/hi/premium/" lang="hi" hreflang="hi">हिन्दी</a><a href="/id/premium/" lang="id" hreflang="id">Bahasa Indonesia</a><a href="/it/premium/" lang="it" hreflang="it">Italiano</a><a href="/no/premium/" lang="nb" hreflang="nb">Norsk</a><a href="/nl/premium/" lang="nl" hreflang="nl">Nederlands</a><a href="/ru/premium/" lang="ru" hreflang="ru">Русский</a><a href="/sv/premium/" lang="sv" hreflang="sv">Svenska</a><a href="/ur/premium/" lang="ur" hreflang="ur">اردو</a><a href="/zh/premium/" lang="zh-CN" hreflang="zh-CN">简体中文</a></nav>
+  <svg class="big" viewBox="0 -822 3850 834" aria-hidden="true"><use href="/assets/home/icons.svg#i-word"/></svg>
+</footer><!-- footer:end -->
 </body>
 </html>
