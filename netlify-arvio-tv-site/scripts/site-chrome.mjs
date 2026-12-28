@@ -21,7 +21,7 @@ export function siteChrome(home, { languages = {}, note = "", guidesPage = false
   const outside = (part) => part.replaceAll('href="#i-', 'href="/assets/home/icons.svg#i-');
   let header = pick(html, /<header class="nav">[\s\S]*?<\/header>/u, "menu bar")
     .replace('href="#top"', `href="${home}"`).replaceAll('href="#premium"', `href="${premium}"`).replaceAll('href="#get-app"', `href="${home}#get-app"`);
-  if (guidesPage) header = header.replace(/(<nav [^>]*><a )/u, '$1aria-current="page" ');
+  if (guidesPage) header = header.replace(/(<nav [^>]*>(?:<a href="https:[^>]*>[^<]*<\/a>)*<a )/u, '$1aria-current="page" ');
   footer = footer.replace(/<a href="[^"]*"( lang="[^"]*" hreflang="([^"]*)")/gu, (link, rest, language) => languages[language] ? `<a href="${languages[language]}"${rest}` : link);
   if (note) footer = footer.replace("<footer>", `<footer>\n  <p class="foot-note">${note}</p>`);
   // The markers of the homepage's own translation step have no use here.

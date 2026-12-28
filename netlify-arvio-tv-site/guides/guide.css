@@ -199,3 +199,5 @@ body{font-size:16.5px}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
 @media(max-width:420px){.nav{gap:8px;padding:0 16px}.nav .logo img{width:98px}.nav .btn{padding:0 14px;font-size:14px}}
 @media(max-width:350px){.nav .logo img{width:84px}.nav .web{white-space:normal;text-align:center;line-height:1.15;max-width:138px;font-size:13px;flex:0 1 auto}}
+/* Russian words are long: on tablets the menu bar leaves out the app button, which the page itself has too. */
+@media(max-width:1000px){html:lang(ru) .nav .get{display:none}}
