@@ -52,7 +52,7 @@ ARVIO can send Java/Kotlin and native crash stack traces, exception details, app
 
 ### Optional usage statistics
 
-When you enable **Share usage statistics**, Firebase Analytics measures sessions, fixed screen names, playback startup time, playback error codes, and a bounded buffering sample. It uses an app-instance identifier and device/app information. ARVIO does not send watched titles, searches, provider URLs, account identifiers or email addresses to Firebase Analytics. Advertising identifiers, ad storage, advertising personalization and automatic screen reporting are disabled. Disabling usage statistics stops collection and resets the local Analytics state. These optional statistics use your consent; declining them does not affect playback or cloud sync.
+When you enable **Share usage statistics**, Firebase Analytics measures sessions, fixed screen names, playback startup time, playback error codes, and a bounded buffering sample. It uses an app-instance identifier and device/app information. Google also derives an approximate location (such as country or city) from the IP address of the connection; ARVIO does not ask for location access and never receives your exact location. ARVIO does not send watched titles, searches, provider URLs, account identifiers or email addresses to Firebase Analytics. Advertising identifiers, ad storage, advertising personalization and automatic screen reporting are disabled. Disabling usage statistics stops collection and resets the local Analytics state. These optional statistics use your consent; declining them does not affect playback or cloud sync.
 
 ### App-open measurement
 
