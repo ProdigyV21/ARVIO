@@ -30,7 +30,7 @@ function PremiumAiHighlights() {
           <p>{translateUi("Say what you want to see. The assistant makes the catalog or arranges Live TV for you.")} <span className="premium-ai-limit">{translateUi("{value0} requests a month", { value0: PREMIUM_ASSISTANT_REQUESTS })}</span></p></div>
       </li>
     </ul>
-    <p className="premium-ai-note">{translateUi("In ARVIO Web now. In the Android and TV app with the next update.")}</p>
+    <p className="premium-ai-note">{translateUi("In ARVIO Web, and in the Android and TV app from version 2.7.")}</p>
   </section>;
 }
 
