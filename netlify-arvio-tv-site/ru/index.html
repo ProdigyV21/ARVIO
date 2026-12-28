@@ -46,7 +46,7 @@
 
   <title>ARVIO — бесплатный медиаплеер для Android TV и APK</title>
   <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/funnel-display-latin.woff2" crossorigin>
-  <link rel="stylesheet" href="/assets/home/home.css?v=1">
+  <link rel="stylesheet" href="/assets/home/home.css?v=2">
   <script>/* The visitor's own device decides which screen opens first. Old links to the film and the screenshots keep working. */(function(){var n=navigator,u=n.userAgent||'',p=(n.userAgentData&&n.userAgentData.platform)||n.platform||'',tv=/Android TV|GoogleTV|BRAVIA|AFT[A-Z]|SMART-TV/i.test(u),d=/Android/i.test(u+' '+p)?'android':/iPhone|iPod/.test(u)?'iphone':/iPad/.test(u)||(/Macintosh/.test(u)&&n.maxTouchPoints>1)?'ipad':/Macintosh|Mac OS X/.test(u)||/^mac/i.test(p)?'mac':/Windows/.test(u)||/^win/i.test(p)?'windows':'',e=document.documentElement;if(/^#(demo|screens)$/.test(location.hash))location.replace('/screenshots/'+location.hash);e.setAttribute('data-device',tv?'tv':d);e.setAttribute('data-screen',tv?'tv':d==='android'||d==='iphone'||d==='ipad'||innerWidth<=760?'mobile':'browser')})();</script>
 <script defer src="/assets/premium-journey.js?v=2"></script>
 <script defer src="/assets/support-nudge.js?v=2"></script>
@@ -57,42 +57,42 @@
 <header class="nav">
   <a class="logo" href="#top" aria-label="ARVIO"><img src="/assets/home/arvio-wordmark.svg" alt="ARVIO" width="118" height="13"></a>
   <nav aria-label="Основная навигация"><a href="/ru/guides/">Руководства</a><a href="#premium">Premium</a></nav>
-  <div class="nav-go"><a class="ghl" href="https://github.com/ProdigyV21/ARVIO" aria-label="ARVIO on GitHub"><svg class="gh" viewBox="16 15 98.5 97" width="20" height="20" aria-hidden="true"><use href="#i-gh"/></svg><span>GitHub</span></a><a class="btn small line get" href="#get-app">Скачать приложение</a><a class="btn small web" href="https://web.arvio.tv/" data-premium-placement="header-membership">Открыть веб-версию</a></div>
+  <div class="nav-go"><a class="ghl" href="https://github.com/ProdigyV21/ARVIO" aria-label="ARVIO on GitHub"><svg class="gh" viewBox="16 15 98.5 97" width="20" height="20" aria-hidden="true"><use href="#i-gh"/></svg><span>GitHub</span></a><a class="btn small line get" href="#get-app">Скачать приложение</a><a class="btn small web" href="https://web.arvio.tv/" data-premium-placement="header-membership">Открыть веб-версию</a>
+    <details class="menu"><summary aria-label="Меню"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg></summary><div><a href="/ru/guides/">Руководства</a><a href="#premium">Premium</a><a href="#get-app">Скачать приложение</a><a href="https://github.com/ProdigyV21/ARVIO">GitHub</a></div></details></div>
 </header>
 
 <main id="main">
-<section class="dive" id="top" aria-label="ARVIO">
-  <div class="pin">
-    <div class="glow"></div>
-    <div class="word"><svg viewBox="0 -822 3850 834" aria-hidden="true"><use href="#i-word"/></svg></div>
+<section class="hero" id="top">
+  <div class="glow"></div>
+  <div class="say">
+    <h1 class="lead">Фильмы, сериалы, прямой эфир, спорт и музыка. В одном приложении.</h1>
+    <p class="own">Подключите свой Plex, Jellyfin, Emby, IPTV или дополнения.</p>
+  </div>
+  <div class="act">
+    <p class="where" id="where">Free on Android TV, Google TV and Fire TV.</p>
+    <div class="go"><a class="btn" id="go-main" href="https://play.google.com/store/apps/details?id=com.arvio.tv" data-premium-placement="hero-membership">Доступно в Google Play</a><a class="lnk" id="go-alt" href="https://web.arvio.tv/" data-premium-placement="hero-membership">Открыть веб-версию</a></div>
+  </div>
+  <div class="show">
     <div class="figs">
       <div class="fig" data-t="tv"><div><img src="/assets/home/img/dev-tv.webp" alt="ARVIO на телевизоре" width="2000" height="1163"><img class="scr" alt=""></div></div>
       <div class="fig" data-t="mobile"><div><img src="/assets/home/img/dev-phone.webp" alt="ARVIO на телефоне" width="1000" height="1500"><img class="scr" alt=""></div></div>
       <div class="fig" data-t="browser"><div><img src="/assets/home/img/dev-laptop.webp" alt="ARVIO в браузере на ноутбуке" width="2000" height="1549"><img class="scr" alt=""></div></div>
     </div>
-    <div class="ring" aria-hidden="true"><div class="wheel"></div></div>
-
-    <div class="proof">
-      <p><strong>50 000+</strong><span>человек уже пользуются ARVIO</span></p>
-      <a href="https://trendshift.io/repositories/28671"><strong>#1</strong><span>репозиторий дня на GitHub</span></a>
-    </div>
-
-    <div class="intro">
-      <div class="say"><h1 class="lead">Фильмы, сериалы, прямой эфир, спорт и музыка. В одном приложении.</h1><p class="where" id="where">Free on Android TV, Google TV and Fire TV.</p></div>
-      <div class="pick" role="group" aria-label="Выберите устройство">
-        <button type="button" data-t="tv" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="12.5" rx="1.5"/><path d="M8 20.5h8"/></svg><span>ТВ</span></button>
-        <button type="button" data-t="mobile" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg><span>Телефон</span></button>
-        <button type="button" data-t="browser" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="2.5" y="4" width="19" height="16" rx="2"/><path d="M2.5 8.5h19M5.5 6.3h.01M8 6.3h.01"/></svg><span>Браузер</span></button>
-      </div>
-      <div class="go"><a class="btn" id="go-main" href="https://play.google.com/store/apps/details?id=com.arvio.tv" data-premium-placement="hero-membership">Доступно в Google Play</a><a class="lnk" id="go-alt" href="https://web.arvio.tv/" data-premium-placement="hero-membership">Открыть веб-версию</a></div>
-    </div>
-
-    <div class="cap">
-      <h2 id="cap-t">Главная</h2>
-      <p id="cap-d">Ваши фильмы и сериалы в рядах, которые вы выбираете сами.</p>
-      <div class="stops" role="group" aria-label="Экраны приложения"></div>
+    <div class="pick" role="group" aria-label="Выберите устройство">
+      <button type="button" data-t="tv" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="12.5" rx="1.5"/><path d="M8 20.5h8"/></svg><span>ТВ</span></button>
+      <button type="button" data-t="mobile" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg><span>Телефон</span></button>
+      <button type="button" data-t="browser" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="2.5" y="4" width="19" height="16" rx="2"/><path d="M2.5 8.5h19M5.5 6.3h.01M8 6.3h.01"/></svg><span>Браузер</span></button>
     </div>
   </div>
+  <div class="proof">
+    <p><strong>50 000+</strong><span>человек уже пользуются ARVIO</span></p>
+    <a href="https://trendshift.io/repositories/28671"><strong>#1</strong><span>репозиторий дня на GitHub</span></a>
+  </div>
+</section>
+
+<section class="tour" aria-label="Экраны приложения">
+  <div class="reel"></div>
+  <div class="stops"></div>
 </section>
 
 <section class="prem" id="premium">
@@ -205,8 +205,8 @@
   <nav aria-label="Язык" class="language-links"><a href="/" lang="en" hreflang="en">English</a><a href="/pt-br/" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a><a href="/es/" lang="es" hreflang="es">Español</a><a href="/ar/" lang="ar" hreflang="ar">العربية</a><a href="/bn/" lang="bn" hreflang="bn">বাংলা</a><a href="/da/" lang="da" hreflang="da">Dansk</a><a href="/de/" lang="de" hreflang="de">Deutsch</a><a href="/fi/" lang="fi" hreflang="fi">Suomi</a><a href="/fr/" lang="fr" hreflang="fr">Français</a><a href="/he/" lang="he" hreflang="he">עברית</a><a href="/hi/" lang="hi" hreflang="hi">हिन्दी</a><a href="/id/" lang="id" hreflang="id">Bahasa Indonesia</a><a href="/it/" lang="it" hreflang="it">Italiano</a><a href="/no/" lang="nb" hreflang="nb">Norsk</a><a href="/nl/" lang="nl" hreflang="nl">Nederlands</a><a href="/ru/" lang="ru" hreflang="ru">Русский</a><a href="/sv/" lang="sv" hreflang="sv">Svenska</a><a href="/ur/" lang="ur" hreflang="ur">اردو</a><a href="/zh/" lang="zh-CN" hreflang="zh-CN">简体中文</a></nav>
   <svg class="big" viewBox="0 -822 3850 834" aria-hidden="true"><use href="#i-word"/></svg>
 </footer>
-<aside class="stick" aria-label="Premium"><span>Premium<b>от 2,08 $ в месяц</b></span><a class="btn dark" href="#plans">Тарифы</a></aside>
-<script type="application/json" id="home-copy">{"whereTv":"Бесплатно на Android TV, Google TV и Fire TV.","whereAndroid":"Бесплатно на телефонах и планшетах Android. На iPhone и iPad в браузере, \u003cb>от 2,08 $ в месяц\u003c/b>.","whereIos":"На iPhone и iPad, без установки. Осмотритесь бесплатно, просмотр \u003cb>от 2,08 $ в месяц\u003c/b>.","whereBrowser":"На ноутбуке, iPhone и iPad, без установки. Осмотритесь бесплатно, просмотр \u003cb>от 2,08 $ в месяц\u003c/b>.","play":"Доступно в Google Play","openWeb":"Открыть веб-версию","code":"Код Downloader 2513172","iphone":"iPhone? Веб-версия","seePremium":"Смотреть Premium","home":"Главная","homeText":"Ваши фильмы и сериалы в рядах, которые вы выбираете сами.","title":"Страница фильма","titleText":"Актёры, оценки, трейлеры и все источники на одной странице.","library":"Медиатека","libraryText":"Списки «Буду смотреть», ваши подборки и домашний сервер.","tv":"ТВ-каналы","tvText":"Ваши каналы с полной программой, архивом и записью.","sport":"Спорт","sportText":"Текущие и будущие матчи, привязанные к вашим каналам.","music":"Музыка","musicText":"Альбомы и плейлисты, с текстами песен.","calendar":"Календарь","calendarText":"Узнайте, когда выйдет следующая серия.","search":"Поиск","searchText":"Фильмы и сериалы вместе, одним поиском.","rows":"Ваши ряды","rowsText":"Сервисы, которые вы смотрите, в удобном вам порядке.","filmPlay":"Смотреть","filmPause":"Пауза","soundOn":"Включить звук","soundOff":"Выключить звук"}</script>
-<script src="/assets/home/home.js?v=1"></script>
+<aside class="stick" aria-label="ARVIO"><span class="s-free">ARVIO<b>Бесплатно и без рекламы</b></span><a class="btn dark s-free" href="https://play.google.com/store/apps/details?id=com.arvio.tv">Скачать приложение</a><span class="s-prem">Premium<b>от 2,08 $ в месяц</b></span><a class="btn dark s-prem" href="#plans">Тарифы</a></aside>
+<script type="application/json" id="home-copy">{"whereTv":"Бесплатно на Android TV, Google TV и Fire TV.","whereAndroid":"Бесплатно на телефонах и планшетах Android. На iPhone и iPad в браузере, \u003cb>от 2,08 $ в месяц\u003c/b>.","whereIos":"На iPhone и iPad, без установки. Осмотритесь бесплатно, просмотр \u003cb>от 2,08 $ в месяц\u003c/b>.","whereBrowser":"На ноутбуке, iPhone и iPad, без установки. Осмотритесь бесплатно, просмотр \u003cb>от 2,08 $ в месяц\u003c/b>.","play":"Доступно в Google Play","openWeb":"Открыть веб-версию","code":"Код Downloader 2513172","iphone":"iPhone? Веб-версия","seePremium":"Смотреть Premium","title":"Страница фильма","titleText":"Актёры, оценки, трейлеры и все источники на одной странице.","library":"Медиатека","libraryText":"Списки «Буду смотреть», ваши подборки и домашний сервер.","tv":"ТВ-каналы","tvText":"Ваши каналы с полной программой, архивом и записью.","sport":"Спорт","sportText":"Текущие и будущие матчи, привязанные к вашим каналам.","music":"Музыка","musicText":"Альбомы и плейлисты, с текстами песен.","filmPlay":"Смотреть","filmPause":"Пауза","soundOn":"Включить звук","soundOff":"Выключить звук"}</script>
+<script src="/assets/home/home.js?v=2"></script>
 </body>
 </html>

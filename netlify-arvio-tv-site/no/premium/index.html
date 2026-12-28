@@ -32,135 +32,142 @@
   <meta property="og:description" content="Hostet ARVIO Web. Logg inn med ARVIO-kontoen din og fortsett der du slapp. 2,99 $/måned, eller 25 $ for 12 måneder.">
   <meta property="og:image" content="https://arvio.tv/premium/images/home.png">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="stylesheet" href="/premium/premium.css?v=12">
-  <link rel="stylesheet" href="/assets/ai-subtitles.css?v=3">
-  <script defer src="/premium/premium.js?v=7"></script>
+  <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/funnel-display-latin.woff2" crossorigin>
+  <link rel="stylesheet" href="/assets/home/home.css?v=2">
+  <link rel="stylesheet" href="/assets/home/pages.css?v=1">
+  <link rel="stylesheet" href="/premium/premium.css?v=13">
+  <script defer src="/premium/premium.js?v=8"></script>
 <script defer src="/assets/premium-journey.js?v=2"></script>
 <script defer src="/assets/support-nudge.js?v=1"></script>
 <script defer src="/assets/promo-video.js?v=2"></script>
 </head>
-<body>
-  <header><a class="brand" href="/" aria-label="ARVIO"><img src="/assets/arvio-wordmark.svg" alt="ARVIO" width="112" height="24"></a><label class="language"><span data-copy="language">Appspråk</span><select id="language" aria-label="Language"><option value="en-US">English</option></select></label></header>
-  <main>
-    <section class="hero">
-      <div class="copy"><p class="eyebrow">ARVIO PREMIUM · ARVIO WEB</p><h1><span class="headline" data-copy="headline">ARVIO på iPhone, iPad og bærbar PC.</span> <span class="headline-accent" data-copy="headlineSub">Ingen egen server.</span></h1>
-        <p class="lead" data-copy="lead">Hostet ARVIO Web. Logg inn med ARVIO-kontoen din og fortsett der du slapp.</p>
-        <ul class="hero-benefits">
-          <li data-copy="benefitSync">Profiler, Se senere-listen og fremdrift synkronisert via ARVIO Cloud</li>
-          <li data-copy="benefitLive">Direkte TV med programoversikt</li>
-          <li data-copy="benefitAi">Lynraske AI-undertekster i sanntid, opptil 30 timer i måneden</li>
-          <li data-copy="aiBotTitle">Din egen AI-assistent</li>
-          <li data-copy="benefitDownloads">Nedlastinger på datamaskinen</li>
-          <li data-copy="benefitExplore">Utforsk ARVIO Web gratis. Premium kreves for avspilling.</li>
-        </ul>
-        <div class="membership-actions">
-          <a class="button membership-button" href="#plans" data-copy="viewPlans">Se Premium-alternativer</a>
-          <a class="button preview-button" href="https://web.arvio.tv/" data-premium-placement="hero-membership" data-copy="preview">Utforsk ARVIO Web</a>
-        </div>
-        <p class="membership-note" data-copy="fromPrice">2,99 $/måned, eller 25 $ for 12 måneder.</p>
+<body class="page premium">
+<a class="skip" href="#main">Skip to content</a>
+<!-- nav:start --><header class="nav">
+  <a class="logo" href="/no/" aria-label="ARVIO"><img src="/assets/home/arvio-wordmark.svg" alt="ARVIO" width="118" height="13"></a>
+  <nav aria-label="Hovednavigasjon"><a href="/no/guider/">Guider</a><a href="/no/premium/" aria-current="page">Premium</a></nav>
+  <div class="nav-go"><a class="ghl" href="https://github.com/ProdigyV21/ARVIO" aria-label="ARVIO on GitHub"><svg class="gh" viewBox="16 15 98.5 97" width="20" height="20" aria-hidden="true"><use href="/assets/home/icons.svg#i-gh"/></svg><span>GitHub</span></a><a class="btn small line get" href="/no/#get-app">Hent appen</a><a class="btn small web" href="https://web.arvio.tv/" data-premium-placement="header-membership">Åpne nettappen</a>
+    <details class="menu"><summary aria-label="Meny"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg></summary><div><a href="/no/guider/">Guider</a><a href="/no/premium/" aria-current="page">Premium</a><a href="/no/#get-app">Hent appen</a><a href="https://github.com/ProdigyV21/ARVIO">GitHub</a></div></details></div>
+</header><!-- nav:end -->
+<main id="main">
+  <section class="p-hero">
+    <div class="copy">
+      <h1><span class="headline" data-copy="headline">ARVIO på iPhone, iPad og bærbar PC.</span> <span class="headline-accent" data-copy="headlineSub">Ingen egen server.</span></h1>
+      <p class="p-lead" data-copy="lead">Hostet ARVIO Web. Logg inn med ARVIO-kontoen din og fortsett der du slapp.</p>
+      <div class="acts">
+        <a class="btn button membership-button" href="#plans" data-copy="viewPlans">Se Premium-alternativer</a>
+        <a class="btn line button preview-button" href="https://web.arvio.tv/" data-premium-placement="hero-membership" data-copy="preview">Utforsk ARVIO Web</a>
       </div>
-      <figure class="hero-video">
-        <video id="promo-video" class="promo-video" width="1280" height="720" controls muted playsinline preload="none" poster="/assets/promo/arvio-premium-poster.webp" src="/assets/promo/arvio-tour-web.mp4" data-src="/assets/promo/arvio-tour-web.mp4" aria-label="ARVIO app tour"></video>
-        <figcaption>TV · Phone · Tablet · Web · 0:34</figcaption>
-      </figure>
-    </section>
-    <section class="plans-section" id="plans" aria-labelledby="plans-title">
-      <h2 id="plans-title" data-copy="plansTitle">Tre alternativer. Samme ARVIO Web.</h2>
-      <p class="plan-intro" data-copy="planIntro">Alle alternativene inkluderer driftet ARVIO Web. Koble til dine egne kilder; medieinnhold er ikke inkludert.</p>
-      <p class="plan-ai"><a href="#ai-subtitles" data-copy="benefitAi">Lynraske AI-undertekster i sanntid, opptil 30 timer i måneden</a> <span aria-hidden="true">+</span> <a href="#ai-assistant" data-copy="aiBotTitle">Din egen AI-assistent</a></p>
-      <div class="plans">
-        <article class="plan">
-          <h3 data-copy="monthly">Månedlig</h3>
-          <p class="plan-price"><strong data-copy="priceMonthly">2,99 $</strong> <span data-copy="period">/ måned</span></p>
-          <p class="plan-note" data-copy="membershipTerms">Månedlig medlemskap. Avslutt når som helst via Ko-fi.</p>
-          <a class="button plan-button" href="https://web.arvio.tv/?premium_plan=monthly" data-premium-placement="plan-monthly" data-copy="chooseMonthly">Velg månedlig betaling</a>
-        </article>
-        <article class="plan plan-best">
-          <p class="plan-badge" data-copy="yearlyBadge">Best verdi · spar 30 %</p>
-          <h3 data-copy="yearly">12-månederspass</h3>
-          <p class="plan-price"><strong data-copy="priceYearly">25 $</strong> <span data-copy="once">én gang</span></p>
-          <p class="plan-note" data-copy="yearlyNote">Én betaling, ingen automatisk fornyelse</p>
-          <a class="button membership-button plan-button" href="https://web.arvio.tv/?premium_plan=yearly" data-premium-placement="plan-yearly" data-copy="chooseYearly">Få 12 måneder</a>
-        </article>
-        <article class="plan plan-lifetime">
-          <h3 data-copy="lifetime">Livstids-Premium</h3>
-          <p class="plan-price"><strong data-copy="priceLifetime">69 $</strong> <span data-copy="once">én gang</span></p>
-          <p class="plan-note" data-copy="lifetimeNote">Én betaling, så lenge ARVIO Web finnes. Kun for de første 200 medlemmene.</p>
-          <a class="button plan-button" href="https://web.arvio.tv/?premium_plan=lifetime" data-premium-placement="plan-lifetime" data-copy="chooseLifetime">Få livstids-Premium</a>
-        </article>
-      </div>
-      <p class="plan-saving" data-copy="yearlySaving">Spar 30% sammenlignet med 12 månedlige betalinger (35,88 $).</p>
-      <p class="checkout-next" data-copy="nextStep">Neste steg: opprett en gratis ARVIO-konto eller logg inn, og betal deretter på Ko-fi med den samme e-postadressen.</p>
-      <p class="checkout-note" data-copy="checkoutNote">Du betaler via Ko-fi i amerikanske dollar; banken din regner om beløpet automatisk. Bruk samme e-postadresse som på ARVIO-kontoen din.</p>
-      <p class="refund"><span data-copy="refund">Fungerer det ikke på enheten din? Skriv til oss innen 7 dager, så får du hele beløpet tilbake.</span> <a href="https://discord.gg/UavuEYMfQ4" data-copy="refundLink">Skriv til oss på Discord</a> <span aria-hidden="true">·</span> <a href="/terms/#refunds" data-copy="termsLink">Vilkår og refusjon</a></p>
-      <p class="manage"><a href="https://ko-fi.com/arvio/tiers" data-premium-placement="manage-membership" data-copy="manage">Administrer medlemskap på Ko-fi</a></p>
-      <p class="free-note"><span data-copy="free">Appen for Android og TV er fortsatt gratis – og det samme er selvhosting.</span> <a href="https://github.com/ProdigyV21/ARVIO/blob/main/web/README.md" data-copy="selfHost">Host ARVIO Web selv gratis.</a></p>
-      <p class="supports" data-copy="supports">Medlemskapet ditt støtter utviklingen.</p>
-    </section>
-    <section class="ai-subs" id="ai-subtitles" aria-labelledby="ai-subtitles-title">
-      <div class="ai-subs-copy">
-        <p class="ai-subs-badge" data-copy="aiBadge">Inkludert i alle Premium-planer</p>
-        <h2 id="ai-subtitles-title" data-copy="aiTitle">Lynraske AI-undertekster i sanntid</h2>
-        <p class="ai-subs-lead" data-copy="aiLead">Filmer, serier og direkte-TV, oversatt til ditt språk mens du ser. Over 45 språk, ingen API-nøkkel nødvendig.</p>
-        <ul class="ai-subs-facts">
-          <li class="ai-subs-hours" data-copy="aiHours">Opptil 30 timer med filmer og serier hver måned</li>
-          <li data-copy="aiWhere">Nå i ARVIO Web. I Android- og TV-appen med neste oppdatering.</li>
-          <li data-copy="aiLive">På direkte-TV i Android- og TV-appen blir tale til undertekster. Det bruker timene dine raskere: opptil omtrent 6 timer med tale i måneden.</li>
-        </ul>
-        <p class="ai-subs-note"><span data-copy="aiSource">Filmer og serier trenger eksisterende tekstundertekster å oversette fra. I ARVIO Web må de være på engelsk.</span></p>
-      </div>
-      <div class="ai-subs-player" aria-hidden="true">
-        <div class="ai-subs-chips"><span class="ai-subs-chip"><i></i>LIVE</span><span class="ai-subs-chip"><b>AI</b>ARVIO</span></div>
-        <div class="ai-subs-voice"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-        <ul class="ai-subs-lines">
-          <li lang="nl"><span>Nederlands</span><strong>Goedenavond en welkom bij de show.</strong></li>
-          <li lang="es"><span>Español</span><strong>Buenas noches y bienvenidos al programa.</strong></li>
-          <li lang="de"><span>Deutsch</span><strong>Guten Abend und willkommen zur Show.</strong></li>
-          <li lang="ar" dir="rtl"><span>العربية</span><strong>مساء الخير وأهلاً بكم في البرنامج.</strong></li>
-          <li lang="fr"><span>Français</span><strong>Bonsoir et bienvenue dans l'émission.</strong></li>
-        </ul>
-      </div>
-    </section>
-    <section class="ai-subs ai-bot" id="ai-assistant" aria-labelledby="ai-assistant-title">
-      <div class="ai-subs-copy">
-        <p class="ai-subs-badge" data-copy="aiBadge">Inkludert i alle Premium-planer</p>
-        <h2 id="ai-assistant-title" data-copy="aiBotTitle">Din egen AI-assistent</h2>
-        <p class="ai-subs-lead" data-copy="aiBotLead">Si hva du vil se. Hjelperen lager katalogen eller ordner direkte-TV for deg.</p>
-        <ul class="ai-subs-facts">
-          <li class="ai-subs-hours" data-copy="aiBotLimit">30 forespørsler i måneden</li>
-          <li data-copy="aiWhere">Nå i ARVIO Web. I Android- og TV-appen med neste oppdatering.</li>
-        </ul>
-      </div>
-      <div class="ai-bot-chat" aria-hidden="true">
-        <p class="ai-bot-ask" data-copy="aiBotAsk">Romantiske serier fra 2010 til 2014, høyest vurdert først</p>
-        <div class="ai-bot-answer"><div class="ai-bot-row"><i></i><i></i><i></i><i></i><i></i></div><span class="ai-bot-ok"></span></div>
-        <p class="ai-bot-ask" data-copy="aiBotAskTv">Vis bare kategoriene sport og nyheter</p>
-        <div class="ai-bot-answer"><div class="ai-bot-list"><i></i><i></i><i></i></div><span class="ai-bot-ok"></span></div>
-      </div>
-    </section>
-    <section class="start-section" id="start-watching" aria-labelledby="start-title">
-      <h2 id="start-title" data-copy="startTitle">Etter betaling: kom i gang i tre steg</h2>
-      <p class="start-intro" data-copy="startIntro">ARVIO Web spiller av kildene du kobler til. Ingen innhold er inkludert.</p>
-      <ol class="start-steps">
-        <li><span class="start-num" aria-hidden="true">1</span><h3 data-copy="startStep1Title">Sign in</h3><p data-copy="startStep1">Open web.arvio.tv and sign in with the ARVIO account you paid with.</p></li>
-        <li><span class="start-num" aria-hidden="true">2</span><h3 data-copy="startStep2Title">Connect a source</h3><p data-copy="startStep2">Add your own Plex, Jellyfin or Emby server, an IPTV playlist from your provider, or add-ons you're authorized to use.</p></li>
-        <li><span class="start-num" aria-hidden="true">3</span><h3 data-copy="startStep3Title">Press Play</h3><p data-copy="startStep3">Pick a film, episode or channel and press Play. Your progress syncs across your devices.</p></li>
-      </ol>
-      <p class="start-sync" data-copy="startSync">Bruker du allerede ARVIO på Android eller TV? Logg inn med samme konto, så blir profilene og kildene dine med automatisk.</p>
-    </section>
-    <section class="feature-strip" aria-label="Premium features">
-      <article><span class="feature-icon" aria-hidden="true">▷</span><h2 data-copy="tv">Direkte-TV i nettleseren</h2><p data-copy="tvBody">Bruk din egen IPTV-tjeneste. Bla gjennom programguiden og spill av støttede kanaler rett i ARVIO Web.</p><a href="#live-tv" class="feature-link" data-copy="tv">Direkte-TV i nettleseren</a></article>
-      <article><span class="feature-icon" aria-hidden="true">↓</span><h2 data-copy="download">Kildene dine. Klare til nedlasting.</h2><p data-copy="downloadBody">Lagre støttede kilder fra kildevelgeren. Last ned på datamaskinen, eller send videre til VLC på iPhone og iPad.</p><a href="https://web.arvio.tv" class="feature-link">ARVIO Web ↗</a></article>
-      <article><span class="feature-icon" aria-hidden="true">∞</span><h2>ARVIO Cloud</h2><p data-copy="sync">Samme profiler, biblioteker og seerhistorikk</p><a href="#your-library" class="feature-link" data-copy="library">Bibliotek</a></article>
-    </section>
-    <section class="gallery" aria-label="ARVIO Web">
-      <figure id="live-tv"><a href="/premium/images/tv.png"><img loading="lazy" src="/premium/images/tv.png" width="1920" height="1080" alt="ARVIO Web — Live TV"></a><figcaption><h2 data-copy="tv">Direkte-TV i nettleseren</h2><p data-copy="tvBody">Bruk din egen IPTV-tjeneste. Bla gjennom programguiden og spill av støttede kanaler rett i ARVIO Web.</p></figcaption></figure>
-      <figure id="your-library"><a href="/premium/images/library.png"><img loading="lazy" src="/premium/images/library.png" width="1920" height="1080" alt="ARVIO Web — Library"></a><figcaption><h2 data-copy="library">Bibliotek</h2><p data-copy="libraryBody">Ønskelistene dine, egne lister og seerhistorikk – koblet sammen via ARVIO Cloud.</p></figcaption></figure>
-      <figure><a href="/premium/images/homeserver.png"><img loading="lazy" src="/premium/images/homeserver.png" width="1920" height="1080" alt="ARVIO Web — Homeserver"></a><figcaption><h2 data-copy="server">Hjemmeserver</h2><p data-copy="serverBody">Hent Jellyfin-, Plex-, Emby- eller Silo-biblioteket ditt inn i det samme kjente grensesnittet.</p></figcaption></figure>
-      <figure><a href="/premium/images/sports.png"><img loading="lazy" src="/premium/images/sports.png" width="1920" height="1080" alt="ARVIO Web — Sports"></a><figcaption><h2 data-copy="sports">Sport</h2><p data-copy="sportsBody">Utforsk sportsarrangementer og finn kilder fra tjenestene du har koblet til.</p></figcaption></figure>
-    </section>
-    <section class="support-panel"><div><p class="eyebrow">ARVIO PREMIUM</p><h2 data-copy="benefitExplore">Utforsk ARVIO Web gratis. Premium kreves for avspilling.</h2><p data-copy="fromPrice">2,99 $/måned, eller 25 $ for 12 måneder.</p><p class="supports" data-copy="supports">Medlemskapet ditt støtter utviklingen.</p></div><div class="support-action"><a class="button membership-button" href="#plans" data-copy="viewPlans">Se Premium-alternativer</a><a class="secondary" href="https://web.arvio.tv/" data-copy="preview" data-premium-placement="support-membership">Utforsk ARVIO Web</a></div></section>
-    <footer><p data-copy="notice">ARVIO er en mediehub for kilder du selv konfigurerer. Katalogoppføringer gir ingen rett til å se innholdet. Koble bare til tjenester og medier du har tillatelse til å bruke.</p><nav><a href="/arvio-iphone-ipad/">iPhone &amp; iPad guide</a><a href="https://github.com/ProdigyV21/ARVIO/blob/main/web/README.md">GitHub · Self-hosting</a><a href="/terms/" data-copy="termsLink">Vilkår og refusjon</a><a href="https://discord.gg/UavuEYMfQ4">Discord</a><a href="https://web.arvio.tv">ARVIO Web</a></nav></footer>
-  </main>
+      <p class="membership-note" data-copy="fromPrice">2,99 $/måned, eller 25 $ for 12 måneder.</p>
+    </div>
+    <figure class="hero-video">
+      <video id="promo-video" class="promo-video" width="1280" height="720" controls muted playsinline preload="none" poster="/assets/promo/arvio-premium-poster.webp" src="/assets/promo/arvio-tour-web.mp4" data-src="/assets/promo/arvio-tour-web.mp4" aria-label="ARVIO app tour"></video>
+    </figure>
+  </section>
+
+  <section class="plans-section" id="plans" aria-labelledby="plans-title">
+    <div class="head"><h2 id="plans-title" data-copy="plansTitle">Tre alternativer. Samme ARVIO Web.</h2><p data-copy="planIntro">Alle alternativene inkluderer driftet ARVIO Web. Koble til dine egne kilder; medieinnhold er ikke inkludert.</p></div>
+    <div class="cards">
+      <article class="plan">
+        <h3 data-copy="monthly">Månedlig</h3>
+        <p class="plan-price amt"><strong data-copy="priceMonthly">2,99 $</strong> <span data-copy="period">/ måned</span></p>
+        <p data-copy="membershipTerms">Månedlig medlemskap. Avslutt når som helst via Ko-fi.</p>
+        <a class="btn line plan-button" href="https://web.arvio.tv/?premium_plan=monthly" data-premium-placement="plan-monthly" data-copy="chooseMonthly">Velg månedlig betaling</a>
+      </article>
+      <article class="plan top">
+        <h3><span data-copy="yearly">12-månederspass</span></h3>
+        <p class="amt"><strong data-copy="pricePerMonth">2,08 $</strong> <span data-copy="period">/ måned</span></p>
+        <div class="paid"><p class="plan-price"><strong data-copy="priceYearly">25 $</strong> <span data-copy="once">én gang</span></p><p data-copy="yearlyNote">Én betaling, ingen automatisk fornyelse</p></div>
+        <a class="btn dark plan-button" href="https://web.arvio.tv/?premium_plan=yearly" data-premium-placement="plan-yearly" data-copy="chooseYearly">Få 12 måneder</a>
+        <p class="plan-badge" data-copy="yearlyBadge">Best verdi · spar 30 %</p>
+      </article>
+      <article class="plan">
+        <h3 data-copy="lifetime">Livstids-Premium</h3>
+        <p class="plan-price amt"><strong data-copy="priceLifetime">69 $</strong> <span data-copy="once">én gang</span></p>
+        <p data-copy="lifetimeNote">Én betaling, så lenge ARVIO Web finnes. Kun for de første 200 medlemmene.</p>
+        <a class="btn line plan-button" href="https://web.arvio.tv/?premium_plan=lifetime" data-premium-placement="plan-lifetime" data-copy="chooseLifetime">Få livstids-Premium</a>
+      </article>
+    </div>
+    <div class="after">
+      <p><b data-copy="nextStep">Neste steg: opprett en gratis ARVIO-konto eller logg inn, og betal deretter på Ko-fi med den samme e-postadressen.</b><span data-copy="checkoutNote">Du betaler via Ko-fi i amerikanske dollar; banken din regner om beløpet automatisk. Bruk samme e-postadresse som på ARVIO-kontoen din.</span></p>
+      <p class="refund"><b data-copy="refund">Fungerer det ikke på enheten din? Skriv til oss innen 7 dager, så får du hele beløpet tilbake.</b><a href="https://discord.gg/UavuEYMfQ4" data-copy="refundLink">Skriv til oss på Discord</a><a href="/terms/#refunds" data-copy="termsLink">Vilkår og refusjon</a></p>
+      <p class="free-note"><b data-copy="free">Appen for Android og TV er fortsatt gratis – og det samme er selvhosting.</b><a href="https://github.com/ProdigyV21/ARVIO/blob/main/web/README.md" data-copy="selfHost">Host ARVIO Web selv gratis.</a><a href="https://ko-fi.com/arvio/tiers" data-premium-placement="manage-membership" data-copy="manage">Administrer medlemskap på Ko-fi</a></p>
+    </div>
+  </section>
+
+  <section class="p-sec included" aria-labelledby="included-title">
+    <h2 id="included-title" data-copy="aiBadge">Inkludert i alle Premium-planer</h2>
+    <ul>
+      <li data-copy="benefitSync">Profiler, Se senere-listen og fremdrift synkronisert via ARVIO Cloud</li>
+      <li data-copy="benefitLive">Direkte TV med programoversikt</li>
+      <li data-copy="benefitDownloads">Nedlastinger på datamaskinen</li>
+      <li><a href="#ai-subtitles" data-copy="benefitAi">Lynraske AI-undertekster i sanntid, opptil 30 timer i måneden</a></li>
+      <li><a href="#ai-assistant" data-copy="aiBotTitle">Din egen AI-assistent</a></li>
+    </ul>
+  </section>
+
+  <section class="p-sec duo" id="ai-subtitles" aria-labelledby="ai-subtitles-title">
+    <div>
+      <h2 id="ai-subtitles-title" data-copy="aiTitle">Lynraske AI-undertekster i sanntid</h2>
+      <p class="p-lead" data-copy="aiLead">Filmer, serier og direkte-TV, oversatt til ditt språk mens du ser. Over 45 språk, ingen API-nøkkel nødvendig.</p>
+      <ul class="facts">
+        <li data-copy="aiHours">Opptil 30 timer med filmer og serier hver måned</li>
+        <li data-copy="aiWhere">Nå i ARVIO Web. I Android- og TV-appen med neste oppdatering.</li>
+        <li data-copy="aiLive">På direkte-TV i Android- og TV-appen blir tale til undertekster. Det bruker timene dine raskere: opptil omtrent 6 timer med tale i måneden.</li>
+        <li data-copy="aiSource">Filmer og serier trenger eksisterende tekstundertekster å oversette fra. I ARVIO Web må de være på engelsk.</li>
+      </ul>
+    </div>
+    <div class="scene" aria-hidden="true">
+      <img src="/assets/home/img/x-scene.webp" alt="" width="1500" height="843" loading="lazy">
+      <ul>
+        <li lang="nl"><span>Nederlands</span>We hadden een uur geleden weg moeten gaan.</li>
+        <li lang="es"><span>Español</span>Deberíamos habernos ido hace una hora.</li>
+        <li lang="de"><span>Deutsch</span>Wir hätten vor einer Stunde gehen sollen.</li>
+        <li lang="ar" dir="rtl"><span>العربية</span>كان يجب أن نغادر قبل ساعة.</li>
+        <li lang="fr"><span>Français</span>On aurait dû partir il y a une heure.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="p-sec duo" id="ai-assistant" aria-labelledby="ai-assistant-title">
+    <div>
+      <h2 id="ai-assistant-title" data-copy="aiBotTitle">Din egen AI-assistent</h2>
+      <p class="p-lead" data-copy="aiBotLead">Si hva du vil se. Hjelperen lager katalogen eller ordner direkte-TV for deg.</p>
+      <ul class="facts">
+        <li data-copy="aiBotLimit">30 forespørsler i måneden</li>
+        <li data-copy="aiWhere">Nå i ARVIO Web. I Android- og TV-appen med neste oppdatering.</li>
+      </ul>
+    </div>
+    <video class="shot" width="1920" height="1080" controls muted playsinline preload="none" poster="/assets/home/img/assistant.webp" src="/assets/home/assistant.mp4" aria-label="ARVIO AI assistant"></video>
+  </section>
+
+  <section class="p-sec" id="start-watching" aria-labelledby="start-title">
+    <div class="head"><h2 id="start-title" data-copy="startTitle">Etter betaling: kom i gang i tre steg</h2><p data-copy="startIntro">ARVIO Web spiller av kildene du kobler til. Ingen innhold er inkludert.</p></div>
+    <ol class="steps">
+      <li><h3 data-copy="startStep1Title">Sign in</h3><p data-copy="startStep1">Open web.arvio.tv and sign in with the ARVIO account you paid with.</p></li>
+      <li><h3 data-copy="startStep2Title">Connect a source</h3><p data-copy="startStep2">Add your own Plex, Jellyfin or Emby server, an IPTV playlist from your provider, or add-ons you're authorized to use.</p></li>
+      <li><h3 data-copy="startStep3Title">Press Play</h3><p data-copy="startStep3">Pick a film, episode or channel and press Play. Your progress syncs across your devices.</p></li>
+    </ol>
+    <p class="start-sync" data-copy="startSync">Bruker du allerede ARVIO på Android eller TV? Logg inn med samme konto, så blir profilene og kildene dine med automatisk.</p>
+  </section>
+
+  <section class="p-sec gallery" aria-label="ARVIO Web">
+    <figure id="live-tv"><img class="shot" loading="lazy" src="/assets/home/img/web-tv.webp" width="1920" height="1080" alt="ARVIO Web — Live TV" data-alt="tv"><figcaption><h2 data-copy="tv">Direkte-TV i nettleseren</h2><p data-copy="tvBody">Bruk din egen IPTV-tjeneste. Bla gjennom programguiden og spill av støttede kanaler rett i ARVIO Web.</p></figcaption></figure>
+    <figure id="your-library"><img class="shot" loading="lazy" src="/assets/home/img/web-home.webp" width="1920" height="1080" alt="ARVIO Web — Library" data-alt="library"><figcaption><h2>ARVIO Cloud</h2><p data-copy="libraryBody">Ønskelistene dine, egne lister og seerhistorikk – koblet sammen via ARVIO Cloud.</p></figcaption></figure>
+    <figure><img class="shot" loading="lazy" src="/assets/home/img/web-title.webp" width="1920" height="1080" alt="ARVIO Web — Sources" data-alt="sources"><figcaption><h2 data-copy="download">Kildene dine. Klare til nedlasting.</h2><p data-copy="downloadBody">Lagre støttede kilder fra kildevelgeren. Last ned på datamaskinen, eller send videre til VLC på iPhone og iPad.</p></figcaption></figure>
+  </section>
+
+  <section class="start p-end">
+    <h2 data-copy="benefitExplore">Utforsk ARVIO Web gratis. Premium kreves for avspilling.</h2>
+    <p><b data-copy="fromPrice">2,99 $/måned, eller 25 $ for 12 måneder.</b><span data-copy="supports">Medlemskapet ditt støtter utviklingen.</span></p>
+    <div class="acts"><a class="btn dark button membership-button" href="#plans" data-copy="viewPlans">Se Premium-alternativer</a><a class="btn edge" href="https://web.arvio.tv/" data-premium-placement="support-membership" data-copy="preview">Utforsk ARVIO Web</a></div>
+  </section>
+  <div class="p-foot"><p data-copy="notice">ARVIO er en mediehub for kilder du selv konfigurerer. Katalogoppføringer gir ingen rett til å se innholdet. Koble bare til tjenester og medier du har tillatelse til å bruke.</p><label class="language"><span data-copy="language">Appspråk</span><select id="language" aria-label="Language"><option value="en-US">English</option></select></label></div>
+</main>
+<!-- footer:start --><footer>
+  <nav aria-label="Bunntekst"><a href="/no/guider/">Guider</a><a href="/no/premium/">Premium</a><a href="https://discord.gg/UavuEYMfQ4">Discord</a><a href="https://github.com/ProdigyV21/ARVIO">GitHub</a><a href="https://auth.arvio.tv/">Konto</a><a href="/screenshots/" hreflang="en">Skjermbilder</a><a href="/media-kit/">Pressesett</a><a href="/sponsors/">Sponsorer</a><a href="/credits/">Takk til</a><a href="/terms/" hreflang="en">Vilkår og refusjon</a><a href="https://arvio.tv/privacy">Personvern</a></nav>
+  <nav aria-label="Språk" class="language-links"><a href="/premium/" lang="en" hreflang="en">English</a><a href="/pt-br/premium/" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a><a href="/es/premium/" lang="es" hreflang="es">Español</a><a href="/ar/premium/" lang="ar" hreflang="ar">العربية</a><a href="/bn/premium/" lang="bn" hreflang="bn">বাংলা</a><a href="/da/premium/" lang="da" hreflang="da">Dansk</a><a href="/de/premium/" lang="de" hreflang="de">Deutsch</a><a href="/fi/premium/" lang="fi" hreflang="fi">Suomi</a><a href="/fr/premium/" lang="fr" hreflang="fr">Français</a><a href="/he/premium/" lang="he" hreflang="he">עברית</a><a href="/hi/premium/" lang="hi" hreflang="hi">हिन्दी</a><a href="/id/premium/" lang="id" hreflang="id">Bahasa Indonesia</a><a href="/it/premium/" lang="it" hreflang="it">Italiano</a><a href="/no/premium/" lang="nb" hreflang="nb">Norsk</a><a href="/nl/premium/" lang="nl" hreflang="nl">Nederlands</a><a href="/ru/premium/" lang="ru" hreflang="ru">Русский</a><a href="/sv/premium/" lang="sv" hreflang="sv">Svenska</a><a href="/ur/premium/" lang="ur" hreflang="ur">اردو</a><a href="/zh/premium/" lang="zh-CN" hreflang="zh-CN">简体中文</a></nav>
+  <svg class="big" viewBox="0 -822 3850 834" aria-hidden="true"><use href="/assets/home/icons.svg#i-word"/></svg>
+</footer><!-- footer:end -->
 </body>
 </html>

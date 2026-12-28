@@ -20,7 +20,7 @@ test('Every language has the same three prices, for every country', () => {
   const pages = fs.readdirSync(site).filter(name => fs.existsSync(path.join(site, name, 'premium/index.html')));
   assert.ok(pages.length >= 18);
   for (const name of pages) {
-    const prices = [...read(`${name}/premium/index.html`).matchAll(/<p class="plan-price">[\s\S]*?<strong data-copy="price\w+">([^<]+)<\/strong>/g)].map(match => number(match[1]));
+    const prices = [...read(`${name}/premium/index.html`).matchAll(/<p class="plan-price(?: amt)?">[\s\S]*?<strong data-copy="price\w+">([^<]+)<\/strong>/g)].map(match => number(match[1]));
     assert.deepEqual(prices.slice(0, 3), [app.MONTHLY_PRICE, app.YEARLY_PRICE, app.LIFETIME_PRICE].map(number), name);
   }
   const perMonth = (Number(number(app.YEARLY_PRICE)) / 12).toFixed(2);
