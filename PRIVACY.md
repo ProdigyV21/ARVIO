@@ -97,7 +97,7 @@ ARVIO sends only the data needed for the requested integration. Third-party serv
 
 ### Device identifier for media servers
 
-When you connect Plex, Jellyfin, Emby or another home server, the app sends that server, and for Plex also plex.tv, the Android ID of your device: an identifier Android creates for this app on this device. These services use it to recognize the device and list it under your account. When you connect a Jellyfin or Emby server for music, a random identifier made by the app is used instead. ARVIO's own servers do not receive the Android ID, and it is not used for advertising or tracking. Nothing is sent this way if you do not connect a home server.
+When you connect Plex, Jellyfin, Emby or another home server, the app sends that server, and for Plex also plex.tv, the Android ID of your device: an identifier that Android creates, separate for each app since Android 8 and shared by the apps on the device on older versions. These services use it to recognize the device and list it under your account. When you connect a Jellyfin or Emby server for music, a random identifier made by the app is used instead. ARVIO's own servers do not receive the Android ID, and it is not used for advertising or tracking. Nothing is sent this way if you do not connect a home server.
 
 If you add a Stalker portal, the MAC address you type in for that portal is sent to that portal. It is the address you enter, not one read from your device.
 
