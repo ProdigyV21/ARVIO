@@ -11,4 +11,6 @@
         <item quantity="many">%d temporadas</item>
         <item quantity="other">%d temporadas</item>
     </plurals>
+    <string name="channel_previews_on_home">Prévia dos canais na tela inicial</string>
+    <string name="channel_previews_on_home_desc">Reproduz um canal favorito enquanto o cartão dele está selecionado. Desative se a sua assinatura de TV permite apenas uma transmissão por vez.</string>
 </resources>

@@ -11,4 +11,6 @@
         <item quantity="many">%d stagioni</item>
         <item quantity="other">%d stagioni</item>
     </plurals>
+    <string name="channel_previews_on_home">Anteprime dei canali nella Home</string>
+    <string name="channel_previews_on_home_desc">Riproduce un canale preferito mentre la sua scheda è selezionata. Disattiva questa opzione se il tuo abbonamento TV consente un solo streaming alla volta.</string>
 </resources>

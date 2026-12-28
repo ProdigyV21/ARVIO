@@ -36,8 +36,8 @@ class IptvStreamPolicyTest {
         )
         expected.forEach { (usage, shape) -> assertEquals("usage $usage", shape, shape(IptvConnectionLimit.AUTO, 3, usage)) }
         assertEquals(
-            "an answer without a reliable allowance is not trusted, and without a panel to ask nothing previews",
-            Shape(1, homePreview = false, matroskaIndex = false, panelCheck = false),
+            "an answer without a reliable allowance is not trusted; a preview is then this device's one stream",
+            Shape(1, homePreview = true, matroskaIndex = false, panelCheck = false),
             shape(IptvConnectionLimit.AUTO, null, IptvAccountUsage(0, 10))
         )
     }
@@ -49,6 +49,18 @@ class IptvStreamPolicyTest {
         assertEquals(Shape(3, homePreview = true, matroskaIndex = true, panelCheck = false), shape(IptvConnectionLimit.THREE, null))
         assertEquals(Shape(1, homePreview = false, matroskaIndex = false, panelCheck = false), shape(IptvConnectionLimit.ONE, null))
         assertEquals("only Auto reads the answer", Shape(1, homePreview = false, matroskaIndex = false, panelCheck = true), shape(IptvConnectionLimit.ONE, 5, IptvAccountUsage(0, 5)))
+    }
+
+    @Test fun aPreviewAsksEveryPanelThatHasNotAnsweredYetAndOnlyThose() {
+        fun asks(setting: IptvConnectionLimit, allowance: Int?, unanswered: Boolean) =
+            iptvStreamPolicy(xtream, setting, allowance, unansweredPanel = unanswered)!!.previewAsksPanel
+        for (setting in listOf(IptvConnectionLimit.AUTO, IptvConnectionLimit.TWO)) {
+            assertEquals("$setting, known allowance", true, asks(setting, 2, unanswered = false))
+            assertEquals("$setting, never read", true, asks(setting, null, unanswered = true))
+            assertEquals("$setting, nothing to ask", false, asks(setting, null, unanswered = false))
+        }
+        assertEquals("playback itself still waits for a known allowance", false,
+            iptvStreamPolicy(xtream, IptvConnectionLimit.AUTO, null, unansweredPanel = true)!!.panelCheckAllowed)
     }
 
     @Test fun noLimitOrNoAccountHasNoPolicy() {

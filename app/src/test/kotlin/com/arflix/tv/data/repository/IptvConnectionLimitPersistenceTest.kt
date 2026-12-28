@@ -200,10 +200,29 @@ class IptvConnectionLimitPersistenceTest {
         val stale = repo.streamPolicyFor(xtreamChannel())!!
         assertEquals(1, stale.effectiveLimit)
         assertFalse(stale.panelCheckAllowed)
-        assertFalse("nothing to confirm a spare slot with", stale.homePreviewAllowed)
+        assertTrue(stale.homePreviewAllowed)
+        assertTrue("these credentials were never asked", stale.previewAsksPanel)
         repo.storeAllowance(saved, 4, IptvAccountInfo.STATUS_EXPIRED)
         assertFalse(repo.streamPolicyFor(xtreamChannel())!!.panelCheckAllowed)
         assertEquals(0, requests.get())
+    }
+
+    @Test fun aPreviewAsksAnXtreamPanelUntilItAnsweredWithoutANumberAndNeverAPlainListOrPortal() = runBlocking {
+        val repo = repository()
+        val plain = IptvPlaylistEntry("list_p", "Plain", "http://lists.example/tv.m3u")
+        repo.savePlaylists(listOf(xtream, plain))
+        repo.saveStalkerPortals(listOf(portal))
+        val saved = repo.observeConfig().first().playlists.first { it.id == "list_a" }
+        suspend fun asks(channel: IptvChannel) = repo.streamPolicyFor(channel)!!.also { assertTrue(it.homePreviewAllowed) }.previewAsksPanel
+        assertTrue("never read", asks(xtreamChannel()))
+        repo.storeAllowance(saved, 4)
+        assertTrue(asks(xtreamChannel()))
+        repo.storeAllowance(saved, 4, IptvAccountInfo.STATUS_EXPIRED)
+        assertTrue("it may be renewed by now", asks(xtreamChannel()))
+        repo.storeAllowance(saved, null)
+        assertFalse("this panel gives no number to check", asks(xtreamChannel()))
+        assertFalse(asks(m3uChannel("list_p")))
+        assertFalse(asks(stalkerChannel()))
     }
 
     @Test fun autoAllowsTwoOnceTheLatestAnswerShowsTwoFreeAndAsksNothingItself() = runBlocking {

@@ -275,6 +275,7 @@ data class SettingsUiState(
     val homeBillboard: com.arflix.tv.ui.screens.home.HomeBillboardConfig = com.arflix.tv.ui.screens.home.HomeBillboardConfig.DEFAULT,
     val watchlistOnHome: Boolean = false,
     val comingUpOnHome: Boolean = false,
+    val channelPreviewsOnHome: Boolean = true,
     val hiddenNavigationSections: Set<String> = emptySet(),
     val showBudget: Boolean = true,
     val showEpisodeRatings: Boolean = false,
@@ -647,6 +648,7 @@ class SettingsViewModel @Inject constructor(
     private fun showBudgetKey() = profileManager.profileBooleanKey("show_budget_on_home")
     private fun showEpisodeRatingsKey() = profileManager.profileBooleanKey("show_episode_ratings")
     private fun animeStructuringStyleKey() = profileManager.profileStringKey(AnimeStructuringStyle.PREFERENCE_KEY)
+    private fun channelPreviewsOnHomeKey() = profileManager.profileBooleanKey(com.arflix.tv.util.CHANNEL_PREVIEWS_ON_HOME)
     private fun iptvFavoritesOnHomeKey() =
         profileManager.profileBooleanKey(com.arflix.tv.util.IPTV_FAVORITES_ON_HOME)
     private fun clockFormatKey() = profileManager.profileStringKey("clock_format")
@@ -996,6 +998,7 @@ class SettingsViewModel @Inject constructor(
             val netflixHomeBackdrop = prefs[netflixHomeBackdropKey()] ?: true
             val watchlistOnHome = prefs[watchlistOnHomeKey()] ?: false
             val comingUpOnHome = prefs[comingUpOnHomeKey()] ?: false
+            val channelPreviewsOnHome = prefs[channelPreviewsOnHomeKey()] ?: true
             val homeBillboard = com.arflix.tv.ui.screens.home.HomeBillboardConfig.decode(
                 com.arflix.tv.ui.screens.home.storedHomeBillboard(prefs, profileManager.getProfileIdSync())
             )
@@ -1132,6 +1135,7 @@ class SettingsViewModel @Inject constructor(
                 netflixHomeBackdrop = netflixHomeBackdrop,
                 watchlistOnHome = watchlistOnHome,
                 comingUpOnHome = comingUpOnHome,
+                channelPreviewsOnHome = channelPreviewsOnHome,
                 homeBillboard = homeBillboard,
                 showBudget = showBudget,
                 showEpisodeRatings = showEpisodeRatings,
@@ -2378,6 +2382,11 @@ class SettingsViewModel @Inject constructor(
     fun setComingUpOnHome(enabled: Boolean) {
         if (!canManage("appearance")) return
         preferenceWriter.save(comingUpOnHomeKey(), enabled, { it.comingUpOnHome }, { state, value -> state.copy(comingUpOnHome = value) })
+    }
+
+    fun setChannelPreviewsOnHome(enabled: Boolean) {
+        if (!canManage("appearance")) return
+        preferenceWriter.save(channelPreviewsOnHomeKey(), enabled, { it.channelPreviewsOnHome }, { state, value -> state.copy(channelPreviewsOnHome = value) })
     }
 
     fun setGuideRowCount(rows: Int) {

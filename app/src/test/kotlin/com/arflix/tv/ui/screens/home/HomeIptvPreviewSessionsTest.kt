@@ -31,6 +31,7 @@ class HomeIptvPreviewSessionsTest {
     private val player = mockk<Player>(relaxed = true)
     private val autoUnknown = ResolvedIptvChannelPolicy(iptvStreamPolicy(alice, IptvConnectionLimit.AUTO, null))
     private val twoUnknown = ResolvedIptvChannelPolicy(iptvStreamPolicy(alice, IptvConnectionLimit.TWO, null))
+    private val autoUnread = ResolvedIptvChannelPolicy(iptvStreamPolicy(alice, IptvConnectionLimit.AUTO, null, unansweredPanel = true))
     private val autoReliable = ResolvedIptvChannelPolicy(iptvStreamPolicy(alice, IptvConnectionLimit.AUTO, 1))
     private val noPanel: suspend (IptvProviderAccount) -> IptvAccountUsage? = { error("must not ask the panel") }
 
@@ -100,28 +101,65 @@ class HomeIptvPreviewSessionsTest {
         assertEquals(0, table.openCount())
     }
 
-    @Test fun anAccountWithNoPanelToAskPreviewsOnlyWithAChosenLimit() = runTest {
+    @Test fun anAccountWithNoPanelToAskPreviewsAsThisDevicesOnlyStream() = runTest {
         val table = table()
         val preview = HomeIptvPreviewSessions(table, checkAccount = noPanel)
-        assertNull("another device may be using the only connection", preview.admit(player) { autoUnknown })
-        val session = preview.admit(player) { twoUnknown }!!.session!!
+        val session = preview.admit(player) { autoUnknown }!!.session!!
         assertEquals("counted like any playback", 1, table.openCount(alice))
         assertTrue("stops rather than pauses", preview.leave(player, stopOnLeave = true))
         assertTrue(session.isClosed)
         session.close().join()
 
         val m3u = IptvProviderAccount.m3u("http://lists.test/playlist.m3u")!!
-        fun m3u(limit: IptvConnectionLimit) = ResolvedIptvChannelPolicy(iptvStreamPolicy(m3u, limit, null))
+        val m3uAuto = ResolvedIptvChannelPolicy(iptvStreamPolicy(m3u, IptvConnectionLimit.AUTO, null))
         val lists = HomeIptvPreviewSessions(table, checkAccount = noPanel)
-        assertNull("a plain M3U has no panel at all", lists.admit(player) { m3u(IptvConnectionLimit.AUTO) })
-        assertNotNull(lists.admit(player) { m3u(IptvConnectionLimit.TWO) }!!.session)
+        assertNotNull("a plain M3U has no panel at all", lists.admit(player) { m3uAuto }!!.session)
         assertEquals(1, table.openCount(m3u))
+    }
+
+    @Test fun anXtreamLoginNeverReadBeforeIsAskedTheFirstTimeToo() = runTest {
+        val table = table()
+        var now = 0L
+        var checks = 0
+        var usage: IptvAccountUsage? = IptvAccountUsage(1, 1)
+        val preview = HomeIptvPreviewSessions(table, { now }) { checks++; usage }
+        assertNull("someone else is watching", preview.admit(player) { autoUnread })
+        assertEquals(1, checks)
+        now += DEFAULT_IPTV_PREVIEW_REFUSAL_MS
+        usage = null
+        assertNull("no answer confirms nothing", preview.admit(player) { autoUnread })
+        now += DEFAULT_IPTV_PREVIEW_REFUSAL_MS
+        usage = IptvAccountUsage(0, 1)
+        assertNotNull(preview.admit(player) { autoUnread }!!.session)
+        assertEquals(3, checks)
+        assertEquals(1, table.openCount(alice))
+    }
+
+    @Test fun onlyALoginNeverReadIsAskedForItsAllowanceAndTheAnswerCounts() = runTest {
+        var asked = 0
+        val one = ResolvedIptvChannelPolicy(iptvStreamPolicy(alice, IptvConnectionLimit.ONE, null, unansweredPanel = true))
+        for (known in listOf(autoReliable, autoUnknown, one, ResolvedIptvChannelPolicy(null), null)) {
+            assertEquals(known, homeIptvPreviewPolicy({ known }) { asked++ })
+        }
+        assertEquals(0, asked)
+        var stored = autoUnread
+        assertEquals(autoReliable, homeIptvPreviewPolicy({ stored }) { asked++; stored = autoReliable })
+        assertEquals(1, asked)
+    }
+
+    @Test fun theSwitchOffLeavesNoCardAllowedToPlay() = runTest {
+        val gate = readHomeIptvPreviewGate(1) { null }
+        assertFalse(gate.allows(1))
+        assertTrue("one that plays stops", gate.stopOnLeave)
+        assertNull(homeIptvPreviewUrl(1, gate) { "http://cdn.test/1.ts" })
     }
 
     @Test fun anAccountWithNoPanelDoesNotPreviewBesideOtherPlayback() = runTest {
         val table = table()
-        val playback = listOf(table.open(alice, 2), table.open(alice, 2))
         val preview = HomeIptvPreviewSessions(table, checkAccount = noPanel)
+        val playback = mutableListOf(table.open(alice, 2))
+        assertNull("Auto counts one stream", preview.admit(player) { autoUnknown })
+        playback += table.open(alice, 2)
         assertNull(preview.admit(player) { twoUnknown })
         assertTrue(playback.none { it.isClosed })
         assertEquals(2, table.openCount(alice))

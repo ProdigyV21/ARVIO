@@ -95,10 +95,18 @@ class HomeProfilePreferencesTest {
         assertThat(settings.netflixHomeBackdrop).isTrue()
         assertThat(settings.showBudget).isTrue()
         assertThat(settings.iptvFavoritesOnHome).isTrue()
+        assertThat(settings.channelPreviewsOnHome).isTrue()
         assertThat(settings.watchlistOnHome).isFalse()
         assertThat(settings.clockFormat).isEqualTo("24h")
         assertThat(settings.smoothScrolling).isFalse()
         assertThat(settings.contentLanguage).isEqualTo("en-US")
+    }
+
+    @Test
+    fun `channel previews are switched off per profile`() {
+        val preferences = mutablePreferencesOf(booleanPreferencesKey("profile_primary_channel_previews_on_home") to false)
+        assertThat(readHomeProfilePreferences(preferences, "primary").channelPreviewsOnHome).isFalse()
+        assertThat(readHomeProfilePreferences(preferences, "secondary").channelPreviewsOnHome).isTrue()
     }
 
     @Test

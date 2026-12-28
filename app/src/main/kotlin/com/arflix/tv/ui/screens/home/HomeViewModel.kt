@@ -5,6 +5,7 @@ import android.content.Context
 import com.arflix.tv.data.repository.effectiveSettingsDataStore as settingsDataStore
 import com.arflix.tv.util.traktDataStore
 import com.arflix.tv.updater.installableApk
+import com.arflix.tv.util.CHANNEL_PREVIEWS_ON_HOME
 import com.arflix.tv.util.IPTV_FAVORITES_ON_HOME
 import com.arflix.tv.util.WATCHLIST_ON_HOME
 import androidx.compose.runtime.mutableStateMapOf
@@ -120,6 +121,8 @@ data class HomeUiState(
     val trailerSoundEnabled: Boolean = false,
     val trailerDelaySeconds: Int = DEFAULT_TRAILER_DELAY_SECONDS,
     val trailerInCards: Boolean = true,
+    /** Settings > Home > "Channel previews on Home". */
+    val channelPreviewsOnHome: Boolean = true,
     val netflixHomeStyle: Boolean = true,
     val netflixHomeBackdrop: Boolean = true,
     val homeBillboard: HomeBillboardConfig = HomeBillboardConfig.DEFAULT,
@@ -1357,14 +1360,11 @@ class HomeViewModel @Inject constructor(
     internal suspend fun iptvPreviewGate(itemId: Int): HomeIptvPreviewGate? {
         val channel = iptvChannelMap[itemId] ?: return null
         return readHomeIptvPreviewGate(itemId) {
-            val read = iptvRepository.resolveChannelStreamPolicy(channel)
-            val limit = read?.limit
-            if (limit == null || limit.homePreviewAllowed || limit.panelCheckAllowed) return@readHomeIptvPreviewGate read
-            // A login whose allowance was never read: ask for it once, then the panel can confirm a spare slot.
-            iptvRepository.bootstrapAccountAllowance(
-                com.arflix.tv.data.repository.StalkerPortalSupport.playlistIdFromChannelId(channel.id)
-            ).join()
-            iptvRepository.resolveChannelStreamPolicy(channel)
+            homeIptvPreviewPolicy(policy = { iptvPreviewPolicy(itemId) }) {
+                iptvRepository.bootstrapAccountAllowance(
+                    com.arflix.tv.data.repository.StalkerPortalSupport.playlistIdFromChannelId(channel.id)
+                ).join()
+            }
         }
     }
 
@@ -1388,10 +1388,14 @@ class HomeViewModel @Inject constructor(
         )
     }
 
-    /** A preview must resolve to a known owner, even when that owner explicitly allows unlimited playback. */
+    /**
+     * A preview must resolve to a known owner, even when that owner explicitly allows unlimited playback.
+     * Null too while "Channel previews on Home" is off, for every kind of source.
+     */
     internal suspend fun iptvPreviewPolicy(itemId: Int): com.arflix.tv.data.repository.ResolvedIptvChannelPolicy? {
         val channel = iptvChannelMap[itemId] ?: return null
-        return iptvRepository.resolveChannelStreamPolicy(channel)
+        val previewsOn = context.settingsDataStore.data.first()[profileManager.profileBooleanKey(CHANNEL_PREVIEWS_ON_HOME)] ?: true
+        return if (previewsOn) iptvRepository.resolveChannelStreamPolicy(channel) else null
     }
 
     /** The panel's live slot count for preview admission, never stored on disk. */
@@ -2656,6 +2660,7 @@ class HomeViewModel @Inject constructor(
                         trailerSoundEnabled = preferences.trailerSoundEnabled,
                         trailerDelaySeconds = preferences.trailerDelaySeconds,
                         trailerInCards = preferences.trailerInCards,
+                        channelPreviewsOnHome = preferences.channelPreviewsOnHome,
                         netflixHomeStyle = preferences.netflixHomeStyle,
                         netflixHomeBackdrop = preferences.netflixHomeBackdrop,
                         homeBillboard = preferences.homeBillboard,

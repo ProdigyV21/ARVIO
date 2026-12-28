@@ -1159,6 +1159,7 @@ fun SettingsScreen(
                                                 LIGHT_MODE_ROW -> com.arflix.tv.ui.theme.VisualEffects.toggleLightMode(context)
                                                 50 -> viewModel.setWatchlistOnHome(!uiState.watchlistOnHome)
                                                 59 -> viewModel.setComingUpOnHome(!uiState.comingUpOnHome)
+                                                CHANNEL_PREVIEWS_ROW -> viewModel.setChannelPreviewsOnHome(!uiState.channelPreviewsOnHome)
                                                 53 -> openChoice(R.string.playback_cache_size)
                                                 VOD_BUFFER_ROW -> openChoice(R.string.playback_buffer_vod)
                                                 LIVE_BUFFER_ROW -> openChoice(R.string.playback_buffer_live)
@@ -1623,6 +1624,8 @@ fun SettingsScreen(
                             watchlistOnHome = uiState.watchlistOnHome,
                             onWatchlistOnHomeToggle = viewModel::setWatchlistOnHome,
                             comingUpOnHome = uiState.comingUpOnHome,
+                            channelPreviewsOnHome = uiState.channelPreviewsOnHome,
+                            onChannelPreviewsOnHomeToggle = viewModel::setChannelPreviewsOnHome,
                             onComingUpOnHomeToggle = viewModel::setComingUpOnHome,
                             trailerDelaySeconds = uiState.trailerDelaySeconds,
                             onTrailerDelayClick = { openChoice(R.string.trailer_delay) },

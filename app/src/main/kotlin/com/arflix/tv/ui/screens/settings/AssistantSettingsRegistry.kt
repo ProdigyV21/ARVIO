@@ -358,6 +358,10 @@ private fun appearanceSpecs(vm: SettingsViewModel, context: Context): List<Setti
         link(R.string.home_billboard_setting, R.string.home_billboard_setting_desc, HOME_BILLBOARD_ROW),
         switch(R.string.watchlist_on_home, R.string.watchlist_on_home_desc, 50, read = { s().watchlistOnHome }, write = vm::setWatchlistOnHome),
         switch(R.string.coming_up_on_home, R.string.coming_up_on_home_desc, 59, read = { s().comingUpOnHome }, write = vm::setComingUpOnHome),
+        switch(
+            R.string.channel_previews_on_home, R.string.channel_previews_on_home_desc, CHANNEL_PREVIEWS_ROW,
+            read = { s().channelPreviewsOnHome }, write = vm::setChannelPreviewsOnHome,
+        ),
         choice(
             R.string.card_layout, R.string.card_layout_desc, 17, listOf(CARD_LAYOUT_MODE_LANDSCAPE, CARD_LAYOUT_MODE_POSTER),
             read = { s().cardLayoutMode }, write = vm::setCardLayoutMode,

@@ -28,6 +28,8 @@ internal data class IptvStreamPolicy(
     val homePreviewAllowed: Boolean,
     val matroskaIndexAllowed: Boolean,
     val panelCheckAllowed: Boolean,
+    /** A Home preview asks the panel for a free connection first, also when its allowance was never read. */
+    val previewAsksPanel: Boolean = panelCheckAllowed,
 )
 
 /**
@@ -51,6 +53,7 @@ internal fun iptvStreamPolicy(
     setting: IptvConnectionLimit,
     reliableAllowance: Int?,
     latestUsage: IptvAccountUsage? = null,
+    unansweredPanel: Boolean = false,
 ): IptvStreamPolicy? {
     if (account == null || setting == IptvConnectionLimit.NO_LIMIT) return null
     val explicit = setting.explicit
@@ -65,11 +68,13 @@ internal fun iptvStreamPolicy(
     return IptvStreamPolicy(
         account,
         effectiveLimit = limit,
-        // Under Auto only a panel can confirm a spare slot. A source without one to ask (a plain M3U, a
-        // portal) could be playing on another device, so it previews only once a higher limit is chosen.
-        homePreviewAllowed = if (explicit == null) reliableAllowance != null else limit >= 2,
+        // "1 at a time" says there is no stream to spare. Under Auto a preview counts as this device's one
+        // session, so it never opens beside other playback. What plays on another device only a panel can
+        // tell; for a plain M3U or a portal the user has the "Channel previews on Home" switch.
+        homePreviewAllowed = explicit == null || limit >= 2,
         matroskaIndexAllowed = limit >= 2,
-        panelCheckAllowed = reliableAllowance != null
+        panelCheckAllowed = reliableAllowance != null,
+        previewAsksPanel = reliableAllowance != null || unansweredPanel,
     )
 }
 

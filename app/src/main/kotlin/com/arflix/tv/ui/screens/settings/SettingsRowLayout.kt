@@ -76,6 +76,8 @@ internal const val CUSTOM_POSTER_ROW = 88
 internal const val TITLE_COLORS_ROW = 89
 /** Settings > Interface: one switch for slow boxes, see [com.arflix.tv.ui.theme.VisualEffects]. */
 internal const val LIGHT_MODE_ROW = 90
+/** Settings > Home: favorite channels play on their card. */
+internal const val CHANNEL_PREVIEWS_ROW = 91
 
 @Composable
 internal fun playbackBufferLabel(size: com.arflix.tv.ui.screens.player.PlaybackBufferSize): String = stringResource(
@@ -112,7 +114,7 @@ internal fun tvGeneralRowGroups(section: String): List<TvSettingsRowGroup> {
         // What Home shows, with the catalogs its rows come from.
         HOME_SECTION -> listOf(
             group(null, LINK_CATALOGS_ROW, LINK_ASSISTANT_ROW.takeIf { ASSISTANT_AVAILABLE && !kids }),
-            group(null, 49, HOME_BILLBOARD_ROW, 50, 59, 17, CUSTOM_POSTER_ROW)
+            group(null, 49, HOME_BILLBOARD_ROW, 50, 59, CHANNEL_PREVIEWS_ROW.takeUnless { kids }, 17, CUSTOM_POSTER_ROW)
         )
         "language" -> listOf(
             group(null, 0),

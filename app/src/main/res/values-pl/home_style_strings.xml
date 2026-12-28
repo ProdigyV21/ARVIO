@@ -12,4 +12,6 @@
         <item quantity="many">%d sezonów</item>
         <item quantity="other">%d sezonu</item>
     </plurals>
+    <string name="channel_previews_on_home">Podgląd kanałów na stronie głównej</string>
+    <string name="channel_previews_on_home_desc">Odtwarza ulubiony kanał, gdy jego karta jest zaznaczona. Wyłącz, jeśli Twoja subskrypcja TV pozwala tylko na jeden strumień naraz.</string>
 </resources>

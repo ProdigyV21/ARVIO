@@ -9,4 +9,6 @@
     <plurals name="home_hero_seasons">
         <item quantity="other">%d 季</item>
     </plurals>
+    <string name="channel_previews_on_home">首頁頻道預覽</string>
+    <string name="channel_previews_on_home_desc">選取收藏頻道的卡片時播放該頻道。如果你的電視訂閱同時只允許一路播放，請關閉此項。</string>
 </resources>
