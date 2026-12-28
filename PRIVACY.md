@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Last updated: December 27, 2026**
+**Last updated: December 28, 2026**
 
 ## 1. Scope And Controller
 
@@ -21,7 +21,7 @@ You can remove local data by using the relevant in-app controls, clearing Androi
 Creating an ARVIO Cloud account processes:
 
 - Your email address, account identifier, password hash, authentication sessions, and password-reset records
-- Profiles, settings, catalog order, addon configuration, IPTV configuration, watchlist, watch history, playback progress, and other data you choose to sync
+- Profiles (including their names and a profile photo you add), settings, catalog order, addon configuration, IPTV configuration, watchlist, watch history, playback progress, and other data you choose to sync
 - Security and operational information such as timestamps, request metadata, and IP address in infrastructure logs
 
 ARVIO stores a one-way password hash, not your plain-text password. ARVIO Cloud is optional; the Android app can be used without an ARVIO Cloud account.
@@ -48,7 +48,7 @@ Release builds have two independent, device-local choices in Settings: **Share c
 
 ### Crash diagnostics
 
-ARVIO can send Java/Kotlin and native crash stack traces, exception details, app version and build, device model, Android version, and limited diagnostic breadcrumbs to Firebase Crashlytics. Older Android devices can send a bounded non-fatal report when the foreground UI freezes. No screenshots or session recordings are collected. App-provided diagnostic logs are sanitized to remove URLs, email addresses, tokens, and IP addresses. Exception text and infrastructure transport can still contain personal data such as an IP address, so ARVIO does not describe crash reports as anonymous. New builds no longer contain the Sentry SDK; older installed builds can continue reporting to Sentry until updated.
+ARVIO can send Java/Kotlin and native crash stack traces, exception details, app version and build, device model, Android version, and limited diagnostic breadcrumbs to Firebase Crashlytics. Each report carries random installation identifiers that Firebase creates for this copy of the app (a Crashlytics installation UUID and a Firebase installation ID), so that crashes can be counted per installation. They are not the advertising ID or a hardware identifier, and reinstalling the app or clearing its data replaces them. Older Android devices can send a bounded non-fatal report when the foreground UI freezes. No screenshots or session recordings are collected. App-provided diagnostic logs are sanitized to remove URLs, email addresses, tokens, and IP addresses. Exception text and infrastructure transport can still contain personal data such as an IP address, so ARVIO does not describe crash reports as anonymous. New builds no longer contain the Sentry SDK; older installed builds can continue reporting to Sentry until updated.
 
 ### Optional usage statistics
 
@@ -94,6 +94,12 @@ Data is also sent to services you deliberately use or connect:
 | User-configured services | Addons, IPTV providers, Plex, Jellyfin, Emby, debrid services, and URLs you add | Governed by the provider you configure |
 
 ARVIO sends only the data needed for the requested integration. Third-party services may process data outside the European Economic Area under their own transfer mechanisms and terms.
+
+### Device identifier for media servers
+
+When you connect Plex, Jellyfin, Emby or another home server, the app sends that server, and for Plex also plex.tv, the Android ID of your device: an identifier that Android creates, separate for each app since Android 8 and shared by the apps on the device on older versions. These services use it to recognize the device and list it under your account. When you connect a Jellyfin or Emby server for music, a random identifier made by the app is used instead. ARVIO's own servers do not receive the Android ID, and it is not used for advertising or tracking. Nothing is sent this way if you do not connect a home server.
+
+If you add a Stalker portal, the MAC address you type in for that portal is sent to that portal. It is the address you enter, not one read from your device.
 
 ## 6. Retention
 
