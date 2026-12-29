@@ -8,6 +8,7 @@
     <string name="live_folder_rename">Map hernoemen</string>
     <string name="live_folder_up">Map omhoog</string>
     <string name="live_folder_down">Map omlaag</string>
+    <string name="live_folder_own_numbers">Zenders nummeren als 1, 2, 3</string>
     <string name="live_folder_delete">Map verwijderen</string>
     <string name="live_folder_delete_question">%1$s verwijderen?</string>
     <string name="live_folder_delete_note">Alleen de map verdwijnt. De zenders blijven in je lijsten.</string>

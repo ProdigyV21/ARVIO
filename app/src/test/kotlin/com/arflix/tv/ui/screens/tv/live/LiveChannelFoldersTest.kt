@@ -40,6 +40,40 @@ class LiveChannelFoldersTest {
         assertEquals(emptyList<String>(), rows.getValue("fav").map { it.id })
     }
 
+    @Test fun aFolderNumbersItsChannelsInItsOwnOrderUnlessTheListsNumbersAreKept() {
+        val channels = listOf("a", "b", "c").mapIndexed { index, id -> channel(id).copy(number = 100 + index) }
+        val rows = quickGuideChannels(
+            channels = channels, favorites = listOf("b"), recents = emptyList(), hidden = emptySet(), restricted = emptySet(),
+            collapseVariants = false,
+            folders = listOf(IptvChannelFolder("f1", "Mine", listOf("c", "gone", "a")),
+                IptvChannelFolder("f2", "Lists", listOf("c", "a"), listNumbers = true)),
+        )
+        val mine = rows.getValue("folder:f1")
+        assertEquals(listOf("c" to 1, "a" to 2), mine.map { it.id to it.number })
+        assertEquals(listOf(102, 100), rows.getValue("folder:f2").map { it.number })
+        assertEquals(listOf(101), rows.getValue("fav").map { it.number })
+        // The player shows the folder's number only while that folder is open.
+        assertEquals(1, channels[2].numberedAsIn("folder:f1", mine).number)
+        assertEquals(102, channels[2].numberedAsIn("all", mine).number)
+        assertEquals(101, channels[1].numberedAsIn("folder:f1", mine).number)
+    }
+
+    @Test fun aTypedNumberMeansTheOpenFolderFirstAndWaitsWhileALongerOneIsPossible() {
+        val all = (1..230).map { channel("n$it").copy(number = it) }
+        val mine = (1..12).map { channel("f$it").copy(number = it) }
+        fun tuned(typed: String, category: String, done: Boolean) =
+            channelForTypedNumber(typed, channelsForTypedNumber(typed, category, mine, all), done)?.id
+        assertEquals("f3", tuned("3", "folder:f1", done = false))
+        assertNull(tuned("1", "folder:f1", done = false))
+        assertEquals("f1", tuned("1", "folder:f1", done = true))
+        assertEquals("f12", tuned("12", "folder:f1", done = false))
+        assertEquals("n110", tuned("110", "folder:f1", done = false))
+        assertNull(tuned("12", "all", done = false))
+        assertEquals("n12", tuned("12", "all", done = true))
+        assertNull(tuned("999", "all", done = true))
+        assertNull(tuned("", "all", done = true))
+    }
+
     @Test fun theMenuListsFoldersUnderRecentlyWatchedWithWhatTheyCanShow() {
         val folders = listOf(IptvChannelFolder("f1", "Mine", listOf("a", "gone")), IptvChannelFolder("f2", "Kids", listOf("b")))
         val menu = tree.withChannelLists(mapOf("fav" to listOf(channel("a")), "folder:f1" to listOf(channel("a"))), folders)

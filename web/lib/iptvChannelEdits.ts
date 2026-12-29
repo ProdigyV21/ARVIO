@@ -36,7 +36,7 @@ export function normalizeChannelFolders(value: unknown): IptvChannelFolder[] {
     if (!id || !name || result.has(id)) continue;
     const channels = (Array.isArray(raw?.channels) ? raw.channels as unknown[] : [])
       .flatMap((channel) => typeof channel === "string" && channel.trim() ? [channel.trim()] : []);
-    result.set(id, { id, name, channels: [...new Set(channels)] });
+    result.set(id, { id, name, channels: [...new Set(channels)], ...(raw?.listNumbers === true ? { listNumbers: true } : {}) });
   }
   return [...result.values()].slice(0, MAX_CHANNEL_FOLDERS);
 }
@@ -72,6 +72,11 @@ export function withChannelName(names: Record<string, string> | undefined, chann
   const cleaned = cleanChannelEditName(name);
   if (cleaned && cleaned !== channelListName(channel)) next[channelRef(channel)] = cleaned;
   return next;
+}
+
+/** A folder's channels as shown: numbered 1, 2, 3, unless the folder keeps the numbers of the lists. */
+export function numberedInFolder(folder: IptvChannelFolder, channels: IptvChannel[]): IptvChannel[] {
+  return folder.listNumbers ? channels : channels.map((channel, index) => ({ ...channel, number: String(index + 1) }));
 }
 
 export function isInFolder(folder: IptvChannelFolder, channel: IptvChannel): boolean {

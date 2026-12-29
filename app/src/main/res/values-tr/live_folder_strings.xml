@@ -8,6 +8,7 @@
     <string name="live_folder_rename">Klasörü yeniden adlandır</string>
     <string name="live_folder_up">Klasörü yukarı taşı</string>
     <string name="live_folder_down">Klasörü aşağı taşı</string>
+    <string name="live_folder_own_numbers">Kanalları 1, 2, 3 diye numarala</string>
     <string name="live_folder_delete">Klasörü sil</string>
     <string name="live_folder_delete_question">%1$s silinsin mi?</string>
     <string name="live_folder_delete_note">Yalnızca klasör silinir. Kanallar listelerinizde kalır.</string>

@@ -3426,8 +3426,8 @@ fun LiveTvScreen(
         val prefix = if (now - lastChannelDigitAt > 1_500L) "" else channelNumberBuffer
         channelNumberBuffer = (prefix + digit.toString()).takeLast(4)
         lastChannelDigitAt = now
-        visibleEnrichedState.value.all
-            .firstOrNull { it.number.toString() == channelNumberBuffer }
+        val matches = channelsForTypedNumber(channelNumberBuffer, selectedCategoryId, filteredChannels, visibleEnrichedState.value.all)
+        channelForTypedNumber(channelNumberBuffer, matches, done = false)
             ?.let {
                 tuneChannelNumber(it)
                 channelNumberBuffer = ""
@@ -3440,10 +3440,8 @@ fun LiveTvScreen(
         if (query.isBlank()) return@LaunchedEffect
         delay(1_200L)
         if (channelNumberBuffer != query) return@LaunchedEffect
-        val target = visibleEnrichedState.value.all
-            .filter { it.number.toString().startsWith(query) }
-            .take(2)
-            .singleOrNull()
+        val matches = channelsForTypedNumber(query, selectedCategoryId, filteredChannels, visibleEnrichedState.value.all)
+        val target = channelForTypedNumber(query, matches, done = true)
         if (target != null) {
             tuneChannelNumber(target)
         }
@@ -3559,8 +3557,8 @@ fun LiveTvScreen(
         }
     }
 
-    val playingDisplayChannel = remember(playingChannel, playbackQuality) {
-        playingChannel?.let { it.copy(quality = it.displayQuality(playbackQuality)) }
+    val playingDisplayChannel = remember(playingChannel, playbackQuality, selectedCategoryId, filteredChannels) {
+        playingChannel?.let { it.copy(quality = it.displayQuality(playbackQuality)).numberedAsIn(selectedCategoryId, filteredChannels) }
     }
 
     var playerPositionMs by remember { mutableLongStateOf(0L) }
@@ -4623,16 +4621,10 @@ fun LiveTvScreen(
         }
     }
 
-    val channelNumberExactName = remember(channelNumberBuffer, allDisplayChannels) {
-        allDisplayChannels.firstOrNull { it.number.toString() == channelNumberBuffer }?.name
+    val channelNumberMatches = remember(channelNumberBuffer, selectedCategoryId, filteredChannels, allDisplayChannels) {
+        channelsForTypedNumber(channelNumberBuffer, selectedCategoryId, filteredChannels, allDisplayChannels)
     }
-    val channelNumberMatchCount = remember(channelNumberBuffer, allDisplayChannels) {
-        if (channelNumberBuffer.isBlank()) {
-            0
-        } else {
-            allDisplayChannels.count { it.number.toString().startsWith(channelNumberBuffer) }
-        }
-    }
+    val channelNumberExactName = channelNumberMatches.firstOrNull { it.number.toString() == channelNumberBuffer }?.name
 
     val longBack = rememberLiveLongBack()
     BoxWithConstraints(
@@ -5768,7 +5760,9 @@ fun LiveTvScreen(
                 }
                 FullscreenGuideOverlay(
                     visible = isFullScreen && fullscreenGuideOpen,
-                    channel = (guideChannel ?: playingChannel)?.let { it.copy(quality = it.displayQuality(playbackQuality)) },
+                    channel = (guideChannel ?: playingChannel)?.let {
+                        it.copy(quality = it.displayQuality(playbackQuality)).numberedAsIn(selectedCategoryId, filteredChannels)
+                    },
                     guide = fullscreenGuide,
                     selectedProgram = playingCatchupProgram,
                     clockTickMillis = guideClockMillis,
@@ -6076,7 +6070,7 @@ fun LiveTvScreen(
 
         ChannelNumberOverlay(
             buffer = channelNumberBuffer,
-            matchCount = channelNumberMatchCount,
+            matchCount = channelNumberMatches.size,
             exactChannelName = channelNumberExactName,
             modifier = Modifier
                 .align(Alignment.TopEnd)

@@ -8,6 +8,7 @@
     <string name="live_folder_rename">שינוי שם התיקייה</string>
     <string name="live_folder_up">העברת התיקייה למעלה</string>
     <string name="live_folder_down">העברת התיקייה למטה</string>
+    <string name="live_folder_own_numbers">מספור הערוצים 1, 2, 3</string>
     <string name="live_folder_delete">מחיקת התיקייה</string>
     <string name="live_folder_delete_question">למחוק את %1$s?</string>
     <string name="live_folder_delete_note">רק התיקייה נמחקת. הערוצים נשארים ברשימות שלך.</string>

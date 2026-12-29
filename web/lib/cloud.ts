@@ -1373,7 +1373,9 @@ function mergeChannelFolders(remote: IptvChannelFolder[], local: IptvChannelFold
   return mergeEditsById(remote, local, baseline).map((folder) => {
     const [theirs, ours, before] = [remote, local, baseline].map((list) => list.find((item) => item.id === folder.id));
     if (!theirs || !ours || !before) return folder;
+    const listNumbers = ours.listNumbers === before.listNumbers ? theirs.listNumbers : ours.listNumbers;
     return {
+      ...(listNumbers ? { listNumbers } : {}),
       id: folder.id,
       name: ours.name === before.name ? theirs.name : ours.name,
       channels: sameFieldValue(ours.channels, before.channels) ? theirs.channels : mergeFavoriteEdits(theirs.channels, ours.channels, before.channels)

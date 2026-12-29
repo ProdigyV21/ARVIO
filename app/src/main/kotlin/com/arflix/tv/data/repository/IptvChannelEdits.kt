@@ -15,6 +15,8 @@ data class IptvChannelFolder(
     val id: String = "",
     val name: String = "",
     val channels: List<String> = emptyList(),
+    /** Channels keep the number of their own list, instead of 1, 2, 3 in the folder's order. */
+    val listNumbers: Boolean = false,
 )
 
 /**
@@ -60,7 +62,7 @@ internal fun normalizeIptvChannelFolders(raw: List<IptvChannelFolder?>?): List<I
             .mapNotNull { it?.trim()?.takeIf(String::isNotEmpty) }
             .map(StalkerPortalSupport::migrateLegacyChannelId)
             .distinct()
-        IptvChannelFolder(id, name, channels)
+        IptvChannelFolder(id, name, channels, folder?.listNumbers == true)
     }.distinctBy { it.id }.take(MAX_IPTV_CHANNEL_FOLDERS)
 
 /** Gives a channel its own name; a blank name brings the playlist's back. */
@@ -82,6 +84,9 @@ fun IptvTvArrangement.withFolderName(id: String, name: String): IptvTvArrangemen
     val cleaned = cleanChannelEditName(name)
     return if (cleaned.isEmpty()) this else changeFolder(id) { it.copy(name = cleaned) }
 }
+
+fun IptvTvArrangement.withFolderListNumbers(id: String, listNumbers: Boolean): IptvTvArrangement =
+    changeFolder(id) { it.copy(listNumbers = listNumbers) }
 
 fun IptvTvArrangement.withoutFolder(id: String): IptvTvArrangement =
     copy(channelFolders = channelFolders.filterNot { it.id == id })

@@ -44,6 +44,13 @@ class IptvChannelEditsTest {
         assertEquals(listOf("f2", "f3"), made.withoutFolder("f1").channelFolders.map { it.id })
     }
 
+    @Test fun theChoiceForTheListsNumbersStaysWithTheFolder() {
+        val kept = start.withFolderListNumbers("f1", listNumbers = true)
+        assertEquals(listOf(true, false), kept.channelFolders.map { it.listNumbers })
+        assertEquals(kept.channelFolders, normalizeIptvChannelFolders(kept.channelFolders))
+        assertEquals(start, kept.withFolderListNumbers("f1", listNumbers = false))
+    }
+
     @Test fun damagedSavedDataIsCleanedUp() {
         assertEquals(mapOf("a" to "A"), normalizeIptvChannelNames(mapOf("a" to " A ", "" to "x", "b" to " ", "c" to null)))
         assertEquals(

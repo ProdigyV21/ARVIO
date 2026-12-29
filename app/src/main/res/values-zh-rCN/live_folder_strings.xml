@@ -8,6 +8,7 @@
     <string name="live_folder_rename">重命名文件夹</string>
     <string name="live_folder_up">上移文件夹</string>
     <string name="live_folder_down">下移文件夹</string>
+    <string name="live_folder_own_numbers">频道按 1、2、3 编号</string>
     <string name="live_folder_delete">删除文件夹</string>
     <string name="live_folder_delete_question">删除 %1$s？</string>
     <string name="live_folder_delete_note">只删除文件夹，频道仍保留在你的列表中。</string>

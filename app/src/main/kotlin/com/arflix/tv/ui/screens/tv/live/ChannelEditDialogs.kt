@@ -45,6 +45,7 @@ import com.arflix.tv.data.repository.IptvTvArrangement
 import com.arflix.tv.data.repository.withChannelInFolder
 import com.arflix.tv.data.repository.withChannelMoved
 import com.arflix.tv.data.repository.withChannelName
+import com.arflix.tv.data.repository.withFolderListNumbers
 import com.arflix.tv.data.repository.withFolderMoved
 import com.arflix.tv.data.repository.withFolderName
 import com.arflix.tv.data.repository.withNewFolder
@@ -183,6 +184,8 @@ internal fun ChannelEditDialogs(edit: EditChannels) {
                         GuideOptionRow(stringResource(R.string.live_folder_down), null, false,
                             { edit { it.withFolderMoved(folder.id, down = true) } }, icon = Icons.Filled.KeyboardArrowDown)
                     }
+                    GuideOptionRow(stringResource(R.string.live_folder_own_numbers), null, selected = !folder.listNumbers,
+                        onClick = { edit { it.withFolderListNumbers(folder.id, listNumbers = !folder.listNumbers) } })
                     GuideOptionRow(stringResource(R.string.live_folder_delete), null, false, { deleting = true }, icon = Icons.Filled.Delete)
                 }
             }

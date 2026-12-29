@@ -8,6 +8,7 @@
     <string name="live_folder_rename">Переименовать папку</string>
     <string name="live_folder_up">Папку выше</string>
     <string name="live_folder_down">Папку ниже</string>
+    <string name="live_folder_own_numbers">Нумеровать каналы 1, 2, 3</string>
     <string name="live_folder_delete">Удалить папку</string>
     <string name="live_folder_delete_question">Удалить %1$s?</string>
     <string name="live_folder_delete_note">Исчезнет только папка. Каналы останутся в ваших списках.</string>

@@ -8,6 +8,7 @@
     <string name="live_folder_rename">Rename folder</string>
     <string name="live_folder_up">Move folder up</string>
     <string name="live_folder_down">Move folder down</string>
+    <string name="live_folder_own_numbers">Number channels 1, 2, 3</string>
     <string name="live_folder_delete">Delete folder</string>
     <string name="live_folder_delete_question">Delete %1$s?</string>
     <string name="live_folder_delete_note">Only the folder goes. The channels stay in your lists.</string>
