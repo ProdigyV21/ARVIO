@@ -10,6 +10,7 @@ import type { MediaItem } from "@/lib/types";
 import { useFacts } from "~/data/facts";
 import type { HomeRow } from "~/data/homeRows";
 import { newsHeadlines, type NewsArticle } from "~/data/news";
+import { usePrefs } from "~/data/prefs";
 import { focusRoot, useKeys } from "~/ui/focus";
 import { CrossImage, Img, sized, timeText, useClockFormat, useDate, useT } from "~/ui/kit";
 import { nav, usePage } from "~/ui/nav";
@@ -36,9 +37,10 @@ const LIVE = 3 * 3_600_000;
 const isLive = (game: SportsEventArtwork, now: number) => game.fixture?.status === "live" || Boolean(game.startsAt && !["finished", "postponed", "cancelled"].includes(game.fixture?.status ?? "") && now >= game.startsAt && now - game.startsAt < LIVE);
 
 export function useBillboard(active: boolean, rows: HomeRow[]): Slide[] {
-  const { settings, continueWatching, watchlist, activeProfile } = useAppPick("settings", "continueWatching", "watchlist", "activeProfile");
+  const { continueWatching, watchlist, activeProfile } = useAppPick("continueWatching", "watchlist", "activeProfile");
+  const { homeBillboard } = usePrefs();
   const { follows } = useSportsPreferences(authClient, activeProfile?.id);
-  const config = useMemo(() => billboardConfig((settings as unknown as Record<string, unknown>).homeBillboard), [settings]);
+  const config = useMemo(() => billboardConfig(homeBillboard), [homeBillboard]);
   const [games, setGames] = useState<SportsEventArtwork[]>([]);
   const [news, setNews] = useState<NewsArticle[]>([]);
   useEffect(() => {

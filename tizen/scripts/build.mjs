@@ -15,6 +15,7 @@ import { zipSync } from "fflate";
 import { buildDictionaries } from "./strings.mjs";
 import { transformCss } from "./css.mjs";
 import { patches } from "./patches.mjs";
+import { newsLists } from "./news.mjs";
 
 const here = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const repo = path.resolve(here, "..");
@@ -102,6 +103,8 @@ const arvio = {
       const built = await esbuild.build({ ...common(), entryPoints: [item.path], write: false, plugins: [arvio] });
       return { contents: built.outputFiles[0].text, loader: "text" };
     });
+    build.onResolve({ filter: /^arvio:news$/ }, () => ({ path: "news", namespace: "news" }));
+    build.onLoad({ filter: /.*/, namespace: "news" }, () => ({ contents: JSON.stringify(newsLists(repo)), loader: "json" }));
     // Material icons, by name: import icon from "icon:outlined/search".
     build.onResolve({ filter: /^icon:/ }, (item) => ({ path: item.path.slice(5), namespace: "icon" }));
     build.onLoad({ filter: /.*/, namespace: "icon" }, async (item) => {
