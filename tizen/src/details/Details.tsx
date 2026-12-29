@@ -15,7 +15,7 @@ import { F, focusElement, focusRoot, useKeys } from "~/ui/focus";
 import type { IconName } from "~/ui/icons";
 import { Icon, Img, sized, Spinner, useAccent, useDate, useStable, useT } from "~/ui/kit";
 import { Menu } from "~/ui/Menu";
-import { Poster } from "~/ui/Poster";
+import { MediaCard, useKindDate } from "~/ui/MediaCard";
 import { nav, useNav } from "~/ui/nav";
 import { Strip } from "~/ui/Strip";
 import { toast } from "~/ui/Toast";
@@ -259,7 +259,7 @@ export function Details({ item, hidden }: { item: MediaItem; hidden: boolean }) 
           </section>}
           {hasReviews && <ReviewsRow state={reviews} series={series} episode={shownEpisode} at={place("reviews")} held={held.current} focused={focusedIn("reviews")} scopeFocused={focusedIn("scope")} markScope={mark("scope")} markRow={mark("reviews")} />}
           {collection.length > 0 && <Titles ref_={mark("collection")} title={title.collectionName} items={collection} at={place("collection")} held={held.current} poster={poster} focused={focusedIn("collection")} />}
-          {related.length > 0 && <Titles ref_={mark("similar")} title={t("More Like This")} items={related} at={place("similar")} held={held.current} poster={poster} focused={focusedIn("similar")} />}
+          {related.length > 0 && <Titles ref_={mark("similar")} title={t("More Like This")} items={related} at={place("similar")} held={held.current} poster={poster} focused={focusedIn("similar")} logos />}
           <div style={{ height: 40 }} />
         </div></div>
       </div>
@@ -328,13 +328,13 @@ function Ratings({ episodes, season, page, pages, focused }: { episodes: Episode
   </div>;
 }
 
-function Titles({ title, items, at, held, poster, focused, ref_ }: { title: string; items: MediaItem[]; at: number; held: boolean; poster: boolean; focused: boolean; ref_: (element: HTMLElement | null) => void }) {
-  const t = useT();
-  const width = poster ? 252 : 420, tall = poster ? 378 : 236;
+function Titles({ title, items, at, held, poster, focused, logos = false, ref_ }: { logos?: boolean; title: string; items: MediaItem[]; at: number; held: boolean; poster: boolean; focused: boolean; ref_: (element: HTMLElement | null) => void }) {
+  const kindDate = useKindDate();
+  const width = poster ? 252 : 420, tall = poster ? 378 : 236, below = poster ? 130 : 90;
   return <section ref={ref_} className="titles"><h3>{title}</h3>
-    <Strip count={items.length} at={at} width={width} gap={28} height={tall + 28 + 90} held={held} style={{ paddingTop: 28 }} keyOf={(index) => `${items[index].mediaType}${items[index].id}`}>
-      {(index) => <div className="title-card"><div style={{ height: tall }}>{poster ? <Poster item={items[index]} src={sized(items[index].image || items[index].backdrop, width)} className="cover" /> : <Img src={sized(items[index].backdrop || items[index].image, width, "backdrop")} className="cover" />}</div><b>{items[index].title}</b><small>{[t(items[index].mediaType === "tv" ? "TV Series" : "Movie"), items[index].year].filter(Boolean).join(" | ")}</small></div>}
+    <Strip count={items.length} at={at} width={width} gap={28} height={tall + 28 + below} held={held} style={{ paddingTop: 28 }} keyOf={(index) => `${items[index].mediaType}${items[index].id}`}>
+      {(index) => <MediaCard item={items[index]} width={width / 2} wide={!poster} focused={false} sub={kindDate(items[index])} lines={poster ? 2 : 1} logo={logos} />}
     </Strip>
-    <div className={`title-ring ${focused ? "is-on" : ""}`} style={{ width: width + 6, height: tall + 6, bottom: 87 }} />
+    <div className={`title-ring ${focused ? "is-on" : ""}`} style={{ width: width + 6, height: tall + 6, bottom: below - 3 }} />
   </section>;
 }

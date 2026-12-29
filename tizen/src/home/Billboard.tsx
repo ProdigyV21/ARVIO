@@ -16,6 +16,7 @@ import { focusRoot, useKeys } from "~/ui/focus";
 import { CrossImage, Img, sized, timeText, useClockFormat, useDate, useT } from "~/ui/kit";
 import { nav } from "~/ui/nav";
 import { MetaLine } from "./Meta";
+import { Trailer, useTrailer } from "./Trailer";
 
 type Kind = "continue" | "team" | "news" | "new_episode" | "watchlist" | "popular";
 const KINDS: Kind[] = ["continue", "team", "news", "new_episode", "watchlist", "popular"];
@@ -100,7 +101,7 @@ const LABEL: Record<Kind, string> = { continue: "Continue Watching", team: "Your
 
 export function Billboard({ slides, focused, onMenu }: { slides: Slide[]; focused: boolean; onMenu: (item: MediaItem) => void }) {
   const t = useT(), date = useDate(), clock = useClockFormat();
-  const { openDetails, playTrailer, activeProfile } = useAppPick("openDetails", "playTrailer", "activeProfile");
+  const { openDetails, activeProfile } = useAppPick("openDetails", "activeProfile");
   const { reminders } = useSportsPreferences(authClient, activeProfile?.id);
   const live = useOpenLive();
   const [key, setKey] = useState<string | null>(null);
@@ -109,6 +110,10 @@ export function Billboard({ slides, focused, onMenu }: { slides: Slide[]; focuse
   const { item, game, article } = slide;
   const facts = useFacts(item, 0);
   const now = Date.now();
+  // The trailer starts after two seconds of rest, or at once with the menu key, which also stops it.
+  const [wish, setWish] = useState<{ key: string; on: boolean } | null>(null);
+  const asked = wish && wish.key === slide.key ? wish.on : null;
+  const trailer = useTrailer(item ?? null, focused && asked !== false, asked ? 0 : 2000, Boolean(asked));
   // A reminder knows the channels of its game: that one plays, without it Sports opens.
   const reminder = game && reminders.find((entry) => !entry.dismissed && Math.abs(entry.startsAt - game.startsAt!) < 15 * 60_000 && [game.homeTeam, game.awayTeam].every((team) => !team || entry.title.toLowerCase().includes(team.toLowerCase())));
   const plays = item && slide.kind !== "new_episode";
@@ -122,13 +127,14 @@ export function Billboard({ slides, focused, onMenu }: { slides: Slide[]; focuse
       return true;
     }
     if (press.key === "okLong" && item) { onMenu(item); return true; }
-    if (press.key === "menu" && item) { void playTrailer(item); return true; }
+    if (press.key === "menu" && item) { setWish({ key: slide.key, on: !(asked ?? Boolean(trailer)) }); return true; }
     return false;
   }, focused, 1);
   const day = game?.startsAt ? (new Date(game.startsAt).toDateString() === new Date().toDateString() ? t("Today %1$s", timeText(game.startsAt, clock)) : t("Tomorrow %1$s", timeText(game.startsAt, clock))) : "";
   const label = item ? (slide.kind === "continue" ? "Continue" : plays ? "Play" : "Details") : article ? "Read story" : !reminder?.channelIds.length ? "Open in Sports" : isLive(game!, now) ? "Watch live" : "Watch";
   return <div className={`billboard ${focused ? "is-focused" : ""}`}><div className="billboard-face">
     <CrossImage src={item ? sized(item.backdrop || item.image, 1280, "backdrop") : game?.background || article?.image} />
+    {trailer && <Trailer key={trailer.id} preview={trailer} />}
     <div className="billboard-shade" />
     <div className="billboard-info" key={slide.key}>
       <span className={`billboard-kind ${game && isLive(game, now) ? "is-live" : ""}`}>{game && isLive(game, now) ? t("LIVE") : t(LABEL[slide.kind])}</span>

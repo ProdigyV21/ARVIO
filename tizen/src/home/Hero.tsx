@@ -1,5 +1,5 @@
 // The title above the rows: logo, one line of facts, the story, then who made it and its genres.
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { MediaItem } from "@/lib/types";
 import { genresOf, isInCinema, shortenOverview, titleColour, useFacts, useImdb } from "~/data/facts";
 import { asset } from "~/platform/net";
@@ -54,10 +54,11 @@ export function CinematicHero({ shown }: { shown: HeroShown }) {
 }
 
 /** The picture that fills the screen, with the shades that keep the text readable. */
-export function Backdrop({ url, look, light }: { url: string | null | undefined; look: "hero" | "classic" | "plain"; light?: { logo?: string | null; image?: string | null } | null }) {
+export function Backdrop({ url, look, light, children }: { url: string | null | undefined; look: "hero" | "classic" | "plain"; light?: { logo?: string | null; image?: string | null } | null; children?: ReactNode }) {
   const calm = useDebounced(url, 110);
   return <div className={`backdrop is-${look}`}>
     <CrossImage src={sized(calm, 1280, "backdrop")} />
+    {children}
     <div className="backdrop-shade" />
     {look === "hero" && light && <TitleLight logo={light.logo} image={light.image} />}
   </div>;

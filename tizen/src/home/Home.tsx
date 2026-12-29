@@ -17,6 +17,7 @@ import { Billboard, useBillboard } from "./Billboard";
 import { CardMenu, type MenuFor } from "./CardMenu";
 import { ClassicHero } from "./ClassicHero";
 import { Backdrop, CinematicHero, type HeroShown } from "./Hero";
+import { Trailer, useTrailer } from "./Trailer";
 import { countOf, Rail, sizeOf, type RailHandle } from "./Rows";
 
 const itemAt = (row: HomeRow | undefined, column: number): MediaItem | null => row ? row.items[Math.min(column, row.items.length - 1)] ?? null : null;
@@ -59,17 +60,29 @@ export function Home({ hidden, onFolder, onViewAll }: { hidden: boolean; onFolde
   const toStart = useStable(() => { touched.current = false; setColumns({}); setRowId(rows[0]?.id ?? null); setOnBillboard(true); nav.showBar(); });
   const lastKey = useRef(Date.now());
   useEffect(() => {
-    const seen = () => { lastKey.current = Date.now(); };
+    const seen = () => { lastKey.current = Date.now(); setIdle(false); };
     window.addEventListener("keydown", seen, true);
-    const timer = window.setInterval(() => { if (document.hidden) return; refreshHomeRows(); if (!hidden && Date.now() - lastKey.current > 600_000) toStart(); }, 600_000);
+    const timer = window.setInterval(() => { if (document.hidden) return; refreshHomeRows(); if (!hidden && Date.now() - lastKey.current > 600_000) { toStart(); setIdle(true); } }, 600_000);
     return () => { window.removeEventListener("keydown", seen, true); window.clearInterval(timer); };
   }, [hidden, toStart]);
 
+  // Trailers that play by themselves. After the idle reset nobody may be there: then none starts.
+  const [idle, setIdle] = useState(false);
+  const rests = !hidden && !menu && !barFocused && !billboard && !idle;
+  const resting = rests && row?.kind === "titles" ? row.items[column] ?? null : null;
+  const preview = useTrailer(resting, true);
+  // Classic plays it in the opened card, or behind the title for upright cards and when cards may not.
+  const inCard = style !== "classic" || (settings.trailerInCards && !row?.poster);
+  const roomForCard = style === "classic" && inCard && settings.trailerAutoPlay && !liteMode && row?.kind === "titles" && column < row.items.length;
+  const [stopped, setStopped] = useState<unknown>(null);
+  const [filmOn, setFilmOn] = useState(false);
+  const behind = preview && !inCard && stopped !== preview ? preview : null;
+
   // Vertical place of the rows.
-  const sizes = rows.map((entry) => sizeOf(entry, style));
+  const sizes = rows.map((entry, at) => { const size = sizeOf(entry, style); return roomForCard && at === index ? { ...size, total: 568 } : size; });
   const offsets: number[] = [];
   sizes.reduce((top, size) => { offsets.push(top); return top + size.total; }, 0);
-  const rowsTop = style === "cards_hero" ? 497 : style === "classic" ? 1080 - 476 : hasBillboard ? 0 : 176;
+  const rowsTop = style === "cards_hero" ? 497 : style === "classic" ? 1080 - (roomForCard ? 568 : 476) : hasBillboard ? 0 : 176;
   const boardHeight = 764 + 28;
   const lift = style === "cards" ? (billboard ? 176 : (bar || barFocused ? 176 : 48) - boardHeight * (hasBillboard ? 1 : 0)) : rowsTop;
   const goal = lift - (billboard ? 0 : offsets[index] ?? 0);
@@ -104,6 +117,7 @@ export function Home({ hidden, onFolder, onViewAll }: { hidden: boolean; onFolde
   useKeys((press) => {
     if (focusRoot() !== document.body) return false;
     const { key, repeat } = press;
+    if (filmOn && behind && /^(up|down|left|right|ok|back)$/.test(key)) { if (!repeat) setStopped(behind); return true; }
     if (barFocused) {
       if (key === "down" || key === "ok") { focusPage(); if (key === "down" && !hasBillboard) return true; return true; }
       return false;
@@ -155,16 +169,16 @@ export function Home({ hidden, onFolder, onViewAll }: { hidden: boolean; onFolde
   if (!rows.length) return <div className="page home is-empty" hidden={hidden}><F className="sentinel" elementRef={sentinel} auto />{!hidden && <p className="home-wait">{t("Still loading your catalogue…")}</p>}</div>;
   return (
     <div className={`page home is-${style}`} data-home-ready="" style={hidden ? { visibility: "hidden" } : undefined}>
-      {style !== "cards" && <Backdrop url={backdrop} look={style === "classic" ? "classic" : "hero"} light={style === "cards_hero" && !settings.oledBlack && titleColors && !liteMode && shown?.item ? { logo: lightFacts?.logo, image: shown.item.image } : null} />}
+      {style !== "cards" && <Backdrop url={backdrop} look={style === "classic" ? "classic" : "hero"} light={style === "cards_hero" && !settings.oledBlack && titleColors && !liteMode && !filmOn && shown?.item ? { logo: lightFacts?.logo, image: shown.item.image } : null}>{behind && <Trailer key={behind.id} preview={behind} onPlaying={setFilmOn} />}</Backdrop>}
       <F className="sentinel" elementRef={sentinel} auto={!hidden} />
       {style === "cards_hero" && shown && <CinematicHero shown={shown} />}
-      {style === "classic" && shown && <ClassicHero shown={shown} />}
-      <div className={`home-rows is-${style}`}>
-        <div ref={list} className="home-list">
+      {style === "classic" && shown && <ClassicHero shown={shown} compact={roomForCard} />}
+      <div className={`home-rows is-${style}`} style={style === "classic" ? { top: rowsTop } : undefined}>
+        <div ref={list} className="home-list" style={style === "classic" ? { top: -rowsTop } : undefined}>
           {hasBillboard && <Billboard slides={slides} focused={billboard && !barFocused && !hidden} onMenu={(target) => setMenu({ item: target, box: null })} />}
           {rows.map((entry, at) => Math.abs(at - index) > 3 || at < index - 2 ? null : <div key={entry.id} className="home-row" style={{ top: offsets[at] + (hasBillboard ? boardHeight : 0) }}>
             <Rail handle={at === index ? rail : undefined} row={entry} at={columnOf(entry)} held={held.current} focused={at === index && !billboard && !barFocused && !hidden}
-              dimmed={style === "cards_hero" ? at !== index : !billboard && at !== index} style={style} accent={accent} />
+              dimmed={style === "cards_hero" ? at !== index : !billboard && at !== index} style={style} accent={accent} preview={at === index && inCard ? preview : null} />
           </div>)}
         </div>
       </div>

@@ -9,6 +9,7 @@ import { loadFacts, peekFacts, useFacts } from "~/data/facts";
 import type { HomeRow } from "~/data/homeRows";
 import { TitleLight } from "~/home/Hero";
 import { MetaLine } from "~/home/Meta";
+import { Trailer, useTrailer } from "~/home/Trailer";
 import { countOf, Rail, sizeOf } from "~/home/Rows";
 import { F, focusElement, focusRoot, useKeys } from "~/ui/focus";
 import { CrossImage, Icon, Img, sized, useAccent, useStable, useT } from "~/ui/kit";
@@ -153,6 +154,9 @@ export function ServiceHome({ folder, hidden, onGrid, onClose }: { folder: Catal
     return false;
   }, !hidden, 2);
 
+  // Trailers, as on Home: the big card's while it has the focus, a card's after the profile's delay.
+  const boardFilm = useTrailer(lead, onBoard && !hidden, 500);
+  const cardFilm = useTrailer(onRows ? row!.items[column] ?? null : null, onRows && !hidden && settings.trailerInCards);
   const facts = useFacts(lead, 0), light = peekFacts(focus, settings.language);
   const pill = (at: number, label: string, icon: "play" | "info") => <span className={`svc-button ${(onBoard && !hidden ? button === at : at === 0) ? "is-on" : ""}`}><Icon name={icon} size={at ? 22 : 24} /><b>{t(label)}</b></span>;
   return <div className="page svc-page" style={hidden ? { visibility: "hidden" } : undefined}>
@@ -168,6 +172,7 @@ export function ServiceHome({ folder, hidden, onGrid, onClose }: { folder: Catal
         {board && <div className={`billboard is-service ${onBoard && !hidden ? "is-focused" : ""}`}><div className="billboard-face">
           {lead && <>
             <CrossImage src={sized(lead.backdrop || lead.image, 1280, "backdrop")} />
+            {boardFilm && <Trailer key={boardFilm.id} preview={boardFilm} />}
             <div className="billboard-shade" />
             <div className="billboard-info" key={itemKey(lead)}>
               <Img key={facts?.logo ?? "none"} src={facts?.logo ? sized(facts.logo, 680, "logo") : null} className="billboard-logo" fallback={<h1>{lead.title}</h1>} />
@@ -178,7 +183,7 @@ export function ServiceHome({ folder, hidden, onGrid, onClose }: { folder: Catal
           </>}
         </div></div>}
         {rows.map((entry, at) => at > index + 3 || at < index - 2 ? null : <div key={`${filter}${entry.id}`} className="home-row" style={{ top: lift + offsets[at] }}>
-          <Rail row={entry} at={columnOf(entry)} held={held.current} focused={onRows && at === index && !hidden} dimmed={onRows && at !== index} style="cards" accent={accent} />
+          <Rail row={entry} at={columnOf(entry)} held={held.current} focused={onRows && at === index && !hidden} dimmed={onRows && at !== index} style="cards" accent={accent} preview={at === index ? cardFilm : null} />
         </div>)}
       </div></div>}
   </div>;

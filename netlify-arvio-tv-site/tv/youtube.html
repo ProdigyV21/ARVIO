@@ -14,7 +14,7 @@
 <script>
 (function () {
   var id = (location.search.match(/[?&]v=([\w-]{11})(?:&|$)/) || [])[1];
-  var player, state = "loading";
+  var player, state = "loading", quiet = /[?&]mute=1/.test(location.search);
   function tell(name) {
     if (name) state = name;
     var ready = player && player.getCurrentTime;
@@ -24,9 +24,9 @@
   window.onYouTubeIframeAPIReady = function () {
     player = new YT.Player("player", {
       videoId: id, host: "https://www.youtube-nocookie.com", width: "100%", height: "100%",
-      playerVars: { autoplay: 1, controls: 0, rel: 0, playsinline: 1, iv_load_policy: 3, disablekb: 1, fs: 0, origin: location.origin },
+      playerVars: { autoplay: 1, mute: quiet ? 1 : 0, controls: 0, rel: 0, playsinline: 1, iv_load_policy: 3, disablekb: 1, fs: 0, origin: location.origin },
       events: {
-        onReady: function () { player.playVideo(); },
+        onReady: function () { if (quiet) player.mute(); player.playVideo(); },
         onStateChange: function (event) { var name = { 0: "ended", 1: "playing", 2: "paused" }[event.data]; if (name) tell(name); },
         onError: function () { tell("error"); }
       }
