@@ -1,0 +1,16 @@
+  2.5   tap ARVIO icon
+  6.2   tap Music tab
+  9.3   tap song
+ 13.7   open full player
+ 21.5   press Home
+ 26.0   open shade
+ 33.1   tap pause
+ 35.9   tap play
+ 39.0   tap next
+ 46.2   close shade
+ 48.4   screen off
+ 50.6   screen on
+ 55.9   unlock
+ 59.2   tap ARVIO icon
+ 64.5   tap pause in app
+ 67.8   stop

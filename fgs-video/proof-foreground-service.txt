@@ -1,0 +1,55 @@
+ACTIVITY MANAGER SERVICES (dumpsys activity services)
+  User 0 active services:
+  * ServiceRecord{13f2e51 u0 com.arvio.tv/com.arflix.tv.music.MusicPlaybackService c:com.arvio.tv}
+    intent={act=androidx.media3.session.MediaSessionService cmp=com.arvio.tv/com.arflix.tv.music.MusicPlaybackService}
+    packageName=com.arvio.tv
+    processName=com.arvio.tv
+    targetSdkVersion=36
+    baseDir=/data/app/~~vsmK8iapkQQtgjjWWdAFRw==/com.arvio.tv-uXuv800UefBZZyu5lj67ZQ==/base.apk
+    dataDir=/data/user/0/com.arvio.tv
+    app=ProcessRecord{259906c 4430:com.arvio.tv/u0a223}
+    useNewWiuLogic_forCapabilities()=true
+    useNewWiuLogic_forStart()=true
+    useNewBfslLogic()=true
+    mAllowWiu_noBinding=PROC_STATE_TOP
+    mAllowWiu_inBindService=DENIED
+    mAllowWiu_byBindings=DENIED
+    getFgsAllowWiu_legacy=PROC_STATE_TOP
+    getFgsAllowWiu_new=PROC_STATE_TOP
+    getFgsAllowWiu_forStart=PROC_STATE_TOP
+    getFgsAllowWiu_forCapabilities=PROC_STATE_TOP
+    allowUiJobScheduling=true
+    recentCallingPackage=com.arvio.tv
+    recentCallingUid=10223
+    mAllowStart_noBinding=PROC_STATE_TOP
+    mAllowStart_inBindService=DENIED
+    mAllowStart_byBindings=DENIED
+    getFgsAllowStart_legacy=PROC_STATE_TOP
+    getFgsAllowStart_new=PROC_STATE_TOP
+    getFgsAllowStart=PROC_STATE_TOP
+    startForegroundCount=3
+    infoAllowStartForeground=[callingPackage: com.arvio.tv; callingUid: 10223; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { cmp=com.arvio.tv/com.arflix.tv.music.MusicPlaybackService }; code:PROC_STATE_TOP; tempAllowListReason:<null>; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:2; bindFromPackage:null: isBindService:false]
+    isForeground=true foregroundId=1001 types=0x00000002 foregroundNoti=Notification(channel=default_channel_id shortcut=null contentView=null vibrate=null sound=null defaults=0 flags=ONLY_ALERT_ONCE|NO_CLEAR|FOREGROUND_SERVICE color=0x00000000 category=transport groupKey=media3_group_key actions=3 vis=PUBLIC)
+    createTime=-8m40s430ms startingBgTimeout=--
+    lastActivity=-2s406ms restartTime=-8m40s430ms createdFromFg=true
+    startRequested=true delayedStop=false stopIfKilled=false callStart=true lastStartId=57
+ startCommandResult=1
+    Bindings:
+    * IntentBindRecord{a1bf192 CREATE}:
+      intent={act=androidx.media3.session.MediaSessionService cmp=com.arvio.tv/com.arflix.tv.music.MusicPlaybackService}
+      binder=android.os.BinderProxy@a6c8763
+      requested=true received=true hasBound=true doRebind=false
+      * Client AppBindRecord{b07ff60 ProcessRecord{259906c 4430:com.arvio.tv/u0a223}}
+        Per-process Connections:
+          ConnectionRecord{724778 u0 CR CAPS com.arvio.tv/com.arflix.tv.music.MusicPlaybackService:@6e100db flags=0x1001}
+    All Connections:
+      ConnectionRecord{724778 u0 CR CAPS com.arvio.tv/com.arflix.tv.music.MusicPlaybackService:@6e100db flags=0x1001}
+
+  Connection bindings to services:
+  * ConnectionRecord{724778 u0 CR CAPS com.arvio.tv/com.arflix.tv.music.MusicPlaybackService:@6e100db flags=0x1001}
+    binding=AppBindRecord{b07ff60 com.arvio.tv/com.arflix.tv.music.MusicPlaybackService:com.arvio.tv}
+    conn=android.os.BinderProxy@6e100db flags=0x1001
+      topResumedActivity=ActivityRecord{b53ce05 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t168}
+      state=PlaybackState {state=PLAYING(3), position=6150, buffered position=78624, speed=1.0, updated=1050362, actions=7340027, custom actions=[], active item id=1, error=null}
+      state=PlaybackState {state=PAUSED(2), position=18153, buffered position=78624, speed=0.0, updated=1062946, actions=7340029, custom actions=[], active item id=1, error=null}
+      state=PlaybackState {state=PAUSED(2), position=21707, buffered position=78624, speed=0.0, updated=1094328, actions=7340029, custom actions=[], active item id=2, error=null}
