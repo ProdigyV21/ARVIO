@@ -57,7 +57,7 @@ export function TopBar({ onProfiles }: { onProfiles: () => void }) {
           if (press.key === "left" || press.key === "right") { setAt((index) => Math.max(-1, Math.min(pages.length, index + (press.key === "left" ? -1 : 1)))); return true; }
           if (press.key === "up") return true;
           if (press.key === "ok") { choose(at); return true; }
-          if (press.key === "back") { if (selected) return false; exitApp(); return true; }
+          if (press.key === "back") { if (selected) return false; if (page === "home") exitApp(); else { go("home"); setAt(Math.max(0, pages.findIndex(([name]) => name === "home"))); } return true; }
           return false;
         }}>
         <span className={`topbar-avatar ${barFocused && at === -1 ? "is-on" : ""}`}>{activeProfile && <span data-profile-place=""><Avatar profile={activeProfile} /></span>}</span>

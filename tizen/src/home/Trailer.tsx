@@ -1,6 +1,6 @@
 // Trailers that start by themselves on Home, after a moment of rest on a title (HomeTrailerPreview.kt).
 // The picture stays until the film really plays, so a trailer that will not play shows nothing.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useAppPick } from "@/lib/store";
 import { tmdb } from "@/lib/tmdb";
 import type { MediaItem } from "@/lib/types";
@@ -8,6 +8,7 @@ import { usePrefs } from "~/data/prefs";
 
 const PAGE = process.env.ARVIO_YOUTUBE_PAGE as string;
 interface Video { site?: string; key?: string; type?: string; official?: boolean; size?: number }
+const FRAMES = ".card, .rail-window, .billboard";
 const known = new Map<string, string[]>();
 
 /** The videos of a title, the best trailer first. */
@@ -76,8 +77,18 @@ export function Trailer({ preview, zoom = 1, onPlaying }: { preview: Preview; zo
     return () => { window.clearTimeout(start); window.clearTimeout(late); window.removeEventListener("message", hear); };
   }, [preview]);
   const playing = state === "playing";
+  // A Samsung TV draws video on a layer of its own, and shows nothing of it inside rounded corners or
+  // anything see-through. So the film lies under the picture, which fades away, in a square frame.
+  useLayoutEffect(() => {
+    if (!playing || !frame.current) return undefined;
+    const around: Element[] = [];
+    for (let box = frame.current.parentElement; box && box.closest(FRAMES); box = box.parentElement) around.push(box);
+    if (!around.length && frame.current.parentElement) around.push(frame.current.parentElement);
+    around.forEach((box) => box.setAttribute("data-film", ""));
+    return () => around.forEach((box) => box.removeAttribute("data-film"));
+  }, [playing]);
   useEffect(() => { tell.current?.(playing); return () => { if (playing) tell.current?.(false); }; }, [playing]);
   if (state === "waiting" || state === "over") return null;
-  return <iframe key={ids[turn]} ref={frame} className={`trailer ${playing ? "is-on" : ""}`} style={zoom === 1 ? undefined : { transform: `scale(${zoom})` }} tabIndex={-1} title="Trailer" allow="autoplay; encrypted-media"
+  return <iframe key={ids[turn]} ref={frame} className="trailer" style={zoom === 1 ? undefined : { transform: `scale(${zoom})` }} tabIndex={-1} title="Trailer" allow="autoplay; encrypted-media"
     src={`${PAGE}?v=${ids[turn]}&preview=1${preview.sound ? "" : "&mute=1"}`} />;
 }

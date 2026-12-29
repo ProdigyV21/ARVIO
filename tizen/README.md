@@ -95,6 +95,8 @@ The "Samsung TV app" workflow builds the package with them on every change here.
 - **Pictures of the Android app** at 1920 x 1080 to lay next to a page: `tv-screens/` and the review folders in the
   project's files (library, calendar, guide, sports, title page, Home, news, music).
 
+- Video on a TV lies on a layer of its own. Inside rounded corners, or anything with `opacity` below 1, it stays black: `src/home/Trailer.tsx` keeps the frame square and lets the picture above the film fade away instead (`data-film`).
+
 ## Other than on Android
 
 Samsung TVs cannot: play DTS or TrueHD sound or Dolby Vision (the HDR10 layer plays), send headers
