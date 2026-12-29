@@ -82,10 +82,6 @@
 .cast small { font-size: 10dp; line-height: 13dp; color: rgba(255, 255, 255, .5); }
 .cast.is-on > span { transform: scale(1.08); box-shadow: 0 0 0 3dp var(--accent); }
 .cast.is-on b { color: #fff; }
-.title-card > div { position: relative; border-radius: 6dp; overflow: hidden; background: #17181a; }
-.title-card b, .title-card small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.title-card b { margin-top: 8dp; font-size: 13dp; line-height: 17dp; }
-.title-card small { font-size: 11dp; line-height: 15dp; color: rgba(255, 255, 255, .55); }
 
 .reviews-title { display: flex; align-items: center; min-height: 26dp; margin-bottom: 8dp; }
 .reviews-title h3 { padding: 0 14dp 0 0; }

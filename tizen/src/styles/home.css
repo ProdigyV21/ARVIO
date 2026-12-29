@@ -54,8 +54,15 @@
 .poster-logo { position: absolute; left: 10dp; right: 10dp; bottom: 12dp; width: 128dp; max-height: 44dp; object-fit: contain; }
 .poster-logo.is-text { width: auto; max-height: none; font-size: 14dp; line-height: 18dp; text-align: center; }
 .small-logo { position: absolute; left: 10dp; bottom: 9dp; max-width: 92dp; max-height: 28dp; object-fit: contain; object-position: 0 100%; }
-.seen { position: absolute; border-radius: 50%; background: #fff; color: #0b0b0d; display: flex; align-items: center; justify-content: center; }
+.seen { position: absolute; border-radius: 50%; background: rgba(0, 213, 136, .2); border: 1dp solid var(--green); color: var(--green); display: flex; align-items: center; justify-content: center; }
 .seen.at-bottom, .seen.at-window { right: 12dp; bottom: 12dp; }
+.seen.at-open { right: 10dp; bottom: 8dp; }
+.trailer { position: absolute; left: 0; top: 0; width: 100%; height: 100%; border: 0; opacity: 0; pointer-events: none; }
+.trailer.is-on { opacity: 1; }
+.billboard .trailer { height: 992px; top: 50%; margin-top: -496px; }
+.card.is-open { z-index: 4; }
+.open-shade { position: absolute; box: 0; background: linear-gradient(transparent 55%, rgba(0, 0, 0, .85)); }
+.open-name { position: absolute; left: 10dp; right: 36dp; bottom: 8dp; font-size: 15dp; line-height: 20dp; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .seen.at-top { right: 10dp; top: 10dp; }
 .rank { position: absolute; left: 8dp; top: 0; }
 .view-all-card { position: absolute; box: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; vgap: 8dp; background: rgba(0, 0, 0, .6); font-size: 14dp; }
@@ -104,16 +111,23 @@
 
 /* Classic home */
 .classic-hero { position: absolute; left: 36dp; top: 108dp; width: 420dp; animation: fade-in 220ms var(--standard); }
-.classic-logo { display: block; max-width: 320dp; max-height: 72dp; object-fit: contain; }
-.classic-hero h1 { font-size: 40dp; line-height: 44dp; text-transform: uppercase; font-weight: 700; }
-.classic-meta { display: flex; align-items: center; min-height: 20dp; margin-top: 8dp; font-size: 13dp; hgap: 8dp; white-space: nowrap; }
-.classic-meta i { margin-right: 8dp; color: rgba(255, 255, 255, .4); }
+.classic-hero.is-compact { top: 98dp; }
+.classic-hero { text-shadow: 0 2px 8px rgba(0, 0, 0, .9); }
+.classic-name { display: flex; align-items: center; height: 64dp; margin-bottom: 4dp; hgap: 8dp; }
+.classic-logo { display: block; max-width: 320dp; max-height: 64dp; object-fit: contain; }
+.classic-hero h1 { font-size: 40dp; line-height: 44dp; letter-spacing: 2dp; text-transform: uppercase; font-weight: 900; }
+.classic-name .cinema { flex: none; padding: 4dp 10dp; border-radius: 8dp; background: #8ad5ff; color: #000; font-size: 10dp; line-height: 14dp; font-weight: 700; letter-spacing: .4dp; text-shadow: none; }
+.classic-meta { display: flex; align-items: center; font-size: 13dp; line-height: 14dp; letter-spacing: .4dp; font-weight: 700; white-space: nowrap; }
+.classic-meta > span { display: flex; align-items: center; }
+.classic-meta.is-second { height: 16dp; margin-top: 6dp; }
+.classic-meta i { margin: 0 6dp; font-weight: 500; color: rgba(255, 255, 255, .6); }
 .classic-meta img { max-width: 52dp; max-height: 16dp; object-fit: contain; }
+.classic-meta small { font-size: 12dp; font-weight: 500; color: rgba(255, 255, 255, .74); }
 .classic-meta .is-white { filter: brightness(0) invert(1); }
-.classic-meta .cinema { background: none; color: #8ad5ff; padding: 0; font-size: 13dp; }
 .because { color: var(--green); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.classic-because { margin-top: 8dp; font-size: 14dp; line-height: 18dp; width: 380dp; }
+.classic-because { margin-top: 8dp; font-size: 14dp; line-height: 14dp; letter-spacing: .4dp; }
 .classic-because + .classic-text { margin-top: 4dp; }
+.classic-text { margin-top: 8dp; font-size: 14dp; line-height: 19dp; color: #fff; }
 .classic-text { margin-top: 8dp; font-size: 14dp; line-height: 19dp; color: rgba(255, 255, 255, .86); }
 
 /* The banner */

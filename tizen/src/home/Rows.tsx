@@ -10,6 +10,7 @@ import { Icon, Img, sized, useNow, useT } from "~/ui/kit";
 import { RailMotion } from "~/ui/motion";
 import { Poster } from "~/ui/Poster";
 import { MetaLine } from "./Meta";
+import { Trailer, type Preview } from "./Trailer";
 
 // Screen pixels; 1 dp is 2 px.
 const START = 72;
@@ -28,7 +29,7 @@ export const countOf = (row: HomeRow) => row.kind === "collections" ? row.folder
 const same = (a: string, b: string) => a.length > 0 && b.toLowerCase().includes(a.toLowerCase());
 const clamp = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value));
 
-const Badge = ({ size = 18, className = "" }: { size?: number; className?: string }) => <span className={`seen ${className}`} style={{ width: size * 2, height: size * 2 }}><Icon name="check" size={size * 0.68} /></span>;
+const Badge = ({ size = 18, className = "" }: { size?: number; className?: string }) => <span className={`seen ${className}`} style={{ width: size * 2, height: size * 2 }}><Icon name="check" size={size * 8 / 14} /></span>;
 const Rank = ({ rank, width }: { rank: number; width: number }) => rank <= 10 ? <img className="rank" src={`drawable/rank_banner_${String(rank).padStart(2, "0")}.webp`} style={{ width: width * 2 }} alt="" /> : null;
 
 export function useSeen(item: MediaItem): boolean {
@@ -56,7 +57,7 @@ function Logo({ item, className, width = 300 }: { item: MediaItem; className: st
 }
 
 /** The open card's picture: another scene of the title than the one behind the whole screen. */
-const Scene = memo(function Scene({ item, rank, ranked, still, big }: { item: MediaItem; rank: number; ranked: boolean; still: boolean; big: boolean }) {
+const Scene = memo(function Scene({ item, rank, ranked, still, big, preview }: { item: MediaItem; rank: number; ranked: boolean; still: boolean; big: boolean; preview?: Preview | null }) {
   const seen = useSeen(item);
   const facts = useFacts(item, 0);
   const scene = useScene(item, still && !big);
@@ -64,6 +65,7 @@ const Scene = memo(function Scene({ item, rank, ranked, still, big }: { item: Me
   return <>
     <Img src={sized(main, 787, "backdrop")} className="cover" />
     {scene && <Img src={sized(scene, 787, "backdrop")} className="cover is-slow" />}
+    {preview && <Trailer key={preview.id} preview={preview} zoom={1.3} />}
     <div className="window-shade" />
     <Logo item={item} className={`window-logo ${big ? "is-big" : ""}`} width={200} />
     {ranked && <Rank rank={rank} width={big ? 38 : 30} />}
@@ -130,8 +132,20 @@ const ViewAll = () => { const t = useT(); return <div className="view-all-card">
 
 export interface RailHandle { box(): DOMRect | null }
 
-export const Rail = memo(function Rail({ row, at, held, focused, dimmed, style, accent, handle }: {
-  row: HomeRow; at: number; held: boolean; focused: boolean; dimmed: boolean; style: TvHomeStyle; accent: string; handle?: Ref<RailHandle>;
+/** The classic card that opened for its trailer (FeaturedMediaCard): 360 dp wide, the name stays below in the picture. */
+const OPEN_WIDE = 720, OPEN_TALL = 405;
+const OpenCard = memo(function OpenCard({ item, preview }: { item: MediaItem; preview: Preview }) {
+  const seen = useSeen(item);
+  return <>
+    <Img src={sized(item.backdrop || item.image, 720, "backdrop")} className="cover" />
+    <Trailer preview={preview} />
+    <div className="open-shade" /><span className="open-name">{item.title}</span>
+    {seen && <Badge className="at-open" />}
+  </>;
+});
+
+export const Rail = memo(function Rail({ row, at, held, focused, dimmed, style, accent, handle, preview = null }: {
+  row: HomeRow; at: number; held: boolean; focused: boolean; dimmed: boolean; style: TvHomeStyle; accent: string; handle?: Ref<RailHandle>; preview?: Preview | null;
 }) {
   const size = sizeOf(row, style);
   const { card, wide, gap, tall } = size;
@@ -191,6 +205,15 @@ export const Rail = memo(function Rail({ row, at, held, focused, dimmed, style, 
   for (let index = from; index <= to; index++) shown.push(index);
   const keep = (map: Map<number, HTMLDivElement>, index: number) => (element: HTMLDivElement | null) => { if (element) map.set(index, element); else map.delete(index); };
   const open = row.items[Math.min(at, last)];
+  // Classic: the card in focus opens half a second after it got the focus, once there is a trailer.
+  const opens = !windowed && focused && at <= last ? preview : null;
+  const [opened, setOpened] = useState<Preview | null>(null);
+  useEffect(() => {
+    if (!opens) { setOpened(null); return undefined; }
+    const timer = window.setTimeout(() => setOpened(opens), 150);
+    return () => window.clearTimeout(timer);
+  }, [opens]);
+  const wideOpen = opened && opened === opens;
   return (
     <section className={`rail-row ${dimmed ? "is-dimmed" : ""} is-${style}`} style={{ height: size.total }}>
       <h2>{row.title}</h2>
@@ -200,10 +223,11 @@ export const Rail = memo(function Rail({ row, at, held, focused, dimmed, style, 
             {shown.map((index) => {
               const all = row.kind !== "collections" && row.kind !== "channels" && index > last;
               const key = row.kind === "collections" ? row.folders[index].id : row.kind === "channels" ? row.channels[index].id : all ? "all" : `${row.items[index].mediaType}${row.items[index].id}:${row.items[index].seasonNumber ?? ""}:${index}`;
-              return <div key={key} ref={keep(cards.current, index)} className={`card ${focused && !windowed && index === at ? "is-focused" : ""} ${all && focused && index === at ? "is-focused" : ""}`}
-                style={{ width: card, height: tall, ...(windowed ? {} : { transform: `translate3d(${index * slot}px,0,0)` }), ["--ring" as string]: accent }}>
+              const grown = wideOpen && index === at;
+              return <div key={key} ref={keep(cards.current, index)} className={`card ${grown ? "is-open" : ""} ${focused && !windowed && index === at ? "is-focused" : ""} ${all && focused && index === at ? "is-focused" : ""}`}
+                style={{ width: grown ? OPEN_WIDE : card, height: grown ? OPEN_TALL : tall, ...(windowed ? {} : { transform: `translate3d(${index * slot + (wideOpen && index > at ? OPEN_WIDE - card : 0)}px,0,0)` }), ["--ring" as string]: accent }}>
                 <div className="card-face">
-                  {all ? <ViewAll /> : row.kind === "collections" ? <Folder folder={row.folders[index]} /> : row.kind === "channels" ? <Channel channel={row.channels[index]} />
+                  {grown ? <OpenCard item={row.items[index]} preview={opened!} /> : all ? <ViewAll /> : row.kind === "collections" ? <Folder folder={row.folders[index]} /> : row.kind === "channels" ? <Channel channel={row.channels[index]} />
                     : windowed ? <PosterCard item={row.items[index]} rank={index + 1} ranked={row.ranked} />
                       : row.kind === "continue" && style !== "classic" ? <ContinueCard item={row.items[index]} hero={style === "cards_hero"} />
                         : <LandscapeCard item={row.items[index]} poster={row.poster && row.kind !== "continue"} ranked={row.ranked} rank={index + 1} continuing={row.kind === "continue"} />}
@@ -214,7 +238,7 @@ export const Rail = memo(function Rail({ row, at, held, focused, dimmed, style, 
           {windowed && last >= 0 && <div ref={frame} className={`rail-window ${focused && at <= last ? "is-focused" : ""}`} style={{ width: wide, height: tall, ["--ring" as string]: accent }}>
             <div className="card-face">
               {shown.filter((index) => index <= last && Math.abs(index - near) <= 1).map((index) => <div key={index} ref={keep(scenes.current, index)} className="scene">
-                <Scene item={row.items[index]} rank={index + 1} ranked={row.ranked} still={focused && index === at} big={style === "cards"} /><div className="scene-shade" />
+                <Scene item={row.items[index]} rank={index + 1} ranked={row.ranked} still={focused && index === at} big={style === "cards"} preview={focused && index === at ? preview : null} /><div className="scene-shade" />
               </div>)}
             </div>
           </div>}
@@ -223,7 +247,7 @@ export const Rail = memo(function Rail({ row, at, held, focused, dimmed, style, 
       {style === "cards" && focused && open && <Description key={`${open.mediaType}${open.id}`} item={open} />}
     </section>
   );
-}, (before, after) => before.row === after.row && before.at === after.at && before.focused === after.focused && before.dimmed === after.dimmed && before.style === after.style && before.accent === after.accent);
+}, (before, after) => before.row === after.row && before.at === after.at && before.focused === after.focused && before.dimmed === after.dimmed && before.style === after.style && before.accent === after.accent && before.preview === after.preview);
 
 function Description({ item }: { item: MediaItem }) {
   const facts = useFacts(item, 120);
