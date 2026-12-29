@@ -12,6 +12,7 @@ import { Details } from "~/details/Details";
 import { Home } from "~/home/Home";
 import { Library } from "~/library/Library";
 import { LiveTv } from "~/livetv/LiveTv";
+import { useStage } from "~/livetv/stage";
 import { Music } from "~/music/Music";
 import { News } from "~/news/News";
 import { Player } from "~/player/Player";
@@ -33,6 +34,7 @@ export function App() {
   const live = Boolean(activeChannel) || activeStream?.addonName === "Catch-up";
   const playing = session.open || (Boolean(activeStream) && !live);
   const [page] = usePage();
+  const wholeScreen = useStage().full && page === "tv";
   const [folder, setFolder] = useState<CatalogConfig | null>(null);
   const [viewAll, setViewAll] = useState<HomeRow | null>(null);
   const profileId = activeProfile?.id;
@@ -41,7 +43,7 @@ export function App() {
   useEffect(() => { if (auth) void refreshStreamTicket(authClient); }, [auth, playing]);
   useEffect(() => { setFolder(null); setViewAll(null); }, [profileId]);
   const over = page === "home" && Boolean(folder || viewAll);
-  useBackToBar(!selected && !playing && !over && view === "app");
+  useBackToBar(!selected && !playing && !over && !wholeScreen && view === "app");
   useKeys(({ key }) => { if (key !== "back") return false; if (folder) setFolder(null); else setViewAll(null); return true; }, over && !selected && !playing, 1);
   const covered = Boolean(selected) || playing;
   return <>
@@ -56,7 +58,7 @@ export function App() {
       {page === "music" && <Music hidden={covered} />}
       {page === "settings" && <Settings hidden={covered} />}
       {selected && <Details key={`${selected.mediaType}-${selected.id}`} item={selected} hidden={playing} />}
-      {!playing && !over && !selected && <TopBar onProfiles={switchProfile} />}
+      {!playing && !over && !selected && !wholeScreen && <TopBar onProfiles={switchProfile} />}
       {playing && <Player />}
     </div>}
     <Toasts />

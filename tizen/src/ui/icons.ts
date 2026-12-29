@@ -10,6 +10,7 @@ import play from "icon:filled/play_arrow";
 import pause from "icon:filled/pause";
 import info from "icon:filled/info";
 import infoO from "icon:outlined/info";
+import errorO from "icon:filled/error_outline";
 import arrowForward from "icon:filled/arrow_forward";
 import arrowBack from "icon:filled/arrow_back";
 import article from "icon:filled/article";
@@ -119,15 +120,30 @@ import globe from "icon:filled/language";
 import filterOff from "icon:filled/filter_alt_off";
 import arrowDown from "icon:filled/keyboard_arrow_down";
 import bell from "icon:filled/notifications_active";
+import newspaperF from "icon:filled/newspaper";
+import libraryMusicF from "icon:filled/library_music";
+import apps from "icon:filled/apps";
+import childCare from "icon:filled/child_care";
+import libraryBooks from "icon:filled/library_books";
+import keyUp from "icon:filled/keyboard_arrow_up";
+import keyDown from "icon:filled/keyboard_arrow_down";
+import keyRight from "icon:filled/keyboard_arrow_right";
+import schedule from "icon:filled/schedule";
+import removeCircleO from "icon:filled/remove_circle_outline";
+import bedtime from "icon:filled/bedtime";
+import swapHoriz from "icon:filled/swap_horiz";
+import closedCaption from "icon:filled/closed_caption";
+import record from "icon:filled/fiber_manual_record";
 
 export const icons = {
-  search, home, bookmarkO, liveTvO, newspaper, libraryMusic, settings, play, pause, info, infoO, arrowForward, arrowBack, article, soccer, liveTv,
+  search, home, bookmarkO, liveTvO, newspaper, libraryMusic, settings, play, pause, info, infoO, errorO, arrowForward, arrowBack, article, soccer, liveTv,
   bookmark, bookmarkBorder, check, checkCircle, close, visibility, visibilityOff, chevronRight, chevronLeft, expandMore, expandLess, add, remove, del, edit,
   lock, lockOpen, star, starBorder, heart, heartBorder, subtitles, subtitlesO, audio, speaker, speed, aspect, skipNext, skipPrevious, replay, replay10, forward10,
   list, layers, movie, movieO, tv, person, personAdd, refresh, tune, mic, history, calendar, notifications, notificationsO, shuffle, repeat, repeatOne, queue,
   musicNote, album, lyrics, cloud, palette, extension, accountCircle, language, playCircle, dashboard, sync, dns, folder, sort, grid, viewList, rate, translate,
   thumbUp, warning, more, autoAwesome, trophy, swap, openInNew, fullscreen, pin, nightlight, backspace, keyboard, circle, radioOn, radioOff, download, timer, erase, upload, paste, link, linkOff,
   tuneO, checkCircleO, refreshO, publicO, uncheckedO, checkO, arrowRight,
-  localOffer, dateRange, security, globe, filterOff, arrowDown, bell
+  localOffer, dateRange, security, globe, filterOff, arrowDown, bell,
+  newspaperF, libraryMusicF, apps, childCare, libraryBooks, gridView: grid, keyUp, keyDown, keyRight, schedule, removeCircleO, bedtime, swapHoriz, closedCaption, record
 };
 export type IconName = keyof typeof icons;

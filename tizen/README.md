@@ -63,6 +63,9 @@ The "Samsung TV app" workflow builds the package with them on every change here.
 - **Playing.** `startSession({ item, episode, seconds, auto, search: true })` opens the player and
   lets it find a source; `playStream(stream, { forceBrowser: true })` plays a chosen one.
   `createEngine()` is AVPlay on a TV and `<video>` elsewhere; only one can exist on a TV.
+- **Live TV** (`src/livetv`): `LiveTv.tsx` is the page, `guideState.ts` and `surface.ts` the guide that
+  draws only the rows in view, `Full.tsx` the whole screen with its key plan, `livePlayer.ts` opens and
+  reopens the stream, `catchup.ts` finds a programme in the archive.
 - **Pages.** `src/App.tsx` mounts them and passes `hidden` while a title page or the player covers
   them. The menu bar is 82 dp high, content starts at 98 dp.
 

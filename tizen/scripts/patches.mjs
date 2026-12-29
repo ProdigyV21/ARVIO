@@ -26,6 +26,8 @@ export const patches = {
     ["...(settings.watchlistOnHome !== undefined ? {", "...((settings as { comingUpOnHome?: boolean }).comingUpOnHome !== undefined ? { comingUpOnHome: (settings as { comingUpOnHome?: boolean }).comingUpOnHome } : {}),\n    $&"],
     ['if (typeof state.watchlistOnHome === "boolean")', 'if (typeof state.comingUpOnHome === "boolean") (partial as { comingUpOnHome?: boolean }).comingUpOnHome = state.comingUpOnHome;\n  $&']
   ],
+  // Programmes from the archive of any kind of list, not only an Xtream one (src/livetv/catchup.ts).
+  "lib/store/playback.ts": [["const url = buildXtreamCatchupUrl(settingsRef.current.iptvPlaylists, channel, program);", "const url = (globalThis as unknown as { arvioCatchupUrl: (...from: unknown[]) => string | null }).arvioCatchupUrl(settingsRef.current, channel, program);"]],
   // Signing in happens in the app, with a code; and "Who's watching?" says when the account's
   // profiles could not be read (src/profiles).
   "lib/store/profiles.ts": [
