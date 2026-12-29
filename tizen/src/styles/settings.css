@@ -353,3 +353,66 @@
 .chip-button { flex: none; width: 36dp; height: 36dp; margin-left: 6dp; display: flex; align-items: center; justify-content: center; border-radius: 8dp; background: rgba(255, 255, 255, .08); box-shadow: inset 0 0 0 1dp rgba(255, 255, 255, .15); color: rgba(255, 255, 255, .7); }
 .chip-button:focus { color: #fff; box-shadow: inset 0 0 0 2dp var(--accent); }
 .chip-button.is-danger:focus { color: #ff5252; box-shadow: inset 0 0 0 2dp #ff5252; }
+
+/* Add-ons and the community list */
+.set-singles .src-row + .set-single { margin-top: 10dp; }
+.is-addons .set-single + .set-single { margin-top: 10dp; }
+.set-caption.is-large + .src-row { margin-top: 0; }
+.addon-logo { flex: none; display: flex; align-items: center; justify-content: center; color: var(--text-2); }
+.addon-logo img { width: 100%; height: 100%; object-fit: contain; border-radius: 8dp; }
+.community { position: absolute; box: 0; z-index: 70; display: flex; flex-direction: column; padding: 28dp 48dp 0; background: var(--bg); animation: fade-in 180ms; }
+.community h1 { font-size: 20dp; line-height: 26dp; font-weight: 400; }
+.community-count { font-size: 13dp; line-height: 14dp; color: var(--text-2); }
+.community-search { display: flex; align-items: center; margin-top: 16dp; }
+.community-field { flex: 1; min-width: 0; display: flex; align-items: center; padding: 12dp 14dp; border-radius: 12dp; background: rgba(255, 255, 255, .06); box-shadow: inset 0 0 0 1dp rgba(255, 255, 255, .1); color: var(--text-2); hgap: 12dp; }
+.community-field span { flex: 1; font-size: 14dp; line-height: 20dp; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.community-field .has-text { color: #fff; }
+.community-field:focus { background: rgba(255, 255, 255, .12); box-shadow: inset 0 0 0 2dp var(--accent); }
+.community-field:focus .icon { color: var(--accent); }
+.community-clear { width: 28dp; height: 28dp; margin-left: 8dp; display: flex; align-items: center; justify-content: center; border-radius: 8dp; color: var(--text-2); }
+.community-clear:focus { background: rgba(255, 255, 255, .16); color: #fff; }
+.community-types { display: flex; flex: none; margin-top: 12dp; overflow: hidden; hgap: 8dp; }
+.community-chip { flex: none; padding: 8dp 16dp; border-radius: 20dp; background: rgba(255, 255, 255, .06); box-shadow: inset 0 0 0 1dp rgba(255, 255, 255, .1); font-size: 13dp; line-height: 16dp; white-space: nowrap; }
+.community-chip:focus { background: rgba(255, 255, 255, .16); box-shadow: inset 0 0 0 2dp #fff; }
+.community-chip.is-on { background: var(--accent); box-shadow: none; color: #000; font-weight: 700; }
+.community-chip.is-on:focus { box-shadow: inset 0 0 0 2dp #fff; }
+.community-none { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--text-2); font-size: 14dp; }
+.community-none > * + * { margin-top: 16dp; }
+.community-none small { font-size: 11dp; }
+.community-list { flex: 1; min-height: 0; margin-top: 16dp; overflow: hidden; }
+.community-row { position: absolute; left: 0; right: 0; height: 96dp; display: flex; align-items: center; padding: 0 16dp; border-radius: 12dp; background: rgba(255, 255, 255, .05); box-shadow: inset 0 0 0 1dp rgba(255, 255, 255, .06); }
+.community-row:focus { background: rgba(255, 255, 255, .12); box-shadow: inset 0 0 0 2dp var(--accent); }
+.community-logo { flex: none; width: 48dp; height: 48dp; margin-right: 16dp; display: flex; align-items: center; justify-content: center; border-radius: 12dp; background: rgba(255, 255, 255, .06); }
+.community-name { display: flex; align-items: center; font-size: 15dp; line-height: 20dp; }
+.community-name b { font-weight: 400; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.community-name i { flex: none; margin-left: 6dp; font-size: 11dp; font-style: normal; color: var(--text-2); }
+.community-row small { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; margin-top: 2dp; overflow: hidden; font-size: 12dp; line-height: 16dp; color: var(--text-2); }
+.community-tags { display: flex; margin-top: 5dp; hgap: 6dp; }
+.community-tags i { padding: 1dp 7dp; border-radius: 6dp; background: rgba(255, 255, 255, .08); font-size: 11dp; line-height: 14dp; font-style: normal; font-weight: 500; color: var(--text-2); white-space: nowrap; }
+.community-tags .is-required { background: #f59e0b; color: #000; }
+.community-tags .is-configurable { background: rgba(37, 99, 235, .18); color: #93c5fd; }
+.community-installed { flex: none; display: flex; align-items: center; margin-left: 10dp; padding: 5dp 8dp; border-radius: 8dp; background: rgba(34, 197, 94, .15); font-size: 12dp; line-height: 14dp; font-weight: 600; color: #22c55e; }
+.community-installed .icon { margin-right: 4dp; }
+.addon-window { width: 440dp; max-height: 500dp; padding: 24dp; border-radius: 16dp; background: var(--raised); overflow: hidden; }
+.addon-window.is-wide { width: 520dp; }
+.addon-window.is-qr { width: 560dp; }
+.addon-window h2 { font-size: 20dp; line-height: 26dp; font-weight: 400; }
+.addon-window p { margin-top: 12dp; font-size: 14dp; line-height: 20dp; color: var(--text-2); }
+.addon-window .is-main { margin-top: 14dp; color: var(--text); }
+.addon-window .is-warn { color: #f59e0b; }
+.addon-window > small { display: block; margin-top: 8dp; font-size: 12dp; line-height: 14dp; color: var(--text-2); }
+.addon-head { display: flex; align-items: center; }
+.addon-head > span:first-child { flex: none; width: 56dp; height: 56dp; margin-right: 14dp; display: flex; align-items: center; justify-content: center; border-radius: 12dp; background: rgba(255, 255, 255, .06); }
+.addon-head small { font-size: 13dp; line-height: 14dp; color: var(--text-2); }
+.addon-link { display: flex; align-items: center; margin-top: 14dp; padding: 8dp 10dp; border-radius: 8dp; background: rgba(255, 255, 255, .06); color: var(--text-2); hgap: 8dp; }
+.addon-link span { flex: 1; min-width: 0; font-size: 12dp; line-height: 14dp; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.addon-card { display: flex; align-items: center; margin-top: 12dp; padding: 12dp; border-radius: 12dp; background: rgba(255, 255, 255, .06); }
+.addon-card .grow { min-width: 0; margin-left: 12dp; }
+.addon-card b, .addon-card small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 400; font-size: 16dp; line-height: 20dp; }
+.addon-card small { font-size: 12dp; line-height: 14dp; color: var(--text-2); }
+.addon-qr { width: 160dp; height: 160dp; margin: 16dp auto 12dp; padding: 10dp; border-radius: 12dp; background: #fff; }
+.addon-qr svg, .addon-qr canvas, .addon-qr img { display: block; width: 100%; height: 100%; }
+.addon-window .is-link { text-align: center; max-height: 28dp; overflow: hidden; word-break: break-all; }
+.addon-options { margin-top: 20dp; vgap: 8dp; }
+.addon-option { padding: 12dp 0; border-radius: 12dp; background: rgba(0, 0, 0, .82); box-shadow: inset 0 0 0 1dp rgba(255, 255, 255, .14); font-size: 14dp; line-height: 18dp; text-align: center; }
+.addon-option:focus { background: #fff; color: #000; }

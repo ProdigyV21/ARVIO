@@ -6,6 +6,7 @@ import { useT } from "~/ui/kit";
 import { count, rowGroups, type Placed, type Setting } from "../registry";
 import { AccountsPage } from "./Accounts";
 import { DevicePage } from "./Device";
+import { AddonsPage } from "./Addons";
 import { ServersPage } from "./Servers";
 import { TvListsPage } from "./TvLists";
 import { PrivacyPage, UpdatesPage } from "./System";
@@ -14,6 +15,7 @@ export interface PageProps { rows: Map<number, Setting>; placed: Placed[]; work:
 const OWN: Record<string, (props: PageProps) => ReactNode> = {
   accounts: (props) => <AccountsPage {...props} />,
   iptv: (props) => <TvListsPage {...props} />,
+  stremio: () => <AddonsPage />,
   home_server: () => <ServersPage />,
   device: () => <DevicePage />,
   updates: () => <UpdatesPage />,
