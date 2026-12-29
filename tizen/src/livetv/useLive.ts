@@ -150,6 +150,13 @@ export function useLive(categoryId: string, provider: string, unlocked: Set<stri
     }, GUIDE_BATCH_MS);
   }, []);
 
+  /** Asks the guide of these channels at once and waits for it: the Sports page looks for games in many channels. */
+  const readGuide = useCallback(async (wanted: IptvChannel[]) => {
+    const { fixes: fixed, named: all, loadIptvGuide: load } = latest.current;
+    const moved = Object.keys(fixed.sources).length ? new Map(all.map((channel) => [channel.id, channel])) : null;
+    await load(wanted.map((channel) => { const id = guideChannelOf(fixed, channel.id); return id && id !== channel.id ? moved?.get(id) : id ? channel : undefined; }).filter((channel): channel is IptvChannel => Boolean(channel)));
+  }, []);
+
   const hasSports = addons.some((addon) => sportsEventCatalogs(addon).length > 0);
   const xtreamOriginOf = useCallback((channelId: string) => {
     const playlist = settings.iptvPlaylists.find((entry) => entry.id === channelPlaylistId(channelId));
@@ -157,7 +164,7 @@ export function useLive(categoryId: string, provider: string, unlocked: Set<stri
   }, [settings.iptvPlaylists]);
   return {
     settings, updateSettings, sources, provider: chosen, loading, waiting, channels, every, named, index, favorites, favoriteIds, recent, folders, folderChannels, tree, shown, session, locked, numbers, copiesOf, prefs,
-    guide, settled, want, reminded, reminders, updateReminders, hasSports, xtreamOriginOf, hasSources: sources.length > 0, signature
+    guide, settled, want, readGuide, addons, profileId: activeProfile?.id ?? null, reminded, reminders, updateReminders, hasSports, xtreamOriginOf, hasSources: sources.length > 0, signature
   };
 }
 export type Live = ReturnType<typeof useLive>;

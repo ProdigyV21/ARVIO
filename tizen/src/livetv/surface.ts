@@ -15,11 +15,11 @@ const OMEGA = Math.sqrt(1300);
 
 export interface Strings { title: string; noGuide: string; loading: string; date: (at: number) => string }
 
-const escape = (text: string) => text.replace(/[&<>"]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[char]!);
-const make = (className: string, parent?: Element) => { const element = document.createElement("div"); element.className = className; parent?.appendChild(element); return element; };
+export const escape = (text: string) => text.replace(/[&<>"]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[char]!);
+export const make = (className: string, parent?: Element) => { const element = document.createElement("div"); element.className = className; parent?.appendChild(element); return element; };
 let pen: CanvasRenderingContext2D | null = null;
 const widths = new Map<string, number>();
-function widthOf(text: string, font: string): number {
+export function widthOf(text: string, font: string): number {
   const key = `${font}|${text}`;
   const known = widths.get(key);
   if (known !== undefined) return known;
@@ -31,7 +31,7 @@ function widthOf(text: string, font: string): number {
   return width;
 }
 
-class Spring {
+export class Spring {
   at = 0; to = 0; private speed = 0;
   snap(to: number) { this.at = this.to = to; this.speed = 0; }
   /** One frame; true when it has arrived. */

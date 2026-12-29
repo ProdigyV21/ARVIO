@@ -40,6 +40,7 @@ const replaced = new Map(Object.entries({
   "lib/dolbyVisionProbeClient.ts": "none.ts",
   "lib/telegram/index.ts": "none.ts",
   "lib/gamepadNav.ts": "none.ts",
+  "lib/sportsGuide.ts": "sportsGuide.ts",
   "lib/appServiceWorker.ts": "none.ts",
   "components/settings/ui.tsx": "settingsUi.tsx",
   "components/ui/VirtualList.tsx": "virtualList.tsx"
