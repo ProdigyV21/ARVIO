@@ -6,7 +6,7 @@ import { CardGrid } from "~/ui/CardGrid";
 import { F, focusElement, focusRoot, useKeys } from "~/ui/focus";
 import { useBox } from "~/ui/Glide";
 import { Spinner, useAccent, useStable, useT } from "~/ui/kit";
-import { MediaCard, useKindYear } from "~/ui/MediaCard";
+import { MediaCard, useKindDate } from "~/ui/MediaCard";
 import { HOLD_STEP_MS } from "~/ui/motion";
 import { CollectionBackdrop, CollectionSpotlight, usePreview } from "./Spotlight";
 
@@ -27,7 +27,7 @@ export function GridPage({ scope, title, hero, description, items, loading, more
   scope: string; title: string; hero?: string | null; description?: string | null; items: MediaItem[]; loading: boolean; more: boolean; empty: string; poster: boolean; tabs?: Tabs;
   hidden: boolean; onNear: (index: number) => void; onOpen: (item: MediaItem) => void; onClose: () => void;
 }) {
-  const t = useT(), accent = useAccent(), kindYear = useKindYear();
+  const t = useT(), accent = useAccent(), kindDate = useKindDate();
   const places = useRef<Record<string, { card: number; scroll: { current: number } }>>({});
   const place = places.current[scope] ??= { card: 0, scroll: { current: 0 } };
   const [, renew] = useState(0);
@@ -107,7 +107,7 @@ export function GridPage({ scope, title, hero, description, items, loading, more
         {tabs.genres.length > 0 && <div className="col-chips is-genres" data-zone="genres">{[null, ...tabs.genres].map((genre, index) => <Chip key={genre?.id ?? 0} label={t(genre?.label ?? "All Genres")} set={(genre?.id ?? null) === tabs.genre} on={!hidden && zone === "genres" && index === spot.at} />)}</div>}
       </Head> }}
       after={!wait && !items.length && !more ? { focused: false, height: 640, node: <div className="col-none">{empty}</div> } : more && !wait ? { focused: false, height: 104, node: <div className="col-more"><Spinner size={20} /></div> } : undefined}>
-      {(index) => wait ? <i className="col-wait" style={{ width: width * 2, height: poster ? 315 : 236 }} /> : <MediaCard item={items[index]} width={width} wide={!poster} lines={poster ? 2 : 1} focused={!hidden && zone === "grid" && index === card} sub={kindYear(items[index])} />}
+      {(index) => wait ? <i className="col-wait" style={{ width: width * 2, height: poster ? 315 : 236 }} /> : <MediaCard item={items[index]} width={width} wide={!poster} lines={poster ? 2 : 1} focused={!hidden && zone === "grid" && index === card} sub={kindDate(items[index])} />}
     </CardGrid>
   </div>;
 }

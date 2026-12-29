@@ -19,7 +19,7 @@ import { F, focusElement, focusRoot, useKeys } from "~/ui/focus";
 import { reveal } from "~/ui/Glide";
 import type { IconName } from "~/ui/icons";
 import { Icon, Img, sized, Spinner, useAccent, useStable, useT } from "~/ui/kit";
-import { MediaCard, useKindYear } from "~/ui/MediaCard";
+import { MediaCard, useKindDate } from "~/ui/MediaCard";
 import { HOLD_STEP_MS } from "~/ui/motion";
 import { nav, useNav, usePage } from "~/ui/nav";
 import { isLight } from "~/ui/Oled";
@@ -67,7 +67,7 @@ function ListCard({ source, focused }: { source: Source; focused: boolean }) {
 }
 
 export function Library({ hidden }: { hidden: boolean }) {
-  const t = useT(), accent = useAccent(), kindYear = useKindYear();
+  const t = useT(), accent = useAccent(), kindDate = useKindDate();
   const { settings, activeProfile, addons, catalogConfigs, watchlist, traktConnected, traktReconnect, mdblistConnected, simklConnected, toggleWatchlist, openDetails } = useAppPick(
     "settings", "activeProfile", "addons", "catalogConfigs", "watchlist", "traktConnected", "traktReconnect", "mdblistConnected", "simklConnected", "toggleWatchlist", "openDetails");
   const { bar, barFocused } = useNav();
@@ -265,7 +265,7 @@ export function Library({ hidden }: { hidden: boolean }) {
   else content = <CardGrid key={scope} anchor={!overview} count={count} columns={columns} at={card} cell={width + GAP} line={line} gap={36} pad={{ top: 16, bottom: 32, left: 0 }} held={held.current} scroll={scroll}
     after={adding ? { focused: false, height: 96, node: <div className="lib-adding"><Spinner size={24} /></div> } : retry ? { focused: zone === "retry", height: 80, node: <Pill label={t("Could not update this source. Retry")} on={on("retry")} /> } : undefined}>
     {(index) => overview ? <div className={index === card ? "is-here" : ""} style={{ width }}><ListCard source={lists[index]} focused={on("grid", index)} /></div>
-      : <div className={`lib-card ${index === card ? "is-here" : ""}`}><MediaCard item={items[index]} width={cardWidth / 2} wide={!poster} lines={1} focused={on("grid", index)} sub={kindYear(items[index])} /></div>}
+      : <div className={`lib-card ${index === card ? "is-here" : ""}`}><MediaCard item={items[index]} width={cardWidth / 2} wide={!poster} lines={1} focused={on("grid", index)} sub={kindDate(items[index])} /></div>}
   </CardGrid>;
 
   return <div ref={page} className="page lib-page" style={{ ["--accent" as string]: accent, ["--ring" as string]: accent, ["--on-accent" as string]: isLight(accent) ? "#000" : "#fff", ...(hidden ? { visibility: "hidden" as const } : {}) }}>
