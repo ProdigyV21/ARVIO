@@ -46,7 +46,7 @@ const SKIP_SHOWN_MS = 15_000;
 export function Player() {
   const session = useSession();
   const { activeStream } = useAppPick("activeStream");
-  const clip = activeStream?.url && (activeStream.addonId === "arvio_trailer" || activeStream.addonId === "youtube") ? youTubeId(activeStream.url) : null;
+  const clip = activeStream?.url && (["arvio_trailer", "youtube", "arvio_youtube"].includes(activeStream.addonId ?? "")) ? youTubeId(activeStream.url) : null;
   if (clip) return <Clip key={clip} id={clip} />;
   return session.open || activeStream ? <Film /> : null;
 }

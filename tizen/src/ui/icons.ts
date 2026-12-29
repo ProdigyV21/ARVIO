@@ -112,6 +112,13 @@ import publicO from "icon:outlined/public";
 import uncheckedO from "icon:outlined/radio_button_unchecked";
 import checkO from "icon:outlined/check";
 import arrowRight from "icon:filled/keyboard_arrow_right";
+import localOffer from "icon:filled/local_offer";
+import dateRange from "icon:filled/date_range";
+import security from "icon:filled/security";
+import globe from "icon:filled/language";
+import filterOff from "icon:filled/filter_alt_off";
+import arrowDown from "icon:filled/keyboard_arrow_down";
+import bell from "icon:filled/notifications_active";
 
 export const icons = {
   search, home, bookmarkO, liveTvO, newspaper, libraryMusic, settings, play, pause, info, infoO, arrowForward, arrowBack, article, soccer, liveTv,
@@ -120,6 +127,7 @@ export const icons = {
   list, layers, movie, movieO, tv, person, personAdd, refresh, tune, mic, history, calendar, notifications, notificationsO, shuffle, repeat, repeatOne, queue,
   musicNote, album, lyrics, cloud, palette, extension, accountCircle, language, playCircle, dashboard, sync, dns, folder, sort, grid, viewList, rate, translate,
   thumbUp, warning, more, autoAwesome, trophy, swap, openInNew, fullscreen, pin, nightlight, backspace, keyboard, circle, radioOn, radioOff, download, timer, erase, upload, paste, link, linkOff,
-  tuneO, checkCircleO, refreshO, publicO, uncheckedO, checkO, arrowRight
+  tuneO, checkCircleO, refreshO, publicO, uncheckedO, checkO, arrowRight,
+  localOffer, dateRange, security, globe, filterOff, arrowDown, bell
 };
 export type IconName = keyof typeof icons;

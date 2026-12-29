@@ -1,34 +1,25 @@
-// Asks for one line of text over a black page (Android's TextInputModal).
+// One line of text to type, over the whole screen (Android's TextInputModal.kt).
 import { useEffect, useRef, useState } from "react";
-import { F, focusElement, Overlay } from "./focus";
-import { useT } from "./kit";
+import { F, Overlay } from "./focus";
+import { useStable, useT } from "./kit";
 
-export function TextModal({ title, hint = "", initial = "", password = false, numeric = false, onDone, onClose }: { title: string; hint?: string; initial?: string; password?: boolean; numeric?: boolean; onDone: (text: string) => void; onClose: () => void }) {
+export function TextModal({ title, value: start = "", hint = "", onDone, onClose, maxLength }: { title: string; value?: string; hint?: string; onDone: (value: string) => void; onClose: () => void; maxLength?: number }) {
   const t = useT();
-  const [text, setText] = useState(initial);
-  const input = useRef<HTMLInputElement>(null), field = useRef<HTMLDivElement>(null);
-  const done = (value = text) => { onClose(); onDone(value); };
+  const [value, setValue] = useState(start);
+  const input = useRef<HTMLInputElement>(null);
+  const left = useStable((how: string) => { if (how === "imeDone" || how === "ok") onDone(input.current!.value); });
   useEffect(() => {
-    // The keyboard is there at once, as on Android.
-    const timer = window.setTimeout(() => input.current?.focus(), 200);
-    return () => window.clearTimeout(timer);
-  }, []);
-  useEffect(() => {
-    const own = input.current!;
-    const leave = (event: Event) => { const key = (event as CustomEvent<string>).detail; if (key === "ok" || key === "imeDone") done(own.value); };
-    own.addEventListener("tv-leave", leave);
-    return () => own.removeEventListener("tv-leave", leave);
-  });
-  return <Overlay onClose={onClose} className="text-modal" level={12}>
-    <div className="text-modal-card">
+    const field = input.current!;
+    const leave = (event: Event) => left((event as CustomEvent<string>).detail);
+    field.addEventListener("tv-leave", leave);
+    const timer = window.setTimeout(() => field.focus(), 200);
+    return () => { window.clearTimeout(timer); field.removeEventListener("tv-leave", leave); };
+  }, [left]);
+  return <Overlay className="tmodal" onClose={onClose}>
+    <div className="tmodal-box">
       <h2>{title}</h2>
-      <F className="text-modal-field" auto elementRef={field} onOk={() => input.current?.focus()}>
-        <input ref={input} value={text} type={password ? "password" : "text"} inputMode={numeric ? "numeric" : undefined} placeholder={hint} spellCheck={false} autoComplete="off" tabIndex={-1} onChange={(event) => setText(event.target.value)} />
-      </F>
-      <div className="text-modal-buttons" data-group="">
-        <F className="text-modal-button" onOk={onClose}>{t("Cancel").toUpperCase()}</F>
-        <F className="text-modal-button is-primary" onOk={() => done()} onKey={(press) => press.key === "up" && focusElement(field.current)}>{t("Confirm").toUpperCase()}</F>
-      </div>
+      <F className="tmodal-field" auto onOk={() => input.current!.focus()}><input ref={input} value={value} placeholder={hint} maxLength={maxLength} spellCheck={false} autoComplete="off" tabIndex={-1} onChange={(event) => setValue(event.target.value)} /></F>
+      <div className="tmodal-row"><F className="tmodal-button" onOk={onClose}>{t("Cancel").toUpperCase()}</F><F className="tmodal-button is-main" onOk={() => onDone(value)}>{t("Confirm").toUpperCase()}</F></div>
     </div>
   </Overlay>;
 }
