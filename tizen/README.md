@@ -97,7 +97,7 @@ The "Samsung TV app" workflow builds the package with them on every change here.
 
 - Video on a TV lies on a layer of its own. Inside rounded corners, or anything with `opacity` below 1, it stays black: `src/home/Trailer.tsx` keeps the frame square and lets the picture above the film fade away instead (`data-film`).
   Samsung's 2021 emulator also starts no YouTube film in a frame wider than about 800 pixels, so a large one that does not start within 8 seconds is tried again small and blown up.
-- What moves or fades on Home has a `will-change` of its own (end of `home.css`): layers that come and go make the TV paint the whole screen again.
+- What moves or fades on Home has a `will-change` of its own (end of `home.css`): layers that come and go make the TV paint the whole screen again. What is soft over the whole screen (`HeroShade`, `Glow`) is a canvas of a quarter of the size, stretched. Count painted pixels with `LayerTree.layerPainted` before and after a change here.
 
 ## Other than on Android
 

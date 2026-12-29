@@ -75,7 +75,6 @@ export function Trailer({ preview, zoom = 1, large = false, onPlaying }: { previ
   tell.current = onPlaying;
   useEffect(() => {
     const start = window.setTimeout(() => setState("loading"), Math.max(0, preview.from - performance.now()));
-    const late = window.setTimeout(() => setState((old) => old === "playing" ? old : "over"), Math.max(0, preview.from - performance.now()) + 20_000);
     const hear = ({ data, source }: MessageEvent) => {
       if (!data || source !== frame.current?.contentWindow || typeof data !== "object" || !("arvioState" in data)) return;
       if (data.arvioState === "playing") setState("playing");
@@ -83,7 +82,7 @@ export function Trailer({ preview, zoom = 1, large = false, onPlaying }: { previ
       else if (data.arvioState === "ended" || data.arvioState === "error") setState("over");
     };
     window.addEventListener("message", hear);
-    return () => { window.clearTimeout(start); window.clearTimeout(late); window.removeEventListener("message", hear); };
+    return () => { window.clearTimeout(start); window.removeEventListener("message", hear); };
   }, [preview]);
   useEffect(() => {
     if (!large || small || state !== "loading") return undefined;
@@ -91,6 +90,12 @@ export function Trailer({ preview, zoom = 1, large = false, onPlaying }: { previ
     return () => window.clearTimeout(timer);
   }, [large, small, state, turn]);
   const playing = state === "playing";
+  // Each frame gets its own time to begin.
+  useEffect(() => {
+    if (state !== "loading") return undefined;
+    const late = window.setTimeout(() => setState("over"), 20_000);
+    return () => window.clearTimeout(late);
+  }, [state, large && small]);
   useEffect(() => { if (playing && large && small) frames.small = true; }, [playing, large, small]);
   // A Samsung TV draws video on a layer of its own, and shows nothing of it inside rounded corners or
   // anything see-through. So the film lies under the picture, which fades away, in a square frame.

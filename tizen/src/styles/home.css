@@ -1,13 +1,8 @@
 .home-wait { position: absolute; left: 36dp; bottom: 60dp; font-size: 14dp; color: var(--text-2); }
 .backdrop { position: absolute; box: 0; }
-.backdrop-shade { position: absolute; box: 0; }
-.backdrop.is-hero .backdrop-shade { background:
-  linear-gradient(transparent 85%, rgba(8, 9, 10, .5) 92%, rgba(8, 9, 10, .85)),
-  linear-gradient(rgba(8, 9, 10, .12), rgba(8, 9, 10, .1) 14%, rgba(8, 9, 10, .03) 30%, transparent 36%),
-  linear-gradient(90deg, rgba(8, 9, 10, .95), rgba(8, 9, 10, .9) 10.6%, rgba(8, 9, 10, .8) 19.8%, rgba(8, 9, 10, .62) 28.9%, rgba(8, 9, 10, .38) 38%, rgba(8, 9, 10, .18) 45.6%, rgba(8, 9, 10, .05) 53.2%, transparent 76%),
-  linear-gradient(rgba(8, 9, 10, .1), rgba(8, 9, 10, .16) 30%, rgba(8, 9, 10, .52) 46%, rgba(8, 9, 10, .86) 62%, rgba(8, 9, 10, .96)); }
+.backdrop-shade { position: absolute; box: 0; width: 100%; height: 100%; }
 .backdrop.is-classic .backdrop-shade { background: linear-gradient(90deg, rgba(8, 9, 10, .92), rgba(8, 9, 10, .7) 30%, rgba(8, 9, 10, .2) 60%, transparent 80%), linear-gradient(rgba(8, 9, 10, .3), transparent 30%, rgba(8, 9, 10, .4) 60%, rgba(8, 9, 10, .95) 88%); }
-.title-light { position: absolute; box: 0; transition: opacity 420ms var(--standard); }
+.title-light { position: absolute; box: 0; width: 100%; height: 100%; transition: opacity 420ms var(--standard); }
 
 .hero { position: absolute; left: 36dp; right: 36dp; bottom: 299.4dp; min-height: 160dp; display: flex; flex-direction: column; justify-content: flex-end; animation: fade-in 220ms var(--standard); }
 .hero-logo { display: block; max-width: 300dp; max-height: 60dp; align-self: flex-start; object-fit: contain; }
@@ -207,10 +202,9 @@
 .started-later { margin-left: auto; width: -webkit-fit-content; width: fit-content; padding: 10dp 18dp; border-radius: 22dp; font-size: 15dp; line-height: 24dp; font-weight: 600; color: #fff; }
 .started-later:focus { background: #fff; color: #000; }
 
-/* Everything that moves or fades keeps a layer of its own. Without that each step makes and drops
-   layers, and the whole screen under them is painted again: 183 million pixels for six steps to the
-   right instead of 68 (counted with LayerTree.layerPainted). */
-.backdrop, .hero, .classic-hero, .home-rows, .rail-row, .rail-window, .rail-strip, .card, .scene, .topbar { will-change: transform; }
-.title-light, .backdrop-shade, .topbar-shade, .window-shade, .scene-shade, .scene > .cover, .home .backdrop .cross img { will-change: opacity; }
-.rail-row { z-index: 1; }
-.rail-row.is-dimmed { z-index: 0; }
+/* What moves or fades keeps a layer of its own. Without that each step makes and drops layers, and
+   the whole screen under them is painted again. Layers cost memory too, so only where something is
+   drawn: not on the rows, but on their heading. Count both before changing this (README). */
+.backdrop, .hero, .classic-hero, .home-rows, .rail-row h2, .rail-window, .rail-strip, .card, .scene, .topbar { will-change: transform; }
+.title-light, .backdrop-shade, .topbar-shade, .scene-shade, .home .backdrop .cross img { will-change: opacity; }
+.rail-row h2 { width: max-content; }
