@@ -34,5 +34,5 @@
 .svc-buttons { display: flex; padding-top: 4dp; }
 .svc-button { display: flex; align-items: center; margin-right: 12dp; padding: 9dp 22dp; border-radius: 30dp; background: rgba(255, 255, 255, .22); color: #fff; }
 .svc-button .icon { margin-right: 8dp; }
-.svc-button b { font-size: 16dp; line-height: 16dp; letter-spacing: .4dp; font-weight: 400; }
+.svc-button b { text-shadow: none; font-size: 16dp; line-height: 16dp; letter-spacing: .4dp; font-weight: 400; }
 .svc-button.is-on { background: #fff; color: #000; }
