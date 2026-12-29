@@ -5,6 +5,7 @@ import { useAppPick } from "@/lib/store";
 import type { AppSettings, QualityFilterConfig } from "@/lib/types";
 import { usePrefs, useProfileId, writePrefs } from "~/data/prefs";
 import { billboardConfig } from "~/home/Billboard";
+import { MusicSources } from "~/music/Sources";
 import { SourcesDialog, TopicsDialog } from "~/news/Dialogs";
 import { F, focusElement, Overlay } from "~/ui/focus";
 import { Icon, useT } from "~/ui/kit";
@@ -27,6 +28,7 @@ export function SettingDialog({ name, onClose }: { name: string; onClose: () => 
     case "compatibility": return <MediaDialog onClose={onClose} />;
     case "newsTopics": return <TopicsDialog onClose={onClose} />;
     case "newsSources": return <SourcesDialog onClose={onClose} />;
+    case "musicSources": return <MusicSources onClose={onClose} />;
     default: return null;
   }
 }

@@ -74,7 +74,7 @@ ul, ol { list-style: none; }
 .chip.is-chosen { color: var(--accent); }
 .chip.is-on { background: #fff; color: #0b0b0d; }
 .chip.is-on .chip-name { text-shadow: none; }
-.chip i { position: absolute; bottom: 1dp; left: 50%; height: 2.5dp; border-radius: 2dp; background: var(--accent); transform: translateX(-50%); transition: width 260ms var(--decelerate); }
+.chip > i { position: absolute; bottom: 1dp; left: 50%; height: 2.5dp; border-radius: 2dp; background: var(--accent); transform: translateX(-50%); transition: width 260ms var(--decelerate); }
 .topbar-gear { width: 36dp; height: 36dp; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff; margin-right: 8dp; }
 .topbar-gear.is-chosen { color: var(--accent); }
 .topbar-gear.is-on { background: #fff; color: #0b0b0d; }

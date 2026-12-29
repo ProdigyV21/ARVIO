@@ -110,14 +110,14 @@ function Pages({ hidden }: { hidden: boolean }) {
 
   const findable = useMemo<Findable[]>(() => {
     if (!finding) return [];
-    const list: Findable[] = [];
+    const list: Findable[] = [], doors = new Set<string>();
     const where = (name: string) => PAGES[name].parent ? `${t(PAGES[PAGES[name].parent!].title)} › ${t(PAGES[name].title)}` : t(PAGES[name].title);
     const add = (setting: Setting, name: string, run: () => void, title = setting.title) => list.push({ key: `${name}:${setting.id}`, title, where: where(name), value: setting.value ?? "", on: setting.on, about: setting.about, also: setting.also ?? "", run });
     const away = (run: () => void) => () => { setFinding(false); run(); };
     for (const name of Object.keys(PAGES)) for (const group of rowGroups(name, kids)) for (const id of group.rows) {
       const setting = rows.get(id);
       if (!setting || (setting.page && !hasPage(setting.page))) continue;
-      if (setting.page) { if (!setting.page.endsWith("_more")) add(setting, setting.page, away(() => openPage(setting.page!)), id === 201 ? t("IPTV playlist") : undefined); }
+      if (setting.page) { if (!setting.page.endsWith("_more") && !doors.has(setting.page)) add(setting, setting.page, away(() => openPage(setting.page!)), id === 201 ? t("IPTV playlist") : undefined); doors.add(setting.page); }
       else add(setting, name, setting.on !== undefined ? () => setting.set?.(setting.on ? "Off" : "On") : setting.options ? () => setChoosing(id) : setting.dialog ? () => setDialog(setting.dialog!) : away(() => openPage(name)));
     }
     for (const setting of placed) add(setting, setting.place, setting.on !== undefined ? () => setting.set?.(setting.on ? "Off" : "On") : away(() => openPage(setting.place)));

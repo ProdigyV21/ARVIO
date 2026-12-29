@@ -2,6 +2,7 @@
 // And the pages' big round button (TvPillButton).
 import type { IconName } from "./icons";
 import { F, Overlay } from "./focus";
+import { isPale, textOn } from "~/music/cover";
 import { Icon, useAccent } from "./kit";
 
 export interface Pick { label: string; icon?: IconName; run: () => void }
@@ -18,5 +19,5 @@ export function Choices({ title, text, items, onClose, stay = false }: { title?:
 
 export function Pill({ label, icon, filled = false, off = false, onOk, auto, className = "", elementRef }: { label: string; icon: IconName; filled?: boolean; off?: boolean; onOk: () => void; auto?: boolean; className?: string; elementRef?: (element: HTMLDivElement | null) => void }) {
   const accent = useAccent();
-  return <F className={`big-pill ${filled ? "is-filled" : ""} ${off ? "is-off" : ""} ${accent === "#ffffff" ? "" : "has-accent"} ${className}`} style={{ ["--accent" as string]: accent }} off={off} auto={auto} onOk={onOk} elementRef={elementRef}><Icon name={icon} size={22} /><span>{label}</span></F>;
+  return <F className={`big-pill ${filled ? "is-filled" : ""} ${off ? "is-off" : ""} ${isPale(accent) ? "" : "has-accent"} ${className}`} style={{ ["--accent" as string]: accent, ["--on-accent" as string]: textOn(accent) }} off={off} auto={auto} onOk={onOk} elementRef={elementRef}><Icon name={icon} size={22} /><span>{label}</span></F>;
 }

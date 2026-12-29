@@ -3,6 +3,9 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { navigationSectionVisible } from "@/lib/navigationVisibility";
 import { kidsLevelOf } from "@/lib/kids";
 import { useAppPick } from "@/lib/store";
+import { current, useMusic } from "~/music/engine";
+import { Bars } from "~/music/parts";
+import { setPlayerOpen } from "~/music/store";
 import { exitApp } from "~/platform/tv";
 import { F, focusElement, focusRoot, move, useKeys } from "./focus";
 import { Avatar, Icon, timeText, useAccent, useClockFormat, useNow, useStable, useT } from "./kit";
@@ -27,12 +30,14 @@ export function TopBar({ onProfiles }: { onProfiles: () => void }) {
   const accent = useAccent();
   const now = useNow();
   const clock = useClockFormat();
+  // While Music holds a song, its place in the menu shows that song.
+  const music = useMusic(), song = current(music);
   // -1 is the avatar, pages.length the gear.
   const own = page === "settings" ? pages.length : Math.max(0, pages.findIndex(([name]) => name === page));
   const [at, setAt] = useState(own);
   const names = useRef<Array<HTMLSpanElement | null>>([]);
   const [widths, setWidths] = useState<number[]>([]);
-  const labels = pages.map(([, , label]) => t(label)).join("|");
+  const labels = pages.map(([name, , label]) => name === "music" && song ? song.title : t(label)).join("|");
   useLayoutEffect(() => { setWidths(names.current.slice(0, pages.length).map((name) => name?.scrollWidth ?? 0)); }, [labels, pages.length]);
   useEffect(() => { if (!barFocused) setAt(own); }, [own, barFocused]);
 
@@ -41,6 +46,7 @@ export function TopBar({ onProfiles }: { onProfiles: () => void }) {
     const next = index >= pages.length ? "settings" : pages[index][0];
     if (selected) { move("down"); closeDetails(); go(next); return; }
     if (next === page) { if (next !== "home") move("down"); return; }
+    if (next === "music" && song) setPlayerOpen(true);
     go(next);
   });
   return (
@@ -56,10 +62,11 @@ export function TopBar({ onProfiles }: { onProfiles: () => void }) {
         }}>
         <span className={`topbar-avatar ${barFocused && at === -1 ? "is-on" : ""}`}>{activeProfile && <span data-profile-place=""><Avatar profile={activeProfile} /></span>}</span>
         {pages.map(([name, icon, label], index) => {
+          const playing = name === "music" ? song : null;
           const on = barFocused && at === index, chosen = name === page;
           return <span key={name} className={`chip ${on ? "is-on" : ""} ${chosen ? "is-chosen" : ""}`}>
-            <Icon name={icon} size={18} />
-            <span className="chip-name" style={{ width: barFocused ? (widths[index] ?? 0) + 16 : 0 }}><span ref={(element) => { names.current[index] = element; }}>{t(label)}</span></span>
+            {playing ? <Bars playing={music.playing} className="is-small" /> : <Icon name={icon} size={18} />}
+            <span className="chip-name" style={{ width: barFocused ? (widths[index] ?? 0) + 16 : 0 }}><span ref={(element) => { names.current[index] = element; }} className={playing ? "is-song" : ""}>{playing ? playing.title : t(label)}</span></span>
             {chosen && !on && <i style={{ width: barFocused ? (widths[index] ?? 8) : 8 }} />}
           </span>;
         })}

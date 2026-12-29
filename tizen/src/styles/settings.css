@@ -215,14 +215,14 @@
 .banner-kind > :first-child { flex: 1; }
 .banner-end { display: flex; justify-content: flex-end; margin-top: 8dp; }
 
-.storage { width: 640dp; max-height: 500dp; padding: 24dp; border-radius: 16dp; background: var(--raised); font-family: Roboto, Inter, sans-serif; letter-spacing: .5dp; display: flex; flex-direction: column; align-items: flex-start; vgap: 12dp; overflow: hidden; }
+.storage { width: 640dp; max-height: 500dp; padding: 24dp; border-radius: 16dp; background: var(--raised); font-family: Roboto, Inter, sans-serif; line-height: 1.172; display: flex; flex-direction: column; align-items: flex-start; vgap: 12dp; overflow: hidden; }
 .storage h1 { font-size: 28dp; line-height: 34dp; }
-.storage h2 { font-size: 20dp; line-height: 24dp; }
-.storage > p { font-size: 14dp; line-height: 20dp; color: rgba(255, 255, 255, .7); }
+.storage h2 { font-size: 20dp; }
+.storage > p { font-size: 14dp; color: rgba(255, 255, 255, .7); }
 .storage > p.is-good { color: #81c995; }
 .storage-part { display: flex; align-items: center; align-self: stretch; }
-.storage-part b { display: block; font-size: 16dp; line-height: 21dp; }
-.storage-part small { display: block; font-size: 12dp; line-height: 16dp; color: rgba(255, 255, 255, .6); }
+.storage-part b { display: block; font-size: 16dp; }
+.storage-part small { display: block; font-size: 12dp; color: rgba(255, 255, 255, .6); }
 .storage-part em { margin: 0 16dp; font-size: 15dp; }
 .grey-button { flex: none; min-width: 76dp; padding: 10dp 20dp; border-radius: 24dp; background: #3a3a3a; color: #fff; text-align: center; font-family: Roboto, Inter, sans-serif; font-size: 14dp; line-height: 20dp; font-weight: 500; }
 .grey-button[data-off] { background: #2a2a2a; color: rgba(255, 255, 255, .4); }
@@ -230,7 +230,7 @@
 .grey-button.is-white { background: rgba(255, 255, 255, .24); }
 .grey-button.is-white:focus { background: #fff; }
 .storage.is-credits img { width: 100dp; }
-.storage.is-credits { width: 520dp; }
+.storage.is-credits { width: 520dp; letter-spacing: .5dp; line-height: 24dp; }
 .storage.is-credits > p { color: #fff; font-size: 16dp; line-height: 24dp; }
 .storage.is-report { width: 720dp; }
 .storage.is-media { width: 780dp; }

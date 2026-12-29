@@ -172,6 +172,8 @@ import image from "icon:filled/image";
 import callMerge from "icon:filled/call_merge";
 import explore from "icon:filled/explore";
 import contentCopy from "icon:filled/content_copy";
+import pinO from "icon:outlined/push_pin";
+import playlistPlay from "icon:filled/playlist_play";
 
 export const icons = { playlistAdd,
   search, home, bookmarkO, liveTvO, newspaper, libraryMusic, settings, play, pause, info, infoO, errorO, volumeUp, arrowForward, arrowBack, article,
@@ -184,6 +186,6 @@ export const icons = { playlistAdd,
   uncheckedO, checkO, arrowRight, localOffer, dateRange, security, globe, filterOff, arrowDown, bell, newspaperF, libraryMusicF, apps, childCare, libraryBooks, gridView: grid,
   keyUp, keyDown, keyRight, schedule, removeCircleO, bedtime, swapHoriz, closedCaption, record, homeF, languageF, paletteF, settingsF, videoLibrary, widgets, archive,
   unarchive, unfoldMore, memory, storage, wifi, wifiOff, ethernet, highQuality, systemUpdate, shield, vpnKey, arrowUp, priorityHigh, viewAgenda, extensionF, searchF,
-  arrowUpward, arrowDownward, bellO, allWatchlists, arvioMark, trakt, simkl, mdblist, swapVert, image, callMerge, explore, contentCopy
+  arrowUpward, arrowDownward, bellO, allWatchlists, arvioMark, trakt, simkl, mdblist, swapVert, image, callMerge, explore, contentCopy, pinO, playlistPlay
 };
 export type IconName = keyof typeof icons;
