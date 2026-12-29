@@ -30,6 +30,9 @@ const DEFAULTS = {
   /** A second language above the subtitles. "" is off. */
   secondLine: "",
   nightAudio: false,
+  /** Set on a phone and followed here, as Android TV does: past intros and recaps, and past the credits. */
+  autoSkipIntro: false,
+  autoSkipOutro: false,
   /** Outlets, feeds and topics of the News page, as Android writes them; null is the choice for this country. */
   newsSourcesJson: null as string | null,
   /** Marks of the stories that were opened, newest last. */
@@ -49,6 +52,7 @@ export type Prefs = typeof DEFAULTS;
 /** Shared with the other devices of the account, under the name Android gives it. */
 export const CLOUD_FIELDS: Partial<Record<keyof Prefs, string>> = {
   sourceDetails: "showAddonStreamDetails", channelPreviews: "channelPreviewsOnHome", mergeSources: "iptvMergeSourceChannels", homeBillboard: "homeBillboard", subtitleOutline: "subtitleOutlineColor",
+  autoSkipIntro: "autoSkipIntro", autoSkipOutro: "autoSkipOutro",
   subtitleSizePct: "subtitleSizePct", subtitleVerticalPct: "subtitleVerticalPct", newsSourcesJson: "newsSourcesJson",
   autoSourceFailover: "autoSourceFailover", customPosterTemplate: "customPosterTemplate"
 };

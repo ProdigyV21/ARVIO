@@ -13,7 +13,7 @@ import { activeSkipSegment, fetchMovieSkipSegments, fetchSkipSegments, isCredits
 import { subtitleLanguageLabel } from "@/lib/playerSubtitles";
 import { recordSourceOutcome } from "@/lib/sourceReliability";
 import { authClient, getPriorityConfig, useAppPick } from "@/lib/store";
-import { getLogoUrl, getSeasonEpisodes } from "@/lib/tmdb";
+import { getLogoUrl, getSeasonEpisodes, tmdb } from "@/lib/tmdb";
 import { loadTrickplay, type Trickplay } from "@/lib/trickplay";
 import type { EpisodeInfo, InstalledAddon, MediaItem, StreamSource } from "@/lib/types";
 import { saveLocalProgress } from "~/data/localProgress";
@@ -270,7 +270,21 @@ function Film() {
     void (episode ? fetchSkipSegments({ imdbId, season: episode.season, episode: episode.episode }, { fetchJson, introDbUrl: (url) => url, signal: controller.signal }) : fetchMovieSkipSegments({ imdbId, durationSeconds: seconds }, { fetchJson, signal: controller.signal })).then((list) => { if (!controller.signal.aborted) setSegments(list); }).catch(() => undefined);
     return () => controller.abort();
   }, [imdbId, started, episode?.season, episode?.episode, seconds]);
-  const segment = started ? activeSkipSegment(segments, (at + base) * 1000) : null;
+  const found = started ? activeSkipSegment(segments, (at + base) * 1000) : null;
+  // A part that was skipped does not offer itself again until another one came by.
+  const [skipped, setSkipped] = useState<SkipSegment | null>(null);
+  useEffect(() => { setSkipped((old) => found && old === found ? old : null); }, [found]);
+  const segment = found && found !== skipped ? found : null;
+  // A film with a scene in or after its credits leaves that choice to the viewer.
+  const [scene, setScene] = useState(true);
+  const credits = !isShow && segments.some(isCreditsSegment);
+  useEffect(() => {
+    setScene(true);
+    if (!credits || !prefs.autoSkipOutro || !showId) return undefined;
+    let on = true;
+    void tmdb<{ keywords?: Array<{ name?: string }> }>(`/movie/${showId}/keywords`).then((answer) => { if (on) setScene((answer.keywords ?? []).some((word) => /creditsstinger/i.test(word.name ?? ""))); }).catch(() => undefined);
+    return () => { on = false; };
+  }, [credits, prefs.autoSkipOutro, showId]);
   const [skipOld, setSkipOld] = useState(false);
   useEffect(() => { setSkipOld(false); if (!segment) return undefined; const timer = window.setTimeout(() => setSkipOld(true), SKIP_SHOWN_MS); return () => window.clearTimeout(timer); }, [segment]);
   const skipLabel = !segment ? "" : isCreditsSegment(segment) ? t("Skip Ending") : /recap/i.test(segment.type) ? t("Skip Recap") : /intro|op/i.test(segment.type) ? t("Skip Intro") : t("Skip");
@@ -280,7 +294,7 @@ function Film() {
   const [zone, setZone] = useState<"buttons" | "track" | "skip">("buttons");
   const [touched, setTouched] = useState(0);
   const buttons = useMemo<PlayerButton[]>(() => [
-    { id: "subtitles", icon: "subtitles", size: 28, glyph: 19, before: 0 }, { id: "look", icon: "tune", size: 28, glyph: 19, before: 14 }, { id: "sources", icon: "folder", size: 28, glyph: 19, before: 14 },
+    { id: "subtitles", icon: "closedCaption", size: 28, glyph: 19, before: 0 }, { id: "look", icon: "tune", size: 28, glyph: 19, before: 14 }, { id: "sources", icon: "folder", size: 28, glyph: 19, before: 14 },
     { id: "back", icon: "replay10", size: 30, glyph: 22, before: 18 }, { id: "play", icon: paused ? "play" : "pause", size: 38, glyph: 28, before: 14 }, { id: "forward", icon: "forward10", size: 30, glyph: 22, before: 14 },
     { id: "aspect", icon: "aspect", size: 28, glyph: 19, before: 18 }, ...(isShow ? [{ id: "next", icon: "skipNext", size: 28, glyph: 19, before: 14 } as PlayerButton] : [])
   ], [paused, isShow]);
@@ -293,11 +307,11 @@ function Film() {
   const [fitText, setFitText] = useState("");
   const [failAt, setFailAt] = useState(0);
   const show = (to: typeof zone = "buttons", index = PLAY) => { setControls(true); setZone(to); setButton(index); setTouched((value) => value + 1); };
-  const skipShown = Boolean(segment) && (!skipOld || controls);
-  const skipOn = skipShown && (controls ? zone === "skip" : true);
 
   // ── Seeking ──
   const [seek, setSeekState] = useState<{ to: number; from: number; browsing: boolean; quick: boolean; resume: boolean } | null>(null);
+  const skipShown = Boolean(segment) && (!skipOld || controls) && !seek?.browsing;
+  const skipOn = skipShown && (controls ? zone === "skip" : true);
   const seekRef = useRef(seek);
   function setSeek(value: typeof seek) { seekRef.current = value; setSeekState(value); }
   const lastStep = useRef(0);
@@ -408,7 +422,7 @@ function Film() {
   const setup = Boolean(session.failed) && !streamAddons;
   const nothing = /^No streams/.test(problem ?? "");
   const actions = useMemo<FailAction[]>(() => [
-    ...(setup ? [] : [{ id: "retry", label: t("Retry"), icon: "refresh" as const }]), ...(setup || nothing ? [{ id: "addons", label: t("Manage add-ons"), icon: "extension" as const }] : []), { id: "back", label: t("Back") }
+    ...(setup ? [] : [{ id: "retry", label: t("Retry"), icon: "refresh" as const }]), ...(setup || nothing ? [{ id: "addons", label: t("Manage add-ons") }] : []), { id: "back", label: t("Back") }
   ], [setup, nothing, t]);
   useEffect(() => { setFailAt(0); }, [problem]);
   const act = (id: string) => {
@@ -439,7 +453,13 @@ function Film() {
     }
   };
   useEffect(() => { if (!fitText) return undefined; const timer = window.setTimeout(() => setFitText(""), 1500); return () => window.clearTimeout(timer); }, [fitText]);
-  const skip = () => { if (!segment) return; jump(segment.endMs / 1000 + .5 - base); setControls(false); };
+  const pass = () => { if (!segment) return; jump(segment.endMs / 1000 + .5 - base); setSkipped(segment); };
+  const skip = () => { if (!segment) return; pass(); setControls(false); };
+  useEffect(() => {
+    if (!segment || paused || seek?.browsing || (at + base) * 1000 < segment.startMs) return;
+    if (isCreditsSegment(segment) ? prefs.autoSkipOutro && (isShow || !scene) : prefs.autoSkipIntro && /^(intro|op|mixed-op|recap)$/i.test(segment.type)) pass();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [segment, paused, seek?.browsing, at, scene, prefs.autoSkipIntro, prefs.autoSkipOutro]);
 
   useKeys((event) => {
     const { key, repeat } = event;
@@ -459,14 +479,14 @@ function Film() {
       return true;
     }
     if (!started) { if (key === "back") leave(); return true; }
-    if (key === "play") { void engine.play(); show(); return true; }
-    if (key === "pause") { engine.pause(); show(); return true; }
-    if (key === "playpause") { togglePlay(); show(); return true; }
+    if (key === "play") { commit(); void engine.play(); show(); return true; }
+    if (key === "pause") { cancelSeek(); engine.pause(); show(); return true; }
+    if (key === "playpause") { if (seekRef.current?.browsing) commit(); else togglePlay(); show(); return true; }
     if (key === "next") { if (isShow) void toNext(); return true; }
     if (key === "previous") { toPrevious(); return true; }
     if (menu) { menuKey(event); return true; }
     if (panel !== null) { panelKey(event); return true; }
-    if (key === "ff" || key === "rw") { step(key === "ff" ? 1 : -1, repeat, true); return true; }
+    if (key === "ff" || key === "rw") { setControls(false); step(key === "ff" ? 1 : -1, repeat, true); return true; }
     if (seek?.browsing) {
       if (key === "left" || key === "right") step(key === "left" ? -1 : 1, repeat, seek.quick);
       else if (key === "ok") commit();
@@ -475,12 +495,11 @@ function Film() {
       return true;
     }
     if (!controls) {
-      if (key === "back") leave();
+      if (key === "back") { if (seek) cancelSeek(); else leave(); }
       else if (skipOn && key === "ok") skip();
       else if (key === "left" || key === "right") step(key === "left" ? -1 : 1, repeat, true);
-      else if (key === "ok") { togglePlay(); show(); }
-      else if (key === "up" && skipShown) show("skip");
-      else show();
+      else if (key === "ok") { if (seek) commit(); else { togglePlay(); show(); } }
+      else { if (seek) cancelSeek(); show(key === "up" && skipShown ? "skip" : "buttons"); }
       return true;
     }
     setTouched((value) => value + 1);
@@ -489,7 +508,7 @@ function Film() {
     if (zone === "track") {
       if (key === "left" || key === "right") step(key === "left" ? -1 : 1, repeat, false);
       if (key === "up") { setZone("buttons"); setButton(PLAY); }
-      if (key === "ok") togglePlay();
+      if (key === "ok") commit();
       return true;
     }
     if (key === "left") setButton((index) => (index + buttons.length - 1) % buttons.length);
@@ -513,7 +532,7 @@ function Film() {
   const metaText = episode ? `${t("Season %1$d", episode.season)} | ${t("Episode %1$d", episode.episode)}` : item?.year ? String(item.year) : "";
   const title = (isShow && item?.episodeTitle) || item?.title || "";
   const shownAt = seek && !seek.quick ? seek.to : at;
-  const controlsShown = controls && started && !problem && countdown === null;
+  const controlsShown = controls && started && !menu && !sourcesOpen && !problem && countdown === null;
   const source = activeStream ? [activeStream.addonName, activeStream.behaviorHints?.filename || activeStream.source].filter(Boolean).join(" • ") : "";
   const secondLanguage = prefs.secondLine ? subtitleLanguageLabel(prefs.secondLine) : t("Off");
 
@@ -539,11 +558,11 @@ function Film() {
       {seek?.quick && !controlsShown && <QuickSeek at={seek.to + base} length={length + base} strip={pictures && seek.browsing ? pictures.at : null} />}
       {skipShown && !menu && panel === null && <div className={`skip ${controlsShown ? "is-raised" : ""} ${skipOn ? "is-on" : ""}`}>{skipLabel}</div>}
       {fitText && <div className="aspect">{fitText}</div>}
-      {tracks.translating && <div className="player-pill is-ai"><Icon name="translate" size={12} />{t("AI is translating the subtitles…")}</div>}
+      {tracks.translating && <div className="player-pill is-ai"><Icon name="autoAwesome" size={12} />{t("AI is translating the subtitles…")}</div>}
       {notice && <div className="player-pill">{notice}</div>}
       {menu && <TrackMenu menu={menu} groups={groups} extras={extrasOf as never} chosen={tracks.ai ? null : tracks.chosen} source={source} audio={tracks.audio} audioAt={tracks.audio.findIndex((entry) => entry.id === tracks.audioId)} />}
       {panel !== null && <LookPanel row={panel} delay={tracks.offset} size={look.size} vertical={look.vertical} second={secondLanguage} accent={accent} />}
-      {countdown !== null && next && <UpNext show={item?.title ?? ""} episode={next.name || t("Episode %1$d", next.episodeNumber)} season={next.season} number={next.episodeNumber} image={next.still ?? item?.backdrop} seconds={countdown} on={upNextAt} />}
+      {countdown !== null && next && <UpNext show={item?.title ?? ""} episode={t("Episode %1$d", next.episodeNumber)} season={next.season} number={next.episodeNumber} image={item?.backdrop} seconds={countdown} on={upNextAt} />}
     </>}
     {problem && <Failure setup={setup} title={setup ? t("Add-on Setup Required") : t("Playback Error")} text={t(setup ? "Configure and install video add-ons in Settings to stream content" : problem)} actions={actions} on={failAt} />}
     {sourcesOpen && item && <Sources item={item} episode={episode} current={activeStream} onClose={() => { setSourcesOpen(false); show("buttons", 2); }} onPlay={(stream) => {
