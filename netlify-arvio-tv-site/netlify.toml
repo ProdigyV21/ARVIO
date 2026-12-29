@@ -13,6 +13,12 @@
 [[plugins]]
   package = "./plugins/indexnow"
 
+# Demo videos linked from store review forms; not meant for search results.
+[[headers]]
+  for = "/play-review/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+
 [[redirects]]
   from = "/assets/arvio-social.webp"
   to = "/assets/arvio-share.jpg"

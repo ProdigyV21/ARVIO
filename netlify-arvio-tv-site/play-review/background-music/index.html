@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>ARVIO: background music playback on Android</title>
+  <link rel="icon" href="/assets/arvio-icon-512.png" type="image/png">
+  <style>
+    @font-face{font-family:Inter;src:url('/assets/d7be4484-6185-4e32-a59f-6a6944d73935.woff2') format('woff2');font-weight:100 900;font-display:swap}
+    :root{color-scheme:dark}
+    *{box-sizing:border-box}
+    body{margin:0;background:#040506;color:#f4f6f5;font:17px/1.55 Inter,system-ui,sans-serif}
+    main{max-width:1080px;margin:0 auto;padding:40px 20px 64px}
+    h1{font-size:clamp(26px,4vw,38px);line-height:1.15;letter-spacing:-.02em;margin:0 0 12px}
+    p,li{color:#b4bcb9;max-width:70ch}
+    video{display:block;width:100%;height:auto;aspect-ratio:16/9;margin:28px 0;border-radius:12px;background:#0b0d0e}
+    a{color:#9efbd5}
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Background music playback in ARVIO for Android</h1>
+    <p>This recording shows how ARVIO (com.arvio.tv) uses the foreground service type <strong>mediaPlayback</strong>. Music starts only when the user taps a song. It then keeps playing when the user leaves the app.</p>
+    <video controls playsinline preload="metadata" poster="/play-review/background-music/poster.jpg" src="/play-review/background-music/arvio-background-music.mp4"></video>
+    <ol>
+      <li>0:06 The user opens the Music tab and, at 0:09, taps a song to start it.</li>
+      <li>0:21 The user goes to the home screen. The song keeps playing in the background.</li>
+      <li>0:26 The media notification shows the song. The user pauses, resumes and skips to the next song.</li>
+      <li>0:54 The lock screen shows the same controls.</li>
+      <li>1:04 Back in ARVIO, the user pauses the music.</li>
+    </ol>
+    <p>The video has no sound. <a href="/play-review/background-music/arvio-background-music.mp4">Open the video file</a></p>
+  </main>
+</body>
+</html>
