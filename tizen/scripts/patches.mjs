@@ -47,6 +47,8 @@ export const patches = {
   ],
   // Programmes from the archive of any kind of list, not only an Xtream one (src/livetv/catchup.ts).
   "lib/store/playback.ts": [["mergeStreams(rows); choose(rows);", "mergeStreams(rows); choose((globalThis as unknown as { arvioShownOnly: <S>(rows: S, settings: unknown) => S }).arvioShownOnly(rows, settingsRef.current));"], ["const url = buildXtreamCatchupUrl(settingsRef.current.iptvPlaylists, channel, program);", "const url = (globalThis as unknown as { arvioCatchupUrl: (...from: unknown[]) => string | null }).arvioCatchupUrl(settingsRef.current, channel, program);"]],
+  // The guides a playlist names itself (src/settings/lists/check.ts).
+  "lib/iptv.ts": [["const guidesFromPlaylists = new Map<string, string[]>();", "$&\n(globalThis as Record<string, unknown>).arvioListGuides = guidesFromPlaylists;"]],
   // "Show Music on phones and tablets" is a choice of the Android app; without it here every
   // change to the menu would switch that one back on.
   "lib/navigationVisibility.ts": [['["search", "watchlist", "tv", "news", "music"] as const', '["search", "watchlist", "tv", "news", "music", "music_phone"] as const']],

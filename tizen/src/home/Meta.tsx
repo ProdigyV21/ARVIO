@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import type { MediaItem } from "@/lib/types";
 import { genresOf, useImdb, type Facts } from "~/data/facts";
 import type { OwnItem } from "~/data/ownRows";
@@ -37,5 +38,5 @@ export function MetaLine({ item, facts, size = 13, age = true }: { item: OwnItem
   const t = useT();
   const rating = useImdb(item, facts);
   const parts = [item.mediaType === "tv" ? t("Series") : t("Movie"), genresOf(item, facts)[0] ? t(genresOf(item, facts)[0]) : "", item.comingUp || startYear(item, facts), minutesOf(item, facts), age && !item.because && (age !== "short" || (facts?.age.length ?? 0) <= 6) ? facts?.age : ""].filter(Boolean);
-  return <div className="meta-line" style={{ fontSize: size * 2 }}>{item.because && <span className="because">{t("Because you watched %1$s", item.because)}<i>•</i></span>}{parts.map((part, index) => <span key={index}>{index > 0 && <i>•</i>}{part}</span>)}{rating && <span><i>•</i><ImdbBadge rating={rating} size={size} /></span>}</div>;
+  return <div className="meta-line" style={{ fontSize: size * 2 }}>{item.because && <span className="because">{t("Because you watched %1$s", item.because)}<i>•</i></span>}<span className="meta-parts">{parts.map((part, index) => <Fragment key={index}>{index > 0 && <i>•</i>}{part}</Fragment>)}</span>{rating && <span><i>•</i><ImdbBadge rating={rating} size={size} /></span>}</div>;
 }

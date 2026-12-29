@@ -63,8 +63,13 @@
 .card-tag.at-right { right: 8dp; top: 8dp; }
 .card-tag.at-episode { right: 8dp; bottom: 14dp; background: rgba(26, 26, 26, .7); }
 .seen.at-open { right: 10dp; bottom: 8dp; }
-.trailer { position: absolute; left: 0; top: 0; width: 100%; height: 100%; border: 0; opacity: 0; pointer-events: none; }
-.trailer.is-on { opacity: 1; }
+.trailer { position: absolute; left: 0; top: 0; width: 100%; height: 100%; border: 0; z-index: -1; pointer-events: none; }
+/* See Trailer.tsx: no round corners and no opacity around a film. */
+.scene, .card-face, .billboard-face, .backdrop { isolation: isolate; }
+.scene > .cover, .card-face > .cover, .billboard-face > .cross { transition: opacity 360ms var(--standard); }
+[data-film] > .cover, [data-film] > .cross { opacity: 0; }
+.card-face[data-film], .billboard-face[data-film], .billboard[data-film] { border-radius: 0; }
+.card[data-film]::after, .rail-window[data-film]::after { border-radius: 4dp; }
 .billboard .trailer { height: 992px; top: 50%; margin-top: -496px; }
 .card.is-open { z-index: 4; }
 .open-shade { position: absolute; box: 0; background: linear-gradient(transparent 55%, rgba(0, 0, 0, .85)); }
@@ -108,6 +113,9 @@
 .backdrop.is-video .cross { opacity: 0; }
 .meta-line { display: flex; align-items: center; white-space: nowrap; letter-spacing: .4dp; color: rgba(255, 255, 255, .92); text-shadow: 0 2px 6px rgba(0, 0, 0, .85); }
 .meta-line > span { display: inline-flex; align-items: center; }
+.meta-parts { flex: 0 1 auto; min-width: 0; }
+.meta-line > .meta-parts { display: block; margin: -4dp 0; padding: 4dp 0; overflow: hidden; text-overflow: ellipsis; }
+.meta-line > :not(.meta-parts) { flex: none; }
 .meta-line i { white-space: pre; margin: 0 .6em; }
 .rail-text { position: absolute; left: 36dp; bottom: 0; height: 81dp; width: 553dp; animation: fade-in 180ms var(--standard); }
 .rail-text p { margin-top: 4dp; font-size: 11.5dp; line-height: 15.5dp; letter-spacing: .05dp; color: rgba(255, 255, 255, .86); max-height: 46.5dp; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; text-shadow: 0 2px 6px rgba(0, 0, 0, .85); }
@@ -125,7 +133,7 @@
 .card-menu-art h3 { position: absolute; z-index: 2; left: 20dp; right: 20dp; bottom: 6dp; font-size: 18dp; line-height: 24dp; color: #fff; }
 .card-menu-title { padding: 18dp 20dp 6dp; font-size: 20dp; line-height: 26dp; }
 .card-menu-facts { padding: 4dp 20dp; vgap: 5dp; }
-.card-menu-facts p { margin: -.8dp 0; font-size: 11.5dp; line-height: 15.5dp; color: var(--text-2); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.card-menu-facts p { margin: 4.2dp 0 -.8dp; font-size: 11.5dp; line-height: 15.5dp; color: var(--text-2); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .card-menu-rows { padding: 8dp 12dp 12dp; }
 .card-menu-row { display: flex; align-items: center; hgap: 12dp; height: 40dp; padding: 0 12dp; border-radius: 9dp; font-size: 14dp; }
 .card-menu-row .icon { color: var(--text-2); }

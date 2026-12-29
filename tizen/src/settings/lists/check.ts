@@ -26,7 +26,7 @@ export async function checkList(list: IptvPlaylistEntry | null, portal: StalkerP
   const channels = snapshot.allChannels ?? snapshot.channels;
   if (!channels.length) return { problem: first ?? { kind: snapshot.playlistErrors?.[0] ? PROBLEMS[playlistErrorCause(snapshot.playlistErrors[0].message)] ?? "unreachable" : "no-channels" } };
   const contents: Contents = { channels: channels.length, groups: new Set(channels.map((channel) => channel.group)).size };
-  if (!login || !account) return { contents: list ? { ...contents, hasGuide: Boolean(list.epgUrl || list.epgUrls?.length) || channels.some((channel) => channel.tvgId) } : contents };
+  if (!login || !account) return { contents: list ? { ...contents, hasGuide: Boolean(list.epgUrl || list.epgUrls?.length) || Boolean((globalThis as { arvioListGuides?: Map<string, string[]> }).arvioListGuides?.get(list.m3uUrl)?.length) } : contents };
   const ask = <V,>(action: string, more = "") => inTime(fetchXtreamJson<V>(buildXtreamPlayerApiUrl(login.baseUrl, login.username, login.password, action) + more, playlistProxyHeaders(userAgent)));
   const count = async (action: string) => { const answer = await ask<unknown>(action); return answer && typeof answer === "object" ? Object.keys(answer).length : undefined; };
   const guide = async () => {
