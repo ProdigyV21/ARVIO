@@ -29,9 +29,10 @@ export function ClassicHero({ shown, compact }: { shown: HeroShown; compact: boo
       <Img key={facts?.logo ?? "none"} src={facts?.logo ? sized(facts.logo, 640, "logo") : null} className="classic-logo" fallback={<h1>{shown.title}</h1>} />
       {item && isInCinema(item) && <span className="cinema">{t("In cinema")}</span>}
     </div>
-    {parts.length > 0 && <div className="classic-meta">{parts.map((part, index) => <span key={index}>{index > 0 && <i>|</i>}{part}</span>)}</div>}
+    {shown.live && <div className="live-line is-classic"><b>{t("Live").toUpperCase()}</b>{shown.subtitle && <span>{shown.subtitle}</span>}</div>}
+    {!shown.live && parts.length > 0 && <div className="classic-meta">{parts.map((part, index) => <span key={index}>{index > 0 && <i>|</i>}{part}</span>)}</div>}
     {brands.length > 0 && <div className="classic-meta is-second">{brands.map((part, index) => <span key={index}>{index > 0 && <i>|</i>}{part}</span>)}</div>}
     {because && <p className="because classic-because">{t("Because you watched %1$s", because)}</p>}
-    <Story text={shown.overview || facts?.overview || ""} className="classic-text" lines={(compact ? 2 : 3) - (because ? 1 : 0)} />
+    <Story text={shown.overview || facts?.overview || ""} className={`classic-text ${shown.live ? "is-lines" : ""}`} lines={(compact ? 2 : 3) - (because ? 1 : 0)} />
   </div>;
 }

@@ -18,13 +18,14 @@ import { CardMenu, type MenuFor } from "./CardMenu";
 import { ClassicHero } from "./ClassicHero";
 import { Backdrop, CinematicHero, type HeroShown } from "./Hero";
 import { Trailer, useTrailer } from "./Trailer";
-import { countOf, Rail, sizeOf, type RailHandle } from "./Rows";
+import { countOf, onAir, Rail, sizeOf, type RailHandle } from "./Rows";
+import { useHomeVideo, type HomeVideo } from "./useHomeVideo";
 
 const itemAt = (row: HomeRow | undefined, column: number): MediaItem | null => row ? row.items[Math.min(column, row.items.length - 1)] ?? null : null;
 
 export function Home({ hidden, onFolder, onViewAll }: { hidden: boolean; onFolder: (folder: CatalogConfig) => void; onViewAll: (row: HomeRow) => void }) {
   const t = useT();
-  const { titleColors, liteMode } = usePrefs();
+  const { titleColors, liteMode, channelPreviews } = usePrefs();
   const { settings, openDetails, iptvSnapshot, loadIptvGuide } = useAppPick("settings", "openDetails", "iptvSnapshot", "loadIptvGuide");
   const live = useOpenLive();
   const style = tvHomeStyleOf(settings);
@@ -40,6 +41,8 @@ export function Home({ hidden, onFolder, onViewAll }: { hidden: boolean; onFolde
   const billboard = hasBillboard && (onBillboard || !rowId);
   const [columns, setColumns] = useState<Record<string, number>>({});
   const touched = useRef(false);
+  /** Someone moved since Home opened: until then nothing plays. */
+  const [moved, setMoved] = useState(false);
   const index = Math.max(0, rows.findIndex((row) => row.id === rowId));
   const row = rows[index];
   const columnOf = (target: HomeRow) => Math.min(columns[target.id] ?? 0, Math.max(0, countOf(target) - 1));
@@ -57,7 +60,7 @@ export function Home({ hidden, onFolder, onViewAll }: { hidden: boolean; onFolde
   useEffect(() => { if (row) for (let ahead = 1; ahead <= 2; ahead++) { const next = row.items[column + ahead]; if (next && row.kind === "titles") void loadFacts(next, settings.language); } }, [row, column, settings.language]);
 
   // Fresh every 10 minutes; back to the start after 10 idle minutes.
-  const toStart = useStable(() => { touched.current = false; setColumns({}); setRowId(rows[0]?.id ?? null); setOnBillboard(true); nav.showBar(); });
+  const toStart = useStable(() => { touched.current = false; setMoved(false); setColumns({}); setRowId(rows[0]?.id ?? null); setOnBillboard(true); nav.showBar(); });
   const lastKey = useRef(Date.now());
   useEffect(() => {
     const seen = () => { lastKey.current = Date.now(); setIdle(false); };
@@ -112,6 +115,7 @@ export function Home({ hidden, onFolder, onViewAll }: { hidden: boolean; onFolde
     held.current = repeat;
     lastStep.current = now;
     touched.current = true;
+    setMoved(true);
     change();
   };
   useKeys((press) => {
@@ -157,19 +161,36 @@ export function Home({ hidden, onFolder, onViewAll }: { hidden: boolean; onFolde
     if (!row) return null;
     if (row.kind === "collections") { const folder = row.folders[column]; return folder ? { item: null, title: folder.name, overview: folder.collectionDescription ?? "", backdrop: folder.collectionHeroImageUrl || folder.collectionCoverImageUrl } : null; }
     if (row.kind === "channels") {
-      const channel = row.channels[column], now = channel ? iptvSnapshot.nowNext[channel.id]?.now : null;
-      return channel ? { item: null, title: channel.name, subtitle: now?.title ?? channel.group ?? "", overview: now?.description ?? "", backdrop: null, logo: null } : null;
+      const channel = row.channels[column];
+      return channel ? { item: null, live: true, title: channel.name, subtitle: channel.group ?? "", overview: onAir(iptvSnapshot.nowNext[channel.id], Date.now()), backdrop: channel.logo || null, logo: null } : null;
     }
     return item ? { item, title: item.title, overview: item.overview, backdrop: item.backdrop } : null;
   }, [row, column, item, iptvSnapshot]);
   const facts = useFacts(shown?.item, 120);
+
+  // In an open card the video fills the card, otherwise the whole screen behind the rows.
+  const inOpen = row?.kind === "channels" && style !== "classic";
+  const channel = row?.kind === "channels" ? row.channels[column] : null;
+  const folder = row?.kind === "collections" ? row.folders[column] : null;
+  const clip = (folder as { collectionHeroVideoUrl?: string | null } | null)?.collectionHeroVideoUrl;
+  const wanted: HomeVideo | null = hidden || !moved || billboard || barFocused || menu ? null
+    : channel ? channelPreviews ? { id: channel.id, channel } : null
+      : folder && clip ? { id: folder.id, clip } : null;
+  const picture = useHomeVideo(wanted, () => {
+    if (!inOpen) return { x: 0, y: 0, width: 1920, height: 1080 };
+    const card = rail.current?.box();
+    return card ? { x: card.left + 8, y: card.top + 8, width: card.width - 16, height: card.height - 16 } : null;
+  });
+  const hole = inOpen ? picture?.box ?? null : null;
   const backdrop = shown?.backdrop || (shown?.item && facts?.backdrop) || null;
   const lightFacts = peekFacts(shown?.item, settings.language);
 
   if (!rows.length) return <div className="page home is-empty" hidden={hidden}><F className="sentinel" elementRef={sentinel} auto />{!hidden && <p className="home-wait">{t("Still loading your catalogue…")}</p>}</div>;
   return (
     <div className={`page home is-${style}`} data-home-ready="" style={hidden ? { visibility: "hidden" } : undefined}>
-      {style !== "cards" && <Backdrop url={backdrop} look={style === "classic" ? "classic" : "hero"} light={style === "cards_hero" && !settings.oledBlack && titleColors && !liteMode && !filmOn && shown?.item ? { logo: lightFacts?.logo, image: shown.item.image } : null}>{behind && <Trailer key={behind.id} preview={behind} onPlaying={setFilmOn} />}</Backdrop>}
+      {hole && <div className="home-hole" style={{ left: hole.x, top: hole.y, width: hole.width, height: hole.height }} />}
+      {style === "cards" && picture && !inOpen && <div className="home-clip-shade" />}
+      {style !== "cards" && <Backdrop hole={hole} video={Boolean(picture) && !inOpen} url={backdrop} look={style === "classic" ? "classic" : "hero"} light={style === "cards_hero" && !settings.oledBlack && titleColors && !liteMode && !filmOn && shown?.item ? { logo: lightFacts?.logo, image: shown.item.image } : null}>{behind && <Trailer key={behind.id} preview={behind} onPlaying={setFilmOn} />}</Backdrop>}
       <F className="sentinel" elementRef={sentinel} auto={!hidden} />
       {style === "cards_hero" && shown && <CinematicHero shown={shown} />}
       {style === "classic" && shown && <ClassicHero shown={shown} compact={roomForCard} />}
@@ -178,7 +199,7 @@ export function Home({ hidden, onFolder, onViewAll }: { hidden: boolean; onFolde
           {hasBillboard && <Billboard slides={slides} focused={billboard && !barFocused && !hidden} onMenu={(target) => setMenu({ item: target, box: null })} />}
           {rows.map((entry, at) => Math.abs(at - index) > 3 || at < index - 2 ? null : <div key={entry.id} className="home-row" style={{ top: offsets[at] + (hasBillboard ? boardHeight : 0) }}>
             <Rail handle={at === index ? rail : undefined} row={entry} at={columnOf(entry)} held={held.current} focused={at === index && !billboard && !barFocused && !hidden}
-              dimmed={style === "cards_hero" ? at !== index : !billboard && at !== index} style={style} accent={accent} preview={at === index && inCard ? preview : null} />
+              dimmed={style === "cards_hero" ? at !== index : !billboard && at !== index} style={style} accent={accent} playing={at === index && inOpen ? picture?.id : undefined} preview={at === index && inCard ? preview : null} />
           </div>)}
         </div>
       </div>

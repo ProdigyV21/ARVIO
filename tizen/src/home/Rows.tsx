@@ -1,7 +1,7 @@
 // The rows of Home. Cards are placed by hand, frame by frame, so that a held key runs smoothly.
 import { memo, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from "react";
 import type { TvHomeStyle } from "@/lib/types";
-import type { CatalogConfig, IptvChannel, MediaItem } from "@/lib/types";
+import type { CatalogConfig, IptvChannel, IptvNowNext, IptvProgram, MediaItem } from "@/lib/types";
 import { peekFacts, useFacts, useScene } from "~/data/facts";
 import type { HomeRow } from "~/data/homeRows";
 import { asset } from "~/platform/net";
@@ -18,7 +18,7 @@ export interface Size { layout: "window" | "slide"; card: number; wide: number; 
 
 export function sizeOf(row: HomeRow, style: TvHomeStyle): Size {
   const make = (size: Omit<Size, "total">): Size => ({ ...size, total: size.head + size.tall + size.below });
-  if (style !== "classic" && row.kind === "titles") return make({ layout: "window", card: 295, wide: 787, tall: 443, gap: 24, head: style === "cards" ? 64 : 55, below: style === "cards" ? 174 : 12 });
+  if (style !== "classic" && (row.kind === "titles" || row.kind === "channels")) return make({ layout: "window", card: 295, wide: 787, tall: 443, gap: 24, head: style === "cards" ? 64 : 55, below: style === "cards" ? 174 : 12 });
   if (style !== "classic" && row.kind === "continue") return make({ layout: "slide", card: 562, wide: 562, tall: 316, gap: 24, head: style === "cards" ? 64 : 55, below: style === "cards" ? 174 : 12 });
   // 210 x 118 dp, or 105 x 157 dp.
   const landscape = row.kind === "continue" || !row.poster;
@@ -116,16 +116,13 @@ const Folder = memo(function Folder({ folder }: { folder: CatalogConfig }) {
 });
 
 const Channel = memo(function Channel({ channel }: { channel: IptvChannel }) {
-  const now = useNow();
-  const { iptvSnapshot } = useAppPick("iptvSnapshot");
-  const on = iptvSnapshot.nowNext[channel.id]?.now;
-  const program = on && on.endUtcMillis > now ? on : null;
-  return <>
-    <div className="channel-art">{channel.logo ? <Img src={channel.logo} fallback={<b>{channel.name}</b>} /> : <b>{channel.name}</b>}</div>
-    <div className="channel-shade" />
-    <div className="channel-text"><b>{channel.name}</b>{program && <small>{program.title}</small>}</div>
-    {program && <div className="progress is-red"><i style={{ width: `${clamp((now - program.startUtcMillis) / (program.endUtcMillis - program.startUtcMillis) * 100, 0, 100)}%` }} /></div>}
-  </>;
+  const name = <b>{channel.name}</b>;
+  return <div className="channel-art">{channel.logo ? <Img src={asset(channel.logo)} fallback={name} /> : name}</div>;
+});
+
+/** The open card of a channel: its logo, until its own picture plays behind it. */
+const ChannelScene = memo(function ChannelScene({ channel, playing }: { channel: IptvChannel; playing: boolean }) {
+  return <div className={`channel-scene ${playing ? "is-playing" : ""}`}>{channel.logo ? <Img src={asset(channel.logo)} /> : <b>{channel.name}</b>}</div>;
 });
 
 const ViewAll = () => { const t = useT(); return <div className="view-all-card"><Icon name="arrowForward" size={26} /><span>{t("View all")}</span></div>; };
@@ -144,15 +141,15 @@ const OpenCard = memo(function OpenCard({ item, preview }: { item: MediaItem; pr
   </>;
 });
 
-export const Rail = memo(function Rail({ row, at, held, focused, dimmed, style, accent, handle, preview = null }: {
-  row: HomeRow; at: number; held: boolean; focused: boolean; dimmed: boolean; style: TvHomeStyle; accent: string; handle?: Ref<RailHandle>; preview?: Preview | null;
+export const Rail = memo(function Rail({ row, at, held, focused, dimmed, style, accent, playing = "", handle, preview = null }: {
+  row: HomeRow; at: number; held: boolean; focused: boolean; dimmed: boolean; style: TvHomeStyle; accent: string; /** The channel whose picture shows in the open card. */ playing?: string; handle?: Ref<RailHandle>; preview?: Preview | null;
 }) {
   const size = sizeOf(row, style);
   const { card, wide, gap, tall } = size;
   const slot = card + gap;
   const windowed = size.layout === "window";
   const total = countOf(row);
-  const last = row.items.length - 1;
+  const last = (row.kind === "channels" ? row.channels.length : row.items.length) - 1;
   const cards = useRef(new Map<number, HTMLDivElement>());
   const scenes = useRef(new Map<number, HTMLDivElement>());
   const strip = useRef<HTMLDivElement>(null);
@@ -235,22 +232,38 @@ export const Rail = memo(function Rail({ row, at, held, focused, dimmed, style, 
               </div>;
             })}
           </div>
-          {windowed && last >= 0 && <div ref={frame} className={`rail-window ${focused && at <= last ? "is-focused" : ""}`} style={{ width: wide, height: tall, ["--ring" as string]: accent }}>
+          {windowed && last >= 0 && <div ref={frame} className={`rail-window ${focused && at <= last ? "is-focused" : ""} ${row.kind === "channels" ? "is-channel" : ""}`} style={{ width: wide, height: tall, ["--ring" as string]: accent }}>
             <div className="card-face">
               {shown.filter((index) => index <= last && Math.abs(index - near) <= 1).map((index) => <div key={index} ref={keep(scenes.current, index)} className="scene">
-                <Scene item={row.items[index]} rank={index + 1} ranked={row.ranked} still={focused && index === at} big={style === "cards"} preview={focused && index === at ? preview : null} /><div className="scene-shade" />
+                {row.kind === "channels" ? <ChannelScene channel={row.channels[index]} playing={playing === row.channels[index].id} /> : <Scene item={row.items[index]} rank={index + 1} ranked={row.ranked} still={focused && index === at} big={style === "cards"} preview={focused && index === at ? preview : null} />}<div className="scene-shade" />
               </div>)}
             </div>
           </div>}
         </>}
       </div>
       {style === "cards" && focused && open && <Description key={`${open.mediaType}${open.id}`} item={open} />}
+      {style === "cards" && focused && row.kind === "channels" && row.channels[at] && <ChannelDescription key={row.channels[at].id} channel={row.channels[at]} />}
     </section>
   );
-}, (before, after) => before.row === after.row && before.at === after.at && before.focused === after.focused && before.dimmed === after.dimmed && before.style === after.style && before.accent === after.accent && before.preview === after.preview);
+}, (before, after) => before.row === after.row && before.at === after.at && before.focused === after.focused && before.dimmed === after.dimmed && before.style === after.style && before.accent === after.accent && before.preview === after.preview && before.playing === after.playing);
 
 function Description({ item }: { item: MediaItem }) {
   const facts = useFacts(item, 120);
   return <div className="rail-text"><MetaLine item={item} facts={facts} /><p>{item.overview || facts?.overview}</p></div>;
+}
+
+const hour = (at: number) => { const date = new Date(at); return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`; };
+/** What is on a channel now and next, as the story of its card. */
+export function onAir(guide: IptvNowNext | undefined, now: number): string {
+  const running = guide?.now && guide.now.endUtcMillis > now ? guide.now : null;
+  const next = guide?.next ?? guide?.later ?? guide?.upcoming?.[0];
+  const line = (word: string, program: IptvProgram) => `${word}: ${hour(program.startUtcMillis)} - ${hour(program.endUtcMillis)}  ${program.title}`;
+  return [running && line("Now", running), running?.description, next && line("Next", next)].filter(Boolean).join("\n") || "Live TV";
+}
+
+function ChannelDescription({ channel }: { channel: IptvChannel }) {
+  const t = useT(), now = useNow();
+  const { iptvSnapshot } = useAppPick("iptvSnapshot");
+  return <div className="rail-text is-channel"><div className="live-line"><b>{t("Live").toUpperCase()}</b><span>{[...new Set([channel.name, channel.group].filter(Boolean))].join("  •  ")}</span></div><p>{onAir(iptvSnapshot.nowNext[channel.id], now)}</p></div>;
 }
 void same; void peekFacts; void useAppSelector;
