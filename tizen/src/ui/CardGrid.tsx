@@ -3,11 +3,11 @@
 import { useRef, type ReactNode } from "react";
 import { Glide, reveal, useBox } from "./Glide";
 
-export function CardGrid({ count, columns, at, cell, line, gap, pad, held = false, scroll, children, after, className = "" }: {
+export function CardGrid({ count, columns, at, cell, line, gap, pad, held = false, anchor = false, scroll, children, after, className = "" }: {
   count: number; columns: number; at: number;
   /** All in screen pixels: width of a column with its gap, height of a line, room between lines, room around. */
   cell: number; line: number; gap: number; pad: { top: number; bottom: number; left: number };
-  held?: boolean; scroll: { current: number }; children: (index: number) => ReactNode;
+  held?: boolean; /** The line in focus is always the first one on screen. */ anchor?: boolean; scroll: { current: number }; children: (index: number) => ReactNode;
   /** Something below the last line, and whether the focus is on it. */
   after?: { node: ReactNode; height: number; focused: boolean }; className?: string;
 }) {
@@ -16,7 +16,8 @@ export function CardGrid({ count, columns, at, cell, line, gap, pad, held = fals
   const pitch = line + gap, lines = Math.ceil(count / columns);
   const top = after?.focused ? lines * pitch : Math.floor(at / columns) * pitch;
   const bottom = top + (after?.focused ? after.height : line);
-  if (height) scroll.current = Math.max(0, reveal(scroll.current, top, bottom, height - pad.top - pad.bottom));
+  if (anchor) scroll.current = top;
+  else if (height) scroll.current = Math.max(0, reveal(scroll.current, top, bottom, height - pad.top - pad.bottom));
   const to = scroll.current;
   const from = Math.max(0, Math.floor((to - pad.top) / pitch) - 1), last = Math.min(lines - 1, Math.ceil((to + height) / pitch) + 1);
   const cells: number[] = [];

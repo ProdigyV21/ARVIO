@@ -27,11 +27,12 @@
 .big-pill.is-off { opacity: .4; }
 .big-pill:focus, .big-pill.is-filled.has-accent:focus { background: #fff; color: #000; transform: scale(1.06); }
 
-.oled { flex: none; display: inline-flex; align-items: center; hgap: 8dp; padding: 11dp 12dp; border-radius: 8dp; color: #fff; font: 400 14dp/24dp Roboto, Inter, sans-serif; letter-spacing: .5dp; white-space: nowrap; transition: background 120ms; }
+.oled { flex: none; display: inline-flex; align-items: center; hgap: 8dp; padding: 11dp 12dp; border-radius: 8dp; color: #fff; font: 400 14dp/normal Roboto, Inter, sans-serif; letter-spacing: 0; white-space: nowrap; transition: background 120ms; }
+.oled b { font-weight: inherit; overflow: hidden; text-overflow: ellipsis; }
 .oled.is-chosen { background: #1a1a1a; font-weight: 600; }
 .oled.is-compact { padding: 8dp 10dp; border-radius: 20dp; font-size: 13dp; }
 .oled.is-compact.is-chosen { background: #fff; color: #000; }
-.oled:focus, .oled.is-compact:focus { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.oled:focus, .oled.is-compact:focus, .oled.is-on, .oled.is-compact.is-on { background: var(--accent); color: var(--on-accent); font-weight: 600; }
 
 .text-modal { background: rgba(0, 0, 0, .95); display: flex; align-items: center; justify-content: center; animation: fade-in 220ms; }
 .text-modal-card { width: 500dp; padding: 32dp; border-radius: 16dp; background: #1a1a1a; display: flex; flex-direction: column; align-items: center; }

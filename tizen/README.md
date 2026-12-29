@@ -53,7 +53,9 @@ The "Samsung TV app" workflow builds the package with them on every change here.
   useAccent useNow timeText useStable useDebounced`; `~/ui/Toast` `toast(text, "success"|"error"|"info", top)`; `~/ui/Strip` a row of
   title cards; `~/ui/Menu`; `~/ui/nav` `usePage nav`; `~/ui/motion` for smooth held keys;
   `~/ui/Lanes` a page of rows under a headline (News, Music); `~/ui/Choices` Android's TvChoiceDialog
-  and TvPillButton; `~/ui/Oled` OledControl; `~/ui/TextModal` TextInputModal.
+  and TvPillButton; `~/ui/Oled` OledControl; `~/ui/TextModal` TextInputModal; `~/ui/CardGrid` a grid with
+  a painted focus (`anchor`: the chosen line is the first on screen); `~/collections/Spotlight` the title above
+  such a grid and its picture behind the page.
 - **Accounts** (`src/profiles`): `<PinPad>` asks for or sets a PIN, `<CloudSignIn>` is the QR code and
   password sign-in; `goToLogin()` of the store opens it over "Who's watching?".
 - **Data.** `useAppPick(...)` from `@/lib/store`; TV-only choices in `~/data/prefs` (per profile;
