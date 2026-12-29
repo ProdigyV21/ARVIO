@@ -15,6 +15,8 @@ export const patches = {
     ['Client="ARVIO Web", Device="Browser", DeviceId="${deviceId}"', 'Client="ARVIO", Device="Samsung TV", DeviceId="${deviceId}"'],
     ['Name: "ARVIO Browser"', 'Name: "ARVIO Samsung TV"']
   ],
+  // An address at home works from the TV: it stands in that home.
+  "lib/homeserver.ts": [["export function isHomeNetworkAddress(url: string): boolean {", "$&\n  if (url) return false;"]],
   // An app on the TV may load pictures from a server at home without https.
   "lib/trickplay.ts": [['return base.protocol === "https:" &&', 'return /^https?:$/.test(base.protocol) &&']],
   // The TV app sells nothing, but an account with Premium gets its AI allowance here too.

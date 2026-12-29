@@ -60,10 +60,10 @@ export function Setup({ page, onBack, level = 12 }: { page: SetupPage; onBack: (
         {page.cards && <div className="setup-cards" data-group="">{page.cards.map((card) => <F key={card.id} data-part={card.id} className="setup-card" onOk={card.onOk}><Icon name={card.icon} size={28} /><b>{card.title}</b><small>{card.about}</small></F>)}</div>}
         {page.code ? <div className="setup-code"><div className="setup-qr"><Qr text={page.code} /></div><div>
           {page.facts?.map((fact) => <p key={fact.label} className="setup-big"><small>{fact.label}</small><b>{fact.value}</b></p>)}
-          {page.waiting && <p className="setup-wait"><Spinner size={18} />{page.waiting}</p>}
+          {page.waiting && <p className="setup-wait"><Spinner size={18} /><span>{page.waiting}</span></p>}
         </div></div> : <>
           {Boolean(page.facts?.length) && <div className="setup-facts">{page.facts!.map((fact) => <span key={fact.label}><b>{fact.value}</b><small>{fact.label}</small></span>)}</div>}
-          {page.waiting && <p className="setup-wait"><Spinner size={18} />{page.waiting}</p>}
+          {page.waiting && <p className="setup-wait"><Spinner size={18} /><span>{page.waiting}</span></p>}
         </>}
         {page.fields?.map((field, index) => <Field key={field.id} field={field} onDone={() => next(index)} />)}
         {Boolean(page.rows?.length) && <div className="setup-rows">{page.rows!.map((row) => <F key={row.id} data-part={row.id} className="setup-row" onOk={row.onOk}>
