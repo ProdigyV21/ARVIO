@@ -17,10 +17,15 @@ const FORMATS: Array<Array<[RegExp, string, string, number]>> = [
   [[/\bATMOS\b/i, "Atmos", "Atmos", 58], [/\bTRUEHD\b/i, "TrueHD", "TrueHD", 56], [/\bDTS[-_.: ]?X\b/i, "DTS:X", "dtsx", 52], [/\bDTS[-_. ]?(?:HD[-_. ]?)?(?:MA|MASTER)\b/i, "DTS-HD MA", "dtsHDMA", 72], [/\bDTS[-_. ]?HD\b/i, "DTS-HD", "dtsHD", 58], [/\bDTS\b/i, "DTS", "dts", 42],
     [/\b(DDP|EAC-?3|E-AC-?3)|\bDD\+/i, "DD+", "DDPLUS", 44], [/\b(AC-?3|DD(?:[ ._-]?5[ ._-]?1)?|DOLBY[ ._-]?DIGITAL)\b/i, "DD", "DD", 38]]
 ];
+const UNITS: Record<string, number> = { K: 1, M: 2, G: 3, T: 4 };
+const readSize = (text: string | number | null | undefined) => {
+  const match = String(text ?? "").match(/(\d+(?:[.,]\d+)?)\s*([TGMK])I?B/i);
+  return match ? Number(match[1].replace(",", ".")) * 1024 ** UNITS[match[2].toUpperCase()] : 0;
+};
 const gigabytes = (stream: StreamSource) => {
-  const match = (stream.size ?? "").match(/(\d+(?:[.,]\d+)?)\s*(TI?B|GI?B|MI?B|KI?B)/i);
-  const bytes = match ? Number(match[1].replace(",", ".")) * 1024 ** ({ K: 1, M: 2, G: 3, T: 4 } as Record<string, number>)[match[2][0].toUpperCase()] : stream.sizeBytes || Number((stream.behaviorHints as { videoSize?: number } | null)?.videoSize) || 0;
-  return bytes > 0 ? `${(bytes / 1024 ** 3).toFixed(bytes >= 1024 ** 3 * 10 ? 1 : 2)} GB` : "";
+  const named = [stream.size, stream.source, stream.description, stream.behaviorHints?.filename, stream.quality].map(readSize).find((bytes) => bytes > 0);
+  const bytes = named || stream.sizeBytes || Number((stream.behaviorHints as { videoSize?: number } | null)?.videoSize) || 0;
+  return bytes > 0 ? `${(bytes / 1024 ** 3).toFixed(2)} GB` : "";
 };
 export function Quality({ stream }: { stream: StreamSource }) {
   const text = [stream.quality, stream.source, stream.description, stream.behaviorHints?.filename].filter(Boolean).join(" ");
@@ -38,7 +43,7 @@ export function TitleBlock({ logo, title, meta, overview, stream, paused }: { lo
     <div>
       {logo && <img src={logo} alt="" />}
       <h2 className={logo ? "" : "is-large"}>{title}</h2>
-      {parts.length > 0 && <p className="chrome-meta">{parts.map((part, index) => <span key={index} className="chrome-part">{index > 0 && <em>|</em>}{part}</span>)}</p>}
+      {parts.length > 0 && <p className={`chrome-meta ${stream && Quality({ stream }) ? "has-badges" : ""}`}>{parts.map((part, index) => <span key={index} className="chrome-part">{index > 0 && <em>|</em>}{part}</span>)}</p>}
       {paused && overview && <p className="chrome-plot">{overview}</p>}
     </div>
   </div>;
@@ -101,7 +106,7 @@ export function Failure({ setup, title, text, actions, on }: { setup: boolean; t
   const accent = useAccent();
   const tint = setup ? "#3b82f6" : "#ef4444";
   return <div className="failure"><div style={{ width: actions.length > 2 ? 1240 : 960, borderColor: `${tint}4d` }}>
-    <span style={{ background: `${tint}26`, color: tint }}><Icon name={setup ? "settings" : "warning"} size={40} /></span>
+    <span style={{ background: `${tint}26`, color: tint }}><Icon name={setup ? "settings" : "errorO"} size={40} /></span>
     <h2>{title}</h2><p>{text}</p>
     <div className="failure-buttons">{actions.map((action, index) => <b key={action.id} className={`${index === on ? "is-on" : ""} ${index === 0 ? "is-first" : ""}`} style={index === 0 && index !== on ? { color: accent, borderColor: `${accent}80` } : undefined}>{action.icon && <Icon name={action.icon} size={18} />}<span>{action.label.toUpperCase()}</span></b>)}</div>
   </div></div>;
