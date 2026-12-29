@@ -191,6 +191,9 @@
 .live-number .is-none { color: #ff3b30; }
 .live-notice { position: absolute; left: 50%; bottom: 48px; max-width: 1400px; transform: translateX(-50%); display: flex; align-items: center; padding: 20px 28px; border-radius: 24px; background: rgba(0, 0, 0, .78); hgap: 20px; animation: fade-in 220ms; }
 .live-notice.is-full { bottom: 144px; }
+.live-notice.is-top { top: 172px; bottom: auto; max-width: 1400px; width: max-content; }
+.live-notice.is-top.is-low { top: 24px; }
+.live-notice.is-top small { margin: 0; }
 .live-notice b { display: block; font-size: 26px; line-height: 34px; font-weight: 400; }
 .live-notice small { display: block; margin-top: 4px; color: #b5b6be; font-size: 20px; line-height: 26px; }
 .live-notice.is-info { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .65); }
