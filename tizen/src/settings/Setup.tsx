@@ -60,18 +60,18 @@ export function Setup({ page, onBack, level = 12 }: { page: SetupPage; onBack: (
         {page.cards && <div className="setup-cards" data-group="">{page.cards.map((card) => <F key={card.id} data-part={card.id} className="setup-card" onOk={card.onOk}><Icon name={card.icon} size={28} /><b>{card.title}</b><small>{card.about}</small></F>)}</div>}
         {page.code ? <div className="setup-code"><div className="setup-qr"><Qr text={page.code} /></div><div>
           {page.facts?.map((fact) => <p key={fact.label} className="setup-big"><small>{fact.label}</small><b>{fact.value}</b></p>)}
-          {page.waiting && <p className="setup-wait"><Spinner size={18} />{page.waiting}</p>}
+          {page.waiting && <p className="setup-wait"><Spinner size={18} /><span>{page.waiting}</span></p>}
         </div></div> : <>
           {Boolean(page.facts?.length) && <div className="setup-facts">{page.facts!.map((fact) => <span key={fact.label}><b>{fact.value}</b><small>{fact.label}</small></span>)}</div>}
-          {page.waiting && <p className="setup-wait"><Spinner size={18} />{page.waiting}</p>}
+          {page.waiting && <p className="setup-wait"><Spinner size={18} /><span>{page.waiting}</span></p>}
         </>}
         {page.fields?.map((field, index) => <Field key={field.id} field={field} onDone={() => next(index)} />)}
         {Boolean(page.rows?.length) && <div className="setup-rows">{page.rows!.map((row) => <F key={row.id} data-part={row.id} className="setup-row" onOk={row.onOk}>
           <span className="grow">{row.title}</span>{row.on !== undefined ? <Switch on={row.on} small /> : <><em>{row.value}</em><Icon name="arrowRight" size={20} /></>}
         </F>)}</div>}
       </div>
-      {(Boolean(page.buttons?.length) || page.note) && <div className="setup-buttons" data-group="">
-        {page.buttons?.map((button) => <F key={button.id} data-part={button.id} className={`setup-button ${button.main ? "is-main" : ""}`} onOk={button.onOk}><span>{button.text}</span></F>)}
+      {(Boolean(page.buttons?.length) || page.note) && <div className="setup-buttons" data-group="" data-keep="">
+        {page.buttons?.map((button) => <F key={button.id} data-part={button.id} className={`setup-button ${button.main ? "is-main" : ""}`} start={button.main} onOk={button.onOk}><span>{button.text}</span></F>)}
         <small className="grow">{page.note}</small>
       </div>}
     </div>

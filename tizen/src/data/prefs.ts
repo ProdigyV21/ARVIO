@@ -13,6 +13,10 @@ const DEFAULTS = {
   mergeSources: true,
   /** OK on a film in the TV guide also offers to stream it. */
   guideFilms: true,
+  /** Films and series of the TV lists count as sources. */
+  listFilms: true,
+  /** A picture from elsewhere when a channel has none. */
+  spareLogos: false,
   /** Slides of the Home banner in their order, "-" before one that is off. */
   homeBillboard: "",
   /** Picture size in the player. */
@@ -74,3 +78,6 @@ export function usePrefs(): Prefs {
   const profile = useProfileId();
   return useSyncExternalStore(subscribe, () => readPrefs(profile));
 }
+/** For code outside the page: the choices of the profile that is open. */
+export const prefsNow = (): Prefs => readPrefs((globalThis as { arvioStore?: { activeProfileIdRef: { current: string | null } } }).arvioStore?.activeProfileIdRef.current ?? "none");
+(globalThis as Record<string, unknown>).arvioListFilms = () => prefsNow().listFilms;

@@ -124,10 +124,8 @@ export function factsOf(stream: StreamSource, language: string, title: string): 
 }
 
 /** Add-on by add-on in their own order; within one: resolution, release, size. Messages go last. */
-export function orderSources(list: SourceFacts[], addonOrder: string[]): SourceFacts[] {
-  const place = new Map<string, number>();
-  addonOrder.forEach((id, index) => { if (!place.has(id)) place.set(id, index); });
-  const at = (facts: SourceFacts) => place.get(facts.stream.addonId ?? "") ?? 500;
+export function orderSources(list: SourceFacts[], place: (stream: StreamSource) => number): SourceFacts[] {
+  const at = (facts: SourceFacts) => place(facts.stream);
   return list.map((facts, index) => ({ facts, index })).sort((a, b) =>
     Number(isNotice(a.facts.stream)) - Number(isNotice(b.facts.stream))
     || at(a.facts) - at(b.facts)

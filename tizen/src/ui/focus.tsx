@@ -3,6 +3,7 @@
 // element in that direction.
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode, type Ref } from "react";
 import { keyOf, type TvKey } from "~/platform/tv";
+import { jumps } from "./motion";
 
 export interface Press { key: TvKey; repeat: boolean; digit?: number }
 /** true: handled, nothing else sees this key. */
@@ -116,8 +117,8 @@ export function move(direction: Direction): boolean {
 function arrive(target: Element, from: HTMLElement | null): boolean {
   const group = groupOf(target);
   if (group && group !== from && group.dataset.keep !== undefined && !group.contains(from)) {
-    const last = remembered.get(group) ?? group.querySelector(every("[data-default]"));
-    if (last && group.contains(last) && last.matches(FOCUSABLE)) return focusElement(last);
+    for (const last of [remembered.get(group), group.querySelector(every("[data-default]"))])
+      if (last && group.contains(last) && last.matches(FOCUSABLE)) return focusElement(last);
   }
   return focusElement(target);
 }
@@ -132,7 +133,7 @@ export function glideTo(element: HTMLElement, target: { x?: number; y?: number }
   const glide = current ?? { x: element.scrollLeft, y: element.scrollTop, frame: 0 };
   if (target.x !== undefined) glide.x = Math.max(0, Math.min(maxX, target.x));
   if (target.y !== undefined) glide.y = Math.max(0, Math.min(maxY, target.y));
-  if (instant) {
+  if (instant || jumps.on) {
     if (current) cancelAnimationFrame(current.frame);
     glides.delete(element);
     element.scrollLeft = glide.x;

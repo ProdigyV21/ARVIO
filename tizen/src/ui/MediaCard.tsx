@@ -4,6 +4,7 @@ import type { MediaItem } from "@/lib/types";
 import { useFacts } from "~/data/facts";
 import { useSeen } from "~/home/Rows";
 import { Icon, Img, sized, useT } from "./kit";
+import { Poster } from "./Poster";
 
 /** "Movie · 2024" */
 export const useKindYear = () => { const t = useT(); return (item: MediaItem) => [t(item.mediaType === "tv" ? "Series" : "Movie"), item.year].filter(Boolean).join(" · "); };
@@ -23,7 +24,7 @@ export const MediaCard = memo(function MediaCard({ item, width, wide = false, fo
   return <div className={`mcard ${focused ? "is-on" : ""} ${wide ? "is-wide" : ""}`} style={{ width: px }}>
     <div className="mcard-art" style={{ height: tall }}>
       <div className="mcard-clip">
-        {art ?? (missing ? <b className="mcard-none">{title ?? item.title}</b> : <Img src={sized(picture, px, wide && item.backdrop ? "backdrop" : "poster")} className="cover" onFail={() => setFailed(picture)} />)}
+        {art ?? (missing ? <b className="mcard-none">{title ?? item.title}</b> : wide ? <Img src={sized(picture, px, item.backdrop ? "backdrop" : "poster")} className="cover" onFail={() => setFailed(picture)} /> : <Poster item={item} src={sized(picture, px)} className="cover" onFail={() => setFailed(picture)} />)}
         {wide && logo && !art && !missing && facts?.logo && <><i className="mcard-shade" /><Img src={sized(facts.logo, Math.round(px * 0.6), "logo")} className="mcard-logo" /></>}
         {badge}
         {Boolean(progress) && <span className="progress"><i style={{ width: `${progress}%` }} /></span>}

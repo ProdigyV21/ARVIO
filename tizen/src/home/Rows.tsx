@@ -8,6 +8,7 @@ import { asset } from "~/platform/net";
 import { useAppPick, useAppSelector } from "@/lib/store";
 import { Icon, Img, sized, useNow, useT } from "~/ui/kit";
 import { RailMotion } from "~/ui/motion";
+import { Poster } from "~/ui/Poster";
 import { MetaLine } from "./Meta";
 
 // Screen pixels; 1 dp is 2 px.
@@ -36,13 +37,13 @@ export function useSeen(item: MediaItem): boolean {
 }
 
 /** A poster as it stands behind the window. */
-const Poster = memo(function Poster({ item, rank, ranked }: { item: MediaItem; rank: number; ranked: boolean }) {
+const PosterCard = memo(function PosterCard({ item, rank, ranked }: { item: MediaItem; rank: number; ranked: boolean }) {
   const seen = useSeen(item);
   const facts = useFacts(item.image ? null : item, 200);
   const image = item.image || facts?.poster;
   const [failed, setFailed] = useState(false);
   return <>
-    {image && !failed ? <Img src={sized(image, 295)} className="cover" onFail={() => setFailed(true)} /> : <>
+    {image && !failed ? <Poster item={item} src={sized(image, 295)} className="cover" onFail={() => setFailed(true)} /> : <>
       <Img src={sized(item.backdrop, 787, "backdrop")} className="cover" /><div className="poster-shade" /><Logo item={item} className="poster-logo" /></>}
     {ranked && <Rank rank={rank} width={30} />}
     {seen && <Badge className="at-bottom" />}
@@ -94,7 +95,7 @@ const LandscapeCard = memo(function LandscapeCard({ item, poster, ranked, rank, 
   const seen = useSeen(item) && (!continuing || Boolean(item.isWatched));
   const facts = useFacts(poster ? null : item, 160);
   return <>
-    <Img src={poster ? sized(item.image || item.backdrop, 210) : sized((continuing && item.episodeStill) || item.backdrop || item.image, 420, "backdrop")} className="cover" />
+    {poster ? <Poster item={item} src={sized(item.image || item.backdrop, 210)} className="cover" /> : <Img src={sized((continuing && item.episodeStill) || item.backdrop || item.image, 420, "backdrop")} className="cover" />}
     {!poster && facts?.logo && <><div className="window-shade" /><Img src={sized(facts.logo, 180, "logo")} className="small-logo" /></>}
     {ranked && <Rank rank={rank} width={30} />}
     {(item.progress ?? 0) > 0 && (item.progress ?? 0) < 95 && <div className="progress"><i style={{ width: `${item.progress}%` }} /></div>}
@@ -203,7 +204,7 @@ export const Rail = memo(function Rail({ row, at, held, focused, dimmed, style, 
                 style={{ width: card, height: tall, ...(windowed ? {} : { transform: `translate3d(${index * slot}px,0,0)` }), ["--ring" as string]: accent }}>
                 <div className="card-face">
                   {all ? <ViewAll /> : row.kind === "collections" ? <Folder folder={row.folders[index]} /> : row.kind === "channels" ? <Channel channel={row.channels[index]} />
-                    : windowed ? <Poster item={row.items[index]} rank={index + 1} ranked={row.ranked} />
+                    : windowed ? <PosterCard item={row.items[index]} rank={index + 1} ranked={row.ranked} />
                       : row.kind === "continue" && style !== "classic" ? <ContinueCard item={row.items[index]} hero={style === "cards_hero"} />
                         : <LandscapeCard item={row.items[index]} poster={row.poster && row.kind !== "continue"} ranked={row.ranked} rank={index + 1} continuing={row.kind === "continue"} />}
                 </div>

@@ -166,18 +166,23 @@ import arvioMark from "icon:android/ic_arvio";
 import trakt from "icon:android/ic_trakt";
 import simkl from "icon:android/ic_simkl";
 import mdblist from "icon:android/ic_mdblist";
+import swapVert from "icon:filled/swap_vert";
+import image from "icon:filled/image";
+import callMerge from "icon:filled/call_merge";
+import explore from "icon:filled/explore";
+import contentCopy from "icon:filled/content_copy";
 
 export const icons = {
-  search, home, bookmarkO, liveTvO, newspaper, libraryMusic, settings, play, pause, info, infoO, errorO, volumeUp, arrowForward, arrowBack, article, soccer,
-  liveTv, bookmark, bookmarkBorder, check, checkCircle, close, visibility, visibilityOff, chevronRight, chevronLeft, expandMore, expandLess, add, remove, del, edit,
-  lock, lockOpen, star, starBorder, heart, heartBorder, subtitles, subtitlesO, audio, speaker, speed, aspect, skipNext, skipPrevious, replay, replay10,
-  forward10, list, layers, movie, movieO, tv, person, personAdd, refresh, tune, mic, history, calendar, notifications, notificationsO, shuffle,
-  repeat, repeatOne, queue, musicNote, album, lyrics, cloud, palette, extension, accountCircle, language, playCircle, dashboard, sync, dns, folder,
-  sort, grid, viewList, rate, translate, thumbUp, warning, more, autoAwesome, trophy, swap, openInNew, fullscreen, pin, nightlight, backspace,
-  keyboard, circle, radioOn, radioOff, download, timer, erase, upload, paste, link, linkOff, tuneO, checkCircleO, refreshO, publicO, uncheckedO,
-  checkO, arrowRight, localOffer, dateRange, security, globe, filterOff, arrowDown, bell, newspaperF, libraryMusicF, apps, childCare, libraryBooks, gridView: grid, keyUp,
-  keyDown, keyRight, schedule, removeCircleO, bedtime, swapHoriz, closedCaption, record, homeF, languageF, paletteF, settingsF, videoLibrary, widgets, archive, unarchive,
-  unfoldMore, memory, storage, wifi, wifiOff, ethernet, highQuality, systemUpdate, shield, vpnKey, arrowUp, priorityHigh, viewAgenda, extensionF, searchF, arrowUpward,
-  arrowDownward, bellO, allWatchlists, arvioMark, trakt, simkl, mdblist
+  search, home, bookmarkO, liveTvO, newspaper, libraryMusic, settings, play, pause, info, infoO, errorO, volumeUp, arrowForward, arrowBack, article,
+  soccer, liveTv, bookmark, bookmarkBorder, check, checkCircle, close, visibility, visibilityOff, chevronRight, chevronLeft, expandMore, expandLess, add, remove, del,
+  edit, lock, lockOpen, star, starBorder, heart, heartBorder, subtitles, subtitlesO, audio, speaker, speed, aspect, skipNext, skipPrevious, replay,
+  replay10, forward10, list, layers, movie, movieO, tv, person, personAdd, refresh, tune, mic, history, calendar, notifications, notificationsO,
+  shuffle, repeat, repeatOne, queue, musicNote, album, lyrics, cloud, palette, extension, accountCircle, language, playCircle, dashboard, sync, dns,
+  folder, sort, grid, viewList, rate, translate, thumbUp, warning, more, autoAwesome, trophy, swap, openInNew, fullscreen, pin, nightlight,
+  backspace, keyboard, circle, radioOn, radioOff, download, timer, erase, upload, paste, link, linkOff, tuneO, checkCircleO, refreshO, publicO,
+  uncheckedO, checkO, arrowRight, localOffer, dateRange, security, globe, filterOff, arrowDown, bell, newspaperF, libraryMusicF, apps, childCare, libraryBooks, gridView: grid,
+  keyUp, keyDown, keyRight, schedule, removeCircleO, bedtime, swapHoriz, closedCaption, record, homeF, languageF, paletteF, settingsF, videoLibrary, widgets, archive,
+  unarchive, unfoldMore, memory, storage, wifi, wifiOff, ethernet, highQuality, systemUpdate, shield, vpnKey, arrowUp, priorityHigh, viewAgenda, extensionF, searchF,
+  arrowUpward, arrowDownward, bellO, allWatchlists, arvioMark, trakt, simkl, mdblist, swapVert, image, callMerge, explore, contentCopy
 };
 export type IconName = keyof typeof icons;

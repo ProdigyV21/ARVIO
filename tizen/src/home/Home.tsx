@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { requestPlayOnOpen } from "@/lib/playIntent";
 import { useAppPick } from "@/lib/store";
+import { usePrefs } from "~/data/prefs";
 import { tvHomeStyleOf } from "@/lib/tvHomeStyle";
 import type { CatalogConfig, MediaItem } from "@/lib/types";
 import { loadFacts, peekFacts, useFacts } from "~/data/facts";
@@ -21,6 +22,7 @@ const itemAt = (row: HomeRow | undefined, column: number): MediaItem | null => r
 
 export function Home({ hidden, onFolder, onViewAll }: { hidden: boolean; onFolder: (folder: CatalogConfig) => void; onViewAll: (row: HomeRow) => void }) {
   const t = useT();
+  const { titleColors, liteMode } = usePrefs();
   const { settings, openDetails, playChannel, iptvSnapshot, loadIptvGuide } = useAppPick("settings", "openDetails", "playChannel", "iptvSnapshot", "loadIptvGuide");
   const style = tvHomeStyleOf(settings);
   const accent = useAccent();
@@ -151,7 +153,7 @@ export function Home({ hidden, onFolder, onViewAll }: { hidden: boolean; onFolde
   if (!rows.length) return <div className="page home is-empty" hidden={hidden}><F className="sentinel" elementRef={sentinel} auto />{!hidden && <p className="home-wait">{t("Still loading your catalogue…")}</p>}</div>;
   return (
     <div className={`page home is-${style}`} data-home-ready="" style={hidden ? { visibility: "hidden" } : undefined}>
-      {style !== "cards" && <Backdrop url={backdrop} look={style === "classic" ? "classic" : "hero"} light={style === "cards_hero" && !settings.oledBlack && shown?.item ? { logo: lightFacts?.logo, image: shown.item.image } : null} />}
+      {style !== "cards" && <Backdrop url={backdrop} look={style === "classic" ? "classic" : "hero"} light={style === "cards_hero" && !settings.oledBlack && titleColors && !liteMode && shown?.item ? { logo: lightFacts?.logo, image: shown.item.image } : null} />}
       <F className="sentinel" elementRef={sentinel} auto={!hidden} />
       {style === "cards_hero" && shown && <CinematicHero shown={shown} />}
       {style === "classic" && shown && <ClassicHero shown={shown} />}

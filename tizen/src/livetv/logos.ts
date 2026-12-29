@@ -1,11 +1,12 @@
-// A channel's logo: the playlist's own, else one from the public directory. One answer per
+// A channel's logo: the playlist's own, else (when Settings says so) one from the public directory. One answer per
 // channel, so a row that comes back into view has its logo at once.
 import { channelLogoCandidates, channelLogoFailed, failChannelLogo, providerLogoUrl } from "@/lib/channelLogos";
 import type { IptvChannel } from "@/lib/types";
+import { prefsNow } from "~/data/prefs";
 
 const found = new Map<string, string | null>();
 const waiting = new Map<string, Promise<string | null>>();
-const keyOf = (channel: IptvChannel) => `${channel.logo ?? ""}|${channel.tvgId ?? ""}|${channel.listName ?? channel.name}`;
+const keyOf = (channel: IptvChannel) => `${prefsNow().spareLogos}|${channel.logo ?? ""}|${channel.tvgId ?? ""}|${channel.listName ?? channel.name}`;
 
 const loads = (url: string) => new Promise<boolean>((resolve) => {
   const image = new Image();
@@ -27,7 +28,7 @@ export function findLogo(channel: IptvChannel): Promise<string | null> {
     search = (async () => {
       const own = providerLogoUrl(channel.logo);
       if (own && !channelLogoFailed(own)) { if (await loads(own)) return own; failChannelLogo(own); }
-      for (const url of (await channelLogoCandidates(channel.tvgId, channel.listName ?? channel.name)).slice(0, 4)) {
+      if (prefsNow().spareLogos) for (const url of (await channelLogoCandidates(channel.tvgId, channel.listName ?? channel.name)).slice(0, 4)) {
         if (channelLogoFailed(url)) continue;
         if (await loads(url)) return url;
         failChannelLogo(url);

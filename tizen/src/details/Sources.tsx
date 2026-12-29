@@ -7,6 +7,7 @@ import { Icon, Spinner, useStable, useT } from "~/ui/kit";
 import { nav } from "~/ui/nav";
 import { toast } from "~/ui/Toast";
 import { usePrefs } from "~/data/prefs";
+import { sourcePlace } from "~/data/sourceOrder";
 import { factsOf, isNotice, orderSources, recentSource, type SourceFacts } from "./sourceFacts";
 
 export function Sources({ item, episode, current, onClose, onPlay }: { item: MediaItem; episode: { season: number; episode: number } | null; current?: StreamSource | null; onClose: () => void; onPlay: (stream: StreamSource) => void }) {
@@ -19,7 +20,7 @@ export function Sources({ item, episode, current, onClose, onPlay }: { item: Med
   const usable = useMemo(() => addons.filter((addon) => addon.enabled !== false && addon.resources.some((resource) => (typeof resource === "string" ? resource : resource.name) === "stream")), [addons]);
   const language = /^[a-z]/i.test(settings.audioLanguage) && !/auto|original/i.test(settings.audioLanguage) ? settings.audioLanguage : settings.language ?? "en";
   const { sourceDetails: details } = usePrefs();
-  const all = useMemo(() => orderSources(streams.map((stream) => factsOf(stream, language, item.title)), addons.map((addon) => addon.id)), [streams, addons, language, item.title]);
+  const all = useMemo(() => orderSources(streams.map((stream) => factsOf(stream, language, item.title)), sourcePlace(settings, addons)), [streams, addons, settings, language, item.title]);
   const recent = useMemo(() => recentSource(item.mediaType, item.id, episode?.season, episode?.episode, streams), [item, episode, streams]);
   const shown = useMemo(() => {
     const own = tab === "all" ? all : all.filter((facts) => facts.tab === tab);

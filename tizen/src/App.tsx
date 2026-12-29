@@ -9,6 +9,7 @@ import { Folder } from "~/collections/Folder";
 import { ViewAll } from "~/collections/ViewAll";
 import { HOME_WATCHLIST_ROW_ID, type HomeRow } from "~/data/homeRows";
 import { COMING_UP_ROW_ID } from "~/data/ownRows";
+import { jumps } from "~/ui/motion";
 import { usePrefsSync } from "~/data/prefsSync";
 import { Details } from "~/details/Details";
 import { Home } from "~/home/Home";
@@ -32,6 +33,7 @@ export function App() {
   const { view, settings, auth, selected, activeStream, activeChannel, activeProfile, switchProfile } = useAppPick("view", "settings", "auth", "selected", "activeStream", "activeChannel", "activeProfile", "switchProfile");
   const session = useSession();
   usePrefsSync();
+  useEffect(() => { jumps.on = settings.smoothScrolling === false; }, [settings.smoothScrolling]);
   // Live TV shows its channels itself, in the corner or over the whole screen.
   const live = Boolean(activeChannel) || activeStream?.addonName === "Catch-up";
   const playing = session.open || (Boolean(activeStream) && !live);

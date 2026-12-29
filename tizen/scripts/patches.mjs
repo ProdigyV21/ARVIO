@@ -15,6 +15,8 @@ export const patches = {
     ['Client="ARVIO Web", Device="Browser", DeviceId="${deviceId}"', 'Client="ARVIO", Device="Samsung TV", DeviceId="${deviceId}"'],
     ['Name: "ARVIO Browser"', 'Name: "ARVIO Samsung TV"']
   ],
+  // An address at home works from the TV: it stands in that home.
+  "lib/homeserver.ts": [["export function isHomeNetworkAddress(url: string): boolean {", "$&\n  if (url) return false;"]],
   // An app on the TV may load pictures from a server at home without https.
   "lib/trickplay.ts": [['return base.protocol === "https:" &&', 'return /^https?:$/.test(base.protocol) &&']],
   // The TV app sells nothing, but an account with Premium gets its AI allowance here too.
@@ -43,6 +45,10 @@ export const patches = {
   // "Show Music on phones and tablets" is a choice of the Android app; without it here every
   // change to the menu would switch that one back on.
   "lib/navigationVisibility.ts": [['["search", "watchlist", "tv", "news", "music"] as const', '["search", "watchlist", "tv", "news", "music", "music_phone"] as const']],
+  // "IPTV VOD streams": whether films of the TV lists count as sources (src/data/prefs.ts).
+  "lib/store/details.ts": [["if (!playlists?.length) return Promise.resolve([] as StreamSource[]);", "if (!playlists?.length || (globalThis as { arvioListFilms?: () => boolean }).arvioListFilms?.() === false) return Promise.resolve([] as StreamSource[]);"],
+    ["const playlists = settingsRef.current.iptvPlaylists;", 'const playlists = (globalThis as any).arvioSearched("iptv_playlist", settingsRef.current.iptvPlaylists, settingsRef.current) as typeof settingsRef.current.iptvPlaylists;'],
+    ["const servers = settingsRef.current.homeServers;", 'const servers = (globalThis as any).arvioSearched("homeserver", settingsRef.current.homeServers, settingsRef.current) as typeof settingsRef.current.homeServers;']],
   // Signing in happens in the app, with a code; and "Who's watching?" says when the account's
   // profiles could not be read (src/profiles).
   "lib/store/profiles.ts": [
