@@ -51,6 +51,16 @@ test('folders hold channels of several lists, in order, and one press moves one 
   assert.equal(edits.withNewFolder(folders, 'f3', ''), folders);
 });
 
+test('a folder numbers its channels 1, 2, 3 unless it keeps the numbers of the lists', () => {
+  const list = [{ ...two, number: '110' }, { ...one, number: '45' }];
+  eq(edits.numberedInFolder({ id: 'f', name: 'F', channels: [] }, list).map((channel) => [channel.id, channel.number]), [['list_2:22', '1'], ['list_1:11', '2']]);
+  assert.equal(edits.numberedInFolder({ id: 'f', name: 'F', channels: [], listNumbers: true }, list), list);
+  // The choice is made in the app; the web keeps it.
+  const saved = [{ id: 'f', name: 'F', channels: ['x'], listNumbers: true }];
+  eq(edits.normalizeChannelFolders(saved), saved);
+  eq(edits.normalizeChannelFolders([{ ...saved[0], listNumbers: false }]), [{ id: 'f', name: 'F', channels: ['x'] }]);
+});
+
 test('what the cloud holds is cleaned like on Android', () => {
   eq(edits.normalizeChannelNames({ ' a:1 ': '  A   b ', 'b:1': ' ', '': 'x', 'c:1': 5, 'd:1': 'x'.repeat(100) }), { 'a:1': 'A b', 'd:1': 'x'.repeat(80) });
   eq(edits.normalizeChannelNames(null), {});

@@ -8,6 +8,7 @@
     <string name="live_folder_rename">إعادة تسمية المجلد</string>
     <string name="live_folder_up">نقل المجلد لأعلى</string>
     <string name="live_folder_down">نقل المجلد لأسفل</string>
+    <string name="live_folder_own_numbers">ترقيم القنوات 1، 2، 3</string>
     <string name="live_folder_delete">حذف المجلد</string>
     <string name="live_folder_delete_question">هل تريد حذف %1$s؟</string>
     <string name="live_folder_delete_note">يُحذف المجلد فقط. تبقى القنوات في قوائمك.</string>

@@ -8,6 +8,7 @@
     <string name="live_folder_rename">Ordner umbenennen</string>
     <string name="live_folder_up">Ordner nach oben</string>
     <string name="live_folder_down">Ordner nach unten</string>
+    <string name="live_folder_own_numbers">Sender als 1, 2, 3 nummerieren</string>
     <string name="live_folder_delete">Ordner löschen</string>
     <string name="live_folder_delete_question">%1$s löschen?</string>
     <string name="live_folder_delete_note">Nur der Ordner verschwindet. Die Sender bleiben in deinen Listen.</string>

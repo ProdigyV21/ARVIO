@@ -86,7 +86,10 @@ test('monthly payments: first payment queues the first-month emails, retries nev
 
   await kofi({ type: 'Subscription', email: 'member@example.test', is_subscription_payment: true, kofi_transaction_id: 'tx-2' });
   const renewed = new Date(record.expiresAt);
+  const day = renewed.getUTCDate();
   renewed.setUTCMonth(renewed.getUTCMonth() + 1);
+  // From the 29th on, a shorter next month ends on its last day (29 January + 1 month = 28 February).
+  if (renewed.getUTCDate() !== day) renewed.setUTCDate(0);
   assert.equal(entitlement('member@example.test').expiresAt, renewed.toISOString(), 'an early renewal adds one calendar month on top');
 });
 

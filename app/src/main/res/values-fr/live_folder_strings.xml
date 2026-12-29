@@ -8,6 +8,7 @@
     <string name="live_folder_rename">Renommer le dossier</string>
     <string name="live_folder_up">Monter le dossier</string>
     <string name="live_folder_down">Descendre le dossier</string>
+    <string name="live_folder_own_numbers">Numéroter les chaînes 1, 2, 3</string>
     <string name="live_folder_delete">Supprimer le dossier</string>
     <string name="live_folder_delete_question">Supprimer %1$s ?</string>
     <string name="live_folder_delete_note">Seul le dossier disparaît. Les chaînes restent dans vos listes.</string>

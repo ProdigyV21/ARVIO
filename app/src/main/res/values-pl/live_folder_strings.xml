@@ -8,6 +8,7 @@
     <string name="live_folder_rename">Zmień nazwę folderu</string>
     <string name="live_folder_up">Folder w górę</string>
     <string name="live_folder_down">Folder w dół</string>
+    <string name="live_folder_own_numbers">Numeruj kanały 1, 2, 3</string>
     <string name="live_folder_delete">Usuń folder</string>
     <string name="live_folder_delete_question">Usunąć %1$s?</string>
     <string name="live_folder_delete_note">Zniknie tylko folder. Kanały zostaną na listach.</string>

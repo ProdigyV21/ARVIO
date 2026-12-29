@@ -8,6 +8,7 @@
     <string name="live_folder_rename">重新命名資料夾</string>
     <string name="live_folder_up">資料夾上移</string>
     <string name="live_folder_down">資料夾下移</string>
+    <string name="live_folder_own_numbers">頻道按 1、2、3 編號</string>
     <string name="live_folder_delete">刪除資料夾</string>
     <string name="live_folder_delete_question">刪除 %1$s？</string>
     <string name="live_folder_delete_note">只會刪除資料夾，頻道仍保留在你的清單中。</string>

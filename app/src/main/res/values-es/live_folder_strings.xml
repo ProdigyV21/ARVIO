@@ -8,6 +8,7 @@
     <string name="live_folder_rename">Cambiar nombre de la carpeta</string>
     <string name="live_folder_up">Subir carpeta</string>
     <string name="live_folder_down">Bajar carpeta</string>
+    <string name="live_folder_own_numbers">Numerar los canales 1, 2, 3</string>
     <string name="live_folder_delete">Eliminar carpeta</string>
     <string name="live_folder_delete_question">¿Eliminar %1$s?</string>
     <string name="live_folder_delete_note">Solo desaparece la carpeta. Los canales siguen en tus listas.</string>

@@ -61,14 +61,22 @@ class ChannelFoldersDeviceTest {
         assertEquals(listOf(listOf(channel.id), emptyList<String>()), saved.channelFolders.map { it.channels })
     }
 
+    @Test fun aFolderCanKeepTheNumbersOfItsLists() {
+        open(ChannelEditDialog.ManageFolder("f1"))
+        press(NativeKeyEvent.KEYCODE_DPAD_DOWN, NativeKeyEvent.KEYCODE_DPAD_DOWN, NativeKeyEvent.KEYCODE_DPAD_DOWN, NativeKeyEvent.KEYCODE_DPAD_CENTER)
+        assertEquals(listOf(true, false), saved.channelFolders.map { it.listNumbers })
+        press(NativeKeyEvent.KEYCODE_DPAD_CENTER)
+        assertEquals(listOf(false, false), saved.channelFolders.map { it.listNumbers })
+    }
+
     @Test fun deletingAFolderAsksFirstAndStartsOnCancel() {
         open(ChannelEditDialog.ManageFolder("f1"))
-        // Rename, up, down, delete.
-        press(NativeKeyEvent.KEYCODE_DPAD_DOWN, NativeKeyEvent.KEYCODE_DPAD_DOWN, NativeKeyEvent.KEYCODE_DPAD_DOWN, NativeKeyEvent.KEYCODE_DPAD_CENTER)
+        // Rename, up, down, numbers, delete.
+        press(NativeKeyEvent.KEYCODE_DPAD_DOWN, NativeKeyEvent.KEYCODE_DPAD_DOWN, NativeKeyEvent.KEYCODE_DPAD_DOWN, NativeKeyEvent.KEYCODE_DPAD_DOWN, NativeKeyEvent.KEYCODE_DPAD_CENTER)
         compose.onNodeWithText("Delete Evening?").assertIsDisplayed()
         press(NativeKeyEvent.KEYCODE_DPAD_CENTER)
         assertEquals(2, saved.channelFolders.size)
-        press(NativeKeyEvent.KEYCODE_DPAD_DOWN, NativeKeyEvent.KEYCODE_DPAD_DOWN, NativeKeyEvent.KEYCODE_DPAD_DOWN, NativeKeyEvent.KEYCODE_DPAD_CENTER)
+        press(NativeKeyEvent.KEYCODE_DPAD_DOWN, NativeKeyEvent.KEYCODE_DPAD_DOWN, NativeKeyEvent.KEYCODE_DPAD_DOWN, NativeKeyEvent.KEYCODE_DPAD_DOWN, NativeKeyEvent.KEYCODE_DPAD_CENTER)
         press(NativeKeyEvent.KEYCODE_DPAD_DOWN, NativeKeyEvent.KEYCODE_DPAD_CENTER)
         assertEquals(listOf("f2"), saved.channelFolders.map { it.id })
     }

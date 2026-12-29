@@ -7,7 +7,7 @@ import { ArrowDown, ArrowUp, PanelLeft, CalendarClock, ChevronDown, ExternalLink
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { externalLaunchMode, openExternalPlayer } from "@/lib/externalPlayers";
 import { applyChannelOrder, groupNameOf, isFavoriteGroup, toggleFavoriteGroup } from "@/lib/iptvGroups";
-import { applyChannelNames, withChannelInFolder, withChannelMoved, withChannelName, withFolderMoved, withFolderName, withNewFolder } from "@/lib/iptvChannelEdits";
+import { applyChannelNames, numberedInFolder, withChannelInFolder, withChannelMoved, withChannelName, withFolderMoved, withFolderName, withNewFolder } from "@/lib/iptvChannelEdits";
 import { channelPlaylistId, liveTvStalkerPortals, referencedStalkerPortalIds, stalkerPortalsOf, stalkerPortalsPatch, stalkerSourceSignature } from "@/lib/stalkerPortals";
 import { accessibleChannels, groupKey, loadXtreamCatchup, type CatchupProgram } from "@/lib/iptv";
 import { VirtualList } from "@/components/ui/VirtualList";
@@ -165,7 +165,7 @@ export function LiveTvScreen() {
   const groupNameFor = useCallback((channel: IptvChannel) => (hasGroupNames ? groupNames?.[groupKey(channel)] : undefined) || channel.group,
     [groupNames, hasGroupNames]);
   const favoriteChannels = useMemo(() => resolveChannelReferences(favorites, channelById), [favorites, channelById]);
-  const folderChannels = useMemo(() => new Map(folders.map((folder) => [folderCategoryId(folder.id), resolveChannelReferences(folder.channels, channelById)])), [folders, channelById]);
+  const folderChannels = useMemo(() => new Map(folders.map((folder) => [folderCategoryId(folder.id), numberedInFolder(folder, resolveChannelReferences(folder.channels, channelById))])), [folders, channelById]);
   const favoriteIds = useMemo(() => new Set(favoriteChannels.map(channel => channel.id)), [favoriteChannels]);
   const recentChannels = useMemo(() => resolveChannelReferences([...tvSession.recentChannelIds].reverse(), channelById), [tvSession, channelById]);
   const isLoadingTv = addonTv.loading || Boolean(busy && (busy.toLowerCase().includes("syncing") || busy.toLowerCase().includes("loading tv")));
@@ -517,7 +517,7 @@ export function LiveTvScreen() {
         return true;
       }
       case "info":
-        showInfo(state.info ? null : (channelByIdRef.current.get(state.active.id) ?? state.active));
+        showInfo(state.info ? null : (state.list.find((channel) => channel.id === state.active!.id) ?? channelByIdRef.current.get(state.active.id) ?? state.active));
         return true;
       case "back":
         if (state.digits || state.info) { clearDigits(); showInfo(null); return true; }

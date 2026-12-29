@@ -8,6 +8,7 @@
     <string name="live_folder_rename">Mudar o nome da pasta</string>
     <string name="live_folder_up">Mover pasta para cima</string>
     <string name="live_folder_down">Mover pasta para baixo</string>
+    <string name="live_folder_own_numbers">Numerar os canais 1, 2, 3</string>
     <string name="live_folder_delete">Eliminar pasta</string>
     <string name="live_folder_delete_question">Eliminar %1$s?</string>
     <string name="live_folder_delete_note">Só a pasta desaparece. Os canais continuam nas suas listas.</string>

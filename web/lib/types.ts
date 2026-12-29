@@ -437,7 +437,11 @@ export interface IptvTvSession {
 }
 
 /** A folder of channels the user made: ids from any playlist, portal or add-on, in the user's order. */
-export interface IptvChannelFolder { id: string; name: string; channels: string[] }
+export interface IptvChannelFolder {
+  id: string; name: string; channels: string[];
+  /** Channels keep the number of their own list, instead of 1, 2, 3 in the folder's order. Set in the Android app. */
+  listNumbers?: boolean;
+}
 
 export interface IptvChannel {
   stalker?: { portal: string; mac: string; cmd: string; direct: boolean };

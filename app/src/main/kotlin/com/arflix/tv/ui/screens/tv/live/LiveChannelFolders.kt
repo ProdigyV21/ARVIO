@@ -86,7 +86,9 @@ internal fun rememberQuickGuideRows(
     LaunchedEffect(profileId, channels, favorites, recents, hidden, restricted, providerId, config, pagedTotal, loadedAt, folders) {
         val candidates = if (pagedTotal > 10_000) withContext(Dispatchers.IO) {
             repository.pagedChannelsByIds((favorites + recents + folders.flatMap { it.channels }).distinct())
-                .mapIndexed { index, channel -> channel.enrichForFastStartup(index + 1) }
+                .mapIndexed { index, channel ->
+                    channel.enrichForFastStartup(channel.providerChannelNumber?.trim()?.toIntOrNull() ?: (index + 1))
+                }
         } else channels
         rows = withContext(Dispatchers.Default) {
             quickGuideChannels(candidates.filter(providerMatcher(providerId, config)),
@@ -94,6 +96,32 @@ internal fun rememberQuickGuideRows(
         }
     }
     return rows
+}
+
+/** The channel with the number it has in the open folder, as in the list; elsewhere unchanged. For display only. */
+internal fun EnrichedChannel.numberedAsIn(categoryId: String, shown: List<EnrichedChannel>): EnrichedChannel {
+    if (folderIdOf(categoryId) == null) return this
+    val row = shown.firstOrNull { it.id == id } ?: return this
+    return if (row.number == number) this else copy(number = row.number)
+}
+
+/** The channels a typed number can still mean: those of the open folder first, else any channel. */
+internal fun channelsForTypedNumber(
+    typed: String,
+    categoryId: String,
+    shown: List<EnrichedChannel>,
+    all: List<EnrichedChannel>,
+): List<EnrichedChannel> {
+    if (typed.isBlank()) return emptyList()
+    fun List<EnrichedChannel>.matching() = filter { it.number.toString().startsWith(typed) }
+    return (if (folderIdOf(categoryId) != null) shown.matching() else emptyList()).ifEmpty { all.matching() }
+}
+
+/** The channel to tune to: at once when no longer number is possible, else the exact one after the wait ([done]). */
+internal fun channelForTypedNumber(typed: String, matches: List<EnrichedChannel>, done: Boolean): EnrichedChannel? {
+    val exact = matches.firstOrNull { it.number.toString() == typed }
+    val only = matches.singleOrNull()
+    return if (done) exact ?: only else exact?.takeIf { it === only }
 }
 
 /** What the channel menu and the category menu can open: one of these at a time. */

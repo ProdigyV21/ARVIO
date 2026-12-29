@@ -8,6 +8,7 @@
     <string name="live_folder_rename">Rinomina cartella</string>
     <string name="live_folder_up">Sposta cartella su</string>
     <string name="live_folder_down">Sposta cartella giù</string>
+    <string name="live_folder_own_numbers">Numera i canali 1, 2, 3</string>
     <string name="live_folder_delete">Elimina cartella</string>
     <string name="live_folder_delete_question">Eliminare %1$s?</string>
     <string name="live_folder_delete_note">Sparisce solo la cartella. I canali restano nelle tue liste.</string>
