@@ -23,6 +23,7 @@ player and throws on every call in a wrong state. Films from the test add-on are
 (`FILM`, default `/tmp/film.webm`, VP8 + Opus).
 
 Environment for a real build: `APP_ANON_KEY`, `TRAKT_CLIENT_ID`, `MDBLIST_CLIENT_ID`.
+The "Samsung TV app" workflow builds the package with them on every change here.
 
 ## Install on a TV
 

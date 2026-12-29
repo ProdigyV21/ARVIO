@@ -1,0 +1,46 @@
+name: Samsung TV app
+
+on:
+  push:
+    branches: [main]
+    paths: ["tizen/**", ".github/workflows/tizen.yml"]
+  pull_request:
+    branches: [main]
+    paths: ["tizen/**", ".github/workflows/tizen.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tizen-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build ARVIO.wgt
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: tizen
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.20.0"
+          cache: npm
+          cache-dependency-path: tizen/package-lock.json
+      - run: npm ci --ignore-scripts
+      # Unsigned: installing on a TV needs a Samsung certificate, see tizen/README.md.
+      - name: Build the package
+        env:
+          APP_ANON_KEY: ${{ secrets.WEB_PUBLIC_APP_ANON_KEY }}
+          TRAKT_CLIENT_ID: ${{ secrets.WEB_PUBLIC_TRAKT_CLIENT_ID }}
+          MDBLIST_CLIENT_ID: ${{ secrets.MDBLIST_CLIENT_ID }}
+        run: node scripts/build.mjs --package
+      - uses: actions/upload-artifact@v4
+        with:
+          name: arvio-samsung-tv
+          path: tizen/dist-package/ARVIO.wgt
+          retention-days: 14
