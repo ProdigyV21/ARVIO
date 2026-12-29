@@ -34,13 +34,11 @@ export function Clip({ id }: { id: string }) {
     };
     window.addEventListener("message", hear);
     keepAwake(true);
-    const late = window.setTimeout(() => setState((old) => old.begun ? old : { ...old, failed: true }), 20_000);
-    return () => { window.removeEventListener("message", hear); window.clearTimeout(late); keepAwake(false); };
+    return () => { window.removeEventListener("message", hear); keepAwake(false); };
   }, []);
   useEffect(() => {
     if (state.begun) { if (small) frames.small = true; return undefined; }
-    if (small) return undefined;
-    const timer = window.setTimeout(() => setSmall(true), LARGE_MS);
+    const timer = small ? window.setTimeout(() => setState((old) => ({ ...old, failed: true })), 20_000) : window.setTimeout(() => setSmall(true), LARGE_MS);
     return () => window.clearTimeout(timer);
   }, [state.begun, small, video]);
   useEffect(() => { if (!shown) return undefined; const timer = window.setTimeout(() => setShown(0), 3000); return () => window.clearTimeout(timer); }, [shown]);

@@ -197,7 +197,7 @@ export function Home({ hidden, onFolder, onViewAll }: { hidden: boolean; onFolde
       <div className={`home-rows is-${style}`} style={style === "classic" ? { top: rowsTop } : undefined}>
         <div ref={list} className="home-list" style={style === "classic" ? { top: -rowsTop } : undefined}>
           {hasBillboard && <Billboard slides={slides} focused={billboard && !barFocused && !hidden} onMenu={(target) => setMenu({ item: target, box: null })} />}
-          {rows.map((entry, at) => Math.abs(at - index) > 3 || at < index - 2 ? null : <div key={entry.id} className="home-row" style={{ top: offsets[at] + (hasBillboard ? boardHeight : 0) }}>
+          {rows.map((entry, at) => at > index + 2 || at < index - 1 ? null : <div key={entry.id} className="home-row" style={{ top: offsets[at] + (hasBillboard ? boardHeight : 0) }}>
             <Rail handle={at === index ? rail : undefined} row={entry} at={columnOf(entry)} held={held.current} focused={at === index && !billboard && !barFocused && !hidden}
               dimmed={style === "cards_hero" ? at !== index : !billboard && at !== index} style={style} accent={accent} playing={at === index && inOpen ? picture?.id : undefined} preview={at === index && inCard ? preview : null} />
           </div>)}

@@ -1,5 +1,5 @@
 // The title above the rows: logo, one line of facts, the story, then who made it and its genres.
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { memo, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { MediaItem } from "@/lib/types";
 import { genresOf, isInCinema, shortenOverview, titleColour, useFacts, useImdb } from "~/data/facts";
 import { asset } from "~/platform/net";
@@ -61,10 +61,49 @@ export function Backdrop({ url, look, light, children, hole, video = false }: { 
   return <div className={`backdrop is-${look} ${video ? "is-video" : ""}`} style={around ? { clipPath: around } : undefined}>
     <CrossImage src={sized(calm, 1280, "backdrop")} />
     {children}
-    <div className="backdrop-shade" />
+    {look === "hero" ? <HeroShade /> : <div className="backdrop-shade" />}
     {look === "hero" && light && <TitleLight logo={light.logo} image={light.image} />}
   </div>;
 }
+
+// What is soft over the whole screen is drawn at a quarter of its size and stretched: a sixteenth of
+// the memory and of the painting, and the same to look at.
+const WIDE = 480, TALL = 270;
+const wash = (pen: CanvasRenderingContext2D, line: [number, number, number, number], stops: Array<[number, number]>) => {
+  const fade = pen.createLinearGradient(...line);
+  stops.forEach(([at, strength]) => fade.addColorStop(at, `rgba(8, 9, 10, ${strength})`));
+  pen.fillStyle = fade;
+  pen.fillRect(0, 0, WIDE, TALL);
+};
+const HeroShade = memo(function HeroShade() {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  useLayoutEffect(() => {
+    const pen = canvas.current!.getContext("2d")!;
+    pen.clearRect(0, 0, WIDE, TALL);
+    wash(pen, [0, 0, 0, TALL], [[0, .1], [.3, .16], [.46, .52], [.62, .86], [1, .96]]);
+    wash(pen, [0, 0, WIDE, 0], [[0, .95], [.106, .9], [.198, .8], [.289, .62], [.38, .38], [.456, .18], [.532, .05], [.76, 0]]);
+    wash(pen, [0, 0, 0, TALL], [[0, .12], [.14, .1], [.3, .03], [.36, 0]]);
+    wash(pen, [0, 0, 0, TALL], [[.85, 0], [.92, .5], [1, .85]]);
+  }, []);
+  return <canvas ref={canvas} className="backdrop-shade" width={WIDE} height={TALL} />;
+});
+const Glow = memo(function Glow({ colour, on }: { colour: string | null; on: boolean }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  useLayoutEffect(() => {
+    const pen = canvas.current!.getContext("2d")!, flat = 940 / 1382;
+    pen.clearRect(0, 0, WIDE, TALL);
+    if (!colour) return;
+    pen.save();
+    pen.translate(WIDE * .32, TALL);
+    pen.scale(1, flat);
+    const light = pen.createRadialGradient(0, 0, 0, 0, 0, 1382 / 4);
+    ([[0, .36], [.35, .22], [.7, .06], [1, 0]] as const).forEach(([at, strength]) => light.addColorStop(at, `hsla(${colour}, ${strength})`));
+    pen.fillStyle = light;
+    pen.fillRect(-WIDE, -TALL / flat, 2 * WIDE, TALL / flat);
+    pen.restore();
+  }, [colour]);
+  return <canvas ref={canvas} className="title-light" width={WIDE} height={TALL} style={{ opacity: on ? 1 : 0 }} />;
+});
 
 /** The soft light behind the rows, in the colour of the title. */
 export function TitleLight({ logo, image }: { logo?: string | null; image?: string | null }) {
@@ -77,5 +116,5 @@ export function TitleLight({ logo, image }: { logo?: string | null; image?: stri
     void titleColour(first, second).then((colour) => { if (active) setTop((now) => { setColours((all) => now ? [colour, all[1]] : [all[0], colour]); return now ? 0 : 1; }); });
     return () => { active = false; };
   }, [key]);
-  return <>{colours.map((colour, index) => <div key={index} className="title-light" style={{ opacity: top === index && colour ? 1 : 0, background: colour ? `radial-gradient(ellipse 1382px 940px at 32% 100%, hsla(${colour}, .36) 0, hsla(${colour}, .22) 35%, hsla(${colour}, .06) 70%, hsla(${colour}, 0) 100%)` : undefined }} />)}</>;
+  return <>{colours.map((colour, index) => <Glow key={index} colour={colour} on={top === index && Boolean(colour)} />)}</>;
 }
