@@ -23,7 +23,8 @@ import { focusBar } from "~/ui/TopBar";
 import { Categories, categoryLabel } from "./Categories";
 import { findCategory, type Category } from "./category";
 import { ChannelMenu, EditDialogs, FilmDialog, GuideFix, Notice, ProgrammeDialog, type Action, type Edit } from "./Dialogs";
-import { AccountBusy, NumberEntry, PlaybackNotice, type NoticeText } from "./Notices";
+import { usePrefs } from "~/data/prefs";
+import { AccountBusy, NumberEntry, PlaybackNotice, SourceWarning, type NoticeText } from "./Notices";
 import { Full, savedPicture, type Replay } from "./Full";
 import { Guide, PAGE_LIFT, PAGE_TOP, PREVIEW } from "./Guide";
 import { GuideState, type Content, type Selection } from "./guideState";
@@ -55,6 +56,7 @@ export function LiveTv({ hidden }: { hidden: boolean }) {
   const { activeChannel, activeStream, playChannel, playCatchup, closePlayer, activeProfile, openDetails, addons } = useAppPick("activeChannel", "activeStream", "playChannel", "playCatchup", "closePlayer", "activeProfile", "openDetails", "addons");
   const profile = activeProfile?.id ?? "local";
   if (kept.profile !== profile) Object.assign(kept, { profile, provider: "all", unlocked: new Set<string>(), states: new Map() });
+  const { guideFilms } = usePrefs();
   const { bar, barFocused } = useNav();
   const [, go] = usePage();
   const { full, multi, from, wanted: request } = useStage();
@@ -251,7 +253,7 @@ export function LiveTv({ hidden }: { hidden: boolean }) {
     cancelLookup();
     if (selection.live) {
       const same = playing?.id === channel.id && !replay;
-      if (!same || !program || !mayHaveFilm(channel)) return tune(channel, true);
+      if (!same || !program || !guideFilms || !mayHaveFilm(channel)) return tune(channel, true);
       const id = lookup.current;
       void findFilm(program, language).then((item) => {
         if (id !== lookup.current) return;
@@ -424,6 +426,7 @@ export function LiveTv({ hidden }: { hidden: boolean }) {
       }} />}
       {full && !hidden && !playing && <F className="live-full" auto onKey={(press) => { if (press.key === "back") exit(); return true; }} />}
       {!hidden && <NumberEntry typed={typed} matches={found.length} exact={exact?.name} low={!full && !lifted} />}
+      {!hidden && !multi && live.hasSources && <SourceWarning lifted={lifted || full} />}
       {!hidden && !multi && text && <PlaybackNotice text={text} full={full} />}
       {accountBusy && <AccountBusy usage={player.usage} onRetry={() => player.retry()} onPlay={() => player.retry(true)} onClose={() => setBusyGone(true)} />}
 
