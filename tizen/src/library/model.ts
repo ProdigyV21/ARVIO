@@ -17,7 +17,7 @@ export type Source =
   | { kind: "server"; id: string; title: string; subtitle: string; library: HomeServerLibraryOption }
   | { kind: "iptv"; id: string; title: string; subtitle: "IPTV"; library: VodLibrary };
 
-export const MINE: Source = { kind: "mine", id: "my_watchlist", title: "My watchlist" };
+export const MINE: Source = { kind: "mine", id: "my_watchlist", title: "My Watchlist" };
 export const tracker = (subtitle: Tracker, list: string, title: string, own = false, path?: string): Source => ({ kind: "tracker", id: `tracker_${subtitle.toLowerCase()}_${list}`, title, subtitle, list, own, path });
 
 /** The catalogs someone made or added, without those that show a list that is already here. */

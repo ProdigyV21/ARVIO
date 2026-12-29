@@ -56,6 +56,8 @@ The "Samsung TV app" workflow builds the package with them on every change here.
   and TvPillButton; `~/ui/Oled` OledControl; `~/ui/TextModal` TextInputModal; `~/ui/CardGrid` a grid with
   a painted focus (`anchor`: the chosen line is the first on screen); `~/collections/Spotlight` the title above
   such a grid and its picture behind the page.
+- **Folders** (`src/collections`): `service.ts` decides a folder's rows and loads them, `ServiceHome` is the page of
+  rows, `GridPage` a grid with tabs and genres (also "View all"). `CardGrid`'s `before` is a header that scrolls along.
 - **Accounts** (`src/profiles`): `<PinPad>` asks for or sets a PIN, `<CloudSignIn>` is the QR code and
   password sign-in; `goToLogin()` of the store opens it over "Who's watching?".
 - **Data.** `useAppPick(...)` from `@/lib/store`; TV-only choices in `~/data/prefs` (per profile;

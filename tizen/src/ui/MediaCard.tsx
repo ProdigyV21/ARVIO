@@ -6,7 +6,16 @@ import { useSeen } from "~/home/Rows";
 import { Icon, Img, sized, useT } from "./kit";
 import { Poster } from "./Poster";
 
-/** "Movie · 2024" */
+/** "TV Series · 12 Jan 2025": the line under a card in Library and in collections. */
+export const useKindDate = () => {
+  const t = useT();
+  return (item: MediaItem) => {
+    const [, year, month, day] = item.releaseDate?.match(/^(\d{4})-(\d\d)-(\d\d)/) ?? [];
+    const date = year ? `${Number(day)} ${"Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ")[Number(month) - 1]} ${year}` : item.year;
+    return [t(item.mediaType === "tv" ? "TV Series" : "Movie"), date && `\u200E${date}`].filter(Boolean).join(" · ");
+  };
+};
+/** "Series · 2024", in Search */
 export const useKindYear = () => { const t = useT(); return (item: MediaItem) => [t(item.mediaType === "tv" ? "Series" : "Movie"), item.year].filter(Boolean).join(" · "); };
 
 export const MediaCard = memo(function MediaCard({ item, width, wide = false, focused, title, sub, lines = 2, logo = true, art, badge, progress }: {
