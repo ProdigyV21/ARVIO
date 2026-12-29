@@ -77,12 +77,27 @@
 .folder-art { position: absolute; box: 0; display: flex; align-items: center; justify-content: center; color: rgba(255, 255, 255, .4); }
 .folder-name { position: absolute; left: 8dp; top: 8dp; max-width: 90%; padding: 4dp 9dp; border-radius: 10dp; background: rgba(0, 0, 0, .56); border: 1px solid rgba(255, 255, 255, .28); font-size: 12dp; line-height: 16dp; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .folder-name.is-genre { top: auto; bottom: 8dp; border-radius: 12dp; }
-.channel-art { position: absolute; box: 0 0 30dp 0; display: flex; align-items: center; justify-content: center; }
-.channel-art img { max-width: 60%; max-height: 60%; object-fit: contain; }
-.channel-shade { position: absolute; box: 0; background: linear-gradient(transparent 45%, rgba(0, 0, 0, .8)); }
-.channel-text { position: absolute; left: 10dp; right: 10dp; bottom: 8dp; font-size: 12dp; line-height: 16dp; }
-.channel-text * { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.channel-text small { font-size: 10.5dp; line-height: 14dp; color: var(--text-2); }
+.channel-art { position: absolute; box: 0; display: flex; align-items: center; justify-content: center; background: #0d0d0d; }
+.channel-art img { position: absolute; left: 10%; top: 12%; width: 80%; height: 76%; object-fit: contain; }
+.channel-art b { padding: 0 10dp; max-width: 100%; font-size: 15dp; line-height: 20dp; font-weight: 600; color: rgba(255, 255, 255, .72); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.rail-window.is-channel .card-face, .rail-window.is-channel .scene { background: transparent; }
+.channel-scene { position: absolute; box: 4dp; border-radius: 3dp; overflow: hidden; display: flex; align-items: center; justify-content: center; background: #15161a; }
+.channel-scene img { position: absolute; left: 30%; top: 25%; width: 40%; height: 50%; object-fit: contain; }
+.channel-scene b { max-width: 100%; font-size: 24dp; line-height: 32dp; font-weight: 900; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.channel-scene.is-playing { background: transparent; }
+.channel-scene.is-playing > * { display: none; }
+.live-line { display: flex; align-items: center; min-height: 18dp; hgap: 8dp; white-space: nowrap; }
+.live-line b { flex: none; padding: 2dp 8dp; border-radius: 4dp; background: var(--live); color: #fff; font-size: 11dp; line-height: 14dp; font-weight: 900; }
+.live-line span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: pre; font-size: 13dp; line-height: 18dp; font-weight: 700; color: rgba(255, 255, 255, .92); }
+.live-line.is-classic b { text-shadow: none; }
+.live-line.is-classic b { padding: 3dp 8dp; border-radius: 8dp; background: var(--red); }
+.live-line.is-classic span { font-size: 14dp; color: #fff; }
+.rail-text.is-channel p, .is-lines { white-space: pre-line; }
+/* The page around the video of an open card. */
+.home-hole { position: absolute; border-radius: 3dp; box-shadow: 0 0 0 1920px var(--bg); }
+.home-clip-shade { position: absolute; box: 0; background: linear-gradient(rgba(0, 0, 0, .75), rgba(0, 0, 0, .35) 35%, rgba(0, 0, 0, .55) 70%, rgba(0, 0, 0, .9)); }
+.backdrop .cross { transition: opacity 360ms var(--standard); }
+.backdrop.is-video .cross { opacity: 0; }
 .meta-line { display: flex; align-items: center; white-space: nowrap; color: rgba(255, 255, 255, .82); }
 .meta-line > span { display: inline-flex; align-items: center; }
 .meta-line i { margin: 0 6dp; color: rgba(255, 255, 255, .5); }

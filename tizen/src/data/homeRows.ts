@@ -80,7 +80,7 @@ export function useHomeRows(active = true) {
       const after = result.map((row) => row.id === "continue_watching" || row.id === HOME_WATCHLIST_ROW_ID).lastIndexOf(true) + 1;
       result.splice(after, 0, { ...base, id: COMING_UP_ROW_ID, title: "Coming Up", kind: "titles", items: upcoming, viewAll: upcoming.length >= 15 });
     }
-    const channels = (): HomeRow | null => kids.active || !favoriteTvChannels.length ? null : { ...base, id: FAVORITE_TV_CATALOG_ID, title: "Favorite TV", kind: "channels", items: [], channels: favoriteTvChannels, poster: false };
+    const channels = (): HomeRow | null => kids.active || !favoriteTvChannels.length ? null : { ...base, id: FAVORITE_TV_CATALOG_ID, title: "Favorite TV", kind: "channels", items: [], channels: favoriteTvChannels };
     let hasChannels = false;
     for (const catalog of visibleHomeCatalogs(catalogConfigs)) {
       if (catalog.id === FAVORITE_TV_CATALOG_ID) {

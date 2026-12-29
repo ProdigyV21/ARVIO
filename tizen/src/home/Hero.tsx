@@ -3,10 +3,11 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "re
 import type { MediaItem } from "@/lib/types";
 import { genresOf, isInCinema, shortenOverview, titleColour, useFacts, useImdb } from "~/data/facts";
 import { asset } from "~/platform/net";
+import type { Box } from "~/player/engine";
 import { CrossImage, ImdbBadge, Img, sized, useDebounced, useT } from "~/ui/kit";
 import { lengthOf, yearsOf } from "./Meta";
 
-export interface HeroShown { item: MediaItem | null; title: string; overview?: string; subtitle?: string; backdrop?: string | null; logo?: string | null }
+export interface HeroShown { item: MediaItem | null; title: string; overview?: string; subtitle?: string; backdrop?: string | null; logo?: string | null; /** A TV channel. */ live?: boolean }
 
 /** The story, at most `lines` lines, ending on a whole sentence. */
 export function Story({ text, className, lines = 3 }: { text: string; className: string; lines?: number }) {
@@ -47,16 +48,17 @@ export function CinematicHero({ shown }: { shown: HeroShown }) {
         {facts?.age && <span className="age">{facts.age}</span>}
         {item && isInCinema(item) && <span className="cinema">{t("In cinema")}</span>}
       </div>
-      {overview && <Story text={overview} className="hero-text" />}
+      {overview && <Story text={overview} className={`hero-text ${shown.live ? "is-lines" : ""}`} />}
       {(genres || maker) && <div className="hero-genres">{series && facts?.networkLogo ? <img src={asset(sized(facts.networkLogo, 170, "logo"))} alt="" /> : maker && <span className="maker">{maker}</span>}<span>{genres}</span></div>}
     </div>
   );
 }
 
 /** The picture that fills the screen, with the shades that keep the text readable. */
-export function Backdrop({ url, look, light, children }: { url: string | null | undefined; look: "hero" | "classic" | "plain"; light?: { logo?: string | null; image?: string | null } | null; children?: ReactNode }) {
+export function Backdrop({ url, look, light, children, hole, video = false }: { url: string | null | undefined; look: "hero" | "classic" | "plain"; light?: { logo?: string | null; image?: string | null } | null; children?: ReactNode; /** Where a card shows video. */ hole?: Box | null; /** Video fills the screen in place of the picture. */ video?: boolean }) {
   const calm = useDebounced(url, 110);
-  return <div className={`backdrop is-${look}`}>
+  const around = hole && `polygon(evenodd, 0 0, 1920px 0, 1920px 1080px, 0 1080px, 0 0, ${[[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]].map(([x, y]) => `${hole.x + x * hole.width}px ${hole.y + y * hole.height}px`).join(", ")})`;
+  return <div className={`backdrop is-${look} ${video ? "is-video" : ""}`} style={around ? { clipPath: around } : undefined}>
     <CrossImage src={sized(calm, 1280, "backdrop")} />
     {children}
     <div className="backdrop-shade" />
