@@ -158,7 +158,7 @@ export const Rail = memo(function Rail({ row, at, held, focused, dimmed, style, 
       const ahead = index - position;
       const x = ahead > 0 ? ahead * slot + (wide - card) * (1 - leaving) : ahead * slot;
       const from = ahead > 0 && index <= last ? clamp(slot * (1 - ahead), 0, card) : 0;
-      const to = ahead <= 0 ? clamp(slot * -ahead - gap, 0, card) : card;
+      const to = ahead <= 0 && index <= last ? clamp(slot * -ahead - gap, 0, card) : card;
       const hidden = index === total - 1 && row.viewAll ? false : to <= from;
       element.style.visibility = hidden ? "hidden" : "";
       if (hidden) return;

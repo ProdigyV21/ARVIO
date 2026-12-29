@@ -120,13 +120,13 @@ export function useHomeRows(active = true) {
   }, [categories, watchlist, catalogConfigs, homeServerRows, favoriteTvChannels, settings.language, settings.cardLayoutMode, settings.watchlistOnHome, isSeen, kids, version, comingUp, based]);
 
   /** Loads a row, or more of it when `upTo` comes near its end. */
-  const load = (row: HomeRow, upTo = 0) => {
+  const load = (row: HomeRow, upTo = 0, most = MOST) => {
     if (!row.catalog || row.kind !== "titles") return;
     const key = cacheKey(row.catalog, settings.language);
     const now = loaded.get(key);
     if (now?.busy || (now?.failed && Date.now() - now.at < 60_000)) return;
     const fresh = now && Date.now() - now.at < 30 * 60_000;
-    const needsMore = Boolean(now?.at && now.more && now.items.length < MOST && upTo + 12 > now.items.length);
+    const needsMore = Boolean(now?.at && now.more && now.items.length < most && upTo + 12 > now.items.length);
     if (fresh && !needsMore) return;
     const limit = needsMore ? now!.limit + STEP : Math.max(FIRST, now?.limit ?? 0) * (hidesWatched(row.catalog) && !now ? 3 : 1);
     loaded.set(key, { items: now?.items ?? [], more: now?.more ?? false, at: now?.at ?? 0, limit: now?.limit ?? limit, busy: true, failed: false });

@@ -64,7 +64,7 @@ export function Backdrop({ url, look, light }: { url: string | null | undefined;
 }
 
 /** The soft light behind the rows, in the colour of the title. */
-function TitleLight({ logo, image }: { logo?: string | null; image?: string | null }) {
+export function TitleLight({ logo, image }: { logo?: string | null; image?: string | null }) {
   const [colours, setColours] = useState<[string | null, string | null]>([null, null]);
   const [top, setTop] = useState(0);
   const key = useDebounced(`${logo ?? ""}|${image ?? ""}`, 190);
