@@ -125,7 +125,7 @@
 .card-menu-art h3 { position: absolute; z-index: 2; left: 20dp; right: 20dp; bottom: 6dp; font-size: 18dp; line-height: 24dp; color: #fff; }
 .card-menu-title { padding: 18dp 20dp 6dp; font-size: 20dp; line-height: 26dp; }
 .card-menu-facts { padding: 4dp 20dp; vgap: 5dp; }
-.card-menu-facts p { font-size: 11.5dp; line-height: 15.5dp; color: var(--text-2); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.card-menu-facts p { margin: -.8dp 0; font-size: 11.5dp; line-height: 15.5dp; color: var(--text-2); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .card-menu-rows { padding: 8dp 12dp 12dp; }
 .card-menu-row { display: flex; align-items: center; hgap: 12dp; height: 40dp; padding: 0 12dp; border-radius: 9dp; font-size: 14dp; }
 .card-menu-row .icon { color: var(--text-2); }

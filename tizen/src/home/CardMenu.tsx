@@ -52,7 +52,7 @@ export function CardMenu({ menu, onClose, onOpen }: { menu: MenuFor; onClose: ()
           <Img src={sized(picture, 648, "backdrop")} />
           <Img key={logo ?? ""} src={sized(logo, 380, "logo")} className="card-menu-logo" fallback={<h3>{item.title}</h3>} />
         </div> : <h3 className="card-menu-title">{item.title}</h3>}
-        <div className="card-menu-facts"><MetaLine item={item} facts={facts} size={11} age={false} />{(item.overview || facts?.overview) && <p>{item.overview || facts?.overview}</p>}</div>
+        <div className="card-menu-facts"><MetaLine item={{ ...item, because: undefined, comingUp: undefined }} facts={facts} size={11} age={false} />{(item.overview || facts?.overview) && <p>{item.overview || facts?.overview}</p>}</div>
         <div className="card-menu-rows" data-group="" data-lock="all">
           {rows.map(([icon, label, action], index) => <F key={label} className="card-menu-row" auto={index === 0} onOk={() => { if (label !== "Add to list") onClose(); action(); }}><Icon name={icon} size={20} /><span>{t(label)}</span></F>)}
         </div>

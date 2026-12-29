@@ -85,6 +85,9 @@ export function ForYou({ active }: { active: boolean }) {
   }).filter((row) => row.lane.keys.length > 0), [shelves, collections, taste, topSongs, chartsPlayable, missing, t]);
 
   const lanes = useMemo(() => rows.map((row) => row.lane), [rows]), at = resolve(lanes, spot), row = rows[at.lane] as Row | undefined;
+  // The space above the first title scrolls away with the first step down, and stays away after that.
+  const lifted = useRef(false);
+  if (at.lane > 0) lifted.current = true;
   const choose = (next: Spot | null) => { spots.set(memory, next); setSpot(next); };
   // The headline follows the remote; a tile of the speed dial leaves it as it was.
   const show = (lane: number, card: number) => { const item = rows[lane]?.hero?.(card); if (item) { heroes.set(memory, item); setPicked(item); } };
@@ -108,7 +111,7 @@ export function ForYou({ active }: { active: boolean }) {
                 if (key !== "up" && key !== "down" && key !== "left" && key !== "right") return false;
                 return handle.current?.move(key, repeat) || key !== "up" || repeat;
               }}>
-              <Lanes lanes={lanes} spot={spot} focused={focused && active} top={0} handle={handle} allLit start={96} lift={spot ? 22 : 0}
+              <Lanes lanes={lanes} spot={spot} focused={focused && active} top={0} handle={handle} allLit start={96} lift={lifted.current ? 22 : 0}
                 onSpot={(next) => { choose(next); const found = resolve(lanes, next); show(found.lane, found.card); }}
                 after={shelves.some((shelf) => isChartShelf(shelf.key)) && <p className="m-credit">{t("Charts and playlists: Deezer. Songs play from your own sources.")}</p>} />
             </F>}
