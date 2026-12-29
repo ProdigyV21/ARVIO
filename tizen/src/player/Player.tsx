@@ -42,6 +42,7 @@ const FITS: Array<[Fit, string]> = [["auto", "Auto"], ["fit", "Fit to Screen"], 
 const stepOf = (repeats: number) => repeats >= 18 ? 60 : repeats >= 8 ? 30 : 10;
 const BUFFER_LIMIT_MS = 25_000;
 const HIDE_MS = 5_000;
+const IDLE_MS = 3_600_000;
 const SKIP_SHOWN_MS = 15_000;
 
 export function Player() {
@@ -194,6 +195,21 @@ function Film() {
     closePlayer();
     endSession();
   });
+  // Left paused for an hour, perhaps with the TV off: go back without saving, because someone may
+  // have watched on elsewhere (IdleReturnCoordinator.kt).
+  useEffect(() => {
+    let active = Date.now();
+    const look = () => {
+      if (!engine.paused) active = Date.now();
+      else if (!document.hidden && Date.now() - active >= IDLE_MS) { engine.duration = NaN; closePlayer(); endSession(); }
+    };
+    const key = () => { active = Date.now(); };
+    const timer = window.setInterval(look, 30_000);
+    window.addEventListener("keydown", key, true);
+    document.addEventListener("visibilitychange", look);
+    return () => { window.clearInterval(timer); window.removeEventListener("keydown", key, true); document.removeEventListener("visibilitychange", look); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [engine]);
   // The store gave up on this title (it already said why).
   const wasActive = useRef(false);
   useEffect(() => {
