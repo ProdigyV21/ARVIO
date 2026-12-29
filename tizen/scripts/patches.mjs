@@ -26,6 +26,18 @@ export const patches = {
     ["...(settings.watchlistOnHome !== undefined ? {", "...((settings as { comingUpOnHome?: boolean }).comingUpOnHome !== undefined ? { comingUpOnHome: (settings as { comingUpOnHome?: boolean }).comingUpOnHome } : {}),\n    $&"],
     ['if (typeof state.watchlistOnHome === "boolean")', 'if (typeof state.comingUpOnHome === "boolean") (partial as { comingUpOnHome?: boolean }).comingUpOnHome = state.comingUpOnHome;\n  $&']
   ],
+  // The calendar also says how long something takes and whether the episode before it was seen
+  // (src/calendar). An episode's still is told apart from the picture of the title.
+  "lib/calendarLoader.ts": [
+    ["name: episode.name, still_path: episode.still_path });", "name: episode.name, still_path: episode.still_path, runtime: (episode as { runtime?: number }).runtime } as Episode);"],
+    ["season: episode.season_number, episode: episode.episode_number, episodeTitle: episode.name,", `$& ...{
+      runtime: (episode as { runtime?: number }).runtime || undefined,
+      still: Boolean(episode.still_path),
+      previous: episode.season_number < 1 ? undefined : episode.episode_number > 1 ? [episode.season_number, episode.episode_number - 1]
+        : details.seasons?.filter((row) => row.season_number === episode.season_number - 1 && row.season_number > 0 && (row.episode_count ?? 0) > 0).map((row) => [row.season_number, row.episode_count])[0]
+    },`],
+    ["{ movieCalendarReleases(hydrated, details, options.region).forEach(publish); return { failed: false }; }", "{ movieCalendarReleases(hydrated, details, options.region).map((row) => ({ ...row, runtime: (details as { runtime?: number }).runtime || undefined })).forEach(publish); return { failed: false }; }"]
+  ],
   // Programmes from the archive of any kind of list, not only an Xtream one (src/livetv/catchup.ts).
   "lib/store/playback.ts": [["const url = buildXtreamCatchupUrl(settingsRef.current.iptvPlaylists, channel, program);", "const url = (globalThis as unknown as { arvioCatchupUrl: (...from: unknown[]) => string | null }).arvioCatchupUrl(settingsRef.current, channel, program);"]],
   // "Show Music on phones and tablets" is a choice of the Android app; without it here every

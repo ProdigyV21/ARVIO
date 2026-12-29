@@ -4,8 +4,8 @@ import { useAppPick } from "@/lib/store";
 import type { NavSection } from "@/lib/types";
 
 export type Page = Exclude<NavSection, "addons"> | "news";
-type State = { news: boolean; bar: boolean; barFocused: boolean; article: unknown; settingsAt: string | null };
-let state: State = { news: false, bar: true, barFocused: false, article: null, settingsAt: null };
+type State = { news: boolean; bar: boolean; barFocused: boolean; article: unknown; settingsAt: string | null; libraryAt: "watchlists" | "calendar" | null };
+let state: State = { news: false, bar: true, barFocused: false, article: null, settingsAt: null, libraryAt: null };
 const listeners = new Set<() => void>();
 const set = (patch: Partial<State>) => {
   const next = { ...state, ...patch };
@@ -24,7 +24,9 @@ export const nav = {
   openNews: (article: unknown = null) => set({ news: true, article }),
   leaveNews: () => set({ news: false, article: null }),
   /** Opens Settings on one of its pages. */
-  aimSettings: (settingsAt: string | null) => set({ settingsAt })
+  aimSettings: (settingsAt: string | null) => set({ settingsAt }),
+  /** Opens the Library on one of its pages, instead of where it was left. */
+  aimLibrary: (libraryAt: State["libraryAt"]) => set({ libraryAt })
 };
 
 export function usePage(): [Page, (page: Page) => void] {
