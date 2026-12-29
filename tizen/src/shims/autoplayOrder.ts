@@ -38,6 +38,10 @@ function withinLimits(stream: StreamSource): boolean {
   return true;
 }
 
+/** "One by one": the first source in the person's order that has something goes before a better file further on. */
+let place: ((stream: StreamSource) => number) | null = null;
+export const setAutoplayPlace = (next: typeof place) => { place = next; };
+
 export function browserAutoplayCandidates(streams: StreamSource[], excluded = new Set<string>()): StreamSource[] {
   const seen = new Set<string>();
   const unreliable = unreliableSourceCheck();
@@ -49,6 +53,7 @@ export function browserAutoplayCandidates(streams: StreamSource[], excluded = ne
     seen.add(url);
     return true;
   }).sort((a, b) => penalty(a) - penalty(b)
+    || (place ? place(a) - place(b) : 0)
     || qualityScore(b) - qualityScore(a)
     || sizeBytes(b) - sizeBytes(a)
     || Number(b.behaviorHints?.cached === true) - Number(a.behaviorHints?.cached === true)

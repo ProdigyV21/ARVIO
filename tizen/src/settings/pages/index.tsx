@@ -7,7 +7,9 @@ import { count, rowGroups, type Placed, type Setting } from "../registry";
 import { AccountsPage } from "./Accounts";
 import { DevicePage } from "./Device";
 import { AddonsPage } from "./Addons";
+import { CatalogsPage } from "./Catalogs";
 import { ServersPage } from "./Servers";
+import { SourcesPage } from "./Sources";
 import { TvListsPage } from "./TvLists";
 import { PrivacyPage, UpdatesPage } from "./System";
 
@@ -16,6 +18,8 @@ const OWN: Record<string, (props: PageProps) => ReactNode> = {
   accounts: (props) => <AccountsPage {...props} />,
   iptv: (props) => <TvListsPage {...props} />,
   stremio: () => <AddonsPage />,
+  catalogs: (props) => <CatalogsPage {...props} />,
+  stream_integrations: () => <SourcesPage />,
   home_server: () => <ServersPage />,
   device: () => <DevicePage />,
   updates: () => <UpdatesPage />,

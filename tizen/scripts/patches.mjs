@@ -46,7 +46,9 @@ export const patches = {
   // change to the menu would switch that one back on.
   "lib/navigationVisibility.ts": [['["search", "watchlist", "tv", "news", "music"] as const', '["search", "watchlist", "tv", "news", "music", "music_phone"] as const']],
   // "IPTV VOD streams": whether films of the TV lists count as sources (src/data/prefs.ts).
-  "lib/store/details.ts": [["if (!playlists?.length) return Promise.resolve([] as StreamSource[]);", "if (!playlists?.length || (globalThis as { arvioListFilms?: () => boolean }).arvioListFilms?.() === false) return Promise.resolve([] as StreamSource[]);"]],
+  "lib/store/details.ts": [["if (!playlists?.length) return Promise.resolve([] as StreamSource[]);", "if (!playlists?.length || (globalThis as { arvioListFilms?: () => boolean }).arvioListFilms?.() === false) return Promise.resolve([] as StreamSource[]);"],
+    ["const playlists = settingsRef.current.iptvPlaylists;", 'const playlists = (globalThis as any).arvioSearched("iptv_playlist", settingsRef.current.iptvPlaylists, settingsRef.current) as typeof settingsRef.current.iptvPlaylists;'],
+    ["const servers = settingsRef.current.homeServers;", 'const servers = (globalThis as any).arvioSearched("homeserver", settingsRef.current.homeServers, settingsRef.current) as typeof settingsRef.current.homeServers;']],
   // Signing in happens in the app, with a code; and "Who's watching?" says when the account's
   // profiles could not be read (src/profiles).
   "lib/store/profiles.ts": [

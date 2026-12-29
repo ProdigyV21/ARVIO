@@ -21,7 +21,8 @@ import { usePrefs, useProfileId, writePrefs } from "~/data/prefs";
 import { rememberSource } from "~/details/sourceFacts";
 import { Sources } from "~/details/Sources";
 import { keepAwake } from "~/platform/tv";
-import { browserAutoplayCandidates, setAutoplayLimits } from "~/shims/autoplayOrder";
+import { sourcePlace } from "~/data/sourceOrder";
+import { browserAutoplayCandidates, setAutoplayLimits, setAutoplayPlace } from "~/shims/autoplayOrder";
 import { useKeys, type Press } from "~/ui/focus";
 import { Icon, Picker, useAccent, useStable, useT } from "~/ui/kit";
 import { nav } from "~/ui/nav";
@@ -58,6 +59,7 @@ function Film() {
   const profile = useProfileId();
   const session = useSession();
   const { activeStream, selected, selectedEpisode, streams, busy, settings, addons, playStream, closePlayer, closeDetails, setSection, advanceEpisode, prefetchNextEpisode, loadEpisodeStreams, openDetails } = useAppPick("activeStream", "selected", "selectedEpisode", "streams", "busy", "settings", "addons", "playStream", "closePlayer", "closeDetails", "setSection", "advanceEpisode", "prefetchNextEpisode", "loadEpisodeStreams", "openDetails");
+  const { autoSourceFailover: failover } = usePrefs();
   const [engine] = useState(createEngine);
   useEffect(() => () => engine.destroy(), [engine]);
 
@@ -114,7 +116,7 @@ function Film() {
     // A source ARVIO chose itself makes way for the next one; a source someone picked does not.
     if (auto) {
       tried.current.add(stream.originalUrl ?? stream.url ?? "");
-      const next = browserAutoplayCandidates(streams, tried.current)[0];
+      const next = !failover ? undefined : browserAutoplayCandidates(streams, tried.current)[0];
       if (next) {
         const reason = t(message).replace(/\.$/, "");
         setNotice(t("%1$s — switching to %2$s…", reason, next.addonName));
@@ -158,6 +160,9 @@ function Film() {
   const live = useRef({ streams, busy });
   live.current = { streams, busy };
   useEffect(() => { setAutoplayLimits(settings); }, [settings]);
+  // "One by one": the first three and a half seconds are for the first source alone.
+  const place = useMemo(() => settings.streamSearchMode === "sequential" ? sourcePlace(settings, addons) : null, [settings, addons]);
+  useEffect(() => { setAutoplayPlace(place); }, [place]);
   const searchKey = session.search && !activeStream ? `${titleKey}:${session.seconds}` : "";
   const searchedOnce = useRef(false);
   useEffect(() => {
@@ -166,10 +171,10 @@ function Film() {
     searchedOnce.current = Boolean(live.current.busy);
     const since = Date.now();
     void chooseAutoplaySource({
-      candidates: () => browserAutoplayCandidates(live.current.streams, tried.current),
+      candidates: () => { const list = browserAutoplayCandidates(live.current.streams, tried.current); return place && live.current.busy && Date.now() - since < 3500 ? list.filter((stream) => place(stream) === 0) : list; },
       // The search starts a moment after Play; an empty list before that is no answer yet.
       searching: () => { if (live.current.busy) searchedOnce.current = true; return Boolean(live.current.busy) || (!searchedOnce.current && !live.current.streams.length && Date.now() - since < 3000); },
-      preference: loadAutoplayPreference(), isDebrid: isDebridStream, methodOf: () => "direct", verify: verifyAutoplayCandidates, signal: controller.signal
+      preference: place ? {} : loadAutoplayPreference(), isDebrid: isDebridStream, methodOf: () => "direct", verify: verifyAutoplayCandidates, signal: controller.signal
     }).then(async ({ stream: direct }) => {
       const stream = direct ?? (controller.signal.aborted ? null : await nextTorrent(controller.signal));
       if (controller.signal.aborted) return;
