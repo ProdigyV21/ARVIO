@@ -10,6 +10,7 @@ import play from "icon:filled/play_arrow";
 import pause from "icon:filled/pause";
 import info from "icon:filled/info";
 import infoO from "icon:outlined/info";
+import volumeUp from "icon:filled/volume_up";
 import errorO from "icon:filled/error_outline";
 import arrowForward from "icon:filled/arrow_forward";
 import arrowBack from "icon:filled/arrow_back";
@@ -161,7 +162,7 @@ import arrowUpward from "icon:filled/arrow_upward";
 import arrowDownward from "icon:filled/arrow_downward";
 
 export const icons = {
-  search, home, bookmarkO, liveTvO, newspaper, libraryMusic, settings, play, pause, info, infoO, errorO, arrowForward, arrowBack, article, soccer,
+  search, home, bookmarkO, liveTvO, newspaper, libraryMusic, settings, play, pause, info, infoO, errorO, volumeUp, arrowForward, arrowBack, article, soccer,
   liveTv, bookmark, bookmarkBorder, check, checkCircle, close, visibility, visibilityOff, chevronRight, chevronLeft, expandMore, expandLess, add, remove, del, edit,
   lock, lockOpen, star, starBorder, heart, heartBorder, subtitles, subtitlesO, audio, speaker, speed, aspect, skipNext, skipPrevious, replay, replay10,
   forward10, list, layers, movie, movieO, tv, person, personAdd, refresh, tune, mic, history, calendar, notifications, notificationsO, shuffle,
