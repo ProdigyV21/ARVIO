@@ -71,6 +71,8 @@
 .card-face[data-film], .billboard-face[data-film], .billboard[data-film] { border-radius: 0; }
 .card[data-film]::after, .rail-window[data-film]::after { border-radius: 4dp; }
 .billboard .trailer { height: 992px; top: 50%; margin-top: -496px; }
+.trailer.is-small { width: 40%; height: 40%; transform: scale(2.5); transform-origin: 0 0; }
+.billboard .trailer.is-small { height: 396.8px; }
 .card.is-open { z-index: 4; }
 .open-shade { position: absolute; box: 0; background: linear-gradient(transparent 55%, rgba(0, 0, 0, .85)); }
 .open-name { position: absolute; left: 10dp; right: 36dp; bottom: 8dp; font-size: 15dp; line-height: 20dp; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -204,3 +206,11 @@
 .started-option:focus { background: #fff; color: #000; box-shadow: none; }
 .started-later { margin-left: auto; width: -webkit-fit-content; width: fit-content; padding: 10dp 18dp; border-radius: 22dp; font-size: 15dp; line-height: 24dp; font-weight: 600; color: #fff; }
 .started-later:focus { background: #fff; color: #000; }
+
+/* Everything that moves or fades keeps a layer of its own. Without that each step makes and drops
+   layers, and the whole screen under them is painted again: 183 million pixels for six steps to the
+   right instead of 68 (counted with LayerTree.layerPainted). */
+.backdrop, .hero, .classic-hero, .home-rows, .rail-row, .rail-window, .rail-strip, .card, .scene, .topbar { will-change: transform; }
+.title-light, .backdrop-shade, .topbar-shade, .window-shade, .scene-shade, .scene > .cover, .home .backdrop .cross img { will-change: opacity; }
+.rail-row { z-index: 1; }
+.rail-row.is-dimmed { z-index: 0; }
