@@ -15,6 +15,11 @@ export const patches = {
     ['Client="ARVIO Web", Device="Browser", DeviceId="${deviceId}"', 'Client="ARVIO", Device="Samsung TV", DeviceId="${deviceId}"'],
     ['Name: "ARVIO Browser"', 'Name: "ARVIO Samsung TV"']
   ],
+  // The names and sizes of an add-on's sources as the Android app reads them.
+  "lib/addons.ts": [
+    ['import { jsonRequest, proxiedUrl } from "./http";', '$&\nimport { withNames } from "~/details/streamNames";'],
+    ["    iosPlayable: isIosPlayableStream(normalized)\n  };\n  return normalized;", "    iosPlayable: isIosPlayableStream(normalized)\n  };\n  return withNames(normalized, stream);"]
+  ],
   // An address at home works from the TV: it stands in that home.
   "lib/homeserver.ts": [["export function isHomeNetworkAddress(url: string): boolean {", "$&\n  if (url) return false;"]],
   // An app on the TV may load pictures from a server at home without https.

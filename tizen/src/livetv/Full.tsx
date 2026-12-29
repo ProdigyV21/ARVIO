@@ -219,7 +219,7 @@ export function Full({ live, player, playing, replay, category, title, picture, 
   return <>
     <F className="live-full" elementRef={base} auto />
     {text !== null && plain && <SubtitleText lines={lines} look={lookOf(live.settings, prefs)} raised={seen} />}
-    {plain && busy && <div className="hud-busy"><div><Spinner size={40} /></div>{slow && !(seen && controls) && <p>{t("Still connecting…")}</p>}</div>}
+    {plain && busy && <div className="hud-busy"><div><Spinner size={40} stroke={3} /></div>{slow && !(seen && controls) && <p>{t("Still connecting…")}</p>}</div>}
     <div className={`hud ${seen && plain ? "is-on" : ""}`}>
       <header><span>{group.toUpperCase()}</span><HudClock /></header>
       <footer ref={panel} className={controls ? "has-controls" : ""}>

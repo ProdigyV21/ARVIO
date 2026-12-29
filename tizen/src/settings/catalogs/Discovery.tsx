@@ -37,7 +37,7 @@ export function Discovery({ catalogs, onAdd, onLink, onSimkl, onClose }: { catal
     </div>
     <div className="discovery-words"><small className="grow">{busy ? t("Searching both sources") : found.length ? t("%1$d lists found", found.length) : t("Searches Trakt and MDBList, SIMKL automatically")}</small><small>{t("Press Select on a field to edit")}</small></div>
     <div className="discovery-lists">
-      {busy ? <div className="discovery-empty"><Spinner size={30} /><p>{t("Searching lists")}</p></div> : problem ? <div className="discovery-empty"><p>{problem}</p></div>
+      {busy ? <div className="discovery-empty"><Spinner ring size={30} stroke={4} /><p>{t("Searching lists")}</p></div> : problem ? <div className="discovery-empty"><p>{problem}</p></div>
         : !found.length ? <div className="discovery-empty"><b>{t("Start with a search")}</b><p>{t("Try top trending anime, best horror, Marvel chronological, or 2025 movies.")}</p></div>
           : <div className="discovery-scroll" data-scroll="y" data-edge="24" data-group="">{found.map((item) => {
             const there = added.has(same(item.url));

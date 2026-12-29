@@ -2,6 +2,7 @@
 // resolution, release, codec, sound, languages, and the order of the list.
 import type { StreamSource } from "@/lib/types";
 import { sizeBytes } from "~/shims/autoplayOrder";
+import { fileNameOf, videoResolution, type NamedStream } from "./streamNames";
 
 const R = {
   AV1: /\bAV1\b/i, HEVC: /\b(HEVC|X265|H265)\b/i, H264: /\b(H264|X264|AVC)\b/i, REMUX: /\bREMUX\b/i, BLURAY: /\b(BLURAY|BDRIP|BDREMUX)\b/i,
@@ -90,33 +91,34 @@ export const keepsOwnOrder = (stream: StreamSource) => /aiostream/i.test(`${stre
 export const isNotice = (stream: StreamSource) => !stream.url && !stream.infoHash;
 
 const known = new WeakMap<StreamSource, SourceFacts>();
-export function factsOf(stream: StreamSource, language: string, title: string): SourceFacts {
+export function factsOf(stream: NamedStream, language: string, title: string): SourceFacts {
   const before = known.get(stream);
   if (before) return before;
   const hints = (stream.behaviorHints ?? {}) as Record<string, any>;
-  const name = String(hints.filename || stream.source || "");
-  const description = stream.description ?? "";
-  const blob = [stream.quality, stream.source, stream.addonName, hints.filename, description, hints.sourceLabel, hints.indexer, hints.language].filter(Boolean).join(" ");
+  const name = fileNameOf(stream);
+  const description = stream.rawDescription ?? stream.description ?? "";
+  const blob = [stream.quality, stream.torrentName, stream.source, stream.addonName, hints.filename, description, stream.rawLabel, stream.addonTitle, /iptv/i.test(stream.addonId ?? "") ? "" : hints.provider, hints.sourceLabel, hints.indexer, hints.language].filter(Boolean).join(" ");
   const has = (pattern: RegExp) => pattern.test(blob);
-  const resolution = /2160p|\b4k\b|\buhd\b/i.test(blob) ? "4K" : /1080p/i.test(blob) ? "1080p" : /720p/i.test(blob) ? "720p" : has(R.CAM) ? "CAM" : (stream.quality ?? "").split(" ")[0].slice(0, 8);
+  const sized = videoResolution(blob);
+  const resolution = (sized === "4K" || sized === "1080p" || sized === "720p") ? sized : has(R.CAM) ? "CAM" : (stream.quality ?? "").split(" ")[0].slice(0, 8);
   const release = has(R.REMUX) ? "REMUX" : has(R.BLURAY) ? "BluRay" : has(R.WEBDL) ? "WEB-DL" : has(R.WEBRIP) ? "WEBRip" : has(R.HDTV) ? "HDTV" : has(R.CAM) ? "CAM" : "";
   const codec = has(R.AV1) ? "AV1" : has(R.HEVC) ? "HEVC" : has(R.H264) ? "AVC" : "";
   const dv = has(R.DV);
   const audio = has(R.ATMOS) ? "Atmos" : has(R.TRUEHD) ? "TrueHD" : has(R.CH71) ? "7.1" : has(R.CH51) ? "5.1" : has(R.DTS_X) ? "DTS:X" : has(R.DTS_HD_MA) ? "DTS-HD MA" : has(R.DTS_HD) ? "DTS-HD" : /\bDTS\b/i.test(blob) ? "DTS" : has(R.DD_PLUS) ? "DD+" : has(R.DD) ? "DD" : "";
   const badges = [resolution, release, codec, dv ? "DV" : "", has(R.HDR10P) ? "HDR10+" : has(R.HDR10) ? "HDR10" : !dv && has(R.HDR) ? "HDR" : "", has(R.IMAX) ? "IMAX" : "", audio].filter(Boolean);
   const hinted = String(hints.language ?? "");
-  const languages = Array.from(new Set([...languagesIn(hinted), ...[description, hints.filename, stream.source].filter(Boolean).flatMap((text) => languagesIn(String(text), title))]));
+  const languages = Array.from(new Set([...languagesIn(hinted), ...[stream.rawLabel, description, hints.filename, stream.torrentName ?? stream.source, stream.addonTitle].filter(Boolean).flatMap((text) => languagesIn(String(text), title))]));
   const addon = addonOf(stream);
   const upstream = description.split("\n").find((line) => line.trim().startsWith("🔌"))?.replace(/[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}\uFE0F]/gu, "").trim();
-  const edition = `${name} ${description}`.match(R.EDITION)?.[0];
+  const edition = `${name} ${description} ${stream.rawLabel ?? ""}`.match(R.EDITION)?.[0];
   const bitrate = description.match(R.BITRATE)?.[1];
   const parts = [upstream ? `${addon} — ${upstream}` : addon, ...attribution(stream, addon), edition ? edition[0].toUpperCase() + edition.slice(1) : "", bitrate ? `${bitrate} Mbps` : ""].filter(Boolean);
   const facts: SourceFacts = {
-    stream, name: name.replace(/\s+/g, " ").trim(), addon, tab: tabOf(stream), badges: Array.from(new Set(badges)), resolution, size: stream.size ?? "",
+    stream, name: name.trim(), addon, tab: tabOf(stream), badges: Array.from(new Set(badges)), resolution, size: stream.size ?? "",
     subtitle: parts.filter((part, index) => parts.findIndex((other) => plain(other) === plain(part)) === index).join(" · "),
     language: languageBadge(languages, R.MULTI.test(blob) || /dual|multi/i.test(hinted), language.slice(0, 2)),
     cached: hints.cached === true,
-    description: description.split("\n").map((line) => line.trim()).filter((line) => line && line !== "None" && line !== name && !/^\[.+]$/.test(line)).join("\n").replace(/[`*_]{1,4}/g, ""),
+    description: description.trim(),
     score: [resolution === "4K" ? 4 : resolution === "1080p" ? 3 : resolution === "720p" ? 2 : resolution === "CAM" ? 0 : 1, ({ REMUX: 5, BluRay: 4, "WEB-DL": 3, WEBRip: 2, HDTV: 1 } as Record<string, number>)[release] ?? 0, Math.max(sizeBytes(stream), Number(hints.videoSize) || 0)]
   };
   known.set(stream, facts);

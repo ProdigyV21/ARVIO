@@ -6,7 +6,7 @@ import type { Pack } from "./add";
 export function PackWindow({ pack, busy, problem, onInstall, onClose }: { pack: Pack | null; busy: boolean; problem: string; onInstall: () => void; onClose: () => void }) {
   const t = useT();
   return <Overlay onClose={onClose} className="scrim" level={13}><div className="pack-window">
-    {busy ? <div className="pack-busy"><Spinner size={40} /><p>{t("Loading catalog pack details...")}</p><F className="pack-button is-hidden" auto>{""}</F></div>
+    {busy ? <div className="pack-busy"><Spinner ring size={40} /><p>{t("Loading catalog pack details...")}</p><F className="pack-button is-hidden" auto>{""}</F></div>
       : problem ? <><h2 className="is-danger">{t("Import Failed")}</h2><p>{problem}</p><div className="pack-buttons"><F className="pack-button" auto onOk={onClose}>{t("Close")}</F></div></>
         : pack && <><h2>{t("Import Catalog Pack / Collections")}</h2><h3>{pack.name}</h3>
           {pack.author && <small>{t("Author: %1$s • v%2$s", pack.author, pack.version || "1.0.0")}</small>}

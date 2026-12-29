@@ -69,7 +69,7 @@ export function CloudSignIn({ reason, onDone, onVerified, onClose }: { reason?: 
       <p>{reason ?? t("Scan this QR code to sign in and link this TV.")}</p>
       <div className="cloud-qr"><div><Qr text={pairing.url} /></div></div>
       <div className="cloud-code"><Icon name="paste" size={16} /><span>{t("Code: %1$s", pairing.userCode)}</span></div>
-      {working && <div className="cloud-wait"><Spinner size={20} /><span>{t("Waiting for approval...")}</span></div>}
+      {working && <div className="cloud-wait"><Spinner ring size={20} stroke={4} /><span>{t("Waiting for approval...")}</span></div>}
       <div className="cloud-buttons">
         <F className="cloud-button" onOk={onClose}><Icon name="linkOff" size={16} /><span>{t("Cancel")}</span></F>
         <F className="cloud-button is-main" auto start onOk={() => setPassword(true)}><Icon name="link" size={16} /><span>{t("Use Email/Password")}</span></F>

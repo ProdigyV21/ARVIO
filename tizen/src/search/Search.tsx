@@ -287,19 +287,19 @@ export function Search({ hidden }: { hidden: boolean }) {
 
   let content: ReactNode = null;
   const middle = (node: ReactNode) => <div className="search-middle">{node}</div>;
-  if (query.trim() && state.loading && !lanes.length) content = middle(<Spinner size={48} />);
+  if (query.trim() && state.loading && !lanes.length) content = middle(<Spinner ring size={48} />);
   else if (ai && !gridItems.length) content = middle(<p>{ai.failed ? t("AI search didn't answer. Check the AI key in Settings, or try again.") : t("AI found no titles for \"%1$s\"", query.trim())}</p>);
-  else if (filtered && !gridItems.length && !more) content = middle(grid.loading ? <Spinner size={48} /> : <p>{t("No results found")}</p>);
+  else if (filtered && !gridItems.length && !more) content = middle(grid.loading ? <Spinner ring size={48} /> : <p>{t("No results found")}</p>);
   else if (isGrid) {
     const poster = filtered || !wide, cardWidth = poster ? 105 : 210;
     content = <>
       {ai && <p className="search-reading"><Icon name="autoAwesome" size={16} />{ai.reading}</p>}
       <CardGrid count={gridItems.length} columns={columns} at={card} cell={(1744 + 36) / columns} line={(poster ? 315 : 236) + 16 + (filtered ? 40 : 80) + 28} gap={52} pad={{ top: 48, bottom: 48, left: 48 }} held={held.current} scroll={memory.grid}
-        after={more ? { focused: card >= gridItems.length, height: 104, node: <p className={`search-more ${inResults && card >= gridItems.length ? "is-on" : ""}`}>{grid.failed ? `${t("Could not load titles")} · ${t("Retry")}` : t("Load more")}</p> } : grid.loading && filtered ? { focused: false, height: 160, node: <div className="search-more is-wait"><Spinner size={32} /></div> } : undefined}>
+        after={more ? { focused: card >= gridItems.length, height: 104, node: <p className={`search-more ${inResults && card >= gridItems.length ? "is-on" : ""}`}>{grid.failed ? `${t("Could not load titles")} · ${t("Retry")}` : t("Load more")}</p> } : grid.loading && filtered ? { focused: false, height: 160, node: <div className="search-more is-wait"><Spinner ring size={32} /></div> } : undefined}>
         {(index) => <MediaCard item={gridItems[index]} width={cardWidth} wide={!poster} logo={false} lines={filtered ? 1 : 2} focused={inResults && index === card} sub={kindYear(gridItems[index])} />}
       </CardGrid>
     </>;
-  } else if (!query.trim() && state.browsing && !lanes.length) content = middle(<Spinner size={48} />);
+  } else if (!query.trim() && state.browsing && !lanes.length) content = middle(<Spinner ring size={48} />);
   else if (lanes.length) content = <>
     {message && <p className="search-nothing">{message}</p>}
     <div className="slanes"><Glide to={offsets[row] ?? 0} held={held.current} className="slanes-in">

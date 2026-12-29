@@ -8,9 +8,10 @@ import { usePrefs } from "~/data/prefs";
 
 const PAGE = process.env.ARVIO_YOUTUBE_PAGE as string;
 interface Video { site?: string; key?: string; type?: string; official?: boolean; size?: number }
-const known = new Map<string, string | null>();
+const known = new Map<string, string[]>();
 
-async function trailerOf(item: MediaItem, language: string): Promise<string | null> {
+/** The videos of a title, the best trailer first. */
+async function trailersOf(item: MediaItem, language: string): Promise<string[]> {
   const key = `${language}:${item.mediaType}:${item.id}`;
   const saved = known.get(key);
   if (saved !== undefined) return saved;
@@ -18,14 +19,19 @@ async function trailerOf(item: MediaItem, language: string): Promise<string | nu
   let videos = await read(language);
   if (!videos.length && language !== "en-US") videos = await read("en-US");
   const worth = (video: Video) => (video.type === "Trailer" ? video.official ? 3 : 2 : video.type === "Teaser" ? 1 : 0) * 10_000 + Math.min(video.size ?? 0, 1080);
-  const best = videos.sort((a, b) => worth(b) - worth(a))[0]?.key ?? null;
-  known.set(key, best);
+  const ids = videos.sort((a, b) => worth(b) - worth(a)).slice(0, 4).map((video) => video.key!);
+  known.set(key, ids);
   if (known.size > 200) known.delete(known.keys().next().value!);
-  return best;
+  return ids;
+}
+/** Some owners let nobody else show their film: what to play for a trailer that was refused. */
+export async function otherTrailer(item: MediaItem, tried: string[], language: string): Promise<string | null> {
+  const ids = await trailersOf(item, language).catch((): string[] => []);
+  return ids.includes(tried[0]) || item.trailerUrl?.includes(tried[0]) ? ids.find((id) => !tried.includes(id)) ?? null : null;
 }
 
 /** A film to play, from this moment on (the clock of performance.now). */
-export interface Preview { id: string; from: number; sound: boolean }
+export interface Preview { id: string; others?: string[]; from: number; sound: boolean }
 
 /** The trailer for the title someone rests on; `asked`: with a key, whatever Settings say. `rest` in milliseconds counts from the moment it got the focus. */
 export function useTrailer(item: MediaItem | null, on: boolean, rest?: number, asked = false): Preview | null {
@@ -40,7 +46,7 @@ export function useTrailer(item: MediaItem | null, on: boolean, rest?: number, a
     const from = performance.now() + wait;
     // Someone who only passes by asks for nothing.
     const timer = window.setTimeout(() => {
-      void trailerOf(item!, settings.language || "en-US").then((id) => { if (live && id) setFound({ key, preview: { id, from, sound: settings.trailerSound } }); }).catch(() => undefined);
+      void trailersOf(item!, settings.language || "en-US").then(([id, ...others]) => { if (live && id) setFound({ key, preview: { id, others, from, sound: settings.trailerSound } }); }).catch(() => undefined);
     }, asked ? 0 : 350);
     return () => { live = false; window.clearTimeout(timer); setFound(null); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -50,6 +56,10 @@ export function useTrailer(item: MediaItem | null, on: boolean, rest?: number, a
 
 export function Trailer({ preview, zoom = 1, onPlaying }: { preview: Preview; zoom?: number; onPlaying?: (playing: boolean) => void }) {
   const [state, setState] = useState<"waiting" | "loading" | "playing" | "over">("waiting");
+  const [turn, setTurn] = useState(0);
+  const ids = [preview.id, ...(preview.others ?? [])];
+  const left = useRef(0);
+  left.current = ids.length - 1 - turn;
   const frame = useRef<HTMLIFrameElement>(null);
   const tell = useRef(onPlaying);
   tell.current = onPlaying;
@@ -59,6 +69,7 @@ export function Trailer({ preview, zoom = 1, onPlaying }: { preview: Preview; zo
     const hear = ({ data, source }: MessageEvent) => {
       if (!data || source !== frame.current?.contentWindow || typeof data !== "object" || !("arvioState" in data)) return;
       if (data.arvioState === "playing") setState("playing");
+      else if (data.arvioState === "error" && left.current > 0) setTurn((old) => old + 1);
       else if (data.arvioState === "ended" || data.arvioState === "error") setState("over");
     };
     window.addEventListener("message", hear);
@@ -67,6 +78,6 @@ export function Trailer({ preview, zoom = 1, onPlaying }: { preview: Preview; zo
   const playing = state === "playing";
   useEffect(() => { tell.current?.(playing); return () => { if (playing) tell.current?.(false); }; }, [playing]);
   if (state === "waiting" || state === "over") return null;
-  return <iframe ref={frame} className={`trailer ${playing ? "is-on" : ""}`} style={zoom === 1 ? undefined : { transform: `scale(${zoom})` }} tabIndex={-1} title="Trailer" allow="autoplay; encrypted-media"
-    src={`${PAGE}?v=${preview.id}&preview=1${preview.sound ? "" : "&mute=1"}`} />;
+  return <iframe key={ids[turn]} ref={frame} className={`trailer ${playing ? "is-on" : ""}`} style={zoom === 1 ? undefined : { transform: `scale(${zoom})` }} tabIndex={-1} title="Trailer" allow="autoplay; encrypted-media"
+    src={`${PAGE}?v=${ids[turn]}&preview=1${preview.sound ? "" : "&mute=1"}`} />;
 }
