@@ -1,21 +1,23 @@
 import { useEffect, useState } from "react";
 import { useAppPick } from "@/lib/store";
-import { useT } from "./kit";
+import { Icon, useT } from "./kit";
 
-let show: ((text: string) => void) | null = null;
-/** A short message at the bottom of the screen. */
-export function toast(text: string) { show?.(text); }
+export type ToastKind = "info" | "success" | "error";
+interface Message { text: string; kind: ToastKind; top: boolean }
+let show: ((message: Message) => void) | null = null;
+/** A short message at the bottom of the screen, or at the top where the buttons are at the bottom. */
+export function toast(text: string, kind: ToastKind = "info", top = false) { show?.({ text, kind, top }); }
 
 export function Toasts() {
   const t = useT();
-  const store = useAppPick("toast");
-  const [text, setText] = useState("");
+  const store = useAppPick("toast", "view");
+  const [message, setMessage] = useState<Message>({ text: "", kind: "info", top: false });
   const [on, setOn] = useState(false);
-  show = (next) => { setText(next); setOn(true); };
+  show = (next) => { setMessage(next); setOn(true); };
   const shared = (store.toast as unknown as { message?: string } | string | null);
-  const message = typeof shared === "string" ? shared : shared?.message ?? "";
+  const text = typeof shared === "string" ? shared : shared?.message ?? "";
   // Advice about browsers makes no sense on a TV.
-  useEffect(() => { if (message && !/browser|tab\b|install the app|premium/i.test(message)) { setText(t(message)); setOn(true); } }, [message, t]);
-  useEffect(() => { if (!on) return undefined; const timer = window.setTimeout(() => setOn(false), 3500); return () => window.clearTimeout(timer); }, [on, text]);
-  return <div className={`toast ${on ? "is-on" : ""}`}>{text}</div>;
+  useEffect(() => { if (text && !/browser|tab\b|install the app|premium/i.test(text)) { setMessage({ text: t(text), kind: "info", top: store.view !== "app" }); setOn(true); } }, [text, t]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!on) return undefined; const timer = window.setTimeout(() => setOn(false), 3000); return () => window.clearTimeout(timer); }, [on, message]);
+  return <div className={`toast is-${message.kind} ${message.top ? "is-top" : ""} ${on ? "is-on" : ""}`}><i><Icon name={message.kind === "success" ? "check" : message.kind === "error" ? "close" : "info"} size={16} /></i><span>{message.text}</span></div>;
 }

@@ -53,7 +53,7 @@ export function TopBar({ onProfiles }: { onProfiles: () => void }) {
           if (press.key === "back") { exitApp(); return true; }
           return false;
         }}>
-        <span className={`topbar-avatar ${barFocused && at === -1 ? "is-on" : ""}`}>{activeProfile && <Avatar profile={activeProfile} />}</span>
+        <span className={`topbar-avatar ${barFocused && at === -1 ? "is-on" : ""}`}>{activeProfile && <span data-profile-place=""><Avatar profile={activeProfile} /></span>}</span>
         {pages.map(([name, icon, label], index) => {
           const on = barFocused && at === index, chosen = name === page;
           return <span key={name} className={`chip ${on ? "is-on" : ""} ${chosen ? "is-chosen" : ""}`}>

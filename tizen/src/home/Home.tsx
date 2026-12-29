@@ -150,7 +150,7 @@ export function Home({ hidden, onFolder, onViewAll }: { hidden: boolean; onFolde
 
   if (!rows.length) return <div className="page home is-empty" hidden={hidden}><F className="sentinel" elementRef={sentinel} auto />{!hidden && <p className="home-wait">{t("Still loading your catalogue…")}</p>}</div>;
   return (
-    <div className={`page home is-${style}`} style={hidden ? { visibility: "hidden" } : undefined}>
+    <div className={`page home is-${style}`} data-home-ready="" style={hidden ? { visibility: "hidden" } : undefined}>
       {style !== "cards" && <Backdrop url={backdrop} look={style === "classic" ? "classic" : "hero"} light={style === "cards_hero" && !settings.oledBlack && shown?.item ? { logo: lightFacts?.logo, image: shown.item.image } : null} />}
       <F className="sentinel" elementRef={sentinel} auto={!hidden} />
       {style === "cards_hero" && shown && <CinematicHero shown={shown} />}

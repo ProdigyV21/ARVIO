@@ -182,7 +182,7 @@ export function Picker<V>({ title, text, choices, value, onPick, onClose, level 
 /** A text field that a remote can use: OK opens the TV's keyboard. */
 export function TextField({ value, onChange, onDone, placeholder, type = "text", auto, start, icon, className = "", mono }: { value: string; onChange: (value: string) => void; onDone?: (value: string) => void; placeholder?: string; type?: "text" | "password" | "email" | "url" | "number"; auto?: boolean; start?: boolean; icon?: IconName; className?: string; mono?: boolean }) {
   const input = useRef<HTMLInputElement>(null);
-  const done = useStable((key: string) => { if (key !== "imeCancel" && key !== "up" && key !== "down") onDone?.(input.current?.value ?? value); });
+  const done = useStable((key: string) => { if (key !== "imeCancel" && key !== "back" && key !== "up" && key !== "down") onDone?.(input.current?.value ?? value); });
   useEffect(() => {
     const field = input.current!;
     const leave = (event: Event) => done((event as CustomEvent<string>).detail);
