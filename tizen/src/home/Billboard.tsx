@@ -13,7 +13,8 @@ import { newsHeadlines, type NewsArticle } from "~/data/news";
 import { usePrefs } from "~/data/prefs";
 import { useOpenLive } from "~/livetv/open";
 import { focusRoot, useKeys } from "~/ui/focus";
-import { CrossImage, Img, sized, timeText, useClockFormat, useDate, useT } from "~/ui/kit";
+import { CrossImage, Icon, Img, sized, timeText, useClockFormat, useT } from "~/ui/kit";
+import { useAgo } from "~/news/parts";
 import { nav } from "~/ui/nav";
 import { MetaLine } from "./Meta";
 import { Trailer, useTrailer } from "./Trailer";
@@ -100,7 +101,7 @@ export function useBillboard(active: boolean, rows: HomeRow[]): Slide[] {
 const LABEL: Record<Kind, string> = { continue: "Continue Watching", team: "Your team", news: "News", new_episode: "New episode", watchlist: "From your watchlist", popular: "Popular today" };
 
 export function Billboard({ slides, focused, onMenu }: { slides: Slide[]; focused: boolean; onMenu: (item: MediaItem) => void }) {
-  const t = useT(), date = useDate(), clock = useClockFormat();
+  const t = useT(), ago = useAgo(), clock = useClockFormat();
   const { openDetails, activeProfile } = useAppPick("openDetails", "activeProfile");
   const { reminders } = useSportsPreferences(authClient, activeProfile?.id);
   const live = useOpenLive();
@@ -130,21 +131,24 @@ export function Billboard({ slides, focused, onMenu }: { slides: Slide[]; focuse
     if (press.key === "menu" && item) { setWish({ key: slide.key, on: !(asked ?? Boolean(trailer)) }); return true; }
     return false;
   }, focused, 1);
+  const score = game && isLive(game, now) && game.fixture?.homeScore !== undefined && game.fixture.awayScore !== undefined ? `${game.fixture.homeScore} – ${game.fixture.awayScore}` : "";
   const day = game?.startsAt ? (new Date(game.startsAt).toDateString() === new Date().toDateString() ? t("Today %1$s", timeText(game.startsAt, clock)) : t("Tomorrow %1$s", timeText(game.startsAt, clock))) : "";
-  const label = item ? (slide.kind === "continue" ? "Continue" : plays ? "Play" : "Details") : article ? "Read story" : !reminder?.channelIds.length ? "Open in Sports" : isLive(game!, now) ? "Watch live" : "Watch";
-  return <div className={`billboard ${focused ? "is-focused" : ""}`}><div className="billboard-face">
+  const label = item ? (slide.kind === "continue" ? item.seasonNumber ? t("Continue S%1$dE%2$d", item.seasonNumber, item.episodeNumber ?? 1) : "Continue" : plays ? "Play" : "More Info") : article ? "Read story" : !reminder?.channelIds.length ? "Open in Sports" : isLive(game!, now) ? "Watch live" : "Watch";
+  return <div className={`billboard ${focused ? "is-focused" : ""}`}><div className={`billboard-face ${game ? "is-game" : ""}`}>
     <CrossImage src={item ? sized(item.backdrop || item.image, 1280, "backdrop") : game?.background || article?.image} />
     {trailer && <Trailer key={trailer.id} preview={trailer} />}
-    <div className="billboard-shade" />
+    <div className={`billboard-shade ${game ? "is-dark" : ""}`} />
     <div className="billboard-info" key={slide.key}>
-      <span className={`billboard-kind ${game && isLive(game, now) ? "is-live" : ""}`}>{game && isLive(game, now) ? t("LIVE") : t(LABEL[slide.kind])}</span>
-      {item ? <Img key={facts?.logo ?? "none"} src={facts?.logo ? sized(facts.logo, 680, "logo") : null} className="billboard-logo" fallback={<h1>{item.title}</h1>} /> : <h1>{game?.title ?? article?.title}</h1>}
-      {item && <MetaLine item={item} facts={facts} size={15} />}
-      {item && slide.kind === "continue" && <><p className="billboard-line">{[item.seasonNumber ? `S${item.seasonNumber} E${item.episodeNumber}` : "", item.episodeTitle, item.timeRemainingLabel && t(item.timeRemainingLabel)].filter(Boolean).join("  •  ")}</p><div className="billboard-progress"><i style={{ width: `${item.progress ?? 0}%` }} /></div></>}
-      {game && <p className="billboard-line">{[game.fixture?.league, isLive(game, now) ? "" : day].filter(Boolean).join("  •  ")}</p>}
-      {article && <p className="billboard-line">{[article.source, date(article.at, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })].filter(Boolean).join("  •  ")}</p>}
-      {(item || article) && slide.kind !== "continue" && <p className="billboard-text">{item ? item.overview || facts?.overview : article!.summary}</p>}
-      <div className="billboard-actions"><span className="pill">{t(label)}</span>{focused && <small>{[slides.length > 1 ? t("◀ ▶ More") : "", item ? t("Hold OK: more info") : "", item ? t("☰ Trailer") : ""].filter(Boolean).join("     ")}</small>}</div>
+      <span className="billboard-kind">{t(LABEL[slide.kind])}</span>
+      {game && game.homeBadge && game.awayBadge && <div className="billboard-teams"><Img src={game.homeBadge} /><b className={score ? "is-score" : ""}>{score || "vs"}</b><Img src={game.awayBadge} /></div>}
+      {item ? <Img key={facts?.logo ?? "none"} src={facts?.logo ? sized(facts.logo, 680, "logo") : null} className="billboard-logo" fallback={<h1>{item.title}</h1>} /> : <h1 className={game ? "is-game" : "is-news"}>{game?.title ?? article?.title}</h1>}
+      {item && <MetaLine item={item} facts={facts} size={15} age="short" />}
+      {item && slide.kind === "continue" && !item.isWatched && (item.progress ?? 0) > 0 && (item.progress ?? 0) < 100 && <div className="billboard-progress"><i style={{ width: `${item.progress}%` }} /></div>}
+      {game && <p className="billboard-line">{isLive(game, now) && <b className="billboard-live">{t("LIVE")}</b>}{[game.fixture?.league, isLive(game, now) ? "" : day].filter(Boolean).join("  •  ")}</p>}
+      {article && <p className="billboard-line">{[article.source, ago(article.at, false)].filter(Boolean).join("  •  ")}</p>}
+      {(item || article) && <p className="billboard-text">{item ? item.overview || facts?.overview : article!.summary}</p>}
+      <div className="billboard-actions"><span className="pill"><Icon name={article ? "article" : !game ? "play" : isLive(game, now) ? "liveTv" : "soccer"} size={24} />{t(label)}</span>
+        <small style={{ opacity: focused ? 1 : 0 }}>{[slides.length > 1 ? t("◀ ▶ More") : "", item ? t("Hold OK: more info") : "", item ? t("☰ Trailer") : ""].filter(Boolean).join("   ·   ")}</small></div>
     </div>
     {slides.length > 1 && <div className="billboard-dots">{slides.map((entry, index) => <i key={entry.key} className={index === at ? "is-on" : ""} />)}</div>}
   </div></div>;

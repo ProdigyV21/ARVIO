@@ -5,7 +5,7 @@ import { useAppSelector } from "@/lib/store";
 import type { MediaItem } from "@/lib/types";
 import { loadFacts, peekFacts, useImdb, type Facts } from "~/data/facts";
 import { loadServices } from "~/data/providers";
-import { lengthOf } from "~/home/Meta";
+import { minutesOf } from "~/home/Meta";
 import { ImdbBadge, Img, sized, useT } from "~/ui/kit";
 
 export interface Preview { item: MediaItem; facts: Facts | null; service: string | null }
@@ -61,7 +61,7 @@ export function CollectionSpotlight({ title, preview, compact = false, descripti
   const imdb = useImdb(item, facts);
   const score = !imdb && item?.isHomeServer && Number(item?.rating) > 0 ? Number(item!.rating).toFixed(1) : null;
   const rated = Boolean(imdb || score), budget = item?.mediaType === "movie" ? money(item.budget || facts?.budget || 0) : null;
-  const line = item ? [item.year || facts?.year, lengthOf(item, facts, t), facts?.age].filter(Boolean).join("  ·  ") : "";
+  const line = item ? [item.year || facts?.year, minutesOf(item, facts), facts?.age].filter(Boolean).join("  ·  ") : "";
   const name = item?.title ?? title;
   return <div className={`cspot ${compact ? "is-compact" : ""} ${className}`}>
     <span className="cspot-source">{title}</span>

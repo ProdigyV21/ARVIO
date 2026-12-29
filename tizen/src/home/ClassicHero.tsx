@@ -2,7 +2,7 @@ import { useAppSelector } from "@/lib/store";
 import { genresOf, isInCinema, useFacts, useImdb } from "~/data/facts";
 import { ImdbBadge, Img, sized, useDate, useT } from "~/ui/kit";
 import { Story, type HeroShown } from "./Hero";
-import { lengthOf } from "./Meta";
+import { minutesOf } from "./Meta";
 import type { OwnItem } from "~/data/ownRows";
 
 const money = (value: number) => value >= 1e9 ? `$${(value / 1e9).toFixed(1)}B` : value >= 1e6 ? `$${Math.round(value / 1e6)}M` : `$${Math.round(value / 1e3)}K`;
@@ -15,7 +15,7 @@ export function ClassicHero({ shown, compact }: { shown: HeroShown; compact: boo
   const rating = useImdb(item, facts);
   const { comingUp, because } = (item ?? {}) as Partial<OwnItem>;
   const release = comingUp ? comingUp : item ? date(item.releaseDate || facts?.releaseDate) || item.year || "" : "";
-  const parts = item ? [release, genresOf(item, facts).slice(0, 2).map((genre) => t(genre)).join(" / "), lengthOf(item, facts, t)].filter(Boolean) : shown.subtitle ? [shown.subtitle] : [];
+  const parts = item ? [release, genresOf(item, facts).slice(0, 2).map((genre) => t(genre)).join(" / "), minutesOf(item, facts)].filter(Boolean) : shown.subtitle ? [shown.subtitle] : [];
   const provider = item?.networkLogos?.[0] ?? item?.providerLogos?.[0];
   const budget = budgets && item?.mediaType === "movie" ? facts?.budget || item.budget || 0 : 0;
   const logo = provider?.logo ?? facts?.networkLogo;

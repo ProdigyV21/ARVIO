@@ -24,6 +24,7 @@ import { useSession } from "~/player/session";
 import { Login } from "~/profiles/Login";
 import { Profiles } from "~/profiles/Profiles";
 import { Search } from "~/search/Search";
+import { GetStarted } from "~/home/GetStarted";
 import { Settings } from "~/settings/Settings";
 import { useKeys } from "~/ui/focus";
 import { nav, usePage } from "~/ui/nav";
@@ -72,6 +73,7 @@ export function App() {
       {selected && <Details key={`${selected.mediaType}-${selected.id}`} item={selected} hidden={playing} />}
       {!playing && !over && !selected && !wholeScreen && <TopBar onProfiles={switchProfile} />}
       {playing && <Player />}
+      {page === "home" && !covered && !over && <GetStarted />}
       <ReminderHost enabled={!playing} />
       {!activeProfile.isKidsProfile && <SportsAlerts />}
     </div>}
