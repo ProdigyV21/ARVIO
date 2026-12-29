@@ -24,7 +24,7 @@ import { keepAwake } from "~/platform/tv";
 import { sourcePlace } from "~/data/sourceOrder";
 import { browserAutoplayCandidates, setAutoplayLimits, setAutoplayPlace } from "~/shims/autoplayOrder";
 import { useKeys, type Press } from "~/ui/focus";
-import { Icon, Picker, useAccent, useStable, useT } from "~/ui/kit";
+import { Icon, Picker, useAccent, useStable, useT, Spinner } from "~/ui/kit";
 import { nav } from "~/ui/nav";
 import { toast } from "~/ui/Toast";
 import { Buttons, ClockBlock, Failure, Filmstrip, QuickSeek, SeekBar, TitleBlock, UpNext, type FailAction, type PlayerButton } from "./Chrome";
@@ -360,9 +360,11 @@ function Film() {
   }, [started, activeStream]);
 
   // ── Subtitles and sound ──
-  const tracks = useTracks({ engine, started, stream: activeStream, item, episode, addons, settings, prefs, titleKey, onProblem: (text) => toast(t(text)) });
+  const tracks = useTracks({ engine, started, stream: activeStream, item, episode, addons, settings, prefs, titleKey, onProblem: (text) => toast(t(text)), onNotice: ([text, ...values]) => toast(t(text, ...values.map((value) => value === "Built-in" ? t(value) : value))) });
   const look = useMemo(() => lookOf(settings, prefs), [settings, prefs]);
-  const extras = (group: { name: string; choices: Array<{ language: string }> }): Extra[] => tracks.aiReady && sameLanguage(group.choices[0]?.language, tracks.target) ? [{ key: "ai", label: t(group.name), badge: "AI", chosen: tracks.ai }] : [];
+  const extras = (group: { name: string; choices: Array<{ language: string }> }): Extra[] => !sameLanguage(group.choices[0]?.language, tracks.target) ? [] : [
+    ...(tracks.canMatch ? [{ key: "match" as const, label: t(tracks.matching ? "Scanning…" : "Find Best Match"), badge: t("Auto"), detail: t("Auto-pick the best-synced subtitle"), chosen: tracks.matching }] : []),
+    ...(tracks.aiReady ? [{ key: "ai" as const, label: t(group.name), badge: "AI", chosen: tracks.ai }] : [])];
   // The person's own language is always in the list when AI can make it.
   const groups = useMemo(() => tracks.aiReady && !tracks.groups.some((group) => sameLanguage(group.choices[0]?.language, tracks.target))
     ? [{ name: subtitleLanguageLabel(tracks.target), choices: [] }, ...tracks.groups] : tracks.groups, [tracks.aiReady, tracks.groups, tracks.target]);
@@ -399,7 +401,7 @@ function Film() {
     if (key === "right" && !repeat) setMenu({ ...menu, tab: 1 });
     if (key === "ok" && group) {
       const extra = extrasOf(group)[menu.track];
-      if (extra) tracks.pickAi(); else tracks.pick(group.choices[menu.track - extrasOf(group).length] ?? null);
+      if (extra?.key === "match") tracks.findMatch(); else if (extra) tracks.pickAi(); else tracks.pick(group.choices[menu.track - extrasOf(group).length] ?? null);
       close();
     }
   };
@@ -559,6 +561,7 @@ function Film() {
       {skipShown && !menu && panel === null && <div className={`skip ${controlsShown ? "is-raised" : ""} ${skipOn ? "is-on" : ""}`}>{skipLabel}</div>}
       {fitText && <div className="aspect">{fitText}</div>}
       {tracks.translating && <div className="player-pill is-ai"><Icon name="autoAwesome" size={12} />{t("AI is translating the subtitles…")}</div>}
+      {started && tracks.matching && <div className="player-pill is-match"><Spinner size={14} /><span>{t("Adjusting subtitles…")}</span></div>}
       {notice && <div className="player-pill">{notice}</div>}
       {menu && <TrackMenu menu={menu} groups={groups} extras={extrasOf as never} chosen={tracks.ai ? null : tracks.chosen} source={source} audio={tracks.audio} audioAt={tracks.audio.findIndex((entry) => entry.id === tracks.audioId)} />}
       {panel !== null && <LookPanel row={panel} delay={tracks.offset} size={look.size} vertical={look.vertical} second={secondLanguage} accent={accent} />}

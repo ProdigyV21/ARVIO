@@ -1,4 +1,5 @@
 // Settings > Sources > Source order: which sources are asked, and whose answer goes first.
+import "./hiddenQualities";
 import { effectiveProviderOrder, knownProviders, parseIdList, type SourceProvider } from "@/lib/sourceOrder";
 import type { AppSettings, InstalledAddon, StreamSource } from "@/lib/types";
 
