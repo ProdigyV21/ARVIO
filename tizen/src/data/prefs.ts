@@ -29,13 +29,24 @@ const DEFAULTS = {
   /** Outlets, feeds and topics of the News page, as Android writes them; null is the choice for this country. */
   newsSourcesJson: null as string | null,
   /** Marks of the stories that were opened, newest last. */
-  newsRead: ""
+  newsRead: "",
+  /** Tries the next source when one does not start or stops. */
+  autoSourceFailover: true,
+  /** Soft light behind the rows of Home in the colour of the title. */
+  titleColors: true,
+  /** For slower TVs: no automatic trailers, zoom between pages or coloured light. */
+  liteMode: false,
+  vodBuffer: "Auto" as "Auto" | "Large" | "Maximum",
+  liveBuffer: "Auto" as "Auto" | "Large",
+  /** Address of the person's own poster service. */
+  customPosterTemplate: ""
 };
 export type Prefs = typeof DEFAULTS;
 /** Shared with the other devices of the account, under the name Android gives it. */
 export const CLOUD_FIELDS: Partial<Record<keyof Prefs, string>> = {
   sourceDetails: "showAddonStreamDetails", channelPreviews: "channelPreviewsOnHome", mergeSources: "iptvMergeSourceChannels", homeBillboard: "homeBillboard", subtitleOutline: "subtitleOutlineColor",
-  subtitleSizePct: "subtitleSizePct", subtitleVerticalPct: "subtitleVerticalPct", newsSourcesJson: "newsSourcesJson"
+  subtitleSizePct: "subtitleSizePct", subtitleVerticalPct: "subtitleVerticalPct", newsSourcesJson: "newsSourcesJson",
+  autoSourceFailover: "autoSourceFailover", customPosterTemplate: "customPosterTemplate"
 };
 const cache = new Map<string, Prefs>();
 const listeners = new Set<() => void>();

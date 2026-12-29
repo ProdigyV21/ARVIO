@@ -134,16 +134,43 @@ import bedtime from "icon:filled/bedtime";
 import swapHoriz from "icon:filled/swap_horiz";
 import closedCaption from "icon:filled/closed_caption";
 import record from "icon:filled/fiber_manual_record";
+import homeF from "icon:filled/home";
+import languageF from "icon:filled/language";
+import paletteF from "icon:filled/palette";
+import settingsF from "icon:filled/settings";
+import videoLibrary from "icon:filled/video_library";
+import widgets from "icon:filled/widgets";
+import archive from "icon:filled/archive";
+import unarchive from "icon:filled/unarchive";
+import unfoldMore from "icon:filled/unfold_more";
+import memory from "icon:filled/memory";
+import storage from "icon:filled/storage";
+import wifi from "icon:filled/wifi";
+import wifiOff from "icon:filled/wifi_off";
+import ethernet from "icon:filled/settings_ethernet";
+import highQuality from "icon:filled/high_quality";
+import systemUpdate from "icon:filled/system_update";
+import shield from "icon:filled/shield";
+import vpnKey from "icon:filled/vpn_key";
+import arrowUp from "icon:filled/keyboard_arrow_up";
+import priorityHigh from "icon:filled/priority_high";
+import viewAgenda from "icon:filled/view_agenda";
+import extensionF from "icon:filled/extension";
+import searchF from "icon:filled/search";
+import arrowUpward from "icon:filled/arrow_upward";
+import arrowDownward from "icon:filled/arrow_downward";
 
 export const icons = {
-  search, home, bookmarkO, liveTvO, newspaper, libraryMusic, settings, play, pause, info, infoO, errorO, arrowForward, arrowBack, article, soccer, liveTv,
-  bookmark, bookmarkBorder, check, checkCircle, close, visibility, visibilityOff, chevronRight, chevronLeft, expandMore, expandLess, add, remove, del, edit,
-  lock, lockOpen, star, starBorder, heart, heartBorder, subtitles, subtitlesO, audio, speaker, speed, aspect, skipNext, skipPrevious, replay, replay10, forward10,
-  list, layers, movie, movieO, tv, person, personAdd, refresh, tune, mic, history, calendar, notifications, notificationsO, shuffle, repeat, repeatOne, queue,
-  musicNote, album, lyrics, cloud, palette, extension, accountCircle, language, playCircle, dashboard, sync, dns, folder, sort, grid, viewList, rate, translate,
-  thumbUp, warning, more, autoAwesome, trophy, swap, openInNew, fullscreen, pin, nightlight, backspace, keyboard, circle, radioOn, radioOff, download, timer, erase, upload, paste, link, linkOff,
-  tuneO, checkCircleO, refreshO, publicO, uncheckedO, checkO, arrowRight,
-  localOffer, dateRange, security, globe, filterOff, arrowDown, bell,
-  newspaperF, libraryMusicF, apps, childCare, libraryBooks, gridView: grid, keyUp, keyDown, keyRight, schedule, removeCircleO, bedtime, swapHoriz, closedCaption, record
+  search, home, bookmarkO, liveTvO, newspaper, libraryMusic, settings, play, pause, info, infoO, errorO, arrowForward, arrowBack, article, soccer,
+  liveTv, bookmark, bookmarkBorder, check, checkCircle, close, visibility, visibilityOff, chevronRight, chevronLeft, expandMore, expandLess, add, remove, del, edit,
+  lock, lockOpen, star, starBorder, heart, heartBorder, subtitles, subtitlesO, audio, speaker, speed, aspect, skipNext, skipPrevious, replay, replay10,
+  forward10, list, layers, movie, movieO, tv, person, personAdd, refresh, tune, mic, history, calendar, notifications, notificationsO, shuffle,
+  repeat, repeatOne, queue, musicNote, album, lyrics, cloud, palette, extension, accountCircle, language, playCircle, dashboard, sync, dns, folder,
+  sort, grid, viewList, rate, translate, thumbUp, warning, more, autoAwesome, trophy, swap, openInNew, fullscreen, pin, nightlight, backspace,
+  keyboard, circle, radioOn, radioOff, download, timer, erase, upload, paste, link, linkOff, tuneO, checkCircleO, refreshO, publicO, uncheckedO,
+  checkO, arrowRight, localOffer, dateRange, security, globe, filterOff, arrowDown, bell, newspaperF, libraryMusicF, apps, childCare, libraryBooks, gridView: grid, keyUp,
+  keyDown, keyRight, schedule, removeCircleO, bedtime, swapHoriz, closedCaption, record, homeF, languageF, paletteF, settingsF, videoLibrary, widgets, archive, unarchive,
+  unfoldMore, memory, storage, wifi, wifiOff, ethernet, highQuality, systemUpdate, shield, vpnKey, arrowUp, priorityHigh, viewAgenda, extensionF, searchF, arrowUpward,
+  arrowDownward
 };
 export type IconName = keyof typeof icons;
