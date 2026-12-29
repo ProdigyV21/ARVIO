@@ -1,0 +1,73 @@
+/* The Library (WatchlistScreen.kt) and the title above its cards (CollectionSpotlight.kt). */
+.lib-page { background: #000; overflow: hidden; font-family: Roboto, Inter, sans-serif; line-height: normal; color: #fff; }
+.lib-holder { position: absolute; width: 1px; height: 1px; }
+.lib-slide { position: absolute; left: 26dp; right: 26dp; top: 74dp; height: 466dp; display: flex; flex-direction: column; transition: transform 260ms var(--decelerate); }
+.lib-slide.is-up { height: 522dp; transform: translateY(-56dp); }
+.lib-tabs { flex: none; display: flex; align-items: center; min-height: 48dp; padding-bottom: 6dp; hgap: 8dp; }
+.lib-tab { display: flex; flex-direction: column; align-items: center; padding: 8dp 14dp 4dp; border-radius: 8dp; color: rgba(255, 255, 255, .6); font-size: 17dp; white-space: nowrap; }
+.lib-tab b { font-weight: 500; }
+.lib-tab i { width: 20dp; height: 3dp; margin-top: 5dp; border-radius: 2dp; }
+.lib-tab.is-open { color: #fff; }
+.lib-tab.is-open i { background: var(--accent); }
+.lib-tab.is-on { background: var(--accent); color: var(--on-accent); }
+.lib-tab.is-on i { background: none; }
+.lib-tab.is-open b, .lib-tab.is-on b { font-weight: 600; }
+.lib-count { font-size: 13dp; color: #ccc; white-space: nowrap; }
+.lib-opened { flex: none; display: flex; align-items: center; margin-bottom: 10dp; }
+.lib-opened > span:last-child { margin-left: 12dp; font-size: 15dp; white-space: nowrap; }
+.lib-chips { flex: none; overflow: hidden; padding-bottom: 4dp; }
+.lib-chips-in { position: relative; display: flex; align-items: center; hgap: 6dp; }
+.lib-spot { flex: none; }
+.lib-content { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.lib-content .cgrid-after { left: 0; right: 0; }
+.lib-card { padding: 6dp; }
+.lib-card .mcard.is-on .mcard-art { transform: scale(1.025); }
+.lib-wait { flex: 1; display: flex; align-items: center; justify-content: center; }
+.lib-adding { display: flex; justify-content: center; padding: 12dp; }
+.lib-message { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.lib-message > div { display: flex; flex-direction: column; align-items: center; padding: 24dp; text-align: center; }
+.lib-message h3 { font-size: 19dp; }
+.lib-message p { margin-top: 8dp; font-size: 14dp; color: #888; }
+.lib-none { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.lib-none > i { width: 68dp; height: 68dp; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(255, 255, 255, .08); }
+.lib-none h3 { margin-top: 16dp; font-size: 19dp; font-weight: 600; }
+.lib-none p { margin: 6dp 0 16dp; max-width: 280dp; font-size: 13dp; color: #888; text-align: center; }
+.lib-list { position: relative; padding-top: 5dp; border-radius: 6dp; overflow: hidden; }
+.lib-list > i { position: absolute; left: 10dp; right: 10dp; top: 0; height: 8dp; border-radius: 8dp; background: #1a1a1a; }
+.lib-list-art { position: relative; padding-top: 45.4545%; border-radius: 6dp; overflow: hidden; background: #0d0d0d; }
+.lib-list-text { padding: 10dp; background: #000; color: #fff; }
+.lib-list-text b { display: block; font-size: 17dp; line-height: 21dp; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lib-list-text span { display: block; font-size: 13dp; opacity: .7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lib-list.is-on .lib-list-text { background: var(--accent); color: var(--on-accent); }
+.lib-dim { background: rgba(0, 0, 0, .65); }
+.lib-drawer { position: absolute; right: 0; top: 0; bottom: 0; width: 340dp; padding: 24dp; background: var(--bg); overflow: hidden; font-family: Roboto, Inter, sans-serif; line-height: normal; color: #fff; }
+.lib-drawer-head { display: flex; align-items: center; justify-content: space-between; padding-bottom: 8dp; }
+.lib-drawer-head h2 { margin: 12dp 0; font-size: 24dp; font-weight: 700; }
+.lib-drawer h4 { margin: 8dp 0; font-size: 13dp; font-weight: 500; color: #ccc; }
+.lib-drawer h4.is-second { margin-top: 16dp; }
+.lib-drawer > .oled { display: flex; margin: 2dp 0; }
+.lib-drawer-row { display: flex; hgap: 8dp; }
+.lib-drawer-row > .oled { flex: 1; min-width: 0; }
+.lib-drawer-row.is-last { margin-top: 16dp; }
+
+.cbackdrop { position: absolute; left: 0; right: 0; top: 0; height: 432dp; }
+.cbackdrop img { position: absolute; right: 0; top: 0; width: 78%; height: 100%; object-fit: cover; object-position: 100% 25%; }
+.cbackdrop img.is-new { animation: fade-in 160ms linear; }
+.cbackdrop i { position: absolute; box: 0; background: linear-gradient(#000, rgba(0, 0, 0, .35) 12%, transparent 25%, rgba(0, 0, 0, .18) 55%, rgba(0, 0, 0, .72) 78%, #000), linear-gradient(90deg, #000 25%, rgba(0, 0, 0, .88) 40%, rgba(0, 0, 0, .45) 65%, transparent 92%, #000); }
+.cspot { position: relative; height: 198dp; padding: 10dp 42dp 8dp; font-family: Roboto, Inter, sans-serif; line-height: normal; color: #fff; overflow: hidden; }
+.cspot.is-compact { height: 174dp; padding: 16dp 6dp 8dp; }
+.cspot-source, .cspot-facts { display: block; min-height: 14dp; font-size: 12dp; line-height: 14dp; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cspot-source { font-weight: 500; }
+.cspot-facts { width: 62%; }
+.cspot-title { position: relative; display: flex; align-items: center; width: 62%; height: 60dp; margin: 7dp 0; }
+.cspot-title img { width: 280dp; height: 100%; object-fit: contain; object-position: 0 50%; }
+.cspot-title b { flex: 1; font-size: 28dp; line-height: 30dp; font-weight: 700; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.is-compact .cspot-title { height: 38dp; margin: 5dp 0; }
+.is-compact .cspot-title b { font-size: 23dp; -webkit-line-clamp: 1; }
+.cspot-brands { display: flex; align-items: center; height: 18dp; margin: 7dp 0; hgap: 12dp; font-size: 12dp; color: var(--text-2); white-space: nowrap; }
+.is-compact .cspot-brands { margin: 5dp 0; }
+.cspot-brands b { font-size: 13dp; font-weight: 600; color: #fff; }
+.cspot-brands .imdb { color: #fff; }
+.cspot-brands i { width: 1dp; height: 12dp; background: rgba(255, 255, 255, .3); }
+.cspot-service { width: 52dp; height: 18dp; object-fit: contain; object-position: 0 50%; }
+.cspot p { width: 62%; font-size: 13dp; line-height: 18dp; color: var(--text-2); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }

@@ -24,7 +24,7 @@ export const MediaCard = memo(function MediaCard({ item, width, wide = false, fo
     <div className="mcard-art" style={{ height: tall }}>
       <div className="mcard-clip">
         {art ?? (missing ? <b className="mcard-none">{title ?? item.title}</b> : <Img src={sized(picture, px, wide && item.backdrop ? "backdrop" : "poster")} className="cover" onFail={() => setFailed(picture)} />)}
-        {wide && logo && !art && facts?.logo && <><i className="mcard-shade" /><Img src={sized(facts.logo, Math.round(px * 0.6), "logo")} className="mcard-logo" /></>}
+        {wide && logo && !art && !missing && facts?.logo && <><i className="mcard-shade" /><Img src={sized(facts.logo, Math.round(px * 0.6), "logo")} className="mcard-logo" /></>}
         {badge}
         {Boolean(progress) && <span className="progress"><i style={{ width: `${progress}%` }} /></span>}
         {seen && <span className="mcard-seen"><Icon name="check" size={8} /></span>}

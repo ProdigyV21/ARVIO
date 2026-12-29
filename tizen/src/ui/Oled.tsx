@@ -7,6 +7,6 @@ export const isLight = (color: string) => { const part = (at: number) => (parseI
 export function Oled({ label, chosen = false, compact = false, icon, trailing, auto, start, onOk }: { label: string; chosen?: boolean; compact?: boolean; icon?: IconName; trailing?: IconName; auto?: boolean; start?: boolean; onOk: () => void }) {
   const accent = useAccent();
   return <F className={`oled ${chosen ? "is-chosen" : ""} ${compact ? "is-compact" : ""}`} auto={auto} start={start} onOk={onOk} style={{ ["--accent" as string]: accent, ["--on-accent" as string]: isLight(accent) ? "#000" : "#fff" }}>
-    {icon && <Icon name={icon} size={18} />}<span>{label}</span>{trailing && <Icon name={trailing} size={18} />}
+    {icon && <Icon name={icon} size={18} />}<b>{label}</b>{trailing && <Icon name={trailing} size={16} />}
   </F>;
 }
