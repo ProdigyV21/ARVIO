@@ -35,3 +35,8 @@ export async function throughTorrServer(stream: StreamSource, settings: AppSetti
     || videos[0] || files[0];
   return { ...stream, url: pick.url.replace(/^https?:\/\/[^/]+/, base.match(/^https?:\/\/[^/]+/)?.[0] ?? base), transport: "file" };
 }
+
+/** Torrents ARVIO may start by itself, after every direct source: the ones someone's TorrServer can play. */
+export function torrentCandidates(streams: StreamSource[], settings: AppSettings, enabled: boolean, tried: Set<string>): StreamSource[] {
+  return enabled && settings.torrServerBaseUrl?.trim() ? streams.filter((stream) => isTorrent(stream) && !tried.has(magnetOf(stream))) : [];
+}

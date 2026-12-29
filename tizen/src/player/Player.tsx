@@ -32,7 +32,7 @@ import { createEngine, type Engine, type Fit } from "./engine";
 import { BeatingLogo, LoadingScreen } from "./Loading";
 import { LookPanel, TrackMenu, type Extra, type MenuState } from "./Panels";
 import { endSession, patchSession, startSession, useSession } from "./session";
-import { isTorrent, throughTorrServer } from "./start";
+import { isTorrent, magnetOf, throughTorrServer, torrentCandidates } from "./start";
 import { lookOf, SubtitleText } from "./subtitles";
 import { useTracks } from "./useTracks";
 
@@ -94,6 +94,16 @@ function Film() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeStream]);
 
+  /** The next torrent that opens, at most three tries. */
+  const nextTorrent = useStable(async (signal?: AbortSignal): Promise<StreamSource | null> => {
+    for (const stream of torrentCandidates(streams, settings, prefs.torrents, tried.current).slice(0, 3)) {
+      tried.current.add(magnetOf(stream));
+      const ready = await throughTorrServer(stream, settings, true, signal).catch(() => null);
+      if (signal?.aborted) return null;
+      if (ready) return ready;
+    }
+    return null;
+  });
   const failed = useStable((message: string) => {
     const stream = activeStream;
     if (!stream) return;
@@ -111,6 +121,8 @@ function Film() {
         void playStream({ ...next, autoSelect: true, resumePositionSeconds: from }, { forceBrowser: true });
         return;
       }
+      void nextTorrent().then((torrent) => torrent ? void playStream({ ...torrent, autoSelect: true, resumePositionSeconds: from }, { forceBrowser: true }) : setFailure(message));
+      return;
     }
     setFailure(message);
   });
@@ -158,7 +170,8 @@ function Film() {
       // The search starts a moment after Play; an empty list before that is no answer yet.
       searching: () => { if (live.current.busy) searchedOnce.current = true; return Boolean(live.current.busy) || (!searchedOnce.current && !live.current.streams.length && Date.now() - since < 3000); },
       preference: loadAutoplayPreference(), isDebrid: isDebridStream, methodOf: () => "direct", verify: verifyAutoplayCandidates, signal: controller.signal
-    }).then(({ stream }) => {
+    }).then(async ({ stream: direct }) => {
+      const stream = direct ?? (controller.signal.aborted ? null : await nextTorrent(controller.signal));
       if (controller.signal.aborted) return;
       if (!stream) return patchSession({ search: false, failed: "No streams found for this content. The add-ons may not have sources for this title." });
       if (item) rememberSource(item.mediaType, item.id, episode?.season, episode?.episode, stream);
@@ -503,7 +516,7 @@ function Film() {
     {activeStream && item && <Tracking key={activeStream.url} engine={engine} stream={activeStream} item={item} episode={episode} next={next} />}
     {!started && <LoadingScreen backdrop={item?.backdrop ?? item?.image} logo={logo} progress={settings.showLoadingStats ? share : null} phase={phase} />}
     {started && !problem && <>
-      {tracks.secondLines.length > 0 && <SubtitleText lines={tracks.secondLines} look={{ ...look, size: look.size * .85, color: "#ffcd3c", vertical: look.vertical + 5 * look.size / 100 * Math.max(1, tracks.lines.join("\n").split("\n").length) }} raised={controlsShown || Boolean(seek?.quick)} />}
+      {tracks.secondLines.length > 0 && <SubtitleText lines={tracks.secondLines} look={{ ...look, size: look.size * .85, color: "#ffcd3c", vertical: look.vertical + 5.6 * look.size / 100 * Math.max(1, tracks.lines.join("\n").split("\n").length) }} raised={controlsShown || Boolean(seek?.quick)} />}
       <SubtitleText lines={tracks.lines} look={look} raised={controlsShown || Boolean(seek?.quick)} />
       {stalled && !seek && !paused && <div className="player-wait"><BeatingLogo logo={logo} /></div>}
       <div className={`player-ui ${controlsShown ? "is-on" : ""}`}>

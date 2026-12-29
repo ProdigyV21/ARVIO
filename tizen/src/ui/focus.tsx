@@ -1,7 +1,7 @@
 // The remote. A key goes to the focused element and the elements around it, then to the open
 // screens and dialogs (the newest first), and what nobody wants moves the focus to the nearest
 // element in that direction.
-import { useEffect, useLayoutEffect, useRef, type CSSProperties, type HTMLAttributes, type ReactNode, type Ref } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode, type Ref } from "react";
 import { keyOf, type TvKey } from "~/platform/tv";
 
 export interface Press { key: TvKey; repeat: boolean; digit?: number }
@@ -340,6 +340,7 @@ export function Keys({ onKey, children, ...rest }: { onKey: KeyHandler } & HTMLA
   return <div {...rest} ref={own}>{children}</div>;
 }
 
+const openers = new WeakMap<Element, { opener: Element; layer: Element | null }>();
 /** A dialog or panel: keeps the focus inside, gives it back when it closes, and closes with Back. */
 export function Overlay({ onClose, className = "", level = 10, children, onKey }: { onClose: () => void; className?: string; level?: number; children: ReactNode; onKey?: KeyHandler }) {
   const own = useRef<HTMLDivElement>(null);
@@ -353,11 +354,20 @@ export function Overlay({ onClose, className = "", level = 10, children, onKey }
     else if (press.key === "okLong") return false;
     return true;
   }, true, level);
+  // Read while rendering: an item inside with `auto` takes the focus before any effect runs.
+  const [opener] = useState(() => document.activeElement);
   useEffect(() => {
-    const before = document.activeElement;
+    if (opener) openers.set(own.current!, { opener, layer: opener.closest("[data-layer]") });
     if (!own.current?.contains(document.activeElement)) enter(own.current, true);
-    return () => { window.setTimeout(() => { if (before?.isConnected && (document.activeElement === document.body || !document.activeElement)) focusElement(before, true); }, 0); };
-  }, []);
+    const layer = own.current!;
+    return () => { window.setTimeout(() => {
+      // Opened from a window that made place for this one: back to what opened that one.
+      let from = openers.get(layer);
+      while (from && !from.opener.isConnected && from.layer) from = openers.get(from.layer);
+      const before = from?.opener;
+      if (before?.isConnected && (document.activeElement === document.body || !document.activeElement)) focusElement(before, true);
+    }, 0); };
+  }, [opener]);
   return <div ref={own} data-layer="" className={`overlay ${className}`}>{children}</div>;
 }
 

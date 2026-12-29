@@ -94,6 +94,11 @@ import fullscreen from "icon:filled/fullscreen";
 import pin from "icon:filled/push_pin";
 import nightlight from "icon:filled/nightlight";
 import backspace from "icon:outlined/backspace";
+import erase from "icon:filled/backspace";
+import upload from "icon:filled/file_upload";
+import paste from "icon:filled/content_paste";
+import link from "icon:filled/link";
+import linkOff from "icon:filled/link_off";
 import keyboard from "icon:filled/keyboard";
 import circle from "icon:filled/circle";
 import radioOn from "icon:filled/radio_button_checked";
@@ -114,7 +119,7 @@ export const icons = {
   lock, lockOpen, star, starBorder, heart, heartBorder, subtitles, subtitlesO, audio, speaker, speed, aspect, skipNext, skipPrevious, replay, replay10, forward10,
   list, layers, movie, movieO, tv, person, personAdd, refresh, tune, mic, history, calendar, notifications, notificationsO, shuffle, repeat, repeatOne, queue,
   musicNote, album, lyrics, cloud, palette, extension, accountCircle, language, playCircle, dashboard, sync, dns, folder, sort, grid, viewList, rate, translate,
-  thumbUp, warning, more, autoAwesome, trophy, swap, openInNew, fullscreen, pin, nightlight, backspace, keyboard, circle, radioOn, radioOff, download, timer,
+  thumbUp, warning, more, autoAwesome, trophy, swap, openInNew, fullscreen, pin, nightlight, backspace, keyboard, circle, radioOn, radioOff, download, timer, erase, upload, paste, link, linkOff,
   tuneO, checkCircleO, refreshO, publicO, uncheckedO, checkO, arrowRight
 };
 export type IconName = keyof typeof icons;

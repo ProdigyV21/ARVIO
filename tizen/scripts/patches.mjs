@@ -26,6 +26,19 @@ export const patches = {
     ["...(settings.watchlistOnHome !== undefined ? {", "...((settings as { comingUpOnHome?: boolean }).comingUpOnHome !== undefined ? { comingUpOnHome: (settings as { comingUpOnHome?: boolean }).comingUpOnHome } : {}),\n    $&"],
     ['if (typeof state.watchlistOnHome === "boolean")', 'if (typeof state.comingUpOnHome === "boolean") (partial as { comingUpOnHome?: boolean }).comingUpOnHome = state.comingUpOnHome;\n  $&']
   ],
+  // Signing in happens in the app, with a code; and "Who's watching?" says when the account's
+  // profiles could not be read (src/profiles).
+  "lib/store/profiles.ts": [
+    ["const goToLogin = useCallback(() => {", '$& setView("login"); if (!config.selfHosted) return;'],
+    [".catch(() => {\n        if (!cancelled && authClient.session?.userId === accountId)", ".catch(() => {\n        (globalThis as Record<string, unknown>).arvioRestoreFailed = true;\n        if (!cancelled && authClient.session?.userId === accountId)"]
+  ],
+  // The step from "Who's watching?" to Home, in the sizes of a TV; Home settles while it appears.
+  "lib/profileChoose.ts": [
+    ["Math.sin(Math.PI * p) * 52", "Math.sin(Math.PI * p) * 104"],
+    ["Math.min(300, ", "Math.min(460, "],
+    ["const ringSize = big + 28;", "const ringSize = big + 55;"],
+    ["const length = calm ? CALM_MS : LEAVE_MS;", '$&\n        if (!calm) document.querySelector(".shell")?.animate([{ transform: "scale(1.05)" }, { transform: "none" }], { duration: LEAVE_MS, easing: "cubic-bezier(.33, 1, .68, 1)" });']
+  ],
   // Lets the TV app update lists the store keeps to itself (src/data/localProgress.ts).
   "lib/store/library.ts": [["const { activeProfileIdRef, setCategories, setContinueWatching, setWatchedKeys, settingsRef, watchedKeys } = store;", "$&\n  (globalThis as Record<string, unknown>).arvioStore = store;"],
     ["setWatchedKeys((prev) => {", "(globalThis as { arvioWatched?: (key: string, watched: boolean, profile: string | null) => void }).arvioWatched?.(key, watched, activeProfileIdRef.current);\n    $&"]],
