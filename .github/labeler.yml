@@ -25,7 +25,6 @@
   - changed-files:
       - any-glob-to-any-file:
           - '.github/**'
-          - '.gitlab-ci.yml'
 
 "documentation":
   - changed-files:
