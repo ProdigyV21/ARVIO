@@ -94,8 +94,13 @@ export function Avatar({ profile, letter = 13 }: { profile: Profile; letter?: nu
   return <span className="avatar" style={{ background: colorToCss(profile.avatarColor), fontSize: letter * 2 }}>{profile.name.charAt(0).toUpperCase() || "?"}</span>;
 }
 
-export function Spinner({ size = 32, className = "" }: { size?: number; className?: string }) {
-  return <svg className={`spinner ${className}`} viewBox="0 0 48 48" width={size * 2} height={size * 2}><circle cx="24" cy="24" r="20" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeDasharray="88 126" /></svg>;
+/** Material's waiting circle; `ring` is the app's own (LoadingIndicator): a quarter of a circle on a faint ring. */
+export function Spinner({ size = 40, stroke = size >= 36 ? 4 : 2, ring = false, className = "" }: { size?: number; stroke?: number; ring?: boolean; className?: string }) {
+  const circle = { cx: size / 2, cy: size / 2, r: (size - stroke) / 2, fill: "none", stroke: "currentColor", strokeWidth: stroke, strokeLinecap: "round" as const, pathLength: 100 };
+  return <svg className={`spinner ${ring ? "is-ring" : ""} ${className}`} viewBox={`0 0 ${size} ${size}`} width={size * 2} height={size * 2}>
+    {ring && <circle {...circle} strokeOpacity=".2" />}
+    <circle {...circle} className="spinner-arc" />
+  </svg>;
 }
 
 /** The profile's accent colour; white unless one was chosen. */

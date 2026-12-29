@@ -71,13 +71,13 @@ export function Community({ onClose }: { onClose: () => void }) {
     {list.length > 0 && <small className="community-count">{t("%1$d add-ons from the Stremio community", list.length)}</small>}
     <div className="community-search"><F className="community-field" auto onOk={() => setTyping(true)}><Icon name="search" size={20} /><span className={query ? "has-text" : ""}>{query || t("Search add-ons")}</span></F>{query && <F className="community-clear" onOk={() => setQuery("")}><Icon name="close" size={18} /></F>}</div>
     {types.length > 0 && <div className="community-types" data-group="" data-scroll="x">{[null, ...types].map((item) => <F key={item ?? "all"} className={`community-chip ${type === item ? "is-on" : ""}`} onOk={() => setType(item === type ? null : item)}>{item ? typeName(item) : t("All")}</F>)}</div>}
-    {!list.length ? <div className="community-none">{failed ? <><p>{t("Couldn't load community add-ons")}</p><F className="community-chip is-on" auto onOk={() => get(true)}>{t("Retry")}</F></> : loading && <><Spinner size={48} /><small>{t("Pulling latest add-ons")}</small></>}</div>
+    {!list.length ? <div className="community-none">{failed ? <><p>{t("Couldn't load community add-ons")}</p><F className="community-chip is-on" auto onOk={() => get(true)}>{t("Retry")}</F></> : loading && <><Spinner ring size={48} /><small>{t("Pulling latest add-ons")}</small></>}</div>
       : !shown.length ? <div className="community-none"><p>{t("No add-ons match your search")}</p><F className="community-chip is-on" auto onOk={() => { setQuery(""); setType(null); }}>{t("Clear search & filters")}</F></div>
         : <div className="community-list" data-scroll="y" data-edge="40"><div style={{ height: shown.length * ROW, position: "relative" }}>{shown.slice(from, to).map((entry, index) => <F key={entry.url} className="community-row" style={{ top: (from + index) * ROW }} data-row="" onFocus={() => setAt(from + index)} onOk={() => setOpen(entry)}>
           <span className="community-logo"><AddonLogo logo={entry.logo} size={40} /></span>
           <span className="grow"><span className="community-name"><b>{entry.name}</b>{entry.version && <i>v{entry.version}</i>}</span>{entry.description && <small>{entry.description}</small>}
             <span className="community-tags">{entry.types.slice(0, 3).map((item) => <i key={item}>{typeName(item)}</i>)}{entry.required ? <i className="is-required">{t("Setup required")}</i> : entry.configurable && <i className="is-configurable">{t("Configurable")}</i>}</span></span>
-          {busy.includes(entry.id) ? <Spinner size={22} /> : own(entry).length > 0 && <span className="community-installed"><Icon name="check" size={13} />{t("Installed")}</span>}
+          {busy.includes(entry.id) ? <Spinner ring size={22} /> : own(entry).length > 0 && <span className="community-installed"><Icon name="check" size={13} />{t("Installed")}</span>}
         </F>)}</div></div>}
     {typing && <TextModal title={t("Search add-ons")} value={query} onDone={(text) => { setQuery(text.trim()); setTyping(false); }} onClose={() => setTyping(false)} />}
     {open && <AddonWindow wide onClose={() => setOpen(null)} options={[
@@ -85,7 +85,7 @@ export function Community({ onClose }: { onClose: () => void }) {
         ? [pageOf(open) && { label: t("Configure"), run: () => setQr({ name: open.name, url: pageOf(open)! }) }, { label: t("Uninstall"), run: () => void work(open.id, async () => { for (const addon of own(open)) await removeAddon(addon); toast(t("Removed %1$s", open.name), "success"); }) }]
         : open.required ? [pageOf(open) && { label: t("Configure"), run: () => setQr({ name: open.name, url: pageOf(open)! }) }]
           : [{ label: t("Install"), run: () => void install(open) }, pageOf(open) && { label: t("Configure"), run: () => setQr({ name: open.name, url: pageOf(open)! }) }]), { label: t("Close"), run: () => {} }]}>
-      <div className="addon-head"><span><AddonLogo logo={open.logo} size={48} /></span><div className="grow"><h2>{open.name}</h2><small>{[open.version && `v${open.version}`, open.types.map(typeName).join(", ")].filter(Boolean).join(" · ")}</small></div>{busy.includes(open.id) && <Spinner size={24} />}</div>
+      <div className="addon-head"><span><AddonLogo logo={open.logo} size={48} /></span><div className="grow"><h2>{open.name}</h2><small>{[open.version && `v${open.version}`, open.types.map(typeName).join(", ")].filter(Boolean).join(" · ")}</small></div>{busy.includes(open.id) && <Spinner ring size={24} />}</div>
       {open.description && <p className="is-main">{open.description}</p>}
       {open.required && !own(open).length && <p className="is-warn">{t("This add-on has to be set up before it works. Open Configure, choose your settings, then tap Install on its page.")}</p>}
       <div className="addon-link"><Icon name="contentCopy" size={16} /><span>{open.url}</span></div>
