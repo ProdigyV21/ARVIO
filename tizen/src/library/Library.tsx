@@ -4,9 +4,15 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode }
 import type { LibrarySort } from "@/lib/librarySort";
 import { useAppPick } from "@/lib/store";
 import type { MediaItem, MediaType } from "@/lib/types";
+import { requestPlayOnOpen } from "@/lib/playIntent";
 import { requestSettings } from "@/lib/sourceSetup";
 import { useKidsFilter } from "@/lib/useKids";
 import { weTrakrClient } from "@/lib/wetrakr";
+import { Month } from "~/calendar/Month";
+import { FilterSheet } from "~/calendar/Sheets";
+import { Upcoming, type PaneHandle } from "~/calendar/Upcoming";
+import { useCalendar } from "~/calendar/useCalendar";
+import type { Release } from "~/calendar/agenda";
 import { CollectionBackdrop, CollectionSpotlight, usePreview } from "~/collections/Spotlight";
 import { CardGrid } from "~/ui/CardGrid";
 import { F, focusElement, focusRoot, useKeys } from "~/ui/focus";
@@ -24,7 +30,7 @@ import { Drawer } from "./Drawer";
 import { arrange, columnsFor, MINE, SECTIONS, type Section, type Source } from "./model";
 import { coverOf, extendShelf, openLibrary, openShelf, shelfKey, sourcesIn, useLibrary, type Want } from "./state";
 
-type Zone = "tabs" | "back" | "sources" | "categories" | "grid" | "retry" | "button";
+type Zone = "tabs" | "back" | "sources" | "categories" | "grid" | "retry" | "button" | "calendar";
 /** Where the page was, for a visit to another page and back. */
 interface View { section: Section; opened: string | null; chosen: Partial<Record<Section, string>>; category: string | null; query: string; sort: LibrarySort; type: MediaType | null }
 const START: View = { section: "watchlists", opened: null, chosen: {}, category: null, query: "", sort: "added", type: null };
@@ -73,11 +79,16 @@ export function Library({ hidden }: { hidden: boolean }) {
   const library = useLibrary();
 
   if (kept?.profile !== profile) kept = { profile, view: START, cards: {}, scrolls: {} };
+  const aimed = nav.get().libraryAt;
+  if (aimed) kept.view = { ...START, section: aimed };
+  useEffect(() => nav.aimLibrary(null), []);
   const memory = kept;
   const [view, setViewNow] = useState(memory.view);
   const setView = (patch: Partial<View>) => setViewNow((old) => { const next = { ...old, ...patch }; memory.view = next; return next; });
   const { section, query, sort, type } = view;
   const [spot, setSpot] = useState<{ zone: Zone; tab: number; at: number }>({ zone: "tabs", tab: SECTIONS.findIndex((entry) => entry.id === view.section), at: 0 });
+  /** Another filter must not pull the focus out of the row above. */
+  const filtered = useRef(false);
   const [drawer, setDrawer] = useState(false), [typing, setTyping] = useState(false);
   const [, renew] = useState(0);
 
@@ -107,11 +118,14 @@ export function Library({ hidden }: { hidden: boolean }) {
   const count = overview ? lists.length : items.length;
   const card = Math.max(0, Math.min(memory.cards[scope] ?? 0, count - 1));
   const setCard = (at: number) => { memory.cards[scope] = at; renew((n) => n + 1); };
-  const preview = usePreview(overview || calendar || !items.length ? null : items[card], scope);
+  const agenda = useCalendar(calendar), pane = useRef<PaneHandle>(null);
+  const [coming, setComing] = useState<MediaItem | null>(null), [filtering, setFiltering] = useState(false);
+  const preview = usePreview(calendar ? coming : overview || !items.length ? null : items[card], scope);
 
   // ---- The rows above the cards
-  type Control = { id: "clear" | "search" | "new" | "filters"; node: (on: boolean) => ReactNode };
-  const controls: Control[] = calendar ? [] : [
+  type Control = { id: "clear" | "search" | "new" | "filters" | "upcoming" | "month" | "filter"; node: (on: boolean) => ReactNode };
+  const calendarPill = (id: "upcoming" | "month" | "filter", label: string, chosen: boolean): Control => ({ id, node: (on) => <span key={id} data-t="" className={`cal-pill ${chosen ? "is-chosen" : ""} ${on ? "is-on" : ""}`}>{t(label)}</span> });
+  const controls: Control[] = calendar ? [calendarPill("upcoming", "Coming up", agenda.view === "upcoming"), calendarPill("month", "Month", agenda.view === "month"), calendarPill("filter", "Filter", agenda.filtered)] : [
     ...(query ? [{ id: "clear" as const, node: (on: boolean) => <Pill key="clear" label={`"${query}"`} chosen trailing="close" wide={220} on={on} /> }] : []),
     { id: "search", node: (on) => <Pill key="search" label="⌕" on={on} /> },
     ...(overview ? [{ id: "new" as const, node: (on: boolean) => <Pill key="new" label={`+ ${t("New list")}`} on={on} /> }] : []),
@@ -126,7 +140,7 @@ export function Library({ hidden }: { hidden: boolean }) {
   const retry = !overview && count > 0 && Boolean(error);
 
   const zones: Zone[] = ["tabs", ...(view.opened ? ["back" as const] : []), ...(chips.length ? ["sources" as const] : []), ...(categories.length ? ["categories" as const] : []),
-    ...(count ? ["grid" as const] : []), ...(retry ? ["retry" as const] : []), ...(button ? ["button" as const] : [])];
+    ...(count ? ["grid" as const] : []), ...(retry ? ["retry" as const] : []), ...(button ? ["button" as const] : []), ...(calendar ? ["calendar" as const] : [])];
   const zone: Zone = zones.includes(spot.zone) ? spot.zone : spot.zone === "grid" || spot.zone === "button" || spot.zone === "retry" ? count ? "grid" : button ? "button" : view.opened ? "back" : "tabs" : "tabs";
   const lengths: Partial<Record<Zone, number>> = { tabs: SECTIONS.length + controls.length, sources: chips.length, categories: categories.length + 1 };
   const at = zone === "tabs" ? Math.min(spot.tab, SECTIONS.length + controls.length - 1) : Math.min(spot.at, (lengths[zone] ?? 1) - 1);
@@ -139,7 +153,7 @@ export function Library({ hidden }: { hidden: boolean }) {
 
   const holder = useRef<HTMLDivElement>(null), page = useRef<HTMLDivElement>(null), held = useRef(false), last = useRef(0);
   const focusPage = useStable(() => focusElement(holder.current));
-  useEffect(() => { if (!hidden && !drawer && !typing && focusRoot() === document.body && !barFocused) focusPage(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [hidden, drawer, typing]);
+  useEffect(() => { if (!hidden && !drawer && !typing && !filtering && focusRoot() === document.body && !barFocused) focusPage(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [hidden, drawer, typing, filtering]);
 
   // ---- Moving
   const step = (repeat: boolean, change: () => void) => {
@@ -179,10 +193,12 @@ export function Library({ hidden }: { hidden: boolean }) {
 
   const press = () => {
     if (zone === "tabs") {
-      if (at < SECTIONS.length) { const next = SECTIONS[at].id; if (next !== section || view.opened) setView({ section: next, opened: null, query: "", type: null, chosen: { ...view.chosen, watchlists: undefined } }); return; }
+      if (at < SECTIONS.length) { const next = SECTIONS[at].id; filtered.current = false; if (next !== section || view.opened) setView({ section: next, opened: null, query: "", type: null, chosen: { ...view.chosen, watchlists: undefined } }); return; }
       const control = controls[at - SECTIONS.length].id;
       if (control === "clear") { setView({ query: "" }); setSpot((old) => ({ ...old, tab: SECTIONS.length })); }
       else if (control === "search") setTyping(true);
+      else if (control === "filter") { filtered.current = true; setFiltering(true); }
+      else if (control === "upcoming" || control === "month") { filtered.current = false; agenda.choose({ view: control }); }
       else if (control === "new") settingsAt("catalogs");
       else setDrawer(true);
     } else if (zone === "back") closeList();
@@ -199,6 +215,7 @@ export function Library({ hidden }: { hidden: boolean }) {
     if (focusRoot() !== document.body) return false;
     if (barFocused) { if (key === "down") { focusPage(); toTab(section); return true; } return false; }
     if (key === "back") { if (!view.opened) return false; closeList(); return true; }
+    if (zone === "calendar") return pane.current?.key(event) ?? false;
     if (key === "ok") { press(); return true; }
     if (key === "okLong") { if (zone === "grid" && mine && items[card]) { remove(items[card]); return true; } return false; }
     if (key !== "up" && key !== "down" && key !== "left" && key !== "right") return false;
@@ -217,9 +234,10 @@ export function Library({ hidden }: { hidden: boolean }) {
     }
     if (key === "up" && index === 0) { focusBar(); return true; }
     const next = zones[index + (key === "up" ? -1 : 1)];
-    if (next) { if (key === "down") nav.hideBar(); enter(next, place()); }
+    if (next === "calendar") { nav.hideBar(); setSpot((old) => ({ ...old, zone: next })); }
+    else if (next) { if (key === "down") nav.hideBar(); enter(next, place()); }
     return true;
-  }, !hidden && !drawer && !typing, 0);
+  }, !hidden && !drawer && !typing && !filtering, 0);
 
   // ---- The page
   const total = servers && !type ? shelf?.total ?? null : null, shown = overview ? sources.length : total ?? count;
@@ -227,7 +245,12 @@ export function Library({ hidden }: { hidden: boolean }) {
   const cardWidth = width - 24, line = overview ? 10 + Math.round(width / 2.2) + 20 + 42 + 31 + 20 : 24 + Math.round(cardWidth * (poster ? 1.5 : 9 / 16)) + 84;
   const name = source ? t(source.title) : "";
   let content: ReactNode;
-  if (calendar) content = null;
+  if (calendar) {
+    const Pane = agenda.view === "month" ? Month : Upcoming;
+    content = <Pane key={agenda.view === "month" ? "month" : `${agenda.source}${agenda.type}`} calendar={agenda} focused={live && zone === "calendar"} hidden={hidden} handle={pane} onUp={() => toTab("calendar")} onPreview={setComing}
+      onEnter={() => { if (barFocused || filtered.current) return; nav.hideBar(); setSpot((old) => ({ ...old, zone: "calendar" })); }}
+      onOpen={(release: Release, play) => { const item = { ...release.item, ...(release.kind === "episode" ? { seasonNumber: release.season, episodeNumber: release.episode, episodeTitle: release.episodeTitle } : {}) }; if (play) requestPlayOnOpen(item); void openDetails(item); }} />;
+  }
   else if (overview && nothing) content = <div className="lib-none">
     <i><Icon name={query ? "search" : "bookmarkBorder"} size={32} color={accent} /></i>
     <h3>{t(query ? "No matching lists" : "No lists yet")}</h3>
@@ -245,15 +268,16 @@ export function Library({ hidden }: { hidden: boolean }) {
       : <div className={`lib-card ${index === card ? "is-here" : ""}`}><MediaCard item={items[index]} width={cardWidth / 2} wide={!poster} lines={1} focused={on("grid", index)} sub={kindYear(items[index])} /></div>}
   </CardGrid>;
 
-  return <div ref={page} className="page lib-page" style={{ ["--accent" as string]: accent, ["--on-accent" as string]: isLight(accent) ? "#000" : "#fff", ...(hidden ? { visibility: "hidden" as const } : {}) }}>
-    {!calendar && !overview && count > 0 && <CollectionBackdrop preview={preview} />}
+  return <div ref={page} className="page lib-page" style={{ ["--accent" as string]: accent, ["--ring" as string]: accent, ["--on-accent" as string]: isLight(accent) ? "#000" : "#fff", ...(hidden ? { visibility: "hidden" as const } : {}) }}>
+    {(calendar ? coming : !overview && count > 0) && <CollectionBackdrop preview={preview} />}
     <F className="lib-holder" elementRef={holder} auto={!hidden} />
     <div className={`lib-slide ${bar || barFocused ? "" : "is-up"}`}>
       <div className="lib-tabs" data-zone="tabs">
         {SECTIONS.map((entry, index) => <span key={entry.id} data-t="" className={`lib-tab ${entry.id === section ? "is-open" : ""} ${on("tabs", index) ? "is-on" : ""}`}><b>{t(entry.label)}</b><i /></span>)}
         <span className="grow" />
         {!calendar && <span className="lib-count">{countText}</span>}
-        {controls.map((control, index) => control.node(on("tabs", SECTIONS.length + index)))}
+        {calendar ? <><span className="cal-switch">{controls.slice(0, 2).map((control, index) => control.node(on("tabs", SECTIONS.length + index)))}</span>{controls[2].node(on("tabs", SECTIONS.length + 2))}</>
+          : controls.map((control, index) => control.node(on("tabs", SECTIONS.length + index)))}
       </div>
       {view.opened && <div className="lib-opened" data-zone="back"><Pill label={`‹ ${t("My lists")}`} on={on("back")} /><span>{name}</span></div>}
       {chips.length > 0 && <Chips zone="sources" at={zone === "sources" ? at : Math.max(0, chips.findIndex((entry) => entry?.id === source?.id))}>
@@ -274,6 +298,7 @@ export function Library({ hidden }: { hidden: boolean }) {
       setView({ query: next });
       setTyping(false);
     }} />}
+    {filtering && <FilterSheet calendar={agenda} onClose={() => setFiltering(false)} />}
     {drawer && <Drawer sort={sort} type={type} types={!overview} onSort={(next) => setView({ sort: next })} onType={(next) => setView({ type: next })} onReset={() => setView({ sort: "added", type: null })} onRefresh={refresh} onClose={() => setDrawer(false)} />}
   </div>;
 }

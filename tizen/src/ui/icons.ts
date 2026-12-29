@@ -160,6 +160,12 @@ import extensionF from "icon:filled/extension";
 import searchF from "icon:filled/search";
 import arrowUpward from "icon:filled/arrow_upward";
 import arrowDownward from "icon:filled/arrow_downward";
+import bellO from "icon:outlined/notifications_active";
+import allWatchlists from "icon:android/ic_all_watchlists";
+import arvioMark from "icon:android/ic_arvio";
+import trakt from "icon:android/ic_trakt";
+import simkl from "icon:android/ic_simkl";
+import mdblist from "icon:android/ic_mdblist";
 
 export const icons = {
   search, home, bookmarkO, liveTvO, newspaper, libraryMusic, settings, play, pause, info, infoO, errorO, volumeUp, arrowForward, arrowBack, article, soccer,
@@ -172,6 +178,6 @@ export const icons = {
   checkO, arrowRight, localOffer, dateRange, security, globe, filterOff, arrowDown, bell, newspaperF, libraryMusicF, apps, childCare, libraryBooks, gridView: grid, keyUp,
   keyDown, keyRight, schedule, removeCircleO, bedtime, swapHoriz, closedCaption, record, homeF, languageF, paletteF, settingsF, videoLibrary, widgets, archive, unarchive,
   unfoldMore, memory, storage, wifi, wifiOff, ethernet, highQuality, systemUpdate, shield, vpnKey, arrowUp, priorityHigh, viewAgenda, extensionF, searchF, arrowUpward,
-  arrowDownward
+  arrowDownward, bellO, allWatchlists, arvioMark, trakt, simkl, mdblist
 };
 export type IconName = keyof typeof icons;

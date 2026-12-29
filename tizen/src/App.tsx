@@ -4,9 +4,11 @@ import { useEffect, useState } from "react";
 import { authClient, useAppPick } from "@/lib/store";
 import { refreshStreamTicket } from "@/lib/streamTicket";
 import type { CatalogConfig } from "@/lib/types";
+import { ReminderHost } from "~/calendar/reminders";
 import { Folder } from "~/collections/Folder";
 import { ViewAll } from "~/collections/ViewAll";
-import type { HomeRow } from "~/data/homeRows";
+import { HOME_WATCHLIST_ROW_ID, type HomeRow } from "~/data/homeRows";
+import { COMING_UP_ROW_ID } from "~/data/ownRows";
 import { usePrefsSync } from "~/data/prefsSync";
 import { Details } from "~/details/Details";
 import { Home } from "~/home/Home";
@@ -22,7 +24,7 @@ import { Profiles } from "~/profiles/Profiles";
 import { Search } from "~/search/Search";
 import { Settings } from "~/settings/Settings";
 import { useKeys } from "~/ui/focus";
-import { usePage } from "~/ui/nav";
+import { nav, usePage } from "~/ui/nav";
 import { TopBar, useBackToBar } from "~/ui/TopBar";
 import { Toasts } from "~/ui/Toast";
 
@@ -33,11 +35,17 @@ export function App() {
   // Live TV shows its channels itself, in the corner or over the whole screen.
   const live = Boolean(activeChannel) || activeStream?.addonName === "Catch-up";
   const playing = session.open || (Boolean(activeStream) && !live);
-  const [page] = usePage();
+  const [page, go] = usePage();
   const { full, multi } = useStage();
   const wholeScreen = (full || multi) && page === "tv";
   const [folder, setFolder] = useState<CatalogConfig | null>(null);
   const [viewAll, setViewAll] = useState<HomeRow | null>(null);
+  // The watchlist and Coming Up have a page of their own in the Library.
+  const openAll = (row: HomeRow) => {
+    if (row.id !== COMING_UP_ROW_ID && row.id !== HOME_WATCHLIST_ROW_ID) return setViewAll(row);
+    nav.aimLibrary(row.id === COMING_UP_ROW_ID ? "calendar" : "watchlists");
+    go("watchlist");
+  };
   const profileId = activeProfile?.id;
   useEffect(() => { document.documentElement.classList.toggle("is-oled", settings.oledBlack === true); }, [settings.oledBlack]);
   // Premium's own AI allowance needs a pass from the account server; without Premium this does nothing.
@@ -49,7 +57,7 @@ export function App() {
   const covered = Boolean(selected) || playing;
   return <>
     {view === "login" ? <Login /> : view === "profiles" || !activeProfile ? <Profiles /> : <div className="shell" key={profileId}>
-      <Home hidden={page !== "home" || covered || over} onFolder={setFolder} onViewAll={setViewAll} />
+      <Home hidden={page !== "home" || covered || over} onFolder={setFolder} onViewAll={openAll} />
       {page === "home" && viewAll && <ViewAll row={viewAll} hidden={covered} onClose={() => setViewAll(null)} />}
       {page === "home" && folder && <Folder key={folder.id} folder={folder} hidden={covered} onClose={() => setFolder(null)} />}
       {page === "search" && <Search hidden={covered} />}
@@ -61,6 +69,7 @@ export function App() {
       {selected && <Details key={`${selected.mediaType}-${selected.id}`} item={selected} hidden={playing} />}
       {!playing && !over && !selected && !wholeScreen && <TopBar onProfiles={switchProfile} />}
       {playing && <Player />}
+      <ReminderHost enabled={!playing} />
     </div>}
     <Toasts />
   </>;

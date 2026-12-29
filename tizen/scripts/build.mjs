@@ -105,9 +105,17 @@ const arvio = {
     });
     build.onResolve({ filter: /^arvio:news$/ }, () => ({ path: "news", namespace: "news" }));
     build.onLoad({ filter: /.*/, namespace: "news" }, () => ({ contents: JSON.stringify(newsLists(repo)), loader: "json" }));
-    // Material icons, by name: import icon from "icon:outlined/search".
+    // Material icons, by name: import icon from "icon:outlined/search". The Android app's own
+    // drawings: "icon:android/ic_trakt".
     build.onResolve({ filter: /^icon:/ }, (item) => ({ path: item.path.slice(5), namespace: "icon" }));
     build.onLoad({ filter: /.*/, namespace: "icon" }, async (item) => {
+      if (item.path.startsWith("android/")) {
+        const vector = await fs.promises.readFile(path.join(repo, "app/src/main/res/drawable", `${item.path.slice(8)}.xml`), "utf8");
+        return { contents: `export default ${JSON.stringify(Array.from(vector.matchAll(/<path[^>]*>/g), ([tag]) => {
+          const value = (name) => new RegExp(`android:${name}="([^"]+)"`).exec(tag)?.[1], line = value("strokeWidth");
+          return `<path d="${value("pathData")}"${line ? ` stroke="currentColor" stroke-width="${line}"` : ""}/>`;
+        }).join(""))}`, loader: "js" };
+      }
       const svg = await fs.promises.readFile(path.join(here, "node_modules/@material-design-icons/svg", `${item.path}.svg`), "utf8");
       return { contents: `export default ${JSON.stringify(svg.replace(/^<svg[^>]*>|<\/svg>$/g, "").trim())}`, loader: "js" };
     });
