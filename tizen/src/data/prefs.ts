@@ -9,7 +9,8 @@ const DEFAULTS = {
   torrents: false,
   /** Favorite channels play on Home while their card is selected. */
   channelPreviews: true,
-  billboardKinds: [] as string[],
+  /** Slides of the Home banner in their order, "-" before one that is off. */
+  homeBillboard: "",
   /** Picture size in the player. */
   aspect: "auto" as "auto" | "fit" | "stretch" | "crop",
   /** Thin letters with an outline: a subtitle style only the apps for TV know. */
@@ -21,10 +22,17 @@ const DEFAULTS = {
   /** A second language above the subtitles. "" is off. */
   secondLine: "",
   nightAudio: false,
-  newsSources: null as string[] | null,
-  newsTopics: null as string[] | null
+  /** Outlets, feeds and topics of the News page, as Android writes them; null is the choice for this country. */
+  newsSourcesJson: null as string | null,
+  /** Marks of the stories that were opened, newest last. */
+  newsRead: ""
 };
 export type Prefs = typeof DEFAULTS;
+/** Shared with the other devices of the account, under the name Android gives it. */
+export const CLOUD_FIELDS: Partial<Record<keyof Prefs, string>> = {
+  sourceDetails: "showAddonStreamDetails", channelPreviews: "channelPreviewsOnHome", homeBillboard: "homeBillboard", subtitleOutline: "subtitleOutlineColor",
+  subtitleSizePct: "subtitleSizePct", subtitleVerticalPct: "subtitleVerticalPct", newsSourcesJson: "newsSourcesJson"
+};
 const cache = new Map<string, Prefs>();
 const listeners = new Set<() => void>();
 const keyOf = (profile: string) => `arvio.tv.prefs.v1:${profile}`;
@@ -36,11 +44,14 @@ export function readPrefs(profile: string): Prefs {
   }
   return found!;
 }
-export function writePrefs(profile: string, patch: Partial<Prefs>) {
-  const next = { ...readPrefs(profile), ...patch };
+/** Told about every choice made here, so that it goes to the account (prefsSync.ts). */
+export const written: { tell: ((profile: string, keys: Array<keyof Prefs>) => void) | null } = { tell: null };
+export function writePrefs(profile: string, patch: Partial<Prefs>, fromAccount = false) {
+  const before = readPrefs(profile), next = { ...before, ...patch };
   cache.set(profile, next);
   try { localStorage.setItem(keyOf(profile), JSON.stringify(next)); } catch { /* full */ }
   listeners.forEach((listener) => listener());
+  if (!fromAccount) written.tell?.(profile, (Object.keys(patch) as Array<keyof Prefs>).filter((key) => patch[key] !== before[key]));
 }
 const subscribe = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
 export const useProfileId = () => useAppSelector((state) => state.activeProfile?.id ?? "none");

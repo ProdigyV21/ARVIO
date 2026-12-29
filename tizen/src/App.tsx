@@ -7,6 +7,7 @@ import type { CatalogConfig } from "@/lib/types";
 import { Folder } from "~/collections/Folder";
 import { ViewAll } from "~/collections/ViewAll";
 import type { HomeRow } from "~/data/homeRows";
+import { usePrefsSync } from "~/data/prefsSync";
 import { Details } from "~/details/Details";
 import { Home } from "~/home/Home";
 import { Library } from "~/library/Library";
@@ -27,6 +28,7 @@ import { Toasts } from "~/ui/Toast";
 export function App() {
   const { view, settings, auth, selected, activeStream, activeChannel, activeProfile, switchProfile } = useAppPick("view", "settings", "auth", "selected", "activeStream", "activeChannel", "activeProfile", "switchProfile");
   const session = useSession();
+  usePrefsSync();
   // Live TV shows its channels itself, in the corner or over the whole screen.
   const live = Boolean(activeChannel) || activeStream?.addonName === "Catch-up";
   const playing = session.open || (Boolean(activeStream) && !live);

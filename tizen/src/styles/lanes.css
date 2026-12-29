@@ -1,0 +1,46 @@
+/* Pages made of a headline and rows (Lanes.tsx), and the dialogs they share. */
+.lanes { position: absolute; left: 0; right: 0; height: 1080px; overflow: hidden; font-family: Roboto, Inter, sans-serif; letter-spacing: .5dp; }
+.lanes-list { position: absolute; left: 0; right: 0; top: 0; will-change: transform; }
+.lanes-row { position: absolute; left: 0; right: 0; }
+.lane { position: relative; transition: opacity 180ms var(--standard); }
+.lane.is-dimmed { opacity: .6; }
+.lane-title { position: absolute; left: 36dp; right: 36dp; top: 0; }
+.lane-title h2 { padding-top: 14dp; font-size: 18dp; line-height: 24dp; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lane-strip { position: absolute; left: 0; height: 100%; will-change: transform; }
+.lane-strip.is-loose { display: flex; }
+.lane-card { position: absolute; top: 0; }
+.is-loose .lane-card { position: relative; flex: none; }
+
+.dim { background: rgba(0, 0, 0, .6); display: flex; align-items: center; justify-content: center; animation: fade-in 180ms; }
+.choices { min-width: 360dp; max-width: 520dp; max-height: 500dp; display: flex; flex-direction: column; padding: 18dp 14dp; border-radius: 18dp; background: #1a1a1a; font-family: Roboto, Inter, sans-serif; letter-spacing: .5dp; animation: dialog-in 260ms var(--decelerate); }
+.choices h2 { padding: 0 12dp; margin-bottom: 8dp; font-size: 22dp; line-height: 24dp; font-weight: 700; color: #fff; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.choices p { padding: 6dp 12dp; margin-bottom: 8dp; font-size: 15dp; line-height: 21dp; color: rgba(255, 255, 255, .6); }
+.choices-list { overflow: hidden; margin: 0 -8dp; padding: 0 8dp; }
+.choice { display: flex; align-items: center; margin: 2dp 0; padding: 13dp 14dp; border-radius: 10dp; font-size: 17dp; line-height: 24dp; font-weight: 500; color: #fff; }
+.choice .icon { margin-right: 14dp; color: rgba(255, 255, 255, .6); }
+.choice:focus { background: #fff; color: #000; transform: scale(1.02); }
+.choice:focus .icon { color: #000; }
+
+.big-pill { display: inline-flex; align-items: center; hgap: 8dp; padding: 12dp 24dp; border-radius: 26dp; background: rgba(255, 255, 255, .12); color: #fff; font: 700 16dp/24dp Roboto, Inter, sans-serif; letter-spacing: .5dp; white-space: nowrap; transition: transform 180ms var(--decelerate); }
+.big-pill.is-filled { background: rgba(255, 255, 255, .3); }
+.big-pill.is-filled.has-accent { background: var(--accent); }
+.big-pill.is-off { opacity: .4; }
+.big-pill:focus, .big-pill.is-filled.has-accent:focus { background: #fff; color: #000; transform: scale(1.06); }
+
+.oled { flex: none; display: inline-flex; align-items: center; hgap: 8dp; padding: 11dp 12dp; border-radius: 8dp; color: #fff; font: 400 14dp/24dp Roboto, Inter, sans-serif; letter-spacing: .5dp; white-space: nowrap; transition: background 120ms; }
+.oled.is-chosen { background: #1a1a1a; font-weight: 600; }
+.oled.is-compact { padding: 8dp 10dp; border-radius: 20dp; font-size: 13dp; }
+.oled.is-compact.is-chosen { background: #fff; color: #000; }
+.oled:focus, .oled.is-compact:focus { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+
+.text-modal { background: rgba(0, 0, 0, .95); display: flex; align-items: center; justify-content: center; animation: fade-in 220ms; }
+.text-modal-card { width: 500dp; padding: 32dp; border-radius: 16dp; background: #1a1a1a; display: flex; flex-direction: column; align-items: center; }
+.text-modal-card h2 { font-size: 20dp; line-height: 26dp; margin-bottom: 24dp; }
+.text-modal-field { width: 100%; padding: 4dp; border: 2dp solid rgba(237, 237, 237, .3); border-radius: 12dp; }
+.text-modal-field:focus, .text-modal-field:focus-within { border-color: #ededed; }
+.text-modal-field input { width: 100%; height: 54dp; padding: 0 16dp; font: 400 18dp/24dp Roboto, sans-serif; color: #fff; }
+.text-modal-field input::placeholder { color: #888; }
+.text-modal-buttons { display: flex; hgap: 16dp; margin-top: 24dp; }
+.text-modal-button { width: 120dp; height: 48dp; display: flex; align-items: center; justify-content: center; border: 1dp solid rgba(255, 255, 255, .2); border-radius: 8dp; background: rgba(255, 255, 255, .1); color: var(--text-2); font-size: 14dp; }
+.text-modal-button.is-primary { background: rgba(237, 237, 237, .3); border-color: #ededed; color: #ededed; }
+.text-modal-button:focus { background: #fff; border-color: #fff; color: #000; }

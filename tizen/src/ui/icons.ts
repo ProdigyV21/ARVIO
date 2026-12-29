@@ -105,6 +105,13 @@ import radioOn from "icon:filled/radio_button_checked";
 import radioOff from "icon:filled/radio_button_unchecked";
 import download from "icon:filled/download";
 import timer from "icon:filled/timer";
+import tuneO from "icon:outlined/tune";
+import checkCircleO from "icon:outlined/check_circle";
+import refreshO from "icon:outlined/refresh";
+import publicO from "icon:outlined/public";
+import uncheckedO from "icon:outlined/radio_button_unchecked";
+import checkO from "icon:outlined/check";
+import arrowRight from "icon:filled/keyboard_arrow_right";
 
 export const icons = {
   search, home, bookmarkO, liveTvO, newspaper, libraryMusic, settings, play, pause, info, infoO, arrowForward, arrowBack, article, soccer, liveTv,
@@ -112,6 +119,7 @@ export const icons = {
   lock, lockOpen, star, starBorder, heart, heartBorder, subtitles, subtitlesO, audio, speaker, speed, aspect, skipNext, skipPrevious, replay, replay10, forward10,
   list, layers, movie, movieO, tv, person, personAdd, refresh, tune, mic, history, calendar, notifications, notificationsO, shuffle, repeat, repeatOne, queue,
   musicNote, album, lyrics, cloud, palette, extension, accountCircle, language, playCircle, dashboard, sync, dns, folder, sort, grid, viewList, rate, translate,
-  thumbUp, warning, more, autoAwesome, trophy, swap, openInNew, fullscreen, pin, nightlight, backspace, keyboard, circle, radioOn, radioOff, download, timer, erase, upload, paste, link, linkOff
+  thumbUp, warning, more, autoAwesome, trophy, swap, openInNew, fullscreen, pin, nightlight, backspace, keyboard, circle, radioOn, radioOff, download, timer, erase, upload, paste, link, linkOff,
+  tuneO, checkCircleO, refreshO, publicO, uncheckedO, checkO, arrowRight
 };
 export type IconName = keyof typeof icons;

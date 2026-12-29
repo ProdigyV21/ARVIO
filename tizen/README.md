@@ -51,10 +51,14 @@ The "Samsung TV app" workflow builds the package with them on every change here.
   `data-default`. `data-web` around a web component makes its plain buttons and inputs focusable.
 - **Kit** (`src/ui/kit.tsx`): `useT Icon Img sized Button Dialog Picker TextField Spinner Avatar
   useAccent useNow timeText useStable useDebounced`; `~/ui/Toast` `toast(text, "success"|"error"|"info", top)`; `~/ui/Strip` a row of
-  title cards; `~/ui/Menu`; `~/ui/nav` `usePage nav`; `~/ui/motion` for smooth held keys.
+  title cards; `~/ui/Menu`; `~/ui/nav` `usePage nav`; `~/ui/motion` for smooth held keys;
+  `~/ui/Lanes` a page of rows under a headline (News, Music); `~/ui/Choices` Android's TvChoiceDialog
+  and TvPillButton; `~/ui/Oled` OledControl; `~/ui/TextModal` TextInputModal.
 - **Accounts** (`src/profiles`): `<PinPad>` asks for or sets a PIN, `<CloudSignIn>` is the QR code and
   password sign-in; `goToLogin()` of the store opens it over "Who's watching?".
-- **Data.** `useAppPick(...)` from `@/lib/store`; TV-only choices in `~/data/prefs` (per profile).
+- **Data.** `useAppPick(...)` from `@/lib/store`; TV-only choices in `~/data/prefs` (per profile;
+  fields named in `CLOUD_FIELDS` follow the account under Android's names, `prefsSync.ts`).
+  News outlets and topic words are read from the Kotlin lists while building (`arvio:news`).
   Requests need no proxy: `src/platform/net.ts` sends `/api/...` of the web app the right way.
 - **Playing.** `startSession({ item, episode, seconds, auto, search: true })` opens the player and
   lets it find a source; `playStream(stream, { forceBrowser: true })` plays a chosen one.
