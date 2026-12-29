@@ -73,6 +73,10 @@ The "Samsung TV app" workflow builds the package with them on every change here.
   one video decoder, so in `Multiview.tsx` only the tile with the sound plays.
 - **Pages.** `src/App.tsx` mounts them and passes `hidden` while a title page or the player covers
   them. The menu bar is 82 dp high, content starts at 98 dp.
+  A title page keeps the menu bar as well.
+- **Text heights.** Compose trims the space a `lineHeight` adds above the first and below the last line, so one line
+  of text is 1.21 times its size high, whatever the style's `lineHeight` says. The letter spacing does count:
+  0.3 dp for captions, 0.4 dp for buttons, badges and section titles.
 
 ## Other than on Android
 

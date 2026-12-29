@@ -7,6 +7,7 @@ import newspaper from "icon:outlined/newspaper";
 import libraryMusic from "icon:outlined/library_music";
 import settings from "icon:outlined/settings";
 import play from "icon:filled/play_arrow";
+import playlistAdd from "icon:filled/playlist_add";
 import pause from "icon:filled/pause";
 import info from "icon:filled/info";
 import infoO from "icon:outlined/info";
@@ -172,7 +173,7 @@ import callMerge from "icon:filled/call_merge";
 import explore from "icon:filled/explore";
 import contentCopy from "icon:filled/content_copy";
 
-export const icons = {
+export const icons = { playlistAdd,
   search, home, bookmarkO, liveTvO, newspaper, libraryMusic, settings, play, pause, info, infoO, errorO, volumeUp, arrowForward, arrowBack, article,
   soccer, liveTv, bookmark, bookmarkBorder, check, checkCircle, close, visibility, visibilityOff, chevronRight, chevronLeft, expandMore, expandLess, add, remove, del,
   edit, lock, lockOpen, star, starBorder, heart, heartBorder, subtitles, subtitlesO, audio, speaker, speed, aspect, skipNext, skipPrevious, replay,
