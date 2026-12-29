@@ -70,8 +70,8 @@ export function Setup({ page, onBack, level = 12 }: { page: SetupPage; onBack: (
           <span className="grow">{row.title}</span>{row.on !== undefined ? <Switch on={row.on} small /> : <><em>{row.value}</em><Icon name="arrowRight" size={20} /></>}
         </F>)}</div>}
       </div>
-      {(Boolean(page.buttons?.length) || page.note) && <div className="setup-buttons" data-group="">
-        {page.buttons?.map((button) => <F key={button.id} data-part={button.id} className={`setup-button ${button.main ? "is-main" : ""}`} onOk={button.onOk}><span>{button.text}</span></F>)}
+      {(Boolean(page.buttons?.length) || page.note) && <div className="setup-buttons" data-group="" data-keep="">
+        {page.buttons?.map((button) => <F key={button.id} data-part={button.id} className={`setup-button ${button.main ? "is-main" : ""}`} start={button.main} onOk={button.onOk}><span>{button.text}</span></F>)}
         <small className="grow">{page.note}</small>
       </div>}
     </div>

@@ -116,8 +116,8 @@ export function move(direction: Direction): boolean {
 function arrive(target: Element, from: HTMLElement | null): boolean {
   const group = groupOf(target);
   if (group && group !== from && group.dataset.keep !== undefined && !group.contains(from)) {
-    const last = remembered.get(group) ?? group.querySelector(every("[data-default]"));
-    if (last && group.contains(last) && last.matches(FOCUSABLE)) return focusElement(last);
+    for (const last of [remembered.get(group), group.querySelector(every("[data-default]"))])
+      if (last && group.contains(last) && last.matches(FOCUSABLE)) return focusElement(last);
   }
   return focusElement(target);
 }
