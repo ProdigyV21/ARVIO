@@ -65,5 +65,7 @@ export const patches = {
   // Lets the TV app update lists the store keeps to itself (src/data/localProgress.ts).
   "lib/store/library.ts": [["const { activeProfileIdRef, setCategories, setContinueWatching, setWatchedKeys, settingsRef, watchedKeys } = store;", "$&\n  (globalThis as Record<string, unknown>).arvioStore = store;"],
     ["setWatchedKeys((prev) => {", "(globalThis as { arvioWatched?: (key: string, watched: boolean, profile: string | null) => void }).arvioWatched?.(key, watched, activeProfileIdRef.current);\n    $&"]],
-  "lib/store/refresh.ts": [["...homeServer.watched.map(({ key }) => key)]);", "...homeServer.watched.map(({ key }) => key), ...((globalThis as { arvioWatchedKeys?: (profile: string | null) => string[] }).arvioWatchedKeys?.(activeProfileIdRef.current) ?? [])]);"]]
+  "lib/store/refresh.ts": [["...homeServer.watched.map(({ key }) => key)]);", "...homeServer.watched.map(({ key }) => key), ...((globalThis as { arvioWatchedKeys?: (profile: string | null) => string[] }).arvioWatchedKeys?.(activeProfileIdRef.current) ?? [])]);"]],
+  // The song itself for "Jump back in" on Music, next to its artist (src/music/engine.ts).
+  "lib/music/library.ts": [["recordPlay(t, artist, Date.now())", "(globalThis as unknown as { arvioHeard: <V>(taste: V) => V }).arvioHeard($&)"]]
 };

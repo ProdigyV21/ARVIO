@@ -17,6 +17,7 @@ import { Library } from "~/library/Library";
 import { LiveTv } from "~/livetv/LiveTv";
 import { SportsAlerts } from "~/livetv/sports/Alerts";
 import { useStage } from "~/livetv/stage";
+import { MusicHost } from "~/music/Host";
 import { Music } from "~/music/Music";
 import { News } from "~/news/News";
 import { Player } from "~/player/Player";
@@ -74,6 +75,7 @@ export function App() {
       {!playing && ((!over && !wholeScreen) || selected) && <TopBar onProfiles={switchProfile} />}
       {playing && <Player />}
       {page === "home" && !covered && !over && <GetStarted />}
+      <MusicHost video={playing || live || multi} />
       <ReminderHost enabled={!playing} />
       {!activeProfile.isKidsProfile && <SportsAlerts />}
     </div>}

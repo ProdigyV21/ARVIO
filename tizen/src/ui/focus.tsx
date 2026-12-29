@@ -158,7 +158,8 @@ export function glideTo(element: HTMLElement, target: { x?: number; y?: number }
   glide.frame = requestAnimationFrame(step);
 }
 
-/** data-scroll="y" | "x"; data-edge keeps that many px free; data-anchor puts the item at that place (0 to 1). */
+/** data-scroll="y" | "x"; data-edge keeps that many px free; data-anchor puts the item at that place (0 to 1),
+ *  data-pivot at 30%. */
 function reveal(element: HTMLElement, instant: boolean) {
   let scroller = element.parentElement?.closest<HTMLElement>("[data-scroll]") ?? null;
   while (scroller) {
@@ -174,7 +175,9 @@ function reveal(element: HTMLElement, instant: boolean) {
     const size = vertical ? box.height : box.width, room = vertical ? area.height : area.width;
     const edge = Number(scroller.dataset.edge ?? 48);
     let next = goal;
-    if (scroller.dataset.anchor !== undefined) next = goal + start - (room - size) * Number(scroller.dataset.anchor);
+    // Android TV's own rule for a list: the item begins at 30% of it, or ends where the list ends.
+    if (scroller.dataset.pivot !== undefined) next = goal + start - (room * 0.7 < size && size <= room ? room - size : room * 0.3);
+    else if (scroller.dataset.anchor !== undefined) next = goal + start - (room - size) * Number(scroller.dataset.anchor);
     else if (size + edge * 2 > room) next = goal + start - edge;
     else if (start < edge) next = goal + start - edge;
     else if (start + size > room - edge) next = goal + start + size - room + edge;

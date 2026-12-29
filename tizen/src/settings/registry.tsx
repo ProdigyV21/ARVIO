@@ -21,6 +21,7 @@ import type { IconName } from "~/ui/icons";
 import { useSelection } from "~/news/Dialogs";
 import { providersOf } from "~/news/model";
 import { TOPIC_NAMES } from "~/news/parts";
+import { sourceNames, useMusicSources } from "~/music/Sources";
 
 export interface Option { value: string; label: string; color?: string; about?: string }
 export interface Setting {
@@ -92,7 +93,7 @@ function usePremiumHours(active: boolean) {
 export function useSettings(): { rows: Map<number, Setting>; placed: Placed[]; kids: boolean } {
   const t = useT(), language = useLanguage();
   const { settings, updateSettings, activeProfile, addons } = useAppPick("settings", "updateSettings", "activeProfile", "addons");
-  const profile = useProfileId(), prefs = usePrefs();
+  const profile = useProfileId(), prefs = usePrefs(), music = useMusicSources();
   const kids = Boolean(activeProfile && kidsLevelOf(activeProfile));
   const premium = premiumAiOffered() && settings.aiPremium;
   const hours = usePremiumHours(premium && settings.aiSubtitlesEnabled);
@@ -219,6 +220,7 @@ export function useSettings(): { rows: Map<number, Setting>; placed: Placed[]; k
     tab(61, "Show News", "news");
     tab(68, "Show Music on TV", "music", "Shown in the menu of this profile");
     tab(69, "Show Music on phones and tablets", "music_phone", "Shown in the menu of this profile");
+    open(70, "Music sources", "The add-ons and servers Music plays from", sourceNames(t, music), { dialog: "musicSources", also: "navidrome subsonic jellyfin audius" });
     open(62, "Topics", "Show every topic, or only the ones you pick. Feeds you added yourself always appear.", selection.topics.map((topic) => t(TOPIC_NAMES[topic])).join(", ") || t("All topics"), { dialog: "newsTopics" });
     open(63, "Sources", "Pick the outlets shown on the News page, from any country. Tabs follow the order you pick them in.", providersOf(selection).map((provider) => provider.name).join(", ") || t("No news sources yet"), { dialog: "newsSources" });
 
@@ -254,7 +256,7 @@ export function useSettings(): { rows: Map<number, Setting>; placed: Placed[]; k
     door(218, "interface_more");
     return { rows, placed, kids };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [settings, prefs, profile, addons, kids, premium, hours, selection, language, t]);
+  }, [settings, prefs, music, profile, addons, kids, premium, hours, selection, language, t]);
 }
 
 export interface PageInfo { title: string; about: string; parent?: string; icon?: IconName }
@@ -299,7 +301,7 @@ export function rowGroups(page: string, kids: boolean): Array<{ title?: string; 
     case "appearance": return [{ title: "Look", rows: [24, 89, 20, 21] }, { title: "Details", rows: [23, 22, 41] }, { title: "Navigation", rows: [56, 57, ...adult(58), ...adult(212), ...adult(207)] }, { rows: [218] }];
     case "interface_more": return [{ rows: [36, 90, 47] }];
     case "news": return [{ rows: [61] }, { rows: [62, 63] }];
-    case "music": return [{ rows: [68, 69] }];
+    case "music": return [{ rows: [68, 69] }, { rows: [70] }];
     case "system": return [{ rows: [214, 213, 215] }, { title: "Network", rows: [26, 35] }];
     default: return [];
   }

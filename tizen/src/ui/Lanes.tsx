@@ -13,6 +13,8 @@ export interface Lane {
   /** From the top of the row to its cards, and from there to the next row. */
   head: number; height: number;
   gap?: number;
+  /** The remote is on something further into the card than its left side. */
+  inset?: number;
   card: (index: number, focused: boolean) => ReactNode;
 }
 export interface Spot { lane: string; key: string }
@@ -20,9 +22,9 @@ const START = 72, VIEW = 1920;
 
 interface LaneHandle { places(): number[] }
 /** Where a row stands: the focused card's left side at 30% of the screen, like every list on Android TV. */
-const LaneView = memo(function LaneView({ lane, at, focused, dimmed, held, still, handle }: { lane: Lane; at: number; focused: boolean; dimmed: boolean; held: boolean; still: boolean; handle: Ref<LaneHandle> }) {
+const LaneView = memo(function LaneView({ lane, at, focused, dimmed, held, still, start, handle }: { start: number; lane: Lane; at: number; focused: boolean; dimmed: boolean; held: boolean; still: boolean; handle: Ref<LaneHandle> }) {
   const strip = useRef<HTMLDivElement>(null);
-  const { width, gap = 24, keys } = lane;
+  const { width, gap = 24, inset = 0, keys } = lane;
   const [edges, setEdges] = useState<number[]>([]);
   useLayoutEffect(() => {
     if (width !== undefined) return;
@@ -36,13 +38,13 @@ const LaneView = memo(function LaneView({ lane, at, focused, dimmed, held, still
   // A row that nobody touched stays at its beginning.
   const wanted = useRef(0);
   if (at >= 0) wanted.current = at;
-  const goal = Math.max(0, Math.min(START * 2 + total - VIEW, START + leftOf(Math.min(wanted.current, keys.length - 1)) - VIEW * 0.3));
+  const goal = Math.max(0, Math.min(start * 2 + total - VIEW, start + inset + leftOf(Math.min(wanted.current, keys.length - 1)) - VIEW * 0.3));
   const slot = (width ?? 240) + gap;
   const [near, setNear] = useState(goal);
   const nearNow = useRef(goal);
   const place = (position: number) => {
     if (Math.abs(position - nearNow.current) >= slot) { nearNow.current = position; setNear(position); }
-    if (strip.current) strip.current.style.transform = `translate3d(${START - position}px,0,0)`;
+    if (strip.current) strip.current.style.transform = `translate3d(${start - position}px,0,0)`;
   };
   const latest = useRef(place);
   latest.current = place;
@@ -52,9 +54,9 @@ const LaneView = memo(function LaneView({ lane, at, focused, dimmed, held, still
   useLayoutEffect(() => { if (motion.current!.goal !== goal) { if (still) motion.current!.jump(goal); else motion.current!.to(goal, held); } }, [goal, held, still]);
   useEffect(() => () => motion.current!.stop(), []);
   useImperativeHandle(handle, () => ({
-    places: () => keys.map((_, index) => START - motion.current!.goal + leftOf(index) + (width ?? (leftOf(index + 1) - gap - leftOf(index))) / 2)
+    places: () => keys.map((_, index) => start - motion.current!.goal + leftOf(index) + (width ?? (leftOf(index + 1) - gap - leftOf(index))) / 2)
   }));
-  const from = width === undefined ? 0 : Math.max(0, Math.floor((near - START) / slot) - 1), to = width === undefined ? keys.length - 1 : Math.min(keys.length - 1, Math.ceil((near + VIEW) / slot) + 1);
+  const from = width === undefined ? 0 : Math.max(0, Math.floor((near - start) / slot) - 1), to = width === undefined ? keys.length - 1 : Math.min(keys.length - 1, Math.ceil((near + VIEW) / slot) + 1);
   const shown: number[] = [];
   for (let index = from; index <= to; index++) shown.push(index);
   return <div className={`lane ${dimmed ? "is-dimmed" : ""}`} style={{ height: lane.head + lane.height }}>
@@ -69,8 +71,9 @@ export interface LanesHandle {
   /** false: there is nothing further that way. */
   move(direction: "up" | "down" | "left" | "right", repeat: boolean): boolean;
 }
-/** `spot` null keeps the cursor on the first card, whichever that becomes. */
-export function Lanes({ lanes, spot, onSpot, focused, top, handle, allLit = false }: { lanes: Lane[]; spot: Spot | null; onSpot: (spot: Spot) => void; focused: boolean; top: number; handle: Ref<LanesHandle>; allLit?: boolean }) {
+/** `spot` null keeps the cursor on the first card, whichever that becomes. `start` is the room beside the
+ *  rows, `lift` what the list goes up by once the remote is in it, `after` stands below the last row. */
+export function Lanes({ lanes, spot, onSpot, focused, top, handle, allLit = false, start = START, lift = 0, after }: { lanes: Lane[]; spot: Spot | null; onSpot: (spot: Spot) => void; focused: boolean; top: number; handle: Ref<LanesHandle>; allLit?: boolean; start?: number; lift?: number; after?: ReactNode }) {
   const { lane: laneAt, card: cardAt } = resolve(lanes, spot);
   const views = useRef(new Map<string, LaneHandle | null>());
   const touched = useRef<Record<string, number>>({});
@@ -79,14 +82,14 @@ export function Lanes({ lanes, spot, onSpot, focused, top, handle, allLit = fals
   if (lane) touched.current[lane.id] = cardAt;
   const offsets: number[] = [];
   lanes.reduce((sum, entry) => { offsets.push(sum); return sum + entry.head + entry.height; }, 0);
-  const goal = -(offsets[laneAt] ?? 0);
+  const goal = -(offsets[laneAt] ?? 0) - lift, lifted = useRef(lift);
   const list = useRef<HTMLDivElement>(null);
   const put = (position: number) => { if (list.current) list.current.style.transform = `translate3d(0,${position}px,0)`; };
   const motion = useRef<RailMotion | null>(null);
   if (!motion.current) motion.current = new RailMotion(goal, 27.5, put);
   useLayoutEffect(() => put(motion.current!.position));
   // Rows that come or grow above the cursor do not move the page: only the viewer does.
-  useLayoutEffect(() => { if (motion.current!.goal === goal) return; if (moving.current) motion.current!.to(goal, held.current); else motion.current!.jump(goal); moving.current = false; }, [goal]);
+  useLayoutEffect(() => { if (motion.current!.goal === goal) return; if (moving.current || lifted.current !== lift) motion.current!.to(goal, held.current); else motion.current!.jump(goal); moving.current = false; lifted.current = lift; }, [goal, lift]);
   useEffect(() => () => motion.current!.stop(), []);
   const move = useStable((direction: "up" | "down" | "left" | "right", repeat: boolean) => {
     if (!lane) return false;
@@ -116,9 +119,10 @@ export function Lanes({ lanes, spot, onSpot, focused, top, handle, allLit = fals
       const near = index >= laneAt - 2 && offsets[index] < (offsets[laneAt] ?? 0) + 1500;
       if (!near) return null;
       return <div key={entry.id} className="lanes-row" style={{ top: offsets[index] }}>
-        <LaneView lane={entry} at={index === laneAt ? cardAt : touched.current[entry.id] ?? -1} focused={focused && index === laneAt} dimmed={!allLit && index !== laneAt} held={held.current} still={!moving.current && index !== laneAt} handle={(view) => { views.current.set(entry.id, view); }} />
+        <LaneView lane={entry} start={start} at={index === laneAt ? cardAt : touched.current[entry.id] ?? -1} focused={focused && index === laneAt} dimmed={!allLit && index !== laneAt} held={held.current} still={!moving.current && index !== laneAt} handle={(view) => { views.current.set(entry.id, view); }} />
       </div>;
     })}
+    {after && <div className="lanes-row" style={{ top: lanes.reduce((sum, entry) => sum + entry.head + entry.height, 0) }}>{after}</div>}
   </div></div>;
 }
 

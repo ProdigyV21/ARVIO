@@ -6,7 +6,7 @@ import { prefetchAddonChannel, resolveAddonChannel } from "@/lib/addonLiveStream
 import { fetchXtreamAccountUsage, playlistProxyHeaders, xtreamInfoFromUrl } from "@/lib/iptv";
 import { ACCOUNT_CHECK_TIMEOUT_MS, accountVerdict, iptvAccountOf, noteIptvAccountInUse, shouldCheckIptvAccount } from "@/lib/iptvConnections";
 import { xtreamTwinUrl } from "@/lib/liveTvPlayback";
-import { musicPlayer } from "@/lib/music/player";
+import { musicNow } from "~/music/engine";
 import { resolveStalkerChannel } from "@/lib/stalker";
 import { channelPlaylistId } from "@/lib/stalkerPortals";
 import { useAppPick } from "@/lib/store";
@@ -88,7 +88,7 @@ export function useHomeVideo(wanted: HomeVideo | null, boxOf: () => Box | null):
         agent = latest.current.settings.customUserAgent || undefined;
       }
       const box = place();
-      if (closed || !box || musicPlayer.get().playing) return;
+      if (closed || !box || musicNow().playing) return;
       const options = { live: !("clip" in target), headers, userAgent: agent };
       let started = false;
       const player = engine = createEngine();
