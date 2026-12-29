@@ -9,6 +9,10 @@ const DEFAULTS = {
   torrents: false,
   /** Favorite channels play on Home while their card is selected. */
   channelPreviews: true,
+  /** A channel that several TV lists carry shows once in All Channels. */
+  mergeSources: true,
+  /** OK on a film in the TV guide also offers to stream it. */
+  guideFilms: true,
   /** Slides of the Home banner in their order, "-" before one that is off. */
   homeBillboard: "",
   /** Picture size in the player. */
@@ -30,7 +34,7 @@ const DEFAULTS = {
 export type Prefs = typeof DEFAULTS;
 /** Shared with the other devices of the account, under the name Android gives it. */
 export const CLOUD_FIELDS: Partial<Record<keyof Prefs, string>> = {
-  sourceDetails: "showAddonStreamDetails", channelPreviews: "channelPreviewsOnHome", homeBillboard: "homeBillboard", subtitleOutline: "subtitleOutlineColor",
+  sourceDetails: "showAddonStreamDetails", channelPreviews: "channelPreviewsOnHome", mergeSources: "iptvMergeSourceChannels", homeBillboard: "homeBillboard", subtitleOutline: "subtitleOutlineColor",
   subtitleSizePct: "subtitleSizePct", subtitleVerticalPct: "subtitleVerticalPct", newsSourcesJson: "newsSourcesJson"
 };
 const cache = new Map<string, Prefs>();
