@@ -22,7 +22,7 @@ function detail(title) {
   return {
     ...base, genres: genres.map(([id, name]) => ({ id, name })), runtime: title.tv ? undefined : 166, episode_run_time: title.tv ? [52] : undefined, status: title.tv ? "Returning Series" : "Released", tagline: "Long live the fighters.", budget: title.tv ? 0 : 190000000, revenue: title.tv ? 0 : 714000000,
     number_of_seasons: title.tv ? 2 : undefined, number_of_episodes: title.tv ? 19 : undefined, last_air_date: "2025-03-20",
-    next_episode_to_air: null, production_companies: [{ name: "Legendary Pictures" }], networks: title.tv ? [{ name: "Apple TV+", logo_path: `/${title.logo}` }] : undefined,
+    next_episode_to_air: title.tv ? { id: 8000 + title.index, season_number: 3, episode_number: 1, name: "Return", air_date: new Date(Date.now() + (title.index % 9 + 1) * 86_400_000).toISOString().slice(0, 10), still_path: null } : null, production_companies: [{ name: "Legendary Pictures" }], networks: title.tv ? [{ name: "Apple TV+", logo_path: `/${title.logo}` }] : undefined,
     seasons: title.tv ? [1, 2].map((season) => ({ id: title.id * 10 + season, season_number: season, name: `Season ${season}`, episode_count: 9, poster_path: base.poster_path })) : undefined,
     external_ids: { imdb_id: `tt${String(1000000 + title.id).slice(-7)}` }, imdb_id: `tt${String(1000000 + title.id).slice(-7)}`,
     images: { logos: [{ file_path: `/${title.logo}`, iso_639_1: "en", vote_average: 6 }], backdrops: [{ file_path: `/${title.backdrop}`, iso_639_1: null, vote_average: 6, vote_count: 9 }, { file_path: `/${titles[(title.index + 3) % 12].backdrop}`, iso_639_1: null, vote_average: 5, vote_count: 5 }], posters: [] },

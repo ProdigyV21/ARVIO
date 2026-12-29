@@ -21,6 +21,13 @@ export const patches = {
   "lib/premiumAi.ts": [["return config.paywallEnabled && Boolean(config.resolverUrl);", "return Boolean(config.resolverUrl);"]],
   // Without an account this list is the only record of what someone was watching.
   "lib/store/listCache.ts": [["export const LIST_CACHE_TTL_MS = 7 *", "export const LIST_CACHE_TTL_MS = 365 *"]],
+  // "Coming Up on Home": a choice of the Android app that the web app does not know.
+  "lib/cloud.ts": [
+    ["...(settings.watchlistOnHome !== undefined ? {", "...((settings as { comingUpOnHome?: boolean }).comingUpOnHome !== undefined ? { comingUpOnHome: (settings as { comingUpOnHome?: boolean }).comingUpOnHome } : {}),\n    $&"],
+    ['if (typeof state.watchlistOnHome === "boolean")', 'if (typeof state.comingUpOnHome === "boolean") (partial as { comingUpOnHome?: boolean }).comingUpOnHome = state.comingUpOnHome;\n  $&']
+  ],
   // Lets the TV app update lists the store keeps to itself (src/data/localProgress.ts).
-  "lib/store/library.ts": [["const { activeProfileIdRef, setCategories, setContinueWatching, setWatchedKeys, settingsRef, watchedKeys } = store;", "$&\n  (globalThis as Record<string, unknown>).arvioStore = store;"]]
+  "lib/store/library.ts": [["const { activeProfileIdRef, setCategories, setContinueWatching, setWatchedKeys, settingsRef, watchedKeys } = store;", "$&\n  (globalThis as Record<string, unknown>).arvioStore = store;"],
+    ["setWatchedKeys((prev) => {", "(globalThis as { arvioWatched?: (key: string, watched: boolean, profile: string | null) => void }).arvioWatched?.(key, watched, activeProfileIdRef.current);\n    $&"]],
+  "lib/store/refresh.ts": [["...homeServer.watched.map(({ key }) => key)]);", "...homeServer.watched.map(({ key }) => key), ...((globalThis as { arvioWatchedKeys?: (profile: string | null) => string[] }).arvioWatchedKeys?.(activeProfileIdRef.current) ?? [])]);"]]
 };
