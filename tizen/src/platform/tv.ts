@@ -1,7 +1,8 @@
 // Everything Samsung: the remote's keys, the TV's model and picture, the screen saver, leaving the app.
 type TizenApi = {
   tvinputdevice?: { registerKeyBatch?(keys: string[]): void; registerKey(key: string): void };
-  application?: { getCurrentApplication(): { exit(): void; hide(): void; getRequestedAppControl?(): { appControl?: { data?: Array<{ key: string; value: string[] }> } } } };
+  application?: { getCurrentApplication(): { exit(): void; hide(): void; getRequestedAppControl?(): { appControl?: { data?: Array<{ key: string; value: string[] }> } } }; launchAppControl?(control: unknown, id: string | null, done: () => void, failed: () => void): void };
+  ApplicationControl?: new (operation: string, uri: string) => unknown;
   systeminfo?: { getCapability(key: string): unknown };
 };
 type WebApis = {
@@ -55,6 +56,15 @@ export function registerKeys() {
 
 export function exitApp() {
   attempt(() => tizen?.application?.getCurrentApplication().exit(), undefined);
+}
+
+/** Opens a page in the TV's own browser; `failed` gets the address when that is not possible. */
+export function openLink(url: string, failed: (address: string) => void) {
+  const address = url.replace(/^https?:\/\//, "");
+  try {
+    const { application, ApplicationControl } = tizen!;
+    application!.launchAppControl!(new ApplicationControl!("http://tizen.org/appcontrol/operation/view", url), null, () => undefined, () => failed(address));
+  } catch { failed(address); }
 }
 
 /** The screen saver stays away while something plays. */

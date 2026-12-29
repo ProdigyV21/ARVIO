@@ -1,2 +1,3 @@
-import { Stub } from "~/ui/Stub";
-export const Login = () => <Stub name="Login" />;
+import { Profiles } from "./Profiles";
+/** Signing in, asked for elsewhere in the app: "Who's watching?" with the QR code open. */
+export const Login = () => <Profiles connect />;
