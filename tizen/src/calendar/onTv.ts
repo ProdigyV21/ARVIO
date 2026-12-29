@@ -12,6 +12,7 @@ import { useSportsPreferences } from "@/lib/sportsPreferences";
 import { authClient, useAppPick } from "@/lib/store";
 import type { IptvChannel, IptvProgram } from "@/lib/types";
 import { traitsOf } from "~/livetv/category";
+import { useOpenLive } from "~/livetv/open";
 import { addDays, asDate, type Release } from "./agenda";
 import { episodeMark } from "./reminders";
 
@@ -80,7 +81,8 @@ export function airingsOf(release: Release, rows: Array<{ channel: IptvChannel; 
 }
 
 export function useOnTv(releases: Release[], today: string, now: number) {
-  const { settings, iptvSnapshot, activeProfile, loadIptvGuide, playChannel, setSection } = useAppPick("settings", "iptvSnapshot", "activeProfile", "loadIptvGuide", "playChannel", "setSection");
+  const { settings, iptvSnapshot, activeProfile, loadIptvGuide } = useAppPick("settings", "iptvSnapshot", "activeProfile", "loadIptvGuide");
+  const open = useOpenLive();
   const { reminders, updateReminders } = useSportsPreferences(authClient, activeProfile?.id);
   const reminded = useMemo(() => remindedProgrammeIds(reminders), [reminders]);
   const kids = activeProfile?.isKidsProfile === true, listed = iptvSnapshot.allChannels ?? iptvSnapshot.channels;
@@ -122,7 +124,7 @@ export function useOnTv(releases: Release[], today: string, now: number) {
       const reminder = { ...plain, title: `${release.item.title || airing.program.title}${mark ? ` · ${mark}` : ""}` };
       updateReminders((list) => withProgrammeReminder(list.filter((entry) => !copies.has(entry.eventId)), reminder, on));
     },
-    watch: (airing: Airing) => { setSection("tv"); void playChannel(airing.channels[0]); }
+    watch: (airing: Airing) => open.watch(airing.program.title, airing.channels.map(({ id }) => id))
   };
 }
 export type OnTv = ReturnType<typeof useOnTv>;

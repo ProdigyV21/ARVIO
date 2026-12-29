@@ -42,6 +42,8 @@ import { findFilm, mayHaveFilm } from "./vodMatch";
 const FULL = { x: 0, y: 0, width: 1920, height: 1080 };
 /** The first seconds after a list came in, every channel may still get a guide. */
 const GUIDE_PATIENCE_MS = 30_000;
+/** A wish from another page that is older than this no longer counts. */
+const REQUEST_MS = 120_000;
 type Shown = { channel: IptvChannel; program: IptvProgram };
 const groupStore = (profile: string) => `arvio.tv.live.group:${profile}`;
 /** Kept while the app is open, like the screen state Android saves. */
@@ -55,7 +57,7 @@ export function LiveTv({ hidden }: { hidden: boolean }) {
   if (kept.profile !== profile) Object.assign(kept, { profile, provider: "all", unlocked: new Set<string>(), states: new Map() });
   const { bar, barFocused } = useNav();
   const [, go] = usePage();
-  const { full, multi, from } = useStage();
+  const { full, multi, from, wanted: request } = useStage();
   const now = useNow(30_000);
   const accent = useAccent();
   useEffect(() => { document.documentElement.style.setProperty("--accent", accent); }, [accent]);
@@ -98,6 +100,8 @@ export function LiveTv({ hidden }: { hidden: boolean }) {
   const playing = tuned ? live.index.get(tuned.id) ?? tuned : null;
   const tune = useStable((channel: IptvChannel, whole = false) => {
     setReplay(null);
+    // The scores of a game are told again once something else plays.
+    if (!backup.current?.channels.some(({ id }) => id === channel.id)) setSportsFailover(null, null);
     if (activeChannel?.id !== channel.id) void playChannel(channel);
     else if (player.status === "failed" || player.status === "busy") player.retry();
     if (whole) stage.set({ full: true });
@@ -137,6 +141,7 @@ export function LiveTv({ hidden }: { hidden: boolean }) {
   const started = useRef(false);
   useEffect(() => {
     if (hidden) { started.current = false; if (activeChannel || replay) closePlayer(); return; }
+    if (stage.get().wanted) return;
     if (sports) {
       started.current = false;
       if (!full && !multi) { setSportsFailover(null, null); if (activeChannel || replay) { setReplay(null); closePlayer(); } }
@@ -154,7 +159,20 @@ export function LiveTv({ hidden }: { hidden: boolean }) {
     tune(first, Boolean(asked && wanted));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hidden, sports, full, multi, channels.length, category, live.waiting, shown.length, favorites.length, activeChannel, live.index]);
-  useEffect(() => () => { closePlayer(); stage.set({ full: false, multi: false, from: null }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // A reminder, or another page, wants a game or a programme: the first of its channels that is here.
+  useEffect(() => {
+    if (!request || hidden) return;
+    const found = request.channelIds.map((id) => live.index.get(id)).filter((channel): channel is IptvChannel => Boolean(channel));
+    if (!found.length && request.channelIds.length && (live.waiting || (live.hasSources && !channels.length)) && Date.now() - request.at < REQUEST_MS) return;
+    stage.set({ wanted: null, multi: false, from: null });
+    if (Date.now() - request.at > REQUEST_MS) return;
+    if (!found.length) { stage.set({ full: false }); setCategory("sports"); setDrawer(null); return; }
+    started.current = true;
+    play(request.title, found, true);
+    setSportsFailover(null, request.eventId.replace(/^sportsdb:/, ""));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [request, hidden, live.waiting, live.index, channels.length, now]);
+  useEffect(() => () => { closePlayer(); setSportsFailover(null, null); stage.set({ full: false, multi: false, from: null }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The page and the menu bar move together, and the picture of the TV's player with them.
   const lifted = !bar && !barFocused;

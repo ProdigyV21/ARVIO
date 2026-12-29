@@ -15,6 +15,7 @@ import { Details } from "~/details/Details";
 import { Home } from "~/home/Home";
 import { Library } from "~/library/Library";
 import { LiveTv } from "~/livetv/LiveTv";
+import { SportsAlerts } from "~/livetv/sports/Alerts";
 import { useStage } from "~/livetv/stage";
 import { Music } from "~/music/Music";
 import { News } from "~/news/News";
@@ -72,6 +73,7 @@ export function App() {
       {!playing && !over && !selected && !wholeScreen && <TopBar onProfiles={switchProfile} />}
       {playing && <Player />}
       <ReminderHost enabled={!playing} />
+      {!activeProfile.isKidsProfile && <SportsAlerts />}
     </div>}
     <Toasts />
   </>;
