@@ -32,7 +32,9 @@ import { useLivePlayer } from "./livePlayer";
 import { canReplay, clockText, MINUTE } from "./model";
 import { boxOf, CAPACITY, cellCount, channelTile, Multiview, withTile, type Tile } from "./Multiview";
 import { LiveSearch } from "./Search";
+import { Sports } from "./sports/Sports";
 import { appendChannelDigit, DIGIT_COMMIT_MS, zapTarget } from "@/lib/liveZap";
+import { setSportsFailover } from "@/lib/sportsPreferences";
 import { stage, useStage } from "./stage";
 import { useLive } from "./useLive";
 import { findFilm, mayHaveFilm } from "./vodMatch";
@@ -69,6 +71,8 @@ export function LiveTv({ hidden }: { hidden: boolean }) {
   // ── Which group and channel it opens on ──
   useEffect(() => {
     if (category !== null || (!channels.length && live.hasSources)) return;
+    // Without a list of channels the games of a sports add-on are all there is.
+    if (!live.hasSources && live.hasSports) { setCategory("sports"); return; }
     if (favorites.length) setCategory("fav");
     else if (settings.favoriteChannelIds.length && live.waiting) return;
     else {
@@ -76,12 +80,17 @@ export function LiveTv({ hidden }: { hidden: boolean }) {
       if (last !== "all" && !findCategory(live.tree, last) && live.waiting) return;
       setCategory(findCategory(live.tree, last) && last !== "sports" ? last : "all");
     }
-  }, [category, channels.length, favorites.length, live.hasSources, live.waiting, live.tree, settings.favoriteChannelIds.length, profile]);
+  }, [category, channels.length, favorites.length, live.hasSources, live.hasSports, live.waiting, live.tree, settings.favoriteChannelIds.length, profile]);
   useEffect(() => {
     // The group went away: hidden, locked, or its list was removed.
     if (category && !live.waiting && channels.length && !findCategory(live.tree, category)) setCategory("all");
   }, [category, live.tree, live.waiting, channels.length]);
   useEffect(() => { if (category) saveStored(groupStore(profile), category); }, [category, profile]);
+
+  /** The games take the place of the guide, and nothing plays beside them. */
+  const sports = hint === "sports";
+  const [sportsStart, setSportsStart] = useState(0);
+  const [candidates, setCandidates] = useState<Tile[]>([]);
 
   // ── Playing ──
   const [replay, setReplay] = useState<(Replay & { startAt: number; others: string[] }) | null>(null);
@@ -118,7 +127,7 @@ export function LiveTv({ hidden }: { hidden: boolean }) {
     else void tile.resolve().then(start);
   });
   const openMulti = useStable((list: Tile[], audio: number) => { if (!multi) beside.current = { before: replay ? null : activeChannel, back: false }; stage.set({ multi: true, full: false }); hear(list, audio); });
-  const closeMulti = useStable(() => { stage.set({ multi: false }); const { before } = beside.current; if (before) tune(before); });
+  const closeMulti = useStable(() => { stage.set({ multi: false }); const { before } = beside.current; if (before && !sports) tune(before); });
   const addToMulti = useStable((tile: Tile) => {
     const next = withTile(tiles.list, tile, playing && !replay ? channelTile(playing) : null);
     if (!next) toast(t(tile.key.startsWith("game:") ? "Multiview is full: this device can show %1$d games at once." : "Multiview is full: this device can show %1$d channels at once.", CAPACITY));
@@ -128,6 +137,11 @@ export function LiveTv({ hidden }: { hidden: boolean }) {
   const started = useRef(false);
   useEffect(() => {
     if (hidden) { started.current = false; if (activeChannel || replay) closePlayer(); return; }
+    if (sports) {
+      started.current = false;
+      if (!full && !multi) { setSportsFailover(null, null); if (activeChannel || replay) { setReplay(null); closePlayer(); } }
+      return;
+    }
     if (started.current || !channels.length || category === null) return;
     if (activeChannel) { started.current = true; takeStartupChannel(); return; }
     const asked = peekStartupChannel();
@@ -139,7 +153,7 @@ export function LiveTv({ hidden }: { hidden: boolean }) {
     takeStartupChannel();
     tune(first, Boolean(asked && wanted));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hidden, channels.length, category, live.waiting, shown.length, favorites.length, activeChannel, live.index]);
+  }, [hidden, sports, full, multi, channels.length, category, live.waiting, shown.length, favorites.length, activeChannel, live.index]);
   useEffect(() => () => { closePlayer(); stage.set({ full: false, multi: false, from: null }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The page and the menu bar move together, and the picture of the TV's player with them.
@@ -259,7 +273,7 @@ export function LiveTv({ hidden }: { hidden: boolean }) {
   const rename = (channel: IptvChannel, name: string) => updateSettings({ iptvChannelNames: withChannelName(settings.iptvChannelNames, channel, name) });
 
   const openDrawer = (by: "left" | "back") => { cancelLookup(); setDrawer(by); };
-  const enterGroup = (id: string, keepOpen = false) => { setCategory(id); if (!keepOpen) setDrawer(null); };
+  const enterGroup = (id: string, keepOpen = false) => { setCategory(id); if (id === "sports") setSportsStart((count) => count + 1); if (!keepOpen) setDrawer(null); };
   const lockKeys = settings.lockedIptvGroupIds ?? [];
   const setLocked = (key: string) => {
     updateSettings({ lockedIptvGroupIds: toggleGroupKey(lockKeys, key) });
@@ -296,7 +310,7 @@ export function LiveTv({ hidden }: { hidden: boolean }) {
     const goal = exact ?? (found.length === 1 ? found[0].channel : undefined);
     setTyped("");
     if (!goal) return;
-    tune(goal);
+    tune(goal, sports);
     if (full) setPoke((value) => value + 1); else state.jumpTo(goal.id);
   });
   useEffect(() => {
@@ -364,13 +378,16 @@ export function LiveTv({ hidden }: { hidden: boolean }) {
   return (
     <div className={`page live ${full ? "is-full" : ""} ${multi ? "is-multi" : ""}`} style={hidden ? { visibility: "hidden" } : undefined}>
       <div className={`live-page ${lifted ? "is-lifted" : ""}`}>
-        <Guide state={state} content={content} title={title} selectedId={playing?.id ?? null} active={!hidden && !full && !multi && !drawer} covered={windowOpen} rowCount={settings.guideRowCount || undefined} lifted={lifted}
+        {sports ? <Sports live={live} now={now} awake={!hidden && !full} active={!hidden && !full && !multi && !drawer} covered={windowOpen} lifted={lifted} multi={multi} startSignal={sportsStart} actions={{
+          play: (title, list) => play(title, list, true), addToMultiview: addToMulti, onCandidates: setCandidates, onOpenCategories: () => openDrawer("left"), onExitUp: () => { nav.showBar(); focusBar(); },
+          openMultiview: () => { if (tiles.list.length) openMulti(tiles.list, tiles.audio); else openMulti([], 0); }
+        }} /> : <Guide state={state} content={content} title={title} selectedId={playing?.id ?? null} active={!hidden && !full && !multi && !drawer} covered={windowOpen} rowCount={settings.guideRowCount || undefined} lifted={lifted}
           player={player} playing={playing} waiting={live.waiting}
           actions={{
             onSelection, onSelect: select, onMenu: (channel) => { cancelLookup(); setMenu(channel); }, onOpenCategories: () => openDrawer("left"),
             onExitUp: () => { nav.showBar(); focusBar(); },
             onKeyMoved: (key, row) => { cancelLookup(); if (key === "down") nav.hideBar(); else if (row === 0) nav.showBar(); }
-          }} />
+          }} />}
       </div>
       <Categories open={!hidden && !full && !multi && drawer !== null} lifted={lifted} tree={live.tree} selected={hint} sources={live.sources} provider={live.provider} locked={live.locked} actions={{
         onSelect: (entry, keepOpen) => { if (entry.group && live.locked.has(entry.group)) setPin({ entry, open: true }); else enterGroup(entry.id, keepOpen); },
@@ -392,7 +409,7 @@ export function LiveTv({ hidden }: { hidden: boolean }) {
       {!hidden && !multi && text && <PlaybackNotice text={text} full={full} />}
       {accountBusy && <AccountBusy usage={player.usage} onRetry={() => player.retry()} onPlay={() => player.retry(true)} onClose={() => setBusyGone(true)} />}
 
-      {multi && !hidden && !full && <Multiview tiles={tiles.list} audio={tiles.audio} status={player.status} candidates={[]} catalog={{ channels, favorites, group: shown, nowTitle: (id) => { const guide = live.guide[id]; return guide?.now && guide.now.endUtcMillis > Date.now() ? guide.now.title : undefined; } }}
+      {multi && !hidden && !full && <Multiview tiles={tiles.list} audio={tiles.audio} status={player.status} candidates={candidates} catalog={sports ? null : { channels, favorites, group: shown, nowTitle: (id) => { const guide = live.guide[id]; return guide?.now && guide.now.endUtcMillis > Date.now() ? guide.now.title : undefined; } }}
         onAudio={(audio) => hear(tiles.list, audio)} onTiles={(list, audio) => { if (list.length) hear(list, audio); else { setTiles({ list: [], audio: 0 }); closeMulti(); } }}
         onFullscreen={(tile) => { beside.current.back = true; const index = tiles.list.indexOf(tile); if (index !== tiles.audio) hear(tiles.list, index); stage.set({ multi: false, full: true }); }} onClose={closeMulti} />}
 
