@@ -15,6 +15,7 @@ import { F, focusElement, focusRoot, useKeys } from "~/ui/focus";
 import type { IconName } from "~/ui/icons";
 import { Icon, Img, sized, Spinner, useAccent, useDate, useStable, useT } from "~/ui/kit";
 import { Menu } from "~/ui/Menu";
+import { Poster } from "~/ui/Poster";
 import { nav, useNav } from "~/ui/nav";
 import { Strip } from "~/ui/Strip";
 import { toast } from "~/ui/Toast";
@@ -332,7 +333,7 @@ function Titles({ title, items, at, held, poster, focused, ref_ }: { title: stri
   const width = poster ? 252 : 420, tall = poster ? 378 : 236;
   return <section ref={ref_} className="titles"><h3>{title}</h3>
     <Strip count={items.length} at={at} width={width} gap={28} height={tall + 28 + 90} held={held} style={{ paddingTop: 28 }} keyOf={(index) => `${items[index].mediaType}${items[index].id}`}>
-      {(index) => <div className="title-card"><div style={{ height: tall }}><Img src={poster ? sized(items[index].image || items[index].backdrop, width) : sized(items[index].backdrop || items[index].image, width, "backdrop")} className="cover" /></div><b>{items[index].title}</b><small>{[t(items[index].mediaType === "tv" ? "TV Series" : "Movie"), items[index].year].filter(Boolean).join(" | ")}</small></div>}
+      {(index) => <div className="title-card"><div style={{ height: tall }}>{poster ? <Poster item={items[index]} src={sized(items[index].image || items[index].backdrop, width)} className="cover" /> : <Img src={sized(items[index].backdrop || items[index].image, width, "backdrop")} className="cover" />}</div><b>{items[index].title}</b><small>{[t(items[index].mediaType === "tv" ? "TV Series" : "Movie"), items[index].year].filter(Boolean).join(" | ")}</small></div>}
     </Strip>
     <div className={`title-ring ${focused ? "is-on" : ""}`} style={{ width: width + 6, height: tall + 6, bottom: 87 }} />
   </section>;

@@ -2,6 +2,7 @@
 // MKV, 4K HEVC, AV1 and Dolby Digital Plus); in a desktop browser an HTML video stands in.
 // Both look like an HTML video element to the rest of the app, so the web app's progress
 // saving and scrobbling work on them unchanged.
+import { prefsNow } from "~/data/prefs";
 import { device, webapis } from "~/platform/tv";
 
 export interface MediaTrack { id: number; language: string; label: string; codec: string; channels: number }
@@ -146,6 +147,9 @@ class AvPlayEngine extends Engine {
       if (cookie) quietly(() => avplay.setStreamingProperty("COOKIE", cookie), undefined);
       if (device.ultraHd && options.ultraHd) quietly(() => avplay.setStreamingProperty("SET_MODE_4K", "TRUE"), undefined);
       quietly(() => { avplay.setTimeoutForBuffering(options.live ? 6 : 10); avplay.setBufferingParam("PLAYER_BUFFER_FOR_PLAY", "PLAYER_BUFFER_SIZE_IN_SECOND", 4); }, undefined);
+      // Settings > Playback: after a stall a larger reserve comes in before the picture moves on.
+      const reserve = options.live ? { Auto: 0, Large: 8 }[prefsNow().liveBuffer] : { Auto: 0, Large: 10, Maximum: 20 }[prefsNow().vodBuffer];
+      if (reserve) quietly(() => { avplay.setTimeoutForBuffering(reserve + 10); avplay.setBufferingParam("PLAYER_BUFFER_FOR_RESUME", "PLAYER_BUFFER_SIZE_IN_SECOND", reserve); }, undefined);
       avplay.setListener({
         onbufferingstart: () => { if (this.closed) return; this.hold(); this.buffering = true; this.emit("waiting"); },
         onbufferingcomplete: () => { if (this.closed) return; this.buffering = false; this.sampled = performance.now(); if (this.readyState && !this.paused) { this.readyState = 3; this.emit("playing"); } },

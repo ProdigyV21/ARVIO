@@ -2,6 +2,9 @@
 // newer step bends it, and a steady pace while a key is held.
 export const HOLD_STEP_MS = 150;
 
+/** Settings > Interface > Smoother Scrolling is off: lists jump. */
+export const jumps = { on: false };
+
 export class RailMotion {
   position: number;
   private velocity = 0;
@@ -26,6 +29,7 @@ export class RailMotion {
   get moving() { return this.frame !== 0; }
   get goal() { return this.target; }
   to(target: number, held = false) {
+    if (jumps.on) { this.jump(target); return; }
     this.target = target;
     const distance = (this.position - target) * this.unit;
     this.held = held;
