@@ -34,11 +34,12 @@ export async function open({ chrome = process.env.CHROME ?? "/home/claude/chr/m7
   const socket = new WebSocket(page.webSocketDebuggerUrl);
   await new Promise((resolve) => { socket.onopen = resolve; });
   let id = 0;
-  const waiting = new Map(), errors = [], missed = new Set(), logs = [], requests = [];
+  const hears = [], waiting = new Map(), errors = [], missed = new Set(), logs = [], requests = [];
   const send = (method, params = {}) => new Promise((resolve, reject) => { waiting.set(++id, { resolve, reject }); socket.send(JSON.stringify({ id, method, params })); });
   socket.onmessage = async ({ data }) => {
     const message = JSON.parse(data);
     if (message.id) { const wait = waiting.get(message.id); waiting.delete(message.id); if (message.error) wait.reject(new Error(message.error.message)); else wait.resolve(message.result); return; }
+    hears.forEach((hear) => hear(message));
     if (message.method === "Runtime.exceptionThrown") errors.push(message.params.exceptionDetails.exception?.description ?? message.params.exceptionDetails.text);
     if (message.method === "Runtime.consoleAPICalled") { const text = message.params.args.map((arg) => arg.value ?? arg.description).join(" "); logs.push(text); if (message.params.type === "error") errors.push(`console: ${text}`); }
     if (message.method === "Fetch.requestPaused") {
@@ -60,7 +61,7 @@ export async function open({ chrome = process.env.CHROME ?? "/home/claude/chr/m7
   await send("Page.navigate", { url: `file://${path.resolve(here, "../dist/index.html")}` });
   const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   const tv = {
-    errors, missed, logs, requests, wait, send,
+    errors, missed, logs, requests, wait, send, hears,
     async eval(code) { const result = await send("Runtime.evaluate", { expression: code, returnByValue: true, awaitPromise: true }); if (result.exceptionDetails) throw new Error(result.exceptionDetails.exception?.description ?? result.exceptionDetails.text); return result.result.value; },
     async press(...names) {
       for (const name of names) {

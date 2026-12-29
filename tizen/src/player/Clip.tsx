@@ -2,7 +2,7 @@
 // an app on the TV does not have, so a tiny page on arvio.tv holds the YouTube player.
 import { useEffect, useRef, useState } from "react";
 import { useAppPick } from "@/lib/store";
-import { otherTrailer } from "~/home/Trailer";
+import { frames, LARGE_MS, otherTrailer } from "~/home/Trailer";
 import { keepAwake } from "~/platform/tv";
 import { useKeys } from "~/ui/focus";
 import { Spinner, useT } from "~/ui/kit";
@@ -18,6 +18,7 @@ export function Clip({ id }: { id: string }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const [state, setState] = useState({ at: 0, length: 0, playing: false, begun: false, failed: false });
   const [shown, setShown] = useState(0);
+  const [small, setSmall] = useState(frames.small);
   const leave = () => { closePlayer(); endSession(); };
   const tell = (action: string, value?: number) => frame.current?.contentWindow?.postMessage({ arvio: action, value }, "*");
   const failed = () => setState((old) => ({ ...old, failed: true }));
@@ -33,9 +34,15 @@ export function Clip({ id }: { id: string }) {
     };
     window.addEventListener("message", hear);
     keepAwake(true);
-    const late = window.setTimeout(() => setState((old) => old.begun ? old : { ...old, failed: true }), 15_000);
+    const late = window.setTimeout(() => setState((old) => old.begun ? old : { ...old, failed: true }), 20_000);
     return () => { window.removeEventListener("message", hear); window.clearTimeout(late); keepAwake(false); };
   }, []);
+  useEffect(() => {
+    if (state.begun) { if (small) frames.small = true; return undefined; }
+    if (small) return undefined;
+    const timer = window.setTimeout(() => setSmall(true), LARGE_MS);
+    return () => window.clearTimeout(timer);
+  }, [state.begun, small, video]);
   useEffect(() => { if (!shown) return undefined; const timer = window.setTimeout(() => setShown(0), 3000); return () => window.clearTimeout(timer); }, [shown]);
   useKeys(({ key }) => {
     if (key === "back" || key === "stop") { leave(); return true; }
@@ -46,7 +53,7 @@ export function Clip({ id }: { id: string }) {
     return true;
   }, true, 20);
   return <div className="player player-clip">
-    <iframe key={video} ref={frame} src={`${PAGE}?v=${video}`} allow="autoplay; encrypted-media" title="YouTube" />
+    <iframe key={`${video}${small}`} className={small ? "is-small" : ""} ref={frame} src={`${PAGE}?v=${video}`} allow="autoplay; encrypted-media" title="YouTube" />
     {!state.begun && !state.failed && <div className="player-wait"><Spinner size={40} /></div>}
     {state.failed && <div className="player-wait"><p>{t("Couldn't play this video")}</p></div>}
     <div className={`player-ui ${shown || (state.begun && !state.playing) ? "is-on" : ""}`}><div className="player-bottom"><SeekBar at={state.at} length={state.length} on={false} /></div></div>

@@ -190,7 +190,7 @@ export function Home({ hidden, onFolder, onViewAll }: { hidden: boolean; onFolde
     <div className={`page home is-${style}`} data-home-ready="" style={hidden ? { visibility: "hidden" } : undefined}>
       {hole && <div className="home-hole" style={{ left: hole.x, top: hole.y, width: hole.width, height: hole.height }} />}
       {style === "cards" && picture && !inOpen && <div className="home-clip-shade" />}
-      {style !== "cards" && <Backdrop hole={hole} video={Boolean(picture) && !inOpen} url={backdrop} look={style === "classic" ? "classic" : "hero"} light={style === "cards_hero" && !settings.oledBlack && titleColors && !liteMode && !filmOn && shown?.item ? { logo: lightFacts?.logo, image: shown.item.image } : null}>{behind && <Trailer key={behind.id} preview={behind} onPlaying={setFilmOn} />}</Backdrop>}
+      {style !== "cards" && <Backdrop hole={hole} video={Boolean(picture) && !inOpen} url={backdrop} look={style === "classic" ? "classic" : "hero"} light={style === "cards_hero" && !settings.oledBlack && titleColors && !liteMode && !filmOn && shown?.item ? { logo: lightFacts?.logo, image: shown.item.image } : null}>{behind && <Trailer key={behind.id} preview={behind} large onPlaying={setFilmOn} />}</Backdrop>}
       <F className="sentinel" elementRef={sentinel} auto={!hidden} />
       {style === "cards_hero" && shown && <CinematicHero shown={shown} />}
       {style === "classic" && shown && <ClassicHero shown={shown} compact={roomForCard} />}

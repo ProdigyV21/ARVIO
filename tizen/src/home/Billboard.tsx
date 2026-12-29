@@ -136,7 +136,7 @@ export function Billboard({ slides, focused, onMenu }: { slides: Slide[]; focuse
   const label = item ? (slide.kind === "continue" ? item.seasonNumber ? t("Continue S%1$dE%2$d", item.seasonNumber, item.episodeNumber ?? 1) : "Continue" : plays ? "Play" : "More Info") : article ? "Read story" : !reminder?.channelIds.length ? "Open in Sports" : isLive(game!, now) ? "Watch live" : "Watch";
   return <div className={`billboard ${focused ? "is-focused" : ""}`}><div className={`billboard-face ${game ? "is-game" : ""}`}>
     <CrossImage src={item ? sized(item.backdrop || item.image, 1280, "backdrop") : game?.background || article?.image} />
-    {trailer && <Trailer key={trailer.id} preview={trailer} />}
+    {trailer && <Trailer key={trailer.id} preview={trailer} large />}
     <div className={`billboard-shade ${game ? "is-dark" : ""}`} />
     <div className="billboard-info" key={slide.key}>
       <span className="billboard-kind">{t(LABEL[slide.kind])}</span>

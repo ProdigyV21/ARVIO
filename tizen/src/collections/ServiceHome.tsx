@@ -172,7 +172,7 @@ export function ServiceHome({ folder, hidden, onGrid, onClose }: { folder: Catal
         {board && <div className={`billboard is-service ${onBoard && !hidden ? "is-focused" : ""}`}><div className="billboard-face">
           {lead && <>
             <CrossImage src={sized(lead.backdrop || lead.image, 1280, "backdrop")} />
-            {boardFilm && <Trailer key={boardFilm.id} preview={boardFilm} />}
+            {boardFilm && <Trailer key={boardFilm.id} preview={boardFilm} large />}
             <div className="billboard-shade" />
             <div className="billboard-info" key={itemKey(lead)}>
               <Img key={facts?.logo ?? "none"} src={facts?.logo ? sized(facts.logo, 680, "logo") : null} className="billboard-logo" fallback={<h1>{lead.title}</h1>} />

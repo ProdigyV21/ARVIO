@@ -55,9 +55,18 @@ export function useTrailer(item: MediaItem | null, on: boolean, rest?: number, a
   return found && found.key === key ? found.preview : null;
 }
 
-export function Trailer({ preview, zoom = 1, onPlaying }: { preview: Preview; zoom?: number; onPlaying?: (playing: boolean) => void }) {
+/**
+ * YouTube sends a film in the size of its frame, and not every TV gets a large one going (Samsung's
+ * 2021 emulator stops above 800 pixels). One that does not start in time is tried again in a small
+ * frame, blown up; what worked holds until the app closes.
+ */
+export const LARGE_MS = 8000;
+export const frames = { small: false };
+
+export function Trailer({ preview, zoom = 1, large = false, onPlaying }: { preview: Preview; zoom?: number; /** Wider than a card. */ large?: boolean; onPlaying?: (playing: boolean) => void }) {
   const [state, setState] = useState<"waiting" | "loading" | "playing" | "over">("waiting");
   const [turn, setTurn] = useState(0);
+  const [small, setSmall] = useState(frames.small);
   const ids = [preview.id, ...(preview.others ?? [])];
   const left = useRef(0);
   left.current = ids.length - 1 - turn;
@@ -76,7 +85,13 @@ export function Trailer({ preview, zoom = 1, onPlaying }: { preview: Preview; zo
     window.addEventListener("message", hear);
     return () => { window.clearTimeout(start); window.clearTimeout(late); window.removeEventListener("message", hear); };
   }, [preview]);
+  useEffect(() => {
+    if (!large || small || state !== "loading") return undefined;
+    const timer = window.setTimeout(() => setSmall(true), LARGE_MS);
+    return () => window.clearTimeout(timer);
+  }, [large, small, state, turn]);
   const playing = state === "playing";
+  useEffect(() => { if (playing && large && small) frames.small = true; }, [playing, large, small]);
   // A Samsung TV draws video on a layer of its own, and shows nothing of it inside rounded corners or
   // anything see-through. So the film lies under the picture, which fades away, in a square frame.
   useLayoutEffect(() => {
@@ -89,6 +104,6 @@ export function Trailer({ preview, zoom = 1, onPlaying }: { preview: Preview; zo
   }, [playing]);
   useEffect(() => { tell.current?.(playing); return () => { if (playing) tell.current?.(false); }; }, [playing]);
   if (state === "waiting" || state === "over") return null;
-  return <iframe key={ids[turn]} ref={frame} className="trailer" style={zoom === 1 ? undefined : { transform: `scale(${zoom})` }} tabIndex={-1} title="Trailer" allow="autoplay; encrypted-media"
+  return <iframe key={`${ids[turn]}${large && small}`} ref={frame} className={`trailer ${large && small ? "is-small" : ""}`} style={zoom === 1 ? undefined : { transform: `scale(${zoom})` }} tabIndex={-1} title="Trailer" allow="autoplay; encrypted-media"
     src={`${PAGE}?v=${ids[turn]}&preview=1${preview.sound ? "" : "&mute=1"}`} />;
 }
