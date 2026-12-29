@@ -2,7 +2,7 @@
 // (Android's AssistantSettingsRegistry.kt and SettingsRowLayout.kt). The rows, the choice panel
 // and "Find a setting" are all made from this list.
 import { useEffect, useMemo, useState } from "react";
-import { ACCENTS, ACCENT_NAMES } from "@/lib/accents";
+import { ACCENTS, ACCENT_NAMES } from "~/data/accents";
 import languages from "@/lib/i18n/languages.json";
 import { useLanguage } from "@/lib/i18n";
 import { kidsLevelOf } from "@/lib/kids";

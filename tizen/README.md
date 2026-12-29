@@ -88,7 +88,8 @@ The "Samsung TV app" workflow builds the package with them on every change here.
   A title page keeps the menu bar as well.
 - **Text heights.** Compose trims the space a `lineHeight` adds above the first and below the last line, so one line
   of text is 1.21 times its size high, whatever the style's `lineHeight` says. The letter spacing does count:
-  0.3 dp for captions, 0.4 dp for buttons, badges and section titles. This holds for `androidx.tv.material3.Text`
+  0.3 dp for captions, 0.4 dp for buttons, badges and section titles (`ArflixTypography`, used by Settings: 0.4 and 0.5).
+  This holds for `androidx.tv.material3.Text`
   and for any text with a style of `ArflixTypography`, `ArvioSkin` or `LiveType`. `androidx.compose.material3.Text`
   without a style (Music, the calendar, Sports) keeps the full `lineHeight`. Roboto's own height is 1.17.
 - **Pictures of the Android app** at 1920 x 1080 to lay next to a page: `tv-screens/` and the review folders in the

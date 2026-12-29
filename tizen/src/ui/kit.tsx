@@ -1,7 +1,7 @@
 // Small shared pieces: texts, icons, pictures, dialogs.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useLanguage, useTranslation } from "@/lib/i18n";
-import { ACCENTS } from "@/lib/accents";
+import { ACCENTS } from "~/data/accents";
 import { pictureBase } from "@/lib/avatars";
 import { avatarGradient, avatarSrc, colorToCss, customAvatarSrc } from "@/lib/profiles";
 import { useAppSelector } from "@/lib/store";
