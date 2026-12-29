@@ -29,7 +29,8 @@ export async function open({ chrome = process.env.CHROME ?? "/home/claude/chr/m7
     child.on("exit", () => reject(new Error(`Chromium stopped: ${text}`)));
   });
   const port = new URL(endpoint).port;
-  const page = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find((target) => target.type === "page");
+  let page;
+  for (let tries = 0; !page && tries < 50; tries++) { page = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find((target) => target.type === "page"); if (!page) await new Promise((resolve) => setTimeout(resolve, 100)); }
   const socket = new WebSocket(page.webSocketDebuggerUrl);
   await new Promise((resolve) => { socket.onopen = resolve; });
   let id = 0;
@@ -43,7 +44,7 @@ export async function open({ chrome = process.env.CHROME ?? "/home/claude/chr/m7
     if (message.method === "Fetch.requestPaused") {
       const { requestId, request } = message.params;
       if (/^(file|data|blob):|^http:\/\/127\.0\.0\.1/.test(request.url)) return void send("Fetch.continueRequest", { requestId }).catch(() => {});
-      if (request.method === "GET" && /files\.test\/.*\.(mkv|mp4|webm)$/.test(request.url)) return void send("Fetch.fulfillRequest", { requestId, responseCode: (state.broken ?? []).some((index) => request.url.includes(`files.test/${index}/`)) ? 500 : 302, responseHeaders: [{ name: "location", value: `http://127.0.0.1:${server.address().port}/film` }, { name: "access-control-allow-origin", value: "*" }] }).catch(() => {});
+      if (request.method === "GET" && /files\.test\/.*\.(mkv|mp4|webm)(\?|$)/.test(request.url)) return void send("Fetch.fulfillRequest", { requestId, responseCode: (state.broken ?? []).some((index) => request.url.includes(`files.test/${index}/`)) ? 500 : 302, responseHeaders: [{ name: "location", value: `http://127.0.0.1:${server.address().port}/film` }, { name: "access-control-allow-origin", value: "*" }] }).catch(() => {});
       const cors = [{ name: "access-control-allow-origin", value: "*" }, { name: "access-control-allow-headers", value: "*" }, { name: "access-control-allow-methods", value: "*" }];
       const reply = request.method === "OPTIONS" ? { status: 200, body: "" } : await answer(request, state).catch((error) => { errors.push(`mock: ${error.stack}`); return null; });
       requests.push(`${reply?.status ?? (reply ? 200 : 404)} ${request.method} ${request.url.slice(0, 200)}`); if (!reply) missed.add(request.url.slice(0, 160));
