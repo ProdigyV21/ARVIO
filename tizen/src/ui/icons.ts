@@ -168,7 +168,7 @@ export const icons = {
   repeat, repeatOne, queue, musicNote, album, lyrics, cloud, palette, extension, accountCircle, language, playCircle, dashboard, sync, dns, folder,
   sort, grid, viewList, rate, translate, thumbUp, warning, more, autoAwesome, trophy, swap, openInNew, fullscreen, pin, nightlight, backspace,
   keyboard, circle, radioOn, radioOff, download, timer, erase, upload, paste, link, linkOff, tuneO, checkCircleO, refreshO, publicO, uncheckedO,
-  checkO, arrowRight, localOffer, dateRange, security, globe, filterOff, arrowDown, bell, newspaperF, libraryMusicF, apps, childCare, libraryBooks, gridView, keyUp,
+  checkO, arrowRight, localOffer, dateRange, security, globe, filterOff, arrowDown, bell, newspaperF, libraryMusicF, apps, childCare, libraryBooks, gridView: grid, keyUp,
   keyDown, keyRight, schedule, removeCircleO, bedtime, swapHoriz, closedCaption, record, homeF, languageF, paletteF, settingsF, videoLibrary, widgets, archive, unarchive,
   unfoldMore, memory, storage, wifi, wifiOff, ethernet, highQuality, systemUpdate, shield, vpnKey, arrowUp, priorityHigh, viewAgenda, extensionF, searchF, arrowUpward,
   arrowDownward
