@@ -65,7 +65,8 @@ The "Samsung TV app" workflow builds the package with them on every change here.
   `createEngine()` is AVPlay on a TV and `<video>` elsewhere; only one can exist on a TV.
 - **Live TV** (`src/livetv`): `LiveTv.tsx` is the page, `guideState.ts` and `surface.ts` the guide that
   draws only the rows in view, `Full.tsx` the whole screen with its key plan, `livePlayer.ts` opens and
-  reopens the stream, `catchup.ts` finds a programme in the archive.
+  reopens the stream, `catchup.ts` finds a programme in the archive. A Samsung app gets
+  one video decoder, so in `Multiview.tsx` only the tile with the sound plays.
 - **Pages.** `src/App.tsx` mounts them and passes `hidden` while a title page or the player covers
   them. The menu bar is 82 dp high, content starts at 98 dp.
 

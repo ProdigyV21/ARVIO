@@ -30,6 +30,7 @@ import { GuideState, type Content, type Selection } from "./guideState";
 import { catchupUrls } from "./catchup";
 import { useLivePlayer } from "./livePlayer";
 import { canReplay, clockText, MINUTE } from "./model";
+import { boxOf, CAPACITY, cellCount, channelTile, Multiview, withTile, type Tile } from "./Multiview";
 import { LiveSearch } from "./Search";
 import { appendChannelDigit, DIGIT_COMMIT_MS, zapTarget } from "@/lib/liveZap";
 import { stage, useStage } from "./stage";
@@ -52,7 +53,7 @@ export function LiveTv({ hidden }: { hidden: boolean }) {
   if (kept.profile !== profile) Object.assign(kept, { profile, provider: "all", unlocked: new Set<string>(), states: new Map() });
   const { bar, barFocused } = useNav();
   const [, go] = usePage();
-  const { full, from } = useStage();
+  const { full, multi, from } = useStage();
   const now = useNow(30_000);
   const accent = useAccent();
   useEffect(() => { document.documentElement.style.setProperty("--accent", accent); }, [accent]);
@@ -100,6 +101,30 @@ export function LiveTv({ hidden }: { hidden: boolean }) {
     playCatchup(channel, part);
     stage.set({ full: true });
   });
+  /** The channels that take over when the playing one fails, for a game with channels of its own. */
+  const backup = useRef<{ title: string; channels: IptvChannel[] } | null>(null);
+  const play = useStable((title: string, list: IptvChannel[], whole = false) => { backup.current = { title, channels: list }; tune(list[0], whole); });
+
+  // ── Multiview: the player shows the tile with the sound ──
+  const [tiles, setTiles] = useState<{ list: Tile[]; audio: number }>({ list: [], audio: 0 });
+  /** What played before multiview, and whether Back on the whole screen returns to it. */
+  const beside = useRef<{ before: IptvChannel | null; back: boolean }>({ before: null, back: false });
+  const hear = useStable((list: Tile[], audio: number) => {
+    setTiles({ list, audio });
+    const tile = list[audio];
+    if (!tile) return;
+    const start = (extra: IptvChannel[]) => { const all = [tile.channel, ...(tile.alternates ?? []), ...extra].filter(({ streamUrl, addonTv, stalker }) => streamUrl || addonTv || stalker); if (all.length) play(tile.title, all); };
+    if (tile.channel.streamUrl || tile.channel.addonTv || tile.channel.stalker || !tile.resolve) start([]);
+    else void tile.resolve().then(start);
+  });
+  const openMulti = useStable((list: Tile[], audio: number) => { if (!multi) beside.current = { before: replay ? null : activeChannel, back: false }; stage.set({ multi: true, full: false }); hear(list, audio); });
+  const closeMulti = useStable(() => { stage.set({ multi: false }); const { before } = beside.current; if (before) tune(before); });
+  const addToMulti = useStable((tile: Tile) => {
+    const next = withTile(tiles.list, tile, playing && !replay ? channelTile(playing) : null);
+    if (!next) toast(t(tile.key.startsWith("game:") ? "Multiview is full: this device can show %1$d games at once." : "Multiview is full: this device can show %1$d channels at once.", CAPACITY));
+    const list = next ?? tiles.list;
+    openMulti(list, Math.max(0, list.findIndex(({ key }) => key === tile.key)));
+  });
   const started = useRef(false);
   useEffect(() => {
     if (hidden) { started.current = false; if (activeChannel || replay) closePlayer(); return; }
@@ -115,7 +140,7 @@ export function LiveTv({ hidden }: { hidden: boolean }) {
     tune(first, Boolean(asked && wanted));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hidden, channels.length, category, live.waiting, shown.length, favorites.length, activeChannel, live.index]);
-  useEffect(() => () => { closePlayer(); stage.set({ full: false, from: null }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => { closePlayer(); stage.set({ full: false, multi: false, from: null }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The page and the menu bar move together, and the picture of the TV's player with them.
   const lifted = !bar && !barFocused;
@@ -136,7 +161,7 @@ export function LiveTv({ hidden }: { hidden: boolean }) {
     frame = requestAnimationFrame(step);
     return () => cancelAnimationFrame(frame);
   }, [lifted]);
-  const box = full ? FULL : { x: PREVIEW.left, y: PAGE_TOP + PREVIEW.top - place, width: PREVIEW.width, height: PREVIEW.height };
+  const box = full ? FULL : multi ? boxOf(cellCount(tiles.list.length), tiles.audio) : { x: PREVIEW.left, y: PAGE_TOP + PREVIEW.top - place, width: PREVIEW.width, height: PREVIEW.height };
   const [picture, setPicture] = useState(savedPicture);
   const player = useLivePlayer(hidden ? null : activeStream, {
     box, fit: full ? picture : "fit", startAt: replay?.startAt, others: replay?.others, userAgent: settings.customUserAgent || undefined, xtreamOrigin: tuned ? live.xtreamOriginOf(tuned.id) : null,
@@ -219,6 +244,7 @@ export function LiveTv({ hidden }: { hidden: boolean }) {
         { label: "Move up", icon: "keyUp" as const, run: () => updateSettings({ favoriteChannelIds: moveFavoriteChannel(settings.favoriteChannelIds, channel.id, -1, live.index) }) },
         { label: "Move down", icon: "keyDown" as const, run: () => updateSettings({ favoriteChannelIds: moveFavoriteChannel(settings.favoriteChannelIds, channel.id, 1, live.index) }) }] : []),
       { label: favorite ? "Remove from favorites" : "Add to favorites", icon: favorite ? "starBorder" as const : "star" as const, run: () => updateSettings({ favoriteChannelIds: toggleFavoriteChannel(settings.favoriteChannelIds, channel.id, live.index) }) },
+      { label: "Watch in multiview", icon: "gridView", run: () => addToMulti(channelTile(channel)) },
       ...(folderId ? [
         { label: "Move up in folder", icon: "keyUp" as const, run: () => changeFolders((all) => withChannelMoved(all, folderId, channel, -1, list)) },
         { label: "Move down in folder", icon: "keyDown" as const, run: () => changeFolders((all) => withChannelMoved(all, folderId, channel, 1, list)) },
@@ -295,8 +321,9 @@ export function LiveTv({ hidden }: { hidden: boolean }) {
       return undefined;
     }
     // Failed for good: another copy of the channel takes over, each of them once.
-    const copies = replay ? [] : live.copiesOf(playing);
-    if (!tried.current.ids.has(playing.id)) tried.current = { key: playing.name, ids: new Set() };
+    const own = backup.current?.channels.some(({ id }) => id === playing.id) ? backup.current : null;
+    const copies = replay ? [] : own ? own.channels : live.copiesOf(playing);
+    if (!tried.current.ids.has(playing.id)) tried.current = { key: own?.title ?? playing.name, ids: new Set() };
     tried.current.ids.add(playing.id);
     const next = tried.current.ids.size <= 8 ? copies.find((copy) => !tried.current.ids.has(copy.id)) : undefined;
     if (!next) { setText({ tone: "error", title: t(replay ? "Catch-up unavailable" : "Playback failed"), detail: t(failure || "Provider did not return a playable stream.") }); return undefined; }
@@ -306,6 +333,7 @@ export function LiveTv({ hidden }: { hidden: boolean }) {
   }, [status, reconnecting, failure, playing?.id, replay, activeStream, busyGone]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const exit = useStable(() => {
+    if (beside.current.back && tiles.list.length) { beside.current.back = false; stage.set({ full: false, multi: true }); hear(tiles.list, tiles.audio); return; }
     if (from === "home") { stage.set({ full: false, from: null }); go("home"); return; }
     stage.set({ full: false });
     if (playing) state.jumpTo(playing.id);
@@ -315,8 +343,8 @@ export function LiveTv({ hidden }: { hidden: boolean }) {
   const windowOpen = Boolean(accountBusy || menu || edit || fixing || programme || film || searching || notice || pin);
   useKeys((press) => {
     if (focusRoot() !== document.body) return false;
-    if (press.key === "digit" && !drawer && !barFocused) { typeDigit(press.digit ?? 0); return true; }
-    if (full || barFocused) return false;
+    if (press.key === "digit" && !drawer && !multi && !barFocused) { typeDigit(press.digit ?? 0); return true; }
+    if (full || multi || barFocused) return false;
     if (press.key === "backLong" && playing) { stage.set({ full: true }); return true; }
     if (press.key !== "back" || empty) return false;
     if (drawer === "left") { setDrawer(null); return true; }
@@ -334,9 +362,9 @@ export function LiveTv({ hidden }: { hidden: boolean }) {
     <F className="live-empty-button" auto={!hidden && !barFocused} onKey={(press) => { if (press.key !== "up") return false; focusBar(); return true; }} onOk={() => { requestSourceSettings("tv"); go("settings"); }}>{t("Open settings")}</F>
   </div>;
   return (
-    <div className={`page live ${full ? "is-full" : ""}`} style={hidden ? { visibility: "hidden" } : undefined}>
+    <div className={`page live ${full ? "is-full" : ""} ${multi ? "is-multi" : ""}`} style={hidden ? { visibility: "hidden" } : undefined}>
       <div className={`live-page ${lifted ? "is-lifted" : ""}`}>
-        <Guide state={state} content={content} title={title} selectedId={playing?.id ?? null} active={!hidden && !full && !drawer} covered={windowOpen} rowCount={settings.guideRowCount || undefined} lifted={lifted}
+        <Guide state={state} content={content} title={title} selectedId={playing?.id ?? null} active={!hidden && !full && !multi && !drawer} covered={windowOpen} rowCount={settings.guideRowCount || undefined} lifted={lifted}
           player={player} playing={playing} waiting={live.waiting}
           actions={{
             onSelection, onSelect: select, onMenu: (channel) => { cancelLookup(); setMenu(channel); }, onOpenCategories: () => openDrawer("left"),
@@ -344,7 +372,7 @@ export function LiveTv({ hidden }: { hidden: boolean }) {
             onKeyMoved: (key, row) => { cancelLookup(); if (key === "down") nav.hideBar(); else if (row === 0) nav.showBar(); }
           }} />
       </div>
-      <Categories open={!hidden && !full && drawer !== null} lifted={lifted} tree={live.tree} selected={hint} sources={live.sources} provider={live.provider} locked={live.locked} actions={{
+      <Categories open={!hidden && !full && !multi && drawer !== null} lifted={lifted} tree={live.tree} selected={hint} sources={live.sources} provider={live.provider} locked={live.locked} actions={{
         onSelect: (entry, keepOpen) => { if (entry.group && live.locked.has(entry.group)) setPin({ entry, open: true }); else enterGroup(entry.id, keepOpen); },
         onLeave: () => setDrawer(null),
         onSearch: () => setSearching(true),
@@ -361,8 +389,12 @@ export function LiveTv({ hidden }: { hidden: boolean }) {
       }} />}
       {full && !hidden && !playing && <F className="live-full" auto onKey={(press) => { if (press.key === "back") exit(); return true; }} />}
       {!hidden && <NumberEntry typed={typed} matches={found.length} exact={exact?.name} low={!full && !lifted} />}
-      {!hidden && text && <PlaybackNotice text={text} full={full} />}
+      {!hidden && !multi && text && <PlaybackNotice text={text} full={full} />}
       {accountBusy && <AccountBusy usage={player.usage} onRetry={() => player.retry()} onPlay={() => player.retry(true)} onClose={() => setBusyGone(true)} />}
+
+      {multi && !hidden && !full && <Multiview tiles={tiles.list} audio={tiles.audio} status={player.status} candidates={[]} catalog={{ channels, favorites, group: shown, nowTitle: (id) => { const guide = live.guide[id]; return guide?.now && guide.now.endUtcMillis > Date.now() ? guide.now.title : undefined; } }}
+        onAudio={(audio) => hear(tiles.list, audio)} onTiles={(list, audio) => { if (list.length) hear(list, audio); else { setTiles({ list: [], audio: 0 }); closeMulti(); } }}
+        onFullscreen={(tile) => { beside.current.back = true; const index = tiles.list.indexOf(tile); if (index !== tiles.audio) hear(tiles.list, index); stage.set({ multi: false, full: true }); }} onClose={closeMulti} />}
 
       {menu && <ChannelMenu title={menu.name} actions={channelActions(menu)} onClose={() => setMenu(null)} />}
       {edit && <EditDialogs key={edit.kind} edit={edit} folders={live.folders} onOpen={setEdit} rename={rename} change={{

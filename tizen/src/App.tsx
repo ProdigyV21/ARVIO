@@ -34,7 +34,8 @@ export function App() {
   const live = Boolean(activeChannel) || activeStream?.addonName === "Catch-up";
   const playing = session.open || (Boolean(activeStream) && !live);
   const [page] = usePage();
-  const wholeScreen = useStage().full && page === "tv";
+  const { full, multi } = useStage();
+  const wholeScreen = (full || multi) && page === "tv";
   const [folder, setFolder] = useState<CatalogConfig | null>(null);
   const [viewAll, setViewAll] = useState<HomeRow | null>(null);
   const profileId = activeProfile?.id;
