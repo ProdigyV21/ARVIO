@@ -147,7 +147,8 @@ export function Details({ item, hidden }: { item: MediaItem; hidden: boolean }) 
   // ── Keys ──
   const sentinel = useRef<HTMLDivElement>(null);
   const focusPage = useStable(() => focusElement(sentinel.current));
-  useEffect(() => { nav.showBar(); }, []);
+  // Every page has its own menu bar on Android: the one below finds it as it was.
+  useEffect(() => { const { bar } = nav.get(); nav.showBar(); return () => { if (!bar && !nav.get().barFocused) nav.hideBar(); }; }, []);
   useEffect(() => { if (!hidden && !overlay && focusRoot() === document.body && !barFocused) focusPage(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [hidden, overlay]);
   const updateSeason = async (number: number, seen: boolean) => {
     const all = title.bySeason[number] ?? [];

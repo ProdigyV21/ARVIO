@@ -1,0 +1,36 @@
+// The card of Android's MediaCard.kt outside Home: a picture with its title and one line below.
+import { memo, useState, type ReactNode } from "react";
+import type { MediaItem } from "@/lib/types";
+import { useFacts } from "~/data/facts";
+import { useSeen } from "~/home/Rows";
+import { Icon, Img, sized, useT } from "./kit";
+
+/** "Movie · 2024" */
+export const useKindYear = () => { const t = useT(); return (item: MediaItem) => [t(item.mediaType === "tv" ? "Series" : "Movie"), item.year].filter(Boolean).join(" · "); };
+
+export const MediaCard = memo(function MediaCard({ item, width, wide = false, focused, title, sub, lines = 2, logo = true, art, badge, progress }: {
+  item: MediaItem;
+  /** In dp. */
+  width: number; wide?: boolean; focused: boolean; title?: string; sub?: string; lines?: 1 | 2; logo?: boolean; art?: ReactNode; badge?: ReactNode; progress?: number;
+}) {
+  const seen = useSeen(item) && !art;
+  const own = wide ? item.backdrop || item.image : item.image || item.backdrop;
+  const facts = useFacts(!art && ((wide && logo) || !own) ? item : null, 160);
+  const picture = own || (wide ? facts?.backdrop || facts?.poster : facts?.poster || facts?.backdrop);
+  const [failed, setFailed] = useState("");
+  const px = width * 2, tall = wide ? Math.round(px * 9 / 16) : Math.round(px * 1.5);
+  const missing = !picture || failed === picture;
+  return <div className={`mcard ${focused ? "is-on" : ""} ${wide ? "is-wide" : ""}`} style={{ width: px }}>
+    <div className="mcard-art" style={{ height: tall }}>
+      <div className="mcard-clip">
+        {art ?? (missing ? <b className="mcard-none">{title ?? item.title}</b> : <Img src={sized(picture, px, wide && item.backdrop ? "backdrop" : "poster")} className="cover" onFail={() => setFailed(picture)} />)}
+        {wide && logo && !art && facts?.logo && <><i className="mcard-shade" /><Img src={sized(facts.logo, Math.round(px * 0.6), "logo")} className="mcard-logo" /></>}
+        {badge}
+        {Boolean(progress) && <span className="progress"><i style={{ width: `${progress}%` }} /></span>}
+        {seen && <span className="mcard-seen"><Icon name="check" size={8} /></span>}
+      </div>
+    </div>
+    <b className={`mcard-title ${lines === 1 ? "is-one" : ""}`}>{title ?? item.title}</b>
+    {sub && <span className="mcard-sub">{sub}</span>}
+  </div>;
+});
