@@ -1,5 +1,5 @@
 // The title above the rows: logo, one line of facts, the story, then who made it and its genres.
-import { memo, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { MediaItem } from "@/lib/types";
 import { genresOf, isInCinema, shortenOverview, titleColour, useFacts, useImdb } from "~/data/facts";
 import { asset } from "~/platform/net";
@@ -61,60 +61,66 @@ export function Backdrop({ url, look, light, children, hole, video = false }: { 
   return <div className={`backdrop is-${look} ${video ? "is-video" : ""}`} style={around ? { clipPath: around } : undefined}>
     <CrossImage src={sized(calm, 1280, "backdrop")} />
     {children}
-    {look === "hero" ? <HeroShade /> : <div className="backdrop-shade" />}
+    {look === "hero" ? <img className="backdrop-shade" src={shade()} alt="" /> : <div className="backdrop-shade" />}
     {look === "hero" && light && <TitleLight logo={light.logo} image={light.image} />}
   </div>;
 }
 
-// What is soft over the whole screen is drawn at a quarter of its size and stretched: a sixteenth of
-// the memory and of the painting, and the same to look at.
-const WIDE = 480, TALL = 270;
-const wash = (pen: CanvasRenderingContext2D, line: [number, number, number, number], stops: Array<[number, number]>) => {
-  const fade = pen.createLinearGradient(...line);
-  stops.forEach(([at, strength]) => fade.addColorStop(at, `rgba(8, 9, 10, ${strength})`));
-  pen.fillStyle = fade;
-  pen.fillRect(0, 0, WIDE, TALL);
+// What is soft over the whole screen is drawn once in a tenth of its size and shown as a picture: a
+// gradient of 1920 pixels, or a canvas, costs a TV many times more at every step.
+const WIDE = 192, TALL = 108;
+const drawn = new Map<string, string>();
+const draw = (name: string, paint: (pen: CanvasRenderingContext2D) => void): string => {
+  const ready = drawn.get(name);
+  if (ready) return ready;
+  const canvas = document.createElement("canvas");
+  canvas.width = WIDE;
+  canvas.height = TALL;
+  paint(canvas.getContext("2d")!);
+  const picture = canvas.toDataURL();
+  drawn.set(name, picture);
+  if (drawn.size > 80) drawn.delete(drawn.keys().next().value!);
+  return picture;
 };
-const HeroShade = memo(function HeroShade() {
-  const canvas = useRef<HTMLCanvasElement>(null);
-  useLayoutEffect(() => {
-    const pen = canvas.current!.getContext("2d")!;
-    pen.clearRect(0, 0, WIDE, TALL);
-    wash(pen, [0, 0, 0, TALL], [[0, .1], [.3, .16], [.46, .52], [.62, .86], [1, .96]]);
-    wash(pen, [0, 0, WIDE, 0], [[0, .95], [.106, .9], [.198, .8], [.289, .62], [.38, .38], [.456, .18], [.532, .05], [.76, 0]]);
-    wash(pen, [0, 0, 0, TALL], [[0, .12], [.14, .1], [.3, .03], [.36, 0]]);
-    wash(pen, [0, 0, 0, TALL], [[.85, 0], [.92, .5], [1, .85]]);
-  }, []);
-  return <canvas ref={canvas} className="backdrop-shade" width={WIDE} height={TALL} />;
+const shade = () => draw("shade", (pen) => {
+  const wash = (line: [number, number, number, number], stops: Array<[number, number]>) => {
+    const fade = pen.createLinearGradient(...line);
+    stops.forEach(([at, strength]) => fade.addColorStop(at, `rgba(8, 9, 10, ${strength})`));
+    pen.fillStyle = fade;
+    pen.fillRect(0, 0, WIDE, TALL);
+  };
+  wash([0, 0, 0, TALL], [[0, .1], [.3, .16], [.46, .52], [.62, .86], [1, .96]]);
+  wash([0, 0, WIDE, 0], [[0, .95], [.106, .9], [.198, .8], [.289, .62], [.38, .38], [.456, .18], [.532, .05], [.76, 0]]);
+  wash([0, 0, 0, TALL], [[0, .12], [.14, .1], [.3, .03], [.36, 0]]);
+  wash([0, 0, 0, TALL], [[.85, 0], [.92, .5], [1, .85]]);
 });
-const Glow = memo(function Glow({ colour, on }: { colour: string | null; on: boolean }) {
-  const canvas = useRef<HTMLCanvasElement>(null);
-  useLayoutEffect(() => {
-    const pen = canvas.current!.getContext("2d")!, flat = 940 / 1382;
-    pen.clearRect(0, 0, WIDE, TALL);
-    if (!colour) return;
-    pen.save();
-    pen.translate(WIDE * .32, TALL);
-    pen.scale(1, flat);
-    const light = pen.createRadialGradient(0, 0, 0, 0, 0, 1382 / 4);
-    ([[0, .36], [.35, .22], [.7, .06], [1, 0]] as const).forEach(([at, strength]) => light.addColorStop(at, `hsla(${colour}, ${strength})`));
-    pen.fillStyle = light;
-    pen.fillRect(-WIDE, -TALL / flat, 2 * WIDE, TALL / flat);
-    pen.restore();
-  }, [colour]);
-  return <canvas ref={canvas} className="title-light" width={WIDE} height={TALL} style={{ opacity: on ? 1 : 0 }} />;
+const glow = (colour: string) => draw(colour, (pen) => {
+  const flat = 940 / 1382;
+  pen.translate(WIDE * .32, TALL);
+  pen.scale(1, flat);
+  const light = pen.createRadialGradient(0, 0, 0, 0, 0, 1382 / 10);
+  ([[0, .36], [.35, .22], [.7, .06], [1, 0]] as const).forEach(([at, strength]) => light.addColorStop(at, `hsla(${colour}, ${strength})`));
+  pen.fillStyle = light;
+  pen.fillRect(-WIDE, -TALL / flat, 2 * WIDE, TALL / flat);
 });
 
 /** The soft light behind the rows, in the colour of the title. */
 export function TitleLight({ logo, image }: { logo?: string | null; image?: string | null }) {
-  const [colours, setColours] = useState<[string | null, string | null]>([null, null]);
-  const [top, setTop] = useState(0);
+  // Two pictures that take turns. One without a colour keeps the last, so it can fade away.
+  const [{ sides, top }, setLight] = useState<{ sides: Array<string | null>; top: number | null }>({ sides: [null, null], top: null });
   const key = useDebounced(`${logo ?? ""}|${image ?? ""}`, 190);
   useEffect(() => {
     let active = true;
     const [first, second] = key.split("|");
-    void titleColour(first, second).then((colour) => { if (active) setTop((now) => { setColours((all) => now ? [colour, all[1]] : [all[0], colour]); return now ? 0 : 1; }); });
+    void titleColour(first, second).then((colour) => {
+      if (active) setLight((old) => {
+        if (!colour) return old.top === null ? old : { ...old, top: null };
+        if (old.top !== null && old.sides[old.top] === colour) return old;
+        const next = old.top === 0 ? 1 : 0;
+        return { sides: old.sides.map((side, index) => index === next ? colour : side), top: next };
+      });
+    });
     return () => { active = false; };
   }, [key]);
-  return <>{colours.map((colour, index) => <Glow key={index} colour={colour} on={top === index && Boolean(colour)} />)}</>;
+  return <>{sides.map((side, index) => side && <img key={index} className="title-light" src={glow(side)} alt="" style={{ opacity: top === index ? 1 : 0 }} />)}</>;
 }
