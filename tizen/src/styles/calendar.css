@@ -109,7 +109,7 @@
 .cal-airing-when b { font-size: 14dp; font-weight: 600; white-space: nowrap; }
 .cal-airing-when em { padding: 1dp 6dp; border-radius: 4dp; background: #fff; color: #000; font-size: 10dp; font-style: normal; font-weight: 500; }
 .cal-airing > span { display: block; margin-top: 2dp; font-size: 12dp; color: var(--text-2); white-space: pre; overflow: hidden; text-overflow: ellipsis; }
-.cal-airing > small { display: block; font-size: 11dp; color: var(--text-2); opacity: .8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cal-airing > small { display: block; font-size: 11dp; color: rgba(237, 237, 237, .8); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cal-airing-row { display: flex; padding-top: 8dp; hgap: 8dp; }
 .cal-button { display: flex; align-items: center; min-height: 36dp; padding: 8dp 14dp; border-radius: 8dp; background: rgba(255, 255, 255, .1); font-size: 13dp; font-weight: 500; white-space: nowrap; hgap: 6dp; }
 .cal-button.is-main { background: rgba(255, 255, 255, .92); color: #000; }

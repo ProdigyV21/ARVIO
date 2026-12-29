@@ -7,18 +7,18 @@
 .cgrid-before { position: absolute; }
 .col-chips { display: flex; flex-wrap: wrap; margin: 0 -8dp 0 0; }
 .col-chips.is-genres { margin-top: 10dp; margin-bottom: -6dp; }
-.col-chip { position: relative; margin-right: 8dp; padding: 7dp 18dp; border-radius: 8dp; font-size: 13dp; line-height: 26dp; color: rgba(237, 237, 237, .75); white-space: nowrap; }
+.col-chip { position: relative; margin-right: 8dp; padding: 7dp 18dp; border-radius: 8dp; font-size: 13dp; line-height: 1.21; color: rgba(237, 237, 237, .75); white-space: nowrap; }
 .is-genres .col-chip { margin-bottom: 6dp; }
 .col-chip.is-set { background: #fff; color: #08090a; }
 .col-chip.is-on { color: #fff; box-shadow: inset 0 0 0 2dp #fff; }
 .col-chip.is-set.is-on { color: #08090a; box-shadow: inset 0 0 0 1dp #4f7fb0; }
 .col-wait { display: block; border-radius: 6dp; background: rgba(255, 255, 255, .05); }
-.col-none { display: flex; align-items: center; justify-content: center; height: 320dp; font-size: 14dp; line-height: 20dp; color: var(--text-2); }
+.col-none { display: flex; align-items: center; justify-content: center; height: 320dp; font-size: 14dp; line-height: 1.21; color: var(--text-2); }
 .col-more { display: flex; justify-content: center; padding: 16dp 0; }
 .col-more .spinner { color: #4f7fb0; }
 
 .svc-head { position: absolute; left: 40dp; right: 40dp; top: 18dp; height: 64dp; display: flex; align-items: center; white-space: nowrap; }
-.svc-head h1 { margin-right: 46dp; font-size: 26dp; line-height: 52dp; letter-spacing: -1dp; font-weight: 400; color: #fff; }
+.svc-head h1 { margin-right: 46dp; font-size: 26dp; line-height: 1.21; letter-spacing: -1dp; font-weight: 400; color: #fff; }
 .svc-filter { display: flex; align-items: center; margin-right: 14dp; padding: 8dp 20dp; border-radius: 30dp; box-shadow: inset 0 0 0 1dp rgba(255, 255, 255, .35); font-size: 17dp; line-height: 16dp; letter-spacing: .4dp; color: #fff; }
 .svc-filter .icon { margin-right: 8dp; }
 .svc-filter.is-grid { margin-left: 24dp; }
@@ -26,7 +26,7 @@
 .svc-filter.is-on { background: #fff; color: #000; box-shadow: none; }
 .svc-rows { position: absolute; left: 0; right: 0; top: 88dp; bottom: 0; overflow: hidden; }
 .svc-none { position: absolute; box: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-.svc-none h2 { margin-bottom: 16dp; font-size: 20dp; line-height: 26dp; letter-spacing: .5dp; font-weight: 400; color: #fff; }
+.svc-none h2 { margin-bottom: 16dp; font-size: 20dp; line-height: 1.21; letter-spacing: .5dp; font-weight: 400; color: #fff; }
 .svc-none .svc-filter { margin: 0; }
 .billboard.is-service .billboard-face { background: #000; }
 .is-service .billboard-info h1 { font-weight: 400; letter-spacing: -1dp; }

@@ -5,7 +5,7 @@
 .lane { position: relative; transition: opacity 180ms var(--standard); }
 .lane.is-dimmed { opacity: .6; }
 .lane-title { position: absolute; left: 36dp; right: 36dp; top: 0; }
-.lane-title h2 { padding-top: 14dp; font-size: 18dp; line-height: 24dp; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lane-title h2 { padding-top: 14dp; font-size: 18dp; line-height: 1.21; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lane-strip { position: absolute; left: 0; height: 100%; will-change: transform; }
 .lane-strip.is-loose { display: flex; }
 .lane-card { position: absolute; top: 0; }
@@ -36,7 +36,7 @@
 
 .text-modal { background: rgba(0, 0, 0, .95); display: flex; align-items: center; justify-content: center; animation: fade-in 220ms; }
 .text-modal-card { width: 500dp; padding: 32dp; border-radius: 16dp; background: #1a1a1a; display: flex; flex-direction: column; align-items: center; }
-.text-modal-card h2 { font-size: 20dp; line-height: 26dp; margin-bottom: 24dp; }
+.text-modal-card h2 { font-size: 20dp; line-height: 1.21; margin-bottom: 24dp; }
 .text-modal-field { width: 100%; padding: 4dp; border: 2dp solid rgba(237, 237, 237, .3); border-radius: 12dp; }
 .text-modal-field:focus, .text-modal-field:focus-within { border-color: #ededed; }
 .text-modal-field input { width: 100%; height: 54dp; padding: 0 16dp; font: 400 18dp/24dp Roboto, sans-serif; color: #fff; }

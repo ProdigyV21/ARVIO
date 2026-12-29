@@ -1,9 +1,9 @@
 /* The assistant */
-.assistant { z-index: 50; background: var(--bg); display: flex; justify-content: center; font-size: 14dp; line-height: 20dp; color: var(--text); }
+.assistant { z-index: 50; background: var(--bg); display: flex; justify-content: center; font-size: 14dp; line-height: 1.21; color: var(--text); }
 .ask-column { width: 860dp; height: 100%; padding: 24dp 32dp; display: flex; flex-direction: column; vgap: 12dp; }
 .assistant h1 { font-size: 24dp; line-height: 26dp; }
-.assistant h3 { font-size: 15dp; line-height: 20dp; }
-.assistant small { display: block; font-size: 11dp; line-height: 14dp; color: var(--text-2); }
+.assistant h3 { font-size: 15dp; line-height: 1.21; }
+.assistant small { display: block; font-size: 11dp; line-height: 1.21; color: var(--text-2); }
 .assistant .is-soft { color: var(--text-2); }
 .ask-log { flex: 1; min-height: 0; overflow: hidden; margin-left: -4dp; margin-right: -4dp; }
 .ask-log > div, .ask-turn { display: flex; flex-direction: column; vgap: 12dp; }
@@ -31,7 +31,7 @@
 .is-big .ask-poster { height: 168dp; }
 .ask-poster img { width: 100%; height: 100%; object-fit: cover; }
 .ask-title:focus .ask-poster::after { content: ""; position: absolute; box: 0; border-radius: 8dp; box-shadow: inset 0 0 0 2dp #fff; }
-.ask-title b, .ask-title i, .ask-title em { display: block; margin-top: 3dp; font-size: 11dp; line-height: 14dp; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ask-title b, .ask-title i, .ask-title em { display: block; margin-top: 3dp; font-size: 11dp; line-height: 1.21; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ask-title i, .ask-title em { color: var(--text-2); }
 .ask-title em { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; white-space: normal; }
 .ask-programme { padding-bottom: 6dp; }
@@ -45,7 +45,7 @@
 /* Typing one line */
 .tmodal { background: rgba(0, 0, 0, .95); display: flex; align-items: center; justify-content: center; animation: fade-in 260ms; }
 .tmodal-box { width: 500dp; padding: 32dp; border-radius: 16dp; background: #1a1a1a; display: flex; flex-direction: column; align-items: center; }
-.tmodal-box h2 { margin-bottom: 24dp; font-size: 20dp; line-height: 26dp; color: var(--text); text-align: center; }
+.tmodal-box h2 { margin-bottom: 24dp; font-size: 20dp; line-height: 1.21; color: var(--text); text-align: center; }
 .tmodal-field { width: 100%; height: 56dp; border-radius: 8dp; background: rgba(255, 255, 255, .1); box-shadow: inset 0 0 0 1dp rgba(255, 255, 255, .2); }
 .tmodal-field:focus, .tmodal-field:focus-within { box-shadow: inset 0 0 0 2dp #fff; }
 .tmodal-field input { width: 100%; height: 100%; padding: 0 16dp; font-size: 16dp; color: #fff; }
