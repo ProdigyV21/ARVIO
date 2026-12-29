@@ -27,6 +27,11 @@ async function readSaved(key: string): Promise<Saved | null> {
   if (!db) return null;
   try { const saved = await answer<Saved | undefined>(db.transaction("feeds").objectStore("feeds").get(key)); return saved && Date.now() - saved.at < KEEP ? saved : null; } catch { return null; }
 }
+/** Forgets the headlines and stories kept on this TV. */
+export async function clearSaved(): Promise<void> {
+  const db = await database();
+  if (db) await answer(db.transaction("feeds", "readwrite").objectStore("feeds").clear());
+}
 let pruned = false;
 async function write(key: string, saved: Saved) {
   const db = await database();

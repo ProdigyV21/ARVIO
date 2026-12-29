@@ -3,7 +3,7 @@ type TizenApi = {
   tvinputdevice?: { registerKeyBatch?(keys: string[]): void; registerKey(key: string): void };
   application?: { getCurrentApplication(): { exit(): void; hide(): void; getRequestedAppControl?(): { appControl?: { data?: Array<{ key: string; value: string[] }> } } }; launchAppControl?(control: unknown, id: string | null, done: () => void, failed: () => void): void };
   ApplicationControl?: new (operation: string, uri: string) => unknown;
-  systeminfo?: { getCapability(key: string): unknown };
+  systeminfo?: { getCapability(key: string): unknown; getTotalMemory?(): number; getAvailableMemory?(): number; getPropertyValue?(name: string, found: (value: { units?: Array<{ type: string; capacity: number; availableCapacity: number }>; ipAddress?: string }) => void, failed?: () => void): void };
 };
 type WebApis = {
   productinfo?: { getModel?(): string; getModelCode?(): string; getRealModel?(): string; getDuid?(): string; getFirmware?(): string; isUdPanelSupported?(): boolean; is8KPanelSupported?(): boolean };
@@ -29,6 +29,27 @@ export const device = {
   hdr: attempt(() => webapis!.avinfo!.isHdrTvSupport!(), true),
   chromium
 };
+
+export type Connection = "wifi" | "ethernet" | "mobile" | "other" | "offline";
+export interface DeviceNow { memory: { total: number; free: number } | null; app: number | null; storage: { total: number; free: number } | null; connection: Connection; ip: string }
+/** What changes while the TV is on: memory, storage and the network. */
+export async function readDevice(): Promise<DeviceNow> {
+  const ask = <T,>(name: string, read: (value: any) => T): Promise<T | null> => new Promise((done) => {
+    window.setTimeout(() => done(null), 1500);
+    try { tizen!.systeminfo!.getPropertyValue!(name, (value) => { try { done(read(value)); } catch { done(null); } }, () => done(null)); } catch { done(null); }
+  });
+  const type = attempt(() => webapis!.network!.getActiveConnectionType!(), -1);
+  const connection: Connection = type === 0 || !navigator.onLine ? "offline" : type === 1 ? "wifi" : type === 2 ? "mobile" : type === 3 ? "ethernet" : "other";
+  const total = attempt(() => tizen!.systeminfo!.getTotalMemory!(), 0);
+  const [storage, ip] = await Promise.all([
+    ask("STORAGE", (value: { units: Array<{ type: string; capacity: number; availableCapacity: number }> }) => { const unit = value.units.find((item) => item.type === "INTERNAL") ?? value.units[0]; return { total: Number(unit.capacity), free: Number(unit.availableCapacity) }; }),
+    ask(connection === "ethernet" ? "ETHERNET_NETWORK" : "WIFI_NETWORK", (value: { ipAddress: string }) => value.ipAddress)
+  ]);
+  const heap = (performance as unknown as { memory?: { totalJSHeapSize: number } }).memory;
+  return { memory: total ? { total, free: attempt(() => tizen!.systeminfo!.getAvailableMemory!(), 0) } : null, app: heap?.totalJSHeapSize ?? null, storage, connection, ip: ip ?? "" };
+}
+/** The sound goes to the receiver untouched (Dolby) instead of decoded by the TV. */
+export const dolbyOut = () => attempt(() => webapis!.avinfo!.getAudioOutputMode!() === 1, false);
 
 export type TvKey = "up" | "down" | "left" | "right" | "ok" | "back" | "play" | "pause" | "playpause" | "stop" | "ff" | "rw" | "next" | "previous"
   | "chup" | "chdown" | "red" | "green" | "yellow" | "blue" | "info" | "guide" | "menu" | "digit" | "imeDone" | "imeCancel" | "okLong" | "backLong";

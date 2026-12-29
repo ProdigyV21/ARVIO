@@ -28,6 +28,9 @@ export const patches = {
   ],
   // Programmes from the archive of any kind of list, not only an Xtream one (src/livetv/catchup.ts).
   "lib/store/playback.ts": [["const url = buildXtreamCatchupUrl(settingsRef.current.iptvPlaylists, channel, program);", "const url = (globalThis as unknown as { arvioCatchupUrl: (...from: unknown[]) => string | null }).arvioCatchupUrl(settingsRef.current, channel, program);"]],
+  // "Show Music on phones and tablets" is a choice of the Android app; without it here every
+  // change to the menu would switch that one back on.
+  "lib/navigationVisibility.ts": [['["search", "watchlist", "tv", "news", "music"] as const', '["search", "watchlist", "tv", "news", "music", "music_phone"] as const']],
   // Signing in happens in the app, with a code; and "Who's watching?" says when the account's
   // profiles could not be read (src/profiles).
   "lib/store/profiles.ts": [
