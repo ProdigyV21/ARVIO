@@ -1,0 +1,36 @@
+{
+  "name": "arvio-tizen",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ARVIO for Samsung TVs (Tizen 6.0 and newer)",
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "dev": "node scripts/build.mjs --serve",
+    "check": "tsc --noEmit -p .",
+    "test": "node --test tests/*.test.mjs",
+    "package": "node scripts/build.mjs --package"
+  },
+  "dependencies": {
+    "@fontsource-variable/roboto": "^6.0.1",
+    "@tanstack/react-virtual": "^3.15.5",
+    "core-js": "^3.52.0",
+    "fflate": "^0.8.4",
+    "ipaddr.js": "^2.5.0",
+    "lucide-react": "^0.468.0",
+    "qrcode": "^1.5.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@material-design-icons/svg": "^0.14.15",
+    "@types/node": "^22.20.8",
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "esbuild": "^0.28.2",
+    "typescript": "^5.9.3"
+  }
+}

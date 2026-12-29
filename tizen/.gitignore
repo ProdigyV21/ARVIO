@@ -1,0 +1,4 @@
+node_modules/
+dist/
+dist-package/
+dist-meta.json

@@ -1,0 +1,30 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["dom", "dom.iterable", "es2022", "es2023.array"],
+    "skipLibCheck": true,
+    "strict": true,
+    "noEmit": true,
+    "esModuleInterop": true,
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "jsx": "react-jsx",
+    "types": ["node"],
+    "typeRoots": ["./node_modules/@types"],
+    "paths": {
+      "@/*": ["../web/*"],
+      "~/*": ["./src/*"],
+      "react": ["./node_modules/@types/react"],
+      "react/jsx-runtime": ["./node_modules/@types/react/jsx-runtime"],
+      "react-dom": ["./node_modules/@types/react-dom"],
+      "react-dom/client": ["./node_modules/@types/react-dom/client"],
+      "lucide-react": ["./node_modules/lucide-react"],
+      "qrcode": ["./node_modules/@types/qrcode"],
+      "@tanstack/react-virtual": ["./node_modules/@tanstack/react-virtual"],
+      "ipaddr.js": ["./node_modules/ipaddr.js"]
+    }
+  },
+  "include": ["src/**/*.ts", "src/**/*.tsx"]
+}
