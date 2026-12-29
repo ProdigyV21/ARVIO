@@ -4,6 +4,15 @@
 @font-face { font-family: Roboto; src: url(fonts/roboto-cyrillic.woff2); font-weight: 100 900; unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
 @font-face { font-family: Roboto; src: url(fonts/roboto-cyrillic-ext.woff2); font-weight: 100 900; unicode-range: U+0460-052F, U+1C80-1C8A, U+2DE0-2DFF, U+A640-A69F; }
 @font-face { font-family: Roboto; src: url(fonts/roboto-greek.woff2); font-weight: 100 900; unicode-range: U+0370-03FF; }
+@font-face { font-family: "Noto Sans"; src: url(fonts/noto_sans_variable.ttf); font-weight: 100 900; }
+@font-face { font-family: "Atkinson Hyperlegible"; src: url(fonts/atkinson_hyperlegible_regular.ttf); font-weight: 400; }
+@font-face { font-family: "Atkinson Hyperlegible"; src: url(fonts/atkinson_hyperlegible_bold.ttf); font-weight: 700; }
+@font-face { font-family: Lexend; src: url(fonts/lexend_variable.ttf); font-weight: 100 900; }
+@font-face { font-family: "Roboto Condensed"; src: url(fonts/roboto_condensed_variable.ttf); font-weight: 100 900; }
+@font-face { font-family: "Nunito Sans"; src: url(fonts/nunito_sans_variable.ttf); font-weight: 200 1000; }
+@font-face { font-family: Quicksand; src: url(fonts/quicksand_variable.ttf); font-weight: 300 700; }
+@font-face { font-family: Rubik; src: url(fonts/rubik_variable.ttf); font-weight: 300 900; }
+@font-face { font-family: "Varela Round"; src: url(fonts/varela_round_regular.ttf); font-weight: 400; }
 
 :root {
   --bg: #08090a; --raised: #1a1a1a; --card: #0d0d0d; --panel: #151617;

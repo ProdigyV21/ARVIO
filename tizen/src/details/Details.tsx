@@ -1,8 +1,6 @@
 // The page of a film or series: picture, title, buttons, and rows under them (Android's DetailsScreen.kt).
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { isDebridStream } from "~/shims/debridOf";
-import { chooseAutoplaySource, loadAutoplayPreference } from "@/lib/autoplaySelection";
-import { verifyAutoplayCandidates } from "@/lib/autoplayVerify";
 import { clearPlayOnOpen, peekPlayOnOpen } from "@/lib/playIntent";
 import { episodeKey } from "@/lib/playerResume";
 import { useAppPick } from "@/lib/store";
@@ -11,9 +9,8 @@ import type { EpisodeInfo, MediaItem, PersonCredit, StreamSource } from "@/lib/t
 import { AddToList, useCanAddToList } from "~/home/AddToList";
 import { Backdrop, CinematicHero } from "~/home/Hero";
 import { usePrefs } from "~/data/prefs";
-import { setPlayStart } from "~/player/session";
+import { getSession, patchSession, startSession } from "~/player/session";
 import { isTorrent, throughTorrServer } from "~/player/start";
-import { browserAutoplayCandidates, setAutoplayLimits } from "~/shims/autoplayOrder";
 import { F, focusElement, focusRoot, useKeys } from "~/ui/focus";
 import type { IconName } from "~/ui/icons";
 import { Icon, Img, sized, Spinner, useAccent, useDate, useStable, useT } from "~/ui/kit";
@@ -88,10 +85,6 @@ export function Details({ item, hidden }: { item: MediaItem; hidden: boolean }) 
   useEffect(() => () => window.clearTimeout(seasonTimer.current), []);
 
   // ── Playing ──
-  const [waiting, setWaiting] = useState<{ episode: { season: number; episode: number } | null; seconds: number } | null>(null);
-  const live = useRef({ streams, busy });
-  live.current = { streams, busy };
-  useEffect(() => { setAutoplayLimits(settings); }, [settings]);
   const secondsFor = (at: { season: number; episode: number } | null) => {
     if (!at) return target.seconds;
     if (at.season === target.season && at.episode === target.episode) return target.seconds;
@@ -99,13 +92,13 @@ export function Details({ item, hidden }: { item: MediaItem; hidden: boolean }) 
     return point ? point.positionSeconds || Math.round(point.durationSeconds * point.percent / 100) : 0;
   };
   const start = useStable(async (stream: StreamSource, at: { season: number; episode: number } | null, seconds: number, auto: boolean) => {
+    startSession({ item: details, episode: at, seconds, auto });
     let ready = stream;
     if (isTorrent(stream)) {
-      toast(t("Loading..."));
-      try { ready = await throughTorrServer(stream, settings, prefs.torrents); } catch (error) { toast(t((error as Error).message)); return; }
+      try { ready = await throughTorrServer(stream, settings, prefs.torrents); } catch (error) { patchSession({ failed: t((error as Error).message) }); return; }
+      if (!getSession().open) return;
     }
     rememberSource(item.mediaType, item.id, at?.season, at?.episode, stream);
-    setPlayStart({ auto });
     void playStream({ ...ready, autoSelect: auto, resumePositionSeconds: seconds }, { forceBrowser: true });
   });
   const openSources = (at: { season: number; episode: number } | null, seconds = secondsFor(at)) => {
@@ -113,27 +106,12 @@ export function Details({ item, hidden }: { item: MediaItem; hidden: boolean }) 
     setOverlay({ kind: "sources", episode: at, seconds });
   };
   const play = (at: { season: number; episode: number } | null, fresh = false) => {
-    if (waiting) return;
     const seconds = fresh ? 0 : secondsFor(at);
     if (item.isHomeServer && !series && streams.length) return void start(streams[0], at, seconds, true);
     if (!settings.autoPlaySingleSource) return openSources(at, seconds);
     if (at && !(selectedEpisode?.season === at.season && selectedEpisode.episode === at.episode && streams.length)) void loadEpisodeStreams(details, at.season, at.episode);
-    setWaiting({ episode: at, seconds });
+    startSession({ item: details, episode: at, seconds, auto: true, search: true });
   };
-  useEffect(() => {
-    if (!waiting) return undefined;
-    const controller = new AbortController();
-    void chooseAutoplaySource({
-      candidates: () => browserAutoplayCandidates(live.current.streams), searching: () => Boolean(live.current.busy), preference: loadAutoplayPreference(),
-      isDebrid: isDebridStream, methodOf: () => "direct", verify: verifyAutoplayCandidates, signal: controller.signal
-    }).then(({ stream }) => {
-      if (controller.signal.aborted) return;
-      setWaiting(null);
-      if (stream) void start(stream, waiting.episode, waiting.seconds, true);
-      else setOverlay({ kind: "sources", ...waiting });
-    });
-    return () => controller.abort();
-  }, [waiting, start]);
   const shownEpisode = series ? episode ? { season, episode: episode.episodeNumber } : target.season != null ? { season: target.season, episode: target.episode! } : null : null;
   const chosenEpisode = episodeAt !== null && shownEpisode ? shownEpisode : series && target.season != null ? { season: target.season, episode: target.episode! } : null;
 
@@ -195,7 +173,7 @@ export function Details({ item, hidden }: { item: MediaItem; hidden: boolean }) 
     if (focusRoot() !== document.body) return false;
     const { key, repeat } = press;
     if (barFocused) { if (key === "down") { focusPage(); return true; } return false; }
-    if (key === "back") { if (waiting) setWaiting(null); else closeDetails(); return true; }
+    if (key === "back") { closeDetails(); return true; }
     if (key === "up" || key === "down") {
       if (repeat) return true;
       const index = sections.indexOf(at);
@@ -258,7 +236,7 @@ export function Details({ item, hidden }: { item: MediaItem; hidden: boolean }) 
         <div className={browsing ? "title-top is-away" : "title-top"}><CinematicHero shown={{ item: details, title: details.title, overview: details.overview, backdrop: null }} /></div>
         {ratings.length > 0 && <div className="title-ratings">{ratings.map((rating) => <span key={rating.source}><i>{rating.label}</i>{rating.value}</span>)}</div>}
         <div className="title-buttons">
-          {buttons.map((entry, index) => { const on = focusedIn("buttons") && index === Math.min(button, buttons.length - 1); return <span key={index} className={`title-button ${on ? "is-on" : ""}`} style={{ opacity: entry.dim ? .4 : 1, background: on ? accent : undefined }}><Icon name={entry.icon} size={20} /><b>{waiting && index === 0 ? <Spinner size={14} /> : null}{entry.label}</b></span>; })}
+          {buttons.map((entry, index) => { const on = focusedIn("buttons") && index === Math.min(button, buttons.length - 1); return <span key={index} className={`title-button ${on ? "is-on" : ""}`} style={{ opacity: entry.dim ? .4 : 1, background: on ? accent : undefined }}><Icon name={entry.icon} size={20} /><b>{entry.label}</b></span>; })}
         </div>
       </div>
       <div className="title-rows" style={{ height: 1080, transform: `translate3d(0,${1080 - height}px,0)` }}>

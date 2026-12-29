@@ -14,6 +14,7 @@ import * as esbuild from "esbuild";
 import { zipSync } from "fflate";
 import { buildDictionaries } from "./strings.mjs";
 import { transformCss } from "./css.mjs";
+import { patches } from "./patches.mjs";
 
 const here = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const repo = path.resolve(here, "..");
@@ -81,6 +82,12 @@ const arvio = {
     build.onLoad({ filter: /\.(ts|tsx)$/ }, async (item) => {
       if (item.path.includes("node_modules")) return undefined;
       let source = await fs.promises.readFile(item.path, "utf8");
+      const changes = item.path.startsWith(web + path.sep) ? patches[path.relative(web, item.path)] : undefined;
+      for (const [from, to] of changes ?? []) {
+        if (source.split(from).length !== 2) throw new Error(`${path.relative(web, item.path)}: expected this once: ${from}`);
+        source = source.replace(from, to.startsWith("$&") ? (found) => found + to.slice(2) : () => to);
+      }
+      if (changes && !/new Worker\(new URL\(/.test(source)) return { contents: source, loader: item.path.endsWith("x") ? "tsx" : "ts" };
       if (!/new Worker\(new URL\(/.test(source)) return undefined;
       const imports = [];
       source = source.replace(/new Worker\(new URL\(\s*["']([^"']+)["']\s*,\s*import\.meta\.url\s*\)(\s*,[^)]*)?\)/g, (_, file) => {
@@ -132,6 +139,7 @@ function common() {
       "process.env.NEXT_PUBLIC_ARVIO_RESOLVER_URL": env("ARVIO_RESOLVER_URL", "https://resolve.arvio.tv"),
       "process.env.ARVIO_TV_VERSION": JSON.stringify(version),
       "process.env.ARVIO_WEB_ORIGIN": env("ARVIO_WEB_ORIGIN", "https://web.arvio.tv"),
+      "process.env.ARVIO_YOUTUBE_PAGE": env("ARVIO_YOUTUBE_PAGE", "https://arvio.tv/tv/youtube.html"),
       "process.env": "{}",
       "import.meta.url": '""'
     },

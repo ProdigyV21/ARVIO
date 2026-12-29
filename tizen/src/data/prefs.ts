@@ -10,8 +10,16 @@ const DEFAULTS = {
   /** Favorite channels play on Home while their card is selected. */
   channelPreviews: true,
   billboardKinds: [] as string[],
-  /** Picture size in the player: Fit, Fill or Stretch. */
-  aspect: "fit" as "fit" | "fill" | "stretch",
+  /** Picture size in the player. */
+  aspect: "auto" as "auto" | "fit" | "stretch" | "crop",
+  /** Thin letters with an outline: a subtitle style only the apps for TV know. */
+  subtitleRegular: false,
+  subtitleOutline: "Black",
+  /** Fine steps from the player's own subtitle panel; null follows Settings. */
+  subtitleSizePct: null as number | null,
+  subtitleVerticalPct: null as number | null,
+  /** A second language above the subtitles. "" is off. */
+  secondLine: "",
   nightAudio: false,
   newsSources: null as string[] | null,
   newsTopics: null as string[] | null

@@ -1,0 +1,66 @@
+# ARVIO for Samsung TVs
+
+A Samsung TV app (Tizen 6.0, TVs from 2021 on) that looks and works like the Android TV app.
+The data layer is the web app's (`../web`, imported as `@/…`); every screen, the remote control
+and the player are this folder's own (`~/…`), cloned from the Kotlin sources. Nothing in `../web`
+is changed for the TV: files are swapped (`src/shims`) or patched (`scripts/patches.mjs`) while
+building, so a change here never deploys the web app.
+
+## Build and test
+
+```sh
+npm ci
+node scripts/build.mjs --dev      # dist/
+node scripts/build.mjs --package  # dist-package/ARVIO.wgt, unsigned
+npx tsc --noEmit -p . | grep -v '^\.\./web'
+```
+
+`test/browser.mjs` drives `dist/` in a real Chromium 76, the engine of 2021 TVs (set `CHROME` to
+its binary): `open({ storage, state, before })` gives `press`, `hold`, `type`, `shot`, `eval`,
+`focus`, `errors` and `missed` (requests nothing answered). `test/mocks.mjs` answers requests,
+`test/seed.mjs` fills the storage (`home(settings)`), `test/avplay.mjs` stands in for Samsung's
+player and throws on every call in a wrong state. Films from the test add-on are one local file
+(`FILM`, default `/tmp/film.webm`, VP8 + Opus).
+
+Environment for a real build: `APP_ANON_KEY`, `TRAKT_CLIENT_ID`, `MDBLIST_CLIENT_ID`.
+
+## Install on a TV
+
+1. TV: Apps > type 12345 on the remote > Developer mode on > IP address of the computer > restart.
+2. Computer: Tizen Studio with the Samsung TV extension. Certificate Manager > Samsung certificate
+   (author + distributor, needs a Samsung account and the TV's DUID from Device Manager).
+3. `tizen package -t wgt -s <profile> -- ARVIO.wgt`, `tizen install -n ARVIO.wgt -t <tv>`.
+
+## How the screens are made
+
+- **Size.** Android TV is 960 x 540 dp, this page 1920 x 1080: 1 dp = 2 px. In CSS write `12dp`,
+  in inline styles and code twice the number.
+- **Engine.** Chromium 76 has no flex `gap`, `inset`, `aspect-ratio`, `:is`, `clamp/min/max`,
+  `overflow-wrap: anywhere` or `:focus-visible`. `scripts/css.mjs` adds `hgap:`, `vgap:` and
+  `box: t r b l`; rules must be flat. Code is compiled down, so `?.` and `??` are fine in `src`.
+- **Text.** Android draws all ArvioSkin and ArflixTypography styles at weight 400, whatever they
+  say; only `InterHeadingFontFamily` has real weights. Sizes: heroTitle 48-50, sectionTitle 20/26,
+  cardTitle 15/20, body 14/20, caption 11/14, label 12/16, button 14/20, badge 9/12.
+  Texts are the exact English of `app/src/main/res/values/*.xml` through `useT()`, which finds the
+  translation for all languages by that English text and fills `%1$s`, `%d`.
+- **Focus** (`src/ui/focus.tsx`). `<F onOk onKey>` can be focused; `useKeys(handler, active, level)`
+  hears keys, higher level first, `true` means handled (pages 0-5, overlays 10, player 20).
+  `<Overlay onClose>` holds the focus and gives it back. Attributes: `data-group` (`data-keep`
+  remembers the last spot, `data-lock` keeps the focus in), `data-scroll="y|x"` with `data-edge`,
+  `data-default`. `data-web` around a web component makes its plain buttons and inputs focusable.
+- **Kit** (`src/ui/kit.tsx`): `useT Icon Img sized Button Dialog Picker TextField Spinner Avatar
+  useAccent useNow timeText useStable useDebounced`; `~/ui/Toast` `toast()`; `~/ui/Strip` a row of
+  title cards; `~/ui/Menu`; `~/ui/nav` `usePage nav`; `~/ui/motion` for smooth held keys.
+- **Data.** `useAppPick(...)` from `@/lib/store`; TV-only choices in `~/data/prefs` (per profile).
+  Requests need no proxy: `src/platform/net.ts` sends `/api/...` of the web app the right way.
+- **Playing.** `startSession({ item, episode, seconds, auto, search: true })` opens the player and
+  lets it find a source; `playStream(stream, { forceBrowser: true })` plays a chosen one.
+  `createEngine()` is AVPlay on a TV and `<video>` elsewhere; only one can exist on a TV.
+- **Pages.** `src/App.tsx` mounts them and passes `hidden` while a title page or the player covers
+  them. The menu bar is 82 dp high, content starts at 98 dp.
+
+## Other than on Android
+
+Samsung TVs cannot: play DTS or TrueHD sound or Dolby Vision (the HDR10 layer plays), send headers
+other than User-Agent and Cookie with a film, run a torrent engine (a TorrServer at home works),
+record or keep films on disk, cast, open other player apps, or stream from Usenet or Telegram.

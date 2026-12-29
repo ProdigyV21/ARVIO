@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>ARVIO trailer</title>
+<!-- Holds the YouTube player for the ARVIO app on Samsung TVs: YouTube only plays inside a page
+     with a web address. The app opens this in a frame and works it with the messages below. -->
+<style>html,body,#player{margin:0;width:100%;height:100%;background:#000;border:0;overflow:hidden}</style>
+</head>
+<body>
+<div id="player"></div>
+<script>
+(function () {
+  var id = (location.search.match(/[?&]v=([\w-]{11})(?:&|$)/) || [])[1];
+  var player, state = "loading";
+  function tell(name) {
+    if (name) state = name;
+    var ready = player && player.getCurrentTime;
+    parent.postMessage({ arvioState: state, at: ready ? player.getCurrentTime() : 0, length: ready ? player.getDuration() : 0 }, "*");
+  }
+  if (!id) return tell("error");
+  window.onYouTubeIframeAPIReady = function () {
+    player = new YT.Player("player", {
+      videoId: id, host: "https://www.youtube-nocookie.com", width: "100%", height: "100%",
+      playerVars: { autoplay: 1, controls: 0, rel: 0, playsinline: 1, iv_load_policy: 3, disablekb: 1, fs: 0, origin: location.origin },
+      events: {
+        onReady: function () { player.playVideo(); },
+        onStateChange: function (event) { var name = { 0: "ended", 1: "playing", 2: "paused" }[event.data]; if (name) tell(name); },
+        onError: function () { tell("error"); }
+      }
+    });
+  };
+  window.addEventListener("message", function (event) {
+    if (event.source !== parent || !event.data || !player || !player.playVideo) return;
+    if (event.data.arvio === "play") player.playVideo();
+    if (event.data.arvio === "pause") player.pauseVideo();
+    if (event.data.arvio === "seek") { player.seekTo(Number(event.data.value) || 0, true); tell(); }
+  });
+  setInterval(function () { if (state === "playing") tell(); }, 500);
+  var script = document.createElement("script");
+  script.src = "https://www.youtube.com/iframe_api";
+  script.onerror = function () { tell("error"); };
+  document.head.appendChild(script);
+})();
+</script>
+</body>
+</html>
