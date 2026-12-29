@@ -521,8 +521,8 @@ function Film() {
       {seek?.quick && !controlsShown && <QuickSeek at={seek.to + base} length={length + base} strip={pictures && seek.browsing ? pictures.at : null} />}
       {skipShown && !menu && panel === null && <div className={`skip ${controlsShown ? "is-raised" : ""} ${skipOn ? "is-on" : ""}`}>{skipLabel}</div>}
       {fitText && <div className="aspect">{fitText}</div>}
-      {tracks.translating && <div className="pill is-ai"><Icon name="translate" size={12} />{t("AI is translating the subtitles…")}</div>}
-      {notice && <div className="pill">{notice}</div>}
+      {tracks.translating && <div className="player-pill is-ai"><Icon name="translate" size={12} />{t("AI is translating the subtitles…")}</div>}
+      {notice && <div className="player-pill">{notice}</div>}
       {menu && <TrackMenu menu={menu} groups={groups} extras={extrasOf as never} chosen={tracks.ai ? null : tracks.chosen} source={source} audio={tracks.audio} audioAt={tracks.audio.findIndex((entry) => entry.id === tracks.audioId)} />}
       {panel !== null && <LookPanel row={panel} delay={tracks.offset} size={look.size} vertical={look.vertical} second={secondLanguage} accent={accent} />}
       {countdown !== null && next && <UpNext show={item?.title ?? ""} episode={next.name || t("Episode %1$d", next.episodeNumber)} season={next.season} number={next.episodeNumber} image={next.still ?? item?.backdrop} seconds={countdown} on={upNextAt} />}

@@ -36,6 +36,8 @@ function detail(title) {
 function tmdb(route, query) {
   const one = route.match(/^(movie|tv)\/(\d+)$/);
   if (one) { const title = titles.find((entry) => entry.id === Number(one[2])); return title ? detail(title) : null; }
+  const single = route.match(/^tv\/\d+\/season\/\d+\/episode\/(\d+)$/);
+  if (single) return { episode_number: Number(single[1]), external_ids: { imdb_id: `tt770000${single[1]}` } };
   const season = route.match(/^tv\/(\d+)\/season\/(\d+)$/);
   if (season) { const title = titles.find((entry) => entry.id === Number(season[1])); return { id: 1, season_number: Number(season[2]), name: `Season ${season[2]}`, episodes: Array.from({ length: 9 }, (_, index) => ({ id: 9000 + index, episode_number: index + 1, season_number: Number(season[2]), name: ["Good News About Hell", "Half Loop", "In Perpetuity", "The You You Are", "The Grim Barbarity", "Hide and Seek", "Defiant Jazz", "What's for Dinner?", "The We We Are"][index], overview: story(title?.id), still_path: `/${titles[(index + (title?.index ?? 0)) % 12].backdrop}`, vote_average: 8.4, air_date: `2025-0${1 + (index % 3)}-1${index}`, runtime: 48 + index })) }; }
   if (/^(movie|tv)\/\d+\/(similar|recommendations)/.test(route)) return list(turned(3));
@@ -68,6 +70,7 @@ export async function answer(request, state) {
   if (/addon\.test\/stream\//.test(target)) return { body: { streams: FILES.map(([name, size, cached], index) => ({ name: `Test\n${/2160p/.test(name) ? "4K" : "1080p"}`, title: `${name}\n💾 ${size}`, url: `https://files.test/${index}/${name}`, behaviorHints: { filename: name, videoSize: Number.parseFloat(size) * 1e9, cached } })) } };
   if (/addon\.test\/subtitles\//.test(target)) return { body: { subtitles: [["1", "eng", "Dune.Part.Two.2024.2160p.UHD.BluRay.REMUX.DV.HDR10-FraMeSToR"], ["2", "eng", "Dune.Part.Two.2024.720p.WEB"], ["3", "dut", "Dune.Part.Two.2024.1080p.WEBRip.x265-YTS"], ["4", "fre", "Dune.Part.Two.2024.VOSTFR"], ["5", "ger", "Dune.Part.Two.2024.German"]].map(([id, lang, name]) => ({ id: name, lang, url: `https://files.test/subs/${id}-${lang}.srt` })) } };
   if (/files\.test\/subs\//.test(target)) return { type: "text/plain", body: Array.from({ length: 100 }, (_, index) => `${index + 1}\n00:${String(Math.floor(index * 3 / 60)).padStart(2, "0")}:${String(index * 3 % 60).padStart(2, "0")},000 --> 00:${String(Math.floor((index * 3 + 2) / 60)).padStart(2, "0")}:${String((index * 3 + 2) % 60).padStart(2, "0")},800\n${/dut/.test(target) ? "Wie het kruid beheerst," : "He who controls the spice"}\n<i>${/dut/.test(target) ? "beheerst het universum." : "controls the universe."}</i> ${index + 1}\n`).join("\n") };
+  if (/agregarr/.test(target)) return { body: url.searchParams.getAll("id").map((id, index) => ({ imdbId: id, rating: 6.4 + (index * 7 % 30) / 10 })) };
   if (/addon\.test\/manifest/.test(target)) return { body: manifest };
   if (/cinemeta/.test(target)) return { body: { meta: { imdbRating: "8.5", videos: [] } } };
   return null;
