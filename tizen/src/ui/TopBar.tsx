@@ -20,7 +20,7 @@ export function useMenuPages() {
 
 export function TopBar({ onProfiles }: { onProfiles: () => void }) {
   const t = useT();
-  const { activeProfile } = useAppPick("activeProfile");
+  const { activeProfile, selected, closeDetails } = useAppPick("activeProfile", "selected", "closeDetails");
   const { bar, barFocused } = useNav();
   const [page, go] = usePage();
   const pages = useMenuPages();
@@ -39,6 +39,7 @@ export function TopBar({ onProfiles }: { onProfiles: () => void }) {
   const choose = useStable((index: number) => {
     if (index < 0) return onProfiles();
     const next = index >= pages.length ? "settings" : pages[index][0];
+    if (selected) { move("down"); closeDetails(); go(next); return; }
     if (next === page) { if (next !== "home") move("down"); return; }
     go(next);
   });
@@ -50,7 +51,7 @@ export function TopBar({ onProfiles }: { onProfiles: () => void }) {
           if (press.key === "left" || press.key === "right") { setAt((index) => Math.max(-1, Math.min(pages.length, index + (press.key === "left" ? -1 : 1)))); return true; }
           if (press.key === "up") return true;
           if (press.key === "ok") { choose(at); return true; }
-          if (press.key === "back") { exitApp(); return true; }
+          if (press.key === "back") { if (selected) return false; exitApp(); return true; }
           return false;
         }}>
         <span className={`topbar-avatar ${barFocused && at === -1 ? "is-on" : ""}`}>{activeProfile && <span data-profile-place=""><Avatar profile={activeProfile} /></span>}</span>

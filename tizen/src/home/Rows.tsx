@@ -9,7 +9,7 @@ import { useAppPick, useAppSelector } from "@/lib/store";
 import { Icon, Img, sized, useNow, useT } from "~/ui/kit";
 import { RailMotion } from "~/ui/motion";
 import { Poster } from "~/ui/Poster";
-import { MetaLine } from "./Meta";
+import { MetaLine, timeLeft } from "./Meta";
 import { Trailer, type Preview } from "./Trailer";
 
 // Screen pixels; 1 dp is 2 px.
@@ -73,6 +73,9 @@ const Scene = memo(function Scene({ item, rank, ranked, still, big, preview }: {
   </>;
 });
 
+/** Progress of the film or the episode itself, not of a series whose next episode was not started. */
+const underway = (item: MediaItem) => !item.isWatched && (item.progress ?? 0) >= 1 && (item.progress ?? 0) < 90;
+
 const ContinueCard = memo(function ContinueCard({ item, hero }: { item: MediaItem; hero: boolean }) {
   const t = useT();
   // Like Android, this row shows how far someone is, not that the show was started.
@@ -80,28 +83,31 @@ const ContinueCard = memo(function ContinueCard({ item, hero }: { item: MediaIte
   const scene = useScene(item, hero && !item.episodeStill);
   const facts = useFacts(item, 60);
   const episode = item.mediaType === "tv" && item.seasonNumber ? `S${item.seasonNumber} • E${item.episodeNumber ?? 1}` : "";
-  const left = item.timeRemainingLabel ? t(item.timeRemainingLabel) : "";
+  const left = timeLeft(item, t);
   return <>
     <Img src={sized(item.episodeStill || scene || item.backdrop || facts?.backdrop || item.image, 562, item.episodeStill ? "still" : "backdrop")} className="cover" />
     <div className="continue-shade" />
     <div className="continue-text">
       <Logo item={item} className="continue-logo" width={264} />
-      <p>{episode && <b>{episode}</b>}{item.episodeTitle && <span>{item.episodeTitle}</span>}{left && <b>{left}</b>}</p>
+      {(episode || left) && <p>{episode && <><b>{episode}</b><span>{item.episodeTitle}</span></>}{left && <b className="is-left">{left}</b>}</p>}
+      {underway(item) && <div className="continue-bar"><i style={{ width: `${item.progress}%` }} /></div>}
     </div>
-    {(item.progress ?? 0) > 0 && (item.progress ?? 0) < 95 && <div className="progress"><i style={{ width: `${item.progress}%` }} /></div>}
     {seen && <Badge className="at-top" />}
   </>;
 });
 
 const LandscapeCard = memo(function LandscapeCard({ item, poster, ranked, rank, continuing }: { item: MediaItem; poster: boolean; ranked: boolean; rank: number; continuing: boolean }) {
   const seen = useSeen(item) && (!continuing || Boolean(item.isWatched));
-  const facts = useFacts(poster ? null : item, 160);
+  const t = useT(), facts = useFacts(poster ? null : item, 160);
+  const right = continuing ? timeLeft(item, t) || (item.mediaType === "tv" && !item.progress && !item.isWatched ? t("New Episode") : "") : "";
   return <>
     {poster ? <Poster item={item} src={sized(item.image || item.backdrop, 210)} className="cover" /> : <Img src={sized((continuing && item.episodeStill) || item.backdrop || item.image, 420, "backdrop")} className="cover" />}
-    {!poster && facts?.logo && <><div className="window-shade" /><Img src={sized(facts.logo, 180, "logo")} className="small-logo" /></>}
-    {ranked && <Rank rank={rank} width={30} />}
-    {(item.progress ?? 0) > 0 && (item.progress ?? 0) < 95 && <div className="progress"><i style={{ width: `${item.progress}%` }} /></div>}
-    {seen && <Badge className="at-top" size={16} />}
+    {!poster && facts?.logo && <Img src={sized(facts.logo, 228, "logo")} className="small-logo" />}
+    {ranked && <Rank rank={rank} width={poster ? 38 : 30} />}
+    {seen && <Badge className="at-corner" size={14} />}
+    {continuing && underway(item) && <div className="card-bar"><i style={{ width: `${item.progress}%` }} /></div>}
+    {continuing && right && <span className="card-tag at-right">{right}</span>}
+    {continuing && !item.isWatched && item.mediaType === "tv" && item.seasonNumber && <span className="card-tag at-episode">{t("S%1$d • E%2$d", item.seasonNumber, item.episodeNumber ?? 1)}</span>}
   </>;
 });
 

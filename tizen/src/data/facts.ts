@@ -17,6 +17,7 @@ export interface Facts {
   year: string;
   endYear: string;
   ongoing: boolean;
+  /** "2h 28m"; of a series the minutes of one episode, "50m". */
   runtime: string;
   seasons: number;
   age: string;
@@ -35,6 +36,7 @@ export interface Facts {
 
 interface Raw {
   overview?: string; runtime?: number; episode_run_time?: number[]; release_date?: string; first_air_date?: string; last_air_date?: string; status?: string; budget?: number;
+  last_episode_to_air?: { runtime?: number | null; episode_type?: string } | null;
   poster_path?: string | null; backdrop_path?: string | null; genres?: Array<{ name: string }>;
   production_companies?: Array<{ name?: string }>; networks?: Array<{ name?: string; logo_path?: string | null }>;
   seasons?: Array<{ season_number: number; episode_count?: number }>; number_of_seasons?: number;
@@ -44,7 +46,7 @@ interface Raw {
   content_ratings?: { results?: Array<{ iso_3166_1: string; rating?: string }> };
 }
 
-const KEY = "arvio.tv.facts.v1";
+const KEY = "arvio.tv.facts.v2";
 const WEEK = 7 * 86_400_000;
 const memory = new Map<string, Facts>();
 const running = new Map<string, Promise<Facts | null>>();
@@ -97,13 +99,16 @@ export function loadFacts(item: Pick<MediaItem, "mediaType" | "id" | "isHomeServ
     const running = raw.status === "Returning Series";
     const names = (list?: Array<{ name?: string }>) => list?.map((entry) => entry.name).filter(Boolean).slice(0, 2).join(", ") ?? "";
     const seasons = raw.seasons?.filter((season) => season.season_number > 0 && (season.episode_count ?? 1) > 0).length || raw.number_of_seasons || 0;
+    // TMDB often leaves the length of a series out; its latest episode stands in, but not a finale, which runs long.
+    const latest = raw.last_episode_to_air?.episode_type === "finale" ? 0 : raw.last_episode_to_air?.runtime;
+    const minutes = raw.episode_run_time?.find((length) => length > 0) || latest || 0;
     const facts: Facts = {
       logo: picture(config.logoBase, pickLogoPath(raw.images?.logos)),
       overview: raw.overview ?? "",
       year: (raw.release_date ?? raw.first_air_date ?? "").slice(0, 4),
       endYear: series && !running && raw.status !== "In Production" && raw.status !== "Planned" ? raw.last_air_date?.slice(0, 4) ?? "" : "",
       ongoing: series && running,
-      runtime: formatRuntime(raw.runtime ?? raw.episode_run_time?.[0] ?? 0),
+      runtime: series ? minutes ? `${minutes}m` : "" : formatRuntime(raw.runtime ?? 0),
       seasons: series ? seasons : 0,
       age: ageRating(raw, language),
       studio: (series && names(raw.networks)) || names(raw.production_companies),

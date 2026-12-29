@@ -52,7 +52,7 @@ export function useTitle(item: MediaItem) {
   const seenEpisode = useCallback((season: number, episode: number) => isWatched(details, season, episode), [details, isWatched]);
   const progress = useMemo(() => episodeProgressMap(points, seenEpisode), [points, seenEpisode]);
 
-  const seasons = useMemo(() => (details.seasons ?? []).filter((season) => season.seasonNumber > 0 || settings.includeSpecials || item.seasonNumber === 0), [details.seasons, settings.includeSpecials, item.seasonNumber]);
+  const seasons = useMemo(() => (details.seasons ?? []).filter((season) => season.seasonNumber > 0 || item.seasonNumber === 0), [details.seasons, item.seasonNumber]);
   const loadSeason = useCallback((season: number) => loadSeasonEpisodes(details.id, season, "en-US", config, { tvdbId: details.tvdbId, anilistId: details.anilistId, isAnime: details.isAnime }).catch(() => [] as EpisodeInfo[]),
     [details.id, details.tvdbId, details.anilistId, details.isAnime, config]);
   const [bySeason, setBySeason] = useState<Record<number, EpisodeInfo[]>>({});
