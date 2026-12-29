@@ -72,7 +72,8 @@ const Scene = memo(function Scene({ item, rank, ranked, still, big }: { item: Me
 
 const ContinueCard = memo(function ContinueCard({ item, hero }: { item: MediaItem; hero: boolean }) {
   const t = useT();
-  const seen = useSeen(item);
+  // Like Android, this row shows how far someone is, not that the show was started.
+  const seen = Boolean(item.isWatched);
   const scene = useScene(item, hero && !item.episodeStill);
   const facts = useFacts(item, 60);
   const episode = item.mediaType === "tv" && item.seasonNumber ? `S${item.seasonNumber} • E${item.episodeNumber ?? 1}` : "";
@@ -90,7 +91,7 @@ const ContinueCard = memo(function ContinueCard({ item, hero }: { item: MediaIte
 });
 
 const LandscapeCard = memo(function LandscapeCard({ item, poster, ranked, rank, continuing }: { item: MediaItem; poster: boolean; ranked: boolean; rank: number; continuing: boolean }) {
-  const seen = useSeen(item);
+  const seen = useSeen(item) && (!continuing || Boolean(item.isWatched));
   const facts = useFacts(poster ? null : item, 160);
   return <>
     <Img src={poster ? sized(item.image || item.backdrop, 210) : sized((continuing && item.episodeStill) || item.backdrop || item.image, 420, "backdrop")} className="cover" />

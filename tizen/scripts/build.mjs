@@ -85,7 +85,7 @@ const arvio = {
       const changes = item.path.startsWith(web + path.sep) ? patches[path.relative(web, item.path)] : undefined;
       for (const [from, to] of changes ?? []) {
         if (source.split(from).length !== 2) throw new Error(`${path.relative(web, item.path)}: expected this once: ${from}`);
-        source = source.replace(from, to.startsWith("$&") ? (found) => found + to.slice(2) : () => to);
+        source = source.replace(from, (found) => to.split("$&").join(found));
       }
       if (changes && !/new Worker\(new URL\(/.test(source)) return { contents: source, loader: item.path.endsWith("x") ? "tsx" : "ts" };
       if (!/new Worker\(new URL\(/.test(source)) return undefined;

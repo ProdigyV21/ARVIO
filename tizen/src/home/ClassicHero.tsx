@@ -2,6 +2,7 @@ import { genresOf, isInCinema, useFacts, useImdb } from "~/data/facts";
 import { ImdbBadge, Img, sized, useDate, useT } from "~/ui/kit";
 import { Story, type HeroShown } from "./Hero";
 import { lengthOf } from "./Meta";
+import type { OwnItem } from "~/data/ownRows";
 
 const money = (value: number) => value >= 1e9 ? `$${(value / 1e9).toFixed(1)}B` : value >= 1e6 ? `$${Math.round(value / 1e6)}M` : `$${Math.round(value / 1e3)}K`;
 
@@ -10,7 +11,8 @@ export function ClassicHero({ shown }: { shown: HeroShown }) {
   const { item } = shown;
   const facts = useFacts(item, 60);
   const rating = useImdb(item, facts);
-  const release = item ? date(item.releaseDate || facts?.releaseDate) || item.year || "" : "";
+  const { comingUp, because } = (item ?? {}) as Partial<OwnItem>;
+  const release = comingUp ? comingUp : item ? date(item.releaseDate || facts?.releaseDate) || item.year || "" : "";
   const meta = item ? [genresOf(item, facts).slice(0, 2).map((genre) => t(genre)).join(" / "), lengthOf(item, facts, t), release].filter(Boolean) : shown.subtitle ? [shown.subtitle] : [];
   const provider = item?.networkLogos?.[0] ?? item?.providerLogos?.[0];
   const budget = item?.mediaType === "movie" ? facts?.budget || item.budget || 0 : 0;
@@ -25,6 +27,7 @@ export function ClassicHero({ shown }: { shown: HeroShown }) {
       {rating && <ImdbBadge rating={rating} />}
       {budget > 0 && <span>{t("Budget")}: {money(budget)}</span>}
     </div>
-    <Story text={shown.overview || facts?.overview || ""} className="classic-text" />
+    {because && <p className="because classic-because">{t("Because you watched %1$s", because)}</p>}
+    <Story text={shown.overview || facts?.overview || ""} className="classic-text" lines={because ? 2 : 3} />
   </div>;
 }

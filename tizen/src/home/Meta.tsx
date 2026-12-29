@@ -1,5 +1,6 @@
 import type { MediaItem } from "@/lib/types";
 import { genresOf, useImdb, type Facts } from "~/data/facts";
+import type { OwnItem } from "~/data/ownRows";
 import { ImdbBadge, useT } from "~/ui/kit";
 
 export function yearsOf(item: MediaItem, facts: Facts | null): string {
@@ -17,9 +18,9 @@ export function lengthOf(item: MediaItem, facts: Facts | null, t: ReturnType<typ
 }
 
 /** "Series • Drama • 2026 • 1h • 16+ • IMDb 8.1" */
-export function MetaLine({ item, facts, size = 13, age = true }: { item: MediaItem; facts: Facts | null; size?: number; age?: boolean }) {
+export function MetaLine({ item, facts, size = 13, age = true }: { item: OwnItem; facts: Facts | null; size?: number; age?: boolean }) {
   const t = useT();
   const rating = useImdb(item, facts);
-  const parts = [item.mediaType === "tv" ? t("Series") : t("Movie"), genresOf(item, facts)[0] ? t(genresOf(item, facts)[0]) : "", yearsOf(item, facts), lengthOf(item, facts, t), age ? facts?.age : ""].filter(Boolean);
-  return <div className="meta-line" style={{ fontSize: size * 2 }}>{parts.map((part, index) => <span key={index}>{index > 0 && <i>•</i>}{part}</span>)}{rating && <span><i>•</i><ImdbBadge rating={rating} size={size - 1} /></span>}</div>;
+  const parts = [item.mediaType === "tv" ? t("Series") : t("Movie"), genresOf(item, facts)[0] ? t(genresOf(item, facts)[0]) : "", item.comingUp || yearsOf(item, facts), lengthOf(item, facts, t), age && !item.because ? facts?.age : ""].filter(Boolean);
+  return <div className="meta-line" style={{ fontSize: size * 2 }}>{item.because && <span className="because">{t("Because you watched %1$s", item.because)}<i>•</i></span>}{parts.map((part, index) => <span key={index}>{index > 0 && <i>•</i>}{part}</span>)}{rating && <span><i>•</i><ImdbBadge rating={rating} size={size - 1} /></span>}</div>;
 }

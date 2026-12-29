@@ -57,7 +57,7 @@ export function Details({ item, hidden }: { item: MediaItem; hidden: boolean }) 
   const lastStep = useRef(0);
   const [overlay, setOverlay] = useState<{ kind: "sources"; episode: { season: number; episode: number } | null; seconds: number } | { kind: "list" } | { kind: "person"; person: PersonCredit } | { kind: "review"; at: number } | { kind: "episode"; episode: EpisodeInfo } | { kind: "season"; season: number } | null>(null);
   const reviews = useReviews(details, series && episode ? { season, episode: episode.episodeNumber } : null, section === "cast" || section === "scope" || section === "reviews");
-  const rated = settings.showEpisodeRatings ? (episodes ?? []).filter((entry) => Number(entry.imdbRating ?? entry.voteAverage) > 0) : [];
+  const rated = settings.showEpisodeRatings ? (episodes ?? []).filter((entry) => Number(entry.imdbRating) > 0) : [];
   const ratingPages = rated.length ? Math.ceil((episodes ?? []).length / PAGE) : 0;
   const cast = details.cast ?? [];
   const hasReviews = Boolean(reviews.titlePage?.reviews.length || reviews.page?.reviews.length);
@@ -297,7 +297,7 @@ function Episode({ episode, season, watched, percent, chosen, blur }: { episode:
   const upcoming = Boolean(episode.airDate && Date.parse(episode.airDate) > Date.now());
   const hide = blur && !watched;
   const length = episode.runtime ? episode.runtime >= 60 ? `${Math.floor(episode.runtime / 60)}h ${episode.runtime % 60}m` : `${episode.runtime}m` : "";
-  const rating = Number(episode.imdbRating ?? 0) > 0 ? episode.imdbRating : Number(episode.voteAverage) > 0 ? Number(episode.voteAverage).toFixed(1) : "";
+  const rating = Number(episode.imdbRating) > 0 ? episode.imdbRating : "";
   return <div className={`episode ${chosen ? "is-chosen" : ""}`}>
     <Img src={sized(episode.still, 584, "still")} className={`cover ${hide ? "is-blurred" : ""}`} />
     <div className="episode-shade" />
@@ -319,7 +319,7 @@ function Ratings({ episodes, season, page, pages, focused }: { episodes: Episode
     <h3>{t("Episode Ratings")}</h3><small>{`${t("Season %1$d", season)} • ${episodes.length} ${t("Episodes").toLowerCase()}`}</small>
     <div className="ratings-row"><Icon name={page > 0 ? "chevronLeft" : "circle"} size={page > 0 ? 24 : 6} style={{ opacity: focused ? 1 : 0 }} />
       <div key={page} className="ratings-page">{episodes.slice(page * PAGE, page * PAGE + PAGE).map((episode) => {
-        const rating = Number(episode.imdbRating ?? episode.voteAverage) || 0;
+        const rating = Number(episode.imdbRating) || 0;
         return <span key={episode.episodeNumber} style={{ background: COLOURS.find(([least]) => rating >= least)?.[1] ?? "#2a2a2a", color: rating >= 7 && rating < 8 ? "#1d1d1f" : "#fff" }}><i>{`E${episode.episodeNumber}`}</i><b>{rating > 0 ? rating.toFixed(1) : "–"}</b></span>;
       })}</div>
       <Icon name={page < pages - 1 ? "chevronRight" : "circle"} size={page < pages - 1 ? 24 : 6} style={{ opacity: focused ? 1 : 0 }} /></div>

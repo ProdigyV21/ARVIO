@@ -500,7 +500,7 @@ function Film() {
   const secondLanguage = prefs.secondLine ? subtitleLanguageLabel(prefs.secondLine) : t("Off");
 
   return <div className="player">
-    {activeStream && item && <Tracking key={activeStream.url} engine={engine} stream={activeStream} item={item} episode={episode} />}
+    {activeStream && item && <Tracking key={activeStream.url} engine={engine} stream={activeStream} item={item} episode={episode} next={next} />}
     {!started && <LoadingScreen backdrop={item?.backdrop ?? item?.image} logo={logo} progress={settings.showLoadingStats ? share : null} phase={phase} />}
     {started && !problem && <>
       {tracks.secondLines.length > 0 && <SubtitleText lines={tracks.secondLines} look={{ ...look, size: look.size * .85, color: "#ffcd3c", vertical: look.vertical + 5 * look.size / 100 * Math.max(1, tracks.lines.join("\n").split("\n").length) }} raised={controlsShown || Boolean(seek?.quick)} />}
@@ -521,8 +521,8 @@ function Film() {
       {seek?.quick && !controlsShown && <QuickSeek at={seek.to + base} length={length + base} strip={pictures && seek.browsing ? pictures.at : null} />}
       {skipShown && !menu && panel === null && <div className={`skip ${controlsShown ? "is-raised" : ""} ${skipOn ? "is-on" : ""}`}>{skipLabel}</div>}
       {fitText && <div className="aspect">{fitText}</div>}
-      {tracks.translating && <div className="pill is-ai"><Icon name="translate" size={12} />{t("AI is translating the subtitles…")}</div>}
-      {notice && <div className="pill">{notice}</div>}
+      {tracks.translating && <div className="player-pill is-ai"><Icon name="translate" size={12} />{t("AI is translating the subtitles…")}</div>}
+      {notice && <div className="player-pill">{notice}</div>}
       {menu && <TrackMenu menu={menu} groups={groups} extras={extrasOf as never} chosen={tracks.ai ? null : tracks.chosen} source={source} audio={tracks.audio} audioAt={tracks.audio.findIndex((entry) => entry.id === tracks.audioId)} />}
       {panel !== null && <LookPanel row={panel} delay={tracks.offset} size={look.size} vertical={look.vertical} second={secondLanguage} accent={accent} />}
       {countdown !== null && next && <UpNext show={item?.title ?? ""} episode={next.name || t("Episode %1$d", next.episodeNumber)} season={next.season} number={next.episodeNumber} image={next.still ?? item?.backdrop} seconds={countdown} on={upNextAt} />}
@@ -547,7 +547,7 @@ function Film() {
 const hasStreams = (addon: InstalledAddon) => addon.resources.some((resource) => (typeof resource === "string" ? resource : resource.name) === "stream");
 
 /** Saves the position, tells Trakt and the like, and reports to the person's own media server. */
-function Tracking({ engine, stream, item, episode }: { engine: Engine; stream: StreamSource; item: MediaItem; episode: Episode | null }) {
+function Tracking({ engine, stream, item, episode, next }: { engine: Engine; stream: StreamSource; item: MediaItem; episode: Episode | null; next: (EpisodeInfo & { season: number }) | null }) {
   const { settings, addons, activeProfile, setToast } = useAppPick("settings", "addons", "activeProfile", "setToast");
   const video = useRef(engine as unknown as HTMLVideoElement);
   const saved = useRef(0);
@@ -556,7 +556,7 @@ function Tracking({ engine, stream, item, episode }: { engine: Engine; stream: S
   const nothing = useStable(() => undefined);
   useProgressTracking({ activeProfileId: activeProfile?.id ?? null, addons, canAdvance: false, item, lastSavedRef: saved, liveTv: false, nextDismissed: no, onAdvanceRef: advance, onToast: setToast, selectedEpisode: episode, setEnded: nothing, setNextCountdown: nothing, setShowControls: nothing, settings, stream, upNextShownRef: no, videoRef: video });
   // Without an account the position stays on this TV.
-  const local = useStable(() => { if (!authClient.session && !item.isHomeServer) saveLocalProgress(activeProfile?.id ?? null, item, episode, engine.currentTime + (stream.playbackSession?.startOffset ?? 0), engine.duration + (stream.playbackSession?.startOffset ?? 0)); });
+  const local = useStable(() => { if (!authClient.session && !item.isHomeServer) saveLocalProgress(activeProfile?.id ?? null, item, episode, engine.currentTime + (stream.playbackSession?.startOffset ?? 0), engine.duration + (stream.playbackSession?.startOffset ?? 0), next); });
   useEffect(() => { ["pause", "arvio-tracking-stop"].forEach((type) => engine.addEventListener(type, local)); return () => ["pause", "arvio-tracking-stop"].forEach((type) => engine.removeEventListener(type, local)); }, [engine, local]);
   const live = useRef(settings);
   live.current = settings;

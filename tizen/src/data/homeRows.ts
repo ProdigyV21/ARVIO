@@ -10,6 +10,7 @@ import { useAppPick } from "@/lib/store";
 import { loadCatalog } from "@/lib/tmdb";
 import type { CatalogConfig, IptvChannel, MediaItem } from "@/lib/types";
 import { useKidsFilter } from "@/lib/useKids";
+import { BASED_ON_WATCHED_ROW_ID, COMING_UP_ROW_ID, useBasedOnWatched, useComingUp } from "./ownRows";
 
 export interface HomeRow {
   id: string;
@@ -53,13 +54,16 @@ function keep() {
   }, 3000);
 }
 
-export function useHomeRows() {
+export function useHomeRows(active = true) {
   const { categories, watchlist, catalogConfigs, homeServerRows, favoriteTvChannels, settings, addons, isSeen } = useAppPick(
     "categories", "watchlist", "catalogConfigs", "homeServerRows", "favoriteTvChannels", "settings", "addons", "isSeen");
   const kids = useKidsFilter();
   const [version, renew] = useState(0);
   restore();
   useEffect(() => { const listener = () => renew((count) => count + 1); listeners.add(listener); return () => { listeners.delete(listener); }; }, []);
+
+  const comingUp = useComingUp(active);
+  const based = useBasedOnWatched(active && visibleHomeCatalogs(catalogConfigs).some((catalog) => catalog.id === BASED_ON_WATCHED_ROW_ID));
 
   const rows = useMemo(() => {
     const poster = settings.cardLayoutMode === "poster";
@@ -70,6 +74,11 @@ export function useHomeRows() {
       if (!items.length) continue;
       result.push({ ...base, id: category.id, title: category.title, items, kind: category.id === "continue_watching" ? "continue" : "titles",
         poster: category.layout ? category.layout === "poster" : poster, viewAll: category.id !== "continue_watching" && items.length >= 15 });
+    }
+    const upcoming = kids.filter(comingUp);
+    if (upcoming.length) {
+      const after = result.map((row) => row.id === "continue_watching" || row.id === HOME_WATCHLIST_ROW_ID).lastIndexOf(true) + 1;
+      result.splice(after, 0, { ...base, id: COMING_UP_ROW_ID, title: "Coming Up", kind: "titles", items: upcoming });
     }
     const channels = (): HomeRow | null => kids.active || !favoriteTvChannels.length ? null : { ...base, id: FAVORITE_TV_CATALOG_ID, title: "Favorite TV", kind: "channels", items: [], channels: favoriteTvChannels, poster: false };
     let hasChannels = false;
@@ -84,6 +93,11 @@ export function useHomeRows() {
         const folders = collectionFolders(catalog, catalogConfigs);
         result.push({ ...base, id: catalog.id, title: catalog.name, kind: "collections", items: [], folders, catalog,
           poster: folders.length > 0 && folders.every((folder) => String(folder.collectionTileShape).toUpperCase() === "POSTER") });
+        continue;
+      }
+      if (catalog.id === BASED_ON_WATCHED_ROW_ID) {
+        const items = kids.filter(based);
+        if (items.length) result.push({ ...base, id: catalog.id, title: catalog.name, kind: "titles", items, poster: catalog.layout ? catalog.layout === "poster" : poster });
         continue;
       }
       const row = loaded.get(cacheKey(catalog, settings.language));
@@ -103,7 +117,7 @@ export function useHomeRows() {
     }
     return result;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [categories, watchlist, catalogConfigs, homeServerRows, favoriteTvChannels, settings.language, settings.cardLayoutMode, settings.watchlistOnHome, isSeen, kids, version]);
+  }, [categories, watchlist, catalogConfigs, homeServerRows, favoriteTvChannels, settings.language, settings.cardLayoutMode, settings.watchlistOnHome, isSeen, kids, version, comingUp, based]);
 
   /** Loads a row, or more of it when `upTo` comes near its end. */
   const load = (row: HomeRow, upTo = 0) => {
