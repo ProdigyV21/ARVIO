@@ -23,6 +23,8 @@ export abstract class Engine extends EventTarget {
   readonly webkitDisplayingFullscreen = false;
   /** The words of the chosen built-in subtitle, as they come up; empty clears them. */
   onText: ((text: string, milliseconds: number) => void) | null = null;
+  /** When that subtitle spoke, in seconds of the film; for finding the file that fits (useBestMatch.ts). */
+  onSpan: ((start: number, end: number) => void) | null = null;
   protected fit: Fit = "auto";
   protected box: Box = SCREEN;
   protected emit(type: string) { this.dispatchEvent(new Event(type)); }
@@ -168,6 +170,7 @@ class AvPlayEngine extends Engine {
           window.clearTimeout(this.clear);
           const length = Number(duration) || 0;
           this.onText?.(String(kind) === "1" ? "" : String(text ?? ""), length);
+          if (length) { const now = this.currentTime; this.onSpan?.(now, now + length / 1000); }
           if (length) this.clear = window.setTimeout(() => this.onText?.("", 0), length);
         }) as never
       });
@@ -305,7 +308,11 @@ class VideoEngine extends Engine {
     if (this.track) { this.track.mode = "disabled"; this.track.oncuechange = null; }
     this.track = id === null ? null : (this.video.textTracks as unknown as TextTrack[])[id] ?? null;
     this.onText?.("", 0);
-    if (this.track) { const track = this.track; track.mode = "hidden"; track.oncuechange = () => this.onText?.(Array.from((track.activeCues ?? []) as unknown as VTTCue[]).map((cue) => cue.text).join("\n"), 0); }
+    if (this.track) { const track = this.track; track.mode = "hidden"; track.oncuechange = () => {
+      const cues = Array.from((track.activeCues ?? []) as unknown as VTTCue[]);
+      this.onText?.(cues.map((cue) => cue.text).join("\n"), 0);
+      cues.forEach((cue) => this.onSpan?.(cue.startTime, cue.endTime));
+    }; }
   }
   videoSize() { return { width: this.video.videoWidth, height: this.video.videoHeight }; }
   setMuted(muted: boolean) { this.video.muted = muted; }
