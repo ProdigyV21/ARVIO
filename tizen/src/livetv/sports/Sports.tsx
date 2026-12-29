@@ -63,10 +63,11 @@ export function Sports({ live, now, awake, active, covered, lifted, multi, start
   const { events, networks, fixtures, prefs } = sports, { follows, reminders, channelMemory } = prefs;
 
   // ── What is on the page ──
+  // The schedule comes before the guide: until someone moves, the games go straight to their own place.
   const steady = useRef<{ view: string; rows: GameRow[] }>({ view: "", rows: [] });
   const rows = useMemo(() => {
     const next = rowsOf(view, events, networks, fixtures, follows, now, t), key = viewKey(view);
-    const shown = steady.current.view === key ? steadyRows(steady.current.rows, next) : next;
+    const shown = steady.current.view === key && state.moved ? steadyRows(steady.current.rows, next) : next;
     steady.current = { view: key, rows: shown };
     return shown;
   }, [view, events, networks, fixtures, follows, now, t]);

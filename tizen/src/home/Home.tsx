@@ -6,6 +6,7 @@ import { tvHomeStyleOf } from "@/lib/tvHomeStyle";
 import type { CatalogConfig, MediaItem } from "@/lib/types";
 import { loadFacts, peekFacts, useFacts } from "~/data/facts";
 import { refreshHomeRows, useHomeRows, type HomeRow } from "~/data/homeRows";
+import { useOpenLive } from "~/livetv/open";
 import { F, focusElement, focusRoot, useKeys } from "~/ui/focus";
 import { useAccent, useStable, useT } from "~/ui/kit";
 import { HOLD_STEP_MS, RailMotion } from "~/ui/motion";
@@ -23,7 +24,8 @@ const itemAt = (row: HomeRow | undefined, column: number): MediaItem | null => r
 export function Home({ hidden, onFolder, onViewAll }: { hidden: boolean; onFolder: (folder: CatalogConfig) => void; onViewAll: (row: HomeRow) => void }) {
   const t = useT();
   const { titleColors, liteMode } = usePrefs();
-  const { settings, openDetails, playChannel, iptvSnapshot, loadIptvGuide } = useAppPick("settings", "openDetails", "playChannel", "iptvSnapshot", "loadIptvGuide");
+  const { settings, openDetails, iptvSnapshot, loadIptvGuide } = useAppPick("settings", "openDetails", "iptvSnapshot", "loadIptvGuide");
+  const live = useOpenLive();
   const style = tvHomeStyleOf(settings);
   const accent = useAccent();
   const { bar, barFocused } = useNav();
@@ -85,7 +87,7 @@ export function Home({ hidden, onFolder, onViewAll }: { hidden: boolean; onFolde
   const activate = useStable((play = false) => {
     if (!row) return;
     if (row.kind === "collections") return onFolder(row.folders[column]);
-    if (row.kind === "channels") return playChannel(row.channels[column]);
+    if (row.kind === "channels") return live.fromHome(row.channels[column]);
     const item = row.items[column];
     if (!item) return row.viewAll ? onViewAll(row) : undefined;
     if (play) requestPlayOnOpen(item);

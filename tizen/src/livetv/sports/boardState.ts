@@ -36,7 +36,7 @@ export class BoardState {
   onMove: (snap: boolean) => void = () => undefined;
   private shown: Content | null = null;
   private height = 932; private tops: number[] = [];
-  private moved = false;
+  moved = false;
   private firsts = new Map<string, number>();
   /** The game the viewer went to. It keeps the cursor when it is gone for a moment and comes back. */
   private cursorRow: string | null = null; private cursorKey: string | null = null;

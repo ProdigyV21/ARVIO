@@ -16,6 +16,7 @@ import { authClient, useAppPick } from "@/lib/store";
 import type { AppStore } from "@/lib/store/types";
 import { getBasicItem } from "@/lib/tmdb";
 import type { MediaItem } from "@/lib/types";
+import { useOpenLive } from "~/livetv/open";
 import { F, focusElement, focusRoot, glideTo, move, useKeys } from "~/ui/focus";
 import { Icon, timeText, useAccent, useStable, useT, type T } from "~/ui/kit";
 import type { IconName } from "~/ui/icons";
@@ -84,7 +85,8 @@ function CatalogCard({ catalog, onOpen, mark }: { catalog: AssistantCatalog; onO
 
 function Programmes({ programmes, mark, onOpen }: { programmes: AssistantProgramme[]; mark: (key: string) => string | undefined; onOpen: (key: string) => void }) {
   const t = useT();
-  const { settings, activeProfile, iptvSnapshot, playChannel, setSection } = useAppPick("settings", "activeProfile", "iptvSnapshot", "playChannel", "setSection");
+  const { settings, activeProfile, iptvSnapshot } = useAppPick("settings", "activeProfile", "iptvSnapshot");
+  const open = useOpenLive();
   const { reminders, updateReminders } = useSportsPreferences(authClient, activeProfile?.id);
   const reminded = remindedProgrammeIds(reminders), channels = iptvSnapshot.allChannels ?? iptvSnapshot.channels, now = Date.now();
   const time = (at: number) => timeText(at, settings.clockFormat);
@@ -93,7 +95,7 @@ function Programmes({ programmes, mark, onOpen }: { programmes: AssistantProgram
     const live = program.startUtcMillis <= now && program.endUtcMillis > now;
     const reminder = programmeReminder(channelIds, program), on = Boolean(reminder && reminded.has(reminder.eventId));
     const day = new Date(program.startUtcMillis), today = day.toDateString() === new Date(now).toDateString();
-    const watch = () => { onOpen(key); if (channel) { setSection("tv"); void playChannel(channel); } };
+    const watch = () => { onOpen(key); if (channel) open.watch(program.title, channelIds); };
     return <div key={ref} className="ask-programme">
       <h3>{program.title}</h3><small>{`${today ? "" : `${day.toLocaleDateString(settings.language, { weekday: "short" })} `}${time(program.startUtcMillis)} - ${time(program.endUtcMillis)} · ${channelName}`}</small>
       <div>{live ? <AskButton text={t("Watch now")} mark={mark(key)} onOk={watch} /> : <>
