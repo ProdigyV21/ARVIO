@@ -41,9 +41,9 @@
 .profile-tile b { width: 100%; margin-top: 14dp; font-size: 15dp; line-height: 18dp; font-weight: 500; color: #fff; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .profile-tile:focus b { font-weight: 600; }
 .profile-tile small { height: 20dp; margin-top: 5dp; display: flex; align-items: center; }
-.profile-tile small i { padding: 2dp 9dp; border-radius: 10dp; background: rgba(255, 255, 255, .18); color: #fff; font-size: 11dp; line-height: 14dp; font-weight: 600; }
+.profile-tile small i { padding: 2dp 9dp; border-radius: 10dp; background: rgba(255, 255, 255, .18); color: #fff; font-size: 11dp; line-height: 1.21; font-weight: 600; }
 .profiles-cloud { margin-top: 10dp; }
-.profiles-failed { margin: 12dp 24dp 8dp; font-size: 14dp; line-height: 19dp; color: var(--red); text-align: center; }
+.profiles-failed { margin: 12dp 24dp 8dp; font-size: 14dp; line-height: 1.21; color: var(--red); text-align: center; }
 /* Choosing: everything around the chosen picture leaves the stage, the nearest first. */
 .is-opening .profiles-around { opacity: 0; transition: opacity 220ms cubic-bezier(.33, 1, .68, 1) 40ms; }
 .is-opening .profile-tile { opacity: 0; transform: translateY(19dp); transition: opacity 220ms cubic-bezier(.33, 1, .68, 1), transform 240ms cubic-bezier(.33, 1, .68, 1); transition-delay: calc(var(--far) * 30ms); }
@@ -68,16 +68,16 @@
 .profile-rows { border-radius: 16dp; overflow: hidden; background: rgba(255, 255, 255, .07); }
 .profile-row { display: flex; align-items: center; min-height: 44dp; padding: 8dp 18dp; border-radius: 14dp; color: #fff; }
 .profile-row b { display: block; font-size: 14dp; line-height: 17dp; font-weight: 500; }
-.profile-row small { display: none; font-size: 11dp; line-height: 14dp; color: rgba(0, 0, 0, .65); }
-.profile-row em { max-width: 170dp; margin-left: 16dp; font-size: 13dp; line-height: 17dp; color: rgba(255, 255, 255, .65); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.profile-row small { display: none; font-size: 11dp; line-height: 1.21; color: rgba(0, 0, 0, .65); }
+.profile-row em { max-width: 170dp; margin-left: 16dp; font-size: 13dp; line-height: 1.21; color: rgba(255, 255, 255, .65); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .profile-row.is-danger { color: #ff7a6b; }
 .profile-row:focus { background: #fff; color: #000; }
 .profile-row.is-danger:focus { color: #b3261e; }
 .profile-row:focus small { display: block; }
 .profile-row:focus em { color: rgba(0, 0, 0, .7); }
 .delete-question { width: 420dp; padding: 26dp; border-radius: 22dp; background: #1b1d22; display: flex; flex-direction: column; align-items: center; animation: dialog-in 260ms var(--decelerate); }
-.delete-question h2 { margin: 18dp 0 10dp; font-size: 20dp; line-height: 25dp; font-weight: 700; color: #fff; text-align: center; }
-.delete-question p { font-size: 13dp; line-height: 18dp; color: rgba(255, 255, 255, .7); text-align: center; }
+.delete-question h2 { margin: 18dp 0 10dp; font-size: 20dp; line-height: 1.21; font-weight: 700; color: #fff; text-align: center; }
+.delete-question p { margin: -1.1dp 0; font-size: 13dp; line-height: 18dp; color: rgba(255, 255, 255, .7); text-align: center; }
 .delete-question > div:last-child { display: flex; width: 100%; hgap: 12dp; margin-top: 22dp; }
 .delete-question .profile-pill { flex: 1; }
 .editor-name { position: absolute; box: 30dp 0 auto; display: flex; flex-direction: column; align-items: center; vgap: 14dp; }
@@ -101,15 +101,15 @@
 .picture-choice:focus::after { content: ""; position: absolute; box: -5.25dp; border: 2.5dp solid #fff; border-radius: 21.25dp; }
 .picture-check { position: absolute; right: 5dp; bottom: 5dp; width: 22dp; height: 22dp; border-radius: 50%; background: #fff; color: #000; display: flex; align-items: center; justify-content: center; }
 .picture-photo { display: flex; flex-direction: column; align-items: flex-start; vgap: 12dp; }
-.picture-photo p { font-size: 14dp; line-height: 20dp; color: rgba(255, 255, 255, .7); margin-bottom: 6dp; }
+.picture-photo p { font-size: 14dp; line-height: 20dp; color: rgba(255, 255, 255, .7); margin: -1.5dp 0 4.5dp; }
 .editor-kids { position: absolute; box: 0 56dp; display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .editor-kids .profile-heading { margin: 18dp 0 26dp; }
 .kids-levels { width: 100%; display: flex; hgap: 16dp; }
 .kids-level { flex: 1; height: 136dp; padding: 20dp; border-radius: 20dp; background: rgba(255, 255, 255, .09); color: #fff; transition: transform 105ms var(--decelerate); }
 .kids-level b { display: flex; align-items: center; min-height: 22dp; font-size: 18dp; line-height: 22dp; font-weight: 700; }
-.kids-level p { margin-top: 6dp; font-size: 13dp; line-height: 18dp; opacity: .7; }
+.kids-level p { margin: 4.9dp 0 -1.1dp; font-size: 13dp; line-height: 18dp; opacity: .7; }
 .kids-level:focus { background: #fff; color: #000; transform: scale(1.04); }
-.kids-explain { max-width: 620dp; margin-top: 24dp; font-size: 14dp; line-height: 20dp; color: rgba(255, 255, 255, .65); text-align: center; }
+.kids-explain { max-width: 620dp; margin-top: 24dp; font-size: 14dp; line-height: 1.21; color: rgba(255, 255, 255, .65); text-align: center; }
 
 .pin-pad { padding: 0 48dp; display: flex; align-items: center; }
 .pin-head { position: relative; flex: 1.1; display: flex; flex-direction: column; align-items: center; }
@@ -136,15 +136,15 @@
 
 .cloud-scrim { background: rgba(0, 0, 0, .72); display: flex; align-items: center; justify-content: center; }
 .cloud-window { width: 595dp; padding: 20dp 24dp; border-radius: 16dp; background: #1a1a1a; display: flex; flex-direction: column; align-items: center; }
-.cloud-window h2 { font-size: 20dp; line-height: 26dp; color: var(--text); margin-bottom: 10dp; }
-.cloud-window p { font-size: 14dp; line-height: 20dp; color: var(--text-2); margin-bottom: 12dp; text-align: center; }
+.cloud-window h2 { font-size: 20dp; line-height: 1.21; color: var(--text); margin-bottom: 10dp; }
+.cloud-window p { margin: -1.5dp 0 10.5dp; font-size: 14dp; line-height: 20dp; color: var(--text-2); text-align: center; }
 .cloud-qr { width: 250dp; height: 250dp; padding: 12dp; border-radius: 16dp; background: rgba(8, 9, 10, .92); border: 1dp solid rgba(255, 255, 255, .12); }
 .cloud-qr > div { height: 100%; padding: 10dp; border-radius: 12dp; background: #fff; }
 .qr { display: block; width: 100%; height: 100%; }
-.cloud-code, .cloud-wait { display: flex; align-items: center; hgap: 8dp; margin-top: 10dp; font-size: 14dp; line-height: 20dp; color: var(--text-2); }
+.cloud-code, .cloud-wait { display: flex; align-items: center; hgap: 8dp; margin-top: 10dp; font-size: 14dp; line-height: 1.21; color: var(--text-2); }
 .cloud-code span { color: var(--text); }
 .cloud-buttons { display: flex; hgap: 12dp; margin-top: 16dp; }
-.cloud-button { display: flex; align-items: center; justify-content: center; hgap: 8dp; padding: 12dp 14dp; border-radius: 12dp; font-size: 14dp; line-height: 20dp; background: rgba(255, 255, 255, .1); color: var(--text-2); box-shadow: inset 0 0 0 0 #fff; }
+.cloud-button { display: flex; align-items: center; justify-content: center; hgap: 8dp; padding: 12dp 14dp; border-radius: 12dp; font-size: 14dp; line-height: 1.21; background: rgba(255, 255, 255, .1); color: var(--text-2); box-shadow: inset 0 0 0 0 #fff; }
 .cloud-button:focus { background: rgba(255, 255, 255, .2); color: var(--text); box-shadow: inset 0 0 0 2dp var(--text); }
 .cloud-button.is-main { background: rgba(237, 237, 237, .6); color: #fff; }
 .cloud-button.is-new { background: rgba(255, 255, 255, .08); color: #fff; }
@@ -152,14 +152,14 @@
 .cloud-window.is-password { width: 600dp; padding: 32dp; }
 .is-password h2 { margin-bottom: 24dp; }
 .is-password label { display: block; width: 100%; margin-bottom: 16dp; }
-.is-password label small { display: block; margin-bottom: 8dp; font-size: 11dp; line-height: 14dp; color: var(--text-2); }
+.is-password label small { display: block; margin-bottom: 8dp; font-size: 11dp; line-height: 1.21; color: var(--text-2); }
 .is-password .field { height: 56dp; border: 1dp solid rgba(255, 255, 255, .2); border-radius: 8dp; background: rgba(255, 255, 255, .05); }
 .is-password .field:focus, .is-password .field:focus-within { border: 2dp solid var(--text); background: rgba(255, 255, 255, .1); }
 .is-password .cloud-buttons { width: 100%; hgap: 16dp; margin-top: 8dp; }
 .is-password .cloud-button { flex: 1; padding: 14dp 0; border-radius: 8dp; }
 .is-password .cloud-button.is-main { color: #000; }
 .is-password .cloud-button.is-main:focus { color: #fff; }
-.cloud-notice { margin: 12dp 0 8dp; font-size: 11dp; line-height: 14dp; color: var(--text-2); }
-.cloud-privacy { padding: 10dp 16dp; border-radius: 8dp; border: 1dp solid rgba(255, 255, 255, .14); font-size: 14dp; line-height: 20dp; color: var(--text-2); }
+.cloud-notice { margin: 12dp 0 8dp; font-size: 11dp; line-height: 1.21; color: var(--text-2); }
+.cloud-privacy { padding: 10dp 16dp; border-radius: 8dp; border: 1dp solid rgba(255, 255, 255, .14); font-size: 14dp; line-height: 1.21; color: var(--text-2); }
 .cloud-privacy:focus { box-shadow: 0 0 0 1dp var(--text); border-color: var(--text); color: var(--text); }
-.cloud-tip { margin-top: 12dp; font-size: 11dp; line-height: 14dp; color: rgba(237, 237, 237, .35); }
+.cloud-tip { margin-top: 12dp; font-size: 11dp; line-height: 1.21; color: rgba(237, 237, 237, .35); }

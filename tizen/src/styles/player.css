@@ -105,9 +105,9 @@ video.stand-in { position: fixed; background: #000; z-index: 0; }
 .language.is-open { background: rgba(255, 255, 255, .12); }
 .language.is-open.is-on { background: #fff; }
 .language.is-on span { background: rgba(0, 0, 0, .2); }
-.track-off { flex: 1; display: flex; align-items: center; justify-content: center; font-size: 11dp; letter-spacing: .8px; color: rgba(237, 237, 237, .35); }
+.track-off { flex: 1; display: flex; align-items: center; justify-content: center; font-size: 11dp; letter-spacing: .8px; color: rgba(237, 237, 237, .5); }
 .track-none { padding: 16dp; font-size: 14dp; line-height: 1.21; color: var(--text-2); }
-.track-foot { margin-top: 16dp; text-align: center; font-size: 11dp; line-height: 1.21; letter-spacing: .8px; color: rgba(237, 237, 237, .35); }
+.track-foot { margin-top: 16dp; text-align: center; font-size: 11dp; line-height: 1.21; letter-spacing: .8px; color: rgba(237, 237, 237, .5); }
 .look-panel { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 280dp; padding: 16dp 20dp; border-radius: 16dp; background: rgba(0, 0, 0, .92); border: 1dp solid rgba(255, 255, 255, .12); vgap: 4dp; animation: fade-in 150ms linear; z-index: 8; }
 .look-panel h3 { font-size: 16dp; line-height: 1.21; padding-bottom: 6dp; }
 .look-panel > div { padding: 10dp 12dp; border-radius: 12dp; }

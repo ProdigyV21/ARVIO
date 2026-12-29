@@ -56,7 +56,7 @@
 .cbackdrop i { position: absolute; box: 0; background: linear-gradient(#000, rgba(0, 0, 0, .35) 12%, transparent 25%, rgba(0, 0, 0, .18) 55%, rgba(0, 0, 0, .72) 78%, #000), linear-gradient(90deg, #000 25%, rgba(0, 0, 0, .88) 40%, rgba(0, 0, 0, .45) 65%, transparent 92%, #000); }
 .cspot { position: relative; height: 198dp; padding: 10dp 42dp 8dp; font-family: Roboto, Inter, sans-serif; line-height: normal; color: #fff; overflow: hidden; }
 .cspot.is-compact { height: 174dp; padding: 16dp 6dp 8dp; }
-.cspot-source, .cspot-facts { display: block; min-height: 14dp; font-size: 12dp; line-height: 14dp; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cspot-source, .cspot-facts { display: block; min-height: 14dp; font-size: 12dp; line-height: 14dp; color: var(--text-2); white-space: pre; overflow: hidden; text-overflow: ellipsis; }
 .cspot-source { font-weight: 500; }
 .cspot-facts { width: 62%; }
 .cspot-title { position: relative; display: flex; align-items: center; width: 62%; height: 60dp; margin: 7dp 0; }
@@ -64,10 +64,12 @@
 .cspot-title b { flex: 1; font-size: 28dp; line-height: 30dp; font-weight: 700; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .is-compact .cspot-title { height: 38dp; margin: 5dp 0; }
 .is-compact .cspot-title b { font-size: 23dp; -webkit-line-clamp: 1; }
-.cspot-brands { display: flex; align-items: center; height: 18dp; margin: 7dp 0; hgap: 12dp; font-size: 12dp; color: var(--text-2); white-space: nowrap; }
+.cspot-brands { display: flex; align-items: flex-start; height: 18dp; margin: 7dp 0; hgap: 12dp; font-size: 12dp; color: var(--text-2); white-space: nowrap; }
 .is-compact .cspot-brands { margin: 5dp 0; }
 .cspot-brands b { font-size: 13dp; font-weight: 600; color: #fff; }
-.cspot-brands .imdb { color: #fff; }
-.cspot-brands i { width: 1dp; height: 12dp; background: rgba(255, 255, 255, .3); }
+.cspot-brands .imdb { height: 16dp; font-family: Inter, sans-serif; letter-spacing: .4dp; color: #fff; }
+.cspot-brands .imdb img { width: 30dp; height: 16dp !important; margin-right: 3dp; object-fit: contain; }
+.cspot-brands span { letter-spacing: .5dp; }
+.cspot-brands i { width: 1dp; height: 12dp; margin-top: 3dp; background: rgba(255, 255, 255, .3); }
 .cspot-service { width: 52dp; height: 18dp; object-fit: contain; object-position: 0 50%; }
-.cspot p { width: 62%; font-size: 13dp; line-height: 18dp; color: var(--text-2); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.cspot p { width: 62%; margin: -1.4dp 0; font-size: 13dp; line-height: 18dp; color: var(--text-2); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
