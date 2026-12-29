@@ -2,7 +2,7 @@
 .backdrop { position: absolute; box: 0; }
 .backdrop-shade { position: absolute; box: 0; width: 100%; height: 100%; }
 .backdrop.is-classic .backdrop-shade { background: linear-gradient(90deg, rgba(8, 9, 10, .92), rgba(8, 9, 10, .7) 30%, rgba(8, 9, 10, .2) 60%, transparent 80%), linear-gradient(rgba(8, 9, 10, .3), transparent 30%, rgba(8, 9, 10, .4) 60%, rgba(8, 9, 10, .95) 88%); }
-.title-light { position: absolute; box: 0; width: 100%; height: 100%; transition: opacity 420ms var(--standard); }
+.title-light { position: absolute; box: 0; width: 100%; height: 100%; transition: opacity 420ms var(--standard); animation: fade-in 420ms var(--standard); }
 
 .hero { position: absolute; left: 36dp; right: 36dp; bottom: 299.4dp; min-height: 160dp; display: flex; flex-direction: column; justify-content: flex-end; animation: fade-in 220ms var(--standard); }
 .hero-logo { display: block; max-width: 300dp; max-height: 60dp; align-self: flex-start; object-fit: contain; }
