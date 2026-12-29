@@ -1,0 +1,26 @@
+// Small changes to the web app's own code for the TV, made while building so the web app itself
+// stays as it is. Every text must be found, or the build stops: then the web app changed there
+// and the line below needs another look.
+export const patches = {
+  // A Samsung TV plays nearly everything itself. The home server only converts what it cannot
+  // (DTS and TrueHD sound, interlaced and 10-bit H.264).
+  "lib/homeServerPlayback.ts": [
+    ['return [caps.h264 && "h264", caps.hevc && "hevc", caps.av1 && "av1"].filter((codec): codec is string => !!codec);', 'return ["h264", "hevc", ...(caps.av1 ? ["av1"] : []), "vp9", "mpeg2video", "vc1", "mpeg4"];'],
+    ['return [caps.aac && "aac", caps.ac3 && "ac3", caps.eac3 && "eac3"].filter((codec): codec is string => !!codec);', 'return ["aac", "ac3", "eac3", "mp3", "opus", "flac", "vorbis", "pcm", "pcm_s16le", "pcm_s24le"];'],
+    ['Container: "mp4,m4v", VideoCodec', 'Container: "mp4,m4v,mkv,webm,ts,m2ts,mpegts,mov,avi", VideoCodec'],
+    ['CodecProfiles: video.map((codec) => ({', 'CodecProfiles: ([] as string[]).map((codec) => ({'],
+    ['return !!media && ["mp4", "m4v"].includes(media.container ?? "") && sdr(media)', 'return !!media'],
+    ['(video.Level ?? 0) > 40', '(video.Level ?? 0) > 52'],
+    ['Client="ARVIO Web", Device="Browser", DeviceId="${encodeURIComponent(deviceId)}"', 'Client="ARVIO", Device="Samsung TV", DeviceId="${encodeURIComponent(deviceId)}"'],
+    ['Client="ARVIO Web", Device="Browser", DeviceId="${deviceId}"', 'Client="ARVIO", Device="Samsung TV", DeviceId="${deviceId}"'],
+    ['Name: "ARVIO Browser"', 'Name: "ARVIO Samsung TV"']
+  ],
+  // An app on the TV may load pictures from a server at home without https.
+  "lib/trickplay.ts": [['return base.protocol === "https:" &&', 'return /^https?:$/.test(base.protocol) &&']],
+  // The TV app sells nothing, but an account with Premium gets its AI allowance here too.
+  "lib/premiumAi.ts": [["return config.paywallEnabled && Boolean(config.resolverUrl);", "return Boolean(config.resolverUrl);"]],
+  // Without an account this list is the only record of what someone was watching.
+  "lib/store/listCache.ts": [["export const LIST_CACHE_TTL_MS = 7 *", "export const LIST_CACHE_TTL_MS = 365 *"]],
+  // Lets the TV app update lists the store keeps to itself (src/data/localProgress.ts).
+  "lib/store/library.ts": [["const { activeProfileIdRef, setCategories, setContinueWatching, setWatchedKeys, settingsRef, watchedKeys } = store;", "$&\n  (globalThis as Record<string, unknown>).arvioStore = store;"]]
+};

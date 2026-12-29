@@ -1,0 +1,62 @@
+// The frame of the app: who is watching, which page is open and what lies on top of it.
+// Home stays alive under the other pages, so coming back to it is instant.
+import { useEffect, useState } from "react";
+import { authClient, useAppPick } from "@/lib/store";
+import { refreshStreamTicket } from "@/lib/streamTicket";
+import type { CatalogConfig } from "@/lib/types";
+import { Folder } from "~/collections/Folder";
+import { ViewAll } from "~/collections/ViewAll";
+import type { HomeRow } from "~/data/homeRows";
+import { Details } from "~/details/Details";
+import { Home } from "~/home/Home";
+import { Library } from "~/library/Library";
+import { LiveTv } from "~/livetv/LiveTv";
+import { Music } from "~/music/Music";
+import { News } from "~/news/News";
+import { Player } from "~/player/Player";
+import { useSession } from "~/player/session";
+import { Login } from "~/profiles/Login";
+import { Profiles } from "~/profiles/Profiles";
+import { Search } from "~/search/Search";
+import { Settings } from "~/settings/Settings";
+import { useKeys } from "~/ui/focus";
+import { usePage } from "~/ui/nav";
+import { TopBar, useBackToBar } from "~/ui/TopBar";
+import { Toasts } from "~/ui/Toast";
+
+export function App() {
+  const { view, settings, auth, selected, activeStream, activeChannel, activeProfile, switchProfile } = useAppPick("view", "settings", "auth", "selected", "activeStream", "activeChannel", "activeProfile", "switchProfile");
+  const session = useSession();
+  // Live TV shows its channels itself, in the corner or over the whole screen.
+  const live = Boolean(activeChannel) || activeStream?.addonName === "Catch-up";
+  const playing = session.open || (Boolean(activeStream) && !live);
+  const [page] = usePage();
+  const [folder, setFolder] = useState<CatalogConfig | null>(null);
+  const [viewAll, setViewAll] = useState<HomeRow | null>(null);
+  const profileId = activeProfile?.id;
+  useEffect(() => { document.documentElement.classList.toggle("is-oled", settings.oledBlack === true); }, [settings.oledBlack]);
+  // Premium's own AI allowance needs a pass from the account server; without Premium this does nothing.
+  useEffect(() => { if (auth) void refreshStreamTicket(authClient); }, [auth, playing]);
+  useEffect(() => { setFolder(null); setViewAll(null); }, [profileId]);
+  const over = page === "home" && Boolean(folder || viewAll);
+  useBackToBar(!selected && !playing && !over && view === "app");
+  useKeys(({ key }) => { if (key !== "back") return false; if (folder) setFolder(null); else setViewAll(null); return true; }, over && !selected && !playing, 1);
+  const covered = Boolean(selected) || playing;
+  return <>
+    {view === "login" ? <Login /> : view === "profiles" || !activeProfile ? <Profiles /> : <div className="shell" key={profileId}>
+      <Home hidden={page !== "home" || covered || over} onFolder={setFolder} onViewAll={setViewAll} />
+      {page === "home" && viewAll && <ViewAll row={viewAll} hidden={covered} onClose={() => setViewAll(null)} />}
+      {page === "home" && folder && <Folder key={folder.id} folder={folder} hidden={covered} onClose={() => setFolder(null)} />}
+      {page === "search" && <Search hidden={covered} />}
+      {page === "watchlist" && <Library hidden={covered} />}
+      {page === "tv" && <LiveTv hidden={covered} />}
+      {page === "news" && <News hidden={covered} />}
+      {page === "music" && <Music hidden={covered} />}
+      {page === "settings" && <Settings hidden={covered} />}
+      {selected && <Details key={`${selected.mediaType}-${selected.id}`} item={selected} hidden={playing} />}
+      {!playing && !over && !selected && <TopBar onProfiles={switchProfile} />}
+      {playing && <Player />}
+    </div>}
+    <Toasts />
+  </>;
+}
