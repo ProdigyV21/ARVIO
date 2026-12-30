@@ -11,6 +11,7 @@ import { useKidsFilter } from "@/lib/useKids";
 import type { CatalogConfig, Category, MediaItem } from "@/lib/types";
 import { MediaCard } from "./MediaCard";
 import { isRankedRow, railTitle } from "./MediaRail";
+import { PcCard, usePcHome } from "./PcCard";
 import { useModalDialog } from "./useModalDialog";
 
 /**
@@ -52,21 +53,25 @@ export function CategoryViewAll({ catalog, preview, onBack, onOpen }: {
     return () => { active = false; };
   }, [catalog, loadCatalogRow, attempt]);
 
+  const pc = Boolean(usePcHome());
   const title = railTitle(preview, translateUi);
-  const posterMode = preview.layout ? preview.layout === "poster" : settings.cardLayoutMode === "poster";
+  const posterMode = pc || (preview.layout ? preview.layout === "poster" : settings.cardLayoutMode === "poster");
   const ranked = isRankedRow(preview.title);
   const allowed = kids.filter(items);
   const visible = hidesWatched(catalog) ? allowed.filter((item) => !isSeen(item)) : allowed;
-  return createPortal(<dialog ref={dialog} className="collection-page view-all-page" role="dialog" aria-label={title} onKeyDown={onKeyDown} onCancel={onCancel}>
+  return createPortal(<dialog ref={dialog} className={`collection-page view-all-page ${pc ? "is-pc" : ""}`} role="dialog" aria-label={title} onKeyDown={onKeyDown} onCancel={onCancel}>
     <div className="collection-page-body">
       <header className="collection-page-header">
         <button className="icon-button" type="button" data-autofocus title={translateUi("Back")} aria-label={translateUi("Back")} onClick={onBack}><ArrowLeft size={24} /></button>
         <h1>{title}</h1>
         <span className="view-all-count" aria-live="polite">{status !== "done" ? "" : visible.length === 1 ? translateUi("{value0} title", { value0: 1 }) : translateUi("{value0} titles", { value0: visible.length })}</span>
       </header>
-      <div className={`view-all-grid ${posterMode ? "is-poster" : ""}`} aria-busy={status === "loading"}>
-        {visible.map((item, index) => <MediaCard key={`${item.mediaType}:${item.id}`} item={item} onOpen={onOpen} posterMode={posterMode}
-          rank={ranked && index < 10 ? index + 1 : undefined} />)}
+      <div className={`view-all-grid ${posterMode ? "is-poster" : ""} ${pc ? "pc-grid" : ""}`} aria-busy={status === "loading"}>
+        {visible.map((item, index) => {
+          const card = <MediaCard key={`${item.mediaType}:${item.id}`} item={item} onOpen={onOpen} posterMode={posterMode}
+            rank={ranked && index < 10 ? index + 1 : undefined} />;
+          return pc ? <PcCard key={`${item.mediaType}:${item.id}`} item={item}>{card}</PcCard> : card;
+        })}
       </div>
       <footer className="collection-load-state">
         {status === "loading" && <span role="status"><LoaderCircle className="spin" size={20} />{translateUi("Loading")}</span>}

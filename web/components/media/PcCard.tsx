@@ -1,15 +1,23 @@
 "use client";
 
 import { Check, Eye, EyeOff, Play, Plus } from "lucide-react";
-import { createContext, useContext, useState, type ReactNode } from "react";
+import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "@/lib/i18n";
+import { usePcLayout } from "@/lib/pcLayout";
+import { openAndPlay } from "@/lib/playIntent";
 import { useAppPick } from "@/lib/store";
 import type { MediaItem } from "@/lib/types";
 
-/** Set by Home on a computer: rows inside show posters with buttons under the mouse. */
+/** Set by Home and Search on a computer: rows and pages inside show posters with buttons under the mouse. */
 const PcHome = createContext<{ onPlay: (item: MediaItem) => void } | null>(null);
 export const PcHomeProvider = PcHome.Provider;
 export const usePcHome = () => useContext(PcHome);
+
+/** The value for PcHomeProvider: Play opens the title and starts it. Null outside the computer layout. */
+export function usePcCards(onOpen: (item: MediaItem) => unknown) {
+  const pc = usePcLayout();
+  return useMemo(() => pc ? { onPlay: (item: MediaItem) => openAndPlay(item, onOpen) } : null, [pc, onOpen]);
+}
 
 /** A title card plus the buttons that appear while the mouse is on it. The right-click menu has the same actions for the keyboard. */
 export function PcCard({ item, wide, children }: { item: MediaItem; wide?: boolean; children: ReactNode }) {

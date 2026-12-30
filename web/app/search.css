@@ -321,9 +321,11 @@
 .search-screen.is-pc .search-recent,
 .search-screen.is-pc .search-people,
 .search-screen.is-pc .search-grid { padding-inline: var(--pc-side); }
+.search-screen.is-pc :is(.search-assistant-offer, .search-assistant) { margin-inline: var(--pc-side); }
 .search-screen.is-pc .search-section > h3,
 .search-screen.is-pc .search-section-head h3 { margin-inline: var(--pc-side); }
 .search-screen.is-pc .search-section-head { padding-inline-end: var(--pc-side); }
 .search-screen.is-pc .search-section-head h3 { margin-inline-end: 0; }
-.search-screen.is-pc .search-discover-rows .rail { padding-inline-start: var(--pc-side); }
-.search-screen.is-pc .search-discover-rows .rail h3 { font-size: 20px; }
+.search-screen.is-pc .search-discover-rows > .rail { margin-top: 0; margin-bottom: 26px; padding-inline: var(--pc-side); }
+.search-screen.is-pc .search-grid { grid-template-columns: repeat(var(--pc-posters), minmax(0, 1fr)); gap: 26px var(--pc-gap); padding-block: 0 26px; }
+.search-screen.is-pc .search-grid .search-skeleton-card span { border-radius: 8px; }

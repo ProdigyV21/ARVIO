@@ -7,7 +7,7 @@ const path = require('node:path');
 const { load } = require('./load.cjs');
 
 const { pcHomeRows, activeTab } = load('lib/pcHomeRows.ts');
-const { defaultCatalogs } = load('lib/catalogs.ts');
+const { defaultCatalogs, legacyWebDefaultCatalogs } = load('lib/catalogs.ts');
 const { createHeroController, HERO_THUMBS } = load('lib/homeHero.ts');
 const byId = (id) => defaultCatalogs.find((catalog) => catalog.id === id);
 const rail = (id) => ({ id, name: id, sourceType: 'tmdb', kind: 'COLLECTION_RAIL', enabled: true });
@@ -16,6 +16,18 @@ const shape = (rows) => [...rows].map((row) => row.kind === 'tabs' ? `${row.id}(
 test('default neighbours share a row, every collection row shares one block at the first one\'s place', () => {
   const rows = pcHomeRows([byId('trending_movies'), byId('trending_tv'), byId('trending_anime'), rail('a'), byId('top10_movies_today'), byId('top10_shows_today'), rail('b'), { ...rail('own'), kind: undefined }]);
   assert.deepEqual(shape(rows), ['trending(Movies,Series,Anime)', 'collections(a,b)', 'top10(Movies,Series)', 'own']);
+});
+
+test('the older default rows share one row per genre list and one per film series', () => {
+  const rows = pcHomeRows(legacyWebDefaultCatalogs);
+  assert.equal(rows.length, 12);
+  assert.deepEqual(shape(rows).slice(-4), [
+    'genres(Action,Comedy,Sci-Fi,Thriller,Drama,Horror,Documentary,Romance,Animation,Family)',
+    'film_series(James Bond,Harry Potter,The Matrix,The Lord of the Rings,Jurassic Park)',
+    'tmdb_popular_movies', 'tmdb_popular_tv'
+  ]);
+  const seen = rows.flatMap((row) => row.kind === 'tabs' ? row.tabs.map((tab) => tab.catalog.id) : [row.id]);
+  assert.deepEqual([...seen], [...legacyWebDefaultCatalogs].map((catalog) => catalog.id));
 });
 
 test('renamed, moved and lone rows keep their own row', () => {
