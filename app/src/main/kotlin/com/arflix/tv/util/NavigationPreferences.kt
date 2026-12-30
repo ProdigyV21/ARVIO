@@ -12,6 +12,9 @@ import com.google.gson.JsonParser
  */
 val OPTIONAL_NAVIGATION_SECTIONS = listOf("search", "watchlist", "tv", "news", "music", "music_phone")
 
+/** Tabs only the web app has. Kept, so saving this list here does not undo the choice made there. */
+private val WEB_NAVIGATION_SECTIONS = listOf("sports")
+
 /** Unrated content (live channels, news, music) that a kids profile never gets a tab for. */
 val KIDS_HIDDEN_NAVIGATION_SECTIONS = setOf("tv", "news", "music", "music_phone")
 
@@ -19,7 +22,7 @@ fun hiddenNavigationSectionsKey(profileId: String) =
     stringPreferencesKey("profile_${profileId}_hidden_navigation_sections")
 
 fun normalizeHiddenNavigationSections(values: Collection<String>?): Set<String> =
-    OPTIONAL_NAVIGATION_SECTIONS.filterTo(linkedSetOf()) { it in values.orEmpty() }
+    (OPTIONAL_NAVIGATION_SECTIONS + WEB_NAVIGATION_SECTIONS).filterTo(linkedSetOf()) { it in values.orEmpty() }
 
 fun readHiddenNavigationSections(json: String?): Set<String> = kotlin.runCatching {
     val value = JsonParser.parseString(json ?: "[]")

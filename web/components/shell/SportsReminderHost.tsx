@@ -42,7 +42,7 @@ export function SportsReminderHost() {
     const channels = iptvSnapshot.allChannels ?? iptvSnapshot.channels;
     const channel = reminder.channelIds.map(id => channels.find(ch => ch.id === id)).find(Boolean);
     if (channel) playChannel(channel);
-    else setSection("tv");
+    else setSection("sports");
     finish(reminder);
   };
   const hasChannel = Boolean(due?.channelIds.length);

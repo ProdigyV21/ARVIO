@@ -22,5 +22,5 @@ export function SportsMetadataFixture({ emptyGuide = false }: { emptyGuide?: boo
     guide[missingArtChannel.id] = { now: { title: 'North Test Team vs South Test Team', category: 'Rugby', startUtcMillis: Date.now() - 60_000, endUtcMillis: Date.now() + 3_600_000 }, next: undefined, upcoming: [], recent: [] };
     return {channels, guide};
   }, [items, emptyGuide]);
-  return <main className="tv-guide-workspace sports-active groups-collapsed" style={{height: "100dvh", padding: "16px", background: "#050607", display: "block", overflow: "auto"}}><SportsGuidePane channels={channels} guide={guide} onPlay={() => {}} onEnter={() => {}} onOpenCategories={() => {}} /></main>;
+  return <main style={{height: "100dvh", padding: "16px", background: "#050607", display: "block", overflow: "auto"}}><SportsGuidePane channels={channels} guide={guide} onPlay={() => {}} onAddSource={() => {}} /></main>;
 }

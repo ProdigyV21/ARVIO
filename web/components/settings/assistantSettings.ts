@@ -148,6 +148,7 @@ const CONTROLS: Record<string, Control> = {
   "navigation-search": tab("search"),
   "navigation-library": tab("watchlist"),
   "navigation-tv": tab("tv"),
+  "navigation-sports": tab("sports"),
   "navigation-music": tab("music"),
   "spoiler-blur": toggle("spoilerBlur", "Blur thumbnails and descriptions of episodes you haven't watched."),
   "show-budget": toggle("showBudget"),
