@@ -12,6 +12,8 @@ import type { NavSection } from "@/lib/types";
 import { useEntitlement } from "@/lib/entitlementContext";
 import { trialRemainingLabel } from "@/lib/entitlementPolicy";
 import { MembershipCheckout } from "./MembershipCheckout";
+import { NavSearch } from "./NavSearch";
+import { usePcLayout } from "@/lib/pcLayout";
 import { screenTitle } from "@/lib/screenTitle";
 import { navRevealAt, nextNavReveal } from "@/lib/navReveal";
 import { pageScrollIsAutomatic } from "@/lib/pageScroll";
@@ -30,6 +32,7 @@ const nav = [
 /** `guest`: no account yet (guest browsing). Home and Search only, and Sign in in place of the profile and settings. */
 export function TopNav({ guest = false }: { guest?: boolean }) {
   const translateUi = useTranslation();
+  const pc = usePcLayout();
   const { view, section, setSection, switchProfile, goToLogin, activeProfile, avatarImages, settings, closeDetails, selected } = useAppPick("view", "section", "setSection", "switchProfile", "goToLogin", "activeProfile", "avatarImages", "settings", "closeDetails", "selected");
   // Per-screen tab titles ("Home · ARVIO"), so history, tabs and screen
   // readers say where the user is.
@@ -93,7 +96,7 @@ export function TopNav({ guest = false }: { guest?: boolean }) {
     for (const child of Array.from(bar.children)) observer?.observe(child);
     window.addEventListener("resize", measure);
     return () => { observer?.disconnect(); window.removeEventListener("resize", measure); root.style.removeProperty("--topnav-bottom"); };
-  }, []);
+  }, [pc]);
 
   useEffect(() => {
     const onScroll = () => {
@@ -113,24 +116,30 @@ export function TopNav({ guest = false }: { guest?: boolean }) {
   const showBar = () => { reveal.current = navRevealAt(window.scrollY); setAway(false); };
   // Every page starts with the bar in view.
   useLayoutEffect(showBar, [section, selected?.id, selected?.mediaType]);
+  const profileButton = <button type="button" className="brand" data-profile-place onClick={switchProfile} aria-label={translateUi("Switch profile")}
+    title={pc ? activeProfile?.name : undefined}>
+    {activeProfile ? <ProfileAvatarVisual profile={activeProfile} avatarImages={avatarImages} /> : <img src="/arvio-logo.svg" alt="" />}
+  </button>;
 
 
   return (
     <>
       <a className="skip-link" href="#main-content" onClick={skipToContent}>{translateUi("Skip to content")}</a>
       {/* Desktop/Tablet top bar: a banner landmark with the main navigation. */}
-      <header ref={barRef} className={`sidebar ${scrolled ? "is-scrolled" : ""} ${away ? "is-away" : ""}`} onFocus={showBar}>
-        {guest ? <div className="profile-cluster guest-brand">
+      <header ref={barRef} className={`sidebar ${pc ? "is-pc" : ""} ${scrolled ? "is-scrolled" : ""} ${away ? "is-away" : ""}`} onFocus={showBar}>
+        {pc ? <button type="button" className="nav-logo" aria-label="ARVIO" onClick={() => { closeDetails(); setSection("home"); }}>
+          <img src="/arvio-logo.svg" alt="" width="30" height="30" />
+          <img src="/arvio-wordmark.svg" alt="" className="nav-wordmark" width="74" height="16" />
+        </button> : guest ? <div className="profile-cluster guest-brand">
           <img src="/arvio-logo.svg" alt="" width="34" height="34" />
           <img src="/arvio-wordmark.svg" alt="ARVIO" className="guest-wordmark" width="92" height="20" />
         </div> : <div className="profile-cluster">
-          <button type="button" className="brand" data-profile-place onClick={switchProfile} aria-label={translateUi("Switch profile")}>
-            {activeProfile ? <ProfileAvatarVisual profile={activeProfile} avatarImages={avatarImages} /> : <img src="/arvio-logo.svg" alt="" />}
-          </button>
+          {profileButton}
           <span className="profile-name-text">{activeProfile?.name ?? ""}</span>
         </div>}
         <nav aria-label={translateUi("ARVIO navigation")}>
-          {visibleNav.map((item) => {
+          {/* On a computer Search is the field beside the menu. */}
+          {visibleNav.filter((item) => !(pc && item.id === "search")).map((item) => {
             const Icon = item.icon;
             const current = !selected && section === item.id;
             return (
@@ -148,12 +157,13 @@ export function TopNav({ guest = false }: { guest?: boolean }) {
                   setSection(item.id);
                 }}
               >
-                <Icon size={22} />
+                {!pc && <Icon size={22} />}
                 <span>{translateUi(item.label)}</span>
               </button>
             );
           })}
         </nav>
+        {pc && visibleNav.some((item) => item.id === "search") && <NavSearch />}
         <div className="top-right">
           {guest && <button type="button" className="guest-signin" onClick={goToLogin}>{translateUi("Sign in")} <ArrowRight size={16} aria-hidden /></button>}
           {!guest && trialActive && (
@@ -176,8 +186,9 @@ export function TopNav({ guest = false }: { guest?: boolean }) {
             aria-label={translateUi("Settings")}
             aria-current={!selected && section === "settings" ? "page" : undefined}
           >
-            <Settings size={26} />
+            <Settings size={pc ? 21 : 26} />
           </button>}
+          {pc && !guest && profileButton}
         </div>
       </header>
 

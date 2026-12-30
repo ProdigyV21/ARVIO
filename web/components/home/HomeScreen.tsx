@@ -12,23 +12,31 @@ import {
 import { useTranslation } from "@/lib/i18n";
 import { requestSourceSettings } from "@/lib/sourceSetup";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createHeroController } from "@/lib/homeHero";
 import { HOME_WATCHLIST_ROW_ID, homeItemKey, trimRepeatedTitles, withHomeWatchlistRow } from "@/lib/homeRows";
+import { activeTab, isCollectionRail, pcHomeRows } from "@/lib/pcHomeRows";
+import { usePcLayout } from "@/lib/pcLayout";
 import { requestPlayOnOpen } from "@/lib/playIntent";
 import { useAppPick } from "@/lib/store";
 import { useKidsFilter } from "@/lib/useKids";
 import { LazyRail, type LazyRailOutcome } from "@/components/media/LazyRail";
 import { CustomCollectionRail } from "@/components/media/CustomCollectionRail";
 import { MediaRail } from "@/components/media/MediaRail";
+import { PcHomeProvider } from "@/components/media/PcCard";
 import { CategoryViewAll } from "@/components/media/CategoryViewAll";
 import { FavoriteTvRail } from "@/components/media/FavoriteTvRail";
 import { FAVORITE_TV_CATALOG_ID } from "@/lib/favoriteTv";
 import { HOME_ROW_LIMIT } from "@/lib/tmdb";
 import type { CatalogConfig, Category, MediaItem } from "@/lib/types";
 import { RowBoundary } from "@/components/shell/ErrorBoundary";
+import { BrowseCollections } from "./BrowseCollections";
 import { HomeHero } from "./HomeHero";
+import { RowTabs } from "./RowTabs";
 import "@/app/home.css";
+
+// Home is unmounted while a title is open; coming back shows the same tabs.
+let lastRowTabs: Readonly<Record<string, string>> = {};
 
 type ViewAll = { catalog: CatalogConfig | null; category: Category };
 
@@ -42,6 +50,7 @@ export function HomeScreen({ onCollectionOpenChange }: { onCollectionOpenChange?
     "openDetails", "settings", "addons", "favoriteTvChannels", "setSection", "updateSettings"
   );
   const posterMode = settings.cardLayoutMode === "poster";
+  const pc = usePcLayout();
   const kids = useKidsFilter();
   const kidsAllows = useRef(kids.allows);
   kidsAllows.current = kids.allows;
@@ -81,11 +90,17 @@ export function HomeScreen({ onCollectionOpenChange }: { onCollectionOpenChange?
   const [heroSeeded, setHeroSeeded] = useState(false);
   const [railOutcomes, setRailOutcomes] = useState<ReadonlyMap<string, LazyRailOutcome>>(() => new Map());
   const homeCatalogs = useMemo(() => visibleHomeCatalogs(catalogConfigs), [catalogConfigs]);
+  const [rowTabs, setRowTabs] = useState(lastRowTabs);
+  lastRowTabs = rowTabs;
+  const pcRows = useMemo(() => pc ? pcHomeRows(homeCatalogs) : [], [pc, homeCatalogs]);
+  // Only rows that are on screen: a list behind another tab does not load yet.
   const eagerLazyIds = useMemo(
-    () => homeCatalogs.slice(0, 8)
-      .filter((catalog) => catalog.id !== FAVORITE_TV_CATALOG_ID && String(catalog.kind).toUpperCase() !== "COLLECTION_RAIL")
+    () => (pc
+      ? pcRows.slice(0, 8).flatMap((row) => row.kind === "catalog" ? [row.catalog] : row.kind === "tabs" ? [activeTab(row, rowTabs).catalog] : [])
+      : homeCatalogs.slice(0, 8))
+      .filter((catalog) => catalog.id !== FAVORITE_TV_CATALOG_ID && !isCollectionRail(catalog))
       .map((catalog) => catalog.id),
-    [homeCatalogs]
+    [homeCatalogs, pc, pcRows, rowTabs]
   );
   const railHideKeys = useMemo(() => {
     const running = new Set<string>();
@@ -130,6 +145,9 @@ export function HomeScreen({ onCollectionOpenChange }: { onCollectionOpenChange?
     if (item.id > 0) requestPlayOnOpen(item);
     void openDetails(item);
   }, [openDetails]);
+  const pcHome = useMemo(() => pc ? { onPlay: playFromHero } : null, [pc, playFromHero]);
+  // With a mouse the billboard stays put; its own thumbnails pick a title.
+  const onRowFocus = pc ? undefined : onCardFocus;
 
   const fallbackHero = continueWatching[0] ?? categories[0]?.items[0] ?? null;
   const hasHeroFallback = Boolean(fallbackHero && kids.allows(fallbackHero));
@@ -218,45 +236,62 @@ export function HomeScreen({ onCollectionOpenChange }: { onCollectionOpenChange?
     + (orphanedFolders.length > 3 ? ` +${orphanedFolders.length - 3}` : "");
   const railNames = orphanedRails.map((c) => c.name).join(", ");
 
+  const catalogRow = (catalog: CatalogConfig, index: number, shared?: { heading: string; tabs: ReactNode }) => (
+    catalog.id === FAVORITE_TV_CATALOG_ID ? (kids.active ? null : <FavoriteTvRail title={catalog.name} />) :
+    isCollectionRail(catalog) ?
+    <CustomCollectionRail catalog={catalog} onOpen={openDetails} onCollectionOpenChange={onCollectionOpenChange}
+      folders={collectionFolders(catalog, catalogConfigs)} /> :
+    <LazyRail
+      catalog={catalog}
+      eager={index < 8}
+      onOpen={openDetails}
+      onFocus={onRowFocus}
+      onLoaded={seedHeroFromRow}
+      onSettled={markRailSettled}
+      onViewAll={openViewAll}
+      hideKeys={railHideKeys.get(catalog.id)}
+      onShown={reportRailShown}
+      {...shared}
+    />
+  );
+
   return (
-    // has-hero mirrors the CSS :has(.hero) padding rule for TV browsers whose
-    // engines predate :has() support (Tizen/webOS).
-    <div className={`screen ${heroRendered ? "has-hero " : ""}home-screen`} data-home-ready={heroLoading ? undefined : ""}>
+    <PcHomeProvider value={pcHome}>
+    {/* has-hero mirrors the CSS :has(.hero) padding rule for TV browsers whose
+        engines predate :has() support (Tizen/webOS). */}
+    <div className={`screen ${heroRendered ? "has-hero " : ""}home-screen ${pc ? "pc-home" : ""}`} data-home-ready={heroLoading ? undefined : ""}>
       <HomeHero controller={hero} fallback={hasHeroFallback ? fallbackHero : null}
-        loading={heroLoading} onOpen={openDetails} onPlay={playFromHero} />
+        loading={heroLoading} onOpen={openDetails} onPlay={playFromHero} pc={pc} />
       {dedupedCategories.map((category) => {
         // Presentation rows (Continue Watching, Watchlist) are complete lists;
         // they show the first HOME_ROW_LIMIT titles and open the rest in the grid.
         const capped = category.items.length > HOME_ROW_LIMIT;
         const shown = capped ? { ...category, items: category.items.slice(0, HOME_ROW_LIMIT) } : category;
         return <RowBoundary key={category.id} name={category.id} resetKey={category.items}>
-          <MediaRail category={shown} onOpen={openDetails} onFocus={onCardFocus} posterMode={posterMode}
+          <MediaRail category={shown} onOpen={openDetails} onFocus={onRowFocus} posterMode={posterMode}
             onViewAll={capped ? () => openViewAll(null, category) : undefined} />
         </RowBoundary>;
       })}
       {/* Each row is isolated: one that throws drops out instead of taking Home down. */}
-      {homeCatalogs.map((catalog, index) => <RowBoundary key={catalog.id} name={catalog.id} resetKey={catalog}>{
-        catalog.id === FAVORITE_TV_CATALOG_ID ? (kids.active ? null : <FavoriteTvRail title={catalog.name} />) :
-        String(catalog.kind).toUpperCase() === "COLLECTION_RAIL" ?
-        <CustomCollectionRail catalog={catalog} onOpen={openDetails} onCollectionOpenChange={onCollectionOpenChange}
-          folders={collectionFolders(catalog, catalogConfigs)} /> :
-        <LazyRail
-          catalog={catalog}
-          eager={index < 8}
-          onOpen={openDetails}
-          onFocus={onCardFocus}
-          onLoaded={seedHeroFromRow}
-          onSettled={markRailSettled}
-          onViewAll={openViewAll}
-          hideKeys={railHideKeys.get(catalog.id)}
-          onShown={reportRailShown}
-        />
-      }</RowBoundary>)}
+      {!pc && homeCatalogs.map((catalog, index) => <RowBoundary key={catalog.id} name={catalog.id} resetKey={catalog}>{catalogRow(catalog, index)}</RowBoundary>)}
+      {pcRows.map((row, index) => {
+        if (row.kind === "catalog") return <RowBoundary key={row.id} name={row.id} resetKey={row.catalog}>{catalogRow(row.catalog, index)}</RowBoundary>;
+        if (row.kind === "collections") return <RowBoundary key={row.id} name={row.id} resetKey={row.rails}>
+          <BrowseCollections onOpen={openDetails} onCollectionOpenChange={onCollectionOpenChange}
+            rails={row.rails.map((catalog) => ({ catalog, folders: collectionFolders(catalog, catalogConfigs) }))} />
+        </RowBoundary>;
+        const { catalog } = activeTab(row, rowTabs);
+        const heading = translateUi(row.label);
+        // Keyed by list: each has its own loading state.
+        return <RowBoundary key={catalog.id} name={catalog.id} resetKey={catalog}>{catalogRow(catalog, index, { heading,
+          tabs: <RowTabs label={heading} active={catalog.id} onSelect={(id) => setRowTabs((current) => ({ ...current, [row.id]: id }))}
+            tabs={row.tabs.map((tab) => ({ id: tab.catalog.id, label: translateUi(tab.label) }))} /> })}</RowBoundary>;
+      })}
       {/* Like Android, a catalog list without the row still shows it, after the others. */}
       {!kids.active && !catalogConfigs.some((catalog) => catalog.id === FAVORITE_TV_CATALOG_ID) && <FavoriteTvRail />}
       {homeServerRows.map((category) => (
         <RowBoundary key={category.id} name={category.id} resetKey={category.items}>
-          <MediaRail category={category} onOpen={openDetails} onFocus={onCardFocus} posterMode={posterMode} />
+          <MediaRail category={category} onOpen={openDetails} onFocus={onRowFocus} posterMode={posterMode} />
         </RowBoundary>
       ))}
       {!hasMountedRows && !heroLoading && (
@@ -280,5 +315,6 @@ export function HomeScreen({ onCollectionOpenChange }: { onCollectionOpenChange?
       {viewAll && <CategoryViewAll key={viewAll.category.id} catalog={viewAll.catalog} preview={viewAll.category}
         onBack={() => setViewAll(null)} onOpen={openDetails} />}
     </div>
+    </PcHomeProvider>
   );
 }

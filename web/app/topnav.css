@@ -83,3 +83,150 @@
   .sidebar,
   .mobile-header { transition: none; }
 }
+
+/* Computer layout (lib/pcLayout.ts): the logo, the pages as plain words, a
+   search field that is always there, then settings and the profile. The bar
+   itself stays transparent. */
+.sidebar.is-pc {
+  --nav-glass: rgba(18, 20, 23, 0.78);
+  display: flex;
+  align-items: center;
+  gap: clamp(12px, 1.6vw, 28px);
+  height: 68px;
+  padding: 0 clamp(20px, 2.8vw, 56px);
+}
+.sidebar.is-pc > * { pointer-events: auto; }
+.sidebar.is-pc .nav-logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  cursor: pointer;
+}
+.sidebar.is-pc .nav-logo img { display: block; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.6)); }
+.sidebar.is-pc .nav-logo .nav-wordmark { width: auto; height: 14px; }
+.sidebar.is-pc .nav-logo:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.sidebar.is-pc nav {
+  flex: 0 1 auto;
+  min-width: 0;
+  justify-content: flex-start;
+  gap: 2px;
+  margin-inline-end: auto;
+  padding: 3px;
+  border-radius: 12px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  transition: background-color 200ms ease;
+}
+.sidebar.is-pc nav::-webkit-scrollbar { display: none; }
+.sidebar.is-pc .nav-item,
+.sidebar.is-pc.is-scrolled .nav-item {
+  flex: none;
+  min-height: 38px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  color: rgba(255, 255, 255, 0.76);
+  font-size: 15px;
+  font-weight: 550;
+  transform: none;
+}
+.sidebar.is-pc .nav-item.is-active { color: #fff; font-weight: 700; }
+.sidebar.is-pc .nav-item:focus-visible { outline: 2px solid #fff; outline-offset: -2px; color: #fff; }
+@media (hover: hover) and (pointer: fine) {
+  .sidebar.is-pc .nav-item:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }
+}
+/* Over posters the words get one quiet backing instead of a pill each. */
+.sidebar.is-pc.is-scrolled nav,
+.sidebar.is-pc.is-scrolled .nav-logo {
+  background: var(--nav-glass);
+  backdrop-filter: blur(16px) saturate(1.2);
+  -webkit-backdrop-filter: blur(16px) saturate(1.2);
+}
+.sidebar.is-pc.is-scrolled .nav-logo { padding: 0 12px; }
+
+.sidebar.is-pc .nav-search {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex: 0 1 clamp(210px, 22vw, 380px);
+  min-width: 150px;
+  height: 40px;
+  padding: 0 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  background: var(--nav-glass);
+  backdrop-filter: blur(16px) saturate(1.2);
+  -webkit-backdrop-filter: blur(16px) saturate(1.2);
+  color: rgba(255, 255, 255, 0.72);
+}
+.sidebar.is-pc .nav-search svg { flex: none; }
+@media (hover: hover) and (pointer: fine) {
+  .sidebar.is-pc .nav-search:hover { border-color: rgba(255, 255, 255, 0.26); }
+}
+.sidebar.is-pc .nav-search:focus-within { border-color: rgba(255, 255, 255, 0.85); background: rgba(18, 20, 23, 0.88); }
+.sidebar.is-pc .nav-search input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: #fff;
+  font: inherit;
+  font-size: 14.5px;
+  text-overflow: ellipsis;
+}
+.sidebar.is-pc .nav-search input::placeholder { color: rgba(255, 255, 255, 0.66); opacity: 1; }
+.sidebar.is-pc .nav-search input::-webkit-search-cancel-button { display: none; }
+.sidebar.is-pc .nav-search kbd {
+  flex: none;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.74);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+}
+.sidebar.is-pc .nav-search:focus-within kbd { visibility: hidden; }
+.sidebar.is-pc .nav-search-clear {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+@media (hover: hover) and (pointer: fine) {
+  .sidebar.is-pc .nav-search-clear:hover { background: rgba(255, 255, 255, 0.14); color: #fff; }
+}
+.sidebar.is-pc .nav-search-clear:focus-visible { outline: 2px solid #fff; }
+
+.sidebar.is-pc .top-right { flex: none; gap: 10px; }
+.sidebar.is-pc .settings-gear { width: 44px; height: 44px; border-radius: 10px; color: rgba(255, 255, 255, 0.82); transform: none; }
+.sidebar.is-pc .settings-gear.is-active { color: #fff; }
+.sidebar.is-pc .brand { flex: none; width: 36px; min-width: 36px; height: 36px; min-height: 36px; }
+.sidebar.is-pc .brand:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+@media (max-width: 1240px) {
+  .sidebar.is-pc { gap: 10px; }
+  .sidebar.is-pc .nav-logo .nav-wordmark { display: none; }
+  .sidebar.is-pc .nav-item { padding: 0 9px; font-size: 14.5px; }
+}
+/* The field around it shows the focus. */
+.sidebar.is-pc .nav-search input:focus { outline: 0 !important; box-shadow: none !important; }
