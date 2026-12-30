@@ -32,6 +32,7 @@
 .addon-install-form label { font-size: 14px; font-weight: 650; color: #e8e8e8; }
 .addon-install-row { display: flex; gap: 10px; flex-wrap: wrap; }
 .addon-install-row input { flex: 1 1 280px; min-width: 0; min-height: 46px; padding: 8px 14px; border-radius: 10px; border: 1px solid #2f3337; background: #121315; color: #fff; font-size: 15px; }
+.addon-install-row .primary { min-height: 46px; padding: 8px 20px; border-radius: 10px; font-size: 15px; }
 .addon-install-row input:focus { outline: none; border-color: var(--accent, #2ec4b6); }
 .addon-install-row input[aria-invalid="true"] { border-color: #ff8a80; }
 .addon-install-row button { min-height: 46px; padding-inline: 18px; }
