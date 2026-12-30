@@ -38,6 +38,7 @@ internal class LocalDubStudio(
     private val createdAtMs = SystemClock.elapsedRealtime()
 
     @Volatile private var closed = false
+    @Volatile private var isTooSlow = false
 
     override val terms = DubTerms(
         linesAtOnce = 2,
@@ -54,7 +55,9 @@ internal class LocalDubStudio(
     init {
         SharedVoice.use()
         // Opening it takes seconds, and the first line will be there soon.
-        SharedVoice.worker.execute { runCatching { SharedVoice.get(files, languageCode) } }
+        SharedVoice.worker.execute {
+            runCatching { SharedVoice.get(files, languageCode) }.onSuccess { pace.onOpened(SharedVoice.openedInMs) }
+        }
     }
 
     override fun write(scene: DubScene, writer: DubStudio.Writer): Closeable {
@@ -80,19 +83,29 @@ internal class LocalDubStudio(
     override fun speak(line: DubLine, actor: String, onSpoken: (ShortArray) -> Unit, onLost: (DubFailure) -> Unit): Closeable {
         val request = Request()
         run(SharedVoice.worker, request) {
+            val lineMs = (line.endUs - line.startUs) / 1_000
             var startedAtMs = 0L
             val samples = try {
                 val voice = SharedVoice.get(files, languageCode)
                 startedAtMs = SystemClock.elapsedRealtime()
-                voice.speak(line, actor) { !request.over && !closed }
+                voice.speak(line, actor) {
+                    isTooSlow = pace.isHopeless(lineMs, tookMs = SystemClock.elapsedRealtime() - startedAtMs)
+                    !isTooSlow && !request.over && !closed
+                }
             } catch (error: Throwable) {
                 DubLog.w("a line was not spoken: $error")
                 if (!request.over) onLost(if (SharedVoice.isOpen) DubFailure.CONNECTION else DubFailure.DEVICE)
                 return@run
             }
-            if (samples == null || request.over) return@run
-            pace.add(spokenMs = samples.size * 1_000L / DubTimeline.RATE, tookMs = SystemClock.elapsedRealtime() - startedAtMs)
-            if (pace.isHopeless) onLost(DubFailure.PACE) else onSpoken(samples)
+            val tookMs = SystemClock.elapsedRealtime() - startedAtMs
+            when {
+                samples != null -> {
+                    pace.onSpoken(samples.size * 1_000L / DubTimeline.RATE, tookMs)
+                    if (!request.over) onSpoken(samples)
+                }
+                isTooSlow -> onLost(DubFailure.PACE)
+                else -> pace.onDropped(lineMs, tookMs)
+            }
         }
         return request
     }
@@ -107,7 +120,7 @@ internal class LocalDubStudio(
             }
         }
         writers.shutdown()
-        SharedVoice.leave()
+        SharedVoice.leave(isUseless = isTooSlow)
     }
 
     private class NoSubtitles : Exception()

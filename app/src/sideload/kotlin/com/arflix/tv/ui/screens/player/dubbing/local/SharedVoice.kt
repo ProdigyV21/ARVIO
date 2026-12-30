@@ -21,6 +21,10 @@ internal object SharedVoice {
 
     val isOpen: Boolean get() = voice != null
 
+    /** How long it took to open the voice. */
+    var openedInMs = 0L
+        private set
+
     /** Called on [worker]. The first time takes seconds. */
     fun get(files: File, languageCode: String): LocalVoice {
         val startedAtMs = SystemClock.elapsedRealtime()
@@ -33,7 +37,10 @@ internal object SharedVoice {
             voice = null
             throw error
         }
-        if (opened == null) DubLog.i("the local voice is ready after ${SystemClock.elapsedRealtime() - startedAtMs}ms, $THREADS threads")
+        if (opened == null) {
+            openedInMs = SystemClock.elapsedRealtime() - startedAtMs
+            DubLog.i("the local voice is ready after ${openedInMs}ms, $THREADS threads")
+        }
         voice = ready
         return ready
     }
@@ -45,11 +52,12 @@ internal object SharedVoice {
         closing = null
     }
 
+    /** [isUseless]: it is not kept for a next film, as this device is too slow for it. */
     @Synchronized
-    fun leave() {
+    fun leave(isUseless: Boolean) {
         users = (users - 1).coerceAtLeast(0)
         if (users > 0) return
-        closing = timer.schedule({ worker.execute(::closeIfUnused) }, KEEP_MS, TimeUnit.MILLISECONDS)
+        closing = timer.schedule({ worker.execute(::closeIfUnused) }, if (isUseless) 0L else KEEP_MS, TimeUnit.MILLISECONDS)
     }
 
     private fun closeIfUnused() {

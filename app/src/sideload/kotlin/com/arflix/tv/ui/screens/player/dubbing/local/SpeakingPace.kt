@@ -9,21 +9,40 @@ internal class SpeakingPace {
     private var slowLines = 0
     private var slowMs = 0L
 
-    fun add(spokenMs: Long, tookMs: Long) {
-        if (tookMs > spokenMs * MOST_WORK) {
-            slowLines++
-            slowMs += tookMs
+    /** The voice is open. A device that takes this long for it is not given the time for a slow line as well. */
+    fun onOpened(tookMs: Long) {
+        if (tookMs >= SLOW_OPENING_MS) addSlow(tookMs)
+    }
+
+    fun onSpoken(spokenMs: Long, tookMs: Long) {
+        if (isSlow(spokenMs, tookMs)) {
+            addSlow(tookMs)
         } else {
             slowLines = 0
             slowMs = 0L
         }
     }
 
-    val isHopeless: Boolean get() = slowLines >= MIN_LINES && slowMs >= MIN_WORK_MS
+    /** A line that takes [lineMs] in the film was dropped, not ready after [tookMs]. */
+    fun onDropped(lineMs: Long, tookMs: Long) {
+        if (isSlow(lineMs, tookMs)) addSlow(tookMs)
+    }
+
+    /** Whether there is no use in going on with a line that takes [lineMs] in the film, not ready after [tookMs]. */
+    fun isHopeless(lineMs: Long, tookMs: Long): Boolean =
+        isSlow(lineMs, tookMs) && slowLines + 1 >= MIN_LINES && slowMs + tookMs >= MIN_WORK_MS
+
+    private fun addSlow(tookMs: Long) {
+        slowLines++
+        slowMs += tookMs
+    }
+
+    private fun isSlow(speechMs: Long, tookMs: Long) = tookMs > speechMs * MOST_WORK
 
     private companion object {
         const val MIN_LINES = 2
         const val MIN_WORK_MS = 15_000L
+        const val SLOW_OPENING_MS = 30_000L
         /** Seconds of work for a second of speech. In most films people speak less than half of the time. */
         const val MOST_WORK = 2.5
     }
