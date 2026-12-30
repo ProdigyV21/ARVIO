@@ -82,7 +82,7 @@ test('disabled Telegram preparation rejects before ordinary playback or provider
   const api = load('lib/prepareBrowserStream.ts', {
     './debrid': {}, './streamCompatibility': { playbackPlan: forbidden },
     './homeServerPlayback': { prepareHomeServerPlayback: forbidden },
-    './resolver': { declaredHeaderRelayUrl: forbidden }
+    './playerRecovery': {}, './resolver': { declaredHeaderRelayUrl: forbidden }
   }, disabledGlobals);
   for (const stream of [{ addonId: 'telegram_native', url: 'https://example.test/fixture.mp4' },
     { url: '/tg-stream/saved-id' }, { url: 'https://relay.example/file', originalUrl: '/tg-stream/old-id', homeServer: {} }]) {
@@ -95,7 +95,7 @@ test('ordinary playback preparation is unchanged when the Telegram flag is absen
   const api = load('lib/prepareBrowserStream.ts', {
     './debrid': { parseDebridStream: () => null, cachedDebridDirectUrl: () => null },
     './streamCompatibility': { playbackPlan: () => ({ route: 'here', method: 'direct' }), streamTransport: () => 'mp4', streamContainer: () => 'mp4' },
-    './homeServerPlayback': {}, './resolver': { declaredHeaderRelayUrl: () => null }
+    './homeServerPlayback': {}, './playerRecovery': {}, './resolver': { declaredHeaderRelayUrl: () => null }
   });
   const stream = { addonId: 'telegram_native', url: '/tg-stream/existing-id' };
   const result = await api.prepareBrowserStream(stream, {});

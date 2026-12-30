@@ -279,18 +279,30 @@ test('Range-ignorant responses are cancelled without retry or a leaked deadline'
   assert.equal(worker.timers.size, 0);
 });
 
-test('Transient fetch retries are capped across the input, including body resumes and parallel ranges', async (t) => {
+test('A file the page may not read gives up after one quick retry', async (t) => {
   const worker = workerHarness(t, []);
   await probe(worker);
   const retry = worker.options().getRetryDelay;
   assert.equal(retry(1, new Error('Range unsupported')), null);
   assert.equal(retry(1, new DOMException('Playback cancelled', 'AbortError')), null);
   assert.equal(retry(1, new TypeError('Invalid media packet')), null);
-  assert.equal(retry(2, new TypeError('Failed to fetch')), null);
   assert.equal(retry(1, new TypeError('Failed to fetch')), 0.35);
-  assert.equal(retry(1, new TypeError('Load failed')), 0.35);
-  assert.equal(retry(1, new TypeError('Network error')), null);
-  assert.equal(retry(1, new TypeError('Failed to fetch')), null);
+  assert.equal(retry(2, new TypeError('Failed to fetch')), null);
+  assert.equal(retry(1, new TypeError('Load failed')), null);
+});
+
+test('A dropped connection while playing is waited out, capped per minute across the input', async (t) => {
+  const worker = workerHarness(t, [], async () => new Response(new Uint8Array([1, 2, 3]), { status: 206 }));
+  await probe(worker);
+  const options = worker.options();
+  await (await options.fetchFn('https://fixture.invalid/film.mkv', { headers: { Range: 'bytes=0-2' } })).arrayBuffer();
+  const lost = () => new TypeError('Failed to fetch');
+  assert.deepEqual([1, 2, 3, 4, 5, 6].map((attempt) => options.getRetryDelay(attempt, lost())), [0.35, 1, 2, 4, 8, null]);
+  assert.deepEqual([1, 1, 1, 1].map((attempt) => options.getRetryDelay(attempt, new TypeError('Network error'))), [0.35, 0.35, 0.35, null]);
+  const now = Date.now;
+  t.after(() => { Date.now = now; });
+  Date.now = () => now() + 61_000;
+  assert.equal(options.getRetryDelay(1, lost()), 0.35, 'a hiccup later in the film gets its own retries');
 });
 
 test('Fetch headers and stalled range bodies both have 15-second deadlines', async (t) => {

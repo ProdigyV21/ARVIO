@@ -1,7 +1,7 @@
 // Part of the player overlay (see components/player/PlayerOverlay.tsx).
 import { useEffect, type RefObject, type Dispatch, type SetStateAction } from "react";
-import { playbackFailureKind, classifyMediaError, diagnoseSourceFailure } from "@/lib/playerRecovery";
-import { canProviderTranscode, hasDolbyVision, recordBrowserPlaybackFailure, canTryRemux } from "@/lib/streamCompatibility";
+import { playbackFailureKind, classifyMediaError, diagnoseSourceFailure, isConnectionFailure, isRawNetworkError, isUnreadableForPage, takeRemuxRestart } from "@/lib/playerRecovery";
+import { canProviderTranscode, hasDolbyVision, recordBrowserPlaybackFailure, canTryNative, canTryRemux, streamTransport } from "@/lib/streamCompatibility";
 import { browserAutoplayCandidates } from "@/lib/browserAutoplay";
 import { type PlaybackHandle, attachPlayback, type PlaybackError, type PlaybackTracks, type PlaybackTransport, type PlaybackMediaInfo, preferNativeHls } from "@/lib/player";
 import { planLiveAttempts, attemptAllowed, providerRefusal, mayRefreshChannel, mayRetryChannel, classifyLiveFailure, liveMediaNotice, browserName, isAppleWebKit, decodeCheck, isInsecureForPage, takeLiveReconnect, sameRouteAttempt, accountFullFailure, type LiveAttempt, type LiveFailure, type LiveFault, type LivePlan, type LiveReconnects } from "@/lib/liveTvPlayback";
@@ -16,8 +16,11 @@ import { REMUX_STUCK_TICKS, xtreamHlsVariant, liveTvProxyHeaders, needsBrowserHe
 import type { StreamSource, AppSettings } from "@/lib/types";
 import type { RemuxAudioTrack } from "@/lib/remux";
 
+/** When each converted source last restarted by itself (takeRemuxRestart); outlives remounts. */
+const remuxRestarts = new Map<string, number>();
+
 /** Attaches the source to the <video>: the remux path, the URL ladder (direct, relays, debrid link refresh) and the escalation to remux, provider conversion or the next source. */
-export function usePlaybackEngine({ autoSourceHopsRef, currentStreamRef, failureDiagnosticRef, lastSavedRef, liveReconnectsRef, liveSourceOverrideRef, liveTv, liveXtreamOrigin, notify, onSelectStream, onToast, playbackIdentity, playbackRate, refreshLiveSource, remuxAudioIndexRef, remuxRestartKey, resumeAtRef, setBootStatus, setBuffering, setError, setErrorDetail, setLiveFailure, setPlayBlocked, setRemuxAudioIndex, setRemuxTracks, setShowControls, settings, setTransportTracks, sourceListRef, stream, transportRef, tryNextSource, videoRef }: { autoSourceHopsRef: RefObject<number>;
+export function usePlaybackEngine({ autoSourceHopsRef, currentStreamRef, failureDiagnosticRef, lastSavedRef, liveReconnectsRef, liveSourceOverrideRef, liveTv, liveXtreamOrigin, notify, onSelectStream, onToast, playbackIdentity, playbackRate, refreshLiveSource, remuxAudioIndexRef, remuxRestartKey, restartRemux, resumeAtRef, setBootStatus, setBuffering, setError, setErrorDetail, setLiveFailure, setPlayBlocked, setRemuxAudioIndex, setRemuxTracks, setShowControls, settings, setTransportTracks, sourceListRef, stream, transportRef, tryNextSource, videoRef }: { autoSourceHopsRef: RefObject<number>;
   /** A translated toast with values (Live TV notices). */
   notify?: (message: string, values?: Record<string, string | number>) => void;
   /** Re-resolve an expiring channel link (Stalker create_link); null when nothing changed. */
@@ -28,7 +31,7 @@ export function usePlaybackEngine({ autoSourceHopsRef, currentStreamRef, failure
   liveXtreamOrigin?: string | null;
   /** Automatic reconnects of the playing channel (takeLiveReconnect); outlives restarts, reset by Retry. */
   liveReconnectsRef?: RefObject<LiveReconnects | null>;
-  setLiveFailure?: Dispatch<SetStateAction<LiveFailure | null>>; currentStreamRef: RefObject<StreamSource>; failureDiagnosticRef: RefObject<{ failure_kind: string; phase: "startup" | "playback"; transport?: string; }>; lastSavedRef: RefObject<number>; liveTv: boolean; onSelectStream: (next: StreamSource, options?: { forceTranscode?: boolean; forceRemux?: boolean; forceBrowser?: boolean; }) => void; onToast: (message: string) => void; playbackIdentity: string; playbackRate: number; remuxAudioIndexRef: RefObject<number>; remuxRestartKey: number; resumeAtRef: RefObject<number>; setBootStatus: Dispatch<SetStateAction<{ label: string; values?: Record<string, string | number>; }>>; setBuffering: Dispatch<SetStateAction<boolean>>; setError: Dispatch<SetStateAction<boolean>>; setErrorDetail: Dispatch<SetStateAction<string>>; setPlayBlocked: Dispatch<SetStateAction<boolean>>; setRemuxAudioIndex: Dispatch<SetStateAction<number>>; setRemuxTracks: Dispatch<SetStateAction<RemuxAudioTrack[]>>; setShowControls: Dispatch<SetStateAction<boolean>>; settings: AppSettings; setTransportTracks: Dispatch<SetStateAction<PlaybackTracks>>; sourceListRef: RefObject<StreamSource[]>; stream: StreamSource; transportRef: RefObject<PlaybackHandle | null>; tryNextSource: () => boolean; videoRef: RefObject<HTMLVideoElement | null> }) {
+  setLiveFailure?: Dispatch<SetStateAction<LiveFailure | null>>; currentStreamRef: RefObject<StreamSource>; failureDiagnosticRef: RefObject<{ failure_kind: string; phase: "startup" | "playback"; transport?: string; }>; lastSavedRef: RefObject<number>; liveTv: boolean; onSelectStream: (next: StreamSource, options?: { forceTranscode?: boolean; forceRemux?: boolean; forceBrowser?: boolean; forceDirect?: boolean; }) => void; onToast: (message: string) => void; playbackIdentity: string; playbackRate: number; remuxAudioIndexRef: RefObject<number>; remuxRestartKey: number; restartRemux?: () => void; resumeAtRef: RefObject<number>; setBootStatus: Dispatch<SetStateAction<{ label: string; values?: Record<string, string | number>; }>>; setBuffering: Dispatch<SetStateAction<boolean>>; setError: Dispatch<SetStateAction<boolean>>; setErrorDetail: Dispatch<SetStateAction<string>>; setPlayBlocked: Dispatch<SetStateAction<boolean>>; setRemuxAudioIndex: Dispatch<SetStateAction<number>>; setRemuxTracks: Dispatch<SetStateAction<RemuxAudioTrack[]>>; setShowControls: Dispatch<SetStateAction<boolean>>; settings: AppSettings; setTransportTracks: Dispatch<SetStateAction<PlaybackTracks>>; sourceListRef: RefObject<StreamSource[]>; stream: StreamSource; transportRef: RefObject<PlaybackHandle | null>; tryNextSource: () => boolean; videoRef: RefObject<HTMLVideoElement | null> }) {
   useEffect(() => {
     const video = videoRef.current;
     if (!video || !stream.url) return undefined;
@@ -46,6 +49,7 @@ export function usePlaybackEngine({ autoSourceHopsRef, currentStreamRef, failure
       let remuxWatchdog: number | undefined;
       const account = iptvAccountOf(stream, { liveTv: false });
       let opened = false;
+      let playedHere = false;
       setError(false);
       setErrorDetail("");
       failureDiagnosticRef.current = { failure_kind: "unknown", phase: "startup" };
@@ -63,11 +67,30 @@ export function usePlaybackEngine({ autoSourceHopsRef, currentStreamRef, failure
         // Callback + rejected start() + watchdog can report the same fault.
         // Convert the selected file once, before considering another source.
         // Capture the playhead before abort/destroy resets the video element.
-        if (canProviderTranscode(stream) && !stream.transcoded) {
+        const sourceUrl = stream.originalUrl ?? stream.url ?? "";
+        if (!playedHere && isUnreadableForPage(message) && !stream.directFailed && !stream.conversionBlocked && canTryNative(stream)) {
+          // The host does not let pages read the file. <video> needs no such permission.
+          onSelectStream({ ...stream, convertAudio: undefined, conversionBlocked: true }, { forceBrowser: true, forceDirect: true });
+        } else if (playedHere && isConnectionFailure(message) && takeRemuxRestart(remuxRestarts, sourceUrl)) {
+          // It was playing: an expired link or a lost connection, not a file this
+          // browser cannot play. Start it again here, on a fresh link when it has one.
+          setBuffering(true);
+          const debrid = parseDebridStream(sourceUrl);
+          if (!debrid) restartRemux?.();
+          else {
+            invalidateDebridDirectUrl(sourceUrl);
+            setBootStatus({ label: "Refreshing the source link…" });
+            void resolveDebridDirectUrl(debrid).then((fresh) => {
+              if (cancelled) return;
+              if (fresh.url && fresh.url !== stream.url) onSelectStream({ ...stream, url: fresh.url, originalUrl: sourceUrl }, { forceBrowser: true, forceRemux: true });
+              else restartRemux?.();
+            });
+          }
+        } else if (canProviderTranscode(stream) && !stream.transcoded) {
           onToast("Requesting provider conversion for this source...");
           onSelectStream(stream, { forceBrowser: true, forceTranscode: true });
         } else if (!tryNextSource()) {
-          setErrorDetail(message);
+          setErrorDetail(isRawNetworkError(message) ? "" : message);
           setBuffering(false); setError(true); setShowControls(true);
         }
         controller.abort();
@@ -132,7 +155,7 @@ export function usePlaybackEngine({ autoSourceHopsRef, currentStreamRef, failure
             if (video.paused || video.ended || video.seeking) { lastSeen = video.currentTime; stuckTicks = 0; return; }
             const advancing = video.currentTime > lastSeen + 0.05;
             lastSeen = video.currentTime;
-            if (advancing && video.readyState >= 2) { stuckTicks = 0; return; }
+            if (advancing && video.readyState >= 2) { playedHere = true; stuckTicks = 0; return; }
             stuckTicks += 1;
             if (stuckTicks < REMUX_STUCK_TICKS) return;
             remuxFailed("Browser preparation stopped delivering playable media.");
@@ -273,6 +296,12 @@ export function usePlaybackEngine({ autoSourceHopsRef, currentStreamRef, failure
     let livePlan: LivePlan | null = liveTv ? livePlanFor(liveSource.url, liveSource.headers) : null;
     let ladder: Rung[] = livePlan ? rungsOf(livePlan)
       : uniqueAttempts.map((url) => url === stream.url ? { url, transport: stream.transport, headers } : { url });
+    // hls.js has to read the playlist, which needs the host's permission (CORS).
+    // The browser's own HLS player (Safari, Chromium since 2025) does not.
+    if (!liveTv && !iptvRelay && !headers && (streamTransport(stream) === "hls" || isLikelyHlsUrl(stream.url))
+      && getMediaCapabilities().nativeHls && !preferNativeHls()) {
+      ladder.splice(1, 0, { url: stream.url, transport: "hls", hlsEngine: "native" });
+    }
     const liveFaults: LiveFault[] = [];
     let liveRefreshed = false;
     let reconnectTimer: number | undefined;
@@ -475,11 +504,11 @@ export function usePlaybackEngine({ autoSourceHopsRef, currentStreamRef, failure
       // Only when the plan says a remux can actually succeed here: escalating a
       // source whose audio this browser cannot decode just burns CPU and time
       // before failing, when the honest move is to fall through to VLC.
-      if (!liveTv && !stream.homeServer && !stream.remux && !stream.transcoded && canTryRemux(stream)) {
+      if (!liveTv && !stream.homeServer && !stream.remux && !stream.transcoded && !stream.conversionBlocked && canTryRemux(stream)) {
         cancelled = true;
         const playhead = video.currentTime;
         if (playhead > 5) resumeAtRef.current = playhead;
-        onSelectStream(stream, { forceRemux: true });
+        onSelectStream({ ...stream, directFailed: true }, { forceRemux: true });
         detach?.();
         return;
       }

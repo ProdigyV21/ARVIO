@@ -1,11 +1,14 @@
 import { cachedDebridDirectUrl, parseDebridStream, resolveDebridDirectUrl, resolveTranscodeStream } from "./debrid";
-import { playbackPlan, canProviderTranscode, canTryRemux, videoDecodableForDevice, recordBrowserPlaybackFailure, streamTransport, streamContainer } from "./streamCompatibility";
+import { playbackPlan, canProviderTranscode, canTryNative, canTryRemux, videoDecodableForDevice, recordBrowserPlaybackFailure, streamTransport, streamContainer } from "./streamCompatibility";
 import { prepareHomeServerPlayback } from "./homeServerPlayback";
 import { declaredHeaderRelayUrl } from "./resolver";
+import { isRawNetworkError } from "./playerRecovery";
 import { assertTelegramSourceAvailable } from "./config";
 import type { AppSettings, StreamSource } from "./types";
 
-export type PreparePlaybackOptions = { forceRemux?: boolean; forceTranscode?: boolean; signal?: AbortSignal };
+export type PreparePlaybackOptions = { forceRemux?: boolean; forceTranscode?: boolean;
+  /** Hand the file to <video> as it is: the page could not read it to repackage it. */
+  forceDirect?: boolean; signal?: AbortSignal };
 
 export async function prepareBrowserStream(stream: StreamSource, settings: AppSettings, options: PreparePlaybackOptions = {}): Promise<StreamSource> {
   assertTelegramSourceAvailable(stream);
@@ -46,14 +49,22 @@ export async function prepareBrowserStream(stream: StreamSource, settings: AppSe
   // Remux can extract a verified HDR10 base, but cannot convert profile 5 colours.
   if (plan.route !== "here" && (!options.forceRemux || !videoDecodableForDevice(stream))) throw new Error(plan.detail || "This format requires an external player");
   const iptvVod = stream.addonId === "iptv_xtream_vod";
-  let remux = !!options.forceRemux || plan.method === "remux"
-    || (!iptvVod && Object.keys(stream.behaviorHints?.proxyHeaders?.request ?? {}).length > 0 && canTryRemux(stream));
+  let remux = !options.forceDirect && (!!options.forceRemux || plan.method === "remux"
+    || (!iptvVod && Object.keys(stream.behaviorHints?.proxyHeaders?.request ?? {}).length > 0 && canTryRemux(stream)));
   const cached = cachedDebridDirectUrl(stream.originalUrl ?? stream.url);
-  let url = cached ?? stream.url;
+  // Repackaging IPTV may have settled on the relay; <video> starts from the subscriber's own link.
+  let url = cached ?? (options.forceDirect && iptvVod && stream.originalUrl ? stream.originalUrl : stream.url);
   if (debrid && remux && !cached) {
     const result = await resolveDebridDirectUrl(debrid);
     check();
-    if (!result.url) throw new Error(result.error ?? "The provider could not resolve this source");
+    if (!result.url) {
+      // The provider's API is unreachable from this page, which says nothing about the file:
+      // <video> can still follow the addon's own link to it.
+      if (!options.forceRemux && !stream.directFailed && isRawNetworkError(result.error) && canTryNative(stream)) {
+        return { ...stream, url: stream.originalUrl ?? stream.url, remux: false, conversionBlocked: true };
+      }
+      throw new Error(result.error ?? "The provider could not resolve this source");
+    }
     url = result.url;
   }
   const selected = { ...stream, url };
@@ -69,7 +80,7 @@ export async function prepareBrowserStream(stream: StreamSource, settings: AppSe
     // The selected addon's declared headers are forwarded by the configured
     // resolver, not by browser fetch/XHR. Headerless native MP4/HLS can now play
     // normally; sources requiring repackaging still use the remux worker.
-    remux = !!options.forceRemux || plan.method === "remux";
+    remux = !options.forceDirect && (!!options.forceRemux || plan.method === "remux");
     return {
       ...stream, url: relay, originalUrl: stream.originalUrl ?? stream.url, remux,
       behaviorHints: { ...stream.behaviorHints, proxyHeaders: { ...stream.behaviorHints?.proxyHeaders, request: undefined } }

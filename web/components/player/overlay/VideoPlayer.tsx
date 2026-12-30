@@ -87,7 +87,7 @@ export function VideoPlayer({
   /** Live TV: origin of the channel's Xtream server (see liveStreamShape). */
   liveXtreamOrigin?: string | null;
   canAdvance: boolean;
-  onSelectStream: (stream: StreamSource, options?: { forceTranscode?: boolean; forceRemux?: boolean; forceBrowser?: boolean }) => void;
+  onSelectStream: (stream: StreamSource, options?: { forceTranscode?: boolean; forceRemux?: boolean; forceBrowser?: boolean; forceDirect?: boolean }) => void;
   onAdvance: () => Promise<boolean>;
   /** Look the next episode's sources up while Up next shows, so advancing starts at once. */
   onPrefetchNext?: () => Promise<void> | void;
@@ -114,7 +114,7 @@ export function VideoPlayer({
   const onAdvanceRef = useRef(onAdvance);
   onAdvanceRef.current = onAdvance;
   const upNextShownRef = useRef(false);
-  const onSelectStream = useCallback((next: StreamSource, options?: { forceTranscode?: boolean; forceRemux?: boolean; forceBrowser?: boolean }) => {
+  const onSelectStream = useCallback((next: StreamSource, options?: { forceTranscode?: boolean; forceRemux?: boolean; forceBrowser?: boolean; forceDirect?: boolean }) => {
     const video = videoRef.current;
     // A failed probe or destroyed MediaSource has a zero clock, not a new
     // resume position. Keep the pending seek until replacement media is ready.
@@ -280,6 +280,7 @@ export function VideoPlayer({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stream.url, stream.playbackSession?.sessionId]);
   useEffect(() => { if (error) videoRef.current?.dispatchEvent(new Event("arvio-playback-failed")); }, [error]);
+  const restartRemux = useCallback(() => setRemuxRestartKey((key) => key + 1), []);
   const switchRemuxAudio = useCallback((index: number) => {
     remuxAudioIndexRef.current = index;
     setRemuxAudioIndex(index);
@@ -472,7 +473,7 @@ export function VideoPlayer({
         failureDiagnosticRef.current = { failure_kind: "format", phase: "playback" };
         if (tryNextSource()) return;
       }
-      if (canTryRemux(stream)) {
+      if (!stream.conversionBlocked && canTryRemux(stream)) {
         onToast("This file's audio can't play directly in this browser. Converting the audio…");
         onSelectStream({ ...stream, convertAudio: true }, { forceRemux: true, forceBrowser: true });
         return;
@@ -652,7 +653,7 @@ export function VideoPlayer({
     }
   }, [stream.subtitles, stream.url, settings.defaultSubtitle, aiAvailable, settings.aiAutoSelect, liveTv]);
 
-  usePlaybackEngine({ autoSourceHopsRef, currentStreamRef, failureDiagnosticRef, lastSavedRef, liveReconnectsRef, liveSourceOverrideRef, liveTv, liveXtreamOrigin, notify, onSelectStream, onToast, playbackIdentity, playbackRate, refreshLiveSource, remuxAudioIndexRef, remuxRestartKey, resumeAtRef, setBootStatus, setBuffering, setError, setErrorDetail, setLiveFailure, setPlayBlocked, setRemuxAudioIndex, setRemuxTracks, setShowControls, settings, setTransportTracks, sourceListRef, stream, transportRef, tryNextSource, videoRef });
+  usePlaybackEngine({ autoSourceHopsRef, currentStreamRef, failureDiagnosticRef, lastSavedRef, liveReconnectsRef, liveSourceOverrideRef, liveTv, liveXtreamOrigin, notify, onSelectStream, onToast, playbackIdentity, playbackRate, refreshLiveSource, remuxAudioIndexRef, remuxRestartKey, restartRemux, resumeAtRef, setBootStatus, setBuffering, setError, setErrorDetail, setLiveFailure, setPlayBlocked, setRemuxAudioIndex, setRemuxTracks, setShowControls, settings, setTransportTracks, sourceListRef, stream, transportRef, tryNextSource, videoRef });
 
   useEffect(() => {
     const video = videoRef.current;
