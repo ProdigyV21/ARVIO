@@ -8,6 +8,7 @@ import { probeDolbyVision, canExtractHdr10BaseLayer, extractHdr10BaseLayer, type
 import { RemuxBufferBudget } from "./remuxBufferBudget";
 import { dialogueDownmix } from "./dialogueDownmix";
 import { MkvSubtitleTap } from "./mkvSubtitles";
+import { createCutUnmarker, cutFirstInterval } from "./remuxPieces";
 
 const port = self as unknown as { postMessage: (message: RemuxEvent, transfer?: Transferable[]) => void; onmessage: ((event: MessageEvent<RemuxCommand>) => void) | null };
 let input: Input;
@@ -22,7 +23,15 @@ let dolbyVision: DolbyVisionProbeResult | undefined;
 /** Waits (seconds) between attempts to pick a dropped connection up again. */
 const RETRY_DELAYS = [0.35, 1, 2, 4, 8];
 const acknowledgements = new Map<number, () => void>();
-const sleep = () => new Promise<void>((resolve) => setTimeout(resolve, 80));
+// Picture, sound and the playhead wait for each other in small steps. The waiting
+// side goes on as soon as another one has moved; the timer is only a safety net.
+const waiting = new Set<() => void>();
+const sleep = () => new Promise<void>((resolve) => {
+  const wake = () => { clearTimeout(timer); waiting.delete(wake); resolve(); };
+  const timer = setTimeout(wake, 80);
+  waiting.add(wake);
+});
+const moved = () => { for (const wake of [...waiting]) wake(); };
 
 function httpFailureMessage(status: number) {
   if (status >= 500) return `The source's server is unavailable (HTTP ${status})`;
@@ -235,10 +244,14 @@ async function produce(command: Extract<RemuxCommand, { type: "start" }>) {
   const transcode = !!audio && !probe.audioTracks[command.audioIndex].passthrough;
   if (transcode && !aacEncoderRegistered) await loadAacEncoder();
   if (!active()) return;
+  const cuts = new Set<number>();
+  const unmarkCuts = createCutUnmarker(cuts);
   const target = new StreamTarget(new WritableStream({
     async write(chunk: { data: Uint8Array }) {
       if (!active()) throw new Error("Cancelled");
-      const data = chunk.data.slice().buffer;
+      const piece = chunk.data.slice();
+      unmarkCuts(piece);
+      const data = piece.buffer;
       const id = ++nextId;
       await new Promise<void>((resolve) => {
         acknowledgements.set(id, resolve);
@@ -270,13 +283,17 @@ async function produce(command: Extract<RemuxCommand, { type: "start" }>) {
   // Both tracks retain their original timestamps. Seeking reads at the preceding
   // keyframe without re-encoding video or converting the earlier part of the file.
   const videoTask = async () => {
-    for await (const packet of videoSink.packets(first)) {
+    let frame = 0;
+    for await (const { packet, cut } of cutFirstInterval(videoSink.packets(first))) {
       if (!active()) throw new Error("Cancelled");
       videoTimestamp = Math.max(videoTimestamp, packet.timestamp);
+      moved();
       const data = probe.hdr10BaseLayer && dolbyVision ? extractHdr10BaseLayer(packet.data, dolbyVision) : null;
       if (!data || data.length) {
         budget.addVideo((data ?? packet.data).byteLength, packet.type === "key");
-        await videoSource.add(data ? packet.clone({ data }) : packet, videoConfig ? { decoderConfig: videoConfig } : undefined);
+        if (cut) cuts.add(frame);
+        frame++;
+        await videoSource.add(data || cut ? packet.clone({ ...(data ? { data } : {}), ...(cut ? { type: "key" as const } : {}) }) : packet, videoConfig ? { decoderConfig: videoConfig } : undefined);
       }
       // The muxer cannot flush video until audio catches up. Without backpressure,
       // fast packet copying queues many GOPs behind the slower audio decoder.
@@ -286,6 +303,7 @@ async function produce(command: Extract<RemuxCommand, { type: "start" }>) {
       if (packet.type === "key") await throttle(packet.timestamp);
     }
     videoFinished = true;
+    moved();
     videoSource.close();
   };
   const audioTask = async () => {
@@ -310,6 +328,7 @@ async function produce(command: Extract<RemuxCommand, { type: "start" }>) {
             try { await audioSource.add(stereo); } finally { stereo.close(); }
           } else await audioSource.add(sample);
           audioTimestamp = Math.max(audioTimestamp, sample.timestamp);
+          moved();
           // Queue the next packet before waiting: its timestamp lets the muxer
           // flush across a delayed start or a gap in the audio track.
           while (active() && !videoFinished && sample.timestamp > videoTimestamp + 0.5) await sleep();
@@ -326,12 +345,14 @@ async function produce(command: Extract<RemuxCommand, { type: "start" }>) {
         budget.add(packet.data.byteLength);
         await audioSource.add(packet, config ? { decoderConfig: config } : undefined);
         audioTimestamp = Math.max(audioTimestamp, packet.timestamp);
+        moved();
         while (active() && !videoFinished && packet.timestamp > videoTimestamp + 0.5) await sleep();
         if (videoFinished) await throttle(packet.timestamp);
       }
     }
     audioSource.close();
     audioFinished = true;
+    moved();
   };
   try {
     await Promise.all([videoTask(), audioTask()]);
@@ -340,13 +361,14 @@ async function produce(command: Extract<RemuxCommand, { type: "start" }>) {
     port.postMessage({ type: "end", generation: run });
   } catch (error) {
     failed = true;
+    moved();
     await current.cancel().catch(() => {});
     throw error;
   }
 }
 
 port.onmessage = ({ data }) => {
-  if (data.type === "clock") { clock = data.time; return; }
+  if (data.type === "clock") { clock = data.time; moved(); return; }
   if (data.type === "ack") { acknowledgements.get(data.id)?.(); acknowledgements.delete(data.id); return; }
   const run = data.type === "start" ? data.generation : 0;
   void (data.type === "probe" ? probeInput(data) : produce(data)).catch((error: unknown) => {

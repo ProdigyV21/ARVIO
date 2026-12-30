@@ -79,3 +79,14 @@ test('one addon listing the same file many times shows it once', () => {
   const kept = rank.withoutRepeats([same(), same(), file('Film.1080p.AAC.mkv', { sizeBytes: 7e9 }), { ...same(), addonId: 'other' }, { ...same(), sizeBytes: null }, { ...same(), sizeBytes: null }]);
   assert.equal(kept.length, 5);
 });
+
+test('a long list is ordered with a few calculations per source, not one per comparison', () => {
+  const streams = Array.from({ length: 400 }, (_, i) => file(`The.Matrix.1999.${['2160p', '1080p', '720p'][i % 3]}.${['AAC', 'DDP5.1', 'x265'][i % 5 % 3]}.${i}.mkv`, { external: i % 7 === 0 }));
+  let plans = 0;
+  const planOf = (stream) => { plans++; return { route: stream.external ? 'vlc' : 'here', method: stream.sizeBytes % 2e9 ? 'direct' : 'remux' }; };
+  const { here, external } = rank.groupSourcesForPlayback(streams, planOf);
+  assert.ok(plans <= 3 * streams.length, `${plans} plans`);
+  assert.equal(here.length + external.length, streams.length);
+  const keys = here.map((stream) => [rank.browserPlaybackTier(stream, planOf), -rank.sourcePickerScore(stream, 'browser')]);
+  for (let i = 1; i < keys.length; i++) assert.ok(keys[i - 1][0] < keys[i][0] || (keys[i - 1][0] === keys[i][0] && keys[i - 1][1] <= keys[i][1]));
+});
