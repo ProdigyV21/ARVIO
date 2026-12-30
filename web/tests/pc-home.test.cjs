@@ -54,3 +54,10 @@ test('the computer layout needs a wide window and a mouse, and never a TV browse
   assert.match(source, /\(min-width: 981px\) and \(hover: hover\) and \(pointer: fine\)/);
   assert.match(source, /!isTvMode\(\)/);
 });
+
+test("the menu bar's search field keeps its own text while the Search page loads", () => {
+  const source = require("node:fs").readFileSync(require("node:path").join(__dirname, "../components/shell/NavSearch.tsx"), "utf8");
+  // A controlled field dropped every letter but the last until the page's code had arrived.
+  assert.match(source, /<input[^>]*defaultValue=/);
+  assert.doesNotMatch(source, /<input[^>]*\svalue=/);
+});

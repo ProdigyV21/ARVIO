@@ -1307,3 +1307,10 @@ html.is-tv .livetv-search:focus-within { box-shadow: 0 0 0 3px var(--accent, #ff
 }
 @media (max-width: 360px) { .tv-guide-workspace .livetv-list-head > span { display: none; } }
 @media (prefers-reduced-motion: reduce) { .livetv-tile-art { transition: none; } }
+/* Computer: Sports and a TV page without channels keep the menu bar's side margin, with buttons of normal size. */
+@media (min-width: 981px) and (hover: hover) and (pointer: fine) {
+  .screen.sports-screen { padding-inline: max(0px, calc(clamp(20px, 2.8vw, 56px) - 24px)); }
+  .livetv-shell > .livetv-topbar { padding-inline: calc(clamp(20px, 2.8vw, 56px) - 16px); }
+  .livetv-empty .primary,
+  .tv-sports-empty button { min-height: 44px; padding: 0 20px; border-radius: 10px; font-size: 15px; }
+}
