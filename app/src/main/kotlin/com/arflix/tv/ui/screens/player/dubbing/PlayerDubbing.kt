@@ -262,6 +262,8 @@ internal class PlayerDubbing(
     private fun fetchOrCancel(setup: DubbingSetup, model: DubModelState, context: Context) {
         ending = null
         if (model is DubModelState.Loading && awaited?.key == setup.key) return giveUpDownload()
+        // Another dub that is heard would go on until the download is done, and Google's costs money.
+        stop()
         // From here on its state tells about this download and not about one before.
         LocalDub.download(context, setup.languageCode)
         awaited = setup
