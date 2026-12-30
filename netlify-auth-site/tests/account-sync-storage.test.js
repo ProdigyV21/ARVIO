@@ -96,3 +96,41 @@ test("legacy fallback claiming cannot overwrite a concurrently uploaded deletion
   assert.equal(value.record("account-sync", value.keys.supabase).data, deleted);
   assert.equal(value.writes.length, 0);
 });
+
+test("the account is read past the cache, and the cached copy only decides when that fails", async () => {
+  const contexts = [];
+  const reads = [];
+  let newest = { data: { payload: { version: "new" } }, etag: "2" };
+  const cached = { data: { payload: { version: "old" } }, etag: "1" };
+  const read = (kind) => async (_key, options) => {
+    reads.push(`${kind}:${options.consistency || "cached"}`);
+    if (options.consistency !== "strong") return cached;
+    if (!contexts.length) throw new Error("not configured with a 'uncachedEdgeURL' property");
+    if (newest instanceof Error) throw newest;
+    return newest;
+  };
+  const module = { exports: {} };
+  vm.runInNewContext(fs.readFileSync(require.resolve("../netlify/functions/_backend"), "utf8"), {
+    module, Buffer, process, console: { ...console, warn: () => {} }, URL, setTimeout, clearTimeout,
+    require: (name) => name === "@netlify/blobs" ? {
+      connectLambda: () => {}, setEnvironmentContext: (context) => contexts.push(context),
+      getStore: () => ({ getWithMetadata: read("document"), getMetadata: read("version"), get: async () => null })
+    } : require(name)
+  });
+  const { loadSnapshotForUpdate, loadSnapshotRevision, snapshotKeys } = module.exports;
+  const identity = { supabaseUserId: "account-id", email: "person@example.test" };
+  assert.ok(snapshotKeys(identity));
+  const event = {
+    headers: { "x-nf-deploy-id": "deploy", "x-nf-site-id": "site" },
+    blobs: Buffer.from(JSON.stringify({ url: "https://cached.test", url_uncached: "https://newest.test", token: "t" })).toString("base64")
+  };
+  assert.equal((await loadSnapshotForUpdate({ headers: {} }, identity)).etag, "1", "without the address: as before");
+  assert.equal((await loadSnapshotForUpdate(event, identity)).snapshot.payload.version, "new");
+  assert.equal(await loadSnapshotRevision(event, identity), "2");
+  assert.equal(contexts[0].uncachedEdgeURL, "https://newest.test");
+  assert.equal(contexts[0].edgeURL, "https://cached.test");
+  newest = new Error("unreachable");
+  assert.equal((await loadSnapshotForUpdate(event, identity)).etag, "1", "an unreachable address must not break syncing");
+  newest = null;
+  assert.equal((await loadSnapshotForUpdate(event, identity)).etag, "1", "nor make an account look empty");
+});
