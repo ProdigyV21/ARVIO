@@ -1,11 +1,12 @@
 package com.arflix.tv.ui.screens.player.dubbing.local
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SpeakingPaceTest {
-    private val pace = SpeakingPace()
+    private val pace = SpeakingPace(linesAtOnce = 1)
 
     /** Speaks a line of two seconds, a step at a time. True: it was given up. [work]: seconds for a second of speech. */
     private fun isGivenUp(work: Double): Boolean {
@@ -51,6 +52,18 @@ class SpeakingPaceTest {
     fun `a device that is just fast enough goes on`() {
         pace.onOpened(tookMs = 40_000)
         repeat(200) { assertFalse(isGivenUp(1.8)) }
+    }
+
+    @Test
+    fun `three lines at once may each take three times as long`() {
+        val pace = SpeakingPace(linesAtOnce = 3)
+        fun speak(work: Double): Boolean {
+            val tookMs = (LINE_MS * 3 * work).toLong()
+            return pace.isHopeless(LINE_MS, tookMs).also { pace.onSpoken(LINE_MS, tookMs) }
+        }
+        repeat(200) { assertFalse(speak(1.8)) }
+        // Six at five seconds of work for one of speech: two rounds, twenty seconds.
+        assertEquals(1, (1..6).indexOfFirst { speak(5.0) })
     }
 
     private companion object {

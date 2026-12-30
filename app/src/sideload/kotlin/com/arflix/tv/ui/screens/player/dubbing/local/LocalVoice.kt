@@ -15,6 +15,7 @@ import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.Random
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -25,22 +26,24 @@ import kotlin.math.sin
  * Speaks on this device, one language at a time: BlueTTS after a [Pronouncer].
  *
  * The voice grows out of noise in a number of steps. More of them sound better and take longer, so
- * a slow device takes fewer. Not thread-safe; opening it takes seconds.
+ * a slow device takes fewer. Any thread may have it [speak], but only while nobody opens it, closes it
+ * or sets its language. Opening it takes seconds.
  */
-internal class LocalVoice(private val files: File, private val threads: Int) : Closeable {
+internal class LocalVoice(private val files: File, private val threads: Int, linesAtOnce: Int) : Closeable {
     private val opened = ArrayList<Closeable>()
     private fun <T : Closeable> open(model: T): T = model.also { opened += it }
     private fun model(name: String, threads: Int) = open(OnnxModel(File(files, name), threads))
 
     private var pronouncer: Pronouncer? = null
-    private var languageCode = ""
+    var languageCode = ""
+        private set
     private val durations: OnnxModel
     private val texts: OnnxModel
     private val shaper: OnnxModel
     private val vocoder: OnnxModel
     private val phonetics = PhoneticText(File(files, VOCABULARY).readText())
-    private val speakers = HashMap<String, Speaker>()
-    private val pace = Pace()
+    private val speakers = ConcurrentHashMap<String, Speaker>()
+    private val pace = Pace(linesAtOnce)
 
     init {
         try {
@@ -74,7 +77,8 @@ internal class LocalVoice(private val files: File, private val threads: Int) : C
         val startedAtMs = SystemClock.elapsedRealtime()
         val (name, raise) = actor.split('+').let { it[0] to (it.getOrNull(1)?.toFloat() ?: 0f) }
         val speaker = speakers.getOrPut(name) { Speaker(JSONObject(File(files, "$name.json").readText())) }
-        val ids = phonetics.encode(checkNotNull(pronouncer).pronounce(line.text, line.voice, line.listener), languageCode).let { Tensor.of(it, 1, it.size) }
+        val sounds = checkNotNull(pronouncer).let { synchronized(it) { it.pronounce(line.text, line.voice, line.listener) } }
+        val ids = phonetics.encode(sounds, languageCode).let { Tensor.of(it, 1, it.size) }
         if (!wanted()) return null
         val textMask = Tensor.ones(1, 1, ids.shape[1].toInt())
         val natural = durations.run(mapOf("text_ids" to ids, "style_dp" to speaker.rhythm, "text_mask" to textMask), "duration")[0].value() / speaker.speed(languageCode)
@@ -136,19 +140,20 @@ internal class LocalVoice(private val files: File, private val threads: Int) : C
         }
     }
 
-    /** Finds the number of steps this device has the time for. */
-    internal class Pace {
+    /** Finds the number of steps this device has the time for when it says [linesAtOnce]. */
+    internal class Pace(private val linesAtOnce: Int) {
         /** Seconds of work for a second of speech: for one step, and for all the rest. */
         private var step = 0.0
         private var rest = 0.0
-        var steps = BEST_STEPS
+        @Volatile var steps = BEST_STEPS
             private set
 
+        @Synchronized
         fun onSpoken(seconds: Double, tookMs: Long, shapingMs: Long, steps: Int) {
             // Very short lines take longer than their length accounts for.
             if (seconds < SHORT) return
-            val newStep = shapingMs / 1_000.0 / seconds / steps
-            val newRest = (tookMs - shapingMs) / 1_000.0 / seconds
+            val newStep = shapingMs / 1_000.0 / linesAtOnce / seconds / steps
+            val newRest = (tookMs - shapingMs) / 1_000.0 / linesAtOnce / seconds
             val part = if (step == 0.0) 1.0 else CHANGE
             step += (newStep - step) * part
             rest += (newRest - rest) * part

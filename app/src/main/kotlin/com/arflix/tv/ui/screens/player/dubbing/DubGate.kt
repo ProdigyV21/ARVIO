@@ -145,9 +145,12 @@ internal class DubGate(
 /**
  * Notices a film that overtakes its dub again and again. That happens where the player has room for
  * a few seconds of film only (a full 4K disc copy on a small TV box), less than a dub takes to make.
+ * And one that has gone on without its dub for long, as the device that speaks it is too slow.
  */
 internal class DubPace(private val nowMs: () -> Long) {
     private val stops = ArrayDeque<Long>()
+    private var lateMs = 0L
+    private var lastMs = 0L
 
     /** The film had to be stopped. True: so often lately that nobody would want to watch on like this. */
     fun isTooSlow(): Boolean {
@@ -156,8 +159,18 @@ internal class DubPace(private val nowMs: () -> Long) {
         return stops.size == MOST_STOPS && stops.last() - stops.first() < WITHIN_MS
     }
 
+    /** Asked again and again while the film plays. [late]: without its dub. True: for longer than [longestMs]. */
+    fun isLateFor(longestMs: Long, late: Boolean): Boolean {
+        val now = nowMs()
+        // A film that was paused in between was not heard.
+        lateMs = if (late) lateMs + (now - lastMs).coerceAtMost(LONGEST_TICK_MS) else 0L
+        lastMs = now
+        return lateMs > longestMs
+    }
+
     private companion object {
         const val MOST_STOPS = 4
         const val WITHIN_MS = 90_000L
+        const val LONGEST_TICK_MS = 1_000L
     }
 }

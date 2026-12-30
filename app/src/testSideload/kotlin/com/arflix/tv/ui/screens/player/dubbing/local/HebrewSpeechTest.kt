@@ -86,10 +86,10 @@ class HebrewSpeechTest {
 
     @Test
     fun `a slow device takes fewer steps, and a fast one all`() {
-        val slow = LocalVoice.Pace()
+        val slow = LocalVoice.Pace(linesAtOnce = 1)
         repeat(3) { slow.onSpoken(2.0, tookMs = 9_000, shapingMs = 8_000, steps = slow.steps) }
         assertEquals(4, slow.steps)
-        val fast = LocalVoice.Pace()
+        val fast = LocalVoice.Pace(linesAtOnce = 1)
         repeat(3) { fast.onSpoken(2.0, tookMs = 400, shapingMs = 300, steps = fast.steps) }
         assertEquals(8, fast.steps)
     }

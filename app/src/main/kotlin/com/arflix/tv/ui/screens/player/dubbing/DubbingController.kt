@@ -220,6 +220,7 @@ internal class DubbingController(context: Context) {
         private val startedAtMs = SystemClock.elapsedRealtime()
         private var loop: DubLoop? = null
         private val pace = DubPace(SystemClock::elapsedRealtime)
+        private var longestLateMs = Long.MAX_VALUE
 
         /** The dub of this film that is kept, and which one that is. */
         @Volatile private var archive: DubArchive? = null
@@ -262,11 +263,15 @@ internal class DubbingController(context: Context) {
                         dub.tick(Playhead(heldAtUs, speed, held = true, mixedUs = mixedUs))
                     } else if (!gate.stopsFilm) {
                         val timeUs = playheadUs()
-                        dub.tick(Playhead(timeUs, speed))
+                        dub.tick(Playhead(timeUs, speed, isAlone = gate.gaveUp))
                         if (playing && speed == 1f) {
                             if (!dub.isOvertaken) {
                                 if (dub.isReady(timeUs)) gate.onDubbed()
                             } else if (gate.interrupt() && pace.isTooSlow()) {
+                                report(DubStatus.Failed(DubFailure.PACE))
+                                break
+                            }
+                            if (pace.isLateFor(longestLateMs, gate.gaveUp)) {
                                 report(DubStatus.Failed(DubFailure.PACE))
                                 break
                             }
@@ -287,7 +292,10 @@ internal class DubbingController(context: Context) {
                 setup.apiKey,
                 DubFilm(setup.title, setup.overview, setup.languageName) { fromMs, toMs -> subtitles(fromMs, toMs) },
             )
-        }.also { gate.maxWaitMs = it.terms.maxWaitMs }
+        }.also {
+            gate.maxWaitMs = it.terms.maxWaitMs
+            longestLateMs = it.terms.longestLateMs
+        }
 
         /** Opens what is kept of the film that plays. False while it is not known which film that is. */
         private fun findArchive(dub: DubLoop): Boolean {

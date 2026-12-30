@@ -128,6 +128,27 @@ class DubGateTest {
     }
 
     @Test
+    fun `a dub that stays late is given up, but not for the time the film was paused`() {
+        val pace = DubPace { now }
+        fun play(seconds: Int, late: Boolean) = (1..seconds * 10).any {
+            now += 100
+            pace.isLateFor(60_000, late)
+        }
+        assertFalse(play(200, late = false))
+        assertFalse(play(50, late = true))
+        now += 3_600_000
+        assertFalse(play(5, late = true))
+        // Heard again for a moment, so it counts from the start.
+        assertFalse(play(1, late = false))
+        assertFalse(play(59, late = true))
+        assertTrue(play(2, late = true))
+        repeat(1_000) {
+            now += 100
+            assertFalse(pace.isLateFor(Long.MAX_VALUE, late = true))
+        }
+    }
+
+    @Test
     fun `a film that is playing is not held`() {
         gate.arm()
         now += 200

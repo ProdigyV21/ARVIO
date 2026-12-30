@@ -29,24 +29,26 @@ internal class LocalDubStudio(
     private val languageCode: String,
     private val cues: (fromMs: Long) -> List<DubCue>,
 ) : DubStudio {
-    private val writers = thread("DubWriter")
+    private val writers = threads("DubWriter")
     private val script = SubtitleScript(isHebrew = languageCode == LocalDubModel.HEBREW)
     private var ear: SpeakerEar? = null
     private var print: SpeakerPrint? = null
     private var manOrWoman: ManOrWoman? = null
-    private val pace = SpeakingPace()
+    private val pace = SpeakingPace(SharedVoice.LINES_AT_ONCE)
     private val createdAtMs = SystemClock.elapsedRealtime()
 
     @Volatile private var closed = false
     @Volatile private var isTooSlow = false
 
     override val terms = DubTerms(
-        linesAtOnce = 2,
+        // One more than are spoken, so that the next one can start right away.
+        linesAtOnce = SharedVoice.LINES_AT_ONCE + 1,
         lineTimeoutMs = 60_000L,
         sceneTimeoutMs = 60_000L,
         // It answers every time, and a second request would only have to wait for the first.
         repeatAfterMs = Long.MAX_VALUE,
         maxWaitMs = 15_000L,
+        longestLateMs = 60_000L,
         lineLeadMs = 5_000L,
         saysWhatIsWritten = true,
         actors = ACTORS,
@@ -55,8 +57,8 @@ internal class LocalDubStudio(
     init {
         SharedVoice.use()
         // Opening it takes seconds, and the first line will be there soon.
-        SharedVoice.worker.execute {
-            runCatching { SharedVoice.get(files, languageCode) }.onSuccess { pace.onOpened(SharedVoice.openedInMs) }
+        SharedVoice.workers.execute {
+            runCatching { SharedVoice.speak(files, languageCode) {} }.onSuccess { pace.onOpened(SharedVoice.openedInMs) }
         }
     }
 
@@ -82,15 +84,16 @@ internal class LocalDubStudio(
 
     override fun speak(line: DubLine, actor: String, onSpoken: (ShortArray) -> Unit, onLost: (DubFailure) -> Unit): Closeable {
         val request = Request()
-        run(SharedVoice.worker, request) {
+        run(SharedVoice.workers, request) {
             val lineMs = (line.endUs - line.startUs) / 1_000
             var startedAtMs = 0L
             val samples = try {
-                val voice = SharedVoice.get(files, languageCode)
-                startedAtMs = SystemClock.elapsedRealtime()
-                voice.speak(line, actor) {
-                    isTooSlow = pace.isHopeless(lineMs, tookMs = SystemClock.elapsedRealtime() - startedAtMs)
-                    !isTooSlow && !request.over && !closed
+                SharedVoice.speak(files, languageCode) { voice ->
+                    startedAtMs = SystemClock.elapsedRealtime()
+                    voice.speak(line, actor) {
+                        if (pace.isHopeless(lineMs, tookMs = SystemClock.elapsedRealtime() - startedAtMs)) isTooSlow = true
+                        !isTooSlow && !request.over && !closed
+                    }
                 }
             } catch (error: Throwable) {
                 DubLog.w("a line was not spoken: $error")
@@ -196,7 +199,7 @@ internal class LocalDubStudio(
         )
         val VOICES: List<String> = ACTORS.values.flatten().map { it.substringBefore('+') }.distinct()
 
-        internal fun thread(name: String): ExecutorService = Executors.newSingleThreadExecutor { work ->
+        internal fun threads(name: String, count: Int = 1): ExecutorService = Executors.newFixedThreadPool(count) { work ->
             Thread({
                 Process.setThreadPriority(Process.THREAD_PRIORITY_LESS_FAVORABLE)
                 work.run()

@@ -78,6 +78,8 @@ internal class DubTerms(
     val repeatAfterMs: Long = 5_000L,
     /** How long the film may wait for its dub. */
     val maxWaitMs: Long = 25_000L,
+    /** How long the film may then play on without its dub before that is given up. A service may come back. */
+    val longestLateMs: Long = Long.MAX_VALUE,
     /** A line that is written but not spoken yet should be this far ahead of the film. */
     val lineLeadMs: Long = 3_000L,
     /** It never says anything else than it was given. */

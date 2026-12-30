@@ -78,6 +78,7 @@ class DubLoopTest {
 
     /** Hears a line wherever the sound is loud, at most [longest] seconds of it at once. */
     private inner class Studio : DubStudio {
+        override var terms = DubTerms()
         val scenes = ArrayList<DubScene>()
         /** Every line that was asked for, and who was to say it. */
         val spoken = ArrayList<Pair<DubLine, String>>()
@@ -206,7 +207,7 @@ class DubLoopTest {
                     missed += passed
                     assertTrue("nothing is said about $passed", gate.gaveUp || loop.gapAt(timeUs) != null || statuses.last() is DubStatus.Failed)
                 }
-                loop.tick(Playhead(timeUs))
+                loop.tick(Playhead(timeUs, isAlone = gate.gaveUp))
                 if (loop.isOvertaken) gate.interrupt() else if (loop.isReady(timeUs)) gate.onDubbed()
             }
         }
@@ -662,6 +663,56 @@ class DubLoopTest {
         assertTrue(speaksAt(13.0))
         run(20)
         assertTrue(keptSec(12.5))
+    }
+
+    /** From now on lines are spoken on this device: [atOnce] at a time, with [work] seconds for each second of speech altogether. */
+    private fun speakHere(atOnce: Int, work: Double, opensMs: Long) {
+        studio.terms = DubTerms(linesAtOnce = atOnce + 1, lineTimeoutMs = 60_000, sceneTimeoutMs = 60_000, repeatAfterMs = Long.MAX_VALUE, maxWaitMs = 15_000, lineLeadMs = 5_000)
+        gate.maxWaitMs = 15_000
+        val freeAt = LongArray(atOnce) { now + opensMs }
+        studio.speakMs = { line ->
+            val worker = freeAt.indices.minBy { freeAt[it] }
+            freeAt[worker] = maxOf(now, freeAt[worker]) + ((line.endUs - line.startUs) / 1_000 * work * atOnce).toLong()
+            freeAt[worker] - now
+        }
+    }
+
+    /** Opens the voice, waits as long as the film does and plays [seconds] of non-stop talk. True: given up as too slow. */
+    private fun watchHere(atOnce: Int, work: Double, seconds: Int = 200): Boolean {
+        lines = (0 until 70).map { 2.0 + it * 3.3..5.0 + it * 3.3 }.toTypedArray()
+        speakHere(atOnce, work, opensMs = 20_000L)
+        watch(0.0, film = "$atOnce lines at once, $work")
+        missed.clear()
+        film(240, *lines)
+        gate.arm()
+        while (gate.holds(0L, couldStart = true)) {
+            now += 32
+            studio.run()
+            loop.tick(Playhead(0L, held = true))
+        }
+        assertTrue(gate.gaveUp)
+        val pace = DubPace { now }
+        return (1..seconds).any {
+            play(1)
+            pace.isLateFor(60_000L, late = gate.gaveUp)
+        }
+    }
+
+    @Test
+    fun `a device that just keeps up catches up with the film after a slow start`() {
+        assertFalse(watchHere(atOnce = 1, work = 1.0))
+        assertFalse(gate.gaveUp)
+        assertTrue("$missed", missed.all { it < 20 })
+        // Three lines at once are three times as long under way, and it takes a while to find that out.
+        assertFalse(watchHere(atOnce = 3, work = 1.0))
+        assertFalse(gate.gaveUp)
+        assertTrue("$missed", missed.all { it < 60 })
+    }
+
+    @Test
+    fun `a device that never gets ahead of the film is given up`() {
+        assertTrue(watchHere(atOnce = 3, work = 2.2))
+        assertTrue("$playMs", playMs in 55_000.0..70_000.0)
     }
 
     @Test

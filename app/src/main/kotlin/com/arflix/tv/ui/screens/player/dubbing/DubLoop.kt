@@ -5,9 +5,16 @@ import kotlin.math.abs
 
 /**
  * Where the film is. [held]: it stands there until the dub is ready. [mixedUs]: how much of the
- * sound after it can no longer be changed.
+ * sound after it can no longer be changed. [isAlone]: it plays on without its dub, and does not wait
+ * for it any more.
  */
-internal data class Playhead(val timeUs: Long, val speed: Float = 1f, val held: Boolean = false, val mixedUs: Long = 0L)
+internal data class Playhead(
+    val timeUs: Long,
+    val speed: Float = 1f,
+    val held: Boolean = false,
+    val mixedUs: Long = 0L,
+    val isAlone: Boolean = false,
+)
 
 internal sealed interface DubStatus {
     data object Off : DubStatus
@@ -75,6 +82,12 @@ internal class DubLoop(
     private var newest = NONE
     private var newestSinceMs = 0L
     private var held = false
+
+    /**
+     * How far ahead of a film that plays on without its dub the next scene is taken. It grows with
+     * every line that comes too late: a device that needs longer than this would always be behind.
+     */
+    private var headStart = SCENE_LEAD
 
     /** The part of the film that can be played with its dub, as of the last [tick]. */
     @Volatile private var ready = LongRange.EMPTY
@@ -153,8 +166,9 @@ internal class DubLoop(
         if (stopped) return
         if (scenes.all { it.written }) {
             skipKept()
-            takeScene(play)
+            takeScene(play, playhead.isAlone)
         }
+        if (playhead.isAlone) leaveBehind(play + headStart)
         speak()
         place(playhead.timeUs, playhead.timeUs + if (held) playhead.mixedUs else OUTPUT_BUFFER_US)
         if (next != NONE) keep()
@@ -286,9 +300,14 @@ internal class DubLoop(
     }
 
     /** Takes the next scene of the film, if it is time for one and it has loaded. */
-    private fun takeScene(play: Int) {
+    private fun takeScene(play: Int, isAlone: Boolean) {
         if (nowMs() < retryAtMs) return
-        val from = if (next != NONE && (held || next >= play + CAUGHT_UP)) maxOf(next, play) else play + if (held) 0 else SCENE_LEAD
+        val from = when {
+            isAlone -> maxOf(next, play + headStart)
+            next != NONE && (held || next >= play + CAUGHT_UP) -> maxOf(next, play)
+            held -> play
+            else -> play + headStart
+        }
         val speech = store.nextSpeech(from) ?: return
         val start = maxOf(from, speech - LEAD_IN)
         if (start - play > WORK_AHEAD) return
@@ -348,6 +367,16 @@ internal class DubLoop(
     /** The film ends here, or the player has loaded all it wants to. */
     private fun loadsNoMore(): Boolean = newest != NONE && nowMs() - newestSinceMs > if (held) HELD_STALLED_MS else STALLED_MS
 
+    /**
+     * The film goes on without its dub. Whoever says one line after the other from where it is now
+     * stays behind it for good, so those before [frame] are left out: they would not be ready in time.
+     */
+    private fun leaveBehind(frame: Int) {
+        for (scene in scenes) for (line in scene.lines) {
+            if (line.startFrame < frame && !line.isOver && line.request == null) line.giveUp()
+        }
+    }
+
     /** Has the lines spoken that nobody works on yet, the next ones first. */
     private fun speak() {
         var busy = scenes.sumOf { scene -> scene.lines.count { it.request != null } }
@@ -406,6 +435,7 @@ internal class DubLoop(
         if (isLate && startUs < mixedUntilUs && placed.endUs > playUs - PASSED_US) {
             log("the line at ${startUs / 1_000}ms is ${(mixedUntilUs - startUs) / 1_000}ms late")
             late += placed
+            headStart = (headStart + DubAudioStore.frameAt(mixedUntilUs - startUs) + MARGIN).coerceAtMost(LONGEST_START)
             leaveOut(frame, DubAudioStore.frameAt(line.endUs) + 1, DubGap.LATE, isKept = true)
             return
         }
@@ -623,6 +653,11 @@ internal class DubLoop(
         /** Spoken, or nobody could say it and the original stays. */
         val isOver: Boolean get() = take != null || tries >= MAX_TRIES && request == null
 
+        /** Nobody is to say it (any more). */
+        fun giveUp() {
+            tries = MAX_TRIES
+        }
+
         fun speak() {
             tries++
             askedAtMs = nowMs()
@@ -662,6 +697,10 @@ internal class DubLoop(
         private const val SCENE_LEAD = 219 // 7 s
         /** How far ahead of the film scenes are taken. What is dubbed and never watched is paid for too. */
         private const val WORK_AHEAD = 1_562 // 50 s
+        /** The longest head start: enough for a slow device, and it still gets some way ahead of the film. */
+        private const val LONGEST_START = 938 // 30 s
+        /** Added to how late a line was, as the next one may take longer. */
+        private const val MARGIN = 47 // 1.5 s
         private const val LONGEST_SCENE = 780 // 25 s
         /** Taken when there is time enough: worth a request, and the dub gets further ahead. */
         private const val LONG_SCENE = 375 // 12 s
