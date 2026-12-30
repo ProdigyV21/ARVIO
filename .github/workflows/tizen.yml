@@ -1,12 +1,13 @@
 name: Samsung TV app
 
+# The app is made from the web app's own code, so a change there can stop this build too.
 on:
   push:
     branches: [main]
-    paths: ["tizen/**", ".github/workflows/tizen.yml"]
+    paths: ["tizen/**", "web/lib/**", "web/components/**", ".github/workflows/tizen.yml"]
   pull_request:
     branches: [main]
-    paths: ["tizen/**", ".github/workflows/tizen.yml"]
+    paths: ["tizen/**", "web/lib/**", "web/components/**", ".github/workflows/tizen.yml"]
   workflow_dispatch:
 
 permissions:

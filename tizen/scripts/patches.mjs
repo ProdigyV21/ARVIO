@@ -21,7 +21,10 @@ export const patches = {
     ["    iosPlayable: isIosPlayableStream(normalized)\n  };\n  return normalized;", "    iosPlayable: isIosPlayableStream(normalized)\n  };\n  return withNames(normalized, stream);"]
   ],
   // An address at home works from the TV: it stands in that home.
-  "lib/homeserver.ts": [["export function isHomeNetworkAddress(url: string): boolean {", "$&\n  if (url) return false;"]],
+  "lib/homeserver.ts": [
+    ["export function isHomeNetworkAddress(url: string): boolean {", "$&\n  if (url) return false;"],
+    [`const AUTH_HEADER = 'MediaBrowser Client="ARVIO Web", Device="Web", DeviceId="arvio-web", Version="1.0.0"';`, 'import { mediaBrowser } from "~/platform/device";\nconst AUTH_HEADER = mediaBrowser();']
+  ],
   // An app on the TV may load pictures from a server at home without https.
   "lib/trickplay.ts": [['return base.protocol === "https:" &&', 'return /^https?:$/.test(base.protocol) &&']],
   // The TV app sells nothing, but an account with Premium gets its AI allowance here too.
@@ -51,7 +54,7 @@ export const patches = {
   "lib/iptv.ts": [["const guidesFromPlaylists = new Map<string, string[]>();", "$&\n(globalThis as Record<string, unknown>).arvioListGuides = guidesFromPlaylists;"]],
   // "Show Music on phones and tablets" is a choice of the Android app; without it here every
   // change to the menu would switch that one back on.
-  "lib/navigationVisibility.ts": [['["search", "watchlist", "tv", "news", "music"] as const', '["search", "watchlist", "tv", "news", "music", "music_phone"] as const']],
+  "lib/navigationVisibility.ts": [['"news", "music", "sports"] as const', '"news", "music", "sports", "music_phone"] as const']],
   // "IPTV VOD streams": whether films of the TV lists count as sources (src/data/prefs.ts).
   "lib/store/details.ts": [["if (!playlists?.length) return Promise.resolve([] as StreamSource[]);", "if (!playlists?.length || (globalThis as { arvioListFilms?: () => boolean }).arvioListFilms?.() === false) return Promise.resolve([] as StreamSource[]);"],
     ["const playlists = settingsRef.current.iptvPlaylists;", 'const playlists = (globalThis as any).arvioSearched("iptv_playlist", settingsRef.current.iptvPlaylists, settingsRef.current) as typeof settingsRef.current.iptvPlaylists;'],

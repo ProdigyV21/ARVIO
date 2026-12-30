@@ -32,13 +32,15 @@ function readLocal(path: string): Promise<Response> {
 const FORBIDDEN = /^(cookie|user-agent|referer|origin|host)$/i;
 const isLocalNetwork = (host: string) => /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|\[?f[cd])|\.local$/i.test(host);
 
-function direct(target: string, encodedHeaders: string | null, init: RequestInit, headers: Headers): Promise<Response> | null {
+function direct(target: string, encodedHeaders: string | null, init: RequestInit, headers: Headers, json: boolean): Promise<Response> | null {
   let extra: Record<string, string> = {};
   try { extra = encodedHeaders ? JSON.parse(atob(encodedHeaders)) : {}; } catch { /* unreadable headers: go without */ }
   const needsServer = Object.keys(extra).some((name) => /^cookie$/i.test(name) || (/^(referer|origin)$/i.test(name)));
   if (needsServer && !isLocalNetwork(new URL(target).hostname)) return null;
   const merged = new Headers(headers);
   for (const [name, value] of Object.entries(extra)) if (!FORBIDDEN.test(name)) merged.set(name, value);
+  // As the web app's own server does it; Jellyfin refuses a report that does not say it is JSON.
+  if (json && !merged.has("content-type")) merged.set("content-type", "application/json");
   return nativeFetch(target, { ...init, headers: merged, credentials: "omit", mode: "cors" });
 }
 
@@ -65,7 +67,7 @@ async function tvFetch(input: RequestInfo | URL, init: RequestInit = {}): Promis
   if (relay || path === "/api/proxy") {
     const target = url.searchParams.get("url") ?? "";
     if (relay && url.pathname === "/subtitle") return subtitle(target, init.signal);
-    const answer = direct(target, url.searchParams.get("headers") ?? url.searchParams.get("h"), { ...init, method }, headers);
+    const answer = direct(target, url.searchParams.get("headers") ?? url.searchParams.get("h"), { ...init, method }, headers, !relay && method === "POST");
     if (answer) return answer;
     return nativeFetch(relay ? raw : `${WEB_ORIGIN}/api/proxy${url.search}`, { ...init, method });
   }

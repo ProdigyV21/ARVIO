@@ -35,6 +35,7 @@ import { LookPanel, TrackMenu, type Extra, type MenuState } from "./Panels";
 import { endSession, patchSession, startSession, useSession } from "./session";
 import { isTorrent, magnetOf, throughTorrServer, torrentCandidates } from "./start";
 import { lookOf, SubtitleText } from "./subtitles";
+import { aiProblem } from "./aiProblem";
 import { useTracks } from "./useTracks";
 
 type Episode = { season: number; episode: number };
@@ -376,7 +377,7 @@ function Film() {
   }, [started, activeStream]);
 
   // ── Subtitles and sound ──
-  const tracks = useTracks({ engine, started, stream: activeStream, item, episode, addons, settings, prefs, titleKey, onProblem: (text) => toast(t(text)), onNotice: ([text, ...values]) => toast(t(text, ...values.map((value) => value === "Built-in" ? t(value) : value))) });
+  const tracks = useTracks({ engine, started, stream: activeStream, item, episode, addons, settings, prefs, titleKey, onProblem: (text) => void aiProblem(text).then((words) => toast(t(words))), onNotice: ([text, ...values]) => toast(t(text, ...values.map((value) => value === "Built-in" ? t(value) : value))) });
   const look = useMemo(() => lookOf(settings, prefs), [settings, prefs]);
   const extras = (group: { name: string; choices: Array<{ language: string }> }): Extra[] => !sameLanguage(group.choices[0]?.language, tracks.target) ? [] : [
     ...(tracks.canMatch ? [{ key: "match" as const, label: t(tracks.matching ? "Scanning…" : "Find Best Match"), badge: t("Auto"), detail: t("Auto-pick the best-synced subtitle"), chosen: tracks.matching }] : []),
