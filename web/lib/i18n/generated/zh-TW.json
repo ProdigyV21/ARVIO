@@ -1604,5 +1604,6 @@
   "{value0} requests a month": "每月 {value0} 次請求",
   "Reconnect Trakt": "重新連接 Trakt",
   "Your Trakt authorization expired or was revoked. Connect Trakt again to resume syncing.": "你的 Trakt 授權已過期或已被撤銷。請重新連接 Trakt 以繼續同步。",
-  "Second audio language": "第二音訊語言"
+  "Second audio language": "第二音訊語言",
+  "Show Sports": "顯示體育"
 }

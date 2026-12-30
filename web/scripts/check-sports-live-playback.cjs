@@ -75,7 +75,7 @@ const fs = require('node:fs');
     await page.getByRole('button', { name: 'Sports', exact: true }).click();
     const card = page.locator('.tv-event-card').filter({ hasText: event.title }).first();
     await expect(card).toBeVisible({ timeout: 30000 });
-    await card.click();
+    await page.locator('.tv-event-cell').filter({ hasText: event.title }).first().getByRole('button', { name: /^More options/ }).click();
     const picker = page.locator('dialog[open]');
     await picker.getByRole('button', { name: /Sports fixture/ }).click();
     await picker.getByRole('button').filter({ hasText: streams[0].name }).last().click();

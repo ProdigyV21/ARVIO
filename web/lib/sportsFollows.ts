@@ -38,13 +38,16 @@ export function toggleFollow(follows: SportsFollow[], follow: SportsFollow): Spo
   return follows.some(f => followKey(f) === key) ? follows.filter(f => followKey(f) !== key) : [follow, ...follows].slice(0, SPORTS_FOLLOW_LIMIT);
 }
 
+// "World Darts - Day 17 Afternoon Session": the part after the dash is a session, not a team.
+const sessionPart = /\b(?:day|session|round|stage|heats?|race|practice|qualifying|qualifiers|semi-?finals?|quarter-?finals?|finals?|week|part|night|evening|morning|afternoon)\b/i;
+const versus = /\s(?:vs?\.?|versus|at)\s/i;
 const matchupSplit = /\s+(?:vs?\.?|versus|at|[-–—])\s+/i;
 export function eventTeams(event: SportsGuideEvent): string[] {
   const home = event.teamArtwork?.homeTeam, away = event.teamArtwork?.awayTeam;
   if (home && away) return [home, away];
   const plain = event.title.split(": ").at(-1)!.trim();
   const parts = plain.split(matchupSplit).map(p => p.trim()).filter(Boolean);
-  return parts.length === 2 ? parts : [];
+  return parts.length === 2 && (versus.test(plain) || !parts.some(part => sessionPart.test(part))) ? parts : [];
 }
 export function followsTeam(event: SportsGuideEvent, follows: SportsFollow[]): boolean {
   const teams = new Set(follows.filter(f => f.kind === "team").map(f => sportsFollowKey(f.name)));

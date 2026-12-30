@@ -61,3 +61,15 @@
 .sidebar.is-scrolled .profile-name-text {
   text-shadow: 0 0 2px rgba(0, 0, 0, 0.9), 0 1px 10px rgba(0, 0, 0, 0.9);
 }
+
+/* Seven destinations: on a small laptop or a tablet on its side, long labels
+   (Greek, Russian, French) pushed Settings off the screen. */
+@media (min-width: 981px) and (max-width: 1240px) {
+  .sidebar nav { gap: 2px; }
+  .sidebar .nav-item { padding-inline: 10px; gap: 6px; font-size: 15px; }
+  .sidebar .nav-item svg { width: 18px; height: 18px; }
+}
+/* The narrowest phones: labels stay next to each other instead of overlapping. */
+@media (max-width: 359px) {
+  .mobile-nav-item span { font-size: 8.5px; letter-spacing: 0; }
+}
