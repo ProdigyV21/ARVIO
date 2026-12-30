@@ -173,23 +173,32 @@ function matroskaParser(trackId?: number) {
   let mapping: Mapping | undefined;
   let docType: string | undefined;
   let sawTracks = false;
+  // The decoder does not report the end of a parent whose last child is an empty
+  // element (mkvmerge writes an empty ContentCompression for picture subtitles),
+  // so parents are closed here by position.
+  const closeUntil = (position: number): DolbyVisionProbeResult | undefined => {
+    for (let top = stack[stack.length - 1]; top && top.dataEnd >= 0 && top.dataEnd <= position; top = stack[stack.length - 1]) {
+      stack.pop();
+      if (top.name === 'BlockAdditionMapping') {
+        if (!current || !mapping) return unknown('invalid-block-addition');
+        current.mappings.push(mapping); mapping = undefined;
+      } else if (top.name === 'TrackEntry') {
+        if (!current) return unknown('invalid-tracks');
+        tracks.push(current); current = undefined;
+      } else if (top.name === 'Tracks') {
+        return mkvResult(tracks, trackId);
+      }
+    }
+    return undefined;
+  };
   return (data: Uint8Array): DolbyVisionProbeResult | undefined => {
     for (const element of decoder.decode(Uint8Array.from(data).buffer)) {
-      const parent = stack[stack.length - 1];
       if (element.type === 'm' && element.isEnd) {
-        if (parent?.name !== element.name || parent.dataEnd !== element.dataEnd) return unknown('invalid-ebml-nesting');
-        stack.pop();
-        if (element.name === 'BlockAdditionMapping') {
-          if (!current || !mapping) return unknown('invalid-block-addition');
-          current.mappings.push(mapping); mapping = undefined;
-        } else if (element.name === 'TrackEntry') {
-          if (!current) return unknown('invalid-tracks');
-          tracks.push(current); current = undefined;
-        } else if (element.name === 'Tracks') {
-          return mkvResult(tracks, trackId);
-        }
+        const closed = closeUntil(element.dataEnd);
+        if (closed) return closed;
         continue;
       }
+      const parent = stack[stack.length - 1];
       if (parent && parent.dataEnd >= 0 && element.dataEnd > parent.dataEnd) return unknown('invalid-ebml-size');
       if (element.type === 'm') {
         if (stack.length > 32) return unknown('ebml-depth-limit');
@@ -218,6 +227,8 @@ function matroskaParser(trackId?: number) {
           if (element.name === 'BlockAddIDType' && element.type === 'u') { if (mapping.type !== undefined) return unknown('duplicate-mapping-field'); mapping.type = element.value; }
           if (element.name === 'BlockAddIDExtraData' && element.type === 'b') { if (mapping.extra) return unknown('duplicate-mapping-field'); mapping.extra = element.data; }
         }
+        const closed = closeUntil(element.dataEnd);
+        if (closed) return closed;
       }
     }
     return undefined;

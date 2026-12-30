@@ -80,7 +80,9 @@ export async function resolveTranscodeStream(info: DebridStreamInfo): Promise<Tr
     // the player's error screen offers VLC/Infuse (which decode anything).
     return { error: "This debrid service has no web transcoding — use VLC/Infuse for this source." };
   } catch (error) {
-    return { error: error instanceof Error ? error.message : "Transcoding failed" };
+    const message = (error as Error | undefined)?.message || "Transcoding failed";
+    // TorBox answers this one with a 403, so it arrives as an exception.
+    return { error: /PLAN_RESTRICTED_FEATURE/.test(message) ? TORBOX_PLAN_MESSAGE : message };
   }
 }
 
@@ -355,9 +357,11 @@ async function torboxTranscode(info: DebridStreamInfo): Promise<TranscodeResult>
   return { error: "TorBox did not return a playable stream URL." };
 }
 
+const TORBOX_PLAN_MESSAGE = "Web transcoding requires the TorBox Pro plan. Upgrade at torbox.app, or use VLC/Infuse.";
+
 function torboxError(envelope: TorboxEnvelope<unknown>): string {
   if (envelope.error === "PLAN_RESTRICTED_FEATURE") {
-    return "Web transcoding requires the TorBox Pro plan. Upgrade at torbox.app, or use VLC/Infuse.";
+    return TORBOX_PLAN_MESSAGE;
   }
   return envelope.detail || envelope.error || "TorBox stream request failed";
 }

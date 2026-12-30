@@ -258,6 +258,22 @@ test('Matroska: enhancement mappings and content encoding cannot qualify as sing
   assert.equal((await harness(mkvFixture([{ extra: encryption }])).probe()).status, 'unknown');
 });
 
+test('Matroska: an empty element at the end of a track does not swallow the tracks after it', async () => {
+  // mkvmerge's picture subtitles: ContentEncodings > ContentEncoding > empty ContentCompression, last in the track.
+  const empty = master('ContentEncodings', master('ContentEncoding', master('ContentCompression', [])));
+  const subtitle = (id) => ({ id, trackType: 17, codec: 'S_HDMV/PGS', absent: true, extra: empty });
+  for (const afterTracks of [[], master('Cluster', [uint('Timestamp', 0)])]) {
+    for (const absent of [true, false]) {
+      const data = mkvFixture([{ absent }, subtitle(2), subtitle(3)], { unknownSegment: true, afterTracks });
+      const result = await harness(data).probe({ trackId: 1 });
+      assert.equal(result.status, absent ? 'absent' : 'present', JSON.stringify(result));
+    }
+  }
+  // The same marker on the picture itself still counts as encoded.
+  const result = await harness(mkvFixture([{ extra: empty }, subtitle(2)], { unknownSegment: true })).probe({ trackId: 1 });
+  assert.equal(result.reason, 'encoded-track-content');
+});
+
 test('Matroska: does not scan media clusters for a later Tracks element', async () => {
   const bytes = mkvFixture([{}], { beforeTracks: master('Cluster', [uint('Timestamp', 0)]) });
   assert.equal((await harness(bytes).probe()).reason, 'tracks-not-before-cluster');
