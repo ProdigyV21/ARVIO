@@ -14,15 +14,16 @@ import java.net.URL
 import java.security.MessageDigest
 
 /**
- * The files of the local dub, about 550 MB, kept in app storage. They are downloaded the first time
- * they are needed, as those of the audio sync are. What was downloaded before a break is not again.
+ * The files of the local dub, kept in app storage: 240 MB for the voices, and between nothing and
+ * 312 MB for how a language is pronounced. They are downloaded the first time they are needed, as
+ * those of the audio sync are. What was downloaded before a break is not again.
  */
 internal object LocalDubModel {
     /** [path]: where it is published, a fixed version of it. */
     private class Part(val name: String, val path: String, val bytes: Long, val sha256: String)
 
     private const val SOURCE = "https://huggingface.co/"
-    /** BlueTTS (MIT). */
+    /** BlueTTS (MIT), but its vocoder is under OpenRAIL-M and the voices CC BY 4.0: see assets/licenses/dubbing_models_sources.txt. */
     private const val VOICE = "notmax123/BlueV3-onnx/resolve/e9fbcd90b01e0f265c176ce00533bb14fc329944/"
     /** RenikudPlus (Apache-2.0). */
     private const val PRONUNCIATION = "notmax123/RenikudPlus/resolve/679c56ca449d41873fb8ff7711ddf7563d28198f/"
@@ -32,7 +33,15 @@ internal object LocalDubModel {
     /** CED (Apache-2.0). */
     private const val SOUNDS = "k2-fsa/sherpa-onnx-ced-tiny-audio-tagging-2024-04-19/resolve/efe3a5cfad74e56598d855d055006903adc00e38/"
 
-    private val PARTS = listOf(
+    /**
+     * What polyg2p needs to know of a language. English comes from the CMU Pronouncing Dictionary (BSD), Russian from
+     * RUAccent (MIT), German and Italian from Wiktionary (CC BY-SA).
+     */
+    private const val WORDS = VOICE + "frontend/polyg2p_data/"
+
+    const val HEBREW = "he"
+
+    private val VOICES = listOf(
         Part(LocalVoice.VOCABULARY, VOICE + "onnx/vocab.json", 3_382L, "9cf96e595f62ea8a36d3be6724b06fb821614c2938d0724852d1a25feff5bad5"),
         Part("daniel.json", VOICE + "voices/daniel.json", 288_934L, "4114b4183caa2f6336f575d380b877ea23015adc92f8d5184c9fef1b031c143a"),
         Part("jonathan.json", VOICE + "voices/jonathan.json", 288_527L, "90f38ae4f18f585419c2705ed5ce0099a4e591258f75d5e872536318ff16bcd9"),
@@ -56,44 +65,85 @@ internal object LocalDubModel {
         Part(LocalVoice.TEXTS, VOICE + "onnx/text_encoder.onnx", 27_951_369L, "9dd84651a48048dce980d9d54c11fd3c04170602fb4f9e66957c08eeee2e55ba"),
         Part(LocalVoice.SHAPER, VOICE + "onnx/vector_estimator.int8.onnx", 66_080_072L, "0f9ac63e1e501a1b4996d508b2c3b1aeb5d4ff4b4e91aa5e46fdbe9dc967f61e"),
         Part(LocalVoice.VOCODER, VOICE + "onnx/vocoder.onnx", 101_428_551L, "054a700e9ef17d43de203212dca335fa2cd000cd9ca7701df49fcc544b49ccbe"),
-        Part(LocalVoice.PRONOUNCER, PRONUNCIATION + "model_int8.onnx", 311_605_741L, "0337468fad56eadf5ecc7becfdf21648a4d668de41de5bc27e860141b5afcadd"),
     )
 
-    private val totalBytes: Long = PARTS.sumOf { it.bytes }
+    // polyg2p looks for files with these names. The larger of its two English models is the one the voices have learned with.
+    private val ENGLISH = listOf(
+        Part("en.lex", WORDS + "en.lex", 2_759_393L, "713aaed9ce1891e111eab2d213df560f043947b9268c6411b26a8c756ea99d32"),
+        Part("en.g2p", WORDS + "en-large.g2p", 4_880_559L, "a119ddaabc98ceb2696f2d9af52cfc0733388286d489b175c43129365ea15c4b"),
+    )
 
-    /** How much is still to be downloaded, as of the last [check]. */
-    @Volatile var missingBytes: Long = totalBytes
-        private set
+    /** The languages the voices speak, in the order in which they are named, and what each needs besides [VOICES]. */
+    private val PRONUNCIATIONS: Map<String, List<Part>> = linkedMapOf(
+        HEBREW to listOf(
+            Part(LocalVoice.PRONOUNCER, PRONUNCIATION + "model_int8.onnx", 311_605_741L, "0337468fad56eadf5ecc7becfdf21648a4d668de41de5bc27e860141b5afcadd"),
+        ),
+        "en" to ENGLISH,
+        "es" to emptyList(),
+        "de" to listOf(Part("de.lex", WORDS + "de.lex", 17_815_772L, "eeb7df564ef1bc894bf7cc39f0f054f5c516d38c2119922ac69ff8c31681594c")),
+        "it" to listOf(Part("it.lex", WORDS + "it.lex", 516_990L, "9f7e3363abe1beaeb6eab1d5393388d9f91b877491ade9841f47a27a871554f7")),
+        // With English for the names that are not written in Russian letters.
+        "ru" to ENGLISH + listOf(
+            Part("ru_accents.lex", WORDS + "ru_accents.lex", 5_529_194L, "505e3235f41a61fb54af70fb0a426f6ae68bb75e4d422841f4063a08865c8b07"),
+            Part("ru_homographs.lex", WORDS + "ru_homographs.lex", 82_364L, "27a3bb226121130717c7e44fb21a25b826e1e5b77900f0a151bdf560bbaaa9e0"),
+            Part("ru_suffix.lex", WORDS + "ru_suffix.lex", 399_562L, "139cf5af5174d9408b27c428be5b341aaeeac144f3dd23bed0ab740a2b871ea6"),
+            Part("ru_yo.lex", WORDS + "ru_yo.lex", 2_163_336L, "16dbb14ea719a5f8562f64a41873e701c6163737cb03af55efa038c07b112165"),
+            Part("ru_yo_homographs.lex", WORDS + "ru_yo_homographs.lex", 19_043L, "057cddf02713732706127274c796a6f418ad7096679ac532f7c31cf7c9266064"),
+        ),
+    )
+    val LANGUAGES: List<String> = PRONUNCIATIONS.keys.toList()
 
-    private val _state = MutableStateFlow<DubModelState>(DubModelState.Absent)
-    val state: StateFlow<DubModelState> = _state.asStateFlow()
+    /** One language: [state] tells whether its files are there. */
+    private class Pack(val parts: List<Part>) {
+        val totalBytes = parts.sumOf { it.bytes }
+        /** How much is still to be downloaded, as of the last [check]. */
+        @Volatile var missingBytes = totalBytes
+        val state = MutableStateFlow<DubModelState>(DubModelState.Absent)
 
-    @Volatile private var current: Thread? = null
+        fun missing(directory: File) = parts.filter { File(directory, it.name).length() != it.bytes }
+    }
+
+    private val packs = PRONUNCIATIONS.mapValues { (_, own) -> Pack(VOICES + own) }
+    /** For the languages that are not spoken here. */
+    private val none = MutableStateFlow<DubModelState>(DubModelState.Absent)
+
+    private class Download(val pack: Pack, val thread: Thread)
+
+    @Volatile private var current: Download? = null
     private var cancelled: Thread? = null
+
+    fun state(languageCode: String): StateFlow<DubModelState> = (packs[languageCode]?.state ?: none).asStateFlow()
+    fun missingMb(languageCode: String): Int = megabytes(packs[languageCode]?.missingBytes ?: 0L)
 
     fun directory(context: Context): File = File(context.noBackupFilesDir, "dubbing/bluetts-3")
 
-    /** Looks whether the files are there, and says so in [state]. */
+    /** Looks which files are there, for [state] and [missingMb]. */
     fun check(context: Context) {
-        if (current != null || _state.value is DubModelState.Ready) return
-        missingBytes = missing(directory(context)).sumOf { it.bytes }
-        if (missingBytes == 0L) _state.value = DubModelState.Ready
+        val directory = directory(context)
+        for (pack in packs.values) {
+            if (current?.pack === pack || pack.state.value is DubModelState.Ready) continue
+            pack.missingBytes = pack.missing(directory).sumOf { it.bytes }
+            if (pack.missingBytes == 0L) pack.state.value = DubModelState.Ready
+        }
     }
 
-    private fun missing(directory: File) = PARTS.filter { File(directory, it.name).length() != it.bytes }
-
-    /** Downloads what is missing, in the background. [state] tells how far it is and how it ended. */
+    /**
+     * Downloads what a language still needs, in the background. [state] tells how far it is and how
+     * it ended. Another language that is on its way gives up for it.
+     */
     @Synchronized
-    fun download(context: Context) {
-        if (current != null || _state.value is DubModelState.Ready) return
+    fun download(context: Context, languageCode: String) {
+        val pack = packs[languageCode] ?: return
+        if (current?.pack === pack || pack.state.value is DubModelState.Ready) return
+        cancel()
         val directory = directory(context.applicationContext)
-        _state.value = DubModelState.Loading(0)
+        pack.state.value = DubModelState.Loading(0)
         val before = cancelled
-        current = Thread({
+        val thread = Thread({
             val end = try {
                 // It may still write to the same files.
                 before?.join()
-                load(directory)
+                load(pack, directory)
             } catch (_: InterruptedException) {
                 DubModelState.Absent
             } catch (error: Exception) {
@@ -102,26 +152,28 @@ internal object LocalDubModel {
             }
             synchronized(this) {
                 // Another one may have started since this was cancelled.
-                if (current === Thread.currentThread()) {
+                if (current?.thread === Thread.currentThread()) {
                     current = null
-                    _state.value = end
+                    pack.state.value = end
                 }
             }
-        }, "DubModelDownload").apply { isDaemon = true }.also { it.start() }
+        }, "DubModelDownload").apply { isDaemon = true }
+        current = Download(pack, thread)
+        thread.start()
     }
 
     @Synchronized
     fun cancel() {
-        val thread = current ?: return
+        val download = current ?: return
         current = null
-        cancelled = thread
-        thread.interrupt()
-        _state.value = DubModelState.Absent
+        cancelled = download.thread
+        download.thread.interrupt()
+        download.pack.state.value = DubModelState.Absent
     }
 
-    private fun load(directory: File): DubModelState {
+    private fun load(pack: Pack, directory: File): DubModelState {
         directory.mkdirs()
-        val missing = missing(directory)
+        val missing = pack.missing(directory)
         val partial = missing.associateWith { File(directory, "${it.name}.part") }
         val needed = missing.sumOf { it.bytes } - partial.values.sumOf { it.length() } + RESERVE_BYTES
         val free = directory.usableSpace
@@ -129,19 +181,21 @@ internal object LocalDubModel {
             DubLog.w("no room for the model: $needed bytes needed, $free free")
             return DubModelState.NoRoom(neededMb = megabytes(needed), freeMb = megabytes(free))
         }
-        var done = totalBytes - missing.sumOf { it.bytes }
+        var done = pack.totalBytes - missing.sumOf { it.bytes }
         for (part in missing) {
             val file = partial.getValue(part)
-            fetch(part, file) { bytes -> report(done + bytes) }
+            fetch(part, file) { bytes -> report(pack, done + bytes) }
             if (!file.renameTo(File(directory, part.name))) throw IOException("could not save ${part.name}")
             done += part.bytes
         }
-        return if (missing(directory).isEmpty()) DubModelState.Ready else DubModelState.Failed
+        return if (pack.missing(directory).isEmpty()) DubModelState.Ready else DubModelState.Failed
     }
 
-    private fun report(bytes: Long) {
+    private fun report(pack: Pack, bytes: Long) {
         if (Thread.interrupted()) throw InterruptedException()
-        _state.value = DubModelState.Loading((bytes * 100 / totalBytes).toInt().coerceAtMost(99))
+        synchronized(this) {
+            if (current?.pack === pack) pack.state.value = DubModelState.Loading((bytes * 100 / pack.totalBytes).toInt().coerceAtMost(99))
+        }
     }
 
     /** Tries again where the connection broke off, as long as each try gets somewhere. */
@@ -223,7 +277,7 @@ internal object LocalDubModel {
         return digest.digest().joinToString("") { "%02x".format(it) }
     }
 
-    fun megabytes(bytes: Long): Int = ((bytes + 999_999) / 1_000_000).toInt()
+    private fun megabytes(bytes: Long): Int = ((bytes + 999_999) / 1_000_000).toInt()
 
     /** Left free for the rest of the device: a full disk breaks other apps, and the film's own cache. */
     private const val RESERVE_BYTES = 300_000_000L

@@ -28,7 +28,7 @@ class SubtitleScriptTest {
 
     private fun cue(fromS: Double, untilS: Double, text: String) = TimedText((fromS * 1_000).toLong(), (untilS * 1_000).toLong(), text)
 
-    private fun texts(cue: String) = SubtitleScript.turnsOf(cue)
+    private fun texts(cue: String) = SubtitleScript.turnsOf(cue, isHebrew = true)
 
     @Test
     fun `only what is spoken is left of a subtitle`() {
@@ -52,6 +52,21 @@ class SubtitleScriptTest {
     }
 
     @Test
+    fun `languages that are written from the left keep their marks`() {
+        fun texts(cue: String) = SubtitleScript.turnsOf(cue, isHebrew = false)
+        assertEquals(listOf("y entonces se fue."), texts("...y entonces\nse fue."))
+        assertEquals(listOf("¿Qué pasa?", "¡Nada!"), texts("-¿Qué pasa?\n-¡Nada!"))
+        assertEquals(listOf("'cause I said so."), texts("'cause I said so."))
+        assertEquals(listOf("Das ist Quatsch, sagt er."), texts("„Das ist Quatsch“, sagt er."))
+        assertEquals(listOf("Он сказал да."), texts("Он сказал «да»."))
+        assertEquals(listOf("Wo bist du?"), texts("MÜLLER: Wo bist du?"))
+        assertEquals(listOf("Vieni qui."), texts("*bussano alla porta* Vieni qui."))
+        for (credit in listOf("Subtitles by Somebody", "Untertitel: Jemand", "Subtítulos por Alguien", "Sottotitoli a cura di Qualcuno", "Субтитры: Кто-то")) {
+            assertEquals(emptyList<String>(), texts(credit))
+        }
+    }
+
+    @Test
     fun `a dash gives the words to somebody else`() {
         assertEquals(listOf("מה קורה?", "הכול טוב."), texts("- מה קורה?\n- הכול טוב."))
         assertEquals(listOf("מה קורה?", "הכול טוב."), texts("מה קורה?\n–הכול טוב."))
@@ -61,7 +76,7 @@ class SubtitleScriptTest {
 
     @Test
     fun `two people in one subtitle are told apart by the pause between them`() {
-        val lines = SubtitleScript().linesOf(scene(0.0, 10.0, 1.0..2.2, 2.8..4.0), listOf(cue(1.0, 4.0, "- מה קורה איתך?\n- הכול טוב.")))
+        val lines = SubtitleScript(isHebrew = true).linesOf(scene(0.0, 10.0, 1.0..2.2, 2.8..4.0), listOf(cue(1.0, 4.0, "- מה קורה איתך?\n- הכול טוב.")))
         assertEquals(listOf("מה קורה איתך?", "הכול טוב."), lines.map { it.text })
         assertEquals(2.8, lines[1].startUs / 1e6, 0.05)
         assertEquals(listOf(false, true), lines.map { it.isNewTurn })
@@ -69,30 +84,30 @@ class SubtitleScriptTest {
 
     @Test
     fun `a line starts with the voice when its subtitle is early`() {
-        val lines = SubtitleScript().linesOf(scene(0.0, 10.0, 1.6..3.0), listOf(cue(1.0, 3.2, "שלום.")))
+        val lines = SubtitleScript(isHebrew = true).linesOf(scene(0.0, 10.0, 1.6..3.0), listOf(cue(1.0, 3.2, "שלום.")))
         assertEquals(1.6, lines.single().startUs / 1e6, 0.05)
     }
 
     @Test
     fun `words in the picture are not spoken`() {
-        assertEquals(emptyList<ScriptLine>(), SubtitleScript().linesOf(scene(0.0, 10.0, 5.0..6.0), listOf(cue(1.0, 3.0, "לונדון, 1950"))))
+        assertEquals(emptyList<ScriptLine>(), SubtitleScript(isHebrew = true).linesOf(scene(0.0, 10.0, 5.0..6.0), listOf(cue(1.0, 3.0, "לונדון, 1950"))))
     }
 
     @Test
     fun `a line that is heard in the next scene is read there, and none is read twice`() {
-        val script = SubtitleScript()
+        val script = SubtitleScript(isHebrew = true)
         val cues = listOf(cue(1.0, 3.0, "אחת."), cue(9.6, 12.0, "שתיים."), cue(12.5, 14.0, "שלוש."))
         assertEquals(listOf("אחת."), script.linesOf(scene(0.0, 10.0, 1.0..3.0), cues).map { it.text })
         assertEquals(listOf("שתיים.", "שלוש."), script.linesOf(scene(10.0, 20.0, 10.2..12.0, 12.5..14.0), cues).map { it.text })
         // Cut in the middle of the second line, which begins the next scene.
-        val cut = SubtitleScript()
+        val cut = SubtitleScript(isHebrew = true)
         assertEquals(listOf("אחת.", "שתיים."), cut.linesOf(scene(0.0, 11.0, 1.0..3.0, 9.6..11.0), cues).map { it.text })
         assertEquals(listOf("שתיים.", "שלוש."), cut.linesOf(scene(9.5, 20.0, 9.6..12.0, 12.5..14.0), cues).map { it.text })
     }
 
     @Test
     fun `the end of a line from the scene before is not read again`() {
-        val script = SubtitleScript()
+        val script = SubtitleScript(isHebrew = true)
         val cues = listOf(cue(9.2, 11.0, "אחת."), cue(12.5, 14.0, "שתיים."))
         assertEquals(listOf("אחת."), script.linesOf(scene(0.0, 10.0, 9.2..10.0), cues).map { it.text })
         assertEquals(listOf("שתיים."), script.linesOf(scene(10.0, 20.0, 10.0..11.0, 12.5..14.0), cues).map { it.text })

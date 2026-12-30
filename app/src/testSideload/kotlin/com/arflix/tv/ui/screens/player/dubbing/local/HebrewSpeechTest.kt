@@ -56,8 +56,8 @@ class HebrewSpeechTest {
     fun `phonetic letters get the numbers the voice has learned`() {
         val phonetics = expected.getJSONObject("phonetics")
         val reader = PhoneticText(phonetics.getJSONObject("vocabulary").toString())
-        for ((text, ids) in pairs(phonetics.getJSONArray("cases"))) assertArrayEquals(text, longs(ids as JSONArray), reader.encode(text))
-        for ((text, normal) in pairs(expected.getJSONArray("normalized"))) assertEquals(normal, PhoneticText.normalize(text))
+        for ((text, ids) in pairs(phonetics.getJSONArray("cases"))) assertArrayEquals(text, longs(ids as JSONArray), reader.encode(text, "he"))
+        for ((text, normal) in pairs(expected.getJSONArray("normalized"))) assertEquals(normal, PhoneticText.normalize(text, "he"))
     }
 
     private fun longs(array: JSONArray) = LongArray(array.length()) { array.getLong(it) }

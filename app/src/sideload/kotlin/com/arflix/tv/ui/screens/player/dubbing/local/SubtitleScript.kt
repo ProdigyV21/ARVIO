@@ -14,7 +14,7 @@ internal data class ScriptLine(val startUs: Long, val endUs: Long, val text: Str
  * They are written to be read: with tags, sounds in brackets, two people in one of them, and a
  * little before or after the voice. This makes lines of them that can be spoken in its place.
  */
-internal class SubtitleScript {
+internal class SubtitleScript(private val isHebrew: Boolean) {
     /** The start of the subtitle and the words of each line that was given out. */
     private val given = HashSet<Pair<Long, String>>()
     private var lastFromUs = 0L
@@ -63,7 +63,7 @@ internal class SubtitleScript {
     private fun split(cue: TimedText, scene: DubScene): List<ScriptLine> {
         val fromUs = cue.startMs * 1_000
         val untilUs = cue.endMs * 1_000
-        val turns = turnsOf(cue.text)
+        val turns = turnsOf(cue.text, isHebrew)
         if (turns.size < 2) return turns.map { ScriptLine(fromUs, untilUs, it) }
         val letters = turns.sumOf { it.length }
         var startUs = fromUs
@@ -108,12 +108,13 @@ internal class SubtitleScript {
         private const val SHORTEST_PAUSE = 2
 
         /** The words of a subtitle that are spoken, for one after the other who speaks. Empty when nobody does. */
-        internal fun turnsOf(cue: String): List<String> {
-            val text = cue.replace(TAGS, "").replace(CONTROLS, "").replace(VOWEL_POINTS, "").replace('־', '-').replace("\\N", "\n")
-                .replace(DASHES, "-").replace(ANSWER, "\n-").replace(QUOTED_NAME, "$1$2")
-                .replace(LOST_MARK, "$1' ")
+        internal fun turnsOf(cue: String, isHebrew: Boolean): List<String> {
+            var text = cue.replace(TAGS, "").replace(CONTROLS, "").replace("\\N", "\n").replace(DASHES, "-").replace(ANSWER, "\n-")
+            if (isHebrew) {
+                text = text.replace(VOWEL_POINTS, "").replace('־', '-').replace(QUOTED_NAME, "$1$2").replace(LOST_MARK, "$1' ")
+            }
             if (SONG.containsMatchIn(text) || CREDITS.containsMatchIn(text)) return emptyList()
-            val rows = text.replace(SOUNDS, " ").lines().map(::fixEnds).filter { row -> row.any { it.isLetterOrDigit() } }
+            val rows = text.replace(SOUNDS, " ").lines().map { fixEnds(it, isHebrew) }.filter { row -> row.any { it.isLetterOrDigit() } }
             val turns = ArrayList<String>()
             // One dash alone may be anything; where two rows are spoken by two people, at least the second has one.
             val isDialogue = rows.drop(1).any { it.startsWith("-") }
@@ -128,11 +129,14 @@ internal class SubtitleScript {
          * Hebrew subtitles are often made for players that put the marks of a row on the wrong side,
          * and so have them there in the file: ".שלום" for "שלום.".
          */
-        private fun fixEnds(row: String): String {
-            var text = row.replace("...", "…").replace(QUOTES, " ").trim().trimStart('\'')
+        private fun fixEnds(row: String, isHebrew: Boolean): String {
+            var text = row.replace("...", "…").replace(QUOTE_BEFORE_MARK, "").replace(QUOTES, " ").trim()
+            if (isHebrew) text = text.trimStart('\'')
             val marks = text.takeWhile { it in MARKS }
             if (marks.isEmpty() || marks.length == text.length) return text
             text = text.drop(marks.length).trim()
+            // Elsewhere they say that a sentence goes on.
+            if (!isHebrew) return text
             // Then the dash of a dialogue is on the wrong side as well.
             if (text.endsWith("-")) text = "-" + text.dropLast(1).trimEnd()
             return if (text.last() in MARKS) text else text + marks
@@ -145,21 +149,24 @@ internal class SubtitleScript {
         private val TAGS = Regex("<[^>]*>|\\{[^}]*\\}")
         private val CONTROLS = Regex("[\\u200B-\\u200F\\u202A-\\u202E\\u2060-\\u2069\\uFEFF]")
         private val VOWEL_POINTS = Regex("[\\u0591-\\u05BD\\u05BF-\\u05C7]")
-        private val SOUNDS = Regex("\\[[^\\]]*\\]|\\([^)]*\\)")
+        private val SOUNDS = Regex("\\[[^\\]]*\\]|\\([^)]*\\)|\\*[^*\\n]*\\*")
         private val SONG = Regex("[♪♫♬]")
         private val DASHES = Regex("[‐-―]")
         /** Two people in one row: "Coming? -Yes." */
         private val ANSWER = Regex("(?<=[.!?…]) +- ?(?=[\\p{L}\\d])")
         private val SPACES = Regex("\\s+")
         /** Quotation marks around words, as against the ones inside an abbreviation. */
-        private val QUOTES = Regex("(?<![\\p{L}])[\"“”„״]|[\"“”„״](?![\\p{L}])")
+        private val QUOTE_BEFORE_MARK = Regex("[\"“”„״»](?=[,.!?…;:])")
+        private val QUOTES = Regex("(?<![\\p{L}])[\"“”„״]|[\"“”„״](?![\\p{L}])|[«»]")
         /** The mark of a letter that counts, on the wrong side of the space: "א 'מקבלת". */
         private val LOST_MARK = Regex("(?<!\\p{L})(\\p{L}) '(?=\\p{L})")
         /** A name in quotation marks behind a letter that belongs to the word before: ב"הארץ". An abbreviation has only one. */
         private val QUOTED_NAME = Regex("(?<!\\p{L})([בלהמשוכ]{1,2})[\"“”״](\\p{L}{2}[^\"“”״\\n]*)[\"“”״](?!\\p{L})")
-        private val NAME = Regex("^[A-Z][A-Z .'\\-]+:\\s*")
+        private val NAME = Regex("^\\p{Lu}[\\p{Lu} .'\\-]+:\\s*")
         private val CREDITS = Regex(
-            "https?:|www\\.|\\.(?:com|net|org|co\\.il)\\b|OpenSubtitles|תורגם (?:על ידי|ע\"י|וסונכרן)|סונכרן|תרגום וסנ?כרון|תרגום:|הובא ע|צפייה מהנה|צפיה מהנה",
+            "https?:|www\\.|\\.(?:com|net|org|co\\.il)\\b|OpenSubtitles|תורגם (?:על ידי|ע\"י|וסונכרן)|סונכרן|תרגום וסנ?כרון|תרגום:|הובא ע|צפייה מהנה|צפיה מהנה|" +
+                "(?:subtitles?|subs|captions?|synced|sync) by |subtitling:|untertitel(?: von|:|ung:)|subt[ií]tulos (?:por|de )|subt[ií]tulos:|" +
+                "sottotitoli (?:di|a cura)|sottotitoli:|субтитры[: ]|переведено|перевод:",
             RegexOption.IGNORE_CASE,
         )
 

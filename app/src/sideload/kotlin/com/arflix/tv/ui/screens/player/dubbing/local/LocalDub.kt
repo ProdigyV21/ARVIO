@@ -10,18 +10,18 @@ import kotlinx.coroutines.flow.StateFlow
 internal object LocalDub {
     const val IS_AVAILABLE = true
 
-    /** How far the download is that it needs once. */
-    val model: StateFlow<DubModelState> get() = LocalDubModel.state
-    val sizeMb: Int get() = LocalDubModel.megabytes(LocalDubModel.missingBytes)
+    /** The languages it speaks, as codes. */
+    val languages: List<String> get() = LocalDubModel.LANGUAGES
 
-    /** The voices speak more languages, but only Hebrew can be prepared for them here. */
-    fun speaks(languageCode: String): Boolean = languageCode == "he"
+    /** How far the download is that a language needs once, and how much of it is missing. */
+    fun model(languageCode: String): StateFlow<DubModelState> = LocalDubModel.state(languageCode)
+    fun missingMb(languageCode: String): Int = LocalDubModel.missingMb(languageCode)
 
     /** Looks at the disk. */
     fun check(context: Context) = LocalDubModel.check(context)
-    fun download(context: Context) = LocalDubModel.download(context)
+    fun download(context: Context, languageCode: String) = LocalDubModel.download(context, languageCode)
     fun cancelDownload() = LocalDubModel.cancel()
 
-    fun studio(context: Context, cues: (fromMs: Long) -> List<DubCue>): DubStudio =
-        LocalDubStudio(LocalDubModel.directory(context), cues)
+    fun studio(context: Context, languageCode: String, cues: (fromMs: Long) -> List<DubCue>): DubStudio =
+        LocalDubStudio(LocalDubModel.directory(context), languageCode, cues)
 }

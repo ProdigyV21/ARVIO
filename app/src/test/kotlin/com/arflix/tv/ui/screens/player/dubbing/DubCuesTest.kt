@@ -31,11 +31,4 @@ class DubCuesTest {
         cues.update("a", listOf(cue(1_000, "1"), cue(3_000, null)))
         assertEquals(listOf("1", null), cues.after(0).map { it.text })
     }
-
-    @Test
-    fun `hebrew is known by its letters`() {
-        assertEquals(true, DubCues.areHebrew(listOf(cue(0, "מה שלומך, John"))))
-        assertEquals(false, DubCues.areHebrew(listOf(cue(0, "Hello"))))
-        assertEquals(null, DubCues.areHebrew(listOf(cue(0, null), cue(1_000, "..."))))
-    }
 }

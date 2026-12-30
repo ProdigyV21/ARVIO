@@ -22,12 +22,20 @@ internal object SharedVoice {
     val isOpen: Boolean get() = voice != null
 
     /** Called on [worker]. The first time takes seconds. */
-    fun get(files: File): LocalVoice = voice ?: run {
+    fun get(files: File, languageCode: String): LocalVoice {
         val startedAtMs = SystemClock.elapsedRealtime()
-        LocalVoice(files, THREADS).also {
-            voice = it
-            DubLog.i("the local voice is ready after ${SystemClock.elapsedRealtime() - startedAtMs}ms, $THREADS threads")
+        val opened = voice
+        val ready = opened ?: LocalVoice(files, THREADS)
+        try {
+            ready.setLanguage(languageCode)
+        } catch (error: Throwable) {
+            ready.close()
+            voice = null
+            throw error
         }
+        if (opened == null) DubLog.i("the local voice is ready after ${SystemClock.elapsedRealtime() - startedAtMs}ms, $THREADS threads")
+        voice = ready
+        return ready
     }
 
     @Synchronized

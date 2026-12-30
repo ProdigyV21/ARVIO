@@ -294,7 +294,7 @@ internal class DubbingController(context: Context) {
         }, "Dubbing").apply { isDaemon = true }
 
         private fun newStudio(): DubStudio = when (setup.engine) {
-            DubEngine.LOCAL -> LocalDub.studio(appContext) { fromMs -> cues(fromMs) }
+            DubEngine.LOCAL -> LocalDub.studio(appContext, setup.languageCode) { fromMs -> cues(fromMs) }
             DubEngine.GOOGLE -> GeminiDubStudio(
                 setup.apiKey,
                 DubFilm(setup.title, setup.overview, setup.languageName) { fromMs, toMs -> subtitles(fromMs, toMs) },

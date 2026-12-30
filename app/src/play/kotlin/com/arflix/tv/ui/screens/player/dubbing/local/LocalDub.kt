@@ -11,14 +11,14 @@ import kotlinx.coroutines.flow.StateFlow
 @Suppress("UNUSED_PARAMETER")
 internal object LocalDub {
     const val IS_AVAILABLE = false
-    val model: StateFlow<DubModelState> = MutableStateFlow(DubModelState.Absent)
-    val sizeMb: Int get() = 0
+    val languages: List<String> = emptyList()
 
-    fun speaks(languageCode: String): Boolean = false
+    fun model(languageCode: String): StateFlow<DubModelState> = MutableStateFlow(DubModelState.Absent)
+    fun missingMb(languageCode: String): Int = 0
     fun check(context: Context) = Unit
-    fun download(context: Context) = Unit
+    fun download(context: Context, languageCode: String) = Unit
     fun cancelDownload() = Unit
 
-    fun studio(context: Context, cues: (fromMs: Long) -> List<DubCue>): DubStudio =
+    fun studio(context: Context, languageCode: String, cues: (fromMs: Long) -> List<DubCue>): DubStudio =
         throw UnsupportedOperationException("no local dub in this build")
 }

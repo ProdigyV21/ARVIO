@@ -21,17 +21,18 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * Speaks Hebrew on this device: BlueTTS (MIT, voices CC BY 4.0) after [HebrewPronouncer].
+ * Speaks on this device, one language at a time: BlueTTS after a [Pronouncer].
  *
  * The voice grows out of noise in a number of steps. More of them sound better and take longer, so
  * a slow device takes fewer. Not thread-safe; opening it takes seconds.
  */
-internal class LocalVoice(private val files: File, threads: Int) : Closeable {
+internal class LocalVoice(private val files: File, private val threads: Int) : Closeable {
     private val opened = ArrayList<Closeable>()
     private fun <T : Closeable> open(model: T): T = model.also { opened += it }
     private fun model(name: String, threads: Int) = open(OnnxModel(File(files, name), threads))
 
-    private val pronouncer: HebrewPronouncer
+    private var pronouncer: Pronouncer? = null
+    private var languageCode = ""
     private val durations: OnnxModel
     private val texts: OnnxModel
     private val shaper: OnnxModel
@@ -42,7 +43,6 @@ internal class LocalVoice(private val files: File, threads: Int) : Closeable {
 
     init {
         try {
-            pronouncer = open(HebrewPronouncer(File(files, PRONOUNCER), threads))
             durations = model(DURATIONS, threads)
             texts = model(TEXTS, threads)
             shaper = model(SHAPER, threads)
@@ -53,6 +53,17 @@ internal class LocalVoice(private val files: File, threads: Int) : Closeable {
         }
     }
 
+    /** From now on it speaks this language. The first time takes a while. */
+    fun setLanguage(code: String) {
+        if (code == languageCode) return
+        // The one for Hebrew takes 320 MB.
+        pronouncer?.close()
+        pronouncer = null
+        languageCode = ""
+        pronouncer = Pronouncer.of(code, files, threads)
+        languageCode = code
+    }
+
     /**
      * [text] in the voice of [actor], 24 kHz mono, in [roomSeconds] if that takes no hurry.
      * Null when it is no longer [wanted].
@@ -61,10 +72,10 @@ internal class LocalVoice(private val files: File, threads: Int) : Closeable {
         val startedAtMs = SystemClock.elapsedRealtime()
         val (name, raise) = actor.split('+').let { it[0] to (it.getOrNull(1)?.toFloat() ?: 0f) }
         val speaker = speakers.getOrPut(name) { Speaker(JSONObject(File(files, "$name.json").readText())) }
-        val ids = phonetics.encode(pronouncer.pronounce(text)).let { Tensor.of(it, 1, it.size) }
+        val ids = phonetics.encode(checkNotNull(pronouncer).pronounce(text), languageCode).let { Tensor.of(it, 1, it.size) }
         if (!wanted()) return null
         val textMask = Tensor.ones(1, 1, ids.shape[1].toInt())
-        val natural = durations.run(mapOf("text_ids" to ids, "style_dp" to speaker.rhythm, "text_mask" to textMask), "duration")[0].value() / speaker.speed
+        val natural = durations.run(mapOf("text_ids" to ids, "style_dp" to speaker.rhythm, "text_mask" to textMask), "duration")[0].value() / speaker.speed(languageCode)
         val speed = (natural / roomSeconds).coerceIn(1.0, MAX_SPEED)
         val meaning = texts.run(mapOf("text_ids" to ids, "style_ttl" to speaker.sound, "text_mask" to textMask), "text_emb")[0]
         val frames = ceil((natural / speed * RATE).toInt() / FRAME.toDouble()).toInt().coerceAtLeast(3)
@@ -98,6 +109,7 @@ internal class LocalVoice(private val files: File, threads: Int) : Closeable {
     private fun Tensor.value() = checkNotNull(floats)[0].toDouble()
 
     override fun close() {
+        pronouncer?.close()
         opened.asReversed().forEach { runCatching { it.close() } }
         opened.clear()
     }
@@ -107,7 +119,9 @@ internal class LocalVoice(private val files: File, threads: Int) : Closeable {
         val sound = style(json.getJSONObject("style_ttl"))
         val rhythm = style(json.getJSONObject("style_dp"))
         /** How much faster it naturally talks than the model says. */
-        val speed: Double = json.optJSONObject("speed_scale")?.optDouble("he", 1.0) ?: 1.0
+        fun speed(languageCode: String): Double = speeds?.optDouble(languageCode, 1.0) ?: 1.0
+
+        private val speeds = json.optJSONObject("speed_scale")
 
         private fun style(json: JSONObject): Tensor {
             val shape = json.getJSONArray("dims")
@@ -182,18 +196,23 @@ internal class LocalVoice(private val files: File, threads: Int) : Closeable {
             }
         }
 
-        /** The part of [wave] between two samples, from 44.1 to 24 kHz. */
+        /** The part of [wave] between two samples, from 44.1 to 24 kHz. A voice that is too loud to be written down is turned down as a whole. */
         internal fun toDubRate(wave: FloatArray, from: Int, until: Int): ShortArray {
             val count = (until - from).coerceAtLeast(0)
+            var peak = 0f
+            for (i in from until until) peak = maxOf(peak, abs(wave[i]))
+            val scale = if (peak > LOUDEST) LOUDEST / peak else 1f
             return ShortArray((count.toLong() * UP / DOWN).toInt()) { i ->
                 val place = i.toLong() * DOWN
                 val at = from + (place / UP).toInt() - (REACH - 1)
                 val weights = filter[(place % UP).toInt()]
                 var sum = 0f
                 for (tap in weights.indices) sum += weights[tap] * wave.getOrElse(at + tap) { 0f }
-                (sum.coerceIn(-1f, 1f) * Short.MAX_VALUE).toInt().toShort()
+                ((sum * scale).coerceIn(-1f, 1f) * Short.MAX_VALUE).toInt().toShort()
             }
         }
+
+        private const val LOUDEST = 0.95f
 
         /** A higher voice that takes as long. */
         private fun raised(samples: ShortArray, pitch: Float): ShortArray {

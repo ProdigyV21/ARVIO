@@ -2682,24 +2682,26 @@ class PlayerViewModel @Inject constructor(
      * What AI dubbing needs, for each dub to offer: the one this device makes, and Google's for
      * those who have their own Gemini key.
      */
-    internal fun dubbingSetups(): List<com.arflix.tv.ui.screens.player.dubbing.DubbingSetup> {
+    internal fun dubbingOffer(): com.arflix.tv.ui.screens.player.dubbing.DubbingOffer {
         val key = aiApiKey.trim()
         val hasGoogle = key.isNotBlank() && aiModel == SubtitleAiModel.GEMINI_FLASH_25
         val state = _uiState.value
-        return com.arflix.tv.ui.screens.player.dubbing.dubbingLanguages(
+        val languages = com.arflix.tv.ui.screens.player.dubbing.dubbingLanguages(
             state.preferredSubtitleLang, state.secondarySubtitleLang, java.util.Locale.getDefault(),
-        ).flatMap { code ->
-            com.arflix.tv.ui.screens.player.dubbing.dubEngines(code, hasGoogle).map { engine ->
+        ).map { com.arflix.tv.ui.screens.player.dubbing.DubLanguage(it, languageCodeToName(it)) }
+        val setups = languages.flatMap { language ->
+            com.arflix.tv.ui.screens.player.dubbing.dubEngines(language.code, hasGoogle).map { engine ->
                 com.arflix.tv.ui.screens.player.dubbing.DubbingSetup(
                     engine = engine,
                     apiKey = if (engine == com.arflix.tv.ui.screens.player.dubbing.DubEngine.GOOGLE) key else "",
-                    languageCode = code,
-                    languageName = languageCodeToName(code),
+                    languageCode = language.code,
+                    languageName = language.name,
                     title = state.title,
                     overview = state.overview.orEmpty(),
                 )
             }
         }
+        return com.arflix.tv.ui.screens.player.dubbing.DubbingOffer(languages, setups)
     }
 
     /** Keeps [targetSubtitleLangCode] and the menu-facing [PlayerUiState.matchLanguageName] in sync. */

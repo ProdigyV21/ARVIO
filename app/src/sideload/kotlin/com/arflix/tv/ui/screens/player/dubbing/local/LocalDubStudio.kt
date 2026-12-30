@@ -17,14 +17,19 @@ import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
 /**
- * The dub made on this device, without any service: it reads the film's Hebrew subtitles aloud,
- * with a voice for everybody who speaks.
+ * The dub made on this device, without any service: it reads the film's subtitles aloud, with a
+ * voice for everybody who speaks.
  *
- * [cues]: all the subtitles known by now that end after a place in the film (in milliseconds).
+ * [languageCode]: one of [LocalDubModel.LANGUAGES]. [cues]: all the subtitles in it that are known
+ * by now and end after a place in the film (in milliseconds).
  */
-internal class LocalDubStudio(private val files: File, private val cues: (fromMs: Long) -> List<DubCue>) : DubStudio {
+internal class LocalDubStudio(
+    private val files: File,
+    private val languageCode: String,
+    private val cues: (fromMs: Long) -> List<DubCue>,
+) : DubStudio {
     private val writers = thread("DubWriter")
-    private val script = SubtitleScript()
+    private val script = SubtitleScript(isHebrew = languageCode == LocalDubModel.HEBREW)
     private var ear: SpeakerEar? = null
     private var print: SpeakerPrint? = null
     private var manOrWoman: ManOrWoman? = null
@@ -47,7 +52,7 @@ internal class LocalDubStudio(private val files: File, private val cues: (fromMs
     init {
         SharedVoice.use()
         // Opening it takes seconds, and the first line will be there soon.
-        SharedVoice.worker.execute { runCatching { SharedVoice.get(files) } }
+        SharedVoice.worker.execute { runCatching { SharedVoice.get(files, languageCode) } }
     }
 
     override fun write(scene: DubScene, writer: DubStudio.Writer): Closeable {
@@ -73,7 +78,7 @@ internal class LocalDubStudio(private val files: File, private val cues: (fromMs
         val request = Request()
         run(SharedVoice.worker, request) {
             val samples = try {
-                SharedVoice.get(files).speak(line.text, actor, (line.endUs - line.startUs) / 1e6) { !request.over && !closed }
+                SharedVoice.get(files, languageCode).speak(line.text, actor, (line.endUs - line.startUs) / 1e6) { !request.over && !closed }
             } catch (error: Throwable) {
                 DubLog.w("a line was not spoken: $error")
                 if (!request.over) onLost(if (SharedVoice.isOpen) DubFailure.CONNECTION else DubFailure.DEVICE)

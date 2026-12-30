@@ -2385,13 +2385,16 @@
     <string name="player_dubbing_local_absent">מקריא את הכתוביות בקול. בפעם הראשונה מוריד %1$d מגה, פעם אחת בלבד</string>
     <string name="player_dubbing_local_loading">מוריד את הדיבוב המקומי, פעם אחת בלבד: %1$d%%</string>
     <string name="player_dubbing_local_loading_cancel">מוריד, פעם אחת בלבד: %1$d%%. לחיצה נוספת מבטלת</string>
-    <string name="player_dubbing_local_hint">מקריא את הכתוביות בעברית, על המכשיר עצמו ובלי תשלום</string>
+    <string name="player_dubbing_local_hint">מקריא את הכתוביות ב%1$s, על המכשיר עצמו ובלי תשלום</string>
+    <string name="player_dubbing_local_none">\u202Bדיבוב AI (חינם, מקומי)\u202C</string>
+    <string name="player_dubbing_local_none_hint">לא זמין בשפות הכתוביות שלך: %1$s. לחיצה מציגה אילו שפות יש</string>
+    <string name="player_dubbing_local_none_languages">הדיבוב המקומי לא זמין בשפות: %1$s. השפות שיש בו: %2$s. אפשר לבחור אחת מהן כשפת הכתוביות בהגדרות</string>
     <string name="player_dubbing_local_kept">מה שכבר דובב שמור במכשיר</string>
     <string name="player_dubbing_local_again">דיבוב מקומי: מחדש ל%1$s</string>
     <string name="player_dubbing_local_again_hint">מוחק את הדיבוב המקומי השמור של הסרטון ומדבב שוב</string>
     <string name="player_dubbing_local_failed">הורדת הדיבוב המקומי לא הושלמה. כדאי לבדוק את החיבור ולבחור בו שוב, וההורדה תמשיך מאותו מקום</string>
     <string name="player_dubbing_local_no_room">אין מספיק מקום פנוי לדיבוב המקומי: צריך %1$d מגה, ופנויים %2$d מגה</string>
-    <string name="player_dubbing_local_no_subtitles">הדיבוב המקומי מקריא את הכתוביות בעברית. צריך לבחור כתוביות בעברית ולהפעיל שוב</string>
+    <string name="player_dubbing_local_no_subtitles">הדיבוב המקומי מקריא את הכתוביות ב%1$s. צריך לבחור כתוביות ב%1$s ולהפעיל שוב</string>
     <string name="player_dubbing_local_device">הדיבוב הופסק: הדיבוב המקומי לא עובד במכשיר הזה</string>
     <string name="player_dubbing_local_pace">הדיבוב הופסק: המכשיר איטי מדי לדיבוב המקומי</string>
 </resources>

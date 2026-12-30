@@ -32,14 +32,4 @@ internal class DubCues {
     /** Everything that ends after [fromMs], in order. */
     @Synchronized
     fun after(fromMs: Long): List<DubCue> = seen.values.flatten().filter { it.endMs > fromMs }
-
-    companion object {
-        /** Whether these are written in Hebrew, as far as they are there yet. Null: nothing to tell by. */
-        fun areHebrew(cues: List<DubCue>): Boolean? {
-            val letters = cues.asSequence().flatMap { it.text.orEmpty().asSequence() }.filter { it.isLetter() }.take(ENOUGH_LETTERS).toList()
-            return if (letters.isEmpty()) null else letters.count { it in 'א'..'ת' } > letters.size / 2
-        }
-
-        private const val ENOUGH_LETTERS = 2_000
-    }
 }

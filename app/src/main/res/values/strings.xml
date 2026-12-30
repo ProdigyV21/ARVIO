@@ -2437,13 +2437,16 @@
     <string name="player_dubbing_local_absent">Reads the subtitles aloud. The first time it downloads %1$d MB, once</string>
     <string name="player_dubbing_local_loading">Downloading the free dubbing, once: %1$d%%</string>
     <string name="player_dubbing_local_loading_cancel">Downloading, once: %1$d%%. Press again to cancel</string>
-    <string name="player_dubbing_local_hint">Reads the Hebrew subtitles aloud on this device, at no cost</string>
+    <string name="player_dubbing_local_hint">Reads the %1$s subtitles aloud on this device, at no cost</string>
+    <string name="player_dubbing_local_none">AI dubbing (free, on this device)</string>
+    <string name="player_dubbing_local_none_hint">Not available in your subtitle languages: %1$s. Choose this to see which it has</string>
+    <string name="player_dubbing_local_none_languages">The free dubbing is not available in: %1$s. It speaks: %2$s. You can choose one of these as your subtitle language in Settings</string>
     <string name="player_dubbing_local_kept">The part that was already dubbed is kept on this device</string>
     <string name="player_dubbing_local_again">Free dubbing: dub into %1$s again</string>
     <string name="player_dubbing_local_again_hint">Deletes the free dub kept for this video and makes a new one</string>
     <string name="player_dubbing_local_failed">The free dubbing could not be downloaded. Check the connection and choose it again to go on from there</string>
     <string name="player_dubbing_local_no_room">Not enough free space for the free dubbing: it needs %1$d MB, and %2$d MB are free</string>
-    <string name="player_dubbing_local_no_subtitles">The free dubbing reads the Hebrew subtitles aloud. Choose Hebrew subtitles and start it again</string>
+    <string name="player_dubbing_local_no_subtitles">The free dubbing reads the %1$s subtitles aloud. Choose %1$s subtitles and start it again</string>
     <string name="player_dubbing_local_device">Dubbing stopped: the free dubbing does not work on this device</string>
     <string name="player_dubbing_local_pace">Dubbing stopped: this device is too slow for the free dubbing</string>
 </resources>

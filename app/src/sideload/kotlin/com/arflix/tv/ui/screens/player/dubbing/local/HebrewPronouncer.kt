@@ -16,11 +16,11 @@ import kotlin.math.ln
  * vowel depending on the consonant and the stress on both. The likeliest reading of a word that
  * has exactly one stressed vowel is the one taken.
  */
-internal class HebrewPronouncer(file: File, threads: Int) : Closeable {
+internal class HebrewPronouncer(file: File, threads: Int) : Pronouncer {
     private val model = OnnxModel(file, threads)
     private val decoder = HebrewDecoder(model.metadata)
 
-    fun pronounce(text: String): String {
+    override fun pronounce(text: String): String {
         val written = decoder.normalize(LatinInHebrew.spellOut(HebrewNumbers.spellOut(text))).take(MAX_LETTERS)
         val ids = decoder.ids(written)
         val (consonants, vowels, stress) = model.run(

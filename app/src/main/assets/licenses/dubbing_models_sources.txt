@@ -1,0 +1,32 @@
+Files of the free AI dubbing
+They are not part of the app. It downloads them when that dubbing is first used (sideload builds only).
+
+BlueTTS v3, the voice models (MIT)
+  https://huggingface.co/notmax123/BlueV3-onnx
+
+  vocoder.onnx is derived from the vocoder of Supertonic 3 by Supertone Inc. and is under the
+  BigScience OpenRAIL-M licence, whose use-based restrictions apply to it:
+  https://huggingface.co/Supertone/supertonic-3
+
+  The voices (*.json) were computed from recordings of LibriTTS-R, CC BY 4.0:
+  Y. Koizumi et al., "LibriTTS-R: A Restored Multi-Speaker Text-to-Speech Corpus", Interspeech 2023;
+  derived from LibriTTS (H. Zen et al., 2019) and LibriVox audiobooks in the public domain.
+  https://creativecommons.org/licenses/by/4.0/
+
+Pronunciation of Hebrew: RenikudPlus (Apache-2.0)
+  https://huggingface.co/notmax123/RenikudPlus
+
+Pronunciation of the other languages: word lists of polyg2p, from the BlueTTS v3 repository
+  English: derived from the CMU Pronouncing Dictionary. Copyright (C) 1993-2015 Carnegie Mellon
+  University. All rights reserved. The full notice is in polyg2p-APACHE-2.0.txt.
+  Russian: derived from the dictionaries of RUAccent (MIT), copyright RUAccent authors.
+  German: from german-ipa-dict (devio-at) via ipa-dict, from Wiktionary and its contributors.
+  Italian: from WikiPron (Lee et al., 2020), from Wiktionary and its contributors.
+  The German and Italian lists are under CC BY-SA 3.0 / 4.0, converted to the format of polyg2p:
+  https://creativecommons.org/licenses/by-sa/4.0/
+
+Telling the speakers apart: WeSpeaker, CAM++ (Apache-2.0)
+  https://github.com/wenet-e2e/wespeaker
+
+Telling a man's from a woman's voice: CED (Apache-2.0)
+  https://github.com/RicherMans/CED

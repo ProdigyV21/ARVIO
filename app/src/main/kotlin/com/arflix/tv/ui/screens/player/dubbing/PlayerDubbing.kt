@@ -6,8 +6,10 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -22,8 +24,10 @@ import com.arflix.tv.ui.screens.player.dubbing.local.LocalDub
 import com.arflix.tv.ui.screens.player.engine.exoplayer.AiSubtitleRenderersFactory
 import com.arflix.tv.ui.screens.player.subtitles.bilingual.EmbeddedSubtitleStore
 import com.arflix.tv.util.normalizeLanguageCode
+import com.arflix.tv.util.subtitleLanguageServes
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import java.util.Locale
@@ -52,7 +56,9 @@ internal class PlayerDubbing(
     private val cues = DubCues()
     private var cuesOf: String? = null
     /** Which subtitles are chosen, or null when they are off. */
-    @Volatile private var textTrack: String? = null
+    @Volatile private var textTrack: TextTrack? = null
+    /** What the languages are called on the screen, by the names in the menus. */
+    private var labels = emptyMap<String, String>()
     private var replacedPassthrough = false
     private var gap by mutableStateOf<DubGap?>(null)
     /** Why the dub ended, as long as that is on the screen. */
@@ -83,21 +89,20 @@ internal class PlayerDubbing(
             .distinct()
     }.getOrDefault(emptyList())
 
-    /** The Hebrew subtitles that end after [fromMs]: those that are chosen (or were before), or else the ones inside the file. */
-    private fun hebrewCues(fromMs: Long): List<DubCue> {
+    /** The subtitles in [languageCode] that end after [fromMs]: those that are chosen (or were before), or else the ones inside the file. */
+    private fun cuesIn(languageCode: String, fromMs: Long): List<DubCue> {
         val track = textTrack
         if (track != null) {
             val shown = runCatching { renderers.shownCues() }.getOrDefault(emptyList())
-            val translatesTo = renderers.translatesTo
-            val isHebrew = DubCues.areHebrew(shown) ?: (translatesTo != null && normalizeLanguageCode(translatesTo) == HEBREW)
-            if (isHebrew) {
-                cues.update("$track|$translatesTo", shown)
+            val translatesTo = renderers.translatesTo?.let(::normalizeLanguageCode)
+            if (CueLanguage.isIn(languageCode, shown, translatesTo ?: track.language) ?: (translatesTo == languageCode)) {
+                cues.update("${track.name}|$translatesTo", shown)
                 return cues.after(fromMs)
             }
         }
         val inFile = runCatching {
             embeddedSubtitles.tracks()
-                .filter { !it.isForced && !it.isBitmap && normalizeLanguageCode(it.languageTag.orEmpty()) == HEBREW }
+                .filter { !it.isForced && !it.isBitmap && subtitleLanguageServes(normalizeLanguageCode(it.languageTag.orEmpty()), languageCode) }
                 .maxByOrNull { embeddedSubtitles.cueCount(it.trackId) }
                 ?.let { found -> embeddedSubtitles.cues(found.trackId, fromMs).map { DubCue(it.startMs, it.endMs, it.text) } }
         }.getOrNull().orEmpty()
@@ -140,19 +145,18 @@ internal class PlayerDubbing(
         if (cuesOf != title) cues.clear()
         cuesOf = title
         textTrack = player.currentTracks.selectedText()
-        controller.cues = ::hebrewCues
+        controller.cues = { fromMs -> cuesIn(setup.languageCode, fromMs) }
         controller.start(setup, player.currentTracks.selectedAudioFormat(), again)
         reload()
     }
 
     /**
      * Follows the player while it is on the screen, and returns the rows for its menus.
-     * [setups]: one for each dub to offer, none when this film cannot be dubbed.
      * [title]: which film or episode it is.
      */
     @Composable
     fun menu(
-        setups: List<DubbingSetup>,
+        offer: DubbingOffer,
         title: String,
         hasStarted: Boolean,
         menuOpen: Boolean,
@@ -164,16 +168,18 @@ internal class PlayerDubbing(
         val isOn = status != DubStatus.Off
         val spokenNow = spoken.takeIf { isOn }?.key
         val context = LocalContext.current.applicationContext
-        val model by LocalDub.model.collectAsState()
+        val awaitedModel by remember(awaited) {
+            awaited?.let { LocalDub.model(it.languageCode) } ?: MutableStateFlow(DubModelState.Absent)
+        }.collectAsState()
         // Not the language the film is in already.
         val filmLanguage = audioLanguage?.let(::normalizeLanguageCode)
-        val offered = setups
-            .filter { it.key == spokenNow || normalizeLanguageCode(it.languageCode) != filmLanguage }
-            .map { it to localizeLanguageLabel(it.languageName) }
-        val keys = offered.map { (setup, _) -> setup.key }
-        val downloadMb by produceState(LocalDub.sizeMb, menuOpen) {
+        val offered = offer.setups.filter { it.key == spokenNow || !isSpokenIn(filmLanguage, it.languageCode) }
+        val keys = offered.map { it.key }
+        labels = offer.languages.associate { it.name to localizeLanguageLabel(it.name) }
+        // Counts how often the disk was looked at, for the sizes in the rows.
+        val checked by produceState(0, menuOpen) {
             withContext(Dispatchers.IO) { LocalDub.check(context) }
-            value = LocalDub.sizeMb
+            value++
         }
         LaunchedEffect(awaited) { startAwaited() }
         LaunchedEffect(status) { end(status) }
@@ -182,7 +188,7 @@ internal class PlayerDubbing(
             delay(ENDING_MS)
             ending = null
         }
-        DubbingNotice(ending, gap, (model as? DubModelState.Loading)?.percent.takeIf { awaited != null })
+        DubbingNotice(ending, gap, (awaitedModel as? DubModelState.Loading)?.percent)
         LaunchedEffect(player, isOn) { reportPlayhead() }
         LaunchedEffect(keys, spokenNow, status, hasStarted, menuOpen) { lookForKept(keys) }
         DisposableEffect(player) {
@@ -199,29 +205,49 @@ internal class PlayerDubbing(
             onDispose { player.removeListener(listener) }
         }
         DisposableEffect(controller) { onDispose { controller.release() } }
-        return if (offered.isEmpty()) null else DubbingMenu(offered.flatMap { (setup, label) -> rows(setup, label, spokenNow, model, downloadMb, context) })
+        val rows = offered.flatMap { setup -> key(setup.key) { rows(setup, spokenNow, checked, context) } } +
+            listOfNotNull(refusal(languagesWithoutLocalDub(offer.languages, filmLanguage, LocalDub.languages)))
+        return if (rows.isEmpty()) null else DubbingMenu(rows)
+    }
+
+    /** The row that says why there is no free dub into the user's [languages]. */
+    @Composable
+    private fun refusal(languages: List<DubLanguage>): DubbingMenu.Row? {
+        if (languages.isEmpty()) return null
+        val asked = languages.map { labels[it.name] ?: it.name }.joinToString(", ")
+        val spoken = LocalDub.languages.map { localizeLanguageLabel(Locale.forLanguageTag(it).getDisplayLanguage(Locale.ENGLISH)) }.joinToString(", ")
+        return DubbingMenu.Row(
+            label = stringResource(R.string.player_dubbing_local_none),
+            detail = stringResource(R.string.player_dubbing_local_none_hint, asked),
+            isOn = false,
+            isAction = true,
+            onClick = { ending = DubMessage(R.string.player_dubbing_local_none_languages, asked, spoken) },
+        )
     }
 
     /** The row of one dub, and under it the one to dub again when it is kept. */
     @Composable
     private fun rows(
         setup: DubbingSetup,
-        label: String,
         spokenNow: String?,
-        model: DubModelState,
-        downloadMb: Int,
+        checked: Int,
         context: Context,
     ): List<DubbingMenu.Row> {
+        val label = labels[setup.languageName] ?: setup.languageName
+        val model by remember(setup.key) { LocalDub.model(setup.languageCode) }.collectAsState()
+        val missingMb = remember(setup.key, checked) { LocalDub.missingMb(setup.languageCode) }
         val isKept = setup.key in kept
         val isOn = setup.key == spokenNow
         val isLocal = setup.engine == DubEngine.LOCAL
+        val loading = model as? DubModelState.Loading
         val language = DubbingMenu.Row(
             label = stringResource(if (isLocal) R.string.player_dubbing_local else R.string.player_dubbing_google, label),
             detail = when {
-                isLocal && model is DubModelState.Loading ->
-                    stringResource(if (awaited == null) R.string.player_dubbing_local_loading else R.string.player_dubbing_local_loading_cancel, model.percent)
-                isLocal && model !is DubModelState.Ready -> stringResource(R.string.player_dubbing_local_absent, downloadMb)
-                isLocal -> stringResource(if (isKept) R.string.player_dubbing_local_kept else R.string.player_dubbing_local_hint)
+                isLocal && loading != null ->
+                    stringResource(if (awaited == null) R.string.player_dubbing_local_loading else R.string.player_dubbing_local_loading_cancel, loading.percent)
+                isLocal && model !is DubModelState.Ready -> stringResource(R.string.player_dubbing_local_absent, missingMb)
+                isLocal && isKept -> stringResource(R.string.player_dubbing_local_kept)
+                isLocal -> stringResource(R.string.player_dubbing_local_hint, label)
                 else -> stringResource(if (isKept) R.string.player_dubbing_kept_hint else R.string.player_dubbing_hint)
             },
             isOn = isOn,
@@ -251,20 +277,23 @@ internal class PlayerDubbing(
     /** The model of the local dub is not here yet: get it, and dub once it is; or, when that is under way already, don't. */
     private fun fetchOrCancel(setup: DubbingSetup, model: DubModelState, context: Context) {
         ending = null
-        if (model is DubModelState.Loading && awaited != null) {
+        if (model is DubModelState.Loading && awaited?.key == setup.key) {
             awaited = null
             LocalDub.cancelDownload()
             return
         }
         // From here on its state tells about this download and not about one before.
-        LocalDub.download(context)
+        LocalDub.download(context, setup.languageCode)
         awaited = setup
     }
 
     /** Dubs as soon as the model is there, or says why it is not. */
     private suspend fun startAwaited() {
         val setup = awaited ?: return
-        when (val end = LocalDub.model.first { it !is DubModelState.Loading }) {
+        val end = LocalDub.model(setup.languageCode).first { it !is DubModelState.Loading }
+        // It gave way to another language.
+        if (awaited !== setup) return
+        when (end) {
             is DubModelState.Ready -> if (canLoad()) start(setup, again = false)
             is DubModelState.Failed -> ending = DubMessage(R.string.player_dubbing_local_failed)
             is DubModelState.NoRoom -> ending = DubMessage(R.string.player_dubbing_local_no_room, end.neededMb, end.freeMb)
@@ -311,7 +340,8 @@ internal class PlayerDubbing(
             DubStatus.Unsupported -> R.string.player_dubbing_unsupported
             else -> return
         }
-        ending = DubMessage(text)
+        val language = spoken?.languageName.orEmpty()
+        ending = if (text == R.string.player_dubbing_local_no_subtitles) DubMessage(text, labels[language] ?: language) else DubMessage(text)
         stop()
     }
 
@@ -319,10 +349,17 @@ internal class PlayerDubbing(
         /** More than any film has. */
         const val ALL_CUES = 10_000
         const val ENDING_MS = 12_000L
-        const val HEBREW = "he"
 
-        fun Tracks.selectedText(): String? = groups.filter { it.type == C.TRACK_TYPE_TEXT && it.isSelected }.firstNotNullOfOrNull { group ->
-            (0 until group.length).firstOrNull(group::isTrackSelected)?.let { group.getTrackFormat(it) }?.let { "${it.id}|${it.language}|${it.label}" }
+        /** [name] tells it from others. [language]: as a code, empty when it is not known. */
+        class TextTrack(val name: String, val language: String)
+
+        fun Tracks.selectedText(): TextTrack? = groups.filter { it.type == C.TRACK_TYPE_TEXT && it.isSelected }.firstNotNullOfOrNull { group ->
+            (0 until group.length).firstOrNull(group::isTrackSelected)?.let { group.getTrackFormat(it) }?.let {
+                val language = it.language?.takeIf { tag -> tag != C.LANGUAGE_UNDETERMINED } ?: it.label.orEmpty()
+                // A label may be anything.
+                val code = normalizeLanguageCode(language).takeIf { code -> code.substringBefore('-').length == 2 }
+                TextTrack("${it.id}|${it.language}|${it.label}", code.orEmpty())
+            }
         }
     }
 }
