@@ -314,6 +314,12 @@
 .setup-button.is-main span { background: #fff; color: #000; }
 .setup-button:focus { box-shadow: inset 0 0 0 2dp #fff; }
 .setup-buttons small { margin: -1.2dp 0 -1.2dp 12dp; font-size: 12dp; line-height: 17dp; color: var(--text-2); }
+/* TVs of 2026 make the page lower while the keyboard is open: the field gets the room */
+@media (max-height: 700px) {
+  .setup-body { top: 20dp; bottom: 12dp; }
+  .setup-top { display: none; }
+  .setup-about.is-long { max-height: 40dp; }
+}
 
 /* Connecting a service with a code */
 .activation { width: 560dp; padding: 28dp; border-radius: 16dp; background: var(--raised); border: 1dp solid rgba(255, 255, 255, .12); }
