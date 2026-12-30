@@ -95,7 +95,7 @@ export interface AppStore {
   favoriteTvChannels: IptvChannel[];
   openDetails: (item: MediaItem) => Promise<void>;
   closeDetails: () => void;
-  playStream: (stream: StreamSource, options?: { forceTranscode?: boolean; forceRemux?: boolean; forceBrowser?: boolean }) => void;
+  playStream: (stream: StreamSource, options?: { forceTranscode?: boolean; forceRemux?: boolean; forceBrowser?: boolean; forceDirect?: boolean }) => void;
   playTrailer: (item: MediaItem) => Promise<void>;
   playChannel: (channel: IptvChannel) => void;
   recordChannelPlayback: (channel: IptvChannel) => void;

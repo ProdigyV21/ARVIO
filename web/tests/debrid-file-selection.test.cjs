@@ -226,3 +226,23 @@ for (const endpoint of ['/torrents/createtorrent', '/torrents/requestdl']) {
     assert.equal(h.calls.filter((call) => call.url.pathname.endsWith(endpoint)).length, 1);
   });
 }
+
+test('Real-Debrid adds a source that is not in the account yet and plays it when it is cached', async () => {
+  const files = [{ id: 1, path: '/Show/Episode01.mkv', bytes: 10 }, { id: 2, path: '/Show/info.txt', bytes: 1 }, { id: 3, path: '/Show/Episode02.mkv', bytes: 10 }];
+  for (const cached of [true, false]) {
+    let selected;
+    const h = setup('realdebrid', { handler: (call) => {
+      const path = call.url.pathname;
+      if (path.endsWith('/torrents')) return [];
+      if (path.endsWith('/torrents/addMagnet')) { assert.equal(call.form.get('magnet'), `magnet:?xt=urn:btih:${HASH}`); return { id: 'new-1' }; }
+      if (path.endsWith('/torrents/selectFiles/new-1')) { selected = call.form.get('files').split(',').map(Number); return null; }
+      if (path.endsWith('/torrents/info/new-1')) return selected
+        ? { id: 'new-1', status: cached ? 'downloaded' : 'downloading', files: files.map((file) => ({ ...file, selected: selected.includes(file.id) ? 1 : 0 })), links: cached ? selected.map(locked) : [] }
+        : { id: 'new-1', status: 'waiting_files_selection', files };
+    } });
+    const result = await h.resolveDebridDirectUrl(info('realdebrid', { fileName: 'Episode02.mkv' }));
+    assert.deepEqual(selected, [1, 3]);
+    if (cached) assert.equal(result.url, direct(3));
+    else assert.match(result.error, /not cached on Real-Debrid/);
+  }
+});

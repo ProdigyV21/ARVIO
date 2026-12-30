@@ -19,6 +19,8 @@ let nextId = 0;
 let aacEncoderRegistered = false;
 let surroundOutput = false;
 let dolbyVision: DolbyVisionProbeResult | undefined;
+/** Waits (seconds) between attempts to pick a dropped connection up again. */
+const RETRY_DELAYS = [0.35, 1, 2, 4, 8];
 const acknowledgements = new Map<number, () => void>();
 const sleep = () => new Promise<void>((resolve) => setTimeout(resolve, 80));
 
@@ -41,7 +43,8 @@ async function probeInput(command: Extract<RemuxCommand, { type: "probe" }>) {
     const start = response.headers.get("content-range")?.match(/bytes\s+(\d+)-/i)?.[1];
     return start === undefined ? null : Number(start);
   };
-  let networkRetries = 0;
+  let received = false;
+  let recentRetries: number[] = [];
   // IPTV panels count every open request as a connection and register one
   // for every redirect they issue (#849): read one range at a time, and send
   // this playback's later reads to the server the panel redirected to. A
@@ -63,20 +66,28 @@ async function probeInput(command: Extract<RemuxCommand, { type: "probe" }>) {
     maxCacheSize: 8 * 1024 * 1024,
     ...(command.iptv ? { parallelism: 1 } : {}),
     getRetryDelay: (attempts, error) => {
-      // UrlSource resumes failed bodies from their last byte but resets its
-      // attempt counter there. Cap retries across the entire input, not per range.
-      if (attempts !== 1 || networkRetries >= 2 || !(error instanceof TypeError)
-        || !/fetch|network|load failed/i.test(error.message)) return null;
-      networkRetries++;
-      return 0.35;
+      if (!(error instanceof TypeError) || !/fetch|network|load failed/i.test(error.message)) return null;
+      // Nothing read yet: most likely the host blocks page requests. One quick
+      // retry, so the player can hand the file to <video> without delay.
+      // Once the file has been read, wait out a dropped connection: 25 seconds
+      // are buffered. UrlSource resumes failed bodies from their last byte but
+      // resets its attempt counter there, so also cap the retries per minute.
+      const now = Date.now();
+      recentRetries = recentRetries.filter((at) => now - at < 60_000);
+      const delay = RETRY_DELAYS[attempts - 1];
+      if (delay === undefined || recentRetries.length >= (received ? 8 : 1)) return null;
+      recentRetries.push(now);
+      return delay;
     },
     requestInit: { headers: command.headers },
     fetchFn: async (url, init) => {
       const controller = new AbortController();
       const abort = () => controller.abort();
+      // After the file was readable, a silent connection is a lost one: retried like one.
+      const expire = () => controller.abort(received ? new TypeError("Network timeout") : undefined);
       init?.signal?.addEventListener("abort", abort, { once: true });
       if (init?.signal?.aborted) controller.abort();
-      let timer = setTimeout(abort, 15000);
+      let timer = setTimeout(expire, 15000);
       const response = await open(url, { ...init, signal: controller.signal }).catch((error) => {
         clearTimeout(timer); init?.signal?.removeEventListener("abort", abort); throw error;
       });
@@ -100,11 +111,12 @@ async function probeInput(command: Extract<RemuxCommand, { type: "probe" }>) {
       let tapAt = tapOffset(response);
       return new Response(new ReadableStream({
         async pull(sink) {
-          timer = setTimeout(abort, 15000);
+          timer = setTimeout(expire, 15000);
           try {
             const next = await reader.read();
             clearTimeout(timer);
             if (next.done) { finish(); sink.close(); return; }
+            received = true;
             if (tapAt !== null && !tapOff) {
               // Not Matroska (no EBML header at the start): stop looking.
               if (tapAt === 0 && !(next.value[0] === 0x1a && next.value[1] === 0x45 && next.value[2] === 0xdf && next.value[3] === 0xa3)) tapOff = true;

@@ -15,6 +15,7 @@ import { trackPremiumEvent } from "../premiumAnalytics";
 import { externalLaunchMode, openExternalPlayer } from "../externalPlayers";
 import { premiumAllows } from "../premiumGate";
 import { prepareBrowserStream } from "../prepareBrowserStream";
+import { isRawNetworkError } from "../playerRecovery";
 import { reportHomeServerPlayback } from "../homeServerPlayback";
 import { buildXtreamCatchupUrl } from "../iptv";
 import { recordTvPlayback } from "../iptvSession";
@@ -29,7 +30,7 @@ import type { StoreCore } from "./core";
 
 export function usePlaybackActions(store: StoreCore & Pick<ReturnType<typeof useDetailsSources>, "appendHomeServerSources" | "appendTelegramSources" | "appendVodSources" | "mergeStreams">) {
   const { activeProfile, activeProfileIdRef, activeProfileRef, addonsRef, appendHomeServerSources, appendTelegramSources, appendVodSources, busyRef, mergeStreams, ownedPlayback, playbackGeneration, playbackPreparation, selected, selectedEpisode, setActiveChannel, setActiveStream, setSelected, setSelectedEpisode, setSettings, setStreams, setToast, settingsRef, sourceGeneration, stopOwnedPlayback, streamsRef } = store;
-  const playStream = useCallback((stream: StreamSource, options: { forceTranscode?: boolean; forceRemux?: boolean; forceBrowser?: boolean } = {}) => {
+  const playStream = useCallback((stream: StreamSource, options: { forceTranscode?: boolean; forceRemux?: boolean; forceBrowser?: boolean; forceDirect?: boolean } = {}) => {
     if (isDisabledTelegramSource(stream)) {
       setToast(TELEGRAM_DISABLED_MESSAGE);
       return;
@@ -109,7 +110,7 @@ export function usePlaybackActions(store: StoreCore & Pick<ReturnType<typeof use
             prepareBrowserStream(...(() => {
               // A probe already showed this file's audio would be dropped here
               // (E-AC-3/DTS on Chromium): start in the audio-converting path.
-              const next = options.forceTranscode || candidate.convertAudio || candidate.homeServer || candidate.transcoded || !needsAudioConversion(candidate)
+              const next = options.forceTranscode || options.forceDirect || candidate.convertAudio || candidate.homeServer || candidate.transcoded || !needsAudioConversion(candidate)
                 ? candidate : { ...candidate, convertAudio: true };
               return [next, settingsRef.current, { ...options, ...(next.convertAudio ? { forceRemux: true } : {}), signal: attempt.signal }] as const;
             })()).then(result => {
@@ -135,7 +136,7 @@ export function usePlaybackActions(store: StoreCore & Pick<ReturnType<typeof use
           return;
         } catch (error) {
           if (!isCurrent() || controller.signal.aborted) return;
-          if (!initial.autoSelect) { setToast(error instanceof Error ? error.message : "Could not prepare this source."); return; }
+          if (!initial.autoSelect) { setToast(error instanceof Error && !isRawNetworkError(error.message) ? error.message : "Could not prepare this source."); return; }
           recordBrowserPlaybackFailure(candidate, "This source could not start in this browser", true);
           candidate = browserAutoplayCandidates(streamsRef.current, attempted)[0];
           // Progressive providers may still be returning sources when the first

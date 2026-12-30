@@ -129,6 +129,18 @@ export function canTryRemux(stream: CompatStream): boolean {
     && streamTransport(stream) === "file" && !videoReason(stream)
     && !/^(zip|rar|7z|iso|exe|torrent|avi|wmv|flv)$/.test(streamContainer(stream));
 }
+/**
+ * Whether <video> itself is worth a try for a file the page could not read.
+ * Repackaging needs CORS and byte ranges; <video> needs neither, and Chromium
+ * plays most MKV files as they are. The exception is a release that names only
+ * Dolby Vision: unverified, it can show wrong colours.
+ */
+export function canTryNative(stream: CompatStream): boolean {
+  return /^https?:/i.test(stream.url ?? "") && !stream.homeServer && !stream.transcoded
+    && streamTransport(stream) === "file" && !videoReason(stream)
+    && !/^(zip|rar|7z|iso|exe|torrent|avi|wmv|flv)$/.test(streamContainer(stream))
+    && (!hasDolbyVision(stream) || getMediaCapabilities().dolbyVision || /\bhdr|blu-?ray|remux/i.test(text(stream)));
+}
 export function streamPlayability(stream: CompatStream): StreamPlayability {
   if (!stream.url || stream.behaviorHints?.notWebReady) return { mode: "locked", reason: "Needs a resolved playback URL" };
   const container = streamContainer(stream);

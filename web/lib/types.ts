@@ -279,6 +279,10 @@ export interface StreamSource {
   remuxAudioIndex?: number;
   /** Remux was chosen because this browser cannot play the file's audio (shown while it starts). */
   convertAudio?: boolean;
+  /** The page may not read this file (no CORS, no ranges), so it can only play as it is, never converted. */
+  conversionBlocked?: boolean;
+  /** <video> already refused this file; do not hand it back when repackaging fails too. */
+  directFailed?: boolean;
 }
 
 export interface InstalledAddon {

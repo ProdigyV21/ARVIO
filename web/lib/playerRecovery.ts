@@ -134,6 +134,34 @@ export function monitorPlaybackStall(video: HTMLVideoElement, options: {
 
 export type PlaybackFailureKind = "network" | "format" | "timeout" | "browser_restriction" | "engine" | "unknown";
 
+/** The browser's own words for a request it refused or lost ("Failed to fetch"): they mean nothing to a viewer. */
+export function isRawNetworkError(message: string | null | undefined): boolean {
+  return /failed to fetch|load failed|network ?error|network timeout/i.test(message ?? "");
+}
+
+/**
+ * The page could not read the file: no CORS, no byte ranges, or a host that
+ * refuses requests from other sites. <video> has none of these limits, so the
+ * same file may still play directly.
+ */
+export function isUnreadableForPage(message: string | null | undefined): boolean {
+  return isRawNetworkError(message) || /does not support browser range requests|HTTP 40[13]\)/i.test(message ?? "");
+}
+
+/** A lost connection or a link the host stopped honouring, as opposed to media this browser cannot play. */
+export function isConnectionFailure(message: string | null | undefined): boolean {
+  return isRawNetworkError(message) || /\(HTTP \d{3}\)/.test(message ?? "");
+}
+
+const REMUX_RESTART_INTERVAL_MS = 60_000;
+/** One restart per minute for a converted file that was playing: enough for an expired link or a dropped connection, never a loop. */
+export function takeRemuxRestart(restarts: Map<string, number>, key: string, now = Date.now()): boolean {
+  const last = restarts.get(key);
+  if (last !== undefined && now - last < REMUX_RESTART_INTERVAL_MS) return false;
+  restarts.set(key, now);
+  return true;
+}
+
 /** Low-cardinality diagnostics only: never send source URLs, credentials or titles. */
 export function playbackFailureKind(fault?: { kind?: string; code?: string | number; message?: string }): PlaybackFailureKind {
   if (!fault) return "unknown";

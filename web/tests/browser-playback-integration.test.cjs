@@ -87,6 +87,7 @@ function preparation(overrides = {}) {
     ...load('lib/prepareBrowserStream.ts', {
       './debrid': debrid,
       './streamCompatibility': compatibility,
+      './playerRecovery': load('lib/playerRecovery.ts'),
       './resolver': load('lib/resolver.ts', { './config': { config: { resolverUrl: overrides.resolverUrl ?? '' } } }),
       './homeServerPlayback': { prepareHomeServerPlayback: async (...args) => {
         calls.push(args);
@@ -95,6 +96,15 @@ function preparation(overrides = {}) {
     }, { DOMException, Error })
   };
 }
+
+test('direct playback can be forced for a file that would be repackaged, and stays off the relay', async () => {
+  const api = preparation({ resolverUrl: 'https://relay.example' });
+  const stream = { ...file(), url: 'https://host.example/film.mkv', media: { container: 'mkv', videoCodec: 'h264', audioCodec: 'eac3' } };
+  assert.equal((await api.prepareBrowserStream(stream, {})).remux, true);
+  const direct = await api.prepareBrowserStream(stream, {}, { forceDirect: true });
+  assert.equal(direct.remux, false);
+  assert.equal(direct.url, stream.url);
+});
 
 test('declared browser-controlled addon headers use only the configured resolver for MP4, HLS and remux', async () => {
   for (const container of ['mp4', 'hls', 'mkv']) {
@@ -325,12 +335,13 @@ function conversionRecoveryHarness(overrides = {}) {
     setRemuxAudioIndex: noop, setTransportTracks: noop, defaultSubtitleIndex: () => -1,
     lastSavedRef: { current: 0 }, remuxAudioIndexRef: { current: -1 }, REMUX_STUCK_TICKS: 3,
     onToast: noop, canProviderTranscode: () => overrides.canConvert ?? true,
-    canTryRemux: () => false, hasDolbyVision: () => false, recordBrowserPlaybackFailure: noop,
+    canTryRemux: () => overrides.canRemux ?? false, canTryNative: () => overrides.canNative ?? false, hasDolbyVision: () => false, recordBrowserPlaybackFailure: noop,
+    streamTransport: source => /\.m3u8/.test(source.url) ? 'hls' : 'file',
+    remuxRestarts: new Map(), restartRemux: () => { state.restarts = (state.restarts ?? 0) + 1; },
     tryNextSource: () => { state.hops++; return !!overrides.autoSelect; },
     parseDebridStream: () => ({ provider: 'torbox' }), invalidateDebridDirectUrl: noop,
     resolveDebridDirectUrl: async () => { state.resolutions++; return { url: 'https://cdn.example/original.mkv' }; },
-    classifyMediaError: load('lib/playerRecovery.ts').classifyMediaError,
-    playbackFailureKind: load('lib/playerRecovery.ts').playbackFailureKind,
+    ...load('lib/playerRecovery.ts'),
     failureDiagnosticRef: { current: {} },
     xtreamHlsVariant: () => null, resolverMediaUrl: () => null, liveTvProxyHeaders: () => ({}), isLikelyHlsUrl: () => false,
     // Live TV plans its own attempts (lib/liveTvPlayback.ts); this file's live
@@ -445,6 +456,49 @@ test('a probe failure preserves the pending resume position instead of replacing
   assert.equal(h.state.selections.length, 1);
   assert.equal(h.state.selections[0].next.resumePositionSeconds, 930);
   cleanup();
+});
+
+test('a file the page may not read is handed to <video> once, before conversion or another source', async () => {
+  for (const message of ['Failed to fetch', 'This source does not support browser range requests', 'The host refused this link (HTTP 403); it may have expired']) {
+    const unreadable = { canNative: true, autoSelect: true, probe: (options) => { options.onError(message); return null; } };
+    const h = conversionRecoveryHarness(unreadable);
+    const cleanup = h.setup(); await flush();
+    assert.equal(h.state.selections.length, 1);
+    assert.deepEqual({ ...h.state.selections[0].options }, { forceBrowser: true, forceDirect: true });
+    assert.equal(h.state.selections[0].next.conversionBlocked, true);
+    assert.equal(h.state.hops, 0);
+    cleanup();
+    // <video> had already refused it: no way back, go on as before.
+    const refused = conversionRecoveryHarness({ ...unreadable, canConvert: false, stream: { directFailed: true } });
+    const stop = refused.setup(); await flush();
+    assert.equal(refused.state.selections.length, 0);
+    assert.equal(refused.state.hops, 1);
+    stop();
+  }
+});
+
+test('the browser wording "Failed to fetch" never reaches the error screen', async () => {
+  const h = conversionRecoveryHarness({ canConvert: false, probe: (options) => { options.onError('Failed to fetch'); return null; } });
+  const cleanup = h.setup(); await flush();
+  assert.equal(h.state.errors.at(-1), true);
+  assert.equal(h.state.details.at(-1), '');
+  cleanup();
+});
+
+test('a converted film that was playing restarts once on a fresh link after a lost connection', async () => {
+  const h = conversionRecoveryHarness();
+  const cleanup = h.setup(); await flush();
+  for (let n = 0; n < 3; n++) { h.video.currentTime += 1; h.tick(); }
+  h.error('The host refused this link (HTTP 403); it may have expired'); await flush();
+  assert.equal(h.state.resolutions, 1);
+  assert.equal(h.state.selections.length, 1);
+  assert.equal(h.state.selections[0].next.url, 'https://cdn.example/original.mkv');
+  assert.equal(h.state.selections[0].next.resumePositionSeconds, 423);
+  assert.equal(h.state.selections[0].options.forceRemux, true);
+  cleanup();
+  const { takeRemuxRestart } = load('lib/playerRecovery.ts');
+  const restarts = new Map();
+  assert.deepEqual([0, 30_000, 61_000].map((now) => takeRemuxRestart(restarts, 'film', now)), [true, false, true]);
 });
 
 test('unsupported probe codecs and exhausted remux watchdogs both use provider conversion', async () => {
@@ -647,7 +701,7 @@ function storeHarness(prepare, report = async () => {}, overrides = {}) {
     prepareBrowserStream: prepare, reportHomeServerPlayback: report,
     busyRef: { current: "" }, streamsRef: { current: [] }, needsAudioConversion: () => false, browserAutoplayCandidates: (streams, excluded = new Set()) => streams.filter(s => s.url && !excluded.has(s.originalUrl ?? s.url)), recordBrowserPlaybackFailure: () => {},
     setActiveChannel: () => {}, setActiveStream: (value) => { state.active = value; state.accepted.push(value); },
-    setToast: (value) => state.toasts.push(value),
+    setToast: (value) => state.toasts.push(value), isRawNetworkError: load('lib/playerRecovery.ts').isRawNetworkError,
     openLiveExternally: () => false, recordChannelPlayback: () => {}, buildXtreamCatchupUrl: () => 'https://iptv.example/archive.m3u8',
     window: { setTimeout: (fn) => { const id = state.timers.size + 1; state.timers.set(id, fn); return id; }, clearTimeout: (id) => state.timers.delete(id) },
     ...overrides

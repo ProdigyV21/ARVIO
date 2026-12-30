@@ -323,6 +323,7 @@ function torboxError(envelope: TorboxEnvelope<unknown>): string {
 type RdTorrent = { id: string; hash?: string };
 type RdTorrentInfo = {
   id: string;
+  status?: string;
   files?: Array<{ id: number; path?: string; bytes?: number; selected?: number }>;
   links?: string[];
 };
@@ -344,13 +345,31 @@ async function rdPost<T>(path: string, apiKey: string, form: Record<string, stri
   });
 }
 
+/**
+ * Adds the torrent the viewer just pressed Play on, as the other services do and
+ * as the addon's own link would. A cached torrent is ready right after its files
+ * are selected; Real-Debrid starts downloading anything else, like it does for
+ * the addon's link.
+ */
+async function rdAddTorrent(info: DebridStreamInfo): Promise<RdTorrentInfo | { error: string }> {
+  const added = await rdPost<{ id?: string }>("/torrents/addMagnet", info.apiKey, { magnet: `magnet:?xt=urn:btih:${info.infoHash}` });
+  if (!added?.id) return { error: "Real-Debrid could not add this source." };
+  const listed = await rdGet<RdTorrentInfo>(`/torrents/info/${added.id}`, info.apiKey);
+  // Every episode of a pack, so the next one is in the account as well.
+  const videos = (listed.files ?? []).filter((file) => VIDEO_FILE.test(file.path ?? ""));
+  if (videos.length) {
+    await rdPost(`/torrents/selectFiles/${added.id}`, info.apiKey, { files: videos.map((file) => file.id).join(",") });
+    const detail = await rdGet<RdTorrentInfo>(`/torrents/info/${added.id}`, info.apiKey);
+    if (detail.status === "downloaded") return detail;
+  }
+  return { error: "This file is not cached on Real-Debrid yet. Try again once Real-Debrid has downloaded it, or choose another source." };
+}
+
 async function rdUnrestrict(info: DebridStreamInfo): Promise<RdUnrestrict | { error: string }> {
   const torrents = await rdGet<RdTorrent[]>("/torrents?limit=100", info.apiKey);
   const torrent = torrents.find((entry) => entry.hash?.toLowerCase() === info.infoHash);
-  if (!torrent) {
-    return { error: "This file is not in your Real-Debrid account yet. Start it once, then try again." };
-  }
-  const detail = await rdGet<RdTorrentInfo>(`/torrents/info/${torrent.id}`, info.apiKey);
+  const detail = torrent ? await rdGet<RdTorrentInfo>(`/torrents/info/${torrent.id}`, info.apiKey) : await rdAddTorrent(info);
+  if ("error" in detail) return { error: detail.error };
   const selected = (detail.files ?? []).filter((file) => file.selected === 1);
   const videos = selected.filter((file) => VIDEO_FILE.test(file.path ?? ""));
   // Torrentio's Real-Debrid /null/<index> route explicitly uses file.id - 1.
