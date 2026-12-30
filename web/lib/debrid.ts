@@ -21,9 +21,10 @@ export type TranscodeResult =
   | { url?: undefined; error: string };
 
 // Torrentio emits /<provider>/<key>/<hash>/<filename-or-null>/<fileIdx>.
+// Since late 2026 it repeats the file name: /<filename-or-null>/<fileIdx>/<filename>.
 // Also retain the /resolve prefix and legacy /<index>/<filename> inputs.
 // https://github.com/TheBeastLT/torrentio-scraper/tree/master/addon/moch
-const TORRENTIO_RESOLVE = /\/(?:resolve\/)?(torbox|realdebrid|real-debrid|premiumize|alldebrid)(?:=|\/)([^/]+)\/([a-fA-F0-9]{40})(?:\/([^/]+))?(?:\/([^/]+))?\/?$/;
+const TORRENTIO_RESOLVE = /\/(?:resolve\/)?(torbox|realdebrid|real-debrid|premiumize|alldebrid)(?:=|\/)([^/]+)\/([a-fA-F0-9]{40})(?:\/([^/]+))?(?:\/([^/]+))?(?:\/([^/]+))?\/?$/;
 
 function normalizeProvider(raw: string): DebridProvider {
   if (raw === "torbox") return "torbox";
@@ -38,14 +39,16 @@ export function parseDebridStream(url: string | null | undefined): DebridStreamI
   try { path = new URL(url).pathname; } catch { return null; }
   const match = path.match(TORRENTIO_RESOLVE);
   if (!match) return null;
-  const [, provider, apiKey, infoHash, first, second] = match;
+  const [, provider, apiKey, infoHash, first, second, repeated] = match;
   if (!apiKey || apiKey.length < 8) return null;
   let fileName: string | undefined = first;
   let fileIndex: number | undefined;
+  // Only the known long form: an index, then a video file's name.
+  if (repeated !== undefined && !(/^\d+$/.test(second) && VIDEO_FILE.test(safeDecode(repeated)))) return null;
   if (second !== undefined) {
     if (/^\d+$/.test(second)) {
       fileIndex = Number(second);
-      if (first === "null" || first === "undefined") fileName = undefined;
+      if (first === "null" || first === "undefined") fileName = repeated;
     } else if (/^\d+$/.test(first)) {
       fileIndex = Number(first);
       fileName = second;
