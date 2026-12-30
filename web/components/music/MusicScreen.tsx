@@ -363,8 +363,8 @@ function SourcesView() {
               ))}
             </div>
             <label>{translateUi("Server address")}<input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://music.example.com" inputMode="url" autoComplete="url" required /></label>
-            <label>{translateUi("Username")}<input value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" required /></label>
-            <label>{translateUi("Password")}<input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" /></label>
+            <label>{translateUi("Username")}<input value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="off" required /></label>
+            <label>{translateUi("Password")}<input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" /></label>
             {insecurePage && <p className="music-hint">{translateUi("Use the server's https address. Browsers block plain http:// servers (like 192.168.1.10:4533) on a secure page; a reverse proxy or Tailscale gives your server an https address.")}</p>}
             {error && <p className="music-error" role="alert">{translateUi("Could not connect: {value0}", { value0: error })}</p>}
             <button type="submit" className="music-primary" disabled={busy !== null}>{busy === "server" ? translateUi("Connecting…") : translateUi("Connect")}</button>
