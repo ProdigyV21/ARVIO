@@ -9,6 +9,7 @@ import com.arflix.tv.ui.screens.player.dubbing.DubLog
 import com.arflix.tv.ui.screens.player.dubbing.DubScene
 import com.arflix.tv.ui.screens.player.dubbing.DubStudio
 import com.arflix.tv.ui.screens.player.dubbing.DubTerms
+import com.arflix.tv.ui.screens.player.dubbing.DubTimeline
 import com.arflix.tv.ui.screens.player.dubbing.DubVoice
 import com.arflix.tv.ui.screens.player.subtitles.bilingual.TimedText
 import java.io.Closeable
@@ -33,6 +34,7 @@ internal class LocalDubStudio(
     private var ear: SpeakerEar? = null
     private var print: SpeakerPrint? = null
     private var manOrWoman: ManOrWoman? = null
+    private val pace = SpeakingPace()
     private val createdAtMs = SystemClock.elapsedRealtime()
 
     @Volatile private var closed = false
@@ -43,7 +45,7 @@ internal class LocalDubStudio(
         sceneTimeoutMs = 60_000L,
         // It answers every time, and a second request would only have to wait for the first.
         repeatAfterMs = Long.MAX_VALUE,
-        maxWaitMs = 45_000L,
+        maxWaitMs = 15_000L,
         lineLeadMs = 5_000L,
         saysWhatIsWritten = true,
         actors = ACTORS,
@@ -78,14 +80,19 @@ internal class LocalDubStudio(
     override fun speak(line: DubLine, actor: String, onSpoken: (ShortArray) -> Unit, onLost: (DubFailure) -> Unit): Closeable {
         val request = Request()
         run(SharedVoice.worker, request) {
+            var startedAtMs = 0L
             val samples = try {
-                SharedVoice.get(files, languageCode).speak(line, actor) { !request.over && !closed }
+                val voice = SharedVoice.get(files, languageCode)
+                startedAtMs = SystemClock.elapsedRealtime()
+                voice.speak(line, actor) { !request.over && !closed }
             } catch (error: Throwable) {
                 DubLog.w("a line was not spoken: $error")
                 if (!request.over) onLost(if (SharedVoice.isOpen) DubFailure.CONNECTION else DubFailure.DEVICE)
                 return@run
             }
-            if (samples != null && !request.over) onSpoken(samples)
+            if (samples == null || request.over) return@run
+            pace.add(spokenMs = samples.size * 1_000L / DubTimeline.RATE, tookMs = SystemClock.elapsedRealtime() - startedAtMs)
+            if (pace.isHopeless) onLost(DubFailure.PACE) else onSpoken(samples)
         }
         return request
     }

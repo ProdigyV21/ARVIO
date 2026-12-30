@@ -1,5 +1,6 @@
 package com.arflix.tv.ui.screens.player.dubbing
 
+import android.content.Context
 import java.io.File
 import java.io.RandomAccessFile
 import java.nio.ByteBuffer
@@ -52,6 +53,11 @@ internal class DubShelf(
         writer.execute { filesOf(film).forEach { it.delete() } }
     }
 
+    /** Deletes every kept dub, and waits until that is done. */
+    fun clear() {
+        writer.submit { directory.listFiles().orEmpty().forEach { it.delete() } }.get()
+    }
+
     /** Whether [bytes] more fit into [growing], after dropping older films if that takes it. */
     internal fun makeRoom(growing: File, bytes: Int): Boolean {
         directory.mkdirs()
@@ -75,6 +81,9 @@ internal class DubShelf(
 
     companion object {
         const val LIMIT_BYTES = 300L * 1024 * 1024
+
+        fun directory(context: Context): File = File(context.noBackupFilesDir, "dubs")
+
         /** The device keeps at least this much for everything else. */
         private const val KEEP_FREE_BYTES = 150L * 1024 * 1024
         private const val EXTENSION = ".voices"

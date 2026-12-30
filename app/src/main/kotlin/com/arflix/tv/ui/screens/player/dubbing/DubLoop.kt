@@ -309,7 +309,9 @@ internal class DubLoop(
     /** The dub goes on at [start]. Whatever is said between [next] and there is left as it is. */
     private fun reach(start: Int, play: Int) {
         val from = if (coveredFrom == NONE) play else next
-        if (!held && (store.nextHeard(from) ?: start) < start) leaveOut(from, start, DubGap.LATE, isKept = true)
+        // Not from [from] on: nothing is late before somebody speaks, and a single sound is not a voice.
+        val voice = (from until start).firstOrNull(store::isSpeech)
+        if (!held && voice != null && (voice until start).count(store::isSpeech) >= VOICE) leaveOut(voice, start, DubGap.LATE, isKept = true)
         if (coveredFrom == NONE) {
             coveredFrom = if (held) play else start
             keeper.begin(coveredFrom, cut = false)
@@ -672,6 +674,8 @@ internal class DubLoop(
         private const val KEEP = 2_812 // 90 s
         private const val JUMP = 94 // 3 s
         private const val LEAD_IN = 16 // 0.5 s
+        /** Less than this is not somebody who speaks. */
+        private const val VOICE = 12 // 0.4 s
         private const val LINE_IN = 3
         private const val QUIET = 6
         /** [OUTPUT_BUFFER_US], and the time it takes to stop the film. */

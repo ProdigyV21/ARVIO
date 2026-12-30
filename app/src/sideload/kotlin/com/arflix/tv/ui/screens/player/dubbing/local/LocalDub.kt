@@ -22,6 +22,12 @@ internal object LocalDub {
     fun download(context: Context, languageCode: String) = LocalDubModel.download(context, languageCode)
     fun cancelDownload() = LocalDubModel.cancel()
 
+    /** What the downloads of all languages take on this device. */
+    fun usedBytes(context: Context): Long = LocalDubModel.usedBytes(context)
+
+    /** Deletes them. Not for the main thread. */
+    fun delete(context: Context) = LocalDubModel.delete(context)
+
     fun studio(context: Context, languageCode: String, cues: (fromMs: Long) -> List<DubCue>): DubStudio =
         LocalDubStudio(LocalDubModel.directory(context), languageCode, cues)
 }

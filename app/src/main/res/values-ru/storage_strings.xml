@@ -15,6 +15,10 @@
     <string name="storage_part_playback_desc">Видео, сохранённое для перемотки назад без повторной загрузки.</string>
     <string name="storage_part_other_cache">Другой кэш</string>
     <string name="storage_part_other_cache_desc">Изображения, музыка и загруженные обновления.</string>
+    <string name="storage_part_dub_voices">Бесплатная ИИ-озвучка</string>
+    <string name="storage_part_dub_voices_desc">Загруженные голоса. Загрузятся снова, когда вы опять выберете бесплатную озвучку.</string>
+    <string name="storage_part_dubs">Готовые озвучки</string>
+    <string name="storage_part_dubs_desc">Уже озвученные фильмы, до 300 МБ. Озвучка Google в следующий раз оплачивается заново.</string>
     <string name="storage_part_other_data">Настройки и другие данные</string>
     <string name="storage_part_other_data_desc">Профили, дополнения и настройки. Здесь не очищаются.</string>
     <string name="storage_clear">Очистить</string>

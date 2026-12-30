@@ -15,6 +15,10 @@
     <string name="storage_part_playback_desc">Gespeichertes Video, damit du zurückspulen kannst, ohne erneut herunterzuladen.</string>
     <string name="storage_part_other_cache">Anderer Cache</string>
     <string name="storage_part_other_cache_desc">Bilder, Musik und heruntergeladene Updates.</string>
+    <string name="storage_part_dub_voices">Kostenlose KI-Synchronisation</string>
+    <string name="storage_part_dub_voices_desc">Heruntergeladene Stimmen. Werden erneut geladen, wenn du die kostenlose Synchronisation wieder wählst.</string>
+    <string name="storage_part_dubs">Fertige Synchronisationen</string>
+    <string name="storage_part_dubs_desc">Bereits synchronisierte Filme, bis zu 300 MB. Was Google synchronisiert hat, wird beim nächsten Mal erneut berechnet.</string>
     <string name="storage_part_other_data">Einstellungen und andere Daten</string>
     <string name="storage_part_other_data_desc">Profile, Add-ons und Einstellungen. Werden hier nicht geleert.</string>
     <string name="storage_clear">Leeren</string>

@@ -382,6 +382,28 @@ class DubLoopTest {
     }
 
     @Test
+    fun `a dub is not called late before somebody speaks`() {
+        // A film that begins with music, which has a sound in it that could be a voice.
+        film(60, 4.0..4.1, 20.0..26.0)
+        repeat(26) {
+            run(1)
+            assertEquals("at ${playMs / 1_000}", null, loop.gapAt((playMs * 1_000).toLong()))
+        }
+        assertTrue(speaksAt(21.0))
+    }
+
+    @Test
+    fun `a dub is late from the first voice without it`() {
+        film(60, 4.0..30.0)
+        run(1)
+        assertEquals(null, loop.gapAt(3_500_000L))
+        assertEquals(DubGap.LATE, loop.gapAt(4_500_000L))
+        run(12)
+        assertEquals(null, loop.gapAt((playMs * 1_000).toLong()))
+        assertTrue(speaksAt(playMs / 1_000))
+    }
+
+    @Test
     fun `a line just before a long silence is waited for`() {
         film(60, 10.0..12.0, 40.0..44.0)
         playMs = 10_000.0

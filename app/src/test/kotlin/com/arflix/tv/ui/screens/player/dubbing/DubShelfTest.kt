@@ -79,6 +79,16 @@ class DubShelfTest {
     }
 
     @Test
+    fun `all of it can be deleted`() {
+        listOf("film", "other film").forEach { film -> shelf().open(film, "track").apply { save(segment(0, 40)) }.close() }
+        written()
+        assertTrue(shelf().has("film") && shelf().has("other film"))
+        shelf().clear()
+        assertFalse(shelf().has("film") || shelf().has("other film"))
+        assertEquals(0L, folder.root.walkTopDown().filter { it.isFile }.sumOf { it.length() })
+    }
+
+    @Test
     fun `it can be read before it is written`() {
         val gate = java.util.concurrent.CountDownLatch(1)
         val archive = shelf().open("film", "track")

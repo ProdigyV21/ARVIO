@@ -124,8 +124,7 @@ internal class PlayerDubbing(
     }
 
     fun stop(byUser: Boolean = false) {
-        // Whoever chooses the film's own sound meanwhile does not want the dub once it has been downloaded.
-        if (byUser) awaited = null
+        if (byUser) giveUpDownload()
         if (!controller.isOn) return
         controller.stop()
         renderers.setPcmOnly(false)
@@ -136,7 +135,7 @@ internal class PlayerDubbing(
     /** Only for who chooses a dub in the menu, for this one film: it takes data or money, so nothing starts it by itself. */
     private fun start(setup: DubbingSetup, again: Boolean) {
         ending = null
-        awaited = null
+        giveUpDownload()
         spoken = setup
         replacedPassthrough = replacedPassthrough || renderers.isPassingThrough
         renderers.setPcmOnly(true)
@@ -262,14 +261,17 @@ internal class PlayerDubbing(
     /** The model of the local dub is not here yet: get it, and dub once it is; or, when that is under way already, don't. */
     private fun fetchOrCancel(setup: DubbingSetup, model: DubModelState, context: Context) {
         ending = null
-        if (model is DubModelState.Loading && awaited?.key == setup.key) {
-            awaited = null
-            LocalDub.cancelDownload()
-            return
-        }
+        if (model is DubModelState.Loading && awaited?.key == setup.key) return giveUpDownload()
         // From here on its state tells about this download and not about one before.
         LocalDub.download(context, setup.languageCode)
         awaited = setup
+    }
+
+    /** Whoever chooses another sound meanwhile does not want the rest of the download. What is there stays for the next time. */
+    private fun giveUpDownload() {
+        if (awaited == null) return
+        awaited = null
+        LocalDub.cancelDownload()
     }
 
     /** Dubs as soon as the model is there, or says why it is not. */

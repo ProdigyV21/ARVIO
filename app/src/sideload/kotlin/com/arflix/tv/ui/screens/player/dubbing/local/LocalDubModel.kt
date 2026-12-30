@@ -115,7 +115,31 @@ internal object LocalDubModel {
     fun state(languageCode: String): StateFlow<DubModelState> = (packs[languageCode]?.state ?: none).asStateFlow()
     fun missingMb(languageCode: String): Int = megabytes(packs[languageCode]?.missingBytes ?: 0L)
 
-    fun directory(context: Context): File = File(context.noBackupFilesDir, "dubbing/bluetts-3")
+    fun directory(context: Context): File = File(root(context), "bluetts-3")
+
+    /** Holds what earlier versions of the app downloaded too. */
+    private fun root(context: Context) = File(context.noBackupFilesDir, "dubbing")
+
+    fun usedBytes(context: Context): Long = root(context).walkTopDown().filter { it.isFile }.sumOf { it.length() }
+
+    /** Deletes the downloads of all languages, and ends one that is under way. */
+    fun delete(context: Context) {
+        val before = synchronized(this) {
+            cancel()
+            cancelled
+        }
+        // It may still write to the files.
+        before?.join()
+        synchronized(this) {
+            // Chosen again meanwhile.
+            if (current != null) return
+            root(context).deleteRecursively()
+            for (pack in packs.values) {
+                pack.missingBytes = pack.totalBytes
+                pack.state.value = DubModelState.Absent
+            }
+        }
+    }
 
     /** Looks which files are there, for [state] and [missingMb]. */
     fun check(context: Context) {

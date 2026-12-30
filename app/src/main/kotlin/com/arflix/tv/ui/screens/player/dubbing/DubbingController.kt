@@ -21,7 +21,6 @@ import com.arflix.tv.ui.screens.player.dubbing.local.LocalDub
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import java.io.File
 
 /**
  * AI dubbing of the playing film: its sound is copied while the player loads it, ahead of
@@ -34,7 +33,7 @@ import java.io.File
 internal class DubbingController(context: Context) {
     private val appContext = context.applicationContext
     private val timeline = DubTimeline()
-    private val shelf = DubShelf(File(appContext.noBackupFilesDir, "dubs"))
+    private val shelf = DubShelf(DubShelf.directory(appContext))
     val mixer = DubMixer(timeline)
 
     private val _status = MutableStateFlow<DubStatus>(DubStatus.Off)

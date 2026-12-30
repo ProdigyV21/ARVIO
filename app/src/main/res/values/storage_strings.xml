@@ -15,6 +15,10 @@
     <string name="storage_part_playback_desc">Video kept so you can rewind without downloading again.</string>
     <string name="storage_part_other_cache">Other cache</string>
     <string name="storage_part_other_cache_desc">Images, music and downloaded updates.</string>
+    <string name="storage_part_dub_voices">Free AI dubbing</string>
+    <string name="storage_part_dub_voices_desc">Downloaded voices. Downloaded again when you choose the free dubbing the next time.</string>
+    <string name="storage_part_dubs">Finished dubs</string>
+    <string name="storage_part_dubs_desc">Films that were already dubbed, up to 300 MB. What Google dubbed is billed again the next time.</string>
     <string name="storage_part_other_data">Settings and other data</string>
     <string name="storage_part_other_data_desc">Profiles, add-ons and settings. Not cleared here.</string>
     <string name="storage_clear">Clear</string>

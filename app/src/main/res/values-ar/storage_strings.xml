@@ -15,6 +15,10 @@
     <string name="storage_part_playback_desc">فيديو محفوظ لتتمكن من الترجيع دون إعادة التنزيل.</string>
     <string name="storage_part_other_cache">ذاكرة مؤقتة أخرى</string>
     <string name="storage_part_other_cache_desc">الصور والموسيقى والتحديثات المنزّلة.</string>
+    <string name="storage_part_dub_voices">الدبلجة المجانية بالذكاء الاصطناعي</string>
+    <string name="storage_part_dub_voices_desc">الأصوات التي تم تنزيلها. تُنزَّل من جديد عندما تختار الدبلجة المجانية مرة أخرى.</string>
+    <string name="storage_part_dubs">الدبلجات المكتملة</string>
+    <string name="storage_part_dubs_desc">أفلام تمت دبلجتها، حتى 300 م.ب. ما دبلجه Google تُحتسب تكلفته من جديد في المرة القادمة.</string>
     <string name="storage_part_other_data">الإعدادات وبيانات أخرى</string>
     <string name="storage_part_other_data_desc">الملفات الشخصية والإضافات والإعدادات. لا تُمسح هنا.</string>
     <string name="storage_clear">مسح</string>

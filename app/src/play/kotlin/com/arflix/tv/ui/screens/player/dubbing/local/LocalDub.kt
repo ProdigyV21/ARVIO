@@ -18,6 +18,8 @@ internal object LocalDub {
     fun check(context: Context) = Unit
     fun download(context: Context, languageCode: String) = Unit
     fun cancelDownload() = Unit
+    fun usedBytes(context: Context): Long = 0L
+    fun delete(context: Context) = Unit
 
     fun studio(context: Context, languageCode: String, cues: (fromMs: Long) -> List<DubCue>): DubStudio =
         throw UnsupportedOperationException("no local dub in this build")
