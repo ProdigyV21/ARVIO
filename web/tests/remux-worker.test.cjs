@@ -75,7 +75,7 @@ function workerHarness(t, packets, fetch = async () => { throw new Error('Unexpe
   const port = {
     postMessage(message) {
       emit(message);
-      if (message.type === 'chunk') queueMicrotask(() => port.onmessage({ data: { type: 'ack', id: message.id } }));
+      if (message.type === 'chunk' && !overrides.holdAck?.(message)) queueMicrotask(() => port.onmessage({ data: { type: 'ack', id: message.id } }));
     }
   };
   load('lib/remux.worker.ts', {
@@ -369,4 +369,21 @@ test('IPTV files read one range at a time and reuse the panel redirect within on
   assert.equal(other.options().parallelism, undefined);
   for (let i = 0; i < 2; i++) await read(other.options());
   assert.deepEqual(requests, [panel, panel]);
+});
+
+test('A jump while the previous run is still writing starts the new run', { timeout: 5000 }, async (t) => {
+  const packets = Array.from({ length: 600 }, (_, i) => new mb.EncodedPacket(i % 240 === 0 ? keyData : deltaData, i % 240 === 0 ? 'key' : 'delta', i / 24, 1 / 24, i));
+  for (const written of [1, 2, 3, 4]) {
+    // The player is still busy with piece number `written` when the viewer jumps.
+    let chunks = 0;
+    const worker = workerHarness(t, packets, undefined, [], { holdAck: ({ generation }) => generation === 0 && ++chunks >= written });
+    await probe(worker);
+    worker.send({ type: 'start', generation: 0, time: 0, audioIndex: -1 });
+    while (chunks < written) await flush();
+    for (let i = 0; i < 20; i++) await flush();
+    worker.send({ type: 'start', generation: 1, time: 0, audioIndex: -1 });
+    worker.send({ type: 'clock', time: 30 });
+    const last = await worker.waitFor((message) => message.type === 'error' || (message.type === 'end' && message.generation === 1));
+    assert.equal(last.type, 'end', `${written}: ${last.message}`);
+  }
 });
