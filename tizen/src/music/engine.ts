@@ -83,6 +83,23 @@ async function addressOf(track: MusicTrack): Promise<string> {
 
 // ── Playing ──
 
+// A free source like Audius can take half a minute to get a song ready, or not answer at all the first
+// time, and be quick right after. So a song that gives no sign is asked again a few times.
+const AGAIN_MS = [12_000, 18_000, 25_000, 35_000];
+let asked = 0, againTimer = 0;
+function ask(url: string, at: number) {
+  const mine = load, player = element();
+  window.clearTimeout(againTimer);
+  player.src = url;
+  if (at > 0) player.addEventListener("loadedmetadata", () => { if (mine === load) player.currentTime = at; }, { once: true });
+  if (wanted) player.play().catch((error: unknown) => { if (mine === load && error instanceof DOMException && error.name === "NotAllowedError") { wanted = false; set({ playing: false, buffering: false }); } });
+  else set({ buffering: false });
+  againTimer = window.setTimeout(() => {
+    if (mine !== load || !wanted || player.readyState > 0) return;
+    if (asked < AGAIN_MS.length) ask(url, at); else void failed(url, 2);
+  }, AGAIN_MS[asked++] ?? 45_000);
+}
+
 let audio: HTMLAudioElement | null = null, load = 0, reported = "", wanted = false;
 function element(): HTMLAudioElement {
   if (audio) return audio;
@@ -105,25 +122,33 @@ function element(): HTMLAudioElement {
   player.addEventListener("pause", () => { if (state.playing) set({ playing: false }); });
   player.addEventListener("waiting", () => { if (player.src && wanted) set({ playing: false, buffering: true }); });
   player.addEventListener("ended", ended);
-  player.addEventListener("error", () => { if (player.getAttribute("src")) void failed(player.src, player.error?.code ?? 0); });
+  player.addEventListener("error", () => { // Emptying the player gives an error too, which may arrive when the next song is in.
+    if (player.error && player.getAttribute("src")) void failed(player.src, player.error.code); });
   return player;
 }
 function silence() {
+  window.clearTimeout(againTimer);
   if (!audio) return;
   audio.pause();
   audio.removeAttribute("src");
   audio.load();
 }
 async function failed(url: string, code: number) {
-  const mine = load;
-  resolved.clear();
-  let problem: Problem = { kind: "format" };
+  const mine = load, begun = (audio?.readyState ?? 0) > 0;
+  let problem: Problem = { kind: code === 2 ? "stream" : "format" };
+  window.clearTimeout(againTimer);
   if (code !== 3) {
     // The element does not say why: ask the server for the first bytes.
-    try { const answer = await fetch(url, { headers: { range: "bytes=0-1" } }); if (!answer.ok) problem = { kind: "stream" }; }
-    catch { problem = { kind: navigator.onLine ? "stream" : "offline" }; }
+    const stop = new AbortController(), late = window.setTimeout(() => stop.abort(), 15_000);
+    try {
+      const answer = await fetch(url, { headers: { range: "bytes=0-1" }, signal: stop.signal });
+      if (!answer.ok) problem = { kind: "stream" };
+      else if (mine === load && !begun && wanted && asked < AGAIN_MS.length) { ask(url, position); return; }
+    } catch { problem = { kind: navigator.onLine ? "stream" : "offline" }; }
+    finally { window.clearTimeout(late); stop.abort(); }
   }
   if (mine !== load) return;
+  resolved.clear();
   wanted = false;
   silence();
   set({ playing: false, buffering: false, problem });
@@ -148,11 +173,8 @@ async function start(at = 0, play = true) {
     return;
   }
   if (mine !== load) return;
-  const player = element();
-  player.src = url;
-  if (at > 0) player.addEventListener("loadedmetadata", () => { if (mine === load) player.currentTime = at; }, { once: true });
-  if (wanted) player.play().catch((error: unknown) => { if (mine === load && error instanceof DOMException && error.name === "NotAllowedError") { wanted = false; set({ playing: false, buffering: false }); } });
-  else set({ buffering: false });
+  asked = 0;
+  ask(url, at);
 }
 /** The first song after this one that a source has. */
 async function jumpOver(mine: number) {

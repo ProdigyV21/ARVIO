@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { hasMusicSources, useMusicLibrary } from "@/lib/music/library";
 import { isChartShelf } from "@/lib/music/text";
 import type { MusicAlbum } from "@/lib/music/types";
+import { useAppPick } from "@/lib/store";
 import { usePrefs } from "~/data/prefs";
 import { Pill } from "~/ui/Choices";
 import { F } from "~/ui/focus";
@@ -31,6 +32,7 @@ export function ForYou({ active }: { active: boolean }) {
   const [picked, setPicked] = useState<HeroItem | null>(heroes.get(memory) ?? null);
   const handle = useRef<LanesHandle>(null);
   useEffect(() => { setSpot(spots.get(memory) ?? null); setPicked(heroes.get(memory) ?? null); }, [memory]);
+  const { setToast } = useAppPick("setToast");
   const nothing = !collections.favoriteTracks.length && !collections.favoriteAlbums.length && !collections.playlists.length;
 
   const rows = useMemo<Row[]>(() => rowsOf(shelves, collections, taste, topSongs, chartsPlayable).map((row, place): Row => {
@@ -51,7 +53,7 @@ export function ForYou({ active }: { active: boolean }) {
             const tile = tiles[index - 1], round = tile.type === "ARTIST", icon: IconName = round ? "person" : tile.type === "PLAYLIST" ? "queue" : "album";
             return <div className={`m-dial ${on ? "is-focused" : ""}`}>{isLiked(index - 1) ? <span className="is-liked"><Icon name="heart" size={28} /></span> : <span><Cover url={tile.coverUrl} icon={icon} size={round ? 60 : 76} radius={0} round={round} /></span>}<b>{isLiked(index - 1) ? liked : tile.name}</b></div>;
           }, { width: 480, gap: 28 }),
-          ok: (index) => { if (!index) surpriseMe(); else if (isLiked(index - 1)) openPlaylist(LIKED); else openPin(tiles[index - 1]); },
+          ok: (index) => { if (!index) void surpriseMe().then((found) => { if (!found) setToast(t("Could not load")); }); else if (isLiked(index - 1)) openPlaylist(LIKED); else openPin(tiles[index - 1]); },
           menu: (index) => { if (index && !tiles[index - 1].loose) askPin(t, tiles[index - 1], isLiked(index - 1) ? liked : tiles[index - 1].name); }
         };
       }

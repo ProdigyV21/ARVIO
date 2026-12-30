@@ -42,7 +42,7 @@ export function matchScore(playing: string, subtitle: string): number {
 const isOff = (language: string | undefined) => !language || /^(off|none|disabled)$/i.test(language.trim());
 
 export function groupsOf(files: Subtitle[], built: MediaTrack[], settings: AppSettings, playing: string): Group[] {
-  const all: Choice[] = built.map((track) => ({ key: `built:${track.id}`, built: track.id, url: "", language: track.language || track.label, group: subtitleLanguageLabel(track.language || track.label), label: track.label, detail: "", provider: "", forced: /forced/i.test(track.label), score: 100 }));
+  const all: Choice[] = built.map((track) => ({ key: `built:${track.id}`, built: track.id, url: "", language: track.language || track.label, group: subtitleLanguageLabel(track.language || track.label), label: track.label, detail: "", provider: "", forced: Boolean(track.forced) || /forced/i.test(track.label), score: 100 }));
   files.forEach((file) => {
     if (!file.url) return;
     const extra = file as Subtitle & { id?: string; provider?: string; isForced?: boolean };

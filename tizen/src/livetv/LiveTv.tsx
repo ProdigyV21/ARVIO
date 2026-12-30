@@ -10,7 +10,7 @@ import { groupKey } from "@/lib/iptv";
 import { useLanguage } from "@/lib/i18n";
 import { peekStartupChannel, takeStartupChannel } from "@/lib/liveTvStartup";
 import { nextShowOf, programmeReminder, programmeReminderId, withProgrammeReminder } from "@/lib/programmeReminders";
-import { requestSourceSettings } from "@/lib/sourceSetup";
+import { requestSettings } from "@/lib/sourceSetup";
 import { loadStored, saveStored } from "@/lib/storage";
 import { useAppPick } from "@/lib/store";
 import type { IptvChannel, IptvChannelFolder, IptvProgram, MediaItem } from "@/lib/types";
@@ -393,7 +393,7 @@ export function LiveTv({ hidden }: { hidden: boolean }) {
 
   if (empty && !live.loading) return <div className="page live-empty" style={hidden ? { visibility: "hidden" } : undefined}>
     <p>{t("No IPTV playlist configured.")}</p>
-    <F className="live-empty-button" auto={!hidden && !barFocused} onKey={(press) => { if (press.key !== "up") return false; focusBar(); return true; }} onOk={() => { requestSourceSettings("tv"); go("settings"); }}>{t("Open settings")}</F>
+    <F className="live-empty-button" auto={!hidden && !barFocused} onKey={(press) => { if (press.key !== "up") return false; focusBar(); return true; }} onOk={() => { requestSettings("tv"); nav.aimSettings("tv"); go("settings"); }}>{t("Open settings")}</F>
   </div>;
   return (
     <div className={`page live ${full ? "is-full" : ""} ${multi ? "is-multi" : ""}`} style={hidden ? { visibility: "hidden" } : undefined}>
