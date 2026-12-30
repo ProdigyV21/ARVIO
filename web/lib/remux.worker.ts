@@ -230,9 +230,7 @@ async function produce(command: Extract<RemuxCommand, { type: "start" }>) {
     while (active() && timestamp > clock + 25) await sleep();
     if (!active()) throw new Error("Cancelled");
   };
-  let videoTimestamp = command.time;
   let videoFinished = false;
-  let audioTimestamp = command.time;
   let audioFinished = false;
   const budget = new RemuxBufferBudget();
   const video = await input.getPrimaryVideoTrack();
@@ -240,6 +238,10 @@ async function produce(command: Extract<RemuxCommand, { type: "start" }>) {
   const videoSink = new EncodedPacketSink(video);
   const first = await videoSink.getKeyPacket(command.time) ?? await videoSink.getFirstPacket();
   if (!first) throw new Error("No video keyframe found");
+  // From the keyframe, not from the requested time: that can be many seconds later, and
+  // until then picture and sound would not wait for each other.
+  let videoTimestamp = first.timestamp;
+  let audioTimestamp = first.timestamp;
   const audio = (await input.getAudioTracks())[command.audioIndex];
   const transcode = !!audio && !probe.audioTracks[command.audioIndex].passthrough;
   if (transcode && !aacEncoderRegistered) await loadAacEncoder();
@@ -288,6 +290,9 @@ async function produce(command: Extract<RemuxCommand, { type: "start" }>) {
     let frame = 0;
     for await (const { packet, cut } of cutFirstInterval(videoSink.packets(first))) {
       if (!active()) throw new Error("Cancelled");
+      // Stored after the first keyframe but shown before it: these frames build on the
+      // part that was skipped, and some decoders stop on them.
+      if (packet.timestamp < first.timestamp) continue;
       videoTimestamp = Math.max(videoTimestamp, packet.timestamp);
       moved();
       const data = probe.hdr10BaseLayer && dolbyVision ? extractHdr10BaseLayer(packet.data, dolbyVision) : null;

@@ -387,3 +387,36 @@ test('A jump while the previous run is still writing starts the new run', { time
     assert.equal(last.type, 'end', `${written}: ${last.message}`);
   }
 });
+
+test('A jump in a heavy film waits for its sound from the keyframe on, not from the jump', { timeout: 20000 }, async (t) => {
+  // 4 MiB a second; the nearest keyframe the file lists is 20 seconds before the jump.
+  const data = Buffer.concat([deltaData, Buffer.alloc(1024 * 1024)]);
+  data.writeUInt32BE(data.length - 4);
+  const packets = Array.from({ length: 160 }, (_, i) => new mb.EncodedPacket(i % 4 === 0 ? Buffer.concat([keyData, data]) : data, i % 4 === 0 ? 'key' : 'delta', i / 4, 1 / 4, i));
+  const audio = Array.from({ length: 1875 }, (_, i) => new mb.EncodedPacket(new Uint8Array(200), 'key', i * 1024 / 48000, 1024 / 48000, i));
+  const worker = workerHarness(t, packets, undefined, audio);
+  await probe(worker);
+  worker.send({ type: 'start', generation: 0, time: 20, audioIndex: 0 });
+  worker.send({ type: 'clock', time: 60 });
+  const pump = setInterval(() => worker.fireTimers(80), 5);
+  const last = await worker.waitFor(({ type }) => type === 'end' || type === 'error');
+  clearInterval(pump);
+  assert.equal(last.type, 'end', last.message);
+});
+
+test('Frames that build on the skipped part are left out after a jump', { timeout: 5000 }, async (t) => {
+  // Stored order: keyframe at 2 s, then two frames shown before it, then the rest.
+  const times = [2, 1.5, 1.75, 2.25, 2.5, 2.75, 3];
+  const packets = times.map((time, i) => new mb.EncodedPacket(i ? deltaData : keyData, i ? 'delta' : 'key', time, 1 / 4, i));
+  const worker = workerHarness(t, packets);
+  await probe(worker);
+  worker.send({ type: 'start', generation: 0, time: 2, audioIndex: -1 });
+  const last = await worker.waitFor(({ type }) => type === 'end' || type === 'error');
+  assert.equal(last.type, 'end', last.message);
+  const input = new mb.Input({ formats: mb.ALL_FORMATS, source: new mb.BufferSource(Buffer.concat(worker.messages.filter(({ type }) => type === 'chunk').map(({ data }) => Buffer.from(data)))) });
+  try {
+    const shown = [];
+    for await (const packet of new mb.EncodedPacketSink(await input.getPrimaryVideoTrack()).packets()) shown.push(packet.timestamp);
+    assert.deepEqual(shown, [2, 2.25, 2.5, 2.75, 3]);
+  } finally { input.dispose(); }
+});
