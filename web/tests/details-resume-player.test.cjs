@@ -236,6 +236,11 @@ test('subtitle bytes: BOM and UTF-8 first, then the code page that yields real w
     assert.ok(decoded.text.includes(text));
     assert.ok(!decoded.text.includes('�'));
   }
+  // å and ø share their bytes with ĺ and ř of Central Europe.
+  for (const text of ['Jeg er på vej, så gå nu. Må jeg få øl?', 'Ære være Gud. Gjør det nå!', 'Får jag gå på bio? Där är han.']) {
+    assert.ok(subs.decodeSubtitleBytes(encode(cue(text), 'windows-1252')).text.includes(text));
+  }
+  assert.ok(subs.decodeSubtitleBytes(encode(cue('Příliš žluťoučký kůň'), 'windows-1250')).text.includes('Příliš žluťoučký kůň'));
   assert.equal(subs.charsetFromContentType('text/plain; charset=windows-1251'), 'windows-1251');
 });
 
