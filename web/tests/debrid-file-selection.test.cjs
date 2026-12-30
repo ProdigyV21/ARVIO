@@ -278,3 +278,11 @@ test('Real-Debrid adds a source that is not in the account yet and plays it when
     else assert.match(result.error, /not cached on Real-Debrid/);
   }
 });
+
+test('A TorBox plan without conversion is explained in words', async () => {
+  const h = setup('torbox', { handler: (call) => {
+    if (call.url.pathname.endsWith('/stream/createstream')) throw new Error('PLAN_RESTRICTED_FEATURE');
+  } });
+  const { error } = await h.resolveTranscodeStream(info('torbox'));
+  assert.match(error, /TorBox Pro plan/);
+});
