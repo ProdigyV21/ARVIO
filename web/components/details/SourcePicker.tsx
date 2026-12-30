@@ -212,7 +212,7 @@ export function SourcePickerModal({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible, item?.id, selectedEpisode?.season, selectedEpisode?.episode]);
 
-  const listed = useMemo(() => withoutOtherTitles(streams), [streams]);
+  const listed = useMemo(() => withoutRepeats(withoutOtherTitles(streams)), [streams]);
   const addons = useMemo(() => {
     // Only surface addons that actually returned sources for this title. Seeding a
     // chip for every installed stream-capable addon meant subtitle providers
@@ -253,9 +253,8 @@ export function SourcePickerModal({
   const searching = query.trim() !== "";
   const groups = useMemo(() => {
     const visibleStreams = searched.filter((stream) => matchesSourceFilter(filter, facts.get(stream)!));
-    const found = groupSourcesForPlayback(visibleStreams);
-    return searching ? found : { here: withoutRepeats(found.here), external: withoutRepeats(found.external) };
-  }, [facts, filter, searched, searching]);
+    return groupSourcesForPlayback(visibleStreams);
+  }, [facts, filter, searched]);
   // "Quality" lists the best releases first, whatever this browser can decode:
   // what a VLC/Infuse viewer wants (4K remuxes were buried under "External player").
   const qualityOrder = useMemo(() => sortMode !== "quality" ? null
