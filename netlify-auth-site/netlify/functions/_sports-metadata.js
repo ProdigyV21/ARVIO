@@ -6,7 +6,7 @@ const MAX_AGE = 24 * 60 * 60_000;
 const LIVE_STALE_MS = 15 * 60_000;
 const { FEEDS, fetchFeed, mergeFixtures } = require('./_sports-supplement');
 const { gameId, fetchGame } = require('./_sports-game');
-const { teamQuery, fetchTeam, getBadges } = require('./_sports-team');
+const { teamQuery, fetchTeam, teamRefresh, getBadges } = require('./_sports-team');
 
 function image(value) {
   if (typeof value !== 'string' || value.length > 2048) return null;
@@ -257,17 +257,18 @@ async function supplementalMetadata(dependencies) {
 
 /**
  * One game's details, fetched when a viewer opens them. A live game refreshes
- * every minute, a finished one twice a day, anything else every ten minutes.
+ * every minute, anything else every ten minutes: the league table on the page
+ * keeps moving after the final whistle.
  */
 async function getGameDetails(dependencies, game) {
   const deps = game.source === 'sportsdb' ? dependencies : { ...dependencies, apiKey: 'public-metadata' };
-  const refresh = payload => payload.status === 'live' ? 60_000 : payload.status === 'finished' ? 12 * 3600_000 : 10 * 60_000;
-  return cachedResource(deps, `game-v1:${game.source}:${game.feed || ''}:${game.id}`, refresh, options => fetchGame(options, game));
+  const refresh = payload => payload.status === 'live' ? 60_000 : 10 * 60_000;
+  return cachedResource(deps, `game-v2:${game.source}:${game.feed || ''}:${game.id}`, refresh, options => fetchGame(options, game));
 }
 
-/** A followed team's page, refreshed hourly and shared by every viewer of that team. */
+/** A followed team's page, refreshed when viewed (see teamRefresh) and shared by every viewer of that team. */
 async function getTeamPage(dependencies, query) {
-  return cachedResource(dependencies, `team-v1:${query.sport || 'any'}:${query.key}`.slice(0, 200), 3600_000, options => fetchTeam(options, query));
+  return cachedResource(dependencies, `team-v2:${query.sport || 'any'}:${query.key}`.slice(0, 200), teamRefresh, options => fetchTeam(options, query));
 }
 
 async function getMetadata(dependencies) {
@@ -315,7 +316,7 @@ function createHandler(dependencies) {
         const game = gameId(gameParameter);
         if (!game) return { statusCode: 400, headers: { ...headers, 'cache-control': 'no-store' }, body: '{"error":"Unsupported game"}' };
         const details = await getGameDetails(deps, game);
-        if (details) return { statusCode: 200, headers: { ...headers, 'cache-control': details.status === 'finished' ? 'public, max-age=600, s-maxage=3600' : 'public, max-age=30, s-maxage=60' },
+        if (details) return { statusCode: 200, headers: { ...headers, 'cache-control': details.status === 'finished' ? 'public, max-age=60, s-maxage=300' : 'public, max-age=30, s-maxage=60' },
           body: JSON.stringify(details) };
         return { statusCode: 503, headers: { ...headers, 'cache-control': 'no-store', 'retry-after': '60' }, body: '{"error":"Game details are temporarily unavailable"}' };
       }
@@ -324,7 +325,7 @@ function createHandler(dependencies) {
         const query = teamQuery(teamParameter);
         if (!query) return { statusCode: 400, headers: { ...headers, 'cache-control': 'no-store' }, body: '{"error":"Unsupported team"}' };
         const page = await getTeamPage(deps, query);
-        if (page) return { statusCode: 200, headers: { ...headers, 'cache-control': 'public, max-age=600, s-maxage=1800' }, body: JSON.stringify(page) };
+        if (page) return { statusCode: 200, headers: { ...headers, 'cache-control': 'public, max-age=60, s-maxage=300' }, body: JSON.stringify(page) };
         return { statusCode: 503, headers: { ...headers, 'cache-control': 'no-store', 'retry-after': '60' }, body: '{"error":"Team details are temporarily unavailable"}' };
       }
       const badgesParameter = event.queryStringParameters?.badges;
