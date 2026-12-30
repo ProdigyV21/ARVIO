@@ -195,7 +195,7 @@ export function Full({ live, player, playing, replay, category, title, picture, 
 
   // ── The bar ──
   const at = target ?? position();
-  const total = replay ? replay.program.endUtcMillis - replay.program.startUtcMillis : program ? program.endUtcMillis - program.startUtcMillis : (engine?.duration || 0) * 1000;
+  const total = replay ? replay.program.endUtcMillis - replay.program.startUtcMillis : program ? program.endUtcMillis - program.startUtcMillis : (engine && Number.isFinite(engine.duration) ? engine.duration : 0) * 1000;
   const progress = total > 0 ? Math.max(0, Math.min(1, at / total)) : 0;
   const left = program && !replay ? Math.max(0, Math.ceil((program.endUtcMillis - now) / MINUTE)) : null;
   const size = engine?.videoSize(), sound = tracks.audio.find((track) => track.id === engine?.audioId());
