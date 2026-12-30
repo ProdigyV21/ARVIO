@@ -2443,7 +2443,7 @@
     <string name="player_dubbing_local_again_hint">Deletes the free dub kept for this video and makes a new one</string>
     <string name="player_dubbing_local_failed">The free dubbing could not be downloaded. Check the connection and choose it again to go on from there</string>
     <string name="player_dubbing_local_no_room">Not enough free space for the free dubbing: it needs %1$d MB, and %2$d MB are free</string>
-    <string name="player_dubbing_local_no_subtitles">The free dubbing reads the %1$s subtitles aloud. Choose %1$s subtitles and start it again</string>
+    <string name="player_dubbing_local_no_subtitles">The free dubbing reads the subtitles aloud. Choose %1$s subtitles and start it again</string>
     <string name="player_dubbing_local_device">Dubbing stopped: the free dubbing does not work on this device</string>
     <string name="player_dubbing_local_pace">Dubbing stopped: this device is too slow for the free dubbing</string>
 </resources>

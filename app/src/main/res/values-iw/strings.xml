@@ -2391,7 +2391,7 @@
     <string name="player_dubbing_local_again_hint">מוחק את הדיבוב המקומי השמור של הסרטון ומדבב שוב</string>
     <string name="player_dubbing_local_failed">הורדת הדיבוב המקומי לא הושלמה. כדאי לבדוק את החיבור ולבחור בו שוב, וההורדה תמשיך מאותו מקום</string>
     <string name="player_dubbing_local_no_room">אין מספיק מקום פנוי לדיבוב המקומי: צריך %1$d מגה, ופנויים %2$d מגה</string>
-    <string name="player_dubbing_local_no_subtitles">הדיבוב המקומי מקריא את הכתוביות ב%1$s. צריך לבחור כתוביות ב%1$s ולהפעיל שוב</string>
+    <string name="player_dubbing_local_no_subtitles">הדיבוב המקומי מקריא את הכתוביות. צריך לבחור כתוביות ב%1$s ולהפעיל שוב</string>
     <string name="player_dubbing_local_device">הדיבוב הופסק: הדיבוב המקומי לא עובד במכשיר הזה</string>
     <string name="player_dubbing_local_pace">הדיבוב הופסק: המכשיר איטי מדי לדיבוב המקומי</string>
 </resources>
