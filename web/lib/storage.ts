@@ -168,8 +168,33 @@ const EVICTABLE_CACHE_KEYS = [
   "arvio.web.catalogRows.v3",
   "arvio.web.seasonEpisodes.v1",
   "arvio.web.cardExtras.v1",
-  "arvio.web.trakt.progressCache.v2"
+  "arvio.web.trakt.progressCache.v2",
+  "arvio.web.trakt.progressCache.v3"
 ];
+
+// More that is fetched again when it is missing, but at a higher cost: only what the user
+// did themselves (settings, queued edits, sign-ins) may push these out. Entries ending in
+// ":" or "." are prefixes.
+const EVICTABLE_FOR_USER_DATA = [
+  "arvio.web.mdblist.ratings.v1:",
+  "arvio.web.calendarTitles.v1",
+  "arvio.web.calendarSnapshots.v1",
+  "arvio.web.traktlist.v2:",
+  "arvio.web.imdbRatings.v1",
+  "arvio_kids_ratings_v4",
+  "arvio-tmdb-missing-v1",
+  "arvio:sports-fixtures:v1",
+  "arvio.homeServerWatch.",
+  "arvio.web.simkl.snapshot:"
+];
+
+function evictableKeysFor(key: string): string[] {
+  const matches = (stored: string, pattern: string) => /[:.]$/.test(pattern) ? stored.startsWith(pattern) : stored === pattern;
+  const isCache = [...EVICTABLE_CACHE_KEYS, ...EVICTABLE_FOR_USER_DATA].some((pattern) => matches(key, pattern));
+  const patterns = isCache ? EVICTABLE_CACHE_KEYS : [...EVICTABLE_CACHE_KEYS, ...EVICTABLE_FOR_USER_DATA];
+  const stored = Array.from({ length: window.localStorage.length }, (_, index) => window.localStorage.key(index) ?? "");
+  return patterns.flatMap((pattern) => stored.filter((candidate) => candidate !== key && matches(candidate, pattern)));
+}
 
 export function saveStored<T>(key: string, value: T) {
   if (typeof window === "undefined") return;
@@ -181,8 +206,9 @@ export function saveStored<T>(key: string, value: T) {
     // retry once — a silent drop here is how the Continue Watching seed and
     // progress cache stayed unwritable for weeks on full-storage devices.
     purgeLegacyStorage();
-    for (const evictKey of EVICTABLE_CACHE_KEYS) {
-      if (evictKey === key) continue;
+    let evictable: string[] = [];
+    try { evictable = evictableKeysFor(key); } catch { /* storage unavailable */ }
+    for (const evictKey of evictable) {
       try {
         window.localStorage.removeItem(evictKey);
         window.localStorage.setItem(key, serialized);
