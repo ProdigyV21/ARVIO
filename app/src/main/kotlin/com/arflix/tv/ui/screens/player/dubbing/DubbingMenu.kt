@@ -66,9 +66,9 @@ internal fun dubbingLanguages(preferred: String, secondary: String, device: Loca
         .map { if (it == "iw") "he" else it }
         .distinct()
 
-/** Who can dub into a language: the free one first. */
-internal fun dubEngines(languageCode: String, hasGoogle: Boolean): List<DubEngine> = listOfNotNull(
-    DubEngine.LOCAL.takeIf { languageCode in LocalDub.languages },
+/** Who can dub into a language: the free one first. [isFastEnough]: this device can make that one. */
+internal fun dubEngines(languageCode: String, hasGoogle: Boolean, isFastEnough: Boolean): List<DubEngine> = listOfNotNull(
+    DubEngine.LOCAL.takeIf { isFastEnough && languageCode in LocalDub.languages },
     DubEngine.GOOGLE.takeIf { hasGoogle },
 )
 

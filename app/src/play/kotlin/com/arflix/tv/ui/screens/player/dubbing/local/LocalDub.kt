@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.StateFlow
 internal object LocalDub {
     const val IS_AVAILABLE = false
     val languages: List<String> = emptyList()
+    fun isFastEnough(context: Context): Boolean = false
 
     fun model(languageCode: String): StateFlow<DubModelState> = MutableStateFlow(DubModelState.Absent)
     fun missingMb(languageCode: String): Int = 0

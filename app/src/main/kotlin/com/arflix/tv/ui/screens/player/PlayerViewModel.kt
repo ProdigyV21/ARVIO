@@ -2678,9 +2678,11 @@ class PlayerViewModel @Inject constructor(
         }
     }
 
+    private val canDubHere by lazy { com.arflix.tv.ui.screens.player.dubbing.local.LocalDub.isFastEnough(context) }
+
     /**
-     * What AI dubbing needs, for each dub to offer: the one this device makes, and Google's for
-     * those who have their own Gemini key.
+     * What AI dubbing needs, for each dub to offer: the one this device makes if it is fast enough,
+     * and Google's for those who have their own Gemini key.
      */
     internal fun dubbingSetups(): List<com.arflix.tv.ui.screens.player.dubbing.DubbingSetup> {
         val key = aiApiKey.trim()
@@ -2689,7 +2691,7 @@ class PlayerViewModel @Inject constructor(
         return com.arflix.tv.ui.screens.player.dubbing.dubbingLanguages(
             state.preferredSubtitleLang, state.secondarySubtitleLang, java.util.Locale.getDefault(),
         ).flatMap { code ->
-            com.arflix.tv.ui.screens.player.dubbing.dubEngines(code, hasGoogle).map { engine ->
+            com.arflix.tv.ui.screens.player.dubbing.dubEngines(code, hasGoogle, canDubHere).map { engine ->
                 com.arflix.tv.ui.screens.player.dubbing.DubbingSetup(
                     engine = engine,
                     apiKey = if (engine == com.arflix.tv.ui.screens.player.dubbing.DubEngine.GOOGLE) key else "",
