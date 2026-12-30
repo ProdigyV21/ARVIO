@@ -4,7 +4,7 @@ import type { SettingScope } from "./ui";
 
 export type SettingsSectionId =
   | "account" | "premium" | "profiles" | "services" | "playback" | "language" | "subtitles" | "ai"
-  | "addons" | "catalogs" | "assistant" | "tv" | "homeserver" | "telegram" | "metadata" | "appearance" | "android" | "browser" | "credits";
+  | "addons" | "catalogs" | "assistant" | "tv" | "homeserver" | "telegram" | "metadata" | "homestyle" | "appearance" | "android" | "browser" | "credits";
 
 export interface SettingsIndexEntry {
   section: SettingsSectionId;
@@ -102,8 +102,8 @@ export const SETTINGS_INDEX: SettingsIndexEntry[] = [
   { section: "appearance", label: "Pure black background", id: "oled", keywords: "oled dark", scope: "all" },
   { section: "appearance", label: "Card style", id: "card-layout", keywords: "poster landscape wide layout", scope: "all" },
   { section: "appearance", label: "Clock format", id: "clock", keywords: "12-hour 24-hour time", scope: "all" },
-  { section: "appearance", label: "Home style", id: "home-style", keywords: "netflix billboard hero cards classic layout", scope: "android" },
-  { section: "appearance", label: "Show watchlist on Home", id: "watchlist-home", scope: "android" },
+  { section: "homestyle", label: "Home style", id: "home-style", keywords: "netflix billboard hero cards classic layout", scope: "android" },
+  { section: "homestyle", label: "Show watchlist on Home", id: "watchlist-home", scope: "android" },
   { section: "appearance", label: "Show Search", id: "navigation-search", keywords: "navigation tabs hide sections menu", scope: "all" },
   { section: "appearance", label: "Show Library", id: "navigation-library", keywords: "navigation tabs hide sections watchlist menu", scope: "all" },
   { section: "appearance", label: "Show TV Player", id: "navigation-tv", keywords: "navigation tabs hide sections iptv live tv menu", scope: "all" },

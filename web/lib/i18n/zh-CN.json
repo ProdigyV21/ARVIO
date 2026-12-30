@@ -18,5 +18,6 @@
   "Full time": "全场结束",
   "This channel has no playable stream right now.": "该频道目前没有可播放的直播源。",
   "{value0} ratings on Trakt": "Trakt 上有 {value0} 个评分",
-  "Translated from {value0}": "译自{value0}"
+  "Translated from {value0}": "译自{value0}",
+  "Appearance": "外观"
 }

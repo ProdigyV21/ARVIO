@@ -13,7 +13,7 @@ import { Group, Row, Segmented, Select, SectionHeader, Status, Swatches, TextInp
 
 const settingsKey = "arvio.web.settings";
 
-/* ---------- Home and appearance ---------- */
+/* ---------- Home style ---------- */
 
 const HOME_STYLE_HINTS = {
   cards_hero: "TV: cards that open wide over a full-screen hero with genres, studio and ratings",
@@ -21,12 +21,32 @@ const HOME_STYLE_HINTS = {
   classic: "TV: the focused title fills the screen, with the rows below it"
 };
 
-export function AppearanceSection() {
-  const { settings, updateSettings: set, activeProfile } = useAppPick("settings", "updateSettings", "activeProfile");
+export function HomeStyleSection() {
+  const { settings, updateSettings: set } = useAppPick("settings", "updateSettings");
   const homeStyle = tvHomeStyleOf(settings);
   return (
     <>
-      <SectionHeader title="Home and appearance" description="How ARVIO looks, and what shows on Home." />
+      <SectionHeader title="Home style" />
+      <Group>
+        <Row id="home-style" label="Home style" hint={HOME_STYLE_HINTS[homeStyle]} scope="android" stack>
+          <Segmented label="Home style" value={homeStyle} onChange={(v) => set(withTvHomeStyle(v))}
+            options={[["cards_hero", "Cards + hero"], ["cards", "Cards"], ["classic", "Classic"]]} />
+        </Row>
+        <Row id="watchlist-home" label="Show watchlist on Home" hint="Place your watchlist below Continue Watching." scope="android">
+          <Toggle label="Show watchlist on Home" value={settings.watchlistOnHome ?? false} onChange={(v) => set({ watchlistOnHome: v })} />
+        </Row>
+      </Group>
+    </>
+  );
+}
+
+/* ---------- Appearance ---------- */
+
+export function AppearanceSection() {
+  const { settings, updateSettings: set, activeProfile } = useAppPick("settings", "updateSettings", "activeProfile");
+  return (
+    <>
+      <SectionHeader title="Appearance" />
       <Group title="Look">
         <Row id="accent" label="Accent color" scope="all">
           <Swatches label="Accent color" value={ACCENTS[settings.accentColor] ? settings.accentColor : "arctic"} onChange={(v) => set({ accentColor: v })}
@@ -40,15 +60,6 @@ export function AppearanceSection() {
         </Row>
         <Row id="clock" label="Clock format" scope="all">
           <Segmented label="Clock format" value={settings.clockFormat} onChange={(v) => set({ clockFormat: v })} options={[["24h", "24-hour"], ["12h", "12-hour"]]} />
-        </Row>
-      </Group>
-      <Group title="Home screen">
-        <Row id="home-style" label="Home style" hint={HOME_STYLE_HINTS[homeStyle]} scope="android" stack>
-          <Segmented label="Home style" value={homeStyle} onChange={(v) => set(withTvHomeStyle(v))}
-            options={[["cards_hero", "Cards + hero"], ["cards", "Cards"], ["classic", "Classic"]]} />
-        </Row>
-        <Row id="watchlist-home" label="Show watchlist on Home" hint="Place your watchlist below Continue Watching." scope="android">
-          <Toggle label="Show watchlist on Home" value={settings.watchlistOnHome ?? false} onChange={(v) => set({ watchlistOnHome: v })} />
         </Row>
       </Group>
       <Group title="Navigation">

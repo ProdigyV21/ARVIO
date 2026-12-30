@@ -7,7 +7,7 @@ import { memo, useEffect, useRef, useState } from "react";
 import { config } from "@/lib/config";
 import { homeFetchPriority } from "@/lib/fetchPriority";
 import { getImdbRating, peekImdbRating } from "@/lib/imdbRatings";
-import { formatReleaseDate, formatRuntime } from "@/lib/mediaFormat";
+import { formatCardDate, formatRuntime } from "@/lib/mediaFormat";
 import { tmdbSized, tmdbSrcSet } from "@/lib/mediaImages";
 import { canonicalServiceName, serviceClearLogo } from "@/lib/serviceLogos";
 import { useAppPick, useAppSelector } from "@/lib/store";
@@ -221,7 +221,7 @@ function MediaCardBase({ item, onOpen, onFocus, posterMode, rank, hideService }:
     return () => controller.abort();
   }, [imdbId, metadataType, near, interacted]);
 
-  const dateLabel = formatReleaseDate(item.releaseDate, language) || item.subtitle || year;
+  const dateLabel = formatCardDate(item.releaseDate, language) || item.subtitle || year;
   const runtimeLabel = formatRuntime(item.duration || runtime);
   const episodeLine = formatEpisodeLine(item);
 
@@ -272,7 +272,8 @@ function MediaCardBase({ item, onOpen, onFocus, posterMode, rank, hideService }:
           </span>
         )}
         {watched && <span className="watched-badge" aria-label={translateUi("Watched")}><BadgeCheck size={13} /></span>}
-        {item.timeRemainingLabel && <span className="cw-badge top-right">{item.timeRemainingLabel}</span>}
+        {/* The episode line below already says "Up next". */}
+        {item.timeRemainingLabel && !(isUpNext && episodeLine) && <span className="cw-badge top-right">{item.timeRemainingLabel}</span>}
         {imdbRating ? (
           <span className="card-imdb">
             <ImdbLogo height={12} />

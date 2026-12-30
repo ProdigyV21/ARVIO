@@ -74,7 +74,7 @@ function settingsButton(page) {
 async function appearance(page) {
   await settingsButton(page).click();
   await page.locator('.st-shell').waitFor();
-  const category = page.getByRole('button', { name: /Home and appearance/ }).first();
+  const category = page.getByRole('button', { name: /^Interface/ }).first();
   if (await category.isVisible()) await category.click();
   await page.getByRole('switch', { name: 'Show TV Player', exact: true }).waitFor();
 }
