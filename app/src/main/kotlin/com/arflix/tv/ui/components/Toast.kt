@@ -7,6 +7,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -33,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Text
@@ -57,6 +59,9 @@ fun Toast(
     isVisible: Boolean,
     durationMs: Long = 3000,
     alignment: Alignment = Alignment.BottomCenter,
+    /** Touch only: the word shown behind the message, and what a tap on the toast does. */
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null,
     onDismiss: () -> Unit = {}
 ) {
     var visible by remember(isVisible, message, type) { mutableStateOf(isVisible) }
@@ -100,7 +105,7 @@ fun Toast(
 
             Row(
                 modifier = Modifier
-                    .padding(vertical = 48.dp)
+                    .padding(horizontal = 16.dp, vertical = 48.dp)
                     .shadow(
                         elevation = 18.dp,
                         shape = RoundedCornerShape(16.dp),
@@ -109,6 +114,7 @@ fun Toast(
                     )
                     .clip(RoundedCornerShape(16.dp))
                     .background(Color(0xE61A1E28))
+                    .then(if (onAction != null) Modifier.clickable(onClick = onAction) else Modifier)
                     .border(
                         width = 1.dp,
                         color = accentColor.copy(alpha = 0.55f),
@@ -137,8 +143,18 @@ fun Toast(
                 Text(
                     text = message,
                     style = ArflixTypography.body,
-                    color = Color.White
+                    color = Color.White,
+                    modifier = Modifier.weight(1f, fill = false)
                 )
+                if (actionLabel != null) {
+                    Spacer(modifier = Modifier.width(16.dp))
+                    Text(
+                        text = actionLabel,
+                        style = ArflixTypography.body.copy(fontWeight = FontWeight.Bold),
+                        color = ArcticWhite,
+                        maxLines = 1
+                    )
+                }
             }
         }
     }

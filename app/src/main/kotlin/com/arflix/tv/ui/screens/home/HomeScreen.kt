@@ -885,6 +885,7 @@ fun HomeScreen(
     onNavigateToTv: (channelId: String?, streamUrl: String?) -> Unit = { _, _ -> },
     onNavigateToPlayer: (MediaType, Int, String, String?, String?) -> Unit = { _, _, _, _, _ -> },
     onNavigateToSettings: () -> Unit = {},
+    onNavigateToTrackingSettings: () -> Unit = {},
     onSwitchProfile: () -> Unit = {},
     onExitApp: () -> Unit = {},
     onNavigateToTelegramGroup: (chatId: Long, title: String) -> Unit = { _, _ -> },
@@ -2145,7 +2146,14 @@ fun HomeScreen(
             toastType = uiState.toastType,
             quietUpdateNotice = quietUpdateNotice,
             onToastDismiss = viewModel::dismissToast,
-            onQuietUpdateDismiss = viewModel::dismissQuietUpdateNotice
+            onQuietUpdateDismiss = viewModel::dismissQuietUpdateNotice,
+            isReconnectNotice = uiState.toastMessage != null && uiState.toastMessage == uiState.reconnectNotice,
+            onReconnect = if (isMobile) {
+                {
+                    viewModel.dismissToast()
+                    onNavigateToTrackingSettings()
+                }
+            } else null
         )
 
         // Back from Android's "install unknown apps" screen: continue the update install.

@@ -142,6 +142,8 @@ data class HomeUiState(
     // Toast
     val toastMessage: String? = null,
     val toastType: ToastType = ToastType.INFO,
+    /** The last message that asks to sign in to Trakt or MDBList again; a toast with this text leads there. */
+    val reconnectNotice: String? = null,
     // App Updates
     val updateStatus: com.arflix.tv.updater.UpdateStatus = com.arflix.tv.updater.UpdateStatus.Idle,
     val showAppUpdateDialog: Boolean = false,
@@ -850,6 +852,14 @@ class HomeViewModel @Inject constructor(
                 }
             }
         }
+    }
+
+    private fun showReconnectNotice(message: String) {
+        _uiState.value = _uiState.value.copy(
+            toastMessage = message,
+            toastType = ToastType.ERROR,
+            reconnectNotice = message
+        )
     }
 
     private fun showSportsToast(message: String, type: ToastType) {
@@ -2159,10 +2169,7 @@ class HomeViewModel @Inject constructor(
                 .filter { it.reconnectRequired }
                 .collect { connection ->
                     if (traktReconnectNoticeShown.add(connection.profileId)) {
-                        _uiState.value = _uiState.value.copy(
-                            toastMessage = appText(R.string.trakt_reconnect_required),
-                            toastType = ToastType.ERROR
-                        )
+                        showReconnectNotice(appText(R.string.trakt_reconnect_required))
                     }
                 }
         }
@@ -2174,10 +2181,7 @@ class HomeViewModel @Inject constructor(
                 if (pause == null) return@collectLatest
                 delay((pause.since + TRAKT_PAUSE_NOTICE_AFTER_MS - System.currentTimeMillis()).coerceAtLeast(0L))
                 if (traktPauseNoticeShown.add(pause.profileId)) {
-                    _uiState.value = _uiState.value.copy(
-                        toastMessage = appText(R.string.trakt_sync_paused_notice),
-                        toastType = ToastType.ERROR
-                    )
+                    showReconnectNotice(appText(R.string.trakt_sync_paused_notice))
                 }
             }
         }
@@ -2186,10 +2190,7 @@ class HomeViewModel @Inject constructor(
                 .filter { it.connected && it.reconnectRequired }
                 .collect { connection ->
                     if (mdbListReconnectNoticeShown.add(connection.profileId)) {
-                        _uiState.value = _uiState.value.copy(
-                            toastMessage = appText(R.string.mdblist_reconnect_required),
-                            toastType = ToastType.ERROR
-                        )
+                        showReconnectNotice(appText(R.string.mdblist_reconnect_required))
                     }
                 }
         }
