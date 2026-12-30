@@ -7,7 +7,8 @@ const path = require('node:path');
 const { load, storage } = require('./load.cjs');
 const { playerSource, sourceOf, storeSource } = require('./sources.cjs');
 
-function cloudHarness(remote) {
+/** `merge`: what the account server does with an upload; without one it is stored as sent. */
+function cloudHarness(remote, merge = (_stored, upload) => upload.payload) {
   const disk = storage();
   const state = { remote };
   const cloud = load('lib/cloud.ts', {
@@ -15,7 +16,7 @@ function cloudHarness(remote) {
     './homeserver': { serializeHomeServerConnectionJson: () => '' },
     './iptv': load('lib/iptv.ts', { './http': {}, './storage': disk }), './mediaImages': {},
     './http': { jsonRequest: async (_url, options) => {
-      if (options?.method === 'POST') { state.remote = JSON.parse(options.body).payload; return { accepted: true }; }
+      if (options?.method === 'POST') { state.remote = merge(state.remote, JSON.parse(options.body)); return { accepted: true }; }
       return { payload: structuredClone(state.remote) };
     } },
   });
@@ -245,3 +246,35 @@ test('a catalog made by the assistant reaches the account, and only the profile 
   assert.equal(pulled.settings.catalogs[0].sourceRef, row.sourceRef);
   assert.equal(pulled.settings.catalogs.length, base.catalogs.length + 1);
 });
+
+const serverFunctions = path.join(__dirname, '../../netlify-auth-site/netlify/functions');
+const serverMerge = (stored, upload) => {
+  const { correctClock } = require(path.join(serverFunctions, '_item-changes.js'));
+  const { mergeAccountFields } = require(path.join(serverFunctions, '_sync-merge.js'));
+  return mergeAccountFields(stored, correctClock(stored, upload.payload, upload.clientNow), { baseUpdatedAtMs: upload.baseUpdatedAtMs });
+};
+
+for (const [when, ahead] of [['without a time', null], ['saved earlier', -60_000], ['saved seconds ahead of this clock', 20_000], ['saved years ahead of this clock', 1e11]]) {
+  test(`an added and moved catalog stays when the stored rows were ${when}`, async () => {
+    const { catalogsPatch, mergeCatalogs, storedCatalogs } = load('lib/catalogs.ts', {});
+    const rows = storedCatalogs(mergeCatalogs(undefined));
+    const key = 'c:p1:catalogsByProfile';
+    const h = cloudHarness({
+      profiles: [{ id: 'p1', name: 'Ann' }], profileSettingsById: { p1: {} }, accentColor: 'White', catalogsByProfile: { p1: rows }, hiddenPreinstalledByProfile: { p1: [] },
+      ...(ahead === null ? {} : { fieldUpdatedAt: { [key]: Date.now() + ahead, 'g:accentColor': Date.now() + ahead } })
+    }, serverMerge);
+    const stampBefore = h.remote().fieldUpdatedAt?.[key] ?? 0;
+    const start = { ...webDefaults(), hiddenCatalogIds: [], hiddenAddonCatalogIds: [], hiddenHomeServerCatalogIds: [], catalogs: rows };
+    const row = { id: 'custom_assistant_1', name: 'Thrillers', title: 'Thrillers', sourceType: 'tmdb', sourceRef: 'tmdb:titles:m1,m2', enabled: true };
+    const added = { ...start, ...catalogsPatch(start, [row, ...mergeCatalogs(start.catalogs)]) };
+    await h.cloud.saveCloudSettings(h.auth, added, [], 'p1', [], start);
+    const order = mergeCatalogs(added.catalogs);
+    order.splice(3, 0, order.shift());
+    const moved = { ...added, ...catalogsPatch(added, order), accentColor: 'teal' };
+    await h.cloud.saveCloudSettings(h.auth, moved, [], 'p1', [], added);
+    assert.equal(h.remote().catalogsByProfile.p1.findIndex(item => item.id === row.id), 3);
+    assert.notEqual(h.remote().accentColor, 'White', 'other settings are not held back either');
+    // Newer than what the other devices hold, so they take it over.
+    assert.ok(h.remote().fieldUpdatedAt[key] > stampBefore);
+  });
+}
