@@ -833,9 +833,36 @@ export function invalidateRawPayloadCache() {
   rawPayloadGeneration++;
 }
 
+// Versions of the account document that this page's own saves replaced. The account's storage can
+// hand out such an old version for a while after a save. Taken for news, it would undo that save:
+// a row just added looks like one deleted elsewhere. Stored too, for a reload and for other tabs.
+const replacedRevisions = new Set<string>();
+const REPLACED_REVISIONS_KEY = "arvio.web.replacedAccountRevisions";
+const OLD_COPY_RETRY_MS = [500, 1_000, 2_000, 4_000];
+
+function noteOwnSave(previous: string | null | undefined, saved: string | null | undefined) {
+  if (!previous || !saved || previous === saved) return;
+  replacedRevisions.add(previous);
+  replacedRevisions.delete(saved);
+  const stored = loadStored<string[]>(REPLACED_REVISIONS_KEY, []).filter((revision) => revision !== saved);
+  try { saveStored(REPLACED_REVISIONS_KEY, [...stored, previous].slice(-20)); }
+  catch { /* This page still knows. */ }
+}
+
+const isReplaced = (revision: string | null | undefined) =>
+  Boolean(revision) && (replacedRevisions.has(revision!) || loadStored<string[]>(REPLACED_REVISIONS_KEY, []).includes(revision!));
+
 async function fetchRawPayload(auth: AuthClient): Promise<RawPayload> {
   if (canUseBackendSync(auth)) {
-    const response = await backendRequest<AccountSyncPullResponse>(auth, "account-sync-pull", { method: "GET" });
+    const pull = () => backendRequest<AccountSyncPullResponse>(auth, "account-sync-pull", { method: "GET" });
+    let response = await pull();
+    for (const wait of OLD_COPY_RETRY_MS) {
+      if (!isReplaced(response.revision)) break;
+      await new Promise((resolve) => setTimeout(resolve, wait));
+      response = await pull();
+    }
+    // Better no answer than an old one: what is on screen stays, and a waiting change is sent later.
+    if (isReplaced(response.revision)) throw new Error("The account storage is not up to date yet.");
     const payload = parsePayload(response.payload);
     if (response.revision) payloadRevisions.set(payload, response.revision);
     return payload;
@@ -925,6 +952,7 @@ async function writeRawPayload(auth: AuthClient, payload: RawPayload, baseUpdate
     }
     // The server merges concurrent device edits. Read its acknowledged result,
     // not our submitted document (which may omit those edits).
+    noteOwnSave(result.previousRevision, result.revision);
     if (auth.session?.userId === userId) {
       invalidateRawPayloadCache();
       announceOwnSave({ previousRevision: result.previousRevision ?? null, revision: result.revision ?? null, history });
@@ -2290,6 +2318,7 @@ async function sendProgressOperation(auth: AuthClient, userId: string, operation
   }
   // "applied: false" (an older checkpoint, a deleted profile) is still an answer: nothing to retry.
   if (result?.accepted !== true) throw new Error(result?.reason || "Progress was not accepted");
+  if (result.applied !== false) noteOwnSave(result.previousRevision, result.revision);
   if (result.applied !== false && auth.session?.userId === userId) {
     announceOwnSave({ previousRevision: result.previousRevision ?? null, revision: result.revision ?? null, history: true });
   }

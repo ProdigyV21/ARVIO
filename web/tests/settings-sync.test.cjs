@@ -278,3 +278,29 @@ for (const [when, ahead] of [['without a time', null], ['saved earlier', -60_000
     assert.ok(h.remote().fieldUpdatedAt[key] > stampBefore);
   });
 }
+
+test('an old copy of the account right after a save does not remove the row just added', async () => {
+  const versions = [{ catalogsByProfile: { p1: [{ id: 'a', name: 'A', sourceType: 'tmdb', enabled: true }] }, fieldUpdatedAt: {} }];
+  let oldCopies = 0;
+  const cloud = load('lib/cloud.ts', {
+    './config': { config: { netlifyBackendUrl: 'https://backend.invalid' }, hasNetlifyBackendUrl: () => true },
+    './homeserver': { serializeHomeServerConnectionJson: () => '' },
+    './iptv': load('lib/iptv.ts', { './http': {}, './storage': storage() }), './mediaImages': {},
+    './http': { jsonRequest: async (_url, options) => {
+      if (options?.method === 'POST') {
+        versions.push(serverMerge(versions.at(-1), JSON.parse(options.body)));
+        oldCopies = 1;
+        return { accepted: true, previousRevision: `r${versions.length - 2}`, revision: `r${versions.length - 1}` };
+      }
+      const at = versions.length - 1 - (oldCopies-- > 0 ? 1 : 0);
+      return { payload: structuredClone(versions[at]), revision: `r${at}` };
+    } },
+  });
+  const auth = { session: { userId: 'account', accessToken: 'test' }, isNetlifySession: true, accessToken: async () => 'test' };
+  const base = { ...webDefaults(), catalogs: versions[0].catalogsByProfile.p1 };
+  const added = { ...base, catalogs: [{ id: 'new', name: 'New', sourceType: 'tmdb', enabled: true }, ...base.catalogs] };
+  await cloud.saveCloudSettings(auth, added, [], 'p1', [], base);
+  await cloud.saveCloudSettings(auth, { ...added, catalogs: [...added.catalogs].reverse() }, [], 'p1', [], added);
+  assert.deepEqual(versions.at(-1).catalogsByProfile.p1.map((row) => row.id), ['a', 'new']);
+  assert.deepEqual((await cloud.pullCloudPayload(auth, 'p1')).settings.catalogs.map((row) => row.id), ['a', 'new']);
+});

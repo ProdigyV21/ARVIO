@@ -1,6 +1,6 @@
 const { Pool } = require("pg");
 const crypto = require("crypto");
-const { connectLambda, getStore } = require("@netlify/blobs");
+const { connectLambda, getStore, setEnvironmentContext } = require("@netlify/blobs");
 
 const JSON_HEADERS = {
   "content-type": "application/json; charset=utf-8",
@@ -2339,8 +2339,52 @@ async function resolveIdentity(event) {
   }
 }
 
-function snapshotStores(event) {
+/**
+ * connectLambda leaves out the address for reads past the cache, so in these functions every
+ * `consistency: "strong"` read failed and fell back to a copy that can be a minute old. A device
+ * that read such a copy right after saving took its own new row for one deleted elsewhere.
+ */
+function connectWithStrongReads(event) {
   connectLambda(event);
+  if (!event?.blobs || typeof setEnvironmentContext !== "function") return;
+  try {
+    const context = JSON.parse(Buffer.from(event.blobs, "base64").toString("utf8"));
+    if (!context.url_uncached) return;
+    setEnvironmentContext({
+      deployID: event.headers?.["x-nf-deploy-id"],
+      siteID: event.headers?.["x-nf-site-id"],
+      edgeURL: context.url,
+      uncachedEdgeURL: context.url_uncached,
+      token: context.token
+    });
+  } catch {
+    // connectLambda's own context stays in place.
+  }
+}
+
+/**
+ * `read` past the cache. When that is not possible, or finds nothing, the cached copy decides:
+ * an account must never look empty because one address could not be reached.
+ */
+async function readNewest(read) {
+  try {
+    const newest = await read({ consistency: "strong" });
+    if (newest) return newest;
+  } catch (error) {
+    const expected = String(error?.message || "").includes("uncachedEdgeURL") ||
+      error?.status === 404 || error?.name === "BlobNotFoundError";
+    if (!expected) console.warn("account storage: read past the cache failed, using the cached copy", error?.message);
+  }
+  try {
+    return await read({});
+  } catch (error) {
+    if (error?.status === 404 || error?.name === "BlobNotFoundError") return null;
+    throw error;
+  }
+}
+
+function snapshotStores(event) {
+  connectWithStrongReads(event);
   return {
     account: getStore("account-sync"),
     legacy: getStore("legacy-supabase-sync"),
@@ -2386,21 +2430,13 @@ async function loadSnapshotFromBlobs(event, identity) {
 async function loadSnapshotForUpdate(event, identity) {
   const stores = snapshotStores(event);
   const keys = snapshotKeys(identity);
-  let current;
-  try {
-    current = await stores.account.getWithMetadata(keys.supabase, { type: "json", consistency: "strong" });
-  } catch (error) {
-    if (String(error?.message || "").includes("uncachedEdgeURL")) {
-      current = await stores.account.getWithMetadata(keys.supabase, { type: "json" });
-    } else if (error?.status !== 404 && error?.name !== "BlobNotFoundError") {
-      throw error;
-    }
-  }
+  const current = await readNewest((options) => stores.account.getWithMetadata(keys.supabase, { type: "json", ...options }));
   if (current) return { snapshot: current.data, etag: current.etag };
-  const byEmail = await getJSONOrNull(stores.account, keys.email);
+  const older = (store, key) => readNewest((options) => store.get(key, { type: "json", ...options }));
+  const byEmail = await older(stores.account, keys.email);
   if (byEmail) return { snapshot: byEmail, etag: null };
-  const legacy = await getJSONOrNull(stores.legacy, keys.supabase) ||
-    await getJSONOrNull(stores.legacy, keys.email);
+  const legacy = await older(stores.legacy, keys.supabase) ||
+    await older(stores.legacy, keys.email);
   return {
     snapshot: legacy ? { ...legacy, source: "supabase_import_claimed" } : null,
     etag: null
@@ -2446,18 +2482,7 @@ async function saveSnapshotToBlobs(event, identity, snapshot, condition) {
 async function loadSnapshotRevision(event, identity) {
   const stores = snapshotStores(event);
   const key = snapshotKeys(identity).supabase;
-  let meta;
-  try {
-    meta = await stores.account.getMetadata(key, { consistency: "strong" });
-  } catch (error) {
-    if (String(error?.message || "").includes("uncachedEdgeURL")) {
-      meta = await stores.account.getMetadata(key);
-    } else if (error?.status === 404 || error?.name === "BlobNotFoundError") {
-      return null;
-    } else {
-      throw error;
-    }
-  }
+  const meta = await readNewest((options) => stores.account.getMetadata(key, options));
   if (!meta) return null;
   const revision = String(meta.etag || meta.metadata?.updatedAt || "").trim();
   return revision || null;
