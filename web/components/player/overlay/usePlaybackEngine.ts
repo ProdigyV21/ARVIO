@@ -1,7 +1,7 @@
 // Part of the player overlay (see components/player/PlayerOverlay.tsx).
 import { useEffect, type RefObject, type Dispatch, type SetStateAction } from "react";
 import { playbackFailureKind, classifyMediaError, diagnoseSourceFailure, isConnectionFailure, isRawNetworkError, isUnreadableForPage, takeRemuxRestart } from "@/lib/playerRecovery";
-import { canProviderTranscode, hasDolbyVision, recordBrowserPlaybackFailure, canTryNative, canTryRemux, streamTransport } from "@/lib/streamCompatibility";
+import { audioPlaysNatively, canProviderTranscode, hasDolbyVision, recordBrowserPlaybackFailure, canTryNative, canTryRemux, streamTransport } from "@/lib/streamCompatibility";
 import { browserAutoplayCandidates } from "@/lib/browserAutoplay";
 import { type PlaybackHandle, attachPlayback, type PlaybackError, type PlaybackTracks, type PlaybackTransport, type PlaybackMediaInfo, preferNativeHls } from "@/lib/player";
 import { planLiveAttempts, attemptAllowed, providerRefusal, mayRefreshChannel, mayRetryChannel, classifyLiveFailure, liveMediaNotice, browserName, isAppleWebKit, decodeCheck, isInsecureForPage, takeLiveReconnect, sameRouteAttempt, accountFullFailure, type LiveAttempt, type LiveFailure, type LiveFault, type LivePlan, type LiveReconnects } from "@/lib/liveTvPlayback";
@@ -68,7 +68,9 @@ export function usePlaybackEngine({ autoSourceHopsRef, currentStreamRef, failure
         // Convert the selected file once, before considering another source.
         // Capture the playhead before abort/destroy resets the video element.
         const sourceUrl = stream.originalUrl ?? stream.url ?? "";
-        if (!playedHere && isUnreadableForPage(message) && !stream.directFailed && !stream.conversionBlocked && canTryNative(stream)) {
+        if (!playedHere && isUnreadableForPage(message) && !stream.directFailed && !stream.conversionBlocked && canTryNative(stream)
+          // Handed over as it is, this one would play without sound: let the provider convert it.
+          && (stream.transcoded || audioPlaysNatively(stream) || !canProviderTranscode(stream))) {
           // The host does not let pages read the file. <video> needs no such permission.
           onSelectStream({ ...stream, convertAudio: undefined, conversionBlocked: true }, { forceBrowser: true, forceDirect: true });
         } else if (playedHere && isConnectionFailure(message) && takeRemuxRestart(remuxRestarts, sourceUrl)) {

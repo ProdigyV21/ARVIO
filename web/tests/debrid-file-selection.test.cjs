@@ -48,6 +48,16 @@ function setup(provider, { files = FILES, rdLinks, nested = false, handler } = {
   return { ...api, calls };
 }
 
+test('Torrentio links that repeat the file name after the index are recognised', () => {
+  const h = setup('torbox');
+  const base = `https://torrentio.strem.fun/resolve/torbox/fixture-account-key/${HASH}`;
+  const long = h.parseDebridStream(`${base}/Season%201%2FEpisode01.mkv/3/Season%201%2FEpisode01.mkv`);
+  assert.deepEqual([long.provider, long.fileName, long.fileIndex], ['torbox', 'Season 1/Episode01.mkv', 3]);
+  assert.equal(h.parseDebridStream(`${base}/null/3/Episode01.mkv`).fileName, 'Episode01.mkv');
+  assert.equal(h.parseDebridStream(`${base}/Episode01.mkv/3/not-a-video`), null);
+  assert.equal(h.parseDebridStream(`${base}/Episode01.mkv/x/Episode01.mkv`), null);
+});
+
 for (const provider of PROVIDERS) {
   test(`${provider}: parser retains verified Torrentio filename/index and legacy index/filename selections`, () => {
     const h = setup(provider);

@@ -335,7 +335,7 @@ function conversionRecoveryHarness(overrides = {}) {
     setRemuxAudioIndex: noop, setTransportTracks: noop, defaultSubtitleIndex: () => -1,
     lastSavedRef: { current: 0 }, remuxAudioIndexRef: { current: -1 }, REMUX_STUCK_TICKS: 3,
     onToast: noop, canProviderTranscode: () => overrides.canConvert ?? true,
-    canTryRemux: () => overrides.canRemux ?? false, canTryNative: () => overrides.canNative ?? false, hasDolbyVision: () => false, recordBrowserPlaybackFailure: noop,
+    canTryRemux: () => overrides.canRemux ?? false, canTryNative: () => overrides.canNative ?? false, audioPlaysNatively: () => !overrides.dolbyOnly, hasDolbyVision: () => false, recordBrowserPlaybackFailure: noop,
     streamTransport: source => /\.m3u8/.test(source.url) ? 'hls' : 'file',
     remuxRestarts: new Map(), restartRemux: () => { state.restarts = (state.restarts ?? 0) + 1; },
     tryNextSource: () => { state.hops++; return !!overrides.autoSelect; },
@@ -475,6 +475,14 @@ test('a file the page may not read is handed to <video> once, before conversion 
     assert.equal(refused.state.hops, 1);
     stop();
   }
+});
+
+test('an unreadable file with only Dolby or DTS sound goes to provider conversion, not to a silent <video>', async () => {
+  const h = conversionRecoveryHarness({ canNative: true, dolbyOnly: true, probe: (options) => { options.onError('Failed to fetch'); return null; } });
+  const cleanup = h.setup(); await flush();
+  assert.equal(h.state.selections.length, 1);
+  assert.equal(h.state.selections[0].options.forceTranscode, true);
+  cleanup();
 });
 
 test('the browser wording "Failed to fetch" never reaches the error screen', async () => {
